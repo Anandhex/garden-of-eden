@@ -26,6 +26,8 @@ import { blackMarket, buyBlack, informOn, joinGuild, trusted } from "../thieves/
 import { denOf, guildAt } from "../thieves/guilds.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
+import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
 
 /**
  * Society in play (N70): every player action of N46–N55 behind one `society` action (`act` with `op` and its arguments), offered only
@@ -387,6 +389,42 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       homeward(p, home, day);
       return res([how, "You walk out of the gate a free person. Home is a long road from here."]);
     }
+    // ---- Bands and the player's own faction (N56, N57) ----
+    case "joinband": {
+      const b = bandsAt(ctx, site).find((x) => x.id === args.band) ?? bandsAt(ctx, site)[0];
+      if (!b) return res(["Nobody here is plotting anything you know of."], false);
+      return res(joinBand(ctx, b.id, day));
+    }
+    case "informband": {
+      const b = bandsAt(ctx, site).find((x) => x.id === args.band) ?? bandsAt(ctx, site)[0];
+      if (!b) return res(["You know of no band here to tell of."], false);
+      const r = informOnBand(ctx, b.id, day);
+      p.money += r.reward;
+      return res(r.lines, true, 1);
+    }
+    case "found": {
+      const kind = String(args.kind ?? "rebels") as PlayerKind;
+      if (!PLAYER_KINDS.includes(kind)) return res(["Found what?"], false);
+      const r = foundPlayerFaction(ctx, p, { kind, name: String(args.name ?? `${p.name}'s band`), creed: String(args.creed ?? "Our own way"), seat: site }, day);
+      return res(r.lines, r.ok, 2);
+    }
+    case "recruit": {
+      const no = needNpc();
+      if (no) return no;
+      const r = askToJoin(ctx, p, npc!, Math.max(0, Math.round(Number(args.wage ?? 3))), day);
+      return res(r.lines, r.joined, 1);
+    }
+    case "promote": {
+      const rank = String(args.rank ?? "lieutenant") as (typeof FACTION_RANKS)[number];
+      if (!FACTION_RANKS.includes(rank)) return res(["No such rank."], false);
+      return res(promote(ctx, p, String(args.npc ?? ""), rank, day));
+    }
+    case "paywages":
+      return res(payWages(ctx, p, day));
+    case "raid": {
+      const r = orderRaid(ctx, p, String(args.site ?? site), day);
+      return res(r.lines, r.ok, 4);
+    }
     case "recover":
       return res(recoverPack(ctx, p, site, day), packHere(h));
   }
@@ -571,6 +609,18 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
   }
   const guild = p.society?.guild as { id: string; rank: string } | undefined;
   if (guild) me.push({ text: `Of ${realm.factions[guild.id]?.name ?? "a thieves' guild"}, a ${guild.rank}.` });
+  // Your own band (N57): its members and their loyalty, wages owed, what it holds; pay, or lead a raid.
+  const band = config.society.unrest ? playerFactionView(realm, store, p) : null;
+  if (band) {
+    const avg = band.members.length > 0 ? Math.round(band.members.reduce((a, m) => a + m.loyalty, 0) / band.members.length) : 0;
+    me.push({
+      text: `You lead ${band.name} (${band.seat}): ${band.members.length} sworn, loyalty ${avg} on the whole${band.owed > 0 ? `; ${band.owed} copper owed in wages` : ""}${band.stores > 0 ? `; stores taken: ${band.stores}` : ""}${band.bounty ? `; a price of ${band.bounty} on the band` : ""}.`,
+      actions: [
+        btn("paywages", `Pay wages (${band.owed})`, "paywages", { enabled: !held && band.owed > 0 && p.money >= band.owed, why: band.owed > 0 ? "Paid on time, they stay loyal" : "Nobody is owed anything" }),
+        btn(`raid:${site}`, "Raid the granary here", "raid", { args: { site }, enabled: !held && !onRoad && band.members.length > 0, why: "Those loyal enough will come; the guards will fight", danger: true }),
+      ],
+    });
+  } else if (config.society.unrest && !onRoad && !held) me.push({ text: "You lead no band of your own.", actions: [btn("found", "Found a rebel band here", "found", { args: { kind: "rebels" }, enabled: p.money >= 20, why: "20 copper to start; in secret", danger: true, input: { arg: "name", placeholder: "its name" } })] });
   if (me.length > 0) sections.push({ title: "You", rows: me });
 
   // ---- The place: customs and taboos, the faith, the den if known, the court, the cells, a teacher, the war ----
@@ -677,6 +727,11 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       tools.push(btn(`frame:${r.id}`, "Pay to swear…", "frame", { args: { npc: r.id, bribe: 40 }, enabled: !held && p.money >= 40, why: "40 copper for them to swear they saw someone steal", danger: true, input: { arg: "text", placeholder: "whom to frame" } }));
       const g = config.society.underworld ? guildAt(realm, site) : undefined;
       if (g && r.faction === g.id && !trusted(p, g.id)) tools.push(btn(`joinguild:${r.id}`, `Ask to join ${g.name}`, "joinguild", { enabled: !held, why: "They're one of them" }));
+      if (band && r.job !== "child") {
+        const sworn = band.members.find((m) => m.id === r.id);
+        if (!sworn) tools.push(btn(`recruit:${r.id}`, "Ask them to join your band", "recruit", { args: { npc: r.id }, enabled: !held, why: "They'll weigh the pay, their own wrongs and you", danger: true, input: { arg: "wage", placeholder: "copper a day" } }));
+        else if (sworn.rank === "member") tools.push(btn(`promote:${r.id}`, "Make them your lieutenant", "promote", { args: { npc: r.id, rank: "lieutenant" }, enabled: !held, why: "More pay and more say; the ambitious passed over will mind" }));
+      }
       if (lines.length > 0 || tools.length > 0) people[id] = { lines, tools };
     }
 

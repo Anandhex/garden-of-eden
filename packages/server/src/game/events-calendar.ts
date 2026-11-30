@@ -6,6 +6,7 @@ import { parseItem } from "./items.js";
 import { describeWeather, isCold, seasonOf, weatherOn, whereOf } from "./weather.js";
 import type { Realm } from "./realm/types.js";
 import type { WorldSnapshot } from "../npc/types.js";
+import { orderAt } from "./unrest/hope.js";
 
 /**
  * Town events (N6.4): a market every seventh day (on a day of the week that is each place's own, N25a), a
@@ -151,5 +152,7 @@ export function crowdDayAt(world: Calendar & { realm?: Realm | null }, site: str
     set,
     season,
     harvest: season === "autumn",
+    // A curfew from dusk (N58): the townsfolk's day follows it.
+    ...(site && world.realm && orderAt(world.realm, site, world.day).curfew ? { curfew: true } : {}),
   };
 }

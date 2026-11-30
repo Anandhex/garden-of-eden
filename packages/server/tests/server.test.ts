@@ -126,11 +126,12 @@ describe("game server (G1)", () => {
     // Whoever of the town's talkers is nearest, wherever on the map: the server walks the player there.
     const s = await state();
     const near = s.npcs.filter((n) => !n.dead && !n.away).sort((a, b) => Math.hypot(a.x - s.position.x, a.y - s.position.y) - Math.hypot(b.x - s.position.x, b.y - s.position.y));
-    // A crowd can stand in the way of the nearest (a random start town, a busy street): then the next nearest, as a player would.
+    // A crowd can stand in the way of the nearest (a random start town, a busy street), or they may have left by the time the player
+    // gets there (off on an errand, run away): then the next nearest, as a player would.
     for (const npc of near.slice(0, 4)) {
       const from = c.msgs.length;
       c.send({ t: "click", x: npc.x, y: npc.y });
-      const blocked = () => c.since(from).some((m) => m.t === "feed" && m.lines.some((l) => /in your way/.test(l.text)));
+      const blocked = () => c.since(from).some((m) => m.t === "feed" && m.lines.some((l) => /in your way|gone from here/.test(l.text)));
       await c.until(() => (c.ui.chat?.open === true && c.ui.header?.busy === false) || blocked(), 60_000, "the chat");
       if (c.ui.chat?.open === true) break;
     }

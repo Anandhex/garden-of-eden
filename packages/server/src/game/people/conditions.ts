@@ -4,6 +4,7 @@ import type { CasualtyOrder, Realm, Settlement } from "../realm/types.js";
 import { factionDays, type FactionDay } from "../office/recruit.js";
 import { vacantAt } from "../office/appoint.js";
 import { seasonOf } from "../weather.js";
+import { hopeAt, orderAt } from "../unrest/hope.js";
 
 /**
  * A place's conditions on a day (N25): the part of the realm's state the lives of its people depend on.
@@ -37,6 +38,11 @@ export interface SiteDay {
   harvest?: "poor" | "normal" | "good";
   /** The place's mood (N36): the six numbers, 0..100. */
   mood?: { grief: number; fear: number; anger: number; joy: number; hope: number; unease: number };
+  /** The kingdom's order laws today (N58): a curfew from dusk, a crackdown by the watch. Set only when in force. */
+  curfew?: boolean;
+  crackdown?: boolean;
+  /** Hope among the place's slaves (N59), 0..1: a refuge known of, escapes and raids heard of. Set only where there are slaves. */
+  hope?: number;
 }
 
 /** Days of conditions kept behind the day (the admin chart, a margin for catching up, and a review's look back), more for lazy places that are behind. */
@@ -69,5 +75,12 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     season: seasonOf(day),
     harvest: s.harvest?.yield ?? s.harvest?.last ?? "normal",
     ...(s.mood ? { mood: { grief: s.mood.grief ?? 0, fear: s.mood.fear ?? 0, anger: s.mood.anger ?? 0, joy: s.mood.joy ?? 0, hope: s.mood.hope ?? 0, unease: s.mood.unease ?? 0 } } : {}),
+    ...orderFields(realm, s.id, day),
   };
+}
+
+function orderFields(realm: Realm, site: string, day: number): Pick<SiteDay, "curfew" | "crackdown" | "hope"> {
+  const o = orderAt(realm, site, day);
+  const hope = hopeAt(realm, site, day);
+  return { ...(o.curfew ? { curfew: true } : {}), ...(o.crackdown ? { crackdown: true } : {}), ...(hope > 0 ? { hope } : {}) };
 }
