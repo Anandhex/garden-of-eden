@@ -2,7 +2,8 @@ import { unitFor } from "../dice.js";
 import { residents } from "../realm/figures.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Pack, Realm, Settlement } from "../realm/types.js";
-import { perDay, seasonDays, seasonOf, type Season } from "../weather.js";
+import { perDay, seasonDays, seasonOf, yearNo, type Season } from "../weather.js";
+import { inDrought } from "../disaster/model.js";
 import { capacityOf, ecologyOf, peekEcology, GROUPS, hasLand, newDeposit, newRegion, PACK_GROUP, packsOf, type Deposit, type EcologyState, type Group, type Region } from "./model.js";
 
 /**
@@ -61,7 +62,7 @@ export function ecologyDay(realm: Realm, day: number): void {
     if (!hasLand(s)) continue;
     const r = (eco.regions[s.id] ??= newRegion(realm, s));
     if (day % seasonDays() === 0) r.draws = {};
-    updateCapacity(r, s);
+    updateCapacity(r, s, inDrought(realm, s.id, yearNo(day)));
     const packs = packsOf(realm, s.id);
     packLosses(r, packs, day);
     natureDay(r, unitFor(realm.seed, "eco", s.id, day), ctx);
@@ -79,8 +80,10 @@ export function ecologyDay(realm: Realm, day: number): void {
 }
 
 /** Capacities follow the land: forest cut back carries fewer deer (plan decision 8). */
-function updateCapacity(r: Region, s: Settlement): void {
+function updateCapacity(r: Region, s: Settlement, drought = false): void {
   const base = capacityOf(s);
+  // A drought year (N62): the land carries less of everything that grows or grazes.
+  if (drought) for (const g of ["deer", "small_game", "fish", "herbs"] as const) base[g] = Math.round(base[g] * 0.7 * 10) / 10;
   const wood = base.timber > 0 ? Math.min(1, r.stock.timber / base.timber) : 1;
   r.cap = { ...base, deer: Math.round(base.deer * (0.4 + 0.6 * wood) * 10) / 10 };
 }

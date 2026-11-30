@@ -21,6 +21,8 @@ function weight(r: PersonRow, cause: CasualtyOrder["cause"], day: number): numbe
   const sp = speciesOf(r.species);
   const grown = age >= sp.adultAge;
   const old = age >= sp.elderAge;
+  // A fire or a flood takes whoever is caught: the old and the young most.
+  if (cause === "accident") return !grown ? 1.5 : old ? 2 : 1;
   if (cause === "beast") {
     if (!grown) return 0.1;
     return OUTDOOR_JOBS.has(r.job) ? 5 : 0.4;

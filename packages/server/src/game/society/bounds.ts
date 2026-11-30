@@ -12,6 +12,7 @@ import { cultureOfKingdom } from "../culture/model.js";
 import { seasonDays } from "../weather.js";
 import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
 import { peekEpidemics } from "../epidemic/model.js";
+import { peekDisasters } from "../disaster/model.js";
 
 /**
  * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -186,6 +187,18 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const dead = epi.outbreaks.reduce((a, o) => a + o.dead, 0);
     const perYear = dead / years / Math.max(1, living);
     out.push({ name: "plague-not-apocalypse", phase: "N61", ok: perYear <= 0.02, detail: `${Math.round(dead)} dead of outbreaks in ${years.toFixed(1)} years among ~${living} people (${(perYear * 100).toFixed(2)}% a year)` });
+  }
+  // ---- N62 ----
+  const dis = peekDisasters(realm);
+  if (dis) {
+    const killed = realm.stats.disaster_dead ?? 0;
+    const perYearDead = killed / years / Math.max(1, living);
+    out.push({ name: "disasters-not-apocalypse", phase: "N62", ok: perYearDead <= 0.005, detail: `${killed} dead of fires, floods and mines in ${years.toFixed(1)} years (${(perYearDead * 100).toFixed(3)}% a year)` });
+    const places = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.way).length;
+    const fires = realm.stats.fires ?? 0;
+    out.push({ name: "fires-bounded", phase: "N62", ok: fires / years / Math.max(1, places) <= 0.3, detail: `${fires} fires in ${years.toFixed(1)} years over ${places} places` });
+    const stuck = dis.list.filter((d) => d.kind === "collapse" && d.ended === undefined && day - d.day > 10);
+    out.push({ name: "collapses-end", phase: "N62", ok: stuck.length === 0, detail: `${dis.list.filter((d) => d.kind === "collapse").length} collapses kept, ${stuck.length} with miners still down after ten days` });
   }
   return out;
 }

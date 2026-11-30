@@ -1,4 +1,5 @@
 import { dayOfYear, growthAt, isMarked, PER_HEAD, seedOf, STAGE, yearOf, type FieldEvent, type FieldEventKind, type Plot } from "@garden-of-eden/shared";
+import { DROUGHT_YIELD, inDrought } from "../disaster/model.js";
 import { config } from "../../config.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { PlotRow } from "../../store/farmStore.js";
@@ -11,7 +12,7 @@ import { FAMINE } from "../realm/economy.js";
 export { EATEN_PER_YEAR, FROM_STORES } from "../realm/economy.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
-import { weatherOn } from "../weather.js";
+import { weatherOn, yearNo } from "../weather.js";
 import { cropFor, loadCrops } from "./crops.js";
 import { noteHarvest } from "../realm/harvest.js";
 import { ensurePlots, householdsAt, plotsOf, workersOf } from "./fields.js";
@@ -130,7 +131,9 @@ export function fieldsDay(realm: Realm, store: WorldStore, site: string, day: nu
       const like = def.likes.includes(s.terrain) ? 1.15 : def.dislikes.includes(s.terrain) ? 0.8 : 1;
       // Hill and marsh land is scarcer (fewer plots a head); what there is is worked harder.
       const land = 0.5 / (PER_HEAD[s.terrain] ?? 0.4);
-      const units = healthy * def.yield * care * like * land * YIELD_SCALE;
+      // A drought year (N62) withers what stands.
+      const dry = inDrought(realm, site, yearNo(day)) ? DROUGHT_YIELD : 1;
+      const units = healthy * def.yield * care * like * land * YIELD_SCALE * dry;
       record(c, p, "harvest", [], by(), Math.round(units * 10) / 10);
       reaped += units;
       continue;

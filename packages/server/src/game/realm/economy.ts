@@ -1,5 +1,6 @@
 import { broken } from "../../balance/break.js";
 import { gameShare, minedOut, oreYield, timberCost } from "../ecology/model.js";
+import { mineShut } from "../disaster/model.js";
 import { mint, sink } from "./ledger.js";
 import type { Rng } from "../dice.js";
 import { perDay, seasonDays, seasonOf } from "../weather.js";
@@ -77,7 +78,7 @@ export function tradeTreaties(realm: Realm, s: Settlement, day: number): number 
 
 /** Copper a settlement earns in a day. */
 export function income(realm: Realm, s: Settlement, day: number): number {
-  const work = (0.4 + 0.25 * level(s, "market") + 0.2 * level(s, "mine") * oreYield(realm, s.id) + 0.1 * level(s, "smithy") + 0.1 * level(s, "inn")) * INCOME_PER_HEAD;
+  const work = (0.4 + 0.25 * level(s, "market") + 0.2 * level(s, "mine") * oreYield(realm, s.id) * (mineShut(realm, s.id, day) ? 0 : 1) + 0.1 * level(s, "smithy") + 0.1 * level(s, "inn")) * INCOME_PER_HEAD;
   return Math.round(s.population * work * (s.prosperity / 50) * (1 + 0.15 * tradeTreaties(realm, s, day)) * (atWar(realm, s) ? 0.8 : 1));
 }
 

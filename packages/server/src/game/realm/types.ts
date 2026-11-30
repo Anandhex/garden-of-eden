@@ -470,7 +470,8 @@ export type Arrival = z.infer<typeof ArrivalSchema>;
  */
 export const CasualtyOrderSchema = z.object({
   site: z.string(),
-  cause: z.enum(["battle", "siege", "raid", "beast"]),
+  /** `accident`: a fire, a flood (N62). */
+  cause: z.enum(["battle", "siege", "raid", "beast", "accident"]),
   count: z.number().int().min(1),
   /** A ref for the event that did it ("raid:34:ashby"), which picks the dead and goes on their records. */
   event: z.string(),
