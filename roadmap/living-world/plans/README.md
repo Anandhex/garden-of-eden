@@ -348,7 +348,7 @@ Every name the model invents goes through the invented-name check (`inventedWord
 3. **Play** (skipped for now by the user on 2026-11-26, who went on to step 5 without it) Stages 2–4 (the playtests that were skipped: playtest 2, Stage 2, Stage 3, N39's first hours by hand) and revise the plans for Stages 5–7 from it.
 4. [N20](n20-stories-drama-liveness.md) step 1 (causes on every event, the `withCause` scope) and [N24](n24-global-reporting.md) steps 2–3 (delivery to the player). N56, N58, N65 and N68 need them.
 5. **In hand (2026-11-26).** Finish N54 and N55 against their plans, or cut the plans down to what was built and record why in the stage file.
-6. N56 → N59 (first cuts built 2026-11-30, in `game/unrest/`; what is left is listed in the stage file), then Stage 6, then Stage 7, with a play after each stage.
+6. N56 → N59 (first cuts built 2026-11-30, in `game/unrest/`; what is left is listed in the stage file), then Stage 6 (N60 first cut built 2026-11-30, in `game/ecology/`; then N61 → N64), then Stage 7, with a play after each stage.
 
 The plans for N27–N68 were written before the slice was played. They are a good starting point, not a contract: if a playtest shows a phase is noise, cut it and record why in the stage file.
 

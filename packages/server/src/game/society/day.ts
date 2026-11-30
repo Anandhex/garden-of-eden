@@ -18,6 +18,8 @@ import { cultureRealmDay } from "../culture/day.js";
 import { peoplesRealmDay, residentsSiteDay } from "../peoples/day.js";
 import { armiesRealmDay, soldiersSiteDay } from "../war/armies.js";
 import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
+import { ecologyDay } from "../ecology/step.js";
+import { config } from "../../config.js";
 
 /**
  * Stages 4–6 (N45–N64): society, power and a changing world, hooked into the day in two places.
@@ -62,4 +64,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (opts.store) timed("society.smuggling", () => thievesRealmDay({ realm, store: opts.store! }, day));
   // Kingdoms answer unrest; runaways on the road; liberation raids; the player's own faction (N57–N59).
   timed("society.unrest", () => unrestRealmDay(realm, day, opts.store, opts.live));
+  // Game, predators, woods and ore: what the land carries and what people take from it (N60).
+  if (config.society.ecology) timed("society.ecology", () => ecologyDay(realm, day));
 }

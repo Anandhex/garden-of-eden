@@ -4,11 +4,11 @@
 
 Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
-> **Not started** (audit, 2026-11-16). What exists: the outbreak state (`game/epidemic/model.ts`, read by N50's and N51's blame rules; nothing starts an outbreak), policy keys for later laws in `realm/policy.ts`, and switches in `config.society` (`ecology`, `epidemics`, `disasters`, `exploration`, `newKingdoms`) that nothing reads.
+> **In progress** (2026-11-30). N60 has a first cut (`game/ecology/`). Still from the audit of 2026-11-16: the outbreak state (`game/epidemic/model.ts`, read by N50's and N51's blame rules; nothing starts an outbreak yet), policy keys for later laws in `realm/policy.ts`, and switches in `config.society` (`epidemics`, `disasters`, `exploration`, `newKingdoms`) that nothing reads yet.
 
 ## N60: Ecology
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`). Not built: the plan's Voronoi regions of chunks and wild regions (one region a place for now, by its terrain), boar and fox stocks, the player's own kills and gathers drawing the stocks, the browser's tree density, and miners moving to other work when a mine closes.
 
 **Implementation plan:** [plans/n60-ecology.md](plans/n60-ecology.md)
 
@@ -16,11 +16,21 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** predator and prey populations per area rise and fall together (prey grows, predators eat prey, predators starve without it); hunting, clearing and mining draw on stocks that regrow slowly or not at all.
 
-- [ ] Prey and predators per area from N28's species (deer, hares, boar; wolves, bears, foxes), linked to N13's packs and breeding; plants as food for grazers and as stocks that are gathered and regrow
-- [ ] Overhunting empties woods; hungry predators come for herds and villages
-- [ ] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
-- [ ] Stocks visible in the admin view
-- [ ] Tests, README, this roadmap
+- [~] Prey and predators per area from N28's species (deer, small game, fish; wolves, bears), linked to N13's packs and breeding; plants (herbs, timber) as stocks that are gathered and regrow
+- [x] Overhunting empties woods; hungry predators come for herds and villages
+- [x] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
+- [x] Stocks visible in the admin view
+- [x] Tests, README, this roadmap
+
+**What differs from the plan (first cut, 2026-11-30):**
+- **Regions:** one region a place (its catchment), with capacities from its terrain (`ecology/model.ts` `CAPACITY`), not the plan's Voronoi of chunks; there are no wild regions yet. Parameters are in code (`step.ts` `RATES`), not `data/ecology/groups.json`.
+- **The model:** discrete Lotka–Volterra with logistic deer, per-year rates taken a day at a time, spring births and winter losses, a trickle of game back in from the wild (so nothing is wiped out unless people keep taking it). Wolves and deer swing with the seasons, the wolves a season behind; the long multi-year cycle damps out over a few years (logistic prey), which the test and `cycles-exist` accept.
+- **Packs:** a region keeps a continuous predator stock; a wolf or bear pack is the part of it that lives by people. Kills by hunters and fights come off the stock, and the pack's `cap` follows the stock, so packsDay breeds toward it and starves past it. Hunger (deer under half the land's capacity) lets a pack attack before it is full, sooner after its last attack, and more often. Boars and spiders aren't in the model.
+- **Draws:** hunters (figures, plus 2% of a village's people; townsfolk live less off the land) take deer and small game, fishers fish, herbalists gather, everyone burns wood (more in winter) and a building project takes timber. A hungry place hunts twice as hard. Yields scale with the stock. Effects: hunters' families go a little short where game is all but gone (`gameFood`, at most 3%); building costs up to a quarter more where the woods are cut (`timberCost`); cut woods carry fewer deer.
+- **Mines:** a deposit per mine (a few decades of work); the last fifth yields less, under a quarter sends prospectors out (`ecology.prospects`, news), empty closes it (news) and it isn't dug again. N63 takes up the prospectors.
+- **Light wildlife:** `animalsNear` draws fewer beasts where the land's deer or small game is under half its capacity (`abundanceAt`).
+- **Admin:** a place's land, draws, hungry attacks and ore on its Society section; the Society card's Nature section (realm totals each season, the emptiest lands, low mines).
+- **Bounds:** `no-extinction-without-cause` and `cycles-exist` in `society/bounds.ts`; `eco-cost` measured by hand (about 3 ms a day for the whole realm of seed 1).
 
 - **Done when:** over a few simulated years wolf and deer numbers rise and fall out of step, a village that overhunts finds empty woods and wolves at its herds, and Millbrook's mine runs low and its prospectors go looking for more.
 

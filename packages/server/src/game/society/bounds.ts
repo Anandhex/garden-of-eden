@@ -10,6 +10,7 @@ import { peekArmies, type SoldierData } from "../war/armies.js";
 import type { Mix } from "../culture/day.js";
 import { cultureOfKingdom } from "../culture/model.js";
 import { seasonDays } from "../weather.js";
+import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
 
 /**
  * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -151,5 +152,30 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const slaves = Object.values(realm.kingdoms).some((k) => k.laws.slavery);
   const escapesPerYear = runs.length / years;
   out.push({ name: "escapes-band", phase: "N59", ok: !slaves || escapesPerYear <= Math.max(10, living * 0.004), detail: `${runs.length} escapes in ${years.toFixed(1)} years; ${runs.filter((r) => r.status === "sheltered").length} sheltered, ${runs.filter((r) => r.status === "caught" || r.status === "returned").length} caught or returned` });
+  // ---- N60 ----
+  const eco = peekEcology(realm);
+  if (eco) {
+    // A stock near nothing needs a cause: people (or fights) took more than the land's whole capacity of it, or (for wolves) its prey went first.
+    const bare: string[] = [];
+    for (const r of Object.values(eco.regions)) {
+      for (const g of [...PREY, ...PREDATORS]) {
+        const low = r.low?.[g];
+        if (!low || low.share > 0.01 || r.cap[g] < 1) continue;
+        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] || (g === "wolves" && (r.low?.deer?.share ?? 1) < 0.1);
+        if (!caused) bare.push(`${g} at ${r.site}`);
+      }
+    }
+    out.push({ name: "no-extinction-without-cause", phase: "N60", ok: bare.length === 0, detail: bare.length === 0 ? `${Object.keys(eco.regions).length} regions; nothing gone without heavy draws` : `gone without cause: ${bare.slice(0, 6).join(", ")}` });
+    const series = eco.series.slice(1);
+    const span = (g: "deer" | "wolves") => {
+      const xs = series.map((p) => p[g] ?? 0);
+      return { min: Math.min(...xs), max: Math.max(...xs), first: xs[0] ?? 0 };
+    };
+    const deer = span("deer");
+    const wolves = span("wolves");
+    const moves = (x: { min: number; max: number }) => x.max > x.min * 1.05;
+    const sane = (x: { max: number; first: number }) => x.max <= Math.max(1, x.first) * 3;
+    out.push({ name: "cycles-exist", phase: "N60", ok: series.length < 8 || (moves(deer) && moves(wolves) && sane(deer) && sane(wolves)), detail: `deer ${deer.min}–${deer.max}, wolves ${wolves.min}–${wolves.max} over ${series.length} seasons` });
+  }
   return out;
 }

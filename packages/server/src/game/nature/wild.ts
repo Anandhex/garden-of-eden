@@ -1,6 +1,7 @@
 import { CHUNK, Ground, animalsInChunk, countryAt, plantsInChunk, seedOf, stageOf, tileOf, yearFraction, type AnimalGroup, type NatureCtx, type PlantPatch } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
-import { check, streamFor } from "../dice.js";
+import { check, streamFor, unitFor } from "../dice.js";
+import { abundanceAt } from "../ecology/model.js";
 import { recordEvent } from "../events.js";
 import { cure, fallIll, type IllnessId, ILLNESSES } from "../health.js";
 import { itemKey, parseItem } from "../items.js";
@@ -82,6 +83,8 @@ export function animalsNear(town: Town, radius = 60): AnimalGroup[] {
     for (const g of animalsInChunk(realm.seed, specs, cx, cy, day, minute, ctx)) {
       if (taken[g.id] !== undefined) continue;
       const def = defs[g.species]!;
+      // Fewer drawn where the land's game is short (N60): the same groups every time for the same stock (a hash of the group).
+      if (unitFor(realm.seed, "eco-draw", g.id) >= abundanceAt(realm, g.x, g.y, def)) continue;
       if (def.small && lairs.some((l) => Math.abs(l.x - g.x) < HUSH && Math.abs(l.y - g.y) < HUSH && Math.hypot(l.x - g.x, l.y - g.y) < HUSH)) continue;
       const fled = fleeFrom(g, def, road);
       if (Math.hypot(fled.x - road.x, fled.y - road.y) <= radius) out.push(fled);

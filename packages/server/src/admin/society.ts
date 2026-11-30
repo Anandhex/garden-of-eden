@@ -18,6 +18,8 @@ import { peekArmies, rollOfTheFallen, type SoldierData } from "../game/war/armie
 import { campOfArmy } from "../game/war/campaign.js";
 import type { PersonRow } from "../store/peopleStore.js";
 import type { AdminContext } from "./context.js";
+import { peekEcology } from "../game/ecology/model.js";
+import { regionWords } from "../game/ecology/step.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -89,6 +91,14 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   const residents = (peoplesOf(realm)?.residents ?? []).filter((x) => x.site === site);
   for (const r of residents.slice(0, 12)) rows.push(["Of another people", `${nameOf(ctx, r.id)}, ${r.species}${r.clever ? "" : " (doesn't talk)"}, since day ${r.day}`, refOf(ctx, r.id)]);
   for (const a of peekArmies(realm).filter((x) => (x.levy[site] ?? 0) > 0)) rows.push(["Levy", `${a.id}: owes ${a.levy[site]}, sent ${a.raised[site] ?? 0} (${a.status})`]);
+  const land = peekEcology(realm)?.regions[site];
+  if (land) {
+    rows.push(["Land (N60)", regionWords(land)]);
+    rows.push(["Taken this season", Object.entries(land.draws).map(([k, v]) => `${k} ${Math.round(v)}`).join(", ") || "nothing"]);
+    if (land.hungryAttacks) rows.push(["Hungry packs", `${land.hungryAttacks} attacks with the deer short`]);
+  }
+  const ore = peekEcology(realm)?.deposits[site];
+  if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
   return [{ title: "Society (N45–N55)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident or levy on record"]] }];
 }
 
@@ -114,6 +124,18 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     sections.push({ title: "Secrets and blackmail", rows: [["Kept", String(secrets.length)], ["Demands open", String(demands.length)], ...demands.slice(0, 10).map((d): Row => ["Demand", `${nameOf(ctx, d.a)} of ${nameOf(ctx, d.b)}: ${(d.data as { amount?: number }).amount ?? "?"} copper (${d.status})`, refOf(ctx, d.b)])] });
     const fabs = store.records.list<{ subjectName: string; claim: string; by: string; investigated?: { found?: string; hops: number } }>("fabrication");
     sections.push({ title: `Rumours planted (${fabs.length})`, rows: fabs.slice(-20).reverse().map((f): Row => [placeName(f.site), `that ${f.data.subjectName} ${f.data.claim}, by ${nameOf(ctx, f.data.by)} (${f.status}${f.data.investigated ? `; investigated, ${f.data.investigated.found ? `traced to ${nameOf(ctx, f.data.investigated.found)}` : "not traced"} in ${f.data.investigated.hops} hops` : ""}; ${store.knowledge.holders(`r:${f.id}`).length} have heard it)`]) });
+  }
+  const eco = peekEcology(realm);
+  if (eco) {
+    const regions = Object.values(eco.regions).sort((x, y) => x.stock.deer / Math.max(1, x.cap.deer) - y.stock.deer / Math.max(1, y.cap.deer));
+    sections.push({
+      title: `Nature (N60): ${regions.length} lands, emptiest first`,
+      rows: [
+        ...eco.series.slice(-8).map((p): Row => [`Day ${p.day}`, `deer ${p.deer}, small game ${p.small_game}, wolves ${p.wolves}, bears ${p.bears}, fish ${p.fish}, timber ${p.timber}, herbs ${p.herbs}`]),
+        ...regions.slice(0, 25).map((r): Row => [placeName(r.site), regionWords(r), `place:${r.site}`]),
+        ...Object.values(eco.deposits).filter((d) => d.prospecting !== undefined).map((d): Row => [`Mine, ${placeName(d.site)}`, `${d.ore} of ${d.start} ore left${d.closed !== undefined ? ", worked out" : ", prospectors out"}`, `place:${d.site}`]),
+      ],
+    });
   }
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
