@@ -51,6 +51,8 @@ export interface Region {
   /** Pack attacks on the place, and those made hungry (prey short), counted for the admin and the tests. */
   attacks?: number;
   hungryAttacks?: number;
+  /** Each pack's own cap when the land was first counted: the stock can shrink a pack's cap, never raise it past this. */
+  packCaps?: Record<string, number>;
   /** All that people (and fights with packs) have taken of each stock since the region began: the cause a low stock needs (the bound). */
   taken?: Partial<Record<Group, number>>;
   /** The lowest each stock has been, as a share of its capacity, and the day (for the no-extinction bound). */
@@ -148,15 +150,17 @@ export function gameShare(realm: Realm, site: string): number {
 }
 
 /**
- * How hungry a pack is (0..1): its predators against the prey there is for them. Prey at half the land's capacity or better feeds them
- * (0); prey near nothing starves them (1). Bears live on plants too, so they're never more than half as hungry.
+ * How hungry a pack is (0..1): its predators against the prey there is for them. Prey at a quarter of the land's capacity or better feeds
+ * them (0); prey near nothing starves them (1). (At a half, the deer round a busy town were short enough in the first days of a world to
+ * send packs at the herds everywhere, and the raids emptied hamlets.) Bears live on plants too, so they're never more than half as hungry.
  */
+export const HUNGRY_BELOW = 0.25;
 export function packHunger(realm: Realm, p: Pack): number {
   const g = PACK_GROUP[p.species];
   const r = regionAt(realm, p.near);
   if (!g || !r) return 0;
   const prey = r.cap.deer > 0 ? r.stock.deer / r.cap.deer : 1;
-  const h = Math.max(0, Math.min(1, 1 - prey / 0.5));
+  const h = Math.max(0, Math.min(1, 1 - prey / HUNGRY_BELOW));
   return g === "bears" ? h / 2 : h;
 }
 

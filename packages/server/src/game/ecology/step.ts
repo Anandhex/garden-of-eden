@@ -131,7 +131,10 @@ function packLosses(r: Region, packs: Pack[], day: number): void {
   }
 }
 
-/** A pack's `cap` (what the land feeds) follows its stock: packsDay breeds toward it and starves past it. */
+/**
+ * A pack's `cap` (what the land feeds) follows its stock down: packsDay breeds toward it and starves past it. It never rises past the
+ * pack's own first cap: grown packs as big as the whole stock raided so often that, over three years, deaths doubled (N25.5).
+ */
 function linkPacks(r: Region, packs: Pack[]): void {
   const by = new Map<string, Pack[]>();
   for (const p of packs) {
@@ -140,7 +143,8 @@ function linkPacks(r: Region, packs: Pack[]): void {
   }
   for (const [g, ps] of by) {
     const each = r.stock[g as Group] / ps.length;
-    for (const p of ps) p.cap = Math.max(1, Math.min(40, Math.round(each)));
+    const first = (r.packCaps ??= {});
+    for (const p of ps) p.cap = Math.max(1, Math.min((first[p.id] ??= p.cap), Math.round(each)));
   }
 }
 

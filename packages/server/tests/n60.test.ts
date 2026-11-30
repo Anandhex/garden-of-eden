@@ -123,7 +123,7 @@ describe("N60 step 3: people's draws", () => {
     const pack = Object.values(realm.packs).find((p) => p.near === site && p.species === "wolf")!;
     r.stock.deer = r.cap.deer * 0.8;
     expect(packHunger(realm, pack)).toBe(0);
-    r.stock.deer = r.cap.deer * 0.05;
+    r.stock.deer = r.cap.deer * 0.02;
     expect(packHunger(realm, pack)).toBeGreaterThan(0.8);
   });
 });

@@ -158,9 +158,11 @@ describe("N64 step 7: years", () => {
     // Other peoples' kingdoms are written down on the first day.
     advanceRealm(realm, 2);
     config.maxKingdoms = standing(realm) + 1;
-    // Two places held out already, so the cap is tested.
+    // Two places break away and hold out (any war on them they win), so the cap is tested.
+    const free: Settlement[] = [];
     for (const k of Object.values(realm.kingdoms).slice(0, 2)) {
       const s = Object.values(realm.settlements).filter((x) => x.kingdom === k.id && x.kind === "town").sort((a, b) => a.id.localeCompare(b.id))[0]!;
+      free.push(s);
       breakAway(realm, s, 2, seededRng(2));
       const w = warOf(realm, `s:${s.id}`);
       if (w) endWar(realm, w.war, 2, "defenders", "held");
@@ -173,6 +175,10 @@ describe("N64 step 7: years", () => {
     for (let y = 1; y <= 3; y++) {
       for (let d = Math.max(3, (y - 1) * year() + 1); d <= y * year(); d += 6) {
         advanceRealm(realm, d);
+        for (const s of free) {
+          const w = s.kingdom === null ? warOf(realm, `s:${s.id}`) : null;
+          if (w) endWar(realm, w.war, d, w.side === "defenders" ? "defenders" : "attackers", "they held out");
+        }
         most = Math.max(most, standing(realm));
       }
     }

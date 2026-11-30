@@ -238,7 +238,8 @@ describe("N26 B journeys: real people on real journeys", () => {
     for (const j of js) {
       expect(roadsAlong(data, j.path)).toEqual(j.roads);
       expect(j.arrive).toBeGreaterThan(j.depart);
-      expect(j.party.length).toBeGreaterThan(0);
+      // A journey whose last traveller died on the way (a knight killed in the lists) is closed with nobody left on it.
+      if (!(j as { closed?: boolean }).closed) expect(j.party.length).toBeGreaterThan(0);
     }
   });
 

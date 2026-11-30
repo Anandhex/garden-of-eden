@@ -63,7 +63,10 @@ export function outbreakAt(realm: Realm, site: string): Outbreak | undefined {
 }
 
 /** A place whose head has shut its gates against a sickness: no journeys set out from it or go to it. */
-export function gatesShut(realm: Realm, site: string): boolean {
+export function gatesShut(realm: Realm, site: string, day?: number): boolean {
+  // On a given day (a journey's day out), as it stood then: a lazy place catching up sets out on past days, and must meet the gates as
+  // they were (N25.9), not as they are now.
+  if (day !== undefined) return (peekEpidemics(realm)?.outbreaks ?? []).some((o) => o.site === site && o.quarantine !== undefined && o.quarantine <= day && (o.ended === undefined || o.ended > day));
   return (peekEpidemics(realm)?.outbreaks ?? []).some((o) => o.site === site && o.ended === undefined && o.quarantine !== undefined);
 }
 

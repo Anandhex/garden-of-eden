@@ -60,7 +60,8 @@ export function launch(realm: Realm, data: RoadData, o: Launch, people?: PeopleS
   let roads = roadsAlong(data, o.path);
   if (!roads || roads.length === 0 || o.party.length === 0) return null;
   // A place with its gates shut against a sickness (N61): nobody sets out from it, and nobody is let in.
-  if (gatesShut(realm, o.path[0]!) || gatesShut(realm, o.path[o.turn?.index ?? o.path.length - 1]!)) return null;
+  const out = Math.floor(o.depart / 1440) + 1;
+  if (gatesShut(realm, o.path[0]!, out) || gatesShut(realm, o.path[o.turn?.index ?? o.path.length - 1]!, out)) return null;
   // A high road snowed in on the day they set out (N30): they go round by another road, or wait for the thaw.
   const around = pathAround(realm, data, o.path, roads, Math.floor(o.depart / 1440) + 1, o.turn?.index);
   if (!around) return null;
