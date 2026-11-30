@@ -28,6 +28,12 @@ export const config = {
   // How many in-game days make a year. NPCs and creatures age (and can die of old age) on this calendar, and every
   // rule stated over a year or a season reads it: write `config.daysPerYear` (or weather.ts `perDay`/`dailyChance`), never a literal.
   daysPerYear: DAYS_PER_YEAR,
+  /**
+   * The most kingdoms standing at once, other peoples' (N54) included (N64): a free place that qualifies past it stays a free city.
+   * 12, the overview's open decision (the stage file said 6, which the three human and three other peoples' kingdoms already fill).
+   * MAX_KINGDOMS overrides.
+   */
+  maxKingdoms: Number(process.env.MAX_KINGDOMS ?? 12),
   // In a fight, real seconds the player has to act. If they don't, their turn is lost and the opponent strikes. 0 turns it off.
   combatTickSeconds: Math.max(0, Number(process.env.COMBAT_TICK_SECONDS ?? 6)),
   // N16: while the player stands about (no talk, no fight), a game minute passes every this many real seconds, so the townsfolk keep moving. 0 turns it off (TIME_FLOW_SECONDS=0).
@@ -118,6 +124,7 @@ export const config = {
     disasters: (process.env.DISASTERS ?? "on") !== "off",
     // Expeditions, finds, roads and new hamlets (N63, game/explore/).
     exploration: (process.env.EXPLORATION ?? "on") !== "off",
+    // Free places that hold out become kingdoms, are recognised or fought, fall or merge back (N64, game/kingdoms/).
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */

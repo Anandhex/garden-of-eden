@@ -22,6 +22,7 @@ import { ecologyDay } from "../ecology/step.js";
 import { epidemicsDay } from "../epidemic/day.js";
 import { disastersDay } from "../disaster/day.js";
 import { exploreDay } from "../explore/day.js";
+import { newKingdomsDay } from "../kingdoms/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -75,4 +76,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (config.society.disasters) timed("society.disasters", () => disastersDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // Trips into the country, finds claimed, roads built to them, hamlets founded (N63).
   if (config.society.exploration) timed("society.explore", () => exploreDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
+  // Free places that hold out become kingdoms; the others answer them; new kingdoms fall or merge back (N64).
+  if (config.society.newKingdoms) timed("society.kingdoms", () => newKingdomsDay(realm, day));
 }

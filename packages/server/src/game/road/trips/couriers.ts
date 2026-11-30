@@ -1,4 +1,4 @@
-import { tilesFrom } from "@garden-of-eden/shared";
+import { tilesFrom, WALK_PACE } from "@garden-of-eden/shared";
 import { roundPath, shortest } from "../paths.js";
 import { journeysOf } from "../journeys.js";
 import { COURIER_IMPORTANCE, TRIPS } from "./config.js";
@@ -6,6 +6,8 @@ import { activeOf, athome, departureOn, go, sendersOf, take, traveller, tripRng,
 
 const MAX_STOPS = 6;
 const FRESH_DAYS = 14;
+/** Crown couriers ride: their pace against a walker's. */
+export const COURIER_PACE = 1.6;
 
 /**
  * Great news (importance 7 and up) that has reached a capital or a city is sent on by its crown couriers to the
@@ -43,7 +45,7 @@ export function courierTrips(ctx: TripCtx): void {
       }
       if (out.length < 2) continue;
       const { path, index } = roundPath(out);
-      go(ctx, { kind: "courier", party: [traveller(courier)], path, turn: { index, stay: 20 }, depart: departureOn(day, rng()), carries: [{ id: n.id, from: post.id }], purpose: `carrying great news from ${post.name} to the towns of ${realm.kingdoms[post.kingdom ?? ""]?.name ?? "the crown"}` });
+      go(ctx, { kind: "courier", party: [traveller(courier)], path, turn: { index, stay: 20 }, depart: departureOn(day, rng()), pace: WALK_PACE * COURIER_PACE, carries: [{ id: n.id, from: post.id }], purpose: `carrying great news from ${post.name} to the towns of ${realm.kingdoms[post.kingdom ?? ""]?.name ?? "the crown"}` });
     }
   }
 }

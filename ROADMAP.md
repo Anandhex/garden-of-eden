@@ -106,7 +106,7 @@ Each track has its own folder (see **Where things are** below). Mark items `[x]`
 | Living world · S6 | [N61 Epidemics](roadmap/living-world/stage-6-a-changing-world.md#n61-epidemics) | 🟨 First cut |
 | Living world · S6 | [N62 Disasters](roadmap/living-world/stage-6-a-changing-world.md#n62-disasters) | 🟨 First cut |
 | Living world · S6 | [N63 Exploration, roads and new settlements](roadmap/living-world/stage-6-a-changing-world.md#n63-exploration-roads-and-new-settlements) | 🟨 First cut |
-| Living world · S6 | [N64 New kingdoms](roadmap/living-world/stage-6-a-changing-world.md#n64-new-kingdoms) | ⬜ Planned |
+| Living world · S6 | [N64 New kingdoms](roadmap/living-world/stage-6-a-changing-world.md#n64-new-kingdoms) | 🟨 First cut |
 | Living world · S7 | [N65 The player's view](roadmap/living-world/stage-7-the-player-in-the-world.md#n65-the-players-view) | ⬜ Planned |
 | Living world · S7 | [N66 The player's own life](roadmap/living-world/stage-7-the-player-in-the-world.md#n66-the-players-own-life) | ⬜ Planned |
 | Living world · S7 | [N67 NPCs come to you, and reputation by place](roadmap/living-world/stage-7-the-player-in-the-world.md#n67-npcs-come-to-you-and-reputation-by-place) | ⬜ Planned |

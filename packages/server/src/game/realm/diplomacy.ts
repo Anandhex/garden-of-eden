@@ -1,3 +1,4 @@
+import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
 import { attackerReady, sideMod, starvedOut } from "../war/campaign.js";
 import { broken } from "../../balance/break.js";
@@ -471,6 +472,7 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
       seat.kingdom = null;
       seat.liege = null;
       seat.freeSince = day;
+      noteBirth(realm, seat.id, (realm.society as { liberators?: Record<string, string> } | undefined)?.liberators?.[f.id] ? "liberation" : "rebels");
       const lead = f.leader ? realm.figures[f.leader] : undefined;
       if (lead) {
         seat.leader = lead.id;

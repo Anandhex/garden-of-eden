@@ -22,6 +22,7 @@ import { peekEcology } from "../game/ecology/model.js";
 import { diseaseOf, peekEpidemics } from "../game/epidemic/model.js";
 import { peekDisasters } from "../game/disaster/model.js";
 import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
+import { BIRTH_WORDS, peekKingdoms } from "../game/kingdoms/model.js";
 import { regionWords } from "../game/ecology/step.js";
 
 /**
@@ -163,6 +164,16 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     sections.push({
       title: `Finds and new places (N63): ${Object.keys(ex.finds).length} found, ${Object.values(ex.finds).filter((f) => f.hamlet).length} settled`,
       rows: Object.values(ex.finds).reverse().slice(0, 25).map((f): Row => [placeName(f.near), `${FIND_WORDS[f.kind]}, day ${f.day}, by ${f.foundBy}${f.claimedBy ? `; claimed day ${f.claimed}` : ""}${f.road ? `; road ${f.road.done !== undefined ? `done day ${f.road.done}` : `begun day ${f.road.start}`}` : ""}${f.hamlet ? `; ${placeName(f.hamlet)} founded` : ""}`, `place:${f.hamlet ?? f.near}`]),
+    });
+  }
+  const nks = peekKingdoms(realm);
+  if (nks && (nks.born.length > 0 || Object.keys(nks.waiting).length > 0)) {
+    sections.push({
+      title: `New kingdoms (N64): ${nks.born.length} born, ${nks.born.filter((b) => !b.ended).length} standing`,
+      rows: [
+        ...nks.born.map((b): Row => [realm.kingdoms[b.id]?.name ?? b.id, `day ${b.day} at ${placeName(b.seat)}, from ${b.from ? (realm.kingdoms[b.from]?.name ?? b.from) : "no crown"}, born of ${BIRTH_WORDS[b.how]}; ${b.answers.map((x) => `${realm.kingdoms[x.k]?.name ?? x.k} ${x.did ?? "deciding"}`).join(", ")}${b.ended ? `; ${b.ended.how} on day ${b.ended.day}` : ""}`, `place:${b.seat}`]),
+        ...Object.entries(nks.waiting).map(([site, since]): Row => [placeName(site), `a free city since day ${since}: the realm is at its cap of kingdoms`, `place:${site}`]),
+      ],
     });
   }
   const court = peekCourt(realm);

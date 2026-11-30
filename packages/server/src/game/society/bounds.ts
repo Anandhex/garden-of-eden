@@ -14,6 +14,8 @@ import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { peekExplore } from "../explore/model.js";
+import { peekKingdoms, standing } from "../kingdoms/model.js";
+import { config } from "../../config.js";
 
 /**
  * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -214,6 +216,15 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     out.push({ name: "hamlets-take", phase: "N63", ok: founded.length < 3 || empty <= founded.length / 2, detail: `${empty} of ${founded.length} founded places given up` });
     const stuck = Object.values(ex.finds).filter((f) => f.road && f.road.done === undefined && day - f.road.start > f.road.days + 2);
     out.push({ name: "roads-finish", phase: "N63", ok: stuck.length === 0, detail: `${Object.values(ex.finds).filter((f) => f.road).length} roads built to finds, ${stuck.length} overdue` });
+  }
+  // ---- N64 ----
+  const nk = peekKingdoms(realm);
+  if (nk) {
+    const now = standing(realm);
+    out.push({ name: "kingdom-cap", phase: "N64", ok: now <= config.maxKingdoms, detail: `${now} kingdoms standing (cap ${config.maxKingdoms}); ${nk.born.length} born in play, ${Object.keys(nk.waiting).length} free cities waiting` });
+    out.push({ name: "new-kingdoms-rare", phase: "N64", ok: nk.born.length <= Math.max(2, years / 3), detail: `${nk.born.length} kingdoms founded in ${years.toFixed(1)} years` });
+    const old = nk.born.filter((b) => day - b.day >= 10 * year);
+    out.push({ name: "kingdoms-survive-sometimes", phase: "N64", ok: old.length < 3 || old.some((b) => !b.ended || b.ended.day - b.day >= 10 * year), detail: `${old.length} founded a decade or more ago, ${old.filter((b) => !b.ended || b.ended.day - b.day >= 10 * year).length} lasted a decade` });
   }
   return out;
 }

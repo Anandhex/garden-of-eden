@@ -4,7 +4,7 @@
 
 Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
-> **In progress** (2026-11-30). N60, N61, N62 and N63 have first cuts (`game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/`). Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`, and a switch in `config.society` (`newKingdoms`) that nothing reads yet.
+> **In progress** (2026-11-30). Every phase has a first cut (`game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/`, `game/kingdoms/`); each phase's status says what is left. Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`.
 
 ## N60: Ecology
 
@@ -109,7 +109,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N64: New kingdoms
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12). Not built: clusters of free places that are allied but not under one seat, a culture of its own (it shares the old kingdom's), a new settlement breaking away (N63), the player founding one and ruling it from a court panel (step 6), and merging by royal marriage.
 
 **Implementation plan:** [plans/n64-new-kingdoms.md](plans/n64-new-kingdoms.md)
 
@@ -120,12 +120,12 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - **Founding:** a capital, a crown faction and a ruler; opinion of the old kingdom starts negative.
 - **Recognition:** other kingdoms accept it, go to war with it or ignore it, by opinion and interest, recorded as treaties.
 - **Endings:** it can be conquered, merge back or split again; all news.
-- **Cap:** at most 6 kingdoms (open decision above).
+- **Cap:** at most `config.maxKingdoms` kingdoms standing, other peoples' included: 12 by default (the overview's open decision; 6 would be full from the first day, with three human and three other peoples' kingdoms).
 
-- [ ] Founding, recognition and endings in `realm/politics.ts` and `diplomacy.ts`
-- [ ] Causes that lead here: a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
-- [ ] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
+- [x] Founding, recognition and endings (in `game/kingdoms/`, using `diplomacy.ts`'s wars and treaties)
+- [~] Causes that lead here (the N63 breakaway is not built): a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
+- [x] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
 - [ ] The player can found one by holding a free settlement that meets the rules (open decision above)
-- [ ] Tests, README, this roadmap
+- [x] Tests (`tests/n64.test.ts`), README, this roadmap
 
 - **Done when:** a settlement that broke away after a revolt holds out, becomes a kingdom with a crown and laws, is recognised by one neighbour and attacked by its old liege, and never pushes the count past the cap.
