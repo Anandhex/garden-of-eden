@@ -186,6 +186,9 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
       if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
     }
     syncRisen(ctx, day);
+    // A risen townsperson whose figure died today (an adventurer lost on a job, N42) dies as a row here, after their place was
+    // counted: count again the places that changed, so the realm's numbers match the rows at the end of the day.
+    for (const id of sites) if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
     // Conditions older than this are no longer needed by any place.
     const behind = Math.min(day, ...[...live].map((id) => store.people.seq(id).stepped));
     store.people.pruneSiteDays(Math.min(day - KEEP_DAYS, behind));

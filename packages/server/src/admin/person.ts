@@ -41,6 +41,7 @@ import { events } from "./events.js";
 import { personSocietySections, placeSocietySections, societyCard } from "./society.js";
 import { classCounts, crowdDay, folkOf, townsperson } from "./folk.js";
 import { playerCard } from "./player.js";
+import { careOf, careWords } from "../game/upkeep/model.js";
 import { nameOfRef, parseRef, refOfId } from "./refs.js";
 
 /**
@@ -520,6 +521,7 @@ function settlementRows(ctx: AdminContext, s: Settlement): Array<[string, string
     ["Food", String(Math.round(s.food))],
     ["Season and stores", seasonLine(realm, s, ctx.world().day)],
     ["Mood", s.mood ? `${MOOD_KINDS.map((k) => `${k} ${Math.round((s.mood as Record<string, number>)[k] ?? 0)}`).join(", ")}${moodLine(s, realm) ? ` · ${moodLine(s, realm)}` : ""}` : "calm"],
+    ["Streets", `${Math.round(careOf(s))}: ${careWords(careOf(s))}${s.careLow !== undefined ? ` since day ${s.careLow}` : ""}`],
     ["Coffers", formatMoney(s.treasury)],
     ["Head", lead ? titled(lead) : "no one", lead ? `figure:${lead.id}` : undefined],
     ["Pays taxes to", liege ? `${liege.name} (${Math.round(s.taxRate * 100)}%${s.arrears > 0 ? `, ${s.arrears} days behind` : ""})` : "no one", liege ? `place:${liege.id}` : undefined],

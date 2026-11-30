@@ -139,3 +139,26 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [ ] Tests, README, this roadmap
 
 - **Done when:** a mistreated slave escapes during a festival, is sheltered by a free kingdom whose relations with the slave kingdom then fall, founds a liberation group that frees others in a raid, and the slave kingdom cracks down; a free kingdom with a "return" policy hands a runaway back for coin and its commoners resent it.
+
+## N71: Upkeep and neglect
+
+**Status:** 🟨 First cut built 2026-11-30 (`game/upkeep/`; `UPKEEP=off`), asked for by the user that day ("the mayor or people of the place invest in the place where they stay; if not, the streets might get dirtier and then there might be robbery and other things"). Placed here because it builds on N69's heads and treasuries and feeds N56's grievances; N61's outbreaks read it (its spread and its starts, more for rats and foul water). Not built: the player paying for the streets or petitioning the head, cleaning-up jobs, an admin chart over time, sprites for refuse and broken shutters.
+
+**Implementation plan:** [plans/n71-upkeep-and-neglect.md](plans/n71-upkeep-and-neglect.md)
+
+**Goal:** a place is only as good as what its people put into it. A head who spends on the streets keeps the place, a greedy one lets it rot, and its well-off residents can step in; a place let go grows dirty, and dirt brings robbery, sickness, unease and anger at the head.
+
+**The rules:** each place has a **care** number (0..100). Each day the head spends on the works from the treasury, by their greed (a skilled steward or clerk makes it go further); the people keep their own doorsteps, more when they prosper; crowding, winter, raids and war wear it down. Twice a year a generous, well-off resident pays for a street in a place gone dirty. Under 50 the place is dirty: prosperity and mood fall, illness rises, the thieves' guild steals more and is seen less, the poor rob their neighbours in the dark lanes, and the people hold it against the head (counted by N56).
+
+- [x] Care per place, the head's spending through the ledger, the people's own care, wear from crowding, winter, raids and war
+- [x] Residents who invest: a donor pays for the streets (coin, a deed, renown, news)
+- [x] Dirt lowers prosperity and raises unease; more illness deaths (until N61); `SiteDay.squalor` for N61
+- [x] Robbery in the lanes, and more and less-seen guild thefts
+- [x] Neglect grievances against the head, counted into bands
+- [x] Talkers know when their place has gone dirty; falling filthy and cleaning up are news with the why
+- [x] Bound `care-band`; tests (`tests/n71.test.ts`)
+- [ ] The player pays for the streets, petitions the head, or takes a cleaning-up job
+- [x] The admin place card shows the streets
+- [ ] Sprites (refuse heaps, broken shutters, unlit lanes) and an admin chart over time
+
+- **Done when:** under a greedy head a town goes filthy within a few years while a generous head's town stays kept; the filthy town has robberies in its lanes and grievances against its head; a rich resident pays to mend its streets and it is news.

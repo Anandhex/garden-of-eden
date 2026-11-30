@@ -1,4 +1,5 @@
 import type { Realm, Settlement } from "../realm/types.js";
+import { squalorOf } from "../upkeep/model.js";
 
 /**
  * Epidemics (N61): the realm's outbreaks, kept in `realm.society.epidemics`. Belief and magic (N50, N51) look here for someone to blame
@@ -96,14 +97,8 @@ export const diseaseOf = (id: string): Disease => DISEASES[id] ?? DISEASES.plagu
 /** How closely a place's people live: hamlets thinly, capitals packed (with N25's crowding of its houses on top). */
 const DENSITY: Record<string, number> = { hamlet: 0.55, village: 0.75, town: 0.95, city: 1.1, capital: 1.15 };
 
-/**
- * The dirt of a place (0..1): N71's squalor from how well it is kept (`care` 0..100 on the place, 65 when unset; squalid under 50), the
- * same rule as game/upkeep/model.ts `squalorOf`. Read from the place itself so this works before and after N71's module is in.
- */
-export function squalorOf(s: Settlement): number {
-  const care = (s as Settlement & { care?: number }).care ?? 65;
-  return care < 50 ? Math.min(1, (50 - care) / 50) : 0;
-}
+/** The dirt of a place (0..1): N71's squalor from how well it is kept (game/upkeep/model.ts). */
+export { squalorOf } from "../upkeep/model.js";
 
 /**
  * How much faster a disease passes between people here than in an ordinary town (plan decision 2): density by size, crowded houses,

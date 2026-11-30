@@ -18,6 +18,7 @@ import { cultureRealmDay } from "../culture/day.js";
 import { peoplesRealmDay, residentsSiteDay } from "../peoples/day.js";
 import { armiesRealmDay, soldiersSiteDay } from "../war/armies.js";
 import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
+import { upkeepSiteDay } from "../upkeep/day.js";
 import { ecologyDay } from "../ecology/step.js";
 import { epidemicsDay } from "../epidemic/day.js";
 import { disastersDay } from "../disaster/day.js";
@@ -41,6 +42,8 @@ export function societySiteDay(ctx: LifeCtx, step: SiteStep, day: number): void 
   timed("society.magic", () => magicSiteDay(ctx, step, day));
   timed("society.residents", () => residentsSiteDay(ctx, step.site, day));
   timed("society.soldiers", () => soldiersSiteDay(ctx, step, day));
+  // Robbery in squalid lanes and neglect held against the head (N71), before the bands count grievances.
+  timed("society.upkeep", () => upkeepSiteDay(ctx, step.site, day));
   // Bands and risings, curfew grievances, runaways (N56, N58, N59).
   timed("society.unrest", () => unrestSiteDay(ctx, step.site, day));
   // The player's name goes on a rumour traced to them in the place they're in (N70); elsewhere the case still opens against "a stranger".

@@ -60,6 +60,8 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - **Admin:** a place's outbreaks on its Society section; an Outbreaks section on the Society card.
 - **Bounds:** `outbreaks-burn-out` (none open for more than two years), `plague-not-apocalypse` (outbreaks kill at most 2% of the realm a year).
 
+- Dirty places (N71, [`squalorOf`](../../packages/server/src/game/upkeep/model.ts)) breed outbreaks and speed their spread.
+
 - **Done when:** a plague that starts in a capital reaches Millbrook only after a carrier arrives, kills people at a rate that depends on crowding, a city closes its gates, and it burns out.
 
 ## N62: Disasters

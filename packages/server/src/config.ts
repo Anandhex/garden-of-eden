@@ -126,6 +126,8 @@ export const config = {
     exploration: (process.env.EXPLORATION ?? "on") !== "off",
     // Free places that hold out become kingdoms, are recognised or fought, fall or merge back (N64, game/kingdoms/).
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
+    /** Upkeep and neglect (N71, game/upkeep/): places kept by their heads and people, or let go to filth and robbery. UPKEEP=off. */
+    upkeep: (process.env.UPKEEP ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

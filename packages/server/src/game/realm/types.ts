@@ -264,6 +264,13 @@ export const SettlementSchema = z.object({
   moodHigh: z.object({ kind: z.string(), since: z.number().int() }).optional(),
   /** The first day of the hunger it is in now (stores under the famine line), for N30's `no-permanent-famine`. */
   hungrySince: z.number().int().optional(),
+  /**
+   * How well the place is kept (N71, game/upkeep/): swept streets, mended roofs, clear drains, lit lanes, 0..100 (absent: the
+   * starting 65). Kept up by the head's spending from the treasury, by its well-off residents and by its people; worn by crowding,
+   * winter, raids and war. `careLow`: the day it fell filthy (under 30), until it is kept again (50), for the news.
+   */
+  care: z.number().min(0).max(100).optional(),
+  careLow: z.number().int().optional(),
   harvest: z
     .object({
       year: z.number().int(),

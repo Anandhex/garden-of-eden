@@ -3,6 +3,7 @@ import { festivalOn } from "../events-calendar.js";
 import { atWar, FAMINE } from "../realm/economy.js";
 import { isTaxDay, WAR_TAX } from "../realm/politics.js";
 import type { Realm, Settlement } from "../realm/types.js";
+import { squalorOf } from "../upkeep/model.js";
 
 /**
  * The mood of a place (N36): six numbers, 0..100, worked out in code each day from what happened there and how many
@@ -25,9 +26,10 @@ export const DOMINANT = 30;
 export const calm = (): Mood => ({ grief: 0, fear: 0, anger: 0, joy: 0, hope: 0, unease: 0 });
 
 /** Where a place's mood settles with nothing happening: a poor or hungry place is uneasy, a thriving one hopeful. */
-export function baseline(s: Pick<Settlement, "prosperity" | "food">): Mood {
+export function baseline(s: Pick<Settlement, "prosperity" | "food" | "care">): Mood {
   const b = calm();
-  b.unease = Math.max(0, Math.round((45 - s.prosperity) * 0.6 + (s.food < 30 ? (30 - s.food) * 0.5 : 0)));
+  // Filthy lanes and robbery after dark unsettle a place too (N71).
+  b.unease = Math.max(0, Math.round((45 - s.prosperity) * 0.6 + (s.food < 30 ? (30 - s.food) * 0.5 : 0) + 20 * squalorOf(s)));
   b.hope = Math.max(0, Math.round((s.prosperity - 55) * 0.5));
   return b;
 }

@@ -4,6 +4,7 @@ import { type Rng, streamFor } from "../dice.js";
 import { directorDay } from "./director.js";
 import { raidsDay, warsDay } from "./diplomacy.js";
 import { economyDay } from "./economy.js";
+import { careRealmDay } from "../upkeep/day.js";
 import { factionsDay } from "./factions.js";
 import { ageFigures, titled } from "./figures.js";
 import { roadDataOf } from "../road/generateRoads.js";
@@ -46,6 +47,8 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     timed("realm.succession", () => successionDay(realm, day, rng("succession")));
     timed("realm.court", () => courtDay(realm, day, rng("court")));
     timed("realm.economy", () => economyDay(realm, day, rng("economy"), opts.live));
+    // Streets kept or let go (N71), out of what the economy left in the coffers.
+    timed("realm.care", () => careRealmDay(realm, day));
     // The people who run places and factions (N69): posts filled, the day's skimming, and on tax days wages and audits before the taxes.
     timed("realm.offices", () => officesDay(realm, day, opts.store, opts.live));
     if (isTaxDay(day)) timed("realm.taxes", () => taxDay(realm, day, rng("taxes")));
