@@ -32,7 +32,13 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
   // A gathering (knights riding to one tournament, N41; pilgrims to one festival, N48) is one stream on the road, however many ride in it.
   const perRoad = new Map<string, Set<string>>();
   for (const j of active) {
-    const key = GATHERINGS.has(j.kind) ? `${j.kind}>${j.turn?.site ?? j.path.at(-1)}` : j.id;
+    // Households moving from one place to the same place on the same day set out together: one company on the road. (A steady drift
+    // from a middling capital to a thriving one, three households a day on a ten-day road, filled a road past the line with no crowd on it.)
+    const key = GATHERINGS.has(j.kind)
+      ? `${j.kind}>${j.turn?.site ?? j.path.at(-1)}`
+      : j.kind === "migrants"
+        ? `migrants>${j.path[0]}>${j.path.at(-1)}>${Math.floor(j.depart / 1440)}`
+        : j.id;
     for (const r of j.roads) perRoad.set(r.id, (perRoad.get(r.id) ?? new Set()).add(key));
   }
   const busiest = Math.max(0, ...[...perRoad.values()].map((x) => x.size));
