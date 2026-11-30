@@ -34,14 +34,19 @@ export function unrestRealmDay(realm: Realm, day: number, store?: WorldStore, li
   playerFactionsDay(realm, store, day);
 }
 
-/** A curfew night kept in, a door kicked in by the watch: grievances against the head who enforces it (N58 decision 3, N56 counts them). */
-export const CURFEW_WRONG = 0.04;
-export const CRACKDOWN_WRONG = 0.02;
+/**
+ * A curfew night kept in, a door kicked in by the watch: grievances against the head who enforces it (N58 decision 3, N56 counts them).
+ * Counted every ORDER_EVERY days for the days between (the chance and the weight are for that stretch), so a big town under a curfew
+ * is read a quarter as often; the weight that builds is the same as a daily 4% at 0.15 and 2% at 0.25.
+ */
+export const ORDER_EVERY = 4;
+export const CURFEW_WRONG = 0.08;
+export const CRACKDOWN_WRONG = 0.04;
 
 export function orderGrievances(ctx: LifeCtx, site: string, day: number): number {
   const { realm, store } = ctx;
   const cond = store.people.siteDay<SiteDay>(site, day);
-  if (!config.chatter || (!cond?.curfew && !cond?.crackdown)) return 0;
+  if (!config.chatter || day % ORDER_EVERY !== 3 || (!cond?.curfew && !cond?.crackdown)) return 0;
   const head = realm.settlements[site]?.leader;
   if (!head) return 0;
   let n = 0;
@@ -49,9 +54,9 @@ export function orderGrievances(ctx: LifeCtx, site: string, day: number): number
     if (r.death !== null || r.away || r.job === "child" || r.job === "guard" || ["noble", "royal", "gentry"].includes(r.cls)) continue;
     const u = unitFor(realm.seed, "order-wrong", r.id, day);
     if (cond.curfew && u < CURFEW_WRONG) {
-      if (addGrievance(store, { who: r.id, against: head, cause: `curfew:${site}:${day}`, weight: 0.15, day })) n++;
+      if (addGrievance(store, { who: r.id, against: head, cause: `curfew:${site}:${day}`, weight: 0.3, day })) n++;
     } else if (cond.crackdown && u < CURFEW_WRONG + CRACKDOWN_WRONG) {
-      if (addGrievance(store, { who: r.id, against: head, cause: `crackdown:${site}:${day}`, weight: 0.25, day })) n++;
+      if (addGrievance(store, { who: r.id, against: head, cause: `crackdown:${site}:${day}`, weight: 0.5, day })) n++;
     }
   }
   return n;
