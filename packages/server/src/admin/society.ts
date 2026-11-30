@@ -18,6 +18,12 @@ import { peekArmies, rollOfTheFallen, type SoldierData } from "../game/war/armie
 import { campOfArmy } from "../game/war/campaign.js";
 import type { PersonRow } from "../store/peopleStore.js";
 import type { AdminContext } from "./context.js";
+import { peekEcology } from "../game/ecology/model.js";
+import { diseaseOf, peekEpidemics } from "../game/epidemic/model.js";
+import { peekDisasters } from "../game/disaster/model.js";
+import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
+import { BIRTH_WORDS, peekKingdoms } from "../game/kingdoms/model.js";
+import { regionWords } from "../game/ecology/step.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -89,6 +95,18 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   const residents = (peoplesOf(realm)?.residents ?? []).filter((x) => x.site === site);
   for (const r of residents.slice(0, 12)) rows.push(["Of another people", `${nameOf(ctx, r.id)}, ${r.species}${r.clever ? "" : " (doesn't talk)"}, since day ${r.day}`, refOf(ctx, r.id)]);
   for (const a of peekArmies(realm).filter((x) => (x.levy[site] ?? 0) > 0)) rows.push(["Levy", `${a.id}: owes ${a.levy[site]}, sent ${a.raised[site] ?? 0} (${a.status})`]);
+  const land = peekEcology(realm)?.regions[site];
+  if (land) {
+    rows.push(["Land (N60)", regionWords(land)]);
+    rows.push(["Taken this season", Object.entries(land.draws).map(([k, v]) => `${k} ${Math.round(v)}`).join(", ") || "nothing"]);
+    if (land.hungryAttacks) rows.push(["Hungry packs", `${land.hungryAttacks} attacks with the deer short`]);
+  }
+  for (const o of (peekEpidemics(realm)?.outbreaks ?? []).filter((x) => x.site === site).slice(-6)) rows.push(["Outbreak (N61)", `${diseaseOf(o.disease).name} since day ${o.since}${o.ended !== undefined ? `, over day ${o.ended}` : ""}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick now, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; came by ${o.via ?? "?"}${o.quarantine !== undefined ? `; gates shut day ${o.quarantine}` : ""}${o.blamed ? `; blamed ${realm.factions[o.blamed]?.name ?? o.blamed}` : ""}`]);
+  const sf = realm.settlements[site]?.founded;
+  if (sf) rows.push(["Founded (N63)", `day ${sf.day} from ${realm.settlements[sf.from]?.name ?? sf.from}, ${sf.how}`]);
+  for (const d of (peekDisasters(realm)?.list ?? []).filter((x) => x.site === site).slice(-6)) rows.push([`Disaster (N62): ${d.kind}`, `day ${d.day}, ${d.cause}${d.burned ? `: ${d.burned.length} buildings burned (${d.houses} homes)` : ""}${d.dead ? `, ${d.dead} dead` : ""}${d.trapped || d.trappedCount !== undefined ? `; trapped ${d.trapped?.length ?? "?"}, rescued ${d.rescued?.length ?? 0}, lost ${d.lost?.length ?? 0}` : ""}${d.relief ? ("coin" in d.relief ? `; relief from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}` : `; no help from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}`) : ""}`]);
+  const ore = peekEcology(realm)?.deposits[site];
+  if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
   return [{ title: "Society (N45–N55)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident or levy on record"]] }];
 }
 
@@ -114,6 +132,49 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     sections.push({ title: "Secrets and blackmail", rows: [["Kept", String(secrets.length)], ["Demands open", String(demands.length)], ...demands.slice(0, 10).map((d): Row => ["Demand", `${nameOf(ctx, d.a)} of ${nameOf(ctx, d.b)}: ${(d.data as { amount?: number }).amount ?? "?"} copper (${d.status})`, refOf(ctx, d.b)])] });
     const fabs = store.records.list<{ subjectName: string; claim: string; by: string; investigated?: { found?: string; hops: number } }>("fabrication");
     sections.push({ title: `Rumours planted (${fabs.length})`, rows: fabs.slice(-20).reverse().map((f): Row => [placeName(f.site), `that ${f.data.subjectName} ${f.data.claim}, by ${nameOf(ctx, f.data.by)} (${f.status}${f.data.investigated ? `; investigated, ${f.data.investigated.found ? `traced to ${nameOf(ctx, f.data.investigated.found)}` : "not traced"} in ${f.data.investigated.hops} hops` : ""}; ${store.knowledge.holders(`r:${f.id}`).length} have heard it)`]) });
+  }
+  const eco = peekEcology(realm);
+  if (eco) {
+    const regions = Object.values(eco.regions).sort((x, y) => x.stock.deer / Math.max(1, x.cap.deer) - y.stock.deer / Math.max(1, y.cap.deer));
+    sections.push({
+      title: `Nature (N60): ${regions.length} lands, emptiest first`,
+      rows: [
+        ...eco.series.slice(-8).map((p): Row => [`Day ${p.day}`, `deer ${p.deer}, small game ${p.small_game}, wolves ${p.wolves}, bears ${p.bears}, fish ${p.fish}, timber ${p.timber}, herbs ${p.herbs}`]),
+        ...regions.slice(0, 25).map((r): Row => [placeName(r.site), regionWords(r), `place:${r.site}`]),
+        ...Object.values(eco.deposits).filter((d) => d.prospecting !== undefined).map((d): Row => [`Mine, ${placeName(d.site)}`, `${d.ore} of ${d.start} ore left${d.closed !== undefined ? ", worked out" : ", prospectors out"}`, `place:${d.site}`]),
+      ],
+    });
+  }
+  const epi = peekEpidemics(realm);
+  if (epi && epi.outbreaks.length > 0) {
+    sections.push({
+      title: `Outbreaks (N61): ${epi.outbreaks.filter((o) => o.ended === undefined).length} open`,
+      rows: [...epi.outbreaks].reverse().slice(0, 30).map((o): Row => [placeName(o.site), `${diseaseOf(o.disease).name}, day ${o.since}${o.ended !== undefined ? `–${o.ended}` : ", open"}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; by ${o.via ?? "?"}${o.quarantine !== undefined ? "; gates shut" : ""}`, `place:${o.site}`]),
+    });
+  }
+  const dis = peekDisasters(realm);
+  if (dis && dis.list.length > 0) {
+    sections.push({
+      title: `Disasters (N62): ${dis.list.length} kept`,
+      rows: [...dis.list].reverse().filter((d) => d.kind !== "drought").slice(0, 25).map((d): Row => [placeName(d.site), `${d.kind}, day ${d.day}: ${d.cause}${d.burned ? `; ${d.burned.length} burned` : ""}; ${d.dead} dead${d.relief ? ("coin" in d.relief ? "; relief sent" : "; no help") : ""}`, `place:${d.site}`]),
+    });
+  }
+  const ex = peekExplore(realm);
+  if (ex && Object.keys(ex.finds).length > 0) {
+    sections.push({
+      title: `Finds and new places (N63): ${Object.keys(ex.finds).length} found, ${Object.values(ex.finds).filter((f) => f.hamlet).length} settled`,
+      rows: Object.values(ex.finds).reverse().slice(0, 25).map((f): Row => [placeName(f.near), `${FIND_WORDS[f.kind]}, day ${f.day}, by ${f.foundBy}${f.claimedBy ? `; claimed day ${f.claimed}` : ""}${f.road ? `; road ${f.road.done !== undefined ? `done day ${f.road.done}` : `begun day ${f.road.start}`}` : ""}${f.hamlet ? `; ${placeName(f.hamlet)} founded` : ""}`, `place:${f.hamlet ?? f.near}`]),
+    });
+  }
+  const nks = peekKingdoms(realm);
+  if (nks && (nks.born.length > 0 || Object.keys(nks.waiting).length > 0)) {
+    sections.push({
+      title: `New kingdoms (N64): ${nks.born.length} born, ${nks.born.filter((b) => !b.ended).length} standing`,
+      rows: [
+        ...nks.born.map((b): Row => [realm.kingdoms[b.id]?.name ?? b.id, `day ${b.day} at ${placeName(b.seat)}, from ${b.from ? (realm.kingdoms[b.from]?.name ?? b.from) : "no crown"}, born of ${BIRTH_WORDS[b.how]}; ${b.answers.map((x) => `${realm.kingdoms[x.k]?.name ?? x.k} ${x.did ?? "deciding"}`).join(", ")}${b.ended ? `; ${b.ended.how} on day ${b.ended.day}` : ""}`, `place:${b.seat}`]),
+        ...Object.entries(nks.waiting).map(([site, since]): Row => [placeName(site), `a free city since day ${since}: the realm is at its cap of kingdoms`, `place:${site}`]),
+      ],
+    });
   }
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });

@@ -1,0 +1,227 @@
+import type { WorldStore } from "../db.js";
+import { streamFor, unitFor } from "../dice.js";
+import { ecologyOf, newDeposit, peekEcology } from "../ecology/model.js";
+import { departHouseholds } from "../people/migration.js";
+import { residents } from "../realm/figures.js";
+import { sink, transfer } from "../realm/ledger.js";
+import { realmNews, tally } from "../realm/log.js";
+import { placeName } from "../realm/names.js";
+import type { Realm, Settlement } from "../realm/types.js";
+import { roadDataOf } from "../road/generateRoads.js";
+import { dailyChance } from "../weather.js";
+import { tileOf } from "@garden-of-eden/shared";
+import { exploreOf, FIND_TERRAIN, FIND_WORDS, type ExploreState, type Find, type FindKind } from "./model.js";
+
+/**
+ * Exploration, roads and new settlements (N63), the realm's day, run by society/day.ts:
+ *
+ * 1. **Trips:** a place whose mine runs low sends its prospectors out (N60's `prospects`); now and then a place's hunters look round the
+ *    country within a day's walk. A trip takes a few days.
+ * 2. **Finds,** weighted by the land: ore in the hills, timber in the forest, peat in the marsh, salt on the coast, a ruin anywhere. A find
+ *    is a spot on the realm map clear of every place and road, and news.
+ * 3. **Claims:** the place that found ore claims it when its own mine is low (its surface ore carried out by hand at once), timber when its
+ *    woods are cut (N60).
+ * 4. **Roads:** a claimed find gets a road from the claiming place, paid from its coffers and built over days by its length.
+ * 5. **New settlements:** when the road is done and the place has settlers to spare (people and food), a hamlet is founded at the find:
+ *    its people are households who walk there from the parent (rows, where the people are rows; a number otherwise), the parent is its
+ *    liege, and a road joins them. The rest of the map is not moved: places founded in play are laid out after the first ones (road data).
+ */
+
+/** A place's yearly chance of its hunters looking round the country. */
+export const HUNTERS_YEARLY = 0.25;
+/** Chance a trip finds something, by who went. */
+export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35 } as const;
+/** Copper a road costs per unit of the realm map, and the days of work per unit. */
+export const ROAD_COST_PER_UNIT = 25;
+export const ROAD_DAYS_PER_UNIT = 0.3;
+/** A place must have this many people, and food, to send settlers. */
+export const SETTLERS_FROM = { population: 60, food: 35 };
+/** People who go to found a hamlet (whole households, where the people are rows). */
+export const SETTLER_PEOPLE = 15;
+
+export interface ExploreDayOptions {
+  store?: WorldStore;
+  live?: ReadonlySet<string>;
+}
+
+export function exploreDay(realm: Realm, day: number, opts: ExploreDayOptions = {}): void {
+  const st = exploreOf(realm);
+  setOut(realm, st, day);
+  for (const e of st.expeditions.filter((x) => !x.done && x.back <= day)) comeBack(realm, st, e.id, day);
+  for (const f of Object.values(st.finds).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (f.claimedBy && !f.road) startRoad(realm, f, day);
+    if (f.road && f.road.done === undefined && day >= f.road.start + f.road.days) f.road.done = day;
+    if (f.road?.done !== undefined && !f.hamlet) found(realm, f, day, opts);
+  }
+  if (st.expeditions.length > 200) st.expeditions = st.expeditions.filter((e) => !e.done || day - e.back < 96);
+}
+
+function setOut(realm: Realm, st: ExploreState, day: number): void {
+  const eco = peekEcology(realm);
+  for (const p of eco?.prospects ?? []) {
+    if (p.taken !== undefined || !realm.settlements[p.site] || realm.settlements[p.site]!.abandoned) continue;
+    p.taken = day;
+    st.expeditions.push({ id: `ex${st.next++}`, site: p.site, why: "prospectors", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", p.site, day) * 3) });
+  }
+  for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (s.abandoned || s.way || s.fallen || s.nomadic || s.species || s.kind === "capital" || s.kind === "city") continue;
+    if (st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
+    if (unitFor(realm.seed, "ex-hunters", s.id, day) >= dailyChance(HUNTERS_YEARLY)) continue;
+    if (!residents(realm, s.id).some((f) => f.role === "hunter" || f.role === "adventurer") && s.population < 80) continue;
+    st.expeditions.push({ id: `ex${st.next++}`, site: s.id, why: "hunters", set: day, back: day + 2 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 3) });
+  }
+}
+
+const WEIGHTS: Record<string, Partial<Record<FindKind, number>>> = {
+  hills: { ore: 3, timber: 1, ruin: 1 },
+  forest: { timber: 3, ore: 1, ruin: 1 },
+  marsh: { peat: 3, ruin: 1 },
+  coast: { salt: 3, ruin: 1 },
+  valley: { timber: 1, ore: 1, ruin: 1 },
+  plains: { ruin: 1, timber: 1 },
+};
+
+/** A trip comes home: perhaps with a find. Exported for tests (a trip forced home today). */
+export function comeBack(realm: Realm, st: ExploreState, id: string, day: number): Find | null {
+  const e = st.expeditions.find((x) => x.id === id)!;
+  e.done = true;
+  const s = realm.settlements[e.site];
+  if (!s || s.abandoned) return null;
+  const u = (k: string) => unitFor(realm.seed, "ex", e.id, k);
+  if (u("found") >= FIND_CHANCE[e.why]) return null;
+  const w = e.why === "prospectors" && s.terrain !== "marsh" && s.terrain !== "coast" ? { ore: 4, ...WEIGHTS[s.terrain] } : (WEIGHTS[s.terrain] ?? WEIGHTS.plains!);
+  const total = Object.values(w).reduce((a, x) => a + (x ?? 0), 0);
+  let pick = u("kind") * total;
+  let kind: FindKind = "ruin";
+  for (const [k, v] of Object.entries(w).sort()) {
+    pick -= v ?? 0;
+    if (pick <= 0) {
+      kind = k as FindKind;
+      break;
+    }
+  }
+  const pos = spotNear(realm, st, s, e.id);
+  if (!pos) return null;
+  const f: Find = { id: `fd${st.next++}`, kind, pos, near: s.id, size: kind === "ore" ? newDeposit(realm, s).start : Math.round(200 + 400 * u("size")), foundBy: `${e.why === "prospectors" ? "prospectors" : "hunters"} from ${s.name}`, day };
+  st.finds[f.id] = f;
+  e.found = f.id;
+  tally(realm, "finds");
+  const dir = compass(pos.x - s.pos.x, pos.y - s.pos.y);
+  realmNews(realm, day, s.id, "discovery", `${cap(f.foundBy)} found ${FIND_WORDS[kind]} in the ${kind === "ore" ? "hills" : "country"} ${dir} of ${s.name}.`, kind === "ore" || kind === "ruin" ? 5 : 4, [s.name]);
+  claim(realm, f, day);
+  return f;
+}
+
+/** A spot within a day's walk, clear of every place (a hamlet's room) and every road. */
+function spotNear(realm: Realm, st: ExploreState, s: Settlement, salt: string): { x: number; y: number } | null {
+  const roads = roadDataOf(realm).roads;
+  for (let k = 0; k < 12; k++) {
+    const a = unitFor(realm.seed, "ex-spot", salt, k, "a") * Math.PI * 2;
+    const r = 12 + 16 * unitFor(realm.seed, "ex-spot", salt, k, "r");
+    const p = { x: Math.round(s.pos.x + Math.cos(a) * r), y: Math.round(s.pos.y + Math.sin(a) * r) };
+    if (p.x < 5 || p.y < 5 || p.x > 995 || p.y > 995) continue;
+    if (Object.values(realm.settlements).some((o) => Math.hypot(o.pos.x - p.x, o.pos.y - p.y) < 10)) continue;
+    if (Object.values(st.finds).some((o) => Math.hypot(o.pos.x - p.x, o.pos.y - p.y) < 8)) continue;
+    const t = { x: tileOf(p.x), y: tileOf(p.y) };
+    if (roads.some((rd) => rd.pts.some((q) => Math.abs(q.x - t.x) < 500 && Math.abs(q.y - t.y) < 500))) continue;
+    return p;
+  }
+  return null;
+}
+
+/** The finder's place claims what it needs: ore when its own mine is low, timber when its woods are cut. */
+export function claim(realm: Realm, f: Find, day: number): boolean {
+  const s = realm.settlements[f.near];
+  if (!s || f.claimedBy) return false;
+  const eco = peekEcology(realm);
+  const dep = eco?.deposits[s.id];
+  const wants =
+    f.kind === "ore" ? !dep || dep.prospecting !== undefined || dep.ore < dep.start * 0.3 : f.kind === "timber" ? (eco?.regions[s.id] ? eco.regions[s.id]!.stock.timber < eco.regions[s.id]!.cap.timber * 0.5 : false) : false;
+  if (!wants) return false;
+  f.claimedBy = s.id;
+  f.claimed = day;
+  if (f.kind === "ore") {
+    // The surface ore is carried out by hand at once: the old mine works again a while, at the find's cost.
+    const d = (ecologyOf(realm).deposits[s.id] ??= newDeposit(realm, s));
+    const surface = Math.round(f.size * 0.3);
+    d.ore += surface;
+    d.start = Math.max(d.start, d.ore);
+    delete d.prospecting;
+    delete d.closed;
+    f.size -= surface;
+    f.worked = day;
+    if ((s.buildings.mine ?? 0) === 0) s.buildings.mine = 1;
+  }
+  tally(realm, "claims");
+  realmNews(realm, day, s.id, "discovery", `${s.name} has claimed the ${FIND_WORDS[f.kind]} its ${f.foundBy.split(" ")[0]} found${f.kind === "ore" ? ", and its miners are carrying ore out of it by hand" : ""}.`, 4, [s.name]);
+  return true;
+}
+
+function startRoad(realm: Realm, f: Find, day: number): void {
+  const s = realm.settlements[f.claimedBy!];
+  if (!s || s.abandoned) return;
+  const units = Math.hypot(f.pos.x - s.pos.x, f.pos.y - s.pos.y);
+  const cost = Math.round(units * ROAD_COST_PER_UNIT);
+  if (s.treasury < cost * 1.2) return;
+  sink(realm, `s:${s.id}`, cost, `the road to the ${FIND_WORDS[f.kind]}`, undefined, day);
+  f.road = { from: s.id, start: day, days: Math.max(4, Math.ceil(units * ROAD_DAYS_PER_UNIT)), cost };
+  tally(realm, "roads_begun");
+  realmNews(realm, day, s.id, "building", `${s.name} has begun a road out to the ${FIND_WORDS[f.kind]}.`, 3, [s.name]);
+}
+
+/** Settlers go out along the finished road and found a hamlet at the find. Returns its id, or null while there are none to spare. */
+export function found(realm: Realm, f: Find, day: number, opts: ExploreDayOptions = {}): string | null {
+  const parent = realm.settlements[f.road?.from ?? f.claimedBy ?? f.near];
+  if (!parent || parent.abandoned || parent.population < SETTLERS_FROM.population || parent.food < SETTLERS_FROM.food) return null;
+  const rng = streamFor(realm.seed, "found", f.id);
+  const taken = new Set([...Object.values(realm.settlements).map((x) => x.name), ...Object.values(realm.kingdoms).map((k) => k.name)]);
+  const name = placeName(rng, taken);
+  let id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `hamlet_${f.id}`;
+  while (realm.settlements[id]) id = `${id}_${f.id}`;
+  const h: Settlement = {
+    id,
+    name,
+    kind: "hamlet",
+    kingdom: parent.kingdom,
+    liege: parent.id,
+    leader: null,
+    pos: { ...f.pos },
+    terrain: FIND_TERRAIN[f.kind],
+    population: 0,
+    prosperity: 40,
+    food: 50,
+    treasury: 0,
+    buildings: { farms: 1, ...(f.kind === "ore" ? { mine: 1 } : {}) },
+    project: null,
+    taxRate: 0.1,
+    arrears: 0,
+    roads: [parent.id],
+    founded: { day, from: parent.id, how: `by the ${FIND_WORDS[f.kind]} ${parent.name}'s ${f.foundBy.split(" ")[0]} found` },
+  };
+  realm.settlements[id] = h;
+  parent.roads = [...parent.roads, id];
+  f.hamlet = id;
+  if (f.kind === "ore") ecologyOf(realm).deposits[id] = { site: id, start: f.size, ore: f.size };
+  // The settlers: households who walk out along the new road (rows), or a number taken from the parent's.
+  const rows = opts.store && opts.store.people.count(parent.id) > 0;
+  if (rows) {
+    const went = departHouseholds({ realm, store: opts.store! }, parent, h, SETTLER_PEOPLE, rng, day);
+    tally(realm, "settlers", went);
+  } else {
+    const n = Math.min(SETTLER_PEOPLE, Math.round(parent.population * 0.08));
+    parent.population -= n;
+    h.population = n;
+    tally(realm, "settlers", n);
+  }
+  transfer(realm, `s:${parent.id}`, `s:${id}`, Math.min(80, Math.floor(parent.treasury * 0.05)), `the founding of ${name}`, undefined, day);
+  tally(realm, "founded");
+  realmNews(realm, day, parent.id, "growth", `Settlers from ${parent.name} have founded ${name} by the ${FIND_WORDS[f.kind]}, and a new road joins the two.`, 6, [parent.name, name]);
+  return id;
+}
+
+function compass(dx: number, dy: number): string {
+  const a = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const dirs = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+  return dirs[(Math.round(a / 45) + 8) % 8]!;
+}
+const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);

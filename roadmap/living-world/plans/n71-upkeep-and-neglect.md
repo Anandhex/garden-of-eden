@@ -42,7 +42,7 @@
 - Bound `care-band` (N22): after year 1, no more than a third of lived-in places filthy at once.
 ### Step 4 (not built): the player's side
 - The player can pay for the streets (a donation at the hall: renown and standing), petition the head, or take a job cleaning up (N42 quests). Admin: a chart of care over time (the place card shows it now). Sprites (G6): refuse heaps, broken shutters, unlit lanes for N31's computed marks.
-### Step 5 (not built): N61 and N62
+### Step 5 (N61 built 2026-11-30 with Stage 6; N62 not yet): N61 and N62
 - N61 reads `squalorOf` in its β and outbreak starts (rats and water kinds most). N62's aftermath: a place that doesn't rebuild loses care.
 
 ## Balance bounds

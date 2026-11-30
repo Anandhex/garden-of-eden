@@ -1,3 +1,4 @@
+import { noteBirth } from "../kingdoms/model.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { Rec } from "../../store/recordStore.js";
 import { config } from "../../config.js";
@@ -361,6 +362,7 @@ export function revolt(ctx: LifeCtx, b: Band, day: number, rng: Rng = streamFor(
         const fig = riseLeader(ctx, lead, site, day);
         install(realm, s, fig, day);
         breakAway(realm, s, day, rng);
+        noteBirth(realm, s.id, "revolt");
         broke = true;
       }
     }

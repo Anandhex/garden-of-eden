@@ -142,7 +142,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N71: Upkeep and neglect
 
-**Status:** 🟨 First cut built 2026-11-30 (`game/upkeep/`; `UPKEEP=off`), asked for by the user that day ("the mayor or people of the place invest in the place where they stay; if not, the streets might get dirtier and then there might be robbery and other things"). Placed here because it builds on N69's heads and treasuries and feeds N56's grievances; N61's outbreaks read it next. Not built: the player paying for the streets or petitioning the head, cleaning-up jobs, an admin chart over time, sprites for refuse and broken shutters.
+**Status:** 🟨 First cut built 2026-11-30 (`game/upkeep/`; `UPKEEP=off`), asked for by the user that day ("the mayor or people of the place invest in the place where they stay; if not, the streets might get dirtier and then there might be robbery and other things"). Placed here because it builds on N69's heads and treasuries and feeds N56's grievances; N61's outbreaks read it (its spread and its starts, more for rats and foul water). Not built: the player paying for the streets or petitioning the head, cleaning-up jobs, an admin chart over time, sprites for refuse and broken shutters.
 
 **Implementation plan:** [plans/n71-upkeep-and-neglect.md](plans/n71-upkeep-and-neglect.md)
 

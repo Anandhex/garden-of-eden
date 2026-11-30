@@ -1,4 +1,6 @@
 import { broken } from "../../balance/break.js";
+import { gameShare, minedOut, oreYield, timberCost } from "../ecology/model.js";
+import { mineShut } from "../disaster/model.js";
 import { mint, sink } from "./ledger.js";
 import type { Rng } from "../dice.js";
 import { perDay, seasonDays, seasonOf } from "../weather.js";
@@ -77,7 +79,7 @@ export function tradeTreaties(realm: Realm, s: Settlement, day: number): number 
 
 /** Copper a settlement earns in a day. */
 export function income(realm: Realm, s: Settlement, day: number): number {
-  const work = (0.4 + 0.25 * level(s, "market") + 0.2 * level(s, "mine") + 0.1 * level(s, "smithy") + 0.1 * level(s, "inn")) * INCOME_PER_HEAD;
+  const work = (0.4 + 0.25 * level(s, "market") + 0.2 * level(s, "mine") * oreYield(realm, s.id) * (mineShut(realm, s.id, day) ? 0 : 1) + 0.1 * level(s, "smithy") + 0.1 * level(s, "inn")) * INCOME_PER_HEAD;
   return Math.round(s.population * work * (s.prosperity / 50) * (1 + 0.15 * tradeTreaties(realm, s, day)) * (atWar(realm, s) ? 0.8 : 1));
 }
 
@@ -86,10 +88,13 @@ export function upkeep(s: Settlement): number {
   return Math.round(3 * sumLevels(s) * KIND_SCALE[s.kind] + 2 * level(s, "barracks") * KIND_SCALE[s.kind]);
 }
 
+/** Meat from the woods (N60): where the game is all but gone, hunters' families go short (up to 3% less food). */
+const gameFood = (share: number): number => 1 - 0.03 * Math.max(0, 0.25 - share) / 0.25;
+
 /** Food made per head before the season, as a share of what's eaten. */
 function baseFood(realm: Realm, s: Settlement): number {
   const workers = residents(realm, s.id).filter((f) => f.role === "farmer" || f.role === "hunter").length;
-  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
+  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
 }
 
 /** Food made per head, as a share of what's eaten (1 = enough): the land, and the farming year (N30, harvest.ts). */
@@ -126,7 +131,7 @@ export function neededBuilding(realm: Realm, s: Settlement, day: number): { buil
   if (guild && level(s, "guildhall") === 0 && can("guildhall")) return { building: "guildhall", why: `for ${guild.name}` };
   if (s.prosperity > 55 && can("market")) return { building: "market", why: "for its trade" };
   if (s.prosperity > 65 && can("temple")) return { building: "temple", why: "to give thanks" };
-  if (s.terrain === "hills" && can("mine")) return { building: "mine", why: "for the ore in the hills" };
+  if (s.terrain === "hills" && can("mine") && !minedOut(realm, s.id)) return { building: "mine", why: "for the ore in the hills" };
   if (s.prosperity > 50 && can("inn")) return { building: "inn", why: "for travellers" };
   if (s.prosperity > 50 && can("smithy")) return { building: "smithy", why: "for tools and blades" };
   return null;
@@ -228,7 +233,7 @@ function build(realm: Realm, s: Settlement, day: number): void {
   const need = neededBuilding(realm, s, day);
   if (!need) return;
   // A good steward or clerk builds for less (N69).
-  const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s));
+  const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s) * timberCost(realm, s.id));
   if (s.treasury < cost * 1.2) return;
   sink(realm, `s:${s.id}`, cost, `building ${need.building}`, undefined, day);
   s.project = { building: need.building, done: day + 4 + level(s, need.building) * 3, cost };
@@ -245,7 +250,9 @@ function growOrEmpty(realm: Realm, s: Settlement, day: number, own = false): voi
     tally(realm, "promotions");
     realmNews(realm, day, s.id, "growth", `${s.name} has grown from a ${was} into a ${next}.`, 5, [s.name]);
   }
-  if (s.population < 8 && s.kind !== "capital") {
+  // A hamlet founded in play (N63) gets a season to fill before it can be given up.
+  const young = s.founded !== undefined && day - s.founded.day < 12;
+  if (s.population < 8 && s.kind !== "capital" && !young) {
     s.abandoned = true;
     const to = neighbours(realm, s.id).sort((a, b) => b.prosperity - a.prosperity)[0];
     // Its people (if they are rows) walk to the neighbour in the day's moves (game/people/migration.ts).

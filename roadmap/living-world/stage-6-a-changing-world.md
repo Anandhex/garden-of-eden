@@ -4,11 +4,11 @@
 
 Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
-> **Not started** (audit, 2026-11-16). What exists: the outbreak state (`game/epidemic/model.ts`, read by N50's and N51's blame rules; nothing starts an outbreak), policy keys for later laws in `realm/policy.ts`, and switches in `config.society` (`ecology`, `epidemics`, `disasters`, `exploration`, `newKingdoms`) that nothing reads.
+> **In progress** (2026-11-30). Every phase has a first cut (`game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/`, `game/kingdoms/`); each phase's status says what is left. Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`.
 
 ## N60: Ecology
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`). Not built: the plan's Voronoi regions of chunks and wild regions (one region a place for now, by its terrain), boar and fox stocks, the player's own kills and gathers drawing the stocks, the browser's tree density, and miners moving to other work when a mine closes.
 
 **Implementation plan:** [plans/n60-ecology.md](plans/n60-ecology.md)
 
@@ -16,17 +16,27 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** predator and prey populations per area rise and fall together (prey grows, predators eat prey, predators starve without it); hunting, clearing and mining draw on stocks that regrow slowly or not at all.
 
-- [ ] Prey and predators per area from N28's species (deer, hares, boar; wolves, bears, foxes), linked to N13's packs and breeding; plants as food for grazers and as stocks that are gathered and regrow
-- [ ] Overhunting empties woods; hungry predators come for herds and villages
-- [ ] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
-- [ ] Stocks visible in the admin view
-- [ ] Tests, README, this roadmap
+- [~] Prey and predators per area from N28's species (deer, small game, fish; wolves, bears), linked to N13's packs and breeding; plants (herbs, timber) as stocks that are gathered and regrow
+- [x] Overhunting empties woods; hungry predators come for herds and villages
+- [x] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
+- [x] Stocks visible in the admin view
+- [x] Tests, README, this roadmap
+
+**What differs from the plan (first cut, 2026-11-30):**
+- **Regions:** one region a place (its catchment), with capacities from its terrain (`ecology/model.ts` `CAPACITY`), not the plan's Voronoi of chunks; there are no wild regions yet. Parameters are in code (`step.ts` `RATES`), not `data/ecology/groups.json`.
+- **The model:** discrete Lotka–Volterra with logistic deer, per-year rates taken a day at a time, spring births and winter losses, a trickle of game back in from the wild (so nothing is wiped out unless people keep taking it). Wolves and deer swing with the seasons, the wolves a season behind; the long multi-year cycle damps out over a few years (logistic prey), which the test and `cycles-exist` accept.
+- **Packs:** a region keeps a continuous predator stock; a wolf or bear pack is the part of it that lives by people. Kills by hunters and fights come off the stock, and the pack's `cap` follows the stock, so packsDay breeds toward it and starves past it. Hunger (deer under half the land's capacity) lets a pack attack before it is full, sooner after its last attack, and more often. Boars and spiders aren't in the model.
+- **Draws:** hunters (figures, plus 2% of a village's people; townsfolk live less off the land) take deer and small game, fishers fish, herbalists gather, everyone burns wood (more in winter) and a building project takes timber. A hungry place hunts twice as hard. Yields scale with the stock. Effects: hunters' families go a little short where game is all but gone (`gameFood`, at most 3%); building costs up to a quarter more where the woods are cut (`timberCost`); cut woods carry fewer deer.
+- **Mines:** a deposit per mine (a few decades of work); the last fifth yields less, under a quarter sends prospectors out (`ecology.prospects`, news), empty closes it (news) and it isn't dug again. N63 takes up the prospectors.
+- **Light wildlife:** `animalsNear` draws fewer beasts where the land's deer or small game is under half its capacity (`abundanceAt`).
+- **Admin:** a place's land, draws, hungry attacks and ore on its Society section; the Society card's Nature section (realm totals each season, the emptiest lands, low mines).
+- **Bounds:** `no-extinction-without-cause` and `cycles-exist` in `society/bounds.ts`; `eco-cost` measured by hand (about 3 ms a day for the whole realm of seed 1).
 
 - **Done when:** over a few simulated years wolf and deer numbers rise and fall out of step, a village that overhunts finds empty woods and wolves at its herds, and Millbrook's mine runs low and its prospectors go looking for more.
 
 ## N61: Epidemics
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`). Not built: the talking cast falling ill (N8's `fallIll`), the player catching, carrying or nursing it, cure quests and herb prices, flight of the rich, armies' camp disease, a dungeon or caravan from far away as a start, and endemic fevers.
 
 **Implementation plan:** [plans/n61-epidemics.md](plans/n61-epidemics.md)
 
@@ -34,11 +44,21 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** an outbreak is modelled per place as susceptible → infected → recovered (or dead), with contact rates from crowding (N16's roster and places) and spread between places by N33's carriers. Code decides; nothing is narrated until someone knows.
 
-- [ ] Outbreaks start from caravans, wars, famine or a dungeon; spread within and between places
-- [ ] Illness and death for the cast (N8's illness) and townsfolk (N25)
-- [ ] Responses: closed gates, quarantine, healers and herbs in demand, flight from cities, blame (a scapegoat faction or cult, N50)
+- [~] Outbreaks start from caravans, wars, famine or a dungeon; spread within and between places
+- [~] Illness and death for the cast (N8's illness) and townsfolk (N25)
+- [~] Responses: closed gates, quarantine, healers and herbs in demand, flight from cities, blame (a scapegoat faction or cult, N50)
 - [ ] The player can catch it, carry it, or help (herbs, a cure quest)
-- [ ] Tests, README, this roadmap
+- [x] Tests, README, this roadmap
+
+**What differs from the plan (first cut, 2026-11-30):**
+- **Diseases** are in code (`epidemic/model.ts` `DISEASES`: plague, pox, flux), not `data/diseases/*.json`. Their days are game days (a year is 48), so one runs its course in a season or two.
+- **The counts** (SEIR) live on the outbreak in `realm.society.epidemics`, not an `outbreaks` table: no schema bump. β is r0 over the sick days times how closely people live there (size, N25's crowding, winter, and N71's squalor once its `care` is on the place: rats and foul water spread most in dirt).
+- **Who dies:** where a place's people are a number, the counts' dead come off its population; where they are rows, the life step kills them through the plague term (`SiteDay.plague` = share sick, `plagueRate` = the disease's daily death rate, `disease` its name on the death record). One source of deaths, not two. Rows get no `ill` field yet.
+- **Carriers:** a journey that sets out from a sick place may carry it (a sick traveller in the party) to where it's going; between places whose people are numbers, the road's travellers carry it (by the smaller place's size and the share sick). Shut gates stop both, and `launch` refuses journeys out of or into a shut place.
+- **Starts:** rats in a crowded town's granaries in summer, the plague after a famine, the flux in a besieged place, the pox among a big place's crowds; dirt raises all of them. About one a year in seed 1's realm.
+- **Responses:** news once three are dead (it then travels like any news); the head shuts the gates (more readily in a big walled place); a cult with a foothold is blamed (N50's persecution policy). N50's and N51's existing blame rules read the open outbreaks.
+- **Admin:** a place's outbreaks on its Society section; an Outbreaks section on the Society card.
+- **Bounds:** `outbreaks-burn-out` (none open for more than two years), `plague-not-apocalypse` (outbreaks kill at most 2% of the realm a year).
 
 - Dirty places (N71, [`squalorOf`](../../packages/server/src/game/upkeep/model.ts)) breed outbreaks and speed their spread.
 
@@ -46,7 +66,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N62: Disasters
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`). Not built: arson (N38's `burn`), floodwater on the map and roads closed by floods, migration away from a burned place, the rescue as an N42 job and a player action in the game's menus (the rule is `rescueMiners`, called by tests only), and fire and flood drawn on the map beyond the burned marks.
 
 **Implementation plan:** [plans/n62-disasters.md](plans/n62-disasters.md)
 
@@ -54,16 +74,25 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** each disaster's chance comes from the place: fires from dense wooden houses, forges and dry weather; floods from rivers and storms; drought from the season (N30); collapses from mines (N63). Seeded and logged.
 
-- [ ] Fire that spreads house to house, fought by townsfolk; floods; droughts; mine collapses that trap miners
-- [ ] Deaths, ruined stores and buildings (marks in N31), rebuilding, migration, relief or neglect from the liege (feeds N58)
-- [ ] Rescue as quests for the player
-- [ ] Tests, README, this roadmap
+- [x] Fire that spreads house to house, fought by townsfolk; floods; droughts; mine collapses that trap miners
+- [~] Deaths, ruined stores and buildings (marks in N31), rebuilding, migration, relief or neglect from the liege (feeds N58)
+- [~] Rescue as quests for the player
+- [x] Tests, README, this roadmap
+
+**What differs from the plan (first cut, 2026-11-30):**
+- **Records** are in `realm.society.disasters`, not a `disasters` table (no schema bump).
+- **Fire** (`fire.ts`) spreads on the place's real map at hour grain in one go, lived or caught up alike: buildings within six tiles are neighbours, catching by closeness and what they're built of (hovels most, halls and temples least), faster when it hasn't rained, in a drought or a storm's wind. A bucket line of townsfolk (a share of the people, at most eight who can reach) gathers over the first hours. Starts are by the place's density, crowding, forges and inns, dryness, winter hearths and dirt (N71). Burned buildings get N31's `burned` marks (rebuilt by `repairDays`), one burned home in ten costs a life (a new `accident` casualty order where the people are rows), and a burned granary or market loses stores. About three fires a year in seed 1's realm, most of one or two buildings, now and then fifteen.
+- **Drought:** judged on the first day of autumn from the spring's and summer's wet days at each place (regional, because the weather is): under 18% is a drought year. Its harvest comes in at 60% (formula places in `harvest.ts`, kept fields in `farm/day.ts`), its land carries less (N60), and fires come easier. News grouped by kingdom.
+- **Flood:** valleys, marshes and coasts in spring, on a storm day after wet days: stores spoiled, a few drowned. No water on the map or closed roads yet.
+- **Collapse:** by the mine's level and how far its deposit is worked (N60). Where the people are rows it traps named miners working there; each day their fellows may dig one out, some die, and after six days nobody is left alive. The mine earns nothing until shored up (8 days). `rescueMiners` is the player's dig (a strength check; one or two brought out).
+- **Aftermath:** for a fire with three homes lost, a flood with dead or spoiled stores, or a collapse with dead, the liege sends relief (coin moved through the ledger) if it can spare three times the need and its head is minded to; otherwise the families of the dead bear a grievance against the liege's head (N58 reads `owed.grievances`).
+- **Bounds:** `disasters-not-apocalypse` (at most 0.5% of the realm a year), `fires-bounded`, `collapses-end`.
 
 - **Done when:** a fire in a crowded town spreads more than one in a hamlet, the burned houses show and are rebuilt, a drought hits harvests, and a mine collapse traps named miners the player can try to save.
 
 ## N63: Exploration, roads and new settlements
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`). Not built: guild adventurers' and the player's own finds (walking N27's wilds), herbs and fish as finds, dungeon mouths, a hamlet breaking away from its liege, trade and raids that know the road is new, and the player's map showing a new place only once they have heard of it (it shows at once).
 
 **Implementation plan:** [plans/n63-exploration-roads-and-new-settlements.md](plans/n63-exploration-roads-and-new-settlements.md)
 
@@ -71,18 +100,18 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** all in code, seeded; the model writes place names and news lines only.
 
-- [ ] **Exploration:** prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
-- [ ] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
-- [ ] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
-- [ ] **New settlements:** a claimed find with a road and spare settlers (from a place with food to spare) gets a hamlet, which grows by N13's size bands; it joins the nearest liege or can break away
-- [ ] New places get maps, localities and townsfolk like every other (N14–N16, N25)
-- [ ] Tests, README, this roadmap
+- [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) are built; guild adventurers and the player are not. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
+- [x] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
+- [x] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
+- [~] **New settlements:** (breaking away is not built) a claimed find with a road and spare settlers (from a place with food to spare) gets a hamlet, which grows by N13's size bands; it joins the nearest liege or can break away
+- [x] New places get maps, localities and townsfolk like every other (N14–N16, N25); places founded in play are laid on the road map after the first ones, so nothing already there moves
+- [x] Tests (`tests/n63.test.ts`), README, this roadmap
 
 - **Done when:** over a simulated year Millbrook's prospectors find iron in the hills, a road is built, a mine is worked and a hamlet founded there, which the player can travel to and which shows on their map once they've heard of it.
 
 ## N64: New kingdoms
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12). Not built: clusters of free places that are allied but not under one seat, a culture of its own (it shares the old kingdom's), a new settlement breaking away (N63), the player founding one and ruling it from a court panel (step 6), and merging by royal marriage.
 
 **Implementation plan:** [plans/n64-new-kingdoms.md](plans/n64-new-kingdoms.md)
 
@@ -93,12 +122,12 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - **Founding:** a capital, a crown faction and a ruler; opinion of the old kingdom starts negative.
 - **Recognition:** other kingdoms accept it, go to war with it or ignore it, by opinion and interest, recorded as treaties.
 - **Endings:** it can be conquered, merge back or split again; all news.
-- **Cap:** at most 6 kingdoms (open decision above).
+- **Cap:** at most `config.maxKingdoms` kingdoms standing, other peoples' included: 12 by default (the overview's open decision; 6 would be full from the first day, with three human and three other peoples' kingdoms).
 
-- [ ] Founding, recognition and endings in `realm/politics.ts` and `diplomacy.ts`
-- [ ] Causes that lead here: a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
-- [ ] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
+- [x] Founding, recognition and endings (in `game/kingdoms/`, using `diplomacy.ts`'s wars and treaties)
+- [~] Causes that lead here (the N63 breakaway is not built): a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
+- [x] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
 - [ ] The player can found one by holding a free settlement that meets the rules (open decision above)
-- [ ] Tests, README, this roadmap
+- [x] Tests (`tests/n64.test.ts`), README, this roadmap
 
 - **Done when:** a settlement that broke away after a revolt holds out, becomes a kingdom with a crown and laws, is recognised by one neighbour and attacked by its old liege, and never pushes the count past the cap.

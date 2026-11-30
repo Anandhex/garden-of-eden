@@ -19,6 +19,12 @@ import { peoplesRealmDay, residentsSiteDay } from "../peoples/day.js";
 import { armiesRealmDay, soldiersSiteDay } from "../war/armies.js";
 import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
 import { upkeepSiteDay } from "../upkeep/day.js";
+import { ecologyDay } from "../ecology/step.js";
+import { epidemicsDay } from "../epidemic/day.js";
+import { disastersDay } from "../disaster/day.js";
+import { exploreDay } from "../explore/day.js";
+import { newKingdomsDay } from "../kingdoms/day.js";
+import { config } from "../../config.js";
 
 /**
  * Stages 4–6 (N45–N64): society, power and a changing world, hooked into the day in two places.
@@ -65,4 +71,14 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (opts.store) timed("society.smuggling", () => thievesRealmDay({ realm, store: opts.store! }, day));
   // Kingdoms answer unrest; runaways on the road; liberation raids; the player's own faction (N57–N59).
   timed("society.unrest", () => unrestRealmDay(realm, day, opts.store, opts.live));
+  // Game, predators, woods and ore: what the land carries and what people take from it (N60).
+  if (config.society.ecology) timed("society.ecology", () => ecologyDay(realm, day));
+  // Outbreaks: counted, carried, answered, ended (N61).
+  if (config.society.epidemics) timed("society.epidemics", () => epidemicsDay(realm, day, opts.live ? { live: opts.live } : {}));
+  // Fires, floods, droughts and mines falling in (N62).
+  if (config.society.disasters) timed("society.disasters", () => disastersDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
+  // Trips into the country, finds claimed, roads built to them, hamlets founded (N63).
+  if (config.society.exploration) timed("society.explore", () => exploreDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
+  // Free places that hold out become kingdoms; the others answer them; new kingdoms fall or merge back (N64).
+  if (config.society.newKingdoms) timed("society.kingdoms", () => newKingdomsDay(realm, day));
 }

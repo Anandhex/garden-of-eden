@@ -1,5 +1,6 @@
 import { seasonDays, seasonOf, weatherAtSite, yearNo } from "../weather.js";
 import { realmNews } from "./log.js";
+import { DROUGHT_YIELD, inDrought } from "../disaster/model.js";
 import type { Realm, Settlement } from "./types.js";
 
 /**
@@ -38,6 +39,8 @@ export function seasonYield(realm: Realm, s: Settlement, day: number, war: boole
   const ideal = SEASON_YIELD[season] ?? 1;
   if (season !== "autumn") return { now: ideal, ideal };
   let now = harvestSpoiled(realm, s, day) ? LOST_DAY : ideal;
+  // A drought year (N62): the harvest comes in thin.
+  if (inDrought(realm, s.id, yearNo(day))) now = 1 + (now - 1) * DROUGHT_YIELD - (1 - DROUGHT_YIELD) * 0.5;
   if (war) now = 1 + (now - 1) * WAR_HANDS;
   return { now, ideal };
 }

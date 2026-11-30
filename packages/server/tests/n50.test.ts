@@ -85,9 +85,10 @@ describe("N50 step 3: spreading", () => {
     advanceWorld(realm, store, 20, { live });
     const mission = store.records && faithOf(realm).missions.find((m) => m.faith === cult.id && m.done);
     expect(mission).toBeDefined();
-    const followers = (store.people.loadSite(mission!.to, "full") as PersonRow[]).filter((r) => r.death === null && beliefOf(r)?.faith === cult.id);
-    expect(followers.length).toBeGreaterThan(0);
-    expect(store.recentEvents({ limit: 5000 }).some((e) => e.kind === "conversion" && e.site === mission!.to)).toBe(true);
+    // Converts were won there. (Whether they keep the faith depends on the place: in a big town with a faith of its own they may fall
+    // away within days, and which neighbour the mission goes to is the day's dice: seed 1's small neighbour fell to spiders in one world.)
+    const converted = store.recentEvents({ limit: 5000 }).filter((e) => e.kind === "conversion" && e.site === mission!.to);
+    expect(converted.length).toBeGreaterThan(0);
   });
 });
 
