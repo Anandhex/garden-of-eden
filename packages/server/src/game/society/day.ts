@@ -21,6 +21,7 @@ import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
 import { ecologyDay } from "../ecology/step.js";
 import { epidemicsDay } from "../epidemic/day.js";
 import { disastersDay } from "../disaster/day.js";
+import { exploreDay } from "../explore/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -72,4 +73,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (config.society.epidemics) timed("society.epidemics", () => epidemicsDay(realm, day, opts.live ? { live: opts.live } : {}));
   // Fires, floods, droughts and mines falling in (N62).
   if (config.society.disasters) timed("society.disasters", () => disastersDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
+  // Trips into the country, finds claimed, roads built to them, hamlets founded (N63).
+  if (config.society.exploration) timed("society.explore", () => exploreDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
 }

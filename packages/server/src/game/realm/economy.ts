@@ -244,7 +244,9 @@ function growOrEmpty(realm: Realm, s: Settlement, day: number, own = false): voi
     tally(realm, "promotions");
     realmNews(realm, day, s.id, "growth", `${s.name} has grown from a ${was} into a ${next}.`, 5, [s.name]);
   }
-  if (s.population < 8 && s.kind !== "capital") {
+  // A hamlet founded in play (N63) gets a season to fill before it can be given up.
+  const young = s.founded !== undefined && day - s.founded.day < 12;
+  if (s.population < 8 && s.kind !== "capital" && !young) {
     s.abandoned = true;
     const to = neighbours(realm, s.id).sort((a, b) => b.prosperity - a.prosperity)[0];
     // Its people (if they are rows) walk to the neighbour in the day's moves (game/people/migration.ts).

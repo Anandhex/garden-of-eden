@@ -4,7 +4,7 @@
 
 Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
-> **In progress** (2026-11-30). N60, N61 and N62 have first cuts (`game/ecology/`, `game/epidemic/`, `game/disaster/`). Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`, and switches in `config.society` (`exploration`, `newKingdoms`) that nothing reads yet.
+> **In progress** (2026-11-30). N60, N61, N62 and N63 have first cuts (`game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/`). Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`, and a switch in `config.society` (`newKingdoms`) that nothing reads yet.
 
 ## N60: Ecology
 
@@ -90,7 +90,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N63: Exploration, roads and new settlements
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`). Not built: guild adventurers' and the player's own finds (walking N27's wilds), herbs and fish as finds, dungeon mouths, a hamlet breaking away from its liege, trade and raids that know the road is new, and the player's map showing a new place only once they have heard of it (it shows at once).
 
 **Implementation plan:** [plans/n63-exploration-roads-and-new-settlements.md](plans/n63-exploration-roads-and-new-settlements.md)
 
@@ -98,12 +98,12 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** all in code, seeded; the model writes place names and news lines only.
 
-- [ ] **Exploration:** prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
-- [ ] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
-- [ ] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
-- [ ] **New settlements:** a claimed find with a road and spare settlers (from a place with food to spare) gets a hamlet, which grows by N13's size bands; it joins the nearest liege or can break away
-- [ ] New places get maps, localities and townsfolk like every other (N14–N16, N25)
-- [ ] Tests, README, this roadmap
+- [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) are built; guild adventurers and the player are not. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
+- [x] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
+- [x] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
+- [~] **New settlements:** (breaking away is not built) a claimed find with a road and spare settlers (from a place with food to spare) gets a hamlet, which grows by N13's size bands; it joins the nearest liege or can break away
+- [x] New places get maps, localities and townsfolk like every other (N14–N16, N25); places founded in play are laid on the road map after the first ones, so nothing already there moves
+- [x] Tests (`tests/n63.test.ts`), README, this roadmap
 
 - **Done when:** over a simulated year Millbrook's prospectors find iron in the hills, a road is built, a mine is worked and a hamlet founded there, which the player can travel to and which shows on their map once they've heard of it.
 

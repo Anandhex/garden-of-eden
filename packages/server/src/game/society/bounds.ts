@@ -13,6 +13,7 @@ import { seasonDays } from "../weather.js";
 import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
+import { peekExplore } from "../explore/model.js";
 
 /**
  * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -157,13 +158,15 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N60 ----
   const eco = peekEcology(realm);
   if (eco) {
-    // A stock near nothing needs a cause: people (or fights) took more than the land's whole capacity of it, or (for wolves) its prey went first.
+    // A stock near nothing needs a cause: people (or fights) took more than the land's whole capacity of it, or (for a predator) its prey
+    // went first or was held down by people's hunting (they took more than the land's whole capacity of it), and the pack starved.
     const bare: string[] = [];
     for (const r of Object.values(eco.regions)) {
       for (const g of [...PREY, ...PREDATORS]) {
         const low = r.low?.[g];
         if (!low || low.share > 0.01 || r.cap[g] < 1) continue;
-        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] || (g === "wolves" && (r.low?.deer?.share ?? 1) < 0.1);
+        const preyGone = (PREDATORS as readonly string[]).includes(g) && PREY.some((p) => (r.low?.[p]?.share ?? 1) < 0.1 || (r.cap[p] >= 1 && (r.taken?.[p] ?? 0) >= r.cap[p]));
+        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] || preyGone;
         if (!caused) bare.push(`${g} at ${r.site}`);
       }
     }
@@ -199,6 +202,18 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     out.push({ name: "fires-bounded", phase: "N62", ok: fires / years / Math.max(1, places) <= 0.3, detail: `${fires} fires in ${years.toFixed(1)} years over ${places} places` });
     const stuck = dis.list.filter((d) => d.kind === "collapse" && d.ended === undefined && day - d.day > 10);
     out.push({ name: "collapses-end", phase: "N62", ok: stuck.length === 0, detail: `${dis.list.filter((d) => d.kind === "collapse").length} collapses kept, ${stuck.length} with miners still down after ten days` });
+  }
+  // ---- N63 ----
+  const ex = peekExplore(realm);
+  if (ex) {
+    const founded = Object.values(realm.settlements).filter((s) => s.founded);
+    const first = Object.values(realm.settlements).filter((s) => !s.founded && !s.way).length;
+    // The map grows, slowly: no more than a new place a year for every ten old ones.
+    out.push({ name: "settling-slow", phase: "N63", ok: founded.length / years <= Math.max(1, first / 10), detail: `${founded.length} places founded in ${years.toFixed(1)} years (${first} first places)` });
+    const empty = founded.filter((s) => s.abandoned).length;
+    out.push({ name: "hamlets-take", phase: "N63", ok: founded.length < 3 || empty <= founded.length / 2, detail: `${empty} of ${founded.length} founded places given up` });
+    const stuck = Object.values(ex.finds).filter((f) => f.road && f.road.done === undefined && day - f.road.start > f.road.days + 2);
+    out.push({ name: "roads-finish", phase: "N63", ok: stuck.length === 0, detail: `${Object.values(ex.finds).filter((f) => f.road).length} roads built to finds, ${stuck.length} overdue` });
   }
   return out;
 }

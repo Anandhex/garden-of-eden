@@ -116,7 +116,7 @@ export const config = {
     epidemics: (process.env.EPIDEMICS ?? "on") !== "off",
     // Fires, floods, droughts, mine collapses (N62, game/disaster/).
     disasters: (process.env.DISASTERS ?? "on") !== "off",
-    // Not built yet (N63–N64): nothing reads these switches; they are here so the env names stay stable when the phases land.
+    // Expeditions, finds, roads and new hamlets (N63, game/explore/).
     exploration: (process.env.EXPLORATION ?? "on") !== "off",
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
   },
