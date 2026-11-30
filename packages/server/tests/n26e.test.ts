@@ -70,8 +70,8 @@ describe("N26 Part E: every traveller is a person of the table", () => {
         }
       }
       // And the other way round: everyone away is on an open journey.
-      // (A soldier is away with their army, N55, which marches by its own rules, not on a journey.)
-      for (const r of store.people.awayRows()) if (parseAway(r.away)!.purpose !== "war") expect(seen.get(r.id), `${r.name} is away`).toBe(parseAway(r.away)!.journey);
+      // (A soldier is away with their army, N55, and a runaway is on the run, N59: each moves by its own rules, not on a journey.)
+      for (const r of store.people.awayRows()) if (!["war", "runaway"].includes(parseAway(r.away)!.purpose)) expect(seen.get(r.id), `${r.name} is away`).toBe(parseAway(r.away)!.journey);
     }
     const kinds = new Set(journeysOf(realm).map((j) => j.kind));
     for (const k of ["market", "caravan", "officials"]) expect(kinds.has(k as Journey["kind"]), k).toBe(true);

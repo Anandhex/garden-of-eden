@@ -8,6 +8,7 @@ import { festivalOn } from "../events-calendar.js";
 import { sentencePerson } from "../law/justice.js";
 import type { SiteDay } from "../people/conditions.js";
 import { recordLifeEvent } from "../people/events.js";
+import { eventRef } from "../gossip/refs.js";
 import { killPerson } from "../people/index.js";
 import { moveRows } from "../people/migration.js";
 import type { LifeCtx } from "../people/step.js";
@@ -92,10 +93,15 @@ export function escapesSiteDay(ctx: LifeCtx, site: string, day: number): string[
   if (!s?.kingdom || !realm.kingdoms[s.kingdom]?.laws.slavery) return [];
   const cond = store.people.siteDay<SiteDay>(site, day);
   const out: string[] = [];
+  // The most anyone here could have today (the worst grievance, the boldest): most slaves are passed over on the roll alone,
+  // without reading what they hold against their master. Same outcome, far fewer reads.
+  const most = Math.min(0.5, ESCAPE_BASE * 7 * 1.4 * 1.01 * Math.max(0, 1 + 2 * (cond?.hope ?? 0)) * (festivalOn(day) ? 3 : 1) * (cond?.crackdown ? 0.3 : 1) * (cond?.curfew ? 0.6 : 1));
   for (const r of store.people.loadSite(site, "full") as PersonRow[]) {
     if (r.cls !== "slave" || r.death !== null || r.away || r.captive || r.job === "child") continue;
+    const u = unitFor(realm.seed, "escape", r.id, day);
+    if (u >= most) continue;
     const { p, parts } = escapeChance(ctx, r, day, cond);
-    if (unitFor(realm.seed, "escape", r.id, day) >= p) continue;
+    if (u >= p) continue;
     escape(ctx, r, day, parts);
     out.push(r.id);
   }
@@ -193,7 +199,7 @@ function runDay(ctx: LifeCtx, run: Runaway, day: number, live?: ReadonlySet<stri
       for (const c of (store.people.loadSite(to.id, "full") as PersonRow[]).filter((x) => x.death === null && x.cls === "commoner" && x.job !== "child" && !x.away).sort((a, b) => a.id.localeCompare(b.id))) {
         if (resent.length >= 6) break;
         if (unitFor(realm.seed, "resent-return", c.id, run.id) >= 0.35) continue;
-        if (addGrievance(store, { who: c.id, against: refK.ruler, cause: `return:${run.id}`, weight: 0.3, day })) resent.push(c.id);
+        if (config.chatter && addGrievance(store, { who: c.id, against: refK.ruler, cause: `return:${run.id}`, weight: 0.3, day })) resent.push(c.id);
       }
     }
     realmNews(realm, day, to.id, "escape", `${r.name}, a slave who ran from ${from.name}, was handed back at ${to.name} for a reward, and taken home in chains.`, 4, [to.name, from.name], { why: `${refK.name} sends runaways back for a reward${resent.length > 0 ? `; ${resent.length} of ${to.name}'s people resent it` : ""}` });
@@ -215,7 +221,9 @@ function caught(ctx: LifeCtx, run: Runaway, r: PersonRow, day: number, why: stri
   const rng = seededRng(Math.floor(unitFor(realm.seed, "runaway-sentence", run.id, day) * 2 ** 31));
   const row = store.people.get(r.id)!;
   sentencePerson(realm, store, row, "runaway", run.data.from, day, rng, []);
-  if (run.data.master) addGrievance(store, { who: r.id, against: run.data.master, cause: run.id, weight: 0.4, day });
+  const ev = recordLifeEvent(realm, store, { kind: "captured", actor: r.id, ...(run.data.master ? { target: run.data.master } : {}), site: run.data.from, day, details: `${r.name} was brought back to ${home?.name ?? "their master"} after running.`, importance: 4, key: `${run.id}:back`, why });
+  // A grievance is chatter (N37): only when it is on, and it points at the event so revenge can name the wrong.
+  if (run.data.master && config.chatter) addGrievance(store, { who: r.id, against: run.data.master, cause: eventRef(ev.id), weight: 0.4, day });
   if (home) {
     const mood = (home.mood ??= {}) as Record<string, number>;
     mood.fear = Math.min(100, (mood.fear ?? 0) + 5);

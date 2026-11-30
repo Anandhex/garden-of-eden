@@ -2,6 +2,7 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import type { Rec } from "../../store/recordStore.js";
 import { config } from "../../config.js";
 import { addGrievance, hateOn, settleAll } from "../chatter/grievance.js";
+import { eventRef } from "../gossip/refs.js";
 import { temperOf } from "../chatter/person.js";
 import { adjustRel, viewOf } from "../chatter/rel.js";
 import { streamFor, unitFor, type Rng } from "../dice.js";
@@ -124,7 +125,7 @@ export function foundBand(ctx: LifeCtx, site: string, o: Oppression, day: number
   const rows = o.aggrieved.map((id) => store.people.get(id)).filter(alive).filter((r) => r.site === site && !r.away && r.job !== "child" && !held.has(r.id));
   if (rows.length < MIN_BAND) return null;
   // The leader: the boldest and most wronged, and the best known.
-  const lead = [...rows].sort((a, b) => standing(ctx, b, o.against, day) - standing(ctx, a, o.against, day) || a.id.localeCompare(b.id))[0]!;
+  const lead = byStanding(ctx, rows, o.against, day)[0]!;
   const joined: BandData["joined"] = { [lead.id]: { day, via: "founded it", parts: joinScore(ctx, lead, o.against, null, day, cond).parts } };
   for (const r of rows) {
     if (r.id === lead.id) continue;
@@ -149,6 +150,12 @@ function standing(ctx: LifeCtx, r: PersonRow, target: string, day: number): numb
   const t = temperOf(r);
   const bold = 0.6 * t.bravery + 0.4 * t.temper;
   return bold * (0.2 + hateOn(ctx.store, r.id, target, day)) * (1 + Math.max(0, r.renown ?? 0) / 50);
+}
+
+/** Rows by standing, highest first (each worked out once, not once per comparison). */
+function byStanding(ctx: LifeCtx, rows: PersonRow[], target: string, day: number): PersonRow[] {
+  const at = new Map(rows.map((r) => [r.id, standing(ctx, r, target, day)]));
+  return [...rows].sort((a, b) => at.get(b.id)! - at.get(a.id)! || a.id.localeCompare(b.id));
 }
 
 /** Has a rising elsewhere been heard of at this place lately (contagion, N56 step 5)? */
@@ -229,7 +236,7 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     return alive(r) && r.site === site;
   });
   if (!d.members.includes(d.leader)) {
-    const next = d.members.filter((m) => m !== "player").map((m) => store.people.get(m)!).sort((x, y) => standing(ctx, y, d.target, day) - standing(ctx, x, d.target, day) || x.id.localeCompare(y.id))[0];
+    const next = byStanding(ctx, d.members.filter((m) => m !== "player").map((m) => store.people.get(m)!), d.target, day)[0];
     if (next) d.leader = next.id;
   }
   // The oppressor gone (dead, moved away, no longer ruling): nothing left to rise against.
@@ -243,10 +250,13 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
   const lying = d.watched !== undefined && day < d.watched;
   // Recruiting by word of mouth: a member sounds out someone they meet, most often someone with their own grievance.
   if (!lying) {
-    const aggrieved = [...new Set(store.social.openAgainst(d.target).map((g) => g.who))].filter((id) => !d.members.includes(id)).sort();
-    const adults = rows.filter((r) => r.death === null && !r.away && r.job !== "child" && r.id !== d.target && !d.members.includes(r.id));
+    // Read only on a day someone is sounded out (most days nobody is): the same picks, far fewer reads.
+    let aggrieved: string[] | null = null;
+    let adults: PersonRow[] | null = null;
     for (const m of d.members.filter((x) => x !== "player").slice(0, 2 + Math.floor(d.members.length / 4))) {
       if (rng() >= 0.35) continue;
+      aggrieved ??= [...new Set(store.social.openAgainst(d.target).map((g) => g.who))].filter((id) => !d.members.includes(id)).sort();
+      adults ??= rows.filter((r) => r.death === null && !r.away && r.job !== "child" && r.id !== d.target && !d.members.includes(r.id));
       const pickAggrieved = aggrieved.length > 0 && rng() < 0.75;
       const id = pickAggrieved ? aggrieved[Math.floor(rng() * aggrieved.length)]! : adults[Math.floor(rng() * Math.max(1, adults.length))]?.id;
       const listener = id ? store.people.get(id) : undefined;
@@ -369,9 +379,9 @@ export function revolt(ctx: LifeCtx, b: Band, day: number, rng: Rng = streamFor(
       captured.push(m);
     }
     // Their families hold the oppressor to blame for the dead.
-    for (const m of dead) {
+    for (const m of config.chatter ? dead : []) {
       const r = store.people.get(m);
-      for (const k of [r?.spouse, r?.mother, r?.father].filter((x): x is string => !!x)) addGrievance(store, { who: k, against: d.target, cause: ev.id, weight: 0.6, day });
+      for (const k of [r?.spouse, r?.mother, r?.father].filter((x): x is string => !!x)) addGrievance(store, { who: k, against: d.target, cause: eventRef(ev.id), weight: 0.6, day });
     }
     const mood = (s.mood ??= {}) as Record<string, number>;
     mood.fear = Math.min(100, (mood.fear ?? 0) + 30);

@@ -41,7 +41,7 @@ export const CRACKDOWN_WRONG = 0.02;
 export function orderGrievances(ctx: LifeCtx, site: string, day: number): number {
   const { realm, store } = ctx;
   const cond = store.people.siteDay<SiteDay>(site, day);
-  if (!cond?.curfew && !cond?.crackdown) return 0;
+  if (!config.chatter || (!cond?.curfew && !cond?.crackdown)) return 0;
   const head = realm.settlements[site]?.leader;
   if (!head) return 0;
   let n = 0;
