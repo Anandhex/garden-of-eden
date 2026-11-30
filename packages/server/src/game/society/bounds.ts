@@ -10,6 +10,12 @@ import { peekArmies, type SoldierData } from "../war/armies.js";
 import type { Mix } from "../culture/day.js";
 import { cultureOfKingdom } from "../culture/model.js";
 import { seasonDays } from "../weather.js";
+import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
+import { peekEpidemics } from "../epidemic/model.js";
+import { peekDisasters } from "../disaster/model.js";
+import { peekExplore } from "../explore/model.js";
+import { peekKingdoms, standing } from "../kingdoms/model.js";
+import { config } from "../../config.js";
 
 /**
  * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -151,5 +157,74 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const slaves = Object.values(realm.kingdoms).some((k) => k.laws.slavery);
   const escapesPerYear = runs.length / years;
   out.push({ name: "escapes-band", phase: "N59", ok: !slaves || escapesPerYear <= Math.max(10, living * 0.004), detail: `${runs.length} escapes in ${years.toFixed(1)} years; ${runs.filter((r) => r.status === "sheltered").length} sheltered, ${runs.filter((r) => r.status === "caught" || r.status === "returned").length} caught or returned` });
+  // ---- N60 ----
+  const eco = peekEcology(realm);
+  if (eco) {
+    // A stock near nothing needs a cause: people (or fights) took more than the land's whole capacity of it, or (for a predator) its prey
+    // went first or was held down by people's hunting (they took more than the land's whole capacity of it), and the pack starved.
+    const bare: string[] = [];
+    for (const r of Object.values(eco.regions)) {
+      for (const g of [...PREY, ...PREDATORS]) {
+        const low = r.low?.[g];
+        if (!low || low.share > 0.01 || r.cap[g] < 1) continue;
+        const preyGone = (PREDATORS as readonly string[]).includes(g) && PREY.some((p) => (r.low?.[p]?.share ?? 1) < 0.1 || (r.cap[p] >= 1 && (r.taken?.[p] ?? 0) >= r.cap[p]));
+        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] || preyGone;
+        if (!caused) bare.push(`${g} at ${r.site}`);
+      }
+    }
+    out.push({ name: "no-extinction-without-cause", phase: "N60", ok: bare.length === 0, detail: bare.length === 0 ? `${Object.keys(eco.regions).length} regions; nothing gone without heavy draws` : `gone without cause: ${bare.slice(0, 6).join(", ")}` });
+    const series = eco.series.slice(1);
+    const span = (g: "deer" | "wolves") => {
+      const xs = series.map((p) => p[g] ?? 0);
+      return { min: Math.min(...xs), max: Math.max(...xs), first: xs[0] ?? 0 };
+    };
+    const deer = span("deer");
+    const wolves = span("wolves");
+    const moves = (x: { min: number; max: number }) => x.max > x.min * 1.05;
+    const sane = (x: { max: number; first: number }) => x.max <= Math.max(1, x.first) * 3;
+    out.push({ name: "cycles-exist", phase: "N60", ok: series.length < 8 || (moves(deer) && moves(wolves) && sane(deer) && sane(wolves)), detail: `deer ${deer.min}–${deer.max}, wolves ${wolves.min}–${wolves.max} over ${series.length} seasons` });
+  }
+  // ---- N61 ----
+  const epi = peekEpidemics(realm);
+  if (epi) {
+    const stuck = epi.outbreaks.filter((o) => o.ended === undefined && day - o.since > 2 * year);
+    out.push({ name: "outbreaks-burn-out", phase: "N61", ok: stuck.length === 0, detail: `${epi.outbreaks.length} outbreaks kept, ${epi.outbreaks.filter((o) => o.ended === undefined).length} open, ${stuck.length} open for more than two years` });
+    const dead = epi.outbreaks.reduce((a, o) => a + o.dead, 0);
+    const perYear = dead / years / Math.max(1, living);
+    out.push({ name: "plague-not-apocalypse", phase: "N61", ok: perYear <= 0.02, detail: `${Math.round(dead)} dead of outbreaks in ${years.toFixed(1)} years among ~${living} people (${(perYear * 100).toFixed(2)}% a year)` });
+  }
+  // ---- N62 ----
+  const dis = peekDisasters(realm);
+  if (dis) {
+    const killed = realm.stats.disaster_dead ?? 0;
+    const perYearDead = killed / years / Math.max(1, living);
+    out.push({ name: "disasters-not-apocalypse", phase: "N62", ok: perYearDead <= 0.005, detail: `${killed} dead of fires, floods and mines in ${years.toFixed(1)} years (${(perYearDead * 100).toFixed(3)}% a year)` });
+    const places = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.way).length;
+    const fires = realm.stats.fires ?? 0;
+    out.push({ name: "fires-bounded", phase: "N62", ok: fires / years / Math.max(1, places) <= 0.3, detail: `${fires} fires in ${years.toFixed(1)} years over ${places} places` });
+    const stuck = dis.list.filter((d) => d.kind === "collapse" && d.ended === undefined && day - d.day > 10);
+    out.push({ name: "collapses-end", phase: "N62", ok: stuck.length === 0, detail: `${dis.list.filter((d) => d.kind === "collapse").length} collapses kept, ${stuck.length} with miners still down after ten days` });
+  }
+  // ---- N63 ----
+  const ex = peekExplore(realm);
+  if (ex) {
+    const founded = Object.values(realm.settlements).filter((s) => s.founded);
+    const first = Object.values(realm.settlements).filter((s) => !s.founded && !s.way).length;
+    // The map grows, slowly: no more than a new place a year for every ten old ones.
+    out.push({ name: "settling-slow", phase: "N63", ok: founded.length / years <= Math.max(1, first / 10), detail: `${founded.length} places founded in ${years.toFixed(1)} years (${first} first places)` });
+    const empty = founded.filter((s) => s.abandoned).length;
+    out.push({ name: "hamlets-take", phase: "N63", ok: founded.length < 3 || empty <= founded.length / 2, detail: `${empty} of ${founded.length} founded places given up` });
+    const stuck = Object.values(ex.finds).filter((f) => f.road && f.road.done === undefined && day - f.road.start > f.road.days + 2);
+    out.push({ name: "roads-finish", phase: "N63", ok: stuck.length === 0, detail: `${Object.values(ex.finds).filter((f) => f.road).length} roads built to finds, ${stuck.length} overdue` });
+  }
+  // ---- N64 ----
+  const nk = peekKingdoms(realm);
+  if (nk) {
+    const now = standing(realm);
+    out.push({ name: "kingdom-cap", phase: "N64", ok: now <= config.maxKingdoms, detail: `${now} kingdoms standing (cap ${config.maxKingdoms}); ${nk.born.length} born in play, ${Object.keys(nk.waiting).length} free cities waiting` });
+    out.push({ name: "new-kingdoms-rare", phase: "N64", ok: nk.born.length <= Math.max(2, years / 3), detail: `${nk.born.length} kingdoms founded in ${years.toFixed(1)} years` });
+    const old = nk.born.filter((b) => day - b.day >= 10 * year);
+    out.push({ name: "kingdoms-survive-sometimes", phase: "N64", ok: old.length < 3 || old.some((b) => !b.ended || b.ended.day - b.day >= 10 * year), detail: `${old.length} founded a decade or more ago, ${old.filter((b) => !b.ended || b.ended.day - b.day >= 10 * year).length} lasted a decade` });
+  }
   return out;
 }

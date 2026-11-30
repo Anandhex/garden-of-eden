@@ -3,6 +3,7 @@
  * (the model proposes, in batches; code's rules are the fallback and do everyone else's); every proposal is checked
  * and limited, applied through the existing systems, recorded with its reasons, and remembered by meaning.
  */
+import { endWar } from "../src/game/realm/diplomacy.js";
 import { days } from "./long.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
@@ -12,7 +13,7 @@ import { streamFor } from "../src/game/dice.js";
 import { recordEvent } from "../src/game/events.js";
 import { worldHash } from "../src/game/hash.js";
 import { liveSites } from "../src/game/people/live.js";
-import { BLANK_OUTLOOK, cycleDue, feelingsOf, OUTLOOK, outlookOf, review, reviewDay, seasonOf } from "../src/game/people/outlook.js";
+import { BLANK_OUTLOOK, cycleDue, feelingsOf, OUTLOOK, outlookOf, review, reviewDay, seasonOf, townHits } from "../src/game/people/outlook.js";
 import { advanceWorld } from "../src/game/people/world.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
@@ -601,8 +602,11 @@ describe("N25b townsfolk change by code's rules", () => {
 
   it("everyone is reviewed every few days, spread over the days", () => {
     const { realm, store, live } = world();
-    const site = [...live][0]!;
     advanceWorld(realm, store, 10, { live });
+    // A live place where nothing shook the whole town in the last days (a raid, say, by hungry wolves: N60), which reviews everyone at
+    // once and so hides the cycle.
+    const site = [...live].find((s) => [8, 9, 10].every((d) => townHits(store.people, s, d).length === 0))!;
+    expect(site).toBeDefined();
     const rows = store.dumpTable("people").filter((r) => r.site === site && r.death === null);
     const reviewed = rows.map((r) => outlookOf({ outlook: r.outlook as string | null }).r);
     // Everyone has been reviewed; their last reviews fall on every one of the last three days.
@@ -615,14 +619,20 @@ describe("N25b townsfolk change by code's rules", () => {
     const site = [...a.live][0]!;
     // Nothing else hard happens there in either world (in a 48-day year a pack may come out of the woods in these 24 days): only the famine differs.
     for (const w of [a, b]) for (const [id, p] of Object.entries(w.realm.packs)) if (p.near === site) delete w.realm.packs[id];
-    const hungry = (w: typeof a) => {
+    // Nor a war: its kingdom is drawn into one on day 7 of seed 1 (an ally of the dwarves), hard times of its own; peace is made at once.
+    const peace = (w: typeof a) => {
+      const k = w.realm.settlements[site]!.kingdom;
+      for (const war of w.realm.wars) if (war.end === undefined && [...war.attackers, ...war.defenders].includes(`k:${k}`)) endWar(w.realm, war, w.realm.day, "none", "test");
+    };
+    const run = (w: typeof a, famine: boolean) => {
       for (let d = 2; d <= 24; d++) {
-        w.realm.settlements[site]!.food = 0;
+        if (famine) w.realm.settlements[site]!.food = 0;
+        peace(w);
         advanceWorld(w.realm, w.store, d, { live: w.live });
       }
     };
-    hungry(a);
-    advanceWorld(b.realm, b.store, 24, { live: b.live });
+    run(a, true);
+    run(b, false);
     const sad = outlooks(a.store, site);
     const calm = outlooks(b.store, site);
     const avg = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;

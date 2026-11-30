@@ -25,6 +25,8 @@ import { beastName } from "./names.js";
 import type { Dungeon, Figure, Pack, Realm } from "./types.js";
 import { sendArrival } from "./arrivals.js";
 import { playerGrade } from "../market/grades.js";
+import { packHunger } from "../ecology/model.js";
+import { noteAttack } from "../ecology/step.js";
 
 /**
  * Beasts and dungeons (N13.6), in code.
@@ -88,8 +90,12 @@ export function packsDay(realm: Realm, day: number, rng: Rng): void {
     }
     // A beast rises to lead the pack.
     if (!p.alpha && p.count >= 5 && rng() < 0.02) crownAlpha(realm, p, day, rng, "beating its rivals for the lead of the pack");
-    // Too many: they come for the settlement.
-    if (p.count >= Math.ceil(p.cap * 0.8) && (p.lastAttack === undefined || day - p.lastAttack >= Math.round(BEAST_REST * config.daysPerYear)) && rng() < dailyChance(BEAST_ATTACK_YEARLY) * (seasonOf(day) === "winter" ? WINTER_HUNGER : 1)) attackFrom(realm, p, day, rng);
+    // Too many, or hungry (the deer gone, N60): they come for the settlement's herds and people.
+    const hunger = config.society.ecology ? packHunger(realm, p) : 0;
+    if ((p.count >= Math.ceil(p.cap * 0.8) || (hunger >= 0.5 && p.count >= 2)) && (p.lastAttack === undefined || day - p.lastAttack >= Math.round(BEAST_REST * config.daysPerYear * (1 - hunger / 2))) && rng() < dailyChance(BEAST_ATTACK_YEARLY) * (seasonOf(day) === "winter" ? WINTER_HUNGER : 1) * (1 + 2 * hunger)) {
+      attackFrom(realm, p, day, rng);
+      noteAttack(realm, p, hunger);
+    }
   }
 }
 

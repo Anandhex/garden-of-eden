@@ -186,7 +186,8 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     const old = oldAgeDaily(r.species, age);
     const fam = famineDaily(sd.famine, r.cls, age, r.species);
     const crowd = sd.crowding > LIVES.crowded ? bg * 0.25 : 0;
-    const pest = sd.plague * 0.02;
+    // An outbreak (N61): the sick among them die at the rate of the disease.
+    const pest = sd.plague * (sd.plagueRate ?? 0.02);
     const total = 1 - (1 - bg) * (1 - old) * (1 - fam) * (1 - crowd) * (1 - pest);
     if (d0 < total) {
       let cause: DeathRecord["cause"];
@@ -195,7 +196,11 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
         const x = d1 * (old + fam + crowd + pest + bg);
         if (x < old) cause = "old-age";
         else if (x < old + fam) cause = "famine";
-        else if (x < old + fam + crowd + pest) cause = "illness";
+        else if (x < old + fam + crowd) cause = "illness";
+        else if (x < old + fam + crowd + pest) {
+          die(r, { cause: "illness", note: sd.disease ?? "illness" });
+          continue;
+        }
         else cause = d2 < 0.7 ? "illness" : "accident";
       }
       die(r, { cause, note: cause === "old-age" ? "old age" : cause });

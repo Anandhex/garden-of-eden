@@ -164,31 +164,38 @@ export function buildRoadData(realm: Realm, opts: { roadsOnly?: boolean } = {}):
   const fpOrdinary = ordinary.map((s) => prints.get(s.id)!);
   const anchors: Anchor[] = all.map((s) => ({ ...centre(s), terrain: s.terrain }));
 
-  // Roads between ordinary places, bent by noise and kept out of other places.
+  // Roads between ordinary places, bent by noise and kept out of other places. The map grows in play (N63): places founded later and
+  // their roads are laid after the realm's first roads, and the first roads, their gates, the rivers and the high passes are worked out
+  // from the first places alone, so a new hamlet never moves a road, a gate, a river or a pass that was already there.
+  const first = (s: Settlement) => !s.founded;
+  const fpFirst = fpOrdinary.filter((f) => first(realm.settlements[f.id]!));
   const roads: RoadPath[] = [];
   const seen = new Set<string>();
-  for (const s of ordinary) {
-    for (const o of [...s.roads].sort()) {
-      const t = realm.settlements[o];
-      if (!t || t.way) continue;
-      const [a, b] = s.id < o ? [s, t] : [t, s];
-      const id = `${a.id}~${b.id}`;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      const fa = prints.get(a.id)!;
-      const fb = prints.get(b.id)!;
-      const ga = gateToward(fa, centre(b), Object.values(fa.gates));
-      const gb = gateToward(fb, centre(a), Object.values(fb.gates));
-      fa.gates[id] = ga;
-      fb.gates[id] = gb;
-      const L = dist(ga, gb);
-      const others = fpOrdinary.filter((f) => f.id !== a.id && f.id !== b.id);
-      const pts = wander(seedOf(`${seed}:${id}`), ga, gb, Math.min(MAX_BEND, BEND * L), others, 28);
-      roads.push({ id, a: a.id, b: b.id, main: MAIN_KINDS.has(a.kind) || MAIN_KINDS.has(b.kind), pts, length: lengthOf(pts) });
+  for (const pass of [0, 1]) {
+    for (const s of ordinary) {
+      for (const o of [...s.roads].sort()) {
+        const t = realm.settlements[o];
+        if (!t || t.way) continue;
+        if ((pass === 0) !== (first(s) && first(t))) continue;
+        const [a, b] = s.id < o ? [s, t] : [t, s];
+        const id = `${a.id}~${b.id}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const fa = prints.get(a.id)!;
+        const fb = prints.get(b.id)!;
+        const ga = gateToward(fa, centre(b), Object.values(fa.gates));
+        const gb = gateToward(fb, centre(a), Object.values(fb.gates));
+        fa.gates[id] = ga;
+        fb.gates[id] = gb;
+        const L = dist(ga, gb);
+        const others = (pass === 0 ? fpFirst : fpOrdinary).filter((f) => f.id !== a.id && f.id !== b.id);
+        const pts = wander(seedOf(`${seed}:${id}`), ga, gb, Math.min(MAX_BEND, BEND * L), others, 28);
+        roads.push({ id, a: a.id, b: b.id, main: MAIN_KINDS.has(a.kind) || MAIN_KINDS.has(b.kind), pts, length: lengthOf(pts) });
+      }
     }
   }
   roads.sort((a, b) => a.id.localeCompare(b.id));
-  markHighRoads(roads, anchors);
+  markHighRoads(roads, all.filter(first).map((s) => ({ ...centre(s), terrain: s.terrain })));
   const cums = new Map(roads.map((r) => [r.id, cumulative(r.pts)]));
 
   if (opts.roadsOnly) return { seed, footprints: [...prints.values()], roads, rivers: [], crossings: [], places: [], anchors };
@@ -214,11 +221,11 @@ export function buildRoadData(realm: Realm, opts: { roadsOnly?: boolean } = {}):
 
   // Rivers: from the hills to the coast, never through a place.
   const rng = seededRng(seedOf(`${seed}:rivers`));
-  const hills = ordinary.filter((s) => s.terrain === "hills" || s.terrain === "forest");
-  const coasts = ordinary.filter((s) => s.terrain === "coast");
+  const hills = ordinary.filter((s) => first(s) && (s.terrain === "hills" || s.terrain === "forest"));
+  const coasts = ordinary.filter((s) => first(s) && s.terrain === "coast");
   const rivers: RiverPath[] = [];
   const sources = [...hills].sort((a, b) => seedOf(`${seed}:${a.id}`) - seedOf(`${seed}:${b.id}`)).slice(0, Math.min(5, Math.max(2, Math.floor(hills.length / 2))));
-  const everyPrint = [...prints.values()];
+  const everyPrint = [...prints.values()].filter((f) => first(realm.settlements[f.id]!));
   for (const s of sources) {
     const from = centre(s);
     const target = coasts.length > 0 ? [...coasts].sort((a, b) => dist(centre(a), from) - dist(centre(b), from))[0]! : null;
@@ -336,7 +343,8 @@ export function buildRoadData(realm: Realm, opts: { roadsOnly?: boolean } = {}):
     }
   }
   places.sort((x, y) => x.id.localeCompare(y.id));
-  return { seed, footprints: everyPrint.sort((x, y) => x.id.localeCompare(y.id)), roads, rivers, crossings, places, anchors };
+  // Every place has its footprint (a founded one too); only the first ones bent the rivers and placed the roadside, above.
+  return { seed, footprints: [...prints.values()].sort((x, y) => x.id.localeCompare(y.id)), roads, rivers, crossings, places, anchors };
 }
 
 /** A point `off` tiles to one side of a road at `t` (side 1 or -1). */

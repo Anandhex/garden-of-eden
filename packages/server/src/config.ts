@@ -28,6 +28,12 @@ export const config = {
   // How many in-game days make a year. NPCs and creatures age (and can die of old age) on this calendar, and every
   // rule stated over a year or a season reads it: write `config.daysPerYear` (or weather.ts `perDay`/`dailyChance`), never a literal.
   daysPerYear: DAYS_PER_YEAR,
+  /**
+   * The most kingdoms standing at once, other peoples' (N54) included (N64): a free place that qualifies past it stays a free city.
+   * 12, the overview's open decision (the stage file said 6, which the three human and three other peoples' kingdoms already fill).
+   * MAX_KINGDOMS overrides.
+   */
+  maxKingdoms: Number(process.env.MAX_KINGDOMS ?? 12),
   // In a fight, real seconds the player has to act. If they don't, their turn is lost and the opponent strikes. 0 turns it off.
   combatTickSeconds: Math.max(0, Number(process.env.COMBAT_TICK_SECONDS ?? 6)),
   // N16: while the player stands about (no talk, no fight), a game minute passes every this many real seconds, so the townsfolk keep moving. 0 turns it off (TIME_FLOW_SECONDS=0).
@@ -96,7 +102,7 @@ export const config = {
    * Stages 4–6 (N45–N64): society, power and a changing world. Each system has its own switch (env `<NAME>=off`): FEUDS (estates, disputes,
    * feuds, affairs: N45), SECRETS (N46), UNDERWORLD (N47), TRIALS (N48), BELIEF (N50), MAGIC (N51), CULTURES (N53), PEOPLES (N54), ARMIES
    * (N55), UNREST (N56–N58), RUNAWAYS (N59), ECOLOGY (N60), EPIDEMICS (N61), DISASTERS (N62), EXPLORATION (N63), NEW_KINGDOMS (N64).
-   * N56–N64 are not built (audit 2026-11-16, N70): their switches are read by nothing yet, as marked below.
+   * N56–N62 have first cuts; N63–N64's switches are read by nothing yet, as marked below.
    */
   society: {
     feuds: (process.env.FEUDS ?? "on") !== "off",
@@ -108,14 +114,17 @@ export const config = {
     cultures: (process.env.CULTURES ?? "on") !== "off",
     peoples: (process.env.PEOPLES ?? "on") !== "off",
     armies: (process.env.ARMIES ?? "on") !== "off",
-    // Not built yet (N56–N64): nothing reads these switches; they are here so the env names stay stable when the phases land.
     unrest: (process.env.UNREST ?? "on") !== "off",
     runaways: (process.env.RUNAWAYS ?? "on") !== "off",
+    // Game, predators, woods and mines (N60, game/ecology/).
     ecology: (process.env.ECOLOGY ?? "on") !== "off",
-    // N61: only the outbreak state reads this (game/epidemic/model.ts); nothing starts an outbreak yet.
+    // Outbreaks started, counted, carried, answered (N61, game/epidemic/).
     epidemics: (process.env.EPIDEMICS ?? "on") !== "off",
+    // Fires, floods, droughts, mine collapses (N62, game/disaster/).
     disasters: (process.env.DISASTERS ?? "on") !== "off",
+    // Expeditions, finds, roads and new hamlets (N63, game/explore/).
     exploration: (process.env.EXPLORATION ?? "on") !== "off",
+    // Free places that hold out become kingdoms, are recognised or fought, fall or merge back (N64, game/kingdoms/).
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
