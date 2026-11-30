@@ -12,6 +12,7 @@ import { cofferMod, placeInst, unrun, worksMod } from "../office/posts.js";
 import { noteDay } from "../office/repute.js";
 import { judgeHarvest, noteHarvest, seasonYield } from "./harvest.js";
 import { peopleOf } from "../../world/species.js";
+import { squalorOf } from "../upkeep/model.js";
 
 /**
  * Prosperity, building and moving (N13.2), a day at a time, in code.
@@ -96,14 +97,19 @@ export function foodRatio(realm: Realm, s: Settlement, day: number): number {
   return baseFood(realm, s) * seasonYield(realm, s, day, atWar(realm, s)).now;
 }
 
-/** Where prosperity is heading: food, coin, safety, taxes and buildings. */
+/** Points of prosperity a place at full squalor loses (N71). */
+export const SQUALOR_PROSPERITY = 8;
+
+/** Where prosperity is heading: food, coin, safety, taxes, buildings and how well it is kept. */
 export function prosperityTarget(realm: Realm, s: Settlement, day: number): number {
   const perHead = s.population > 0 ? income(realm, s, day) / s.population : 0;
   const unsafe = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS ? 15 : 0;
   const war = atWar(realm, s) ? 10 : 0;
   // A place nobody runs (most of its posts empty, N69) drifts lower.
   const neglected = unrun(realm, s) ? 5 : 0;
-  return Math.max(0, Math.min(100, 28 + s.food * 0.25 + Math.min(20, perHead * 15) - unsafe - war - neglected - s.taxRate * 40 + Math.min(15, sumLevels(s) * 1.5)));
+  // Filthy streets drive trade and the better-off away (N71).
+  const squalid = SQUALOR_PROSPERITY * squalorOf(s);
+  return Math.max(0, Math.min(100, 28 + s.food * 0.25 + Math.min(20, perHead * 15) - unsafe - war - neglected - squalid - s.taxRate * 40 + Math.min(15, sumLevels(s) * 1.5)));
 }
 
 /** What a settlement would build next, and why (null: nothing needed). */

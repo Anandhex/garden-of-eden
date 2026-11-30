@@ -38,6 +38,9 @@ export const LIVES = {
   retireAfterElder: 5,
 };
 
+/** At full squalor (N71), illness deaths rise by this share of the background rate. */
+export const SQUALOR_ILLNESS = 0.3;
+
 /** Hazard tables by age for one species and year length, built once. */
 interface Hazards {
   background: Float64Array;

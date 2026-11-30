@@ -5,6 +5,7 @@ import { factionDays, type FactionDay } from "../office/recruit.js";
 import { vacantAt } from "../office/appoint.js";
 import { seasonOf } from "../weather.js";
 import { hopeAt, orderAt } from "../unrest/hope.js";
+import { squalorOf } from "../upkeep/model.js";
 
 /**
  * A place's conditions on a day (N25): the part of the realm's state the lives of its people depend on.
@@ -41,6 +42,8 @@ export interface SiteDay {
   /** The kingdom's order laws today (N58): a curfew from dusk, a crackdown by the watch. Set only when in force. */
   curfew?: boolean;
   crackdown?: boolean;
+  /** How dirty the place is (N71), 0..1: illness, robbery and N61's outbreaks read it. Set only when above 0. */
+  squalor?: number;
   /** Hope among the place's slaves (N59), 0..1: a refuge known of, escapes and raids heard of. Set only where there are slaves. */
   hope?: number;
 }
@@ -76,6 +79,7 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     harvest: s.harvest?.yield ?? s.harvest?.last ?? "normal",
     ...(s.mood ? { mood: { grief: s.mood.grief ?? 0, fear: s.mood.fear ?? 0, anger: s.mood.anger ?? 0, joy: s.mood.joy ?? 0, hope: s.mood.hope ?? 0, unease: s.mood.unease ?? 0 } } : {}),
     ...orderFields(realm, s.id, day),
+    ...(squalorOf(s) > 0 ? { squalor: round(squalorOf(s)) } : {}),
   };
 }
 

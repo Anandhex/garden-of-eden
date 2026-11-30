@@ -2,6 +2,7 @@ import type { WorldStore } from "../game/db.js";
 import { totalCoin, unaccounted } from "../game/realm/ledger.js";
 import type { Realm } from "../game/realm/types.js";
 import { officeSample, type OfficeSample } from "../game/office/bounds.js";
+import { careOf, FILTHY } from "../game/upkeep/model.js";
 
 /**
  * One day of the world, in numbers (N22 decision 2): the runner takes one a day, and the bounds read the series. Later
@@ -32,6 +33,8 @@ export interface Sample {
   office?: OfficeSample;
   /** Splits so far (the realm's tally), for the after-defeat bound. */
   splits?: number;
+  /** How well places are kept (N71): the mean care, and places filthy (under the line) today. */
+  care?: { mean: number; filthy: number };
 }
 
 export interface SampleCtx {
@@ -75,5 +78,6 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     journeys: realm.journeys.length,
     office: officeSample(realm, day),
     splits: realm.stats.splits ?? 0,
+    care: { mean: mean(places.map((s) => careOf(s))), filthy: places.filter((s) => careOf(s) < FILTHY).length },
   };
 }

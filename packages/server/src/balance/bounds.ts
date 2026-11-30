@@ -181,6 +181,18 @@ export const BOUNDS: LongBound[] = [
       return { ok: worst <= 0.1, detail: `at worst ${pct(worst)} of places had fallen` };
     },
   },
+  // ---- N71: upkeep and neglect. ----
+  {
+    id: "care-band",
+    phase: "N71",
+    describe: "after year 1, no more than a third of lived-in places are filthy at once",
+    check: (series, ctx) => {
+      const late = afterYear(series, ctx).filter((s) => s.care);
+      const worst = late.reduce((w, s) => Math.max(w, s.care!.filthy / Math.max(1, s.places)), 0);
+      const mean = late.length > 0 ? late.reduce((a, s) => a + s.care!.mean, 0) / late.length : 0;
+      return { ok: worst <= 1 / 3, detail: `at worst ${pct(worst)} of places filthy; mean care ${Math.round(mean)}` };
+    },
+  },
   // ---- N69: offices, treasuries and renown (measured 2026-11-02, seed 1, slice; see each band). ----
   {
     id: "offices-filled",

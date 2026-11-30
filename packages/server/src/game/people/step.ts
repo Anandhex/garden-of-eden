@@ -17,7 +17,7 @@ import { NEUTRAL_DAY, type SiteDay } from "./conditions.js";
 import type { DeathRecord } from "./death.js";
 import { recordLifeEvent } from "./events.js";
 import { NO_RETIRING, occupationAtAdulthood } from "./jobs.js";
-import { backgroundDaily, birthMultiplier, conceptionDaily, famineDaily, LIVES, oldAgeDaily, seekingDaily } from "./rates.js";
+import { backgroundDaily, birthMultiplier, conceptionDaily, famineDaily, LIVES, oldAgeDaily, seekingDaily, SQUALOR_ILLNESS } from "./rates.js";
 import { ageFrom, ageGapTooWide, canCourtAt, closeKin, inheritRowTraits, isBirthday } from "./rules.js";
 import { traitsOfRow } from "./traits.js";
 
@@ -185,7 +185,8 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     const bg = backgroundDaily(r.species, age);
     const old = oldAgeDaily(r.species, age);
     const fam = famineDaily(sd.famine, r.cls, age, r.species);
-    const crowd = sd.crowding > LIVES.crowded ? bg * 0.25 : 0;
+    // Crowded houses and filthy lanes (N71) both breed sickness.
+    const crowd = (sd.crowding > LIVES.crowded ? bg * 0.25 : 0) + bg * SQUALOR_ILLNESS * (sd.squalor ?? 0);
     const pest = sd.plague * 0.02;
     const total = 1 - (1 - bg) * (1 - old) * (1 - fam) * (1 - crowd) * (1 - pest);
     if (d0 < total) {

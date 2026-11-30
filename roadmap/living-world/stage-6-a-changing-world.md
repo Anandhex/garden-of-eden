@@ -40,6 +40,8 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [ ] The player can catch it, carry it, or help (herbs, a cure quest)
 - [ ] Tests, README, this roadmap
 
+- Dirty places (N71, [`squalorOf`](../../packages/server/src/game/upkeep/model.ts)) breed outbreaks and speed their spread.
+
 - **Done when:** a plague that starts in a capital reaches Millbrook only after a carrier arrives, kills people at a rate that depends on crowding, a city closes its gates, and it burns out.
 
 ## N62: Disasters

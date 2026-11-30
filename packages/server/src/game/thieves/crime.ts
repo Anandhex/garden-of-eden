@@ -14,6 +14,7 @@ import { policyAt, setPolicy } from "../realm/policy.js";
 import type { Realm } from "../realm/types.js";
 import { perDay, seasonDays } from "../weather.js";
 import { denOf, guildAt, type DenData, type Rank } from "./guilds.js";
+import { squalorOf } from "../upkeep/model.js";
 
 /**
  * Crime at scale (N47 decisions 2, 4–6): a den's thefts in its place each day (a batch: how many from its members, the place's wealth, its
@@ -73,13 +74,15 @@ export function crimeDay(ctx: LifeCtx, site: string, day: number): { thefts: num
   if (members.length === 0 || victims.length === 0) return out;
   const crack = policyAt(realm, site, "crackdown", day) === "on";
   const prosperity = (realm.settlements[site]?.prosperity ?? 50) / 50;
-  const watch = Math.min(0.6, (guards.length / Math.max(1, rows.length)) * 8 + (crack ? 0.2 : 0));
+  // Dark, filthy lanes (N71): more thefts, and fewer seen.
+  const squalor = realm.settlements[site] ? squalorOf(realm.settlements[site]!) : 0;
+  const watch = Math.min(0.6, (guards.length / Math.max(1, rows.length)) * 8 + (crack ? 0.2 : 0)) * (1 - 0.4 * squalor);
   const rng = streamFor(realm.seed, "thefts", site, day);
   let stash = den.data.stash;
   for (const m of members.sort((a, b) => a.id.localeCompare(b.id))) {
     const rank = den.data.ranks[m.id] ?? "footpad";
     if (rank === "fence") continue;
-    if (rng() >= perDay(THEFTS_A_YEAR) * (crack ? 0.5 : 1)) continue;
+    if (rng() >= perDay(THEFTS_A_YEAR) * (crack ? 0.5 : 1) * (1 + squalor)) continue;
     // A mark: the better off, more often.
     const v = victims[Math.floor(rng() * victims.length)]!;
     const take = Math.round((5 + 8 * rankOfRow(v)) * prosperity * (rank === "master thief" ? 2 : 1));

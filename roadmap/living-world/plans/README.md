@@ -349,6 +349,7 @@ Every name the model invents goes through the invented-name check (`inventedWord
 4. [N20](n20-stories-drama-liveness.md) step 1 (causes on every event, the `withCause` scope) and [N24](n24-global-reporting.md) steps 2–3 (delivery to the player). N56, N58, N65 and N68 need them.
 5. **In hand (2026-11-26).** Finish N54 and N55 against their plans, or cut the plans down to what was built and record why in the stage file.
 6. N56 → N59 (first cuts built 2026-11-30, in `game/unrest/`; what is left is listed in the stage file), then Stage 6, then Stage 7, with a play after each stage.
+7. [N71](n71-upkeep-and-neglect.md) upkeep and neglect, asked for by the user on 2026-11-30 (first cut built that day, in `game/upkeep/`): places kept by their heads and residents or let go to filth, robbery and grievances. Built beside Stage 6, which reads it (N61's outbreaks use `squalorOf`).
 
 The plans for N27–N68 were written before the slice was played. They are a good starting point, not a contract: if a playtest shows a phase is noise, cut it and record why in the stage file.
 

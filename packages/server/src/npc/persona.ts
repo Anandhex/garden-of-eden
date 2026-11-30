@@ -1,4 +1,5 @@
 import { moodLineHere } from "../game/mood/model.js";
+import { careLineHere } from "../game/upkeep/model.js";
 import { formatTime } from "../game/clock.js";
 import { describeFamily, FAMILY_TALK, familyPresent } from "../game/family.js";
 import { describeQuestsForNpc, findQuest, isQuestTalk } from "../game/quests.js";
@@ -193,6 +194,8 @@ function buildSituation(
     ...(world.sceneLog ?? []),
     today,
     placeMood,
+    // How the place is kept (N71): only when it has gone dirty.
+    careLineHere(world),
     news.length > 0 ? `Recent news: ${news.join(" ")}` : null,
     ...lore,
     // Someone dead was named: what this NPC believes (N13.0). Only when the talk is about them.
