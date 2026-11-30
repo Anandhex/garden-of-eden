@@ -85,7 +85,7 @@ beforeAll(async () => {
     const person = folk.roster.people[3]!;
     const figure = Object.values(realm.figures).find((f) => f.alive && f.role !== "beast")!;
     const dead = Object.values(realm.figures).find((f) => !f.alive);
-    const refs = ["player", "cast:brena", "cast:hale", `figure:${figure.id}`, ...(dead ? [`figure:${dead.id}`] : []), `town:${person.id}`, `place:${town1.id}`, `place:${START()}`, ...Object.keys(town.creaturesHere()).slice(0, 2).map((u) => `beast:${u}`)];
+    const refs = ["player", "cast:brena", "cast:hale", `figure:${figure.id}`, ...(dead ? [`figure:${dead.id}`] : []), `town:${person.id}`, `place:${town1.id}`, `place:${START()}`, "society", "stories", ...Object.keys(town.creaturesHere()).slice(0, 2).map((u) => `beast:${u}`)];
     const out: unknown[] = [];
     out.push(overview(ctx), overview(ctx), health(ctx), events(ctx), events(ctx, { source: "realm", minImportance: 5 }), events(ctx, { person: "player" }), playerView(ctx));
     out.push(search(ctx, "brena"), search(ctx, person.name), search(ctx, "farmer"), search(ctx, "wolf"), search(ctx, ""));
@@ -152,9 +152,11 @@ describe("N17.2 the realm overview shows the map and its numbers", () => {
     expect(o.totals.population).toBe(Object.values(realm.settlements).reduce((a, s) => a + s.population, 0));
     expect(o.totals.kingdoms).toBe(Object.keys(realm.kingdoms).length);
     expect(o.clock.day).toBe(town.world.day);
-    // The map layer: packs where they live, war fronts as lines between seats; caravans wait for N26.
+    // The map layer: packs where they live, war fronts as lines between seats, journeys on the road (N26) and armies in the field (N55).
     expect(o.layer.packs.length).toBe(Object.values(realm.packs).filter((p) => p.count > 0).length);
-    expect(o.layer.missing.join(" ")).toMatch(/N26/);
+    expect(o.layer.missing).toEqual([]);
+    for (const c of o.layer.caravans) expect([c.x, c.y].every(Number.isFinite)).toBe(true);
+    expect(Array.isArray(o.layer.armies)).toBe(true);
   });
 
   it("works out the people by class a few places a request, until every place is in", () => {
@@ -308,7 +310,8 @@ describe("N17.5 pinning a townsperson in another town shows their day hour by ho
     expect(ten.doing).not.toMatch(/asleep/);
     // It is worked out on demand: nothing was simulated, nothing saved.
     expect(c.follow).toEqual({ site: away.id, id: farmer.id });
-    expect(c.sections.some((s) => "unavailable" in s && /N25/.test(s.unavailable))).toBe(true);
+    // N25 is built: no section says it is waiting for it.
+    expect(c.sections.some((s) => "unavailable" in s && /N25/.test(s.unavailable))).toBe(false);
   });
 
   it("can draw their town: the map, the roster and the clock", () => {
@@ -453,6 +456,51 @@ describe("N17.10 health: timings and counts", () => {
     expect(h.summary).toEqual(describeRealm(realm));
     expect(h).toHaveProperty("counts.queue", 0);
     expect(h).toHaveProperty("counts.fights");
+  });
+});
+
+describe("N17.12 what later phases built shows on the admin page", () => {
+  it("shows bands (N56), runaways (N59), smuggling (N47) and prisoners (N55) on the Society card, the place card and the person card", () => {
+    const realm = town.world.realm!;
+    const site = START();
+    const [lead, member, slave] = (store.people.loadSite(site) as Array<{ id: string; name: string }>).slice(0, 3);
+    const day = town.world.day;
+    const put = [
+      { id: "band:test", kind: "band", site, a: lead!.id, b: "x", since: day, status: "open", ended: null, data: { target: "x", as: "row", targetName: "Old Grimsby", creed: "Down with Old Grimsby", leader: lead!.id, members: [lead!.id, member!.id], joined: { [member!.id]: { day, via: "the tavern", parts: [["grievance", 0.5]] } }, secret: "s", event: "e", grew: day, threats: 1 } },
+      { id: "runaway:test", kind: "runaway", site, a: slave!.id, b: null, since: day, status: "running", ended: null, data: { from: site, kingdom: "k", master: null, bounty: 40, festival: false, parts: [["hope", 0.2]] } },
+      { id: "smuggle:test", kind: "smuggle", site, a: member!.id, b: site, since: day, status: "on the road", ended: null, data: { guild: "g", from: site, to: site, cargo: 12, arrives: day + 2, curfew: false } },
+      { id: "prisoner:test", kind: "prisoner", site, a: slave!.id, b: "w", since: day, status: "held", ended: null, data: { war: "w", side: "attackers", rank: "levy" } },
+    ];
+    for (const r of put) store.records.put(r as Parameters<typeof store.records.put>[0]);
+    try {
+      const soc = card(ctx, "society") as AdminCard;
+      const titles = soc.sections.map((x) => x.title).join(" | ");
+      for (const t of ["Unrest by kingdom (N58)", "Bands and risings (N56)", "Runaways (N59)", "Smuggling runs (N47)", "Prisoners of war (N55)", "Townsfolk lives (N25)", "Upkeep (N71)"]) expect(titles, titles).toContain(t);
+      const text = soc.sections.flatMap((x) => ("rows" in x ? x.rows.map((r) => r.join(" ")) : [])).join("\n");
+      expect(text).toMatch(/against Old Grimsby .*led by /);
+      expect(text).toContain(`${slave!.name} ran from`);
+      expect(text).toContain(`${member!.name} for g, 12 cargo`);
+      const place = card(ctx, `place:${site}`) as AdminCard;
+      const rows = place.sections.flatMap((x) => ("rows" in x ? x.rows.map((r) => r[0]) : []));
+      for (const t of ["Band (N56)", "Ran from here (N59)", "Smuggling (N47)", "Taken prisoner here (N55)", "Living roster (N25)", "Last year (N25)"]) expect(rows).toContain(t);
+      const person = card(ctx, `town:${member!.id}`) as AdminCard;
+      const prow = person.sections.flatMap((x) => ("rows" in x ? x.rows : []));
+      const sworn = prow.find((r) => r[0] === "Sworn to a band (N56)");
+      expect(sworn, person.sections.map((x) => x.title).join(" / ") + JSON.stringify(person.sections.find((x) => x.title.startsWith("Society")))).toBeDefined();
+      expect(sworn![1]).toMatch(/Old Grimsby.*the tavern/);
+      void realm;
+    } finally {
+      for (const r of put) store.records.remove(r.id);
+    }
+  });
+
+  it("has a Stories card (N20), and the player's follows and last wait (N34, N35)", () => {
+    const st = card(ctx, "stories") as AdminCard;
+    expect(st.kind).toBe("stories");
+    expect(st.sections.map((x) => x.title).join(" | ")).toMatch(/How alive the world is \(N20\).*Stories \(N20\)/);
+    const titles = (playerView(ctx).sections ?? []).map((x) => x.title);
+    expect(titles.some((t) => t.startsWith("Following (N34)"))).toBe(true);
+    expect(titles).toContain("Moving through time (N35)");
   });
 });
 

@@ -1,5 +1,10 @@
 import type { AdminClock, AdminMapLayer, AdminOverview, ClassCounts } from "@garden-of-eden/shared";
+import { isOnTheRoad, partyAt, unitsOf } from "@garden-of-eden/shared";
 import { ongoing } from "../game/realm/diplomacy.js";
+import { roadDataOf } from "../game/road/generateRoads.js";
+import { journeysOf, lineOf } from "../game/road/journeys.js";
+import { peekArmies } from "../game/war/armies.js";
+import { campOfArmy } from "../game/war/campaign.js";
 import type { Party, Realm } from "../game/realm/types.js";
 import { describeRealm, realmView } from "../game/realm/view.js";
 import type { AdminContext } from "./context.js";
@@ -20,8 +25,8 @@ function seatOf(realm: Realm, p: Party): { x: number; y: number } | null {
   return settlement ? { ...settlement.pos } : null;
 }
 
-/** What the map shows besides the places: packs, war fronts, and (from N26) caravans. */
-export function mapLayer(realm: Realm): AdminMapLayer {
+/** What the map shows besides the places: packs, war fronts, journeys on the road (N26) and armies in the field (N55). */
+export function mapLayer(realm: Realm, minute = (realm.day - 1) * 1440): AdminMapLayer {
   const packs = Object.values(realm.packs)
     .filter((p) => p.count > 0 && realm.settlements[p.near])
     .map((p) => ({ id: p.id, species: p.species, count: p.count, near: p.near, x: realm.settlements[p.near]!.pos.x, y: realm.settlements[p.near]!.pos.y }));
@@ -30,7 +35,22 @@ export function mapLayer(realm: Realm): AdminMapLayer {
     const to = seatOf(realm, w.defenders[0]!);
     return from && to ? [{ attackers: w.attackers.join(" & "), defenders: w.defenders.join(" & "), cause: w.cause, score: w.score, from, to }] : [];
   });
-  return { packs, fronts, caravans: [], missing: ["caravans on the road (from N26)", "armies in the field (from N55)"] };
+  // Journeys on the road now (N26 Part E), each where its formula puts it (the same place the Roads tab gives).
+  const data = roadDataOf(realm);
+  const caravans = journeysOf(realm)
+    .filter((j) => !j.closed && isOnTheRoad(j, minute))
+    .map((j) => {
+      const lead = partyAt(j, lineOf(data, j), minute)[0] ?? { x: 0, y: 0 };
+      return { from: realm.settlements[j.path[0]!]?.name ?? j.path[0]!, to: realm.settlements[j.turn?.site ?? j.path.at(-1)!]?.name ?? "?", x: unitsOf(lead.x), y: unitsOf(lead.y), kind: j.kind, size: j.party.length };
+    });
+  // Armies in the field (N55): each camp, and the place it marches on.
+  const armies = peekArmies(realm).flatMap((a) => {
+    const c = campOfArmy(a);
+    if (!c || a.status === "disbanded") return [];
+    const t = c.target ? realm.settlements[c.target] : undefined;
+    return [{ id: a.id, name: `${a.id.split(":").slice(2).join(":")} (${a.side} in ${a.war})${t ? `, bound for ${t.name}` : ""}${c.siege ? `, besieging ${realm.settlements[c.siege.site]?.name ?? c.siege.site}` : ""}`, x: c.pos.x, y: c.pos.y, ...(t ? { target: { ...t.pos } } : {}), siege: !!c.siege }];
+  });
+  return { packs, fronts, caravans, armies, missing: [] };
 }
 
 /** The whole realm as it is: the map, the numbers, the people by class where worked out. */
@@ -60,7 +80,7 @@ export function overview(ctx: AdminContext): AdminOverview {
   return {
     clock,
     realm: realmView(realm, { sworn: ctx.store?.people.swornByFaction() }),
-    layer: mapLayer(realm),
+    layer: mapLayer(realm, (world.day - 1) * 1440 + world.hour * 60 + (world.minute ?? 0)),
     totals: {
       kingdoms: Object.keys(realm.kingdoms).length,
       settlements: settlements.length,

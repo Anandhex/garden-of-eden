@@ -120,8 +120,14 @@ export function passUntil(town: Town, o: { maxHours: number; conditions: WakeCon
     heard.push({ ref, text, sure: sureWords(k.accuracy ?? 1), source: from, followed: followedRefs.has(ref) });
   }
   heard.sort((a, b) => Number(b.followed) - Number(a.followed) || (p.known![b.ref]!.day - p.known![a.ref]!.day));
-  return { hours, ...(stoppedBy ? { stoppedBy } : {}), heard: heard.slice(0, 12), spent: Math.max(0, money0 - p.money), log };
+  const result: PassResult = { hours, ...(stoppedBy ? { stoppedBy } : {}), heard: heard.slice(0, 12), spent: Math.max(0, money0 - p.money), log };
+  lastPass = { day: w.day, hour: w.hour, asked: o.conditions.map((c) => c.kind), max, result };
+  return result;
 }
+
+/** The player's last wait or skip, for the admin page (kept in memory only, like a talker's recent choices: gone on a restart). */
+let lastPass: { day: number; hour: number; asked: string[]; max: number; result: PassResult } | null = null;
+export const lastPassOf = () => lastPass;
 
 /** The summary of a wait or skip, in lines. */
 export function summaryLines(r: PassResult): string[] {

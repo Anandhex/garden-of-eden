@@ -28,6 +28,7 @@ const views: Record<string, View> = {
   roads: new RoadsView(),
   gossip: new GossipView(),
   society: new SocietyView(),
+  stories: new SocietyView("stories"),
   health: new HealthView(),
 };
 let tab = "overview";
