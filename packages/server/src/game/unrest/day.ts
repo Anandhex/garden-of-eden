@@ -36,12 +36,12 @@ export function unrestRealmDay(realm: Realm, day: number, store?: WorldStore, li
 
 /**
  * A curfew night kept in, a door kicked in by the watch: grievances against the head who enforces it (N58 decision 3, N56 counts them).
- * Counted every ORDER_EVERY days for the days between (the chance and the weight are for that stretch), so a big town under a curfew
- * is read a quarter as often; the weight that builds is the same as a daily 4% at 0.15 and 2% at 0.25.
+ * Counted every ORDER_EVERY days for the days between. Light and few: they feed the anger of those already wronged rather than making a
+ * town of the newly aggrieved (a daily 4% made every place under a curfew rise within a season, and the realm burned).
  */
 export const ORDER_EVERY = 4;
-export const CURFEW_WRONG = 0.08;
-export const CRACKDOWN_WRONG = 0.04;
+export const CURFEW_WRONG = 0.02;
+export const CRACKDOWN_WRONG = 0.02;
 
 export function orderGrievances(ctx: LifeCtx, site: string, day: number): number {
   const { realm, store } = ctx;
@@ -54,9 +54,9 @@ export function orderGrievances(ctx: LifeCtx, site: string, day: number): number
     if (r.death !== null || r.away || r.job === "child" || r.job === "guard" || ["noble", "royal", "gentry"].includes(r.cls)) continue;
     const u = unitFor(realm.seed, "order-wrong", r.id, day);
     if (cond.curfew && u < CURFEW_WRONG) {
-      if (addGrievance(store, { who: r.id, against: head, cause: `curfew:${site}:${day}`, weight: 0.3, day })) n++;
+      if (addGrievance(store, { who: r.id, against: head, cause: `curfew:${site}:${day}`, weight: 0.15, day })) n++;
     } else if (cond.crackdown && u < CURFEW_WRONG + CRACKDOWN_WRONG) {
-      if (addGrievance(store, { who: r.id, against: head, cause: `crackdown:${site}:${day}`, weight: 0.5, day })) n++;
+      if (addGrievance(store, { who: r.id, against: head, cause: `crackdown:${site}:${day}`, weight: 0.25, day })) n++;
     }
   }
   return n;

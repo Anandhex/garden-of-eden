@@ -181,8 +181,8 @@ function runDay(ctx: LifeCtx, run: Runaway, day: number, live?: ReadonlySet<stri
     moveRows(ctx, [r], from, to, day);
     store.people.update(r.id, { cls: "commoner", master: null, master_id: null, job: "labourer", away: null, renown: Math.max(-100, Math.min(100, (r.renown ?? 0) + 10)), origin: JSON.stringify({ site: from.id, day, why: "ran from slavery" }) });
     if (fromK) {
-      refK.opinion[fromK.id] = Math.max(-100, (refK.opinion[fromK.id] ?? 0) - 3);
-      fromK.opinion[refK.id] = Math.max(-100, (fromK.opinion[refK.id] ?? 0) - 8);
+      refK.opinion[fromK.id] = Math.max(-100, (refK.opinion[fromK.id] ?? 0) - 1);
+      fromK.opinion[refK.id] = Math.max(-100, (fromK.opinion[refK.id] ?? 0) - 3);
     }
     realmNews(realm, day, to.id, "escape", `${r.name}, a slave who ran from ${from.name}, was given shelter in ${to.name}: ${refK.name} will not send them back.`, 4, [to.name, from.name], { why: `${refK.name} shelters runaways from ${fromK?.name ?? "abroad"}` });
     return finish(ctx, run, r, day, "sheltered", `${refK.name} shelters runaways from ${fromK?.name ?? "abroad"}`);
@@ -259,6 +259,9 @@ function g0(ctx: LifeCtx, run: Runaway, r: PersonRow, seat: Settlement, day: num
   const rng = seededRng(Math.floor(unitFor(realm.seed, "lib-name", r.id, day) * 2 ** 31));
   const fac = foundFaction(realm, rng, { kind: "rebels", founder: fig, seat: seat.id, creed: `freedom for the slaves of ${fromK.name}`, why: `${r.name} ran from slavery and means to free the rest` }, day);
   store.people.update(r.id, { faction: fac.id, away: null });
+  // Whom it fights: the slave kingdom, not the crown that gave it refuge (realm/diplomacy.ts reads this before a crown moves to crush rebels).
+  const soc = (realm.society ??= {}) as { liberators?: Record<string, string> };
+  (soc.liberators ??= {})[fac.id] = fromK.id;
   // A hidden camp in the wilds near the border (one source for its place: this record).
   const ang = unitFor(realm.seed, "camp", fac.id) * Math.PI * 2;
   const camp = { near: seat.id, x: Math.round(seat.pos.x + Math.cos(ang) * 25), y: Math.round(seat.pos.y + Math.sin(ang) * 25) };

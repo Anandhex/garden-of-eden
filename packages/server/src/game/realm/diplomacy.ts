@@ -412,7 +412,9 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     if (f.dissolved || f.kind !== "rebels" || warOf(realm, `f:${f.id}`) || !f.seat) continue;
     const seat = realm.settlements[f.seat];
     const crown = seat?.kingdom ? realm.kingdoms[seat.kingdom] : undefined;
-    if (!crown || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE) continue;
+    // A liberation group (N59) fights the slave kingdom it ran from, not the crown that shelters it.
+    const against = (realm.society as { liberators?: Record<string, string> } | undefined)?.liberators?.[f.id];
+    if (!crown || (against !== undefined && against !== crown.id) || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE) continue;
     declareWar(realm, [`k:${crown.id}`], [`f:${f.id}`], day, `${crown.name} moves to crush ${f.name}`);
   }
   for (const s of Object.values(realm.settlements)) {

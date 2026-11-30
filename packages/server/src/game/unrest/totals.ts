@@ -70,10 +70,10 @@ export function grievanceTotals(ctx: LifeCtx, site: string, day: number): Oppres
 }
 
 /** How heavy a grievance's weight must be on average among the aggrieved (decision 2's `k × 0.5`). */
-export const WEIGHT_PER_AGGRIEVED = 0.3;
+export const WEIGHT_PER_AGGRIEVED = 0.4;
 
 /**
- * The threshold for a band (decision 2): `aggrieved ≥ max(4, 3% of the place)` and the weight at least `0.3 × aggrieved`. The place's
+ * The threshold for a band (decision 2): `aggrieved ≥ max(4, 3% of the place)` and the weight at least `0.4 × aggrieved`. The place's
  * anger lowers it a little, its fear raises it (people too scared), and news of a rising elsewhere lowers it (contagion, step 5).
  */
 export function threshold(population: number, cond: Pick<SiteDay, "mood"> | null, heardOfRevolt: boolean): { aggrieved: number; sum: (n: number) => number } {
