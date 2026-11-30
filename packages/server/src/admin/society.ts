@@ -19,6 +19,7 @@ import { campOfArmy } from "../game/war/campaign.js";
 import type { PersonRow } from "../store/peopleStore.js";
 import type { AdminContext } from "./context.js";
 import { peekEcology } from "../game/ecology/model.js";
+import { diseaseOf, peekEpidemics } from "../game/epidemic/model.js";
 import { regionWords } from "../game/ecology/step.js";
 
 /**
@@ -97,6 +98,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
     rows.push(["Taken this season", Object.entries(land.draws).map(([k, v]) => `${k} ${Math.round(v)}`).join(", ") || "nothing"]);
     if (land.hungryAttacks) rows.push(["Hungry packs", `${land.hungryAttacks} attacks with the deer short`]);
   }
+  for (const o of (peekEpidemics(realm)?.outbreaks ?? []).filter((x) => x.site === site).slice(-6)) rows.push(["Outbreak (N61)", `${diseaseOf(o.disease).name} since day ${o.since}${o.ended !== undefined ? `, over day ${o.ended}` : ""}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick now, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; came by ${o.via ?? "?"}${o.quarantine !== undefined ? `; gates shut day ${o.quarantine}` : ""}${o.blamed ? `; blamed ${realm.factions[o.blamed]?.name ?? o.blamed}` : ""}`]);
   const ore = peekEcology(realm)?.deposits[site];
   if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
   return [{ title: "Society (N45–N55)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident or levy on record"]] }];
@@ -135,6 +137,13 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
         ...regions.slice(0, 25).map((r): Row => [placeName(r.site), regionWords(r), `place:${r.site}`]),
         ...Object.values(eco.deposits).filter((d) => d.prospecting !== undefined).map((d): Row => [`Mine, ${placeName(d.site)}`, `${d.ore} of ${d.start} ore left${d.closed !== undefined ? ", worked out" : ", prospectors out"}`, `place:${d.site}`]),
       ],
+    });
+  }
+  const epi = peekEpidemics(realm);
+  if (epi && epi.outbreaks.length > 0) {
+    sections.push({
+      title: `Outbreaks (N61): ${epi.outbreaks.filter((o) => o.ended === undefined).length} open`,
+      rows: [...epi.outbreaks].reverse().slice(0, 30).map((o): Row => [placeName(o.site), `${diseaseOf(o.disease).name}, day ${o.since}${o.ended !== undefined ? `–${o.ended}` : ", open"}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; by ${o.via ?? "?"}${o.quarantine !== undefined ? "; gates shut" : ""}`, `place:${o.site}`]),
     });
   }
   const court = peekCourt(realm);

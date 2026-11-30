@@ -96,7 +96,7 @@ export const config = {
    * Stages 4–6 (N45–N64): society, power and a changing world. Each system has its own switch (env `<NAME>=off`): FEUDS (estates, disputes,
    * feuds, affairs: N45), SECRETS (N46), UNDERWORLD (N47), TRIALS (N48), BELIEF (N50), MAGIC (N51), CULTURES (N53), PEOPLES (N54), ARMIES
    * (N55), UNREST (N56–N58), RUNAWAYS (N59), ECOLOGY (N60), EPIDEMICS (N61), DISASTERS (N62), EXPLORATION (N63), NEW_KINGDOMS (N64).
-   * N56–N60 have first cuts; N61–N64's switches are read by nothing yet, as marked below.
+   * N56–N61 have first cuts; N62–N64's switches are read by nothing yet, as marked below.
    */
   society: {
     feuds: (process.env.FEUDS ?? "on") !== "off",
@@ -113,7 +113,7 @@ export const config = {
     // Game, predators, woods and mines (N60, game/ecology/).
     ecology: (process.env.ECOLOGY ?? "on") !== "off",
     // Not built yet (N62–N64): nothing reads these switches; they are here so the env names stay stable when the phases land.
-    // N61: only the outbreak state reads this (game/epidemic/model.ts); nothing starts an outbreak yet.
+    // Outbreaks started, counted, carried, answered (N61, game/epidemic/).
     epidemics: (process.env.EPIDEMICS ?? "on") !== "off",
     disasters: (process.env.DISASTERS ?? "on") !== "off",
     exploration: (process.env.EXPLORATION ?? "on") !== "off",

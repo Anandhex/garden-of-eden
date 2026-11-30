@@ -19,6 +19,7 @@ import { peoplesRealmDay, residentsSiteDay } from "../peoples/day.js";
 import { armiesRealmDay, soldiersSiteDay } from "../war/armies.js";
 import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
 import { ecologyDay } from "../ecology/step.js";
+import { epidemicsDay } from "../epidemic/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -66,4 +67,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   timed("society.unrest", () => unrestRealmDay(realm, day, opts.store, opts.live));
   // Game, predators, woods and ore: what the land carries and what people take from it (N60).
   if (config.society.ecology) timed("society.ecology", () => ecologyDay(realm, day));
+  // Outbreaks: counted, carried, answered, ended (N61).
+  if (config.society.epidemics) timed("society.epidemics", () => epidemicsDay(realm, day, opts.live ? { live: opts.live } : {}));
 }

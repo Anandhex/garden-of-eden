@@ -4,7 +4,7 @@
 
 Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
-> **In progress** (2026-11-30). N60 has a first cut (`game/ecology/`). Still from the audit of 2026-11-16: the outbreak state (`game/epidemic/model.ts`, read by N50's and N51's blame rules; nothing starts an outbreak yet), policy keys for later laws in `realm/policy.ts`, and switches in `config.society` (`epidemics`, `disasters`, `exploration`, `newKingdoms`) that nothing reads yet.
+> **In progress** (2026-11-30). N60 and N61 have first cuts (`game/ecology/`, `game/epidemic/`). Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`, and switches in `config.society` (`disasters`, `exploration`, `newKingdoms`) that nothing reads yet.
 
 ## N60: Ecology
 
@@ -36,7 +36,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N61: Epidemics
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`). Not built: the talking cast falling ill (N8's `fallIll`), the player catching, carrying or nursing it, cure quests and herb prices, flight of the rich, armies' camp disease, a dungeon or caravan from far away as a start, and endemic fevers.
 
 **Implementation plan:** [plans/n61-epidemics.md](plans/n61-epidemics.md)
 
@@ -44,11 +44,21 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** an outbreak is modelled per place as susceptible → infected → recovered (or dead), with contact rates from crowding (N16's roster and places) and spread between places by N33's carriers. Code decides; nothing is narrated until someone knows.
 
-- [ ] Outbreaks start from caravans, wars, famine or a dungeon; spread within and between places
-- [ ] Illness and death for the cast (N8's illness) and townsfolk (N25)
-- [ ] Responses: closed gates, quarantine, healers and herbs in demand, flight from cities, blame (a scapegoat faction or cult, N50)
+- [~] Outbreaks start from caravans, wars, famine or a dungeon; spread within and between places
+- [~] Illness and death for the cast (N8's illness) and townsfolk (N25)
+- [~] Responses: closed gates, quarantine, healers and herbs in demand, flight from cities, blame (a scapegoat faction or cult, N50)
 - [ ] The player can catch it, carry it, or help (herbs, a cure quest)
-- [ ] Tests, README, this roadmap
+- [x] Tests, README, this roadmap
+
+**What differs from the plan (first cut, 2026-11-30):**
+- **Diseases** are in code (`epidemic/model.ts` `DISEASES`: plague, pox, flux), not `data/diseases/*.json`. Their days are game days (a year is 48), so one runs its course in a season or two.
+- **The counts** (SEIR) live on the outbreak in `realm.society.epidemics`, not an `outbreaks` table: no schema bump. β is r0 over the sick days times how closely people live there (size, N25's crowding, winter, and N71's squalor once its `streets` are on the place: rats and foul water spread most in dirt).
+- **Who dies:** where a place's people are a number, the counts' dead come off its population; where they are rows, the life step kills them through the plague term (`SiteDay.plague` = share sick, `plagueRate` = the disease's daily death rate, `disease` its name on the death record). One source of deaths, not two. Rows get no `ill` field yet.
+- **Carriers:** a journey that sets out from a sick place may carry it (a sick traveller in the party) to where it's going; between places whose people are numbers, the road's travellers carry it (by the smaller place's size and the share sick). Shut gates stop both, and `launch` refuses journeys out of or into a shut place.
+- **Starts:** rats in a crowded town's granaries in summer, the plague after a famine, the flux in a besieged place, the pox among a big place's crowds; dirt raises all of them. About one a year in seed 1's realm.
+- **Responses:** news once three are dead (it then travels like any news); the head shuts the gates (more readily in a big walled place); a cult with a foothold is blamed (N50's persecution policy). N50's and N51's existing blame rules read the open outbreaks.
+- **Admin:** a place's outbreaks on its Society section; an Outbreaks section on the Society card.
+- **Bounds:** `outbreaks-burn-out` (none open for more than two years), `plague-not-apocalypse` (outbreaks kill at most 2% of the realm a year).
 
 - **Done when:** a plague that starts in a capital reaches Millbrook only after a carrier arrives, kills people at a rate that depends on crowding, a city closes its gates, and it burns out.
 

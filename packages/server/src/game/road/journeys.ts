@@ -2,6 +2,7 @@ import { DAY_ENDS, DAY_STARTS, WALK_PACE, buildRoundTimeline, buildTimeline, gra
 import type { PeopleStore } from "../../store/peopleStore.js";
 import type { Realm } from "../realm/types.js";
 import { pathAround } from "./snow.js";
+import { gatesShut } from "../epidemic/model.js";
 
 /**
  * The journeys (N26 decision 6, Part E). They are kept in the realm (`realm.journeys`): a few hundred at most, each a
@@ -58,6 +59,8 @@ export interface Launch {
 export function launch(realm: Realm, data: RoadData, o: Launch, people?: PeopleStore): Journey | null {
   let roads = roadsAlong(data, o.path);
   if (!roads || roads.length === 0 || o.party.length === 0) return null;
+  // A place with its gates shut against a sickness (N61): nobody sets out from it, and nobody is let in.
+  if (gatesShut(realm, o.path[0]!) || gatesShut(realm, o.path[o.turn?.index ?? o.path.length - 1]!)) return null;
   // A high road snowed in on the day they set out (N30): they go round by another road, or wait for the thaw.
   const around = pathAround(realm, data, o.path, roads, Math.floor(o.depart / 1440) + 1, o.turn?.index);
   if (!around) return null;

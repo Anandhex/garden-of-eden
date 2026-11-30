@@ -11,6 +11,7 @@ import type { Mix } from "../culture/day.js";
 import { cultureOfKingdom } from "../culture/model.js";
 import { seasonDays } from "../weather.js";
 import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
+import { peekEpidemics } from "../epidemic/model.js";
 
 /**
  * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -176,6 +177,15 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const moves = (x: { min: number; max: number }) => x.max > x.min * 1.05;
     const sane = (x: { max: number; first: number }) => x.max <= Math.max(1, x.first) * 3;
     out.push({ name: "cycles-exist", phase: "N60", ok: series.length < 8 || (moves(deer) && moves(wolves) && sane(deer) && sane(wolves)), detail: `deer ${deer.min}–${deer.max}, wolves ${wolves.min}–${wolves.max} over ${series.length} seasons` });
+  }
+  // ---- N61 ----
+  const epi = peekEpidemics(realm);
+  if (epi) {
+    const stuck = epi.outbreaks.filter((o) => o.ended === undefined && day - o.since > 2 * year);
+    out.push({ name: "outbreaks-burn-out", phase: "N61", ok: stuck.length === 0, detail: `${epi.outbreaks.length} outbreaks kept, ${epi.outbreaks.filter((o) => o.ended === undefined).length} open, ${stuck.length} open for more than two years` });
+    const dead = epi.outbreaks.reduce((a, o) => a + o.dead, 0);
+    const perYear = dead / years / Math.max(1, living);
+    out.push({ name: "plague-not-apocalypse", phase: "N61", ok: perYear <= 0.02, detail: `${Math.round(dead)} dead of outbreaks in ${years.toFixed(1)} years among ~${living} people (${(perYear * 100).toFixed(2)}% a year)` });
   }
   return out;
 }

@@ -103,7 +103,7 @@ Each track has its own folder (see **Where things are** below). Mark items `[x]`
 | Living world · S5 | [N58 Kingdoms react to unrest](roadmap/living-world/stage-5-power-and-conflict.md#n58-kingdoms-react-to-unrest) | 🟨 First cut 2026-11-30: unrest memory from news that reached the court; repression (curfew the crowd follows, crackdown, grievances rise), concession (tax relief, pardons, a noble faction forms), fear (private guards, a revolt pact); laws lapse |
 | Living world · S5 | [N59 Runaways and liberation](roadmap/living-world/stage-5-power-and-conflict.md#n59-runaways-and-liberation) | 🟨 First cut 2026-11-30: escapes (festivals, hope, curfew), the run with catchers, shelter / return for a reward / ignore at the border, liberation groups that raid to free slaves. Not built: bounty quests, treaty clause |
 | Living world · S6 | [N60 Ecology](roadmap/living-world/stage-6-a-changing-world.md#n60-ecology) | 🟨 First cut |
-| Living world · S6 | [N61 Epidemics](roadmap/living-world/stage-6-a-changing-world.md#n61-epidemics) | ⬜ Planned |
+| Living world · S6 | [N61 Epidemics](roadmap/living-world/stage-6-a-changing-world.md#n61-epidemics) | 🟨 First cut |
 | Living world · S6 | [N62 Disasters](roadmap/living-world/stage-6-a-changing-world.md#n62-disasters) | ⬜ Planned |
 | Living world · S6 | [N63 Exploration, roads and new settlements](roadmap/living-world/stage-6-a-changing-world.md#n63-exploration-roads-and-new-settlements) | ⬜ Planned |
 | Living world · S6 | [N64 New kingdoms](roadmap/living-world/stage-6-a-changing-world.md#n64-new-kingdoms) | ⬜ Planned |
