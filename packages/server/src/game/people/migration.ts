@@ -130,6 +130,13 @@ export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement,
 }
 
 /** The household's move, applied to the rows of both places: they live in `to` from today, in a free house, and take part in today's step there. */
+/** Move people to another place now (a runaway sheltered, slaves freed by a raid: N59): a house there, a place in its roster. */
+export function moveRows(ctx: LifeCtx, members: PersonRow[], from: Settlement, to: Settlement, day: number): void {
+  applyMove(ctx, members, from, to, day, false);
+  from.population = ctx.store.people.livingCount(from.id);
+  to.population = ctx.store.people.livingCount(to.id);
+}
+
 function applyMove(ctx: LifeCtx, members: PersonRow[], from: Settlement, to: Settlement, day: number, everyone: boolean): void {
   const { realm, store } = ctx;
   const people = store.people;

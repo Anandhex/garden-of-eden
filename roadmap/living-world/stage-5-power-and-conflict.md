@@ -56,11 +56,11 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 - **Done when:** a war raises levies from real Millbrook serfs who march to a battle; a levy survives three battles and is promoted to sergeant; those killed are on the war's roll of the fallen with the battle named, their families grieve and one carries a grudge against the enemy; a missing soldier comes home after the peace; the admin view counts the dead by cause, and war dead are never mixed with plague or famine deaths.
 
-> **N56–N59 are not started** (audit, 2026-11-16). `config.society.unrest` and `runaways` exist as switches, but nothing reads them. Build [N70](stage-4-society.md#n70-society-in-play-catch-up) and N20 step 1 (causes on events) first: N56 and N58 both need "linked by cause".
+> **N56–N59 first cuts built (2026-11-30)** in `packages/server/src/game/unrest/`, behind `config.society.unrest` and `config.society.runaways`, with tests `n56`–`n59`. What is not built is listed under each step.
 
 ## N56: Grievances and uprisings
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30. Not built: ambush and sabotage, a model-written creed (a template is used), map marks for bands.
 
 **Implementation plan:** [plans/n56-grievances-and-uprisings.md](plans/n56-grievances-and-uprisings.md)
 
@@ -68,17 +68,17 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 **The rules:** code counts grievances per oppressor across a place. Past a threshold, a small rebel faction (N13's `rebel` kind) is founded with the aggrieved as members and the oppressor as its target. Gossip does the recruiting.
 
-- [ ] Grievance totals per oppressor; threshold by place size
-- [ ] Founding a local band: leader (the boldest, most aggrieved), members, target, creed (model-written)
-- [ ] The band acts through N38's menu: recruit, hide, threaten, ambush, revolt
-- [ ] A revolt that succeeds can take a settlement (a breakaway, N13 politics); one that fails ends in punishment and fear
+- [x] Grievance totals per oppressor; threshold by place size
+- [~] Founding a local band: leader (the boldest, most aggrieved), members, target, creed (model-written)
+- [~] The band acts through N38's menu: recruit, hide, threaten, ambush, revolt
+- [x] A revolt that succeeds can take a settlement (a breakaway, N13 politics); one that fails ends in punishment and fear
 - [ ] Tests, README, this roadmap
 
 - **Done when:** a noble who abuses several commoners is targeted by a band they founded, which recruits through gossip and revolts; the revolt's outcome is news across the realm.
 
 ## N57: Player-led factions
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30. Not built: kinds other than a rebel band, trade/rumour/job/war orders, splits (betrayal is built), how other factions treat it.
 
 **Implementation plan:** [plans/n57-player-led-factions.md](plans/n57-player-led-factions.md)
 
@@ -88,10 +88,10 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 **The rules:** a player faction is an N13 faction like any other, with the player as its leader. Members are NPCs who join by N38's scoring (pay, cause, loyalty to the player, fear, ambition) and keep judging the player: unpaid wages, defeats, cruelty or a broken promise lower loyalty; an ambitious, disloyal lieutenant can split off or betray the player (N13.4's split rule).
 
-- [ ] Found a faction (a mercenary band, a merchant company, a guild chapter, a rebel group, a liberation group with N59): a name, a creed, a seat, starting coin
-- [ ] Recruit NPCs (townsfolk, adventurers, veterans, runaways) who choose to join or refuse; ranks and offices the player hands out
-- [ ] Give orders through N38's menu: raid, trade, recruit, defend, spread a rumour, take a job (N42), go to war (N55)
-- [ ] Loyalty per member; desertion, splits and betrayal (sold out to the crown, a coup by a lieutenant)
+- [~] Found a faction (a mercenary band, a merchant company, a guild chapter, a rebel group, a liberation group with N59): a name, a creed, a seat, starting coin
+- [x] Recruit NPCs (townsfolk, adventurers, veterans, runaways) who choose to join or refuse; ranks and offices the player hands out
+- [~] Give orders through N38's menu: raid, trade, recruit, defend, spread a rumour, take a job (N42), go to war (N55)
+- [~] Loyalty per member; desertion, splits and betrayal (sold out to the crown, a coup by a lieutenant)
 - [ ] Other factions and kingdoms treat it as they would any faction: treaties, rivalry, crackdowns (N58)
 - [ ] Tests, README, this roadmap
 
@@ -99,7 +99,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N58: Kingdoms react to unrest
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30. Not built: longer slave hours, prices, guards harassing the player, rebels approaching the player, freed serfs.
 
 **Implementation plan:** [plans/n58-kingdoms-react-to-unrest.md](plans/n58-kingdoms-react-to-unrest.md)
 
@@ -107,18 +107,18 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 **The rules:** each kingdom keeps an **unrest memory**: recent revolts, uprisings and rebel factions, weighted by distance and age; a neighbour's revolt counts once its news reaches the court (N33). The ruler's traits and the court's mood pick a response. Policies are temporary and decay unless renewed, so a kingdom can swing between them.
 
-- [ ] **Repression** (harsh or fearful rulers): more guards and patrols, curfews, heavier tithes or labour, public punishments, hunts for rebels. Revolts get rarer for a while; grievances build faster
-- [ ] **Concession** (cautious or pragmatic rulers): lower taxes, freed serfs, small rights, pardons. Grievances fall; nobles who lose out resent the crown (a noble faction, or a coup)
-- [ ] **Fear without action** (weak rulers): nobles hire private guards, flee, or ally with other crowns for mutual defence against revolts (a treaty kind)
-- [ ] Effects in play: townsfolk's schedules (curfew, longer slave hours), chatter (whispers, guards harassing), prices, taxes and how guards treat the player; rebels may approach the player
-- [ ] Every response logged with its reason ("the queen tightened the curfew because of the Ashford revolt, 9 days ago, 2 places away")
+- [x] **Repression** (harsh or fearful rulers): more guards and patrols, curfews, heavier tithes or labour, public punishments, hunts for rebels. Revolts get rarer for a while; grievances build faster
+- [~] **Concession** (cautious or pragmatic rulers): lower taxes, freed serfs, small rights, pardons. Grievances fall; nobles who lose out resent the crown (a noble faction, or a coup)
+- [x] **Fear without action** (weak rulers): nobles hire private guards, flee, or ally with other crowns for mutual defence against revolts (a treaty kind)
+- [~] Effects in play: townsfolk's schedules (curfew, longer slave hours), chatter (whispers, guards harassing), prices, taxes and how guards treat the player; rebels may approach the player
+- [x] Every response logged with its reason ("the queen tightened the curfew because of the Ashford revolt, 9 days ago, 2 places away")
 - [ ] Tests, README, this roadmap
 
 - **Done when:** after a revolt next door, a harsh ruler's kingdom imposes a curfew that the townsfolk's day follows, and grievances there rise faster; a cautious ruler lowers taxes instead and a noble faction forms against them; both policies fade if unrest stays quiet.
 
 ## N59: Runaways and liberation
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-11-30. Not built: bounty quests, the treaty clause, the player helping or hunting runaways, a liberation leader as a talking NPC.
 
 **Implementation plan:** [plans/n59-runaways-and-liberation.md](plans/n59-runaways-and-liberation.md)
 
@@ -128,13 +128,13 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - **Escape:** a slave's daily chance comes from grievances, mistreatment by their master, boldness, a missing guard or a festival, and rumours of a free kingdom nearby.
 - **Runaway policy:** each free kingdom chooses, per slave kingdom, from its ruler's traits and its opinion of that kingdom: **shelter** (refuge; relations fall per runaway; the slave kingdom may demand them back and refusal can lead to raids or war), **return for a reward** (border guards hand them back for coin; relations improve; its own commoners and any abolitionist faction resent it), or **ignore** (no help, no hunting; runaways more likely to join gangs or the liberation group). A new ruler re-decides; a treaty can include it ("return runaways"); pressure (war threat, bribe, a liberation hero's renown, unrest at home) can shift it. Every change is news.
 
-- [ ] Escapes, and the run: travel toward a free place or the wilds; road encounters can catch them; caught runaways are punished and returned, and other slaves hear of it
+- [x] Escapes, and the run: travel toward a free place or the wilds; road encounters can catch them; caught runaways are punished and returned, and other slaves hear of it
 - [ ] Bounty on a runaway, posted by the master or crown: a quest the player can take or refuse
-- [ ] **Liberation group:** a runaway who survives and has renown founds a faction with a hidden camp (like N15's bandit camp); it raids to free slaves, recruits the freed and grows
-- [ ] Ripples: slave kingdoms tighten control after escapes or raids (feeds N58); hope among slaves raises escape chances; a strong group can take a settlement (feeds N64)
-- [ ] Runaway policy per free kingdom, its changes and its treaty clause
-- [ ] Border guards, NPC talk and bounties follow the policy in play
-- [ ] The player can join the group, hunt runaways, or help a slave escape
+- [x] **Liberation group:** a runaway who survives and has renown founds a faction with a hidden camp (like N15's bandit camp); it raids to free slaves, recruits the freed and grows
+- [~] Ripples: slave kingdoms tighten control after escapes or raids (feeds N58); hope among slaves raises escape chances; a strong group can take a settlement (feeds N64)
+- [~] Runaway policy per free kingdom, its changes and its treaty clause
+- [~] Border guards, NPC talk and bounties follow the policy in play
+- [~] The player can join the group, hunt runaways, or help a slave escape
 - [ ] A liberation leader can rise to a talking NPC with their own history
 - [ ] Tests, README, this roadmap
 

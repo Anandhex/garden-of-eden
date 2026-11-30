@@ -84,7 +84,7 @@ export function sign(realm: Realm, kind: TreatyKind, a: Party, b: Party, day: nu
   const t: Treaty = { id: `t${realm.next++}`, kind, a, b, since: day, until: day + days, why, ...(amount !== undefined ? { amount } : {}) };
   realm.treaties.push(t);
   tally(realm, "treaties");
-  const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service" };
+  const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service", revolt_pact: "a pact to put down each other's risings" };
   const where = a.startsWith("s:") ? a.slice(2) : b.startsWith("s:") ? b.slice(2) : a.startsWith("k:") ? realm.kingdoms[a.slice(2)]?.capital ?? null : null;
   realmNews(realm, day, where, "treaty", `${cap(partyName(realm, a))} and ${partyName(realm, b)} have sworn ${words[kind]} (${why}).`, kind === "service" ? 4 : 5, [partyName(realm, a), partyName(realm, b)], { why });
   // Old, finished treaties go.

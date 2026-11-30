@@ -26,7 +26,8 @@ export type FactionKind = (typeof FACTION_KINDS)[number];
 export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "farmers", "healers", "hunters"] as const;
 export type GuildTrade = (typeof GUILD_TRADES)[number];
 
-export const TREATY_KINDS = ["non_aggression", "mutual_defense", "trade", "tribute", "service"] as const;
+/** `revolt_pact` (N58): each crown sends men to put down the other's risings. */
+export const TREATY_KINDS = ["non_aggression", "mutual_defense", "trade", "tribute", "service", "revolt_pact"] as const;
 export type TreatyKind = (typeof TREATY_KINDS)[number];
 
 export const ROLES = [

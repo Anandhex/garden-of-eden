@@ -121,7 +121,17 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ off: () => 1, on: () => 0 }),
     words: { off: "the watch keeps its usual round", on: "the watch is cracking down" },
   },
+  // N58: a concession's lighter taxes, for a while.
+  tax_relief: {
+    values: ["none", "lowered"],
+    default: "none",
+    score: by({ none: () => 1, lowered: () => 0 }),
+    words: { none: "taxes as usual", lowered: "taxes are lowered" },
+  },
 };
+
+/** Laws that only ever run for a while (N58): they start at their default and a new reign doesn't weigh them. */
+export const TEMPORARY_KEYS: ReadonlySet<string> = new Set(["curfew", "crackdown", "tax_relief", "state_faith"]);
 
 const MAGIC_POLICY: PolicyDef = {
   values: ["licensed", "taxed", "monopoly", "banned", "burned"],
@@ -131,10 +141,10 @@ const MAGIC_POLICY: PolicyDef = {
 };
 
 const RUNAWAY_POLICY: PolicyDef = {
-  values: ["return", "shelter"],
+  values: ["return", "shelter", "ignore"],
   default: "return",
-  score: by({ return: (r, k) => 0.3 + 0.5 * unfree(k), shelter: (r, k) => 0.5 - 0.5 * unfree(k) }),
-  words: { return: "runaways are sent back", shelter: "runaways are sheltered" },
+  score: by({ return: (r, k) => 0.3 + 0.5 * unfree(k) + 0.2 * r.greedy, shelter: (r, k) => 0.5 - 0.5 * unfree(k), ignore: (r) => 0.15 + 0.1 * (1 - r.bold) }),
+  words: { return: "runaways are sent back for a reward", shelter: "runaways are sheltered", ignore: "runaways are neither helped nor hunted" },
 };
 
 const FAITH_POLICY: PolicyDef = { values: [], default: "none", score: () => 0, words: {} };
@@ -212,7 +222,7 @@ export function policyOf(realm: Realm, kingdomId: string | null | undefined, key
 function bornWith(realm: Realm, k: Kingdom, key: string): string {
   const def = policyDef(key);
   if (!def) return "";
-  if (key === "curfew" || key === "crackdown" || key === "state_faith") return def.default;
+  if (TEMPORARY_KEYS.has(key)) return def.default;
   return pickValue(realm, k, key, rulerLean(realm, k, undefined), "born");
 }
 
@@ -253,7 +263,7 @@ export function setPolicy(realm: Realm, kingdomId: string, key: string, value: s
   k.policy[key] = { value, since: day, why, ...(until !== undefined ? { until } : {}) };
   if (!opts.quiet) {
     const def = policyDef(key);
-    const said = key.startsWith("magic:") ? `${key.slice(6)} magic is ${def?.words[value] ?? value}` : key.startsWith("runaways:") ? `runaways from ${realm.kingdoms[key.slice(9)]?.name ?? "abroad"} are ${value === "shelter" ? "sheltered" : "sent back"}` : (def?.words[value] ?? `${key}: ${value}`);
+    const said = key.startsWith("magic:") ? `${key.slice(6)} magic is ${def?.words[value] ?? value}` : key.startsWith("runaways:") ? `runaways from ${realm.kingdoms[key.slice(9)]?.name ?? "abroad"} are ${value === "shelter" ? "sheltered" : value === "ignore" ? "neither helped nor hunted" : "sent back for a reward"}` : (def?.words[value] ?? `${key}: ${value}`);
     realmNews(realm, day, k.capital, "policy", `In ${k.name}, from now on ${said}${until !== undefined ? ` (until day ${until})` : ""}: ${why}.`, 5, [], { why });
   }
   realm.stats.policyChanges = (realm.stats.policyChanges ?? 0) + 1;
@@ -312,7 +322,7 @@ export function policyRealmDay(realm: Realm, day: number): void {
       if (!ruler) continue;
       // A new reign: each lasting law is weighed once; most stay as they were.
       for (const key of policyKeysOf(realm, k)) {
-        if (key === "curfew" || key === "crackdown" || key === "state_faith") continue;
+        if (TEMPORARY_KEYS.has(key)) continue;
         if (unitFor(realm.seed, "reign", k.id, ruler.id, key) > 0.3) continue;
         decidePolicy(realm, k.id, key, day, ruler.id, {}, `${ruler.name} came to the throne and willed it so`);
       }

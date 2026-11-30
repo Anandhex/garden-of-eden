@@ -133,5 +133,23 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     return !w || (w.end !== undefined && asOf - w.end > 2);
   });
   out.push({ name: "nobody-serves-an-ended-war", phase: "N55", ok: stale.length === 0, detail: `${serving.length} soldiers serving, ${stale.length} of them in a war that ended` });
+
+  // ---- N56 ----
+  const bands = store.records.list<{ grew: number }>("band");
+  const risings = bands.filter((b) => b.status === "won" || b.status === "crushed");
+  const perKingdomYear = risings.length / ks / years;
+  const places = Object.values(realm.settlements).filter((x) => !x.way && !x.abandoned).length;
+  const roseAt = new Set(risings.map((b) => b.site));
+  out.push({ name: "revolts-not-constant", phase: "N56", ok: perKingdomYear <= 6 && (years < 4 || roseAt.size <= Math.max(3, places * 0.5)), detail: `${risings.length} risings in ${years.toFixed(1)} years (${perKingdomYear.toFixed(2)} a kingdom a year), in ${roseAt.size} of ${places} places` });
+  const idle = bands.filter((b) => b.ended === null && day - b.data.grew > year + 4);
+  out.push({ name: "bands-dissolve", phase: "N56", ok: idle.length === 0, detail: `${bands.filter((b) => b.ended === null).length} bands sworn, ${idle.length} idle for more than a year` });
+  // ---- N58 ----
+  const curfews = Object.values(realm.kingdoms).filter((k) => !k.fallen && k.policy?.curfew?.value === "dusk" && day - k.policy.curfew.since > 2 * year);
+  out.push({ name: "policies-swing", phase: "N58", ok: curfews.length === 0, detail: curfews.length === 0 ? "no kingdom under curfew for more than two years" : `under curfew for two years: ${curfews.map((k) => k.name).join(", ")}` });
+  // ---- N59 ----
+  const runs = store.records.list("runaway");
+  const slaves = Object.values(realm.kingdoms).some((k) => k.laws.slavery);
+  const escapesPerYear = runs.length / years;
+  out.push({ name: "escapes-band", phase: "N59", ok: !slaves || escapesPerYear <= Math.max(10, living * 0.004), detail: `${runs.length} escapes in ${years.toFixed(1)} years; ${runs.filter((r) => r.status === "sheltered").length} sheltered, ${runs.filter((r) => r.status === "caught" || r.status === "returned").length} caught or returned` });
   return out;
 }

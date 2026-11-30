@@ -253,6 +253,8 @@ export interface CrowdDay {
   mood?: string;
   /** Townsfolk who chose to do something else with their day (N38). */
   intents?: CrowdIntent[];
+  /** A curfew from dusk (N58): everyone but the watch is home by sunset, and the festival is kept indoors. */
+  curfew?: boolean;
 }
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
@@ -506,7 +508,7 @@ export class CrowdSim {
 
   /** Their plan for a day (kept until the day or the weather changes). */
   plan(p: Townsperson, day: number, d: CrowdDay): PlanEntry[] {
-    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}`;
+    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}`;
     const hit = this.plans.get(p.id);
     if (hit && hit.key === key) return hit.plan;
     const plan = dayPlan(this, p, day, d);
@@ -902,7 +904,7 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
     }
   }
   // The festival: the evening in the square for everyone free to go.
-  if (d.festival && p.job !== "slave" && p.job !== "guard" && !out.some((e) => e.doing === "at the festival")) {
+  if (d.festival && !d.curfew && p.job !== "slave" && p.job !== "guard" && !out.some((e) => e.doing === "at the festival")) {
     const at = roll(18 * H, 19 * H);
     const kept = out.filter((e) => e.at < at);
     const sleep = out.find((e) => e.at >= at && e.doing === "asleep");
@@ -923,6 +925,17 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
       out.length = 0;
       out.push(...kept);
     }
+  }
+  // A curfew (N58): from dusk only the watch is out; whatever else was planned after sunset is spent at home.
+  if (d.curfew && p.job !== "guard") {
+    // They set off home in time to be indoors by sunset (from the far fields that is a long walk).
+    const dusk = (d.set ?? 19 * H) - 90;
+    const kept = out.filter((e) => e.at < dusk || (e.t.k === "in" && e.t.b === p.home));
+    const last = kept.filter((e) => e.at < dusk).at(-1);
+    out.length = 0;
+    out.push(...kept.filter((e) => e.at < dusk));
+    if (!last || !(last.t.k === "in" && last.t.b === p.home)) out.push({ at: Math.max(dusk, (last?.at ?? 0) + 1), t: home, doing: "home for the curfew" });
+    for (const e of kept) if (e.at >= dusk && e.at > out.at(-1)!.at) out.push(e);
   }
   if (out.length === 0) out.push({ at: 0, t: home, doing: "at home" });
   return out;

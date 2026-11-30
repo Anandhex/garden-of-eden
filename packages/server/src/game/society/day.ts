@@ -17,6 +17,7 @@ import { rumoursDay } from "../shaping/rumours.js";
 import { cultureRealmDay } from "../culture/day.js";
 import { peoplesRealmDay, residentsSiteDay } from "../peoples/day.js";
 import { armiesRealmDay, soldiersSiteDay } from "../war/armies.js";
+import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
 
 /**
  * Stages 4–6 (N45–N64): society, power and a changing world, hooked into the day in two places.
@@ -34,6 +35,8 @@ export function societySiteDay(ctx: LifeCtx, step: SiteStep, day: number): void 
   timed("society.magic", () => magicSiteDay(ctx, step, day));
   timed("society.residents", () => residentsSiteDay(ctx, step.site, day));
   timed("society.soldiers", () => soldiersSiteDay(ctx, step, day));
+  // Bands and risings, curfew grievances, runaways (N56, N58, N59).
+  timed("society.unrest", () => unrestSiteDay(ctx, step.site, day));
   // The player's name goes on a rumour traced to them in the place they're in (N70); elsewhere the case still opens against "a stranger".
   if (ctx.store.records.count("fabrication") > 0) timed("society.rumours", () => rumoursDay(ctx, step.site, day, ctx.player?.site === step.site ? ctx.player : undefined));
 }
@@ -57,4 +60,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   timed("society.guilds", () => foundGuilds(realm, day));
   timed("society.crackdowns", () => crackdownsDay(realm, opts.store, day));
   if (opts.store) timed("society.smuggling", () => thievesRealmDay({ realm, store: opts.store! }, day));
+  // Kingdoms answer unrest; runaways on the road; liberation raids; the player's own faction (N57–N59).
+  timed("society.unrest", () => unrestRealmDay(realm, day, opts.store, opts.live));
 }

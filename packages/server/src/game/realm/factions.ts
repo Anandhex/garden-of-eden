@@ -167,6 +167,8 @@ function priestSucceeds(realm: Realm, fac: RealmFaction, day: number): boolean {
  */
 export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldStore): void {
   for (const fac of active(realm)) {
+    // The player's own faction is run by its leader (N57: unrest/player.ts), not by the realm's day.
+    if (fac.leader === "player") continue;
     const ms = membersOf(realm, fac);
     fac.members = ms.map((m) => m.id);
     if (memberCount(realm, fac) === 0 && priestSucceeds(realm, fac, day)) continue;
