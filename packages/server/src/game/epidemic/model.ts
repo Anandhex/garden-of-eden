@@ -94,12 +94,12 @@ export const diseaseOf = (id: string): Disease => DISEASES[id] ?? DISEASES.plagu
 const DENSITY: Record<string, number> = { hamlet: 0.55, village: 0.75, town: 0.95, city: 1.1, capital: 1.15 };
 
 /**
- * The dirt of a place (0..1): N71's squalor when its streets are kept (`streets` 0..100, squalid under 50), else 0. Read from the place
- * itself so this works before and after N71's module is in.
+ * The dirt of a place (0..1): N71's squalor from how well it is kept (`care` 0..100 on the place, 65 when unset; squalid under 50), the
+ * same rule as game/upkeep/model.ts `squalorOf`. Read from the place itself so this works before and after N71's module is in.
  */
 export function squalorOf(s: Settlement): number {
-  const streets = (s as Settlement & { streets?: number }).streets;
-  return typeof streets === "number" && streets < 50 ? Math.min(1, (50 - streets) / 50) : 0;
+  const care = (s as Settlement & { care?: number }).care ?? 65;
+  return care < 50 ? Math.min(1, (50 - care) / 50) : 0;
 }
 
 /**
