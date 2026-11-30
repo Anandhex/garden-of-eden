@@ -134,8 +134,8 @@ describe("N47 step 6: crackdowns", () => {
     advanceWorld(w.realm, w.store, w.realm.day + 30, { live: w.live });
     const arrests = w.store.recentEvents({ limit: 5000 }).filter((e) => e.kind === "crackdown" && e.site === w.city);
     expect(arrests.length).toBeGreaterThan(0);
-    // Each went before the law.
-    const sentenced = w.store.recentEvents({ limit: 5000 }).filter((e) => e.kind === "sentence" && arrests.some((a) => a.actor === e.actor));
+    // Each went before the law (looked up per person: a month of a whole realm is more than any window of recent events).
+    const sentenced = arrests.filter((a) => w.store.eventsAbout(a.actor, 200).some((e) => e.kind === "sentence" && e.actor === a.actor && e.day >= a.day));
     expect(sentenced.length).toBe(arrests.length);
     expect(before).toBeGreaterThan(0);
   });
