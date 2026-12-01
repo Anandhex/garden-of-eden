@@ -128,6 +128,15 @@ export const config = {
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
     /** Upkeep and neglect (N71, game/upkeep/): places kept by their heads and people, or let go to filth and robbery. UPKEEP=off. */
     upkeep: (process.env.UPKEEP ?? "on") !== "off",
+    // Stage 7 (N65–N68): the player in the world.
+    /** The player's map shows only places they have been to or heard of (N65, game/known/). KNOWN_MAP=off shows the whole realm again. */
+    knownMap: (process.env.KNOWN_MAP ?? "on") !== "off",
+    /** A home, a business and a household of the player's own (N66, game/life/). OWN_LIFE=off. */
+    ownLife: (process.env.OWN_LIFE ?? "on") !== "off",
+    /** Reputation by place, gates that turn the player away, people who come looking for them (N67, game/repute/). REPUTE=off. */
+    repute: (process.env.REPUTE ?? "on") !== "off",
+    /** Legends, songs that drift as they spread, eras and the chronicle (N68, game/legends/). LEGENDS=off. */
+    legends: (process.env.LEGENDS ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

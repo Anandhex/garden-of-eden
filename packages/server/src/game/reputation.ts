@@ -1,6 +1,7 @@
 import { adjust } from "../npc/relationship.js";
 import type { NpcState, PlayerState } from "../npc/types.js";
 import type { GameEvent, EventKind } from "./events.js";
+import { DEEDS_MAX, reputeOf, ZERO } from "./repute/model.js";
 import { TITLES } from "./titles.js";
 
 /**
@@ -32,6 +33,8 @@ export const IMPACT: Partial<Record<EventKind, Partial<Reputation>>> = {
   amends: { trust: 2 },
   "fine-paid": { trust: 3 },
   "raid-repelled": { trust: 4, respect: 6, affection: 3 },
+  // A captive freed (N26I, N67): a family's gratitude, and a name for it.
+  freed: { trust: 3, respect: 4, affection: 4 },
   dilemma: {},
 };
 
@@ -41,11 +44,25 @@ export const LEARNER_SHARE = 0.5;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /** An NPC just learned of an event: if the player did it, the town's view moves. */
-export function townLearns(player: PlayerState, event: Pick<GameEvent, "actor" | "kind">, scale = 1): void {
+export function townLearns(player: PlayerState, event: Pick<GameEvent, "actor" | "kind"> & Partial<Pick<GameEvent, "id" | "site" | "day" | "target">>, scale = 1): void {
   if (event.actor !== "player") return;
   const impact = IMPACT[event.kind];
   if (!impact) return;
   const rep = (player.reputation ??= { ...NO_REPUTATION });
+  moveAxes(rep, impact, scale);
+  // The place it happened in sees them the same way (N67): reputation is kept by place as well.
+  const site = event.site ?? player.site;
+  if (site) {
+    const r = reputeOf(player);
+    moveAxes((r.at[site] ??= { ...ZERO }), impact, scale);
+    if (event.id && !r.deeds.some((d) => d.id === event.id)) {
+      r.deeds.push({ id: event.id, kind: event.kind, site, day: event.day ?? 0, ...(event.target ? { target: event.target } : {}) });
+      if (r.deeds.length > DEEDS_MAX) r.deeds.splice(0, r.deeds.length - DEEDS_MAX);
+    }
+  }
+}
+
+function moveAxes(rep: Reputation, impact: Partial<Reputation>, scale: number): void {
   for (const [axis, v] of Object.entries(impact) as Array<[keyof Reputation, number]>) {
     rep[axis] = axis === "fear" ? clamp(rep[axis] + v * LEARNER_SHARE * scale, 0, 100) : clamp(rep[axis] + v * LEARNER_SHARE * scale, -100, 100);
     rep[axis] = Math.round(rep[axis] * 10) / 10;
@@ -76,7 +93,9 @@ export function firstImpression(state: NpcState, player: PlayerState, day: numbe
     }
   }
   if (state.metBefore || state.triggerDay["reputation"] !== undefined) return false;
-  const rep = player.reputation ?? NO_REPUTATION;
+  // How this place sees them (N67), where word of them has reached it; the old town view otherwise.
+  const here = player.site ? player.repute?.view[player.site] : undefined;
+  const rep = here ? { trust: here.trust, fear: here.fear, respect: here.respect, affection: here.affection } : (player.reputation ?? NO_REPUTATION);
   // Nothing said about them yet: nothing to colour the meeting (and nothing to mark).
   if (Object.values(rep).every((v) => Math.round(v / 2) === 0) && titleRespect(player) === 0) return false;
   state.triggerDay["reputation"] = day;

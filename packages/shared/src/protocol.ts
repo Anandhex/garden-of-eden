@@ -214,6 +214,8 @@ export interface RealmView {
     raided: boolean;
     arrears: number;
     taxRate: number;
+    /** On the player's map (N65): been there, or only heard of it (then the numbers are blank). Absent on the admin's map. */
+    known?: "visited" | "heard";
   }>;
   factions: Array<{ id: string; name: string; kind: string; creed: string; leader: string | null; members: string[]; /** Everyone sworn: `named` realm figures plus `sworn` townsfolk. */ size: number; named: number; sworn: number; branches: string[]; wealth: number; parent: string | null; founded: number }>;
   treaties: Array<{ kind: string; a: string; b: string; until: number; why: string }>;
@@ -300,6 +302,16 @@ export interface SocietyView {
   sections: Array<{ title: string; rows: SocietyRow[] }>;
   /** By talker id: lines for their sheet, and what can be done with them. */
   people: Record<string, { lines: string[]; tools: SocietyAction[] }>;
+}
+
+/**
+ * Stage 7 for the player (N65–N68), built by the server from what the player knows (server/src/view/known/): the journal's pages (news
+ * with its sources, stories, deeds, songs, the chronicle, people, places) and their own life (home, workshop, household, how each place sees
+ * them, who is looking for them). Rows and buttons are the society panels' (`society` ops).
+ */
+export interface KnownView {
+  journal: Array<{ title: string; rows: SocietyRow[] }>;
+  life: Array<{ title: string; rows: SocietyRow[] }>;
 }
 
 export interface SituationView {
@@ -456,6 +468,8 @@ export interface Snapshot {
   items?: NotableView[];
   /** Society for the player (N70): the place, themselves, the people about. */
   society?: SocietyView | null;
+  /** The player's journal and own life (N65–N68). */
+  known?: KnownView | null;
   player: PlayerView;
   chronicle: { lore: string[]; log: Array<{ day: number; kind: string; ok: boolean; reason: string; proposal: string; event?: string }> };
   /** Marriages, courtships, children on the way and children born in play (N11.3), in words. */

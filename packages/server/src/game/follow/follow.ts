@@ -60,7 +60,7 @@ export function aboutOf(realm: Realm, store: WorldStore, ref: string): string[] 
 }
 
 /** Where a ref puts someone, as far as it says: an event's place, a death (and where). */
-function whereOf(realm: Realm, store: WorldStore, ref: string, who: string): { site: string | null; dead?: boolean } | null {
+export function whereOf(realm: Realm, store: WorldStore, ref: string, who: string): { site: string | null; dead?: boolean } | null {
   const r = parseRef(ref);
   if (!r) return null;
   if (r.kind === "d") return { site: parseDeath(store.people.get(r.id)?.death ?? null)?.site ?? null, dead: true };

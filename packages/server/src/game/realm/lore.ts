@@ -1,5 +1,6 @@
 import { addLore, badScopes, learnLore, setDynamicLore, type Certainty, type LoreEntry } from "../../npc/knowledge.js";
 import type { NpcState, WorldSnapshot } from "../../npc/types.js";
+import { legendLore } from "../legends/chronicle.js";
 import { titled } from "./figures.js";
 import { lieges, neighbours } from "./generate.js";
 import type { Realm, Settlement } from "./types.js";
@@ -74,6 +75,8 @@ export function realmLore(realm: Realm, s: Settlement): LoreEntry[] {
   }
   const guild = realm.factions.adventurers_guild;
   if (guild) out.push({ id: "realm.guild_adventurers", kind: "place", name: guild.name, aliases: [guild.name.replace(/^the /, "")], keywords: ["guild", "adventurers", "adventurer"], text: `${cap(guild.name)} has halls in the towns; its members delve dungeons and hunt beasts for coin.` });
+  // The songs sung here, the realm's eras, a feature named for a legend (N68).
+  out.push(...legendLore(realm, s.id));
   return out;
 }
 
