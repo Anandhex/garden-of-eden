@@ -15,6 +15,7 @@ import type { LifeCtx } from "../people/step.js";
 import { traitsOfRow } from "../people/traits.js";
 import { addDeed, addRenown, killFigure, makeFigure, titled } from "../realm/figures.js";
 import { reachesAt, realmNews, tally } from "../realm/log.js";
+import { sink } from "../realm/ledger.js";
 import { breakAway, install } from "../realm/politics.js";
 import type { Figure } from "../realm/types.js";
 import { addSecret, knowSecret } from "../secrets/model.js";
@@ -56,6 +57,9 @@ export interface BandData {
   /** Lying low until this day (someone informed). */
   watched?: number;
   threats: number;
+  /** Ambushes on the oppressor's men and sabotage of what they own (N56 step 3), each with who took part and what came of it. */
+  ambushes?: Array<{ day: number; on: string; by: string[]; won: boolean; dead: string[] }>;
+  sabotage?: Array<{ day: number; what: string; by: string }>;
   revolt?: { day: number; outcome: "won" | "crushed"; strength: number; force: number; dead: string[]; captured: string[]; why: string; news?: string; broke?: boolean };
 }
 export type Band = Rec<BandData>;
@@ -290,6 +294,11 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     recordLifeEvent(realm, store, { kind: "menace", actor: lead.id, ...(d.as === "row" ? { target: d.target } : {}), site, day, details: `A threat was left for ${d.targetName}: "${d.creed}."`, importance: 3, key: `${b.id}:threat:${d.threats}`, why: d.creed });
     if (d.as === "row") adjustRel(store, d.target, lead.id, { fear: 6 }, day);
   }
+  // Ambush and sabotage (N56 step 3): the band strikes at the oppressor's men and goods before it dares a rising.
+  if (!lying && d.members.length >= MIN_REVOLT && day - b.since >= 2) {
+    if (unitFor(realm.seed, "band-ambush", b.id, day) < AMBUSH_CHANCE) ambush(ctx, b, rows, day);
+    else if (unitFor(realm.seed, "band-sabotage", b.id, day) < SABOTAGE_CHANCE) sabotage(ctx, b, day);
+  }
   store.records.patch<BandData>(b.id, { a: d.leader, data: d });
   // The rising: strength against force, or something breaks.
   if (d.members.length >= MIN_REVOLT && day - b.since >= 3) {
@@ -303,6 +312,77 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     }
   }
   return { joined, revolt: false };
+}
+
+/** A band's day chances of an ambush and of sabotage (when strong enough and not lying low). */
+export const AMBUSH_CHANCE = 0.05;
+export const SABOTAGE_CHANCE = 0.06;
+
+/**
+ * An ambush (N56 step 3): two or three of the boldest members lie in wait for one of the oppressor's men (a guard of the place, a real row)
+ * on his round. Their boldness against his: won, he is killed or beaten senseless and the watch is one fewer; lost, one of them is taken
+ * (a sedition case) or killed. Either way it is news, the target's men fear the band, and the watch looks harder (the band lies low).
+ */
+export function ambush(ctx: LifeCtx, b: Band, rows: PersonRow[], day: number): NonNullable<BandData["ambushes"]>[number] | null {
+  const { realm, store } = ctx;
+  const d = b.data;
+  const site = b.site!;
+  const s = realm.settlements[site];
+  const guards = rows.filter((r) => r.death === null && !r.away && r.job === "guard" && !d.members.includes(r.id)).sort((x, y) => unitFor(realm.seed, "ambushed", b.id, day, x.id) - unitFor(realm.seed, "ambushed", b.id, day, y.id));
+  const on = guards[0];
+  if (!on || !s) return null;
+  const by = byStanding(ctx, d.members.filter((m) => m !== "player").map((m) => store.people.get(m)).filter(alive), d.target, day).slice(0, 3);
+  if (by.length < 2) return null;
+  const theirs = by.reduce((a, r) => a + 0.5 + traitsOfRow(r).bravery, 0);
+  const his = 1.5 + traitsOfRow(on).bravery;
+  const won = unitFor(realm.seed, "ambush-roll", b.id, day) < Math.max(0.2, Math.min(0.85, theirs / (theirs + his * 1.5)));
+  const dead: string[] = [];
+  const ev = recordLifeEvent(realm, store, { kind: "ambush", actor: by[0]!.id, target: on.id, site, day, key: `${b.id}:ambush:${day}`, details: won ? `${by.map((r) => r.name).join(", ")} ambushed ${on.name} of the watch in ${s.name}, sworn against ${d.targetName}.` : `${on.name} of the watch fought off an ambush in ${s.name}.`, importance: 5, why: d.creed, causedBy: [d.event] });
+  if (won) {
+    if (unitFor(realm.seed, "ambush-kill", b.id, day) < 0.5 && killPerson(realm, store, on.id, { cause: "murder", day, event: ev.id, killer: by[0]!.id, note: `killed in an ambush in ${s.name}` })) dead.push(on.id);
+    else adjustRel(store, on.id, by[0]!.id, { fear: 15 }, day);
+    if (d.as === "row") adjustRel(store, d.target, d.leader, { fear: 8 }, day);
+  } else {
+    const lost = by[by.length - 1]!;
+    if (unitFor(realm.seed, "ambush-lost", b.id, day) < 0.4 && killPerson(realm, store, lost.id, { cause: "murder", day, event: ev.id, killer: on.id, note: `killed ambushing the watch in ${s.name}` })) dead.push(lost.id);
+    else {
+      const id = `case:sedition:${b.id}:${lost.id}`;
+      if (!store.records.has(id)) store.records.put<CaseData>({ id, kind: "case", site, a: on.id, b: lost.id, since: day, status: "open", ended: null, data: { crime: "sedition", accused: lost.id, accuser: on.id, witnesses: [on.id], secret: d.secret, event: ev.id, text: `ambushed ${on.name} of the watch` } });
+    }
+  }
+  b.data.watched = day + CHECK_EVERY;
+  const a = { day, on: on.id, by: by.map((r) => r.id), won, dead };
+  (d.ambushes ??= []).push(a);
+  realmNews(realm, day, site, "band", won ? `In ${s.name}, men sworn against ${d.targetName} ambushed one of the watch${dead.length ? " and left him dead" : ""}.` : `In ${s.name}, the watch beat off an ambush by men sworn against ${d.targetName}.`, 4, [s.name], { why: d.creed, causedBy: [ev.id] });
+  tally(realm, "ambushes");
+  return a;
+}
+
+/**
+ * Sabotage (N56 step 3): a member fires a hayrick, fouls a well or cuts a mill's belt. What is the oppressor's suffers: where they rule
+ * the place, its stores (food) and coffers; a row's, their standing with the band's fear. Done by night, so nobody is taken, but the
+ * place hears of it.
+ */
+export function sabotage(ctx: LifeCtx, b: Band, day: number): NonNullable<BandData["sabotage"]>[number] | null {
+  const { realm, store } = ctx;
+  const d = b.data;
+  const site = b.site!;
+  const s = realm.settlements[site];
+  const by = d.members.filter((m) => m !== "player").sort((x, y) => unitFor(realm.seed, "saboteur", b.id, day, x) - unitFor(realm.seed, "saboteur", b.id, day, y))[0];
+  const r = by ? store.people.get(by) : null;
+  if (!s || !alive(r)) return null;
+  const rules = d.as === "figure" && s.leader === d.target;
+  const what = rules ? ["fired the lord's granary", "cut the mill's belts", "fouled the lord's well"][Math.floor(unitFor(realm.seed, "sabotage-what", b.id, day) * 3)]! : `fired ${d.targetName}'s hayricks`;
+  if (rules) {
+    s.food = Math.max(0, s.food - 4);
+    sink(realm, `s:${site}`, Math.min(20, Math.floor(s.treasury * 0.05)), "repairs after sabotage", undefined, day);
+  } else adjustRel(store, d.target, r.id, { fear: 5 }, day);
+  recordLifeEvent(realm, store, { kind: "sabotage", actor: r.id, ...(d.as === "row" ? { target: d.target } : {}), site, day, key: `${b.id}:sabotage:${day}`, details: `In the night someone ${what} in ${s.name}.`, importance: 3, why: d.creed, causedBy: [d.event] });
+  realmNews(realm, day, site, "band", `In ${s.name}, someone ${what} in the night.`, 3, [s.name], { why: d.creed });
+  const out = { day, what, by: r.id };
+  (d.sabotage ??= []).push(out);
+  tally(realm, "sabotage");
+  return out;
 }
 
 function inform(ctx: LifeCtx, b: Band, informer: PersonRow, teller: PersonRow, day: number): void {

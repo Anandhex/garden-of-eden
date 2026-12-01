@@ -102,6 +102,12 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ light: () => 0.5, heavy: (r) => 0.2 + 0.4 * r.bold + 0.3 * r.harsh }),
     words: { light: "one in twenty is levied in war", heavy: "one in ten is levied in war" },
   },
+  war_pensions: {
+    values: ["none", "widows"],
+    default: "none",
+    score: by({ none: (r) => 0.3 + 0.4 * r.greedy, widows: (r) => 0.3 + 0.3 * (1 - r.greedy) + 0.2 * r.proud }),
+    words: { none: "the families of the war dead get nothing", widows: "the families of the war dead get a pension" },
+  },
   // ---- N47, N58: order ----
   unrest: {
     values: ["concede", "repress", "ignore"],
