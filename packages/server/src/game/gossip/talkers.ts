@@ -59,7 +59,7 @@ export function absorbKnowledge(ctx: LifeCtx, personId: string, state: NpcState,
 export function shareLore(ctx: LifeCtx, personId: string, state: NpcState, day: number): number {
   let n = 0;
   for (const [id, certainty] of Object.entries(state.learned)) {
-    const m = /^realm\.(rn\d+)$/.exec(id);
+    const m = /^realm\.(rn\w+)$/.exec(id);
     if (!m || !ctx.realm.news.some((x) => x.id === m[1]) || ctx.store.knowledge.has(personId, newsRef(m[1]!))) continue;
     if (learn(ctx, personId, newsRef(m[1]!), { day, source: "saw", accuracy: certainty === "certain" ? 1 : 0.7 })) n++;
   }

@@ -155,11 +155,9 @@ describe("N25.9 level of detail never changes outcomes", () => {
     // Fields off (N26G): a place's harvests and the realm's daily food accounting interleave differently when the place is worked
     // out late, so a lazy place keeping fields isn't the daily one to the copper. That's a known gap (stage-2 What differs).
     const fields = config.fields;
-    const epidemics = config.society.epidemics;
     config.fields = false;
-    // Epidemics off too (N61): with them on, seed 8's lazy place founds a faction whose id is one off the daily place's (the realm's shared
-    // id counter, issue #6), and no seed of 1–16 holds. Seed 8 holds with ecology, disasters, exploration and new kingdoms on.
-    config.society.epidemics = false;
+    // Epidemics stay on (N61). They used to be switched off here: a lazy place's day took ids from the realm's shared counter, so its catch-up
+    // numbered a faction one off the daily place's. What a place's day makes is now named by the place and the day (realm/ids.ts, issue #6).
     try {
     // Seed 10: here the lazy place and the live one do not move each other's food and coin. (Where they do, the lazy
     // place's population number lags until its catch-up and the realm's economy reads it: lazy is for budgets only.) Seed 2 was
@@ -167,9 +165,9 @@ describe("N25.9 level of detail never changes outcomes", () => {
     // day 61 (its crowding is recorded from the lagging number on day 3, as before N69; seeds 10 and 11 hold at 25 and 61 days).
     // Seed 10 was that seed until Stage 3: fair-goers of the lazy place visit the live one (N41), and what they tell there is as of
     // their home's last catch-up, so on seed 10 the lag reaches the live place's knowledge. Seed 12 was that seed until the N22 balance
-    // fixes: shared id counters (realm.next) and id-keyed dice carry the lag (a war numbered w1028 instead of w1025 levies other men), so
-    // most seeds now part within the 61 days (of 1, 3–9, 11, 14 and 16–18, only 8 holds). Seed 8 is a stopgap: the rework that keeps a lazy place from
-    // leaking (its own id counters, the realm not reading its numbers before catch-up) is its own piece of work.
+    // fixes: shared id counters (realm.next) and id-keyed dice carried the lag (a war numbered w1028 instead of w1025 levies other men). A
+    // place's day now has its own ids (realm/ids.ts), but most seeds still part within 25 days (of 1–12, seeds 2 and 8 hold): the realm still
+    // reads a lazy place's numbers before its catch-up, and fair-goers carry its news as of then. That is the rest of issue #6.
     const a = world(8);
     const b = world(8);
     const lazy = [...b.live].find((id) => id !== home(b.realm))!;
@@ -184,7 +182,6 @@ describe("N25.9 level of detail never changes outcomes", () => {
     expect(worldHash({}, b.store)).toBe(worldHash({}, a.store));
     } finally {
       config.fields = fields;
-      config.society.epidemics = epidemics;
     }
   });
   it("the same seed gives the same people", () => {

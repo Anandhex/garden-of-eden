@@ -321,8 +321,7 @@ export function raidDay(ctx: LifeCtx, g: Liberation, day: number, live?: Readonl
     const fallen = d.members.filter((m) => m !== d.leader).slice(0, 1);
     for (const m of fallen) killPerson(realm, store, m, { cause: "raid", day, note: `fell raiding ${t.s.name}` });
   }
-  const before = realm.next;
-  realmNews(
+  const newsId = realmNews(
     realm,
     day,
     t.s.id,
@@ -332,7 +331,7 @@ export function raidDay(ctx: LifeCtx, g: Liberation, day: number, live?: Readonl
     [t.s.name, ...(lead ? [lead.name] : [])],
     { why: fac.creed },
   );
-  const raid = { day, at: t.s.id, won, freed, news: `rn${before}` };
+  const raid = { day, at: t.s.id, won, freed, news: newsId };
   d.raids.push(raid);
   if (lead) recordLifeEvent(realm, store, { kind: "freed", actor: lead.id, site: t.s.id, day, details: raid.won ? `${lead.name}'s runaways freed ${freed.length} slaves in ${t.s.name}.` : `${lead.name}'s runaways were driven off from ${t.s.name}.`, importance: 6, key: `${g.id}:raid:${day}`, why: fac.creed });
   store.records.patch<LiberationData>(g.id, { data: d });

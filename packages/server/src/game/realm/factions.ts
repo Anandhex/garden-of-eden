@@ -1,3 +1,4 @@
+import { newId } from "./ids.js";
 import { mint, sink, transfer } from "./ledger.js";
 import type { WorldStore } from "../db.js";
 import { seededRng, unitFor, type Rng } from "../dice.js";
@@ -83,7 +84,7 @@ export function foundFaction(realm: Realm, rng: Rng, o: Founding, day: number): 
   const kingdom = seat?.kingdom ? realm.kingdoms[seat.kingdom] : undefined;
   const taken = new Set(Object.values(realm.factions).map((f) => f.name));
   const name = o.parent ? splinterName(rng, realm.factions[o.parent]!.name, o.founder.name, taken) : factionName(rng, o.kind, { place: seat?.name ?? "the wilds", kingdom: kingdom?.name ?? "the realm", ...(o.trade ? { trade: o.trade } : {}), leader: o.founder.name }, taken);
-  const id = `fac${realm.next++}`;
+  const id = newId(realm, "fac");
   leave(realm, o.founder);
   const fac = addFaction(realm, {
     id,

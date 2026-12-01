@@ -1,3 +1,4 @@
+import { newId } from "./ids.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
 import { attackerReady, sideMod, starvedOut } from "../war/campaign.js";
@@ -82,7 +83,7 @@ export function sign(realm: Realm, kind: TreatyKind, a: Party, b: Party, day: nu
     existing.until = Math.max(existing.until, day + days);
     return existing;
   }
-  const t: Treaty = { id: `t${realm.next++}`, kind, a, b, since: day, until: day + days, why, ...(amount !== undefined ? { amount } : {}) };
+  const t: Treaty = { id: newId(realm, "t"), kind, a, b, since: day, until: day + days, why, ...(amount !== undefined ? { amount } : {}) };
   realm.treaties.push(t);
   tally(realm, "treaties");
   const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service", revolt_pact: "a pact to put down each other's risings" };
@@ -305,7 +306,7 @@ export function declareWar(realm: Realm, attackers: Party[], defenders: Party[],
     // Breaking a promise not to fight.
     for (const t of treatiesBetween(realm, attackers, [d], day, ["non_aggression", "trade"])) breakTreaty(realm, t, attackers[0]!, day, "it went to war");
   }
-  const w: War = { id: `w${realm.next++}`, attackers, defenders: [...defenders, ...allies], cause, start: day, score: 0, battles: [] };
+  const w: War = { id: newId(realm, "w"), attackers, defenders: [...defenders, ...allies], cause, start: day, score: 0, battles: [] };
   realm.wars.push(w);
   tally(realm, "wars");
   const capitalOf = (p: Party) => (p[0] === "k" ? realm.kingdoms[p.slice(2)]?.capital ?? null : p[0] === "s" ? p.slice(2) : (realm.factions[p.slice(2)]?.seat ?? null));

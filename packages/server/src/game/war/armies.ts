@@ -353,12 +353,8 @@ const armySide = (realm: Realm, sol: Rec<SoldierData>): "attackers" | "defenders
 function soldierRises(ctx: LifeCtx, r: PersonRow, rank: Rank, day: number): void {
   const { realm, store } = ctx;
   if (r.figure || realm.figures[`fig-s-${r.id}`]) return;
-  const next = realm.next;
   const rng = () => unitFor(realm.seed, "soldier-rises", r.id, day);
-  const fig = makeFigure(realm, rng, { role: "captain", home: r.site, tier: "E", age: ageFrom(r.born_day, day), gender: r.gender === "female" ? "female" : "male", name: r.name, species: r.species, renown: 15, wealth: 0, rose: `person:${r.id}` }, day);
-  delete realm.figures[fig.id];
-  realm.next = next;
-  fig.id = `fig-s-${r.id}`;
+  const fig = makeFigure(realm, rng, { role: "captain", home: r.site, tier: "E", age: ageFrom(r.born_day, day), gender: r.gender === "female" ? "female" : "male", name: r.name, species: r.species, renown: 15, wealth: 0, rose: `person:${r.id}` }, day, `fig-s-${r.id}`);
   fig.person = r.id;
   addDeed(fig, `rose to ${rank} in the war`);
   realm.figures[fig.id] = fig;

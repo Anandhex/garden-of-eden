@@ -1,3 +1,4 @@
+import { newId } from "./ids.js";
 import type { NpcStats } from "../../npc/stats.js";
 import { speciesOf } from "../../world/species.js";
 import type { Rng } from "../dice.js";
@@ -60,13 +61,14 @@ export function takenNames(realm: Realm): Set<string> {
 }
 
 /** A new figure, added to the realm. Traits rolled; rank and age as given. */
-export function makeFigure(realm: Realm, rng: Rng, o: NewFigure, day: number): Figure {
+/** `fixedId`: a figure named by what it is (a person's row, say), not by a counter, so a lazy catch-up makes the same one. */
+export function makeFigure(realm: Realm, rng: Rng, o: NewFigure, day: number, fixedId?: string): Figure {
   const species = o.species ?? "human";
   const gender = o.gender ?? (rng() < 0.5 ? "female" : "male");
   const def = speciesOf(species);
   const potentialIdx = Math.min(TIERS.indexOf(def.maxTier), Math.max(TIERS.indexOf(o.tier), TIERS.indexOf(o.potential ?? o.tier) + (o.potential ? 0 : Math.floor(rng() * 3))));
   const life = createLife(def, o.age, o.tier, day, TIERS[potentialIdx]!);
-  const id = `fig-${realm.next++}`;
+  const id = fixedId ?? newId(realm, "fig-");
   const f: Figure = {
     id,
     name: o.name ?? personName(rng, gender, takenNames(realm)),
