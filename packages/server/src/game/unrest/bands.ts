@@ -209,8 +209,7 @@ export function bandsSiteDay(ctx: LifeCtx, site: string, day: number): { founded
 
 /**
  * Who stands against the band: the watch of the place and the oppressor's own people, every one of them someone (plans README
- * section 21): for a figure, the figures of the place who answer to them and its captains and guards; for a townsperson, their
- * household (those in their service, their spouse). The oppressor counts too. More in a crackdown.
+ * section 21): the place's living guards and the oppressor's household (`retainersOf`). The oppressor counts too. More in a crackdown.
  */
 export function forceAgainst(ctx: LifeCtx, b: Band, rows: PersonRow[], cond: Pick<SiteDay, "crackdown"> | null): number {
   const members = new Set(b.data.members);
@@ -218,17 +217,14 @@ export function forceAgainst(ctx: LifeCtx, b: Band, rows: PersonRow[], cond: Pic
   return Math.round((guards + retainersOf(ctx, b, rows).length + 1) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
 }
 
-/** The oppressor's own people who would stand with them (ids): figures who answer to them or bear arms in the place, or their household. */
+/**
+ * The oppressor's own people who would stand with them (row ids): their household, those in their service and their spouse. Read from
+ * the place's rows only, never from the realm's figures, so a place worked out later counts the same people it would have on the day.
+ */
 export function retainersOf(ctx: LifeCtx, b: Band, rows: PersonRow[]): string[] {
   const members = new Set(b.data.members);
-  const site = b.site!;
-  const t = b.data.target;
-  if (b.data.as === "figure") {
-    return Object.values(ctx.realm.figures)
-      .filter((f) => f.alive && !f.away && !f.talks && f.home === site && f.id !== t && f.role !== "beast" && (f.superior === t || f.role === "captain" || f.role === "guard") && !(f.person && members.has(f.person)))
-      .map((f) => f.id)
-      .sort();
-  }
+  const t = b.data.as === "figure" ? ctx.realm.figures[b.data.target]?.person : b.data.target;
+  if (!t) return [];
   const target = ctx.store.people.get(t);
   return rows
     .filter((r) => r.death === null && !r.away && r.id !== t && !members.has(r.id) && r.job !== "child" && r.job !== "guard" && (r.master_id === t || (target?.spouse && r.id === target.spouse)))

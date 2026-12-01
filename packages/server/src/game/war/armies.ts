@@ -239,7 +239,8 @@ export function soldiersSiteDay(
       if (r) store.careers.endJob(r.id, `soldier:${sol.data.rank}`, day);
       continue;
     }
-    if (!w || w.end !== undefined) {
+    // As of this place's own day (a place worked out later must not see battles or a peace still to come: issue #6).
+    if (!w || (w.end !== undefined && w.end <= day)) {
       veteranHome(ctx, r, sol, w, day);
       store.people.update(r.id, { away: null });
       store.careers.endJob(r.id, `soldier:${sol.data.rank}`, day);
@@ -265,7 +266,7 @@ export function soldiersSiteDay(
       out.deserted.push(r.id);
       continue;
     }
-    const fought = w.battles.filter((b) => b.day > sol.data.joined);
+    const fought = w.battles.filter((b) => b.day > sol.data.joined && b.day <= day);
     if (fought.length === sol.data.battles) continue;
     // ---- Each battle since they last counted: a hero, a coward, or taken (N55 step 3) ----
     const side = armies.find((x) => x.id === sol.data.army)?.side ?? "attackers";
