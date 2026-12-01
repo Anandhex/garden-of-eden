@@ -53,12 +53,9 @@ export function riseDay(ctx: LifeCtx, step: SiteStep, day: number): Figure[] {
         parents: parents.flatMap((p) => (p?.figure ? [p.figure] : [])),
       },
       day,
+      // Named by the person, not by a counter, so it is the same whenever the day is worked out (lazy catch-up).
+      `fig-b-${id}`,
     );
-    // Named by the person, not by a counter, so it is the same whenever the day is worked out (lazy catch-up).
-    delete realm.figures[fig.id];
-    realm.next--;
-    fig.id = `fig-b-${id}`;
-    realm.figures[fig.id] = fig;
     fig.person = id;
     addDeed(fig, `grew up in ${realm.settlements[r.site]?.name ?? "the realm"}`);
     store.people.update(id, { figure: fig.id });

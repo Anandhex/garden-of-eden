@@ -1,3 +1,4 @@
+import { newId } from "./ids.js";
 import { itemKey } from "../items.js";
 import type { SpawnRule, Who } from "../spawning.js";
 import { siteState, type SiteWorld } from "../site.js";
@@ -74,7 +75,7 @@ export function applyArrivals(
         const rest = e.from && named.length < want ? pick(e.from, want - named.length, `raid:${e.day}:${site}`) : [];
         const who = [...named, ...rest];
         if (who.length > 0) {
-          rules.push({ id: `realm_raid_${e.day}_${realm.next++}`, creature: "bandit", count: who.length, who, place: "gate_road", hours: [20, 4], untilDay: e.day + 1 });
+          rules.push({ id: newId(realm, `realm_raid_${e.day}_`), creature: "bandit", count: who.length, who, place: "gate_road", hours: [20, 4], untilDay: e.day + 1 });
           lines.push(`Raiders from ${e.by} are on the road tonight: ${who.slice(0, 3).map((w) => w.name).join(", ")}${who.length > 3 ? " and others" : ""}.`);
         } else lines.push(`Raiders from ${e.by} came by night and were gone by morning.`);
       }
@@ -82,7 +83,7 @@ export function applyArrivals(
       const kind = creatureKinds.includes(e.by) ? e.by : "wolf";
       // The pack's own beasts, by row where the rows are kept.
       const who = e.from ? pick(e.from, Math.max(1, Math.min(4, e.count)), `beasts:${e.day}:${site}`, "beasts") : [];
-      if (creatureKinds.includes(kind)) rules.push({ id: `realm_beasts_${e.day}_${realm.next++}`, creature: kind, count: Math.max(1, Math.min(4, e.count)), place: "woods_edge", hours: [19, 5], untilDay: e.day + 1, ...(who.length > 0 ? { who } : {}) });
+      if (creatureKinds.includes(kind)) rules.push({ id: newId(realm, `realm_beasts_${e.day}_`), creature: kind, count: Math.max(1, Math.min(4, e.count)), place: "woods_edge", hours: [19, 5], untilDay: e.day + 1, ...(who.length > 0 ? { who } : {}) });
       lines.push(`${e.by === "wolf" ? "Wolves" : "Beasts"} have been seen at the edge of the woods.`);
     } else if (e.kind === "refugees" && !over) {
       // The refugees themselves are rows on a journey (N26 Part E): they walk in on the road and live here now. Nobody is made up for the gate.

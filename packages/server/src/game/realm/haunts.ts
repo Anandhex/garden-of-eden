@@ -1,3 +1,4 @@
+import { newId } from "./ids.js";
 import { payOut } from "./ledger.js";
 import { noteDeed } from "../repute/model.js";
 import { type Creature, type CreatureTemplate, creatureStats, spawnCreature } from "../creatures.js";
@@ -58,7 +59,7 @@ export function stockHaunts(realm: Realm, creatures: Record<string, Creature>, s
   const t = templates.bandit;
   for (const f of members) {
     if (!t || Object.values(here).some((c) => c.figure === f.id)) continue;
-    const c = spawnCreature(t, `${site}-bandit-${realm.next++}`, day, rng, f.name);
+    const c = spawnCreature(t, newId(realm, `${site}-bandit-`), day, rng, f.name);
     c.figure = f.id;
     c.den = GANG_DEN;
     c.life = structuredClone(f.life) as Life;
@@ -107,7 +108,7 @@ export function stockPack(realm: Realm, here: Record<string, Creature>, p: Pack,
   for (const c of mine.slice(want)) delete here[c.uid];
   const alpha = p.alpha ? realm.figures[p.alpha] : undefined;
   for (let i = mine.length; i < want; i++) {
-    const c = spawnCreature(t, `${prefix}-${p.species}-${realm.next++}`, day, rng, `${t.name} ${i + 1}`);
+    const c = spawnCreature(t, newId(realm, `${prefix}-${p.species}-`), day, rng, `${t.name} ${i + 1}`);
     c.packId = p.id;
     c.den = den;
     here[c.uid] = c;

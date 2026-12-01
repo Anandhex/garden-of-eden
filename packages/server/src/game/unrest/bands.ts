@@ -394,9 +394,7 @@ export function revolt(ctx: LifeCtx, b: Band, day: number, rng: Rng = streamFor(
       ? `The people of ${s.name} rose under ${lead.name} and threw out ${d.targetName}; ${s.name} answers to no one now.`
       : `The people of ${s.name} rose under ${lead.name} against ${d.targetName}, and won.`
     : `A rising in ${s.name} against ${d.targetName} was put down; ${lead.name} and ${captured.length - 1} others are taken for trial.`;
-  const before = realm.next;
-  realmNews(realm, day, site, "revolt", text, Math.min(9, (won ? 6 : 5) + (broke ? 2 : 0) + (d.members.length >= 10 ? 1 : 0)), [lead.name, s.name], { why: d.creed, causedBy: [ev.id] });
-  outcome.news = `rn${before}`;
+  outcome.news = realmNews(realm, day, site, "revolt", text, Math.min(9, (won ? 6 : 5) + (broke ? 2 : 0) + (d.members.length >= 10 ? 1 : 0)), [lead.name, s.name], { why: d.creed, causedBy: [ev.id] });
   tally(realm, won ? "revolts_won" : "revolts_crushed");
   store.records.end(b.id, day, won ? "won" : "crushed", { ...d, revolt: outcome });
   return outcome;
@@ -413,11 +411,7 @@ export function riseRow(ctx: LifeCtx, r: PersonRow, site: string, day: number, d
   if (r.figure && realm.figures[r.figure]?.alive) return realm.figures[r.figure]!;
   const rng = streamFor(realm.seed, "rise-band", r.id, day);
   const t = traitsOfRow(r);
-  const fig = makeFigure(realm, rng, { role: "rebel", home: site, tier: "E", potential: t.potential, age: Math.floor((day - r.born_day) / config.daysPerYear), gender: r.gender === "female" ? "female" : "male", name: r.name, faction: null, renown: Math.max(20, r.renown ?? 0), rose: `band:${r.id}` }, day);
-  delete realm.figures[fig.id];
-  realm.next--;
-  fig.id = `fig-r-${r.id}`;
-  realm.figures[fig.id] = fig;
+  const fig = makeFigure(realm, rng, { role: "rebel", home: site, tier: "E", potential: t.potential, age: Math.floor((day - r.born_day) / config.daysPerYear), gender: r.gender === "female" ? "female" : "male", name: r.name, faction: null, renown: Math.max(20, r.renown ?? 0), rose: `band:${r.id}` }, day, `fig-r-${r.id}`);
   fig.person = r.id;
   addRenown(fig, 10);
   addDeed(fig, deed);
