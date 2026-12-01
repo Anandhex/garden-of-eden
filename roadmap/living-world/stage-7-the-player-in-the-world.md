@@ -4,11 +4,11 @@
 
 What the player sees, the life they lead, the world reaching out to them, and what the world remembers.
 
-> **Not started** (audit, 2026-11-16). Since G5, anything the player sees is built once in `server/src/view/ui.ts` and drawn by every client (web, Unity); the plans here were written before that and name web files that have moved ([plans README §18](plans/README.md#18-client-work-goes-in-layers)). N65 and N68 need N20's stories and N24's delivery, which aren't built.
+> **First cuts built 2026-12-01** (all four phases, each behind its own switch, all on by default). What the player sees is built once in `server/src/view/ui.ts` (new **Journal** and **Life** tabs) and drawn by every client; the admin view shows each phase in the realm card's Society section and on place pages (`admin/playerWorld.ts`). Every new state keeps its own id counter (never `realm.next`), and every chance is a hashed die, so seeded replays are unchanged by these systems running. Tests: `tests/n65.test.ts`–`tests/n68.test.ts`.
 
 ## N65: The player's view
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-12-01, in `game/known/` (the player's notes) and `view/known/` (the pages, which never import the admin; switch `KNOWN_MAP=off` for the whole map). The journal lists news heard with who told it and how sure, stories, deeds and a chronicle; people known with where they were last known (stale until word arrives); places as last seen, dated; the map shows only places visited or heard of, a heard-of place with no numbers. Not built: borders and wars as last heard on the map, prices in a place's page, a person's family and allegiances as known, and how they feel about the player beyond the player's own sense of it (`feelWords`).
 
 **Implementation plan:** [plans/n65-the-players-view.md](plans/n65-the-players-view.md)
 
@@ -16,17 +16,17 @@ What the player sees, the life they lead, the world reaching out to them, and wh
 
 **The rules:** everything shown is what the player knows (N24's rule): heard, seen or been told, with how sure they are.
 
-- [ ] A journal: news heard (with who told them and how reliable), stories (N20) they know, quests, their own deeds
-- [ ] People they know: who they are, where they were last seen, how they feel about the player as far as the player can tell, their family and allegiances as known
-- [ ] A world map that fills in: places visited or heard of, roads (N63), borders and wars as last heard
-- [ ] Places: what the player knows of each (head, mood, prices, dangers)
-- [ ] Tests, README, this roadmap
+- [x] A journal: news heard (with who told them and how reliable), stories (N20) they know, quests, their own deeds
+- [~] People they know: who they are, where they were last seen, how they feel about the player as far as the player can tell, their family and allegiances as known
+- [~] A world map that fills in: places visited or heard of, roads (N63), borders and wars as last heard
+- [~] Places: what the player knows of each (head, mood, prices, dangers)
+- [x] Tests, README, this roadmap
 
 - **Done when:** after a week of play the journal lists the rumours the player heard with their sources, the map shows a far city only once someone has told them of it, and a person's page shows a stale location until the player learns where they went.
 
 ## N66: The player's own life
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-12-01, in `game/life/` (switch `OWN_LIFE=off`), through the one `society` action (offered with the price, then confirmed). The player buys or rents an empty house (one whose household has died out), buys a workshop lot in a trade, hires hands at their asking wage (more where the player has a bad name), and the workshop makes and sells every day whether the player is there or not; the takings pay wages first, then the head's tenth weekly; unpaid hands grow sullen, pay themselves from the till and leave; unpaid rent is warned of and then the player is turned out; the hand sends word weekly while the player is away. The Life tab shows holdings, the ledger, the hands and the household (spouse and children from N11's marriages; "You don't age; they do."). Not built: buying and selling stock through N10's market (the workshop's goods are sold at a price from the place's fortune), land and shops other than workshops, courting and marrying through the society action (N11's marriage is used as it is), the will carried out at death and inheritance by N45's law, and children growing into the workshop.
 
 **Implementation plan:** [plans/n66-the-players-own-life.md](plans/n66-the-players-own-life.md)
 
@@ -34,17 +34,17 @@ What the player sees, the life they lead, the world reaching out to them, and wh
 
 **The rules:** the same rules as NPCs (N25, N40, N45) apply to the player where they fit.
 
-- [ ] Rent or buy a house; own land, a shop or a workshop; hire people to run it (wages, theft, loyalty)
-- [ ] Run a business: buy, make and sell through N10's economy; taxes to the place's head (N13)
-- [ ] Court, marry and have children (N11's rules); a spouse and children with their own lives
-- [ ] No age for the player; their spouse and children age and inherit by the kingdom's law (N45); a will for the player's property
-- [ ] Tests, README, this roadmap
+- [~] Rent or buy a house; own land, a shop or a workshop; hire people to run it (wages, theft, loyalty)
+- [~] Run a business: buy, make and sell through N10's economy; taxes to the place's head (N13)
+- [~] Court, marry and have children (N11's rules); a spouse and children with their own lives
+- [~] No age for the player; their spouse and children age and inherit by the kingdom's law (N45); a will for the player's property
+- [x] Tests, README, this roadmap
 
 - **Done when:** the player buys a workshop in Millbrook, hires an apprentice who runs it while they travel, marries and has a child, and, after a few years pass (N35), the child is grown and works in the workshop while the player, unchanged, travels on.
 
 ## N67: NPCs come to you, and reputation by place
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-12-01, in `game/repute/` (switch `REPUTE=off`). Each deed moves how the place it happened in sees the player (N7's rule, a share for each person there who learns of it); elsewhere it is known only as word travels, about a third as strongly a road away and two days a road later, never more than where it happened. A stranger's first impression uses their own place's view, and a gate turns the player away where they are banished or the place's trust is low enough. A real person with a reason to find the player (the mother, father or spouse of someone the player freed; a gang member whose fellow the player killed) sets out for where they believe the player is, asks along the player's trail, and gives up after a few tries; a grateful one brings coin from their place's treasury, a vengeful one lies in wait by the gate road (an ambush spawn rule). At most two set out a week. Not built: seekers as walking journeys on the road (they arrive on a day), warnings, offers and debts to collect, quests from people turning up, reputation by faction, bounties that travel as N42 jobs, reacting to the player's gear, and gate checks on coaches and fast travel.
 
 **Implementation plan:** [plans/n67-npcs-come-to-you.md](plans/n67-npcs-come-to-you.md)
 
@@ -52,16 +52,16 @@ What the player sees, the life they lead, the world reaching out to them, and wh
 
 **The rules:** N38's menu gains "seek out the player": an NPC who needs something the player can give, wants to warn or threaten them, or has an offer, travels to find them. Reputation is kept per place and per faction, and spreads by N33's carriers.
 
-- [ ] NPCs seek out the player with requests, offers, warnings, threats or debts to collect; quests come from people turning up
-- [ ] Reputation per place and faction: a hero in one town, wanted in the next; bounties that travel
-- [ ] People react to the player's renown, gear and deeds when they meet them
-- [ ] Tests, README, this roadmap
+- [~] NPCs seek out the player with requests, offers, warnings, threats or debts to collect; quests come from people turning up
+- [~] Reputation per place and faction: a hero in one town, wanted in the next; bounties that travel
+- [~] People react to the player's renown, gear and deeds when they meet them
+- [x] Tests, README, this roadmap
 
 - **Done when:** an NPC whose son the player saved travels to find them with a reward, a gang whose leader the player killed sends someone after them, and the player is welcome in Millbrook but turned away at Highdale's gate after a crime there.
 
 ## N68: Legends, songs and the realm's history
 
-**Status:** ⬜ Planned
+**Status:** 🟨 First cut built 2026-12-01, in `game/legends/` (switch `LEGENDS=off`). The biggest realm news (a revolt that won, a war, a fallen city, a great death) becomes a legend that keeps its facts; news of the same kind at the same place within a year's quarter adds to it. A real innkeeper at or next to the place makes a song of it and sings it at their inn; the song is taken up at inns along the roads, and each retelling may drift (the dead, the place or who did it) while the legend keeps the truth; a player at an inn hears the version sung there. The weightiest legend names an era in the chronicle (at most one a year), a deadly one names a feature of the place ("the Rebels' Square"), and the era, songs and names are in every place's lore years later, so the people there can speak of them. The chronicle reads the truth in the admin view and only what the player knows in the Journal. Not built: songs worded by the model (they are templates from the facts), legends from N20's stories, monuments, legends fading from memory, and bards who travel.
 
 **Implementation plan:** [plans/n68-legends-songs-and-history.md](plans/n68-legends-songs-and-history.md)
 
@@ -69,10 +69,10 @@ What the player sees, the life they lead, the world reaching out to them, and wh
 
 **The rules:** big events and N20's stories become legends: code picks them and keeps the facts; the model writes the song or tale from those facts (invented-name checks apply). Each retelling drifts, like N7's rumours.
 
-- [ ] Bards who make songs of great deeds and disasters and sing them in inns; NPCs refer to them years later
-- [ ] Named eras ("the Ashford Revolt", "the Long Winter") from the biggest stories
-- [ ] A chronicle of the realm the player can read (in the game, what's known; in the admin view, the truth)
-- [ ] Monuments and place names from events (the Weeping Bridge, Greyfang's Hollow)
-- [ ] Tests, README, this roadmap
+- [x] Bards who make songs of great deeds and disasters and sing them in inns; NPCs refer to them years later
+- [x] Named eras ("the Ashford Revolt", "the Long Winter") from the biggest stories
+- [x] A chronicle of the realm the player can read (in the game, what's known; in the admin view, the truth)
+- [~] Monuments and place names from events (the Weeping Bridge, Greyfang's Hollow)
+- [x] Tests, README, this roadmap
 
 - **Done when:** a revolt becomes a song sung in a Highdale inn within a season, its details drift with retelling, the era is named in the chronicle, and an NPC years later refers to it.

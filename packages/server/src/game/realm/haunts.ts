@@ -1,5 +1,6 @@
 import { newId } from "./ids.js";
 import { payOut } from "./ledger.js";
+import { noteDeed } from "../repute/model.js";
 import { type Creature, type CreatureTemplate, creatureStats, spawnCreature } from "../creatures.js";
 import { fame } from "../office/repute.js";
 import { type BeastRow, type BeastStore, woundsOf } from "../../store/beastStore.js";
@@ -175,6 +176,8 @@ export function settleHaunts(realm: Realm, creatures: Record<string, Creature>, 
     if (f && !c.beast && killFigure(realm, f, day, `killed by ${player.name}`)) {
       realmNews(realm, day, site, "death", `${titled(f)}${s ? ` of the wilds near ${s.name}` : ""} was killed by ${player.name}.`, fame(f) >= 30 ? 6 : 4, [f.name, player.name]);
       player.renown = (player.renown ?? 0) + (fame(f) >= 30 ? 5 : 2);
+      // Their gang may send someone after the player (N67).
+      noteDeed(player, { id: `kill:${f.id}`, kind: "killed", site, day, target: f.id });
       lines.push(`Word will spread that ${f.name} is dead.`);
     }
   }
