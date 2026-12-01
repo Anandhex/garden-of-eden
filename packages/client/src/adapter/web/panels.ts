@@ -239,7 +239,9 @@ export class Panels {
     const out: Array<HTMLElement | SVGElement> = [];
     if (tab.id === "realm" && ui.realm) {
       const r = ui.realm as unknown as RealmView & { here: string; selected: string | null };
-      out.push(drawRealmMap(r, { here: r.here, selected: r.selected, onPick: (id) => this.send({ t: "select", what: "realm", id }) }), realmLegend(r));
+      // Armies in the field the player can see or has word of (N55) ride on the map's layer.
+      const layer = r.armies?.length ? { packs: [], fronts: [], caravans: [], armies: r.armies, missing: [] } : undefined;
+      out.push(drawRealmMap(r, { here: r.here, selected: r.selected, ...(layer ? { layer } : {}), onPick: (id) => this.send({ t: "select", what: "realm", id }) }), realmLegend(r));
     }
     out.push(...this.sections(tab.sections));
     const scroll = body.scrollTop;

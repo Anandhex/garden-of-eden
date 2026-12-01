@@ -27,6 +27,12 @@ import { denOf, guildAt } from "../thieves/guilds.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { orderRumour, orderTrade, orderWar } from "../unrest/orders.js";
+import { catchRunaway, helpRunaway, RUNAWAY_JOB, runawaysBound, takeBounty } from "../unrest/bounty.js";
+import { caughtBy } from "../unrest/runaways.js";
+import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/bargain.js";
+import { cleanStreets, petitionHead, payForStreets } from "../upkeep/player.js";
+import { careOf, careWords } from "../upkeep/model.js";
 import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
 import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
 
@@ -58,7 +64,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform"]);
+const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "dragonbuyoff", "dragonplead", "paystreets"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -164,6 +170,18 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     }
     case "inform":
       return "Name the guild's members to the watch? Those you can't name will remember who talked.";
+    case "dragonbuyoff": {
+      const b = dragonTributeAt(realm, h.site(), h.world.day);
+      return b ? `Climb to ${b.dragonName}'s lair and offer ${formatMoney(buyOffPrice(b))} for its hoard, to let this place go?` : null;
+    }
+    case "dragonplead": {
+      const b = dragonTributeAt(realm, h.site(), h.world.day);
+      return b ? `Climb to ${b.dragonName}'s lair and plead for this place? If it isn't moved, it will burn you.` : null;
+    }
+    case "paystreets": {
+      const n = Math.max(0, Math.floor(Number(a.amount) || 0));
+      return n > 0 ? `Pay ${formatMoney(n)} for the streets here to be mended?` : null;
+    }
   }
   return null;
 }
@@ -430,6 +448,56 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     }
     case "recover":
       return res(recoverPack(ctx, p, site, day), packHere(h));
+    // ---- The rest of N57: a player faction's other orders ----
+    case "trade": {
+      const r = orderTrade(ctx, p, site, day);
+      return res(r.lines, r.ok, 6);
+    }
+    case "warservice": {
+      const k = String(args.kingdom ?? kingdomOf(h) ?? "");
+      const r = orderWar(ctx, p, k, day);
+      return res(r.lines, r.ok, 2);
+    }
+    case "rumour": {
+      const r = orderRumour(ctx, p, site, day);
+      return res(r.lines, r.ok, 3);
+    }
+    // ---- Runaways (N59): the bounty, catching and helping ----
+    case "takebounty": {
+      const r = takeBounty(ctx, String(args.job ?? ""), day);
+      return res(r.lines, r.ok);
+    }
+    case "catchrunaway": {
+      const r = catchRunaway(ctx, p, String(args.run ?? ""), site, day, (run, why) => caughtBy(ctx, run, day, why));
+      return res(r.lines, r.ok, 4);
+    }
+    case "helprunaway": {
+      const r = helpRunaway(ctx, String(args.run ?? ""), site, day, onlookers(h));
+      return res(r.lines, r.ok, 4);
+    }
+    // ---- A dragon's tribute (N54 D2): bargains at the lair ----
+    case "dragonbuyoff":
+    case "dragonplead": {
+      if (!config.society.peoples) return res(["No dragon holds this place."], false);
+      const r = bargainWithDragon(realm, p, site, op === "dragonbuyoff" ? "buyoff" : "plead", day);
+      return res(r.lines, r.ok, 12);
+    }
+    // ---- The streets (N71) ----
+    case "paystreets": {
+      if (!config.society.upkeep) return res(["Nobody here takes coin for the streets."], false);
+      const r = payForStreets(realm, p, site, Number(args.amount) || 0, day);
+      return res(r.lines, r.ok);
+    }
+    case "petition": {
+      if (!config.society.upkeep) return res(["Nobody here takes petitions about the streets."], false);
+      const r = petitionHead(realm, p, site, day);
+      return res(r.lines, r.ok, 2);
+    }
+    case "clean": {
+      if (!config.society.upkeep) return res(["The streets here aren't anyone's business."], false);
+      const r = cleanStreets(realm, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 8 : undefined);
+    }
   }
   return res([`No such thing to do: ${op}.`], false);
 }
@@ -622,10 +690,30 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       text: `You lead ${band.name} (${band.seat}): ${band.members.length} sworn, loyalty ${avg} on the whole${band.owed > 0 ? `; ${band.owed} copper owed in wages` : ""}${band.stores > 0 ? `; stores taken: ${band.stores}` : ""}${band.bounty ? `; a price of ${band.bounty} on the band` : ""}.`,
       actions: [
         btn("paywages", `Pay wages (${band.owed})`, "paywages", { enabled: !held && band.owed > 0 && p.money >= band.owed, why: band.owed > 0 ? "Paid on time, they stay loyal" : "Nobody is owed anything" }),
-        btn(`raid:${site}`, "Raid the granary here", "raid", { args: { site }, enabled: !held && !onRoad && band.members.length > 0, why: "Those loyal enough will come; the guards will fight", danger: true }),
+        ...(band.kind === "rebels" || band.kind === "liberation"
+          ? [
+              btn(`raid:${site}`, "Raid the granary here", "raid", { args: { site }, enabled: !held && !onRoad && band.members.length > 0, why: "Those loyal enough will come; the guards will fight", danger: true }),
+              btn(`rumour:${site}`, "Talk against the head here", "rumour", { enabled: !held && !onRoad && band.members.length > 0, why: "Your people in the taverns: some who hear will turn" }),
+            ]
+          : []),
+        ...(band.kind === "trading_house" ? [btn(`trade:${site}`, "Trade here", "trade", { enabled: !held && !onRoad && band.members.length > 0, why: "The house's profit, out of this market" })] : []),
+        ...(band.kind === "company"
+          ? peekArmies(realm)
+              .filter((a) => a.party.startsWith("k:") && a.status !== "disbanded")
+              .slice(0, 3)
+              .map((a) => btn(`warservice:${a.party}`, `Hire out to ${realm.kingdoms[a.party.slice(2)]?.name ?? "a crown"}`, "warservice", { args: { kingdom: a.party.slice(2) }, enabled: !held && band.members.length > 0, why: "Its signing money to the company; your people to its war", danger: true }))
+          : []),
       ],
     });
-  } else if (config.society.unrest && !onRoad && !held) me.push({ text: "You lead no band of your own.", actions: [btn("found", "Found a rebel band here", "found", { args: { kind: "rebels" }, enabled: p.money >= 20, why: "20 copper to start; in secret", danger: true, input: { arg: "name", placeholder: "its name" } })] });
+  } else if (config.society.unrest && !onRoad && !held)
+    me.push({
+      text: "You lead no band of your own.",
+      actions: [
+        btn("found", "Found a rebel band here", "found", { args: { kind: "rebels" }, enabled: p.money >= 20, why: "20 copper to start; in secret", danger: true, input: { arg: "name", placeholder: "its name" } }),
+        btn("found:company", "Found a sellsword company", "found", { args: { kind: "company" }, enabled: p.money >= 150 && (p.renown ?? 0) >= 10, why: "150 copper, and a name people know", input: { arg: "name", placeholder: "its name" } }),
+        btn("found:house", "Found a trading house", "found", { args: { kind: "trading_house" }, enabled: p.money >= 300, why: "300 copper to start", input: { arg: "name", placeholder: "its name" } }),
+      ],
+    });
   if (me.length > 0) sections.push({ title: "You", rows: me });
 
   // ---- The place: customs and taboos, the faith, the den if known, the court, the cells, a teacher, the war ----
@@ -689,6 +777,26 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         const levied = store.records.listAt<SoldierData>("soldier", site, (s) => s.data.war === a.war).length;
         const heavy = policyAt(realm, site, "levy", day) === "heavy";
         place.push({ text: `${realm.kingdoms[k]?.name ?? "The crown"} is at war${w ? ` (${w.cause})` : ""}. ${name} owes ${a.levy[site] ?? 0} to the levy and has sent ${levied}.${heavy && !army ? " The levy is heavy here: a summons is read out in the square, and those it names who stay home answer to the law." : ""}`, actions: [btn("enlist", "Enlist", "enlist", { enabled: !held && !army, why: army ? "You're already on the roll" : "A soldier, who rises with the battles they live through", danger: true })] });
+      }
+    }
+    // The streets (N71): pay, petition, sweep.
+    if (config.society.upkeep) {
+      const sx = realm.settlements[site];
+      if (sx && !sx.way) place.push({ text: `${name}'s streets are ${careWords(careOf(sx))} (${Math.round(careOf(sx))}).`, actions: [btn("paystreets", "Pay for the streets", "paystreets", { enabled: !held && p.money > 0, why: "Your coin buys days of the works", input: { arg: "amount", placeholder: "copper" } }), btn("petition", "Petition the head", "petition", { enabled: !held, why: "Once a season: a generous head will spend" }), btn("clean", "A day's sweeping", "clean", { enabled: !held, why: "Eight hours; a head who spends on the works pays a wage" })] });
+    }
+    // A dragon's tribute (N54 D2): bargain at the lair.
+    if (config.society.peoples) {
+      const b = dragonTributeAt(realm, site, day);
+      if (b) place.push({ text: `${name} pays ${b.dragonName} the dragon ${b.amount} copper each tax day.`, actions: [btn("dragonbuyoff", `Buy it off (${formatMoney(buyOffPrice(b))})`, "dragonbuyoff", { enabled: !held && p.money >= buyOffPrice(b), why: "A hoard's worth, and it lets the place go", danger: true }), btn("dragonplead", "Plead with it", "dragonplead", { enabled: !held, why: "If your words don't move it, it will burn you", danger: true })] });
+    }
+    // Runaways (N59): bounties on this board, and runaways making for here.
+    if (config.society.runaways) {
+      for (const j of store.jobs.list((x) => x.kind === RUNAWAY_JOB && x.site === site && (x.status === "open" || (x.status === "held" && x.holder === "player"))).slice(0, 4)) {
+        place.push({ text: `On the board: ${j.title}, ${formatMoney(j.reward)}${j.holder === "player" ? " (yours)" : ""}.`, actions: j.status === "open" ? [btn(`takebounty:${j.id}`, "Take the bounty", "takebounty", { args: { job: j.id }, enabled: !held, why: "Catch them where they're making for, before they get there", danger: true })] : [] });
+      }
+      for (const r of runawaysBound(store, site).slice(0, 4)) {
+        const mine = store.jobs.job(`bounty:${r.run}`)?.holder === "player";
+        place.push({ text: `Word is a runaway, ${r.name}, is making for ${name}, due about day ${r.arrives}.`, actions: [btn(`catchrunaway:${r.run}`, "Take them on the road", "catchrunaway", { args: { run: r.run }, enabled: !held && day <= r.arrives, why: mine ? "The bounty is yours" : "Nobody will pay you: the bounty isn't yours", danger: true }), btn(`helprunaway:${r.run}`, "Help them in", "helprunaway", { args: { run: r.run }, enabled: !held && day <= r.arrives, why: "No catcher will find them; where slavery is law, it's a crime if seen", danger: true })] });
       }
     }
     if (packHere(h)) place.push({ text: "What you carried when you fell still lies here.", actions: [btn("recover", "Take it back", "recover")] });
