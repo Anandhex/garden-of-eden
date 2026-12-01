@@ -79,8 +79,10 @@ export interface AdminMapLayer {
   packs: Array<{ id: string; species: string; count: number; near: string; x: number; y: number }>;
   /** A war, drawn as a line between the warring sides' seats. */
   fronts: Array<{ attackers: string; defenders: string; cause: string; score: number; from: { x: number; y: number }; to: { x: number; y: number } }>;
-  /** Caravans on the road: empty until they are real journeys (N26). */
-  caravans: Array<{ from: string; to: string; x: number; y: number }>;
+  /** Journeys on the road now (N26 Part E): caravans, couriers, travellers, each where its formula puts it. */
+  caravans: Array<{ from: string; to: string; x: number; y: number; kind?: string; size?: number }>;
+  /** Armies in the field (N55): where each camp is, and where it is bound. */
+  armies?: Array<{ id: string; name: string; x: number; y: number; target?: { x: number; y: number }; siege: boolean }>;
   /** What the map can't show yet, for the legend. */
   missing: string[];
 }
@@ -151,7 +153,7 @@ export interface AdminHealth {
   summary: string[];
 }
 
-export type AdminCardKind = "cast" | "figure" | "townsperson" | "beast" | "player" | "place" | "item" | "society";
+export type AdminCardKind = "cast" | "figure" | "townsperson" | "beast" | "player" | "place" | "item" | "society" | "stories";
 
 /** A group of facts on a card. `rows` are [label, value, ref?]: a ref makes the value a link. */
 export type AdminSection = { title: string; rows: Array<[string, string, string?]> } | { title: string; unavailable: string };

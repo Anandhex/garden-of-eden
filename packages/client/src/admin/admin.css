@@ -65,6 +65,10 @@ table.grid caption { caption-side: bottom; padding: 6px; text-align: left; }
 .realm-map .traveller circle { fill: var(--accent); stroke: #fff; stroke-width: 2; }
 .realm-map .traveller text { fill: var(--text); font-size: 26px; paint-order: stroke; stroke: var(--panel2); stroke-width: 5px; pointer-events: none; }
 .realm-map .pack circle { fill: #c9a26b; stroke: #5b3d12; stroke-width: 1.5; opacity: .9; }
+.realm-map .journey rect { fill: var(--text); opacity: .55; }
+.realm-map .army polygon { fill: var(--bad); stroke: #fff; stroke-width: 1.5; }
+.realm-map .army.siege polygon { stroke: var(--bad); stroke-width: 3; }
+.realm-map .army-march { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 3 5; opacity: .7; }
 .realm-map .place.pinned circle:last-of-type { stroke: var(--accent); stroke-width: 4; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }

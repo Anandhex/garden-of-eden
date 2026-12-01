@@ -1,7 +1,7 @@
 /**
  * The realm map as SVG: roads, dungeons and settlements coloured by kingdom. Shared by
  * the game's Realm tab (N13.9) and the admin page (N17), so both draw the same map.
- * The admin page adds a layer on top: packs, war fronts and pinned places.
+ * The admin page adds a layer on top: packs, war fronts, journeys, armies and pinned places.
  */
 import type { AdminMapLayer, RealmView } from "@garden-of-eden/shared";
 import { el } from "./dom";
@@ -90,6 +90,26 @@ export function drawRealmMap(r: RealmView, o: RealmMapOptions = {}): SVGSVGEleme
     g.append(t);
     map.append(g);
   });
+  // Journeys on the road (N26): a small square for each, sized by its party.
+  for (const c of o.layer?.caravans ?? []) {
+    const n = Math.min(6, 2 + (c.size ?? 1) / 3);
+    const g = svg("g", { class: `journey ${c.kind ?? ""}` });
+    g.append(svg("rect", { x: c.x - n / 2, y: c.y - n / 2, width: n, height: n }));
+    const t = svg("title", {});
+    t.textContent = `${c.kind ?? "a journey"}${c.size ? ` of ${c.size}` : ""}: ${c.from} to ${c.to}`;
+    g.append(t);
+    map.append(g);
+  }
+  // Armies in the field (N55): a banner triangle at the camp, with a dashed line to where it marches.
+  for (const a of o.layer?.armies ?? []) {
+    const g = svg("g", { class: `army${a.siege ? " siege" : ""}` });
+    if (a.target) g.append(svg("line", { x1: a.x, y1: a.y, x2: a.target.x, y2: a.target.y, class: "army-march" }));
+    g.append(svg("polygon", { points: `${a.x},${a.y - 9} ${a.x - 7},${a.y + 5} ${a.x + 7},${a.y + 5}` }));
+    const t = svg("title", {});
+    t.textContent = `Army: ${a.name}`;
+    g.append(t);
+    map.append(g);
+  }
   for (const m of o.markers ?? []) {
     const g = svg("g", { class: "traveller" });
     g.append(svg("circle", { cx: m.x, cy: m.y, r: 6 }));

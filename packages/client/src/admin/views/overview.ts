@@ -80,7 +80,7 @@ export class OverviewView implements View {
           this.draw();
         },
       }),
-      realmLegend(r, `◆ dungeon · red ring: war · amber: raided · dashed red: war front · dots: beast packs · not yet: ${o.layer.missing.join(", ")}`),
+      realmLegend(r, `◆ dungeon · red ring: war · amber: raided · dashed red: war front · dots: beast packs · squares: journeys on the road (${o.layer.caravans.length}) · triangles: armies in the field (${o.layer.armies?.length ?? 0})${o.layer.missing.length ? ` · not yet: ${o.layer.missing.join(", ")}` : ""}`),
     );
 
     const t = o.totals;

@@ -40,6 +40,8 @@ import { historyOf, itemName, legendOf, notableRef } from "../game/items/notable
 import { events } from "./events.js";
 import { personSocietySections, placeSocietySections, societyCard } from "./society.js";
 import { classCounts, crowdDay, folkOf, townsperson } from "./folk.js";
+import { placeLifeRows } from "./lives.js";
+import { storiesCard } from "./stories.js";
 import { playerCard } from "./player.js";
 import { careOf, careWords } from "../game/upkeep/model.js";
 import { nameOfRef, parseRef, refOfId } from "./refs.js";
@@ -260,7 +262,8 @@ function figureCard(ctx: AdminContext, id: string): AdminCard | null {
       title: "Timeline",
       rows: events(ctx, { person: `figure:${f.id}`, limit: 25 }).events.map((e): [string, string] => [`Day ${e.day}`, `${e.text}${e.why ? ` (why: ${e.why})` : ""}`]),
     },
-    { title: "Needs, emotions, ambitions, choices", unavailable: "N25 gives the realm's people lives; N37 and N38 give them wants and choices" },
+    // N25: a figure who rose from the townsfolk keeps their row (`figure.person`): their roots, their society record and ambitions.
+    ...risenSections(ctx, f),
   ];
   return { ref: `figure:${id}`, kind: f.role === "beast" ? "beast" : "figure", name: f.name, subtitle: `${titled(f)}, ${f.role}${home ? ` of ${home.name}` : ""}`, alive: f.alive, site: f.home, siteName: home?.name ?? null, doing: f.alive ? (f.deeds.at(-1) ?? "going about their life") : "dead", sections };
 }
@@ -390,7 +393,7 @@ function awayCard(ctx: AdminContext, row: PersonRow): AdminCard {
     site: row.site,
     siteName: place?.name ?? null,
     doing: j ? `${j.where} (${parseAway(row.away)?.purpose ?? "on a journey"})` : "away",
-    sections: [...(roadSection(ctx, row) ? [roadSection(ctx, row)!] : []), ...lifeSections(ctx, row), knowsSection(ctx, row), ...socialSections(ctx, row), ...choiceSections(ctx, row.id)],
+    sections: [...(roadSection(ctx, row) ? [roadSection(ctx, row)!] : []), ...lifeSections(ctx, row), knowsSection(ctx, row), ...socialSections(ctx, row), ...choiceSections(ctx, row.id), ...personSocietySections(ctx, row)],
     ...(j ? { road: { journey: j.id, x: j.x, y: j.y, state: j.state } } : {}),
   };
 }
@@ -403,7 +406,7 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
   // Someone who has died is no longer on the map: their card is their life.
   if (gone) {
     const place = ctx.world().realm?.settlements[gone.site];
-    return { ref: `town:${id}`, kind: "townsperson", name: gone.name, subtitle: `${gone.cls} ${gone.job}${place ? ` of ${place.name}` : ""} (dead)`, alive: false, site: gone.site, siteName: place?.name ?? null, doing: "dead", sections: [...lifeSections(ctx, gone), ambitionSection(ctx, gone.id)], follow: { site: gone.site, id: "" } };
+    return { ref: `town:${id}`, kind: "townsperson", name: gone.name, subtitle: `${gone.cls} ${gone.job}${place ? ` of ${place.name}` : ""} (dead)`, alive: false, site: gone.site, siteName: place?.name ?? null, doing: "dead", sections: [...lifeSections(ctx, gone), ambitionSection(ctx, gone.id), ...personSocietySections(ctx, gone)], follow: { site: gone.site, id: "" } };
   }
   // On a journey: out of their town's crowd, so the card is their road (unless they are visiting the town whose crowd they are in).
   if (row && row.away !== null && !ctx.town().whereNow(id)?.site) return awayCard(ctx, row);
@@ -455,7 +458,6 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
     ...(row ? personSocietySections(ctx, row) : []),
     ...(row && !(persona && state) ? [ambitionSection(ctx, row.id)] : []),
     ...(row && !row.persona ? [outlookSection(ctx, row, world.realm!.settlements[row.site]?.leader ? world.realm!.figures[world.realm!.settlements[row.site]!.leader!] : undefined)] : []),
-    ...(row && row.persona ? [] : [{ title: "Needs, emotions, goals", unavailable: "N25: townsfolk's needs and feelings are worked out by code (their outlook is above); they get a full set of their own once they talk to the player" } as AdminSection]),
   ];
   if (persona && state) sections.push(...castSections(ctx, id, persona, state), ...choiceSections(ctx, id, state));
   return {
@@ -582,6 +584,18 @@ function leisureRows(ctx: AdminContext, id: string): Array<[string, string, stri
   return rows.length > 0 ? rows : [["Nothing lately", "no fairs, contests or tournaments on record"]];
 }
 
+/** A figure's roots among the townsfolk (N25 rising): the row they rose from, with its society record and ambitions. */
+function risenSections(ctx: AdminContext, f: Figure): AdminSection[] {
+  const row = f.person ? ctx.store?.people.get(f.person) : null;
+  if (!row) return [];
+  const realm = ctx.world().realm;
+  return [
+    { title: "Rose from the townsfolk (N25)", rows: [["Was", `${row.name}, ${CLASS_WORDS[row.cls as keyof typeof CLASS_WORDS] ?? row.cls} ${JOB_INFO[row.job as keyof typeof JOB_INFO]?.words ?? row.job} of ${realm?.settlements[row.site]?.name ?? row.site}`, `town:${row.id}`]] },
+    ...personSocietySections(ctx, row),
+    ambitionSection(ctx, row.id),
+  ];
+}
+
 function placeCard(ctx: AdminContext, id: string): AdminCard | null {
   const world = ctx.world();
   const realm = world.realm;
@@ -606,6 +620,8 @@ function placeCard(ctx: AdminContext, id: string): AdminCard | null {
     sections: [
       { title: "The place", rows: settlementRows(ctx, s) },
       { title: "People by class", rows: Object.entries(classes ?? {}).map(([c, n]): [string, string] => [c, String(n)]) },
+      // Its people's lives (N25): the roster against the population figure, and the last year's births, deaths, marriages and moves.
+      { title: "Lives", rows: placeLifeRows(ctx, id) },
       { title: "Notable people", rows: residents.map((f): [string, string, string] => [titled(f), `${f.role}, rank ${f.life.tier}, renown ${f.renown}`, `figure:${f.id}`]) },
       { title: "Away from here", rows: trips.away.slice(0, 25).map((x): [string, string, string] => [x.row.name, `${x.journey.where}: ${x.journey.text}`, `town:${x.row.id}`]) },
       { title: "Visiting", rows: trips.visiting.slice(0, 25).map((x): [string, string, string] => [`${x.row.name} (of ${realm.settlements[x.row.site]?.name ?? x.row.site})`, x.journey.text, `town:${x.row.id}`]) },
@@ -724,6 +740,8 @@ export function card(ctx: AdminContext, ref: string): AdminCard | null {
       return itemCard(ctx, p.id);
     case "society":
       return societyCard(ctx);
+    case "stories":
+      return storiesCard(ctx);
   }
 }
 

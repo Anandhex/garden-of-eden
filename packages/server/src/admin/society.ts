@@ -24,6 +24,9 @@ import { peekDisasters } from "../game/disaster/model.js";
 import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
 import { BIRTH_WORDS, peekKingdoms } from "../game/kingdoms/model.js";
 import { regionWords } from "../game/ecology/step.js";
+import { unrestCardSections, unrestPersonRows, unrestPlaceRows } from "./unrest.js";
+import { realmLifeRows } from "./lives.js";
+import { careOf, careWords, FILTHY, SQUALID } from "../game/upkeep/model.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -73,7 +76,8 @@ export function personSocietySections(ctx: AdminContext, row: PersonRow): AdminS
   for (const s of store.records.list<SoldierData>("soldier", (x) => x.a === row.id)) rows.push(["Soldier", `${s.data.rank} of ${s.data.army.split(":").at(-1) ? (realm.kingdoms[s.data.army.split(":").at(-1)!]?.name ?? s.data.army) : s.data.army}'s army (${s.data.how}, day ${s.data.joined}), ${s.data.battles} battles: ${s.data.status}`]);
   for (const c of store.records.list<CaseData>("case", (x) => x.data.accused === row.id || x.data.accuser === row.id)) rows.push([c.data.accused === row.id ? "Accused" : "Accuser", `${crimeWords(c.data.crime)} at ${realm.settlements[c.site ?? ""]?.name ?? c.site} (day ${c.since}): ${c.status}${c.data.record ? `. ${c.data.record}` : ""}`]);
   for (const j of store.records.list<{ until: number; why: string }>("jail", (x) => x.a === row.id)) rows.push(["Jailed", `for ${j.data.why}, day ${j.since} to ${j.data.until} (${j.status})`]);
-  return [{ title: "Society (N45–N55)", rows: rows.length > 0 ? rows : [["Nothing", "no feud, dispute, secret, faith, gift, soldiering or case on record"]] }];
+  rows.push(...unrestPersonRows(ctx, row));
+  return [{ title: "Society (N45–N59)", rows: rows.length > 0 ? rows : [["Nothing", "no feud, dispute, secret, faith, gift, soldiering, case, band or flight on record"]] }];
 }
 
 /** A place in society (the place card). */
@@ -107,7 +111,8 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   for (const d of (peekDisasters(realm)?.list ?? []).filter((x) => x.site === site).slice(-6)) rows.push([`Disaster (N62): ${d.kind}`, `day ${d.day}, ${d.cause}${d.burned ? `: ${d.burned.length} buildings burned (${d.houses} homes)` : ""}${d.dead ? `, ${d.dead} dead` : ""}${d.trapped || d.trappedCount !== undefined ? `; trapped ${d.trapped?.length ?? "?"}, rescued ${d.rescued?.length ?? 0}, lost ${d.lost?.length ?? 0}` : ""}${d.relief ? ("coin" in d.relief ? `; relief from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}` : `; no help from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}`) : ""}`]);
   const ore = peekEcology(realm)?.deposits[site];
   if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
-  return [{ title: "Society (N45–N55)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident or levy on record"]] }];
+  rows.push(...unrestPlaceRows(ctx, site));
+  return [{ title: "Society (N45–N64)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
 }
 
 /** The Society card: the realm's open feuds, cases and plots, omens and readings, armies and their levies, and each war's dead by battle. */
@@ -176,6 +181,13 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
       ],
     });
   }
+  // N71: how well each place is kept (its `care`), the most neglected first; squalor feeds N61's outbreaks.
+  const kept = Object.values(realm.settlements).filter((x) => !x.abandoned).sort((a, b) => careOf(a) - careOf(b));
+  sections.push({
+    title: `Upkeep (N71): ${kept.filter((x) => careOf(x) < SQUALID).length} squalid, ${kept.filter((x) => careOf(x) < FILTHY).length} filthy`,
+    rows: kept.slice(0, 20).map((x): Row => [x.name, `${Math.round(careOf(x))}: ${careWords(careOf(x))}${x.careLow !== undefined ? `, filthy since day ${x.careLow}` : ""}`, `place:${x.id}`]),
+  });
+  sections.push(...unrestCardSections(ctx));
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
   const faith = peekFaith(realm);
@@ -195,6 +207,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
       rows: [["Soldiers", `${soldiers.length}: ${by("serving")} serving, ${by("dead")} dead, ${by("missing")} missing, ${by("captured")} taken, ${by("deserted")} deserted, ${by("discharged")} home`], ["Raised", `${how("levy")} levied, ${how("volunteer")} volunteers, ${how("knight")} knights`], ...camp, ...Object.entries(a.levy).sort((x, y) => x[0].localeCompare(y[0])).map(([site, n]): Row => [placeName(site), `owes ${n}, sent ${a.raised[site] ?? 0}`, `place:${site}`])],
     });
   }
+  if (store) sections.push({ title: "Townsfolk lives (N25): births, deaths, marriages, moves", rows: realmLifeRows(ctx) });
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));
@@ -252,5 +265,5 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     ],
   });
   void titled;
-  return { ref: "society", kind: "society", name: "Society", subtitle: "Stages 4–5: feuds, cases, plots, omens, armies and the fallen", alive: true, site: null, siteName: null, doing: `day ${day}`, sections };
+  return { ref: "society", kind: "society", name: "Society", subtitle: "Stages 4–6: feuds, cases, unrest, plots, omens, armies, the fallen, and the changing land", alive: true, site: null, siteName: null, doing: `day ${day}`, sections };
 }

@@ -8,6 +8,7 @@ import { eventRef } from "../game/gossip/refs.js";
 import { gradeRecord } from "../game/market/grades.js";
 import { historyOf, itemName } from "../game/items/notable.js";
 import { nemesesOf } from "../game/nemesis/model.js";
+import { lastPassOf } from "../game/time/pass.js";
 
 /**
  * Pinning the player (N17): what each NPC currently believes about them, and who believes
@@ -116,6 +117,38 @@ function playerSections(ctx: AdminContext): NonNullable<AdminPlayerView["section
     const g = gradeRecord(realm, "player", { player: world.player, peek: true });
     out.push({ title: "Adventurer grade", rows: [["grade", `${g.g}${g.trial ? ` (trial for ${g.trial} set)` : ""}`], ["jobs", `${g.total.done} done, ${g.total.failed} failed`], ["holds", (ctx.town().store?.jobs.list((j) => j.holder === "player" && j.status === "held") ?? []).map((j) => j.title).join(", ") || "nothing"]] });
   }
+  // Who the player follows (N34): what the player last heard of each, beside the truth of where they are.
+  const follows = Object.entries(world.player.follows ?? {});
+  const place = (id: string | null | undefined) => (id ? (realm?.settlements[id]?.name ?? id) : "the road");
+  out.push({
+    title: `Following (N34): ${follows.length}`,
+    rows: follows.length
+      ? follows.map(([id, f]): [string, string] => {
+          const truth = store?.people.get(id);
+          const known = f.lastKnown ? `last heard ${f.lastKnown.dead ? "dead" : `at ${place(f.lastKnown.site)}`} on day ${f.lastKnown.day} (${f.lastKnown.how}, ${Math.round(f.lastKnown.sure * 100)}% sure)` : "nothing heard yet";
+          const real = truth ? (truth.death !== null ? "; really: dead" : `; really: ${truth.away ? "on the road" : `at ${place(truth.site)}`}`) : "";
+          return [f.name, `${f.why} since day ${f.since}; ${known}${real}; ${f.heard.length} pieces of news kept${f.heard.length ? `, latest: ${f.heard.at(-1)!.text}` : ""}`];
+        })
+      : [["Nobody", "the player follows no one"]],
+  });
+  // Moving through time (N35): the roads walked (fast travel runs only on these) and the last wait or skip.
+  const roadName = (id: string) => (id.includes("~") ? id.split("~").map((x) => place(x)).join("–") : id);
+  const walked = [...new Set((world.player.walked ?? []).map((s) => s.split("#")[0]!))];
+  const told = (world.player.knownRoads ?? []).filter((r) => !walked.includes(r));
+  const last = lastPassOf();
+  out.push({
+    title: "Moving through time (N35)",
+    rows: [
+      ["Roads walked", walked.length ? `${walked.length} (${(world.player.walked ?? []).length} stretches): ${walked.slice(0, 12).map(roadName).join(", ")}${walked.length > 12 ? ", …" : ""}` : "none yet"],
+      ["Roads told of", told.length ? told.slice(0, 12).map(roadName).join(", ") : "none"],
+      ...(last
+        ? ([
+            ["Last wait", `day ${last.day} ${String(last.hour).padStart(2, "0")}:00 after ${last.result.hours} of up to ${last.max} hours, waiting for ${last.asked.join(", ") || "the hours to pass"}: ${last.result.stoppedBy ? `woken by ${last.result.stoppedBy.kind} (${last.result.stoppedBy.text})` : "ran its course"}${last.result.spent ? `; spent ${last.result.spent}` : ""}`],
+            ...last.result.heard.map((h): [string, string] => [`  heard${h.followed ? " (followed)" : ""}`, `${h.text} (${h.source}, ${h.sure})`]),
+          ] as Array<[string, string]>)
+        : ([["Last wait", "none since the server started"]] as Array<[string, string]>)),
+    ],
+  });
   return out;
 }
 
