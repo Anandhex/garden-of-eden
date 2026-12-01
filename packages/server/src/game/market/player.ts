@@ -1,3 +1,4 @@
+import { RUNAWAY_JOB, takeBounty } from "../unrest/bounty.js";
 import type { ActiveQuest, NpcPersona, NpcState, PlayerState, QuestDef } from "../../npc/types.js";
 import type { JobRow } from "../../store/jobStore.js";
 import type { WorldStore } from "../db.js";
@@ -131,6 +132,11 @@ export function playerClaim(h: MarketHost, id: string): Done {
   if (!job || job.site !== h.site()) return no("That job isn't on this board.");
   if (job.status !== "open") return no(`That job is held by ${partyName(realm, store, job.holder)}.`);
   if (job.ref) return no("That's a job to take up with whoever posted it.");
+  // A runaway's bounty (N59): caught where they're making for, not a quest with a count.
+  if (job.kind === RUNAWAY_JOB) {
+    const r = takeBounty({ realm, store }, job.id, h.world.day);
+    return r.ok ? { ok: true, lines: r.lines } : no(r.lines[0] ?? "That bounty isn't up any more.");
+  }
   const g = gradeRecord(realm, "player", { player: p, day: h.world.day });
   if (!mayTake(g.g, job.tier)) return no(`That's a ${job.tier}-grade job; the guild has you at grade ${g.g}.`);
   const objective: QuestDef["objective"] | null =

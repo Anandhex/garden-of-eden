@@ -161,6 +161,10 @@ export const EVENT_KINDS = [
   "gift-shown",
   "spell",
   "witch-hunt",
+  "ambush",
+  "sabotage",
+  "manumission",
+  "split",
   // Shaping belief (N52): a rumour planted, someone framed, a song or sermon paid for
   "planted",
   "investigation",

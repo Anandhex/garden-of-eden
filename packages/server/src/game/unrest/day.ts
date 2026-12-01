@@ -7,6 +7,7 @@ import type { SiteDay } from "../people/conditions.js";
 import type { LifeCtx } from "../people/step.js";
 import type { Realm } from "../realm/types.js";
 import { bandsSiteDay } from "./bands.js";
+import { freeSerfsSiteDay } from "./freed.js";
 import { kingdomsUnrestDay } from "./memory.js";
 import { playerFactionsDay } from "./player.js";
 import { escapesSiteDay, runawaysRealmDay } from "./runaways.js";
@@ -23,6 +24,7 @@ export function unrestSiteDay(ctx: LifeCtx, site: string, day: number): void {
   if (config.society.unrest) {
     bandsSiteDay(ctx, site, day);
     orderGrievances(ctx, site, day);
+    freeSerfsSiteDay(ctx, site, day);
   }
   if (config.society.runaways) escapesSiteDay(ctx, site, day);
 }

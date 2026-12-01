@@ -45,6 +45,9 @@ export interface UnrestState {
   resent?: Record<string, number>;
   /** The nobles' faction against each crown. */
   nobles?: Record<string, string>;
+  /** Serfs freed as a concession (N58): kingdom → the day the crown granted it; place → the day its serfs were freed, and how many. */
+  manumit?: Record<string, number>;
+  freed?: Record<string, { day: number; n: number }>;
   /** Each kingdom's last response, for the admin and the `policies-swing` bound. */
   responses?: Array<{ kingdom: string; day: number; response: string; unrest: number; why: string; refs: string[] }>;
 }
@@ -164,6 +167,11 @@ function concede(realm: Realm, k: Kingdom, day: number, until: number, why: stri
       before[s.id] = s.taxRate;
       s.taxRate = Math.round(s.taxRate * 0.6 * 100) / 100;
     }
+  }
+  // Freed serfs (N58): a crown with serfs that gives way frees some of them; each place's own day frees its own (unrest/freed.ts).
+  if (k.laws.serfdom && (st.manumit?.[k.id] === undefined || day - st.manumit[k.id]! >= config.daysPerYear)) {
+    (st.manumit ??= {})[k.id] = day;
+    realmNews(realm, day, k.capital, "policy", `${k.name} frees a share of its serfs.`, 6, [k.name], { why });
   }
   // Pardons for those held for sedition.
   if (store) {

@@ -372,6 +372,8 @@ export const TreatySchema = z.object({
   amount: z.number().int().optional(),
   broken: z.object({ by: PartySchema, day: z.number().int() }).optional(),
   why: z.string(),
+  /** Clauses beyond its kind (N59: "return_runaways"). */
+  clauses: z.array(z.string()).optional(),
 });
 export type Treaty = z.infer<typeof TreatySchema>;
 
