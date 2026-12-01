@@ -1,4 +1,5 @@
 import { DAY_ENDS, DAY_STARTS, GROUND_NAMES, Ground, STEPS_PER_GAME_MINUTE, describeWalk, partyAt, shortestWay, type RoadNearby, type RoadView, type RoadPlace } from "@garden-of-eden/shared";
+import { gateRefusal } from "../repute/day.js";
 import { absoluteHour, advanceMinutes } from "../clock.js";
 import { formatMoney } from "../money.js";
 import { itemKey } from "../items.js";
@@ -83,12 +84,12 @@ export class RoadPlay {
     const r = stepOnRoad(realm, p, dx, dy, this.world.day, this.cost());
     if (!r.ok) return { ok: false, ...(r.reason ? { reason: r.reason } : {}), log: r.lines };
     const log = [...r.lines];
-    // Banished from it (N26J): the guards at the gate turn the player away until the day it ends.
-    const until = r.entered ? p.banished?.[r.entered] : undefined;
-    if (r.entered && until !== undefined && this.world.day < until && p.road) {
+    // Banished from it (N26J), or a place the player wronged or is wanted in (N67): the guards at the gate turn them away.
+    const refused = r.entered ? gateRefusal(realm, this.town.store, p, r.entered, this.world.day) : null;
+    if (r.entered && refused && p.road) {
       p.road.x = was.x;
       p.road.y = was.y;
-      return { ok: false, reason: `The guards at the gate of ${realm.settlements[r.entered]?.name} turn you away: you're banished until day ${until}.`, log };
+      return { ok: false, reason: refused, log };
     }
     if (r.entered) {
       log.push(...this.town.arriveAt(r.entered));

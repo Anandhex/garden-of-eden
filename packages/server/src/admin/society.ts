@@ -28,6 +28,7 @@ import { regionWords } from "../game/ecology/step.js";
 import { unrestCardSections, unrestPersonRows, unrestPlaceRows } from "./unrest.js";
 import { realmLifeRows } from "./lives.js";
 import { careOf, careWords, FILTHY, SQUALID } from "../game/upkeep/model.js";
+import { playerWorldCardSections, playerWorldPlaceRows } from "./playerWorld.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -120,7 +121,9 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   const ore = peekEcology(realm)?.deposits[site];
   if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
   rows.push(...unrestPlaceRows(ctx, site));
-  return [{ title: "Society (N45–N64)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
+  // Stage 7: songs sung here, a name from a legend, how it sees the player, what the player knows of it (N65–N68).
+  rows.push(...playerWorldPlaceRows(ctx, site));
+  return [{ title: "Society (N45–N68)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
 }
 
 /** The Society card: the realm's open feuds, cases and plots, omens and readings, armies and their levies, and each war's dead by battle. */
@@ -199,6 +202,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     rows: kept.slice(0, 20).map((x): Row => [x.name, `${Math.round(careOf(x))}: ${careWords(careOf(x))}${x.careLow !== undefined ? `, filthy since day ${x.careLow}` : ""}`, `place:${x.id}`]),
   });
   sections.push(...unrestCardSections(ctx));
+  // Stage 7 (N65–N68): legends, songs and eras; the player's life, name by place and seekers; what the player knows.
+  sections.push(...playerWorldCardSections(ctx));
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
   const faith = peekFaith(realm);
@@ -276,5 +281,5 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     ],
   });
   void titled;
-  return { ref: "society", kind: "society", name: "Society", subtitle: "Stages 4–6: feuds, cases, unrest, plots, omens, armies, the fallen, and the changing land", alive: true, site: null, siteName: null, doing: `day ${day}`, sections };
+  return { ref: "society", kind: "society", name: "Society", subtitle: "Stages 4–7: feuds, cases, unrest, plots, omens, armies, the fallen, the changing land, legends and the player's life", alive: true, site: null, siteName: null, doing: `day ${day}`, sections };
 }

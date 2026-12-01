@@ -27,6 +27,7 @@ import { Town } from "../src/game/town.js";
 import { foundPlayerFaction } from "../src/game/unrest/player.js";
 import { siteMap } from "../src/web/sites.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import type { PersonRow } from "../src/store/peopleStore.js";
 import { FakeProvider } from "./helpers.js";
 
 /**
@@ -147,7 +148,7 @@ describe("N62: arson and floods", () => {
   it("a band's leader (a named person) can set the fire, and the record names them", () => {
     const { store, realm, world } = game(1);
     const site = world.player.site!;
-    const row = store.people.loadSite(site, "full").find((x) => x.death === null && x.job !== "child")!;
+    const row = (store.people.loadSite(site, "full") as PersonRow[]).find((x) => x.death === null && x.job !== "child")!;
     const d = arson(realm, realm.settlements[site]!, 0, world.day, { id: row.id, name: row.name, against: "the reeve" }, { store, live: new Set([site]) });
     expect(d.arson).toEqual({ by: row.id, name: row.name, against: "the reeve" });
     expect(d.cause).toContain(row.name);
@@ -213,7 +214,7 @@ describe("N63: the player's finds and hamlets breaking away", () => {
     const h = realm.settlements[id]!;
     // Too young, and no head yet: no push.
     expect(breakawayPush(realm, h, 10)).toBeNull();
-    const head = makeFigure(realm, seededRng(3), { role: "headman", home: id, tier: "G", age: 35, renown: 10, rose: "crowd" }, 6);
+    const head = makeFigure(realm, seededRng(3), { role: "village head", home: id, tier: "G", age: 35, renown: 10, rose: "crowd" }, 6);
     head.ambition = 1;
     head.loyalty = 0.1;
     h.leader = head.id;

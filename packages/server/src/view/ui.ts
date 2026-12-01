@@ -58,6 +58,12 @@ export function societySections(soc: NonNullable<Snapshot["society"]>, busy: boo
   return out;
 }
 
+/** The journal's and the life page's sections (N65–N68), with their society buttons; a line when there's nothing. */
+function knownSections(pages: NonNullable<Snapshot["known"]>["journal"] | undefined, empty: string, busy: boolean): Section[] {
+  if (!pages || pages.length === 0) return [{ title: "", rows: [{ text: empty }] }];
+  return pages.map((sec) => ({ title: sec.title, rows: sec.rows.map((r) => ({ text: r.text, ...(r.actions?.length ? { actions: r.actions.map((a) => societyButton(a, busy)) } : {}) })) }));
+}
+
 /** Rows for a section, written as a list. */
 class Sheet {
   readonly sections: Section[] = [];
@@ -356,7 +362,10 @@ function realmTab(s: Snapshot, st: UiState): Section[] {
   const busy = st.busy;
   const at = (id: string | null) => r.settlements.find((x) => x.id === id);
   const place = at(st.realmSelected) ?? at(s.site.id) ?? r.settlements.find((x) => x.here);
-  if (place) {
+  if (place?.known === "heard") {
+    // Only heard of (N65): a name and a dot, nothing more until the player goes there.
+    t.h(`${place.name} (${place.kind})`).p("You've heard of it, but never been. What it's like, you'll find out when you get there.");
+  } else if (place) {
     t.h(`${place.name} (${place.abandoned ? "abandoned " : ""}${place.kind})`);
     const liege = at(place.liege);
     t.p(`${place.population} people · prosperity ${place.prosperity} · food ${place.food} · coffers ${coins(place.treasury)}. Head: ${place.leader ?? "no one"}. ${liege ? `Pays ${Math.round(place.taxRate * 100)}% in taxes to ${liege.name}${place.arrears ? ` (${place.arrears} tax days behind)` : ""}.` : "Answers to no one."}`);
@@ -647,6 +656,8 @@ export function buildUi(s: Snapshot, st: UiState): UiModel {
         { id: "quests", label: "Quests", sections: questsTab(s) },
         { id: "world", label: "World", sections: worldTab(s, st) },
         { id: "realm", label: "Realm", sections: realmTab(s, st) },
+        { id: "journal", label: "Journal", sections: knownSections(s.known?.journal, "Nothing yet. What you hear, the people you meet and the places you go are written here.", st.busy) },
+        { id: "life", label: "Life", sections: knownSections(s.known?.life, "No home of your own yet. An empty house or a workshop lot can be had in most places.", st.busy) },
       ],
     },
     roadbar: roadbar(s, st),
