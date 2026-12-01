@@ -1,6 +1,7 @@
 import type { PlayerState } from "../../npc/types.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
+import { config } from "../../config.js";
 import { addGrievance } from "../chatter/grievance.js";
 import { adjustRel } from "../chatter/rel.js";
 import { unitFor } from "../dice.js";
@@ -119,8 +120,12 @@ export function helpRunaway(ctx: LifeCtx, runId: string, site: string, day: numb
  * The treaty clause (realm day, every CLAUSE_EVERY days): each slave kingdom asks the free kingdoms it has a treaty with, and which don't
  * return its runaways, for a clause to send them back. Returns the treaties that gained it.
  */
-export function runawayTreatiesDay(realm: Realm, day: number): Treaty[] {
+export function runawayTreatiesDay(realm: Realm, day: number, store?: WorldStore): Treaty[] {
   if (day % CLAUSE_EVERY !== 5) return [];
+  // A slave kingdom asks only a neighbour that has lately sheltered its runaways (a real grievance, not a whim).
+  const sheltered = new Set(
+    (store?.records.list<RunawayData>("runaway", (x) => x.status === "sheltered" && day - (x.ended ?? day) <= config.daysPerYear) ?? []).map((x) => `${x.data.kingdom}>${x.data.refuge ? (realm.settlements[x.data.refuge]?.kingdom ?? "") : ""}`),
+  );
   const out: Treaty[] = [];
   const kingdoms = Object.values(realm.kingdoms).filter((k) => !k.fallen).sort((a, b) => a.id.localeCompare(b.id));
   for (const sk of kingdoms.filter((k) => k.laws.slavery)) {
@@ -136,6 +141,7 @@ export function runawayTreatiesDay(realm: Realm, day: number): Treaty[] {
         continue;
       }
       if (policyOf(realm, fk.id, key, day) === "return") continue;
+      if (!sheltered.has(`${sk.id}>${fk.id}`)) continue;
       if (!agrees(realm, fk, sk, day)) continue;
       clauses.push("return_runaways");
       if (realm.factions[sk.crown] && realm.factions[fk.crown]) transfer(realm, `f:${sk.crown}`, `f:${fk.crown}`, CLAUSE_PRICE, "for the runaways clause", undefined, day);

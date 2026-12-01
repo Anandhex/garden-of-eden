@@ -141,16 +141,24 @@ describe("N59: bounties and the treaty clause", () => {
     expect(store.jobs.job(job.id)!.status).toBe("done");
   });
 
-  it("a slave kingdom buys a clause in its treaty: the free neighbour turns to returning its runaways", () => {
-    const { realm } = world();
+  it("a slave kingdom whose runaways were sheltered buys a clause in its treaty: the free neighbour turns to returning them", () => {
+    const { realm, store, ctx } = world();
     const slaver = Object.values(realm.kingdoms).find((k) => k.laws.slavery)!;
     const free = Object.values(realm.kingdoms).filter((k) => !k.laws.slavery).sort((a, b) => a.id.localeCompare(b.id));
     for (const f of free) {
       setPolicy(realm, f.id, `runaways:${slaver.id}`, "shelter", 1, "a test");
       sign(realm, "trade", `k:${slaver.id}`, `k:${f.id}`, 1, 2000, "a test");
     }
+    // No runaway of theirs sheltered yet: nothing to ask for.
+    expect(runawayTreatiesDay(realm, 5, store)).toHaveLength(0);
+    // Each free kingdom shelters one.
+    const slaves = Object.values(realm.settlements).filter((s) => s.kingdom === slaver.id).flatMap((s) => rowsOf(store, s.id).filter((r) => r.cls === "slave" && r.job !== "child")).sort((a, b) => a.id.localeCompare(b.id));
+    free.forEach((f, i) => {
+      const run = escape(ctx, slaves[i]!, 4);
+      store.records.end(run.id, 4, "sheltered", { ...run.data, refuge: f.capital });
+    });
     let got = 0;
-    for (let d = 5; d < 5 + CLAUSE_EVERY * 30 && got === 0; d += CLAUSE_EVERY) got = runawayTreatiesDay(realm, d).length;
+    for (let d = 5; d < 5 + CLAUSE_EVERY * 4 && got === 0; d += CLAUSE_EVERY) got = runawayTreatiesDay(realm, d, store).length;
     expect(got).toBeGreaterThan(0);
     const t = realm.treaties.find((x) => x.clauses?.includes("return_runaways"))!;
     const fk = realm.kingdoms[(t.a === `k:${slaver.id}` ? t.b : t.a).slice(2)]!;

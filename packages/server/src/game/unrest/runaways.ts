@@ -149,7 +149,7 @@ export function runawaysRealmDay(c: RealmCtx, day: number): void {
   for (const run of c.store.records.open<RunawayData>("runaway", (x) => x.status === "running").sort((a, b) => a.id.localeCompare(b.id))) runDay(ctx, run, day, c.live);
   // Bounties on the board, and the treaty clause (unrest/bounty.ts).
   postRunawayBounties(ctx, day);
-  runawayTreatiesDay(c.realm, day);
+  runawayTreatiesDay(c.realm, day, c.store);
   if (day % 4 === 1) foundGroups(ctx, day, c.live);
   if (day % 4 === 3) for (const g of c.store.records.open<LiberationData>("liberation").sort((a, b) => a.id.localeCompare(b.id))) raidDay(ctx, g, day, c.live);
 }
