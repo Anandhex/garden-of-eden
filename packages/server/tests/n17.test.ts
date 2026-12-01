@@ -4,6 +4,9 @@
  * nothing except the clock. The data side is `src/admin/*` (pure reads of the world,
  * the town and the store); the routes are `src/web/routes/admin.ts`.
  */
+import { makeEnchanted, peekEnchanted } from "../src/game/magic/enchant.js";
+import { magicPlacesOf } from "../src/game/magic/places.js";
+import { brokenDensOf } from "../src/game/thieves/guilds.js";
 import { days } from "./long.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
@@ -491,6 +494,31 @@ describe("N17.12 what later phases built shows on the admin page", () => {
       void realm;
     } finally {
       for (const r of put) store.records.remove(r.id);
+    }
+  });
+
+  it("shows magical places and enchanted items (N51) and dens the player broke (N47)", () => {
+    const realm = town.world.realm!;
+    const day = town.world.day;
+    const fig = Object.values(realm.figures).find((f) => f.alive)!;
+    const id = makeEnchanted(realm, store, "wooden shield", "C", { holder: fig.id, holderName: fig.name, school: "warding", power: 2, by: fig.id, byName: fig.name, day })!;
+    const ley = magicPlacesOf(realm).find((m) => m.kind === "ley")!;
+    brokenDensOf(realm)[ley.near!] = day;
+    try {
+      const soc = card(ctx, "society") as AdminCard;
+      const titles = soc.sections.map((x) => x.title).join(" | ");
+      expect(titles).toMatch(/Enchanted items \(N51: \d+\)/);
+      expect(titles).toMatch(/Magical places \(N51\): \d+ ley stones/);
+      expect(titles).toContain("Dens broken by the player (N47: 1)");
+      const text = soc.sections.flatMap((x) => ("rows" in x ? x.rows.map((r) => r.join(" ")) : [])).join("\n");
+      expect(text).toMatch(new RegExp(`warded with .* by ${fig.name}`));
+      const place = card(ctx, `place:${ley.near}`) as AdminCard;
+      const rows = place.sections.flatMap((x) => ("rows" in x ? x.rows.map((r) => r[0]) : []));
+      expect(rows).toContain("Ley stones (N51)");
+      expect(rows).toContain("Den broken (N47)");
+    } finally {
+      delete peekEnchanted(realm)[id];
+      delete brokenDensOf(realm)[ley.near!];
     }
   });
 

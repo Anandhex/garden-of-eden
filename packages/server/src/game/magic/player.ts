@@ -6,7 +6,8 @@ import type { LifeCtx } from "../people/step.js";
 import { transfer } from "../realm/ledger.js";
 import { openPlayerCase } from "../law/player.js";
 import { cast, type Cast } from "./cast.js";
-import { forbiddenHere, giftOf, rollGift, schoolById, spellById, spells } from "./model.js";
+import { forbiddenHere, giftOf, magicAt, rollGift, schoolById, spellById, spells } from "./model.js";
+import { ENCHANT_WORDS, enchantItem, enchantmentOf, kindForSchool } from "./enchant.js";
 
 /**
  * The player's magic (N51 step 7): a gift rolled at the start (low odds; or never), learned from a teacher (a hedge witch, for coin),
@@ -88,3 +89,40 @@ export function borderCheck(ctx: LifeCtx, p: PlayerState, from: string, to: stri
 }
 
 export { spells };
+
+/** What a hedge witch charges to bless something (N51 magical things). */
+export const BLESS_FEE = 80;
+
+/** What the teacher here could enchant for the player: their best school that enchants, and the slot it goes in. */
+export function witchEnchantOffer(ctx: LifeCtx, p: PlayerState, site: string): { teacher: PersonRow; school: string; rank: number; slot: "weapon" | "armor"; key: string } | null {
+  const t = teacherAt(ctx, site);
+  const g = t ? giftOf(t) : null;
+  if (!t || !g) return null;
+  const best = Object.entries(g.schools)
+    .filter(([sc, r]) => r >= 2 && kindForSchool(sc))
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))[0];
+  if (!best) return null;
+  const slot = kindForSchool(best[0]) === "keen" ? "weapon" : "armor";
+  const key = p.equipment?.[slot];
+  if (!key || enchantmentOf(ctx.realm, key)) return null;
+  return { teacher: t, school: best[0], rank: best[1], slot, key };
+}
+
+/** A hedge witch enchants what the player wears (a blessing on their armour): for coin, by the witch's rank and the place's strength. */
+export function enchantByWitch(ctx: LifeCtx, p: PlayerState, site: string, day: number): string[] {
+  const o = witchEnchantOffer(ctx, p, site);
+  if (!o) return ["There's nobody here who could work anything into what you're wearing, or it's worked already."];
+  if (p.money < BLESS_FEE) return [`${o.teacher.name} wants ${BLESS_FEE} copper for it.`];
+  const power = o.rank - 1 + (magicAt(ctx.realm, site, o.school) >= 1.3 ? 1 : 0);
+  const k = enchantItem(ctx.realm, ctx.store, o.key, { holder: "player", holderName: p.name, school: o.school, power, by: o.teacher.id, byName: o.teacher.name, day, site });
+  if (!k) return ["The working won't take."];
+  transfer(ctx.realm, "player", `s:${site}`, BLESS_FEE, `${o.teacher.name} enchanted the player's gear`, p, day);
+  const n = p.inventory[o.key] ?? 0;
+  if (n > 0 && k !== o.key) {
+    p.inventory[o.key] = n - 1;
+    if (p.inventory[o.key] === 0) delete p.inventory[o.key];
+    p.inventory[k] = (p.inventory[k] ?? 0) + 1;
+  }
+  (p.equipment ??= {})[o.slot] = k;
+  return [`${o.teacher.name} works ${schoolById(o.school)?.words ?? o.school} into it, half the night, muttering. It's ${ENCHANT_WORDS[kindForSchool(o.school)!]} now.`];
+}
