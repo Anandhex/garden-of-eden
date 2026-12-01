@@ -1,4 +1,5 @@
 import type { PlayerState } from "../../npc/types.js";
+import { config } from "../../config.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
 import { addGrievance } from "../chatter/grievance.js";
@@ -110,7 +111,7 @@ export function orderRumour(ctx: LifeCtx, p: PlayerState, site: string, day: num
   for (const r of hearers) {
     if (turned.length >= 2 * went.length) break;
     if (unitFor(realm.seed, "pf-rumour", st.id, r.id, day) >= 0.04 * went.length) continue;
-    if (addGrievance(store, { who: r.id, against: head, cause: `rumour:${st.id}:${day}`, weight: 0.15, day })) turned.push(r.id);
+    if (config.chatter && addGrievance(store, { who: r.id, against: head, cause: `rumour:${st.id}:${day}`, weight: 0.15, day })) turned.push(r.id);
   }
   const lines = [`${went.length} of your band talk against ${realm.figures[head]?.name ?? "the head"} in the taverns of ${s.name}; ${turned.length} come away angry.`];
   note(st, day, lines[0]!);

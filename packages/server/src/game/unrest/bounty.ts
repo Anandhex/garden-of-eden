@@ -97,7 +97,7 @@ export function catchRunaway(ctx: LifeCtx, p: PlayerState, runId: string, site: 
     complete(store, job.id, "player", day, "caught on the road");
   }
   if (r.id) adjustRel(store, r.id, "player", { trust: -30, affection: -30 }, day);
-  if (r.id) addGrievance(store, { who: r.id, against: "player", cause: `caught:${run.id}`, weight: 0.6, day });
+  if (r.id && config.chatter) addGrievance(store, { who: r.id, against: "player", cause: `caught:${run.id}`, weight: 0.6, day });
   tally(realm, "runaways_caught_by_player");
   return { ok: true, lines: [`You take ${r.name} on the road into ${realm.settlements[site]?.name ?? "town"} and hand them over to be sent back.${paid > 0 ? ` The bounty: ${paid} copper.` : ""}`] };
 }

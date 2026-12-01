@@ -139,7 +139,7 @@ export function payDay(ctx: LifeCtx, sol: Rec<SoldierData>, r: PersonRow, a: Arm
   // A volunteer unpaid for the first time holds it against the crown that promised.
   if (sol.data.how === "volunteer" && owed === due && a.party.startsWith("k:")) {
     const ruler = realm.kingdoms[a.party.slice(2)]?.ruler;
-    if (ruler) addGrievance(store, { who: r.id, against: ruler, cause: `unpaid:${sol.data.war}`, weight: 0.2, day });
+    if (ruler && config.chatter) addGrievance(store, { who: r.id, against: ruler, cause: `unpaid:${sol.data.war}`, weight: 0.2, day });
   }
   return null;
 }
@@ -196,7 +196,7 @@ export function grantPension(ctx: LifeCtx, kin: PersonRow, deadId: string, deadN
   const payer = payerOf(realm, own);
   if (!k || !payer) return false;
   if (policyAt(realm, k.capital, "war_pensions", day) !== "widows") {
-    if (k.ruler && unitFor(realm.seed, "no-pension", deadId) < 0.5) addGrievance(store, { who: kin.id, against: k.ruler, cause: `no-pension:${deadId}`, weight: 0.1, day });
+    if (k.ruler && config.chatter && unitFor(realm.seed, "no-pension", deadId) < 0.5) addGrievance(store, { who: kin.id, against: k.ruler, cause: `no-pension:${deadId}`, weight: 0.1, day });
     return false;
   }
   const id = `pension:${deadId}`;
