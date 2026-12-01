@@ -104,6 +104,7 @@ import { chooseSetback, dieAndReturn, leftForDead, mark, sell, slaveDay } from "
 import { borderCheck } from "./magic/player.js";
 import { dayAmong } from "./culture/day.js";
 import { societyArrive, societyPlayerDay } from "./society/player.js";
+import { playerEpidemicDay } from "./epidemic/player.js";
 import { playerWorldDay } from "./society/playerWorld.js";
 import { helpersOf, pickFighters, stillThere } from "./realm/who.js";
 import type { Who } from "./spawning.js";
@@ -1302,6 +1303,8 @@ export class Town {
       if (this.store) log.push(...slaveDay({ realm, store: this.store }, this.world.player, d));
       // The player's own cases on court day, a cell's term served (N70).
       if (this.store) log.push(...societyPlayerDay(this, d));
+      // Catching, suffering and carrying a sickness (N61).
+      if (config.society.epidemics) log.push(...playerEpidemicDay(realm, this.world.player, d));
       // The player in the world (N65–N68): what they know, their name abroad and who seeks them, their house and workshop, songs heard.
       log.push(...playerWorldDay(this, d));
       if (this.world.player.chapter?.kind === "recovering" && d - this.world.player.chapter.since >= 2) {

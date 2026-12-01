@@ -4,7 +4,7 @@ import type { Realm } from "../realm/types.js";
  * New kingdoms (N64), kept in `realm.society.kingdoms`: how each free place came to be free (so a kingdom born of it takes laws from its
  * birth), the kingdoms born in play, and each other kingdom's answer to them. The day's step is game/kingdoms/day.ts.
  */
-export type Birth = "revolt" | "liberation" | "rebels" | "breakaway";
+export type Birth = "revolt" | "liberation" | "rebels" | "breakaway" | "settlers";
 
 export interface Answer {
   /** The kingdom answering, the day it will, and what it did once it has. */
@@ -31,7 +31,19 @@ export interface KingdomsState {
   born: NewKingdom[];
   /** Free places that met every rule but the cap (free cities), and since when. */
   waiting: Record<string, number>;
+  /**
+   * The crown offered to the player (N64 step 6): a free place that meets the rules where the player's own band (N57) has its seat, the
+   * day it was offered, and whether they declined. An offer not taken in `OFFER_DAYS` lapses, and the place's head is crowned instead.
+   */
+  offers?: Record<string, { day: number; faction: string; declined?: number }>;
+  /** The player's own kingdom: its id, the day they took the crown, and the steward (a figure) who holds the seat in their name. */
+  player?: { k: string; day: number; steward: string; decrees: number };
 }
+
+/** Days the crown waits on the player's answer. */
+export const OFFER_DAYS = 14;
+/** The player's renown to take a crown (the same as a head's). */
+export const PLAYER_RENOWN = 30;
 
 export function kingdomsOf(realm: Realm): KingdomsState {
   const soc = (realm.society ??= {});
@@ -53,4 +65,5 @@ export const BIRTH_WORDS: Record<Birth, string> = {
   liberation: "slaves who freed themselves",
   rebels: "rebels who won their war",
   breakaway: "a lord who would pay no more taxes",
+  settlers: "settlers who would answer to the place that sent them no longer",
 };

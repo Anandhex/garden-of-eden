@@ -8,7 +8,7 @@ import { decidePolicy, policyAt } from "../realm/policy.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { journeysOf } from "../road/journeys.js";
 import { dailyChance, seasonOf } from "../weather.js";
-import { contactFactor, diseaseOf, epidemicsOf, squalorOf, type Disease, type EpidemicState, type Outbreak } from "./model.js";
+import { contactFactor, diseaseOf, nursedFactor, epidemicsOf, squalorOf, type Disease, type EpidemicState, type Outbreak } from "./model.js";
 
 /**
  * The epidemics' day (N61), for the whole realm, run by society/day.ts:
@@ -89,7 +89,9 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
   const exposed = Math.min(S, (beta * S * I) / N);
   const sicken = E / d.incubationDays;
   const leave = I / d.infectiousDays;
-  const died = leave * d.mortality;
+  const care = nursedFactor(o, day);
+  const died = leave * d.mortality * care;
+  if (care < 1) o.saved = r3((o.saved ?? 0) + leave * d.mortality * (1 - care));
   S -= exposed;
   E += exposed - sicken;
   I += sicken - leave;

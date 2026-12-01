@@ -29,6 +29,10 @@ export interface Disaster {
   lost?: string[];
   /** Days the mine is shut for repair after a collapse (until this day). */
   shutUntil?: number;
+  /** A fire set on purpose (N62 arson): who lit it (a row or figure id, or "player"), their name, and against whom. */
+  arson?: { by: string; name: string; against?: string };
+  /** A flood: the roads it closed (fords and ferries under water), open again on `ended`. */
+  roads?: string[];
   /** The liege's answer: relief sent (coin) or none. */
   relief?: { from: string; coin: number } | { from: string; none: true };
 }
@@ -62,4 +66,11 @@ export function mineShut(realm: Realm, site: string, day: number): boolean {
 /** The open collapse at a place (miners still trapped). */
 export function openCollapse(realm: Realm, site: string): Disaster | undefined {
   return (peekDisasters(realm)?.list ?? []).find((d) => d.kind === "collapse" && d.site === site && d.ended === undefined);
+}
+
+/** Roads shut by floods on a day (fords and ferries under water): road ids, for the road's own closures (road/snow.ts). */
+export function floodedRoads(realm: Realm, day: number): string[] {
+  const out: string[] = [];
+  for (const d of peekDisasters(realm)?.list ?? []) if (d.kind === "flood" && d.roads && d.day <= day && (d.ended ?? day + 1) > day) out.push(...d.roads);
+  return [...new Set(out)].sort();
 }
