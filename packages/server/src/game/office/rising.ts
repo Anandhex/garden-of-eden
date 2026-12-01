@@ -6,6 +6,7 @@ import { addDeed, makeFigure } from "../realm/figures.js";
 import { tally } from "../realm/log.js";
 import { recordLifeEvent } from "../people/events.js";
 import type { Figure, Realm, Role } from "../realm/types.js";
+import type { Tier } from "../life.js";
 import type { TitleId } from "../titles.js";
 import { TITLES } from "../titles.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -28,7 +29,7 @@ function roleOf(row: Pick<PersonRow, "job">, post: string | undefined): Role {
 }
 
 /** A townsperson rises to a figure now. Returns the figure (or the one they already are), or null if they can't (dead, gone). */
-export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: number, why: string, opts: { tally?: string } = {}): Figure | null {
+export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: number, why: string, opts: { tally?: string; tier?: Tier } = {}): Figure | null {
   const r = store.people.get(rowId);
   if (!r || r.death !== null) return null;
   if (r.figure) return realm.figures[r.figure] ?? null;
@@ -43,7 +44,8 @@ export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: nu
     {
       role: roleOf(r, held?.post),
       home: r.site,
-      tier: (r.skill ?? 0) >= 4 ? "E" : "F",
+      // The rank the realm needs them at (a court captain, a guild's delver), else their work's.
+      tier: opts.tier ?? ((r.skill ?? 0) >= 4 ? "E" : "F"),
       potential: traits.potential,
       age: Math.floor((day - r.born_day) / config.daysPerYear),
       gender: r.gender === "female" ? "female" : "male",

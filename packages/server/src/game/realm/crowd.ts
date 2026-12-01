@@ -81,7 +81,7 @@ export function fromCrowd(realm: Realm, rng: Rng, o: NewFigure, day: number, c: 
   // The best few fits, then the day's dice among them (named by the pick, so a replay picks the same one).
   const best = rows.slice(0, Math.min(rows.length, 4));
   const r = best[Math.floor(streamFor(realm.seed, "crowd", c.ref, day)() * best.length)]!;
-  const f = raiseRow(realm, store, r.id, day, c.why, { tally: "crowd_risen" });
+  const f = raiseRow(realm, store, r.id, day, c.why, { tally: "crowd_risen", tier: o.tier });
   if (!f) return null;
   f.role = o.role;
   f.home = o.home;
