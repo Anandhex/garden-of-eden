@@ -226,6 +226,8 @@ export interface RealmView {
   news: Array<{ day: number; text: string; importance: number; heard: boolean }>;
   director: Array<{ day: number; kind: string; target: string; reason: string; ok: boolean }>;
   stats: Record<string, number>;
+  /** Armies in the field the player can see or has word of (N55): within sight of where they are, or of their own kingdom. */
+  armies?: Array<{ id: string; name: string; x: number; y: number; target?: { x: number; y: number }; siege: boolean }>;
 }
 
 /** A news item: something that happened outside a request (the combat clock, the chronicle). */

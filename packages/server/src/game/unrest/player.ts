@@ -14,6 +14,9 @@ import { addFaction } from "../realm/generate.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { FactionKind, Realm, RealmFaction } from "../realm/types.js";
 import { oppresses } from "./totals.js";
+import { factionSeason } from "./orders.js";
+import { transfer } from "../realm/ledger.js";
+import { config } from "../../config.js";
 
 /**
  * Player-led factions (N57). The player founds a faction (a rebel band, a liberation group, a mercenary company, a merchant house) and
@@ -63,6 +66,9 @@ export interface PlayerFactionState {
   /** A price on the band's head, by whom. */
   bounty?: { by: string; amount: number; day: number; why: string };
   betrayed?: { by: string; day: number; why: string; parts: Array<[string, number]> };
+  /** The last day a trading house traded, and the wars a company has fought in (unrest/orders.ts). */
+  tradedOn?: number;
+  served?: Array<{ kingdom: string; war: string; day: number; n: number; weighed?: boolean }>;
   log: Array<{ day: number; text: string }>;
 }
 
@@ -73,7 +79,7 @@ export const playerFactionOf = (realm: Realm, p: Pick<PlayerState, "society">): 
 };
 export const isPlayerFaction = (f: Pick<RealmFaction, "leader">): boolean => f.leader === PLAYER;
 
-const note = (st: PlayerFactionState, day: number, text: string) => {
+export const note = (st: PlayerFactionState, day: number, text: string) => {
   st.log.push({ day, text });
   if (st.log.length > 40) st.log.splice(0, st.log.length - 40);
 };
@@ -182,8 +188,13 @@ export function payWages(ctx: LifeCtx, p: PlayerState, day: number): string[] {
   const st = playerFactionOf(ctx.realm, p);
   if (!st) return ["You lead no band."];
   if (st.owed <= 0) return ["Nobody is owed anything."];
-  if (p.money < st.owed) return [`You owe ${st.owed} copper and have ${p.money}.`];
-  p.money -= st.owed;
+  // The faction's own purse (a trading house's profit, a company's signing money) pays first; the player makes up the rest.
+  const fac = ctx.realm.factions[st.id];
+  const fromPurse = Math.min(st.owed, fac?.wealth ?? 0);
+  if (p.money < st.owed - fromPurse) return [`You owe ${st.owed} copper and have ${p.money}${fromPurse > 0 ? ` (and ${fromPurse} in the purse)` : ""}.`];
+  // Members have no purse of their own: what they are paid is spent where the faction sits.
+  if (fac && fromPurse > 0) transfer(ctx.realm, `f:${fac.id}`, `s:${st.seat}`, fromPurse, "wages to its members", undefined, day);
+  p.money -= st.owed - fromPurse;
   const paid = st.owed;
   st.owed = 0;
   delete st.unpaidSince;
@@ -280,6 +291,8 @@ export function playerFactionsDay(realm: Realm, store: WorldStore, day: number):
       note(st, day, `${r.name} deserted${unpaid > 0 ? ` (unpaid for ${unpaid} days)` : ""}`);
     }
     fac.rows = Object.keys(st.members).length;
+    // Each season: splits, and how the crown and the other factions treat it (unrest/orders.ts).
+    if (day % Math.max(4, Math.round(config.daysPerYear / 4)) === 0) factionSeason(realm, store, st, day);
     if (st.betrayed) continue;
     // Betrayal: a lieutenant with low loyalty, ambition and greed, and an opportunity.
     for (const r of rows) {

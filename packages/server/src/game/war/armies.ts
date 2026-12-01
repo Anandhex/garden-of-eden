@@ -17,6 +17,7 @@ import type { Party, Realm, War } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
 import { campaignDay, type Camp } from "./campaign.js";
 import { front } from "../realm/diplomacy.js";
+import { campFever, dieOfFever, grantPension, hireMercenaries, lootField, memorialsSiteDay, mercenariesSiteDay, payDay, pensionsSiteDay, WAGE } from "./pay.js";
 
 /**
  * Armies, soldiers and the war dead (N55). A war raises an **army** per kingdom at war (`realm.society.armies`), with a levy laid on each of
@@ -45,6 +46,9 @@ export interface Army {
   ended?: number;
   /** On the map (N55 step 2): where it is, its food and heart, its siege (war/campaign.ts). */
   camp?: Camp;
+  /** Sellswords the crown pays for, by the (foreign) place they're hired from, and how many came (war/pay.ts). */
+  hire?: Record<string, number>;
+  hired?: Record<string, number>;
 }
 
 export interface SoldierData {
@@ -53,11 +57,16 @@ export interface SoldierData {
   home: string;
   rank: Rank;
   joined: number;
-  how: "levy" | "volunteer" | "knight";
+  how: "levy" | "volunteer" | "knight" | "mercenary";
   battles: number;
   status: "serving" | "dead" | "missing" | "discharged" | "deserted" | "captured";
   /** Battles in which they held the line (N55 step 3): each counts toward a rank like a battle. */
   heroics?: number;
+  /** Wages (war/pay.ts): copper a day, what has been sent home, what is owed, and what they carried off the field. */
+  wage?: number;
+  paid?: number;
+  owed?: number;
+  loot?: number;
 }
 
 export interface WarDeadData {
@@ -100,6 +109,7 @@ export function armiesRealmDay(realm: Realm, day: number): void {
           const levy: Record<string, number> = {};
           for (const site of placesOf(realm, p)) levy[site] = Math.max(1, Math.round((realm.settlements[site]!.population * 0.3) / (heavy ? 10 : 20)));
           armies.push((a = { id, war: w.id, party: p, side, since: day, levy, raised: {}, status: "mustering" }));
+          hireMercenaries(realm, a, w, day);
         }
         if (a && w.end !== undefined && a.status !== "disbanded") {
           a.status = "disbanded";
@@ -121,7 +131,7 @@ export function armiesRealmDay(realm: Realm, day: number): void {
 export function soldierOrders(realm: Realm, w: War, side: "attackers" | "defenders", lost: number, _day: number, at: string): Array<{ site: string; n: number }> {
   if (!config.society.armies || lost <= 0) return [];
   const raised = new Map<string, number>();
-  for (const a of peekArmies(realm).filter((x) => x.war === w.id && x.side === side && x.status !== "disbanded")) for (const [site, n] of Object.entries(a.raised)) if (site !== at && n > 0) raised.set(site, (raised.get(site) ?? 0) + n);
+  for (const a of peekArmies(realm).filter((x) => x.war === w.id && x.side === side && x.status !== "disbanded")) for (const [site, n] of [...Object.entries(a.raised), ...Object.entries(a.hired ?? {})]) if (site !== at && n > 0) raised.set(site, (raised.get(site) ?? 0) + n);
   const total = [...raised.values()].reduce((x, y) => x + y, 0);
   if (total === 0) return [];
   // About half the dead come from the levies of other places; the rest from the field's own people.
@@ -136,8 +146,12 @@ const fightingAge = (r: PersonRow, day: number) => {
 };
 
 /** A place's soldiers on a day: levies raised, ranks for battles survived, the fallen on the roll, the living home at the peace. */
-export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "deaths">, day: number): { levied: string[]; promoted: string[]; fallen: string[]; home: string[]; deserted: string[]; captured: string[]; volunteered: string[] } {
-  const out = { levied: [] as string[], promoted: [] as string[], fallen: [] as string[], home: [] as string[], deserted: [] as string[], captured: [] as string[], volunteered: [] as string[] };
+export function soldiersSiteDay(
+  ctx: LifeCtx,
+  step: Pick<SiteStep, "site" | "deaths">,
+  day: number,
+): { levied: string[]; promoted: string[]; fallen: string[]; home: string[]; deserted: string[]; captured: string[]; volunteered: string[]; hired: string[]; fever: string[]; pensions: string[]; memorials: string[] } {
+  const out = { levied: [] as string[], promoted: [] as string[], fallen: [] as string[], home: [] as string[], deserted: [] as string[], captured: [] as string[], volunteered: [] as string[], hired: [] as string[], fever: [] as string[], pensions: [] as string[], memorials: [] as string[] };
   if (!config.society.armies) return out;
   const { realm, store } = ctx;
   const site = step.site;
@@ -170,7 +184,7 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
       const rank: Rank = how === "knight" ? "sergeant" : how === "volunteer" ? "soldier" : "levy";
       store.people.update(r.id, { away: JSON.stringify({ journey: a.id, since: (day - 1) * 1440 + 8 * 60, purpose: "war", returns: true }) });
       store.careers.startJob(r.id, `soldier:${rank}`, site, day);
-      store.records.put<SoldierData>({ id: `soldier:${r.id}:${a.war}`, kind: "soldier", site, a: r.id, b: a.id, since: day, status: "serving", ended: null, data: { army: a.id, war: a.war, home: site, rank, joined: day, how, battles: 0, status: "serving" } });
+      store.records.put<SoldierData>({ id: `soldier:${r.id}:${a.war}`, kind: "soldier", site, a: r.id, b: a.id, since: day, status: "serving", ended: null, data: { army: a.id, war: a.war, home: site, rank, joined: day, how, battles: 0, status: "serving", wage: WAGE[how], paid: 0, owed: 0 } });
       const words = how === "knight" ? `${r.name} rode out to the war, as a knight owes` : how === "volunteer" ? `${r.name} took the crown's shilling and went to the war` : `${r.name} was levied for the war and marched away`;
       recordLifeEvent(realm, store, { kind: "levied", actor: r.id, site, day, details: words, importance: 3, witnesses: rows.filter((x) => x.home === r.home && x.id !== r.id).map((x) => x.id).slice(0, 4) });
       (how === "levy" ? out.levied : out.volunteered).push(r.id);
@@ -179,6 +193,8 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
     // A place with nobody left to send owes nothing more.
     if (sent.length < want) a.levy[site] = a.raised[site]!;
   }
+  // ---- Sellswords who take a foreign crown's coin (war/pay.ts) ----
+  out.hired.push(...mercenariesSiteDay(ctx, site, armies, day));
   // ---- The fallen ----
   for (const d of step.deaths) {
     if (!d.record.war) continue;
@@ -197,6 +213,9 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
     const ruler = enemy ? realm.kingdoms[enemy.slice(2)]?.ruler : null;
     const mourner = kin[0];
     if (mourner && ruler) addGrievance(store, { who: mourner.id, against: ruler, cause: `wardead:${d.id}`, weight: 0.6, day });
+    // A pension for the widow or nearest kin, where the law grants one (war/pay.ts).
+    const widow = (dead?.spouse ? kin.find((k) => k.id === dead.spouse) : undefined) ?? mourner;
+    if (widow && d.record.side && grantPension(ctx, widow, d.id, d.name, d.record.side, w, site, day)) out.pensions.push(widow.id);
     // Pride or bitterness (N55 step 5): a death in a battle their side lost turns another of the family against their own crown, who sent
     // them; a death in a won battle is borne with pride (no grudge at home).
     const bDay = Number(d.record.event?.startsWith("battle:") ? d.record.event.split(":")[1] : NaN);
@@ -229,6 +248,23 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
       out.home.push(r.id);
       continue;
     }
+    const army = armies.find((x) => x.id === sol.data.army);
+    // Camp fever (war/pay.ts): a sick camp's soldiers may die of it, a war death never counted with plague.
+    if (campFever(realm, sol, army, day)) {
+      dieOfFever(ctx, sol, r, army, day);
+      out.fever.push(r.id);
+      out.fallen.push(r.id);
+      continue;
+    }
+    // Pay day: wages home; an unpaid sellsword walks off.
+    if (payDay(ctx, sol, r, army, day) === "walked") {
+      store.records.end(sol.id, day, "deserted", { status: "deserted" });
+      store.careers.endJob(r.id, `soldier:${sol.data.rank}`, day);
+      store.people.update(r.id, { away: null });
+      recordLifeEvent(realm, store, { kind: "deserted", actor: r.id, site, day, key: `${r.id}:unpaid:${sol.data.war}`, details: `${r.name} walked off from the war: the crown had stopped paying its sellswords`, importance: 3 });
+      out.deserted.push(r.id);
+      continue;
+    }
     const fought = w.battles.filter((b) => b.day > sol.data.joined);
     if (fought.length === sol.data.battles) continue;
     // ---- Each battle since they last counted: a hero, a coward, or taken (N55 step 3) ----
@@ -236,7 +272,9 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
     const bravery = traitsOfRow(r).bravery;
     let heroics = sol.data.heroics ?? 0;
     let fate: "deserted" | "captured" | null = null;
+    let loot = sol.data.loot ?? 0;
     for (const b of fought.slice(sol.data.battles)) {
+      if (b.winner === side) loot += lootField(ctx, sol, army, b.at, day);
       const u = unitFor(realm.seed, "battle-test", r.id, b.day);
       if (bravery < 0.3 && u < 0.12) fate = "deserted";
       else if (b.winner !== side && u > 0.94) fate = "captured";
@@ -269,7 +307,7 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
       // A famous soldier rises to a name in the realm (N55 step 4): a lieutenant or better becomes a figure, by their own id.
       if (RANKS.indexOf(rank) >= RANKS.indexOf("lieutenant")) soldierRises(ctx, r, rank, day);
     }
-    store.records.patch<SoldierData>(sol.id, { data: { battles: fought.length, rank, heroics } });
+    store.records.patch<SoldierData>(sol.id, { data: { battles: fought.length, rank, heroics, loot } });
   }
   // ---- Prisoners: exchanged at the peace (N55 step 3) ----
   for (const pr of store.records.openAt<{ war: string }>("prisoner", site, () => true)) {
@@ -301,6 +339,9 @@ export function soldiersSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "dea
     recordLifeEvent(realm, store, { kind: "migration", actor: r.id, site, day, key: `${r.id}:found`, details: `${r.name}, missing since the war, came home`, importance: 6 });
     out.home.push(r.id);
   }
+  // ---- Pensions paid, and memorials raised after the peace (war/pay.ts) ----
+  pensionsSiteDay(ctx, site, day);
+  out.memorials.push(...memorialsSiteDay(ctx, site, day));
   return out;
 }
 

@@ -36,6 +36,8 @@ export interface Camp {
   last?: string;
   /** Soldiers lost, for weariness: counted from the war's battles' losses on this side. */
   counted?: number;
+  /** 0..0.5: how sick the camp is (N55: disease in camp). Sitting still, hunger, winter and a siege's filth raise it; marching fed lowers it. */
+  sick?: number;
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -114,6 +116,11 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
       if (day % 3 === 0) realmNews(realm, day, c.target, "war", `The army of ${partyName(realm, a.party)} is hungry: its wagons are empty.`, 4, [], { why: "no stores to draw on" });
     } else c.morale += c.morale < 70 ? 2 : 0;
     c.morale = Math.max(5, Math.min(100, c.morale));
+    // ---- Sickness in camp: an army that sits, starves or shivers grows sick; one on the march and fed sheds it ----
+    const still = c.arrived;
+    const worse = (still ? 0.01 : 0) + (c.siege ? 0.01 : 0) + (c.supply <= 0 ? 0.02 : 0) + (winter ? 0.01 : 0);
+    c.sick = Math.round(Math.max(0, Math.min(0.5, (c.sick ?? 0) + (worse > 0 ? worse : -0.02))) * 1000) / 1000;
+    if (c.sick >= 0.2 && (c.sick - worse) < 0.2) realmNews(realm, day, c.target, "war", `Fever is in the camp of ${partyName(realm, a.party)}.`, 4, [], { why: c.siege ? "the filth of a long siege" : c.supply <= 0 ? "hunger" : "too long in one camp" });
     // ---- Siege ----
     if (a.side === "attackers" && c.arrived && field && (field.buildings.walls ?? 0) >= 1) {
       if (!c.siege || c.siege.site !== field.id) {
