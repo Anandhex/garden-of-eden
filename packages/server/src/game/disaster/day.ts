@@ -18,6 +18,7 @@ import { fightersOf, spreadFire } from "./fire.js";
 import { disastersOf, inDrought, openCollapse, type Disaster, type DisasterState } from "./model.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import type { BandData } from "../unrest/bands.js";
+import type { Rec } from "../../store/recordStore.js";
 
 /**
  * The disasters' day (N62), for the whole realm, run by society/day.ts. Each kind's chance comes from the place (plan decision 1):
@@ -56,13 +57,17 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
   const year = yearNo(day);
   const autumnBegins = season === "autumn" && seasonOf(day - 1) !== "autumn";
   const droughtNow: string[] = [];
+  // Sworn bands by place, read once a day (N62 arson): only those that have left threats can light a fire.
+  const bandsBy = new Map<string, Array<Rec<BandData>>>();
+  if (opts.store && config.society.unrest) for (const b of opts.store.records.open<BandData>("band", (r) => r.data.threats >= 2).sort((a, b) => (a.id < b.id ? -1 : 1))) bandsBy.set(b.site ?? "", [...(bandsBy.get(b.site ?? "") ?? []), b]);
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (s.abandoned || s.way || s.nomadic) continue;
     if (autumnBegins && judgeDrought(realm, st, s, day, year)) droughtNow.push(s.id);
     const u = (k: string) => unitFor(realm.seed, "disaster", k, s.id, day);
     // Fire, and fires set on purpose.
     const dry = dryness(realm, s, day, year);
-    if (config.society.unrest) bandArson(realm, s, day, opts);
+    const bands = bandsBy.get(s.id);
+    if (bands) bandArson(realm, s, day, opts, bands);
     if (s.population >= 10 && u("fire") < fireChance(s, day, dry)) fire(realm, st, s, day, dry, opts);
     // Flood: wet low land in spring, after the storms.
     if ((s.terrain === "valley" || s.terrain === "marsh" || s.terrain === "coast") && season === "spring" && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY * 4)) flood(realm, st, s, day, opts);
@@ -209,10 +214,9 @@ export function arson(realm: Realm, s: Settlement, building: number, day: number
  * row's home) or the head's hall (a figure). The band's leader lights it; the record and news name them as the place does once it knows.
  */
 export const ARSON_DAILY = 0.04;
-function bandArson(realm: Realm, s: Settlement, day: number, opts: DisasterDayOptions): void {
+function bandArson(realm: Realm, s: Settlement, day: number, opts: DisasterDayOptions, bands: ReadonlyArray<Rec<BandData>>): void {
   const store = opts.store;
   if (!store || !opts.live?.has(s.id)) return;
-  const bands = store.records.open<BandData>("band", (r) => r.site === s.id).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const b of bands) {
     const d = b.data;
     if (d.threats < 2 || (d.watched ?? 0) > day || d.revolt) continue;
