@@ -94,7 +94,10 @@ const fightingAge = (r: PersonRow, day: number) => {
 export function mercenariesSiteDay(ctx: LifeCtx, site: string, armies: Army[], day: number): string[] {
   const { realm, store } = ctx;
   const out: string[] = [];
-  for (const a of armies.filter((x) => x.status !== "disbanded" && (x.hire?.[site] ?? 0) > (x.hired?.[site] ?? 0))) {
+  // Judged as of this place's own day, so a place worked out later hires the same people as one lived day by day: an army raised after
+  // the day hires nobody yet, and one disbanded since still hired on the days before it went home.
+  const inField = (x: Army) => x.since <= day && (x.status !== "disbanded" || (x.ended ?? -1) > day);
+  for (const a of armies.filter((x) => inField(x) && (x.hire?.[site] ?? 0) > (x.hired?.[site] ?? 0))) {
     const want = a.hire![site]! - (a.hired?.[site] ?? 0);
     const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive);
     const homes = new Map<number | null, number>();
