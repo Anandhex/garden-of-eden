@@ -19,6 +19,7 @@ import { realmNews, tally } from "../realm/log.js";
 import { policyOf } from "../realm/policy.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { riseRow } from "./bands.js";
+import { clauseBroken, postRunawayBounties, runawayTreatiesDay } from "./bounty.js";
 
 /**
  * Runaways and liberation (N59).
@@ -146,6 +147,9 @@ export function runawaysRealmDay(c: RealmCtx, day: number): void {
   if (!config.society.runaways) return;
   const ctx: LifeCtx = { realm: c.realm, store: c.store };
   for (const run of c.store.records.open<RunawayData>("runaway", (x) => x.status === "running").sort((a, b) => a.id.localeCompare(b.id))) runDay(ctx, run, day, c.live);
+  // Bounties on the board, and the treaty clause (unrest/bounty.ts).
+  postRunawayBounties(ctx, day);
+  runawayTreatiesDay(c.realm, day);
   if (day % 4 === 1) foundGroups(ctx, day, c.live);
   if (day % 4 === 3) for (const g of c.store.records.open<LiberationData>("liberation").sort((a, b) => a.id.localeCompare(b.id))) raidDay(ctx, g, day, c.live);
 }
@@ -166,7 +170,10 @@ function runDay(ctx: LifeCtx, run: Runaway, day: number, live?: ReadonlySet<stri
   const rng = streamFor(realm.seed, "run", run.id, day);
   const crack = policyOf(realm, d.kingdom, "crackdown", day) === "on";
   // Catchers after the bounty, and patrols.
+  const helped = (run.data as RunawayData & { helped?: number }).helped !== undefined;
   if (day < d.arrives!) {
+    // Seen through by the player (unrest/bounty.ts): no catcher finds them.
+    if (helped) return;
     const p = 0.05 + (d.bounty >= 40 ? 0.03 : 0.015) + (crack ? 0.05 : 0);
     if (rng() < p) caught(ctx, run, r, day, crack ? "taken by a patrol on the road" : "taken by catchers after the bounty");
     return;
@@ -184,9 +191,11 @@ function runDay(ctx: LifeCtx, run: Runaway, day: number, live?: ReadonlySet<stri
       refK.opinion[fromK.id] = Math.max(-100, (refK.opinion[fromK.id] ?? 0) - 1);
       fromK.opinion[refK.id] = Math.max(-100, (fromK.opinion[refK.id] ?? 0) - 3);
     }
+    if (fromK) clauseBroken(realm, refK, fromK, day);
     realmNews(realm, day, to.id, "escape", `${r.name}, a slave who ran from ${from.name}, was given shelter in ${to.name}: ${refK.name} will not send them back.`, 4, [to.name, from.name], { why: `${refK.name} shelters runaways from ${fromK?.name ?? "abroad"}` });
     return finish(ctx, run, r, day, "sheltered", `${refK.name} shelters runaways from ${fromK?.name ?? "abroad"}`);
   }
+  if (law === "return" && helped) return finish(ctx, run, r, day, "hiding", `brought over the border by night past ${refK.name}'s guards`);
   if (law === "return") {
     // Handed back at the border for coin; the free kingdom's own commoners think the worse of their crown.
     if (fromK && realm.factions[fromK.crown] && realm.factions[refK.crown]) transfer(realm, `f:${fromK.crown}`, `f:${refK.crown}`, 40, "a runaway handed back", undefined, day);
@@ -229,6 +238,13 @@ function caught(ctx: LifeCtx, run: Runaway, r: PersonRow, day: number, why: stri
     mood.fear = Math.min(100, (mood.fear ?? 0) + 5);
   }
   finish(ctx, run, r, day, how, why, extra);
+}
+
+/** A runaway taken by someone else (the player with the bounty): home and punished, as a catcher's catch. */
+export function caughtBy(ctx: LifeCtx, runId: string, day: number, why: string): void {
+  const run = ctx.store.records.get<RunawayData>(runId);
+  const r = run?.a ? ctx.store.people.get(run.a) : null;
+  if (run && alive(r)) caught(ctx, run, r, day, why);
 }
 
 /** A runaway who got away, with a name and a grudge, founds a liberation group (one per slave kingdom at a time). */
