@@ -1,3 +1,4 @@
+import { fromCrowd } from "./crowd.js";
 import { newId } from "./ids.js";
 import { mint, sink, transfer } from "./ledger.js";
 import type { WorldStore } from "../db.js";
@@ -9,7 +10,7 @@ import { fadeGlory, figureJoined, prestigeOf } from "../office/prestige.js";
 import { recruitDrive, rowDues } from "../office/recruit.js";
 import { standingIn } from "../office/repute.js";
 import { seasonDays } from "../weather.js";
-import { addDeed, addRenown, makeFigure, titled } from "./figures.js";
+import { addDeed, addRenown, titled } from "./figures.js";
 import { addFaction, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { factionName, splinterName } from "./names.js";
@@ -154,7 +155,8 @@ function priestSucceeds(realm: Realm, fac: RealmFaction, day: number): boolean {
   if (!faiths?.[fac.id] || !seat || seat.abandoned || seat.fallen) return false;
   const rng = seededRng(Math.floor(unitFor(realm.seed, "new-priest", fac.id, day) * 2 ** 31));
   const old = fac.leader ? realm.figures[fac.leader] : undefined;
-  const priest = makeFigure(realm, rng, { role: "priest", home: seat.id, tier: "E", age: 30 + Math.floor(rng() * 15), renown: 10, rose: "crowd", ...(old?.species ? { species: old.species } : {}) }, day);
+  const priest = fromCrowd(realm, rng, { role: "priest", home: seat.id, tier: "E", age: 30 + Math.floor(rng() * 15), renown: 10, ...(old?.species ? { species: old.species } : {}) }, day, { site: seat.id, jobs: ["priest"], why: `took up ${fac.name}`, ref: `priest:${fac.id}` });
+  if (!priest) return false;
   join(realm, priest, fac);
   fac.leader = priest.id;
   addDeed(priest, `took up ${fac.name} when its last priest died`);

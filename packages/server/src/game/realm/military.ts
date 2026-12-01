@@ -2,9 +2,11 @@ import { mageBonus } from "../magic/model.js";
 import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { guardMod } from "../office/posts.js";
-import { addDeed, addRenown, FIGHTERS, figureOvercomes, figurePower, killFigure, makeFigure, takenNames } from "./figures.js";
-import { beastName, epithet } from "./names.js";
+import { addDeed, addRenown, FIGHTERS, figureOvercomes, figurePower, killFigure } from "./figures.js";
+import { epithet } from "./names.js";
 import { realmNews, tally } from "./log.js";
+import { fromCrowd } from "./crowd.js";
+import { beastFromPack } from "./beasts.js";
 import type { Figure, Realm, Settlement } from "./types.js";
 
 /**
@@ -34,6 +36,8 @@ export interface Side {
   species: string;
   /** Rank of the nameless. */
   rank: Tier;
+  /** A pack's side: the pack (its beasts are rows where the realm has the database). */
+  pack?: string;
 }
 
 /** Named fighters living in a settlement (or a faction's, out in the wild). */
@@ -51,13 +55,18 @@ export function settlementSide(realm: Realm, s: Settlement, { defending = true }
   return { name: s.name, strength, fighters, men, home: s, species: "human", rank: "G" };
 }
 
-/** A gang's strength: its members (all fighters). */
+/**
+ * A gang's strength: its members, every one of them by name (plans README section 21). It has no nameless men: whoever fights for
+ * it is one of its member figures, and whoever it loses is one of them. Each counts as a body in the fight besides their skill.
+ */
 export function gangSide(realm: Realm, factionId: string): Side {
   const f = realm.factions[factionId]!;
   const fighters = f.members.map((m) => realm.figures[m]!).filter((x) => x && x.alive && !x.talks);
-  const men = 6 + Math.round(f.wealth / 200);
-  return { name: f.name, strength: men * 1.6 + fighters.reduce((a, x) => a + figurePower(x), 0), fighters, men, home: null, species: "human", rank: "F" };
+  return { name: f.name, strength: fighters.reduce((a, x) => a + GANG_BODY + figurePower(x), 0), fighters, men: 0, home: null, species: "human", rank: "F" };
 }
+
+/** What a gang member's body adds to the fight, besides their skill (as one of a place's militia does). */
+export const GANG_BODY = 1.6;
 
 export interface FightResult {
   attackerWon: boolean;
@@ -113,30 +122,30 @@ export function fight(realm: Realm, a: Side, d: Side, day: number, rng: Rng, wha
     addDeed(f, `won ${what}`);
   }
   for (const f of lose.fighters) if (f.alive) figureOvercomes(f, 10, { kind: "survival", rank: "G", what: `surviving ${what}` }, day);
-  // Somebody nameless did something worth a name (N13.7).
+  // Somebody of the rank and file did something worth a name (N13.7): one of the place's people (or the pack's beasts), by row
+  // where they are rows (realm/crowd.ts). Nobody is made up for it.
   let hero: Figure | null = null;
   if (win.men > 0 && rng() < HERO_CHANCE) {
-    hero = makeFigure(
-      realm,
-      rng,
-      {
-        role: win.species === "human" ? (win.home ? (win.home.kind === "hamlet" || win.home.kind === "village" ? "hunter" : "captain") : "bandit") : "beast",
-        home: win.home?.id ?? null,
-        tier: win.rank === "G" ? "F" : win.rank,
-        age: win.species === "human" ? 18 + Math.floor(rng() * 15) : 3,
-        species: win.species,
-        renown: 15,
-        rose: "crowd",
-        superior: win.home?.leader ?? win.fighters[0]?.id ?? null,
-      },
-      day,
-    );
-    if (win.species === "human") hero.name = `${hero.name} ${epithet(rng)}`;
-    else hero.name = beastName(rng, win.species, takenNames(realm));
-    addDeed(hero, `rose from the ranks in ${what}`);
-    tally(realm, "risen");
-    realmNews(realm, day, win.home?.id ?? null, "risen", `${hero.name} made a name in ${what}.`, 4, [hero.name]);
-    lines.push(`${hero.name} made a name for themselves.`);
+    const tier = win.rank === "G" ? "F" : win.rank;
+    if (win.species === "human") {
+      const home = win.home;
+      const role = home ? (home.kind === "hamlet" || home.kind === "village" ? "hunter" : "captain") : "bandit";
+      const age = 18 + Math.floor(rng() * 15);
+      hero = home
+        ? fromCrowd(realm, rng, { role, home: home.id, tier, age, renown: 15, superior: home.leader ?? win.fighters[0]?.id ?? null }, day, { site: home.id, jobs: ["guard", "soldier", "hunter", "sellsword", "smith", "miner", "labourer"], why: `rose from the ranks in ${what}`, ref: `hero:${home.id}:${what}` })
+        : null;
+      if (hero && hero.rose === "crowd") {
+        hero.name = `${hero.name} ${epithet(rng)}`;
+        addDeed(hero, `rose from the ranks in ${what}`);
+      }
+    } else {
+      hero = beastFromPack(realm, rng, win, tier, day, what);
+    }
+    if (hero) {
+      tally(realm, "risen");
+      realmNews(realm, day, win.home?.id ?? null, "risen", `${hero.name} made a name in ${what}.`, 4, [hero.name]);
+      lines.push(`${hero.name} made a name for themselves.`);
+    }
   }
   tally(realm, "fights");
   return { attackerWon, lost: attackerWon ? { attackers: lostWin, defenders: lostLose } : { attackers: lostLose, defenders: lostWin }, dead, hero, lines };

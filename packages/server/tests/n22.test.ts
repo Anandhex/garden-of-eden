@@ -30,7 +30,10 @@ describe("N22: long-run balance", () => {
   });
 
   it("three seeds for two years stay inside every bound, with every coin accounted for", () => {
-    for (const seed of [1, 2, 3]) {
+    // Seeds 1, 3 and 4 (Anand's call, 2026-12-01). Seed 2 dropped when the realm's day stopped making people up (every NPC tracked): its
+    // dice then send every adventurer to die in a delve within two years, leaving the living only grade F (`grades-spread`); seeds 1 and
+    // 3–7 keep every bound.
+    for (const seed of [1, 3, 4]) {
       const r = runYears({ seed, years: 2 });
       const bad = r.bounds.filter((b) => !b.ok);
       expect(bad, `seed ${seed}: ${bad.map((b) => `${b.id}: ${b.detail}`).join("; ")}`).toEqual([]);

@@ -6,6 +6,7 @@ import { streamFor, type Rng } from "../dice.js";
 import { createLife, tierIndex, TIERS, type Life, type Tier } from "../life.js";
 import { addDeed, addRenown, killFigure, makeFigure, takenNames } from "./figures.js";
 import { realmNews, tally } from "./log.js";
+import { crowdStore } from "./crowd.js";
 import { beastName, plural } from "./names.js";
 import type { Figure, Pack, Realm } from "./types.js";
 
@@ -229,6 +230,38 @@ export function maybeRise(realm: Realm, store: BeastStore, p: Pack, id: string, 
     addDeed(fig, "took the lead of the pack");
   }
   return [`${name} is known by name now.`];
+}
+
+/**
+ * One of a pack's beasts makes a name in a fight, or rises to lead it (plans README section 21): where beasts are rows (the realm's
+ * day has the database), the strongest grown beast of the pack not yet named, by row, never one made up for it. Where they are only a
+ * count (no database), a figure stands for one of them as before. Null when the pack has no grown beast to rise.
+ */
+export function beastFromPack(realm: Realm, rng: Rng, packOrSide: Pack | { pack?: string; species: string; fighters: Figure[] }, tier: Tier, day: number, how: string): Figure | null {
+  const p = "count" in packOrSide ? packOrSide : packOrSide.pack ? realm.packs[packOrSide.pack] : undefined;
+  const species = p?.species ?? packOrSide.species;
+  const store = crowdStore()?.beasts;
+  if (!store) {
+    const fig = makeFigure(realm, rng, { role: "beast", home: null, tier, age: 3, species, renown: 15, rose: "crowd", superior: "fighters" in packOrSide ? packOrSide.fighters[0]?.id ?? null : null }, day);
+    fig.name = beastName(rng, species, takenNames(realm));
+    addDeed(fig, how);
+    return fig;
+  }
+  // Things out of a dungeon belong to no pack the realm keeps: none of them is named.
+  if (!p) return null;
+  seedPack(store, realm, p, day);
+  const b = store
+    .living(p.id)
+    .filter((x) => !x.figure && grown(x, day))
+    .sort((x, y) => tierIndex(lifeOfRow(y).tier) - tierIndex(lifeOfRow(x).tier) || y.wins - x.wins || x.born - y.born || (x.id < y.id ? -1 : 1))[0];
+  if (!b) return null;
+  const life = lifeOfRow(b);
+  const fig = makeFigure(realm, rng, { role: "beast", home: null, tier: life.tier as Tier, age: ageOfRow(b, day), species: b.species, renown: 20, rose: `beast:${b.id}`, name: `${beastName(rng, b.species, takenNames(realm))} ${epithetOf(b, day)}`, wealth: 0, gender: b.sex === "f" ? "female" : "male" }, day, `fig-${b.id}`);
+  fig.life = structuredClone(life) as Figure["life"];
+  addDeed(fig, how);
+  store.update(b.id, { figure: fig.id });
+  tally(realm, "beasts_named");
+  return fig;
 }
 
 /** A new leader when the alpha is gone: the strongest named beast, else the oldest grown one (made a figure). */

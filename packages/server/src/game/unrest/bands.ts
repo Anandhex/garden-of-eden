@@ -207,12 +207,29 @@ export function bandsSiteDay(ctx: LifeCtx, site: string, day: number): { founded
   return out;
 }
 
-/** Who stands against the band: the watch of the place, the oppressor's own men, more in a crackdown. */
+/**
+ * Who stands against the band: the watch of the place and the oppressor's own people, every one of them someone (plans README
+ * section 21): the place's living guards and the oppressor's household (`retainersOf`). The oppressor counts too. More in a crackdown.
+ */
 export function forceAgainst(ctx: LifeCtx, b: Band, rows: PersonRow[], cond: Pick<SiteDay, "crackdown"> | null): number {
-  const guards = rows.filter((r) => r.job === "guard" && !b.data.members.includes(r.id)).length;
-  const s = ctx.realm.settlements[b.site!];
-  const retainers = b.data.as === "figure" ? (s?.leader === b.data.target ? 3 + Math.min(4, s.buildings.barracks ?? 0) : 2) : temperOf(ctx.store.people.get(b.data.target) ?? { id: b.data.target, cls: "noble", traits: null, outlook: null }).rank >= 6 ? 2 : 1;
-  return Math.round((guards + retainers) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
+  const members = new Set(b.data.members);
+  const guards = rows.filter((r) => r.death === null && !r.away && r.job === "guard" && !members.has(r.id)).length;
+  return Math.round((guards + retainersOf(ctx, b, rows).length + 1) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
+}
+
+/**
+ * The oppressor's own people who would stand with them (row ids): their household, those in their service and their spouse. Read from
+ * the place's rows only, never from the realm's figures, so a place worked out later counts the same people it would have on the day.
+ */
+export function retainersOf(ctx: LifeCtx, b: Band, rows: PersonRow[]): string[] {
+  const members = new Set(b.data.members);
+  const t = b.data.as === "figure" ? ctx.realm.figures[b.data.target]?.person : b.data.target;
+  if (!t) return [];
+  const target = ctx.store.people.get(t);
+  return rows
+    .filter((r) => r.death === null && !r.away && r.id !== t && !members.has(r.id) && r.job !== "child" && r.job !== "guard" && (r.master_id === t || (target?.spouse && r.id === target.spouse)))
+    .map((r) => r.id)
+    .sort();
 }
 
 /** The band's strength: its members, and half of the others in the place who hate the target. */

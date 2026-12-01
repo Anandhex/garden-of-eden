@@ -1,6 +1,6 @@
 import { enchantPower } from "../magic/enchant.js";
 import { bookOf, mint, payOut, transfer } from "./ledger.js";
-import { bear, lose } from "./beasts.js";
+import { bear, beastFromPack, lose } from "./beasts.js";
 import { plural } from "./names.js";
 import { launch, departureOn, journeysOf } from "../road/journeys.js";
 import { roadDataOf } from "../road/generateRoads.js";
@@ -18,11 +18,10 @@ import { recordClear } from "../quests.js";
 import { config } from "../../config.js";
 import { dailyChance, seasonOf } from "../weather.js";
 import { ventureOutcome } from "../office/ventures.js";
-import { addDeed, addRenown, figureOvercomes, figurePower, killFigure, makeFigure, takenNames } from "./figures.js";
+import { addDeed, addRenown, figureOvercomes, figurePower, killFigure } from "./figures.js";
 import { travelDays } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, settlementSide, type Side } from "./military.js";
-import { beastName } from "./names.js";
 import type { Dungeon, Figure, Pack, Realm } from "./types.js";
 import { sendArrival } from "./arrivals.js";
 import { playerGrade } from "../market/grades.js";
@@ -61,7 +60,7 @@ const roundBy = (rng: Rng, n: number) => Math.floor(n) + (rng() < n - Math.floor
 export function packSide(realm: Realm, p: Pack): Side {
   const alpha = p.alpha ? realm.figures[p.alpha] : undefined;
   const per = 3 + tierIndex(p.tier as Tier) * 3;
-  return { name: alpha?.alive ? `${alpha.name}'s ${p.species} pack` : `a ${p.species} pack`, strength: p.count * per + (alpha?.alive ? figurePower(alpha) : 0), fighters: alpha?.alive ? [alpha] : [], men: p.count, home: null, species: p.species, rank: p.tier as Tier };
+  return { name: alpha?.alive ? `${alpha.name}'s ${p.species} pack` : `a ${p.species} pack`, strength: p.count * per + (alpha?.alive ? figurePower(alpha) : 0), fighters: alpha?.alive ? [alpha] : [], men: p.count, home: null, species: p.species, rank: p.tier as Tier, pack: p.id };
 }
 
 /** One day for every pack: births, hunger, hunters, attacks. */
@@ -100,14 +99,13 @@ export function packsDay(realm: Realm, day: number, rng: Rng): void {
   }
 }
 
-/** A beast becomes the pack's named leader. */
-export function crownAlpha(realm: Realm, p: Pack, day: number, rng: Rng, how: string, f?: Figure): Figure {
-  const alpha =
-    f ??
-    makeFigure(realm, rng, { role: "beast", home: null, tier: ITEM_TIERS[Math.min(ITEM_TIERS.length - 1, tierIndex(p.tier as Tier) + 1)]!, age: 4, species: p.species, renown: 20, rose: "crowd", name: beastName(rng, p.species, takenNames(realm)) }, day);
+/** A beast becomes the pack's named leader: `f`, or the pack's strongest grown beast (a row where beasts are rows, realm/beasts.ts). */
+export function crownAlpha(realm: Realm, p: Pack, day: number, rng: Rng, how: string, f?: Figure): Figure | null {
+  const alpha = f ?? beastFromPack(realm, rng, p, ITEM_TIERS[Math.min(ITEM_TIERS.length - 1, tierIndex(p.tier as Tier) + 1)]!, day, how);
+  if (!alpha) return null;
   alpha.role = "beast";
   p.alpha = alpha.id;
-  addDeed(alpha, how);
+  if (f) addDeed(alpha, how);
   tally(realm, "alphas");
   realmNews(realm, day, p.near, "beast", `The ${plural(p.species)} near ${realm.settlements[p.near]?.name ?? "the wilds"} have a leader now: ${alpha.name}, ${how}.`, 5, [alpha.name]);
   return alpha;

@@ -10,6 +10,7 @@ import { ageFigures, titled } from "./figures.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { realmNews } from "./log.js";
 import { withLivePlaces } from "./military.js";
+import { withCrowd } from "./crowd.js";
 import { courtDay, isTaxDay, refreshHierarchy, settleTransit, successionDay, taxDay } from "./politics.js";
 import type { Realm } from "./types.js";
 import type { WorldStore } from "../db.js";
@@ -35,7 +36,7 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
   const rng = (step: string): Rng => only ?? streamFor(realm.seed, "realm", day, step);
   // Adventurers walk to their dungeon (N26 Part E): the roads are made once, here, not inside a timed step.
   if (Object.keys(realm.dungeons).length > 0) roadDataOf(realm);
-  timed("realm.day", () => withLivePlaces(opts.live ?? new Set(), () => {
+  timed("realm.day", () => withCrowd(realm, opts.store, opts.live, day, () => withLivePlaces(opts.live ?? new Set(), () => {
     timed("realm.ageing", () => {
       for (const f of ageFigures(realm, day, rng("ageing"))) {
         if (fame(f) >= 25 || Object.values(realm.settlements).some((s) => s.leader === f.id) || f.role === "ruler") {
@@ -71,7 +72,7 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     // Every place's mood from what happened today (N36), after everything that could shock it; the people's day reads it.
     timed("realm.mood", () => moodRealmDay(realm, day));
     realm.day = day;
-  }));
+  })));
 }
 
 export interface RealmDayOptions {
