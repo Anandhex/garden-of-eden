@@ -1,5 +1,5 @@
 import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/letters.js";
-import { tellCallbacks } from "./stories/callbacks.js";
+import { heardCallback, offerCallback, tellCallbacks } from "./stories/callbacks.js";
 import { learnAt } from "./realm/feed.js";
 import { overhear } from "./follow/follow.js";
 import { fisherHaul, herbalistHaul } from "./nature/wild.js";
@@ -20,7 +20,7 @@ import { type Creature, type CreatureTemplate, isNotable, passCreatureTime } fro
 import { reportCrimes, isGuard } from "./crime.js";
 import { type Rng, streamFor } from "./dice.js";
 import type { Building } from "../web/map.js";
-import { onEvent } from "./events.js";
+import { knowsEvent, onEvent } from "./events.js";
 import type { WorldStore } from "./db.js";
 import { absorbWitnessed } from "./gossip.js";
 import { checkEscorts, recordCreatureDefeat } from "./quests.js";
@@ -346,6 +346,8 @@ export class Town {
   private hookRecall(id: string): void {
     const store = this.store;
     if (store) this.agents[id]!.recall = async (line) => (await store.recall(id, line, 2)).map((r) => `on day ${r.day}, ${r.text}.`);
+    // Where one of the player's choices led, if they know both ends (N21).
+    if (store && config.stories) this.agents[id]!.callback = () => this.callbackFor(id);
     // Their post, their guild's standing and their name (N69).
     this.agents[id]!.standing = () => talkerStanding(this.world.realm ?? null, store ?? undefined, id);
     // What they want from their life (N40): their row's ambition, or one kept under their persona id.
@@ -356,6 +358,31 @@ export class Town {
         return talkerAmbition(this.world.realm ?? null, store, agent.persona, talkerSite(this.world, id) ?? this.site(), this.world.day);
       };
     }
+  }
+
+  /** Someone's name: a talker, a townsperson's row, a figure. */
+  private nameOf(id: string): string {
+    return this.personas[id]?.name ?? this.store?.people.get(id)?.name ?? this.world.realm?.figures[id]?.name ?? "someone";
+  }
+
+  /**
+   * What talker `id` could tell the player of where one of their choices led (N21): only a callback whose both ends this talker knows
+   * themselves (they saw it or were told: the event's own record, or their row's knowledge), never what only the player knows.
+   */
+  private callbackFor(id: string): { line: string; heard: (reply: string) => void } | null {
+    const store = this.store;
+    const realm = this.world.realm;
+    if (!store || !realm) return null;
+    const day = this.world.day;
+    const knows = (eventId: string) => {
+      const e = store.eventById(eventId);
+      if (!e) return false;
+      return e.actor === id || e.target === id || knowsEvent(e, id) || store.knowledge.has(id, `e:${eventId}`);
+    };
+    const nameOf = (x: string) => this.nameOf(x);
+    const offer = offerCallback(store, knows, day, nameOf, (s) => realm.settlements[s]?.name);
+    if (!offer) return null;
+    return { line: offer.line, heard: (reply) => void heardCallback(realm, store, this.world.player, offer, reply, { id, name: this.nameOf(id) }, this.world.day, nameOf) };
   }
 
   /**

@@ -2,6 +2,7 @@ import { CLASS_RANK, hashStr, type SocialClass } from "@garden-of-eden/shared";
 import type { LifeCtx } from "../people/step.js";
 import { deathWords, parseDeath, type DeathCause } from "../people/death.js";
 import { parseRef } from "./refs.js";
+import { storyById } from "../stories/detect.js";
 
 /**
  * What a person would say of a thing they know (N33): the truth stays where it is (the news record, the person's death record, the
@@ -100,10 +101,18 @@ export function describeKnown(ctx: LifeCtx, ref: string, accuracy: number, varia
   else if (r.kind === "e") text = describeEvent(ctx, r.id);
   else if (r.kind === "i") text = describeItem(ctx, r.id);
   else if (r.kind === "r") text = describeRumour(ctx, r.id, field, alt);
+  // A story (N20): its summary, as the teller heard it.
+  else if (r.kind === "t") text = describeStory(ctx, r.id);
   // A secret they know (N46): what it says, never passed on by gossip by itself.
   else if (r.kind === "s") text = (ctx.store.records?.get(r.id)?.data as { text?: string } | undefined)?.text ?? null;
   if (!text) return null;
   return accuracy < 0.5 ? `${text} (or so folk say)` : text;
+}
+
+function describeStory(ctx: LifeCtx, id: string): string | null {
+  const st = storyById(ctx.store, id);
+  if (!st) return null;
+  return `${st.title.replace(/\.$/, "")}: ${st.summary.charAt(0).toLowerCase()}${st.summary.slice(1)}`;
 }
 
 function describeNews(ctx: LifeCtx, id: string, field: number, alt: number): string | null {

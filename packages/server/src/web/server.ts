@@ -1962,7 +1962,7 @@ const adminCtx: AdminContext = {
   town: () => town,
   store,
   queueLength: () => queue.length,
-  journal: journalStatus,
+  journal: (o) => journalStatus(o),
   time: {
     paused: () => adminPaused,
     setPaused: (paused) => void (adminPaused = paused),
@@ -2113,7 +2113,7 @@ export interface ReplayStatus {
 const replayState = { applied: 0, checks: 0, done: false, diverged: null as string | null };
 
 /** Where the journal or its replay stands, with the world's hash now. */
-function journalStatus(): ReplayStatus {
+function journalStatus(o: { hash?: boolean } = {}): ReplayStatus {
   return {
     mode: replayEntries ? "replay" : journal.on ? "recording" : "off",
     entries: replayEntries ? replayEntries.length : journal.length,
@@ -2121,7 +2121,8 @@ function journalStatus(): ReplayStatus {
     checks: replayState.checks,
     done: replayEntries ? replayState.done : false,
     diverged: replayState.diverged,
-    hash: worldHash(world, store),
+    // Reading every table: only when asked (the journal route), not on every poll of the Stories card.
+    hash: o.hash === false ? "" : worldHash(world, store),
     day: world.day,
   };
 }

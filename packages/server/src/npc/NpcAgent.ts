@@ -144,6 +144,11 @@ export class NpcAgent {
    */
   standing?: () => string | null;
   /**
+   * Something they could tell the player about where one of the player's choices led (N21, game/stories/callbacks.ts): a line for their
+   * situation, and what to do with their reply (it was told only if the reply says so). Set by the game where the realm is.
+   */
+  callback?: () => { line: string; heard: (reply: string) => void } | null;
+  /**
    * The model's own count of the last request (Ollama's prompt_eval_count), and how many
    * history messages it covered. Used with the estimate to keep requests under budget.
    */
@@ -228,7 +233,8 @@ export class NpcAgent {
     const recalled = this.recall && !this.state.inCombat ? await this.recall(playerLine).catch(() => []) : [];
     const want = this.state.inCombat ? null : (this.ambition?.() ?? null);
     const standing = this.state.inCombat ? null : (this.standing?.() ?? null);
-    const extra = [...triggered.lines, ...social.lines, ...(want ? [want.line] : []), ...(standing ? [standing] : []), ...(recalled.length > 0 ? [`From earlier talks with them you recall: ${recalled.join(" ")}`] : [])];
+    const told = this.state.inCombat ? null : (this.callback?.() ?? null);
+    const extra = [...triggered.lines, ...social.lines, ...(want ? [want.line] : []), ...(standing ? [standing] : []), ...(told ? [told.line] : []), ...(recalled.length > 0 ? [`From earlier talks with them you recall: ${recalled.join(" ")}`] : [])];
     const fighting = this.state.inCombat;
     const dilemma = fighting || this.state.pendingDilemma ? undefined : dilemmasFor(this.persona, this.state, playerLine)[0];
     const turn = await this.withTopic(topic, () =>
@@ -247,6 +253,7 @@ export class NpcAgent {
     this.hireTalk = false;
     this.playerLine = "";
     if (!turn.fallback) {
+      told?.heard(turn.text);
       if (!fighting) this.rememberTone(turn, playerLine, world);
       this.spentTimeTogether(world);
     }
