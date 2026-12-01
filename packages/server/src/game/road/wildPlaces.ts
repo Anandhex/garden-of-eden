@@ -1,3 +1,6 @@
+import { playerFind } from "../explore/day.js";
+import { stoneOffers } from "../magic/placesPlayer.js";
+import { config } from "../../config.js";
 import { Ground, offRoad, seedOf, tileOf, wildPoisNear, type RoadData, type RoadNearby, type RoadPlace, type WildPoi } from "@garden-of-eden/shared";
 import { check, streamFor } from "../dice.js";
 import { recordEvent } from "../events.js";
@@ -222,7 +225,7 @@ export function wildNearby(town: Town, radius = 8): RoadNearby[] {
   const out: RoadNearby[] = [];
   for (const poi of wildNear(realm, road.x, road.y, radius)) {
     if (!m.pois[poi.id]) continue;
-    out.push({ id: poi.id, kind: poi.kind, name: poi.name, x: poi.x, y: poi.y, offers: offersOf(poi.kind) });
+    out.push({ id: poi.id, kind: poi.kind, name: poi.name, x: poi.x, y: poi.y, offers: [...offersOf(poi.kind), ...(poi.kind === "stones" && config.society.magic ? stoneOffers(realm, town.world.player) : [])] });
   }
   return out;
 }
@@ -454,7 +457,13 @@ export function reportFind(town: Town, poiId: string): string[] {
   const finds = (realm.finds ??= []);
   finds.push({ poi: poiId, kind: k.kind, name: k.name, reportedTo: site, day: town.world.day, paid });
   realmNews(realm, town.world.day, site, "find", `${p.name} brought word to ${s.name} of ${k.name} out in the wilds.`, k.kind === "ore" || k.kind === "dungeon" ? 3 : 2, [s.name]);
-  return [`You tell ${head.name} of ${k.name}. ${paid > 0 ? `${s.name} pays you ${formatMoney(paid)} for it.` : `${s.name}'s coffers are empty, but it's noted.`}`];
+  const lines = [`You tell ${head.name} of ${k.name}. ${paid > 0 ? `${s.name} pays you ${formatMoney(paid)} for it.` : `${s.name}'s coffers are empty, but it's noted.`}`];
+  // N63: ore and ruins the player found go into the realm's finds; the place may claim them, build a road and found a hamlet there.
+  if (config.society.exploration) {
+    const f = playerFind(realm, { poi: poiId, kind: k.kind, x: k.x, y: k.y, site, by: p.name }, town.world.day);
+    if (f?.claimedBy === site) lines.push(`${head.name} means to claim it for ${s.name}${f.kind === "ore" ? ": miners will be out there by the week's end" : ""}.`);
+  }
+  return lines;
 }
 
 // ---------- bounds ----------

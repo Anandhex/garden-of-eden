@@ -16,6 +16,9 @@ import { dailyChance, seasonOf, weatherAtSite, yearNo } from "../weather.js";
 import type { PlayerState } from "../../npc/types.js";
 import { fightersOf, spreadFire } from "./fire.js";
 import { disastersOf, inDrought, openCollapse, type Disaster, type DisasterState } from "./model.js";
+import { roadDataOf } from "../road/generateRoads.js";
+import type { BandData } from "../unrest/bands.js";
+import type { Rec } from "../../store/recordStore.js";
 
 /**
  * The disasters' day (N62), for the whole realm, run by society/day.ts. Each kind's chance comes from the place (plan decision 1):
@@ -54,12 +57,17 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
   const year = yearNo(day);
   const autumnBegins = season === "autumn" && seasonOf(day - 1) !== "autumn";
   const droughtNow: string[] = [];
+  // Sworn bands by place, read once a day (N62 arson): only those that have left threats can light a fire.
+  const bandsBy = new Map<string, Array<Rec<BandData>>>();
+  if (opts.store && config.society.unrest) for (const b of opts.store.records.open<BandData>("band", (r) => r.data.threats >= 2).sort((a, b) => (a.id < b.id ? -1 : 1))) bandsBy.set(b.site ?? "", [...(bandsBy.get(b.site ?? "") ?? []), b]);
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (s.abandoned || s.way || s.nomadic) continue;
     if (autumnBegins && judgeDrought(realm, st, s, day, year)) droughtNow.push(s.id);
     const u = (k: string) => unitFor(realm.seed, "disaster", k, s.id, day);
-    // Fire.
+    // Fire, and fires set on purpose.
     const dry = dryness(realm, s, day, year);
+    const bands = bandsBy.get(s.id);
+    if (bands) bandArson(realm, s, day, opts, bands);
     if (s.population >= 10 && u("fire") < fireChance(s, day, dry)) fire(realm, st, s, day, dry, opts);
     // Flood: wet low land in spring, after the storms.
     if ((s.terrain === "valley" || s.terrain === "marsh" || s.terrain === "coast") && season === "spring" && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY * 4)) flood(realm, st, s, day, opts);
@@ -103,9 +111,11 @@ function stormy(realm: Realm, site: string, day: number): boolean {
 }
 
 /** A fire: spread on the map, the toll, marks, news, the liege's answer. */
-export function fire(realm: Realm, st: DisasterState, s: Settlement, day: number, dry: number, opts: DisasterDayOptions, start?: number): Disaster {
+export function fire(realm: Realm, st: DisasterState, s: Settlement, day: number, dry: number, opts: DisasterDayOptions, start?: number, arson?: Disaster["arson"]): Disaster {
   const r = spreadFire(realm, s, day, { dry, fighters: fightersOf(s), ...(start !== undefined ? { start } : {}) });
-  const d: Disaster = { id: `ds${st.next++}`, kind: "fire", site: s.id, day, cause: r.startKind === "smithy" ? "a spark from the forge" : r.startKind === "inn" ? "the inn's kitchen" : dry > 1.4 ? "a dry wind and a hearth left burning" : "a hearth left burning", burned: r.burned, houses: r.houses, of: r.of, dead: 0, ended: day };
+  const cause = arson ? `a fire set by ${arson.by === "player" ? "a stranger's hand" : arson.name}${arson.against ? ` against ${arson.against}` : ""}` : r.startKind === "smithy" ? "a spark from the forge" : r.startKind === "inn" ? "the inn's kitchen" : dry > 1.4 ? "a dry wind and a hearth left burning" : "a hearth left burning";
+  const d: Disaster = { id: `ds${st.next++}`, kind: "fire", site: s.id, day, cause, burned: r.burned, houses: r.houses, of: r.of, dead: 0, ended: day, ...(arson ? { arson } : {}) };
+  if (arson) tally(realm, "arsons");
   st.list.push(d);
   tally(realm, "fires");
   if (r.burned.length === 0) return d;
@@ -161,16 +171,66 @@ function droughtNews(realm: Realm, sites: string[], day: number): void {
 }
 
 /** A flood: the low part of the place under water for days: stores spoiled, a few drowned. */
-function flood(realm: Realm, st: DisasterState, s: Settlement, day: number, opts: DisasterDayOptions): void {
+export function flood(realm: Realm, st: DisasterState, s: Settlement, day: number, opts: DisasterDayOptions): void {
   const lost = Math.min(s.food, 6 + Math.round(unitFor(realm.seed, "flood-food", s.id, day) * 8));
   s.food -= lost;
   const dead = Math.floor(s.population * 0.004 * unitFor(realm.seed, "flood-dead", s.id, day));
-  const d: Disaster = { id: `ds${st.next++}`, kind: "flood", site: s.id, day, cause: s.terrain === "coast" ? "a storm tide" : "the spring melt and the storms", food: lost, dead, ended: day + 3 };
+  const d: Disaster = { id: `ds${st.next++}`, kind: "flood", site: s.id, day, cause: s.terrain === "coast" ? "a storm tide" : "the spring melt and the storms", food: lost, dead, ended: day + FLOOD_DAYS };
+  const roads = floodRoadsOf(realm, s);
+  if (roads.length > 0) d.roads = roads;
   st.list.push(d);
   tally(realm, "floods");
+  if (roads.length > 0) tally(realm, "roads_flooded", roads.length);
   if (dead > 0) die(realm, s, dead, `flood:${day}:${s.id}`, day, opts);
-  realmNews(realm, day, s.id, "disaster", `Flood at ${s.name}: ${d.cause} put the low streets under water; stores are spoiled${dead > 0 ? ` and ${dead} drowned` : ""}.`, 4, [s.name], { why: d.cause });
+  const shut = roads.map((id) => realm.settlements[roadOther(id, s.id)]?.name).filter((x): x is string => !!x);
+  realmNews(realm, day, s.id, "disaster", `Flood at ${s.name}: ${d.cause} put the low streets under water; stores are spoiled${dead > 0 ? ` and ${dead} drowned` : ""}.${shut.length > 0 ? ` The fords are under water: the road${shut.length > 1 ? "s" : ""} to ${shut.join(" and ")} ${shut.length > 1 ? "are" : "is"} closed for ${FLOOD_DAYS} days.` : ""}`, 4, [s.name, ...shut.slice(0, 3)], { why: d.cause });
   if (dead > 0 || lost >= 10) aftermath(realm, s, d, day);
+}
+
+/** Days a flood lasts (the low streets under water, the fords impassable). */
+export const FLOOD_DAYS = 3;
+
+/** The roads out of a place that a flood closes: those that cross a river at a ford or by a ferry (a bridge stands). */
+export function floodRoadsOf(realm: Realm, s: Settlement): string[] {
+  const data = roadDataOf(realm);
+  const wet = new Set(data.crossings.filter((c) => c.kind === "ford" || c.kind === "ferry").map((c) => c.road));
+  return data.roads.filter((r) => (r.a === s.id || r.b === s.id) && wet.has(r.id)).map((r) => r.id).sort();
+}
+const roadOther = (id: string, site: string): string => {
+  const [a, b] = id.split("~");
+  return a === site ? (b ?? "") : (a ?? "");
+};
+
+/**
+ * Arson (N62 with N38's `burn`): someone sets a fire in a building of a place. The same fire as any other, started there; the arsonist is
+ * named on the record. `by` is a row or figure id, or "player".
+ */
+export function arson(realm: Realm, s: Settlement, building: number, day: number, by: { id: string; name: string; against?: string }, opts: DisasterDayOptions = {}): Disaster {
+  return fire(realm, disastersOf(realm), s, day, dryness(realm, s, day), opts, building, { by: by.id, name: by.name, ...(by.against ? { against: by.against } : {}) });
+}
+
+/**
+ * Bands set fires (N56's threats gone further): a sworn band that has left threats and is not lying low may burn its target's house (a
+ * row's home) or the head's hall (a figure). The band's leader lights it; the record and news name them as the place does once it knows.
+ */
+export const ARSON_DAILY = 0.04;
+function bandArson(realm: Realm, s: Settlement, day: number, opts: DisasterDayOptions, bands: ReadonlyArray<Rec<BandData>>): void {
+  const store = opts.store;
+  if (!store || !opts.live?.has(s.id)) return;
+  for (const b of bands) {
+    const d = b.data;
+    if (d.threats < 2 || (d.watched ?? 0) > day || d.revolt) continue;
+    if (unitFor(realm.seed, "arson", b.id, day) >= ARSON_DAILY) continue;
+    const lead = store.people.get(d.leader);
+    if (!lead || lead.death !== null) continue;
+    const m = siteMap(s, "village", realm);
+    const home = d.as === "row" ? store.people.get(d.target)?.home : null;
+    const hall = m.buildings.findIndex((x) => /hall|manor|keep|palace|castle/.test(x.kind ?? ""));
+    const at = home !== null && home !== undefined && m.buildings[home] ? home : hall >= 0 ? hall : -1;
+    if (at < 0) continue;
+    arson(realm, s, at, day, { id: lead.id, name: lead.name, against: d.targetName }, opts);
+    return;
+  }
 }
 
 /** A mine falls in: the miners down it are trapped. */

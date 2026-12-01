@@ -1,3 +1,4 @@
+import { enchantPower } from "../magic/enchant.js";
 import { bookOf, mint, payOut, transfer } from "./ledger.js";
 import { bear, beastFromPack, lose } from "./beasts.js";
 import { plural } from "./names.js";
@@ -326,9 +327,11 @@ export interface PlayerDelve {
 }
 
 /** The player's fighting power for a delve: level, strength, weapon and its skill, armour. */
-export function playerPower(player: PlayerState): number {
+export function playerPower(player: PlayerState, realm?: Realm | null): number {
   const w = equippedWeapon(player);
-  return 6 + player.level * 3 + modifier(player.attributes.strength) * 2 + Math.round(w.die / 2) + tierDamageBonus(w.tier) + skillLevel(player.skills, w.skill) * 2 + armorValue(player);
+  // What they carry that's enchanted (N51): worn or held, so only what's equipped counts.
+  const ench = enchantPower(realm, [player.equipment?.weapon, player.equipment?.armor]);
+  return 6 + player.level * 3 + modifier(player.attributes.strength) * 2 + Math.round(w.die / 2) + tierDamageBonus(w.tier) + skillLevel(player.skills, w.skill) * 2 + armorValue(player) + ench;
 }
 
 /**
@@ -356,7 +359,7 @@ export function playerDelve(realm: Realm, player: PlayerState, query: string, da
   let money = 0;
   let xp = 0;
   for (let level = 1; level <= d.depth; level++) {
-    const ours = playerPower(player);
+    const ours = playerPower(player, realm);
     const theirs = levelPower(d, level);
     if (rng() < ours / (ours + theirs)) {
       cleared = level;

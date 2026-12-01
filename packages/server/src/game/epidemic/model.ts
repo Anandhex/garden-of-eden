@@ -37,6 +37,19 @@ export interface Outbreak {
   peak?: number;
   /** The day it became news (deaths enough to be talked of). */
   known?: number;
+  /** Nursed (N61 step 5): the sick tended by someone (the player) until this day, with herbs or without; fewer of them die. */
+  nursed?: { until: number; herbs: boolean; by: string };
+  /** Lives the nursing saved (the counts' deaths it took off). */
+  saved?: number;
+  /** The player caught it here, on this day. */
+  playerCaught?: number;
+}
+
+/** Deaths left when the sick are nursed: a share of what they would be (herbs do more than broth and clean linen). */
+export const NURSED = { herbs: 0.6, plain: 0.8 } as const;
+/** The share of deaths that still happen in an outbreak today (1 unless someone is nursing the sick). */
+export function nursedFactor(o: Pick<Outbreak, "nursed">, day: number): number {
+  return o.nursed && o.nursed.until >= day ? (o.nursed.herbs ? NURSED.herbs : NURSED.plain) : 1;
 }
 
 export interface EpidemicState {

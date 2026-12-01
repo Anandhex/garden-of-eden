@@ -1,5 +1,5 @@
 import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/letters.js";
-import { tellCallbacks } from "./stories/callbacks.js";
+import { heardCallback, offerCallback, tellCallbacks } from "./stories/callbacks.js";
 import { learnAt } from "./realm/feed.js";
 import { overhear } from "./follow/follow.js";
 import { fisherHaul, herbalistHaul } from "./nature/wild.js";
@@ -9,7 +9,8 @@ import { BudgetedProvider, ModelLedger } from "../llm/budgeted.js";
 import type { LLMProvider } from "../llm/provider.js";
 import { NpcAgent } from "../npc/NpcAgent.js";
 import type { NpcPersona, WorldSnapshot } from "../npc/types.js";
-import { BackgroundWork } from "../director/background.js";
+import { BackgroundWork, type BackgroundJob } from "../director/background.js";
+import type { InputJournal, ModelReply } from "./share/inputs.js";
 import { runChronicle } from "../director/chronicle.js";
 import { flavorBoard } from "../director/flavor.js";
 import { needsPlan, planDay } from "../director/planning.js";
@@ -19,7 +20,7 @@ import { type Creature, type CreatureTemplate, isNotable, passCreatureTime } fro
 import { reportCrimes, isGuard } from "./crime.js";
 import { type Rng, streamFor } from "./dice.js";
 import type { Building } from "../web/map.js";
-import { onEvent } from "./events.js";
+import { knowsEvent, onEvent } from "./events.js";
 import type { WorldStore } from "./db.js";
 import { absorbWitnessed } from "./gossip.js";
 import { checkEscorts, recordCreatureDefeat } from "./quests.js";
@@ -103,6 +104,7 @@ import { chooseSetback, dieAndReturn, leftForDead, mark, sell, slaveDay } from "
 import { borderCheck } from "./magic/player.js";
 import { dayAmong } from "./culture/day.js";
 import { societyArrive, societyPlayerDay } from "./society/player.js";
+import { playerEpidemicDay } from "./epidemic/player.js";
 import { playerWorldDay } from "./society/playerWorld.js";
 import { helpersOf, pickFighters, stillThere } from "./realm/who.js";
 import type { Who } from "./spawning.js";
@@ -160,6 +162,10 @@ export interface TownOptions {
    * Code's words stand until it answers, and for any field that fails its checks.
    */
   stories?: boolean;
+  /** The input journal (N23): background jobs that finish or are shed are written to it, with the model replies they had. */
+  journal?: InputJournal;
+  /** A replay (N23): background jobs wait for the journal to say when each finished. */
+  replay?: boolean;
 }
 
 export class Town {
@@ -241,6 +247,14 @@ export class Town {
     return streamFor(this.world.seed, system, "n", rolls[system]!);
   }
 
+  /**
+   * The dice a talker rolls in conversation (checks, haggling, a blow in a fight they start): from the world's seed, a roll at a time,
+   * so a replay (N23) rolls the same. A test's fixed dice win.
+   */
+  talkRng(): Rng {
+    return () => (this.fixedRng ?? this.rngFor("talk"))();
+  }
+
   /** The dice for something the player did (a fight round, a sneak, a craft): the same inputs on the same world roll the same. */
   actionRng(): Rng {
     return this.rngFor("action");
@@ -281,11 +295,20 @@ export class Town {
     this.bgLlm = o.backgroundLlm ? new BudgetedProvider(o.backgroundLlm, this.ledger) : llm;
     this.store = o.store;
     if (o.rng) this.fixedRng = o.rng;
-    this.background = new BackgroundWork(() => this.bgLlm.abort?.(), { avgMs: (k) => this.ledger.avgMs(k), onDrop: (j) => this.ledger.recordDropped(j.kind) });
+    const journal = o.journal;
+    this.background = new BackgroundWork(() => this.bgLlm.abort?.(), {
+      avgMs: (k) => this.ledger.avgMs(k),
+      onDrop: (j) => {
+        this.ledger.recordDropped(j.kind);
+        journal?.record("bg-drop", { key: j.key });
+      },
+      ...(journal ? { onDone: (j: BackgroundJob, replies: ModelReply[]) => journal.record("bg", { key: j.key, replies }) } : {}),
+      held: o.replay ?? false,
+    });
     registerNpcNames(Object.fromEntries(this.ids.map((id) => [id, this.personas[id]!.name])));
     registerNpcGenders(Object.fromEntries(this.ids.map((id) => [id, this.personas[id]!.voice?.gender])));
     this.agents = o.agents ?? {};
-    for (const id of this.ids) this.agents[id] ??= new NpcAgent(this.personas[id]!, llm, undefined, world.npcStates[id]);
+    for (const id of this.ids) this.agents[id] ??= new NpcAgent(this.personas[id]!, llm, this.talkRng(), world.npcStates[id]);
     this.reviews = new LifeReviews({
       world,
       store: o.store,
@@ -324,6 +347,8 @@ export class Town {
   private hookRecall(id: string): void {
     const store = this.store;
     if (store) this.agents[id]!.recall = async (line) => (await store.recall(id, line, 2)).map((r) => `on day ${r.day}, ${r.text}.`);
+    // Where one of the player's choices led, if they know both ends (N21).
+    if (store && config.stories) this.agents[id]!.callback = () => this.callbackFor(id);
     // Their post, their guild's standing and their name (N69).
     this.agents[id]!.standing = () => talkerStanding(this.world.realm ?? null, store ?? undefined, id);
     // What they want from their life (N40): their row's ambition, or one kept under their persona id.
@@ -334,6 +359,31 @@ export class Town {
         return talkerAmbition(this.world.realm ?? null, store, agent.persona, talkerSite(this.world, id) ?? this.site(), this.world.day);
       };
     }
+  }
+
+  /** Someone's name: a talker, a townsperson's row, a figure. */
+  private nameOf(id: string): string {
+    return this.personas[id]?.name ?? this.store?.people.get(id)?.name ?? this.world.realm?.figures[id]?.name ?? "someone";
+  }
+
+  /**
+   * What talker `id` could tell the player of where one of their choices led (N21): only a callback whose both ends this talker knows
+   * themselves (they saw it or were told: the event's own record, or their row's knowledge), never what only the player knows.
+   */
+  private callbackFor(id: string): { line: string; heard: (reply: string) => void } | null {
+    const store = this.store;
+    const realm = this.world.realm;
+    if (!store || !realm) return null;
+    const day = this.world.day;
+    const knows = (eventId: string) => {
+      const e = store.eventById(eventId);
+      if (!e) return false;
+      return e.actor === id || e.target === id || knowsEvent(e, id) || store.knowledge.has(id, `e:${eventId}`);
+    };
+    const nameOf = (x: string) => this.nameOf(x);
+    const offer = offerCallback(store, knows, day, nameOf, (s) => realm.settlements[s]?.name);
+    if (!offer) return null;
+    return { line: offer.line, heard: (reply) => void heardCallback(realm, store, this.world.player, offer, reply, { id, name: this.nameOf(id) }, this.world.day, nameOf) };
   }
 
   /**
@@ -377,7 +427,7 @@ export class Town {
     if (!this.ids.includes(persona.id)) this.ids.push(persona.id);
     const state = this.world.npcStates[persona.id] ?? createNpcState(persona, {}, day);
     this.world.npcStates[persona.id] = state;
-    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, undefined, state);
+    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, this.talkRng(), state);
     registerNpcNames({ [persona.id]: persona.name });
     registerNpcGenders({ [persona.id]: persona.voice?.gender });
     this.hookRecall(persona.id);
@@ -442,7 +492,7 @@ export class Town {
     const state = this.agents[persona.id]?.state ?? this.world.npcStates[persona.id];
     registerTalker(this.world, persona, talkerSite(this.world, persona.id) ?? this.site());
     this.personas[persona.id] = persona;
-    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, undefined, state);
+    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, this.talkRng(), state);
     this.world.npcStates[persona.id] = this.agents[persona.id]!.state;
     this.hookRecall(persona.id);
     return this.agents[persona.id]!;
@@ -1253,6 +1303,8 @@ export class Town {
       if (this.store) log.push(...slaveDay({ realm, store: this.store }, this.world.player, d));
       // The player's own cases on court day, a cell's term served (N70).
       if (this.store) log.push(...societyPlayerDay(this, d));
+      // Catching, suffering and carrying a sickness (N61).
+      if (config.society.epidemics) log.push(...playerEpidemicDay(realm, this.world.player, d));
       // The player in the world (N65–N68): what they know, their name abroad and who seeks them, their house and workshop, songs heard.
       log.push(...playerWorldDay(this, d));
       if (this.world.player.chapter?.kind === "recovering" && d - this.world.player.chapter.since >= 2) {

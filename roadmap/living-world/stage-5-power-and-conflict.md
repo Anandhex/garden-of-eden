@@ -6,7 +6,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N54: Peoples and monsters
 
-**Status:** ✅ Built 2026-11-26 against the plan (Parts A–E, two items partial), on top of the first cut of 2026-11 (`game/peoples/`: `generate.ts`, `day.ts`, `intent.ts`, `repute.ts`; `data/peoples/<id>.json`; `tests/n54.test.ts`; `PEOPLES=off`). The first cut's warren, ogre, orc kingdom, dwarf hold, herd and dragon are made exactly as before; every other people is now placed and run from its data. **What differs from the plan:** intentions are rolled by the peoples' own season step with reasons in the news, not pushed by the director (N13.8); dragon bargains (talking with a dragon at its lair) and the client's multi-tile sprites are not built; a non-human companion is a clever resident who talks, asked along like any talker (N8.2), with no hireling contract of its own; no save bump (every new field is optional; a realm made before has only the first cut).
+**Status:** ✅ Built 2026-11-26 against the plan (Parts A–E, two items partial), on top of the first cut of 2026-11 (`game/peoples/`: `generate.ts`, `day.ts`, `intent.ts`, `repute.ts`; `data/peoples/<id>.json`; `tests/n54.test.ts`; `PEOPLES=off`). The first cut's warren, ogre, orc kingdom, dwarf hold, herd and dragon are made exactly as before; every other people is now placed and run from its data. **What differs from the plan:** intentions are rolled by the peoples' own season step with reasons in the news, not pushed by the director (N13.8); the client's multi-tile sprites are not built (dragon bargains were added 2026-12-01: `game/peoples/bargain.ts`); a non-human companion is a clever resident who talks, asked along like any talker (N8.2), with no hireling contract of its own; no save bump (every new field is optional; a realm made before has only the first cut).
 
 **Implementation plan:** [plans/n54-peoples-and-monsters.md](plans/n54-peoples-and-monsters.md)
 
@@ -23,7 +23,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] **Rare intelligent individuals:** a small share of beast-minded species (a goblin, a troll, a dragon, a wolf) are clever enough to speak; they can become talking NPCs (N11's templates, N13's rise rules), with their own view of humans and of their own kind; old dragons are nearly always clever — *a clever resident gets a figure worth a talk (`fig-r-<row>`), and rises to a talker who speaks as one of their people with their view of humans and their own kind (D1)*
 - [x] **Living among humans:** each kingdom has a policy per species: welcome as residents, tolerated with limits (a quarter of the city, a tax, no arms), allowed only as slaves where slavery exists, or banned and hunted; chosen by the ruler's traits and history with that people, changeable like N59's runaway policy. Non-human residents appear in N16's townsfolk, with jobs, class and how people treat them (prejudice in chatter, N37) — *any people that talks comes to live where its kingdom's `species:<id>` law allows (fifteen peoples have laws); prejudice from the stances makes sneers likelier in chatter (C3)*
 - [~] **In the land:** their settlements, camps and lairs on the realm map and in the wilds (N27); their tracks and signs (N28); travellers of other peoples on the road (N26); their cultures and tongues (N53) — *places and lairs on the realm map, wandering bands moving; tracks, travellers of other peoples on the road and multi-tile sprites still not drawn*
-- [~] **Dragons especially:** few, ancient, enormously strong; lairs and hoards; raids that burn villages (N31's marks); tribute, bargains or dragon-slayer quests (N42); a dead dragon is realm news for years and a song (N68) — *up to three per realm, each on its own long sleep; burns a hamlet and takes tribute; a tribute-paying place posts a dragon-slayer's job (N42), and a slain dragon is importance-10 news and its hoard goes to the slayers (D2); songs wait for N68, bargains are not built*
+- [~] **Dragons especially:** few, ancient, enormously strong; lairs and hoards; raids that burn villages (N31's marks); tribute, bargains or dragon-slayer quests (N42); a dead dragon is realm news for years and a song (N68) — *up to three per realm, each on its own long sleep; burns a hamlet and takes tribute; a tribute-paying place posts a dragon-slayer's job (N42), and a slain dragon is importance-10 news and its hoard goes to the slayers (D2); songs wait for N68; bargains (2026-12-01): at a place under tribute the player can buy the dragon off (four tax days of tribute, into its hoard) or plead (renown and dragonkind's view of them; heard, the tribute halves; not, it burns them)*
 - [x] **For the player:** trade, ally, fight or live among them; a non-human companion; earning a people's trust or hatred (reputation by people as well as by place, N67) — *reputation by people (`society.peoples`): a kill lowers it with that people and raises it with those who hate them; an hour among residents (`society` op `befriend`) raises it a little; a clever resident talks and can be asked along (D3)*
 - [x] Balance bounds for peoples and monsters in N22 (no species wiped out by default, no dragon flattening the realm) — *N70: `peoples-survive`, `dragon-burns-rarely`*
 - [x] Tests, README, this roadmap — *tests ✅; README section and admin (place cards, Society tab) added by N70 (2026-11-22)*
@@ -32,7 +32,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N55: Armies, soldiers and the war dead
 
-**Status:** 🟨 Mostly built 2026-11-26 (`game/war/armies.ts`, `game/war/campaign.ts`; `ARMIES=off`): armies march, camp, eat and besiege; knights and volunteers go before the levy; battles make heroes, deserters and prisoners; officers rise to figures. Not built: mercenaries, wages and loot, pensions, war graves and memorials, disease in camp, armies drawn on the map. The full scenario test is `n55.test.ts` (about half a minute); the realm-only tests are in `n55-campaign.test.ts`.
+**Status:** ✅ Built 2026-12-01 (`game/war/armies.ts`, `game/war/campaign.ts`, `game/war/pay.ts`; `ARMIES=off`): armies march, camp, eat and besiege; knights and volunteers go before the levy; battles make heroes, deserters and prisoners; officers rise to figures. Added 2026-12-01: sellswords (real rows hired from places outside the war), wages, signing money and loot through the ledger, pensions by the new `war_pensions` law, camp fever, memorials after the peace, and armies on the player's realm map (their own kingdom's and those within sight). Not built: war graves at the battlefield, army sprites, ransoms, commands for officers. The full scenario test is `n55.test.ts` (about half a minute); the realm-only tests are in `n55-campaign.test.ts`.
 
 **Implementation plan:** [plans/n55-armies-soldiers-and-the-war-dead.md](plans/n55-armies-soldiers-and-the-war-dead.md)
 
@@ -45,22 +45,22 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - **Ranks:** a military ladder (levy, soldier, sergeant, lieutenant, captain, commander, marshal; knights alongside), with promotion from battles survived, deeds, renown and a commander's favour, and demotion or execution for cowardice or failure.
 - **How a soldier died is part of N25's typed death record:** war causes (battle, siege, skirmish, execution for desertion, disease in camp) plus the war, the battle, the side and who killed them when known. Missing, captured and dead are separate states.
 
-- [~] **Armies as things on the map:** raised, supplied, marched along roads (N14, N63), camped, besieging; supply from places (N30's stores); hunger in camp, and disease once N61 exists — *each army has a camp: it musters at its seat, marches on the front at an army's pace (slower in winter, as the crow flies, not along roads), eats its wagons and draws on its own places' stores or forages in enemy land, goes hungry and loses heart; an attacker before walls besieges and starves the place out (`war/campaign.ts`); no sprites on the map, no disease (N61)*
-- [~] **Joining up:** NPCs (and the player) enlist or are levied; families left behind; soldiers' wages and loot — *a knight of the place's nobles by duty and the bold who volunteer go first, then the levy picked from real townsfolk by the kingdom's `levy` law (never the only grown one of a household); the player enlists with the `society` op `enlist` and rises with the army's battles, and a heavy levy reads a summons in the square; no mercenaries, wages or loot*
+- [~] **Armies as things on the map:** raised, supplied, marched along roads (N14, N63), camped, besieging; supply from places (N30's stores); hunger in camp, and disease once N61 exists — *each army has a camp: it musters at its seat, marches on the front at an army's pace (slower in winter, as the crow flies, not along roads), eats its wagons and draws on its own places' stores or forages in enemy land, goes hungry and loses heart; an attacker before walls besieges and starves the place out (`war/campaign.ts`); disease in camp (2026-12-01): sitting still, hunger, winter and a siege raise `camp.sick`, and its soldiers may die of camp fever, a war death on the roll as `camp_disease`; on the admin map and on the player's realm map (their own kingdom's armies, and any within sight); no sprites*
+- [~] **Joining up:** NPCs (and the player) enlist or are levied; families left behind; soldiers' wages and loot — *a knight of the place's nobles by duty and the bold who volunteer go first, then the levy picked from real townsfolk by the kingdom's `levy` law (never the only grown one of a household); the player enlists with the `society` op `enlist` and rises with the army's battles, and a heavy levy reads a summons in the square; mercenaries, wages and loot (2026-12-01, `war/pay.ts`): a crown with coin hires sellswords from the nearest places outside the war (real rows with soldier records); every few days each soldier's wage goes home through the ledger (levies serve for nothing, volunteers 1, sellswords 3 a day); an unpaid sellsword walks off, an unpaid volunteer resents the crown; a won battle on enemy ground carries a little of that place's coin home*
 - [~] **Military ranks and promotion** for NPCs and the player; officers with commands; a famous soldier can rise to a named or talking NPC (N13's rise rules); veterans come home changed (traits, N9's drift) — *levy → soldier → sergeant → lieutenant → captain by battles survived and deeds, as `jobs_held` rows; a lieutenant or better becomes a figure (`fig-s-<row>`); veterans come home braver or broken, and against their own ruler if their side lost; no commands*
 - [~] **Battles with real people:** casualties drawn from the soldiers present, not a number; heroes and cowards; prisoners and ransoms; deserters who flee (and may become bandits) — *a battle's dead are drawn from the soldiers present; each battle tests each soldier by bravery: a hero's deed, a coward's desertion (home, a gang, or hanged when caught under a heavy levy), or capture; prisoners are exchanged at the peace; each side fights as well as its food and morale let it; no ransoms*
-- [~] **The war dead distinguished:** N25's typed death record gains the war, battle and side; rolls of the fallen per war and battle; missing in action until found or given up; widows, orphans and pensions (or none); grief that differs from other deaths (pride or bitterness, a grudge against the enemy side or one's own commander); war graves and memorials (N31); songs of the fallen (N68) — *a roll of the fallen by battle, the missing who may come home, a grievance of the family against the enemy's ruler, and bitterness against their own crown for a death in a lost battle; no pensions (rows have no purse), memorials or songs*
+- [~] **The war dead distinguished:** N25's typed death record gains the war, battle and side; rolls of the fallen per war and battle; missing in action until found or given up; widows, orphans and pensions (or none); grief that differs from other deaths (pride or bitterness, a grudge against the enemy side or one's own commander); war graves and memorials (N31); songs of the fallen (N68) — *a roll of the fallen by battle, the missing who may come home, a grievance of the family against the enemy's ruler, and bitterness against their own crown for a death in a lost battle; pensions and memorials (2026-12-01): where the `war_pensions` law grants them the widow or nearest kin is paid each season for two years (to the place's coffers: rows have no purse), and where it doesn't one may resent it; after the peace each place that lost people raises a `memorial` mark in its square naming them; no war graves at the field, no songs*
 - [~] **War weariness:** a kingdom's losses, levies and taxes feed unrest (N56, N58) and the will to make peace — *a kingdom's weariness rises with its battle dead as a share of its people, and feeds the peace; unrest waits for N56*
 - [x] The admin view shows armies, their soldiers and ranks, and each war's dead by battle and place — *N70: the Society tab (each army, its camp, supply, morale and siege, its soldiers by state and how they were raised, its levy by place; each war's roll by battle; deaths by cause with war deaths counted apart), person and place cards*
 - [x] Tests, README, this roadmap — *N70: bounds `levies-bounded`, `nobody-serves-an-ended-war`; README section*
 
 - **Done when:** a war raises levies from real Millbrook serfs who march to a battle; a levy survives three battles and is promoted to sergeant; those killed are on the war's roll of the fallen with the battle named, their families grieve and one carries a grudge against the enemy; a missing soldier comes home after the peace; the admin view counts the dead by cause, and war dead are never mixed with plague or famine deaths.
 
-> **N56–N59 first cuts built (2026-11-30)** in `packages/server/src/game/unrest/`, behind `config.society.unrest` and `config.society.runaways`, with tests `n56`–`n59`. What is not built is listed under each step.
+> **N56–N59 first cuts built (2026-11-30)**, with ambush, sabotage, faction orders and splits, freed serfs, bounties and the treaty clause added 2026-12-01 (tests `stage5-extras.test.ts`), in `packages/server/src/game/unrest/`, behind `config.society.unrest` and `config.society.runaways`, with tests `n56`–`n59`. What is not built is listed under each step.
 
 ## N56: Grievances and uprisings
 
-**Status:** 🟨 First cut built 2026-11-30. Not built: ambush and sabotage, a model-written creed (a template is used), map marks for bands.
+**Status:** 🟨 First cut built 2026-11-30; ambush and sabotage added 2026-12-01. Not built: a model-written creed (a template is used), map marks for bands.
 
 **Implementation plan:** [plans/n56-grievances-and-uprisings.md](plans/n56-grievances-and-uprisings.md)
 
@@ -70,7 +70,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 - [x] Grievance totals per oppressor; threshold by place size
 - [~] Founding a local band: leader (the boldest, most aggrieved), members, target, creed (model-written)
-- [~] The band acts through N38's menu: recruit, hide, threaten, ambush, revolt
+- [x] The band acts: recruit, hide, threaten, ambush, sabotage, revolt — *ambush (2026-12-01): two or three of the boldest lie in wait for one of the watch, a real row; won, he's killed or beaten; lost, one of them dies or goes to court; sabotage: the lord's granary, mill or well (the place's food and coffers), or a row's hayricks*
 - [x] A revolt that succeeds can take a settlement (a breakaway, N13 politics); one that fails ends in punishment and fear
 - [ ] Tests, README, this roadmap
 
@@ -78,7 +78,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N57: Player-led factions
 
-**Status:** 🟨 First cut built 2026-11-30. Not built: kinds other than a rebel band, trade/rumour/job/war orders, splits (betrayal is built), how other factions treat it.
+**Status:** 🟨 First cut built 2026-11-30; more orders, splits and how others treat it added 2026-12-01 (`unrest/orders.ts`). Not built: taking a board job as a faction, liberation groups' own orders beyond the rebels'.
 
 **Implementation plan:** [plans/n57-player-led-factions.md](plans/n57-player-led-factions.md)
 
@@ -88,18 +88,18 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 **The rules:** a player faction is an N13 faction like any other, with the player as its leader. Members are NPCs who join by N38's scoring (pay, cause, loyalty to the player, fear, ambition) and keep judging the player: unpaid wages, defeats, cruelty or a broken promise lower loyalty; an ambitious, disloyal lieutenant can split off or betray the player (N13.4's split rule).
 
-- [~] Found a faction (a mercenary band, a merchant company, a guild chapter, a rebel group, a liberation group with N59): a name, a creed, a seat, starting coin
+- [x] Found a faction (a sellsword company, a trading house, a rebel band, a liberation group): a name, a creed, a seat, starting coin — *all four on the player's panel (2026-12-01)*
 - [x] Recruit NPCs (townsfolk, adventurers, veterans, runaways) who choose to join or refuse; ranks and offices the player hands out
-- [~] Give orders through N38's menu: raid, trade, recruit, defend, spread a rumour, take a job (N42), go to war (N55)
-- [~] Loyalty per member; desertion, splits and betrayal (sold out to the crown, a coup by a lieutenant)
-- [ ] Other factions and kingdoms treat it as they would any faction: treaties, rivalry, crackdowns (N58)
+- [~] Give orders: raid, trade, recruit, spread a rumour, go to war (N55) — *trade (a house's profit out of a market into its purse, which pays wages first), go to war (a company's members become sellswords on a crown's roll), talk against the head (grievances N56 counts); not built: take a board job, defend*
+- [x] Loyalty per member; desertion, splits and betrayal — *splits (2026-12-01): a passed-over lieutenant, ambitious and cooling, walks out with those who think as little of the player and founds a faction of their own*
+- [x] Other factions and kingdoms treat it: each season a repressing crown puts a price on a rebel band that has won; rival guilds turn on a growing trading house; a company's paymaster thinks better of it and that crown's enemies worse
 - [ ] Tests, README, this roadmap
 
 - **Done when:** the player founds a rebel band in Millbrook, recruits aggrieved serfs who join for their own reasons, leads a raid on the lord's granary, and an ambitious lieutenant later betrays the band to the lord when wages stop.
 
 ## N58: Kingdoms react to unrest
 
-**Status:** 🟨 First cut built 2026-11-30. Not built: longer slave hours, prices, guards harassing the player, rebels approaching the player, freed serfs.
+**Status:** 🟨 First cut built 2026-11-30; freed serfs added 2026-12-01 (`unrest/freed.ts`). Not built: longer slave hours, prices, guards harassing the player, rebels approaching the player.
 
 **Implementation plan:** [plans/n58-kingdoms-react-to-unrest.md](plans/n58-kingdoms-react-to-unrest.md)
 
@@ -108,7 +108,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 **The rules:** each kingdom keeps an **unrest memory**: recent revolts, uprisings and rebel factions, weighted by distance and age; a neighbour's revolt counts once its news reaches the court (N33). The ruler's traits and the court's mood pick a response. Policies are temporary and decay unless renewed, so a kingdom can swing between them.
 
 - [x] **Repression** (harsh or fearful rulers): more guards and patrols, curfews, heavier tithes or labour, public punishments, hunts for rebels. Revolts get rarer for a while; grievances build faster
-- [~] **Concession** (cautious or pragmatic rulers): lower taxes, freed serfs, small rights, pardons. Grievances fall; nobles who lose out resent the crown (a noble faction, or a coup)
+- [x] **Concession** (cautious or pragmatic rulers): lower taxes, freed serfs, pardons; nobles who lose out resent the crown (a noble faction) — *freed serfs (2026-12-01): a crown with serfs that concedes frees a share (three in ten, by lot) in each place's own day; real rows become commoners*
 - [x] **Fear without action** (weak rulers): nobles hire private guards, flee, or ally with other crowns for mutual defence against revolts (a treaty kind)
 - [~] Effects in play: townsfolk's schedules (curfew, longer slave hours), chatter (whispers, guards harassing), prices, taxes and how guards treat the player; rebels may approach the player
 - [x] Every response logged with its reason ("the queen tightened the curfew because of the Ashford revolt, 9 days ago, 2 places away")
@@ -118,7 +118,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N59: Runaways and liberation
 
-**Status:** 🟨 First cut built 2026-11-30. Not built: bounty quests, the treaty clause, the player helping or hunting runaways, a liberation leader as a talking NPC.
+**Status:** 🟨 First cut built 2026-11-30; bounties, the treaty clause and the player hunting or helping runaways added 2026-12-01 (`unrest/bounty.ts`). Not built: a liberation leader as a talking NPC.
 
 **Implementation plan:** [plans/n59-runaways-and-liberation.md](plans/n59-runaways-and-liberation.md)
 
@@ -129,12 +129,12 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - **Runaway policy:** each free kingdom chooses, per slave kingdom, from its ruler's traits and its opinion of that kingdom: **shelter** (refuge; relations fall per runaway; the slave kingdom may demand them back and refusal can lead to raids or war), **return for a reward** (border guards hand them back for coin; relations improve; its own commoners and any abolitionist faction resent it), or **ignore** (no help, no hunting; runaways more likely to join gangs or the liberation group). A new ruler re-decides; a treaty can include it ("return runaways"); pressure (war threat, bribe, a liberation hero's renown, unrest at home) can shift it. Every change is news.
 
 - [x] Escapes, and the run: travel toward a free place or the wilds; road encounters can catch them; caught runaways are punished and returned, and other slaves hear of it
-- [ ] Bounty on a runaway, posted by the master or crown: a quest the player can take or refuse
+- [x] Bounty on a runaway: a board job (kind `runaway`) at the place they ran from, which the player can take or leave; taken, they catch the runaway where they're making for and are paid from that place's coffers
 - [x] **Liberation group:** a runaway who survives and has renown founds a faction with a hidden camp (like N15's bandit camp); it raids to free slaves, recruits the freed and grows
 - [~] Ripples: slave kingdoms tighten control after escapes or raids (feeds N58); hope among slaves raises escape chances; a strong group can take a settlement (feeds N64)
-- [~] Runaway policy per free kingdom, its changes and its treaty clause
+- [x] Runaway policy per free kingdom, its changes and its treaty clause — *a slave kingdom buys a `return_runaways` clause in its treaty with a free neighbour (a greedy or timid ruler agrees); the law stays `return` while it holds; sheltering one breaks it*
 - [~] Border guards, NPC talk and bounties follow the policy in play
-- [~] The player can join the group, hunt runaways, or help a slave escape
+- [x] The player can join the group, hunt runaways, or help one in — *help: no catcher finds them, and a border that would hand them back is crossed by night*
 - [ ] A liberation leader can rise to a talking NPC with their own history
 - [ ] Tests, README, this roadmap
 
@@ -142,7 +142,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N71: Upkeep and neglect
 
-**Status:** 🟨 First cut built 2026-11-30 (`game/upkeep/`; `UPKEEP=off`), asked for by the user that day ("the mayor or people of the place invest in the place where they stay; if not, the streets might get dirtier and then there might be robbery and other things"). Placed here because it builds on N69's heads and treasuries and feeds N56's grievances; N61's outbreaks read it (its spread and its starts, more for rats and foul water). Not built: the player paying for the streets or petitioning the head, cleaning-up jobs, an admin chart over time, sprites for refuse and broken shutters.
+**Status:** 🟨 First cut built 2026-11-30 (`game/upkeep/`; `UPKEEP=off`); the player's part added 2026-12-01 (`upkeep/player.ts`), asked for by the user that day ("the mayor or people of the place invest in the place where they stay; if not, the streets might get dirtier and then there might be robbery and other things"). Placed here because it builds on N69's heads and treasuries and feeds N56's grievances; N61's outbreaks read it (its spread and its starts, more for rats and foul water). Not built: an admin chart over time, sprites for refuse and broken shutters.
 
 **Implementation plan:** [plans/n71-upkeep-and-neglect.md](plans/n71-upkeep-and-neglect.md)
 
@@ -157,7 +157,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] Neglect grievances against the head, counted into bands
 - [x] Talkers know when their place has gone dirty; falling filthy and cleaning up are news with the why
 - [x] Bound `care-band`; tests (`tests/n71.test.ts`)
-- [ ] The player pays for the streets, petitions the head, or takes a cleaning-up job
+- [x] The player pays for the streets, petitions the head, or takes a cleaning-up job — *2026-12-01: coin buys days of the works; a petition once a season moves a generous head to spend a fortnight's works; a day's sweeping, paid by a head who spends on the works*
 - [x] The admin place card shows the streets
 - [ ] Sprites (refuse heaps, broken shutters, unlit lanes) and an admin chart over time
 

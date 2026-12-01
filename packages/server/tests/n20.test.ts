@@ -24,6 +24,14 @@ import { DRAMA, dramaDay, dramaLog } from "../src/game/stories/drama.js";
 import { chainBack, chainForward, longestBack } from "../src/game/stories/graph.js";
 import { livenessFor } from "../src/game/stories/liveness.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { storyRumoursDay } from "../src/game/stories/rumours.js";
+import { learn } from "../src/game/gossip/knowledge.js";
+import { eventRef, importanceOf, placeOfRef, storyRef } from "../src/game/gossip/refs.js";
+import { describeKnown } from "../src/game/gossip/describe.js";
+import { absorbKnowledge } from "../src/game/gossip/talkers.js";
+import { createNpcState } from "../src/npc/state.js";
+import { rumourToShare } from "../src/game/rumours.js";
+import { hale } from "./helpers.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { days } from "./long.js";
 
@@ -126,6 +134,42 @@ describe("N20 steps 2 and 3: chains and stories", () => {
     const m = store.dumpTable("metrics_daily");
     expect(m.length).toBe(days(60, 25) - 1);
     expect(JSON.parse(String(m.at(-1)!.data)).distinctActions).toBeGreaterThan(0);
+  });
+});
+
+describe("N20 step 4: stories told as rumours", () => {
+  it("those in the story and those who know how it ended start it going, as sure as what they know of it; nobody else hears it from no one", () => {
+    const { realm, store, home, ctx } = world();
+    const [p, q, w, x] = grownAt(store, home);
+    const mk = (kind: GameEvent["kind"], day: number, details: string, importance: number, cause?: string) =>
+      recordLifeEvent(realm, store, { kind, actor: p!.id, target: q!.id, site: home, day, hour: 10, details, importance, key: `r:${kind}:${day}`, ...(cause ? { causedBy: [cause] } : {}) });
+    const a = mk("affront", 1, `${p!.name} insulted ${q!.name}`, 2);
+    const b = mk("slight", 2, `${p!.name} snubbed ${q!.name}`, 2, a.id);
+    const c = mk("new-goal", 3, `${p!.name} swore revenge on ${q!.name}`, 3, b.id);
+    const d = mk("attacked", 4, `${p!.name} had men beat ${q!.name}`, 6, c.id);
+    // A neighbour heard how it ended; another knows nothing of it.
+    expect(learn(ctx, w!.id, eventRef(d.id), { day: 4, source: "saw", accuracy: 1 })).toBe(true);
+    const day = storiesDay(realm, store, 4, (id) => store.people.get(id)?.name);
+    expect(day.ids).toHaveLength(1);
+    const ref = storyRef(day.ids[0]!);
+    expect(storyRumoursDay(ctx, day.ids, 4)).toBe(3);
+    expect(store.knowledge.get(p!.id, ref)!.accuracy).toBe(1);
+    expect(store.knowledge.get(w!.id, ref)!.accuracy).toBe(0.63);
+    expect(store.knowledge.has(x!.id, ref)).toBe(false);
+    // Worth telling, set where it ended, and told as the story's own words.
+    expect(importanceOf(ctx, ref)).toBeGreaterThanOrEqual(4);
+    expect(placeOfRef(ctx, ref)).toBe(home);
+    const told = describeKnown(ctx, ref, 0.63, 0)!;
+    expect(told).toContain(p!.name);
+    expect(told).toMatch(/it began when .* insulted/);
+    // A talker who is the neighbour's row hears it as a rumour, and passes it on when asked for news.
+    const state = createNpcState({ ...hale, id: w!.id, name: w!.name });
+    absorbKnowledge(ctx, w!.id, state, 4, { news: () => {} });
+    const heard = Object.values(state.rumours).find((r) => r.ref === ref)!;
+    expect(heard.text).toBe(told);
+    // (The ambush itself, which they also know, is surer and comes first; once told, the story is next.)
+    for (const r of Object.values(state.rumours)) if (r.ref !== ref) r.toldPlayer = true;
+    expect(rumourToShare(state, "Any news?", {}, true)?.ref).toBe(ref);
   });
 });
 

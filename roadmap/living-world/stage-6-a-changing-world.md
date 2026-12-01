@@ -4,7 +4,7 @@
 
 Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
-> **In progress** (2026-11-30). Every phase has a first cut (`game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/`, `game/kingdoms/`); each phase's status says what is left. Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`.
+> **In progress** (2026-11-30; the player's part and the missing pieces built 2026-12-01). Every phase has a first cut (`game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/`, `game/kingdoms/`); each phase's status says what is left. Still from the audit of 2026-11-16: policy keys for later laws in `realm/policy.ts`.
 
 ## N60: Ecology
 
@@ -36,7 +36,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N61: Epidemics
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`). Not built: the talking cast falling ill (N8's `fallIll`), the player catching, carrying or nursing it, cure quests and herb prices, flight of the rich, armies' camp disease, a dungeon or caravan from far away as a start, and endemic fevers.
+**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Not built: the talking cast falling ill (N8's `fallIll`), cure quests and herb prices, breaking a quarantine as a crime, flight of the rich, armies' camp disease, a dungeon or caravan from far away as a start, and endemic fevers.
 
 **Implementation plan:** [plans/n61-epidemics.md](plans/n61-epidemics.md)
 
@@ -47,7 +47,8 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [~] Outbreaks start from caravans, wars, famine or a dungeon; spread within and between places
 - [~] Illness and death for the cast (N8's illness) and townsfolk (N25)
 - [~] Responses: closed gates, quarantine, healers and herbs in demand, flight from cities, blame (a scapegoat faction or cult, N50)
-- [ ] The player can catch it, carry it, or help (herbs, a cure quest)
+- [x] The player can catch it, carry it, or help (nursing, herbs); cure quests are not built
+  - **Built 2026-12-01** (`epidemic/player.ts`, `tests/n61-64-player.test.ts`): plague, pox and flux are illnesses (N8.1); a day in a sick place may give one to the player (by the share sick), it costs HP each day by how deadly it is (halved when tended) but never kills (N49), and kingsroot, feverfew and willow brewed cure it (N28). While sick, a clean place they spend the day in may catch it from them (an outbreak "by" the player). The `nurse` society op (four hours, a herb from the pack if they have one) cuts the deaths of that outbreak for two days (to 80%, 60% with herbs, on the counts and on the rows' plague rate alike), is news once, and risks catching it. Once over a disease they're spared it for four years. Admin: nursing and lives saved on the place's outbreaks; the player view's "A changing world".
 - [x] Tests, README, this roadmap
 
 **What differs from the plan (first cut, 2026-11-30):**
@@ -66,7 +67,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N62: Disasters
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`). Not built: arson (N38's `burn`), floodwater on the map and roads closed by floods, migration away from a burned place, the rescue as an N42 job and a player action in the game's menus (the rule is `rescueMiners`, called by tests only), and fire and flood drawn on the map beyond the burned marks.
+**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Not built: floodwater drawn on the map, migration away from a burned place, the rescue as an N42 job, N38's `burn` as an NPC choice outside bands, and fire and flood drawn on the map beyond the burned marks.
 
 **Implementation plan:** [plans/n62-disasters.md](plans/n62-disasters.md)
 
@@ -76,7 +77,9 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 - [x] Fire that spreads house to house, fought by townsfolk; floods; droughts; mine collapses that trap miners
 - [~] Deaths, ruined stores and buildings (marks in N31), rebuilding, migration, relief or neglect from the liege (feeds N58)
-- [~] Rescue as quests for the player
+- [~] Rescue as quests for the player (the `dig` society op, offered while miners are trapped; not an N42 job)
+- [x] **Arson (2026-12-01):** the player's `burn` society op (offered, then confirmed) sets the building they're inside alight: the same fire as any other, the player named on the record, and a case for `arson` (a new crime, weight 5) if anyone saw. A sworn band (N56) that has left two threats and isn't lying low may burn its target's house or the head's hall (4% a day in a lived place): its leader, a named row, is the arsonist.
+- [x] **Floods close roads (2026-12-01):** a flood shuts the roads out of the place that cross a river at a ford or by ferry (bridges stand) for its three days: `closedOn` (road/snow.ts) adds them to the snowed-in passes, so journeys go round or wait, the player's route finder does too, and a walker is stopped at the ford (`floodAt`). News names the roads shut.
 - [x] Tests, README, this roadmap
 
 **What differs from the plan (first cut, 2026-11-30):**
@@ -92,7 +95,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N63: Exploration, roads and new settlements
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`). Not built: guild adventurers' and the player's own finds (walking N27's wilds), herbs and fish as finds, dungeon mouths, a hamlet breaking away from its liege, trade and raids that know the road is new, and the player's map showing a new place only once they have heard of it (it shows at once).
+**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Not built: guild adventurers' finds, herbs, fish and timber as the player's finds, dungeon mouths, trade and raids that know the road is new, and the player's map showing a new place only once they have heard of it (it shows at once).
 
 **Implementation plan:** [plans/n63-exploration-roads-and-new-settlements.md](plans/n63-exploration-roads-and-new-settlements.md)
 
@@ -103,7 +106,9 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) are built; guild adventurers and the player are not. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
 - [x] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
 - [x] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
-- [~] **New settlements:** (breaking away is not built) a claimed find with a road and spare settlers (from a place with food to spare) gets a hamlet, which grows by N13's size bands; it joins the nearest liege or can break away
+- [x] **The player's finds (2026-12-01):** ore and ruins the player found with their own eyes and reported to a head (N27's `reportFind`) become realm finds at the spot (`playerFind`), the player named as finder; the place claims them by the same rule as its prospectors' finds, and roads and hamlets follow.
+- [x] **Breaking away (2026-12-01):** every 12 days a hamlet founded in play, a year old and with a head, weighs its parent (`breakawayPush`): an ambitious or disloyal head, no help after a disaster, heavy taxes, or having grown near the parent's size push it; it breaks away by N13's `breakAway` (its head founds rebels, the crown may come) and is noted as born of `settlers` for N64 (keeping the parent's laws).
+- [x] **New settlements:** a claimed find with a road and spare settlers (from a place with food to spare) gets a hamlet, which grows by N13's size bands; it joins the nearest liege or can break away
 - [x] New places get maps, localities and townsfolk like every other (N14–N16, N25); places founded in play are laid on the road map after the first ones, so nothing already there moves
 - [x] Tests (`tests/n63.test.ts`), README, this roadmap
 
@@ -111,7 +116,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N64: New kingdoms
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12). Not built: clusters of free places that are allied but not under one seat, a culture of its own (it shares the old kingdom's), a new settlement breaking away (N63), the player founding one and ruling it from a court panel (step 6), and merging by royal marriage.
+**Status:** 🟨 First cut built 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12); the player as founder and ruler and the N63 breakaway built 2026-12-01. Not built: clusters of free places that are allied but not under one seat, a culture of its own (it shares the old kingdom's), war and peace from the court panel, and merging by royal marriage.
 
 **Implementation plan:** [plans/n64-new-kingdoms.md](plans/n64-new-kingdoms.md)
 
@@ -125,9 +130,9 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - **Cap:** at most `config.maxKingdoms` kingdoms standing, other peoples' included: 12 by default (the overview's open decision; 6 would be full from the first day, with three human and three other peoples' kingdoms).
 
 - [x] Founding, recognition and endings (in `game/kingdoms/`, using `diplomacy.ts`'s wars and treaties)
-- [~] Causes that lead here (the N63 breakaway is not built): a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
+- [x] Causes that lead here (the N63 breakaway built 2026-12-01, birth `settlers`): a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
 - [x] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
-- [ ] The player can found one by holding a free settlement that meets the rules (open decision above)
+- [x] The player can found one by holding a free settlement that meets the rules (2026-12-01, `kingdoms/player.ts`): when the free place where the player's band (N57) sits meets the rules (its head's renown aside), the crown is offered to the player instead of the head. They take it (`takecrown`, needs renown 30, confirmed) or refuse it (`declinecrown`); left unanswered for 14 days it lapses and the head is crowned. Taking it founds the kingdom as any other, with the place's head as steward (the throne's figure in the realm's books, so every rule that asks who rules has a person); the court panel lists each realm law with the values the player can decree (`decree`). Laws they leave alone the council keeps as any ruler's.
 - [x] Tests (`tests/n64.test.ts`), README, this roadmap
 
 - **Done when:** a settlement that broke away after a revolt holds out, becomes a kingdom with a crown and laws, is recognised by one neighbour and attacked by its old liege, and never pushes the count past the cap.

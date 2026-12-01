@@ -39,12 +39,16 @@ export interface Find {
   road?: { from: string; start: number; days: number; cost: number; done?: number };
   /** The hamlet founded there (a settlement id). */
   hamlet?: string;
+  /** Found and reported by the player (N63 step 6): the place on their map it came from. */
+  player?: { poi: string; reportedTo: string };
 }
 
 export interface ExploreState {
   expeditions: Expedition[];
   finds: Record<string, Find>;
   next: number;
+  /** Hamlets founded in play that broke away from the place that founded them (N63 → N64), and when, and why. */
+  breakaways?: Array<{ site: string; from: string; day: number; why: string; head: string }>;
 }
 
 export function exploreOf(realm: Realm): ExploreState {

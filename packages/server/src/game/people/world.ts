@@ -6,6 +6,7 @@ import { storiesDay } from "../stories/detect.js";
 import { livenessFor, saveLiveness } from "../stories/liveness.js";
 import { dramaDay } from "../stories/drama.js";
 import { findCallbacks } from "../stories/callbacks.js";
+import { storyRumoursDay } from "../stories/rumours.js";
 import { snapshotDue, takeSnapshot } from "../share/snapshots.js";
 import type { WorldStore } from "../db.js";
 import { marksRealmDay, marksSiteDay } from "../marks/rules.js";
@@ -204,7 +205,9 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
   // Stories, how alive the day was, and (when on) the drama manager's one nudge for the player's place (N20).
   const here = opts.player?.site ?? [...watched][0];
   if (config.stories) timed("stories.day", () => {
-    storiesDay(realm, store, day, (id) => store.people.get(id)?.name ?? realm.figures[id]?.name);
+    const told = storiesDay(realm, store, day, (id) => store.people.get(id)?.name ?? realm.figures[id]?.name);
+    // The day's new and grown stories, told as rumours by those who know how they ended (N20 step 4).
+    storyRumoursDay(ctx, told.ids, day);
     // What the player did, traced to what it led to (N21): found here, told when the player knows the outcome (town.ts).
     findCallbacks(realm, store, day);
     saveLiveness(store, livenessFor(realm, store, day, { ...(here ? { site: here } : {}), ...(opts.player?.known ? { known: opts.player.known } : {}) }));

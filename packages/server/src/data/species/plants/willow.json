@@ -46,6 +46,10 @@
     {
       "when": "brewed",
       "cures": "fever"
+    },
+    {
+      "when": "brewed",
+      "cures": "flux"
     }
   ],
   "lore": {

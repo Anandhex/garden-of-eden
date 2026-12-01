@@ -1,3 +1,7 @@
+import { playerSicknessRows } from "../game/epidemic/player.js";
+import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
+import { peekDisasters } from "../game/disaster/model.js";
+import { peekKingdoms } from "../game/kingdoms/model.js";
 import type { AdminBelief, AdminCard, AdminOpinion, AdminPlayerView } from "@garden-of-eden/shared";
 import { loanDue } from "../game/favours.js";
 import { formatMoney } from "../game/money.js";
@@ -116,6 +120,15 @@ function playerSections(ctx: AdminContext): NonNullable<AdminPlayerView["section
   if (realm) {
     const g = gradeRecord(realm, "player", { player: world.player, peek: true });
     out.push({ title: "Adventurer grade", rows: [["grade", `${g.g}${g.trial ? ` (trial for ${g.trial} set)` : ""}`], ["jobs", `${g.total.done} done, ${g.total.failed} failed`], ["holds", (ctx.town().store?.jobs.list((j) => j.holder === "player" && j.status === "held") ?? []).map((j) => j.title).join(", ") || "nothing"]] });
+  }
+  // A changing world (N61–N64): the player's sicknesses and nursing, the finds they reported, the crown they took.
+  if (realm) {
+    const rows: Array<[string, string]> = playerSicknessRows(realm, world.player).map((l): [string, string] => ["sickness", l]);
+    for (const f of Object.values(peekExplore(realm)?.finds ?? {}).filter((x) => x.player)) rows.push(["find", `${FIND_WORDS[f.kind]} reported to ${realm.settlements[f.player!.reportedTo]?.name ?? f.player!.reportedTo} day ${f.day}${f.claimedBy ? `; claimed` : "; not claimed"}${f.hamlet ? `; ${realm.settlements[f.hamlet]?.name ?? f.hamlet} founded there` : ""}`]);
+    for (const d of (peekDisasters(realm)?.list ?? []).filter((x) => x.arson?.by === "player")) rows.push(["arson", `${realm.settlements[d.site]?.name ?? d.site}, day ${d.day}: ${d.burned?.length ?? 0} buildings burned, ${d.dead} dead`]);
+    const crown = peekKingdoms(realm)?.player;
+    if (crown) rows.push(["crown", `${realm.kingdoms[crown.k]?.name ?? crown.k} since day ${crown.day}${realm.kingdoms[crown.k]?.fallen ? " (fallen)" : ""}; ${crown.decrees} decrees`]);
+    out.push({ title: "A changing world (N61–N64)", rows: rows.length > 0 ? rows : [["nothing", "no sickness, reported find, fire set or crown"]] });
   }
   // Who the player follows (N34): what the player last heard of each, beside the truth of where they are.
   const follows = Object.entries(world.player.follows ?? {});

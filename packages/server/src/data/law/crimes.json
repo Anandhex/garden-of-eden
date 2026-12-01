@@ -104,6 +104,11 @@
       "id": "murder",
       "weight": 5,
       "words": "murder"
+    },
+    {
+      "id": "arson",
+      "weight": 5,
+      "words": "arson"
     }
   ]
 }

@@ -63,6 +63,11 @@ export const ILLNESSES = {
   poisoned: { name: "poisoning", visible: "a grey, sweating face and shaking hands", attributes: { endurance: -3, strength: -2 }, energyDrain: 4, work: 0.25, spread: 0, days: 3, remedy: { item: "healing salve", qty: 2 } },
   bellyache: { name: "a bellyache", visible: "a hand pressed to the belly", attributes: { endurance: -1 }, energyDrain: 1, work: 0.75, spread: 0, days: 1, remedy: { item: "mint", qty: 2 } },
   winter_cough: { name: "a winter cough", visible: "a hacking cough", attributes: { endurance: -1, charisma: -1 }, energyDrain: 1, work: 0.75, spread: 0.12, days: 5, remedy: { item: "wild herbs", qty: 2 } },
+  // The epidemics' diseases (N61), caught in a sick place (game/epidemic/player.ts). They pass between people through the outbreak's
+  // counts, not hour by hour, so `spread` is 0 here.
+  plague: { name: "the plague", visible: "black swellings at the neck and a fevered stare", attributes: { endurance: -3, strength: -2 }, energyDrain: 4, work: 0.2, spread: 0, days: 6, remedy: { item: "kingsroot", qty: 1 } },
+  pox: { name: "the pox", visible: "a rash of red blisters", attributes: { endurance: -2, charisma: -2 }, energyDrain: 3, work: 0.4, spread: 0, days: 7, remedy: { item: "feverfew", qty: 2 } },
+  flux: { name: "the bloody flux", visible: "a grey, wasted face", attributes: { endurance: -3, strength: -1 }, energyDrain: 4, work: 0.3, spread: 0, days: 4, remedy: { item: "willow", qty: 2 } },
 } as const satisfies Record<string, IllnessDef>;
 export type IllnessId = keyof typeof ILLNESSES;
 
