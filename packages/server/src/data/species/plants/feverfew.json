@@ -54,6 +54,10 @@
     {
       "when": "brewed",
       "cures": "fever"
+    },
+    {
+      "when": "brewed",
+      "cures": "pox"
     }
   ],
   "lore": {}

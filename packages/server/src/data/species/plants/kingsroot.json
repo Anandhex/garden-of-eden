@@ -46,6 +46,10 @@
       "when": "brewed",
       "heals": 40,
       "cures": "fever"
+    },
+    {
+      "when": "brewed",
+      "cures": "plague"
     }
   ],
   "lore": {

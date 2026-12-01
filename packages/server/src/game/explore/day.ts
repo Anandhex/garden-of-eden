@@ -9,7 +9,10 @@ import { placeName } from "../realm/names.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { dailyChance } from "../weather.js";
-import { tileOf } from "@garden-of-eden/shared";
+import { tileOf, TILES_PER_UNIT } from "@garden-of-eden/shared";
+import { breakAway } from "../realm/politics.js";
+import { noteBirth } from "../kingdoms/model.js";
+import { peekDisasters } from "../disaster/model.js";
 import { exploreOf, FIND_TERRAIN, FIND_WORDS, type ExploreState, type Find, type FindKind } from "./model.js";
 
 /**
@@ -53,6 +56,7 @@ export function exploreDay(realm: Realm, day: number, opts: ExploreDayOptions = 
     if (f.road && f.road.done === undefined && day >= f.road.start + f.road.days) f.road.done = day;
     if (f.road?.done !== undefined && !f.hamlet) found(realm, f, day, opts);
   }
+  breakawaysDay(realm, day);
   if (st.expeditions.length > 200) st.expeditions = st.expeditions.filter((e) => !e.done || day - e.back < 96);
 }
 
@@ -225,3 +229,93 @@ function compass(dx: number, dy: number): string {
   return dirs[(Math.round(a / 45) + 8) % 8]!;
 }
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+
+// ---------- The player's own finds (N63 step 6) ----------
+
+/** What a find on the player's map becomes when reported (N27's kinds that N63 works). */
+export const PLAYER_FIND_KINDS: Readonly<Record<string, FindKind>> = { ore: "ore", ruin: "ruin" };
+
+/**
+ * A find the player saw with their own eyes and reported to the head of a place (road/wildPlaces.ts `reportFind`): it goes into the realm's
+ * finds like any expedition's, at the spot it lies (tiles → realm units), with the player named as its finder, and the place may claim
+ * it at once, as it would its own prospectors' find. Returns the find, or null for a kind N63 doesn't work.
+ */
+export function playerFind(realm: Realm, o: { poi: string; kind: string; x: number; y: number; site: string; by: string }, day: number): Find | null {
+  const kind = PLAYER_FIND_KINDS[o.kind];
+  const s = realm.settlements[o.site];
+  if (!kind || !s) return null;
+  const st = exploreOf(realm);
+  if (Object.values(st.finds).some((f) => f.player?.poi === o.poi)) return null;
+  const pos = { x: Math.round(o.x / TILES_PER_UNIT), y: Math.round(o.y / TILES_PER_UNIT) };
+  const f: Find = { id: `fd${st.next++}`, kind, pos, near: s.id, size: kind === "ore" ? newDeposit(realm, s).start : 300, foundBy: `${o.by}, who reported it`, day, player: { poi: o.poi, reportedTo: s.id } };
+  st.finds[f.id] = f;
+  tally(realm, "finds");
+  tally(realm, "player_finds");
+  claim(realm, f, day);
+  return f;
+}
+
+// ---------- Hamlets breaking away (N63 decision 6 → N64) ----------
+
+/** How often a hamlet founded in play weighs its liege, and how old it must be first. */
+export const BREAK_EVERY = 12;
+export const BREAK_AFTER = 48;
+/** Its chance at a weighing, before what pushes it. */
+export const BREAK_BASE = 0.04;
+
+/**
+ * A hamlet founded in play (it has `founded`) may break away from the place that founded it, once it is a year old and has a head of its
+ * own: more likely when its head is ambitious and not loyal, when its parent sent no help after a disaster there, when it pays heavy
+ * taxes, and when it has grown past the parent's reach. The same `breakAway` as any place's (N13): its head founds rebels, its crown
+ * may come for it, and it is free: if it holds out, N64 may make it a kingdom (`noteBirth`: "settlers").
+ */
+export function breakawaysDay(realm: Realm, day: number): void {
+  if (day % BREAK_EVERY !== 0) return;
+  const st = exploreOf(realm);
+  for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const why = breakawayPush(realm, s, day);
+    if (!why) continue;
+    if (unitFor(realm.seed, "hamlet-break", s.id, day) >= Math.min(0.6, BREAK_BASE * why.weight)) continue;
+    const head = realm.figures[s.leader!]!;
+    const from = s.liege!;
+    breakAway(realm, s, day, streamFor(realm.seed, "hamlet-break", s.id, day));
+    noteBirth(realm, s.id, "settlers");
+    (st.breakaways ??= []).push({ site: s.id, from, day, why: why.words.join(", "), head: head.id });
+    tally(realm, "hamlets_broke_away");
+  }
+}
+
+/** Why a hamlet founded in play would break away now (and how strongly), or null when it won't. Exported for the admin and tests. */
+export function breakawayPush(realm: Realm, s: Settlement, day: number): { weight: number; words: string[] } | null {
+  if (!s.founded || s.abandoned || s.way || s.liege === null || s.liege !== s.founded.from || s.freeSince !== undefined) return null;
+  if (day - s.founded.day < BREAK_AFTER) return null;
+  const head = s.leader ? realm.figures[s.leader] : undefined;
+  if (!head?.alive) return null;
+  const parent = realm.settlements[s.liege];
+  if (!parent) return null;
+  const words: string[] = [];
+  let weight = 1;
+  if (head.ambition > 0.6) {
+    weight += 1.5 * (head.ambition - 0.6) * 5;
+    words.push(`${head.name} is ambitious`);
+  }
+  if (head.loyalty < 0.4) {
+    weight += 2;
+    words.push(`${head.name} owes ${parent.name} little loyalty`);
+  }
+  const neglected = (peekDisasters(realm)?.list ?? []).some((d) => d.site === s.id && d.relief && "none" in d.relief && day - d.day < 2 * 48);
+  if (neglected) {
+    weight += 3;
+    words.push(`no help came from ${parent.name} after the ${"disaster"}`);
+  }
+  if (s.taxRate >= 0.2) {
+    weight += 1.5;
+    words.push("its taxes are heavy");
+  }
+  if (s.population >= parent.population * 0.6) {
+    weight += 2;
+    words.push(`it has grown nearly as big as ${parent.name}`);
+  }
+  if (words.length === 0) return null;
+  return { weight, words };
+}

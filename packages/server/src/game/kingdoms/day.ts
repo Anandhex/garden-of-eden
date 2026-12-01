@@ -10,7 +10,7 @@ import { settlementSide } from "../realm/military.js";
 import { COLORS, factionName, kingdomName } from "../realm/names.js";
 import { policyDef, policyKeysOf, policyOf, rulerLean, pickValue, TEMPORARY_KEYS } from "../realm/policy.js";
 import { KIND_POPULATION, type Kingdom, type Realm, type Settlement } from "../realm/types.js";
-import { BIRTH_WORDS, kingdomsOf, standing, type Birth, type KingdomsState, type NewKingdom } from "./model.js";
+import { BIRTH_WORDS, kingdomsOf, OFFER_DAYS, standing, type Birth, type KingdomsState, type NewKingdom } from "./model.js";
 
 /**
  * New kingdoms (N64), the realm's day, run by society/day.ts:
@@ -40,7 +40,19 @@ const EXTRA_COLORS = ["#5f8f8a", "#a04a3f", "#6b6b9a", "#9a8a5a", "#4f7f4f", "#8
 
 export function newKingdomsDay(realm: Realm, day: number): void {
   const st = kingdomsOf(realm);
-  if (day % 7 === 0) for (const s of candidates(realm, day)) {
+  if (day % 7 === 0) for (const s of candidates(realm, day, { player: true })) {
+    // A place where the player's band sits: the crown is the player's to take (they're asked; the head is crowned if they decline).
+    const band = playerBandAt(realm, s.id);
+    if (band) {
+      const o = (st.offers ??= {})[s.id];
+      if (!o) {
+        st.offers[s.id] = { day, faction: band };
+        realmNews(realm, day, s.id, "politics", `${s.name} has held out long enough to be a kingdom, and its people look to the band that holds it for a crown.`, 6, [s.name]);
+        continue;
+      }
+      if (o.declined === undefined && day - o.day < OFFER_DAYS) continue;
+    }
+    if (!qualifies(realm, s, day)) continue;
     if (standing(realm) >= config.maxKingdoms) {
       if (st.waiting[s.id] === undefined) {
         st.waiting[s.id] = day;
@@ -57,22 +69,32 @@ export function newKingdomsDay(realm: Realm, day: number): void {
   }
 }
 
-/** Free places that meet every rule today, best first. */
-export function candidates(realm: Realm, day: number): Settlement[] {
+/** Free places that meet every rule today, best first. `player`: also those that meet them but the head's renown, where the player's band sits. */
+export function candidates(realm: Realm, day: number, o: { player?: boolean } = {}): Settlement[] {
   const out: Settlement[] = [];
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (!qualifies(realm, s, day)) continue;
+    if (!qualifies(realm, s, day) && !(o.player && playerBandAt(realm, s.id) && qualifies(realm, s, day, { anyHead: true }))) continue;
     out.push(s);
   }
   return out;
 }
 
-export function qualifies(realm: Realm, s: Settlement, day: number): boolean {
+/** The player's band (N57) seated at a place, if any, still standing. */
+export function playerBandAt(realm: Realm, site: string): string | null {
+  const all = (realm.society?.playerFactions ?? {}) as Record<string, { id: string; seat: string }>;
+  const hit = Object.values(all)
+    .filter((b) => b.seat === site && realm.factions[b.id] && realm.factions[b.id]!.dissolved === undefined)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))[0];
+  return hit?.id ?? null;
+}
+
+/** `anyHead`: the head need not have the renown (the player's own renown is weighed when they take the crown). */
+export function qualifies(realm: Realm, s: Settlement, day: number, o: { anyHead?: boolean } = {}): boolean {
   if (s.kingdom !== null || s.liege !== null || s.freeSince === undefined || day - s.freeSince < HELD_OUT) return false;
   if (s.abandoned || s.way || s.fallen || s.species || s.nomadic) return false;
   if (warOf(realm, `s:${s.id}`)) return false;
   const lead = s.leader ? realm.figures[s.leader] : undefined;
-  if (!lead?.alive || lead.renown < NEEDS.renown) return false;
+  if (!lead?.alive || (lead.renown < NEEDS.renown && !o.anyHead)) return false;
   const under = cluster(realm, s);
   if (under.reduce((n, x) => n + x.population, 0) < NEEDS.population) return false;
   if (under.reduce((n, x) => n + x.treasury, 0) < NEEDS.treasury) return false;
@@ -94,7 +116,7 @@ function oldCrownOf(realm: Realm, s: Settlement): Kingdom | undefined {
 }
 
 /** A free place becomes a kingdom. Exported for tests and for the player's own (not built: N64 step 6). */
-export function foundKingdom(realm: Realm, seat: Settlement, day: number): Kingdom {
+export function foundKingdom(realm: Realm, seat: Settlement, day: number, o: { player?: string } = {}): Kingdom {
   const st = kingdomsOf(realm);
   const old = oldCrownOf(realm, seat);
   const how: Birth = st.births[seat.id] ?? "breakaway";
@@ -132,7 +154,7 @@ export function foundKingdom(realm: Realm, seat: Settlement, day: number): Kingd
   lead.role = "ruler";
   lead.superior = null;
   addRenown(lead, 15);
-  addDeed(lead, `was crowned the first ruler of ${name}`);
+  addDeed(lead, o.player ? `was made steward of ${name} for ${o.player}` : `was crowned the first ruler of ${name}`);
   const band = Object.values(realm.factions).find((f) => !f.dissolved && f.kind === "rebels" && f.seat === seat.id && (f.leader === lead.id || f.members.includes(lead.id)));
   const members = [...new Set([lead.id, ...(band?.members ?? []), ...places.slice(1).map((x) => x.leader).filter((x): x is string => !!x)])].map((m) => realm.figures[m]).filter((f) => f?.alive);
   for (const f of members) if (f!.faction && f!.faction !== k.crown) leave(realm, f!);
@@ -146,6 +168,8 @@ export function foundKingdom(realm: Realm, seat: Settlement, day: number): Kingd
   writeLaws(realm, k, old, how, day);
   delete st.births[seat.id];
   delete st.waiting[seat.id];
+  if (st.offers) delete st.offers[seat.id];
+  if (o.player) st.player = { k: id, day, steward: lead.id, decrees: 0 };
   // Every other kingdom answers within a few weeks.
   const nk: NewKingdom = {
     id,
@@ -160,7 +184,8 @@ export function foundKingdom(realm: Realm, seat: Settlement, day: number): Kingd
   };
   st.born.push(nk);
   tally(realm, "kingdoms_founded");
-  realmNews(realm, day, seat.id, "politics", `${seat.name} has held out ${old ? `against ${old.name} ` : ""}and is a kingdom now: ${lead.name} is crowned the first ruler of ${name}${places.length > 1 ? `, and ${places.slice(1).map((x) => x.name).join(" and ")} with it` : ""}. It was born of ${BIRTH_WORDS[how]}.`, 9, [seat.name, name, lead.name, ...(old ? [old.name] : [])]);
+  if (o.player) realmNews(realm, day, seat.id, "politics", `${seat.name} has held out ${old ? `against ${old.name} ` : ""}and is a kingdom now: ${o.player} takes the crown of ${name}, with ${lead.name} to hold the seat as steward${places.length > 1 ? `, and ${places.slice(1).map((x) => x.name).join(" and ")} with it` : ""}. It was born of ${BIRTH_WORDS[how]}.`, 9, [seat.name, name, o.player, lead.name, ...(old ? [old.name] : [])]);
+  else realmNews(realm, day, seat.id, "politics", `${seat.name} has held out ${old ? `against ${old.name} ` : ""}and is a kingdom now: ${lead.name} is crowned the first ruler of ${name}${places.length > 1 ? `, and ${places.slice(1).map((x) => x.name).join(" and ")} with it` : ""}. It was born of ${BIRTH_WORDS[how]}.`, 9, [seat.name, name, lead.name, ...(old ? [old.name] : [])]);
   return k;
 }
 

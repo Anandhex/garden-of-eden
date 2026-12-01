@@ -5,7 +5,7 @@ import { factionDays, type FactionDay } from "../office/recruit.js";
 import { vacantAt } from "../office/appoint.js";
 import { seasonOf } from "../weather.js";
 import { hopeAt, orderAt } from "../unrest/hope.js";
-import { diseaseOf, outbreakAt, plagueAt } from "../epidemic/model.js";
+import { diseaseOf, nursedFactor, outbreakAt, plagueAt } from "../epidemic/model.js";
 import { squalorOf } from "../upkeep/model.js";
 
 /**
@@ -62,11 +62,11 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** The worst outbreak's death rate and name (N61), where there is one. */
-function plagueFields(realm: Realm, site: string): Pick<SiteDay, "plagueRate" | "disease"> {
+function plagueFields(realm: Realm, site: string, day = realm.day): Pick<SiteDay, "plagueRate" | "disease"> {
   const o = outbreakAt(realm, site);
   if (!o || o.share <= 0) return {};
   const d = diseaseOf(o.disease);
-  return { plagueRate: round3(d.mortality / d.infectiousDays), disease: d.name };
+  return { plagueRate: round3((d.mortality / d.infectiousDays) * nursedFactor(o, day)), disease: d.name };
 }
 
 /** The conditions of a settlement on a day, from the realm as it stands after the day's realm step. */
@@ -85,7 +85,7 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     besieged: war && recentlyRaided,
     beasts: Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.7),
     plague: round3(plagueAt(realm, s.id)),
-    ...plagueFields(realm, s.id),
+    ...plagueFields(realm, s.id, day),
     casualties: casualties.map((c) => ({ cause: c.cause, count: c.count, event: c.event, ...(c.killer ? { killer: c.killer } : {}), ...(c.war ? { war: c.war, side: c.side } : {}) })),
     factions: factionDays(realm, s.id),
     vacant: vacantAt(realm, s.id),

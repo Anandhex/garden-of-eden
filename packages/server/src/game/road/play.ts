@@ -26,7 +26,8 @@ import type { AreaId } from "../schedule.js";
 import { stepOnRoad } from "./walk.js";
 import { territoriesAt } from "./territories.js";
 import { config } from "../../config.js";
-import { closedOn, highRoadWords } from "./snow.js";
+import { closedOn, floodRoadWords, highRoadWords } from "./snow.js";
+import { floodedRoads } from "../disaster/model.js";
 import { fish, gatherPlant, noteNear, plantsNear, signsNear as natureSigns, track, useWildItem } from "../nature/wild.js";
 import { MAP_PRICE, buyMap, driftStep, hearOfPlaces, inWilds, lostHour, spotPlaces, statePois, useWild, wildNearby } from "./wildPlaces.js";
 import type { MountKind } from "./state.js";
@@ -218,7 +219,8 @@ export class RoadPlay {
     const way = shortestWay(data, from, dest.id, undefined, shut);
     if (!way) {
       const anyWay = shut.size > 0 && shortestWay(data, from, dest.id);
-      return { ok: false, lines: [anyWay ? `The way to ${dest.name} is snowed in over the hills. Wait for the thaw, or go another way when one opens.` : `No road leads from ${realm.settlements[from]?.name ?? "here"} to ${dest.name}.`] };
+      const wet = floodedRoads(realm, this.world.day).length > 0;
+      return { ok: false, lines: [anyWay ? (wet ? `The way to ${dest.name} is shut: snow over the hills or a flood over the fords. Wait for it to clear, or go another way.` : `The way to ${dest.name} is snowed in over the hills. Wait for the thaw, or go another way when one opens.`) : `No road leads from ${realm.settlements[from]?.name ?? "here"} to ${dest.name}.`] };
     }
     const via = way.path.slice(1, -1).map((id) => realm.settlements[id]?.name).filter(Boolean);
     const lines = [`${dest.name} is ${describeWalk(way.tiles)} away by road${via.length > 0 ? `, by way of ${via.join(", ")}` : ""}.`];
@@ -535,7 +537,9 @@ export class RoadPlay {
     const data = landOf(realm).data;
     const shut = closedOn(realm, data, this.world.day);
     if (shut.size === 0) return {};
-    const out = data.roads.filter((r) => shut.has(r.id) && r.pass && Math.hypot(r.pass.x - road.x, r.pass.y - road.y) < 12000).map((r) => `${highRoadWords(realm, r)} is snowed in`);
+    const flooded = new Set(floodedRoads(realm, this.world.day));
+    const out = data.roads.filter((r) => shut.has(r.id) && !flooded.has(r.id) && r.pass && Math.hypot(r.pass.x - road.x, r.pass.y - road.y) < 12000).map((r) => `${highRoadWords(realm, r)} is snowed in`);
+    for (const c of data.crossings) if (flooded.has(c.road) && Math.hypot(c.at.x - road.x, c.at.y - road.y) < 12000) out.push(`the ford on ${floodRoadWords(realm, data.roads.find((r) => r.id === c.road)!)} is under a flood`);
     return out.length > 0 ? { closed: out } : {};
   }
 }

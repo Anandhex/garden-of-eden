@@ -7,7 +7,7 @@ import { cultureById } from "../culture/model.js";
 import type { WorldStore } from "../db.js";
 import { unitFor, type Rng } from "../dice.js";
 import { beliefOf, faithOfPlace, peekFaith } from "../faith/model.js";
-import { bribeJudge, breakOut, playerCases, tryPlayer } from "../law/player.js";
+import { bribeJudge, breakOut, openPlayerCase, playerCases, tryPlayer } from "../law/player.js";
 import { crimes } from "../law/sentence.js";
 import type { CaseData } from "../law/trial.js";
 import { jailedNow } from "../law/trial.js";
@@ -27,6 +27,12 @@ import { denOf, guildAt } from "../thieves/guilds.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { nurse, nurseRefusal, playerSicknessRows } from "../epidemic/player.js";
+import { diseaseOf, gatesShut, outbreakAt } from "../epidemic/model.js";
+import { arson, rescueMiners } from "../disaster/day.js";
+import { openCollapse } from "../disaster/model.js";
+import { courtRows, crownOffer, crownRefusal, declineCrown, decree, playerKingdom, takeCrown } from "../kingdoms/player.js";
+import { siteMap } from "../../web/sites.js";
 import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
 
 /**
@@ -57,7 +63,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform"]);
+const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "burn", "takecrown"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -163,8 +169,30 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     }
     case "inform":
       return "Name the guild's members to the watch? Those you can't name will remember who talked.";
+    case "burn": {
+      const b = burnTarget(h, a);
+      return b ? `Set fire to ${b.words}? Fire spreads where it likes, people may die, and arson is a hanging crime if you're seen.` : null;
+    }
+    case "takecrown": {
+      const why = crownRefusal(realm, p, h.site(), h.world.day);
+      return why ? null : `Take the crown of ${realm.settlements[h.site()]?.name ?? "this place"}? Its old liege will want it back, and a crown is not easily put down.`;
+    }
   }
   return null;
+}
+
+/** The building the player would set alight: the one they're inside here, or one named by its index on the place's map. */
+function burnTarget(h: SocietyHost, a: Record<string, unknown>): { index: number; words: string } | null {
+  const realm = h.world.realm!;
+  const p = p_(h);
+  const site = h.site();
+  const s = realm.settlements[site];
+  if (!s || p.road) return null;
+  const m = siteMap(s, "village", realm);
+  const index = p.inside?.site === site ? p.inside.building : a.building !== undefined ? Math.floor(Number(a.building)) : -1;
+  const b = m.buildings[index];
+  if (!b) return null;
+  return { index, words: `the ${(b.kind ?? "building").replace(/_/g, " ")}${b.kind === "house" ? " you're in" : ""}` };
 }
 
 const spellForbiddenWords = (h: SocietyHost, school: string): string =>
@@ -427,6 +455,45 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     }
     case "recover":
       return res(recoverPack(ctx, p, site, day), packHere(h));
+    // ---- A changing world (N61–N64) ----
+    case "nurse": {
+      if (!config.society.epidemics || p.road) return res(["There's nobody to nurse here."], false);
+      const r = nurse(realm, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 4 : undefined);
+    }
+    case "burn": {
+      if (!config.society.disasters) return res(["It won't catch."], false);
+      const b = burnTarget(h, args);
+      if (!b) return res(["Set fire to what? Go inside the building first."], false);
+      const s = realm.settlements[site]!;
+      const seen = onlookers(h);
+      const live = ctx.store.people.count(site) > 0 ? new Set([site]) : new Set<string>();
+      const d = arson(realm, s, b.index, day, { id: "player", name: p.name }, { store: ctx.store, live });
+      const lines = [`You set ${b.words} alight.${(d.burned?.length ?? 0) > 1 ? ` The fire takes ${d.burned!.length} buildings before it's beaten out${d.dead > 0 ? `, and ${d.dead} die in it` : ""}.` : (d.burned?.length ?? 0) === 1 ? " It burns to a shell before the buckets put it out." : " The flames die before they take hold."}`];
+      if (p.inside?.site === site) delete p.inside;
+      if (seen.length > 0) {
+        openPlayerCase(ctx, p, "arson", site, day, seen);
+        lines.push(`${seen.length === 1 ? "Someone" : `${seen.length} people`} saw you do it. There will be a case.`);
+      }
+      return res(lines, true, 1);
+    }
+    case "dig": {
+      if (!config.society.disasters) return res(["Nobody is trapped here."], false);
+      const r = rescueMiners(realm, ctx.store, p, day, h.actionRng());
+      return res(r.lines, r.ok, 8);
+    }
+    case "takecrown": {
+      const r = takeCrown(realm, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 2 : undefined);
+    }
+    case "declinecrown": {
+      const r = declineCrown(realm, site, day);
+      return res(r.lines, r.ok);
+    }
+    case "decree": {
+      const r = decree(realm, p, String(args.key ?? ""), String(args.value ?? ""), day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
   }
   return res([`No such thing to do: ${op}.`], false);
 }
@@ -621,7 +688,17 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       ],
     });
   } else if (config.society.unrest && !onRoad && !held) me.push({ text: "You lead no band of your own.", actions: [btn("found", "Found a rebel band here", "found", { args: { kind: "rebels" }, enabled: p.money >= 20, why: "20 copper to start; in secret", danger: true, input: { arg: "name", placeholder: "its name" } })] });
+  if (config.society.epidemics) for (const line of playerSicknessRows(realm, p)) me.push({ text: line });
   if (me.length > 0) sections.push({ title: "You", rows: me });
+
+  // ---- Your court (N64 step 6): the laws of the player's kingdom, each with the values they can decree ----
+  const realmK = config.society.newKingdoms ? playerKingdom(realm) : null;
+  if (realmK) {
+    const steward = realmK.ruler ? realm.figures[realmK.ruler] : undefined;
+    const court: SocietyRow[] = [{ text: `You rule ${realmK.name} from ${realm.settlements[realmK.capital]?.name ?? realmK.capital}${steward ? `; ${steward.name} holds the seat for you as steward` : ""}. Laws you leave alone, the council keeps.` }];
+    for (const r of courtRows(realm, day)) court.push({ text: `${r.key.replace(/_/g, " ")}: ${r.words}.`, actions: r.options.map((o) => btn(`decree:${r.key}:${o.value}`, o.value.replace(/_/g, " "), "decree", { args: { key: r.key, value: o.value }, enabled: !held, why: o.words })) });
+    sections.push({ title: `The court of ${realmK.name}`, rows: court });
+  }
 
   // ---- The place: customs and taboos, the faith, the den if known, the court, the cells, a teacher, the war ----
   if (!onRoad) {
@@ -687,6 +764,24 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       }
     }
     if (packHere(h)) place.push({ text: "What you carried when you fell still lies here.", actions: [btn("recover", "Take it back", "recover")] });
+    // A changing world (N61–N64): the sick to nurse, a fallen mine to dig at, a crown offered, a fire to set.
+    if (config.society.epidemics) {
+      const ob = outbreakAt(realm, site);
+      if (ob && ob.share > 0) {
+        const why = nurseRefusal(realm, p, site);
+        place.push({ text: `${name} is sick with ${diseaseOf(ob.disease).name}: about ${Math.max(1, Math.round(ob.share * (realm.settlements[site]?.population ?? 0)))} lie ill${gatesShut(realm, site) ? ", and the gates are shut" : ""}.`, actions: [btn("nurse", "Nurse the sick", "nurse", { enabled: !held && !why, why: why ?? "Four hours among them: fewer will die, and you may catch it", danger: true })] });
+      }
+    }
+    if (config.society.disasters) {
+      const c = openCollapse(realm, site);
+      if (c) place.push({ text: `The mine has fallen in: ${c.trapped ? c.trapped.filter((x) => !c.rescued!.includes(x) && !c.lost!.includes(x)).map((x) => store.people.get(x)?.name ?? x).join(", ") : `${c.trappedCount ?? 0} miners`} still below.`, actions: [btn("dig", "Dig with them", "dig", { enabled: !held, why: "A day's hard digging; the rock may come down on you" })] });
+      const b = burnTarget(h, {});
+      if (b) place.push({ text: `You're inside ${b.words.replace(/^the /, "a ")}.`, actions: [btn("burn", "Set it alight", "burn", { enabled: !held, why: "Arson: fire spreads, and it's a hanging crime if you're seen", danger: true })] });
+    }
+    if (config.society.newKingdoms && crownOffer(realm, site, day)) {
+      const why = crownRefusal(realm, p, site, day);
+      place.push({ text: `${name} has held out long enough to stand as a kingdom, and its people look to your band for a crown.`, actions: [btn("takecrown", "Take the crown", "takecrown", { enabled: !held && !why, why: why ?? "You'll rule; the place's head holds the seat for you", danger: true }), btn("declinecrown", "Refuse it", "declinecrown", { enabled: !held, why: "The head will be crowned instead" })] });
+    }
     const residents = (peoplesOf(realm)?.residents ?? []).filter((x) => x.site === site);
     if (residents.length > 0) {
       const kinds = [...new Set(residents.map((x) => x.species))].sort();
