@@ -4,6 +4,7 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import { unitFor } from "../dice.js";
 import type { Realm } from "../realm/types.js";
 import { policyAt } from "../realm/policy.js";
+import { placeMagic } from "./places.js";
 
 /**
  * Magic (N51) as data and rules. A person's **gift** (0 none, 1 faint, 2 real, 3 strong, 4 great) is on their row (`people.gift`, JSON
@@ -80,7 +81,7 @@ export const forbiddenHere = (realm: Realm, site: string, school: string, day: n
   return law === "banned" || law === "burned";
 };
 
-/** How strong magic is at a place, 0..2: its buildings and land for the school, and a dungeon near. */
+/** How strong magic is at a place, 0.5..2: its buildings and land for the school, a dungeon near, and its ley stones and cursed ruins. */
 export function magicAt(realm: Realm, site: string, school: string): number {
   const s = realm.settlements[site];
   if (!s) return 1;
@@ -88,7 +89,8 @@ export function magicAt(realm: Realm, site: string, school: string): number {
   let m = 1;
   for (const k of sc?.strongAt ?? []) if ((s.buildings as Record<string, number>)[k] || s.terrain === k) m += 0.3;
   if (Object.values(realm.dungeons).some((d) => d.near === site)) m += 0.2;
-  return Math.min(2, m);
+  m += placeMagic(realm, site, school);
+  return Math.max(0.5, Math.min(2, m));
 }
 
 export interface MagicState {
@@ -96,6 +98,8 @@ export interface MagicState {
   mages: Record<string, { schools: Record<string, number>; role: "court" | "battle" | "guild" | "hedge"; kingdom?: string }>;
   /** The court wizards' divinations: what they foresaw, for whom, when. */
   divinations: Array<{ kingdom: string; wizard: string; means: string; why: string; day: number }>;
+  /** Enchanted items by notable id (N51 magical things: game/magic/enchant.ts). */
+  enchanted?: Record<string, { kind: string; school: string; power: number; by: string; byName: string; day: number; site?: string }>;
 }
 export function magicOf(realm: Realm): MagicState {
   const soc = (realm.society ??= {});
@@ -104,8 +108,12 @@ export function magicOf(realm: Realm): MagicState {
 export const peekMagic = (realm: Realm): MagicState | undefined => realm.society?.magic as MagicState | undefined;
 
 /** A battle mage's worth to a side (N51 decision 9): +8% each, never more than +15% in all. */
-export function mageBonus(realm: Realm, fighters: ReadonlyArray<{ id: string }>): number {
-  const m = peekMagic(realm)?.mages ?? {};
+export function mageBonus(realm: Realm, fighters: ReadonlyArray<{ id: string; items?: string[] | undefined }>): number {
+  const st = peekMagic(realm);
+  const m = st?.mages ?? {};
   const n = fighters.filter((f) => m[f.id]?.role === "battle").length;
-  return 1 + Math.min(0.15, 0.08 * n);
+  // A fighter bearing something enchanted counts half a battle mage (N51 magical things), inside the same cap.
+  const ench = st?.enchanted ?? {};
+  const e = fighters.filter((f) => m[f.id]?.role !== "battle" && (f.items ?? []).some((id) => !!ench[id])).length;
+  return 1 + Math.min(0.15, 0.08 * n + 0.04 * e);
 }

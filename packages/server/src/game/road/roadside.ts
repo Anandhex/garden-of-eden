@@ -1,3 +1,5 @@
+import { config } from "../../config.js";
+import { drawOnStones, enchantAtStones, lookAtStones, searchCursed } from "../magic/placesPlayer.js";
 import { inTerritory, partyAt, type RoadPlace } from "@garden-of-eden/shared";
 import { journeysOf, lineOf } from "./journeys.js";
 import { check, streamFor } from "../dice.js";
@@ -31,7 +33,11 @@ export function useOldPlace(town: Town, pl: RoadPlace, op: string, minute: numbe
   const day = town.world.day;
   const since = used[pl.id] === undefined ? Infinity : day - used[pl.id]!;
   const rng = streamFor(town.world.seed, "roadside", pl.id, day, minute);
-  if (pl.kind === "stones" && op === "look") return ["Grey stones, taller than a man, leaning. Nobody remembers who set them here. You note the place: it's a landmark on this road."];
+  const realm = town.world.realm;
+  // Magic at the stones and in cursed ruins (N51 magical places).
+  if (pl.kind === "stones" && op === "look") return ["Grey stones, taller than a man, leaning. Nobody remembers who set them here. You note the place: it's a landmark on this road.", ...(realm && config.society.magic ? lookAtStones(realm, p, pl.id) : [])];
+  if (pl.kind === "stones" && op === "draw" && realm && config.society.magic) return drawOnStones(realm, p, pl.id, day, rng);
+  if (pl.kind === "stones" && op === "enchant" && realm && town.store && config.society.magic) return enchantAtStones(realm, town.store, p, pl.id, day);
   if (pl.kind === "herbs" && op === "gather") {
     if (since < HERB_DAYS) return ["You've picked this patch bare. Give it a few days."];
     const r = check(rng, p.attributes.perception, 10, skillLevel(p.skills, "foraging"));
@@ -56,9 +62,8 @@ export function useOldPlace(town: Town, pl: RoadPlace, op: string, minute: numbe
   }
   if ((pl.kind === "ruin" || pl.kind === "cave") && op === "search") {
     // A cave in a pack's stretch is its den: the pack is home.
-    const realm = town.world.realm!;
-    const den = pl.kind === "cave" ? territoriesNow(realm).find((t) => t.kind === "pack" && inTerritory(landOf(realm).data, t, pl.at) !== null) : undefined;
-    if (den && (realm.packs[den.owner]?.count ?? 0) > 0) {
+    const den = pl.kind === "cave" && realm ? territoriesNow(realm).find((t) => t.kind === "pack" && inTerritory(landOf(realm!).data, t, pl.at) !== null) : undefined;
+    if (den && (realm!.packs[den.owner]?.count ?? 0) > 0) {
       const made = stockTerritory(town, den, rng);
       for (const c of made) c.pos = { x: pl.at.x + Math.round(rng() * 6 - 3), y: pl.at.y + 1 + Math.round(rng() * 3) };
       road.met[den.id] = day;
@@ -67,6 +72,8 @@ export function useOldPlace(town: Town, pl: RoadPlace, op: string, minute: numbe
     if (since < SEARCH_DAYS) return ["You've been through it already; there's nothing new."];
     used[pl.id] = day;
     town.walkMinutes(30);
+    const cursed = realm && config.society.magic ? searchCursed(realm, p, pl.id, rng) : null;
+    if (cursed) return cursed;
     const roll = rng();
     if (roll < 0.35) return ["Dust, nettles and old stones. Nothing."];
     if (roll < 0.75) {

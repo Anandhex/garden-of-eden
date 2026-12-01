@@ -44,7 +44,7 @@ How people live together and against each other: families, secrets, crime, law, 
 
 ## N47: The underworld
 
-**Status:** ✅ Built 2026-11-03 (`game/thieves/`, `tests/n47.test.ts`; `UNDERWORLD=off`); the player's side wired by [N70](#n70-society-in-play-catch-up) on 2026-11-22 (fighting a guild is still not built).
+**Status:** ✅ Built 2026-11-03 (`game/thieves/`, `tests/n47.test.ts`; `UNDERWORLD=off`); the player's side wired by [N70](#n70-society-in-play-catch-up) on 2026-11-22; fighting a guild built 2026-12-01 (`thieves/fight.ts`, `tests/n47fight.test.ts`).
 
 **Implementation plan:** [plans/n47-the-underworld.md](plans/n47-the-underworld.md)
 
@@ -56,7 +56,7 @@ How people live together and against each other: families, secrets, crime, law, 
 - [x] Smuggling around N13's taxes and around curfews and bans (N58)
 - [x] Black markets: stolen goods, banned goods, runaways' papers — *N70: the den's row in the World tab lists the market for a member (`buy`, offered then confirmed); what's bought goes in the pack (a banned grimoire is what N51's toll finds)*
 - [x] Corruption: bribed guards and officials; crackdowns and purges
-- [~] The player can join, inform on or fight them — *N70: `joinguild` (once the player knows who to ask: shown the den, or talking to a member) and `inform` (confirmed); fighting a guild isn't built*
+- [x] The player can join, inform on or fight them — *N70: `joinguild` (once the player knows who to ask: shown the den, or talking to a member) and `inform` (confirmed). 2026-12-01: `fightden` (*Go in and break them* on the den's row, offered with the odds, then confirmed): the den's members (tracked rows, by rank) fight the player, their companions and, in a crackdown, the place's named guards. Won: the den is broken, its strongbox and a bounty paid, each member dies, is taken by the watch or runs (all leave the guild and hold it against the player), a guild with no den left is dissolved, and none is founded there for a year. Lost: beaten, robbed, remembered*
 - [x] Tests, README, this roadmap — *tests ✅ (`tests/n47.test.ts`); README section and admin cards added by N70 (2026-11-22)*
 
 - **Done when:** a city has a thieves' guild that steals and fences, a smuggler slips goods past a curfew, a guard is bribed to look away, and a crackdown jails some of the guild.
@@ -118,7 +118,7 @@ How people live together and against each other: families, secrets, crime, law, 
 
 ## N51: Magic
 
-**Status:** 🟨 Rules built 2026-11-03 (`game/magic/`, `data/magic/`, `tests/n51.test.ts`; `MAGIC=off`); the player learns and casts since [N70](#n70-society-in-play-catch-up) (2026-11-22); magical places and enchanted items are still not built.
+**Status:** 🟨 Rules built 2026-11-03 (`game/magic/`, `data/magic/`, `tests/n51.test.ts`; `MAGIC=off`); the player learns and casts since [N70](#n70-society-in-play-catch-up) (2026-11-22); magical places and enchanted items built 2026-12-01 (`magic/places.ts`, `placesPlayer.ts`, `enchant.ts`, `tests/n51places.test.ts`).
 
 **Implementation plan:** [plans/n51-magic.md](plans/n51-magic.md)
 
@@ -131,7 +131,7 @@ How people live together and against each other: families, secrets, crime, law, 
 - [~] **Schools:** healing, elemental (fire, water, earth, air), illusion, divination, warding, beast-speech and growth (N28), necromancy and blood magic as forbidden kinds; peoples with their own magic (elven, dwarven runes, orc shamans, dragon magic; N54) — *twelve schools and 14 spells as data; peoples' own magic (runes, shamans, dragon magic) isn't built*
 - [~] **Learning:** apprenticeship to a mage, a mages' guild or college, a temple (N50), forbidden books and hidden teachers; ranks as for any craft (N40, N42's grades) — *apprenticeship to a hedge witch; no mages' guild or college, no forbidden books*
 - [x] **Costs and risks:** MP and rest, reagents, failed casts, magic sickness, corruption from forbidden schools that changes traits (N9's drift)
-- [ ] **Magical places and things:** ley lines and standing stones (N27), cursed ruins, wild magic in deep wilds, enchanted items (N43) — *not built: no ley lines or strong and weak places; enchanted items (N43) neither*
+- [x] **Magical places and things:** ley lines and standing stones (N27), cursed ruins, wild magic in deep wilds, enchanted items (N43) — *2026-12-01: every roadside ring of stones is a ley stone (magic stronger at the place nearer it), about a third of roadside ruins are cursed (forbidden schools stronger, healing and growth weaker; searching may hurt and may turn up a necromancer's book), stones in the deep wilds are wild magic. The gifted player draws on stones for MP and, knowing a school to rank 2, enchants their gear there; a hedge witch blesses it for coin. Court wizards and battle mages enchant a thing a year for real figures (at most 4 a crown). Enchanted items are N43 notable items (an `enchanted` history entry); they add to the bearer's fight power (capped) and count half a battle mage inside the +15% cap. On /admin: magical places on each place and the Society card, enchanted items, dens broken*
 - [x] **Laws and belief:** each kingdom's policy per school (licensed, taxed, a crown monopoly, banned, burned as witchcraft), set by the ruler and the faith (N50) and changeable; witch hunts in fear (N58), trials for sorcery (N48) — *a witch burned after a plague needs N61's outbreaks to happen in play*
 - [~] **Mages in the world:** court wizards advising rulers, hedge witches in villages, battle mages in armies (N55), mage guilds as factions (N13), rogue mages and cults (N50); NPC mages choose and use magic through N38 — *court wizards, hedge witches and battle mages (capped); no mage guilds as factions, and N38's menu has no cast action*
 - [~] **For the player:** discover a gift or not; learn, hide it where it's banned, be hunted or hired for it — *`borderCheck` runs when the player arrives somewhere; N70: *Learn* from a hedge witch (`learn`, confirmed) and *Cast* (`cast`; seen where the school is banned, it's a sorcery case heard on court day). Being hired for it isn't built*

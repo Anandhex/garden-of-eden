@@ -12,7 +12,9 @@ import { sickPlaces } from "../epidemic/model.js";
 import { peekCourt } from "../secrets/court.js";
 import { beliefOf } from "../faith/model.js";
 import { perDay, seasonDays } from "../weather.js";
-import { forbiddenHere, giftCell, giftOf, lawOfSchool, magicOf, peekMagic, rollGift, type Gift } from "./model.js";
+import type { WorldStore } from "../db.js";
+import { enchantedOf, makeEnchanted } from "./enchant.js";
+import { forbiddenHere, giftCell, giftOf, lawOfSchool, magicAt, magicOf, peekMagic, rollGift, type Gift } from "./model.js";
 
 /**
  * Magic in a place's day (N51): gifts show in childhood (odd things happen; the household and neighbours know); a village's first gifted
@@ -110,7 +112,7 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
 
 // ---- The realm's day: laws after a plague, court wizards and their divinations, battle mages ----
 
-export function magicRealmDay(realm: Realm, day: number): void {
+export function magicRealmDay(realm: Realm, day: number, store?: Pick<WorldStore, "notables">): void {
   if (!config.society.magic) return;
   const st = magicOf(realm);
   // After a plague, a pious and harsh ruler blames the hedge craft: it is burned; a merciful one licenses healers all the more.
@@ -149,6 +151,41 @@ export function magicRealmDay(realm: Realm, day: number): void {
     }
   }
   st.divinations = st.divinations.filter((d) => day - d.day < 4 * seasonDays());
+  if (store) mageEnchantsDay(realm, store, day);
+}
+
+/** A mage works one enchantment a year at most; the realm holds at most this many a crown (N51 bound: magic stays rare). */
+export const ENCHANTED_PER_KINGDOM = 4;
+
+/**
+ * Mages enchant (N51 magical things): once a year, on a day of their own, a court wizard wards a shield for their ruler and a battle mage
+ * makes their own blade keen. Every one is a notable item (N43) held by a real figure; a strong place (ley stones, magicAt) makes it
+ * stronger. Never more than ENCHANTED_PER_KINGDOM a crown.
+ */
+export function mageEnchantsDay(realm: Realm, store: Pick<WorldStore, "notables">, day: number): string[] {
+  const st = magicOf(realm);
+  const made: string[] = [];
+  const year = 4 * seasonDays();
+  const ench = enchantedOf(realm);
+  for (const [id, m] of Object.entries(st.mages).sort(([a], [b]) => a.localeCompare(b))) {
+    if (m.role !== "court" && m.role !== "battle") continue;
+    const mage = realm.figures[id];
+    if (!mage?.alive || !m.kingdom || realm.kingdoms[m.kingdom]?.fallen) continue;
+    if ((day + Math.floor(unitFor(realm.seed, "enchant-day", id) * year)) % year !== 0) continue;
+    const inKingdom = Object.values(ench).filter((e) => st.mages[e.by]?.kingdom === m.kingdom).length;
+    if (inKingdom >= ENCHANTED_PER_KINGDOM) continue;
+    const school = m.role === "court" ? "warding" : "fire";
+    const forWho = m.role === "court" ? realm.figures[realm.kingdoms[m.kingdom]!.ruler ?? ""] : mage;
+    if (!forWho?.alive) continue;
+    if ((forWho.items ?? []).some((x) => ench[x])) continue;
+    const site = mage.home ?? undefined;
+    const power = (m.schools[school] ?? 1) - 1 + (site && magicAt(realm, site, school) >= 1.3 ? 1 : 0);
+    const item = makeEnchanted(realm, store, m.role === "court" ? "wooden shield" : "iron sword", m.role === "court" ? "C" : "D", { holder: forWho.id, holderName: forWho.name, school, power, by: mage.id, byName: mage.name, day, ...(site ? { site } : {}) });
+    if (!item) continue;
+    forWho.items = [...new Set([...(forWho.items ?? []), item])];
+    made.push(item);
+  }
+  return made;
 }
 
 const MEANS: Record<string, Record<string, Record<string, number>>> = {

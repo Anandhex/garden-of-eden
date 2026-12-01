@@ -14,7 +14,7 @@ import type { Realm } from "../realm/types.js";
  * it, saw it used or heard of it know it (knowledge `i:<id>`, N33) and may recognise it (`recognise`).
  */
 
-export type HistoryKind = "made" | "given" | "sold" | "stolen" | "looted" | "found" | "lost" | "used" | "inherited" | "named";
+export type HistoryKind = "made" | "given" | "sold" | "stolen" | "looted" | "found" | "lost" | "used" | "inherited" | "named" | "enchanted";
 
 export interface HistoryEntry {
   day: number;
