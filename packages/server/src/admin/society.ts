@@ -26,6 +26,7 @@ import { BIRTH_WORDS, peekKingdoms } from "../game/kingdoms/model.js";
 import { regionWords } from "../game/ecology/step.js";
 import { unrestCardSections, unrestPersonRows, unrestPlaceRows } from "./unrest.js";
 import { realmLifeRows } from "./lives.js";
+import { trackedRows } from "./tracked.js";
 import { careOf, careWords, FILTHY, SQUALID } from "../game/upkeep/model.js";
 
 /**
@@ -208,6 +209,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     });
   }
   if (store) sections.push({ title: "Townsfolk lives (N25): births, deaths, marriages, moves", rows: realmLifeRows(ctx) });
+  sections.push({ title: "Everyone tracked (section 21): who the world knows by id", rows: trackedRows(ctx) });
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));

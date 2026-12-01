@@ -7,7 +7,7 @@ import type { LLMProvider } from "../../llm/provider.js";
 import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { atWar } from "./economy.js";
-import { addRenown, figurePower, makeFigure, residents, titled } from "./figures.js";
+import { addRenown, figurePower, residents, titled } from "./figures.js";
 import { foundFaction } from "./factions.js";
 import { atPeace, partiesOf, sign, treatiesBetween, warOf } from "./diplomacy.js";
 import { neighbours, travelDays } from "./generate.js";
@@ -15,6 +15,7 @@ import { logPush, realmNews, tally } from "./log.js";
 import { gangSide, settlementSide } from "./military.js";
 import type { DirectorPush, Figure, Realm, Settlement } from "./types.js";
 import { sendArrival } from "./arrivals.js";
+import { fromCrowd } from "./crowd.js";
 import { charterFailedLately } from "../office/charter.js";
 
 /**
@@ -50,25 +51,31 @@ function within(realm: Realm, id: string, days: number, pred: (f: Realm["faction
   return Object.values(realm.factions).some((f) => !f.dissolved && pred(f) && [f.seat, ...f.branches].some((b) => b !== null && travelDays(realm, b, id) <= days));
 }
 
-/** A few of the crowd follow a new gang or rebels. */
+/** A few of the place's people follow a new gang or rebels: its townsfolk, by row where they are rows (realm/crowd.ts). */
 function followers(realm: Realm, s: Settlement, factionId: string, rng: Rng, day: number, role: Figure["role"], n: number): void {
   const fac = realm.factions[factionId];
   if (!fac) return;
   for (let i = 0; i < n; i++) {
-    const f = makeFigure(realm, rng, { role, home: role === "bandit" ? null : s.id, tier: rng() < 0.7 ? "G" : "F", age: 17 + Math.floor(rng() * 25), faction: factionId, superior: fac.leader, rose: "crowd" }, day);
+    const f = fromCrowd(realm, rng, { role, home: role === "bandit" ? null : s.id, tier: rng() < 0.7 ? "G" : "F", age: 17 + Math.floor(rng() * 25), faction: factionId, superior: fac.leader }, day, {
+      site: s.id,
+      jobs: role === "bandit" ? ["labourer", "carter", "miner", "hunter", "sellsword", "beggar"] : ["labourer", "farmer", "miner", "carter", "apprentice"],
+      why: `followed ${fac.name}`,
+      ref: `follow:${factionId}:${i}`,
+    });
+    if (!f) break;
     f.loyalty = Math.min(f.loyalty, 0.4);
-    fac.members.push(f.id);
+    if (!fac.members.includes(f.id)) fac.members.push(f.id);
   }
 }
 
-/** Someone to found it: a resident who suits it, or someone stepping out of the crowd. */
-function founderFor(realm: Realm, s: Settlement, rng: Rng, day: number, pick: (f: Figure) => number, role: Figure["role"]): Figure {
+/** Someone to found it: a resident who suits it, or one of the place's people stepping forward (null: nobody can). */
+function founderFor(realm: Realm, s: Settlement, rng: Rng, day: number, pick: (f: Figure) => number, role: Figure["role"], jobs: readonly string[] = []): Figure | null {
   const options = residents(realm, s.id).filter((f) => !f.talks && s.leader !== f.id && !["ruler", "lord"].includes(f.role));
   options.sort((a, b) => pick(b) - pick(a));
   const best = options[0];
   if (best && pick(best) > 0.5) return best;
-  const f = makeFigure(realm, rng, { role, home: s.id, tier: "F", age: 22 + Math.floor(rng() * 20), rose: "crowd" }, day);
-  f.ambition = Math.max(f.ambition, 0.7);
+  const f = fromCrowd(realm, rng, { role, home: s.id, tier: "F", age: 22 + Math.floor(rng() * 20) }, day, { site: s.id, jobs, why: `stepped forward in ${s.name}`, ref: `found:${role}` });
+  if (f) f.ambition = Math.max(f.ambition, 0.7);
   return f;
 }
 
@@ -80,7 +87,8 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     // The desperate turn outlaw.
     if (s.prosperity < 30 && s.food < 30 && !within(realm, s.id, 2, (f) => f.kind === "gang")) {
       out.push({ kind: "found_gang", target: s.id, reason: `${s.name} is poor and hungry`, score: 6 + (30 - s.food) / 10, run: () => {
-        const f = founderFor(realm, s, rng, day, (x) => x.greed * x.bravery, "bandit chief");
+        const f = founderFor(realm, s, rng, day, (x) => x.greed * x.bravery, "bandit chief", ["sellsword", "hunter", "labourer"]);
+        if (!f) return false;
         const g = foundFaction(realm, rng, { kind: "gang", founder: f, seat: s.id, creed: "the roads owe us a living", why: `${s.name} is starving and nobody helps` }, day);
         f.home = null;
         followers(realm, s, g.id, rng, day, "bandit", 2 + Math.floor(rng() * 3));
@@ -90,7 +98,8 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     // Heavy taxes on a poor place breed rebels.
     if (s.liege && s.prosperity < 32 && (s.arrears > 0 || s.taxRate >= 0.15) && !within(realm, s.id, 1, (f) => f.kind === "rebels")) {
       out.push({ kind: "found_rebels", target: s.id, reason: `${s.name} can't bear its taxes`, score: 5 + s.arrears * 2 + (35 - s.prosperity) / 10, run: () => {
-        const f = founderFor(realm, s, rng, day, (x) => x.ambition * (1 - x.loyalty), "rebel");
+        const f = founderFor(realm, s, rng, day, (x) => x.ambition * (1 - x.loyalty), "rebel", ["labourer", "farmer", "miner"]);
+        if (!f) return false;
         const r = foundFaction(realm, rng, { kind: "rebels", founder: f, seat: s.id, creed: "no more taxes for lords who give nothing back", why: `${s.name} is bled dry by taxes` }, day);
         followers(realm, s, r.id, rng, day, "rebel", 2 + Math.floor(rng() * 3));
         return true;
@@ -101,12 +110,13 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     const advNear = within(realm, s.id, 2, (f) => f.trade === "adventurers");
     if (danger && !advNear && (s.kind === "town" || s.kind === "city") && !charterFailedLately(realm, s.id, "adventurers", day)) {
       out.push({ kind: "found_guild", target: s.id, reason: `monsters near ${s.name} and no adventurers within reach`, score: 5, run: () => {
-        const f = founderFor(realm, s, rng, day, (x) => (x.role === "adventurer" || x.role === "hunter" ? 1 : 0) * (0.5 + x.bravery), "adventurer");
+        const f = founderFor(realm, s, rng, day, (x) => (x.role === "adventurer" || x.role === "hunter" ? 1 : 0) * (0.5 + x.bravery), "adventurer", ["adventurer", "hunter", "sellsword", "guard"]);
+        if (!f) return false;
         f.role = "adventurer";
         foundFaction(realm, rng, { kind: "guild", trade: "adventurers", founder: f, seat: s.id, creed: "the wilds made safe, for a price", why: `the beasts and the deep places near ${s.name} need dealing with` }, day);
         for (let i = 0; i < 2; i++) {
-          const a = makeFigure(realm, rng, { role: "adventurer", home: s.id, tier: (["G", "F", "E"] as Tier[])[Math.floor(rng() * 3)]!, age: 18 + Math.floor(rng() * 15), faction: f.faction, superior: f.id, rose: "crowd" }, day);
-          realm.factions[f.faction!]!.members.push(a.id);
+          const a = fromCrowd(realm, rng, { role: "adventurer", home: s.id, tier: (["G", "F", "E"] as Tier[])[Math.floor(rng() * 3)]!, age: 18 + Math.floor(rng() * 15), faction: f.faction!, superior: f.id }, day, { site: s.id, jobs: ["adventurer", "hunter", "sellsword", "guard"], why: `joined ${realm.factions[f.faction!]!.name}`, ref: `guild:${f.faction}:${i}` });
+          if (a && !realm.factions[f.faction!]!.members.includes(a.id)) realm.factions[f.faction!]!.members.push(a.id);
         }
         return true;
       } });
@@ -114,7 +124,8 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     // Rich traders band together.
     if (s.prosperity > 62 && (s.buildings.market ?? 0) >= 2 && !within(realm, s.id, 2, (f) => f.trade === "merchants") && !charterFailedLately(realm, s.id, "merchants", day)) {
       out.push({ kind: "found_guild", target: s.id, reason: `${s.name}'s market is thriving`, score: 3, run: () => {
-        const f = founderFor(realm, s, rng, day, (x) => (x.role === "merchant" ? 1 : 0) + x.greed * 0.3, "merchant");
+        const f = founderFor(realm, s, rng, day, (x) => (x.role === "merchant" ? 1 : 0) + x.greed * 0.3, "merchant", ["merchant", "stallholder", "carter"]);
+        if (!f) return false;
         foundFaction(realm, rng, { kind: "guild", trade: "merchants", founder: f, seat: s.id, creed: "fair scales and open roads", why: `${s.name}'s traders want a say` }, day);
         return true;
       } });
@@ -122,7 +133,8 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     // Hungry villages band together to share seed and grain.
     if ((s.kind === "village" || s.kind === "hamlet") && s.food < 30 && !within(realm, s.id, 2, (f) => f.trade === "farmers") && !charterFailedLately(realm, s.id, "farmers", day)) {
       out.push({ kind: "found_association", target: s.id, reason: `${s.name}'s granary is nearly empty`, score: 3 + (30 - s.food) / 10, run: () => {
-        const f = founderFor(realm, s, rng, day, (x) => (x.role === "farmer" ? 1 : 0) + (1 - x.greed) * 0.3, "farmer");
+        const f = founderFor(realm, s, rng, day, (x) => (x.role === "farmer" ? 1 : 0) + (1 - x.greed) * 0.3, "farmer", ["farmer"]);
+        if (!f) return false;
         foundFaction(realm, rng, { kind: "association", trade: "farmers", founder: f, seat: s.id, creed: "no one goes hungry while a neighbour has grain", why: `the fields of ${s.name} failed` }, day);
         return true;
       } });

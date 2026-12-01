@@ -20,6 +20,16 @@ import { Town } from "../src/game/town.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { always, FakeProvider } from "./helpers.js";
+import { generateRealm } from "../src/game/realm/generate.js";
+import { liveSites } from "../src/game/people/live.js";
+import { advanceWorld } from "../src/game/people/world.js";
+import { withCrowd } from "../src/game/realm/crowd.js";
+import { fight, GANG_BODY, gangSide, settlementSide, withLivePlaces } from "../src/game/realm/military.js";
+import { figurePower } from "../src/game/realm/figures.js";
+import { successionDay } from "../src/game/realm/politics.js";
+import { crownAlpha } from "../src/game/realm/wilds.js";
+import { syncBeasts } from "../src/game/realm/beasts.js";
+import { worldHash } from "../src/game/hash.js";
 
 vi.setConfig({ testTimeout: 120_000 });
 beforeEach(() => {
@@ -183,5 +193,87 @@ describe("N26F step 0b: nobody made up", () => {
     const b = nobodyMadeUpBound(realm, town.world.sites ?? {}, personKinds, town.store?.people);
     expect(b.detail).toBe("everyone on the maps is someone");
     expect(b.ok).toBe(true);
+  });
+});
+
+/**
+ * Every NPC has an id and is tracked (user rule, 2026-12-01): the realm's own numbers name nobody new. A gang fights with its named
+ * members only; whoever "steps out of the crowd" (a hero of a fight, a gang's followers, an heir, a captain, a priest) is one of the
+ * place's own townsfolk, raised by row (realm/crowd.ts); a pack's named beast is one of its beast rows.
+ */
+describe("Every NPC tracked: the realm's day makes nobody up", () => {
+  const rowWorld = (seed = 1) => {
+    const realm = generateRealm(seed, 1);
+    const store = new WorldStore(":memory:");
+    materialisePeople(realm, store.people, 1);
+    return { realm, store, live: liveSites(realm, undefined, "all") };
+  };
+
+  it("a gang fights with its members by name and has no nameless men", () => {
+    const { realm } = rowWorld(1);
+    for (const g of Object.values(realm.factions).filter((f) => f.kind === "gang")) {
+      const side = gangSide(realm, g.id);
+      expect(side.men).toBe(0);
+      const members = g.members.map((m) => realm.figures[m]!).filter((f) => f && f.alive && !f.talks);
+      expect(side.fighters.map((f) => f.id).sort()).toEqual(members.map((f) => f.id).sort());
+      expect(side.strength).toBeCloseTo(members.reduce((a, f) => a + GANG_BODY + figurePower(f), 0), 6);
+    }
+  });
+
+  it("the hero of a fight in a place whose people are rows is one of its townsfolk, both links kept", () => {
+    const { realm, store, live } = rowWorld(1);
+    const [a, d] = Object.values(realm.settlements).filter((s) => s.population > 100 && !s.abandoned).sort((x, y) => x.id.localeCompare(y.id));
+    const before = Object.keys(realm.figures).length;
+    // Low dice: the attackers win and someone of theirs makes a name.
+    const r = withCrowd(realm, store, live, 2, () => withLivePlaces(live, () => fight(realm, settlementSide(realm, a!, { defending: false }), settlementSide(realm, d!), 2, () => 0.1, "the test fight")));
+    expect(r.hero).not.toBeNull();
+    const row = store.people.get(r.hero!.person!);
+    expect(row?.figure).toBe(r.hero!.id);
+    expect(row?.site).toBe(r.attackerWon ? a!.id : d!.id);
+    expect(r.hero!.name).toBe(row!.name);
+    expect(Object.keys(realm.figures).length).toBe(before + 1);
+    // Without the rows (no database), a figure with an id of its own stands for one of them, as before.
+    const bare = generateRealm(1, 1);
+    const [a2, d2] = Object.values(bare.settlements).filter((s) => s.population > 100 && !s.abandoned).sort((x, y) => x.id.localeCompare(y.id));
+    const r2 = fight(bare, settlementSide(bare, a2!, { defending: false }), settlementSide(bare, d2!), 2, () => 0.1, "the test fight");
+    expect(r2.hero?.id).toMatch(/^fig-/);
+  });
+
+  it("a place with no head raises one of its own people to it; a lost priest's church takes one of its seat's", () => {
+    const { realm, store, live } = rowWorld(1);
+    const s = Object.values(realm.settlements).find((x) => x.kind === "village" && !x.abandoned)!;
+    // Everyone of note there is gone: the seat must come from its townsfolk.
+    for (const f of Object.values(realm.figures)) if (f.home === s.id) f.alive = false;
+    s.leader = null;
+    withCrowd(realm, store, live, 2, () => successionDay(realm, 2, seededRng(2)));
+    const head = realm.figures[s.leader!]!;
+    expect(head.person).toBeDefined();
+    expect(store.people.get(head.person!)!.site).toBe(s.id);
+    expect(store.people.get(head.person!)!.figure).toBe(head.id);
+  });
+
+  it("a pack's new leader is one of its beasts, by row", () => {
+    const { realm, store, live } = rowWorld(1);
+    syncBeasts(realm, store.beasts, 1);
+    const p = Object.values(realm.packs).find((x) => x.count >= 3)!;
+    p.alpha = null;
+    const alpha = withCrowd(realm, store, live, 2, () => crownAlpha(realm, p, 2, seededRng(3), "testing"))!;
+    expect(alpha.rose).toMatch(/^beast:/);
+    const row = store.beasts.get(alpha.rose!.slice("beast:".length));
+    expect(row?.figure).toBe(alpha.id);
+    expect(row?.pack).toBe(p.id);
+  });
+
+  it("two weeks of a realm whose people are all rows: no figure steps out of a crowd with no row, and a replay is the same", () => {
+    const a = rowWorld(3);
+    const b = rowWorld(3);
+    advanceWorld(a.realm, a.store, 15, { live: a.live });
+    advanceWorld(b.realm, b.store, 15, { live: b.live });
+    // Every person of note who came into the record in a place whose people are rows is one of its townsfolk. (Places that came
+    // into the world after day 1, a new people's hold, say, are not in `live` here: their people are a number in this run.)
+    const madeUpFigures = Object.values(a.realm.figures).filter((f) => f.since > 1 && f.role !== "beast" && !f.person && f.home !== null && a.live.has(f.home));
+    expect(madeUpFigures.map((f) => `${f.name} (${f.role}, day ${f.since})`)).toEqual([]);
+    expect(Object.values(a.realm.offices ?? {}).filter((o) => o.holder === "crowd" && o.inst.startsWith("s:") && a.live.has(o.inst.slice(2)))).toEqual([]);
+    expect(worldHash({ realm: a.realm }, a.store)).toBe(worldHash({ realm: b.realm }, b.store));
   });
 });

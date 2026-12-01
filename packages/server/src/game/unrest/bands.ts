@@ -203,12 +203,33 @@ export function bandsSiteDay(ctx: LifeCtx, site: string, day: number): { founded
   return out;
 }
 
-/** Who stands against the band: the watch of the place, the oppressor's own men, more in a crackdown. */
+/**
+ * Who stands against the band: the watch of the place and the oppressor's own people, every one of them someone (plans README
+ * section 21): for a figure, the figures of the place who answer to them and its captains and guards; for a townsperson, their
+ * household (those in their service, their spouse). The oppressor counts too. More in a crackdown.
+ */
 export function forceAgainst(ctx: LifeCtx, b: Band, rows: PersonRow[], cond: Pick<SiteDay, "crackdown"> | null): number {
-  const guards = rows.filter((r) => r.job === "guard" && !b.data.members.includes(r.id)).length;
-  const s = ctx.realm.settlements[b.site!];
-  const retainers = b.data.as === "figure" ? (s?.leader === b.data.target ? 3 + Math.min(4, s.buildings.barracks ?? 0) : 2) : temperOf(ctx.store.people.get(b.data.target) ?? { id: b.data.target, cls: "noble", traits: null, outlook: null }).rank >= 6 ? 2 : 1;
-  return Math.round((guards + retainers) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
+  const members = new Set(b.data.members);
+  const guards = rows.filter((r) => r.death === null && !r.away && r.job === "guard" && !members.has(r.id)).length;
+  return Math.round((guards + retainersOf(ctx, b, rows).length + 1) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
+}
+
+/** The oppressor's own people who would stand with them (ids): figures who answer to them or bear arms in the place, or their household. */
+export function retainersOf(ctx: LifeCtx, b: Band, rows: PersonRow[]): string[] {
+  const members = new Set(b.data.members);
+  const site = b.site!;
+  const t = b.data.target;
+  if (b.data.as === "figure") {
+    return Object.values(ctx.realm.figures)
+      .filter((f) => f.alive && !f.away && !f.talks && f.home === site && f.id !== t && f.role !== "beast" && (f.superior === t || f.role === "captain" || f.role === "guard") && !(f.person && members.has(f.person)))
+      .map((f) => f.id)
+      .sort();
+  }
+  const target = ctx.store.people.get(t);
+  return rows
+    .filter((r) => r.death === null && !r.away && r.id !== t && !members.has(r.id) && r.job !== "child" && r.job !== "guard" && (r.master_id === t || (target?.spouse && r.id === target.spouse)))
+    .map((r) => r.id)
+    .sort();
 }
 
 /** The band's strength: its members, and half of the others in the place who hate the target. */

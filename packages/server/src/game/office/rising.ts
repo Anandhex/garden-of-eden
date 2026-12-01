@@ -28,7 +28,7 @@ function roleOf(row: Pick<PersonRow, "job">, post: string | undefined): Role {
 }
 
 /** A townsperson rises to a figure now. Returns the figure (or the one they already are), or null if they can't (dead, gone). */
-export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: number, why: string): Figure | null {
+export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: number, why: string, opts: { tally?: string } = {}): Figure | null {
   const r = store.people.get(rowId);
   if (!r || r.death !== null) return null;
   if (r.figure) return realm.figures[r.figure] ?? null;
@@ -73,7 +73,7 @@ export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: nu
   }
   addDeed(fig, why);
   store.people.update(r.id, { figure: id });
-  tally(realm, "repute_risen");
+  tally(realm, opts.tally ?? "repute_risen");
   placeEvent(realm, store, { kind: "made-a-name", actor: r.id, site: r.site, day, details: `${r.name} of ${realm.settlements[r.site]?.name ?? "the realm"} is a name people know now: ${why}`, importance: 4, key: `rise:${r.id}`, why });
   return fig;
 }

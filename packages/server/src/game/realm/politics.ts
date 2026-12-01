@@ -1,8 +1,9 @@
+import { fromCrowd } from "./crowd.js";
 import { fromTransit, toTransit } from "./ledger.js";
 import { config } from "../../config.js";
 import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
-import { addDeed, addRenown, leaderRole, makeFigure, residents, titled } from "./figures.js";
+import { addDeed, addRenown, leaderRole, residents, titled } from "./figures.js";
 import { foundFaction, join, leave, standing } from "./factions.js";
 import { declareWar, payTreaties, raid, warOf } from "./diplomacy.js";
 import { realmNews, tally } from "./log.js";
@@ -138,7 +139,10 @@ export function successionDay(realm: Realm, day: number, rng: Rng): void {
     let appointed = false;
     if (!heir) {
       const liege = s.liege ? realm.settlements[s.liege] : undefined;
-      heir = makeFigure(realm, rng, { role: leaderRole(s.kind), home: s.id, tier: (["G", "F", "E", "D", "C"] as Tier[])[Math.min(4, SETTLEMENT_KINDS.indexOf(s.kind))]!, age: 30 + Math.floor(rng() * 20), renown: 15, rose: "crowd" }, day);
+      // One of its own people is raised to it (by row where they are rows: realm/crowd.ts); nobody is made up for the seat.
+      const raised = fromCrowd(realm, rng, { role: leaderRole(s.kind), home: s.id, tier: (["G", "F", "E", "D", "C"] as Tier[])[Math.min(4, SETTLEMENT_KINDS.indexOf(s.kind))]!, age: 30 + Math.floor(rng() * 20), renown: 15 }, day, { site: s.id, jobs: ["noble", "merchant", "priest", "smith", "innkeeper", "farmer"], why: `was raised to head ${s.name}`, ref: `heir:${s.id}` });
+      if (!raised) continue;
+      heir = raised;
       appointed = liege !== undefined;
     }
     install(realm, s, heir, day);
@@ -192,14 +196,15 @@ export function courtDay(realm: Realm, day: number, rng: Rng): void {
       const pool = free.filter((f) => (role === "noble" ? nobleBorn(f) : CAPTAIN_FROM.includes(f.role))).sort((a, b) => standing(b) - standing(a));
       const raised = pool[0];
       const tiers: Tier[] = role === "captain" && s.kind !== "town" ? ["D", "C"] : ["E", "D"];
-      const f = raised ?? makeFigure(realm, rng, { role, home: s.id, tier: tiers[Math.floor(rng() * tiers.length)]!, age: 25 + Math.floor(rng() * 25), renown: 20, rose: "crowd" }, day);
+      const f = raised ?? fromCrowd(realm, rng, { role, home: s.id, tier: tiers[Math.floor(rng() * tiers.length)]!, age: 25 + Math.floor(rng() * 25), renown: 20 }, day, { site: s.id, jobs: role === "noble" ? ["noble", "knight", "merchant"] : ["guard", "knight", "sellsword", "soldier", "hunter"], why: role === "noble" ? `was raised to a noble house in ${s.name}` : `was made captain of ${s.name}`, ref: `court:${s.id}:${role}` });
+      if (!f) continue;
       f.role = role;
       join(realm, f, crown);
       addRenown(f, 5);
       addDeed(f, role === "noble" ? `took up a noble house in ${s.name}` : `was made captain of ${s.name}`);
       here.push(f);
       tally(realm, "court");
-      realmNews(realm, day, s.id, "court", role === "noble" ? `${f.name} ${raised ? "takes up" : "is raised to"} a noble house in ${s.name}, sworn to ${crown.name}.` : `${f.name} is made captain of ${s.name} for ${crown.name}.`, 3, [f.name, s.name], { why: raised ? (role === "noble" ? "a noble's child came of age to an empty house" : "the most standing of those who bear arms there") : "no one there fit the seat, so the crown sent someone" });
+      realmNews(realm, day, s.id, "court", role === "noble" ? `${f.name} ${raised ? "takes up" : "is raised to"} a noble house in ${s.name}, sworn to ${crown.name}.` : `${f.name} is made captain of ${s.name} for ${crown.name}.`, 3, [f.name, s.name], { why: raised ? (role === "noble" ? "a noble's child came of age to an empty house" : "the most standing of those who bear arms there") : "no one of standing there fit the seat, so the crown raised one of its people" });
     }
   }
   refreshHierarchy(realm);

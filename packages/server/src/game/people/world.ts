@@ -1,5 +1,6 @@
 import { lettersDay } from "../follow/letters.js";
 import { inSiteDay } from "../realm/ids.js";
+import { registerCrowdReady } from "../realm/crowd.js";
 import type { KnownEntry } from "../../npc/types.js";
 import { storiesDay } from "../stories/detect.js";
 import { livenessFor, saveLiveness } from "../stories/liveness.js";
@@ -107,6 +108,9 @@ export function catchUp(ctx: LifeCtx, site: string, toDay: number): SiteStep[] {
   }
   return out;
 }
+
+// Someone the realm's day raises from a place's people (realm/crowd.ts) is picked from the place as it stood yesterday, lazy or not.
+registerCrowdReady((realm, store, site, day) => void catchUp({ realm, store }, site, day - 1));
 
 /** Write the day's conditions for every place, taking the casualty orders for the places that are live. */
 function writeConditions(ctx: LifeCtx, day: number, live: ReadonlySet<string>): void {
