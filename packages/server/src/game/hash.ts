@@ -41,3 +41,35 @@ export function worldHash(world: unknown, store?: Pick<WorldStore, "dumpTable"> 
   }
   return h.digest("hex");
 }
+
+/**
+ * The same fingerprint in parts (N23): each top-level field of the save and each state table on its own, 12 hex digits each, so a replay
+ * that went another way can say where (`player`, `npcStates`, `events`...).
+ */
+export function worldHashParts(world: object, store?: Pick<WorldStore, "dumpTable"> | null): Record<string, string> {
+  const bound = Object.fromEntries(BOUND_FIELDS.map((k) => [k, undefined]));
+  const w = { ...(world as Record<string, unknown>), saveTick: undefined, ...bound } as Record<string, unknown>;
+  const short = (h: ReturnType<typeof createHash>) => h.digest("hex").slice(0, 12);
+  const out: Record<string, string> = {};
+  for (const k of Object.keys(w).sort()) {
+    const v = w[k];
+    if (v === undefined) continue;
+    out[k] = short(createHash("sha256").update(canonical(v)));
+    // The realm's own parts too (its figures, its settlements, its news...): the realm is most of the save.
+    if (k === "realm" && v && typeof v === "object") for (const [rk, rv] of Object.entries(v as Record<string, unknown>)) {
+      if (rv === undefined) continue;
+      out[`realm.${rk}`] = short(createHash("sha256").update(canonical(rv)));
+      // Society's parts (N45–N64: faith, cultures, disasters...), each owned by its own phase.
+      if (rk === "society" && rv && typeof rv === "object") for (const [sk, sv] of Object.entries(rv as Record<string, unknown>)) if (sv !== undefined) out[`realm.society.${sk}`] = short(createHash("sha256").update(canonical(sv)));
+    }
+  }
+  if (store) {
+    for (const table of HASHED_TABLES) {
+      const skip = SKIP_COLUMNS[table] ?? [];
+      const h = createHash("sha256");
+      for (const row of store.dumpTable(table)) h.update(canonical(skip.length > 0 ? Object.fromEntries(Object.entries(row).filter(([k]) => !skip.includes(k))) : row)).update("\n");
+      out[`table:${table}`] = short(h);
+    }
+  }
+  return out;
+}

@@ -102,11 +102,13 @@ export interface StoriesDay {
   found: number;
   grown: number;
   closed: number;
+  /** The stories found or grown today. */
+  ids: string[];
 }
 
 /** One day of the detector. `nameOf` names people for the template words. */
 export function storiesDay(realm: Realm, store: Store, day: number, nameOf: (id: string) => string | undefined): StoriesDay {
-  const out: StoriesDay = { found: 0, grown: 0, closed: 0 };
+  const out: StoriesDay = { found: 0, grown: 0, closed: 0, ids: [] };
   const seeds = store.eventsOfDay(day).filter((e) => (e.importance >= STORY.seedAt || DEATHS.has(e.kind)) && (e.causedBy?.length ?? 0) > 0);
   let seq = 0;
   const touched = new Set<string>();
@@ -138,6 +140,7 @@ export function storiesDay(realm: Realm, store: Store, day: number, nameOf: (id:
     touched.add(story.id);
     save(store, story);
   }
+  out.ids = [...touched].sort();
   // Old ones close; past the cap the worst go.
   out.closed = Number(store.sql("UPDATE stories SET open = 0 WHERE open = 1 AND last_day < ?").run(day - STORY.closeAfter).changes);
   store.sql("DELETE FROM stories WHERE id NOT IN (SELECT id FROM stories ORDER BY score DESC, id LIMIT ?)").run(STORY.keep);

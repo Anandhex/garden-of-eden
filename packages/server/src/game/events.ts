@@ -165,6 +165,9 @@ export const EVENT_KINDS = [
   "sabotage",
   "manumission",
   "split",
+  // The player and the underworld (N47): a den broken, or a fight in it lost
+  "den-broken",
+  "den-fight",
   // Shaping belief (N52): a rumour planted, someone framed, a song or sermon paid for
   "planted",
   "investigation",

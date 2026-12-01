@@ -100,7 +100,7 @@ export function robCaravan(town: Town, journeyId: string): { ok: boolean; lines:
   const from = realm.settlements[j.path[0]!]?.name ?? "somewhere";
   const to = realm.settlements[j.path.at(-1)!]?.name ?? "somewhere";
   const rng = town.actionRng();
-  const ours = playerPower(p) + town.companionPower();
+  const ours = playerPower(p, town.world.realm) + town.companionPower();
   const theirs = partyPower(j);
   const lines = [`You stand in the road and demand the cargo of ${describeJourney(j, (id) => realm.settlements[id]?.name ?? id)}.`];
   const m = town.road.minute();

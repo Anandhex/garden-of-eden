@@ -190,7 +190,7 @@ export function playerJoinParty(h: MarketHost, partyId: string): Done {
   const lines = [`You go with ${lead.name}'s party: ${job.title}.`];
   lines.push(...h.walkMinutes((travelDays(realm, h.site(), job.site) * 8 + 3) * 60));
   const rng = streamFor(realm.seed, "player-party", job.id, day);
-  const ours = ms.reduce((a, f) => a + figurePower(f), 0) + playerPower(p);
+  const ours = ms.reduce((a, f) => a + figurePower(f), 0) + playerPower(p, realm);
   let ok = false;
   if (job.kind === "cull") {
     const pack = realm.packs[job.target ?? ""];

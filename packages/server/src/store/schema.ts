@@ -332,6 +332,14 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
     const put = db.prepare("INSERT OR IGNORE INTO event_causes (ref, cause) VALUES (?, ?)");
     for (const r of rows) for (const c of JSON.parse(r.caused_by) as string[]) if (c !== r.id) put.run(r.id, c);
   },
+  // 20: N23's input journal (game/share/inputs.ts). `journal_start` the world when the session began (a gzipped .mbworld, one row);
+  // `inputs` everything from outside that changed it since, in order. Neither is a table of the export or the hash: they record a world.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS journal_start (id INTEGER PRIMARY KEY, day INTEGER NOT NULL, data BLOB NOT NULL);
+      CREATE TABLE IF NOT EXISTS inputs (seq INTEGER PRIMARY KEY, day INTEGER NOT NULL, hour INTEGER NOT NULL, minute INTEGER NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL);
+    `);
+  },
 ];
 
 /** The version `applySchema` leaves a database at. */

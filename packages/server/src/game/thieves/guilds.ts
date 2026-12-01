@@ -35,6 +35,15 @@ export interface DenData {
 
 export type Den = Rec<DenData>;
 
+/** How long a place stays free of a guild after the player breaks its den (game/thieves/fight.ts). */
+export const BROKEN_DAYS = 360;
+/** Places whose den was broken, and when. */
+export const brokenDensOf = (realm: Realm): Record<string, number> => ((realm.society ??= {}).brokenDens ??= {}) as Record<string, number>;
+export const denBrokenRecently = (realm: Realm, site: string, day: number): boolean => {
+  const at = (realm.society?.brokenDens as Record<string, number> | undefined)?.[site];
+  return at !== undefined && day - at < BROKEN_DAYS;
+};
+
 /** Places a guild works: cities and capitals, and towns big enough. */
 export const wantsGuild = (s: Settlement): boolean => !s.abandoned && !s.fallen && (s.kind === "city" || s.kind === "capital" || (s.kind === "town" && s.population >= 600));
 
@@ -51,7 +60,7 @@ export function foundGuilds(realm: Realm, day: number): RealmFaction[] {
   if (!config.society.underworld) return [];
   const made: RealmFaction[] = [];
   for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (!wantsGuild(s) || guildAt(realm, s.id)) continue;
+    if (!wantsGuild(s) || guildAt(realm, s.id) || denBrokenRecently(realm, s.id, day)) continue;
     const founder = Object.values(realm.figures)
       .filter((f) => f.alive && f.home === s.id && !f.talks && !f.away && f.id !== s.leader && ["merchant", "adventurer", "captain", "noble", "bandit", "commoner"].includes(f.role) && !Object.values(realm.factions).some((x) => x.leader === f.id))
       .sort((a, b) => b.greed - b.loyalty - (a.greed - a.loyalty) || a.id.localeCompare(b.id))[0];
@@ -84,7 +93,12 @@ export function denDay(ctx: LifeCtx, site: string, day: number): Den | undefined
     den = { id: `den:${site}`, kind: "den", site, a: guild.id, b: null, since: day, status: "open", ended: null, data: { guild: guild.id, stash: 0, coin: 0, ranks: {}, heat: 0, thefts: 0, fenced: 0, arrests: 0 } };
     store.records.put(den);
   }
-  if (den.ended !== null) return undefined;
+  if (den.ended !== null) {
+    // A den broken long ago, and a guild at work here again: a new cellar.
+    if (den.data.guild === guild.id || day - den.ended < BROKEN_DAYS) return undefined;
+    den = { id: den.id, kind: "den", site, a: guild.id, b: null, since: day, status: "open", ended: null, data: { guild: guild.id, stash: 0, coin: 0, ranks: {}, heat: 0, thefts: 0, fenced: 0, arrests: 0 } };
+    store.records.put(den);
+  }
   const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
   const members = rows.filter((r) => r.faction === guild.id);
   const ranks: Record<string, Rank> = {};

@@ -11,7 +11,7 @@ import { bribeJudge, breakOut, openPlayerCase, playerCases, tryPlayer } from "..
 import { crimes } from "../law/sentence.js";
 import type { CaseData } from "../law/trial.js";
 import { jailedNow } from "../law/trial.js";
-import { learnSpell, playerCast, teacherAt, type PlayerMagic } from "../magic/player.js";
+import { BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, type PlayerMagic } from "../magic/player.js";
 import { forbiddenHere, giftOf, rollGift, schoolById, spellById, spells } from "../magic/model.js";
 import { formatMoney } from "../money.js";
 import type { LifeCtx } from "../people/step.js";
@@ -24,6 +24,8 @@ import { comeHome, escapeSlavery, helperFor, recoverPack } from "../setback/setb
 import { CLAIM_WEIGHT, frame, payVoice, playerPlants } from "../shaping/rumours.js";
 import { blackMarket, buyBlack, informOn, joinGuild, trusted } from "../thieves/day.js";
 import { denOf, guildAt } from "../thieves/guilds.js";
+import { denFighters, denOdds, fightDen } from "../thieves/fight.js";
+import { ENCHANT_WORDS, enchantmentOf } from "../magic/enchant.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
@@ -58,6 +60,8 @@ export interface SocietyHost {
   presentAt(place: SavedWorld["player"]["place"]): Array<{ persona: { id: string } }>;
   arriveAt(to: string): string[];
   actionRng(): Rng;
+  /** What the player's companions add in a fight (Town.companionPower). */
+  companionPower?(): number;
 }
 
 export interface SocietyResult {
@@ -70,7 +74,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown"]);
+const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -183,6 +187,18 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     case "takecrown": {
       const why = crownRefusal(realm, p, h.site(), h.world.day);
       return why ? null : `Take the crown of ${realm.settlements[h.site()]?.name ?? "this place"}? Its old liege will want it back, and a crown is not easily put down.`;
+    }
+    case "fightden": {
+      const g = guildAt(realm, h.site());
+      if (!g || !knowsDen(h, h.site())) return null;
+      const o = denOdds(ctxOf(h)!, p, h.site(), h.world.day, h.companionPower?.() ?? 0);
+      if (o.members === 0) return null;
+      const chance = Math.round((100 * o.ours) / (o.ours + o.theirs));
+      return `Go down into ${g.name}'s den and fight? ${o.members} of them are there${o.guards > 0 ? `; ${o.guards} of the watch will come with you` : ""}. You'd give yourself about ${chance} in 100. Win or lose, the guild won't forget.`;
+    }
+    case "enchant": {
+      const o = witchEnchantOffer(ctxOf(h)!, p, h.site());
+      return o ? `Pay ${o.teacher.name} ${formatMoney(BLESS_FEE)} to work ${schoolById(o.school)?.words ?? o.school} into your ${o.slot === "weapon" ? "weapon" : "armour"}?` : null;
     }
     case "dragonbuyoff": {
       const b = dragonTributeAt(realm, h.site(), h.world.day);
@@ -319,6 +335,11 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       if (!knowsDen(h, site)) return res(["You know of no guild here to inform on."], false);
       return res(informOn(ctx, p, site, day));
     }
+    case "fightden": {
+      if (!config.society.underworld || !knowsDen(h, site)) return res(["You know of no den here to go after."], false);
+      const r = fightDen(ctx, p, site, day, { companions: h.companionPower?.() ?? 0, rng: h.actionRng() });
+      return res(r.lines, r.ok, r.ok ? 2 : undefined);
+    }
     // ---- The law (N48) ----
     case "breakout": {
       const no = needNpc();
@@ -336,6 +357,12 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       const lines = learnSpell(ctx, p, site, String(args.spell ?? ""), day);
       const ok = / teaches you /.test(lines[0] ?? "");
       return res(lines, ok, ok ? 8 : undefined);
+    }
+    case "enchant": {
+      if (!config.society.magic) return res(["Nobody here works such things."], false);
+      const lines = enchantByWitch(ctx, p, site, day);
+      const ok = / now\.$/.test(lines[0] ?? "");
+      return res(lines, ok, ok ? 6 : undefined);
     }
     case "cast": {
       const r = playerCast(ctx, p, String(args.spell ?? ""), site, day, hour, onlookers(h), null, h.actionRng());
@@ -727,6 +754,10 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         actions: learned.map((s) => btn(`cast:${s.id}`, `Cast ${s.name}`, "cast", { args: { spell: s.id }, enabled: !held && (p.mp ?? 0) >= s.cost.mp, why: schoolById(s.school)?.forbidden ? "Forbidden in some places: don't be seen" : `${s.cost.mp} MP`, danger: !!schoolById(s.school)?.forbidden })),
       });
   }
+  if (config.society.magic) {
+    const worn = [p.equipment?.weapon, p.equipment?.armor].filter((k): k is string => !!k && !!enchantmentOf(realm, k));
+    if (worn.length > 0) me.push({ text: `Enchanted: ${worn.map((k) => { const e = enchantmentOf(realm, k)!; return `${k.replace(/\s*#i\d+$/, "")} (${ENCHANT_WORDS[e.kind as keyof typeof ENCHANT_WORDS]}, ${schoolById(e.school)?.words ?? e.school} ${e.power}, by ${e.byName})`; }).join("; ")}.` });
+  }
   const mine = secretsOfPlayer(ctx, p);
   for (const s of mine.slice(0, 8)) {
     const who = store.people.get(s.data.about);
@@ -817,11 +848,13 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       if (g && den && den.ended === null && knowsDen(h, site)) {
         const member = trusted(p, g.id);
         const offers = member ? blackMarket(ctx, site, day) : [];
+        const here = denFighters(ctx, site).length;
+        const fightBtn = btn("fightden", "Go in and break them", "fightden", { enabled: !held && here > 0, why: here > 0 ? `${here} of them in the den today; they'll fight` : "Nobody's in the den today", danger: true });
         place.push({
           text: member ? `${g.name} keep a den here, and they know you.` : `${g.name} keep a den here. You know who to ask.`,
           actions: member
-            ? [...offers.map((o) => btn(`buy:${o.id}`, `${o.what} (${formatMoney(o.price)})`, "buy", { args: { offer: o.id }, enabled: !held && p.money >= o.price, why: o.kind === "banned" ? "Banned: carrying it is a crime" : "No questions asked", danger: o.kind !== "stolen" })), btn("inform", "Inform on them", "inform", { why: "The watch takes those you can name; the rest won't forget", danger: true })]
-            : [btn("joinguild", "Ask to join", "joinguild", { why: "Footpads start at the bottom" }), btn("inform", "Inform on them", "inform", { why: "The watch takes those you can name; the rest won't forget", danger: true })],
+            ? [...offers.map((o) => btn(`buy:${o.id}`, `${o.what} (${formatMoney(o.price)})`, "buy", { args: { offer: o.id }, enabled: !held && p.money >= o.price, why: o.kind === "banned" ? "Banned: carrying it is a crime" : "No questions asked", danger: o.kind !== "stolen" })), btn("inform", "Inform on them", "inform", { why: "The watch takes those you can name; the rest won't forget", danger: true }), fightBtn]
+            : [btn("joinguild", "Ask to join", "joinguild", { why: "Footpads start at the bottom" }), btn("inform", "Inform on them", "inform", { why: "The watch takes those you can name; the rest won't forget", danger: true }), fightBtn],
         });
       }
     }
@@ -839,10 +872,11 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       if (t) {
         const g = giftOf(t);
         const m = peekMagicOf(realm.seed, p);
+        const bless = witchEnchantOffer(ctx, p, site);
         const teach = spells().filter((s) => (g?.schools[s.school] ?? 0) >= s.rank && (m.schools[s.school] ?? 0) < s.rank);
         place.push({
           text: `${t.name} is a hedge witch: ${teach.length > 0 ? "they could teach you, for coin." : "nothing more they can teach you."}`,
-          actions: teach.slice(0, 6).map((s) => btn(`learn:${s.id}`, `Learn ${s.name} (${formatMoney(20 * s.rank)})`, "learn", { args: { spell: s.id }, enabled: !held && p.money >= 20 * s.rank && m.gift > 0 && s.rank <= m.gift + 1, why: m.gift <= 0 ? "You'd need the gift: they'll tell you if you have it" : s.rank > m.gift + 1 ? "Beyond your gift" : p.money < 20 * s.rank ? "Not enough coin" : `${schoolById(s.school)?.words ?? s.school}, rank ${s.rank}` })),
+          actions: [...teach.slice(0, 6).map((s) => btn(`learn:${s.id}`, `Learn ${s.name} (${formatMoney(20 * s.rank)})`, "learn", { args: { spell: s.id }, enabled: !held && p.money >= 20 * s.rank && m.gift > 0 && s.rank <= m.gift + 1, why: m.gift <= 0 ? "You'd need the gift: they'll tell you if you have it" : s.rank > m.gift + 1 ? "Beyond your gift" : p.money < 20 * s.rank ? "Not enough coin" : `${schoolById(s.school)?.words ?? s.school}, rank ${s.rank}` })), ...(bless ? [btn("enchant", `Have your ${bless.slot === "weapon" ? "weapon" : "armour"} enchanted (${formatMoney(BLESS_FEE)})`, "enchant", { enabled: !held && p.money >= BLESS_FEE, why: `${schoolById(bless.school)?.words ?? bless.school}: it ${bless.slot === "weapon" ? "bites deeper" : "turns blows"} in a fight` })] : [])],
         });
       }
     }

@@ -12,7 +12,9 @@ import { peoplesNotBeasts } from "../world/species.js";
 import { titled } from "../game/realm/figures.js";
 import { peekCourt } from "../game/secrets/court.js";
 import type { SecretData } from "../game/secrets/model.js";
-import { denOf, guildAt } from "../game/thieves/guilds.js";
+import { BROKEN_DAYS, denOf, guildAt } from "../game/thieves/guilds.js";
+import { ENCHANT_WORDS, peekEnchanted } from "../game/magic/enchant.js";
+import { LEY_BOOST, magicPlacesNear, magicPlacesOf } from "../game/magic/places.js";
 import { surnameOf } from "../game/people/step.js";
 import { peekArmies, rollOfTheFallen, type SoldierData } from "../game/war/armies.js";
 import { campOfArmy } from "../game/war/campaign.js";
@@ -97,6 +99,10 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   const g = guildAt(realm, site);
   const den = denOf(store, site);
   if (den) rows.push(["Den", `${g?.name ?? den.data.guild}: ${Object.keys(den.data.ranks).length} members, stash ${den.data.stash}, coin ${den.data.coin}, heat ${Math.round(den.data.heat * 100)}%, ${den.data.thefts} thefts, ${den.data.fenced} fenced, ${den.data.arrests} arrests${den.ended !== null ? ` (gone, day ${den.ended})` : ""}${(den.data.found ?? []).includes("player") ? "; the player knows it" : ""}`]);
+  const broken = (realm.society?.brokenDens as Record<string, number> | undefined)?.[site];
+  if (broken !== undefined) rows.push(["Den broken (N47)", `by the player on day ${broken}; no guild here before day ${broken + BROKEN_DAYS}`]);
+  // N51 magical places: ley stones and cursed ruins near the place, and what they do to magic here.
+  for (const m of magicPlacesNear(realm, site)) rows.push([m.kind === "ley" ? "Ley stones (N51)" : "Cursed ruin (N51)", `${m.id}: ${m.kind === "ley" ? `every school ${Math.round(LEY_BOOST * 100)}% stronger near` : "necromancy, blood and illusion stronger, healing and growth weaker"}`]);
   for (const c of store.records.list<CaseData>("case", (x) => x.site === site).slice(-15).reverse()) rows.push(["Case", `${nameOf(ctx, c.data.accused)} for ${crimeWords(c.data.crime)}${c.data.false ? " (made up)" : ""}${(c.data as { planted?: boolean }).planted ? " (framed)" : ""}, day ${c.since}: ${c.status}`, refOf(ctx, c.data.accused)]);
   for (const j of store.records.open<{ until: number; why: string }>("jail", (x) => x.site === site && x.data.until > day)) rows.push(["In the cell", `${nameOf(ctx, j.a)} for ${j.data.why}, until day ${j.data.until}`, refOf(ctx, j.a)]);
   const residents = (peoplesOf(realm)?.residents ?? []).filter((x) => x.site === site);
@@ -215,6 +221,22 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push({ title: "Omens and readings", rows: [...(faith?.omens ?? []).slice(-10).reverse().map((o): Row => [`Day ${o.day}`, `${o.text}${o.at ? ` (${placeName(o.at)})` : ""}`]), ...(faith?.readings ?? []).slice(-10).reverse().map((r): Row => [`Reading, day ${r.day}`, `${nameOf(ctx, r.seer)} read it as ${r.means} (${realm.kingdoms[r.kingdom]?.name ?? r.kingdom})`, refOf(ctx, r.seer)])] });
   const mages = Object.entries(peekMagic(realm)?.mages ?? {});
   if (mages.length > 0) sections.push({ title: `Mages of the realm (${mages.length})`, rows: mages.slice(0, 20).map(([id, m]): Row => [nameOf(ctx, id), `${m.role}`, refOf(ctx, id)]) });
+  // N51 magical things: every enchanted item, who made it and who holds it now.
+  const ench = Object.entries(peekEnchanted(realm)).sort(([a], [b]) => a.localeCompare(b));
+  if (ench.length > 0)
+    sections.push({
+      title: `Enchanted items (N51: ${ench.length})`,
+      rows: ench.slice(0, 30).map(([id, e]): Row => {
+        const r = store?.notables.get(id);
+        return [r?.name ?? `${r?.base ?? "an item"} ${id}`, `${ENCHANT_WORDS[e.kind as keyof typeof ENCHANT_WORDS] ?? e.kind} with ${schoolById(e.school)?.words ?? e.school} (${e.power}) by ${e.byName}, day ${e.day}; held by ${r?.holder ? nameOf(ctx, r.holder) : "nobody"}`, r?.holder ? refOf(ctx, r.holder) : undefined];
+      }),
+    });
+  // N51 magical places: ley stones and cursed ruins of the realm, by the place they lie near.
+  const mp = magicPlacesOf(realm);
+  if (mp.length > 0) sections.push({ title: `Magical places (N51): ${mp.filter((m) => m.kind === "ley").length} ley stones, ${mp.filter((m) => m.kind === "cursed").length} cursed ruins`, rows: mp.slice(0, 30).map((m): Row => [m.kind === "ley" ? "Ley stones" : "Cursed ruin", `${m.id}${m.near ? `, near ${placeName(m.near)}` : ""}`, m.near ? `place:${m.near}` : undefined]) });
+  // N47: dens the player broke.
+  const brokenAll = Object.entries((realm.society?.brokenDens ?? {}) as Record<string, number>);
+  if (brokenAll.length > 0) sections.push({ title: `Dens broken by the player (N47: ${brokenAll.length})`, rows: brokenAll.map(([site, d]): Row => [placeName(site), `day ${d}`, `place:${site}`]) });
   for (const a of peekArmies(realm)) {
     const soldiers = store?.records.list<SoldierData>("soldier", (s) => s.data.army === a.id) ?? [];
     const by = (st: string) => soldiers.filter((s) => s.data.status === st).length;

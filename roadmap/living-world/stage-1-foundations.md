@@ -88,7 +88,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 
 ## N20: Stories, drama and liveness metrics
 
-**Status:** ✅ Built (2026-11-23), apart from stories told as rumours and model-worded titles (see the list)
+**Status:** ✅ Built (2026-11-23; stories told as rumours 2026-12-01), apart from model-worded titles (see the list)
 
 **Implementation plan:** [plans/n20-stories-drama-liveness.md](plans/n20-stories-drama-liveness.md)
 
@@ -98,7 +98,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 
 - [x] **Causes on every event:** a `causedBy` link on events from N12's log onward; the admin view (N17) can walk a chain both ways *(`game/stories/cause.ts`: explicit causes or a `withCause` scope, merged by `recordEvent`, `recordLifeEvent` and `realmNews`; a cause on a later day or the event itself is refused; `event_causes` indexes both ways; the admin card shows Caused by and Led to, `/api/admin/causes?ref=` the whole chain. Causes are wired where systems already knew them (grievances, revenge, chatter, secrets, choices); more as each system is touched)*
 - [x] **Story detector:** finds causal chains (insult → grudge → ambush → revolt), scores them by length, the renown of who's in them, deaths and how many places they touch, and keeps the best as stories
-- [~] Stories in the admin view, in N68's chronicle, and as rumours NPCs tell ("did you hear how the miller's feud ended?") *(admin `/api/admin/stories` and N23's chronicle: yes; told as rumours and worded by the model: not yet, the template words them)*
+- [x] Stories in the admin view, in N68's chronicle, and as rumours NPCs tell ("did you hear how the miller's feud ended?") *(admin Stories tab and N23's chronicle; told as rumours since 2026-12-01 ([`stories/rumours.ts`](../../packages/server/src/game/stories/rumours.ts)): a story found or grown today is learned as `t:<story>` by the real people in it and those who know how it ended (never by no one), as sure as the share of the chain they know; N33's gossip carries it on, and a talker passes it to the player when asked for news. Worded by the model: not yet, the template words them)*
 - [x] **Drama manager** (switched on once N38 makes NPCs act; until then it stays off): when nothing of note has happened near the player for a while, nudge an existing thread forward or toward them; capped, logged with its reason, `DRAMA=off` turns it off
 - [x] **Liveness metrics:** distinct actions per day, chains longer than three steps, named NPCs whose status changed, events that reached the player, quiet hours near the player; shown in the admin view and printed by `sim:realm`
 - [x] Tests (`tests/n20.test.ts`), README, this roadmap
@@ -107,7 +107,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 
 ## N21: Callbacks to the player's choices
 
-**Status:** 🟨 Cut built (2026-11-23): callbacks found and told through the journal; told by a townsperson waits
+**Status:** ✅ Built (2026-11-23; told by a townsperson 2026-12-01), apart from songs (N68) and the revolt and riot scenarios (N56's tests)
 
 **Implementation plan:** [plans/n21-callbacks.md](plans/n21-callbacks.md)
 
@@ -116,7 +116,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 **The rules:** N20's cause links are walked back from notable events; if a chain reaches a player action within a few steps, the player is told, through a person who'd know or the journal (N65), never more than the player could learn.
 
 - [x] Find chains that reach a player action (sparing, killing, stealing, a promise, a gift, a rumour spread)
-- [~] Tell the player in the world: an NPC says it ("you spared Odo; he leads the revolt now"), a song names them (N68), or the journal links it *(the journal: yes, a `consequence` note once the player knows the outcome; the townsperson's line (`canTell` is built) and songs: not yet)*
+- [x] Tell the player in the world: an NPC says it ("you spared Odo; he leads the revolt now"), a song names them (N68), or the journal links it *(a talker who knows both ends themselves (saw them, or their row was told) gets one line of facts (`offerCallback`), says it in their own words, and it counts as told only if their reply names the outcome's people or place (`heardCallback`), then the journal notes who told it; otherwise the journal ties it together itself after `CALLBACK.journalWait` days, once the player knows the outcome. Songs wait for N68)*
 - [x] Rate-limited and only for chains that matter (renown, deaths, places touched)
 - [x] Tests (`tests/n21.test.ts`), README, this roadmap
 
@@ -141,7 +141,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 
 ## N23: Sharing worlds
 
-**Status:** 🟨 Cut built (2026-11-23): snapshots with checks, a replay that checks itself, the chronicle; the input journal waits
+**Status:** ✅ Built (2026-11-23; the input journal 2026-12-01), apart from playtest use (the vertical slice)
 
 **Implementation plan:** [plans/n23-sharing-worlds.md](plans/n23-sharing-worlds.md)
 
@@ -150,12 +150,14 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 **The rules:** built on N18's export and import. A world seed and its chronicle are enough to replay the world exactly; snapshots let a story be replayed from a chosen day.
 
 - [x] Export a world: seed, settings, snapshots, chronicle (N68) and stories (N20) *(`SNAPSHOT_EVERY=5`; the export carries the checks and the chronicle)*
-- [~] Replay from a chosen day as an observer (admin view) or as a new player *(`game/share/snapshots.ts` `replay`: exact while nobody plays; a played world needs the input journal, and the observer server mode waits for it)*
+- [x] Replay from a chosen day as an observer (admin view) or as a new player *(`game/share/snapshots.ts` `replay` for a world nobody plays; for a played one, the input journal ([`share/inputs.ts`](../../packages/server/src/game/share/inputs.ts)): the world as the session began, then every step, act, minute of time, combat timeout and admin clock move in the queue's order, every model reply (failures too) and every background job where it finished, and the world's hash each new day. `npm run world:replay -- file.mbworld [--to <day>]` replays it on a second server as an observer (player inputs refused), with the model replaced by the journal, checking every hash and saying where it first differs (by save field and table). As a new player: import the export and play on (the old player character is taken over))*
 - [x] A shareable chronicle (read-only, the truth or what one player knew) *(`npm run world:chronicle`)*
 - [ ] Used as playtest and bug-report material (the vertical slice, N22)
 - [x] Tests (`tests/n23.test.ts`), README, this roadmap
 
 - **Done when:** a world is exported, imported on another machine and replayed from day 40 identically; its chronicle reads the same in both.
+
+**The input journal (2026-12-01):** `inputs` and `journal_start` tables (schema 20), neither exported as a table nor hashed. The server records at its queue's entry points; replies made inside a background job are held with the job and journaled only when it finishes, so an aborted job leaves nothing. A replay holds background jobs (`BackgroundWork` `held`) and runs or sheds each where the journal says. What was on `Math.random` and changed the world now rolls from the seed: talkers' conversation dice (`Town.talkRng`) and where a beast stands (`rngFor("screen")`). Building it found a real fault: a kingdom's culture was remembered from before the kingdom was renamed, so a loaded world worked out a different one (fixed in `culture/model.ts`). `tests/n23journal.test.ts` plays a game over the protocol with a stand-in model, replays its export on a second server with no model, and gets the same hash.
 
 ## N24: Global reporting
 

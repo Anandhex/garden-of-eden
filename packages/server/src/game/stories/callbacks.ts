@@ -15,8 +15,9 @@ import { asEventId } from "./graph.js";
  * At most CALLBACK.perDay told a day; the same choice not again within CALLBACK.choiceGap days unless the outcome is a death; pending ones
  * older than CALLBACK.keepDays are dropped.
  *
- * Telling through a townsperson's mouth (a context line for whoever knows both ends, checked in their reply) is the next step: the gate
- * for it, `canTell`, is here.
+ * A talker who knows both ends tells it first (`offerCallback`: one line of what they know, for them to say in their own words if it comes
+ * up; `heardCallback` checks their reply named the outcome's people or place, and only then is it told). The journal waits
+ * CALLBACK.journalWait days from when it was found, so someone gets the chance to say it; after that it ties the two together itself.
  */
 export const CALLBACK = {
   depth: 4,
@@ -25,6 +26,8 @@ export const CALLBACK = {
   perDay: 1,
   choiceGap: 3,
   keepDays: 96,
+  /** Days the journal leaves a callback for a talker to tell first. */
+  journalWait: 2,
 } as const;
 
 /** What counts as the player's choice (N38+ add theirs). */
@@ -137,23 +140,81 @@ function choiceWords(e: GameEvent, nameOf: (id: string) => string): string {
  */
 export function tellCallbacks(realm: Realm, store: Store, player: PlayerState, day: number, nameOf: (id: string) => string): Callback[] {
   const told: Callback[] = [];
-  const toldToday = Number((store.sql("SELECT COUNT(*) AS n FROM callbacks WHERE told = ?").get(day) as { n: number }).n);
-  if (toldToday >= CALLBACK.perDay) return told;
-  const recent = callbacks(store).filter((c) => c.told && c.told.day > day - CALLBACK.choiceGap);
-  const pending = callbacks(store, { pending: true }).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
-  for (const cb of pending) {
-    if (told.length + toldToday >= CALLBACK.perDay) break;
-    const choice = store.eventById(cb.choice);
-    const outcome = store.eventById(cb.outcome);
-    if (!choice || !outcome || !playerKnowsEvent(player, outcome)) continue;
-    if (!DEATHS.has(outcome.kind) && recent.some((r) => r.choice === cb.choice)) continue;
-    const text = `You ${choiceWords(choice, nameOf)} on day ${choice.day}; on day ${outcome.day} it came to this: ${outcome.details.replace(/\.$/, "")}.`;
-    note(player, { id: cb.id, day, text, kind: "consequence" });
-    const site = outcome.site ?? choice.site;
-    if (site) recordLifeEvent(realm, store, { kind: "callback-told", actor: "player", site, day, details: text, importance: 1, key: `callback:${cb.outcome}`, causedBy: [cb.outcome, cb.choice] });
-    const done: Callback = { ...cb, told: { day, by: "journal" } };
-    save(store, done);
-    told.push(done);
+  for (const { cb, choice, outcome } of ready(store, day)) {
+    if (told.length > 0 || toldOn(store, day) >= CALLBACK.perDay) break;
+    if (day - cb.found < CALLBACK.journalWait || !playerKnowsEvent(player, outcome)) continue;
+    told.push(markTold(realm, store, player, cb, choice, outcome, day, nameOf, { by: "journal" }));
   }
   return told;
+}
+
+const toldOn = (store: Pick<WorldStore, "sql">, day: number): number => Number((store.sql("SELECT COUNT(*) AS n FROM callbacks WHERE told = ?").get(day) as { n: number }).n);
+
+/** Pending callbacks that may be told today (rate limits aside from the day's count), best first, with both their events. */
+function ready(store: Store, day: number): Array<{ cb: Callback; choice: GameEvent; outcome: GameEvent }> {
+  if (toldOn(store, day) >= CALLBACK.perDay) return [];
+  const recent = callbacks(store).filter((c) => c.told && c.told.day > day - CALLBACK.choiceGap);
+  const out: Array<{ cb: Callback; choice: GameEvent; outcome: GameEvent }> = [];
+  for (const cb of callbacks(store, { pending: true }).sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1))) {
+    const choice = store.eventById(cb.choice);
+    const outcome = store.eventById(cb.outcome);
+    if (!choice || !outcome) continue;
+    if (!DEATHS.has(outcome.kind) && recent.some((r) => r.choice === cb.choice)) continue;
+    out.push({ cb, choice, outcome });
+  }
+  return out;
+}
+
+/** Told: the journal's note (the player now knows how the two hang together), an event for N20's metrics, the callback marked. */
+function markTold(realm: Realm, store: Store, player: PlayerState, cb: Callback, choice: GameEvent, outcome: GameEvent, day: number, nameOf: (id: string) => string, by: { by: "npc" | "journal"; npc?: string; name?: string }): Callback {
+  const said = by.by === "npc" && by.name ? ` ${by.name} told you how it went.` : "";
+  const text = `You ${choiceWords(choice, nameOf)} on day ${choice.day}; on day ${outcome.day} it came to this: ${outcome.details.replace(/\.$/, "")}.${said}`;
+  note(player, { id: cb.id, day, text, kind: "consequence", ...(by.npc ? { npc: by.npc } : {}) });
+  const site = outcome.site ?? choice.site;
+  if (site) recordLifeEvent(realm, store, { kind: "callback-told", actor: by.npc ?? "player", target: by.npc ? "player" : "", site, day, details: text, importance: 1, key: `callback:${cb.outcome}`, causedBy: [cb.outcome, cb.choice] });
+  const done: Callback = { ...cb, told: { day, by: by.by, ...(by.npc ? { npc: by.npc } : {}) } };
+  save(store, done);
+  return done;
+}
+
+/** What a talker could tell the player now: a callback, the line for their situation, and the names that show they said it. */
+export interface CallbackOffer {
+  cb: Callback;
+  line: string;
+  /** Words of the outcome's people and place: a reply that names one of them told it. */
+  names: string[];
+}
+
+/** Words for what came of it, as the teller would put it: the event as it was recorded. */
+const outcomeWords = (e: GameEvent): string => e.details.replace(/\.$/, "");
+
+/**
+ * The best callback this talker may tell the player now (N21 step 4), or null: one they know both ends of themselves (`knows` asks their
+ * own knowledge: never given a choice they didn't hear of), within the day's limits. The line is facts from code; the model words it.
+ */
+export function offerCallback(store: Store, knows: (eventId: string) => boolean, day: number, nameOf: (id: string) => string, placeOf: (site: string) => string | undefined): CallbackOffer | null {
+  for (const { cb, choice, outcome } of ready(store, day)) {
+    if (!canTell(cb, knows)) continue;
+    const place = outcome.site ? placeOf(outcome.site) : undefined;
+    const people = [outcome.actor, outcome.target].filter((x) => x && x !== "player").map((id) => nameOf(id!)).filter((n) => n && n !== "someone");
+    const names = [...new Set([...people, ...(place ? [place] : [])].flatMap((n) => n.split(/\s+/)).filter((w) => w.length >= 3 && /^[A-Z]/.test(w)))];
+    if (names.length === 0) continue;
+    const line = `You know that the stranger before you ${choiceWords(choice, nameOf).replace(/\byour\b/g, "their")} (day ${choice.day}), and that it led to this: ${outcomeWords(outcome)}${place ? ` (at ${place})` : ""}. If it comes up naturally, you may tell them one led to the other, in your own words.`;
+    return { cb, line, names };
+  }
+  return null;
+}
+
+/**
+ * After the talker's reply (N21): if it names the outcome's people or place, the callback is told, by them: the journal says so and an
+ * event records it. If not, it stays pending, for another chance or another teller. Returns whether it was told.
+ */
+export function heardCallback(realm: Realm, store: Store, player: PlayerState, offer: CallbackOffer, reply: string, teller: { id: string; name: string }, day: number, nameOf: (id: string) => string): boolean {
+  if (!offer.names.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(reply))) return false;
+  const cb = callbacks(store, { pending: true }).find((c) => c.id === offer.cb.id);
+  const choice = store.eventById(offer.cb.choice);
+  const outcome = store.eventById(offer.cb.outcome);
+  if (!cb || !choice || !outcome) return false;
+  markTold(realm, store, player, cb, choice, outcome, day, nameOf, { by: "npc", npc: teller.id, name: teller.name });
+  return true;
 }

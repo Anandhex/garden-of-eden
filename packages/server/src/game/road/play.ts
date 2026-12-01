@@ -27,6 +27,7 @@ import type { AreaId } from "../schedule.js";
 import { stepOnRoad } from "./walk.js";
 import { territoriesAt } from "./territories.js";
 import { config } from "../../config.js";
+import { stoneOffers } from "../magic/placesPlayer.js";
 import { closedOn, floodRoadWords, highRoadWords } from "./snow.js";
 import { floodedRoads } from "../disaster/model.js";
 import { fish, gatherPlant, noteNear, plantsNear, signsNear as natureSigns, track, useWildItem } from "../nature/wild.js";
@@ -365,7 +366,7 @@ export class RoadPlay {
       case "camp":
         return [{ op: "enter", label: "Go into the camp" }];
       case "stones":
-        return [{ op: "look", label: "Look at the stones" }];
+        return [{ op: "look", label: "Look at the stones" }, ...(config.society.magic ? stoneOffers(this.world.realm, this.world.player) : [])];
       case "ruin":
       case "cave":
         return [{ op: "search", label: pl.kind === "cave" ? "Go in and look about" : "Search the ruin" }];

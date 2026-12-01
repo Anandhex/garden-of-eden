@@ -100,18 +100,21 @@ export function cultureOfKingdom(realm: Realm, kingdomId: string): Culture | nul
   if (!k) return null;
   let m = memo.get(realm.kingdoms);
   if (!m) memo.set(realm.kingdoms, (m = new Map()));
-  const have = m.get(kingdomId);
-  if (have) return have;
-  const ts = templates();
   const land = realm.settlements[k.capital]?.terrain ?? "plains";
-  const fits = ts.filter((t) => t.terrain.includes(land));
   // Neighbouring kingdoms rarely share a template: the kingdom's place in the list turns the choice.
   const order = Object.keys(realm.kingdoms).sort().indexOf(kingdomId);
+  // Kept by everything it is worked out from: a kingdom renamed, or one founded beside it, before its culture is written down must not
+  // keep the old answer (a loaded world, with no memo, would work out the new one: N23's replay found it).
+  const key = `${kingdomId}|${k.name}|${land}|${order}`;
+  const have = m.get(key);
+  if (have) return have;
+  const ts = templates();
+  const fits = ts.filter((t) => t.terrain.includes(land));
   const pool = fits.length > 0 ? fits : ts;
   const t = order >= 0 && fits.length > 0 && unitFor(realm.seed, "culture-template", kingdomId) < 0.5 ? pool[order % pool.length]! : ts[(order + Math.floor(unitFor(realm.seed, "culture-any", kingdomId) * ts.length)) % ts.length]!;
   const other = ts[(ts.indexOf(t) + 1 + Math.floor(unitFor(realm.seed, "culture-other", kingdomId) * (ts.length - 1))) % ts.length];
   const c = generateCulture(`c:${kingdomId}`, `the ways of ${k.name}`, t, realm.seed, other);
-  m.set(kingdomId, c);
+  m.set(key, c);
   return c;
 }
 

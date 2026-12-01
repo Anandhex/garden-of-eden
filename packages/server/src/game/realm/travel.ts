@@ -213,7 +213,7 @@ function encounterAt(realm: Realm, id: string, rng: Rng): Foe | null {
 }
 
 export function fightOnRoad(realm: Realm, player: PlayerState, foe: Foe, near: string, day: number, rng: Rng, companions: number): string[] {
-  const ours = playerPower(player) + companions;
+  const ours = playerPower(player, realm) + companions;
   const lines = [`Near ${near}, ${foe.kind === "pack" ? `${foe.name} comes out of the trees` : foe.kind === "gang" ? `${foe.name} block the road` : `${foe.name} rush you`}.`];
   if (rng() < ours / (ours + foe.power)) {
     const xp = Math.round(QUEST_TIER_XP[foe.tier] * 0.3);

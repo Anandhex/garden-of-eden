@@ -1,4 +1,5 @@
 import { playerFind } from "../explore/day.js";
+import { stoneOffers } from "../magic/placesPlayer.js";
 import { config } from "../../config.js";
 import { Ground, offRoad, seedOf, tileOf, wildPoisNear, type RoadData, type RoadNearby, type RoadPlace, type WildPoi } from "@garden-of-eden/shared";
 import { check, streamFor } from "../dice.js";
@@ -224,7 +225,7 @@ export function wildNearby(town: Town, radius = 8): RoadNearby[] {
   const out: RoadNearby[] = [];
   for (const poi of wildNear(realm, road.x, road.y, radius)) {
     if (!m.pois[poi.id]) continue;
-    out.push({ id: poi.id, kind: poi.kind, name: poi.name, x: poi.x, y: poi.y, offers: offersOf(poi.kind) });
+    out.push({ id: poi.id, kind: poi.kind, name: poi.name, x: poi.x, y: poi.y, offers: [...offersOf(poi.kind), ...(poi.kind === "stones" && config.society.magic ? stoneOffers(realm, town.world.player) : [])] });
   }
   return out;
 }
