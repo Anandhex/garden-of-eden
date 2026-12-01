@@ -7,6 +7,7 @@
  *   npm run world:import -- worlds/day20.mbworld --to saves/world.json --force   # over the current world
  *
  *   npm run world:chronicle -- worlds/day20.mbworld --out chronicle.html [--view player]   # the realm's history, one static page (N23)
+ *   npm run world:replay -- worlds/day20.mbworld [--to 40] [--dir saves/replay] [--port 3001]   # replay the last session as an observer (N23)
  *
  * Stop the game first: it holds saves/.lock while it plays.
  */
@@ -16,7 +17,9 @@ import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
 import { loadWorld } from "../src/game/save.js";
-import { ImportError, importWorld, readMbWorld, writeMbWorld, exportWorld } from "../src/store/exchange.js";
+import { ImportError, importWorld, prepareReplay, readMbWorld, writeMbWorld, exportWorld } from "../src/store/exchange.js";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { acquireSaveLock } from "../src/store/lock.js";
 import { TABLES, type TableName } from "../src/store/schema.js";
 import { chronicleHtml, chronicleOf } from "../src/game/share/chronicle.js";
@@ -26,13 +29,22 @@ const [command, file, ...rest] = process.argv.slice(2);
 const flag = (name: string) => rest.includes(`--${name}`);
 const option = (name: string) => rest[rest.indexOf(`--${name}`) + 1];
 
-if (!file || (command !== "export" && command !== "import" && command !== "chronicle")) {
-  console.error("Usage: world.ts export <out.mbworld> [--pretty] | world.ts import <file.mbworld> [--to <save.json>] [--force] | world.ts chronicle <file.mbworld> [--out <page.html>] [--view truth|player]");
+if (!file || (command !== "export" && command !== "import" && command !== "chronicle" && command !== "replay")) {
+  console.error("Usage: world.ts export <out.mbworld> [--pretty] | world.ts import <file.mbworld> [--to <save.json>] [--force] | world.ts chronicle <file.mbworld> [--out <page.html>] [--view truth|player] | world.ts replay <file.mbworld> [--to <day>] [--dir <folder>] [--port <port>]");
   process.exit(1);
 }
 
 try {
-  if (command === "chronicle") {
+  if (command === "replay") {
+    // The world as the journal's session began, then the game server playing the journal as an observer: watch it on /admin.
+    const doc = readMbWorld(file);
+    const dir = flag("dir") ? option("dir")! : "saves/replay";
+    const r = prepareReplay(doc, dir, flag("to") ? { to: Number(option("to")) } : {});
+    const port = flag("port") ? option("port")! : "3001";
+    console.log(`Replaying ${r.entries} inputs from day ${r.startDay} in ${dir}. Watch at http://localhost:${port}/admin (the Journal tab).`);
+    const server = fileURLToPath(new URL("../src/web/server.ts", import.meta.url));
+    spawn(process.execPath, ["--import", "tsx", server], { stdio: "inherit", env: { ...process.env, ...r.env, PORT: port } }).on("exit", (code) => process.exit(code ?? 0));
+  } else if (command === "chronicle") {
     const doc = readMbWorld(file);
     if (!doc.world.realm) throw new ImportError("This world has no realm to chronicle.");
     const store = new WorldStore(":memory:");

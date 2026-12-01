@@ -138,6 +138,9 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
     // N20: the best stories, how alive the last days were, the drama manager's nudges, and the whole chain behind (and after) an event.
     case "stories":
       return send(res, 200, ctx.store ? { stories: stories(ctx.store, 100), liveness: livenessDays(ctx.store, 30), drama: dramaLog(ctx.store, 50), dramaOn: config.drama } : { stories: [], liveness: [], drama: [], dramaOn: config.drama });
+    // N23: the input journal (recording) or the replay of one: entries, checks, where it diverged, the world's hash now.
+    case "journal":
+      return send(res, 200, ctx.journal?.() ?? { mode: "off" });
     case "causes": {
       const ref = (q.get("ref") ?? "").replace(/^e:/, "");
       if (!ctx.store || !ref) return send(res, 404, { error: "No such event." });

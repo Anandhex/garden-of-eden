@@ -9,7 +9,8 @@ import { BudgetedProvider, ModelLedger } from "../llm/budgeted.js";
 import type { LLMProvider } from "../llm/provider.js";
 import { NpcAgent } from "../npc/NpcAgent.js";
 import type { NpcPersona, WorldSnapshot } from "../npc/types.js";
-import { BackgroundWork } from "../director/background.js";
+import { BackgroundWork, type BackgroundJob } from "../director/background.js";
+import type { InputJournal, ModelReply } from "./share/inputs.js";
 import { runChronicle } from "../director/chronicle.js";
 import { flavorBoard } from "../director/flavor.js";
 import { needsPlan, planDay } from "../director/planning.js";
@@ -160,6 +161,10 @@ export interface TownOptions {
    * Code's words stand until it answers, and for any field that fails its checks.
    */
   stories?: boolean;
+  /** The input journal (N23): background jobs that finish or are shed are written to it, with the model replies they had. */
+  journal?: InputJournal;
+  /** A replay (N23): background jobs wait for the journal to say when each finished. */
+  replay?: boolean;
 }
 
 export class Town {
@@ -241,6 +246,14 @@ export class Town {
     return streamFor(this.world.seed, system, "n", rolls[system]!);
   }
 
+  /**
+   * The dice a talker rolls in conversation (checks, haggling, a blow in a fight they start): from the world's seed, a roll at a time,
+   * so a replay (N23) rolls the same. A test's fixed dice win.
+   */
+  talkRng(): Rng {
+    return () => (this.fixedRng ?? this.rngFor("talk"))();
+  }
+
   /** The dice for something the player did (a fight round, a sneak, a craft): the same inputs on the same world roll the same. */
   actionRng(): Rng {
     return this.rngFor("action");
@@ -281,11 +294,20 @@ export class Town {
     this.bgLlm = o.backgroundLlm ? new BudgetedProvider(o.backgroundLlm, this.ledger) : llm;
     this.store = o.store;
     if (o.rng) this.fixedRng = o.rng;
-    this.background = new BackgroundWork(() => this.bgLlm.abort?.(), { avgMs: (k) => this.ledger.avgMs(k), onDrop: (j) => this.ledger.recordDropped(j.kind) });
+    const journal = o.journal;
+    this.background = new BackgroundWork(() => this.bgLlm.abort?.(), {
+      avgMs: (k) => this.ledger.avgMs(k),
+      onDrop: (j) => {
+        this.ledger.recordDropped(j.kind);
+        journal?.record("bg-drop", { key: j.key });
+      },
+      ...(journal ? { onDone: (j: BackgroundJob, replies: ModelReply[]) => journal.record("bg", { key: j.key, replies }) } : {}),
+      held: o.replay ?? false,
+    });
     registerNpcNames(Object.fromEntries(this.ids.map((id) => [id, this.personas[id]!.name])));
     registerNpcGenders(Object.fromEntries(this.ids.map((id) => [id, this.personas[id]!.voice?.gender])));
     this.agents = o.agents ?? {};
-    for (const id of this.ids) this.agents[id] ??= new NpcAgent(this.personas[id]!, llm, undefined, world.npcStates[id]);
+    for (const id of this.ids) this.agents[id] ??= new NpcAgent(this.personas[id]!, llm, this.talkRng(), world.npcStates[id]);
     this.reviews = new LifeReviews({
       world,
       store: o.store,
@@ -377,7 +399,7 @@ export class Town {
     if (!this.ids.includes(persona.id)) this.ids.push(persona.id);
     const state = this.world.npcStates[persona.id] ?? createNpcState(persona, {}, day);
     this.world.npcStates[persona.id] = state;
-    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, undefined, state);
+    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, this.talkRng(), state);
     registerNpcNames({ [persona.id]: persona.name });
     registerNpcGenders({ [persona.id]: persona.voice?.gender });
     this.hookRecall(persona.id);
@@ -442,7 +464,7 @@ export class Town {
     const state = this.agents[persona.id]?.state ?? this.world.npcStates[persona.id];
     registerTalker(this.world, persona, talkerSite(this.world, persona.id) ?? this.site());
     this.personas[persona.id] = persona;
-    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, undefined, state);
+    this.agents[persona.id] = new NpcAgent(persona, this.agentLlm, this.talkRng(), state);
     this.world.npcStates[persona.id] = this.agents[persona.id]!.state;
     this.hookRecall(persona.id);
     return this.agents[persona.id]!;

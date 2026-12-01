@@ -90,6 +90,10 @@ export const config = {
   stories: (process.env.STORIES ?? "on") !== "off",
   /** A snapshot of the world (realm and tables, gzipped, with its hash) at the start of day 1 and every this-many days, for replay (N23). 0: none. SNAPSHOT_EVERY=5 turns it on. */
   snapshotEvery: Number(process.env.SNAPSHOT_EVERY ?? 0),
+  /** N23: journal everything from outside that changes the world (the player's inputs, the model's replies), so a played world replays. */
+  journal: (process.env.JOURNAL ?? "on") !== "off",
+  /** N23: replay this journal (a JSON list of entries, written by `npm run world:replay`) on the save as an observer, instead of playing. */
+  replayInputs: process.env.REPLAY_INPUTS ?? null,
   /** Everyone grown wants something from their life, and careers move: apprentices rise, shops open, seats are fought over (N40). AMBITIONS=off turns it off. */
   ambitions: (process.env.AMBITIONS ?? "on") !== "off",
   /** People play at the inn, hold contests, fairs and tournaments (N41, game/leisure/). LEISURE=off turns it off. */

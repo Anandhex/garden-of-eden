@@ -144,6 +144,9 @@ import type { AdminContext } from "../admin/context.js";
 import { timed } from "../metrics/timing.js";
 import { adminAllowed, handleAdmin, refuseAdmin } from "./routes/admin.js";
 import { createHash } from "node:crypto";
+import { InputJournal, RecordingProvider, ReplayProvider, type InputEntry } from "../game/share/inputs.js";
+import { encodeMbWorld, exportWorld } from "../store/exchange.js";
+import { worldHash, worldHashParts } from "../game/hash.js";
 import { landOf } from "../game/road/ground.js";
 import { journeysNear } from "../game/road/journeys.js";
 import type { ViewHost } from "../view/host.js";
@@ -206,6 +209,13 @@ const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedde
 let world: SavedWorld;
 let agents: Record<string, NpcAgent>;
 let town: Town;
+/** N23: a replay of a journal, as an observer (REPLAY_INPUTS), instead of a game. */
+const replayEntries: InputEntry[] | null = config.replayInputs ? (JSON.parse(readFileSync(config.replayInputs, "utf8")) as InputEntry[]) : null;
+const replayLlm = replayEntries ? new ReplayProvider(replayEntries) : null;
+/** N23: everything from outside that changes the world, in order (off in a replay: it is the journal being played). */
+const journal = new InputJournal(store, () => ({ day: world?.day ?? 0, hour: world?.hour ?? 0, minute: world?.minute ?? 0 }), config.journal && !replayEntries);
+/** The day the journal last wrote the world's hash on. */
+let checkedDay = -1;
 /** NPCs who ran off and will be back, by the game hour they return. Not saved. */
 const awayUntil: Record<string, number> = {};
 /** The creature the player is fighting, if any. Not saved: a restart ends the fight. */
@@ -229,6 +239,11 @@ function startGame(fresh: boolean, start: { seed?: number; start?: string } = {}
   const opened = openWorld({ file: config.saveFile, deathsFile: config.deathsFile, templates: creatureTemplates, store, fresh, ...start });
   world = opened.world;
   if (opened.notice) console.log(opened.notice);
+  // The session's journal starts from the world as it was loaded (N23): the same load is where a replay starts.
+  if (journal.on) {
+    journal.begin(encodeMbWorld(exportWorld(world, store, { journal: false })));
+    checkedDay = world.day;
+  }
   // A new world starts on its map's own start tile (the road in: maps are sized to their place since N26H), set once the town is up.
   const freshStart = !world.position;
   world.position ??= { ...PLAYER_START };
@@ -244,7 +259,9 @@ function startGame(fresh: boolean, start: { seed?: number; start?: string } = {}
   town?.close();
   // People met in another world don't belong in this one: the town fills this from the world's own talkers.
   for (const id of Object.keys(personas)) delete personas[id];
-  town = new Town({ personas, creatureTemplates, world, llm, backgroundLlm: new OllamaProvider(), store });
+  town = replayLlm
+    ? new Town({ personas, creatureTemplates, world, llm: replayLlm, backgroundLlm: replayLlm, store, replay: true })
+    : new Town({ personas, creatureTemplates, world, llm: new RecordingProvider(llm, journal), backgroundLlm: new RecordingProvider(new OllamaProvider(), journal), store, journal });
   agents = town.agents;
   ids = town.ids;
   // Today's plans, made off-screen in the background (never in the player's way).
@@ -313,17 +330,19 @@ function placeCreatures(): void {
     if (inDen && !tileTaken(c.pos!.x, c.pos!.y, c)) continue;
     const free: Array<{ x: number; y: number }> = [];
     for (let y = den.y0; y <= den.y1; y++) for (let x = den.x0; x <= den.x1; x++) if (!tileTaken(x, y, c)) free.push({ x, y });
-    if (free.length > 0) c.pos = free[Math.floor(Math.random() * free.length)]!; // real time, not simulation: where a beast stands on screen
+    // Where a beast stands on screen: from the world's seed, so a replay (N23) puts it in the same place.
+    if (free.length > 0) c.pos = free[Math.floor(town.rngFor("screen")() * free.length)]!;
   }
 }
 
-/** Creatures roam a step within their den (not the one fighting the player). Real time, not simulation: the rolls are for the screen only. */
+/** Creatures roam a step within their den (not the one fighting the player). The rolls are from the world's seed, so a replay (N23) walks them the same. */
 function wander(): void {
+  const rng = town.rngFor("screen");
   for (const c of presentCreatures()) {
-    if (c.uid === engaged || !c.pos || following(c) || Math.random() < 0.4) continue;
+    if (c.uid === engaged || !c.pos || following(c) || rng() < 0.4) continue;
     const den = denOf(c);
     if (!den) continue;
-    const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]!;
+    const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rng() * 4)]!;
     const x = c.pos.x + dx!;
     const y = c.pos.y + dy!;
     if (x < den.x0 || x > den.x1 || y < den.y0 || y > den.y1 || tileTaken(x, y, c)) continue;
@@ -339,6 +358,8 @@ function persist(): void {
 }
 
 async function checkLlm(): Promise<void> {
+  // A replay's model is the journal; whether one was there is the journal's to say (each act carries it).
+  if (replayEntries) return;
   try {
     await llm.warmUp();
     llmReady = true;
@@ -1894,10 +1915,19 @@ function secondsToAct(): number | null {
 
 /** The player didn't act in time: their turn passes and the opponent strikes. */
 function combatTick(): void {
+  if (replayEntries) return;
   const fight = currentFight();
   if (!fight || queue.busy || queue.length > 0 || config.combatTickSeconds <= 0) return;
   if (Date.now() - lastPlayerAction < config.combatTickSeconds * 1000) return;
   lastPlayerAction = Date.now();
+  // Real time entered the world: journaled (N23), so a replay strikes at the same point.
+  journal.record("combat", null);
+  combatTurn(fight);
+  journalCheck();
+}
+
+/** The opponent strikes while the player hesitates (a combat tick, or its replay). */
+function combatTurn(fight: NonNullable<ReturnType<typeof currentFight>>): void {
   const before = captureFrame(world, agents);
   turnActions = [];
   if ("npc" in fight) {
@@ -1932,16 +1962,15 @@ const adminCtx: AdminContext = {
   town: () => town,
   store,
   queueLength: () => queue.length,
+  journal: journalStatus,
   time: {
     paused: () => adminPaused,
     setPaused: (paused) => void (adminPaused = paused),
     // The same code and the same queue as the player waiting (act "wait").
-    advance: (hours) =>
-      queue.run(() => {
-        const log = passHours(hours);
-        persist();
-        return log;
-      }),
+    advance: (hours) => {
+      if (replayEntries) return Promise.reject(new Error("This is a replay: its clock is the journal's."));
+      return advanceNow(hours);
+    },
   },
 };
 
@@ -1953,9 +1982,11 @@ const adminCtx: AdminContext = {
 function runMove(dx: number, dy: number) {
   return queue.run(() => {
     lastPlayerAction = Date.now();
+    journal.record("step", { dx, dy });
     const before = captureFrame(world, agents);
     const r = move(dx, dy);
     if (r.ok) persist();
+    journalCheck();
     const events: GameEvent[] = turnEvents(before, captureFrame(world, agents));
     return { ...r, events, state: snapshot() };
   });
@@ -1967,12 +1998,32 @@ function runTick() {
   return queue.run(() => {
     const fighting = Object.values(agents).some((a) => a.state.inCombat && !a.isDead) || (engaged !== null && !!creatureById(engaged) && !creatureById(engaged)!.outcome);
     if (fighting || config.timeFlowSeconds === 0 || adminPaused) return null;
+    journal.record("tick", null);
+    return tickNow();
+  });
+}
+
+/** The minute itself (a tick, or its replay). */
+function tickNow() {
+  {
     const before = captureFrame(world, agents);
     const hour = absoluteHour(world);
     const log = walkMinutes(1);
     if (!town.road.onRoad()) wander();
     if (absoluteHour(world) !== hour || (world.minute ?? 0) % 10 === 0) persist();
+    journalCheck();
     return { log, events: turnEvents(before, captureFrame(world, agents)), state: snapshot() };
+  }
+}
+
+/** The admin clock's hours (N17), through the queue like the player's wait. */
+function advanceNow(hours: number): Promise<string[]> {
+  return queue.run(() => {
+    journal.record("advance", { hours });
+    const log = passHours(hours);
+    persist();
+    journalCheck();
+    return log;
   });
 }
 
@@ -2002,6 +2053,8 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
     async () => {
       town.playerActs(); // background work (plans, summaries, the chronicle) makes way
       lastPlayerAction = Date.now(); // acting (or a reply streaming) uses up the turn's clock
+      // What the player did, and whether the model was there to answer (N23): a replay acts the same way.
+      journal.record("act", { body, llm: llmReady });
       const before = captureFrame(world, agents);
       turnActions = [];
       try {
@@ -2017,6 +2070,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
         // What happened, for the screen to animate (T13).
         const npc = typeof body.npc === "string" && agents[body.npc] ? body.npc : undefined;
         for (const event of turnEvents(before, captureFrame(world, agents), { npc, playerAction: String(body.action ?? ""), actions: turnActions })) emit({ t: "event", event });
+        journalCheck();
         town.resume();
         lastPlayerAction = Date.now(); // the clock for the next turn starts once the reply is done
         emit({ t: "done", state: snapshot() });
@@ -2035,12 +2089,117 @@ function feedOf(realm: NonNullable<typeof world.realm>): NonNullable<NonNullable
 
 /** The view layer's way into the game (G5): the socket's sessions see the game only through this. */
 const newsListeners: Array<() => void> = [];
+// ---- The input journal and its replay (N23) ----
+
+/** After an input: once a day has turned over, the world's hash goes in the journal, for a replay to check itself against. */
+function journalCheck(): void {
+  if (!journal.on || world.day === checkedDay) return;
+  checkedDay = world.day;
+  journal.record("check", { day: world.day, hash: worldHash(world, store), parts: worldHashParts(world, store) });
+}
+
+export interface ReplayStatus {
+  mode: "recording" | "replay" | "off";
+  /** Entries in the journal (recording), or to play (replay). */
+  entries: number;
+  applied: number;
+  checks: number;
+  done: boolean;
+  diverged: string | null;
+  hash: string;
+  day: number;
+}
+
+const replayState = { applied: 0, checks: 0, done: false, diverged: null as string | null };
+
+/** Where the journal or its replay stands, with the world's hash now. */
+function journalStatus(): ReplayStatus {
+  return {
+    mode: replayEntries ? "replay" : journal.on ? "recording" : "off",
+    entries: replayEntries ? replayEntries.length : journal.length,
+    applied: replayState.applied,
+    checks: replayState.checks,
+    done: replayEntries ? replayState.done : false,
+    diverged: replayState.diverged,
+    hash: worldHash(world, store),
+    day: world.day,
+  };
+}
+
+/**
+ * Play the journal (N23 step 4): each entry through the same code it went through when it was played, in its order; the model's
+ * replies from the journal; background jobs run (or shed) where the journal says they finished; the world's hash checked at every
+ * `check`. Stops at the first divergence.
+ */
+async function playJournal(entries: InputEntry[]): Promise<void> {
+  const quiet: Emit = () => {};
+  for (const e of entries) {
+    const p = e.payload as Record<string, unknown> | null;
+    switch (e.kind) {
+      case "step":
+        await queue.run(() => {
+          move(Number(p!.dx), Number(p!.dy));
+          persist();
+        });
+        break;
+      case "tick":
+        await queue.run(() => tickNow());
+        break;
+      case "act":
+        llmReady = !!p!.llm;
+        await runAct(p!.body as Record<string, unknown>, quiet);
+        break;
+      case "combat": {
+        const fight = currentFight();
+        if (!fight) replayState.diverged ??= `replay diverged at seq ${e.seq}: a combat turn, but there is no fight`;
+        else await queue.run(() => combatTurn(fight));
+        break;
+      }
+      case "advance":
+        await queue.run(() => {
+          passHours(Number(p!.hours));
+          persist();
+        });
+        break;
+      case "bg":
+        if (!(await town.background.runNow(String(p!.key), (p!.replies ?? []) as never))) replayState.diverged ??= `replay diverged at seq ${e.seq}: background job ${String(p!.key)} finished in the journal, but it was never queued`;
+        persist();
+        break;
+      case "bg-drop":
+        if (!town.background.dropNow(String(p!.key))) replayState.diverged ??= `replay diverged at seq ${e.seq}: background job ${String(p!.key)} was shed in the journal, but it was never queued`;
+        break;
+      case "check": {
+        const got = worldHash(world, store);
+        if (got !== String(p!.hash)) {
+          // Which parts: each field of the save and each table.
+          const want = (p!.parts ?? {}) as Record<string, string>;
+          const have = worldHashParts(world, store);
+          const off = [...new Set([...Object.keys(want), ...Object.keys(have)])].filter((k) => want[k] !== have[k]).sort();
+          replayState.diverged ??= `replay diverged at seq ${e.seq}: the world's hash on day ${String(p!.day)} differs${off.length ? ` (in ${off.join(", ")})` : ""}`;
+        }
+        else replayState.checks++;
+        break;
+      }
+      case "model":
+        break;
+    }
+    if (replayLlm!.diverged) replayState.diverged ??= `${replayLlm!.diverged} (at seq ${e.seq})`;
+    if (replayState.diverged) break;
+    replayState.applied++;
+  }
+  replayState.done = true;
+  console.log(replayState.diverged ? `Replay stopped: ${replayState.diverged}` : `Replay done: ${replayState.applied} entries, ${replayState.checks} checks matched.`);
+}
+
+/** A replay is watched, not played: the player's inputs are refused. */
+const OBSERVER = "This is a replay: you can watch, not play.";
+
 const viewHost: ViewHost = {
   snapshot,
-  act: runAct,
-  move: runMove,
-  tick: runTick,
-  newGame: runNew,
+  act: (body, emit) => (replayEntries ? Promise.resolve(emit({ t: "error", text: OBSERVER })) : runAct(body, emit)),
+  move: (dx, dy) => (replayEntries ? Promise.resolve({ ok: false, log: [], reason: OBSERVER, events: [], state: snapshot() }) : runMove(dx, dy)),
+  tick: () => (replayEntries ? Promise.resolve(null) : runTick()),
+  newGame: (opts) => (replayEntries ? Promise.reject(new Error(OBSERVER)) : runNew(opts)),
   startChoices,
   crowd: crowdHere,
   land: () => (world.realm ? landOf(world.realm) : null),
@@ -2178,7 +2337,7 @@ const server = createServer(async (req, res) => {
 // One writer at a time: the save file and the database go together (N18).
 acquireSaveLock(config.saveFile);
 try {
-  startGame(process.argv.includes("--new"), startArg() ? { start: startArg()! } : {});
+  startGame(process.argv.includes("--new") && !replayEntries, startArg() ? { start: startArg()! } : {});
 } catch (err) {
   if (!(err instanceof SaveMismatchError)) throw err;
   console.error(err.message);
@@ -2188,6 +2347,10 @@ attachViews(server, viewHost);
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`The game is open at http://localhost:${PORT}`);
 });
+if (replayEntries) {
+  console.log(`Replaying ${replayEntries.length} journal entries as an observer.`);
+  void playJournal(replayEntries);
+}
 console.log(`Voices: ${voice.info.note}`);
 console.log(`Loading ${config.model}...`);
 await checkLlm();
