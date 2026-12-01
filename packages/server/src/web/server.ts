@@ -23,6 +23,8 @@ import { districtAt } from "./districtLayout.js";
 import { surrenderToJustice } from "../game/crime.js";
 import { captiveAct, isCaptive, isHeld } from "../game/law/taken.js";
 import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
+import { knownView } from "../game/society/playerWorld.js";
+import { knownRealmView } from "../view/known/map.js";
 import { reportFind, unreported } from "../game/road/wildPlaces.js";
 import { commutersNear } from "../game/road/commute.js";
 import { fieldStagesIn } from "../game/farm/day.js";
@@ -743,6 +745,7 @@ function snapshot(): Snapshot {
     board: config.market ? boardView(town) : null,
     items: itemsView(town),
     society: insideNow ? null : societyView(town, local().filter((id) => !agents[id]!.state.dormant)),
+    known: knownView(town, local().filter((id) => !agents[id]!.state.dormant)),
     player: {
       follows: Object.entries(p.follows ?? {}).map(([id, f]) => ({ id, name: f.name, why: f.why, last: f.lastKnown ? `${f.lastKnown.dead ? "dead, heard" : `last known in ${world.realm?.settlements[f.lastKnown.site ?? ""]?.name ?? "parts unknown"}`} (day ${f.lastKnown.day}, ${f.lastKnown.how})` : "not heard of since", news: f.heard.map((h) => `day ${h.day}: ${h.text} (${h.from})`) })),
       letters: (p.letters ?? []).map((l) => ({ from: l.fromName, day: l.written, text: l.text })),
@@ -2058,7 +2061,12 @@ const viewHost: ViewHost = {
   locale: () => localeOf(world.realm, town.site()),
   townSpecies: () => world.realm?.settlements[town.site()]?.species ?? null,
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
-  realm: () => (world.realm ? realmView(world.realm, { here: town.site(), heard: (id) => town.siteHere().newsSeen.includes(id), sworn: store.people.swornByFaction() }) : null),
+  realm: () => {
+    if (!world.realm) return null;
+    const v = realmView(world.realm, { here: town.site(), heard: (id) => town.siteHere().newsSeen.includes(id), sworn: store.people.swornByFaction() });
+    // The player's map shows only what they know of (N65); KNOWN_MAP=off shows the whole realm.
+    return config.society.knownMap ? knownRealmView(v, world.player) : v;
+  },
   quoteTraining: (id, skillName, hours) => {
     const skill = parseSkill(skillName);
     if (!personas[id] || !skill) return { ok: false, message: "Unknown NPC or skill.", hours: 0, money: world.player.money };

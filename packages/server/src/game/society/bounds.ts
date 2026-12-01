@@ -16,9 +16,13 @@ import { peekDisasters } from "../disaster/model.js";
 import { peekExplore } from "../explore/model.js";
 import { peekKingdoms, standing } from "../kingdoms/model.js";
 import { config } from "../../config.js";
+import type { PlayerState } from "../../npc/types.js";
+import { peekLegends } from "../legends/model.js";
+import { SEEK } from "../repute/day.js";
+import { ECHO } from "../repute/model.js";
 
 /**
- * The balance bounds of Stages 4–6 (N45–N64), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
+ * The balance bounds of Stages 4–7 (N45–N68), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
  * tune the answers (heads deciding, marriages ending feuds, laws, cures, relief), not hard caps (plans README section 22).
  */
 export interface SocietyBound {
@@ -225,6 +229,42 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     out.push({ name: "new-kingdoms-rare", phase: "N64", ok: nk.born.length <= Math.max(2, years / 3), detail: `${nk.born.length} kingdoms founded in ${years.toFixed(1)} years` });
     const old = nk.born.filter((b) => day - b.day >= 10 * year);
     out.push({ name: "kingdoms-survive-sometimes", phase: "N64", ok: old.length < 3 || old.some((b) => !b.ended || b.ended.day - b.day >= 10 * year), detail: `${old.length} founded a decade or more ago, ${old.filter((b) => !b.ended || b.ended.day - b.day >= 10 * year).length} lasted a decade` });
+  }
+  // ---- N68 ----
+  const lg = peekLegends(realm);
+  if (lg) {
+    out.push({ name: "legends-rare", phase: "N68", ok: lg.legends.length / years <= 12 && lg.eras.length <= Math.ceil(years) + 1, detail: `${lg.legends.length} legends and ${lg.eras.length} eras in ${years.toFixed(1)} years` });
+    const variants = lg.songs.filter((x) => x.variant > 0);
+    const lost = variants.filter((x) => {
+      const l = lg.legends.find((y) => y.id === x.legend);
+      return !!l && x.facts.actor !== l.facts.actor && x.facts.place !== l.facts.place;
+    });
+    out.push({ name: "songs-drift-not-explode", phase: "N68", ok: lost.length <= variants.length / 2, detail: `${variants.length} drifted songs; ${lost.length} lost both who and where` });
+  }
+  return out;
+}
+
+/** N65–N67's bounds, on the player (a long run with a scripted player, or a test's). */
+export function checkPlayerWorldBounds(realm: Realm, p: PlayerState): SocietyBound[] {
+  const out: SocietyBound[] = [];
+  const r = p.repute;
+  if (r) {
+    // No more than a few people setting out to find the player in any week (not a queue at the door).
+    const byWeek = new Map<number, number>();
+    for (const s of r.seekers) byWeek.set(Math.floor(s.day / 7), (byWeek.get(Math.floor(s.day / 7)) ?? 0) + 1);
+    const most = Math.max(0, ...byWeek.values());
+    out.push({ name: "visitors-bounded", phase: "N67", ok: most <= SEEK.perWeek, detail: `${r.seekers.length} seekers; at most ${most} in a week (cap ${SEEK.perWeek})` });
+    // Word of a deed is never stronger away than where it was done: a place with no deeds of its own sees at most half of every place's own view.
+    const cap = Object.values(r.at).reduce((a, x) => a + Math.abs(x.trust) + Math.abs(x.fear), 0) * ECHO + 0.5;
+    const worst = Object.entries(r.view).find(([site, v]) => !r.at[site] && Math.abs(v.trust) + Math.abs(v.fear) > cap);
+    out.push({ name: "reputation-local", phase: "N67", ok: !worst, detail: worst ? `${realm.settlements[worst[0]]?.name} thinks more of the player's deeds than where they were done` : `${Object.keys(r.view).length} places with word of the player; none stronger than where the deeds were done` });
+  }
+  const bz = p.life?.business;
+  if (bz && bz.ledger.length >= 14) {
+    const takings = bz.ledger.reduce((a, l) => a + l.takings, 0);
+    const costs = bz.ledger.reduce((a, l) => a + l.wages + l.tax, 0);
+    const wellRun = bz.employees.length > 0 && bz.employees.every((e) => e.owed === 0);
+    out.push({ name: "business-viable", phase: "N66", ok: !wellRun || takings > costs, detail: `${bz.ledger.length} days: takings ${takings}, wages and tax ${costs}${wellRun ? "" : " (not well run: no hands, or wages owed)"}` });
   }
   return out;
 }

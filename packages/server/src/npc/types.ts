@@ -694,6 +694,18 @@ export interface PlayerState {
   leisure?: { games?: number; rivals?: import("../game/leisure/player.js").Rival[] };
   /** A horse or a cart (N26 D2). */
   mount?: Mount;
+  /** Places the player has been to or heard of, with what they saw and when (N65, game/known/). */
+  places?: Record<string, import("../game/known/model.js").PlaceNote>;
+  /** People the player has met or heard of, with where they last knew them to be (N65). */
+  people?: Record<string, import("../game/known/model.js").PersonNote>;
+  /** The day the player's news was last taken into their places and people (N65). */
+  knownSeen?: number;
+  /** The player's own life (N66, game/life/): what they own or rent, the business they run, their household. */
+  life?: import("../game/life/model.js").Life;
+  /** How each place sees the player, the people who set out to find them, the trail they leave (N67, game/repute/). */
+  repute?: import("../game/repute/model.js").ReputeState;
+  /** Songs and tales the player has heard (N68, game/legends/): song id → where, when, and the version heard. */
+  songs?: Record<string, { day: number; site: string; variant: number }>;
 }
 
 export interface JournalEntry {

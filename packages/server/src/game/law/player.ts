@@ -1,4 +1,5 @@
 import type { PlayerState } from "../../npc/types.js";
+import { noteDeed } from "../repute/model.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { streamFor, unitFor } from "../dice.js";
 import { recordLifeEvent } from "../people/events.js";
@@ -89,7 +90,9 @@ export function breakOut(ctx: LifeCtx, p: PlayerState, prisoner: PersonRow, day:
   const seen = streamFor(realm.seed, "breakout", prisoner.id, day, hour)() < 0.5;
   store.records.end(j.id, day, "broken out");
   const witnesses = seen ? guards.slice(0, 2).map((g) => g.id) : [];
-  recordLifeEvent(realm, store, { kind: "jailbreak", actor: "player", target: prisoner.id, site: prisoner.site, day, hour, key: `${prisoner.id}:out`, details: `${p.name} broke ${prisoner.name} out of the cell`, importance: 5, witnesses });
+  const e = recordLifeEvent(realm, store, { kind: "jailbreak", actor: "player", target: prisoner.id, site: prisoner.site, day, hour, key: `${prisoner.id}:out`, details: `${p.name} broke ${prisoner.name} out of the cell`, importance: 5, witnesses });
+  // Their family may come to thank the player for it (N67).
+  noteDeed(p, { id: e.id, kind: "jailbreak", site: prisoner.site, day, target: prisoner.id });
   const id = openPlayerCase(ctx, p, "aiding_escape", prisoner.site, day, witnesses);
   return [`You get ${prisoner.name} out.${seen ? " The watch saw your face: there'll be a case against you." : " Nobody saw, this time."}`, ...(seen ? [`(${id})`] : [])];
 }

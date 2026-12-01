@@ -24,10 +24,11 @@ import { epidemicsDay } from "../epidemic/day.js";
 import { disastersDay } from "../disaster/day.js";
 import { exploreDay } from "../explore/day.js";
 import { newKingdomsDay } from "../kingdoms/day.js";
+import { legendsDay } from "../legends/day.js";
 import { config } from "../../config.js";
 
 /**
- * Stages 4–6 (N45–N64): society, power and a changing world, hooked into the day in two places.
+ * Stages 4–7 (N45–N68): society, power, a changing world and what it remembers, hooked into the day in two places.
  *
  * - `societySiteDay` is a place's own day, run after its careers and offices, both when the day is lived and in a lazy catch-up (the same
  *   function over the same stored rows and conditions, so the result is the same): families, secrets, crime, trials, faith, magic...
@@ -81,4 +82,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (config.society.exploration) timed("society.explore", () => exploreDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // Free places that hold out become kingdoms; the others answer them; new kingdoms fall or merge back (N64).
   if (config.society.newKingdoms) timed("society.kingdoms", () => newKingdomsDay(realm, day));
+  // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
+  if (config.society.legends) timed("society.legends", () => legendsDay(realm, day, opts.store ? { store: opts.store } : {}));
 }
