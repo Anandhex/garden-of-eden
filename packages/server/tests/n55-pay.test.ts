@@ -6,6 +6,7 @@ import type { LifeCtx } from "../src/game/people/step.js";
 import { declareWar } from "../src/game/realm/diplomacy.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { totalCoin } from "../src/game/realm/ledger.js";
+import { armiesSeen } from "../src/game/realm/view.js";
 import { setPolicy } from "../src/game/realm/policy.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import type { Realm, War } from "../src/game/realm/types.js";
@@ -13,6 +14,7 @@ import { armiesRealmDay, peekArmies, soldiersSiteDay, type SoldierData, type War
 import { campaignDay, campOfArmy } from "../src/game/war/campaign.js";
 import { PAY_EVERY, type PensionData } from "../src/game/war/pay.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import type { PersonRow } from "../src/store/peopleStore.js";
 
 /**
  * N55's last parts (war/pay.ts): sellswords hired from places outside the war, wages sent home through the ledger, loot, pensions, camp
@@ -63,6 +65,9 @@ describe("N55: mercenaries and wages", () => {
     }
     // Coin moved, never made.
     expect(totalCoin(realm)).toBe(coin0);
+    // The player sees their own kingdom's army on the realm map, and not a far one they have no word of.
+    const capId = realm.kingdoms[a.party.slice(2)]!.capital;
+    expect(armiesSeen(realm, capId).some((x) => x.id === a.id)).toBe(true);
     // Pay day: wages leave the capital for the soldiers' home places.
     const caps = peekArmies(realm).filter((x) => x.war === w.id).map((x) => realm.settlements[realm.kingdoms[x.party.slice(2)]!.capital]!);
     const before = caps.reduce((n, c) => n + c.treasury, 0);
@@ -114,7 +119,7 @@ describe("N55: camp fever, pensions, memorials", () => {
     soldiersSiteDay(ctx, { site: start, deaths: [] }, 3);
     // A married soldier falls in battle (a fresh realm's rows have no marriages yet: wed one).
     const sol = store.records.list<SoldierData>("soldier", (s) => s.data.war === w.id && s.site === start)[0]!;
-    const wife = store.people.loadSite(start, "full").find((x) => x.gender === "female" && x.death === null && x.job !== "child" && !x.spouse)!;
+    const wife = (store.people.loadSite(start, "full") as PersonRow[]).find((x) => x.gender === "female" && x.death === null && x.job !== "child" && !x.spouse)!;
     store.people.update(sol.a!, { spouse: wife.id });
     store.people.update(wife.id, { spouse: sol.a! });
     const r = store.people.get(sol.a!)!;
