@@ -27,6 +27,7 @@ import { denOf, guildAt } from "../thieves/guilds.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
 import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
 
 /**
@@ -211,6 +212,8 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     delete p.society!.offer;
     return societyAct(h, o.op, { ...o.args, confirm: true });
   }
+  // The player's own life (N66): its own ops, with the same offer-then-confirm.
+  if (isLifeOp(op)) return playerWorldAct(h, op, args);
   if (COSTLY.has(op) && args.confirm !== true) {
     const text = priceOf(h, op, args);
     if (!text) return { ok: false, lines: ["That can't be done here."] };
@@ -454,6 +457,8 @@ function arrivedHome(h: SocietyHost, to: string): string[] {
 
 /** The player arrives somewhere (Town.arriveAt): home after a setback, or where they fell with their pack still lying there. */
 export function societyArrive(h: SocietyHost, to: string): string[] {
+  // What the player sees of the place, their trail and their name here (N65, N67).
+  playerWorldArrive(h, to);
   const out = arrivedHome(h, to);
   if (packHere(h)) out.push("What you carried when you fell still lies here. (Recover it from the World tab.)");
   return out;

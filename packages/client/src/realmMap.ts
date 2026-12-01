@@ -71,7 +71,7 @@ export function drawRealmMap(r: RealmView, o: RealmMapOptions = {}): SVGSVGEleme
       g.append(label);
     }
     const t = svg("title", {});
-    t.textContent = `${x.name}, ${x.kind} of ${k?.name ?? "no crown"}: ${x.population} people, prosperity ${x.prosperity}`;
+    t.textContent = x.known === "heard" ? `${x.name} (heard of, never visited)` : `${x.name}, ${x.kind} of ${k?.name ?? "no crown"}: ${x.population} people, prosperity ${x.prosperity}`;
     g.append(t);
     const pick = () => o.onPick?.(x.id);
     g.addEventListener("click", pick);
