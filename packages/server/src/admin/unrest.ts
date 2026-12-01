@@ -36,12 +36,12 @@ type PrisonerData = { war: string; side: string; rank: string };
 function bandWords(ctx: AdminContext, b: { since: number; status: string; ended: number | null; data: BandData & { endWhy?: string } }): string {
   const d = b.data;
   const r = d.revolt;
-  return `against ${d.targetName} (${d.creed}), led by ${nameOf(ctx, d.leader)}, ${d.members.length} sworn since day ${b.since}${d.threats ? `, ${d.threats} threats` : ""}${d.watched !== undefined ? `; lying low until day ${d.watched}` : ""}${r ? `; rose on day ${r.day}: ${r.outcome} (${r.strength.toFixed(1)} against ${r.force.toFixed(1)}), ${r.dead.length} dead, ${r.captured.length} taken${r.broke ? ", the place broke away" : ""}` : ""}${b.status !== "open" ? `; ${b.status}${b.ended !== null ? ` day ${b.ended}` : ""}${d.endWhy ? ` (${d.endWhy})` : ""}` : ""}`;
+  return `against ${d.targetName} (${d.creed}), led by ${nameOf(ctx, d.leader)}, ${d.members.length} sworn since day ${b.since}${d.threats ? `, ${d.threats} threats` : ""}${d.ambushes?.length ? `, ${d.ambushes.length} ambushes (${d.ambushes.filter((a) => a.won).length} won, ${d.ambushes.reduce((n, a) => n + a.dead.length, 0)} dead)` : ""}${d.sabotage?.length ? `, ${d.sabotage.length} sabotage (${d.sabotage.at(-1)!.what})` : ""}${d.watched !== undefined ? `; lying low until day ${d.watched}` : ""}${r ? `; rose on day ${r.day}: ${r.outcome} (${r.strength.toFixed(1)} against ${r.force.toFixed(1)}), ${r.dead.length} dead, ${r.captured.length} taken${r.broke ? ", the place broke away" : ""}` : ""}${b.status !== "open" ? `; ${b.status}${b.ended !== null ? ` day ${b.ended}` : ""}${d.endWhy ? ` (${d.endWhy})` : ""}` : ""}`;
 }
 
 function runawayWords(ctx: AdminContext, r: { a: string | null; since: number; status: string; data: RunawayData }): string {
   const d = r.data;
-  return `${nameOf(ctx, r.a)} ran from ${placeName(ctx, d.from)} on day ${r.since}${d.master ? `, from ${nameOf(ctx, d.master)}` : ""}${d.festival ? " (a festival night)" : ""}${d.bounty ? `; bounty ${d.bounty}` : ""}${d.refuge ? `; making for ${placeName(ctx, d.refuge)}` : ""}: ${d.end ? `${d.end.how} on day ${d.end.day} (${d.end.why})` : r.status}`;
+  return `${nameOf(ctx, r.a)} ran from ${placeName(ctx, d.from)} on day ${r.since}${d.master ? `, from ${nameOf(ctx, d.master)}` : ""}${d.festival ? " (a festival night)" : ""}${d.bounty ? `; bounty ${d.bounty}` : ""}${d.refuge ? `; making for ${placeName(ctx, d.refuge)}` : ""}${(d as RunawayData & { helped?: number }).helped !== undefined ? "; helped in by the player" : ""}: ${d.end ? `${d.end.how} on day ${d.end.day} (${d.end.why})` : r.status}`;
 }
 
 /** The Society card's unrest sections. */
@@ -60,6 +60,10 @@ export function unrestCardSections(ctx: AdminContext): AdminSection[] {
       ...view.map((k): Row => [kingdomName(ctx, k.kingdom), `unrest ${k.unrest}${k.refs.length ? ` from ${k.refs.length} pieces of news` : ""}; ${[k.response && k.response !== "none" ? `answer: ${k.response}` : "", k.curfew === "dusk" ? "curfew from dusk" : "", k.crackdown && k.crackdown !== "none" ? `crackdown ${k.crackdown}` : "", k.tax_relief === "lowered" ? "taxes lowered" : ""].filter(Boolean).join(", ") || "no laws against unrest"}`, `place:${realm.kingdoms[k.kingdom]?.capital ?? ""}`]),
       ...(st?.responses ?? []).slice(-12).reverse().map((r): Row => [`Day ${r.day}: ${kingdomName(ctx, r.kingdom)}`, `${r.response} at unrest ${r.unrest} (${r.why})`]),
       ...Object.entries(st?.nobles ?? {}).map(([k, f]): Row => [`Nobles against ${kingdomName(ctx, k)}`, realm.factions[f]?.name ?? f]),
+      // Freed serfs (unrest/freed.ts): the crown's grant, and each place's serfs freed by it.
+      ...Object.entries(st?.manumit ?? {}).map(([k, d]): Row => [`${kingdomName(ctx, k)} freed serfs`, `granted day ${d}; ${Object.entries(st?.freed ?? {}).filter(([site]) => realm.settlements[site]?.kingdom === k).reduce((n, [, f]) => n + f.n, 0)} freed so far in ${Object.keys(st?.freed ?? {}).filter((site) => realm.settlements[site]?.kingdom === k).length} places`]),
+      // The runaways clause in treaties (unrest/bounty.ts).
+      ...realm.treaties.filter((t) => t.clauses?.includes("return_runaways")).map((t): Row => [`Treaty ${t.a.slice(2)}–${t.b.slice(2)}`, `${t.kind} with a clause to return runaways${t.broken ? `; broken by ${t.broken.by} day ${t.broken.day}` : ""}`]),
     ],
   });
   if (store) {
@@ -87,6 +91,9 @@ export function unrestCardSections(ctx: AdminContext): AdminSection[] {
           ...g.data.raids.slice(-5).reverse().map((r): Row => [`  raid, day ${r.day}`, `on ${placeName(ctx, r.at)}: ${r.won ? `won, ${r.freed.length} freed` : "beaten off"}`, `place:${r.at}`]),
         ]),
       });
+    // N59 (unrest/bounty.ts): bounties on runaways posted on the boards.
+    const bounties = store.jobs.list((j) => j.kind === "runaway");
+    if (bounties.length > 0) out.push({ title: `Runaway bounties (N59): ${bounties.filter((j) => j.status === "open").length} on the boards`, rows: bounties.slice(-20).reverse().map((j): Row => [placeName(ctx, j.site), `${j.title}: ${j.reward} copper, ${j.status}${j.holder ? ` (held by ${nameOf(ctx, j.holder)})` : ""}`, refOf(ctx, j.target)]) });
     // N47: smuggling runs on the road now.
     const runsNow = store.records.open<SmuggleData>("smuggle");
     if (runsNow.length > 0 || store.records.list("smuggle").length > 0)
@@ -107,7 +114,7 @@ export function unrestCardSections(ctx: AdminContext): AdminSection[] {
         const members = Object.entries(f.members);
         const loyalty = members.length ? Math.round(members.reduce((a, [, m]) => a + m.loyalty, 0) / members.length) : 0;
         return [
-          [realm.factions[f.id]?.name ?? f.id, `${f.kind.replace(/_/g, " ")} seated at ${placeName(ctx, f.seat)}: ${members.length} members, loyalty ${loyalty} on average; ${f.victories} won, ${f.defeats} lost; stores ${f.stores}${f.owed ? `; owes ${f.owed} in wages${f.unpaidSince !== undefined ? ` since day ${f.unpaidSince}` : ""}` : ""}${f.bounty ? `; ${f.bounty.amount} on its head from ${nameOf(ctx, f.bounty.by)}` : ""}${f.betrayed ? `; betrayed by ${nameOf(ctx, f.betrayed.by)} day ${f.betrayed.day} (${f.betrayed.why})` : ""}`, `place:${f.seat}`],
+          [realm.factions[f.id]?.name ?? f.id, `${f.kind.replace(/_/g, " ")} seated at ${placeName(ctx, f.seat)}: ${members.length} members, loyalty ${loyalty} on average; ${f.victories} won, ${f.defeats} lost; stores ${f.stores}; purse ${realm.factions[f.id]?.wealth ?? 0}${f.served?.length ? `; fought in ${f.served.length} wars` : ""}${f.owed ? `; owes ${f.owed} in wages${f.unpaidSince !== undefined ? ` since day ${f.unpaidSince}` : ""}` : ""}${f.bounty ? `; ${f.bounty.amount} on its head from ${nameOf(ctx, f.bounty.by)}` : ""}${f.betrayed ? `; betrayed by ${nameOf(ctx, f.betrayed.by)} day ${f.betrayed.day} (${f.betrayed.why})` : ""}`, `place:${f.seat}`],
           ...members.slice(0, 12).map(([id, m]): Row => [`  ${nameOf(ctx, id)}`, `${m.rank}, loyalty ${Math.round(m.loyalty)}, wage ${m.wage}, since day ${m.joined}`, refOf(ctx, id)]),
           ...f.log.slice(-5).reverse().map((l): Row => [`  day ${l.day}`, l.text]),
         ];
