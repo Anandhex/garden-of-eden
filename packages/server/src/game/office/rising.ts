@@ -54,12 +54,9 @@ export function raiseRow(realm: Realm, store: WorldStore, rowId: string, day: nu
       rose: `repute:${r.id}`,
     },
     day,
+    // Named by the person, not by a counter, so it is the same whenever the day is worked out.
+    id,
   );
-  // Named by the person, not by a counter, so it is the same whenever the day is worked out.
-  delete realm.figures[fig.id];
-  realm.next--;
-  fig.id = id;
-  realm.figures[id] = fig;
   fig.person = r.id;
   fig.ambition = traits.ambition;
   fig.loyalty = traits.loyalty;

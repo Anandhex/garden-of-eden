@@ -1,3 +1,4 @@
+import { newId } from "../realm/ids.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { PlayerState } from "../../npc/types.js";
 import type { WorldStore } from "../db.js";
@@ -86,7 +87,7 @@ export function foundPlayerFaction(ctx: LifeCtx, p: PlayerState, o: { kind: Play
   if (p.money < COST[o.kind]) return { ok: false, lines: [`You need ${COST[o.kind]} copper to start it.`] };
   if (o.kind === "company" && (p.renown ?? 0) < 10) return { ok: false, lines: ["Nobody would follow a sellsword nobody has heard of."] };
   p.money -= COST[o.kind];
-  const id = `pf${realm.next++}`;
+  const id = newId(realm, "pf");
   const fac = addFaction(realm, { id, name: o.name, kind: AS_KIND[o.kind], ...(o.kind === "trading_house" ? { trade: "merchants" as const } : {}), creed: o.creed, leader: PLAYER, members: [], seat: seat.id, branches: o.kind === "rebels" || o.kind === "liberation" ? [] : [seat.id], wealth: 0, founded: day, stances: {}, rows: 0 });
   for (const other of Object.values(realm.factions)) {
     if (other.id === id || other.dissolved !== undefined) continue;

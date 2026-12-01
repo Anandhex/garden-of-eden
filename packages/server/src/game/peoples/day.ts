@@ -232,13 +232,8 @@ export function cleverRises(ctx: LifeCtx, id: string, day: number): string | nul
   const figId = `fig-r-${id}`;
   if (realm.figures[figId]) return figId;
   const rng = seededRng(Math.floor(unitFor(realm.seed, "clever-rises", id) * 2 ** 31));
-  const next = realm.next;
-  const fig = makeFigure(realm, rng, { role: "commoner", home: r.site, tier: "E", age: Math.floor((day - r.born_day) / config.daysPerYear), gender: r.gender === "female" ? "female" : "male", name: r.name, species: r.species, renown: TALKER_RENOWN, wealth: 0, rose: `person:${id}` }, day);
-  delete realm.figures[fig.id];
-  realm.next = next;
-  fig.id = figId;
+  const fig = makeFigure(realm, rng, { role: "commoner", home: r.site, tier: "E", age: Math.floor((day - r.born_day) / config.daysPerYear), gender: r.gender === "female" ? "female" : "male", name: r.name, species: r.species, renown: TALKER_RENOWN, wealth: 0, rose: `person:${id}` }, day, figId);
   fig.person = id;
-  realm.figures[figId] = fig;
   // No place name in the deed: deeds become lore, and lore names only names the realm's talk already knows (n12's invented-name check).
   addDeed(fig, "came to live among folk not of their own kind");
   store.people.update(id, { figure: figId });

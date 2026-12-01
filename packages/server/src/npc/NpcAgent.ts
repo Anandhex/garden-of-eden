@@ -295,7 +295,7 @@ export class NpcAgent {
     const knowing = { ...this.persona, knows: knowsOf(this.persona, s) };
     for (const { entry } of lookupLore(knowing, line, undefined, new Set(world.recentEvents)).known) {
       // Realm news they tell is news the player now has, from them (N33).
-      const news = entry.kind === "news" ? /^realm\.(rn\d+)$/.exec(entry.id) : null;
+      const news = entry.kind === "news" ? /^realm\.(rn\w+)$/.exec(entry.id) : null;
       if (news) playerLearns(player, `n:${news[1]}`, "told", world.day, { from: this.persona.id, accuracy: s.learned[entry.id] === "rumour" ? 0.7 : 1, text: entry.text });
       const fact = `lore:${entry.id}`;
       if ((player.facts ?? []).includes(fact)) continue;

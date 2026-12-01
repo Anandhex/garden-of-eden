@@ -1,3 +1,4 @@
+import { newId } from "./ids.js";
 import type { DirectorPush, Realm, RealmNews } from "./types.js";
 import { causesFor } from "../stories/cause.js";
 
@@ -29,10 +30,10 @@ export const MAX_PUSHES = 80;
  * so each place hears it when a traveller brings it (`reachesAt`, game/road/exchange.ts).
  * `names`: proper names in it, for the lore's invented-name check.
  */
-export function realmNews(realm: Realm, day: number, at: string | null, kind: string, text: string, importance: number, names: string[] = [], extra: { why?: string; people?: string[]; causedBy?: string[] } = {}): void {
+export function realmNews(realm: Realm, day: number, at: string | null, kind: string, text: string, importance: number, names: string[] = [], extra: { why?: string; people?: string[]; causedBy?: string[] } = {}): string {
   const all = [...new Set([...names, ...namesIn(realm, text)])];
   const people = [...new Set([...(extra.people ?? []), ...peopleNamed(realm, all)])];
-  const id = `rn${realm.next++}`;
+  const id = newId(realm, "rn");
   const causedBy = causesFor(`n:${id}`, extra.causedBy);
   if (at && realm.settlements[at]) hear(realm, at, id, day);
   realm.news.push({
@@ -53,6 +54,7 @@ export function realmNews(realm: Realm, day: number, at: string | null, kind: st
     for (let i = 1; i < realm.news.length; i++) if (realm.news[i]!.importance < realm.news[drop]!.importance) drop = i;
     realm.news.splice(drop, 1);
   }
+  return id;
 }
 
 /** The figures (ids) whose names are among `names`. Names are unique in a realm (takenNames), so a name is enough. */

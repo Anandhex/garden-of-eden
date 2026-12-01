@@ -1,4 +1,5 @@
 import { lettersDay } from "../follow/letters.js";
+import { inSiteDay } from "../realm/ids.js";
 import type { KnownEntry } from "../../npc/types.js";
 import { storiesDay } from "../stories/detect.js";
 import { livenessFor, saveLiveness } from "../stories/liveness.js";
@@ -82,7 +83,7 @@ export function catchUp(ctx: LifeCtx, site: string, toDay: number): SiteStep[] {
     const from = seq.stepped;
     const to = Math.min(toDay, from + config.daysPerYear);
     timed("catchup.year", () => {
-      for (let d = from + 1; d <= to; d++) {
+      for (let d = from + 1; d <= to; d++) inSiteDay(site, d, () => {
         const step = stepSite(ctx, site, d);
         riseDay(ctx, step, d);
         reviewDay(ctx, step, d);
@@ -100,7 +101,7 @@ export function catchUp(ctx: LifeCtx, site: string, toDay: number): SiteStep[] {
         officesSiteDay(ctx.realm, ctx.store, site, d);
         societySiteDay(ctx, step, d);
         out.push(step);
-      }
+      });
     });
     seq = people.seq(site);
   }
@@ -157,33 +158,36 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
       if (lazy.has(id) && !watched.has(id)) continue;
       // Anything behind is brought up to yesterday first (a place that was lazy, or newly live).
       const behind = catchUp(ctx, id, day - 1);
-      const step = stepSite(ctx, id, day);
-      result.steps.push(...behind, step);
-      riseDay(ctx, step, day);
-      reviewDay(ctx, step, day);
-      // The place the player is watching talks and quarrels hour by hour as the day passes (town.ts), not all at once.
-      chatterDay(ctx, step, day, { hourly: watched.has(id) });
-      gossipDay(ctx, step, day, { hourly: watched.has(id) });
-      choiceDay(ctx, step, day);
-      // Games at the inn, contest days (N41): the watched place's tables are played by the hour.
-      leisureDay(ctx, step, day, { hourly: watched.has(id) });
-      // What the day's dead held passes to their kin or their killer (N43).
-      inheritDay(ctx, step, day);
-      // The fields outside the place (N26G): sown, worked, damaged and reaped by its people; the harvest is its food.
-      if (config.fields) timed("fields.day", () => fieldsDay(realm, store, id, day));
-      // The crimes seen today are judged by the place's head (N26J).
-      justiceDay(realm, store, id, day);
-      // Those whose class no longer fits their quarter move when a house is free (N26H).
-      rehouse(realm, store, id, day);
-      // Its graves (N31).
-      marksSiteDay(realm, store, id, day);
-      ambitionDay(ctx, step, day);
-      // Its posts, its townsfolk asked to join, audits of its townsfolk keepers, what the realm owes them, risers (N69).
-      timed("offices.site", () => officesSiteDay(realm, store, id, day));
-      // Families, secrets, crime and the law, faith and magic, culture (N45–N59): the place's own day of them.
-      societySiteDay(ctx, step, day);
-      // A place whose people were never rolled keeps its number (ensureLivePeople makes them first).
-      if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
+      // What the place's day makes is named by the place (ids.ts), as it is when a lazy place's day is worked out later.
+      inSiteDay(id, day, () => {
+        const step = stepSite(ctx, id, day);
+        result.steps.push(...behind, step);
+        riseDay(ctx, step, day);
+        reviewDay(ctx, step, day);
+        // The place the player is watching talks and quarrels hour by hour as the day passes (town.ts), not all at once.
+        chatterDay(ctx, step, day, { hourly: watched.has(id) });
+        gossipDay(ctx, step, day, { hourly: watched.has(id) });
+        choiceDay(ctx, step, day);
+        // Games at the inn, contest days (N41): the watched place's tables are played by the hour.
+        leisureDay(ctx, step, day, { hourly: watched.has(id) });
+        // What the day's dead held passes to their kin or their killer (N43).
+        inheritDay(ctx, step, day);
+        // The fields outside the place (N26G): sown, worked, damaged and reaped by its people; the harvest is its food.
+        if (config.fields) timed("fields.day", () => fieldsDay(realm, store, id, day));
+        // The crimes seen today are judged by the place's head (N26J).
+        justiceDay(realm, store, id, day);
+        // Those whose class no longer fits their quarter move when a house is free (N26H).
+        rehouse(realm, store, id, day);
+        // Its graves (N31).
+        marksSiteDay(realm, store, id, day);
+        ambitionDay(ctx, step, day);
+        // Its posts, its townsfolk asked to join, audits of its townsfolk keepers, what the realm owes them, risers (N69).
+        timed("offices.site", () => officesSiteDay(realm, store, id, day));
+        // Families, secrets, crime and the law, faith and magic, culture (N45–N59): the place's own day of them.
+        societySiteDay(ctx, step, day);
+        // A place whose people were never rolled keeps its number (ensureLivePeople makes them first).
+        if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
+      });
     }
     syncRisen(ctx, day);
     // A risen townsperson whose figure died today (an adventurer lost on a job, N42) dies as a row here, after their place was
