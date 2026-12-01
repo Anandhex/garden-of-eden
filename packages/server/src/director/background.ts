@@ -1,4 +1,5 @@
 import { budgets, kindRank, PROTECTED_KINDS, type CallKind } from "../budgets.js";
+import { bgContext, type BgFrame, type ModelReply } from "../game/share/inputs.js";
 
 /**
  * Background model work (planning, summaries, quest flavour): low priority, one job
@@ -30,6 +31,13 @@ export interface BackgroundOptions {
   maxWaitMs?: number;
   /** A job was dropped without running. */
   onDrop?: (job: BackgroundJob) => void;
+  /** A job finished and applied its result, with the model replies it had (N23: the input journal). */
+  onDone?: (job: BackgroundJob, replies: ModelReply[]) => void;
+  /**
+   * Held (N23, a replay): jobs wait in the queue and never run or drop on their own; the replay runs or drops each at the point the
+   * journal says it did (`runNow`, `dropNow`), since when a job finishes depends on real time.
+   */
+  held?: boolean;
 }
 
 export class BackgroundWork {
@@ -42,6 +50,8 @@ export class BackgroundWork {
   private readonly avgMs: (kind: CallKind) => number;
   private readonly maxWaitMs: number;
   private readonly onDrop?: (job: BackgroundJob) => void;
+  private readonly onDone?: (job: BackgroundJob, replies: ModelReply[]) => void;
+  private readonly held: boolean;
 
   constructor(
     private readonly abort: () => void = () => {},
@@ -50,6 +60,8 @@ export class BackgroundWork {
     this.avgMs = o.avgMs ?? ((kind) => budgets.model.expectedMs[kind]);
     this.maxWaitMs = o.maxWaitMs ?? budgets.model.maxQueueWaitMs;
     this.onDrop = o.onDrop;
+    this.onDone = o.onDone;
+    this.held = o.held ?? false;
   }
 
   add(job: BackgroundJob): void {
@@ -90,11 +102,34 @@ export class BackgroundWork {
 
   /** Wait until the queue is empty (tests, and the CLI's /wait which has time to spare). */
   async drain(): Promise<void> {
+    if (this.held) return;
     while (this.current || (this.queue.length > 0 && !this.paused)) await new Promise((r) => setTimeout(r, 5));
+  }
+
+  /** A replay (held): run the queued job with this key now, with the replies the journal has for it. False if no such job is queued. */
+  async runNow(key: string, replies: ModelReply[]): Promise<boolean> {
+    const i = this.queue.findIndex((j) => j.key === key);
+    if (i < 0) return false;
+    const [job] = this.queue.splice(i, 1);
+    await bgContext.run({ key, replies: [], replay: [...replies] }, () => job!.run());
+    this.done++;
+    return true;
+  }
+
+  /** A replay (held): drop the queued job with this key now (its fallback runs). False if no such job is queued. */
+  dropNow(key: string): boolean {
+    const i = this.queue.findIndex((j) => j.key === key);
+    if (i < 0) return false;
+    const [job] = this.queue.splice(i, 1);
+    this.dropped++;
+    job!.fallback?.();
+    this.onDrop?.(job!);
+    return true;
   }
 
   /** Too long a queue: drop the least protected jobs, newest first, until the wait is bearable. */
   private shed(): void {
+    if (this.held) return;
     while (this.estimatedWait() > this.maxWaitMs) {
       let worst = -1;
       for (let i = 0; i < this.queue.length; i++) {
@@ -118,13 +153,16 @@ export class BackgroundWork {
   }
 
   private async pump(): Promise<void> {
-    if (this.current || this.paused) return;
+    if (this.current || this.paused || this.held) return;
     const job = this.next();
     if (!job) return;
     this.current = job;
     try {
-      await job.run();
+      // The replies this job gets are held with it, and journaled only if it finishes (an aborted job's never applied).
+      const frame: BgFrame = { key: job.key, replies: [] };
+      await bgContext.run(frame, () => job.run());
       this.done++;
+      this.onDone?.(job, frame.replies);
     } catch {
       // A cancelled job was already put back by pause(); anything else is dropped.
       if (!this.paused) this.failed++;

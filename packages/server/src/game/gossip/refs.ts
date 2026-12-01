@@ -1,23 +1,26 @@
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
 import type { LifeCtx } from "../people/step.js";
 import { parseDeath } from "../people/death.js";
+import { storyById } from "../stories/detect.js";
 
 /**
  * What can be known (N33): a ref says what. `n:<realmNewsId>` is realm news, `d:<personId>` the death of a townsperson (from their
  * record, so every death can be gossip without an event per death), `e:<eventId>` an event in the archive. More kinds come with later
  * phases (`s:` a secret: N46); `describeKnown` (describe.ts) says what a person would say of one.
  */
-export type RefKind = "n" | "d" | "e" | "i" | "s" | "r";
+export type RefKind = "n" | "d" | "e" | "i" | "s" | "r" | "t";
 
 export const newsRef = (newsId: string): string => `n:${newsId}`;
 export const deathRef = (personId: string): string => `d:${personId}`;
 export const eventRef = (eventId: string): string => `e:${eventId}`;
 /** A notable item (N43): knowing it, to recognise it. */
 export const itemRef = (itemId: string): string => `i:${itemId}`;
+/** A story (N20): the tale of a chain of events, told as a rumour ("did you hear how the miller's feud ended?"). */
+export const storyRef = (storyId: string): string => `t:${storyId}`;
 
 export function parseRef(ref: string): { kind: RefKind; id: string } | null {
   const k = ref[0];
-  if ((k === "n" || k === "d" || k === "e" || k === "i" || k === "s" || k === "r") && ref[1] === ":" && ref.length > 2) return { kind: k, id: ref.slice(2) };
+  if ((k === "n" || k === "d" || k === "e" || k === "i" || k === "s" || k === "r" || k === "t") && ref[1] === ":" && ref.length > 2) return { kind: k, id: ref.slice(2) };
   return null;
 }
 
@@ -30,6 +33,11 @@ export function importanceOf(ctx: LifeCtx, ref: string): number {
   if (r.kind === "s") return 0;
   // A rumour someone made up (N52): as juicy as its claim.
   if (r.kind === "r") return (ctx.store.records?.get(r.id)?.data as { weight?: number } | undefined)?.weight ?? 0;
+  // A story (N20): as good a tale as its score, never more than the gravest news.
+  if (r.kind === "t") {
+    const st = storyById(ctx.store, r.id);
+    return st ? Math.max(4, Math.min(9, Math.round(st.score / 3))) : 0;
+  }
   if (r.kind === "d") {
     const row = ctx.store.people.get(r.id);
     if (!row) return 0;
@@ -58,6 +66,11 @@ export function placeOfRef(ctx: LifeCtx, ref: string): string | null {
   }
   if (r.kind === "i") return ctx.store.notables?.get(r.id)?.made_site ?? null;
   if (r.kind === "s" || r.kind === "r") return ctx.store.records?.get(r.id)?.site ?? null;
+  // A story happened where it ended.
+  if (r.kind === "t") {
+    const st = storyById(ctx.store, r.id);
+    return st ? (ctx.store.eventById(st.sink)?.site ?? null) : null;
+  }
   // An event happens where it happened for good: asked about for every row of every speaker, so kept.
   let sites = eventSites.get(ctx.store);
   if (!sites || sites.size > 20000) eventSites.set(ctx.store, (sites = new Map()));

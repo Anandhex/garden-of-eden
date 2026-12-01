@@ -16,6 +16,8 @@ export interface AdminContext {
   store: WorldStore | null;
   /** Requests waiting in the server's queue, for the health panel. */
   queueLength(): number;
+  /** N23: the input journal, or the replay of one (game/share/inputs.ts): where it stands and the world's hash now. */
+  journal?: (o?: { hash?: boolean }) => unknown;
   /** The one thing the admin view changes: the clock. Absent in tests that don't need it. */
   time?: AdminTimeControls;
 }

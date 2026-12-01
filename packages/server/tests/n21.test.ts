@@ -8,8 +8,12 @@ import type { GameEvent } from "../src/game/events.js";
 import { recordLifeEvent } from "../src/game/people/events.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
-import { CALLBACK, callbacks, canTell, choicesBehind, findCallbacks, isPlayerChoice, tellCallbacks } from "../src/game/stories/callbacks.js";
+import { CALLBACK, callbacks, canTell, choicesBehind, findCallbacks, heardCallback, isPlayerChoice, offerCallback, tellCallbacks } from "../src/game/stories/callbacks.js";
 import type { PlayerState } from "../src/npc/types.js";
+import { NpcAgent } from "../src/npc/NpcAgent.js";
+import { createNpcState } from "../src/npc/state.js";
+import { createTestWorld } from "../src/world/world.js";
+import { FakeProvider, hale, say } from "./helpers.js";
 
 function setup() {
   const realm = generateRealm(1, 1);
@@ -86,9 +90,60 @@ describe("N21: telling through the journal", () => {
     const ends = [chain({ actor: "player", kind: "spared" }, 1, 2), chain({ actor: "player", kind: "gift" }, 1, 2), chain({ actor: "player", kind: "theft" }, 1, 2)].map((c) => c.at(-1)!.id);
     findCallbacks(realm, store, 3);
     const p = player(ends);
-    expect(tellCallbacks(realm, store, p, 4, nameOf)).toHaveLength(1);
+    // The journal leaves a talker the first chance to tell it.
     expect(tellCallbacks(realm, store, p, 4, nameOf)).toHaveLength(0);
     expect(tellCallbacks(realm, store, p, 5, nameOf)).toHaveLength(1);
+    expect(tellCallbacks(realm, store, p, 5, nameOf)).toHaveLength(0);
+    expect(tellCallbacks(realm, store, p, 6, nameOf)).toHaveLength(1);
     expect(p.journal).toHaveLength(2);
+  });
+});
+
+describe("N21: told by someone who knows", () => {
+  it("a talker who knows only how it ended is offered nothing; one who knows both ends gets one line of facts to tell", () => {
+    const { realm, store, chain, nameOf } = setup();
+    const c = chain({ actor: "player", kind: "spared" }, 2, 2);
+    findCallbacks(realm, store, 4);
+    const placeOf = (s: string) => realm.settlements[s]?.name;
+    expect(offerCallback(store, (id) => id === c.at(-1)!.id, 5, nameOf, placeOf)).toBeNull();
+    const offer = offerCallback(store, () => true, 5, nameOf, placeOf)!;
+    expect(offer.line).toMatch(/spared Odo \(day 2\), and that it led to this: Odo led a raid on the mill/);
+    expect(offer.names).toContain("Odo");
+  });
+
+  it("told when the reply names who or where; a reply that doesn't leaves it for another chance", () => {
+    const { realm, store, chain, nameOf } = setup();
+    const c = chain({ actor: "player", kind: "spared" }, 2, 2);
+    findCallbacks(realm, store, 4);
+    const p = player();
+    const offer = offerCallback(store, () => true, 5, nameOf, (s) => realm.settlements[s]?.name)!;
+    expect(heardCallback(realm, store, p, offer, "Fine weather for it.", { id: "t_mara", name: "Mara" }, 5, nameOf)).toBe(false);
+    expect(callbacks(store, { pending: true })).toHaveLength(1);
+    expect(heardCallback(realm, store, p, offer, "That Odo you let go? He's leading raids now.", { id: "t_mara", name: "Mara" }, 5, nameOf)).toBe(true);
+    expect(callbacks(store)[0]!.told).toEqual({ day: 5, by: "npc", npc: "t_mara" });
+    expect(p.journal![0]!.text).toMatch(/Mara told you how it went\./);
+    const told = store.eventsOfDay(5).find((e) => e.kind === "callback-told")!;
+    expect(told).toMatchObject({ actor: "t_mara", target: "player" });
+    expect(told.causedBy).toEqual([c.at(-1)!.id, c[0]!.id]);
+    // One a day, so nothing more is offered today.
+    expect(offerCallback(store, () => true, 5, nameOf, () => undefined)).toBeNull();
+  });
+});
+
+describe("N21: in a conversation", () => {
+  it("the talker's prompt carries the line, and a reply naming Odo marks it told by them", async () => {
+    const { realm, store, chain, nameOf } = setup();
+    chain({ actor: "player", kind: "spared" }, 2, 2);
+    findCallbacks(realm, store, 4);
+    const p = player();
+    const llm = new FakeProvider([say("You let Odo go, and now Odo raids the mill. Funny how things turn.")]);
+    const agent = new NpcAgent(hale, llm, undefined, createNpcState(hale));
+    agent.callback = () => {
+      const offer = offerCallback(store, () => true, 5, nameOf, (s) => realm.settlements[s]?.name);
+      return offer ? { line: offer.line, heard: (reply) => void heardCallback(realm, store, p, offer, reply, { id: hale.id, name: hale.name }, 5, nameOf) } : null;
+    };
+    await agent.respond("Any news?", createTestWorld());
+    expect(llm.lastUser()).toContain("it led to this: Odo led a raid on the mill");
+    expect(callbacks(store)[0]!.told).toMatchObject({ by: "npc", npc: hale.id });
   });
 });

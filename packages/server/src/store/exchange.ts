@@ -1,12 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { z } from "zod";
-import type { WorldStore } from "../game/db.js";
+import { WorldStore as WorldStoreCtor, type WorldStore } from "../game/db.js";
 import { MIN_SAVE_VERSION, SAVE_VERSION, SaveSchema, saveWorld, type SavedWorld } from "../game/save.js";
 import { TABLES, type TableName } from "./schema.js";
 import { checksOf, type Check } from "../game/share/snapshots.js";
 import { chronicleOf, type ChronicleEntry } from "../game/share/chronicle.js";
+import { INPUT_KINDS, journalOf, type InputEntry } from "../game/share/inputs.js";
 
 /**
  * Exporting and importing a world (N18): one gzip of one JSON document, `.mbworld`,
@@ -31,14 +32,21 @@ export interface MbWorld {
   checks?: Check[];
   /** The realm's history as recorded text, the truth (N23): the same file on every machine. */
   chronicle?: ChronicleEntry[];
+  /**
+   * The last session's input journal (N23): the world when it began (a gzipped `.mbworld`, base64) and everything from outside that
+   * changed it since, in order. Holds everything the player typed.
+   */
+  journal?: { startDay: number; start: string; inputs: InputEntry[] };
 }
 
 /** The world and its tables as one document. Embedding vectors in `memories` are included (recall must replay the same), and they are large. */
-export function exportWorld(world: SavedWorld, store: WorldStore): MbWorld {
+export function exportWorld(world: SavedWorld, store: WorldStore, o: { journal?: boolean } = {}): MbWorld {
   const tables = Object.fromEntries((Object.keys(TABLES) as TableName[]).map((t) => [t, store.dumpTable(t)])) as MbWorld["tables"];
   const checks = checksOf(store);
   const chronicle = world.realm ? chronicleOf(world.realm, store, { view: "truth" }) : [];
-  return { format: FORMAT, version: FORMAT_VERSION, saveVersion: SAVE_VERSION, exportedDay: world.day, world, tables, ...(checks.length ? { checks } : {}), ...(chronicle.length ? { chronicle } : {}) };
+  const j = o.journal === false ? null : journalOf(store);
+  const journal = j ? { startDay: j.startDay, start: Buffer.from(j.start).toString("base64"), inputs: j.inputs } : null;
+  return { format: FORMAT, version: FORMAT_VERSION, saveVersion: SAVE_VERSION, exportedDay: world.day, world, tables, ...(checks.length ? { checks } : {}), ...(chronicle.length ? { chronicle } : {}), ...(journal ? { journal } : {}) };
 }
 
 export const encodeMbWorld = (doc: MbWorld): Buffer => gzipSync(JSON.stringify(doc));
@@ -71,9 +79,11 @@ export function parseMbWorld(raw: unknown): MbWorld {
     if (!rows.success) throw new ImportError(`Table ${table} is not sound: ${rows.error.issues[0]?.path.join(".")} ${rows.error.issues[0]?.message}`);
     tables[table] = rows.data;
   }
-  const extra = raw as { checks?: unknown; chronicle?: unknown };
+  const extra = raw as { checks?: unknown; chronicle?: unknown; journal?: unknown };
   const checks = z.array(z.object({ day: z.number().int(), hash: z.string() })).safeParse(extra.checks);
   const chronicle = z.array(z.object({ day: z.number().int(), kind: z.string(), text: z.string(), chain: z.array(z.string()).optional() })).safeParse(extra.chronicle);
+  const entry = z.object({ seq: z.number().int(), day: z.number().int(), hour: z.number().int(), minute: z.number().int(), kind: z.enum(INPUT_KINDS), payload: z.unknown() });
+  const journal = z.object({ startDay: z.number().int(), start: z.string(), inputs: z.array(entry) }).safeParse(extra.journal);
   return {
     format: FORMAT,
     version: head.data.version,
@@ -83,6 +93,7 @@ export function parseMbWorld(raw: unknown): MbWorld {
     tables,
     ...(checks.success ? { checks: checks.data } : {}),
     ...(chronicle.success ? { chronicle: chronicle.data as ChronicleEntry[] } : {}),
+    ...(journal.success ? { journal: journal.data as MbWorld["journal"] & object } : {}),
   };
 }
 
@@ -121,4 +132,24 @@ export function importWorld(doc: MbWorld, o: { saveFile: string; store: WorldSto
   });
   saveWorld(o.saveFile, world, o.store);
   return world;
+}
+
+/**
+ * Set up a replay of a world's journal (N23): the world as its last session began goes into `dir` as a save (`world.json`, `world.db`),
+ * and the entries into `inputs.json`. Run the game with the returned `env` and it replays them as an observer (REPLAY_INPUTS).
+ * `to` stops after the last entry of that game day.
+ */
+export function prepareReplay(doc: MbWorld, dir: string, o: { to?: number } = {}): { env: Record<string, string>; entries: number; startDay: number } {
+  if (!doc.journal) throw new ImportError("This world has no input journal to replay (it was exported before N23's journal, or with JOURNAL=off).");
+  mkdirSync(dir, { recursive: true });
+  const start = decodeMbWorld(Buffer.from(doc.journal.start, "base64"));
+  const saveFile = join(dir, "world.json");
+  const dbFile = join(dir, "world.db");
+  const store = new WorldStoreCtor(dbFile);
+  importWorld(start, { saveFile, store, force: true });
+  store.close();
+  const inputs = o.to === undefined ? doc.journal.inputs : doc.journal.inputs.filter((e) => e.day <= o.to!);
+  const inputsFile = join(dir, "inputs.json");
+  writeFileSync(inputsFile, JSON.stringify(inputs));
+  return { env: { SAVE_FILE: saveFile, DB_FILE: dbFile, DEATHS_FILE: join(dir, "deaths.json"), REPLAY_INPUTS: inputsFile }, entries: inputs.length, startDay: doc.journal.startDay };
 }
