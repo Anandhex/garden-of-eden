@@ -12,7 +12,7 @@ import { bardTours, fadeLegends, legendsFromStories, LEGENDS, raiseMonuments } f
 import { legendsOf, type Legend, type Song } from "../src/game/legends/model.js";
 import { songsToWord, writeSongWords } from "../src/game/legends/words.js";
 import { businessDay, childrenJoin, lifeAct, lifePlayerDay, type LifeHost } from "../src/game/life/day.js";
-import { HIREABLE, lifeOf } from "../src/game/life/model.js";
+import { HIREABLE, lifeOf, type Business } from "../src/game/life/model.js";
 import { playerClaim } from "../src/game/market/player.js";
 import { playerLearns } from "../src/game/playerKnowledge.js";
 import { partyName } from "../src/game/realm/diplomacy.js";
@@ -141,7 +141,7 @@ describe("N66: a farm and a shop, stock, courting and marrying, handing on, chil
     expect(s.food).toBeGreaterThan(food - 0.0001);
     expect(shop!.ledger.reduce((a, l) => a + (l.inputs ?? 0), 0)).toBeGreaterThan(0);
     // Too many hands for a small market: what isn't sold stays on the shelf, up to a few days' worth.
-    const bz = { id: "bzt", kind: "workshop" as const, site: home, holding: "x", trade: "smith", employees: hands.slice(2, 12).map((r) => ({ id: r.id, name: r.name, role: "labourer" as const, wage: 1, loyalty: 80, since: 0, owed: 0, stolen: 0 })), ledger: [], totals: { takings: 0, wages: 0, tax: 0, short: 0 }, since: world.day };
+    const bz: Business = { id: "bzt", kind: "workshop" as const, site: home, holding: "x", trade: "smith", employees: hands.slice(2, 12).map((r) => ({ id: r.id, name: r.name, role: "labourer" as const, wage: 1, loyalty: 80, since: 0, owed: 0, stolen: 0 })), ledger: [], totals: { takings: 0, wages: 0, tax: 0, short: 0 }, since: world.day };
     for (let d = world.day + 1; d <= world.day + 6; d++) businessDay(realm, store, p, bz, d);
     const demand = Math.max(2, Math.ceil(s.population / 40));
     expect(bz.stock).toBeGreaterThan(0);
