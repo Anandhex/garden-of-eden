@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import type { LoreEntry } from "../../npc/knowledge.js";
 import type { PlayerState } from "../../npc/types.js";
 import type { Realm } from "../realm/types.js";
@@ -63,12 +64,15 @@ export function legendLore(realm: Realm, site: string): LoreEntry[] {
   const out: LoreEntry[] = [];
   for (const song of songsAt(realm, site).slice(0, 4)) {
     const l = st.legends.find((x) => x.id === song.legend);
-    if (!l) continue;
+    if (!l || l.faded !== undefined) continue;
     out.push({ id: `realm.song_${song.id}`, kind: "history", name: l.title, aliases: [l.title.replace(/^the /, ""), ...(song.facts.actor ? [song.facts.actor] : [])], keywords: ["song", "songs", "ballad", "tale", "bard", "past", "history", "remember"], text: `Folk in ${s.name} ${song.form === "tale" ? "tell the tale" : "sing the song"} of ${l.title}: "${song.text}"` });
   }
   for (const e of st.eras) {
     out.push({ id: `realm.era_${e.id}`, kind: "history", name: e.name, aliases: [e.name.replace(/^the /, "")], keywords: ["era", "years", "past", "history", "old days", "time"], text: `Those years are called ${e.name}${e.end === undefined ? ", and they are not over" : ""}.` });
   }
+  const mon = Object.entries(st.monuments ?? {}).find(([, m]) => m.site === site);
+  const ml = mon ? st.legends.find((l) => l.id === mon[0]) : undefined;
+  if (ml) out.push({ id: `realm.monument_${ml.id}`, kind: "history", name: `the monument to ${ml.title}`, aliases: ["monument", "the stone"], keywords: ["monument", "statue", "stone", "past", "history", "remember"], text: `In ${s.name}'s square stands a monument to ${ml.title}, raised in year ${Math.floor((mon![1].day - 1) / config.daysPerYear) + 1}.` });
   const named = st.names[`site:${site}`];
   if (named) out.push({ id: `realm.named_${site}`, kind: "history", name: named.name, aliases: [named.name.replace(/^the /, "")], keywords: ["named", "called", "quarter", "place"], text: `Part of ${s.name} is called ${named.name}, after ${st.legends.find((l) => l.id === named.legend)?.title ?? "what happened there"}.` });
   return out;

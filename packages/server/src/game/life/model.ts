@@ -11,7 +11,7 @@ import type { Realm, Settlement } from "../realm/types.js";
 export interface Holding {
   id: string;
   site: string;
-  kind: "house" | "workshop";
+  kind: "house" | "workshop" | "land" | "shop";
   /** The building on the place's map (a house's index), or null for a workshop on a lot the head granted. */
   building: number | null;
   how: "owned" | "rented";
@@ -34,6 +34,8 @@ export interface Employee {
   /** 0..100: paid on time and treated well, it rises; unpaid, it falls; low, they skim and then leave. */
   loyalty: number;
   since: number;
+  /** A talker (the player's own grown child, N66 decision 7) rather than a townsperson row. */
+  talker?: boolean;
   /** Days of wages owed. */
   owed: number;
   /** Copper they have skimmed, all told (the player finds out from the ledger's short days, not from this). */
@@ -51,10 +53,19 @@ export interface LedgerDay {
   short: number;
   /** The player was elsewhere that day. */
   away: boolean;
+  /** Copper spent on raw stock at the place's market, and lots left unsold at the end of the day. */
+  inputs?: number;
+  stock?: number;
 }
+
+export type BusinessKind = "workshop" | "farm" | "shop";
 
 export interface Business {
   id: string;
+  /** A workshop makes a trade's goods; a farm works a field lot and sells grain into the place's stores; a shop sells wares bought at market. Absent: a workshop (older saves). */
+  kind?: BusinessKind;
+  /** Lots made and not yet sold (N10: what the market didn't take today waits for tomorrow's buyers, up to a few days' worth). */
+  stock?: number;
   site: string;
   holding: string;
   /** What it makes: a trade's goods (N40's trades by name). */
@@ -69,7 +80,12 @@ export interface Business {
 
 export interface Life {
   holdings: Holding[];
+  /** The workshop (one). */
   business?: Business;
+  /** A farm and a shop, at most one of each (N66 decision 3). */
+  others?: Business[];
+  /** Property the player handed on (the will carried out, or the kingdom's law when no will names anyone). */
+  given?: Array<{ day: number; to: string; name: string; what: string[]; by: "will" | "law" }>;
   /** Whom the player's property goes to if they give it up (decision 6: no heir handover on death; the will stays). */
   will?: { heir: string; name: string; day: number };
   next: number;
@@ -88,6 +104,21 @@ export const TRADES: Record<string, { goods: string; price: number }> = {
   carpenter: { goods: "furniture", price: 5 },
   baker: { goods: "bread", price: 2 },
 };
+/** A farm's and a shop's goods (a field lot's grain is sold into the place's stores; a shop's wares are bought at market and sold on). */
+export const OTHER_KINDS: Record<Exclude<BusinessKind, "workshop">, { goods: string; price: number; trade: string }> = {
+  farm: { goods: "grain", price: 2, trade: "farm" },
+  shop: { goods: "wares", price: 5, trade: "shop" },
+};
+/** Raw stock bought at the place's market for each lot made: this share of its price (a farm's seed is its own). */
+export const INPUT_SHARE: Record<BusinessKind, number> = { workshop: 0.35, farm: 0.1, shop: 0.6 };
+/** Unsold lots kept: this many days of the place's demand. */
+export const STOCK_DAYS = 3;
+export const kindOf = (bz: Pick<Business, "kind">): BusinessKind => bz.kind ?? "workshop";
+/** Every business the player runs. */
+export const businessesOf = (life: Pick<Life, "business" | "others"> | undefined): Business[] => (life ? [...(life.business ? [life.business] : []), ...(life.others ?? [])] : []);
+export const landPrice = (s: Pick<Settlement, "kind" | "prosperity">): number => Math.round(housePrice(s) * 0.8);
+export const shopPrice = (s: Pick<Settlement, "kind" | "prosperity">): number => Math.round(housePrice(s) * 1.2);
+
 /** Jobs a person can leave for the player's wage: hired hands and journeymen of a trade, never a master with a shop of their own. */
 export const HIREABLE = new Set(["labourer", "porter", "apprentice", "washer", "weaver", "potter", "carpenter", "cobbler", "tailor", "baker", "farmer", "servant"]);
 

@@ -97,10 +97,22 @@ export function playerPeople(realm: Realm, p: PlayerState, day: number, feel: (i
     const n = people[id]!;
     const at = n.last ? (n.last.dead ? `dead, as you heard ${ago(day, n.last.day)}` : `last known at ${placeName(realm, n.last.site)} (${ago(day, n.last.day)}, ${n.last.how === "seen" ? "you saw them" : n.last.how}; ${sureWords(n.last.sure)})`) : "you don't know where they are";
     const f = feel(id);
-    return { text: `${followed.has(id) ? "★ " : ""}${n.name}: ${at}${n.met !== undefined ? "" : "; you've only heard of them"}${f ? `; they seem ${f} of you` : ""}.` };
+    const about = [n.what ? `${/^[aeiou]/i.test(n.what) ? "an" : "a"} ${n.what}` : null, n.side ? `of ${n.side}` : null].filter(Boolean).join(" ");
+    const kin = n.kin?.length ? ` (${n.kin.join("; ")})` : "";
+    return { text: `${followed.has(id) ? "★ " : ""}${n.name}${about ? `, ${about}` : ""}${kin}: ${at}${n.met !== undefined ? "" : "; you've only heard of them"}${f ? `; they seem ${f} of you` : ""}.` };
   });
   if (rows.length === 0) rows.push({ text: "Nobody yet. People you meet, and people the news names, go here." });
   return { title: "People you know", rows };
+}
+
+/** What word of a place's crown and wars said, when it is newer than what they saw there. */
+function toldWords(realm: Realm, n: NonNullable<PlayerState["places"]>[string], day: number): string {
+  const t = n.told;
+  if (!t || (n.seen && n.seen.day >= t.day)) return "";
+  const parts: string[] = [];
+  if (t.kingdom !== undefined) parts.push(t.kingdom ? `it is ${realm.kingdoms[t.kingdom]?.name ?? "a crown's"}` : "it answers to no crown");
+  if (t.war !== undefined) parts.push(t.war ? "there is war there" : "there is peace there");
+  return parts.length > 0 ? ` Last you heard (${ago(day, t.day)}), ${parts.join(" and ")}.` : "";
 }
 
 /** Places the player has been to or heard of, with what they saw (dated) and how the place seems to see them. */
@@ -114,8 +126,9 @@ export function playerPlaces(realm: Realm, p: PlayerState, day: number, limit = 
     if (n.seen) {
       const s = n.seen;
       const how = axesWords(p.repute?.view[id]);
-      rows.push({ text: `${name} (as you saw it ${ago(day, s.day)}): ${s.kingdom ? `of ${s.kingdom}` : "free of any crown"}, about ${s.population} people under ${s.head ?? "no one"}; food ${s.food}, ${s.fortune}${s.mood ? `, folk ${s.mood}` : ""}${s.dangers.length > 0 ? `. Dangers: ${s.dangers.join(", ")}` : ""}.${how ? ` They seem to think you ${how}.` : ""}` });
-    } else if (n.heard) rows.push({ text: `${name}: heard of ${ago(day, n.heard.day)} (${n.heard.from}); you've never been.${n.news?.length ? ` You've heard ${n.news.length} piece${n.news.length === 1 ? "" : "s"} of news from there.` : ""}` });
+      const prices = s.prices && Object.keys(s.prices).length > 0 ? ` Prices then: ${Object.entries(s.prices).map(([k, v]) => `${k} ${v}c`).join(", ")}.` : "";
+      rows.push({ text: `${name} (as you saw it ${ago(day, s.day)}): ${s.kingdom ? `of ${s.kingdom}` : "free of any crown"}${s.atWar ? ", at war" : ""}, about ${s.population} people under ${s.head ?? "no one"}; food ${s.food}, ${s.fortune}${s.mood ? `, folk ${s.mood}` : ""}${s.dangers.length > 0 ? `. Dangers: ${s.dangers.join(", ")}` : ""}.${prices}${toldWords(realm, n, day)}${how ? ` They seem to think you ${how}.` : ""}` });
+    } else if (n.heard) rows.push({ text: `${name}: heard of ${ago(day, n.heard.day)} (${n.heard.from}); you've never been.${toldWords(realm, n, day)}${n.news?.length ? ` You've heard ${n.news.length} piece${n.news.length === 1 ? "" : "s"} of news from there.` : ""}` });
   }
   if (rows.length === 0) rows.push({ text: "Nowhere yet." });
   return { title: "Places you know", rows };

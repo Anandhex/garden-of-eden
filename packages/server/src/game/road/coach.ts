@@ -1,3 +1,4 @@
+import { gateRefusal } from "../repute/day.js";
 import { buildTimeline, graphOf, journeyLine, type JourneyRoad, type RoadData } from "@garden-of-eden/shared";
 import { formatMoney } from "../money.js";
 import type { Town } from "../town.js";
@@ -70,6 +71,9 @@ export function quoteCoach(town: Town, to: string, minute: number): CoachQuote {
   if (!here || !dest || dest.way) return no(`There's no place called "${to}".`);
   if (dest.id === here.id) return no(`You're already in ${dest.name}.`);
   if (here.kind === "hamlet" || here.kind === "village") return no(`${here.name} is too small to have a coach: there's one from the larger towns.`);
+  // The coach stops at the gate like anyone (N67): where the guards would turn the player away, the coachman won't take them.
+  const refused = gateRefusal(realm, town.store, town.world.player, dest.id, town.world.day);
+  if (refused) return no(`The coachman shakes his head: ${refused.charAt(0).toLowerCase()}${refused.slice(1)}`);
   const data: RoadData = landOf(realm).data;
   const way = mainWay(data, here.id, dest.id);
   if (!way) return no(`No coach runs from ${here.name} to ${dest.name}: it is not on the main roads.`);

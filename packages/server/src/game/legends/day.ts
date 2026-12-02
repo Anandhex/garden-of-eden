@@ -3,6 +3,9 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
 import { unitFor } from "../dice.js";
 import { neighbours } from "../realm/generate.js";
+import { sink } from "../realm/ledger.js";
+import { stories } from "../stories/detect.js";
+import { siteMap } from "../../web/sites.js";
 import type { Realm, RealmNews } from "../realm/types.js";
 import { legendId, legendsOf, type Era, type Facts, type Legend, type LegendKind, type LegendsState, type Song } from "./model.js";
 
@@ -42,6 +45,15 @@ export const LEGENDS = {
   placesCount: 10,
   /** Dead at a place that name a feature of it. */
   nameDead: 8,
+  /** An N20 story this well scored (and closed) becomes a legend. */
+  storyAt: 24,
+  /** A legend this heavy gets a monument from its crown, at most one every `monumentGap` days in the realm. */
+  monumentAt: 20,
+  monumentGap: 24,
+  /** Once a year an unsung legend older than a year loses this share of its weight; under `at` and two years old, it fades. */
+  fade: 0.2,
+  /** A bard takes their place's songs on the road every this many days. */
+  tourEvery: 14,
 } as const;
 
 const KIND_OF: Record<string, LegendKind> = { revolt: "revolt", breakaway: "revolt", uprising: "revolt", dragon: "dragon", war: "war", peace: "war", siege: "war", politics: "crown", crown: "crown", death: "hero", fallen: "fall", outbreak: "plague", plague: "plague", epidemic: "plague", fire: "disaster", flood: "disaster", drought: "disaster", collapse: "disaster" };
@@ -254,7 +266,7 @@ export function nameEras(realm: Realm, st: LegendsState, day: number): Era | nul
   }
   const latest = st.eras.reduce((m, e) => Math.max(m, e.start), -Infinity);
   if (day - latest < config.daysPerYear) return null;
-  const best = st.legends.filter((l) => !l.era && l.weight >= LEGENDS.eraAt).sort((a, b) => b.weight - a.weight || a.day - b.day)[0];
+  const best = st.legends.filter((l) => !l.era && l.faded === undefined && l.weight >= LEGENDS.eraAt).sort((a, b) => b.weight - a.weight || a.day - b.day)[0];
   if (!best) return null;
   const era: Era = { id: legendId(st, "er"), name: eraName(best), start: best.day, legends: [best.id], kind: best.kind };
   best.era = era.id;
@@ -287,12 +299,118 @@ export function nameFeatures(st: LegendsState, day: number): number {
   return n;
 }
 
+/** A story's title as a legend's: "The quarrel between A and B: an insult, …" → "the quarrel between A and B". */
+const storyTitle = (t: string): string => {
+  const head = t.split(":")[0]!.replace(/\.$/, "").trim();
+  return head ? head.charAt(0).toLowerCase() + head.slice(1) : "an old story";
+};
+
+/** Step 1 (stories): the best of N20's stories, once they have ended, become legends too (decision 1). */
+export function legendsFromStories(realm: Realm, st: LegendsState, store: WorldStore | undefined): Legend[] {
+  if (!store) return [];
+  const seen = new Set(st.stories ?? []);
+  const made: Legend[] = [];
+  for (const story of stories(store, 20)) {
+    if (story.score < LEGENDS.storyAt || story.open || seen.has(story.id)) continue;
+    seen.add(story.id);
+    const nameOf = (id: string) => store.people.get(id)?.name ?? realm.figures[id]?.name ?? null;
+    const actor = story.people.filter((x) => x !== "player").map(nameOf).find((x) => !!x) ?? null;
+    const place = story.places.find((x) => !!realm.settlements[x]) ?? null;
+    const kind: LegendKind = story.deaths > 0 ? "hero" : "deed";
+    const facts: Facts = { actor, deed: story.summary, target: story.people.filter((x) => x !== "player").map(nameOf).filter((x) => !!x && x !== actor)[0] ?? null, place, placeName: place ? realm.settlements[place]!.name : null, dead: story.deaths, outcome: null };
+    const weight = Math.round(story.score / 2);
+    const l: Legend = { id: legendId(st, "lg"), kind, title: storyTitle(story.title), facts, refs: story.refs.slice(0, 6).map((r) => `e:${r}`), people: story.people.filter((x) => !!realm.figures[x]), day: story.lastDay, last: story.lastDay, base: weight, weight, story: story.id };
+    st.legends.push(l);
+    made.push(l);
+  }
+  st.stories = [...seen].slice(-200);
+  return made;
+}
+
+/** Step 5 (monuments): a legend heavy enough gets a stone at its place, paid for by its crown's seat (decision 6). */
+export function raiseMonuments(realm: Realm, st: LegendsState, day: number, store?: WorldStore): string[] {
+  if (!store) return [];
+  const mons = (st.monuments ??= {});
+  const last = Object.values(mons).reduce((m, x) => Math.max(m, x.day), -Infinity);
+  if (day - last < LEGENDS.monumentGap) return [];
+  const l = st.legends.filter((x) => !x.faded && !mons[x.id] && x.weight >= LEGENDS.monumentAt && x.facts.place && ["hero", "war", "revolt", "dragon", "fall"].includes(x.kind)).sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0];
+  if (!l) return [];
+  const s = realm.settlements[l.facts.place!];
+  if (!s || s.abandoned || s.way) return [];
+  const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
+  const seat = k ? realm.settlements[k.capital] : s;
+  if (!seat) return [];
+  const cost = Math.min(300, Math.floor(seat.treasury * 0.1));
+  if (cost < 20) return [];
+  const m = siteMap(s, "village", realm);
+  const z = m.zones.find((x) => x.id === "square") ?? m.zones[0];
+  if (!z) return [];
+  sink(realm, `s:${seat.id}`, cost, `a monument to ${l.title}`, undefined, day);
+  const id = `monument:${l.id}`;
+  store.marks.add({ id, site: s.id, kind: "memorial", x: z.x0 + 1, y: z.y0, w: 1, h: 1, building: null, ref: l.id, label: `a monument to ${l.title}${k ? `, raised by the crown of ${k.name}` : ""}`, since: day, ends: null, data: JSON.stringify({ legend: l.id }) });
+  mons[l.id] = { site: s.id, day, by: k ? `k:${k.id}` : `s:${s.id}`, cost };
+  return [id];
+}
+
+/** Legends fade (decision 7): once a year, one nobody sings and that hasn't grown in a year loses weight; light and old, it is forgotten. */
+export function fadeLegends(st: LegendsState, day: number): number {
+  if (day % config.daysPerYear !== 0) return 0;
+  let n = 0;
+  for (const l of st.legends) {
+    if (l.faded !== undefined || day - l.last <= config.daysPerYear) continue;
+    const sung = st.songs.some((s) => s.legend === l.id && Object.keys(s.sung).length > 0);
+    if (sung) continue;
+    l.weight = Math.round(l.weight * (1 - LEGENDS.fade) * 10) / 10;
+    if (l.weight < LEGENDS.at && day - l.last > 2 * config.daysPerYear) {
+      l.faded = day;
+      n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * Bards on the road (decision 3): every fortnight the innkeeper of a place that sings songs walks to the biggest inn town within two
+ * roads that sings none of them, and sings them there. A real person by id; one a fortnight in the realm.
+ */
+export function bardTours(realm: Realm, st: LegendsState, day: number, store?: WorldStore): string[] {
+  if (!store || day % LEGENDS.tourEvery !== 0) return [];
+  const singing = [...new Set(st.songs.flatMap((s) => Object.keys(s.sung)))].sort();
+  for (const from of singing) {
+    const s = realm.settlements[from];
+    if (!s || s.abandoned) continue;
+    const songs = st.songs.filter((x) => x.sung[from] !== undefined);
+    const legends = new Set(songs.map((x) => x.legend));
+    const near = new Set<string>();
+    for (const a of neighbours(realm, from)) {
+      near.add(a.id);
+      for (const b of neighbours(realm, a.id)) if (b.id !== from) near.add(b.id);
+    }
+    const to = [...near]
+      .map((id) => realm.settlements[id]!)
+      .filter((x) => !!x && !x.abandoned && (x.buildings.inn ?? 0) > 0 && !st.songs.some((y) => legends.has(y.legend) && y.sung[x.id] !== undefined))
+      .sort((a, b) => b.population - a.population || a.id.localeCompare(b.id))[0];
+    if (!to) continue;
+    const bard = (store.people.loadSite(from, "full") as PersonRow[]).filter((r) => r.death === null && r.job === "innkeeper" && !r.away).sort((a, b) => a.id.localeCompare(b.id))[0];
+    if (!bard) continue;
+    for (const song of songs) song.sung[to.id] ??= day;
+    (st.tours ??= []).push({ who: bard.id, name: bard.name, from, to: to.id, day, songs: songs.map((x) => x.id) });
+    if (st.tours.length > 20) st.tours.splice(0, st.tours.length - 20);
+    return [bard.id];
+  }
+  return [];
+}
+
 /** The realm's day for N68. Reads the realm's news and people; writes only `realm.society.legends`. */
 export function legendsDay(realm: Realm, day: number, opts: { store?: WorldStore } = {}): void {
   const st = legendsOf(realm);
   legendsFromNews(realm, st, day);
+  legendsFromStories(realm, st, opts.store);
   composeSongs(realm, st, day, opts.store);
   spreadSongs(realm, st, day);
+  bardTours(realm, st, day, opts.store);
   nameEras(realm, st, day);
   nameFeatures(st, day);
+  raiseMonuments(realm, st, day, opts.store);
+  fadeLegends(st, day);
 }

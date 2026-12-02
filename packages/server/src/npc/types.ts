@@ -700,6 +700,8 @@ export interface PlayerState {
   people?: Record<string, import("../game/known/model.js").PersonNote>;
   /** The day the player's news was last taken into their places and people (N65). */
   knownSeen?: number;
+  /** Wars the player has heard of (N65): realm war id → the day they first heard, and whether word of its end has reached them. */
+  warsHeard?: Record<string, { day: number; ended?: number }>;
   /** The player's own life (N66, game/life/): what they own or rent, the business they run, their household. */
   life?: import("../game/life/model.js").Life;
   /** How each place sees the player, the people who set out to find them, the trail they leave (N67, game/repute/). */

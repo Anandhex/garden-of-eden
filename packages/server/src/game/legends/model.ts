@@ -43,6 +43,10 @@ export interface Legend {
   weight: number;
   /** The era it named, if it did. */
   era?: string;
+  /** Made from an N20 story (`st:<id>`) rather than realm news. */
+  story?: string;
+  /** The day it faded from memory (unsung, and its weight worn down): kept in the truth, gone from lore. */
+  faded?: number;
 }
 
 export interface Song {
@@ -66,6 +70,8 @@ export interface Song {
   text: string;
   /** Where it is sung, and since when. */
   sung: Record<string, number>;
+  /** The model wrote the words (`song` call kind), through the invented-name check; else the template's. */
+  worded?: "model" | "template";
 }
 
 export interface Era {
@@ -86,6 +92,12 @@ export interface LegendsState {
   eras: Era[];
   /** Names a place's feature took from a legend: `site:<id>` → name. Derived road and map data stay as they are; this is an override. */
   names: Record<string, { name: string; day: number; legend: string }>;
+  /** Monuments raised to legends (legend id → where, when, by whom and at what cost), N68 decision 6. */
+  monuments?: Record<string, { site: string; day: number; by: string; cost: number }>;
+  /** Bards on the road: who went from where to where, with which songs (the last few). */
+  tours?: Array<{ who: string; name: string; from: string; to: string; day: number; songs: string[] }>;
+  /** Stories looked at up to (score), so a story is made a legend once. */
+  stories?: string[];
 }
 
 export function legendsOf(realm: Realm): LegendsState {

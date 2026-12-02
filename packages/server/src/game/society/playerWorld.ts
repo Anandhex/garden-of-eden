@@ -25,7 +25,11 @@ export function playerWorldDay(h: SocietyHost, day: number): string[] {
   const out: string[] = [];
   const talkers = Object.values(h.agents).filter((a) => !a.isDead);
   knownPlayerDay({ realm, store: h.store, player: p, talkers }, day);
-  if (config.society.repute) out.push(...reputePlayerDay({ realm, store: h.store, player: p, rulesAt: (site) => (h.world.sites?.[site]?.rules as unknown as Array<Record<string, unknown>> | undefined) ?? null }, day));
+  const talker = (id: string) => {
+    const t = h.world.talkers?.[id];
+    return t ? { name: t.persona.name, site: t.site, alive: h.world.npcStates?.[id]?.outcome !== "dead" } : null;
+  };
+  if (config.society.repute) out.push(...reputePlayerDay({ realm, store: h.store, player: p, talker, rulesAt: (site) => (h.world.sites?.[site]?.rules as unknown as Array<Record<string, unknown>> | undefined) ?? null }, day));
   out.push(...lifePlayerDay(h, day));
   if (config.society.legends && p.site && !p.road) out.push(...hearSongs(realm, p, p.site, day));
   return out;

@@ -37,6 +37,7 @@ export const CALL_KINDS = [
   "choice-reason", // why an NPC did what they did, in their own voice, when asked or pinned (N38; fallback: the score parts in words)
   "item-name", // a famous item's name (N43; fallback: "<the slain>'s Bane", "the <maker>'s <kind>")
   "item-legend", // a named item's two-sentence legend (N43; fallback: a template from its deeds)
+  "song", // a bard's song or tale of a legend, worded from its facts (N68; fallback: the template ballad)
   "banter", // table talk at a game the player watches (N41; the lowest: no line at all without it)
   "identity", // `npm run gen` writing a new character: not part of play
 ] as const;
@@ -91,6 +92,7 @@ export const budgets = {
       taunt: num("BUDGET_CALLS_TAUNT", 4),
       "item-name": num("BUDGET_CALLS_ITEM_NAME", 4),
       "item-legend": num("BUDGET_CALLS_ITEM_LEGEND", 4),
+      song: num("BUDGET_CALLS_SONG", 3),
       banter: num("BUDGET_CALLS_BANTER", 6),
       identity: num("BUDGET_CALLS_IDENTITY", 10),
     } as Record<CallKind, number>,
@@ -120,6 +122,7 @@ export const budgets = {
       taunt: 1500,
       "item-name": 1500,
       "item-legend": 2500,
+      song: 2500,
       banter: 1500,
       identity: 5000,
     } as Record<CallKind, number>,

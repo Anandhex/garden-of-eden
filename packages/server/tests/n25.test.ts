@@ -151,37 +151,32 @@ describe("N25.6 a famine kills where it struck", () => {
 });
 
 describe("N25.9 level of detail never changes outcomes", () => {
-  it("a lazy place caught up at day 60 is the place that ran daily", () => {
+  // Several seeds (issue #6). A lazy place's days are worked out at the end of the live places' day (people/world.ts), before the risen
+  // are synced, the day's stories are found and the realm's next day reads its numbers: nothing reads it stale. Its ids are its own
+  // (realm/ids.ts). Before, only seeds 2 and 8 of 1–12 held at 25 days: the realm read a lazy place's population before its catch-up,
+  // fair-goers carried its news as of then, and war levies fell on its stale people.
+  it.each([1, 5, 8, 12])("a lazy place caught up is the place that ran daily (seed %i)", (seed) => {
     // Fields off (N26G): a place's harvests and the realm's daily food accounting interleave differently when the place is worked
     // out late, so a lazy place keeping fields isn't the daily one to the copper. That's a known gap (stage-2 What differs).
     const fields = config.fields;
     config.fields = false;
-    // Epidemics stay on (N61). They used to be switched off here: a lazy place's day took ids from the realm's shared counter, so its catch-up
-    // numbered a faction one off the daily place's. What a place's day makes is now named by the place and the day (realm/ids.ts, issue #6).
     try {
-    // Seed 10: here the lazy place and the live one do not move each other's food and coin. (Where they do, the lazy
-    // place's population number lags until its catch-up and the realm's economy reads it: lazy is for budgets only.) Seed 2 was
-    // that seed until N69: offices and faction membership change the realm's numbers, and on seed 2 the lag now reaches gossip by
-    // day 61 (its crowding is recorded from the lagging number on day 3, as before N69; seeds 10 and 11 hold at 25 and 61 days).
-    // Seed 10 was that seed until Stage 3: fair-goers of the lazy place visit the live one (N41), and what they tell there is as of
-    // their home's last catch-up, so on seed 10 the lag reaches the live place's knowledge. Seed 12 was that seed until the N22 balance
-    // fixes: shared id counters (realm.next) and id-keyed dice carried the lag (a war numbered w1028 instead of w1025 levies other men). A
-    // place's day now has its own ids (realm/ids.ts), but most seeds still part within 25 days (of 1–12, seeds 2 and 8 hold): the realm still
-    // reads a lazy place's numbers before its catch-up, and fair-goers carry its news as of then. That is the rest of issue #6.
-    const a = world(8);
-    const b = world(8);
-    const lazy = [...b.live].find((id) => id !== home(b.realm))!;
-    advanceWorld(a.realm, a.store, days(61, 25), { live: a.live });
-    config.peopleLazy = lazy;
-    advanceWorld(b.realm, b.store, days(61, 25), { live: b.live, settleLazy: true });
-    config.peopleLazy = "";
-    const rows = (w: ReturnType<typeof world>) => JSON.stringify(w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 })));
-    expect(rows(b)).toBe(rows(a));
-    // The people, their counters and every event they made are the same. (A lazy place's population *number* is as of its
-    // last catch-up, so the realm's coin, which reads it, can differ by a few copper while it is behind: that is why lazy is only for budgets.)
-    expect(worldHash({}, b.store)).toBe(worldHash({}, a.store));
+      const a = world(seed);
+      const b = world(seed);
+      const lazy = [...b.live].find((id) => id !== home(b.realm))!;
+      advanceWorld(a.realm, a.store, days(61, 25), { live: a.live });
+      config.peopleLazy = lazy;
+      advanceWorld(b.realm, b.store, days(61, 25), { live: b.live, settleLazy: true });
+      config.peopleLazy = "";
+      const rows = (w: ReturnType<typeof world>) => JSON.stringify(w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 })));
+      expect(rows(b)).toBe(rows(a));
+      // The people, their counters, every event they made, what they know, and the realm's numbers.
+      expect(worldHash({}, b.store)).toBe(worldHash({}, a.store));
+      expect(JSON.stringify(b.realm.settlements)).toBe(JSON.stringify(a.realm.settlements));
+      expect(JSON.stringify(b.realm.coin)).toBe(JSON.stringify(a.realm.coin));
     } finally {
       config.fields = fields;
+      config.peopleLazy = "";
     }
   });
   it("the same seed gives the same people", () => {
