@@ -23,7 +23,3 @@ export function liveSites(realm: Pick<Realm, "settlements">, startSite?: string,
   return new Set(spec.split(",").map((s) => s.trim()).filter((id) => realm.settlements[id]));
 }
 
-/** Places whose days are only worked out when something needs them (`config.peopleLazy`). */
-export function lazySites(spec: string = config.peopleLazy): Set<string> {
-  return new Set(spec.split(",").map((s) => s.trim()).filter(Boolean));
-}

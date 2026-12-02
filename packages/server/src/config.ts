@@ -78,8 +78,6 @@ export const config = {
   // PEOPLE_LIVE says where: "all" (every settlement), "slice" (the start town and its nearest neighbour; the rest of the realm
   // keeps its population as a number), "off", or a comma-separated list of settlement ids. Needs the database.
   peopleLive: process.env.PEOPLE_LIVE ?? "all",
-  // Settlements whose days are only worked out when something needs them (comma-separated ids): the result is the same as daily.
-  peopleLazy: process.env.PEOPLE_LAZY ?? "",
   /** Townsfolk pass what they know on to each other (N33). GOSSIP=off turns it off. */
   gossip: (process.env.GOSSIP ?? "on") !== "off",
   /** Townsfolk who meet greet, snub, insult and quarrel, and a wronged person may seek revenge (N37). CHATTER=off turns it off. */

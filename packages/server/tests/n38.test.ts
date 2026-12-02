@@ -15,7 +15,7 @@ import { temperatureOf, weights, reasonOf } from "../src/game/choice/score.js";
 import { MAX_RUN } from "../src/game/choice/weights.js";
 import { protectedSet } from "../src/game/choice/protect.js";
 import { liveSites } from "../src/game/people/live.js";
-import { advanceWorld, settle } from "../src/game/people/world.js";
+import { advanceWorld } from "../src/game/people/world.js";
 import { CLASS_RANK, CrowdSim, type CrowdDay, type SocialClass, type Townsperson } from "@garden-of-eden/shared";
 import { addGrievance } from "../src/game/chatter/grievance.js";
 import { intentsOn } from "../src/game/choice/intents.js";
@@ -50,7 +50,6 @@ vi.setConfig({ testTimeout: 240_000 });
 
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
 beforeEach(() => {
-  config.peopleLazy = "";
   config.gossip = true;
   config.chatter = true;
   config.realm = true;
@@ -429,21 +428,6 @@ describe("N38 step 6: townsfolk at coarse grain", () => {
     expect(run()).toBe(run());
   });
 
-  it("a place worked out later chooses what it would have chosen on the day", () => {
-    config.choice.mode = "all";
-    for (const k of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[k]!.cap = 0;
-    const run = (lazy: boolean) => {
-      const w = realmWorld(1);
-      advanceWorld(w.realm, w.store, 2, { live: w.live });
-      config.peopleLazy = lazy ? w.start : "";
-      advanceWorld(w.realm, w.store, 12, { live: w.live });
-      if (lazy) settle(w.ctx, w.start, 12);
-      const mine = (id: unknown) => w.store.people.get(String(id))?.site === w.start;
-      return JSON.stringify({ rels: w.store.dumpTable("relationships").filter((r) => mine(r.a)), events: w.store.dumpTable("events").filter((e) => String(e.site) === w.start && String(e.id).includes("choice:")) });
-    };
-    const live = run(false);
-    expect(run(true)).toBe(live);
-  });
 });
 
 // ---------- a real town, over days ----------

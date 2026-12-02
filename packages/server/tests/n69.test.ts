@@ -52,7 +52,6 @@ const season = Math.max(1, Math.floor(Y / 4));
 const TAX = Math.max(1, Math.round(Y / 2));
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.director = false;

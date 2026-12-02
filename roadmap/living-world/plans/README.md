@@ -281,9 +281,9 @@ New tables after these: add them to `TABLES` and `ORDER_BY` in [`store/schema.ts
 
 - **The player's place:** hour by hour; talkers act, the crowd walks (N16), and N38's hourly menu runs for talkers there.
 - **Live places** (`PEOPLE_LIVE`): one step a day per person ([`people/step.ts`](../../../packages/server/src/game/people/step.ts)).
-- **Lazy places:** caught up when the player arrives, and they must give the same result as a live place.
+- **Lazy places:** retired 2026-12-02 (issue #6). Every live place lives its day on the day: a place and the realm read each other every day, so a place worked out late never quite matched, and the road and fairs touched it almost daily anyway.
 
-So **any new daily rule for townsfolk must be a pure function of their rows, their place's `site_days` and the day**. When a rule needs more of the realm (the season's stores, a curfew, the mood, a plague), add a field to `SiteDay` in [`people/conditions.ts`](../../../packages/server/src/game/people/conditions.ts), written by the realm's day, and read that. Several plans add one (N30 `season`, `stores`; N36 `mood`; N58 `curfew`, `crackdown`; N61 `plague`, already there but unfilled; N62 `disaster`). A test in each such phase checks a live place and a lazy place give the same world hash.
+So **any new daily rule for townsfolk must be a pure function of their rows, their place's `site_days` and the day**. When a rule needs more of the realm (the season's stores, a curfew, the mood, a plague), add a field to `SiteDay` in [`people/conditions.ts`](../../../packages/server/src/game/people/conditions.ts), written by the realm's day, and read that. Several plans add one (N30 `season`, `stores`; N36 `mood`; N58 `curfew`, `crackdown`; N61 `plague`, already there but unfilled; N62 `disaster`). Reading `site_days` keeps the rule replayable (a day worked out again from the journal gives the same result).
 
 ## 18. Client work goes in layers
 

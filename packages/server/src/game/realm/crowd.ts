@@ -13,8 +13,8 @@ import type { Figure, Realm } from "./types.js";
  * age and the day's dice. Never a figure made from nothing. Only where nobody's people are rows (no database) is a new figure made,
  * as before, and it has its id.
  *
- * The realm's day reads a place's rows, so a lazy place is brought up to yesterday first (`ready`, set by the people's day): it is the
- * same row whether the place was lived day by day or is worked out now (issue #6).
+ * The realm's day reads a place's rows as they stood yesterday: a place behind (newly live) is brought up to yesterday first (`ready`,
+ * set by the people's day).
  */
 interface Source {
   realm: Realm;
@@ -115,7 +115,7 @@ export interface Hands {
  * Some of a place's people called on for a job that doesn't make them figures: a fire's bucket line, a noble's hired guards, a man paid to
  * do a beating (user rule 2026-12-01: every NPC has an id). Rows by id, the best fits first and the day's dice among the next best, so a
  * replay calls the same people. Only where the place's people are rows today (`rowsAt`); null where they are a number, and the caller
- * keeps its count there. A lazy place is brought up to yesterday first, as for `fromCrowd`.
+ * keeps its count there. A place behind is brought up to yesterday first, as for `fromCrowd`.
  */
 export function crowdHands(realm: Realm, day: number, h: Hands): PersonRow[] | null {
   if (!rowsAt(h.site)) return null;

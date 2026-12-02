@@ -23,7 +23,6 @@ import { siteMap } from "../src/web/sites.js";
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.society.unrest = true;

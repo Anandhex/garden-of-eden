@@ -116,8 +116,7 @@ export const cycleDue = (id: string, day: number): boolean => (day + offsetOf(id
 
 /**
  * What a stretch of days was like for a place: shares of days, 0..1, from its recorded conditions. Only the plain
- * flags and the famine line are read, never the levels of food and prosperity: those drift with the realm's coin,
- * which reads a lazy place's population, so a lazy place's levels may differ a little from a live one's (see N25.9).
+ * flags and the famine line are read, never the levels of food and prosperity: those drift with the realm's coin.
  */
 export interface Season {
   days: number;

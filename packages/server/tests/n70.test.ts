@@ -42,7 +42,6 @@ beforeEach(() => {
   config.realmSeed = undefined;
   config.director = false;
   config.planning = false;
-  config.peopleLazy = "";
   config.firstHour = false;
   config.playerDefeat = "knockout";
   for (const k of ["secrets", "underworld", "trials", "magic", "cultures", "armies", "belief"] as const) config.society[k] = true;

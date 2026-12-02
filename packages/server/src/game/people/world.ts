@@ -23,7 +23,7 @@ import { realmDay } from "../realm/day.js";
 import type { CasualtyOrder, Realm } from "../realm/types.js";
 import { conditionsOf, KEEP_DAYS } from "./conditions.js";
 import { reviewDay } from "./outlook.js";
-import { lazySites, liveSites } from "./live.js";
+import { liveSites } from "./live.js";
 import { riseDay, syncRisen } from "./rising.js";
 import { migrationDay } from "./migration.js";
 import { chatterDay } from "../chatter/day.js";
@@ -46,9 +46,10 @@ import { stepSite, type LifeCtx, type SiteStep } from "./step.js";
  *    journeys and arrive days later; the day's trips go out and swap news.
  * 3. Each live place's people live the day (people/step.ts), then are reviewed (people/outlook.ts), then meet and quarrel and seek
  *    revenge (chatter/day.ts, N37), then gossip (gossip/day.ts), then choose what to do with the day (choice/day.ts, N38), then their careers move (ambition/day.ts, N40) — all of them in a batch (coarse), with the
- *    ones the player is watching at full detail (their events keep their hours to be shown), except places
- *    marked lazy, which are only worked out when something needs them (`catchUp`): the same function over the
- *    same stored conditions, so the result is the same.
+ *    ones the player is watching at full detail (their events keep their hours to be shown). Every live place lives its day on the day.
+ *    There used to be lazy places (PEOPLE_LAZY), worked out only when something needed them; they were retired (issue #6) because a
+ *    place and the realm read each other every day, so a place worked out late was never quite the place lived on the day, and the
+ *    road and fairs touched it nearly every day anyway. `catchUp` remains for a place that is behind (newly live).
  * 4. Each place's population is set to the count of its living people.
  *
  * "Level of detail never changes outcomes" is the rule this module keeps. `peopleDay` is the same code
@@ -60,8 +61,6 @@ export { KEEP_DAYS };
 export interface LifeOptions {
   /** Places with living people (default: `liveSites(realm)`). */
   live?: ReadonlySet<string>;
-  /** Places worked out only on demand (default: `lazySites()`). */
-  lazy?: ReadonlySet<string>;
   /** Places the player is watching (or pins): worked out first, and their events keep their hour. */
   watched?: ReadonlySet<string>;
   /** The player, where they are and what they know: the drama manager watches their place, the liveness metrics count what reached them (N20). */
@@ -110,7 +109,7 @@ export function catchUp(ctx: LifeCtx, site: string, toDay: number): SiteStep[] {
   return out;
 }
 
-// Someone the realm's day raises from a place's people (realm/crowd.ts) is picked from the place as it stood yesterday, lazy or not.
+// Someone the realm's day raises from a place's people (realm/crowd.ts) is picked from the place as it stood yesterday (a place behind is brought up first).
 registerCrowdReady((realm, store, site, day) => void catchUp({ realm, store }, site, day - 1));
 
 /** Write the day's conditions for every place, taking the casualty orders for the places that are live. */
@@ -133,7 +132,6 @@ function writeConditions(ctx: LifeCtx, day: number, live: ReadonlySet<string>): 
 export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayLife {
   const { realm, store } = ctx;
   const live = opts.live ?? liveSites(realm);
-  const lazy = opts.lazy ?? lazySites();
   const watched = opts.watched ?? new Set<string>();
   const result: DayLife = { day, steps: [], moved: 0 };
   // Pack beasts are rows (N26F decision 14): the realm's day logged what happened to them; the rows follow.
@@ -160,10 +158,9 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
     timed("road.watch", () => watchDay(realm, store.people, roadDataOf(realm), day, live));
     const sites = [...live].filter((id) => realm.settlements[id]).sort((a, b) => Number(watched.has(b)) - Number(watched.has(a)) || a.localeCompare(b));
     for (const id of sites) {
-      if (lazy.has(id) && !watched.has(id)) continue;
-      // Anything behind is brought up to yesterday first (a place that was lazy, or newly live).
+      // Anything behind is brought up to yesterday first (a newly live place).
       const behind = catchUp(ctx, id, day - 1);
-      // What the place's day makes is named by the place (ids.ts), as it is when a lazy place's day is worked out later.
+      // What the place's day makes is named by the place and the day (ids.ts), so working a day out again names the same things.
       inSiteDay(id, day, () => {
         const step = stepSite(ctx, id, day);
         result.steps.push(...behind, step);
@@ -216,19 +213,11 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
   return result;
 }
 
-/** Work out a lazy place now, and set its population. Returns what happened. */
-export function settle(ctx: LifeCtx, site: string, day: number): SiteStep[] {
-  const steps = catchUp(ctx, site, day);
-  const s = ctx.realm.settlements[site];
-  if (s) s.population = ctx.store.people.livingCount(site);
-  return steps;
-}
-
 /**
  * Run the realm and its people from the realm's last day to `toDay`: the realm's day, then everyone's.
- * What a simulation, a test and a long skip all use. Lazy places are left behind unless `settleLazy`.
+ * What a simulation, a test and a long skip all use.
  */
-export function advanceWorld(realm: Realm, store: LifeCtx["store"], toDay: number, opts: LifeOptions & { settleLazy?: boolean } = {}): DayLife[] {
+export function advanceWorld(realm: Realm, store: LifeCtx["store"], toDay: number, opts: LifeOptions = {}): DayLife[] {
   const ctx: LifeCtx = { realm, store };
   const live = opts.live ?? liveSites(realm);
   const out: DayLife[] = [];
@@ -238,6 +227,5 @@ export function advanceWorld(realm: Realm, store: LifeCtx["store"], toDay: numbe
     realmDay(realm, d, undefined, { live, store });
     out.push(lifeDay(ctx, d, { ...opts, live }));
   }
-  if (opts.settleLazy) for (const id of [...live].sort()) if (realm.settlements[id]) settle(ctx, id, toDay);
   return out;
 }

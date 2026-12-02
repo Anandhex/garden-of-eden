@@ -30,7 +30,6 @@ beforeEach(() => {
   config.realmSeed = undefined;
   config.director = false;
   config.planning = false;
-  config.peopleLazy = "";
   config.market = true;
   config.firstHour = false;
   config.leisure = true;

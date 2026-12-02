@@ -21,7 +21,6 @@ import type { PersonRow } from "../src/store/peopleStore.js";
  * fever and memorials. Every soldier is a real row with a record.
  */
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.society.armies = true;

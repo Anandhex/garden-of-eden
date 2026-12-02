@@ -60,7 +60,7 @@ import { checkStory } from "../npc/depth/validate.js";
 import { catchUp } from "./catchup.js";
 import { areaWords, siteMap } from "../web/sites.js";
 import { advanceRealm } from "./realm/day.js";
-import { lazySites, liveSites } from "./people/live.js";
+import { liveSites } from "./people/live.js";
 import { ensureLivePeople } from "../store/materialise.js";
 import { lifeDay } from "./people/world.js";
 import { describeKnown } from "./gossip/describe.js";
@@ -1361,7 +1361,7 @@ export class Town {
     const realm = this.world.realm!;
     const here = this.site();
     ensureLivePeople(realm, this.store!.people, live, day);
-    const result = lifeDay({ realm, store: this.store!, player: this.world.player }, day, { live, lazy: lazySites(), watched: new Set([here]), player: { site: here, ...(this.world.player.known ? { known: this.world.player.known } : {}) } });
+    const result = lifeDay({ realm, store: this.store!, player: this.world.player }, day, { live, watched: new Set([here]), player: { site: here, ...(this.world.player.known ? { known: this.world.player.known } : {}) } });
     for (const step of result.steps) {
       if (step.day !== day) continue;
       this.afterSiteStep(step, step.site === here);

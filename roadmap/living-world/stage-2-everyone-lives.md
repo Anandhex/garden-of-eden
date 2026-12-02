@@ -36,7 +36,7 @@ Every person is real and the year has a rhythm: they age, marry, die, gossip and
 
 **Where it differs from the plan:**
 - Couples may have up to **6** children (`LIVES.maxChildren`), not the cast's 3: with three the realm cannot grow. The cast keeps its own pool and cap.
-- A lazy place is only equal in its people, counters and events; the realm's coin reads its *population number*, which is as of its last catch-up, so lazy is for budgets only (nothing is lazy by default: coarse for everyone fits the budget).
+- A lazy place is only equal in its people, counters and events; the realm's coin reads its *population number*, which is as of its last catch-up, so lazy is for budgets only (nothing is lazy by default: coarse for everyone fits the budget). *Retired 2026-12-02 (issue #6): `PEOPLE_LAZY` is gone and every live place lives its day on the day.*
 - Rising: every figure who grew up as a townsperson and makes enough of a name talks, with **no cap** (user decision 2026-10-13). Millbrook's join the cast; another place's are kept with the visitors (`v_` ids) and are about only when the player is in their town.
 - `site_days` is left out of the world hash (it is pruned on its own schedule); `people.rev` is left out too, since it counts saves.
 - Cross-place marriage and illness (N61) are out of scope, as planned. Pinned-NPC full detail uses the place the player is in; pins wait for N34.

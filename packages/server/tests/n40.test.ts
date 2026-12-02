@@ -23,7 +23,7 @@ import { worldHash } from "../src/game/hash.js";
 import { liveSites } from "../src/game/people/live.js";
 import { ageFrom } from "../src/game/people/rules.js";
 import type { LifeCtx } from "../src/game/people/step.js";
-import { advanceWorld, settle } from "../src/game/people/world.js";
+import { advanceWorld } from "../src/game/people/world.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { kingdomLaws, townspersonOfRow } from "../src/game/realm/townsfolk.js";
 import { TRIPS } from "../src/game/road/trips/config.js";
@@ -47,7 +47,6 @@ vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
 
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
 beforeEach(() => {
-  config.peopleLazy = "";
   config.gossip = true;
   config.chatter = true;
   config.ambitions = true;
@@ -150,38 +149,12 @@ describe("N40 step 1: kinds, picking, the table", () => {
     expect(days).toHaveLength(1);
   });
 
-  it("the same seed gives the same careers; a place worked out later gives the same careers as one worked out on the day", () => {
-    // Fields off (N26G): a place's harvests and the realm's daily food accounting interleave differently when the place is worked
-    // out late, so a lazy place keeping fields isn't the daily one to the copper. That's a known gap (stage-2 What differs).
-    const fields = config.fields;
-    config.fields = false;
-    try {
-    const run = (lazy: boolean) => {
-      const x = world(1);
-      for (const k of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[k]!.cap = 0;
-      advanceWorld(x.realm, x.store, 2, { live: x.live });
-      config.peopleLazy = lazy ? x.start : "";
-      advanceWorld(x.realm, x.store, 40, { live: x.live });
-      if (lazy) settle(x.ctx, x.start, 40);
-      config.peopleLazy = "";
-      const mine = (id: unknown) => x.store.people.get(String(id))?.site === x.start;
-      return JSON.stringify({
-        amb: x.store.dumpTable("ambitions").filter((r) => mine(r.who)),
-        jobs: x.store.dumpTable("jobs_held").filter((r) => r.site === x.start),
-        skill: (x.store.people.loadSite(x.start, "full") as PersonRow[]).map((r) => [r.id, r.skill, r.shop, r.job]),
-      });
-    };
-    const live = run(false);
-    expect(live.length).toBeGreaterThan(1000);
-    expect(run(true)).toBe(live);
+  it("the same seed gives the same careers", () => {
     const a = world(2);
     const b = world(2);
     advanceWorld(a.realm, a.store, 20, { live: a.live });
     advanceWorld(b.realm, b.store, 20, { live: b.live });
     expect(worldHash(a.realm, a.store)).toBe(worldHash(b.realm, b.store));
-    } finally {
-      config.fields = fields;
-    }
   });
 });
 
