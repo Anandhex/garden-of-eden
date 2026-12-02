@@ -53,6 +53,9 @@ export interface FireResult {
 /** The townsfolk who can reach a fire and fight it: a share of the people, a few at least, never more than a crowd round a few houses. */
 export const fightersOf = (s: Pick<Settlement, "population">): number => Math.max(2, Math.min(8, Math.round(s.population * 0.04)));
 
+/** Jobs that are first to the buckets: those who work with water, fire and their hands, and the watch. */
+export const BUCKET_JOBS = ["guard", "smith", "labourer", "porter", "carpenter", "farmer", "stablehand"] as const;
+
 export function spreadFire(realm: Realm, s: Settlement, day: number, cond: FireConditions): FireResult {
   const m = siteMap(s, "village", realm);
   const bs = m.buildings;

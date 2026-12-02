@@ -4,6 +4,7 @@ import { seededRng, unitFor } from "../dice.js";
 import type { CaseData } from "../law/trial.js";
 import { sign } from "../realm/diplomacy.js";
 import { foundFaction, join } from "../realm/factions.js";
+import { crowdHands, crowdStore } from "../realm/crowd.js";
 import { addDeed, titled } from "../realm/figures.js";
 import { sink } from "../realm/ledger.js";
 import { reachesAt, realmNews } from "../realm/log.js";
@@ -48,6 +49,8 @@ export interface UnrestState {
   /** Serfs freed as a concession (N58): kingdom → the day the crown granted it; place → the day its serfs were freed, and how many. */
   manumit?: Record<string, number>;
   freed?: Record<string, { day: number; n: number }>;
+  /** The nobles' private guards (N58 "ignore"): noble figure → the townsfolk they hired (row ids) and since when. */
+  privateGuards?: Record<string, Array<{ person: string; since: number }>>;
   /** Each kingdom's last response, for the admin and the `policies-swing` bound. */
   responses?: Array<{ kingdom: string; day: number; response: string; unrest: number; why: string; refs: string[] }>;
 }
@@ -202,8 +205,11 @@ function fearWithoutAction(realm: Realm, k: Kingdom, day: number, why: string): 
   const hired: string[] = [];
   for (const n of noblesOf(realm, k)) {
     if (n.wealth < 120) continue;
+    // The guards are people of the noble's own place, by id (user rule 2026-12-01: every NPC tracked); coin alone where people are a number.
+    const men = hireGuards(realm, n, day);
+    if (men?.length === 0) continue;
     sink(realm, `p:${n.id}`, 60, "private guards", undefined, day);
-    addDeed(n, "hired guards for their house");
+    addDeed(n, men ? `hired ${men.join(" and ")} to guard their house` : "hired guards for their house");
     hired.push(n.name);
   }
   if (hired.length > 0) realmNews(realm, day, k.capital, "court", `In ${k.name} the crown does nothing, and the nobles hire their own guards: ${hired.slice(0, 3).join(", ")}${hired.length > 3 ? " and others" : ""}.`, 4, hired.slice(0, 3), { why });
@@ -214,6 +220,41 @@ function fearWithoutAction(realm: Realm, k: Kingdom, day: number, why: string): 
     .filter((o) => o.id !== k.id && !o.fallen && !atWarWith(realm, k.id, o.id))
     .sort((a, b) => (k.opinion[b.id] ?? 0) - (k.opinion[a.id] ?? 0) || a.id.localeCompare(b.id))[0];
   if (friend && (k.opinion[friend.id] ?? 0) > -30) sign(realm, "revolt_pact", `k:${k.id}`, `k:${friend.id}`, day, config.daysPerYear, `${k.name} fears its own people`);
+}
+
+/** How many guards a noble keeps. */
+export const PRIVATE_GUARDS = 3;
+/** Jobs a noble hires guards from, best first. */
+const GUARD_JOBS = ["sellsword", "hunter", "labourer", "porter", "farmer"] as const;
+
+/**
+ * A noble tops up their own guards to PRIVATE_GUARDS from the people of their place (alive and at home; not the town's watch, not anyone
+ * already guarding another house or hired to a mine watch). Returns the names of those newly hired; [] when the house is already
+ * guarded or nobody can be had; null where the place's people are a number.
+ */
+export function hireGuards(realm: Realm, n: Figure, day: number): string[] | null {
+  const store = crowdStore();
+  if (!store || !n.home) return null;
+  const st = unrestState(realm);
+  const all = (st.privateGuards ??= {});
+  const living = (all[n.id] ?? []).filter((g) => {
+    const r = store.people.get(g.person);
+    return !!r && r.death === null;
+  });
+  const want = PRIVATE_GUARDS - living.length;
+  if (want <= 0) return [];
+  const taken = new Set([...Object.values(all).flat().map((g) => g.person), ...Object.values(realm.settlements).flatMap((s) => s.watch?.hired.map((h) => h.person) ?? [])]);
+  if (n.person) taken.add(n.person);
+  const rows = crowdHands(realm, day, { site: n.home, n: want, jobs: GUARD_JOBS, exclude: taken, ref: `guards:${n.id}` });
+  if (!rows) return null;
+  all[n.id] = [...living, ...rows.map((r) => ({ person: r.id, since: day }))];
+  return rows.map((r) => r.name);
+}
+
+/** A noble's private guards on a day (row ids hired by then, still alive), for the force that stands against a band. */
+export function privateGuardsOf(realm: Realm, noble: string, day: number): string[] {
+  const st = realm.society?.unrest as UnrestState | undefined;
+  return (st?.privateGuards?.[noble] ?? []).filter((g) => g.since <= day).map((g) => g.person);
 }
 
 const atWarWith = (realm: Realm, a: string, b: string): boolean =>

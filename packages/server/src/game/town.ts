@@ -559,7 +559,7 @@ export class Town {
     if (config.nemesis) for (const c of Object.values(this.creaturesHere())) {
       const t = this.templates[c.template];
       if (c.outcome !== "fled" || c.packId || !t || !(c.figure || c.den === "camp" || c.person) || c.hp >= creatureStats(t, c).maxHp) continue;
-      survivedPlayer(this, { ...(c.figure ? { figure: c.figure } : {}), name: c.name, gang: c.figure ? (realm.figures[c.figure]?.faction ?? null) : null, outcome: "spared", companions: this.companions().length, site: this.site(), day: this.world.day });
+      survivedPlayer(this, { ...(c.figure ? { figure: c.figure } : {}), ...(c.person ? { person: c.person } : {}), name: c.name, gang: c.figure ? (realm.figures[c.figure]?.faction ?? null) : null, outcome: "spared", companions: this.companions().length, site: this.site(), day: this.world.day });
     }
     this.settlePeople();
     const lines = settleHaunts(realm, this.creaturesHere(), this.site(), this.world.player, this.world.day, this.store?.beasts, this.templates);
@@ -1285,7 +1285,7 @@ export class Town {
     const site = this.site();
     for (let d = fromDay + 1; d <= this.world.day; d++) {
       log.push(...breedCreatures(this.templates, this.creaturesHere(), d, this.rngFor("breed", d)));
-      log.push(...nameRisers(realm, this.templates, this.creaturesHere(), d, this.rngFor("risers", d), site));
+      log.push(...nameRisers(realm, this.templates, this.creaturesHere(), d, this.rngFor("risers", d), site, this.store));
       syncTalkers(realm, this.members(), site, d);
       const before = Object.keys(realm.factions);
       // Where the people are rows (N25) they live their own days after the realm's; elsewhere the realm counts heads.

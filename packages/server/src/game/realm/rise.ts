@@ -4,6 +4,8 @@ import type { NpcPersona } from "../../npc/types.js";
 import { peopleView, speciesOf } from "../../world/species.js";
 import { type Creature, type CreatureTemplate, spawnGroup } from "../creatures.js";
 import type { Rng } from "../dice.js";
+import type { WorldStore } from "../db.js";
+import { raiseRow } from "../office/rising.js";
 import { ageOn, tierIndex, type Life, type Tier } from "../life.js";
 import { seasonOf } from "../weather.js";
 import { addDeed, addRenown, epithetOf, killFigure, makeFigure, takenNames } from "./figures.js";
@@ -108,7 +110,7 @@ export function syncCrowd(realm: Realm, creatures: Record<string, Creature>, day
  * Creatures that broke through a rank or won enough fights earn a name and a place
  * in the realm (a beast leads the place's pack, if it has no leader). Returns lines.
  */
-export function nameRisers(realm: Realm, templates: Record<string, CreatureTemplate>, creatures: Record<string, Creature>, day: number, rng: Rng, site: string): string[] {
+export function nameRisers(realm: Realm, templates: Record<string, CreatureTemplate>, creatures: Record<string, Creature>, day: number, rng: Rng, site: string, store?: WorldStore): string[] {
   const place = realm.settlements[site]?.name ?? "the village";
   const log = syncCrowd(realm, creatures, day, site);
   for (const c of Object.values(creatures)) {
@@ -119,6 +121,17 @@ export function nameRisers(realm: Realm, templates: Record<string, CreatureTempl
     // Already a figure (a commoner of the place): syncCrowd keeps them, and notices when they rise. A pack's beast rises by its row.
     if (c.figure || c.beast) continue;
     if (!rose && !won) continue;
+    // A townsperson on the map who made a name is that person risen, their row kept (user rule 2026-12-01: every NPC tracked).
+    if (c.person && store) {
+      const f = raiseRow(realm, store, c.person, day, rose ? `broke through to rank ${c.life.tier}` : `won ${c.life.fightsWon} fights`);
+      if (!f) continue;
+      f.life = structuredClone(c.life) as Figure["life"];
+      c.figure = f.id;
+      tally(realm, "named");
+      realmNews(realm, day, site, "risen", `${f.name} of ${place} has made a name: rank ${c.life.tier}, ${c.life.fightsWon} fights won.`, 5, [f.name]);
+      log.push(`${f.name} has made a name for themselves.`);
+      continue;
+    }
     const human = speciesOf(t.species).talks;
     const gang = Object.values(realm.factions).find((f) => f.kind === "gang" && f.dissolved === undefined && (f.seat === site || f.branches.includes(site)));
     const name = human ? `${personName(rng, rng() < 0.5 ? "female" : "male", takenNames(realm)).split(" ")[0]} ${epithet(rng)}` : beastName(rng, t.species, takenNames(realm));

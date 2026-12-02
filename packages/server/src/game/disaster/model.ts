@@ -29,6 +29,8 @@ export interface Disaster {
   lost?: string[];
   /** Days the mine is shut for repair after a collapse (until this day). */
   shutUntil?: number;
+  /** A fire: the bucket line who fought it (row ids), where the place's people are rows. */
+  fought?: string[];
   /** A fire set on purpose (N62 arson): who lit it (a row or figure id, or "player"), their name, and against whom. */
   arson?: { by: string; name: string; against?: string };
   /** A flood: the roads it closed (fords and ferries under water), open again on `ended`. */

@@ -12,6 +12,9 @@ import type { Figure, Realm } from "../realm/types.js";
 import { playerPower } from "../realm/wilds.js";
 import type { SavedWorld } from "../save.js";
 import { siteMap } from "../../web/sites.js";
+import { handsFrom } from "../realm/crowd.js";
+import { raiseRow } from "../office/rising.js";
+import type { PersonRow } from "../../store/peopleStore.js";
 import { seededRng } from "../dice.js";
 import { favouredWeapon, LEAST_GRUDGE, MAX_NEMESES, nemesesOf, strikeEvery, styleOf, templateTaunt, type Nemesis } from "./model.js";
 
@@ -144,10 +147,15 @@ export function strike(realm: Realm, store: WorldStore, n: Nemesis, player: Play
   const b = building >= 0 ? map.buildings[building] : undefined;
   if (!b) return null;
   const what = player.home ? `${player.name}'s house in ${s.name}` : `${player.name}'s room at the inn in ${s.name}`;
-  const men = n.men.length > 0 ? n.men : (f.faction ? realm.factions[f.faction]?.members ?? [] : []).filter((id) => id !== f.id).slice(0, 2);
-  const e = recordLifeEvent(realm, store, { kind: "revenge", actor: f.id, target: "player", site: s.id, day, key: `nemesis-strike:${f.id}:${day}`, details: `${f.name}'s hired men${men.length ? ` (${men.map((id) => realm.figures[id]?.name ?? id).join(", ")})` : ""} set fire to ${what}`, importance: 6, why: `revenge on ${player.name}` });
-  store.marks.add({ id: `nemesis-burn:${s.id}:${day}`, site: s.id, kind: "burned", x: b.x, y: b.y, w: b.w, h: b.h, building, ref: e.id, label: `burned by ${f.name}'s men`, since: day, ends: day + 12, data: null });
-  realmNews(realm, day, s.id, "nemesis", `A fire in ${s.name}: ${what} burned, and men in ${f.name}'s pay were seen running from it.`, 5, [s.name, f.name], { people: [f.id] });
+  // The men are someone (user rule 2026-12-01: every NPC tracked): their own men, else their gang's, else people of the place paid for it
+  // (rows by id); with nobody at all, the nemesis lights it with their own hand.
+  const figs = (n.men.length > 0 ? n.men : (f.faction ? realm.factions[f.faction]?.members ?? [] : []).filter((id) => id !== f.id).slice(0, 2)).filter((id) => realm.figures[id]?.alive);
+  const rows = figs.length > 0 ? [] : handsFrom(store.people.loadSite(s.id, "full") as PersonRow[], realm.seed, day, { site: s.id, n: 2, jobs: ["sellsword", "labourer", "beggar"], ...(f.person ? { exclude: new Set([f.person]) } : {}), ref: `nemesis-strike:${f.id}` });
+  const men = [...figs.map((id) => ({ id, name: realm.figures[id]!.name })), ...rows.map((r) => ({ id: r.id, name: r.name }))];
+  const by = men.length > 0 ? `${f.name}'s hired men (${men.map((m) => m.name).join(", ")})` : f.name;
+  const e = recordLifeEvent(realm, store, { kind: "revenge", actor: f.id, target: "player", site: s.id, day, key: `nemesis-strike:${f.id}:${day}`, details: `${by} set fire to ${what}`, importance: 6, why: `revenge on ${player.name}` });
+  store.marks.add({ id: `nemesis-burn:${s.id}:${day}`, site: s.id, kind: "burned", x: b.x, y: b.y, w: b.w, h: b.h, building, ref: e.id, label: men.length > 0 ? `burned by ${f.name}'s men` : `burned by ${f.name}`, since: day, ends: day + 12, data: null });
+  realmNews(realm, day, s.id, "nemesis", men.length > 0 ? `A fire in ${s.name}: ${what} burned, and ${men.map((m) => m.name).join(" and ")}, in ${f.name}'s pay, were seen running from it.` : `A fire in ${s.name}: ${what} burned, and ${f.name} was seen running from it.`, 5, [s.name, f.name], { people: [f.id, ...men.map((m) => m.id)] });
   n.lastStrike = day;
   n.struck.push({ day, what: `burned ${what}`, site: s.id });
   n.stage = "striking";
@@ -210,13 +218,16 @@ export function nemesisDay(h: NemesisHost, day: number): string[] {
 
 /**
  * A beaten foe who got away (decision 1's "survived a meeting", step 1's `spared`): their meeting is recorded, the humiliation is a
- * grudge, and an outlaw with no name the realm knows is made a figure of their gang so they persist (never a creature that despawns).
+ * grudge, and a townsperson is raised to a figure (their row kept) so they persist; only an outlaw with neither a figure nor a row behind them
+ * (none since N26F step 0b) is made one of their gang.
  */
-export function survivedPlayer(h: NemesisHost, o: { figure?: string; name: string; gang?: string | null; outcome: "spared" | "fled"; companions: number; site: string; day: number }): string | null {
+export function survivedPlayer(h: NemesisHost, o: { figure?: string; person?: string; name: string; gang?: string | null; outcome: "spared" | "fled"; companions: number; site: string; day: number }): string | null {
   const realm = h.world.realm;
   const store = h.store;
   if (!realm || !store) return null;
   let id = o.figure;
+  // A townsperson who got away is that person risen (user rule 2026-12-01: every NPC tracked), never a second, made-up outlaw.
+  if ((!id || !realm.figures[id]) && o.person) id = raiseRow(realm, store, o.person, o.day, "got away from a fight with a stranger")?.id;
   if (!id || !realm.figures[id]) {
     const f = makeFigure(realm, seededRng(realm.next + 13), { role: "bandit", home: null, tier: "E", age: 25, name: o.name }, o.day);
     if (o.gang && realm.factions[o.gang]) {
