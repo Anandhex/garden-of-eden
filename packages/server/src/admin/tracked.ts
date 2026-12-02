@@ -1,12 +1,14 @@
 import type { AdminContext } from "./context.js";
 import { peekArmies } from "../game/war/armies.js";
+import { peekDisasters } from "../game/disaster/model.js";
+import type { UnrestState } from "../game/unrest/memory.js";
 
 /**
  * Everyone is someone (plans README section 21, user rule 2026-12-01): the Society card's count of who the world tracks, by id. Townsfolk
  * rows, figures (and how many of them are a townsperson's or a beast's row), pack beasts by row against the packs' counts, gangs by
- * named member, soldiers by row, and those raised from a place's people by the realm's day (realm/crowd.ts). The last rows are the
- * ones that must stay at nought where people are rows: figures who stepped out of a crowd with no row behind them, posts held by
- * a nameless one. Read-only.
+ * named member, soldiers by row, fire bucket lines and nobles' guards by row, and those raised from a place's people by the realm's
+ * day (realm/crowd.ts). The last rows are the ones that must stay at nought where people are rows: figures who stepped out of a crowd
+ * with no row behind them, posts held by a nameless one. Read-only.
  */
 type Row = [string, string, string?];
 
@@ -37,6 +39,14 @@ export function trackedRows(ctx: AdminContext): Row[] {
   if (store) {
     const soldiers = store.records.open("soldier").length;
     rows.push(["Soldiers (N55)", `${soldiers} serving in ${armies.length} armies, every one a townsperson's row`]);
+  }
+  if (store) {
+    const fires = (peekDisasters(realm)?.list ?? []).filter((d) => d.kind === "fire");
+    const fought = fires.reduce((a, d) => a + (d.fought?.length ?? 0), 0);
+    rows.push(["Fire bucket lines (N62)", `${fought} townsfolk by id fought ${fires.filter((d) => d.fought).length} of ${fires.length} fires on record (the rest were in places whose people are a count)`]);
+    const guards = Object.values((realm.society?.unrest as UnrestState | undefined)?.privateGuards ?? {}).flat();
+    const alive = guards.filter((g) => store.people.get(g.person)?.death === null).length;
+    rows.push(["Nobles' private guards (N58)", `${alive} living, ${guards.length} hired in all, every one a townsperson's row`]);
   }
   rows.push(["Raised from a place's people", `${realm.stats.crowd_risen ?? 0} townsfolk stepped forward as figures for the realm's needs (heroes of a fight, followers, founders, heirs, captains, priests)`]);
   // Places whose people are rows: a figure that came into the record there after the first day with no row behind it was made up.

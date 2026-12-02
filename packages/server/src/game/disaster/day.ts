@@ -14,7 +14,8 @@ import type { Realm, Settlement } from "../realm/types.js";
 import { siteMap } from "../../web/sites.js";
 import { dailyChance, seasonOf, weatherAtSite, yearNo } from "../weather.js";
 import type { PlayerState } from "../../npc/types.js";
-import { fightersOf, spreadFire } from "./fire.js";
+import { BUCKET_JOBS, fightersOf, spreadFire } from "./fire.js";
+import { crowdHands, handsFrom } from "../realm/crowd.js";
 import { disastersOf, inDrought, openCollapse, type Disaster, type DisasterState } from "./model.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import type { BandData } from "../unrest/bands.js";
@@ -112,9 +113,14 @@ function stormy(realm: Realm, site: string, day: number): boolean {
 
 /** A fire: spread on the map, the toll, marks, news, the liege's answer. */
 export function fire(realm: Realm, st: DisasterState, s: Settlement, day: number, dry: number, opts: DisasterDayOptions, start?: number, arson?: Disaster["arson"]): Disaster {
-  const r = spreadFire(realm, s, day, { dry, fighters: fightersOf(s), ...(start !== undefined ? { start } : {}) });
+  // The bucket line is the place's own people by id where they are rows (user rule 2026-12-01: every NPC tracked); a number where they're a number.
+  // (The player's own fire is lit outside the realm's day: the place's rows are read as they are, the place being the player's own.)
+  const want = { site: s.id, n: fightersOf(s), jobs: BUCKET_JOBS, ref: `fire:${s.id}` };
+  const line = crowdHands(realm, day, want) ?? (opts.store && opts.live?.has(s.id) ? handsFrom(opts.store.people.loadSite(s.id, "full") as PersonRow[], realm.seed, day, want) : null);
+  const r = spreadFire(realm, s, day, { dry, fighters: line ? line.length : fightersOf(s), ...(start !== undefined ? { start } : {}) });
   const cause = arson ? `a fire set by ${arson.by === "player" ? "a stranger's hand" : arson.name}${arson.against ? ` against ${arson.against}` : ""}` : r.startKind === "smithy" ? "a spark from the forge" : r.startKind === "inn" ? "the inn's kitchen" : dry > 1.4 ? "a dry wind and a hearth left burning" : "a hearth left burning";
-  const d: Disaster = { id: `ds${st.next++}`, kind: "fire", site: s.id, day, cause, burned: r.burned, houses: r.houses, of: r.of, dead: 0, ended: day, ...(arson ? { arson } : {}) };
+  const d: Disaster = { id: `ds${st.next++}`, kind: "fire", site: s.id, day, cause, burned: r.burned, houses: r.houses, of: r.of, dead: 0, ended: day, ...(arson ? { arson } : {}), ...(line ? { fought: line.map((x) => x.id) } : {}) };
+  if (line) tally(realm, "bucket_line", line.length);
   if (arson) tally(realm, "arsons");
   st.list.push(d);
   tally(realm, "fires");

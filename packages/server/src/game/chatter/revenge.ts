@@ -12,6 +12,7 @@ import { temperOf, type Temper } from "./person.js";
 import { adjustRel } from "./rel.js";
 import { sting } from "./apply.js";
 import { venuesOf } from "../gossip/venues.js";
+import { handsFrom } from "../realm/crowd.js";
 import type { GrievanceRow } from "../../store/socialStore.js";
 
 /**
@@ -181,6 +182,9 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
   return out;
 }
 
+/** Who is paid to do a beating, best first. */
+const HIRED_JOBS = ["sellsword", "labourer", "porter", "beggar"] as const;
+
 const CHARGES = ["a thief", "a cheat", "a drunkard", "no better than they should be", "a liar", "in league with the raiders"];
 
 /** Carry it out. The result is an event whose cause is the wrong. */
@@ -200,19 +204,23 @@ function actOnVendetta(ctx: LifeCtx, me: PersonRow, them: PersonRow, goal: Goal,
   };
   switch (plan) {
     case "ambush": {
-      // Hired men: they can fail, more often the higher the target stands above the hirer.
+      // Hired men: they can fail, more often the higher the target stands above the hirer. They are people of the place, by name
+      // (user rule 2026-12-01: every NPC tracked); with nobody to hire, the hirer lies in wait alone.
       const odds = Math.max(0.25, 0.7 - 0.08 * Math.max(0, theirs.rank - mine.rank));
       const worked = rng() < odds;
+      const men = handsFrom(store.people.loadSite(me.site, "full") as PersonRow[], realm.seed, day, { site: me.site, n: 2, jobs: HIRED_JOBS, exclude: new Set([me.id, them.id]), ref: `ambush:${me.id}:${them.id}` });
+      const who = men.map((r) => r.name).join(" and ");
       const e = recordLifeEvent(realm, store, {
         ...base,
         kind: worked ? "attacked" : "revenge",
-        details: worked ? `${me.name} had men beat ${them.name} (${goal.reason ?? "an old wrong"})` : `${me.name}'s plot against ${them.name} came to nothing`,
+        details: worked ? (who ? `${me.name} had ${who} beat ${them.name} (${goal.reason ?? "an old wrong"})` : `${me.name} lay in wait and beat ${them.name} (${goal.reason ?? "an old wrong"})`) : `${me.name}'s plot against ${them.name} came to nothing`,
         importance: worked ? 5 : 3,
       });
       eventId = e.id;
       if (worked) {
         adjustRel(store, them.id, me.id, { trust: -12, fear: 15, affection: -10 }, day);
-        tell([me.id, them.id], e.id, 1);
+        for (const m of men) adjustRel(store, them.id, m.id, { trust: -10, fear: 10, affection: -8 }, day);
+        tell([me.id, them.id, ...men.map((m) => m.id)], e.id, 1);
       } else backlash = 0.1;
       break;
     }

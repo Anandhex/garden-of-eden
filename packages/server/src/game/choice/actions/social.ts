@@ -1,5 +1,5 @@
 import { scored } from "../score.js";
-import type { ActionDef, ChoiceCtx, Option, Other, Part } from "../types.js";
+import type { ActionDef, ChoiceCtx, ChoiceHost, Option, Other, Part } from "../types.js";
 import { W } from "../weights.js";
 import { goTo } from "./basic.js";
 
@@ -90,7 +90,12 @@ export const revenge: ActionDef = {
     switch (g.plan) {
       case "ambush":
         // Hired men are a violent act; without the setting the grudge is told to their face instead.
-        if (ctx.violence) host.deed({ ...base, kind: "attacked", details: `${ctx.name} had men beat ${them.name} (${g.reason})`, importance: 5, onTarget: { fear: 15, trust: -12, affection: -10 }, grievance: 0.5 * 0.5 + 0.3, harm: 2 });
+        // The men are people about, by name (user rule 2026-12-01: every NPC tracked); with none to hand, they do it themselves.
+        if (ctx.violence) {
+          const men = hiredHands(ctx, them.id, host);
+          const who = men.map((m) => m.name).join(" and ");
+          host.deed({ ...base, kind: "attacked", details: who ? `${ctx.name} had ${who} beat ${them.name} (${g.reason})` : `${ctx.name} lay in wait and beat ${them.name} (${g.reason})`, importance: 5, onTarget: { fear: 15, trust: -12, affection: -10 }, grievance: 0.5 * 0.5 + 0.3, harm: 2, ...(men.length > 0 ? { witnesses: men.map((m) => m.id) } : {}) });
+        }
         else host.deed({ ...base, kind: "menace", interaction: "threaten", details: `${ctx.name} threatened ${them.name} over an old wrong`, importance: 3 });
         break;
       case "confront":
@@ -163,3 +168,11 @@ export const court: ActionDef = {
     return { ...goTo(ctx, them.place, `to see ${them.name}`), intent: { kind: "court", target: them.id } };
   },
 };
+
+/** Up to two of those about who'd take coin for a beating: the lowest standing first, never the target or the protected; the actor's dice pick. */
+function hiredHands(ctx: ChoiceCtx, target: string, host: ChoiceHost): Other[] {
+  const pool = ctx.present.filter((p) => p.id !== target && p.id !== ctx.who && !p.protected).sort((a, b) => a.rank - b.rank || (a.id < b.id ? -1 : 1)).slice(0, 4);
+  const out: Other[] = [];
+  for (let k = 0; k < 2 && pool.length > 0; k++) out.push(pool.splice(Math.floor(host.roll(`ambush-hand:${target}:${k}`) * pool.length), 1)[0]!);
+  return out;
+}

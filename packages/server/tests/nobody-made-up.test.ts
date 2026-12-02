@@ -23,7 +23,11 @@ import { always, FakeProvider } from "./helpers.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { liveSites } from "../src/game/people/live.js";
 import { advanceWorld } from "../src/game/people/world.js";
-import { withCrowd } from "../src/game/realm/crowd.js";
+import { handsFrom, withCrowd } from "../src/game/realm/crowd.js";
+import { fire } from "../src/game/disaster/day.js";
+import { fightersOf } from "../src/game/disaster/fire.js";
+import { disastersOf } from "../src/game/disaster/model.js";
+import { hireGuards, privateGuardsOf, PRIVATE_GUARDS } from "../src/game/unrest/memory.js";
 import { fight, GANG_BODY, gangSide, settlementSide, withLivePlaces } from "../src/game/realm/military.js";
 import { figurePower } from "../src/game/realm/figures.js";
 import { successionDay } from "../src/game/realm/politics.js";
@@ -275,5 +279,70 @@ describe("Every NPC tracked: the realm's day makes nobody up", () => {
     expect(madeUpFigures.map((f) => `${f.name} (${f.role}, day ${f.since})`)).toEqual([]);
     expect(Object.values(a.realm.offices ?? {}).filter((o) => o.holder === "crowd" && o.inst.startsWith("s:") && a.live.has(o.inst.slice(2)))).toEqual([]);
     expect(worldHash({ realm: a.realm }, a.store)).toBe(worldHash({ realm: b.realm }, b.store));
+  });
+
+  it("a fire's bucket line is the place's own people by id where they are rows, and a number where they aren't", () => {
+    const { realm, store, live } = rowWorld(1);
+    const s = Object.values(realm.settlements).filter((x) => x.population > 100 && !x.abandoned && !x.way).sort((x, y) => x.id.localeCompare(y.id))[0]!;
+    const d = withCrowd(realm, store, live, 2, () => fire(realm, disastersOf(realm), s, 2, 1, { store, live }));
+    expect(d.fought).toHaveLength(fightersOf(s));
+    for (const id of d.fought!) {
+      const r = store.people.get(id)!;
+      expect(r.site).toBe(s.id);
+      expect(r.death).toBeNull();
+    }
+    expect(new Set(d.fought).size).toBe(d.fought!.length);
+    // The same fire worked out again calls the same people.
+    const again = rowWorld(1);
+    const s2 = again.realm.settlements[s.id]!;
+    expect(withCrowd(again.realm, again.store, again.live, 2, () => fire(again.realm, disastersOf(again.realm), s2, 2, 1, { store: again.store, live: again.live })).fought).toEqual(d.fought);
+    // No database: the bucket line is a count, as the place's people are.
+    const bare = generateRealm(1, 1);
+    expect(fire(bare, disastersOf(bare), bare.settlements[s.id]!, 2, 1, {}).fought).toBeUndefined();
+  });
+
+  it("a noble's private guards are townsfolk of their place by id, kept up to strength", () => {
+    const { realm, store, live } = rowWorld(1);
+    const noble = Object.values(realm.figures).filter((f) => f.alive && (f.role === "noble" || f.role === "lord") && f.home && store.people.count(f.home) > 50).sort((a, b) => a.id.localeCompare(b.id))[0]!;
+    expect(noble).toBeDefined();
+    const names = withCrowd(realm, store, live, 2, () => hireGuards(realm, noble, 2))!;
+    expect(names).toHaveLength(PRIVATE_GUARDS);
+    const ids = privateGuardsOf(realm, noble.id, 2);
+    expect(ids.map((id) => store.people.get(id)!.name)).toEqual(names);
+    for (const id of ids) expect(store.people.get(id)!.site).toBe(noble.home);
+    // Hired on day 2: not yet theirs on day 1 (a place worked out later counts what it would have).
+    expect(privateGuardsOf(realm, noble.id, 1)).toEqual([]);
+    // Up to strength: nobody more is hired; one dies and one is hired in their place, never someone already hired.
+    expect(withCrowd(realm, store, live, 3, () => hireGuards(realm, noble, 3))).toEqual([]);
+    store.people.update(ids[0]!, { death: 3 } as never);
+    const more = withCrowd(realm, store, live, 4, () => hireGuards(realm, noble, 4))!;
+    expect(more).toHaveLength(1);
+    const now = privateGuardsOf(realm, noble.id, 4);
+    expect(new Set(now).size).toBe(now.length);
+  });
+
+  it("hands called on for a job are grown people of the place, never those excluded, the same on a replay", () => {
+    const { store, realm } = rowWorld(1);
+    const site = Object.values(realm.settlements).filter((x) => x.population > 100 && !x.abandoned).sort((x, y) => x.id.localeCompare(y.id))[0]!.id;
+    const rows = store.people.loadSite(site, "full") as PersonRow[];
+    const first = handsFrom(rows, realm.seed, 5, { site, n: 2, jobs: ["labourer"], ref: "test" });
+    expect(first).toHaveLength(2);
+    expect(handsFrom(rows, realm.seed, 5, { site, n: 2, jobs: ["labourer"], ref: "test" }).map((r) => r.id)).toEqual(first.map((r) => r.id));
+    const without = handsFrom(rows, realm.seed, 5, { site, n: 2, jobs: ["labourer"], exclude: new Set(first.map((r) => r.id)), ref: "test" });
+    expect(without.some((r) => first.some((f) => f.id === r.id))).toBe(false);
+    for (const r of [...first, ...without]) expect((5 - r.born_day) / config.daysPerYear).toBeGreaterThanOrEqual(16);
+  });
+
+  it("a waystation's first people are figures with ids who live there, and its townsfolk are rows", () => {
+    const { realm, store } = rowWorld(1);
+    const ways = Object.values(realm.settlements).filter((s) => s.way);
+    expect(ways.length).toBeGreaterThan(0);
+    for (const w of ways) {
+      const here = Object.values(realm.figures).filter((f) => f.home === w.id);
+      expect(here.map((f) => f.role)).toEqual(expect.arrayContaining(["farmer", "innkeeper"]));
+      expect(realm.figures[w.leader!]?.home).toBe(w.id);
+      for (const f of here) expect(realm.figures[f.id]).toBe(f);
+      expect(store.people.count(w.id)).toBeGreaterThan(0);
+    }
   });
 });

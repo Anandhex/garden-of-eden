@@ -22,6 +22,7 @@ import { addSecret, knowSecret } from "../secrets/model.js";
 import type { CaseData } from "../law/trial.js";
 import { jail } from "../law/trial.js";
 import { grievanceTotals, overThreshold, rulesOver, type Oppression } from "./totals.js";
+import { privateGuardsOf } from "./memory.js";
 
 /**
  * Bands and revolts (N56). Every few days a place's grievances are summed by oppressor (unrest/totals.ts); past the threshold the
@@ -209,25 +210,27 @@ export function bandsSiteDay(ctx: LifeCtx, site: string, day: number): { founded
 
 /**
  * Who stands against the band: the watch of the place and the oppressor's own people, every one of them someone (plans README
- * section 21): the place's living guards and the oppressor's household (`retainersOf`). The oppressor counts too. More in a crackdown.
+ * section 21): the place's living guards and the oppressor's household and hired guards (`retainersOf`). The oppressor counts too. More in a crackdown.
  */
-export function forceAgainst(ctx: LifeCtx, b: Band, rows: PersonRow[], cond: Pick<SiteDay, "crackdown"> | null): number {
+export function forceAgainst(ctx: LifeCtx, b: Band, rows: PersonRow[], cond: Pick<SiteDay, "crackdown"> | null, day: number): number {
   const members = new Set(b.data.members);
   const guards = rows.filter((r) => r.death === null && !r.away && r.job === "guard" && !members.has(r.id)).length;
-  return Math.round((guards + retainersOf(ctx, b, rows).length + 1) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
+  return Math.round((guards + retainersOf(ctx, b, rows, day).length + 1) * (cond?.crackdown ? 1.3 : 1) * 10) / 10;
 }
 
 /**
  * The oppressor's own people who would stand with them (row ids): their household, those in their service and their spouse. Read from
  * the place's rows only, never from the realm's figures, so a place worked out later counts the same people it would have on the day.
  */
-export function retainersOf(ctx: LifeCtx, b: Band, rows: PersonRow[]): string[] {
+export function retainersOf(ctx: LifeCtx, b: Band, rows: PersonRow[], day: number): string[] {
   const members = new Set(b.data.members);
   const t = b.data.as === "figure" ? ctx.realm.figures[b.data.target]?.person : b.data.target;
-  if (!t) return [];
-  const target = ctx.store.people.get(t);
+  // A noble's hired guards (N58) stand with them too.
+  const hired = new Set(b.data.as === "figure" ? privateGuardsOf(ctx.realm, b.data.target, day) : []);
+  if (!t && hired.size === 0) return [];
+  const target = t ? ctx.store.people.get(t) : undefined;
   return rows
-    .filter((r) => r.death === null && !r.away && r.id !== t && !members.has(r.id) && r.job !== "child" && r.job !== "guard" && (r.master_id === t || (target?.spouse && r.id === target.spouse)))
+    .filter((r) => r.death === null && !r.away && r.id !== t && !members.has(r.id) && r.job !== "child" && ((!!t && r.job !== "guard" && (r.master_id === t || (!!target?.spouse && r.id === target.spouse))) || hired.has(r.id)))
     .map((r) => r.id)
     .sort();
 }
@@ -320,7 +323,7 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
   // The rising: strength against force, or something breaks.
   if (d.members.length >= MIN_REVOLT && day - b.since >= 3) {
     const { strength } = strengthOf(ctx, b, day);
-    const force = forceAgainst(ctx, b, rows, cond);
+    const force = forceAgainst(ctx, b, rows, cond, day);
     const breaks = !!festivalOn(day) || heardOfRevolt(ctx, site, day, 6) || (cond?.mood?.anger ?? 0) >= 50;
     const ripe = day - b.since >= RIPEN_DAYS;
     if ((ripe && strength >= force * 1.5 + 1) || (breaks && strength >= force)) {
@@ -427,7 +430,7 @@ export function revolt(ctx: LifeCtx, b: Band, day: number, rng: Rng = streamFor(
   const cond = store.people.siteDay<SiteDay>(site, day);
   const rows = store.people.loadSite(site, "full") as PersonRow[];
   const { strength, sympathisers } = strengthOf(ctx, b, day);
-  const force = forceAgainst(ctx, b, rows, cond);
+  const force = forceAgainst(ctx, b, rows, cond, day);
   const p = Math.max(0.1, Math.min(0.9, strength / (strength + force * 1.2)));
   const won = rng() < p;
   const lead = store.people.get(d.leader)!;

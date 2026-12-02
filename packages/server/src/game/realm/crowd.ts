@@ -97,3 +97,47 @@ export function fromCrowd(realm: Realm, rng: Rng, o: NewFigure, day: number, c: 
   }
   return f;
 }
+
+export interface Hands {
+  /** The place they come from. */
+  site: string;
+  /** How many are wanted (fewer when there aren't so many). */
+  n: number;
+  /** Jobs that suit, best first; anyone grown will do after them. */
+  jobs?: readonly string[];
+  /** Row ids already taken (hired elsewhere, the people the job is against). */
+  exclude?: ReadonlySet<string>;
+  /** Names the call, with the place and the day: "fire:12:ashby", "guards:fig_3:40". */
+  ref: string;
+}
+
+/**
+ * Some of a place's people called on for a job that doesn't make them figures: a fire's bucket line, a noble's hired guards, a man paid to
+ * do a beating (user rule 2026-12-01: every NPC has an id). Rows by id, the best fits first and the day's dice among the next best, so a
+ * replay calls the same people. Only where the place's people are rows today (`rowsAt`); null where they are a number, and the caller
+ * keeps its count there. A lazy place is brought up to yesterday first, as for `fromCrowd`.
+ */
+export function crowdHands(realm: Realm, day: number, h: Hands): PersonRow[] | null {
+  if (!rowsAt(h.site)) return null;
+  const { store } = source!;
+  ready(realm, store, h.site, day);
+  return pickHands(pool(store, h.site, day, h.jobs ?? []), realm.seed, day, h);
+}
+
+/** `crowdHands` on rows already at hand (a place's own day, where they're current): the same pick. */
+export function handsFrom(rows: readonly PersonRow[], seed: number, day: number, h: Hands): PersonRow[] {
+  const grown = rows.filter((r) => r.site === h.site && r.death === null && !r.away && !r.figure && !r.persona && r.job !== "child" && (day - r.born_day) / config.daysPerYear >= GROWN);
+  const jobs = h.jobs ?? [];
+  const fit = (r: PersonRow) => (jobs.includes(r.job) ? 2 - jobs.indexOf(r.job) / Math.max(1, jobs.length) : 0);
+  return pickHands(grown.sort((a, b) => fit(b) - fit(a) || (a.id < b.id ? -1 : 1)), seed, day, h);
+}
+
+function pickHands(sorted: PersonRow[], seed: number, day: number, h: Hands): PersonRow[] {
+  const free = h.exclude ? sorted.filter((r) => !h.exclude!.has(r.id)) : sorted;
+  // From the best twice as many as wanted, the dice pick the ones who come (named by the call).
+  const best = free.slice(0, Math.max(h.n, 0) * 2);
+  const rng = streamFor(seed, "hands", h.ref, day);
+  const out: PersonRow[] = [];
+  while (out.length < h.n && best.length > 0) out.push(best.splice(Math.floor(rng() * best.length), 1)[0]!);
+  return out.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
