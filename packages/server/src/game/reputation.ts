@@ -1,3 +1,4 @@
+import { ITEM_TIERS, parseItem } from "./items.js";
 import { adjust } from "../npc/relationship.js";
 import type { NpcState, PlayerState } from "../npc/types.js";
 import type { GameEvent, EventKind } from "./events.js";
@@ -80,6 +81,22 @@ export function titleRespect(player: PlayerState): number {
 }
 
 /**
+ * What a stranger makes of what the player wears and bears (N67 decision 5): fine arms and armour earn respect (a little for good work,
+ * more for the great); a brand (N49) costs trust. Never more than a nudge.
+ */
+export function gearImpression(player: Pick<PlayerState, "equipment" | "society">): { respect: number; trust: number } {
+  let respect = 0;
+  for (const key of [player.equipment?.weapon, player.equipment?.armor]) {
+    const tier = key ? parseItem(key)?.def?.tier : undefined;
+    const i = tier ? ITEM_TIERS.indexOf(tier) : -1;
+    if (i >= ITEM_TIERS.indexOf("A")) respect += 6;
+    else if (i >= ITEM_TIERS.indexOf("C")) respect += 3;
+  }
+  const trust = (player.society?.marks ?? []).includes("brand") ? -5 : 0;
+  return { respect, trust };
+}
+
+/**
  * A stranger meets the player: their starting feelings come from the town's view
  * (half of it), plus respect for any titles. Once per NPC.
  */
@@ -97,11 +114,12 @@ export function firstImpression(state: NpcState, player: PlayerState, day: numbe
   const here = player.site ? player.repute?.view[player.site] : undefined;
   const rep = here ? { trust: here.trust, fear: here.fear, respect: here.respect, affection: here.affection } : (player.reputation ?? NO_REPUTATION);
   // Nothing said about them yet: nothing to colour the meeting (and nothing to mark).
-  if (Object.values(rep).every((v) => Math.round(v / 2) === 0) && titleRespect(player) === 0) return false;
+  const gear = gearImpression(player);
+  if (Object.values(rep).every((v) => Math.round(v / 2) === 0) && titleRespect(player) === 0 && gear.respect === 0 && gear.trust === 0) return false;
   state.triggerDay["reputation"] = day;
-  adjust(state, "trust", Math.round(rep.trust / 2));
+  adjust(state, "trust", Math.round(rep.trust / 2) + gear.trust);
   adjust(state, "fear", Math.round(rep.fear / 2));
-  adjust(state, "respect", Math.round(rep.respect / 2) + titleRespect(player));
+  adjust(state, "respect", Math.round(rep.respect / 2) + titleRespect(player) + gear.respect);
   adjust(state, "affection", Math.round(rep.affection / 2));
   return true;
 }

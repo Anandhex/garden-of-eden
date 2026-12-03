@@ -23,7 +23,12 @@ export interface Deed {
   target?: string;
 }
 
-export type SeekWhy = "reward" | "threaten";
+/**
+ * Why someone comes looking: thanks and coin (`reward`), revenge (`threaten`), a warning of someone coming for the player (`warn`), an
+ * invitation to a band (`offer`), a loan overdue (`collect`), a job only the player can do (`request`), or a bounty on the player's head
+ * (`bounty`).
+ */
+export type SeekWhy = "reward" | "threaten" | "warn" | "offer" | "collect" | "request" | "bounty";
 
 export interface Seeker {
   id: string;
@@ -44,6 +49,12 @@ export interface Seeker {
   ended?: number;
   /** For a reward: the coin they bring. */
   reward?: number;
+  /** What it is about: the pack a request is for, the band an offer is from, the commitment a debt is, the seeker a warning is of. */
+  about?: string;
+  /** The road they walk (N26's roads, place by place), where they are on it now, and the day they reach the next place. */
+  route?: string[];
+  at?: string;
+  legDue?: number;
 }
 
 export interface ReputeState {
@@ -55,6 +66,13 @@ export interface ReputeState {
   seekers: Seeker[];
   trail: Array<{ site: string; day: number }>;
   next: number;
+  /** How each faction and crown sees the player, from deeds done to their people and in their lands (N67 decision 3). */
+  factions?: Record<string, Axes>;
+  kingdoms?: Record<string, Axes>;
+  /** Deeds already counted to factions and crowns (by deed id). */
+  counted?: string[];
+  /** Bounties on the player: the place that set one, the day, the reward, and the boards (job ids) word of it has reached. */
+  bounties?: Record<string, { day: number; reward: number; jobs: string[]; cleared?: number }>;
 }
 
 /** Deeds and trail kept (the oldest go). */

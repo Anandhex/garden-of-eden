@@ -1,3 +1,4 @@
+import { gateRefusal } from "../repute/day.js";
 import { WALK_PACE, buildTimeline, cumulative, describeWalk, journeyLine, pointAt, project, shortestWay, type JourneyLine, type JourneyRoad, type RoadData, type RoadPath, type RoadPoint } from "@garden-of-eden/shared";
 import { formatMoney } from "../money.js";
 import type { Town } from "../town.js";
@@ -271,7 +272,9 @@ export function fastTravel(town: Town, minute: number): FastResult {
   p.walked = [...crossed];
   town.walkMinutes(Math.max(1, Math.round(endMinute - minute)));
   const arrived = !stopped && limit >= route.line.length - 1;
-  if (arrived) {
+  // The gate at the end of the road (N67): guards who would turn the player away do, and they stop outside.
+  const refused = arrived && realm ? gateRefusal(realm, town.store, p, route.dest, town.world.day) : null;
+  if (arrived && !refused) {
     lines.push(`You are there. ${describeWalk(total)} of road behind you.`);
     lines.push(...town.arriveAt(route.dest));
     return { ok: true, lines: ["You take the road you know, and let the miles go by.", ...lines] };
@@ -281,7 +284,8 @@ export function fastTravel(town: Town, minute: number): FastResult {
   state.y = Math.round(at.y);
   state.steps = 0;
   delete state.track;
-  if (stopped) lines.push(stopped.why);
+  if (refused) lines.push(refused);
+  else if (stopped) lines.push(stopped.why);
   else if (unknown) lines.push("You stop where the road you know ends: you don't know the way on from here.");
   return { ok: true, lines: ["You take the road you know, and let the miles go by.", ...lines] };
 }

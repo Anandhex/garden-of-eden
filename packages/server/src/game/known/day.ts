@@ -7,7 +7,10 @@ import { dominant, MOOD_WORDS } from "../mood/model.js";
 import { FAMINE } from "../realm/economy.js";
 import { titled } from "../realm/figures.js";
 import type { Realm } from "../realm/types.js";
-import { hearOfPerson, hearOfPlace, placeNews, placesOf, type PlaceSeen } from "./model.js";
+import { atWar } from "../realm/economy.js";
+import { priceFactor } from "../events-calendar.js";
+import { ITEMS } from "../items.js";
+import { hearOfBorder, hearOfPerson, hearOfPlace, learnOfPerson, placeNews, placesOf, type PlaceSeen } from "./model.js";
 
 /**
  * The player's knowledge of places and people kept up (N65 steps 3–5), in code, from what the player meets:
@@ -25,7 +28,23 @@ export interface KnownHost {
   store?: WorldStore | undefined;
   player: PlayerState;
   /** Talkers here, with whether they have met the player. */
-  talkers?: Array<{ persona: Pick<NpcPersona, "id" | "name">; state: Pick<NpcState, "metBefore"> }>;
+  talkers?: Array<{ persona: Pick<NpcPersona, "id" | "name"> & Partial<Pick<NpcPersona, "role">>; state: Pick<NpcState, "metBefore"> }>;
+}
+
+/** The staples whose price the player notes at a market (N65 decision 6: prices as last seen, dated). */
+export const STAPLES = ["bread loaf", "ale", "iron sword", "leather armor"] as const;
+
+/** What the staples cost at a place's market today (copper): the item's value and the day's price factors there (N30, N36, N13.5). */
+export function pricesAt(realm: Realm, site: string, day: number): Record<string, number> {
+  const s = realm.settlements[site];
+  if (!s) return {};
+  const world = { day, recentEvents: [] as string[], realm, player: { site }, atWar: atWar(realm, s) };
+  const out: Record<string, number> = {};
+  for (const name of STAPLES) {
+    const def = ITEMS[name];
+    if (def) out[name] = Math.max(1, Math.round(def.value * priceFactor(name, world as Parameters<typeof priceFactor>[1])));
+  }
+  return out;
 }
 
 const foodWords = (f: number) => (f < FAMINE ? "famine" : f < 35 ? "short" : f < 75 ? "enough" : "plenty");
@@ -52,6 +71,9 @@ export function seeOf(realm: Realm, site: string, day: number): PlaceSeen | null
     fortune: fortuneWords(s.prosperity),
     mood: m ? MOOD_WORDS[m] : null,
     dangers,
+    kingdomId: s.kingdom ?? null,
+    atWar: atWar(realm, s),
+    prices: pricesAt(realm, site, day),
     prosperity: Math.round(s.prosperity),
     stores: Math.round(s.food),
     treasury: s.treasury,
@@ -66,7 +88,44 @@ export function seePlace(realm: Realm, p: PlayerState, site: string, day: number
   n.visited = day;
   const seen = seeOf(realm, site, day);
   if (seen) n.seen = seen;
-  for (const r of s.roads) if (realm.settlements[r]) hearOfPlace(p, r, day, `folk in ${s.name}`);
+  for (const r of s.roads) {
+    const nb = realm.settlements[r];
+    if (!nb) continue;
+    hearOfPlace(p, r, day, `folk in ${s.name}`);
+    // Folk here know whose the next towns are, and whether there's fighting there.
+    hearOfBorder(p, r, day, { kingdom: nb.kingdom ?? null, war: atWar(realm, nb) });
+  }
+}
+
+/** What a news item tells of borders and wars (N65 decision 5): a war declared or ended, a place taken, a new crown. */
+export function bordersFromNews(realm: Realm, p: PlayerState, newsId: string, day: number): void {
+  const n = realm.news.find((x) => x.id === newsId);
+  if (!n) return;
+  const kingdomNamed = (name: string) => Object.values(realm.kingdoms).find((k) => k.name === name)?.id;
+  const party = (ref: string) => (ref.startsWith("k:") ? (realm.kingdoms[ref.slice(2)]?.name ?? null) : (realm.settlements[ref.slice(2)]?.name ?? null));
+  const heard = (p.warsHeard ??= {});
+  if (n.kind === "war" && n.text.startsWith("War!")) {
+    for (const w of realm.wars) {
+      if (w.start !== n.day || !(n.names ?? []).includes(party(w.attackers[0] ?? "") ?? "")) continue;
+      heard[w.id] ??= { day };
+      for (const ref of [...w.attackers, ...w.defenders]) {
+        const ids = ref.startsWith("k:") ? Object.values(realm.settlements).filter((x) => x.kingdom === ref.slice(2)).map((x) => x.id) : [ref.slice(2)];
+        for (const id of ids) if (p.places?.[id]) hearOfBorder(p, id, day, { war: true });
+      }
+    }
+    if (n.at) hearOfBorder(p, n.at, day, { war: true });
+  } else if (n.kind === "peace") {
+    for (const w of realm.wars) {
+      if (w.end !== n.day || !(n.names ?? []).includes(party(w.attackers[0] ?? "") ?? "")) continue;
+      const h = (heard[w.id] ??= { day });
+      h.ended ??= day;
+    }
+    if (n.at) hearOfBorder(p, n.at, day, { war: false });
+  } else if (n.at && (n.kind === "war" || n.kind === "siege" || n.kind === "politics")) {
+    // "X has fallen to K", "X opened its gates to K", "X is a kingdom now: ... crown of K".
+    const k = (n.names ?? []).map(kingdomNamed).find((id) => !!id);
+    if (k) hearOfBorder(p, n.at, day, { kingdom: k });
+  }
 }
 
 /** Who told them, in words: a person by name, a place's travellers. */
@@ -102,6 +161,28 @@ function nameOf(h: KnownHost, id: string): string | null {
   return h.store?.people.get(id)?.name ?? h.realm.figures[id]?.name ?? null;
 }
 
+/** What a person is, their family and whom they are sworn to, as the world has it now (learned with news of them, or on meeting them). */
+export function personFacts(h: KnownHost, id: string): { what?: string; kin?: string[]; side?: string } {
+  const row = h.store?.people.get(id);
+  const realm = h.realm;
+  if (row) {
+    const name = (x: string | null) => (x ? (h.store!.people.get(x)?.name ?? null) : null);
+    const kin = [row.spouse ? `married to ${name(row.spouse) ?? "someone"}` : null, row.mother || row.father ? `child of ${[name(row.mother), name(row.father)].filter(Boolean).join(" and ") || "folk long gone"}` : null].filter((x): x is string => !!x);
+    const f = row.faction ? realm.factions[row.faction] : undefined;
+    return { what: row.job.replace(/_/g, " "), kin, ...(f && !f.dissolved ? { side: f.name } : {}) };
+  }
+  const fig = realm.figures[id];
+  if (fig) {
+    const f = fig.faction ? realm.factions[fig.faction] : undefined;
+    const k = fig.home ? realm.settlements[fig.home]?.kingdom : null;
+    const side = f && !f.dissolved ? f.name : k ? realm.kingdoms[k]?.name : undefined;
+    const parents = (fig.parents ?? []).map((x) => realm.figures[x]?.name).filter((x): x is string => !!x);
+    const kin = parents.length > 0 ? [`child of ${parents.join(" and ")}`] : [];
+    return { what: fig.role.replace(/_/g, " "), kin, ...(side ? { side } : {}) };
+  }
+  return {};
+}
+
 /**
  * Take in the news learned since the last look: places heard of, their pages, and people's whereabouts. Cheap: only the refs learned on
  * or after the day of the last look.
@@ -125,8 +206,11 @@ export function takeInKnown(h: KnownHost, day: number): number {
         if (!name) continue;
         const at = whereOf(h.realm, h.store, ref, who);
         hearOfPerson(p, who, name, e.day, at ? { site: at.site, how: from, sure: e.accuracy ?? 1, ...(at.dead ? { dead: true } : {}) } : undefined);
+        learnOfPerson(p, who, personFacts(h, who));
       }
     }
+    const r = parseRef(ref);
+    if (r?.kind === "n") bordersFromNews(h.realm, p, r.id, e.day);
     n++;
   }
   p.knownSeen = day;
@@ -135,7 +219,12 @@ export function takeInKnown(h: KnownHost, day: number): number {
 
 /** People met here in person: known, last seen here today. */
 export function meetPeople(h: KnownHost, site: string, day: number): void {
-  for (const t of h.talkers ?? []) if (t.state.metBefore) hearOfPerson(h.player, t.persona.id, t.persona.name, day, { site, how: "seen", sure: 1 }, true);
+  for (const t of h.talkers ?? []) {
+    if (!t.state.metBefore) continue;
+    hearOfPerson(h.player, t.persona.id, t.persona.name, day, { site, how: "seen", sure: 1 }, true);
+    const facts = personFacts(h, t.persona.id);
+    learnOfPerson(h.player, t.persona.id, { ...facts, ...(!facts.what && t.persona.role ? { what: t.persona.role } : {}) });
+  }
 }
 
 /** The player's day for N65: the place they're in seen, news taken in, people met. Never writes anything but the player's own notes. */

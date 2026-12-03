@@ -88,6 +88,7 @@ import { visitorsAt, whereNow } from "./road/presence.js";
 import { dueLater } from "./road/situations.js";
 import { commitTrack, startRoad } from "./road/walk.js";
 import { figureTalkerId, notablePersona, notablesOf } from "./realm/notables.js";
+import { songsToWord, writeSongWords } from "./legends/words.js";
 import { homeRoster, parseTownsfolkId, rosterFor, rosterFromStore, townsfolkPersona, townspersonOfRow } from "./realm/townsfolk.js";
 import { CHAT_MINUTES, CrowdSim, type ChatterMark, type CrowdDay, type CrowdIntent, type CrowdRoster, type Townsperson } from "@garden-of-eden/shared";
 import { applyHour, planHour, type HourPlan } from "./chatter/hours.js";
@@ -1345,6 +1346,20 @@ export class Town {
       pruneArrivals(realm, d);
       // New factions get their words from the model, in the background (code's names stand if it fails).
       if (config.director) for (const id of Object.keys(realm.factions).filter((x) => !before.includes(x))) this.background.add({ key: `faction-name:${id}`, kind: "faction-name", run: async () => void (await nameFaction(this.bgLlm, realm, id)) });
+      // Songs made today get a bard's words from the model, in the background (N68: the template ballad stands if it fails).
+      if (config.director && config.society.legends)
+        for (const w of songsToWord(realm, d))
+          this.background.add({
+            key: `song:${w.song.id}`,
+            kind: "song",
+            run: async () => {
+              const words = await writeSongWords(this.bgLlm, { form: w.song.form, title: w.title, facts: w.facts, names: w.names });
+              if (words) {
+                w.song.text = words;
+                w.song.worded = "model";
+              }
+            },
+          });
     }
     return log;
   }

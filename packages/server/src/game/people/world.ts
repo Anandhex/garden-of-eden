@@ -47,8 +47,9 @@ import { stepSite, type LifeCtx, type SiteStep } from "./step.js";
  * 3. Each live place's people live the day (people/step.ts), then are reviewed (people/outlook.ts), then meet and quarrel and seek
  *    revenge (chatter/day.ts, N37), then gossip (gossip/day.ts), then choose what to do with the day (choice/day.ts, N38), then their careers move (ambition/day.ts, N40) — all of them in a batch (coarse), with the
  *    ones the player is watching at full detail (their events keep their hours to be shown), except places
- *    marked lazy, which are only worked out when something needs them (`catchUp`): the same function over the
- *    same stored conditions, so the result is the same.
+ *    marked lazy, which are worked out after the live places (`settle`, the same function over the same stored
+ *    conditions), before anything else of the day or the realm's next day reads them, so the result is the same
+ *    (issue #6).
  * 4. Each place's population is set to the count of its living people.
  *
  * "Level of detail never changes outcomes" is the rule this module keeps. `peopleDay` is the same code
@@ -194,6 +195,9 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
         if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
       });
     }
+    // Lazy places are worked out at the end of the live places' day (issue #6): the same function over the same stored conditions, before
+    // the risen are synced, the day's stories are found and the realm's next day reads their numbers, so nothing reads a lazy place stale.
+    for (const id of sites) if (lazy.has(id) && !watched.has(id)) settle(ctx, id, day);
     syncRisen(ctx, day);
     // A risen townsperson whose figure died today (an adventurer lost on a job, N42) dies as a row here, after their place was
     // counted: count again the places that changed, so the realm's numbers match the rows at the end of the day.

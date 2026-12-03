@@ -132,6 +132,7 @@ export function playerClaim(h: MarketHost, id: string): Done {
   if (!job || job.site !== h.site()) return no("That job isn't on this board.");
   if (job.status !== "open") return no(`That job is held by ${partyName(realm, store, job.holder)}.`);
   if (job.ref) return no("That's a job to take up with whoever posted it.");
+  if (job.kind === "bounty" && job.target === "player") return no("That's the price on your own head.");
   // A runaway's bounty (N59): caught where they're making for, not a quest with a count.
   if (job.kind === RUNAWAY_JOB) {
     const r = takeBounty({ realm, store }, job.id, h.world.day);

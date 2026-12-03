@@ -21,6 +21,11 @@ export interface PlaceSeen {
   mood: string | null;
   /** Packs, gangs, sickness, a fallen state, as seen. */
   dangers: string[];
+  /** The place's crown (id), and whether it was at war, as seen. */
+  kingdomId?: string | null;
+  atWar?: boolean;
+  /** What a few staples cost at its market that day (copper), as seen. */
+  prices?: Record<string, number>;
   /** The numbers the realm tab shows, as they were that day. */
   prosperity?: number;
   stores?: number;
@@ -34,6 +39,8 @@ export interface PlaceNote {
   visited?: number;
   /** What they saw there, as of the last visit. */
   seen?: PlaceSeen;
+  /** What news of it last told them of its crown and of war (borders and wars as last heard), dated. */
+  told?: { day: number; kingdom?: string | null; war?: boolean };
   /** News of it they have heard (refs, newest last; a few). */
   news?: string[];
 }
@@ -44,6 +51,11 @@ export interface PersonNote {
   met?: number;
   /** The day the player first heard of them. */
   heard: number;
+  /** What they are, as known ("a smith", "captain of the Rat Kings"). */
+  what?: string;
+  /** Their family as known ("married to Ada Fell", "child of ..."), and whom they're sworn to, as of the day the player learned it. */
+  kin?: string[];
+  side?: string;
   /** Where the player last knew them to be, when, how they learned it, how sure (0..1). */
   last?: { site: string | null; day: number; how: string; sure: number; dead?: boolean };
 }
@@ -92,6 +104,22 @@ export function hearOfPerson(p: PlayerState, id: string, name: string, day: numb
     const drop = ids.filter((x) => x !== id).sort((a, b) => (people[a]!.last?.day ?? people[a]!.heard) - (people[b]!.last?.day ?? people[b]!.heard) || (a < b ? -1 : 1));
     for (const x of drop.slice(0, ids.length - PEOPLE_MAX)) delete people[x];
   }
+}
+
+/** What the player learned of a person besides where they are: what they are, their family, whom they're sworn to (newer facts replace older ones). */
+export function learnOfPerson(p: PlayerState, id: string, facts: { what?: string | undefined; kin?: string[] | undefined; side?: string | undefined }): void {
+  const n = p.people?.[id];
+  if (!n) return;
+  if (facts.what) n.what = facts.what;
+  if (facts.kin && facts.kin.length > 0) n.kin = facts.kin.slice(0, 4);
+  if (facts.side) n.side = facts.side;
+}
+
+/** The player hears of a place's crown or of war there (only ever moves forward in time). */
+export function hearOfBorder(p: PlayerState, site: string, day: number, told: { kingdom?: string | null; war?: boolean }): void {
+  const n = (placesOf(p)[site] ??= {});
+  if (n.told && n.told.day > day) return;
+  n.told = { ...(n.told ?? {}), day, ...told };
 }
 
 /** Words for how sure, from accuracy. */
