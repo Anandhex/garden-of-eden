@@ -2,6 +2,7 @@ import { newId } from "./ids.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
 import { attackerReady, sideMod, starvedOut } from "../war/campaign.js";
+import { hiredMagesFor } from "../magic/model.js";
 import { broken } from "../../balance/break.js";
 import { sink, transfer } from "./ledger.js";
 import type { Rng } from "../dice.js";
@@ -356,6 +357,9 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
     attack.strength *= sideMod(realm, w, "attackers");
     const defence = settlementSide(realm, at);
     for (const d of w.defenders) defence.strength += armyOf(realm, d, day).strength * (d === w.defenders[0] ? 0.4 : 0.25) * sideMod(realm, w, "defenders");
+    // Guild mages each crown has hired for this war (N51 hiring).
+    attack.hiredMages = hiredMagesFor(realm, w.attackers[0]!, day);
+    defence.hiredMages = w.defenders.reduce((n, p) => n + hiredMagesFor(realm, p, day), 0);
     const r = fight(realm, attack, defence, day, rng, `the battle of ${at.name}`);
     casualty(realm, attack.home, "battle", r.lost.attackers, `battle:${day}:${at.id}:attackers`, day, undefined, { war: w.id, side: "attackers" });
     casualty(realm, at, "battle", r.lost.defenders, `battle:${day}:${at.id}`, day, undefined, { war: w.id, side: "defenders" });

@@ -41,6 +41,7 @@ const GUILD_NAMES: Record<GuildTrade, string[]> = {
   farmers: ["the Ploughmen's Association", "the Grain Moot", "the Harvest Fellowship"],
   healers: ["the Healers' Circle", "the Order of the Green Hand", "the Sisters of Mercy"],
   hunters: ["the Hunters' Lodge", "the Wardens of the Wood", "the Trackers' Fellowship"],
+  mages: ["the Mages' Guild", "the College of the Art", "the Circle of Magi", "the Lantern Collegium"],
 };
 const GANG_NAMES = ["Red Hand", "Black Dogs", "Crows", "Broken Crowns", "Wolves of the Road", "Ditch Kings", "Grey Cloaks", "Iron Teeth", "Night Riders"];
 const REBEL_NAMES = ["the Free Folk of {place}", "the {place} Uprising", "the Commons of {place}", "the Unbowed", "the Ploughshare League"];

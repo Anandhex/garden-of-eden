@@ -162,6 +162,11 @@ export const EVENT_KINDS = [
   "gift-shown",
   "spell",
   "witch-hunt",
+  // Mages' guilds and mages for hire (N51): the guild's testing, a member sworn, a trial passed, a mage hired
+  "guild-testing",
+  "joined-guild",
+  "guild-trial",
+  "mage-hired",
   "ambush",
   "sabotage",
   "manumission",

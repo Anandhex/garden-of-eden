@@ -39,6 +39,8 @@ export interface Side {
   rank: Tier;
   /** A pack's side: the pack (its beasts are rows where the realm has the database). */
   pack?: string;
+  /** Guild mages hired to fight with it (N51 hiring, game/magic/hire.ts): they count as battle mages, inside the same cap. */
+  hiredMages?: number;
 }
 
 /** Named fighters living in a settlement (or a faction's, out in the wild). */
@@ -91,8 +93,8 @@ export interface FightResult {
  */
 export function fight(realm: Realm, a: Side, d: Side, day: number, rng: Rng, what: string): FightResult {
   // Battle mages tip a fight, a little (N51: never more than +15%).
-  const sa = a.strength * mageBonus(realm, a.fighters);
-  const sd = d.strength * mageBonus(realm, d.fighters);
+  const sa = a.strength * mageBonus(realm, a.fighters, a.hiredMages ?? 0);
+  const sd = d.strength * mageBonus(realm, d.fighters, d.hiredMages ?? 0);
   const pA = sa / Math.max(1, sa + sd);
   const attackerWon = rng() < pA;
   const [win, lose] = attackerWon ? [a, d] : [d, a];

@@ -34,9 +34,9 @@ export const ENCHANT_POWER = 2;
 export const ENCHANT_CAP = 6;
 
 export function kindForSchool(school: string): EnchantKind | null {
-  if (["fire", "air", "earth", "water", "elemental"].includes(school)) return "keen";
-  if (school === "warding") return "warded";
-  if (school === "healing" || school === "growth") return "blessed";
+  if (["fire", "air", "earth", "water", "elemental", "draconic"].includes(school)) return "keen";
+  if (school === "warding" || school === "runes") return "warded";
+  if (school === "healing" || school === "growth" || school === "elven") return "blessed";
   return null;
 }
 
