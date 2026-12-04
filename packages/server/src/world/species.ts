@@ -22,7 +22,7 @@ export const CLIMATES = ["any", "cold", "temperate", "warm"] as const;
 /** Terrains a people can call home: realm/types.ts TERRAINS (kept here as strings so this file stays a leaf). */
 const HABITATS = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
 const CULTURES = ["highland", "river", "coastal", "forest", "steppe", "imperial"] as const;
-const SCHOOLS = ["healing", "fire", "water", "earth", "air", "illusion", "divination", "warding", "beast_speech", "growth", "necromancy", "blood"] as const;
+const SCHOOLS = ["healing", "fire", "water", "earth", "air", "illusion", "divination", "warding", "beast_speech", "growth", "necromancy", "blood", "runes", "elven", "shamanic", "draconic"] as const;
 
 export const PeopleSchema = z
   .object({

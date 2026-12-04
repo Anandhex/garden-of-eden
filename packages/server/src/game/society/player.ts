@@ -14,7 +14,10 @@ import { bribeJudge, breakOut, openPlayerCase, playerCases, tryPlayer } from "..
 import { crimes } from "../law/sentence.js";
 import type { CaseData } from "../law/trial.js";
 import { jailedNow } from "../law/trial.js";
-import { BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, type PlayerMagic } from "../magic/player.js";
+import { BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, wontTeach, type PlayerMagic } from "../magic/player.js";
+import { guildTrial, guildWork, hireMage, hireOffers, JOIN_FEE, joinGuild as joinMageGuild, memberHere, trialOffer, TRIAL_FEE, WORK_PAY } from "../magic/guildPlayer.js";
+import { bestRank, mageGuildAt, mageRank } from "../magic/guild.js";
+import { seasonDays } from "../weather.js";
 import { forbiddenHere, giftOf, rollGift, schoolById, spellById, spells } from "../magic/model.js";
 import { formatMoney } from "../money.js";
 import type { LifeCtx } from "../people/step.js";
@@ -77,7 +80,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown"]);
+const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -198,6 +201,18 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
       if (o.members === 0) return null;
       const chance = Math.round((100 * o.ours) / (o.ours + o.theirs));
       return `Go down into ${g.name}'s den and fight? ${o.members} of them are there${o.guards > 0 ? `; ${o.guards} of the watch will come with you` : ""}. You'd give yourself about ${chance} in 100. Win or lose, the guild won't forget.`;
+    }
+    case "joinmages": {
+      const g = mageGuildAt(realm, h.site());
+      return g ? `Pay ${formatMoney(JOIN_FEE)} to join ${g.name}? Its masters teach their own, and it hires its members out.` : null;
+    }
+    case "trial": {
+      const o = trialOffer(ctxOf(h)!, p, h.site(), String(a.school ?? ""));
+      return o ? `Pay ${formatMoney(TRIAL_FEE)} to sit the trial for ${mageRank(o.rank)} in ${schoolById(String(a.school))?.words ?? a.school}, before ${o.examiner.name}? Fail, and the fee is gone; you may try again next season.` : null;
+    }
+    case "hiremage": {
+      const o = hireOffers(ctxOf(h)!, h.site()).find((x) => x.spell.id === a.spell);
+      return o ? `Pay ${o.mage.name} ${formatMoney(o.fee)} to work ${o.spell.name} on you? Magic can miss.` : null;
     }
     case "enchant": {
       const o = witchEnchantOffer(ctxOf(h)!, p, h.site());
@@ -366,6 +381,26 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       const lines = enchantByWitch(ctx, p, site, day);
       const ok = / now\.$/.test(lines[0] ?? "");
       return res(lines, ok, ok ? 6 : undefined);
+    }
+    case "joinmages": {
+      if (!config.society.magic) return res(["There's no such guild here."], false);
+      const lines = joinMageGuild(ctx, p, site, day);
+      return res(lines, /put your name/.test(lines[0] ?? ""), 2);
+    }
+    case "trial": {
+      if (!config.society.magic) return res(["There's no such guild here."], false);
+      const r = guildTrial(ctx, p, site, String(args.school ?? ""), day, h.actionRng());
+      return res(r.lines, r.ok, r.ok ? 6 : undefined);
+    }
+    case "guildwork": {
+      if (!config.society.magic) return res(["There's no such guild here."], false);
+      const r = guildWork(ctx, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 8 : undefined);
+    }
+    case "hiremage": {
+      if (!config.society.magic) return res(["Nobody here works such things."], false);
+      const r = hireMage(ctx, p, site, String(args.spell ?? ""), day, h.actionRng());
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
     }
     case "cast": {
       const r = playerCast(ctx, p, String(args.spell ?? ""), site, day, hour, onlookers(h), null, h.actionRng());
@@ -895,11 +930,36 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         const m = peekMagicOf(realm.seed, p);
         const bless = witchEnchantOffer(ctx, p, site);
         const teach = spells().filter((s) => (g?.schools[s.school] ?? 0) >= s.rank && (m.schools[s.school] ?? 0) < s.rank);
+        const isGuild = g?.role === "guild";
+        const as = isGuild ? `a ${mageRank(bestRank(g))} of ${realm.factions[t.faction ?? ""]?.name ?? "the mages' guild"}` : realm.settlements[site]?.species && realm.settlements[site]?.species !== "human" ? "their people's wise one" : "a hedge witch";
         place.push({
-          text: `${t.name} is a hedge witch: ${teach.length > 0 ? "they could teach you, for coin." : "nothing more they can teach you."}`,
-          actions: [...teach.slice(0, 6).map((s) => btn(`learn:${s.id}`, `Learn ${s.name} (${formatMoney(20 * s.rank)})`, "learn", { args: { spell: s.id }, enabled: !held && p.money >= 20 * s.rank && m.gift > 0 && s.rank <= m.gift + 1, why: m.gift <= 0 ? "You'd need the gift: they'll tell you if you have it" : s.rank > m.gift + 1 ? "Beyond your gift" : p.money < 20 * s.rank ? "Not enough coin" : `${schoolById(s.school)?.words ?? s.school}, rank ${s.rank}` })), ...(bless ? [btn("enchant", `Have your ${bless.slot === "weapon" ? "weapon" : "armour"} enchanted (${formatMoney(BLESS_FEE)})`, "enchant", { enabled: !held && p.money >= BLESS_FEE, why: `${schoolById(bless.school)?.words ?? bless.school}: it ${bless.slot === "weapon" ? "bites deeper" : "turns blows"} in a fight` })] : [])],
+          text: `${t.name} is ${as}: ${teach.length > 0 ? (isGuild && !memberHere(ctx, p, site) ? "the guild teaches its own." : "they could teach you, for coin.") : "nothing more they can teach you."}`,
+          actions: [...teach.slice(0, 6).map((s) => {
+            const no = wontTeach(ctx, p, t, s.school);
+            return btn(`learn:${s.id}`, `Learn ${s.name} (${formatMoney(20 * s.rank)})`, "learn", { args: { spell: s.id }, enabled: !held && !no && p.money >= 20 * s.rank && m.gift > 0 && s.rank <= m.gift + 1, why: no ?? (m.gift <= 0 ? "You'd need the gift: they'll tell you if you have it" : s.rank > m.gift + 1 ? "Beyond your gift" : p.money < 20 * s.rank ? "Not enough coin" : `${schoolById(s.school)?.words ?? s.school}, rank ${s.rank}`) });
+          }), ...(bless ? [btn("enchant", `Have your ${bless.slot === "weapon" ? "weapon" : "armour"} enchanted (${formatMoney(BLESS_FEE)})`, "enchant", { enabled: !held && p.money >= BLESS_FEE, why: `${schoolById(bless.school)?.words ?? bless.school}: it ${bless.slot === "weapon" ? "bites deeper" : "turns blows"} in a fight` })] : [])],
         });
       }
+    }
+    // A mages' guild (N51): join, sit a trial, take its work; and a mage of the place to hire for healing.
+    if (config.society.magic) {
+      const g = mageGuildAt(realm, site);
+      const m = peekMagicOf(realm.seed, p) as PlayerMagic & { guild?: string; lastTrial?: number; lastWork?: number };
+      if (g) {
+        const member = m.guild === g.id;
+        const trials = Object.keys(m.schools).map((sc) => ({ sc, o: member ? trialOffer(ctx, p, site, sc) : null })).filter((x) => x.o);
+        place.push({
+          text: `${g.name} has its hall here${g.charter ? " (still gathering its charter)" : ""}.${member ? ` You are of it: a ${mageRank(Math.max(1, bestRank(m)))}.` : ""}`,
+          actions: member
+            ? [
+                ...trials.slice(0, 4).map(({ sc, o }) => btn(`trial:${sc}`, `Sit the trial for ${mageRank(o!.rank)} in ${schoolById(sc)?.words ?? sc} (${formatMoney(TRIAL_FEE)})`, "trial", { args: { school: sc }, enabled: !held && p.money >= TRIAL_FEE && (m.lastTrial === undefined || day - m.lastTrial >= seasonDays()), why: m.lastTrial !== undefined && day - m.lastTrial < seasonDays() ? "One trial a season" : `Before ${o!.examiner.name}` })),
+                btn("guildwork", `Take the guild's work (${formatMoney(WORK_PAY * Math.max(1, bestRank(m)))})`, "guildwork", { enabled: !held && m.lastWork !== day, why: m.lastWork === day ? "Done for today" : "Eight hours, hired out where the guild is wanted" }),
+              ]
+            : [btn("joinmages", `Join (${formatMoney(JOIN_FEE)})`, "joinmages", { enabled: !held && p.money >= JOIN_FEE && m.gift > 0, why: m.gift <= 0 ? "They take only the gifted" : `Its masters teach their own, and it finds them work` })],
+        });
+      }
+      const hires = hireOffers(ctx, site);
+      if (hires.length > 0) place.push({ text: `Mages for hire here: ${[...new Set(hires.map((o) => o.mage.name))].join(", ")}.`, actions: hires.map((o) => btn(`hiremage:${o.spell.id}`, `Pay ${o.mage.name} for ${o.spell.name} (${formatMoney(o.fee)})`, "hiremage", { args: { spell: o.spell.id }, enabled: !held && p.money >= o.fee && (o.spell.effect.kind !== "cure" || !!p.illness), why: o.spell.effect.kind === "cure" ? (p.illness ? "Drives out a fever" : "You've nothing to cure") : "Closes wounds" })) });
     }
     if (config.society.armies) {
       const k = realm.settlements[site]?.kingdom;

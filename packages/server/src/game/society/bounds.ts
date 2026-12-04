@@ -90,6 +90,13 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N51 ----
   const mages = Object.values(peekMagic(realm)?.mages ?? {});
   out.push({ name: "magic-not-dominant", phase: "N51", ok: mages.filter((m) => m.role === "battle").length <= Math.max(3, Object.keys(realm.settlements).length / 4), detail: `${mages.length} mages of the realm; a battle mage adds at most 15% to a side` });
+  // Mages' guilds and hiring (2026-12-04): at most one guild a city or capital, and never more than two hired mages a crown a war.
+  const mageGuilds = Object.values(realm.factions).filter((f) => f.trade === "mages" && f.dissolved === undefined);
+  const cities = Object.values(realm.settlements).filter((s) => !s.abandoned && (s.kind === "city" || s.kind === "capital")).length;
+  const hiredNow = (peekMagic(realm)?.hired ?? []).filter((h) => h.until >= day);
+  const perWar = new Map<string, number>();
+  for (const h of hiredNow) perWar.set(`${h.party}:${h.war}`, (perWar.get(`${h.party}:${h.war}`) ?? 0) + h.rows.length);
+  out.push({ name: "mage-guilds-bounded", phase: "N51", ok: mageGuilds.length <= cities && [...perWar.values()].every((n) => n <= 2), detail: `${mageGuilds.length} mages' guilds for ${cities} cities and capitals (${mageGuilds.filter((g) => !g.charter).length} chartered); ${hiredNow.reduce((a, h) => a + h.rows.length, 0)} guild mages serving in wars, ${(peekMagic(realm)?.hired ?? []).length} hires on record` });
   const hunts = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "sorcery").length;
   out.push({ name: "witch-hunts-rare", phase: "N51", ok: hunts / years <= Math.max(6, living * 0.002), detail: `${hunts} sorcery cases in ${years.toFixed(1)} years` });
   out.push({ name: "assassinations-rare", phase: "N46", ok: struck.length / ks / years <= 0.34, detail: `${struck.length} rulers murdered in ${years.toFixed(1)} years across ${ks} kingdoms` });

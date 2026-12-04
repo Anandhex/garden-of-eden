@@ -8,6 +8,7 @@ import { openPlayerCase } from "../law/player.js";
 import { cast, type Cast } from "./cast.js";
 import { forbiddenHere, giftOf, magicAt, rollGift, schoolById, spellById, spells } from "./model.js";
 import { ENCHANT_WORDS, enchantItem, enchantmentOf, kindForSchool } from "./enchant.js";
+import { guildTeacher, mageGuildAt } from "./guild.js";
 
 /**
  * The player's magic (N51 step 7): a gift rolled at the start (low odds; or never), learned from a teacher (a hedge witch, for coin),
@@ -25,9 +26,32 @@ export function magicOfPlayer(seed: number, p: PlayerState): PlayerMagic {
   return (p.society.magic ??= { gift: rollGift(seed, "player"), schools: {} }) as PlayerMagic;
 }
 
-/** A teacher here: the place's hedge witch (or anyone gifted who has a school), and what they teach. */
+/** A teacher here: the place's hedge witch (another people's wise one), else the master of its mages' guild, who teaches only members. */
 export function teacherAt(ctx: LifeCtx, site: string): PersonRow | null {
-  return (ctx.store.people.loadSite(site, "full") as PersonRow[]).find((r) => r.death === null && giftOf(r)?.role === "hedge") ?? null;
+  const rows = (ctx.store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
+  const witch = rows.find((r) => giftOf(r)?.role === "hedge");
+  if (witch) return witch;
+  const g = mageGuildAt(ctx.realm, site);
+  return g ? guildTeacher(rows.filter((r) => !r.away), g) : null;
+}
+
+/** Repute with a people (N54 D3) they want before one of their wise ones teaches an outsider their own magic. */
+export const PEOPLE_TEACH_TRUST = 10;
+
+/** Why a teacher won't teach the player a school, or null: a guild teaches its own; a people's magic is taught by them, to friends. */
+export function wontTeach(ctx: LifeCtx, p: PlayerState, t: PersonRow, school: string): string | null {
+  const g = giftOf(t);
+  if (g?.role === "guild") {
+    const fac = t.faction ? ctx.realm.factions[t.faction] : undefined;
+    if ((p.society?.magic as { guild?: string } | undefined)?.guild !== t.faction) return `${fac?.name ?? "The guild"} teaches only its own. Join it first.`;
+  }
+  const sc = schoolById(school);
+  if (sc?.people) {
+    if (t.species !== sc.people) return `Only their own people teach ${sc.words}.`;
+    const trust = ((p.society?.peoples ?? {}) as Record<string, number>)[sc.people] ?? 0;
+    if (trust < PEOPLE_TEACH_TRUST) return `${t.name} won't teach ${sc.words} to someone their people don't yet trust.`;
+  }
+  return null;
 }
 
 /** Learn a spell from a teacher: the gift to hold it, the teacher's rank in its school, and coin. */
@@ -39,6 +63,8 @@ export function learnSpell(ctx: LifeCtx, p: PlayerState, site: string, spellId: 
   if (!t) return ["There's nobody here to teach you."];
   if (m.gift <= 0) return [`${t.name} looks at you a long while. "There's nothing in you to teach, I'm afraid."`];
   if ((giftOf(t)?.schools[sp.school] ?? 0) < sp.rank) return [`${t.name} doesn't know ${sp.name}.`];
+  const no = wontTeach(ctx, p, t, sp.school);
+  if (no) return [no];
   if (sp.rank > m.gift + 1) return [`${sp.name} is beyond your gift.`];
   const fee = 20 * sp.rank;
   if (p.money < fee) return [`${t.name} wants ${fee} copper for the teaching.`];

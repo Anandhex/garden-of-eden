@@ -11,6 +11,10 @@
     { "id": "beast_speech", "words": "the speech of beasts", "forbidden": false, "policy": "beast", "strongAt": ["forest"] },
     { "id": "growth", "words": "the green", "forbidden": false, "policy": "beast", "strongAt": ["farms", "forest", "valley"] },
     { "id": "necromancy", "words": "the dead", "forbidden": true, "policy": "necromancy", "strongAt": [] },
-    { "id": "blood", "words": "blood", "forbidden": true, "policy": "blood", "strongAt": [] }
+    { "id": "blood", "words": "blood", "forbidden": true, "policy": "blood", "strongAt": [] },
+    { "id": "runes", "words": "the dwarves' runes", "forbidden": false, "policy": "warding", "strongAt": ["mine", "hills", "smithy"], "people": "dwarf" },
+    { "id": "elven", "words": "the elves' old songs", "forbidden": false, "policy": "beast", "strongAt": ["forest"], "people": "elf" },
+    { "id": "shamanic", "words": "the orc shamans' spirit-calling", "forbidden": false, "policy": "divination", "strongAt": ["hills"], "people": "orc" },
+    { "id": "draconic", "words": "dragon magic", "forbidden": false, "policy": "elemental", "strongAt": ["hills"], "people": "dragon" }
   ]
 }

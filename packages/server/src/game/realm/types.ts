@@ -23,7 +23,7 @@ export const FACTION_KINDS = ["crown", "guild", "association", "gang", "rebels",
 export type FactionKind = (typeof FACTION_KINDS)[number];
 
 /** What a guild or association is for. */
-export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "farmers", "healers", "hunters"] as const;
+export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "farmers", "healers", "hunters", "mages"] as const;
 export type GuildTrade = (typeof GUILD_TRADES)[number];
 
 /** `revolt_pact` (N58): each crown sends men to put down the other's risings. */

@@ -7,6 +7,7 @@ import type { FeudData } from "../game/kin/feuds.js";
 import { crimes } from "../game/law/sentence.js";
 import type { CaseData } from "../game/law/trial.js";
 import { giftOf, peekMagic, schoolById } from "../game/magic/model.js";
+import { bestRank, mageRank } from "../game/magic/guild.js";
 import { peoplesOf } from "../game/peoples/generate.js";
 import { LIVING_PEOPLES, policyOf } from "../game/realm/policy.js";
 import { peoplesNotBeasts } from "../world/species.js";
@@ -34,6 +35,7 @@ import { realmLifeRows } from "./lives.js";
 import { trackedRows } from "./tracked.js";
 import { careOf, careWords, FILTHY, SQUALID } from "../game/upkeep/model.js";
 import { playerWorldCardSections, playerWorldPlaceRows } from "./playerWorld.js";
+import { magicCardSections, magicPlaceRows } from "./magic.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -79,7 +81,7 @@ export function personSocietySections(ctx: AdminContext, row: PersonRow): AdminS
   const b = beliefOf(row);
   if (b) rows.push(["Faith", `${realm.factions[b.faith]?.name ?? b.faith}, devotion ${Math.round(b.devotion * 100)}%`]);
   const g = giftOf(row);
-  if (g && g.gift > 0) rows.push(["Gift", `${["none", "faint", "real", "strong", "great"][g.gift] ?? g.gift}${g.role ? `, a ${g.role === "hedge" ? "hedge witch" : `${g.role} mage`}` : ""}${Object.keys(g.schools).length ? `; ${Object.entries(g.schools).map(([sc, r]) => `${schoolById(sc)?.words ?? sc} ${r}`).join(", ")}` : ""}${g.shown === undefined ? " (never shown)" : ""}${g.hidden ? " (hidden)" : ""}${g.corruption ? `, corruption ${Math.round(g.corruption * 100)}%` : ""}`]);
+  if (g && g.gift > 0) rows.push(["Gift", `${["none", "faint", "real", "strong", "great"][g.gift] ?? g.gift}${g.role ? `, ${g.role === "hedge" ? (realm.settlements[row.site]?.species && realm.settlements[row.site]?.species !== "human" ? "their people's wise one" : "a hedge witch") : g.role === "guild" ? `a ${mageRank(Math.max(1, bestRank(g)))} of ${realm.factions[row.faction ?? ""]?.name ?? "a mages' guild"}` : `a ${g.role} mage`}` : ""}${Object.keys(g.schools).length ? `; ${Object.entries(g.schools).map(([sc, r]) => `${schoolById(sc)?.words ?? sc} ${r}`).join(", ")}` : ""}${g.shown === undefined ? " (never shown)" : ""}${g.hidden ? " (hidden)" : ""}${g.corruption ? `, corruption ${Math.round(g.corruption * 100)}%` : ""}`]);
   for (const s of store.records.list<SoldierData>("soldier", (x) => x.a === row.id)) rows.push(["Soldier", `${s.data.rank} of ${s.data.army.split(":").at(-1) ? (realm.kingdoms[s.data.army.split(":").at(-1)!]?.name ?? s.data.army) : s.data.army}'s army (${s.data.how}, day ${s.data.joined}), ${s.data.battles} battles: ${s.data.status}${s.data.wage ? `; wage ${s.data.wage} a day, ${s.data.paid ?? 0} sent home${s.data.owed ? `, ${s.data.owed} owed` : ""}` : ""}${s.data.loot ? `; ${s.data.loot} in loot` : ""}`]);
   for (const c of store.records.list<CaseData>("case", (x) => x.data.accused === row.id || x.data.accuser === row.id)) rows.push([c.data.accused === row.id ? "Accused" : "Accuser", `${crimeWords(c.data.crime)} at ${realm.settlements[c.site ?? ""]?.name ?? c.site} (day ${c.since}): ${c.status}${c.data.record ? `. ${c.data.record}` : ""}`]);
   for (const j of store.records.list<{ until: number; why: string }>("jail", (x) => x.a === row.id)) rows.push(["Jailed", `for ${j.data.why}, day ${j.since} to ${j.data.until} (${j.status})`]);
@@ -130,6 +132,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   const ore = peekEcology(realm)?.deposits[site];
   if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
   rows.push(...unrestPlaceRows(ctx, site));
+  rows.push(...magicPlaceRows(ctx, site));
   // Stage 7: songs sung here, a name from a legend, how it sees the player, what the player knows of it (N65–N68).
   rows.push(...playerWorldPlaceRows(ctx, site));
   return [{ title: "Society (N45–N68)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
@@ -225,6 +228,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push({ title: "Omens and readings", rows: [...(faith?.omens ?? []).slice(-10).reverse().map((o): Row => [`Day ${o.day}`, `${o.text}${o.at ? ` (${placeName(o.at)})` : ""}`]), ...(faith?.readings ?? []).slice(-10).reverse().map((r): Row => [`Reading, day ${r.day}`, `${nameOf(ctx, r.seer)} read it as ${r.means} (${realm.kingdoms[r.kingdom]?.name ?? r.kingdom})`, refOf(ctx, r.seer)])] });
   const mages = Object.entries(peekMagic(realm)?.mages ?? {});
   if (mages.length > 0) sections.push({ title: `Mages of the realm (${mages.length})`, rows: mages.slice(0, 20).map(([id, m]): Row => [nameOf(ctx, id), `${m.role}`, refOf(ctx, id)]) });
+  // N51 guilds, mages hired, peoples' own magic.
+  sections.push(...magicCardSections(ctx));
   // N51 magical things: every enchanted item, who made it and who holds it now.
   const ench = Object.entries(peekEnchanted(realm)).sort(([a], [b]) => a.localeCompare(b));
   if (ench.length > 0)

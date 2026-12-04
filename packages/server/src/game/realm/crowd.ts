@@ -65,6 +65,8 @@ export interface FromCrowd {
   why: string;
   /** Names the pick, with the place and the day: "hero:raid:12:ashby", "follow:fac_3:1". */
   ref: string;
+  /** Only those it must be (a mages' guild's founder has the gift): nobody steps forward if none fits. */
+  only?: (r: PersonRow) => boolean;
 }
 
 /**
@@ -76,7 +78,7 @@ export function fromCrowd(realm: Realm, rng: Rng, o: NewFigure, day: number, c: 
   if (!rowsAt(c.site)) return makeFigure(realm, rng, { ...o, rose: "crowd" }, day);
   const { store } = source!;
   ready(realm, store, c.site, day);
-  const rows = pool(store, c.site, day, c.jobs ?? []);
+  const rows = pool(store, c.site, day, c.jobs ?? []).filter((r) => !c.only || c.only(r));
   if (rows.length === 0) return null;
   // The best few fits, then the day's dice among them (named by the pick, so a replay picks the same one).
   const best = rows.slice(0, Math.min(rows.length, 4));
@@ -109,6 +111,8 @@ export interface Hands {
   exclude?: ReadonlySet<string>;
   /** Names the call, with the place and the day: "fire:12:ashby", "guards:fig_3:40". */
   ref: string;
+  /** Only those who can do the job (a guild's own mages for a crown that hires them). */
+  only?: (r: PersonRow) => boolean;
 }
 
 /**
@@ -133,7 +137,7 @@ export function handsFrom(rows: readonly PersonRow[], seed: number, day: number,
 }
 
 function pickHands(sorted: PersonRow[], seed: number, day: number, h: Hands): PersonRow[] {
-  const free = h.exclude ? sorted.filter((r) => !h.exclude!.has(r.id)) : sorted;
+  const free = sorted.filter((r) => !h.exclude?.has(r.id) && (!h.only || h.only(r)));
   // From the best twice as many as wanted, the dice pick the ones who come (named by the call).
   const best = free.slice(0, Math.max(h.n, 0) * 2);
   const rng = streamFor(seed, "hands", h.ref, day);
