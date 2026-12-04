@@ -478,7 +478,7 @@ describe("N17.12 what later phases built shows on the admin page", () => {
     try {
       const soc = card(ctx, "society") as AdminCard;
       const titles = soc.sections.map((x) => x.title).join(" | ");
-      for (const t of ["Unrest by kingdom (N58)", "Bands and risings (N56)", "Runaways (N59)", "Smuggling runs (N47)", "Prisoners of war (N55)", "War pensions and memorials (N55)", "Townsfolk lives (N25)", "Upkeep (N71)"]) expect(titles, titles).toContain(t);
+      for (const t of ["Unrest by kingdom (N58)", "Bands and risings (N56)", "Runaways (N59)", "Smuggling runs (N47)", "Prisoners of war (N55)", "War pensions and memorials (N55)", "Townsfolk lives (N25)", "Upkeep (N71)", "Board jobs (N42 with N41, N57, N61, N62)", "Put out of the guild (N42 with N48)"]) expect(titles, titles).toContain(t);
       const text = soc.sections.flatMap((x) => ("rows" in x ? x.rows.map((r) => r.join(" ")) : [])).join("\n");
       expect(text).toMatch(/against Old Grimsby .*led by /);
       expect(text).toContain(`${slave!.name} ran from`);

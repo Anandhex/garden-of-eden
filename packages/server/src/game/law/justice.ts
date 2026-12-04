@@ -1,3 +1,5 @@
+import { guildHearsOfPlayer, guildHearsOfRow } from "../boardjobs/expel.js";
+import { ADVENTURERS } from "../realm/wilds.js";
 import { config } from "../../config.js";
 import { jail, pardonOf, trialsDay, tryCase } from "./trial.js";
 import { WALK_PACE } from "@garden-of-eden/shared";
@@ -76,6 +78,8 @@ export function sentencePlayer(realm: Realm, player: PlayerState, crime: string,
       break;
   }
   (player.sentences ??= []).push({ place, day, kind: s.kind, crime });
+  // A serious crime puts them out of the adventurers' guild for a year (boardjobs/expel.ts).
+  lines.push(...guildHearsOfPlayer(realm, undefined, player, crime, crimes()[crime]?.weight ?? 0, place, day, ADVENTURERS));
   tally(realm, `sentence_${s.kind}`);
   realmNews(realm, day, place, "justice", `${player.name} was ${SENTENCE_WORDS[s.kind]} in ${where} for ${crimes()[crime]?.words ?? crime}.`, s.kind === "fine" ? 2 : 3, [player.name, where], { why: s.why });
   return { sentence: s, lines, hours };
@@ -111,6 +115,7 @@ export function sentencePerson(realm: Realm, store: WorldStore, row: PersonRow, 
     default:
       break;
   }
+  if (s.kind !== "hanging") guildHearsOfRow(realm, store, row, crime, crimes()[crime]?.weight ?? 0, place, day);
   recordLifeEvent(realm, store, { kind: "sentence", actor: row.id, target: s.by, site: place, day, details: `${row.name} was ${SENTENCE_WORDS[s.kind]}${s.amount ? ` (${s.amount} copper)` : ""} for ${crimes()[crime]?.words ?? crime}`, importance: s.kind === "hanging" ? 6 : s.kind === "fine" ? 2 : 3, witnesses, why: s.why });
   tally(realm, `sentence_${s.kind}`);
   if (s.kind !== "fine") realmNews(realm, day, place, "justice", `${row.name} of ${where} was ${SENTENCE_WORDS[s.kind]} for ${crimes()[crime]?.words ?? crime}.`, s.kind === "hanging" ? 6 : 3, [row.name, where], { why: s.why });

@@ -1,3 +1,4 @@
+import { holderWords } from "../game/boardjobs/model.js";
 import { MOOD_KINDS, moodLine } from "../game/mood/model.js";
 import { seasonOf, weatherAtSite } from "../game/weather.js";
 import { plotsOf } from "../game/farm/fields.js";
@@ -559,7 +560,8 @@ function jobRows(ctx: AdminContext, id: string): Array<[string, string, string?]
   const store = ctx.store;
   const realm = ctx.world().realm!;
   if (!store) return [];
-  const holder = (h: string | null) => (!h ? "open" : h === "player" ? "held by the player" : h === "others" ? "done by others" : `held by ${realm.figures[store.jobs.party(h)?.leader ?? ""]?.name ?? h}'s party`);
+  // A party, a player's faction, a townsperson who won a champion's job (boardjobs/model.ts).
+  const holder = (h: string | null) => (!h ? "open" : h === "player" ? "held by the player" : h === "others" ? "done by others" : `held by ${holderWords(realm, store, h)}`);
   const rows = store.jobs
     .list((j) => j.site === id)
     .sort((a, b) => Number(b.status === "open" || b.status === "held") - Number(a.status === "open" || a.status === "held") || b.posted - a.posted)
