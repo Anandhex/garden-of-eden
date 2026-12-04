@@ -240,7 +240,15 @@ function build(realm: Realm, s: Settlement, day: number): void {
   if (!need) return;
   // A good steward or clerk builds for less (N69).
   const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s) * timberCost(realm, s.id));
-  if (s.treasury < cost * 1.2) return;
+  if (s.treasury < cost * 1.2) {
+    // A hungry place that cannot pay for new fields clears them by hand, slowly: a village whose land never quite fed it spent every
+    // copper it earned on bought grain and never saved for a farm, and starved for years (N22's food-band, the marsh villages above all).
+    if (need.building !== "farms" || s.food >= 35) return;
+    s.project = { building: "farms", done: day + 4 * seasonDays(), cost: 0 };
+    tally(realm, "projects");
+    realmNews(realm, day, s.id, "building", `The people of ${s.name} have taken up axes and spades to clear new fields by their own hands.`, 2, [s.name], { why: "they are hungry and the coffers cannot pay for it" });
+    return;
+  }
   sink(realm, `s:${s.id}`, cost, `building ${need.building}`, undefined, day);
   s.project = { building: need.building, done: day + 4 + level(s, need.building) * 3, cost };
   tally(realm, "projects");

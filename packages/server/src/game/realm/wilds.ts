@@ -43,8 +43,12 @@ import { noteAttack } from "../ecology/step.js";
  * something moves in, sometimes worse. The player can delve the ones near where they are.
  */
 export const DANGER_SPILL = 85;
+/** How much of a dungeon's danger a spill takes out with it. */
+export const SPILL_EMPTIES = 55;
 /** Chance a day adventurers try a dungeon in reach (more with a bounty). */
 export const DELVE_CHANCE = 0.12;
+/** The most ranks a dungeon may stand above someone for them to go in. */
+export const DELVE_REACH = 2;
 /**
  * A full pack attacks the place it lives by: a yearly chance, taken a day at a time, and never twice within a rest of
  * BEAST_REST of a year. Attacks kill townsfolk, so how many a place suffers is stated over the year.
@@ -167,7 +171,9 @@ function spill(realm: Realm, d: Dungeon, day: number, rng: Rng): void {
   const side: Side = { name: `the things from ${d.name}`, strength: levelPower(d, d.depth) * 2.5, fighters: [], men: Math.round(d.danger / 10), home: null, species: "spider", rank: d.tier as Tier };
   const r = fight(realm, side, settlementSide(realm, s), day, rng, `the horror from ${d.name}`);
   casualty(realm, s, "beast", r.lost.defenders, `spill:${day}:${s.id}`, day);
-  d.danger = Math.max(30, d.danger - 25);
+  // What came out is out: the nest is near empty again. Taking off only a quarter of it let a dungeon nobody delved spill every few weeks,
+  // and the hunters and watch of the place by it died defending it (N42's adventurer-deaths).
+  d.danger = Math.max(30, d.danger - SPILL_EMPTIES);
   if (r.attackerWon) s.lastRaided = day;
   sendArrival(realm, s.id, { day, kind: "beasts", count: 2, by: "spider" });
   tally(realm, "spills");
@@ -210,7 +216,10 @@ function sendExpedition(realm: Realm, d: Dungeon, party: Figure[], day: number, 
 
 /** Adventurers within two days of a dungeon who'd go: a guild's own first. Two to four. */
 function partyFor(realm: Realm, d: Dungeon, rng: Rng): Figure[] {
-  const pool = Object.values(realm.figures).filter((f) => f.alive && !f.talks && !f.away && f.role === "adventurer" && f.home && travelDays(realm, f.home, d.near) <= 2 && f.life.stage !== "venerable");
+  // Nobody goes into a place far above them (N42's adventurer-deaths).
+  const pool = Object.values(realm.figures).filter(
+    (f) => f.alive && !f.talks && !f.away && f.role === "adventurer" && f.home && travelDays(realm, f.home, d.near) <= 2 && f.life.stage !== "venerable" && tierIndex(d.tier as Tier) - tierIndex(f.life.tier as Tier) <= DELVE_REACH,
+  );
   if (pool.length === 0) return [];
   pool.sort((a, b) => (b.faction === a.faction ? 0 : b.faction ? 1 : -1) || figurePower(b) - figurePower(a));
   const size = Math.min(pool.length, 2 + Math.floor(rng() * 3));

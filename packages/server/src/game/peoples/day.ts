@@ -14,7 +14,7 @@ import { recordLifeEvent } from "../people/events.js";
 import { seasonDays } from "../weather.js";
 import { peopleOf, stanceOf } from "../../world/species.js";
 import { generatePeoples, peoplesOf, type PeoplesState } from "./generate.js";
-import { alliancesDay, hatredsDay, intentionsDay, noteRaid } from "./intent.js";
+import { alliancesDay, hatredsDay, intentionsDay, noteRaid, pickedClean } from "./intent.js";
 import { siteMap } from "../../web/sites.js";
 
 /**
@@ -106,7 +106,7 @@ export function bandArrives(realm: Realm, band: Settlement, day: number): "raid"
   if (!s) return null;
   const rng = seededRng(Math.floor(unitFor(realm.seed, "band-arrives", band.id, day) * 2 ** 31));
   const men = Math.round(band.population / 3);
-  if (p.temperament.aggression >= 0.7 && men > s.population * 0.15) {
+  if (p.temperament.aggression >= 0.7 && men > s.population * 0.15 && !pickedClean(s, day)) {
     const lead = band.leader ? realm.figures[band.leader] : undefined;
     const side: Side = { name: `the ${band.name.replace(/^the /, "")}`, strength: men * 1.2 + (lead?.alive ? 20 : 0), fighters: lead?.alive ? [lead] : [], men, home: band, species: band.species!, rank: "E" };
     realmNews(realm, day, s.id, "raid", `${band.name} came down on ${s.name} as it passed.`, 5, [band.name, s.name], { why: `${p.name.replace(/^an? /, "")}s are fierce, and ${s.name} looked weak` });

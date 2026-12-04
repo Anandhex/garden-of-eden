@@ -31,11 +31,13 @@ export const RESIDENT_CARE = 0.25;
 /**
  * How much harder its people work at it as it goes dirty (times `RESIDENT_CARE` at full squalor): neighbours clear the drain that floods
  * their own doorsteps and carry off the heap at the end of the lane. Labour, not coin, so a poor place does it too. A greedy head who
- * spends little no longer lets a place go to filth on that alone (N71's `care-band`); a broke and shrinking one still goes.
+ * spends little no longer lets a place go to filth on that alone (N71's `care-band`); a broke and shrinking one still goes. Neighbours
+ * in a hamlet or a village keep their own lane; in a town or a city nobody owns the street, and the rally is weaker.
  */
-export const RALLY = 1.2;
-/** Under this much food a place's head spends nothing on its streets. */
+export const RALLY: Record<Settlement["kind"], number> = { hamlet: 3, village: 3, town: 1.2, city: 1.2, capital: 1.2 };
+/** Under this much food a place's head keeps back enough coin to buy grain (`FOOD_RESERVE` coppers a head) before paying for streets. */
 export const FOOD_FIRST = 45;
+export const FOOD_RESERVE = 4;
 /** Points a day an uncrowded place wears in a mild season. */
 export const WEAR = 0.6;
 /** A raid tramples, burns and loots: points lost on the day. */
@@ -78,14 +80,14 @@ export function careRealmDay(realm: Realm, day: number): void {
     const before = careOf(s);
     // The head's spending: what the place needs, by their will, out of what the coffers hold above a small reserve.
     const full = careCost(realm, s);
-    // Bread before cobbles: a place short of food keeps its coin for grain and fields (economy's famine relief wants coffers above its
+    // Bread before cobbles: a place short of food keeps back coin for grain and fields (economy's famine relief wants coffers above its
     // people's number, and new farms cost more than a season of street money). Spending every copper above a small reserve on the
     // streets left hungry places, other peoples' above all, unable ever to buy grain or build a farm (N22's food-band).
-    const want = before >= 98 || s.food < FOOD_FIRST ? 0 : Math.round(full * headWill(realm, s));
-    const spare = Math.max(0, s.treasury - Math.round(s.population * 0.5));
+    const want = before >= 98 ? 0 : Math.round(full * headWill(realm, s));
+    const spare = Math.max(0, s.treasury - Math.round(s.population * (s.food < FOOD_FIRST ? FOOD_RESERVE : 0.5)));
     const spent = want > 0 && spare > 0 ? sink(realm, `s:${s.id}`, Math.min(want, spare), "street upkeep", undefined, day) : 0;
     const publicCare = full > 0 ? PUBLIC_CARE * Math.min(1, spent / full) : 0;
-    const ownCare = RESIDENT_CARE * (Math.max(0.3, Math.min(1.5, s.prosperity / 50)) + RALLY * squalorOf(s));
+    const ownCare = RESIDENT_CARE * (Math.max(0.3, Math.min(1.5, s.prosperity / 50)) + RALLY[s.kind] * squalorOf(s));
     let care = clamp(before + publicCare + ownCare - wearOf(realm, s, day));
     // A resident with coin and a conscience pays for a street or a drain.
     if (donors && care < DONATE_BELOW) care = clamp(care + donate(realm, s, donors.get(s.id) ?? [], full, day));

@@ -11,7 +11,7 @@ import { roadDataOf } from "../road/generateRoads.js";
 import { realmNews } from "./log.js";
 import { withLivePlaces } from "./military.js";
 import { withCrowd } from "./crowd.js";
-import { courtDay, isTaxDay, refreshHierarchy, settleTransit, successionDay, taxDay } from "./politics.js";
+import { courtDay, huntersDay, isTaxDay, refreshHierarchy, settleTransit, successionDay, taxDay } from "./politics.js";
 import type { Realm } from "./types.js";
 import type { WorldStore } from "../db.js";
 import { officesDay, reputeDay } from "../office/day.js";
@@ -47,6 +47,7 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     settleTransit(realm, day);
     timed("realm.succession", () => successionDay(realm, day, rng("succession")));
     timed("realm.court", () => courtDay(realm, day, rng("court")));
+    timed("realm.hunters", () => huntersDay(realm, day));
     timed("realm.economy", () => economyDay(realm, day, rng("economy"), opts.live));
     // Streets kept or let go (N71), out of what the economy left in the coffers.
     timed("realm.care", () => careRealmDay(realm, day));

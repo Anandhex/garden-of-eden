@@ -8,6 +8,7 @@ import { realmNews, tally } from "./log.js";
 import { fromCrowd } from "./crowd.js";
 import { beastFromPack } from "./beasts.js";
 import type { Figure, Realm, Settlement } from "./types.js";
+import { peopleOf } from "../../world/species.js";
 
 /**
  * Fighting in the realm (N13.5), in code: a side is its militia (a share of the
@@ -51,7 +52,10 @@ export function settlementSide(realm: Realm, s: Settlement, { defending = true }
   const fighters = fightersOf(realm, s);
   const walls = defending ? 1 + 0.3 * (s.buildings.walls ?? 0) : 1;
   // Its captain of the watch (in defence) or its marshal (going out) makes the most of them (N69).
-  const strength = (men * 1.5 + fighters.reduce((a, f) => a + figurePower(f), 0)) * walls * guardMod(realm, s, defending);
+  // Another people's folk fight with their own bodies (a centaur, a giant), as they do when they go raiding (peoples/intent): a herd
+  // fought like as many farmhands and fell to a gang of a dozen (N54's peoples-survive).
+  const body = s.species ? 1 + (peopleOf(s.species)?.body.strength ?? 0) / 20 : 1;
+  const strength = (men * 1.5 * body + fighters.reduce((a, f) => a + figurePower(f), 0)) * walls * guardMod(realm, s, defending);
   return { name: s.name, strength, fighters, men, home: s, species: "human", rank: "G" };
 }
 

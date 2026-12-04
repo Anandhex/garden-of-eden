@@ -33,6 +33,11 @@ export interface IntentRec {
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const live = (s: Settlement | undefined): s is Settlement => !!s && !s.abandoned && !s.fallen && !s.way;
+/**
+ * Raided lately and left with nothing worth carrying off: raiders look elsewhere. A wandering band and its own people raided the same
+ * herd every season, carrying off nothing each time, until it starved and a gang took what was left (N54's peoples-survive).
+ */
+export const pickedClean = (x: Settlement, day: number): boolean => x.lastRaided !== undefined && day - x.lastRaided < 4 * seasonDays() && x.treasury < 500;
 const REACH = 150;
 
 /** The places of other peoples that Part B placed (not the first cut's), in id order. */
@@ -128,7 +133,7 @@ export function intentionsDay(realm: Realm, st: PeoplesState, day: number): Inte
         rec.intent === "revenge"
           ? raidedBy(realm, s, day)
           : Object.values(realm.settlements)
-              .filter((x) => live(x) && x.species !== s.species && dist(x.pos, s.pos) <= REACH && stanceOf(p.id, x.species ?? "human") < 20 && treatiesBetween(realm, [`s:${s.id}`], [`s:${x.id}`, ...(x.kingdom ? [`k:${x.kingdom}` as const] : [])], day, ["non_aggression", "trade", "mutual_defense"]).length === 0)
+              .filter((x) => live(x) && x.species !== s.species && dist(x.pos, s.pos) <= REACH && !pickedClean(x, day) && stanceOf(p.id, x.species ?? "human") < 20 && treatiesBetween(realm, [`s:${s.id}`], [`s:${x.id}`, ...(x.kingdom ? [`k:${x.kingdom}` as const] : [])], day, ["non_aggression", "trade", "mutual_defense"]).length === 0)
               .sort((a, b) => dist(a.pos, s.pos) - dist(b.pos, s.pos) || a.id.localeCompare(b.id))[0];
       if (target && !warOf(realm, `s:${s.id}`)) {
         rec.target = target.id;
