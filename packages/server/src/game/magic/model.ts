@@ -12,7 +12,8 @@ import { placeMagic } from "./places.js";
  * schools); most are 0 and never know. Schools and spells are `data/magic/*.json`. Each kingdom has a law per school (`magic:<school>`:
  * licensed, taxed, crown, banned, burned); a school's spells share its policy key (all four elements are `elemental`).
  */
-const SchoolSchema = z.object({ id: z.string(), words: z.string(), forbidden: z.boolean(), policy: z.string(), strongAt: z.array(z.string()) });
+/** `people`: a school that is another people's own (N54): only one of them teaches it (runes, elven songs, shamans' spirit-calling, dragon magic). */
+const SchoolSchema = z.object({ id: z.string(), words: z.string(), forbidden: z.boolean(), policy: z.string(), strongAt: z.array(z.string()), people: z.string().optional() });
 const SpellSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -37,6 +38,8 @@ export function spells(): Spell[] {
 }
 export const schoolById = (id: string): School | undefined => schools().find((s) => s.id === id);
 export const spellById = (id: string): Spell | undefined => spells().find((s) => s.id === id);
+/** A people's own school (N51 peoples' magic): the dwarves' runes, the elves' songs, the orc shamans', dragon magic. */
+export const schoolOfPeople = (species: string | null | undefined): School | undefined => (species ? schools().find((s) => s.people === species) : undefined);
 
 /** Check spell data (check-npcs): every spell's school exists and its numbers are in range. Returns problems. */
 export function checkSpells(raw: unknown): string[] {
@@ -54,8 +57,10 @@ export interface Gift {
   hidden?: boolean;
   corruption?: number;
   /** A hedge witch, a court wizard, a battle mage: what they are to their place. */
-  role?: "hedge" | "court" | "battle" | "guild";
+  role?: MageRole;
 }
+/** What a mage is to their place: a village's hedge witch (or a people's wise one), a crown's court wizard, a battle mage, a mages' guild member. */
+export type MageRole = "hedge" | "court" | "battle" | "guild";
 
 export function giftOf(r: Pick<PersonRow, "gift">): Gift | null {
   if (!r.gift) return null;
@@ -95,11 +100,31 @@ export function magicAt(realm: Realm, site: string, school: string): number {
 
 export interface MagicState {
   /** Figures who are mages: their schools and what they are (court wizard, battle mage). */
-  mages: Record<string, { schools: Record<string, number>; role: "court" | "battle" | "guild" | "hedge"; kingdom?: string }>;
+  mages: Record<string, { schools: Record<string, number>; role: MageRole; kingdom?: string }>;
   /** The court wizards' divinations: what they foresaw, for whom, when. */
   divinations: Array<{ kingdom: string; wizard: string; means: string; why: string; day: number }>;
   /** Enchanted items by notable id (N51 magical things: game/magic/enchant.ts). */
   enchanted?: Record<string, { kind: string; school: string; power: number; by: string; byName: string; day: number; site?: string }>;
+  /** Guild mages hired by a crown for its war (N51 hiring: game/magic/hire.ts): townsfolk by row id, paid to the guild, serving until a day. */
+  hired?: Hire[];
+}
+
+export interface Hire {
+  /** The party that pays ("k:<kingdom>"), the war, the guild that sent them. */
+  party: string;
+  war: string;
+  guild: string;
+  /** The guild members who went (row ids), their names for the page. */
+  rows: string[];
+  names: string[];
+  wage: number;
+  day: number;
+  until: number;
+}
+
+/** Guild mages serving a party in a war today. */
+export function hiredMagesFor(realm: Realm, party: string, day: number): number {
+  return (peekMagic(realm)?.hired ?? []).filter((h) => h.party === party && h.until >= day).reduce((a, h) => a + h.rows.length, 0);
 }
 export function magicOf(realm: Realm): MagicState {
   const soc = (realm.society ??= {});
@@ -107,13 +132,13 @@ export function magicOf(realm: Realm): MagicState {
 }
 export const peekMagic = (realm: Realm): MagicState | undefined => realm.society?.magic as MagicState | undefined;
 
-/** A battle mage's worth to a side (N51 decision 9): +8% each, never more than +15% in all. */
-export function mageBonus(realm: Realm, fighters: ReadonlyArray<{ id: string; items?: string[] | undefined }>): number {
+/** A battle mage's worth to a side (N51 decision 9): +8% each, never more than +15% in all. `hired`: guild mages paid to fight with it. */
+export function mageBonus(realm: Realm, fighters: ReadonlyArray<{ id: string; items?: string[] | undefined }>, hired = 0): number {
   const st = peekMagic(realm);
   const m = st?.mages ?? {};
   const n = fighters.filter((f) => m[f.id]?.role === "battle").length;
   // A fighter bearing something enchanted counts half a battle mage (N51 magical things), inside the same cap.
   const ench = st?.enchanted ?? {};
   const e = fighters.filter((f) => m[f.id]?.role !== "battle" && (f.items ?? []).some((id) => !!ench[id])).length;
-  return 1 + Math.min(0.15, 0.08 * n + 0.04 * e);
+  return 1 + Math.min(0.15, 0.08 * (n + hired) + 0.04 * e);
 }

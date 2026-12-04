@@ -43,9 +43,11 @@ const TRADE_JOBS: Record<GuildTrade, readonly string[]> = {
   farmers: ["farmer"],
   healers: ["priest", "acolyte"],
   hunters: ["hunter"],
+  // A mages' guild takes the gifted, not a trade's hands: its own day finds and swears them (game/magic/guild.ts).
+  mages: [],
 };
 const KIND_JOBS: Partial<Record<FactionKind, readonly string[]>> = { order: ["knight", "guard", "noble"], cult: ["acolyte", "priest", "beggar", "labourer"] };
-const TRADE_ROLES: Record<GuildTrade, Role[]> = { adventurers: ["adventurer", "hunter"], merchants: ["merchant"], smiths: ["smith"], thieves: ["bandit"], farmers: ["farmer"], healers: ["priest"], hunters: ["hunter"] };
+const TRADE_ROLES: Record<GuildTrade, Role[]> = { adventurers: ["adventurer", "hunter"], merchants: ["merchant"], smiths: ["smith"], thieves: ["bandit"], farmers: ["farmer"], healers: ["priest"], hunters: ["hunter"], mages: [] };
 const HEADS: ReadonlySet<Role> = new Set(["ruler", "lord", "mayor", "village head", "elder"]);
 
 /** Does a townsperson's work suit the faction? */

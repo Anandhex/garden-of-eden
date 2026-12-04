@@ -14,7 +14,9 @@ import { beliefOf } from "../faith/model.js";
 import { perDay, seasonDays } from "../weather.js";
 import type { WorldStore } from "../db.js";
 import { enchantedOf, makeEnchanted } from "./enchant.js";
-import { forbiddenHere, giftCell, giftOf, lawOfSchool, magicAt, magicOf, peekMagic, rollGift, type Gift } from "./model.js";
+import { forbiddenHere, giftCell, giftOf, lawOfSchool, magicAt, magicOf, peekMagic, rollGift, schoolOfPeople, type Gift } from "./model.js";
+import { foundMageGuilds, guildSiteDay, guildTeacher, mageGuildAt } from "./guild.js";
+import { crownsHireMagesDay, healerHiredDay } from "./hire.js";
 
 /**
  * Magic in a place's day (N51): gifts show in childhood (odd things happen; the household and neighbours know); a village's first gifted
@@ -56,24 +58,29 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
     out.shown.push(r.id);
   }
 
-  // ---- A village's hedge witch ----
+  // ---- A village's hedge witch; in another people's place, of any size, its wise one, who knows their own magic (N54) ----
+  const own = schoolOfPeople(s.species);
   const witch = rows.find((r) => giftOf(r)?.role === "hedge");
-  if (!witch && s.kind !== "capital" && s.kind !== "city") {
+  if (!witch && ((s.kind !== "capital" && s.kind !== "city") || own)) {
     const first = rows.filter((r) => r.job !== "child" && isGrown(r.species, ageFrom(r.born_day, day)) && giftLevel(ctx, r) >= 1).sort((a, b) => a.id.localeCompare(b.id))[0];
-    if (first) set(first, { ...(giftOf(first) ?? { gift: giftLevel(ctx, first), schools: {} }), schools: { healing: 2, growth: 1, ...(giftOf(first)?.schools ?? {}) }, role: "hedge", shown: giftOf(first)?.shown ?? day });
+    const taught = own ? { [own.id]: 2, healing: 1 } : { healing: 2, growth: 1 };
+    if (first) set(first, { ...(giftOf(first) ?? { gift: giftLevel(ctx, first), schools: {} }), schools: { ...taught, ...(giftOf(first)?.schools ?? {}) }, role: "hedge", shown: giftOf(first)?.shown ?? day });
   }
-  const teacher = rows.find((r) => giftOf(r)?.role === "hedge");
+  // A city's gifted children go to its mages' guild instead (N51 guilds).
+  const guild = mageGuildAt(realm, site);
+  const teacher = rows.find((r) => giftOf(r)?.role === "hedge") ?? (guild ? guildTeacher(rows, guild) : null);
 
   // ---- Apprentices: a gifted child shown and untaught goes to the witch (or the family hides it, where the law would burn it) ----
   for (const r of rows) {
     const g = giftOf(r);
     if (!g || g.shown === undefined || g.teacher || g.hidden || !teacher || teacher.id === r.id) continue;
-    if (forbiddenHere(realm, site, "healing", day) || lawOfSchool(realm, site, "growth", day) === "burned") {
+    if (forbiddenHere(realm, site, "healing", day) || lawOfSchool(realm, site, "growth", day) === "burned" || (own && forbiddenHere(realm, site, own.id, day))) {
       set(r, { ...g, hidden: true });
       continue;
     }
     set(r, { ...g, teacher: teacher.id });
-    const e = recordLifeEvent(realm, store, { kind: "apprenticed", actor: r.id, target: teacher.id, site, day, key: `${r.id}:witch`, details: `${teacher.name} the hedge witch took ${r.name} as an apprentice`, importance: 4, witnesses: [teacher.id, ...[r.mother, r.father].filter((x): x is string => !!x)] });
+    const as = giftOf(teacher)?.role === "guild" && guild ? `of ${guild.name}` : own ? "the wise one" : "the hedge witch";
+    const e = recordLifeEvent(realm, store, { kind: "apprenticed", actor: r.id, target: teacher.id, site, day, key: `${r.id}:witch`, details: `${teacher.name} ${as} took ${r.name} as an apprentice`, importance: 4, witnesses: [teacher.id, ...[r.mother, r.father].filter((x): x is string => !!x)] });
     for (const w of [r.id, teacher.id]) learn(ctx, w, eventRef(e.id), { day, source: "saw", accuracy: 1 });
     out.taken.push(r.id);
   }
@@ -89,6 +96,10 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
       set(r, { ...g, schools });
     }
   }
+
+  // ---- A mages' guild's day (testing, joining, trials), and the sick here tended by a healer the place hires ----
+  guildSiteDay(ctx, site, rows, day);
+  healerHiredDay(ctx, site, rows, day);
 
   // ---- Witch hunts: where a school is burned, those known to work it are denounced ----
   for (const r of rows) {
@@ -129,7 +140,9 @@ export function magicRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
     const have = Object.entries(st.mages).find(([id, m]) => m.role === "court" && m.kingdom === k.id && realm.figures[id]?.alive);
     if (!have) {
       const f = Object.values(realm.figures).filter((x) => x.alive && x.home === k.capital && !x.talks && x.id !== k.ruler && ["noble", "priest", "merchant", "elder"].includes(x.role) && !st.mages[x.id]).sort((a, b) => unitFor(realm.seed, "wizard", a.id) - unitFor(realm.seed, "wizard", b.id))[0];
-      if (f) st.mages[f.id] = { schools: { divination: 3, warding: 2 }, role: "court", kingdom: k.id };
+      // Another people's crown has a wise one of their own magic at court (an orc shaman, a dwarf rune-master), who divines all the same.
+      const own = schoolOfPeople(k.species);
+      if (f) st.mages[f.id] = { schools: own ? { [own.id]: 3, divination: 2 } : { divination: 3, warding: 2 }, role: "court", kingdom: k.id };
       continue;
     }
     // A divination a season: what the wizard foresees comes from the truth (a war being planned against the realm, a land in turmoil), seen dimly.
@@ -147,9 +160,15 @@ export function magicRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
     for (const s of Object.values(realm.settlements).filter((x) => (x.buildings.barracks ?? 0) > 0).sort((a, b) => a.id.localeCompare(b.id))) {
       if (Object.entries(st.mages).some(([id, m]) => m.role === "battle" && realm.figures[id]?.alive && realm.figures[id]?.home === s.id)) continue;
       const f = Object.values(realm.figures).filter((x) => x.alive && x.home === s.id && (x.role === "captain" || x.role === "adventurer") && !st.mages[x.id] && rollGift(realm.seed, x.id) >= 1).sort((a, b) => a.id.localeCompare(b.id))[0];
-      if (f) st.mages[f.id] = { schools: { fire: 2, warding: 1 }, role: "battle", kingdom: s.kingdom ?? undefined };
+      const own = schoolOfPeople(s.species);
+      if (f) st.mages[f.id] = { schools: own ? { [own.id]: 2, warding: 1 } : { fire: 2, warding: 1 }, role: "battle", kingdom: s.kingdom ?? undefined };
     }
+    // A dragon's own magic (N54): every living dragon is a mage of it, worth a battle mage in a fight (under the same cap).
+    for (const f of Object.values(realm.figures).filter((x) => x.alive && x.species === "dragon" && !st.mages[x.id]).sort((a, b) => a.id.localeCompare(b.id))) st.mages[f.id] = { schools: { draconic: 4 }, role: "battle" };
   }
+  // Mages' guilds founded in cities, and crowns at war hiring their members (N51 guilds and hiring).
+  foundMageGuilds(realm, day);
+  crownsHireMagesDay(realm, day);
   st.divinations = st.divinations.filter((d) => day - d.day < 4 * seasonDays());
   if (store) mageEnchantsDay(realm, store, day);
 }
