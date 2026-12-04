@@ -165,7 +165,10 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
     // it that (a hamlet new-founded on a find, or a village with nothing left, otherwise starved for years: N22's food-band).
     if (s.food < 30 && !broken("no-famine-relief")) {
       const cost = Math.round(s.population * 0.8 * worksMod(realm, s));
-      const lord = s.liege ? realm.settlements[s.liege] : undefined;
+      // Its own coffers first; else its lord's place, or that lord's own lord (a village lord with every copper in its buildings sent
+      // nothing, and its hamlet starved for a year: N22's food-band).
+      let lord = s.liege ? realm.settlements[s.liege] : undefined;
+      for (let up = 0; up < 3 && lord && (lord.abandoned || lord.fallen || lord.treasury <= lord.population + cost); up++) lord = lord.liege && lord.liege !== s.id ? realm.settlements[lord.liege] : undefined;
       const payer = s.treasury > s.population ? s : lord && !lord.abandoned && !lord.fallen && lord.treasury > lord.population + cost ? lord : null;
       if (payer) {
         sink(realm, `s:${payer.id}`, cost, payer === s ? "grain bought in" : `grain sent to ${s.name}`, undefined, day);
