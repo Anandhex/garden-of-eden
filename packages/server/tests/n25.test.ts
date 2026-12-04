@@ -110,7 +110,7 @@ describe("N25.3 a village lives three years", () => {
     // Every child has parents in the table, and nobody wed or conceived under age.
     for (const r of store.dumpTable("people")) {
       if (r.mother) expect(store.people.get(String(r.mother))).not.toBeNull();
-      if (r.spouse) expect(ageFrom(Number(r.born_day), realm.day)).toBeGreaterThanOrEqual(courtingAgeOf("human"));
+      if (r.spouse) expect(ageFrom(Number(r.born_day), realm.day), String(r.id)).toBeGreaterThanOrEqual(courtingAgeOf(String(r.species ?? "human")));
       if (r.expecting) expect(ageFrom(Number(r.born_day), realm.day)).toBeGreaterThanOrEqual(16);
     }
   });
