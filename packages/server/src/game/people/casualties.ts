@@ -43,11 +43,14 @@ export function pickCasualties(seed: number, rows: PersonRow[], order: Pick<Casu
   for (const r of rows) {
     // A battle's dead are its soldiers first (N55): those away at this war.
     const soldier = order.war && r.away ? (JSON.parse(r.away) as { purpose?: string; journey?: string }).purpose === "war" && String((JSON.parse(r.away) as { journey?: string }).journey ?? "").includes(order.war) : false;
-    // Anyone else who is away (on a journey, on the run) wasn't there: a raid on the place doesn't kill them on the road.
-    if (r.away && !soldier) continue;
     const w = soldier ? 40 : weight(r, order.cause, day);
     if (w <= 0) continue;
-    keyed.push({ id: r.id, key: rng() ** (1 / w) });
+    const key = rng() ** (1 / w);
+    // Anyone else who is away (on a journey, on the run) wasn't there: a raid on the place doesn't kill them on the road. Their die
+    // is still thrown, so whether someone else happens to be away changes nobody's chances but their own (a place worked out at the end
+    // of the day, as a lazy one is, can see a row leave or come back that the daily one didn't yet: N25.9).
+    if (r.away && !soldier) continue;
+    keyed.push({ id: r.id, key });
   }
   keyed.sort((a, b) => b.key - a.key || (a.id < b.id ? -1 : 1));
   return keyed.slice(0, order.count).map((k) => k.id);

@@ -33,7 +33,7 @@ export const RESIDENT_CARE = 0.25;
  * their own doorsteps and carry off the heap at the end of the lane. Labour, not coin, so a poor place does it too. A greedy head who
  * spends little no longer lets a place go to filth on that alone (N71's `care-band`); a broke and shrinking one still goes.
  */
-export const RALLY = 3;
+export const RALLY = 1.2;
 /** Under this much food a place's head spends nothing on its streets. */
 export const FOOD_FIRST = 45;
 /** Points a day an uncrowded place wears in a mild season. */

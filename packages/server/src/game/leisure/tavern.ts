@@ -78,7 +78,7 @@ function innWatchers(rows: PersonRow[]): Watcher[] {
  * fights (N37's `revenge-bounded`). Reads only the person's own events before today, so a place worked out later sees the same.
  */
 function caughtLately(store: LifeCtx["store"], who: string, day: number): boolean {
-  return store.eventsAbout(who, 20).some((e) => e.kind === "cheat-caught" && e.target === who && e.day < day && e.day > day - seasonDays());
+  return store.countTargeted(who, "cheat-caught", day - seasonDays(), day) > 0;
 }
 
 export function tavernNight(ctx: LifeCtx, site: string, day: number): Night {
