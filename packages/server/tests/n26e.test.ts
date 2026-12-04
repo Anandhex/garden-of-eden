@@ -54,8 +54,12 @@ const open = (realm: ReturnType<typeof world>["realm"]) => journeysOf(realm).fil
 describe("N26 Part E: every traveller is a person of the table", () => {
   it("over 60 days every person on a road is a row (or a figure) that is away, once, and nobody is made up", () => {
     const { realm, store, live } = world(1);
+    // The kinds of trip made over the run, gathered each day: a finished journey is pruned a day after, so the tax clerks of the last tax
+    // day (officials) are long gone from the list by the end.
+    const kinds = new Set<Journey["kind"]>();
     for (let d = 2; d <= days(61, 25); d++) {
       advanceWorld(realm, store, d, { live });
+      for (const j of journeysOf(realm)) kinds.add(j.kind);
       const seen = new Map<string, string>();
       for (const j of open(realm)) {
         for (const t of j.party) {
@@ -73,7 +77,6 @@ describe("N26 Part E: every traveller is a person of the table", () => {
       // (A soldier is away with their army, N55, and a runaway is on the run, N59: each moves by its own rules, not on a journey.)
       for (const r of store.people.awayRows()) if (!["war", "runaway"].includes(parseAway(r.away)!.purpose)) expect(seen.get(r.id), `${r.name} is away`).toBe(parseAway(r.away)!.journey);
     }
-    const kinds = new Set(journeysOf(realm).map((j) => j.kind));
     for (const k of ["market", "caravan", "officials"]) expect(kinds.has(k as Journey["kind"]), k).toBe(true);
     for (const b of checkRoadBounds(realm, store.people, realm.day)) expect(b.ok, `${b.name}: ${b.detail}`).toBe(true);
   });

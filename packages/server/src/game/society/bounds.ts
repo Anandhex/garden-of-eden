@@ -82,7 +82,13 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N50 ----
   const faith = peekFaith(realm);
   const facs = faithFactions(realm);
-  out.push({ name: "faiths-persist", phase: "N50", ok: !faith || Object.keys(faith.faiths).every((id) => realm.factions[id]?.dissolved === undefined || (realm.factions[id]?.dissolved ?? 0) > day - year), detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever` });
+  // A faith is wiped out when an established one is gone. A splinter that never got its charter (dissolved with the charter still on it:
+  // too few would pledge within the year) never was a faith of its own, and one folded into another of its creed lives on there.
+  const faithsWiped = Object.keys(faith?.faiths ?? {}).filter((id) => {
+    const f = realm.factions[id];
+    return f?.dissolved !== undefined && f.dissolved <= day - year && !f.charter && !f.mergedInto;
+  });
+  out.push({ name: "faiths-persist", phase: "N50", ok: !faith || faithsWiped.length === 0, detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever${faithsWiped.length ? `; wiped out: ${faithsWiped.map((id) => realm.factions[id]!.name).slice(0, 4).join(", ")}` : ""}` });
   const omens = (realm.news ?? []).filter((n) => n.kind === "omen").length;
   out.push({ name: "omens-rare", phase: "N50", ok: (faith?.omens.length ?? 0) <= 24, detail: `${faith?.omens.length ?? 0} omens kept, ${omens} in the news` });
   const persecutions = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "heresy").length;

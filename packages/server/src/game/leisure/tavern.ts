@@ -9,6 +9,7 @@ import { eventRef } from "../gossip/refs.js";
 import { NEUTRAL_DAY, type SiteDay } from "../people/conditions.js";
 import { recordLifeEvent } from "../people/events.js";
 import { tally } from "../realm/log.js";
+import { seasonDays } from "../weather.js";
 import type { LifeCtx } from "../people/step.js";
 import { loadGames, resolveGame, type GameDef, type Played, type Watcher } from "./games.js";
 import { playScore, rowEntrant, wouldCheat } from "./people.js";
@@ -71,6 +72,15 @@ function innWatchers(rows: PersonRow[]): Watcher[] {
   return rows.filter((r) => r.job === "innkeeper" || r.job === "server").map((r) => ({ id: r.id, perception: rowEntrant(r, 0).attrs.perception ?? 10, gambling: 1 }));
 }
 
+/**
+ * Caught cheating at the tables in the last season: nobody will sit down with them, so they stay away until it is half forgotten. In a
+ * small place (a waystation's dozen) the same cheat at the same table every few nights kept the whole place in a round of grudges and
+ * fights (N37's `revenge-bounded`). Reads only the person's own events before today, so a place worked out later sees the same.
+ */
+function caughtLately(store: LifeCtx["store"], who: string, day: number): boolean {
+  return store.eventsAbout(who, 20).some((e) => e.kind === "cheat-caught" && e.target === who && e.day < day && e.day > day - seasonDays());
+}
+
 export function tavernNight(ctx: LifeCtx, site: string, day: number): Night {
   const { realm, store } = ctx;
   const out: Night = { site, day, tables: [] };
@@ -85,6 +95,7 @@ export function tavernNight(ctx: LifeCtx, site: string, day: number): Night {
   const keen = rows
     .map((r) => ({ r, score: playScore(r, day, sd) }))
     .filter((x) => x.score >= TAVERN.least && unitFor(realm.seed, "tavern-go", x.r.id, day) < x.score * TAVERN.chance)
+    .filter((x) => !caughtLately(store, x.r.id, day))
     .sort((a, b) => b.score - a.score || (a.r.id < b.r.id ? -1 : 1))
     .slice(0, inns * TAVERN.tablesPerLevel * 4)
     .map((x) => x.r)

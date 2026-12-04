@@ -129,6 +129,14 @@ export function dragonWakes(realm: Realm, st: PeoplesState, dragonId: string, la
   const s = nearest(realm, lair, (x) => !x.species && !x.way && !x.abandoned && (x.kind === "hamlet" || x.kind === "village"));
   if (!s) return null;
   st.burned[dragonId] = day;
+  // Its tribute paid (the treaty in force, not broken by a missed payment): the dragon is sated and sleeps again. Burning a place that
+  // pays every year anyway wore its nearest village down to nothing over a long run (N22's food-band, N54's peoples-survive).
+  // It renews its demand for as long again.
+  const paying = realm.treaties.find((t) => t.kind === "tribute" && t.a === `s:${s.id}` && t.b === `p:${dragonId}` && !t.broken && t.until >= day);
+  if (paying) {
+    paying.until = Math.max(paying.until, day + 8 * seasonDays());
+    return null;
+  }
   const dead = Math.max(1, Math.round(s.population * 0.06));
   casualty(realm, s, "raid", dead, `dragon:${day}:${s.id}`, day, dragonId);
   damageBuilding(s, rng);

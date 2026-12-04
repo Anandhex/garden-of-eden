@@ -99,6 +99,38 @@ export function minimumDay(realm: Realm, fac: RealmFaction, day: number): RealmF
   return "dissolved";
 }
 
+/**
+ * A split-off gang of one is no gang (N22's factions-band): a gang (gangs skip the charter: a band of two is a band) left with fewer than two members
+ * for a season goes back into the gang it split from, or the strongest gang that works its seat, or breaks up. Splits after a lost fight
+ * otherwise left a string of one-man "Free" and "Reformed" gangs that never ended and filled the realm's count of factions.
+ */
+export function loneGangDay(realm: Realm, fac: RealmFaction, day: number): RealmFaction | "dissolved" | null {
+  // Only a split: a realm's first gangs (and a gang a lone outlaw has just raised) recruit from where they stand.
+  if (fac.dissolved !== undefined || fac.kind !== "gang" || !fac.parent) return null;
+  if (memberCount(realm, fac) >= 2) {
+    delete fac.belowMin;
+    return null;
+  }
+  fac.belowMin ??= day;
+  if (day - fac.belowMin < seasonDays()) return null;
+  const parent = fac.parent ? realm.factions[fac.parent] : undefined;
+  const into = parent && parent.dissolved === undefined && parent.kind === "gang" ? parent
+    : Object.values(realm.factions).filter((o) => o.id !== fac.id && o.dissolved === undefined && o.kind === "gang" && o.seat === fac.seat).sort((a, b) => memberCount(realm, b) - memberCount(realm, a) || a.id.localeCompare(b.id))[0];
+  if (into) {
+    merge(realm, fac, into, day, "a gang of one is no gang");
+    return into;
+  }
+  for (const id of [...fac.members]) {
+    const f = realm.figures[id];
+    if (f) leave(realm, f);
+  }
+  fac.dissolved = day;
+  fac.leader = null;
+  tally(realm, "folded");
+  realmNews(realm, day, fac.seat, "faction", `${cap(fac.name)} has broken up: there was nobody left to run with.`, 2, [fac.name], { why: `${memberCount(realm, fac)} member for a season` });
+  return "dissolved";
+}
+
 /** The strongest faction of the same kind and trade within two roads of its seat, if any. */
 function foldTarget(realm: Realm, fac: RealmFaction): RealmFaction | null {
   if (!fac.seat) return null;

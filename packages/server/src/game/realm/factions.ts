@@ -3,7 +3,7 @@ import { newId } from "./ids.js";
 import { mint, sink, transfer } from "./ledger.js";
 import type { WorldStore } from "../db.js";
 import { seededRng, unitFor, type Rng } from "../dice.js";
-import { charterDay, minimumDay, startCharter } from "../office/charter.js";
+import { charterDay, loneGangDay, minimumDay, startCharter } from "../office/charter.js";
 import { memberCount } from "../office/members.js";
 import { cofferMod } from "../office/posts.js";
 import { fadeGlory, figureJoined, prestigeOf } from "../office/prestige.js";
@@ -184,7 +184,7 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
     // A charter gathers its members or fails; a chartered guild under its minimum for a season folds (N69).
     if (fac.charter) {
       if (charterDay(realm, fac, day) === "failed") continue;
-    } else if (minimumDay(realm, fac, day) !== null) continue;
+    } else if (minimumDay(realm, fac, day) !== null || loneGangDay(realm, fac, day) !== null) continue;
     // Income: townsfolk members' dues come in with their work, more with halls (figures pay theirs on tax day: game/office/treasury.ts).
     if (fac.kind === "guild" || fac.kind === "association" || fac.kind === "order" || fac.kind === "cult") mint(realm, `f:${fac.id}`, rowDues(fac, cofferMod(realm, `f:${fac.id}`)) * (fac.shaken !== undefined && day < fac.shaken ? 0.7 : 1), "members' dues", undefined, day);
     if (fac.kind === "rebels") mint(realm, `f:${fac.id}`, (ms.length + (fac.rows ?? 0)) * 2, "members' dues", undefined, day);

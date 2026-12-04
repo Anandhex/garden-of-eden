@@ -28,6 +28,12 @@ export const CARE_COST = 3;
 export const PUBLIC_CARE = 0.6;
 /** Points a day its own people keep up at prosperity 50 (sweeping their doorsteps, patching their roofs), more when doing well. */
 export const RESIDENT_CARE = 0.25;
+/**
+ * How much harder its people work at it as it goes dirty (times `RESIDENT_CARE` at full squalor): neighbours clear the drain that floods
+ * their own doorsteps and carry off the heap at the end of the lane. Labour, not coin, so a poor place does it too. A greedy head who
+ * spends little no longer lets a place go to filth on that alone (N71's `care-band`); a broke and shrinking one still goes.
+ */
+export const RALLY = 3;
 /** Points a day an uncrowded place wears in a mild season. */
 export const WEAR = 0.6;
 /** A raid tramples, burns and loots: points lost on the day. */
@@ -74,7 +80,7 @@ export function careRealmDay(realm: Realm, day: number): void {
     const spare = Math.max(0, s.treasury - Math.round(s.population * 0.5));
     const spent = want > 0 && spare > 0 ? sink(realm, `s:${s.id}`, Math.min(want, spare), "street upkeep", undefined, day) : 0;
     const publicCare = full > 0 ? PUBLIC_CARE * Math.min(1, spent / full) : 0;
-    const ownCare = RESIDENT_CARE * Math.max(0.3, Math.min(1.5, s.prosperity / 50));
+    const ownCare = RESIDENT_CARE * (Math.max(0.3, Math.min(1.5, s.prosperity / 50)) + RALLY * squalorOf(s));
     let care = clamp(before + publicCare + ownCare - wearOf(realm, s, day));
     // A resident with coin and a conscience pays for a street or a drain.
     if (donors && care < DONATE_BELOW) care = clamp(care + donate(realm, s, donors.get(s.id) ?? [], full, day));

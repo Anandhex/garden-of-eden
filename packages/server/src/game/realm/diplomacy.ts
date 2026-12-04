@@ -340,7 +340,12 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
     }
     if ((day - w.start) % BATTLE_EVERY !== 0 || day === w.start) continue;
     // The attackers' army must reach the field first (N55 step 2).
-    if (!attackerReady(realm, w)) continue;
+    if (!attackerReady(realm, w)) {
+      // An army that never reaches the field (it can't march there, or was never raised) doesn't keep a war going for ever: past the
+      // point where a fought war wears out, it is given up (N22's war-not-permanent; an orc crown's war on the elves ran for years).
+      if (day - w.start > 45 && !broken("no-peace") && !broken("no-war-fatigue")) endWar(realm, w, day, "none", "the attackers never came to the field");
+      continue;
+    }
     const at = front(realm, w, day);
     const attack = armyOf(realm, w.attackers[0]!, day);
     for (const extra of w.attackers.slice(1)) attack.strength += armyOf(realm, extra, day).strength * 0.5;
