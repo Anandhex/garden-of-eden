@@ -157,7 +157,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const places = Object.values(realm.settlements).filter((x) => !x.way && !x.abandoned).length;
   const roseAt = new Set(risings.map((b) => b.site));
   out.push({ name: "revolts-not-constant", phase: "N56", ok: perKingdomYear <= 6 && (years < 4 || roseAt.size <= Math.max(3, places * 0.5)), detail: `${risings.length} risings in ${years.toFixed(1)} years (${perKingdomYear.toFixed(2)} a kingdom a year), in ${roseAt.size} of ${places} places` });
-  const idle = bands.filter((b) => b.ended === null && day - b.data.grew > year + 4);
+  // As of the place's own last day: a place nobody has lived in since (not on the player's way, no journey through it) has not yet
+  // had the days in which its band would fade, and dissolves it when it is next caught up, as the soldiers above go home.
+  const idle = bands.filter((b) => b.ended === null && Math.min(day, (b.site && store.people.seq(b.site).stepped) || day) - b.data.grew > year + 4);
   out.push({ name: "bands-dissolve", phase: "N56", ok: idle.length === 0, detail: `${bands.filter((b) => b.ended === null).length} bands sworn, ${idle.length} idle for more than a year` });
   // ---- N58 ----
   const curfews = Object.values(realm.kingdoms).filter((k) => !k.fallen && k.policy?.curfew?.value === "dusk" && day - k.policy.curfew.since > 2 * year);
