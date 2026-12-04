@@ -34,6 +34,8 @@ export const RESIDENT_CARE = 0.25;
  * spends little no longer lets a place go to filth on that alone (N71's `care-band`); a broke and shrinking one still goes.
  */
 export const RALLY = 3;
+/** Under this much food a place's head spends nothing on its streets. */
+export const FOOD_FIRST = 45;
 /** Points a day an uncrowded place wears in a mild season. */
 export const WEAR = 0.6;
 /** A raid tramples, burns and loots: points lost on the day. */
@@ -76,7 +78,10 @@ export function careRealmDay(realm: Realm, day: number): void {
     const before = careOf(s);
     // The head's spending: what the place needs, by their will, out of what the coffers hold above a small reserve.
     const full = careCost(realm, s);
-    const want = before >= 98 ? 0 : Math.round(full * headWill(realm, s));
+    // Bread before cobbles: a place short of food keeps its coin for grain and fields (economy's famine relief wants coffers above its
+    // people's number, and new farms cost more than a season of street money). Spending every copper above a small reserve on the
+    // streets left hungry places, other peoples' above all, unable ever to buy grain or build a farm (N22's food-band).
+    const want = before >= 98 || s.food < FOOD_FIRST ? 0 : Math.round(full * headWill(realm, s));
     const spare = Math.max(0, s.treasury - Math.round(s.population * 0.5));
     const spent = want > 0 && spare > 0 ? sink(realm, `s:${s.id}`, Math.min(want, spare), "street upkeep", undefined, day) : 0;
     const publicCare = full > 0 ? PUBLIC_CARE * Math.min(1, spent / full) : 0;

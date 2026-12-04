@@ -100,24 +100,26 @@ export function minimumDay(realm: Realm, fac: RealmFaction, day: number): RealmF
 }
 
 /**
- * A split-off gang of one is no gang (N22's factions-band): a gang (gangs skip the charter: a band of two is a band) left with fewer than two members
- * for a season goes back into the gang it split from, or the strongest gang that works its seat, or breaks up. Splits after a lost fight
- * otherwise left a string of one-man "Free" and "Reformed" gangs that never ended and filled the realm's count of factions.
+ * A split that never took (N22's factions-band). A faction that split off after a quarrel (it has a `parent`) must gather its own people
+ * as a charter does: a gang at least two (a band of two is a band), a guild, order or cult its minimum (`minMembers`). Still under it a
+ * year after the split, and so for a season, it goes back into the faction it left, or the strongest of its kind at its seat, or breaks
+ * up. Before this, every lost fight for a leader left a "Free", "True" or "Reformed" splinter of one or two that never ended: one order
+ * split five times over and the realm's factions ran past the director's ceiling.
  */
-export function loneGangDay(realm: Realm, fac: RealmFaction, day: number): RealmFaction | "dissolved" | null {
-  // Only a split: a realm's first gangs (and a gang a lone outlaw has just raised) recruit from where they stand.
-  if (fac.dissolved !== undefined || fac.kind !== "gang" || !fac.parent) return null;
-  if (memberCount(realm, fac) >= 2) {
+export function splinterDay(realm: Realm, fac: RealmFaction, day: number): RealmFaction | "dissolved" | null {
+  if (fac.dissolved !== undefined || !fac.parent || fac.charter || fac.kind === "crown" || fac.kind === "rebels" || TRADE_MINIMUM.has(fac.kind)) return null;
+  const need = fac.kind === "gang" ? 2 : minMembers(realm, fac);
+  if (memberCount(realm, fac) >= need || day - (fac.founded ?? day) < config.daysPerYear) {
     delete fac.belowMin;
     return null;
   }
   fac.belowMin ??= day;
   if (day - fac.belowMin < seasonDays()) return null;
-  const parent = fac.parent ? realm.factions[fac.parent] : undefined;
-  const into = parent && parent.dissolved === undefined && parent.kind === "gang" ? parent
-    : Object.values(realm.factions).filter((o) => o.id !== fac.id && o.dissolved === undefined && o.kind === "gang" && o.seat === fac.seat).sort((a, b) => memberCount(realm, b) - memberCount(realm, a) || a.id.localeCompare(b.id))[0];
+  const parent = realm.factions[fac.parent];
+  const into = parent && parent.dissolved === undefined && parent.kind === fac.kind ? parent
+    : Object.values(realm.factions).filter((o) => o.id !== fac.id && o.dissolved === undefined && o.kind === fac.kind && o.seat === fac.seat).sort((a, b) => memberCount(realm, b) - memberCount(realm, a) || a.id.localeCompare(b.id))[0];
   if (into) {
-    merge(realm, fac, into, day, "a gang of one is no gang");
+    merge(realm, fac, into, day, "the split never took");
     return into;
   }
   for (const id of [...fac.members]) {
@@ -127,7 +129,7 @@ export function loneGangDay(realm: Realm, fac: RealmFaction, day: number): Realm
   fac.dissolved = day;
   fac.leader = null;
   tally(realm, "folded");
-  realmNews(realm, day, fac.seat, "faction", `${cap(fac.name)} has broken up: there was nobody left to run with.`, 2, [fac.name], { why: `${memberCount(realm, fac)} member for a season` });
+  realmNews(realm, day, fac.seat, "faction", `${cap(fac.name)} has broken up: too few ever came over to it.`, 2, [fac.name], { why: `${memberCount(realm, fac)} members, under the ${need} it needs, a year after the split` });
   return "dissolved";
 }
 

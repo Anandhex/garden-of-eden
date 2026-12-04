@@ -52,7 +52,9 @@ export function willPay(realm: Realm, s: Settlement): boolean {
 /** Taxes: from the bottom of the chain up. Then tributes and wages (treaties). */
 export function taxDay(realm: Realm, day: number, rng: Rng): void {
   const order = [...SETTLEMENT_KINDS];
-  const places = Object.values(realm.settlements).filter((s) => !s.abandoned && s.liege).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  // A waystation (an inn and a few houses on the road) keeps no coffers of its own to tax: its lord sent men every tax day to take
+  // the arrears by force, and lost a hundred of his own people a year doing it (N31's marks-bounded: the graves of the raiders).
+  const places = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.way && s.liege).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   for (const s of places) {
     const liege = realm.settlements[s.liege!];
     if (!liege || liege.abandoned) continue;
