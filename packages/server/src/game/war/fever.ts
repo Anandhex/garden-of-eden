@@ -25,7 +25,7 @@ export const GIVE_DAILY = 0.06;
 export const CATCH = 0.5;
 /** The camp's sickness under which the soldiers go home clean. */
 export const HOME_AT = 0.1;
-/** The disease a camp spreads: the camp fever (N61's `camp_fever`), which takes hold only in packed, filthy places. */
+/** The disease a camp spreads: the camp fever (N61's `camp_fever`), which flares where the camp brings it and dies down within weeks. */
 export const CAMP_DISEASE = "camp_fever";
 
 const on = () => config.society.armies && config.society.epidemics;
@@ -45,7 +45,7 @@ export function campFeverRealmDay(realm: Realm, armies: readonly Army[], day: nu
     const sick = c.sick ?? 0;
     if (sick < GIVE_AT || open.some((o) => o.site === s.id && o.disease === CAMP_DISEASE)) continue;
     if (unitFor(realm.seed, "camp-gives", a.id, day) >= sick * GIVE_DAILY) continue;
-    const o = seedOutbreak(realm, s.id, CAMP_DISEASE, day, { via: `the fever in the camp of ${armyName(realm, a)} at ${s.name}` });
+    const o = seedOutbreak(realm, s.id, CAMP_DISEASE, day, { via: `the fever in the camp of ${armyName(realm, a)} at ${s.name}` }, 2 + Math.round(sick * 20));
     if (o) o.camp = a.id;
   }
 }
@@ -62,7 +62,7 @@ export function feverGoesHome(realm: Realm, a: Army, day: number): string[] {
     // Each soldier home is a carrier by a third of the camp's sickness (the sick still on their feet).
     const chance = 1 - (1 - sick / 3) ** n;
     if (unitFor(realm.seed, "fever-home", a.id, site) >= chance) continue;
-    const o = seedOutbreak(realm, site, CAMP_DISEASE, day, { via: `soldiers home from the fevered camp of ${armyName(realm, a)}` }, 1);
+    const o = seedOutbreak(realm, site, CAMP_DISEASE, day, { via: `soldiers home from the fevered camp of ${armyName(realm, a)}` }, Math.max(1, Math.round((n * sick) / 3)));
     if (!o) continue;
     o.camp = a.id;
     out.push(site);
