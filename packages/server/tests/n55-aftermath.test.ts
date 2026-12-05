@@ -109,7 +109,7 @@ describe("N55: ransoms", () => {
 });
 
 describe("N55 with N61: camp fever in the realm's outbreaks", () => {
-  it("a sick camp before a place starts the flux there; a sick place sickens the camp", () => {
+  it("a sick camp before a place starts the camp fever there; a sick place sickens the camp", () => {
     const { realm, ctx, start, mine, w } = setup();
     const a = levy(ctx, realm, w, mine, start);
     const c = campOfArmy(a)!;
@@ -130,7 +130,7 @@ describe("N55 with N61: camp fever in the realm's outbreaks", () => {
     expect(c.sick).toBeGreaterThan(0);
   });
 
-  it("soldiers stood down from a fevered camp bring the flux home; a clean camp brings nothing", () => {
+  it("soldiers stood down from a fevered camp bring the camp fever home; a clean camp brings nothing", () => {
     const { realm, ctx, start, mine, w } = setup();
     const a = levy(ctx, realm, w, mine, start, 30);
     expect(a.raised[start]).toBeGreaterThan(0);

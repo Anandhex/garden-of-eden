@@ -106,6 +106,9 @@ export const DISEASES: Record<string, Disease> = {
   plague: { id: "plague", name: "the plague", r0: 1.9, incubationDays: 2, infectiousDays: 3, mortality: 0.15, spreadsBy: ["contact", "rats"], marks: "boils" },
   pox: { id: "pox", name: "the pox", r0: 2.4, incubationDays: 3, infectiousDays: 4, mortality: 0.06, spreadsBy: ["contact"], marks: "a rash" },
   flux: { id: "flux", name: "the bloody flux", r0: 1.6, incubationDays: 1, infectiousDays: 3, mortality: 0.08, spreadsBy: ["water", "contact"], marks: "wasting" },
+  // Camp fever (N55, war/fever.ts): bred in an army's camp and brought into places by it. Lice and close quarters: under one in an ordinary
+  // place, so a flare there dies down in days; it takes hold only where people are packed and the streets are filthy, above all in winter.
+  camp_fever: { id: "camp_fever", name: "the camp fever", r0: 0.9, incubationDays: 2, infectiousDays: 3, mortality: 0.12, spreadsBy: ["contact"], marks: "a spotted rash" },
 };
 export const diseaseOf = (id: string): Disease => DISEASES[id] ?? DISEASES.plague!;
 
