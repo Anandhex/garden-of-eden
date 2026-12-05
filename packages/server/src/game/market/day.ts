@@ -1,4 +1,5 @@
 import { config } from "../../config.js";
+import { seasonDays } from "../weather.js";
 import type { PartyRow } from "../../store/jobStore.js";
 import { addGrievance } from "../chatter/grievance.js";
 import type { WorldStore } from "../db.js";
@@ -11,7 +12,7 @@ import { addDeed, addRenown, figureOvercomes, figurePower, killFigure } from "..
 import { travelDays } from "../realm/generate.js";
 import { payOut, transfer } from "../realm/ledger.js";
 import { realmNews, tally } from "../realm/log.js";
-import type { Figure, Pack, Realm } from "../realm/types.js";
+import type { Figure, Pack, Realm, Settlement } from "../realm/types.js";
 import { delve, levelPower, packSide } from "../realm/wilds.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { departureOn, journeyOf, launch } from "../road/journeys.js";
@@ -69,12 +70,20 @@ export const delveTier = (tier: string, depth: number): ItemTier => ITEM_TIERS[M
 export function postRealmJobs(realm: Realm, store: WorldStore, day: number): void {
   const live = new Set(store.jobs.list((j) => j.status === "open" || j.status === "held").map((j) => j.target));
   for (const p of Object.values(realm.packs).sort((a, b) => a.id.localeCompare(b.id))) {
-    const near = realm.settlements[p.near];
-    if (!near || near.abandoned || near.fallen || p.count < 2 || live.has(p.id)) continue;
-    if (p.bounty <= 0 && p.count < Math.ceil(p.cap * 0.7)) continue;
+    if (p.count < 2 || live.has(p.id)) continue;
+    // A pack that has killed folk in the last season is wanted gone however few it is (a man-taker's boars took a village's
+    // market-goers and pilgrims all year, never full enough for a cull); where its own place has fallen, the place of the last
+    // one it killed puts it up.
+    const kills = (p.log ?? []).filter((e) => e.how === "killed" && e.day > day - seasonDays());
+    const up = (s: Settlement | undefined) => (s && !s.abandoned && !s.fallen ? s : undefined);
+    const victimHome = kills.length > 0 ? store.people.get(kills.at(-1)!.victim?.who ?? "")?.site : undefined;
+    const near = up(realm.settlements[p.near]) ?? (kills.length > 0 ? up(realm.settlements[victimHome ?? ""]) : undefined);
+    if (!near) continue;
+    if (p.bounty <= 0 && kills.length === 0 && p.count < Math.ceil(p.cap * 0.7)) continue;
     const reward = p.bounty > 0 ? p.bounty : Math.min(150, Math.floor(near.treasury * 0.05));
     if (reward <= 0) continue;
-    post(store, { id: `cull:${p.id}:${day}`, site: p.near, kind: "cull", giver: p.bounty > 0 ? null : `s:${p.near}`, title: `Cull the ${p.species === "wolf" ? "wolves" : `${p.species}s`} near ${near.name}`, target: p.id, tier: p.tier, reward, day });
+    const where = realm.settlements[p.near]?.name ?? near.name;
+    post(store, { id: `cull:${p.id}:${day}`, site: near.id, kind: "cull", giver: p.bounty > 0 ? null : `s:${near.id}`, title: `Cull the ${p.species === "wolf" ? "wolves" : `${p.species}s`} near ${where}`, target: p.id, tier: p.tier, reward, day });
   }
   for (const d of Object.values(realm.dungeons).sort((a, b) => a.id.localeCompare(b.id))) {
     const near = realm.settlements[d.near];
