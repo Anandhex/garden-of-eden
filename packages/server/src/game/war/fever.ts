@@ -10,23 +10,23 @@ import type { Army } from "./armies.js";
  * killed soldiers and went nowhere. Now it is part of N61's outbreaks, both ways:
  *
  * - **A sick place sickens the camp.** An army camped at a place with an open outbreak takes some of it in (its share sick, by half).
- * - **A sick camp sickens the place.** A camp sick past `GIVE_AT` before or in a place may start the flux there: the camp's filth in its
- *   water, its sick among its people.
- * - **The soldiers bring it home.** When an army is stood down with fever in its camp, the places that sent it soldiers may get the flux,
+ * - **A sick camp sickens the place.** A camp sick past `GIVE_AT` before or in a place may start the camp fever there: its sick and its lice
+ *   among the place's people.
+ * - **The soldiers bring it home.** When an army is stood down with fever in its camp, the places that sent it soldiers may get the fever,
  *   by how many they sent and how sick the camp was.
  *
  * Realm-level and from the realm's own numbers and dice, so a seed gives the same outbreaks however its places were lived. Outbreaks begun
  * this way carry the army's id (`camp`) for the admin.
  */
-/** The camp's sickness past which it may pass the flux to the place it sits at, and the daily chance per point of sickness. */
+/** The camp's sickness past which it may pass the fever to the place it sits at, and the daily chance per point of sickness. */
 export const GIVE_AT = 0.2;
 export const GIVE_DAILY = 0.06;
 /** How much of a place's sickness the camp takes in each day. */
 export const CATCH = 0.5;
 /** The camp's sickness under which the soldiers go home clean. */
 export const HOME_AT = 0.1;
-/** The disease a camp spreads: the bloody flux (foul water, the latrines by the tents). */
-export const CAMP_DISEASE = "flux";
+/** The disease a camp spreads: the camp fever (N61's `camp_fever`), which takes hold only in packed, filthy places. */
+export const CAMP_DISEASE = "camp_fever";
 
 const on = () => config.society.armies && config.society.epidemics;
 
@@ -50,7 +50,7 @@ export function campFeverRealmDay(realm: Realm, armies: readonly Army[], day: nu
   }
 }
 
-/** An army stood down: if its camp was sick, the soldiers may carry the flux home to the places that sent them. Returns the places struck. */
+/** An army stood down: if its camp was sick, the soldiers may carry the fever home to the places that sent them. Returns the places struck. */
 export function feverGoesHome(realm: Realm, a: Army, day: number): string[] {
   if (!on()) return [];
   const sick = a.camp?.sick ?? 0;
