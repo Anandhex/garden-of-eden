@@ -30,7 +30,7 @@ const placeName = (ctx: AdminContext, id: string | null | undefined): string => 
 const kingdomName = (ctx: AdminContext, id: string | null | undefined): string => ctx.world().realm?.kingdoms[id ?? ""]?.name ?? id ?? "?";
 
 type SmuggleData = { guild: string; from: string; to: string; cargo: number; arrives: number; curfew: boolean };
-type PrisonerData = { war: string; side: string; rank: string };
+type PrisonerData = { war: string; side: string; rank: string; ransom?: number };
 
 /** A band in a line: whom it is sworn against, its size and leader, and what came of it. */
 function bandWords(ctx: AdminContext, b: { since: number; status: string; ended: number | null; data: BandData & { endWhy?: string } }): string {
@@ -103,7 +103,7 @@ export function unrestCardSections(ctx: AdminContext): AdminSection[] {
       });
     // N55: prisoners of war still held.
     const held = store.records.open<PrisonerData>("prisoner");
-    if (held.length > 0) out.push({ title: `Prisoners of war (N55): ${held.length} held`, rows: held.slice(0, 30).map((p): Row => [nameOf(ctx, p.a), `${p.data.rank}, taken day ${p.since} at ${placeName(ctx, p.site)} in ${p.data.war} (${p.data.side})`, refOf(ctx, p.a)]) });
+    if (held.length > 0) out.push({ title: `Prisoners of war (N55): ${held.length} held`, rows: held.slice(0, 30).map((p): Row => [nameOf(ctx, p.a), `${p.data.rank}, taken day ${p.since} at ${placeName(ctx, p.site)} in ${p.data.war} (${p.data.side})${p.data.ransom ? `, ransom ${p.data.ransom} copper` : ""}`, refOf(ctx, p.a)]) });
   }
   // N57: factions the player leads.
   const pf = Object.values((realm.society?.playerFactions ?? {}) as Record<string, PlayerFactionState>);
