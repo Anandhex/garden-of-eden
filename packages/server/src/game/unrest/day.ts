@@ -51,6 +51,8 @@ export function orderGrievances(ctx: LifeCtx, site: string, day: number): number
   if (!config.chatter || day % ORDER_EVERY !== 3 || (!cond?.curfew && !cond?.crackdown)) return 0;
   const head = realm.settlements[site]?.leader;
   if (!head) return 0;
+  const k = realm.settlements[site]?.kingdom;
+  const slavery = !!(k && realm.kingdoms[k]?.laws.slavery);
   let n = 0;
   for (const r of store.people.loadSite(site, "full") as PersonRow[]) {
     if (r.death !== null || r.away || r.job === "child" || r.job === "guard" || ["noble", "royal", "gentry"].includes(r.cls)) continue;
@@ -58,7 +60,10 @@ export function orderGrievances(ctx: LifeCtx, site: string, day: number): number
     if (cond.curfew && u < CURFEW_WRONG) {
       if (addGrievance(store, { who: r.id, against: head, cause: `curfew:${site}:${day}`, weight: 0.15, day })) n++;
     } else if (cond.crackdown && u < CURFEW_WRONG + CRACKDOWN_WRONG) {
-      if (addGrievance(store, { who: r.id, against: head, cause: `crackdown:${site}:${day}`, weight: 0.25, day })) n++;
+      // Under a crackdown where slavery is the law, slaves are driven longer (N58's longer hours): that wrong is their master's.
+      if (r.cls === "slave" && r.master_id && slavery) {
+        if (addGrievance(store, { who: r.id, against: r.master_id, cause: `hours:${site}:${day}`, weight: 0.2, day })) n++;
+      } else if (addGrievance(store, { who: r.id, against: head, cause: `crackdown:${site}:${day}`, weight: 0.25, day })) n++;
     }
   }
   return n;

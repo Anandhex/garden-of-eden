@@ -23,6 +23,7 @@ import type { CaseData } from "../law/trial.js";
 import { jail } from "../law/trial.js";
 import { grievanceTotals, overThreshold, rulesOver, type Oppression } from "./totals.js";
 import { privateGuardsOf } from "./memory.js";
+import { bandMark } from "../marks/rules.js";
 
 /**
  * Bands and revolts (N56). Every few days a place's grievances are summed by oppressor (unrest/totals.ts); past the threshold the
@@ -58,6 +59,8 @@ export interface BandData {
   /** Lying low until this day (someone informed). */
   watched?: number;
   threats: number;
+  /** The creed is the band's own words (the model's `band-creed`, unrest/words.ts), not the template's. */
+  worded?: boolean;
   /** Ambushes on the oppressor's men and sabotage of what they own (N56 step 3), each with who took part and what came of it. */
   ambushes?: Array<{ day: number; on: string; by: string[]; won: boolean; dead: string[] }>;
   sabotage?: Array<{ day: number; what: string; by: string }>;
@@ -122,6 +125,60 @@ export function creedFor(ctx: LifeCtx, o: Oppression, rows: PersonRow[]): string
   const verbs = ["lords it over", "insults", "grinds down", "shames"];
   const verb = verbs[Math.floor(unitFor(ctx.realm.seed, "creed", o.against) * verbs.length)]!;
   return `Down with ${who}, who ${verb} ${victims}`;
+}
+
+const WRONG_WORDS: Record<string, string> = {
+  curfew: "nights kept indoors under the curfew",
+  hours: "being worked from before dawn till dark",
+  crackdown: "doors kicked in by the watch",
+  neglect: "streets left to rot",
+  rumour: "what is said of them in the taverns",
+  unpaid: "wages never paid",
+  "no-pension": "the war dead's families left with nothing",
+  "sent-to-die": "sons sent off to die in the war",
+  wardead: "the war dead",
+  robbery: "robbery",
+  theft: "theft",
+  framed: "a false charge",
+  return: "a runaway sent back in chains",
+  den: "the thieves they shelter",
+  audit: "a crooked reckoning",
+  dispute: "a quarrel settled unfairly",
+};
+
+/** The facts a band's creed is worded from (unrest/words.ts): the target, who was wronged, the place, and the wrongs its members hold. */
+export function creedFacts(ctx: LifeCtx, b: Band, day: number): import("./words.js").CreedFacts {
+  const { realm, store } = ctx;
+  const d = b.data;
+  const rows = d.members.map((m) => store.people.get(m)).filter(alive);
+  const cls = new Map<string, number>();
+  for (const r of rows) cls.set(r.cls, (cls.get(r.cls) ?? 0) + 1);
+  const most = [...cls].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "commoner";
+  const f = realm.figures[d.target];
+  const held = new Map<string, number>();
+  for (const r of rows)
+    for (const g of store.social.openBetween(r.id, d.target)) {
+      const w = WRONG_WORDS[g.cause_ref.split(":")[0]!] ?? "harm done to them and theirs";
+      held.set(w, (held.get(w) ?? 0) + g.weight);
+    }
+  void day;
+  return {
+    target: f ? titled(f) : d.targetName,
+    victims: most === "slave" ? "the slaves" : most === "serf" ? "the serfs" : "the poor",
+    place: realm.settlements[b.site ?? ""]?.name ?? "the town",
+    wrongs: [...held].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([w]) => w),
+    leader: store.people.get(d.leader)?.name ?? "",
+  };
+}
+
+/** The band's creed in its own words, once the model has written it (the template stood until then). */
+export function setCreed(ctx: LifeCtx, bandId: string, creed: string): boolean {
+  const b = ctx.store.records.get<BandData>(bandId);
+  if (!b || b.ended !== null || b.data.worded) return false;
+  b.data.creed = creed;
+  b.data.worded = true;
+  ctx.store.records.patch<BandData>(b.id, { data: b.data });
+  return true;
 }
 
 /** Found a band against an oppressor at a place, if enough of the aggrieved will swear to it. */
@@ -313,6 +370,8 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     const lead = store.people.get(d.leader)!;
     recordLifeEvent(realm, store, { kind: "menace", actor: lead.id, ...(d.as === "row" ? { target: d.target } : {}), site, day, details: `A threat was left for ${d.targetName}: "${d.creed}."`, importance: 3, key: `${b.id}:threat:${d.threats}`, why: d.creed });
     if (d.as === "row") adjustRel(store, d.target, lead.id, { fear: 6 }, day);
+    // On the map (N56): the threat nailed to the hall door for all to see.
+    bandMark(realm, store, site, day, "notice", `a threat nailed up for ${d.targetName}: "${d.creed}"`, `${b.id}:threat:${d.threats}`);
   }
   // Ambush and sabotage (N56 step 3): the band strikes at the oppressor's men and goods before it dares a rising.
   if (!lying && d.members.length >= MIN_REVOLT && day - b.since >= 2) {
@@ -399,6 +458,7 @@ export function sabotage(ctx: LifeCtx, b: Band, day: number): NonNullable<BandDa
   } else adjustRel(store, d.target, r.id, { fear: 5 }, day);
   recordLifeEvent(realm, store, { kind: "sabotage", actor: r.id, ...(d.as === "row" ? { target: d.target } : {}), site, day, key: `${b.id}:sabotage:${day}`, details: `In the night someone ${what} in ${s.name}.`, importance: 3, why: d.creed, causedBy: [d.event] });
   realmNews(realm, day, site, "band", `In ${s.name}, someone ${what} in the night.`, 3, [s.name], { why: d.creed });
+  bandMark(realm, store, site, day, "sabotaged", `someone ${what} in the night`, `${b.id}:sabotage`);
   const out = { day, what, by: r.id };
   (d.sabotage ??= []).push(out);
   tally(realm, "sabotage");
@@ -487,6 +547,8 @@ export function revolt(ctx: LifeCtx, b: Band, day: number, rng: Rng = streamFor(
     }
     const mood = (s.mood ??= {}) as Record<string, number>;
     mood.fear = Math.min(100, (mood.fear ?? 0) + 30);
+    // A gibbet in the square (N56: "ends in punishment and fear"), standing a season.
+    bandMark(realm, store, site, day, "gibbet", `a gibbet for those who rose against ${d.targetName}`, `${b.id}:rising`);
   }
   const outcome: NonNullable<BandData["revolt"]> = { day, outcome: won ? "won" : "crushed", strength, force, dead, captured, why, broke };
   const text = won

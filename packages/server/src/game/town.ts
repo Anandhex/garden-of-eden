@@ -123,6 +123,10 @@ import { afterPlayerKill, bardSong, deadFigures, notableSweep, recogniseHere } f
 import { nemesisDay, survivedPlayer } from "./nemesis/day.js";
 import { dayWords, nemesesOf } from "./nemesis/model.js";
 import { writeTaunt } from "./nemesis/words.js";
+import { bandsAt, creedFacts, setCreed } from "./unrest/bands.js";
+import { writeCreed } from "./unrest/words.js";
+import { asLiberationLeader } from "./unrest/leader.js";
+import { playerUnrestDay } from "./unrest/encounters.js";
 import type { SituationView } from "@garden-of-eden/shared";
 
 const HEAD = new Set(["ruler", "lord", "mayor", "village head", "elder"]);
@@ -1325,6 +1329,17 @@ export class Town {
           if (first) this.background.add({ key: `taunt:${n.who}`, kind: "taunt", run: async () => { const line = await writeTaunt(this.bgLlm, { name: n.name, player: this.world.player.name, place: realm.settlements[first.site ?? ""]?.name ?? "the", when: dayWords(first.day), how: first.outcome === "spared" ? "you beat them and let them go" : "they ran from you" }); if (line) n.taunt = line; } });
         }
       }
+      // Unrest where the player is (N56, N58): the watch stopping them under a crackdown, a band sounding them out.
+      if (this.store && config.society.unrest && !this.world.player.road) {
+        const uctx = { realm, store: this.store };
+        log.push(...playerUnrestDay(uctx, this.world.player, site, d));
+        // A band of this place gets its creed in its own words from the model, in the background (N56: the template stands if it fails).
+        if (config.director)
+          for (const b of bandsAt(uctx, site).filter((x) => !x.data.worded)) {
+            const facts = creedFacts(uctx, b, d);
+            this.background.add({ key: `band-creed:${b.id}`, kind: "band-creed", run: async () => { const line = await writeCreed(this.bgLlm, facts); if (line) setCreed(uctx, b.id, line); } });
+          }
+      }
       // A day's hire the player stood (N26F): the place pays.
       const pay = payDuty(realm, this.world.player, d);
       if (pay) log.push(pay);
@@ -1438,6 +1453,8 @@ export class Town {
       const away = home !== site;
       const persona = personaFor(f, templates, day, this.rngFor("rise", f.id), this.ids, this.whereIs(home));
       if (!persona) continue;
+      // A liberation leader (N59) talks from their own history: the run, the refuge, the raids.
+      asLiberationLeader(realm, this.store ?? undefined, f, persona);
       // One who grew up as a townsperson (N25) keeps both links, and their parents are named in their file.
       const row = f.person && this.store ? this.store.people.get(f.person) : null;
       if (row && this.store) {

@@ -6,6 +6,7 @@ import { siteMap, type SiteMap } from "../../web/sites.js";
 import type { WorldStore } from "../db.js";
 import { deathWords, type DeathRecord } from "../people/death.js";
 import { FAMINE } from "../realm/economy.js";
+import { orderAt } from "../unrest/hope.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 
@@ -115,14 +116,41 @@ export function marksToDraw(realm: Realm, store: WorldStore | null, site: string
   const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
   const hall = m.buildings.find((x) => x.kind === "palace" || x.kind === "castle" || x.kind === "hall");
   if (k && hall) out.push({ id: `colours:${site}`, kind: "banner", x: hall.x + hall.w - 1, y: hall.y - 1, w: 1, h: 1, label: `the colours of ${k.name}`, colour: k.color });
-  // A curfew's extra guards (N58 sets them).
-  for (const g of curfewGuards(realm, site)) out.push({ id: `guards:${site}:${g.x}:${g.y}`, kind: "guards", x: g.x, y: g.y, w: 1, h: 1, label: "guards posted for the curfew" });
+  // A curfew's extra guards (N58): at the ways out and in the square while it holds.
+  for (const g of curfewGuards(realm, site, day, m)) out.push({ id: `guards:${site}:${g.x}:${g.y}`, kind: "guards", x: g.x, y: g.y, w: 1, h: 1, label: "guards posted for the curfew" });
   return out;
 }
 
-/** Where a curfew posts extra guards (N58 gives this a source; none until then). */
-export function curfewGuards(_realm: Realm, _site: string): Array<{ x: number; y: number }> {
-  return [];
+/** Where a curfew posts extra guards (N58): one at each way out of the place (four at most) and one in the square, while the curfew holds. */
+export function curfewGuards(realm: Realm, site: string, day: number, m: SiteMap): Array<{ x: number; y: number }> {
+  if (!orderAt(realm, site, day).curfew) return [];
+  const out: Array<{ x: number; y: number }> = [];
+  for (const e of [...m.gates, ...m.exits].slice(0, 4)) if (!out.some((o) => o.x === e.x && o.y === e.y)) out.push({ x: e.x, y: e.y });
+  const sq = m.zones.find((z) => z.id === "square");
+  if (sq) out.push({ x: Math.round((sq.x0 + sq.x1) / 2), y: Math.round((sq.y0 + sq.y1) / 2) });
+  return out;
+}
+
+/** How long the marks a band leaves stand (N56): a season for a threat or a gibbet, until repaired for sabotage. */
+const BAND_MARK_DAYS = () => Math.max(4, seasonDays());
+
+/**
+ * The marks of a band's work on a place's map (N56): a threat nailed to the hall door, the burned granary or fouled well after sabotage, a
+ * gibbet in the square after a rising is put down. Stored with the day, so a place caught up later shows the same; they come down after a
+ * season (sabotage when the place has repaired it, as a burned house is).
+ */
+export function bandMark(realm: Realm, store: WorldStore, site: string, day: number, kind: "notice" | "sabotaged" | "gibbet", label: string, ref: string): void {
+  const s = realm.settlements[site];
+  if (!s || s.way) return;
+  const m = village(realm, s);
+  const want = kind === "notice" ? ["hall", "palace", "castle"] : kind === "sabotaged" ? (/mill/.test(label) ? ["mill"] : /well/.test(label) ? ["well"] : ["granary", "barn", "mill"]) : [];
+  const b = want.map((k) => m.buildings.find((x) => x.kind === k)).find(Boolean) ?? (kind === "gibbet" ? undefined : m.buildings.find((x) => x.kind === "hall") ?? m.buildings[0]);
+  const sq = m.zones.find((z) => z.id === "square") ?? m.zones[0];
+  const at = b ? { x: b.x + Math.floor(b.w / 2), y: b.y + b.h } : sq ? { x: sq.x0 + 1, y: sq.y0 + 1 } : null;
+  if (!at) return;
+  const id = `${kind}:${site}:${day}:${ref}`;
+  if (store.marks.of(site).has(id)) return;
+  store.marks.add({ id, site, kind, x: at.x, y: at.y, w: 1, h: 1, building: null, ref, label, since: day, ends: day + (kind === "sabotaged" ? repairDays(s) : BAND_MARK_DAYS()), data: null });
 }
 
 const toMark = (r: MarkRow): Mark => ({ id: r.id, kind: r.kind as Mark["kind"], x: r.x, y: r.y, w: r.w, h: r.h, ...(r.label ? { label: r.label } : {}) });
