@@ -212,7 +212,8 @@ export function found(realm: Realm, f: Find, day: number, opts: ExploreDayOption
     const went = departHouseholds({ realm, store: opts.store! }, parent, h, SETTLER_PEOPLE, rng, day);
     tally(realm, "settlers", went);
   } else {
-    const n = Math.min(SETTLER_PEOPLE, Math.round(parent.population * 0.08));
+    // Enough to hold the place: under eight it is given up as soon as its first season is out (economy's growOrEmpty).
+    const n = Math.min(SETTLER_PEOPLE, Math.max(10, Math.round(parent.population * 0.08)));
     parent.population -= n;
     h.population = n;
     tally(realm, "settlers", n);

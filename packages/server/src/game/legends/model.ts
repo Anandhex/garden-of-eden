@@ -78,6 +78,8 @@ export interface Era {
   id: string;
   name: string;
   start: number;
+  /** The day it was named (its `start` is its legend's day, which can be long before). Missing in older saves. */
+  named?: number;
   end?: number;
   legends: string[];
   kind: LegendKind;

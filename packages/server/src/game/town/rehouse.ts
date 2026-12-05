@@ -36,7 +36,9 @@ export function rehouse(realm: Realm, store: WorldStore, site: string, day: numb
     const home = r0.home;
     const b = map.buildings[home]!;
     if (b.kind !== "house") continue;
-    const low = r.cls === "commoner" || r.cls === "serf" || r.cls === "slave";
+    // Below the gentry, a household has no place in a closed quarter: a priest's or a craftsman's house there had filled with
+    // seventy lodgers, half of them commoners, and nobody ever moved them (N26H's nobody-misplaced).
+    const low = (RANK[r.cls] ?? 2) < RANK.gentry!;
     const high = r.cls === "gentry" || r.cls === "noble";
     const misfit = (low && CLOSED.has(b.district ?? "")) || (high && !["d:noble", "d:high_street", "d:castle", "d:palace", "d:manor", "d:green", "d:street"].includes(b.district ?? ""));
     if (!misfit) continue;

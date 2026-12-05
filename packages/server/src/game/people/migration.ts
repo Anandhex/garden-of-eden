@@ -198,7 +198,10 @@ export function arriveHouseholds(ctx: LifeCtx, j: Journey, day: number, ensureCu
   from.population = store.people.livingCount(from.id);
   to.population = store.people.livingCount(to.id);
   tally(realm, "migrants", rows.length);
-  tally(realm, to.prosperity + to.food >= from.prosperity + from.food ? "migrants_up" : "migrants_down", rows.length);
+  // Settlers walking out to found a hamlet (N63) go to a new place that is poorer than the one they leave, on purpose: they are not the
+  // migration N26's migration-follows-need judges.
+  if (to.founded?.from === from.id) tally(realm, "settlers_arrived", rows.length);
+  else tally(realm, to.prosperity + to.food >= from.prosperity + from.food ? "migrants_up" : "migrants_down", rows.length);
   if (rows.length >= 3) sendArrival(realm, to.id, { day, kind: "refugees", count: Math.min(4, Math.ceil(rows.length / 3)), by: from.name });
   return rows.length;
 }

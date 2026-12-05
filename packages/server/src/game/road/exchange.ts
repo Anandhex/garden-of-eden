@@ -19,7 +19,9 @@ import { dayStartMinute, journeysOf } from "./journeys.js";
 export const CARRY_MAX = 6;
 /** News below this importance isn't worth carrying. */
 export const CARRY_IMPORTANCE = 3;
-/** News older than this many days isn't carried. */
+/** A piece of news loses one point of weight in the telling for every this many days since it happened (when travellers choose what to carry). */
+export const NEWS_AGES = 15;
+/** News a place heard more than this many days ago isn't picked up there. */
 export const STALE_DAYS = 20;
 
 export interface Exchange {
@@ -64,7 +66,9 @@ export function exchangeNews(realm: Realm, day: number, store?: LifeCtx["store"]
       pool.push({ id, from: e.site });
     }
     if (pool.length !== carries.length || pool.length > have.size) {
-      pool.sort((a, b) => byId.get(b.id)!.importance - byId.get(a.id)!.importance || (here[b.id]?.[0] ?? 0) - (here[a.id]?.[0] ?? 0) || (a.id < b.id ? -1 : 1));
+      // Old news is worth less in the telling: a month-old raid gives way to this week's tournament of the same weight.
+      const worth = (id: string) => { const n = byId.get(id)!; return n.importance - Math.max(0, day - n.day) / NEWS_AGES; };
+      pool.sort((a, b) => worth(b.id) - worth(a.id) || (here[b.id]?.[0] ?? 0) - (here[a.id]?.[0] ?? 0) || (a.id < b.id ? -1 : 1));
       j.carries = pool.slice(0, CARRY_MAX);
     }
     // And the people: the party talks with some of the place's people (N33), who then know what they were told.

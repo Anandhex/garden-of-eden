@@ -39,7 +39,7 @@ export interface PeoplesState {
   placed?: { settlements: Record<string, string[]>; kingdoms: Record<string, string>; figures: Record<string, string[]> };
   /** Part C: what each placed home chose last season, and who last raided a home of another people. */
   intents?: Record<string, { day: number; site: string; intent: string; why: string; target?: string }>;
-  raidedBy?: Record<string, { by: string; day: number }>;
+  raidedBy?: Record<string, { by: string; day: number; revenge?: boolean }>;
 }
 
 export function peoplesOf(realm: Realm): PeoplesState | undefined {
