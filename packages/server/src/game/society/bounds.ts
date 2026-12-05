@@ -97,6 +97,12 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const perWar = new Map<string, number>();
   for (const h of hiredNow) perWar.set(`${h.party}:${h.war}`, (perWar.get(`${h.party}:${h.war}`) ?? 0) + h.rows.length);
   out.push({ name: "mage-guilds-bounded", phase: "N51", ok: mageGuilds.length <= cities && [...perWar.values()].every((n) => n <= 2), detail: `${mageGuilds.length} mages' guilds for ${cities} cities and capitals (${mageGuilds.filter((g) => !g.charter).length} chartered); ${hiredNow.reduce((a, h) => a + h.rows.length, 0)} guild mages serving in wars, ${(peekMagic(realm)?.hired ?? []).length} hires on record` });
+  // Rogue mages and covens (2026-12-05): a few a crown, never more.
+  const st51 = peekMagic(realm);
+  const roguesLive = Object.values(st51?.rogues ?? {}).filter((r) => !r.ended).length;
+  const covensLive = (st51?.covens ?? []).filter((c) => !c.ended);
+  const crowns = Math.max(1, Object.values(realm.kingdoms).filter((k) => !k.fallen).length);
+  out.push({ name: "rogues-rare", phase: "N51", ok: roguesLive <= 2 * crowns + 2 && covensLive.length <= crowns && covensLive.every((c) => c.members.length <= 8), detail: `${roguesLive} rogue mages at large and ${covensLive.length} covens (${covensLive.reduce((a, c) => a + c.members.length, 0)} sworn) across ${crowns} crowns; ${(st51?.casts ?? []).length} recent casts chosen` });
   const hunts = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "sorcery").length;
   out.push({ name: "witch-hunts-rare", phase: "N51", ok: hunts / years <= Math.max(6, living * 0.002), detail: `${hunts} sorcery cases in ${years.toFixed(1)} years` });
   out.push({ name: "assassinations-rare", phase: "N46", ok: struck.length / ks / years <= 0.34, detail: `${struck.length} rulers murdered in ${years.toFixed(1)} years across ${ks} kingdoms` });

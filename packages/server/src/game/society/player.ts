@@ -14,7 +14,7 @@ import { bribeJudge, breakOut, openPlayerCase, playerCases, tryPlayer } from "..
 import { crimes } from "../law/sentence.js";
 import type { CaseData } from "../law/trial.js";
 import { jailedNow } from "../law/trial.js";
-import { BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, wontTeach, type PlayerMagic } from "../magic/player.js";
+import { BOOKS, booksOf, readBook, BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, wontTeach, type PlayerMagic } from "../magic/player.js";
 import { guildTrial, guildWork, hireMage, hireOffers, JOIN_FEE, joinGuild as joinMageGuild, memberHere, trialOffer, TRIAL_FEE, WORK_PAY } from "../magic/guildPlayer.js";
 import { bestRank, mageGuildAt, mageRank } from "../magic/guild.js";
 import { seasonDays } from "../weather.js";
@@ -80,7 +80,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage"]);
+const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage", "readbook"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -213,6 +213,10 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     case "hiremage": {
       const o = hireOffers(ctxOf(h)!, h.site()).find((x) => x.spell.id === a.spell);
       return o ? `Pay ${o.mage.name} ${formatMoney(o.fee)} to work ${o.spell.name} on you? Magic can miss.` : null;
+    }
+    case "readbook": {
+      const sc = BOOKS[String(a.book ?? "")];
+      return sc && (p.inventory?.[String(a.book)] ?? 0) > 0 ? `Read the book of ${schoolById(sc)?.words ?? sc}? What's in it can be learned by the gifted, and it leaves a mark on whoever does.${forbiddenHere(realm, h.site(), sc, h.world.day) ? " It's a crime here: don't be seen." : ""}` : null;
     }
     case "enchant": {
       const o = witchEnchantOffer(ctxOf(h)!, p, h.site());
@@ -401,6 +405,11 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       if (!config.society.magic) return res(["Nobody here works such things."], false);
       const r = hireMage(ctx, p, site, String(args.spell ?? ""), day, h.actionRng());
       return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "readbook": {
+      if (!config.society.magic) return res(["It's only a book."], false);
+      const r = readBook(ctx, p, String(args.book ?? ""), site, day, onlookers(h), h.actionRng());
+      return res(r.lines, r.ok, r.ok ? 8 : undefined);
     }
     case "cast": {
       const r = playerCast(ctx, p, String(args.spell ?? ""), site, day, hour, onlookers(h), null, h.actionRng());
@@ -809,6 +818,17 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         text: `Spells (MP ${p.mp ?? 0}): ${learned.map((s) => s.name).join(", ")}.`,
         actions: learned.map((s) => btn(`cast:${s.id}`, `Cast ${s.name}`, "cast", { args: { spell: s.id }, enabled: !held && (p.mp ?? 0) >= s.cost.mp, why: schoolById(s.school)?.forbidden ? "Forbidden in some places: don't be seen" : `${s.cost.mp} MP`, danger: !!schoolById(s.school)?.forbidden })),
       });
+  }
+  if (config.society.magic) {
+    const books = booksOf(p);
+    if (books.length > 0) {
+      const m = peekMagicOf(realm.seed, p) as PlayerMagic & { readBook?: number };
+      const resting = m.readBook !== undefined && h.world.day - m.readBook < seasonDays();
+      me.push({
+        text: `In your pack: ${books.map((b) => `a forbidden book of ${schoolById(BOOKS[b]!)?.words ?? BOOKS[b]}`).join(", ")}.`,
+        actions: books.map((b) => btn(`readbook:${b}`, `Read the book of ${schoolById(BOOKS[b]!)?.words ?? BOOKS[b]}`, "readbook", { args: { book: b }, enabled: !held && !resting, why: resting ? "You've taken what you can from it this season" : "It leaves a mark on whoever reads it", danger: true })),
+      });
+    }
   }
   if (config.society.magic) {
     const worn = [p.equipment?.weapon, p.equipment?.armor].filter((k): k is string => !!k && !!enchantmentOf(realm, k));

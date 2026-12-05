@@ -109,6 +109,7 @@ export const DAY_COOLDOWNS: Record<string, number> = {
   blackmail: 6,
   expose: 4,
   accuse: 12,
+  cast: 3,
 };
 
 /** Violent deeds a place may see in a day, and in the player's place per hour. */

@@ -58,9 +58,13 @@ export interface Gift {
   corruption?: number;
   /** A hedge witch, a court wizard, a battle mage: what they are to their place. */
   role?: MageRole;
+  /** The day they last read a forbidden book (N51 rogues): a rank a year comes of it, as far as their gift goes. */
+  book?: number;
+  /** The coven they are sworn to (N51 cults), if any. */
+  coven?: string;
 }
-/** What a mage is to their place: a village's hedge witch (or a people's wise one), a crown's court wizard, a battle mage, a mages' guild member. */
-export type MageRole = "hedge" | "court" | "battle" | "guild";
+/** What a mage is to their place: a village's hedge witch (or a people's wise one), a crown's court wizard, a battle mage, a mages' guild member, or a rogue who works a forbidden art in secret (N51 rogues: game/magic/rogue.ts). */
+export type MageRole = "hedge" | "court" | "battle" | "guild" | "rogue";
 
 export function giftOf(r: Pick<PersonRow, "gift">): Gift | null {
   if (!r.gift) return null;
@@ -107,7 +111,58 @@ export interface MagicState {
   enchanted?: Record<string, { kind: string; school: string; power: number; by: string; byName: string; day: number; site?: string }>;
   /** Guild mages hired by a crown for its war (N51 hiring: game/magic/hire.ts): townsfolk by row id, paid to the guild, serving until a day. */
   hired?: Hire[];
+  /** Rogue mages by row id (N51 rogues: game/magic/rogue.ts): where, the forbidden school, since when, and whether they're known. */
+  rogues?: Record<string, Rogue>;
+  /** Covens: the cults a rogue gathers round a forbidden art (N51 cults). */
+  covens?: Coven[];
+  /** The last few casts townsfolk chose through the action menu (N38 `cast`), for the admin page. */
+  casts?: NpcCastLog[];
 }
+
+export interface Rogue {
+  name: string;
+  site: string;
+  school: string;
+  since: number;
+  /** How they came to it: a forbidden book, or forbidden casting that took them over (corruption). */
+  how: "book" | "corruption";
+  /** The day it came out (a rite seen, a cast witnessed), if it has. */
+  known?: number;
+  /** Dead, gone, or burned: the day, and how. */
+  ended?: { day: number; how: string };
+}
+
+export interface Coven {
+  id: string;
+  name: string;
+  site: string;
+  /** The rogue who leads it (a row id) and the art it works. */
+  leader: string;
+  leaderName: string;
+  school: string;
+  /** Sworn townsfolk (row ids, the leader first). */
+  members: string[];
+  founded: number;
+  rites: number;
+  /** The day a rite was seen and the coven came out. */
+  found?: number;
+  ended?: { day: number; how: string };
+}
+
+export interface NpcCastLog {
+  who: string;
+  name: string;
+  spell: string;
+  site: string;
+  day: number;
+  target?: string;
+  ok: boolean;
+  /** It was seen where the art is a crime: a sorcery case. */
+  seen?: boolean;
+}
+
+/** The forbidden schools (necromancy and blood): a lasting price, and a rogue's art. */
+export const isForbiddenSchool = (school: string): boolean => schoolById(school)?.forbidden === true;
 
 export interface Hire {
   /** The party that pays ("k:<kingdom>"), the war, the guild that sent them. */
