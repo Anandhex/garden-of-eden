@@ -161,10 +161,19 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
     if (!s.fields?.kept && seasonOf(day) === "autumn") noteHarvest(s, day, ratio * perDay(FOOD_SWING), base * yieldNow.ideal * perDay(FOOD_SWING));
     if (seasonOf(day) === "winter") delta += (level(s, "granary") * GRANARY_WINTER) / seasonDays();
     s.food = clamp(s.food + delta);
-    // Short of food, a place with coin buys it from its neighbours.
-    if (s.food < 30 && s.treasury > s.population && !broken("no-famine-relief")) {
-      sink(realm, `s:${s.id}`, Math.round(s.population * 0.8 * worksMod(realm, s)), "grain bought in", undefined, day);
-      s.food = clamp(s.food + 8);
+    // Short of food, a place with coin buys it from its neighbours; one with bare coffers is sent grain by its lord's place, which owes
+    // it that (a hamlet new-founded on a find, or a village with nothing left, otherwise starved for years: N22's food-band).
+    if (s.food < 30 && !broken("no-famine-relief")) {
+      const cost = Math.round(s.population * 0.8 * worksMod(realm, s));
+      // Its own coffers first; else its lord's place, or that lord's own lord (a village lord with every copper in its buildings sent
+      // nothing, and its hamlet starved for a year: N22's food-band).
+      let lord = s.liege ? realm.settlements[s.liege] : undefined;
+      for (let up = 0; up < 3 && lord && (lord.abandoned || lord.fallen || lord.treasury <= lord.population + cost); up++) lord = lord.liege && lord.liege !== s.id ? realm.settlements[lord.liege] : undefined;
+      const payer = s.treasury > s.population ? s : lord && !lord.abandoned && !lord.fallen && lord.treasury > lord.population + cost ? lord : null;
+      if (payer) {
+        sink(realm, `s:${payer.id}`, cost, payer === s ? "grain bought in" : `grain sent to ${s.name}`, undefined, day);
+        s.food = clamp(s.food + 8);
+      }
     }
     // Coin: what its people earn comes in (as well as its keeper of the coffers gathers it, N69); the upkeep of its buildings and watch goes out.
     mint(realm, `s:${s.id}`, income(realm, s, day) * cofferMod(realm, placeInst(s.id)), "the day's earnings", undefined, day);
@@ -234,7 +243,15 @@ function build(realm: Realm, s: Settlement, day: number): void {
   if (!need) return;
   // A good steward or clerk builds for less (N69).
   const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s) * timberCost(realm, s.id));
-  if (s.treasury < cost * 1.2) return;
+  if (s.treasury < cost * 1.2) {
+    // A hungry place that cannot pay for new fields clears them by hand, slowly: a village whose land never quite fed it spent every
+    // copper it earned on bought grain and never saved for a farm, and starved for years (N22's food-band, the marsh villages above all).
+    if (need.building !== "farms" || s.food >= 35) return;
+    s.project = { building: "farms", done: day + 4 * seasonDays(), cost: 0 };
+    tally(realm, "projects");
+    realmNews(realm, day, s.id, "building", `The people of ${s.name} have taken up axes and spades to clear new fields by their own hands.`, 2, [s.name], { why: "they are hungry and the coffers cannot pay for it" });
+    return;
+  }
   sink(realm, `s:${s.id}`, cost, `building ${need.building}`, undefined, day);
   s.project = { building: need.building, done: day + 4 + level(s, need.building) * 3, cost };
   tally(realm, "projects");

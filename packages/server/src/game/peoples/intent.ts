@@ -33,6 +33,11 @@ export interface IntentRec {
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const live = (s: Settlement | undefined): s is Settlement => !!s && !s.abandoned && !s.fallen && !s.way;
+/**
+ * Raided lately and left with nothing worth carrying off: raiders look elsewhere. A wandering band and its own people raided the same
+ * herd every season, carrying off nothing each time, until it starved and a gang took what was left (N54's peoples-survive).
+ */
+export const pickedClean = (x: Settlement, day: number): boolean => x.lastRaided !== undefined && day - x.lastRaided < 4 * seasonDays() && x.treasury < 500;
 const REACH = 150;
 
 /** The places of other peoples that Part B placed (not the first cut's), in id order. */
@@ -128,7 +133,7 @@ export function intentionsDay(realm: Realm, st: PeoplesState, day: number): Inte
         rec.intent === "revenge"
           ? raidedBy(realm, s, day)
           : Object.values(realm.settlements)
-              .filter((x) => live(x) && x.species !== s.species && dist(x.pos, s.pos) <= REACH && stanceOf(p.id, x.species ?? "human") < 20 && treatiesBetween(realm, [`s:${s.id}`], [`s:${x.id}`, ...(x.kingdom ? [`k:${x.kingdom}` as const] : [])], day, ["non_aggression", "trade", "mutual_defense"]).length === 0)
+              .filter((x) => live(x) && x.species !== s.species && dist(x.pos, s.pos) <= REACH && !pickedClean(x, day) && stanceOf(p.id, x.species ?? "human") < 20 && treatiesBetween(realm, [`s:${s.id}`], [`s:${x.id}`, ...(x.kingdom ? [`k:${x.kingdom}` as const] : [])], day, ["non_aggression", "trade", "mutual_defense"]).length === 0)
               .sort((a, b) => dist(a.pos, s.pos) - dist(b.pos, s.pos) || a.id.localeCompare(b.id))[0];
       if (target && !warOf(realm, `s:${s.id}`)) {
         rec.target = target.id;
@@ -138,7 +143,10 @@ export function intentionsDay(realm: Realm, st: PeoplesState, day: number): Inte
         const side: Side = { name: `the ${plural(p)} of ${s.name.replace(/^the /, "")}`, strength: men * (1 + peopleOf(s.species!)!.body.strength / 20) + allies.length * 25 + (lead?.alive ? 15 : 0), fighters: [...(lead?.alive ? [lead] : []), ...allies.map((f) => f!)], men, home: s, species: s.species!, rank: "E" };
         realmNews(realm, day, target.id, "raid", `${plural(p)[0]!.toUpperCase()}${plural(p).slice(1)} out of ${s.name} fell on ${target.name}${allies.length ? `, with ${allies.map((f) => f!.name).join(" and ")},` : ""}.`, 5, [s.name, target.name], { why: rec.why });
         raid(realm, side, `s:${s.id}`, target, day, rng, rec.why);
-        noteRaid(st, target.id, s.id, day);
+        // Revenge settles the score: the avenger forgets the wrong, and a raid in revenge is not a new wrong to avenge. Otherwise two
+        // neighbours raided each other every season for ever, and the weaker starved (N22's food-band, N54's peoples-survive).
+        if (rec.intent === "revenge") delete st.raidedBy?.[s.id];
+        noteRaid(st, target.id, s.id, day, rec.intent === "revenge");
       } else rec.intent = "alone";
     } else if (rec.intent === "trade") {
       const partner = Object.values(realm.settlements)
@@ -159,16 +167,16 @@ export function intentionsDay(realm: Realm, st: PeoplesState, day: number): Inte
 }
 
 /** Raids on places of other peoples, by whom (st.raidedBy), so a wronged people can take revenge. */
-export function noteRaid(st: PeoplesState, target: string, by: string, day: number): void {
+export function noteRaid(st: PeoplesState, target: string, by: string, day: number, revenge = false): void {
   const log = (st.raidedBy ??= {});
-  log[target] = { by, day };
+  log[target] = { by, day, ...(revenge ? { revenge } : {}) };
 }
 
 /** Who raided this place in the last two seasons: their place, if it still stands within reach. */
 function raidedBy(realm: Realm, s: Settlement, day: number): Settlement | undefined {
   const st = realm.society?.peoples as PeoplesState | undefined;
   const r = st?.raidedBy?.[s.id];
-  if (!r || day - r.day > seasonDays() * 2) return undefined;
+  if (!r || r.revenge || day - r.day > seasonDays() * 2) return undefined;
   const t = realm.settlements[r.by];
   return live(t) && dist(t.pos, s.pos) <= REACH * 1.5 ? t : undefined;
 }

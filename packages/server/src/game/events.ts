@@ -104,6 +104,7 @@ export const EVENT_KINDS = [
   "apprenticed",
   "promoted",
   "opened-shop",
+  "closed-shop",
   "seat-won",
   "bought-land",
   "freed",

@@ -245,7 +245,8 @@ describe.skipIf(!LONG)("N40 step 2 and step 6: years of careers", () => {
 
   it("masters take on apprentices from the young of the place, and journeymen pass their exams", () => {
     const ev = w.store.dumpTable("events");
-    const apprenticed = ev.filter((e) => e.kind === "apprenticed");
+    // A trade's apprentices: N51's hedge witches take apprentices too (the apprentice is the actor there, and it is no trade career).
+    const apprenticed = ev.filter((e) => e.kind === "apprenticed" && !/hedge witch/.test(String(e.details)));
     expect(apprenticed.length).toBeGreaterThan(3);
     for (const e of apprenticed.slice(0, 5)) {
       const h = w.store.careers.history(String(e.target)).map((j) => j.job);

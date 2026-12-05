@@ -64,20 +64,33 @@ export function gradeRecord(realm: Realm, ref: string, opts: { store?: Pick<Worl
   if (opts.peek) {
     if (ref === "player" && opts.player) return opts.player.grade ?? playerGrade(opts.player, day);
     const kept = (realm.market as ReturnType<typeof marketOf> | undefined)?.grades?.[ref];
-    if (kept) return kept;
+    if (kept) return realm.figures[ref] ? unproven(kept, realm.figures[ref]!.life.tier) : kept;
     if (realm.figures[ref]) return fresh(startingGrade(realm.figures[ref]!.life.tier), day);
     const row = opts.store?.people.get(ref);
     return row?.grade ? (JSON.parse(row.grade) as GradeRecord) : fresh("F", day);
   }
   if (ref === "player" && opts.player) return (opts.player.grade ??= playerGrade(opts.player, day));
   const m = marketOf(realm);
-  if (realm.figures[ref]) return (m.grades[ref] ??= fresh(startingGrade(realm.figures[ref]!.life.tier), day));
+  if (realm.figures[ref]) return unproven((m.grades[ref] ??= fresh(startingGrade(realm.figures[ref]!.life.tier), day)), realm.figures[ref]!.life.tier, true);
   const row = opts.store?.people.get(ref);
   if (row) {
     if (row.grade) return JSON.parse(row.grade) as GradeRecord;
     return fresh("F", day);
   }
   return (m.grades[ref] ??= fresh("F", day));
+}
+
+/**
+ * Someone who has taken no job yet is rated by what they are now, not by what they were when the guild first looked: hunters rose a rank
+ * or two by their own hunts and delves and stayed grade F for ever, so every living one held the same grade (N42's grades-spread).
+ */
+function unproven(rec: GradeRecord, tier: string, keep = false): GradeRecord {
+  if (rec.total.done + rec.total.failed > 0 || rec.done > 0 || rec.trial) return rec;
+  const now = startingGrade(tier);
+  if (gradeIndex(now) <= gradeIndex(rec.g)) return rec;
+  if (!keep) return { ...rec, g: now };
+  rec.g = now;
+  return rec;
 }
 
 /** Write a townsperson's record back to their row (figures' and the player's are kept where they are). */
