@@ -522,7 +522,10 @@
               "banner",
               "guards",
               "boarded",
-              "memorial"
+              "memorial",
+              "notice",
+              "sabotaged",
+              "gibbet"
             ]
           },
           "x": {
