@@ -168,6 +168,10 @@ export const EVENT_KINDS = [
   "joined-guild",
   "guild-trial",
   "mage-hired",
+  // Rogue mages and cults (N51): a forbidden book read, a coven gathered, a rite seen
+  "forbidden-book",
+  "coven",
+  "rite",
   "ambush",
   "sabotage",
   "manumission",
