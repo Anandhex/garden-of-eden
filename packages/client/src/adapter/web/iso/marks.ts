@@ -67,6 +67,11 @@ export class IsoMarks {
           add(new THREE.BoxGeometry(0.4, 0.55, 0.14), mat(m.label?.startsWith("an old grave") ? 0x6f6a5c : 0x8f8a7e), x + 0.5, 0.275, z + 0.4);
           ground(0x4a5a32, 0.6).scale.set(0.6 / m.w, 1, 0.5 / m.h);
           break;
+        case "war_grave":
+          // A long low mound over the pit, with plain wooden markers along it.
+          add(new THREE.BoxGeometry(m.w - 0.2, 0.18, 0.6), mat(0x5a4632), x + m.w / 2, 0.09, z + 0.55);
+          for (let k = 0; k < m.w * 2; k++) add(new THREE.BoxGeometry(0.06, 0.4, 0.06), mat(0x9a8466), x + (k + 0.5) / 2, 0.38, z + 0.35);
+          break;
         case "stall_empty":
           add(new THREE.BoxGeometry(m.w - 0.2, 0.08, 0.4), mat(0x7a5a3a), x + m.w / 2, 0.7, z + 0.6);
           break;
