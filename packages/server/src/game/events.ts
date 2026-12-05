@@ -129,6 +129,8 @@ export const EVENT_KINDS = [
   "job-claimed",
   "job-done",
   "job-failed",
+  // Put out of the adventurers' guild for a crime (N42 with N48, boardjobs/expel.ts)
+  "expelled",
   // A nemesis (N44): a beaten foe let go, or who ran
   "spared",
   // Family feuds and inheritance (N45): an estate disputed and decided, a feud between families and its flare-ups, an affair, a marriage

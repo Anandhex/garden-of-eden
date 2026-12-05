@@ -78,7 +78,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N57: Player-led factions
 
-**Status:** 🟨 First cut built 2026-11-30; more orders, splits and how others treat it added 2026-12-01 (`unrest/orders.ts`). Not built: taking a board job as a faction, liberation groups' own orders beyond the rebels'.
+**Status:** 🟨 First cut built 2026-11-30; more orders, splits and how others treat it added 2026-12-01 (`unrest/orders.ts`). Taking a board job as a faction built 2026-12-04 (`boardjobs/faction.ts`: a cull, cure or rescue on the board where the player is; those loyal enough go, and the pay goes to the faction's purse). Not built: liberation groups' own orders beyond the rebels'.
 
 **Implementation plan:** [plans/n57-player-led-factions.md](plans/n57-player-led-factions.md)
 
@@ -90,7 +90,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 - [x] Found a faction (a sellsword company, a trading house, a rebel band, a liberation group): a name, a creed, a seat, starting coin — *all four on the player's panel (2026-12-01)*
 - [x] Recruit NPCs (townsfolk, adventurers, veterans, runaways) who choose to join or refuse; ranks and offices the player hands out
-- [~] Give orders: raid, trade, recruit, spread a rumour, go to war (N55) — *trade (a house's profit out of a market into its purse, which pays wages first), go to war (a company's members become sellswords on a crown's roll), talk against the head (grievances N56 counts); not built: take a board job, defend*
+- [~] Give orders: raid, trade, recruit, spread a rumour, go to war (N55) — *trade (a house's profit out of a market into its purse, which pays wages first), go to war (a company's members become sellswords on a crown's roll), talk against the head (grievances N56 counts), take a board job (2026-12-04); not built: defend*
 - [x] Loyalty per member; desertion, splits and betrayal — *splits (2026-12-01): a passed-over lieutenant, ambitious and cooling, walks out with those who think as little of the player and founds a faction of their own*
 - [x] Other factions and kingdoms treat it: each season a repressing crown puts a price on a rebel band that has won; rival guilds turn on a growing trading house; a company's paymaster thinks better of it and that crown's enemies worse
 - [ ] Tests, README, this roadmap

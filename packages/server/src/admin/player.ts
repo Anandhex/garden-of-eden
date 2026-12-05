@@ -1,3 +1,4 @@
+import { playerExpulsionRow } from "./boardjobs.js";
 import { playerSicknessRows } from "../game/epidemic/player.js";
 import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
 import { peekDisasters } from "../game/disaster/model.js";
@@ -119,7 +120,7 @@ function playerSections(ctx: AdminContext): NonNullable<AdminPlayerView["section
   const realm = world.realm;
   if (realm) {
     const g = gradeRecord(realm, "player", { player: world.player, peek: true });
-    out.push({ title: "Adventurer grade", rows: [["grade", `${g.g}${g.trial ? ` (trial for ${g.trial} set)` : ""}`], ["jobs", `${g.total.done} done, ${g.total.failed} failed`], ["holds", (ctx.town().store?.jobs.list((j) => j.holder === "player" && j.status === "held") ?? []).map((j) => j.title).join(", ") || "nothing"]] });
+    out.push({ title: "Adventurer grade", rows: [["grade", `${g.g}${g.trial ? ` (trial for ${g.trial} set)` : ""}`], ["jobs", `${g.total.done} done, ${g.total.failed} failed`], ["holds", (ctx.town().store?.jobs.list((j) => j.holder === "player" && j.status === "held") ?? []).map((j) => j.title).join(", ") || "nothing"], ...(playerExpulsionRow(ctx) ? [playerExpulsionRow(ctx)!] : [])] });
   }
   // A changing world (N61–N64): the player's sicknesses and nursing, the finds they reported, the crown they took.
   if (realm) {

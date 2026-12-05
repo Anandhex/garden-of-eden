@@ -36,7 +36,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N61: Epidemics
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Not built: the talking cast falling ill (N8's `fallIll`), cure quests and herb prices, breaking a quarantine as a crime, flight of the rich, armies' camp disease, a dungeon or caravan from far away as a start, and endemic fevers.
+**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Cure jobs on N42's board built 2026-12-04 (`game/boardjobs/`: the place posts for the disease's herb; a party forages it or the player brings it, and the sick are nursed with it for six days). Not built: the talking cast falling ill (N8's `fallIll`), herb prices, breaking a quarantine as a crime, flight of the rich, armies' camp disease, a dungeon or caravan from far away as a start, and endemic fevers.
 
 **Implementation plan:** [plans/n61-epidemics.md](plans/n61-epidemics.md)
 
@@ -67,7 +67,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N62: Disasters
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Not built: floodwater drawn on the map, migration away from a burned place, the rescue as an N42 job, N38's `burn` as an NPC choice outside bands, and fire and flood drawn on the map beyond the burned marks.
+**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Not built: floodwater drawn on the map, migration away from a burned place, N38's `burn` as an NPC choice outside bands, and fire and flood drawn on the map beyond the burned marks.
 
 **Implementation plan:** [plans/n62-disasters.md](plans/n62-disasters.md)
 
@@ -77,7 +77,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 - [x] Fire that spreads house to house, fought by townsfolk; floods; droughts; mine collapses that trap miners
 - [~] Deaths, ruined stores and buildings (marks in N31), rebuilding, migration, relief or neglect from the liege (feeds N58)
-- [~] Rescue as quests for the player (the `dig` society op, offered while miners are trapped; not an N42 job)
+- [x] Rescue as quests for the player (the `dig` society op, offered while miners are trapped) and as N42 jobs (2026-12-04): a fallen mine posts for diggers (miners brought out by name), a flood for hands (the stranded got out, half the spoiled stores saved), a fire that burned two homes or more for hands to clear them (rebuilt in half the time). NPC parties, the player and the player's faction can take them
 - [x] **Arson (2026-12-01):** the player's `burn` society op (offered, then confirmed) sets the building they're inside alight: the same fire as any other, the player named on the record, and a case for `arson` (a new crime, weight 5) if anyone saw. A sworn band (N56) that has left two threats and isn't lying low may burn its target's house or the head's hall (4% a day in a lived place): its leader, a named row, is the arsonist.
 - [x] **Floods close roads (2026-12-01):** a flood shuts the roads out of the place that cross a river at a ford or by ferry (bridges stand) for its three days: `closedOn` (road/snow.ts) adds them to the snowed-in passes, so journeys go round or wait, the player's route finder does too, and a walker is stopped at the ford (`floodAt`). News names the roads shut.
 - [x] Tests, README, this roadmap

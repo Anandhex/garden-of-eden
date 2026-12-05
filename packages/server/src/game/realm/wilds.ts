@@ -311,6 +311,9 @@ export function joinGuild(realm: Realm, player: PlayerState): { ok: boolean; mes
   const g = realm.factions[ADVENTURERS];
   if (!g || g.dissolved) return { ok: false, message: "There's no adventurers' guild to join any more." };
   if (inGuild(player)) return { ok: false, message: `You're already a member of ${g.name}.` };
+  // Put out for a crime (boardjobs/expel.ts): not until the year is up.
+  const out = (player.grade as { expelled?: { until: number } } | undefined)?.expelled;
+  if (out && out.until > realm.day) return { ok: false, message: `${g.name} won't have you back before day ${out.until}.` };
   if (player.money < GUILD_FEE) return { ok: false, message: `Joining ${g.name} costs ${formatMoney(GUILD_FEE)}, and you're short.` };
   transfer(realm, "player", `f:${g.id}`, GUILD_FEE, "guild fee", player);
   (player.factions ??= []).push(ADVENTURERS);

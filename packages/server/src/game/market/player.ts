@@ -17,6 +17,9 @@ import type { SavedWorld } from "../save.js";
 import { cullStrength, delveTier, membersOf, recordOf } from "./day.js";
 import { gradeIndex, gradeRecord, marketOf, mayTake, recordJob } from "./grades.js";
 import { boardOf, claim, complete, post, reopen, resultOf } from "./jobs.js";
+import { expulsionOf } from "../boardjobs/expel.js";
+import { BOARD_KINDS, holderWords } from "../boardjobs/model.js";
+import { takeBoardJob } from "../boardjobs/player.js";
 
 /**
  * The player on the market (N42 steps 1, 5, 6): the board where they are shows every job and who holds it; the player claims a board job
@@ -47,14 +50,8 @@ export function mirrorQuest(realm: Realm, store: WorldStore, site: string, giver
   return post(store, { id: `q:${giver}:${q.id}`, site, board: giver, kind, giver, title: q.title, target: pack?.id ?? (o.type === "clear" ? o.dungeon : null), tier: q.tier, reward: q.reward.money, day, ...(q.deadlineHours ? { deadline: Math.max(2, Math.ceil(q.deadlineHours / 24)) } : {}), ref: q.id });
 }
 
-const partyName = (realm: Realm, store: WorldStore, holder: string | null): string => {
-  if (!holder) return "nobody";
-  if (holder === "player") return "you";
-  if (holder === "others") return "someone else";
-  const p = store.jobs.party(holder);
-  const lead = p ? realm.figures[p.leader] : undefined;
-  return lead ? `${lead.name}'s party` : holder;
-};
+// A party, a faction, a townsperson who won a champion's job (boardjobs/model.ts).
+const partyName = (realm: Realm, store: WorldStore, holder: string | null): string => holderWords(realm, store, holder);
 
 /**
  * Bring the givers' boards and the market together (decision 9), each time the town's hours pass: a giver's quest an NPC party holds is
@@ -89,6 +86,11 @@ export function syncJobs(h: MarketHost): string[] {
       store.jobs.putJob({ ...job, result: JSON.stringify({ ...resultOf(job), paid }) });
       giver.state.questBoard = giver.state.questBoard.filter((q) => q.id !== job.ref);
     }
+  }
+  // Put out of the guild (boardjobs/expel.ts): what they held goes back on the board.
+  if (expulsionOf(p.grade, day)) for (const j of store.jobs.list((x) => x.status === "held" && x.holder === "player" && !x.ref)) {
+    reopen(store, j.id, day, "failed", "the guild put them out");
+    p.quests.active = p.quests.active.filter((q) => q.id !== j.id);
   }
   // Board jobs the player holds: finished ones are paid at the board.
   for (const q of [...p.quests.active]) {
@@ -133,6 +135,13 @@ export function playerClaim(h: MarketHost, id: string): Done {
   if (job.status !== "open") return no(`That job is held by ${partyName(realm, store, job.holder)}.`);
   if (job.ref) return no("That's a job to take up with whoever posted it.");
   if (job.kind === "bounty" && job.target === "player") return no("That's the price on your own head.");
+  const out = expulsionOf(p.grade, h.world.day);
+  if (out) return no(`The guild has put you out until day ${out.until}: no board will give you a job.`);
+  // A cure, a rescue, a champion's job (boardjobs/): held, then done where it is.
+  if (BOARD_KINDS.has(job.kind)) {
+    const r = takeBoardJob({ realm, store }, p, job.id, h.world.day);
+    return r.ok ? { ok: true, lines: r.lines } : no(r.lines[0] ?? "That job isn't up any more.");
+  }
   // A runaway's bounty (N59): caught where they're making for, not a quest with a count.
   if (job.kind === RUNAWAY_JOB) {
     const r = takeBounty({ realm, store }, job.id, h.world.day);
@@ -177,6 +186,7 @@ export function playerJoinParty(h: MarketHost, partyId: string): Done {
   const lead = party ? realm.figures[party.leader] : undefined;
   if (!party || party.disbanded !== null || !lead?.alive) return no("That party is no more.");
   if (lead.home !== h.site() || lead.away) return no(`${lead.name}'s party isn't here.`);
+  if (expulsionOf(p.grade, day)) return no(`${lead.name} won't go with someone the guild has put out.`);
   const ms = membersOf(party).map((id) => realm.figures[id]).filter((f): f is Figure => !!f && f.alive);
   // Their job: the one they hold, else the one they'd most like that the player may go on.
   let job = store.jobs.list((j) => j.status === "held" && j.holder === party.id)[0];
@@ -251,7 +261,7 @@ export function boardView(h: MarketHost): import("@garden-of-eden/shared").Board
   const site = h.site();
   const p = h.world.player;
   const g = gradeRecord(realm, "player", { player: p });
-  const jobs = boardOf(store, site).map((j) => ({ id: j.id, title: j.title, tier: j.tier, reward: j.reward, status: j.status, holder: partyName(realm, store, j.holder), mine: j.holder === "player", claimable: j.status === "open" && !j.ref && mayTake(g.g, j.tier), byGiver: !!j.ref }));
+  const jobs = boardOf(store, site).map((j) => ({ id: j.id, title: j.title, tier: j.tier, reward: j.reward, status: j.status, holder: partyName(realm, store, j.holder), mine: j.holder === "player", claimable: j.status === "open" && !j.ref && mayTake(g.g, j.tier) && !expulsionOf(g, h.world.day), byGiver: !!j.ref }));
   const recent = store.jobs.list((j) => j.site === site && j.status === "done" && Number(resultOf(j).day ?? 0) >= h.world.day - 6).map((j) => ({ title: j.title, by: partyName(realm, store, j.holder) }));
   const parties = store.jobs
     .partyList((x) => x.disbanded === null)

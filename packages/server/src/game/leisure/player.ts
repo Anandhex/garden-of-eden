@@ -1,3 +1,4 @@
+import { championPaid } from "../boardjobs/player.js";
 import { config } from "../../config.js";
 import { addEmotion } from "../../npc/emotions.js";
 import { remember } from "../../npc/memory.js";
@@ -195,6 +196,8 @@ export function playerContest(h: LeisureHost, o: { game: string; enter?: boolean
     if (prize > 0) transfer(realm, `s:${site}`, "player", prize, `the ${g.name} prize`, p, day);
     p.renown = Math.min(100, (p.renown ?? 0) + g.renown[0]);
     lines.push(`You win ${g.name}!${prize > 0 ? ` The prize: ${formatMoney(prize)}.` : ""}`);
+    // A champion's job on the board for it (boardjobs/): paid on top.
+    lines.push(...championPaid({ realm, store }, p, site, day, g.id));
     // A proud runner-up beaten in front of everyone wants another go (decision 7: the rematch).
     const second = res.order[1] ? store.people.get(res.order[1]) : null;
     if (second && second.id !== "player") {
