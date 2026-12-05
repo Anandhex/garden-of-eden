@@ -183,7 +183,7 @@ describe("N51 rogue mages and cults", () => {
     expect(peekRogues(w.realm)[rogue.id]!.known).toBe(c.found);
     expect(w.store.dumpTable("events").some((e) => e.kind === "rite" && e.target === rogue.id)).toBe(true);
     // The rogue dies: the coven scatters and the rogue's entry ends.
-    w.store.people.update(rogue.id, { death: day });
+    w.store.people.update(rogue.id, { death: "burned as a witch" });
     rogueSiteDay(w.ctx, site, living(w, site), day + seasonDays());
     expect(c.ended?.how).toMatch(/dead/);
     expect(peekRogues(w.realm)[rogue.id]!.ended).toBeDefined();
