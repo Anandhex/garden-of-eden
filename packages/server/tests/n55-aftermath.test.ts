@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { config } from "../src/config.js";
 import { WorldStore } from "../src/game/db.js";
+import { epidemicsDay, seedOutbreak } from "../src/game/epidemic/day.js";
 import { epidemicsOf } from "../src/game/epidemic/model.js";
 import type { LifeCtx } from "../src/game/people/step.js";
 import { declareWar } from "../src/game/realm/diplomacy.js";
@@ -154,5 +155,18 @@ describe("N55 with N61: camp fever in the realm's outbreaks", () => {
     armiesRealmDay(realm, 10);
     expect(a.status).toBe("disbanded");
     expect(epidemicsOf(realm).outbreaks.some((o) => o.camp === a.id && o.site === start)).toBe(true);
+  });
+
+  it("camp fever dies down even in the most crowded place in winter: it never smoulders for years (outbreaks-burn-out)", () => {
+    const { realm } = setup();
+    const big = Object.values(realm.settlements).sort((a, b) => b.population - a.population)[0]!;
+    // As packed and filthy as a place can be.
+    big.care = 0;
+    // Start it in winter, with a big flare.
+    const winter = Math.round(config.daysPerYear * 0.9);
+    const o = seedOutbreak(realm, big.id, CAMP_DISEASE, winter, { via: "a test camp" }, 40)!;
+    for (let d = winter + 1; d < winter + config.daysPerYear && o.ended === undefined; d++) epidemicsDay(realm, d);
+    expect(o.ended).toBeDefined();
+    expect(o.ended! - o.since).toBeLessThan(config.daysPerYear);
   });
 });
