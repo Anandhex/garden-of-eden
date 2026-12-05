@@ -3,7 +3,7 @@ import { config } from "../src/config.js";
 import { WorldStore } from "../src/game/db.js";
 import { parseDeath } from "../src/game/people/death.js";
 import type { LifeCtx } from "../src/game/people/step.js";
-import { advanceWorld } from "../src/game/people/world.js";
+import { advanceWorld, catchUp } from "../src/game/people/world.js";
 import { declareWar } from "../src/game/realm/diplomacy.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
@@ -80,6 +80,9 @@ describe("N55: a war fought by real people", () => {
     w.end = realm.day;
     w.winner = "none";
     advanceWorld(realm, store, realm.day + 80, { live });
+    // Levies can come from places outside the live set, worked out only when something catches them up (a journey arriving, a crowd
+    // called on). The peace sends their soldiers home in their own day: work those places out to today before counting.
+    for (const site of new Set(store.records.list<SoldierData>("soldier", (s) => s.data.war === w.id && s.data.status === "serving").map((s) => s.site!))) if (!live.has(site)) catchUp(ctx, site, realm.day);
     const after = store.records.list<SoldierData>("soldier", (s) => s.data.war === w.id);
     // Every soldier of a place that has lived past the peace is home; a place nobody has lived in since (not live, and no journey has
     // caught it up) sends its own home when it is next caught up, as the nobody-serves-an-ended-war bound reads it.

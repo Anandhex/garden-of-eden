@@ -18,6 +18,10 @@ import { departureOn, journeyOf, launch } from "../road/journeys.js";
 import { shortest } from "../road/paths.js";
 import { gradeIndex, gradeRecord, marketOf, mayTake, recordJob, type GradeChange } from "./grades.js";
 import { claim, complete, post, pruneJobs, reopen, resultOf } from "./jobs.js";
+import { expelledNow } from "../boardjobs/expel.js";
+import { PARTY_KINDS } from "../boardjobs/model.js";
+import { postBoardJobs, takeDownBoardJobs } from "../boardjobs/post.js";
+import { boardDanger, partyBoardJob, stillNeeded } from "../boardjobs/resolve.js";
 
 /**
  * The market's day (N42 steps 2-6), in the realm's day: what the realm needs becomes jobs on the boards (a pack's cull, a dungeon's
@@ -96,7 +100,8 @@ export function postRealmJobs(realm: Realm, store: WorldStore, day: number): voi
 /** Free adventurers of a place form parties (decision 7): by place, strongest first, a fighter leading; scouts are hunters. */
 export function formParties(realm: Realm, store: WorldStore, day: number): void {
   const inParty = new Set(store.jobs.partyList((p) => p.disbanded === null).flatMap(membersOf));
-  const free = Object.values(realm.figures).filter((f) => isAdventurer(f) && !inParty.has(f.id) && !f.away);
+  // One the guild has put out (boardjobs/expel.ts) goes in no party until it's over.
+  const free = Object.values(realm.figures).filter((f) => isAdventurer(f) && !inParty.has(f.id) && !f.away && !expelledNow(realm, f.id, day));
   const byHome = new Map<string, Figure[]>();
   for (const f of free) byHome.set(f.home!, [...(byHome.get(f.home!) ?? []), f]);
   for (const [home, list] of [...byHome].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -124,7 +129,7 @@ export function scoreJob(realm: Realm, p: PartyRow, job: { tier: string; reward:
   const reckless = avg(ms.map((f) => f.bravery)) > 0.75;
   const days = travelDays(realm, lead.home, job.site);
   const ours = ms.reduce((a, f) => a + figurePower(f), 0);
-  const theirs = job.kind === "cull" ? (realm.packs[job.target ?? ""] ? cullStrength(realm, realm.packs[job.target!]!) : 1) : job.kind === "delve" ? (realm.dungeons[job.target ?? ""] ? levelPower(realm.dungeons[job.target!]!, realm.dungeons[job.target!]!.depth) * 1.5 : 30) : 10;
+  const theirs = PARTY_KINDS.has(job.kind) ? boardDanger(realm, job, realm.day) : job.kind === "cull" ? (realm.packs[job.target ?? ""] ? cullStrength(realm, realm.packs[job.target!]!) : 1) : job.kind === "delve" ? (realm.dungeons[job.target ?? ""] ? levelPower(realm.dungeons[job.target!]!, realm.dungeons[job.target!]!.depth) * 1.5 : 30) : 10;
   const parts: Array<[string, number]> = [
     ["the coin", (job.reward / 200) * (0.5 + avg(ms.map((f) => f.greed)))],
     ["their strength against it", (ours / (ours + theirs) - 0.5) * (reckless ? 0.3 : 1.2)],
@@ -142,7 +147,7 @@ export function scoreJob(realm: Realm, p: PartyRow, job: { tier: string; reward:
 export function claimJobs(realm: Realm, store: WorldStore, day: number): void {
   const busy = new Set(store.jobs.list((j) => j.status === "held").map((j) => j.holder));
   const parties = store.jobs.partyList((p) => p.disbanded === null && !busy.has(p.id)).filter((p) => living(realm, p).length > 0 && living(realm, p).every((f) => !f.away));
-  for (const job of store.jobs.list((j) => j.status === "open" && (j.kind === "cull" || j.kind === "delve"))) {
+  for (const job of store.jobs.list((j) => j.status === "open" && (j.kind === "cull" || j.kind === "delve" || PARTY_KINDS.has(j.kind)))) {
     let best: { p: PartyRow; score: number; parts: Array<[string, number]> } | null = null;
     for (const p of parties) {
       if (busy.has(p.id)) continue;
@@ -245,6 +250,15 @@ export function resolveJobs(realm: Realm, store: WorldStore, day: number): JobOu
         for (const f of ms) if (rng() < 0.5 && killFigure(realm, f, day, `burned by ${dragon.name} the dragon`)) res.deaths.push(f.id);
         addRenown(dragon, 3);
       }
+    } else if (PARTY_KINDS.has(job.kind)) {
+      // A cure or a rescue (boardjobs/): foraged for, or dug and carried.
+      const r = partyBoardJob(realm, store, job, ms, lead, day, rng);
+      if (r.gone) {
+        complete(store, job.id, "others", day, "it was over when they got there");
+        out.push({ ...res, ok: true });
+        continue;
+      }
+      res.ok = r.ok;
     } else if (job.kind === "delve") {
       const d = realm.dungeons[job.target ?? ""];
       if (!d || (d.clearedUntil !== undefined && day < d.clearedUntil)) {
@@ -287,14 +301,14 @@ function finish(realm: Realm, store: WorldStore, jobId: string, party: PartyRow,
     complete(store, jobId, party.id, day, `${lead?.name ?? "a party"}'s party did it`);
     for (const f of ms) {
       addRenown(f, 3);
-      addDeed(f, `${job.kind === "cull" ? "culled" : "delved"} for ${job.title.toLowerCase()}`);
+      addDeed(f, `${job.kind === "cull" ? "culled" : job.kind === "delve" ? "delved" : "answered the board"} for ${job.title.toLowerCase()}`);
     }
     recordLifeEvent(realm, store, { kind: "job-done", actor: party.leader, site: job.site, day, key: job.id, details: `${lead?.name ?? "A party"}'s party did the job: ${job.title}`, importance: 4 });
     if (job.ref && job.giver && !job.giver.startsWith("s:")) marketOf(realm).told[job.giver] = [...(marketOf(realm).told[job.giver] ?? []), { job: job.id, text: `${lead?.name ?? "Someone"}'s lot saw to it: ${job.title.toLowerCase()}. Paid them myself.`, day }].slice(-4);
     tally(realm, "jobs_done");
   } else {
     rec.failed++;
-    const still = job.kind === "cull" ? !!realm.packs[job.target ?? ""] : true;
+    const still = job.kind === "cull" ? !!realm.packs[job.target ?? ""] : PARTY_KINDS.has(job.kind) ? stillNeeded(realm, job, day) : true;
     reopen(store, jobId, day, "failed", `${lead?.name ?? "a party"}'s party failed${res.deaths.length ? `, and ${res.deaths.length} died` : ""}`, still);
     recordLifeEvent(realm, store, { kind: "job-failed", actor: party.leader, site: job.site, day, key: job.id, details: `${lead?.name ?? "A party"}'s party failed at the job: ${job.title}${res.deaths.length ? `; ${res.deaths.map((id) => realm.figures[id]?.name).join(" and ")} did not come back` : ""}`, importance: 4 + res.deaths.length });
     if (res.deaths.length) realmNews(realm, day, job.site, "adventurers", `${res.deaths.map((id) => realm.figures[id]?.name).join(" and ")} died ${job.kind === "cull" ? "hunting" : "in"} ${job.title.replace(/^(Cull|Clear out) /, "").replace(/^the /, "the ")}; the job is on the board again.`, 4, res.deaths.map((id) => realm.figures[id]?.name ?? "").filter(Boolean));
@@ -321,7 +335,7 @@ export function expireJobs(realm: Realm, store: WorldStore, day: number): void {
   for (const j of store.jobs.list((x) => (x.status === "held" || x.status === "open") && x.deadline < day)) {
     if (j.status === "open") {
       // Nobody took it in time: it stays up while what it was for is still there, or is taken down.
-      const still = j.kind === "cull" ? (realm.packs[j.target ?? ""]?.count ?? 0) >= 2 : j.kind === "delve" ? !!realm.dungeons[j.target ?? ""] : true;
+      const still = j.kind === "cull" ? (realm.packs[j.target ?? ""]?.count ?? 0) >= 2 : j.kind === "delve" ? !!realm.dungeons[j.target ?? ""] : PARTY_KINDS.has(j.kind) ? stillNeeded(realm, j, day) : true;
       if (still) store.jobs.putJob({ ...j, deadline: day + 6 });
       else reopen(store, j.id, day, "expired", "nobody took it, and it is not needed now", false);
       continue;
@@ -334,6 +348,9 @@ export function expireJobs(realm: Realm, store: WorldStore, day: number): void {
 /** The market's whole day. */
 export function marketDay(realm: Realm, store: WorldStore, day: number): JobOutcome[] {
   postRealmJobs(realm, store, day);
+  // The realm's other troubles on the boards (cures, rescues, champions), and those that are over taken down first.
+  takeDownBoardJobs(realm, store, day);
+  postBoardJobs(realm, store, day);
   expireJobs(realm, store, day);
   formParties(realm, store, day);
   const out = resolveJobs(realm, store, day);

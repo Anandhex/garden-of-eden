@@ -1,3 +1,4 @@
+import { championDecided } from "../boardjobs/player.js";
 import { config } from "../../config.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { addGrievance } from "../chatter/grievance.js";
@@ -97,6 +98,8 @@ export function holdGame(ctx: LifeCtx, site: string, day: number, g: GameDef, ro
   const name = (id: string) => (id === "player" ? (player?.entrant.name ?? "a stranger") : (store.people.get(id)?.name ?? id));
   const crowd = rows.filter((r) => !all.some((e) => e.id === r.id)).slice(0, 12).map((r) => r.id);
   if (!p.winner) return out;
+  // A champion's job on the board for this game goes to whoever won it (boardjobs/).
+  if (config.market) championDecided(ctx, site, day, g.id, p.winner);
   const festival = festivalOn(day);
   const e = recordLifeEvent(realm, store, { kind: "contest", actor: p.winner, site, day, hour: 14, key: `${g.id}:${site}`, details: `${name(p.winner)} won ${g.name} at ${s.name}${festival ? `'s ${festival} festival` : ""}${p.order[1] ? `, ahead of ${name(p.order[1])}` : ""}`, importance: 1, witnesses: [...crowd, ...all.map((x) => x.id).filter((id) => id !== "player")] });
   out.event = e.id;

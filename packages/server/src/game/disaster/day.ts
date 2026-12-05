@@ -290,7 +290,8 @@ function trappedDay(realm: Realm, d: Disaster, day: number, opts: DisasterDayOpt
   if (left === 0) endCollapse(realm, d, day);
 }
 
-function endCollapse(realm: Realm, d: Disaster, day: number): void {
+/** The digging is over (everyone out or lost): the news, and the liege's answer. Board rescues end it too (boardjobs/resolve.ts). */
+export function endCollapse(realm: Realm, d: Disaster, day: number): void {
   d.ended = day;
   const s = realm.settlements[d.site];
   tally(realm, "disaster_dead", d.dead);

@@ -35,6 +35,8 @@ export interface Disaster {
   arson?: { by: string; name: string; against?: string };
   /** A flood: the roads it closed (fords and ferries under water), open again on `ended`. */
   roads?: string[];
+  /** Help taken off the board (boardjobs/): who saw to it, when, and what it did (stores saved, homes cleared, miners brought out). */
+  helped?: Array<{ by: string; day: number; what: string }>;
   /** The liege's answer: relief sent (coin) or none. */
   relief?: { from: string; coin: number } | { from: string; none: true };
 }

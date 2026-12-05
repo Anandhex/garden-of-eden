@@ -1,3 +1,4 @@
+import { boardJobsCardSections } from "./boardjobs.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
 import { beliefOf, faithOfPlace, peekFaith } from "../game/faith/model.js";
@@ -206,6 +207,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
       ],
     });
   }
+  // The realm's other troubles as board jobs (boardjobs/): cures, rescues, champions, factions' jobs, and who the guild put out.
+  sections.push(...boardJobsCardSections(ctx));
   // N71: how well each place is kept (its `care`), the most neglected first; squalor feeds N61's outbreaks.
   const kept = Object.values(realm.settlements).filter((x) => !x.abandoned).sort((a, b) => careOf(a) - careOf(b));
   sections.push({

@@ -1,3 +1,6 @@
+import { orderBoardJob } from "../boardjobs/faction.js";
+import { afterDig, playerCure, playerRescue, takeBoardJob } from "../boardjobs/player.js";
+import { boardJobRows } from "../boardjobs/view.js";
 import type { SocietyAction, SocietyRow, SocietyView } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import type { NpcPersona, NpcState, PlayerState } from "../../npc/types.js";
@@ -563,7 +566,8 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     case "dig": {
       if (!config.society.disasters) return res(["Nobody is trapped here."], false);
       const r = rescueMiners(realm, ctx.store, p, day, h.actionRng());
-      return res(r.lines, r.ok, 8);
+      // Holding the rescue job off the board, it's paid when someone is brought out (boardjobs/).
+      return res([...r.lines, ...afterDig(ctx, p, site, r.saved.length, day)], r.ok, 8);
     }
     case "takecrown": {
       const r = takeCrown(realm, p, site, day);
@@ -590,6 +594,23 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     case "rumour": {
       const r = orderRumour(ctx, p, site, day);
       return res(r.lines, r.ok, 3);
+    }
+    // ---- The rest of the realm's troubles on the boards (boardjobs/): cures, rescues, champions, a faction's job ----
+    case "boardjob": {
+      const r = takeBoardJob(ctx, p, String(args.job ?? ""), day);
+      return res(r.lines, r.ok);
+    }
+    case "cure": {
+      const r = playerCure(ctx, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "rescue": {
+      const r = playerRescue(ctx, p, site, day, h.actionRng());
+      return res(r.lines, r.ok, 6);
+    }
+    case "factionjob": {
+      const r = orderBoardJob(ctx, p, String(args.job ?? ""), site, day);
+      return res(r.lines, r.ok, 6);
     }
     // ---- Runaways (N59): the bounty, catching and helping ----
     case "takebounty": {
@@ -970,6 +991,8 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         place.push({ text: `Word is a runaway, ${r.name}, is making for ${name}, due about day ${r.arrives}.`, actions: [btn(`catchrunaway:${r.run}`, "Take them on the road", "catchrunaway", { args: { run: r.run }, enabled: !held && day <= r.arrives, why: mine ? "The bounty is yours" : "Nobody will pay you: the bounty isn't yours", danger: true }), btn(`helprunaway:${r.run}`, "Help them in", "helprunaway", { args: { run: r.run }, enabled: !held && day <= r.arrives, why: "No catcher will find them; where slavery is law, it's a crime if seen", danger: true })] });
       }
     }
+    // The rest of the realm's troubles on this board (boardjobs/): take one, do one you hold, or send your own people.
+    if (config.market && !onRoad) place.push(...boardJobRows(h, site, held));
     if (packHere(h)) place.push({ text: "What you carried when you fell still lies here.", actions: [btn("recover", "Take it back", "recover")] });
     // A changing world (N61–N64): the sick to nurse, a fallen mine to dig at, a crown offered, a fire to set.
     if (config.society.epidemics) {
