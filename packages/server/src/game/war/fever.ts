@@ -16,7 +16,8 @@ import type { Army } from "./armies.js";
  *   by how many they sent and how sick the camp was.
  *
  * Realm-level and from the realm's own numbers and dice, so a seed gives the same outbreaks however its places were lived. Outbreaks begun
- * this way carry the army's id (`camp`) for the admin.
+ * this way carry the army's id (`camp`) for the admin, and an id of their own (`ob:<army>:<place>:<day>`) outside the realm's running count,
+ * so the outbreaks that come after keep their ids and their dice.
  */
 /** The camp's sickness past which it may pass the fever to the place it sits at, and the daily chance per point of sickness. */
 export const GIVE_AT = 0.2;
@@ -45,7 +46,7 @@ export function campFeverRealmDay(realm: Realm, armies: readonly Army[], day: nu
     const sick = c.sick ?? 0;
     if (sick < GIVE_AT || open.some((o) => o.site === s.id && o.disease === CAMP_DISEASE)) continue;
     if (unitFor(realm.seed, "camp-gives", a.id, day) >= sick * GIVE_DAILY) continue;
-    const o = seedOutbreak(realm, s.id, CAMP_DISEASE, day, { via: `the fever in the camp of ${armyName(realm, a)} at ${s.name}` }, 2 + Math.round(sick * 20));
+    const o = seedOutbreak(realm, s.id, CAMP_DISEASE, day, { via: `the fever in the camp of ${armyName(realm, a)} at ${s.name}`, id: `ob:${a.id}:${s.id}:${day}` }, 2 + Math.round(sick * 20));
     if (o) o.camp = a.id;
   }
 }
@@ -62,7 +63,7 @@ export function feverGoesHome(realm: Realm, a: Army, day: number): string[] {
     // Each soldier home is a carrier by a third of the camp's sickness (the sick still on their feet).
     const chance = 1 - (1 - sick / 3) ** n;
     if (unitFor(realm.seed, "fever-home", a.id, site) >= chance) continue;
-    const o = seedOutbreak(realm, site, CAMP_DISEASE, day, { via: `soldiers home from the fevered camp of ${armyName(realm, a)}` }, Math.max(1, Math.round((n * sick) / 3)));
+    const o = seedOutbreak(realm, site, CAMP_DISEASE, day, { via: `soldiers home from the fevered camp of ${armyName(realm, a)}`, id: `ob:${a.id}:${site}:${day}` }, Math.max(1, Math.round((n * sick) / 3)));
     if (!o) continue;
     o.camp = a.id;
     out.push(site);
