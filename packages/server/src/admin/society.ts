@@ -21,6 +21,7 @@ import { surnameOf } from "../game/people/step.js";
 import { peekArmies, rollOfTheFallen, type SoldierData } from "../game/war/armies.js";
 import { campOfArmy } from "../game/war/campaign.js";
 import type { PensionData } from "../game/war/pay.js";
+import type { PrisonerData } from "../game/war/aftermath.js";
 import type { PersonRow } from "../store/peopleStore.js";
 import type { AdminContext } from "./context.js";
 import { peekEcology } from "../game/ecology/model.js";
@@ -275,6 +276,17 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
       rows: [
         ...pensions.slice(-12).reverse().map((x): Row => [nameOf(ctx, x.a), `for ${x.data.name} (${x.data.war}): ${x.data.paid} copper paid${x.status === "open" ? `, until day ${x.data.until}` : `; ${x.status}`}`, refOf(ctx, x.a)]),
         ...memorials.slice(-10).map((m): Row => [placeName(m.site), m.label ?? "a memorial", `place:${m.site}`]),
+      ],
+    });    // N55 (war/aftermath.ts, war/fever.ts): the graves dug at battlefields, prisoners bought back, and outbreaks begun in an army's camp.
+    const graves = Object.values(realm.settlements).flatMap((x) => [...store.marks.of(x.id).values()].filter((m) => m.kind === "war_grave"));
+    const ransomed = store.records.list<PrisonerData>("prisoner", (x) => x.status === "ransomed");
+    const campOutbreaks = (peekEpidemics(realm)?.outbreaks ?? []).filter((o) => o.camp);
+    sections.push({
+      title: `War graves, ransoms and camp fever (N55): ${graves.length} graves, ${ransomed.length} ransomed, ${campOutbreaks.length} outbreaks from camps`,
+      rows: [
+        ...graves.slice(-10).map((m): Row => [placeName(m.site), m.label ?? "war graves", `place:${m.site}`]),
+        ...ransomed.slice(-10).reverse().map((x): Row => [nameOf(ctx, x.a), `${x.data.rank} in ${x.data.war}, ransomed day ${x.ended} for ${x.data.ransom ?? 0} copper`, refOf(ctx, x.a)]),
+        ...campOutbreaks.slice(-10).reverse().map((o): Row => [placeName(o.site), `${o.disease} from day ${o.since}: ${o.via ?? o.camp}${o.ended !== undefined ? `; over day ${o.ended}, ${Math.round(o.dead)} dead` : ""}`, `place:${o.site}`]),
       ],
     });
   }

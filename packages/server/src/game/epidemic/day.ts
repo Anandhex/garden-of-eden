@@ -63,7 +63,7 @@ export function epidemicsDay(realm: Realm, day: number, opts: EpidemicDayOptions
 }
 
 /** A new outbreak: a few exposed in the place. Never two of one disease open in one place. */
-export function seedOutbreak(realm: Realm, site: string, disease: string, day: number, how: { via: string; origin?: string; from?: string }, exposed = 2): Outbreak | null {
+export function seedOutbreak(realm: Realm, site: string, disease: string, day: number, how: { via: string; origin?: string; from?: string; id?: string }, exposed = 2): Outbreak | null {
   const st = epidemicsOf(realm);
   const s = realm.settlements[site];
   if (!s || s.abandoned || s.population <= 0) return null;
@@ -71,7 +71,8 @@ export function seedOutbreak(realm: Realm, site: string, disease: string, day: n
   // Those who had it here lately are spared a second round for a while: a place that just came through it isn't struck again at once.
   if (st.outbreaks.some((o) => o.site === site && o.disease === disease && o.ended !== undefined && day - o.ended < 48)) return null;
   const n = s.population;
-  const o: Outbreak = { id: `ob${st.next++}`, disease, site, since: day, origin: how.origin ?? site, ...(how.from ? { from: how.from } : {}), via: how.via, share: 0, dead: 0, S: n - exposed, E: exposed, I: 0, R: 0, peak: 0 };
+  // An id may be given (an army's camp fever names its own), so the realm's running count, and every outbreak's dice after it, stay as they were.
+  const o: Outbreak = { id: how.id ?? `ob${st.next++}`, disease, site, since: day, origin: how.origin ?? site, ...(how.from ? { from: how.from } : {}), via: how.via, share: 0, dead: 0, S: n - exposed, E: exposed, I: 0, R: 0, peak: 0 };
   st.outbreaks.push(o);
   tally(realm, how.from ? "outbreaks_spread" : "outbreaks_started");
   return o;
