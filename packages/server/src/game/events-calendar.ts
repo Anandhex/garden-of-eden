@@ -7,6 +7,7 @@ import { describeWeather, isCold, seasonOf, weatherOn, whereOf } from "./weather
 import type { Realm } from "./realm/types.js";
 import type { WorldSnapshot } from "../npc/types.js";
 import { orderAt } from "./unrest/hope.js";
+import { policyAt } from "./realm/policy.js";
 
 /**
  * Town events (N6.4): a market every seventh day (on a day of the week that is each place's own, N25a), a
@@ -102,11 +103,28 @@ export function priceFactor(item: string, world: Calendar & { atWar?: boolean })
     if ((name === "ale" || WEAPONS_AND_ARMOUR(name)) && Math.max(mood.grief ?? 0, mood.fear ?? 0) >= 40) factor *= 1.1;
     if (name === "ale" && (mood.joy ?? 0) >= 40) factor *= 0.9;
   }
+  // Unrest (N58): under a crackdown the watch seizes blades and taxes the carts, so arms are dear and food and ale dearer; a crown's tax relief
+  // makes everything a little cheaper while it lasts.
+  const order = unrestPrices(world);
+  if (order.crackdown) {
+    if (WEAPONS_AND_ARMOUR(name)) factor *= 1.3;
+    if (FOOD.has(name) || name === "ale") factor *= 1.1;
+  }
+  if (order.relief) factor *= 0.95;
   if (townEventsOn(world).includes("raid")) {
     if (WEAPONS_AND_ARMOUR(name)) factor *= 1.25;
     if (name === "iron ore") factor *= 1.5;
   }
   return factor;
+}
+
+/** The unrest laws in force where the player is (N58), for prices. */
+function unrestPrices(world: object): { crackdown: boolean; relief: boolean } {
+  const w = world as { realm?: Realm | null; player?: { site?: string }; day?: number };
+  const site = w.player?.site;
+  const s = site ? w.realm?.settlements[site] : undefined;
+  if (!s || !w.realm || w.day === undefined || !config.society.unrest) return { crackdown: false, relief: false };
+  return { crackdown: orderAt(w.realm, s.id, w.day).crackdown, relief: policyAt(w.realm, s.id, "tax_relief", w.day) === "lowered" };
 }
 
 /** Village sales are twice as likely on market day. */
@@ -154,5 +172,7 @@ export function crowdDayAt(world: Calendar & { realm?: Realm | null }, site: str
     harvest: season === "autumn",
     // A curfew from dusk (N58): the townsfolk's day follows it.
     ...(site && world.realm && orderAt(world.realm, site, world.day).curfew ? { curfew: true } : {}),
+    // Longer slave hours (N58): a crackdown where slavery is the law.
+    ...(site && world.realm && s?.kingdom && world.realm.kingdoms[s.kingdom]?.laws.slavery && orderAt(world.realm, site, world.day).crackdown ? { slaveHours: true } : {}),
   };
 }

@@ -255,6 +255,8 @@ export interface CrowdDay {
   intents?: CrowdIntent[];
   /** A curfew from dusk (N58): everyone but the watch is home by sunset, and the festival is kept indoors. */
   curfew?: boolean;
+  /** Longer slave hours (N58, a crackdown in a slave kingdom): slaves are up an hour earlier, rest less and work late (a curfew still sends them in). */
+  slaveHours?: boolean;
 }
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
@@ -508,7 +510,7 @@ export class CrowdSim {
 
   /** Their plan for a day (kept until the day or the weather changes). */
   plan(p: Townsperson, day: number, d: CrowdDay): PlanEntry[] {
-    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}`;
+    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}`;
     const hit = this.plans.get(p.id);
     if (hit && hit.key === key) return hit.plan;
     const plan = dayPlan(this, p, day, d);
@@ -812,14 +814,16 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
       break;
     }
     case "slave": {
+      // Under a crackdown in a slave kingdom (N58) they are driven harder: up an hour earlier, a shorter rest, at work till late.
+      const hard = !!d.slaveHours;
       push(0, home, "asleep");
-      const wake = roll(4.5 * H, 5.25 * H);
+      const wake = hard ? roll(3.75 * H, 4.25 * H) : roll(4.5 * H, 5.25 * H);
       push(wake, homeFront, "up before dawn");
       const brk = roll(12 * H, 13 * H);
       work(wake + 15, brk);
       push(brk, target === "streets" ? homeFront : target, "a short rest");
-      work(brk + roll(15, 25), roll(20 * H, 21 * H));
-      push(sleepAt(21 * H, 21.5 * H), home, "asleep");
+      work(brk + (hard ? roll(8, 12) : roll(15, 25)), hard ? roll(22 * H, 22.5 * H) : roll(20 * H, 21 * H));
+      push(hard ? sleepAt(22.75 * H, 23 * H) : sleepAt(21 * H, 21.5 * H), home, "asleep");
       break;
     }
     case "innkeeper":

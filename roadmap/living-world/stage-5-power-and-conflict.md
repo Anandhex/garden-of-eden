@@ -56,11 +56,11 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 - **Done when:** a war raises levies from real Millbrook serfs who march to a battle; a levy survives three battles and is promoted to sergeant; those killed are on the war's roll of the fallen with the battle named, their families grieve and one carries a grudge against the enemy; a missing soldier comes home after the peace; the admin view counts the dead by cause, and war dead are never mixed with plague or famine deaths.
 
-> **N56–N59 first cuts built (2026-11-30)**, with ambush, sabotage, faction orders and splits, freed serfs, bounties and the treaty clause added 2026-12-01 (tests `stage5-extras.test.ts`), in `packages/server/src/game/unrest/`, behind `config.society.unrest` and `config.society.runaways`, with tests `n56`–`n59`. What is not built is listed under each step.
+> **N56–N59 first cuts built (2026-11-30)**, with ambush, sabotage, faction orders and splits, freed serfs, bounties and the treaty clause added 2026-12-01 (tests `stage5-extras.test.ts`), and the leftovers on 2026-12-05 (tests `unrest-leftovers.test.ts`): the band's creed in its own words, its marks on the map, the defend order, a liberation group's own order, curfew guards, longer slave hours, prices, the watch and the bands meeting the player, and a liberation leader who talks, in `packages/server/src/game/unrest/`, behind `config.society.unrest` and `config.society.runaways`, with tests `n56`–`n59`. What is not built is listed under each step.
 
 ## N56: Grievances and uprisings
 
-**Status:** 🟨 First cut built 2026-11-30; ambush and sabotage added 2026-12-01. Not built: a model-written creed (a template is used), map marks for bands.
+**Status:** 🟨 First cut built 2026-11-30; ambush and sabotage added 2026-12-01; the creed in the band's own words (the model's `band-creed`, `unrest/words.ts`, kept only if it names the target and invents nobody; the template stands otherwise) and its marks on the map (a threat nailed up, the place it sabotaged, a gibbet after a rising put down: `marks/rules.ts` `bandMark`) added 2026-12-05. Not built: sprites beyond the marks.
 
 **Implementation plan:** [plans/n56-grievances-and-uprisings.md](plans/n56-grievances-and-uprisings.md)
 
@@ -69,7 +69,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 **The rules:** code counts grievances per oppressor across a place. Past a threshold, a small rebel faction (N13's `rebel` kind) is founded with the aggrieved as members and the oppressor as its target. Gossip does the recruiting.
 
 - [x] Grievance totals per oppressor; threshold by place size
-- [~] Founding a local band: leader (the boldest, most aggrieved), members, target, creed (model-written)
+- [x] Founding a local band: leader (the boldest, most aggrieved), members, target, creed (model-written) — *the template creed at once; the model words it in the background when the player is in the place, from the wrongs its members hold (2026-12-05)*
 - [x] The band acts: recruit, hide, threaten, ambush, sabotage, revolt — *ambush (2026-12-01): two or three of the boldest lie in wait for one of the watch, a real row; won, he's killed or beaten; lost, one of them dies or goes to court; sabotage: the lord's granary, mill or well (the place's food and coffers), or a row's hayricks*
 - [x] A revolt that succeeds can take a settlement (a breakaway, N13 politics); one that fails ends in punishment and fear
 - [ ] Tests, README, this roadmap
@@ -78,7 +78,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N57: Player-led factions
 
-**Status:** 🟨 First cut built 2026-11-30; more orders, splits and how others treat it added 2026-12-01 (`unrest/orders.ts`). Taking a board job as a faction built 2026-12-04 (`boardjobs/faction.ts`: a cull, cure or rescue on the board where the player is; those loyal enough go, and the pay goes to the faction's purse). Not built: liberation groups' own orders beyond the rebels'.
+**Status:** 🟨 First cut built 2026-11-30; more orders, splits and how others treat it added 2026-12-01 (`unrest/orders.ts`). Taking a board job as a faction built 2026-12-04 (`boardjobs/faction.ts`: a cull, cure or rescue on the board where the player is; those loyal enough go, and the pay goes to the faction's purse). Defend, and a liberation group's own order to free slaves, added 2026-12-05 (`unrest/orders.ts` `orderDefend`, `orderFree`), with a "Found a liberation group" button on the panel.
 
 **Implementation plan:** [plans/n57-player-led-factions.md](plans/n57-player-led-factions.md)
 
@@ -90,7 +90,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 - [x] Found a faction (a sellsword company, a trading house, a rebel band, a liberation group): a name, a creed, a seat, starting coin — *all four on the player's panel (2026-12-01)*
 - [x] Recruit NPCs (townsfolk, adventurers, veterans, runaways) who choose to join or refuse; ranks and offices the player hands out
-- [~] Give orders: raid, trade, recruit, spread a rumour, go to war (N55) — *trade (a house's profit out of a market into its purse, which pays wages first), go to war (a company's members become sellswords on a crown's roll), talk against the head (grievances N56 counts), take a board job (2026-12-04); not built: defend*
+- [x] Give orders: raid, trade, recruit, spread a rumour, go to war (N55) — *trade (a house's profit out of a market into its purse, which pays wages first), go to war (a company's members become sellswords on a crown's roll), talk against the head (grievances N56 counts), take a board job (2026-12-04); defend (2026-12-05: those loyal enough at the seat stand guard for eight days, and fight the lord's men on a traitor's word or raiders on the place); free slaves (a liberation group, by night, against the watch about: those freed join it)*
 - [x] Loyalty per member; desertion, splits and betrayal — *splits (2026-12-01): a passed-over lieutenant, ambitious and cooling, walks out with those who think as little of the player and founds a faction of their own*
 - [x] Other factions and kingdoms treat it: each season a repressing crown puts a price on a rebel band that has won; rival guilds turn on a growing trading house; a company's paymaster thinks better of it and that crown's enemies worse
 - [ ] Tests, README, this roadmap
@@ -99,7 +99,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N58: Kingdoms react to unrest
 
-**Status:** 🟨 First cut built 2026-11-30; freed serfs added 2026-12-01 (`unrest/freed.ts`). Not built: longer slave hours, prices, guards harassing the player, rebels approaching the player.
+**Status:** 🟨 First cut built 2026-11-30; freed serfs added 2026-12-01 (`unrest/freed.ts`); the effects in play finished 2026-12-05: curfew guards on the map, longer slave hours, prices, the watch stopping the player and bands sounding the player out (`unrest/encounters.ts`).
 
 **Implementation plan:** [plans/n58-kingdoms-react-to-unrest.md](plans/n58-kingdoms-react-to-unrest.md)
 
@@ -110,7 +110,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] **Repression** (harsh or fearful rulers): more guards and patrols, curfews, heavier tithes or labour, public punishments, hunts for rebels. Revolts get rarer for a while; grievances build faster
 - [x] **Concession** (cautious or pragmatic rulers): lower taxes, freed serfs, pardons; nobles who lose out resent the crown (a noble faction) — *freed serfs (2026-12-01): a crown with serfs that concedes frees a share (three in ten, by lot) in each place's own day; real rows become commoners*
 - [x] **Fear without action** (weak rulers): nobles hire private guards, flee, or ally with other crowns for mutual defence against revolts (a treaty kind)
-- [~] Effects in play: townsfolk's schedules (curfew, longer slave hours), chatter (whispers, guards harassing), prices, taxes and how guards treat the player; rebels may approach the player
+- [x] Effects in play: townsfolk's schedules (curfew, longer slave hours), chatter (whispers, guards harassing), prices, taxes and how guards treat the player; rebels may approach the player — *2026-12-05: a crackdown where slavery is law gets slaves up an hour earlier and works them late (`CrowdDay.slaveHours`), and that wrong is held against their master; under a crackdown blades are dearer (×1.3) and food and ale (×1.1), tax relief makes everything 5% cheaper; one of the place's own guards stops the player (a quarter of crackdown days, a tenth under a curfew alone, twice as often for one sworn to a band or wanted) and takes a fine into the coffers; a band with a reason (the player leads rebels, has a name, is liked by the leader, is hated by the target, was just shaken down) draws them aside, and the panel offers to join or tell the watch; the curfew posts guards at the ways out on the map*
 - [x] Every response logged with its reason ("the queen tightened the curfew because of the Ashford revolt, 9 days ago, 2 places away")
 - [ ] Tests, README, this roadmap
 
@@ -118,7 +118,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N59: Runaways and liberation
 
-**Status:** 🟨 First cut built 2026-11-30; bounties, the treaty clause and the player hunting or helping runaways added 2026-12-01 (`unrest/bounty.ts`). Not built: a liberation leader as a talking NPC.
+**Status:** 🟨 First cut built 2026-11-30; bounties, the treaty clause and the player hunting or helping runaways added 2026-12-01 (`unrest/bounty.ts`); a liberation leader who talks from their own history added 2026-12-05 (`unrest/leader.ts`).
 
 **Implementation plan:** [plans/n59-runaways-and-liberation.md](plans/n59-runaways-and-liberation.md)
 
@@ -135,7 +135,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] Runaway policy per free kingdom, its changes and its treaty clause — *a slave kingdom buys a `return_runaways` clause in its treaty with a free neighbour (a greedy or timid ruler agrees); the law stays `return` while it holds; sheltering one breaks it*
 - [~] Border guards, NPC talk and bounties follow the policy in play
 - [x] The player can join the group, hunt runaways, or help one in — *help: no catcher finds them, and a border that would hand them back is crossed by night*
-- [ ] A liberation leader can rise to a talking NPC with their own history
+- [x] A liberation leader can rise to a talking NPC with their own history — *2026-12-05: the founder is ready to talk at once (realm/rise.ts `readyToTalk`), and their file is written from the records: where they were a slave and to whom, how they ran and where to, their group and camp, the raids and how many they freed; each raid is a deed*
 - [ ] Tests, README, this roadmap
 
 - **Done when:** a mistreated slave escapes during a festival, is sheltered by a free kingdom whose relations with the slave kingdom then fall, founds a liberation group that frees others in a raid, and the slave kingdom cracks down; a free kingdom with a "return" policy hands a runaway back for coin and its commoners resent it.
