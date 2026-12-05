@@ -43,6 +43,8 @@ export interface Outbreak {
   saved?: number;
   /** The player caught it here, on this day. */
   playerCaught?: number;
+  /** Begun by an army's camp (N55 camp fever, war/fever.ts): the army's id. */
+  camp?: string;
 }
 
 /** Deaths left when the sick are nursed: a share of what they would be (herbs do more than broth and clean linen). */
