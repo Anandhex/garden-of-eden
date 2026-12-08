@@ -117,7 +117,7 @@ export const BuildingSchema = z.object({
 export const LightSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), kind: z.enum(["window", "lamp", "fire", "torch", "forge", "magic"]), on: z.boolean() });
 export const SignSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), text: z.string(), kind: z.enum(["exit", "place"]) });
 /** A mark on a place's map (N31): what happened there, drawn over the ground and buildings; `label` on hover. */
-export const MARK_KINDS = ["burned", "ruin", "scaffold", "grave", "stall_empty", "banner", "guards", "boarded", "memorial", "notice", "sabotaged", "gibbet"] as const;
+export const MARK_KINDS = ["burned", "ruin", "scaffold", "grave", "stall_empty", "banner", "guards", "boarded", "memorial", "war_grave", "notice", "sabotaged", "gibbet"] as const;
 export const MarkSchema = z.object({ id: z.string(), kind: z.enum(MARK_KINDS), x: z.number(), y: z.number(), w: z.number(), h: z.number(), label: z.string().optional(), colour: z.string().optional() });
 export type Mark = z.infer<typeof MarkSchema>;
 export const ChatterSchema = z.object({ a: z.string(), b: z.string(), lines: z.tuple([z.string(), z.string()]), hot: z.boolean(), bow: z.boolean() });
