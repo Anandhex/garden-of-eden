@@ -14,11 +14,14 @@ import type {
   AdminRoads,
   AdminPlayerView,
   AdminSearchResult,
+  AdminSteering,
+  AdminSteerRequest,
+  AdminSteerResponse,
   AdminTimeRequest,
   AdminTimeResponse,
 } from "@garden-of-eden/shared";
 
-/** The admin page's calls (N17). Everything is a GET except the time controls. */
+/** The admin page's calls (N17). Everything is a GET except the time controls and steering. */
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`/api/admin/${path}`, { cache: "no-store" });
@@ -51,6 +54,13 @@ export const api = {
   knowers: (ref: string) => get<AdminKnowers>(`knowers${params({ ref })}`),
   chain: (news: string, site: string) => get<AdminNewsChain>(`chain${params({ news, site })}`),
   crowd: (site: string) => get<AdminCrowd>(`crowd${params({ site })}`),
+  steering: () => get<AdminSteering>("steering"),
+  /** Push an NPC, clear a push, or run the master now (game/steer.ts, game/master.ts). */
+  async steer(req: AdminSteerRequest): Promise<AdminSteerResponse> {
+    const res = await fetch("/api/admin/steer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
+    const body = (await res.json().catch(() => ({}))) as AdminSteerResponse & { error?: string };
+    return body.error ? { ok: false, message: body.error } : body;
+  },
   async time(req: AdminTimeRequest): Promise<AdminTimeResponse> {
     const res = await fetch("/api/admin/time", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
     return (await res.json()) as AdminTimeResponse;

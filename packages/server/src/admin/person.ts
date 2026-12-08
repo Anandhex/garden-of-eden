@@ -35,6 +35,7 @@ import { fame, nameWords } from "../game/office/repute.js";
 import { TITLES } from "../game/titles.js";
 import { bookRows, figureRepute, officeRows, supportRows } from "../game/office/words.js";
 import type { AdminContext } from "./context.js";
+import { liveNotes } from "../npc/steerNotes.js";
 import { leisureOf } from "../game/leisure/events.js";
 import { gradeRecord } from "../game/market/grades.js";
 import { historyOf, itemName, legendOf, notableRef } from "../game/items/notable.js";
@@ -99,6 +100,10 @@ function castSections(ctx: AdminContext, id: string, persona: NpcPersona, state:
   ];
   if (state.grudge) goalRows.push(["Grudge", `${state.grudge.reason} (since day ${state.grudge.day}${state.grudge.blood ? ", blood" : `, until day ${state.grudge.until}`})`]);
   out.push({ title: "Goals and grudges", rows: goalRows });
+
+  // The admin's and the master's standing pushes (game/steer.ts): what they are told each turn while it lasts.
+  const notes = liveNotes(state, world.day);
+  if (notes.length > 0) out.push({ title: "Steered", rows: notes.map((n): [string, string] => [`${cap(n.kind)} (${n.by})`, `${n.text}${n.why ? ` (why: ${n.why})` : ""}, until day ${n.until}${n.raised ? ", raised" : ""} [${n.id}]`]) });
 
   // N25b: how they have changed. What they think of their lord and others that isn't a person they talk to, and each review: what it was
   // for, who made it (the model or code's rules), and what was applied, clipped or rejected, with the reasons.

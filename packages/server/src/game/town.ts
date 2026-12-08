@@ -47,6 +47,8 @@ import type { DirectorLogEntry } from "../director/validator.js";
 import { addLore, learnLore, useWorldLore, worldLore, type Certainty } from "../npc/knowledge.js";
 import { bindActiveSite, creaturesOf, siteIdOf, siteState, type SiteState } from "./site.js";
 import { registerTalker, talkerIdsAt, talkerSite } from "./talkers.js";
+import { steer } from "./steer.js";
+import { masterDay, type MasterHost, type MasterResult } from "./master.js";
 import { careerRole, talkerAmbition } from "./ambition/words.js";
 import { talkerStanding } from "./office/words.js";
 import { rankOf } from "./ambition/careers.js";
@@ -127,7 +129,7 @@ import { bandsAt, creedFacts, setCreed } from "./unrest/bands.js";
 import { writeCreed } from "./unrest/words.js";
 import { asLiberationLeader } from "./unrest/leader.js";
 import { playerUnrestDay } from "./unrest/encounters.js";
-import type { SituationView } from "@garden-of-eden/shared";
+import type { AdminSteerRequest, AdminSteerResponse, SituationView } from "@garden-of-eden/shared";
 
 const HEAD = new Set(["ruler", "lord", "mayor", "village head", "elder"]);
 
@@ -1819,6 +1821,7 @@ export class Town {
     if (config.review.enabled) this.reviews.newDay();
     this.queueMissingStories();
     if (config.director) this.chronicle(ended);
+    if (config.master.on) this.queueMaster();
     if (config.planning) this.queuePlans();
     for (const m of this.members()) {
       const a = this.agents[m.id]!;
@@ -1852,6 +1855,46 @@ export class Town {
     );
     this.chronicling = p;
     return p;
+  }
+
+  // ---- The admin's hand, and the master's (game/steer.ts, game/master.ts) ----
+
+  /** What steering and the master read and change. */
+  private steerHost(): MasterHost {
+    return {
+      world: this.world,
+      agents: this.agents,
+      store: this.store ?? null,
+      meetPerson: (id) => this.meetPerson(id),
+      around: () => (this.road.onRoad() ? this.companions().map((a) => a.persona.id) : this.localIds()),
+      talkers: () => this.ids.filter((id) => this.agents[id]),
+      siteOf: (id) => (id === "player" ? (this.road.onRoad() ? null : this.site()) : this.homeSiteOf(id)),
+      knownNames: () => Object.values(this.personas).map((p) => p.name),
+    };
+  }
+
+  /** One steering action from the admin (or `master`: the master's morning, queued now). */
+  steer(req: AdminSteerRequest): AdminSteerResponse {
+    if (req.action === "master") {
+      if (!config.master.on) return { ok: false, message: "The master is off (MASTER=off)." };
+      this.queueMaster(`now${this.world.day}-${absoluteHour(this.world)}`);
+      return { ok: true, message: "The master is choosing whom to push (in the background: see the log in a moment)." };
+    }
+    return steer(this.steerHost(), req);
+  }
+
+  /** Last result of the master, for the admin view. */
+  lastMaster: MasterResult | null = null;
+
+  /** The master's morning, in the background (a `master` call). */
+  queueMaster(tag = String(this.world.day)): void {
+    this.background.add({
+      key: `master:${tag}`,
+      kind: "master",
+      run: async () => {
+        this.lastMaster = await masterDay(this.bgLlm, this.steerHost());
+      },
+    });
   }
 
   /** Each NPC whose plan is out of date gets one short planning call, in the background: the people of the player's place. */

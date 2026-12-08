@@ -2,6 +2,7 @@ import type { AdminCard, AdminClock, AdminPlayerView } from "@garden-of-eden/sha
 import { el, emptyP } from "../../dom";
 import { api } from "../api";
 import { renderCard } from "../card";
+import { steerPanel } from "../steer";
 import { FollowView } from "../follow";
 import { nav } from "../nav";
 import { pins } from "../pins";
@@ -127,6 +128,12 @@ export class PinnedView implements View {
         },
       }),
     );
+    // Push them by hand (game/steer.ts); the card reloads to show what it did.
+    const steer = steerPanel(card, () => {
+      this.lastHour = -1;
+      void this.load();
+    });
+    if (steer) this.body.append(steer);
     if (view) this.body.append(this.believers(view));
   }
 

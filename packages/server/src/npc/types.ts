@@ -1,5 +1,5 @@
 import type { DeathNote } from "../game/deathNews.js";
-import type { NpcVoice } from "@garden-of-eden/shared";
+import type { AdminSteerNote, NpcVoice } from "@garden-of-eden/shared";
 import type { QuestTier } from "../game/levels.js";
 import type { Life, Tier } from "../game/life.js";
 import type { TitleId } from "../game/titles.js";
@@ -428,6 +428,8 @@ export interface NpcState {
   choice?: ChoiceMemory;
   /** Their last life review (N25b): the day, and the day of the last shock review. */
   review?: { day: number; shock?: number; /** Events (refs) it already weighed, so a later review does not weigh them twice. */ seen?: string[] };
+  /** The admin's standing nudges (game/steer.ts): whispers, goals and calls to come over, told to them each turn while they last. */
+  steer?: AdminSteerNote[];
 }
 
 /** A talker's memory of their own choices (N38). Hours are absolute hours. */

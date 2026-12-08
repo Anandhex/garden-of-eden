@@ -224,6 +224,9 @@ export const config = {
   realmSeed: process.env.REALM_SEED ? Number(process.env.REALM_SEED) : undefined,
   // The admin view (N17, /admin) shows the truth and moves the clock, so it answers only to this machine. ADMIN=on lifts that check.
   admin: process.env.ADMIN === "on",
+  // The master (game/master.ts): once a game day the model picks a few NPCs anywhere in the world and pushes them (a goal, a whisper, a
+  // feud, a rumour, a call to the player). MASTER=off to stop it; MASTER_PUSHES is the most pushes a day.
+  master: { on: process.env.MASTER !== "off", pushes: Math.max(0, Math.min(5, Number(process.env.MASTER_PUSHES ?? 2) || 0)) },
   // Off-screen planning (one short call per NPC per day) and conversation summaries.
   planning: process.env.PLANNING !== "off",
   summaries: process.env.SUMMARIES !== "off",

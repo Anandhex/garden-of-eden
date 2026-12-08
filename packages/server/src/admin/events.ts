@@ -109,6 +109,7 @@ function all(ctx: AdminContext, lives = false): AdminEvent[] {
     for (const n of realm.news) out.push(fromNews(realm, n));
     for (const p of realm.director) out.push(fromPush(realm, p));
   }
+  const steered = (kind: string) => kind === "admin-steer" || kind === "master-steer";
   (ctx.store?.directorEntries() ?? []).forEach((l, i) => {
     out.push({
       ref: `l:${i}`,
@@ -116,10 +117,11 @@ function all(ctx: AdminContext, lives = false): AdminEvent[] {
       hour: 0,
       source: "director",
       kind: l.kind,
-      text: l.kind === "admin-time" ? l.proposal : `${l.kind.replace(/_/g, " ")}: ${l.proposal.slice(0, 160)}`,
-      importance: l.kind === "admin-time" ? 3 : 2,
+      text: l.kind === "admin-time" ? l.proposal : steered(l.kind) ? `${l.kind === "master-steer" ? "master" : "admin"}${l.ok ? "" : " (refused)"}: ${l.proposal.slice(0, 200)}` : `${l.kind.replace(/_/g, " ")}: ${l.proposal.slice(0, 160)}`,
+      importance: l.kind === "admin-time" ? 3 : steered(l.kind) ? (l.ok ? 4 : 1) : 2,
       site: null,
-      people: [],
+      // A push names whom it touched (game/steer.ts keeps their card refs in `event`).
+      people: steered(l.kind) && l.event ? l.event.split(",").filter(Boolean) : [],
       factions: [],
       why: l.reason,
       causedBy: [],

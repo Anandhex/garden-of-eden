@@ -143,6 +143,7 @@ import { townEventsOn } from "../game/events-calendar.js";
 import type { AdminContext } from "../admin/context.js";
 import { timed } from "../metrics/timing.js";
 import { adminAllowed, handleAdmin, refuseAdmin } from "./routes/admin.js";
+import { isCalled } from "../npc/steerNotes.js";
 import { createHash } from "node:crypto";
 import { InputJournal, RecordingProvider, ReplayProvider, type InputEntry } from "../game/share/inputs.js";
 import { encodeMbWorld, exportWorld } from "../store/exchange.js";
@@ -442,6 +443,9 @@ function npcPosNow(id: string): { x: number; y: number } | null {
   // On the road (N26): a traveller is where their journey has them, and the dead lie where they fell.
   if (parseTownsfolkId(id) && town.road.onRoad()) return town.road.travellerPos(id);
   if (agents[id]!.state.dormant || !local().includes(id)) return null;
+  // Called over by the admin or the master (game/steer.ts): they come and stand by the player until they have spoken.
+  const called = calledSpot(id);
+  if (called) return called;
   // The townsfolk (N16) are where the crowd's day has them; the fallen lie where they fell.
   if (parseTownsfolkId(id)) {
     const at = townsfolkAt(id);
@@ -465,6 +469,17 @@ function npcPosNow(id: string): { x: number; y: number } | null {
   if (agents[id]!.state.inCombat || agents[id]!.state.companion) return base;
   const k = Math.floor(absoluteMinute(world) / WANDER_MINUTES);
   return here().wanderSpot(place, id, k, (x, y) => (world.position?.x === x && world.position?.y === y) || presentCreatures().some((c) => c.pos?.x === x && c.pos?.y === y)) ?? base;
+}
+
+/** Where someone called over to the player stands: on the player's trail, behind any companions. Null if they weren't called. */
+function calledSpot(id: string): Pos | null {
+  const a = agents[id]!;
+  if (a.isDead || a.state.outcome === "unconscious" || a.state.inCombat || a.state.companion || !isCalled(a.state, world.day)) return null;
+  const party = ids.filter((x) => agents[x]!.state.companion && !agents[x]!.isDead).length;
+  const order = local().filter((x) => agents[x] && !agents[x]!.state.companion && isCalled(agents[x]!.state, world.day)).indexOf(id);
+  const spot = trail[party + Math.max(0, order)];
+  if (!spot || (spot.x === world.position?.x && spot.y === world.position?.y)) return null;
+  return spot;
 }
 
 /** Where a companion stands: the nth tile of the player's trail, n by their order in the party. */
@@ -1982,6 +1997,16 @@ const adminCtx: AdminContext = {
       return advanceNow(hours);
     },
   },
+  // Steering an NPC (game/steer.ts) or the master now: through the queue, journaled, saved.
+  steer: (req) => {
+    if (replayEntries) return Promise.resolve({ ok: false, message: "This is a replay: nothing can be steered." });
+    return queue.run(() => {
+      journal.record("steer", req);
+      const r = town.steer(req);
+      if (r.ok) persist();
+      return r;
+    });
+  },
 };
 
 // ---- What the player does, for the view socket (G5) ----
@@ -2169,6 +2194,12 @@ async function playJournal(entries: InputEntry[]): Promise<void> {
       case "advance":
         await queue.run(() => {
           passHours(Number(p!.hours));
+          persist();
+        });
+        break;
+      case "steer":
+        await queue.run(() => {
+          town.steer(p as never);
           persist();
         });
         break;

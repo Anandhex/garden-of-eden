@@ -10,7 +10,7 @@ import type { CallKind, ChatRequest, ChatResult, GenerateRequest, LLMProvider } 
  *
  * Kinds:
  * - `act`, `step`, `tick`, `combat`, `advance`: the player's actions, a minute standing about, a combat turn timed out, the admin clock
- *   (each what the server's queue ran, in its order);
+ *   (each what the server's queue ran, in its order); `steer`: the admin steering an NPC, or running the master now (game/steer.ts);
  * - `model`: a reply to a call made while the player acted (talk, mostly), as the provider returned it;
  * - `bg`: a background job (a plan, a summary, the chronicle) that finished and applied its result, with the replies it got;
  *   `bg-drop`: one shed without running (its template words stand);
@@ -19,7 +19,7 @@ import type { CallKind, ChatRequest, ChatResult, GenerateRequest, LLMProvider } 
  * A model reply that was fetched and then thrown away (a background job aborted for the player) is never journaled: replies made inside a
  * background job are held by the job (`bgContext`) and written only with its `bg` entry when it finishes.
  */
-export const INPUT_KINDS = ["act", "step", "tick", "combat", "advance", "model", "bg", "bg-drop", "check"] as const;
+export const INPUT_KINDS = ["act", "step", "tick", "combat", "advance", "steer", "model", "bg", "bg-drop", "check"] as const;
 export type InputKind = (typeof INPUT_KINDS)[number];
 
 export interface InputEntry {

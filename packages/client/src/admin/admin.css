@@ -162,3 +162,12 @@ ul.list .muted { font-size: 13px; }
   .admin .note { padding: 6px 12px; }
   #tabs { padding: 6px 12px 0; }
 }
+
+/* Steering an NPC (game/steer.ts): the box on a card, and the Steer tab. */
+.steer { margin-top: 10px; }
+.steer-row { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.steer-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.steer-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.steer-fields textarea { grid-column: 1 / -1; min-height: 44px; }
+.steer-fields label:has(textarea) { grid-column: 1 / -1; }
+.small.bad { color: var(--bad); }
