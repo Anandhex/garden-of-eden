@@ -358,6 +358,10 @@ export const RealmFactionSchema = z.object({
   shaken: z.number().int().optional(),
   /** Folded into another (N69): its townsfolk follow. */
   mergedInto: z.string().optional(),
+  /** Its head's choice for the day (N73 step 5, game/roles/agenda.ts): what they did, why (the score's parts), and with whom. */
+  agenda: z.object({ day: z.number().int(), kind: z.string(), text: z.string(), parts: z.array(z.tuple([z.string(), z.number()])), with: z.string().optional() }).optional(),
+  /** Its head is out recruiting (N73 step 5): until this day its drive asks more often. */
+  drive: z.number().int().optional(),
 });
 export type RealmFaction = z.infer<typeof RealmFactionSchema>;
 

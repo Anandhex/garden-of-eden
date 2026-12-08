@@ -103,8 +103,8 @@ function leaderRegard(realm: Realm, store: WorldStore | undefined, who: string, 
 }
 
 /** How many tries today, by the faction's own stream. */
-function triesToday(realm: Realm, fac: RealmFaction, rng: Rng): number {
-  const perYear = (DRIVES_PER_YEAR + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0);
+function triesToday(realm: Realm, fac: RealmFaction, rng: Rng, day: number): number {
+  const perYear = (DRIVES_PER_YEAR + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0) + ((fac.drive ?? -1) >= day ? HEAD_DRIVE : 0);
   const x = perDay(perYear);
   return Math.floor(x) + (rng() < x - Math.floor(x) ? 1 : 0);
 }
@@ -116,7 +116,7 @@ function triesToday(realm: Realm, fac: RealmFaction, rng: Rng): number {
 export function recruitDrive(realm: Realm, fac: RealmFaction, day: number, store?: WorldStore): string[] {
   if (fac.dissolved !== undefined || fac.kind === "crown") return [];
   const rng = streamFor(realm.seed, "recruit", fac.id, day);
-  const tries = triesToday(realm, fac, rng);
+  const tries = triesToday(realm, fac, rng, day);
   const joined: string[] = [];
   for (let t = 0; t < tries; t++) {
     const figs = Object.values(realm.figures).filter((f) => !joined.includes(f.id) && figureSuits(realm, fac, f));
@@ -149,7 +149,10 @@ export interface FactionDay {
 }
 
 /** The factions that recruit in a place (seated or with a branch there), as they stand now. */
-export function factionDays(realm: Realm, site: string): Record<string, FactionDay> | undefined {
+/** Tries a year more while the head is out recruiting themselves (N73 step 5). */
+export const HEAD_DRIVE = 12;
+
+export function factionDays(realm: Realm, site: string, day = realm.day): Record<string, FactionDay> | undefined {
   const out: Record<string, FactionDay> = {};
   for (const fac of Object.values(realm.factions).sort((a, b) => a.id.localeCompare(b.id))) {
     if (fac.dissolved !== undefined || fac.kind === "crown" || (fac.seat !== site && !fac.branches.includes(site))) continue;
@@ -159,7 +162,7 @@ export function factionDays(realm: Realm, site: string): Record<string, FactionD
       ...(fac.trade ? { trade: fac.trade } : {}),
       offer: Math.round(offer(realm, fac) * 1000) / 1000,
       need: needy(realm, fac) ? 0.3 : 0,
-      perYear: (DRIVES_PER_YEAR + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0),
+      perYear: (DRIVES_PER_YEAR + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0) + ((fac.drive ?? -1) >= day ? HEAD_DRIVE : 0),
       prestige: fac.prestige ?? 0,
       leader: lead ? (lead.person ?? lead.id) : null,
     };

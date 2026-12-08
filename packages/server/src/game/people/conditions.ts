@@ -87,7 +87,7 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     plague: round3(plagueAt(realm, s.id)),
     ...plagueFields(realm, s.id, day),
     casualties: casualties.map((c) => ({ cause: c.cause, count: c.count, event: c.event, ...(c.killer ? { killer: c.killer } : {}), ...(c.war ? { war: c.war, side: c.side } : {}) })),
-    factions: factionDays(realm, s.id),
+    factions: factionDays(realm, s.id, day),
     vacant: vacantAt(realm, s.id),
     season: seasonOf(day),
     harvest: s.harvest?.yield ?? s.harvest?.last ?? "normal",
