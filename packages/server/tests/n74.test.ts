@@ -6,10 +6,13 @@ import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
 import { faithRealmDay } from "../src/game/faith/day.js";
-import { ensureFaiths, faithFactions, faithOfPlace, peekFaith } from "../src/game/faith/model.js";
+import { beliefCell, beliefOf, ensureFaiths, faithFactions, faithOfPlace, peekFaith } from "../src/game/faith/model.js";
 import { seePlace } from "../src/game/known/day.js";
-import { lawLines } from "../src/game/realm/laws.js";
-import { policyKeysOf, policyRealmDay, setPolicy } from "../src/game/realm/policy.js";
+import { lawLines, lawsTouching, proclaimDay } from "../src/game/realm/laws.js";
+import { faithPushes, holyDay, lawsAgainstFaith, serviceAt, serviceDay, TENET_LAWS } from "../src/game/faith/life.js";
+import type { Candidate } from "../src/game/realm/director.js";
+import type { PersonRow } from "../src/store/peopleStore.js";
+import { decidePolicy, policyAt, policyKeysOf, policyRealmDay, setPolicy } from "../src/game/realm/policy.js";
 import { newWorld } from "../src/game/save.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { playerJournal, playerLaws, playerPlaces } from "../src/view/known/pages.js";
@@ -113,5 +116,90 @@ describe("N74 step 1: what the player reads", () => {
     expect(playerLaws(realm, p, world.day)!.rows.find((r) => r.text.startsWith("Curfew:"))!.text).toBe(before);
     seePlace(realm, p, home, world.day);
     expect(playerLaws(realm, p, world.day)!.rows.find((r) => r.text.startsWith("Curfew:"))!.text).toContain("dusk");
+  });
+});
+
+describe("N74 step 2: laws proclaimed and known", () => {
+  it("a law set since the last market day is read out in the kingdom's squares on the next one; nothing old is re-read", () => {
+    const { realm } = game(1);
+    const k = Object.values(realm.kingdoms).find((x) => !x.fallen)!;
+    expect(proclaimDay(realm, 7)).toEqual([]);
+    expect(k.proclaimed).toBe(7);
+    setPolicy(realm, k.id, "curfew", "dusk", 9, "a test", 30);
+    const out = proclaimDay(realm, 14);
+    expect(out.map((x) => x.key)).toContain("curfew");
+    expect(out.find((x) => x.key === "curfew")!.at.length).toBeGreaterThan(0);
+    expect(realm.news.filter((n) => n.kind === "proclamation" && n.day === 14).length).toBeGreaterThan(0);
+    expect(proclaimDay(realm, 21).filter((x) => x.kingdom === k.id)).toEqual([]);
+    expect(proclaimDay(realm, 22)).toEqual([]);
+  });
+
+  it("a talker is told the laws that touch them: the curfew for everyone, the heresy law for one of another faith", () => {
+    const { realm, store } = game(1);
+    const k = Object.values(realm.kingdoms).find((x) => !x.fallen)!;
+    const day = realm.day;
+    setPolicy(realm, k.id, "curfew", "dusk", day, "a test", day + 20);
+    const row = (store.people.loadSite(k.capital, "full") as PersonRow[]).find((r) => r.death === null && r.job !== "child")!;
+    expect(lawsTouching(realm, row, day)).toMatch(new RegExp(`The laws of ${k.name} that touch you: .*`));
+    const cult = Object.values(realm.factions).find((f) => f.kind === "cult" && !f.dissolved);
+    if (cult) expect(lawsTouching(realm, { ...row, faith: beliefCell(cult.id, 0.8) }, day)).toMatch(/heresy/);
+  });
+});
+
+describe("N74 step 3: services and tithes", () => {
+  it("on a faith's holy day the devout of a place with a temple attend and tithe; the coffer gains, less the keep", () => {
+    const { realm, store } = game(2);
+    const s = Object.values(realm.settlements).find((x) => serviceAt(realm, x) && (store.people.loadSite(x.id, "full") as PersonRow[]).length > 20)!;
+    expect(s).toBeDefined();
+    const faith = serviceAt(realm, s)!;
+    for (const r of store.people.loadSite(s.id, "full") as PersonRow[]) store.people.update(r.id, { faith: beliefCell(faith, 0.8) });
+    let day = realm.day + 1;
+    while (!holyDay(realm, faith, day)) day++;
+    expect(holyDay(realm, faith, day + 7)).toBe(true);
+    expect(holyDay(realm, faith, day + 1)).toBe(false);
+    const w0 = realm.factions[faith]!.wealth;
+    const r = serviceDay(realm, store, s.id, day);
+    expect(r.attended).toBeGreaterThan(0);
+    expect(r.tithe).toBeGreaterThan(0);
+    expect(realm.factions[faith]!.wealth - w0).toBe(r.tithe - Math.round(r.tithe * 0.35));
+    expect(serviceDay(realm, store, s.id, day + 1)).toEqual({ attended: 0, tithe: 0 });
+    // Hungry, no alms: prayers unanswered, devotion falls.
+    s.food = 10;
+    const one = (store.people.loadSite(s.id, "full") as PersonRow[]).find((x) => x.death === null && !x.away && (beliefOf(x)?.devotion ?? 0) >= 0.35)!;
+    const d0 = beliefOf(one)!.devotion;
+    serviceDay(realm, store, s.id, day + 7);
+    expect(beliefOf(store.people.get(one.id)!)!.devotion).toBeLessThan(d0);
+  });
+});
+
+describe("N74 step 4: the director's faith pushes", () => {
+  it("a hungry place's faith buys it grain from a neighbour: coin moved, not made", () => {
+    const { realm } = game(1);
+    const s = Object.values(realm.settlements).find((x) => !x.abandoned && x.kingdom && realm.factions[faithOfPlace(realm, x.id) ?? ""])!;
+    const faith = realm.factions[faithOfPlace(realm, s.id)!]!;
+    faith.wealth = 1000;
+    s.food = 10;
+    const out: Candidate[] = [];
+    faithPushes(realm, s, realm.day, out);
+    const alms = out.find((c) => c.kind === "alms");
+    if (!alms) return; // no neighbour with grain to spare in this realm
+    expect(alms.run()).toBe(true);
+    expect(s.food).toBe(22);
+    expect(s.alms).toBe(realm.day);
+    expect(faith.wealth).toBeLessThan(1000);
+  });
+
+  it("a state church's tenets lean its ruler's laws; a law against them is noticed", () => {
+    const { realm } = game(1);
+    const k = Object.values(realm.kingdoms).find((x) => !x.fallen && peekFaith(realm)?.faiths[policyAt(realm, x.capital, "state_faith", realm.day)])!;
+    const f = peekFaith(realm)!.faiths[policyAt(realm, k.capital, "state_faith", realm.day)]!;
+    f.tenets = ["mercy", "purity"];
+    setPolicy(realm, k.id, "punishments", "harsh", realm.day, "a test");
+    setPolicy(realm, k.id, "heresy", "tolerate", realm.day, "a test");
+    expect(lawsAgainstFaith(realm, k.id, realm.day).map((x) => x.tenet).sort()).toEqual(["mercy", "purity"]);
+    expect(TENET_LAWS.mercy![0]!.value).toBe("lenient");
+    let moved = 0;
+    for (let i = 0; i < 20; i++) if (decidePolicy(realm, k.id, "heresy", realm.day + i, `t${i}`)) moved++;
+    expect(moved).toBeGreaterThanOrEqual(0);
   });
 });

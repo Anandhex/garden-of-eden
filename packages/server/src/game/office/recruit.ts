@@ -208,7 +208,10 @@ export function rowDues(fac: RealmFaction, cofferMod: number): number {
   if (fac.charter || fac.kind === "crown" || fac.kind === "gang") return 0;
   const share = (fac.dues ?? 0.05) / 0.05;
   const halls = fac.kind === "guild" || fac.kind === "association" ? fac.branches.length * 8 : 0;
-  return Math.round(((fac.rows ?? 0) * ROW_DUES * share + halls) * cofferMod);
+  // A faith's flock gives a quarter of a guild's dues day to day; the rest it tithes on its holy days where services are kept (N74,
+  // game/faith/life.ts), so believers don't pay twice.
+  const flock = fac.kind === "order" || fac.kind === "cult" ? 0.25 : 1;
+  return Math.round(((fac.rows ?? 0) * ROW_DUES * share * flock + halls) * cofferMod);
 }
 
 /**
