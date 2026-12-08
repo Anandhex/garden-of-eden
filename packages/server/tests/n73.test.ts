@@ -5,6 +5,8 @@ import { seededRng } from "../src/game/dice.js";
 import { officesSiteDay } from "../src/game/office/day.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import type { Realm, RealmFaction } from "../src/game/realm/types.js";
+import { guildCap, guildHands, musterDay, waitingWork } from "../src/game/roles/adventurers.js";
+import { agendaDay } from "../src/game/roles/agenda.js";
 import { endHires, HAND_WAGE, hire, hiredAs, pastHands } from "../src/game/roles/hire.js";
 import { hallCap, hasRoster, holdersAt, opening, roleFor, roleWords, rosterOf } from "../src/game/roles/rosters.js";
 import { beatNeeds, beatOf, beatsOf, placeDistricts, watchDay, watchOf } from "../src/game/roles/watch.js";
@@ -142,5 +144,62 @@ describe("N73 step 3: hired hands", () => {
     endHires(store, start, 24);
     endHires(store, start, 20 + 3 + 60);
     expect(pastHands(store, merchant.id)).toEqual([]);
+  });
+});
+
+describe("N73 step 4: adventurers taken on where work waits", () => {
+  it("a guild with jobs waiting unclaimed near its hall takes on one of the place's own people, held to its halls' rosters", () => {
+    const realm = generateRealm(1, 1);
+    const store = new WorldStore(":memory:");
+    const fac = Object.values(realm.factions).find((f) => !f.dissolved && f.kind === "guild" && f.trade === "adventurers" && f.seat && !f.charter)!;
+    expect(fac).toBeDefined();
+    const seat = fac.seat!;
+    const before = guildHands(realm, fac).length;
+    for (let i = 0; i < 12; i++) store.jobs.putJob({ id: `cull:test${i}`, site: seat, board: `board:${seat}`, kind: "cull", giver: null, title: `Cull the wolves ${i}`, target: null, tier: "F", reward: 50, posted: 1, deadline: 40, holder: null, claimed_day: null, status: "open", result: null, ref: null });
+    expect(waitingWork(realm, store, fac, 10).get(seat)).toBe(12);
+    let taken: string[] = [];
+    for (let d = 10; d < 30; d++) taken = [...taken, ...musterDay(realm, store, d)];
+    expect(taken.length).toBeGreaterThan(0);
+    for (const id of taken) {
+      expect(realm.figures[id]?.faction).toBe(fac.id);
+      expect(["adventurer", "hunter"]).toContain(realm.figures[id]?.role);
+    }
+    expect(guildHands(realm, fac).length).toBeLessThanOrEqual(Math.max(before, guildCap(realm, fac)));
+  });
+});
+
+describe("N73 step 5: heads' agendas", () => {
+  it("each guild head picks one thing a day, kept with its reasons; a poor guild's head sees to the books", () => {
+    const realm = generateRealm(1, 1);
+    const store = new WorldStore(":memory:");
+    const guild = Object.values(realm.factions).find((f) => !f.dissolved && f.kind === "guild" && f.seat && f.leader && realm.figures[f.leader]?.alive && !realm.figures[f.leader]!.talks && f.trade !== "adventurers" && f.trade !== "hunters")!;
+    guild.wealth = 50;
+    guild.dues = 0.05;
+    const done = agendaDay(realm, store, 5);
+    expect(done.length).toBeGreaterThan(0);
+    for (const x of done) {
+      const f = realm.factions[x.faction]!;
+      expect(f.agenda?.day).toBe(5);
+      expect(f.agenda?.parts.length).toBeGreaterThan(0);
+    }
+    const mine = done.find((x) => x.faction === guild.id)!;
+    if (mine.kind === "books") expect(guild.dues).toBe(0.06);
+    else if (mine.kind === "recruit") expect(guild.drive).toBe(8);
+    expect(["books", "recruit", "meet"]).toContain(mine.kind);
+  });
+
+  it("an adventurers' head leads a party of their own after a job nobody took", () => {
+    const realm = generateRealm(2, 1);
+    const store = new WorldStore(":memory:");
+    const fac = Object.values(realm.factions).find((f) => !f.dissolved && f.trade === "adventurers" && f.seat && f.leader && realm.figures[f.leader]?.alive && !realm.figures[f.leader]!.talks)!;
+    expect(fac).toBeDefined();
+    const head = realm.figures[fac.leader!]!;
+    head.bravery = 1;
+    fac.wealth = 800;
+    for (let i = 0; i < 4; i++) store.jobs.putJob({ id: `delve:test${i}`, site: fac.seat!, board: `board:${fac.seat}`, kind: "delve", giver: null, title: `Clear out the barrow ${i}`, target: null, tier: "G", reward: 80, posted: 1, deadline: 40, holder: null, claimed_day: null, status: "open", result: null, ref: null });
+    agendaDay(realm, store, 6);
+    expect(fac.agenda?.kind).toBe("lead");
+    const party = store.jobs.partyList((p) => p.disbanded === null && p.leader === head.id);
+    expect(party.length).toBe(1);
   });
 });

@@ -50,6 +50,7 @@ import { nameOfRef, parseRef, refOfId } from "./refs.js";
 import { hallCap, holdersAt, rosterOf, roleWords } from "../game/roles/rosters.js";
 import { beatNeeds, beatOf, beatsOf, placeDistricts } from "../game/roles/watch.js";
 import { hiredAs } from "../game/roles/hire.js";
+import { guildCap, guildHands } from "../game/roles/adventurers.js";
 
 /**
  * Person and place cards (N17). A card is a list of sections (title + rows), not one big
@@ -672,6 +673,9 @@ function factionSection(ctx: AdminContext, f: RealmFaction): AdminSection {
       ["Leader", lead ? titled(lead) : "none", lead ? `figure:${lead.id}` : undefined],
       ["Members", `${n}: ${f.members.length} named, ${f.rows ?? 0} townsfolk (needs ${minMembers(realm, f)})`],
       ...rosterRows(ctx, f),
+      ...(f.trade === "adventurers" ? ([["Adventurers", `${guildHands(realm, f).length} of ${guildCap(realm, f)} the halls hold (the warden takes on more where work waits unclaimed)`]] as Array<[string, string]>) : []),
+      ...(f.agenda ? ([["Head's agenda", `day ${f.agenda.day}, ${f.agenda.kind}: ${f.agenda.text} (${f.agenda.parts.filter(([, v]) => v !== 0).map(([k, v]) => `${k} ${v >= 0 ? "+" : ""}${v}`).join(", ")})`, f.agenda.with ? `figure:${f.agenda.with}` : undefined]] as Array<[string, string, string?]>) : []),
+      ...(f.drive !== undefined && f.drive >= ctx.world().day ? ([["Recruiting", `the head is out finding members until day ${f.drive}`]] as Array<[string, string]>) : []),
       ...(f.charter ? ([["Charter", `gathering members: ${n} of ${f.charter.need} by day ${f.charter.until}`]] as Array<[string, string]>) : []),
       ...(f.belowMin !== undefined ? ([["Under its minimum", `since day ${f.belowMin}`]] as Array<[string, string]>) : []),
       ["Prestige", `${f.prestige ?? 0}/100${f.glory ? ` (deeds ${f.glory >= 0 ? "+" : ""}${f.glory})` : ""}`],

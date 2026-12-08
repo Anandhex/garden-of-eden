@@ -22,6 +22,8 @@ import { expelledNow } from "../boardjobs/expel.js";
 import { PARTY_KINDS } from "../boardjobs/model.js";
 import { postBoardJobs, takeDownBoardJobs } from "../boardjobs/post.js";
 import { boardDanger, partyBoardJob, stillNeeded } from "../boardjobs/resolve.js";
+import { musterDay } from "../roles/adventurers.js";
+import { agendaDay } from "../roles/agenda.js";
 
 /**
  * The market's day (N42 steps 2-6), in the realm's day: what the realm needs becomes jobs on the boards (a pack's cull, a dungeon's
@@ -352,6 +354,10 @@ export function marketDay(realm: Realm, store: WorldStore, day: number): JobOutc
   takeDownBoardJobs(realm, store, day);
   postBoardJobs(realm, store, day);
   expireJobs(realm, store, day);
+  // N73: adventurers' guilds take on hands where work waits unclaimed, before parties form.
+  musterDay(realm, store, day);
+  // N73: each guild head's choice for the day (a head who leads takes their own party out before the rest form).
+  agendaDay(realm, store, day);
   formParties(realm, store, day);
   const out = resolveJobs(realm, store, day);
   claimJobs(realm, store, day);
