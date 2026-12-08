@@ -66,7 +66,7 @@ import {
 } from "../game/training.js";
 import { denKey } from "../game/spawning.js";
 import { describeObjective, findQuest, questProgress, recordCreatureDefeat } from "../game/quests.js";
-import { OllamaProvider } from "../llm/ollama.js";
+import { makeProvider, providerLabel, unreachableMessage } from "../llm/index.js";
 import { isSmith, notForSaleReason, npcPrice } from "../npc/actions.js";
 import {
   armorValue,
@@ -203,7 +203,7 @@ let lastTalk: { id: string; minute: number } | null = null;
 const TALK_HOLD_MINUTES = 15;
 
 const creatureTemplates = loadCreatureTemplates();
-const llm = new OllamaProvider();
+const llm = makeProvider();
 // The long-term store (SQLite): every event, summaries for recall by meaning, the director's log.
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
 let world: SavedWorld;
@@ -261,7 +261,7 @@ function startGame(fresh: boolean, start: { seed?: number; start?: string } = {}
   for (const id of Object.keys(personas)) delete personas[id];
   town = replayLlm
     ? new Town({ personas, creatureTemplates, world, llm: replayLlm, backgroundLlm: replayLlm, store, replay: true })
-    : new Town({ personas, creatureTemplates, world, llm: new RecordingProvider(llm, journal), backgroundLlm: new RecordingProvider(new OllamaProvider(), journal), store, journal });
+    : new Town({ personas, creatureTemplates, world, llm: new RecordingProvider(llm, journal), backgroundLlm: new RecordingProvider(makeProvider(), journal), store, journal });
   agents = town.agents;
   ids = town.ids;
   // Today's plans, made off-screen in the background (never in the player's way).
@@ -366,7 +366,7 @@ async function checkLlm(): Promise<void> {
     llmError = "";
   } catch (err) {
     llmReady = false;
-    llmError = `Could not reach Ollama at ${config.ollamaHost}. Is it running? (${(err as Error).message})`;
+    llmError = unreachableMessage(err);
   }
 }
 
@@ -2353,6 +2353,6 @@ if (replayEntries) {
   void playJournal(replayEntries);
 }
 console.log(`Voices: ${voice.info.note}`);
-console.log(`Loading ${config.model}...`);
+console.log(`Loading ${providerLabel()}...`);
 await checkLlm();
-console.log(llmReady ? "Model ready." : `Warning: ${llmError}\nThe map works, but NPCs can't talk until Ollama is running.`);
+console.log(llmReady ? "Model ready." : `Warning: ${llmError}\nThe map works, but NPCs can't talk until the model can be reached.`);
