@@ -162,3 +162,27 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [ ] Sprites (refuse heaps, broken shutters, unlit lanes) and an admin chart over time
 
 - **Done when:** under a greedy head a town goes filthy within a few years while a generous head's town stays kept; the filthy town has robberies in its lanes and grievances against its head; a rich resident pays to mend its streets and it is news.
+
+## N72: A director for twenty thousand
+
+**Status:** 📝 Planned 2026-12-08, asked for by the user ("the realm director and nightly chronicle, 3 for 20,000 NPCs, is very little; the world will be boring").
+
+**Implementation plan:** [plans/n72-a-director-for-twenty-thousand.md](plans/n72-a-director-for-twenty-thousand.md)
+
+**Goal:** the director's pushes grow with the people (per kingdom, at most one per place a day), quiet places are pushed first, there are more kinds of push than crises, the chronicle runs for every kingdom each night, and the code director, the master and the chronicles share one day's log.
+
+## N73: Members with real jobs
+
+**Status:** 📝 Planned 2026-12-08, asked for by the user (guards on a particular street, adventurers taking quests by level, guild masters taking hard quests, recruiting, keeping the books and meeting people, traders hiring carriers instead of counting townsfolk as members).
+
+**Implementation plan:** [plans/n73-members-with-real-jobs.md](plans/n73-members-with-real-jobs.md)
+
+**Goal:** every member of a guild or faction holds a role with a duty their day runs; work a guild doesn't want as members is done by hired hands on a wage; heads have a daily agenda.
+
+## N74: Faith and laws that matter
+
+**Status:** 📝 Planned 2026-12-08, asked for by the user ("there is no religion influence, and domain laws and religion are not listed").
+
+**Implementation plan:** [plans/n74-faith-and-laws-that-matter.md](plans/n74-faith-and-laws-that-matter.md)
+
+**Goal:** every law and faith is listed for the admin and the player; faith shows in daily life (services, tithes, alms, clergy, missions); laws are proclaimed and known, and lean on the state faith.
