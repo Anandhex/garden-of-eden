@@ -34,7 +34,10 @@ import { decide } from "./registry.js";
 import { decidersOf, holdsSeat } from "../ambition/seats.js";
 import { rivalsOf } from "../ambition/words.js";
 import { urgentOf } from "../ambition/situations.js";
-import type { AmbitionCtx, KnownSecret } from "./types.js";
+import type { AmbitionCtx, KnownSecret, MagicCtx } from "./types.js";
+import { forbiddenHere, giftOf, spells } from "../magic/model.js";
+import { npcCast } from "../magic/cast.js";
+import { outbreakAt } from "../epidemic/model.js";
 import { secretsHeldAt } from "../secrets/model.js";
 import { tenetsOf } from "../faith/model.js";
 import { reasonOf } from "./score.js";
@@ -59,6 +62,8 @@ export const CHOICE_DAY = {
   others: 5,
   /** Share of the days someone who wants a seat looks at the menu (N40): their chance to sway whoever decides it. */
   ambitious: 0.08,
+  /** Share of the days a mage who knows a spell looks at the menu (N51 `cast`). */
+  mage: 0.12,
 } as const;
 
 export interface DayChoices {
@@ -122,10 +127,23 @@ export function ambitionCtxOf(ctx: LifeCtx, me: PersonRow, day: number): Ambitio
   };
 }
 
+/** A mage's spells as the menu reads them (N51 `cast`): those of the schools they know to the spell's rank; which are a crime here. */
+export function magicCtxOf(ctx: LifeCtx, me: PersonRow, day: number): MagicCtx | undefined {
+  if (!config.society.magic || !me.gift) return undefined;
+  const g = giftOf(me);
+  if (!g || Object.keys(g.schools).length === 0) return undefined;
+  const known = spells().filter((s) => (g.schools[s.school] ?? 0) >= s.rank);
+  if (known.length === 0) return undefined;
+  const crime = new Map<string, boolean>();
+  const isCrime = (sc: string) => crime.get(sc) ?? (crime.set(sc, forbiddenHere(ctx.realm, me.site, sc, day)), crime.get(sc)!);
+  return { spells: known.map((s) => ({ id: s.id, name: s.name, kind: s.effect.kind, school: s.school, crime: isCrime(s.school) })), corruption: g.corruption ?? 0, rogue: g.role === "rogue", sickHere: !!outbreakAt(ctx.realm, me.site), hedge: g.role === "hedge" };
+}
+
 /** Wanting a seat makes a person someone with something to decide most days they can sway it. */
 const SEATED = new Set(["guild_seat", "office", "knighthood"]);
 
 function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, others: PersonRow[], fights: number, hates: Map<string, number>, ambition?: AmbitionCtx, secrets?: KnownSecret[]): ChoiceCtx {
+  const magic = magicCtxOf(ctx, me, day);
   const outlook = outlookOf(me);
   const t = temperOf(me);
   const rt = traitsOfRow(me);
@@ -166,6 +184,7 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
     fights: { place: fights, hour: 0 },
     ...(ambition ? { ambition } : {}),
     ...(secrets && secrets.length > 0 ? { secrets } : {}),
+    ...(magic ? { magic } : {}),
     // Their faith's tenets (N50).
     ...(() => {
       const f = config.society.belief ? tenetsOf(ctx.realm, me) : null;
@@ -190,8 +209,18 @@ function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void): 
         store.people.update(who, { outlook: JSON.stringify(o) });
       }
     },
-    deed(d: Deed): string | undefined {
+    deed(deed: Deed): string | undefined {
       onDeed();
+      let d = deed;
+      // A spell is worked first (N51 `cast`): a misfire spoils what it was for.
+      if (d.cast) {
+        const caster = store.people.get(d.actor);
+        const r = caster ? npcCast(ctx, caster, d.cast.spell, day, (d.witnesses ?? []).slice(0, 5), d.target) : null;
+        if (r && !r.ok) {
+          const { harm: _h, coin: _c, settles: _s, ...rest } = d;
+          d = { ...rest, details: `${d.details}, but it went wrong`, importance: Math.min(d.importance, 3), grievance: Math.min(d.grievance ?? 0, 0.15), onTarget: {} };
+        }
+      }
       const a = store.people.get(d.actor);
       const b = d.target ? store.people.get(d.target) : null;
       if (!a) return undefined;
@@ -270,6 +299,7 @@ export function choiceDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numbe
       if (store.social.hasOpen(r.id)) wanting.push(r);
       else if (dailyUnit(realm.seed, r.id, day) < CHOICE_DAY.sample) rest.push(r);
       else if (config.ambitions && SEATED.has(store.careers.ambitionOf(r.id)?.kind ?? "") && dailyUnit(realm.seed, r.id, day, "ambition") < CHOICE_DAY.ambitious) rest.push(r);
+      else if (config.society.magic && r.gift && r.gift.includes('"schools":{"') && dailyUnit(realm.seed, r.id, day, "mage") < CHOICE_DAY.mage) rest.push(r);
     }
     // Those who know a secret about someone here have something to decide too (N46): keep it, demand a price, or tell it.
     const known = config.society.secrets ? secretsHeldAt(store, site) : new Map<string, KnownSecret[]>();
