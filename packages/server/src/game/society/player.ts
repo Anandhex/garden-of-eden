@@ -35,13 +35,14 @@ import { ENCHANT_WORDS, enchantmentOf } from "../magic/enchant.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { peekPlayerUnrest } from "../unrest/encounters.js";
 import { nurse, nurseRefusal, playerSicknessRows } from "../epidemic/player.js";
 import { diseaseOf, gatesShut, outbreakAt } from "../epidemic/model.js";
 import { arson, rescueMiners } from "../disaster/day.js";
 import { openCollapse } from "../disaster/model.js";
 import { courtRows, crownOffer, crownRefusal, declineCrown, decree, playerKingdom, takeCrown } from "../kingdoms/player.js";
 import { siteMap } from "../../web/sites.js";
-import { orderRumour, orderTrade, orderWar } from "../unrest/orders.js";
+import { orderDefend, orderFree, orderRumour, orderTrade, orderWar } from "../unrest/orders.js";
 import { catchRunaway, helpRunaway, RUNAWAY_JOB, runawaysBound, takeBounty } from "../unrest/bounty.js";
 import { caughtBy } from "../unrest/runaways.js";
 import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/bargain.js";
@@ -604,6 +605,14 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       const r = orderRumour(ctx, p, site, day);
       return res(r.lines, r.ok, 3);
     }
+    case "defend": {
+      const r = orderDefend(ctx, p, day);
+      return res(r.lines, r.ok, 1);
+    }
+    case "freeslaves": {
+      const r = orderFree(ctx, p, site, day);
+      return res(r.lines, r.ok, 6);
+    }
     // ---- The rest of the realm's troubles on the boards (boardjobs/): cures, rescues, champions, a faction's job ----
     case "boardjob": {
       const r = takeBoardJob(ctx, p, String(args.job ?? ""), day);
@@ -856,8 +865,26 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
   }
   const guild = p.society?.guild as { id: string; rank: string } | undefined;
   if (guild) me.push({ text: `Of ${realm.factions[guild.id]?.name ?? "a thieves' guild"}, a ${guild.rank}.` });
+  // A band of this place that sounded the player out, or that they're sworn to (N56, N58): join it or tell the watch.
+  if (config.society.unrest && !onRoad) {
+    const asked = peekPlayerUnrest(p).approached ?? {};
+    for (const b of bandsAt(ctx, site).filter((x) => asked[x.id] || x.data.members.includes("player"))) {
+      const sworn = b.data.members.includes("player");
+      me.push({
+        text: `${sworn ? "You're sworn to" : `${store.people.get(asked[b.id]!.by)?.name ?? "Someone"} asked you into`} a band of ${b.data.members.filter((m) => m !== "player").length} here sworn against ${b.data.targetName}: "${b.data.creed}."`,
+        actions: [
+          ...(sworn ? [] : [btn(`joinband:${b.id}`, "Swear yourself to it", "joinband", { args: { band: b.id }, enabled: !held, why: "One more for the rising; the watch may come for you", danger: true })]),
+          btn(`informband:${b.id}`, "Tell the watch", "informband", { args: { band: b.id }, enabled: !held, why: "A little coin from the head; the band lies low, and won't forget", danger: true }),
+        ],
+      });
+    }
+    const stops = (peekPlayerUnrest(p).stopped ?? []).filter((x) => day - x.day <= 2);
+    if (stops.length > 0) me.push({ text: `The watch has stopped you ${stops.length} time${stops.length === 1 ? "" : "s"} lately (${stops.at(-1)!.why}).` });
+  }
   // Your own band (N57): its members and their loyalty, wages owed, what it holds; pay, or lead a raid.
   const band = config.society.unrest ? playerFactionView(realm, store, p) : null;
+  const hereK = realm.settlements[site]?.kingdom;
+  const slaveryHere = !!(hereK && realm.kingdoms[hereK]?.laws.slavery);
   if (band) {
     const avg = band.members.length > 0 ? Math.round(band.members.reduce((a, m) => a + m.loyalty, 0) / band.members.length) : 0;
     me.push({
@@ -870,6 +897,10 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
               btn(`rumour:${site}`, "Talk against the head here", "rumour", { enabled: !held && !onRoad && band.members.length > 0, why: "Your people in the taverns: some who hear will turn" }),
             ]
           : []),
+        ...(band.kind === "liberation" && slaveryHere
+          ? [btn(`freeslaves:${site}`, "Free the slaves here", "freeslaves", { enabled: !held && !onRoad && band.members.length > 0, why: "By night, against the watch about: those freed join you", danger: true })]
+          : []),
+        btn("defend", "Stand guard over the seat", "defend", { enabled: !held && band.members.length > 0, why: "Those loyal enough at the seat guard it for eight days: a raid on it is fought" }),
         ...(band.kind === "trading_house" ? [btn(`trade:${site}`, "Trade here", "trade", { enabled: !held && !onRoad && band.members.length > 0, why: "The house's profit, out of this market" })] : []),
         ...(band.kind === "company"
           ? peekArmies(realm)
@@ -884,6 +915,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       text: "You lead no band of your own.",
       actions: [
         btn("found", "Found a rebel band here", "found", { args: { kind: "rebels" }, enabled: p.money >= 20, why: "20 copper to start; in secret", danger: true, input: { arg: "name", placeholder: "its name" } }),
+        btn("found:liberation", "Found a liberation group here", "found", { args: { kind: "liberation" }, enabled: p.money >= 20 && Object.values(realm.kingdoms).some((k) => !k.fallen && k.laws.slavery), why: "20 copper; to free the slaves of the realm", danger: true, input: { arg: "name", placeholder: "its name" } }),
         btn("found:company", "Found a sellsword company", "found", { args: { kind: "company" }, enabled: p.money >= 150 && (p.renown ?? 0) >= 10, why: "150 copper, and a name people know", input: { arg: "name", placeholder: "its name" } }),
         btn("found:house", "Found a trading house", "found", { args: { kind: "trading_house" }, enabled: p.money >= 300, why: "300 copper to start", input: { arg: "name", placeholder: "its name" } }),
       ],

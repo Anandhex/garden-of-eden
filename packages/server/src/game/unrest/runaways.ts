@@ -19,6 +19,7 @@ import { realmNews, tally } from "../realm/log.js";
 import { policyOf } from "../realm/policy.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { riseRow } from "./bands.js";
+import { addDeed, addRenown } from "../realm/figures.js";
 import { clauseBroken, postRunawayBounties, runawayTreatiesDay } from "./bounty.js";
 
 /**
@@ -347,6 +348,12 @@ export function raidDay(ctx: LifeCtx, g: Liberation, day: number, live?: Readonl
     [t.s.name, ...(lead ? [lead.name] : [])],
     { why: fac.creed },
   );
+  // The leader's name grows with each raid (N59: a liberation leader can rise to a talking NPC with their own history).
+  const fig = lead?.figure ? realm.figures[lead.figure] : undefined;
+  if (fig?.alive) {
+    if (won) addRenown(fig, 3);
+    addDeed(fig, won ? `freed ${freed.length} slaves in ${t.s.name}` : `was driven off from ${t.s.name}`);
+  }
   const raid = { day, at: t.s.id, won, freed, news: newsId };
   d.raids.push(raid);
   if (lead) recordLifeEvent(realm, store, { kind: "freed", actor: lead.id, site: t.s.id, day, details: raid.won ? `${lead.name}'s runaways freed ${freed.length} slaves in ${t.s.name}.` : `${lead.name}'s runaways were driven off from ${t.s.name}.`, importance: 6, key: `${g.id}:raid:${day}`, why: fac.creed });
