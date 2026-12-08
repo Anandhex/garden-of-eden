@@ -8,6 +8,8 @@ import type { Realm } from "../realm/types.js";
 import { denOf } from "../thieves/guilds.js";
 import { careOf, SQUALID } from "../upkeep/model.js";
 import { ageOn } from "../realm/who.js";
+import { streamFor } from "../dice.js";
+import { hire, type HireData } from "./hire.js";
 
 /**
  * The watch keeps named streets (N73 step 2). Every guard of a place has a **beat**: one of its districts (N26H), kept for a week, written
@@ -62,14 +64,40 @@ export function beatNeeds(realm: Realm, store: Pick<WorldStore, "records">, site
   const den = denOf(store, site);
   const filthy = careOf(s) < SQUALID;
   const crackdown = policyAt(realm, site, "crackdown", day) === "on";
+  // Mustered (N72): the troubled streets (the rough quarters, the gate) need more.
+  const mustered = !!s.muster && s.muster.until >= day;
   return placeDistricts(realm, site)
-    .map((d) => ({ d, need: BEAT_NEED[d.kind] + (ROUGH.has(d.kind) ? (den ? 2 : 0) + (filthy ? 1 : 0) : 0) + (crackdown && BEAT_NEED[d.kind] > 0 ? 1 : 0) }))
+    .map((d) => ({ d, need: BEAT_NEED[d.kind] + (ROUGH.has(d.kind) ? (den ? 2 : 0) + (filthy ? 1 : 0) : 0) + (crackdown && BEAT_NEED[d.kind] > 0 ? 1 : 0) + (mustered && (ROUGH.has(d.kind) || d.kind === "gate") ? 2 : 0) }))
     .filter((x) => x.need > 0);
 }
 
 /** The guards of a place who can keep a beat: grown, alive, at home, not a talker. */
 export function watchOf(store: WorldStore, site: string, day: number): PersonRow[] {
-  return (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.job === "guard" && r.death === null && !r.away && !r.captive && r.persona === null && ageOn(r, day) >= 16).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const hired = watchmenOf(store, site, day);
+  return (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => (r.job === "guard" || hired.has(r.id)) && r.death === null && !r.away && !r.captive && r.persona === null && ageOn(r, day) >= 16).sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+/** Watchmen hired for a muster, still on: their ids. */
+export function watchmenOf(store: Pick<WorldStore, "records">, site: string, day: number): Set<string> {
+  return new Set(store.records.openAt<HireData>("hire", site, (h) => h.data.role === "watchman" && h.data.until >= day).map((h) => h.a!));
+}
+
+/**
+ * A muster (N72): the captain hires sellswords and labourers as watchmen for its days, paid from the place's treasury, once. Returns
+ * those taken on.
+ */
+export function musterWatch(realm: Realm, store: WorldStore, site: string, day: number): PersonRow[] {
+  const s = realm.settlements[site];
+  const m = s?.muster;
+  if (!s || !m || m.until < day || m.from > day) return [];
+  // Once a muster: whoever was taken on for it (still on or not).
+  if (store.records.listAt<HireData>("hire", site, (h) => h.data.role === "watchman" && h.since >= m.from).length > 0) return [];
+  const captain = watchOf(store, site, day).find((g) => g.job === "guard");
+  if (!captain) return [];
+  const pool = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => (r.job === "sellsword" || r.job === "labourer") && r.death === null && !r.away && !r.captive && r.persona === null && !r.faction && ageOn(r, day) >= 18).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const taken = hire(realm, store, { employer: captain, inst: `s:${site}`, role: "watchman", pool: [...pool.filter((r) => r.job === "sellsword"), ...pool.filter((r) => r.job !== "sellsword")].slice(0, m.n * 4), n: m.n, days: m.until - day, day, why: m.why, rng: streamFor(realm.seed, "muster-watch", site, day), site });
+  if (taken.length > 0) tally(realm, "watchmen_hired", taken.length);
+  return taken;
 }
 
 /** Is today the captain's day for setting the beats (once a week, on a day of the place's own)? */
@@ -80,6 +108,7 @@ export const beatDay = (realm: Realm, site: string, day: number): boolean => (da
  * place worked out later sets the same. Returns the guards whose beat changed.
  */
 export function watchDay(realm: Realm, store: WorldStore, site: string, day: number): string[] {
+  musterWatch(realm, store, site, day);
   const guards = watchOf(store, site, day);
   if (guards.length === 0) return [];
   const needs = beatNeeds(realm, store, site, day).sort((a, b) => b.need - a.need || a.d.id.localeCompare(b.d.id));
@@ -115,6 +144,8 @@ export function watchDay(realm: Realm, store: WorldStore, site: string, day: num
     if (!to) break;
     room.set(to, room.get(to)! - 1);
     if (beatOf(g) !== to) {
+      // A hired watchman's own work is kept on their hire, for when it ends.
+      if (g.job !== "guard" && !beatOf(g)) for (const h of store.records.openAt<HireData>("hire", site, (x) => x.a === g.id && x.data.role === "watchman")) store.records.patch<HireData>(h.id, { data: { ...h.data, prev: g.work ?? "" } });
       store.people.update(g.id, { work: `zone:${to}` });
       changed.push(g.id);
     }

@@ -9,7 +9,7 @@ import { guildCap, guildHands, musterDay, waitingWork } from "../src/game/roles/
 import { agendaDay } from "../src/game/roles/agenda.js";
 import { endHires, HAND_WAGE, hire, hiredAs, pastHands } from "../src/game/roles/hire.js";
 import { hallCap, hasRoster, holdersAt, opening, roleFor, roleWords, rosterOf } from "../src/game/roles/rosters.js";
-import { beatNeeds, beatOf, beatsOf, placeDistricts, watchDay, watchOf } from "../src/game/roles/watch.js";
+import { beatNeeds, beatOf, beatsOf, placeDistricts, watchDay, watchmenOf, watchOf } from "../src/game/roles/watch.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { pickStartSite } from "../src/game/realm/start.js";
@@ -201,5 +201,29 @@ describe("N73 step 5: heads' agendas", () => {
     expect(fac.agenda?.kind).toBe("lead");
     const party = store.jobs.partyList((p) => p.disbanded === null && p.leader === head.id);
     expect(party.length).toBe(1);
+  });
+});
+
+describe("N72 step 3 in the place: a muster hires watchmen", () => {
+  it("a mustered place's captain hires sellswords or labourers as watchmen, once, paid from its treasury, and puts them on beats", () => {
+    const { realm, store } = world(2);
+    const site = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.species).map((s) => s.id).find((id) => watchOf(store, id, 2).length >= 2 && rowsAt(store, id).some((r) => (r.job === "labourer" || r.job === "sellsword") && !r.faction))!;
+    const s = realm.settlements[site]!;
+    s.treasury = 1000;
+    s.muster = { from: 3, until: 15, n: 2, why: "a test" };
+    watchDay(realm, store, site, 3);
+    const men = watchmenOf(store, site, 3);
+    expect(men.size).toBe(2);
+    expect(s.treasury).toBeLessThan(1000);
+    for (const id of men) expect(beatOf(store.people.get(id)!)).not.toBeNull();
+    watchDay(realm, store, site, 4);
+    expect(watchmenOf(store, site, 4).size).toBe(2);
+    const before = new Map(rowsAt(store, site).map((r) => [r.id, r.work]));
+    const men4 = [...watchmenOf(store, site, 4)];
+    endHires(store, site, 16);
+    expect(watchmenOf(store, site, 16).size).toBe(0);
+    // Back to their own work.
+    for (const id of men4) expect(store.people.get(id)!.work?.startsWith("zone:d:")).toBe(false);
+    expect(before.size).toBeGreaterThan(0);
   });
 });

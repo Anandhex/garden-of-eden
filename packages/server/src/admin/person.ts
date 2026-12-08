@@ -718,6 +718,7 @@ function townWatchSection(ctx: AdminContext, s: Settlement): AdminSection {
     title: "The watch",
     rows: [
       ...beats.filter((b) => (need.get(b.d.id) ?? 0) > 0 || b.guards.length > 0).map((b): [string, string] => [b.d.name, `need ${need.get(b.d.id) ?? 0}, ${b.guards.length} guard${b.guards.length === 1 ? "" : "s"}${b.guards.length ? `: ${b.guards.slice(0, 5).map((g) => g.name).join(", ")}${b.guards.length > 5 ? ", ..." : ""}` : ""}`]),
+      ...(s.muster && s.muster.until >= day ? ([["Mustered", `${s.muster.n} watchmen hired from day ${s.muster.from} to day ${s.muster.until} (${s.muster.why})`]] as Array<[string, string]>) : []),
       ...(off > 0 ? ([["No beat", `${off} (the barracks, away, or too young)`]] as Array<[string, string]>) : []),
     ],
   };

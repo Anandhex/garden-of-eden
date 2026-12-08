@@ -98,3 +98,56 @@ describe("N72: the adventurers' guild", () => {
     expect(g.wealth).toBeLessThan(5000);
   });
 });
+
+describe("N72 step 3: heavy pushes, muster and rivalry", () => {
+  it("a raided place's captain calls up watchmen; never more than one heavy push a kingdom a day", () => {
+    const r = fresh(3);
+    const s = Object.values(r.settlements).find((x) => x.kind === "town" && !x.abandoned && x.kingdom)!;
+    s.lastRaided = 9;
+    s.treasury = Math.max(s.treasury, 500);
+    const c = candidates(r, 10, seededRng(1)).find((x) => x.kind === "muster" && x.target === s.id)!;
+    expect(c).toBeDefined();
+    expect(c.run()).toBe(true);
+    expect(s.muster).toMatchObject({ from: 10, until: 22 });
+    // Once mustered, not again while it lasts.
+    expect(candidates(r, 11, seededRng(1)).some((x) => x.kind === "muster" && x.target === s.id)).toBe(false);
+    for (let d = 12; d < 30; d++) {
+      const done = directorDay(r, d, seededRng(d)).filter((p) => HEAVY.has(p.kind));
+      const byKingdom = new Map<string, number>();
+      for (const p of done) {
+        const k = r.settlements[p.target]?.kingdom ?? r.settlements[r.factions[p.target.split("~")[0]!]?.seat ?? ""]?.kingdom ?? p.target;
+        byKingdom.set(k, (byKingdom.get(k) ?? 0) + 1);
+      }
+      expect(done.length).toBeLessThanOrEqual(HEAVY_PER_DAY);
+    }
+  });
+
+  it("two guilds of one trade a day apart undercut each other, and the stronger buys the weaker out once it has gone too far", () => {
+    const r = fresh(1);
+    const town = Object.values(r.settlements).filter((x) => x.kind !== "hamlet" && !x.abandoned).find((x) => Object.values(r.settlements).some((y) => y.id !== x.id && !y.abandoned && y.kind !== "hamlet" && travelDays(r, x.id, y.id) <= 1))!;
+    const near = Object.values(r.settlements).find((x) => x.id !== town.id && !x.abandoned && x.kind !== "hamlet" && travelDays(r, town.id, x.id) <= 1)!;
+    const used = new Set<string>();
+    const founder = (site: string) => {
+      const f = Object.values(r.figures).find((x) => x.alive && !used.has(x.id) && (x.home === site || !x.faction) && x.role !== "beast" && !x.talks)!;
+      used.add(f.id);
+      return f;
+    };
+    const a = foundFaction(r, seededRng(1), { kind: "guild", trade: "smiths", founder: founder(town.id), seat: town.id, creed: "good iron", why: "test" }, 2)!;
+    const b = foundFaction(r, seededRng(2), { kind: "guild", trade: "smiths", founder: founder(near.id), seat: near.id, creed: "better iron", why: "test" }, 2)!;
+    delete a.charter;
+    delete b.charter;
+    const [first, second] = a.id < b.id ? [a, b] : [b, a];
+    first.wealth = 5000;
+    second.wealth = 100;
+    const site = first.seat!;
+    let merged = false;
+    for (let i = 0; i < 4 && !merged; i++) {
+      const c = candidates(r, 10 + i, seededRng(i)).find((x) => x.kind === "rivalry" && x.target === `${first.id}~${second.id}`);
+      expect(c?.place).toBe(site);
+      c!.run();
+      merged = second.dissolved !== undefined;
+    }
+    expect(merged).toBe(true);
+    expect(second.mergedInto).toBe(first.id);
+  });
+});
