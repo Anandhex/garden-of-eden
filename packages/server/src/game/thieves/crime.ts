@@ -15,6 +15,7 @@ import type { Realm } from "../realm/types.js";
 import { perDay, seasonDays } from "../weather.js";
 import { denOf, guildAt, type DenData, type Rank } from "./guilds.js";
 import { squalorOf } from "../upkeep/model.js";
+import { beatNeeds, beatOf } from "../roles/watch.js";
 
 /**
  * Crime at scale (N47 decisions 2, 4–6): a den's thefts in its place each day (a batch: how many from its members, the place's wealth, its
@@ -78,6 +79,11 @@ export function crimeDay(ctx: LifeCtx, site: string, day: number): { thefts: num
   const squalor = realm.settlements[site] ? squalorOf(realm.settlements[site]!) : 0;
   const watch = Math.min(0.6, (guards.length / Math.max(1, rows.length)) * 8 + (crack ? 0.2 : 0)) * (1 - 0.4 * squalor);
   const rng = streamFor(realm.seed, "thefts", site, day);
+  // N73: where the watch keeps beats, a theft happens in one of the place's streets, and is seen by the guards on that beat: a street
+  // with no guard is a thief's (a third of the watch's eye, from those passing), one with more than it needs is watched closely.
+  const streets = guards.some((g) => beatOf(g)) ? beatNeeds(realm, store, site, day) : [];
+  const onBeat = (id: string) => guards.filter((g) => beatOf(g) === id);
+  const where = streamFor(realm.seed, "theft-street", site, day);
   let stash = den.data.stash;
   for (const m of members.sort((a, b) => a.id.localeCompare(b.id))) {
     const rank = den.data.ranks[m.id] ?? "footpad";
@@ -86,8 +92,12 @@ export function crimeDay(ctx: LifeCtx, site: string, day: number): { thefts: num
     // A mark: the better off, more often.
     const v = victims[Math.floor(rng() * victims.length)]!;
     const take = Math.round((5 + 8 * rankOfRow(v)) * prosperity * (rank === "master thief" ? 2 : 1));
-    const seen = rng() < watch;
-    const guard = guards[Math.floor(rng() * Math.max(1, guards.length))];
+    const street = streets.length ? streets[Math.floor(where() * streets.length)]! : null;
+    const kept = street ? onBeat(street.d.id) : guards;
+    const cover = street ? (kept.length === 0 ? 0.35 : Math.min(1.5, 0.6 + kept.length / street.need)) : 1;
+    const seen = rng() < Math.min(0.8, watch * cover);
+    const pool = kept.length ? kept : guards;
+    const guard = pool[Math.floor(rng() * Math.max(1, pool.length))];
     if (seen && guard) {
       recordLifeEvent(realm, store, { kind: "theft-caught", actor: m.id, target: v.id, site, day, key: `${m.id}:${v.id}:theft`, details: `${m.name} was caught lifting ${v.name}'s purse`, importance: 4, witnesses: [guard.id], why: `a ${rank} of ${guild.name}` });
       out.caught++;

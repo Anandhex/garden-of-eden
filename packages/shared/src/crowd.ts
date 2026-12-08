@@ -638,7 +638,10 @@ function workTarget(sim: CrowdSim, p: Townsperson): Target | "streets" {
   const w = p.work;
   if (w === "streets") return "streets";
   if (w === "home") return { k: "front", b: p.home };
-  const [kind, rest] = w.split(":") as [string, string | undefined];
+  // "zone:d:market" names a district's zone (N73: a guard's beat), so only the first colon splits.
+  const at = w.indexOf(":");
+  const kind = at < 0 ? w : w.slice(0, at);
+  const rest = at < 0 ? undefined : w.slice(at + 1);
   if (kind === "front" && rest !== undefined && sim.map.buildings[Number(rest)]?.front) return { k: "front", b: Number(rest) };
   if (kind === "zone" && rest && sim.hasZone(rest)) return { k: "zone", z: rest };
   if (kind === "out" && rest && sim.hasZone(rest)) return { k: "out", z: rest };

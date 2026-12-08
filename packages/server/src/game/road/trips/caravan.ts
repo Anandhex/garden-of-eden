@@ -3,6 +3,8 @@ import { tradeTreaties } from "../../realm/economy.js";
 import { pick } from "../../realm/names.js";
 import { nearby, roundPath, shortest } from "../paths.js";
 import { REACH_DAYS, TRIPS } from "./config.js";
+import { hire } from "../../roles/hire.js";
+import { travelDays } from "../../realm/generate.js";
 import { activeOf, athome, departureOn, go, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
 
 const GOODS: Array<[string, [number, number]]> = [["turnips", [20, 50]], ["bread loaf", [15, 40]], ["eggs", [20, 60]], ["wool", [8, 24]], ["ale", [8, 20]], ["horseshoe", [6, 18]], ["iron ore", [6, 16]]];
@@ -23,8 +25,15 @@ export function caravanTrips(ctx: TripCtx): void {
     const out = to ? shortest(data, s.id, to) : null;
     if (!to || !out) continue;
     const merchant = take(rng, merchants, 1)[0]!;
-    const carters = take(rng, folk.filter((r) => r.id !== merchant.id && (r.job === "porter" || r.job === "labourer")), 1 + Math.floor(rng() * 2));
-    const guards = rng() < 0.7 ? take(rng, folk.filter((r) => r.job === "guard"), 1 + Math.floor(rng() * 3)) : [];
+    // N73: the merchant hires the hands for the trip (their guild pays, if they are sworn to one): porters and labourers to carry, and
+    // guards (off their beat) or sellswords to keep the road. Hands who worked for them before are asked first.
+    const days = 2 * travelDays(realm, s.id, to) + 1;
+    const guild = merchant.faction && realm.factions[merchant.faction]?.trade === "merchants" ? `f:${merchant.faction}` : null;
+    const why = `the caravan to ${realm.settlements[to]!.name}`;
+    const nCarry = 1 + Math.floor(rng() * 2);
+    const nGuard = rng() < 0.7 ? 1 + Math.floor(rng() * 3) : 0;
+    const carters = hire(realm, ctx.store, { employer: merchant, inst: guild, role: "porter", pool: folk.filter((r) => r.id !== merchant.id && (r.job === "porter" || r.job === "labourer")), n: nCarry, days, day, why, rng, site: s.id });
+    const guards = hire(realm, ctx.store, { employer: merchant, inst: guild, role: "caravan guard", pool: folk.filter((r) => r.job === "guard" || r.job === "sellsword"), n: Math.min(nGuard, TRIPS.caravan.party - 1 - carters.length), days, day, why, rng, site: s.id });
     const cargo: Record<string, number> = {};
     for (const [item, [lo, hi]] of [pick(rng, GOODS), pick(rng, GOODS)]) cargo[item] = (cargo[item] ?? 0) + lo + Math.floor(rng() * (hi - lo));
     const { path, index } = roundPath(out);

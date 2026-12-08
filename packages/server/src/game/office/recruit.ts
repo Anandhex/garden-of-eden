@@ -13,6 +13,7 @@ import { perDay } from "../weather.js";
 import { speciesOf } from "../../world/species.js";
 import { memberCount, minMembers } from "./members.js";
 import { recruiterSkill } from "./posts.js";
+import { opening } from "../roles/rosters.js";
 import { joiningRenown } from "./prestige.js";
 import { addRowRenown, reputeOf } from "./repute.js";
 
@@ -36,7 +37,8 @@ export const ROW_DUES = 0.6;
 
 /** Townsfolk jobs that suit each trade and kind. */
 const TRADE_JOBS: Record<GuildTrade, readonly string[]> = {
-  adventurers: ["adventurer", "hunter", "sellsword", "guard"],
+  // Guards serve the watch (N73: game/roles/watch.ts), not a guild.
+  adventurers: ["adventurer", "hunter", "sellsword"],
   merchants: ["merchant", "stallholder"],
   smiths: ["smith"],
   thieves: ["beggar", "labourer", "porter"],
@@ -175,7 +177,10 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
   const x = perDay(snap.perYear);
   const tries = Math.floor(x) + (rng() < x - Math.floor(x) ? 1 : 0);
   const joined: string[] = [];
-  const pool = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.faction !== facId && !r.figure && !r.persona && !r.away && !r.captive && r.death === null && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge && rowSuits(snap, r));
+  const all = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
+  // N73: only into an open place on the hall's roster (a guild of a trade); the rest as before.
+  const fac = { id: facId, kind: snap.kind, ...(snap.trade ? { trade: snap.trade } : {}) };
+  const pool = all.filter((r) => r.faction !== facId && !r.figure && !r.persona && !r.away && !r.captive && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge && rowSuits(snap, r) && opening(realm, fac, site, r.job, all));
   for (let t = 0; t < tries && pool.length > 0; t++) {
     const r = pool.splice(Math.floor(rng() * pool.length), 1)[0]!;
     const cur = r.faction ? store.people.siteDay<{ factions?: Record<string, FactionDay> }>(site, day)?.factions?.[r.faction] : undefined;
@@ -185,7 +190,9 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
     const score = snap.offer + 0.3 + 0.2 * traits.ambition + 0.3 * regard - (cur ? cur.offer + 0.2 + 0.3 * traits.loyalty : r.faction ? 0.2 + 0.3 * traits.loyalty : 0);
     if (score + 0.3 * rng() <= 0.6) continue;
     // The faction's count follows on the realm's next day (`countRows`): a place's day changes its rows, not the realm's numbers.
+    if (!opening(realm, fac, site, r.job, all)) continue;
     store.people.update(r.id, { faction: facId });
+    r.faction = facId;
     addRowRenown(realm, store, r.id, joiningRenown(snap));
     joined.push(r.id);
     tally(realm, "recruited_rows");

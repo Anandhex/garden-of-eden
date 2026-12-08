@@ -6,6 +6,9 @@ import { addRenown } from "../realm/figures.js";
 import { tally } from "../realm/log.js";
 import { isTaxDay } from "../realm/politics.js";
 import type { Realm } from "../realm/types.js";
+import { hallCap, hasRoster, holdersAt, rosterOf } from "../roles/rosters.js";
+import { watchDay } from "../roles/watch.js";
+import { endHires } from "../roles/hire.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { SiteDay } from "../people/conditions.js";
 import { TITLES } from "../titles.js";
@@ -70,11 +73,16 @@ export function officesSiteDay(realm: Realm, store: WorldStore, site: string, da
   if (!realm.settlements[site] || store.people.count(site) === 0) return;
   const rows = () => (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
   releaseRows(realm, store, rows());
+  // N73: a hall keeps only the members its roster has room for, each in a role their work fits; the rest are let go.
+  trimToRoster(realm, store, site, rows());
   payOwed(realm, store, site, day);
   // The posts the place's conditions say were waiting for a townsperson that day, and the factions recruiting here as they were that
   // day: not the realm as it is now, so a place worked out later does the same.
   const today = store.people.siteDay<SiteDay>(site, day);
   fillSitePosts(realm, site, day, store, today?.vacant ?? []);
+  // N73: the captain sets the watch's beats (weekly), and a new guard gets one.
+  watchDay(realm, store, site, day);
+  endHires(store, site, day);
   const facs = today?.factions ?? {};
   for (const [id, snap] of Object.entries(facs).sort(([a], [b]) => a.localeCompare(b))) recruitRows(realm, id, snap, site, day, store);
   skimDay(realm, day, site);
@@ -110,6 +118,30 @@ function releaseRows(realm: Realm, store: WorldStore, rows: readonly PersonRow[]
     const to = f?.mergedInto && realm.factions[f.mergedInto]?.dissolved === undefined ? f.mergedInto : null;
     store.people.update(r.id, { faction: to });
     tally(realm, "rows_released");
+  }
+}
+
+/**
+ * Townsfolk sworn to a guild with a roster (N73): one whose work fits no role, or one past what the hall here holds (the least renowned
+ * first), goes back to none. Members sworn where the guild has no hall keep their place (they moved; the guild still counts them).
+ */
+function trimToRoster(realm: Realm, store: WorldStore, site: string, rows: readonly PersonRow[]): void {
+  const sworn = new Map<string, PersonRow[]>();
+  for (const r of rows) if (r.faction) sworn.set(r.faction, [...(sworn.get(r.faction) ?? []), r]);
+  for (const [id, members] of [...sworn].sort(([a], [b]) => a.localeCompare(b))) {
+    const fac = realm.factions[id];
+    if (!fac || fac.dissolved !== undefined || !hasRoster(fac) || (fac.seat !== site && !fac.branches.includes(site))) continue;
+    const held = holdersAt(fac, members);
+    const keep = new Set<string>();
+    for (const role of rosterOf(fac)) {
+      const list = [...(held.get(role.id) ?? [])].sort((a, b) => (b.renown ?? 0) - (a.renown ?? 0) || (b.skill ?? 0) - (a.skill ?? 0) || (a.id < b.id ? -1 : 1));
+      for (const r of list.slice(0, hallCap(realm, site, role))) keep.add(r.id);
+    }
+    for (const r of members) {
+      if (keep.has(r.id) || r.figure) continue;
+      store.people.update(r.id, { faction: null });
+      tally(realm, "rows_off_roster");
+    }
   }
 }
 
