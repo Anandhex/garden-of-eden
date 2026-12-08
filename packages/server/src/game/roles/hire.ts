@@ -20,6 +20,8 @@ export interface HireData {
   until: number;
   why: string;
   employerName: string;
+  /** What the hand's work was before a beat was set for them (watchmen), given back when the hire ends. */
+  prev?: string;
 }
 
 /** Days an employer remembers a hand. */
@@ -53,19 +55,25 @@ export function hire(realm: Realm, store: Pick<WorldStore, "records">, o: { empl
   for (const r of taken) {
     store.records.put<HireData>({ id: `hire:${o.day}:${r.id}`, kind: "hire", site: o.site, a: r.id, b: o.employer.id, data: { role: o.role, inst: o.inst, wage: HAND_WAGE, until, why: o.why, employerName: o.employer.name }, since: o.day, status: "open", ended: null });
   }
+  // A guild pays from its coffer, a place (watchmen for the captain) from its treasury; `sink` takes no more than there is.
   const fac = o.inst?.startsWith("f:") ? realm.factions[o.inst.slice(2)] : undefined;
-  if (fac && fac.dissolved === undefined) {
+  const place = o.inst?.startsWith("s:") ? realm.settlements[o.inst.slice(2)] : undefined;
+  if ((fac && fac.dissolved === undefined) || place) {
     const owed = HAND_WAGE * taken.length * Math.max(1, o.days);
-    sink(realm, o.inst!, Math.min(owed, Math.max(0, Math.floor(fac.wealth))), `wages for ${taken.length} hired hand${taken.length === 1 ? "" : "s"}`, undefined, o.day);
+    sink(realm, o.inst! as `f:${string}`, owed, `wages for ${taken.length} hired hand${taken.length === 1 ? "" : "s"}`, undefined, o.day);
   }
   if (taken.length > 0) tally(realm, "hands_hired", taken.length);
   return taken;
 }
 
 /** Hires at a place whose work is over are ended (done). */
-export function endHires(store: Pick<WorldStore, "records">, site: string, day: number): number {
+export function endHires(store: Pick<WorldStore, "records" | "people">, site: string, day: number): number {
   const over = store.records.openAt<HireData>("hire", site, (h) => h.data.until < day);
-  for (const h of over) store.records.end(h.id, day, "done");
+  for (const h of over) {
+    store.records.end(h.id, day, "done");
+    // A watchman goes back to their own work.
+    if (h.data.prev !== undefined && h.a && store.people.get(h.a)?.work?.startsWith("zone:d:")) store.people.update(h.a, { work: h.data.prev });
+  }
   // A year on, an employer has forgotten a hand (and the records stay few).
   for (const h of store.records.listAt<HireData>("hire", site, (x) => x.ended !== null && x.ended < day - YEAR_DAYS)) store.records.remove(h.id);
   return over.length;

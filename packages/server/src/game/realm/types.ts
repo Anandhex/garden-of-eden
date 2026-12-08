@@ -208,6 +208,8 @@ export const SettlementSchema = z.object({
   arrears: z.number().int().min(0),
   /** Last day it was raided, by anyone. */
   lastRaided: z.number().int().optional(),
+  /** The watch called up (N72 `muster`): until this day the captain keeps `n` hired watchmen on the troubled streets. */
+  muster: z.object({ from: z.number().int(), until: z.number().int(), n: z.number().int().min(1), why: z.string() }).optional(),
   /** Day it became free of its liege (broke away), if it did. */
   freeSince: z.number().int().optional(),
   abandoned: z.boolean().optional(),

@@ -18,7 +18,9 @@ import { gangSide, settlementSide } from "./military.js";
 import type { DirectorPush, Figure, Realm, Settlement } from "./types.js";
 import { sendArrival } from "./arrivals.js";
 import { fromCrowd } from "./crowd.js";
-import { charterFailedLately } from "../office/charter.js";
+import { charterFailedLately, merge } from "../office/charter.js";
+import { memberCount } from "../office/members.js";
+import { policyAt } from "./policy.js";
 
 /**
  * An active director (N13.8). The nightly chronicle (N12) only reacts; this one
@@ -42,11 +44,13 @@ export const PUSHES_PER_DAY = 3;
  * Pushes that can start a fight (gangs, rebels, tribute, a sword sold to a war) keep realm-wide caps however big the realm: more pushes
  * must not mean more bloodshed (N56's lesson: a 4%-a-day grievance made every place rise and wars follow).
  */
-export const HEAVY: ReadonlySet<string> = new Set(["found_gang", "found_rebels", "tribute", "service"]);
+export const HEAVY: ReadonlySet<string> = new Set(["found_gang", "found_rebels", "tribute", "service", "muster", "rivalry"]);
+/** Heavy pushes a kingdom gets a day (N72 decision 2). */
+export const HEAVY_PER_KINGDOM = 1;
 export const HEAVY_PER_DAY = 2;
 /** Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`). */
 export const COOLDOWN_DAYS = 10;
-export const COOLDOWNS: Record<string, number> = { caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20 };
+export const COOLDOWNS: Record<string, number> = { caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20 };
 const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS : (COOLDOWNS[kind] ?? COOLDOWN_DAYS));
 /**
  * Most factions alive at once: past it, nobody founds a new one (splits still happen). N72: 36, was 24, which seed 1 sat at from its
@@ -138,6 +142,41 @@ function pushesOf(realm: Realm, s: Settlement, day: number, _rng: Rng, out: Cand
       sink(realm, `f:${fac.id}`, HALL_COST, `a hall in ${s.name}`, undefined, day);
       tally(realm, "branches");
       realmNews(realm, day, s.id, "faction", `${fac.name[0]!.toUpperCase()}${fac.name.slice(1)} has opened a hall in ${s.name}.`, 3, [fac.name, s.name]);
+      return true;
+    } });
+  }
+  // Muster (heavy): after a raid, or while the crown cracks down on thieves, the captain calls up watchmen for the troubled streets
+  // (roles/watch.ts `musterWatch` hires them in the place's own day, from its treasury).
+  const raided = s.lastRaided !== undefined && day - s.lastRaided <= 4;
+  const crackdown = policyAt(realm, s.id, "crackdown", day) === "on";
+  if ((raided || crackdown) && s.treasury >= 120 && !(s.muster && s.muster.until >= day)) {
+    out.push({ kind: "muster", target: s.id, reason: raided ? `${s.name} was raided and its streets are afraid` : `thieves have the run of ${s.name}'s streets`, score: 4 + (raided && day - s.lastRaided! <= 2 ? 2 : 0) + (crackdown ? 1 : 0), run: () => {
+      const n = s.kind === "village" ? 2 : s.kind === "town" ? 3 : 4;
+      s.muster = { from: day, until: day + 12, n, why: raided ? "the watch called up after the raid" : "the watch called up against the thieves" };
+      tally(realm, "musters");
+      realmNews(realm, day, s.id, "watch", `The captain of ${s.name}'s watch has called up ${n} watchmen for the ${raided ? "streets after the raid" : "streets the thieves work"}.`, 3, [s.name]);
+      return true;
+    } });
+  }
+  // Rivalry (heavy): two guilds of one trade seated within a day of each other undercut each other; when it has gone too far, the
+  // stronger buys the weaker out (N69 `merge`), or they are left at daggers drawn.
+  for (const a of Object.values(realm.factions).filter((f) => f.seat === s.id && f.dissolved === undefined && !f.charter && f.kind === "guild" && f.trade && f.trade !== "mages").sort((x, y) => x.id.localeCompare(y.id))) {
+    const b = Object.values(realm.factions)
+      .filter((f) => f.id > a.id && f.dissolved === undefined && !f.charter && f.kind === "guild" && f.trade === a.trade && f.seat && travelDays(realm, s.id, f.seat) <= 1 && (a.stances[f.id] ?? 0) > -90)
+      .sort((x, y) => x.id.localeCompare(y.id))[0];
+    if (!b) continue;
+    out.push({ kind: "rivalry", target: `${a.id}~${b.id}`, place: s.id, reason: `${a.name} and ${b.name} fight over the same ${a.trade} trade`, score: 3 + Math.max(0, -(a.stances[b.id] ?? 0)) / 40, run: () => {
+      a.stances[b.id] = Math.max(-100, (a.stances[b.id] ?? 0) - 25);
+      b.stances[a.id] = Math.max(-100, (b.stances[a.id] ?? 0) - 25);
+      for (const f of [a, b]) sink(realm, `f:${f.id}`, Math.floor(f.wealth * 0.04), `prices cut to win ${f.trade} trade from a rival`, undefined, day);
+      tally(realm, "rivalries");
+      const strength = (f: typeof a) => memberCount(realm, f) * 50 + f.wealth;
+      const [big, small] = strength(a) >= strength(b) ? [a, b] : [b, a];
+      if ((a.stances[b.id] ?? 0) <= -60 && strength(big) >= 2 * strength(small)) {
+        merge(realm, small, big, day, `undercut by ${big.name} until it could not go on`);
+        return true;
+      }
+      realmNews(realm, day, s.id, "faction", (a.stances[b.id] ?? 0) <= -60 ? `${cap(a.name)} and ${b.name} are at daggers drawn over the ${a.trade} trade.` : `${cap(a.name)} and ${b.name} are cutting their prices to win each other's custom.`, 3, [a.name, b.name]);
       return true;
     } });
   }
@@ -327,6 +366,7 @@ export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[]
   const total = [...left.values()].reduce((a, b) => a + b, 0);
   if (total < PUSHES_PER_DAY && left.size > 0) for (const k of [...left.keys()].sort()) left.set(k, left.get(k)! + Math.ceil((PUSHES_PER_DAY - total) / left.size));
   let heavy = 0;
+  const heavyBy = new Map<string, number>();
   let outlaws = 0;
   const founded = new Set<string>();
   const done: DirectorPush[] = [];
@@ -336,7 +376,7 @@ export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[]
     if ((left.get(k) ?? 0) <= 0) continue;
     if (touched.has(c.target) || (c.place && touched.has(`place:${c.place}`))) continue;
     const isHeavy = HEAVY.has(c.kind);
-    if (isHeavy && heavy >= HEAVY_PER_DAY) continue;
+    if (isHeavy && (heavy >= HEAVY_PER_DAY || (heavyBy.get(k) ?? 0) >= HEAVY_PER_KINGDOM)) continue;
     const outlaw = c.kind === "found_gang" || c.kind === "found_rebels";
     if (outlaw && outlaws >= FOUNDINGS_PER_DAY) continue;
     if (c.kind.startsWith("found_") && !outlaw && (founded.has(k) || alive >= MAX_FACTIONS)) continue;
@@ -348,7 +388,10 @@ export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[]
     // News the push caused carries the push's reason (N17: the admin view shows why).
     for (const n of realm.news) if (!n.why && Number(n.id.slice(2)) >= nextBefore) n.why = c.reason;
     realm.cooldowns[`${c.kind}:${c.target}`] = day + cooldownOf(c.kind);
-    if (isHeavy) heavy += 1;
+    if (isHeavy) {
+      heavy += 1;
+      heavyBy.set(k, (heavyBy.get(k) ?? 0) + 1);
+    }
     if (ok && outlaw) outlaws += 1;
     if (ok && c.kind.startsWith("found_")) {
       alive += 1;
