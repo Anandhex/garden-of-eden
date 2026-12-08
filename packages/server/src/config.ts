@@ -2,6 +2,32 @@
 const DAYS_PER_YEAR = Math.max(1, Number(process.env.DAYS_PER_YEAR ?? 48));
 
 export const config = {
+  /**
+   * Which model the NPCs speak through (src/llm/index.ts). "ollama" (default): a local model. "hermes": a running Hermes Agent
+   * gateway (its OpenAI-compatible API server), set to run Claude Haiku. "anthropic": Claude straight from the Anthropic API.
+   */
+  llmProvider: (["ollama", "hermes", "anthropic"].includes(process.env.LLM_PROVIDER ?? "") ? process.env.LLM_PROVIDER : "ollama") as
+    | "ollama"
+    | "hermes"
+    | "anthropic",
+  hermes: {
+    // Hermes Agent's API server: the game's own `npc` profile (every Hermes tool off), served by `hermes gateway`. "/v1" on the end is optional.
+    url: (process.env.HERMES_URL ?? "http://127.0.0.1:8642/p/npc/v1").replace(/\/+$/, "").replace(/\/v1$/, ""),
+    // API_SERVER_KEY from that profile's .env (~/.hermes/profiles/npc/.env). Never commit it.
+    key: process.env.HERMES_API_KEY ?? "",
+    // Hermes runs this provider and model for every game request, whatever its profile's default is (the npc profile's is Sonnet).
+    // HERMES_PROVIDER="" leaves the model to the profile, and HERMES_MODEL is then only a name (e.g. npc-dialogue).
+    provider: process.env.HERMES_PROVIDER ?? "anthropic",
+    model: process.env.HERMES_MODEL ?? "claude-haiku-5-5",
+    // Hermes runs its own tools and doesn't hand the game's back, so the game's tools are described in the prompt and the
+    // model answers with <tool_call> tags (HERMES_TOOLS=prompt). HERMES_TOOLS=native sends them as OpenAI `tools` instead.
+    tools: (process.env.HERMES_TOOLS === "native" ? "native" : "prompt") as "native" | "prompt",
+  },
+  anthropic: {
+    apiKey: process.env.ANTHROPIC_API_KEY ?? "",
+    model: process.env.ANTHROPIC_MODEL ?? "claude-haiku-5-5",
+    baseUrl: (process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com").replace(/\/+$/, ""),
+  },
   ollamaHost: process.env.OLLAMA_HOST ?? "http://localhost:11434",
   // Tested on an 8 GB M2: fast (~1-3 s) and the most reliable small model at tool calls.
   model: process.env.NPC_MODEL ?? "qwen3:4b-instruct",

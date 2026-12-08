@@ -65,6 +65,21 @@ An npm workspaces monorepo:
 | [`art/`](art) | The art (G6): the palette, every sprite as text, the packer, Tiled tilesets and building templates ([README](art/README.md): the grid, the palette, naming, how to add a sprite) |
 | [`protocol/`](protocol) | The view protocol for any client (G5): what each message means ([README](protocol/README.md)), [how to write a Unity or Unreal adapter](protocol/ADAPTERS.md), the JSON Schema and recordings |
 
+### Hermes Agent and Claude Haiku
+
+The NPCs can speak through [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/api-server) running Claude Haiku instead of the local Ollama model. Ollama stays the default.
+
+The game uses its own Hermes profile, `npc`, with every Hermes tool turned off (terminal, files, browser, code, web, skills, memory, delegation, cron), because player lines reach the model. `hermes gateway` serves it on the shared listener at `http://127.0.0.1:8642/p/npc/v1`, with its own `API_SERVER_KEY` in `~/.hermes/profiles/npc/.env` (the main key is refused there).
+
+1. Give the profile an Anthropic key (`ANTHROPIC_API_KEY` in `~/.hermes/profiles/npc/.env`) and start Hermes: `hermes gateway`.
+2. In the game's `.env`: `LLM_PROVIDER=hermes` and `HERMES_API_KEY=` the npc profile's `API_SERVER_KEY`.
+3. The rest defaults to that profile: `HERMES_URL=http://127.0.0.1:8642/p/npc/v1`, and every request asks Hermes for `HERMES_PROVIDER=anthropic`, `HERMES_MODEL=claude-haiku-5-5`, whatever the profile's own default model is. `HERMES_PROVIDER=` (empty) leaves the model to the profile's `config.yaml` instead. (Hermes' own side calls, such as conversation titles, use the profile's default.)
+4. Check it with `npm run model:check` (one line from a blacksmith, and the model that answered), then `npm run web` or `npm run chat`.
+
+The game sends each NPC's persona as the `system` message, with the conversation so far, on every request. Its own tools travel as `<tool_call>` tags in the text (`HERMES_TOOLS=prompt`), because Hermes runs tool calls itself rather than handing them back. Only the reply's `content` is read, never `reasoning_content`, which can talk about Hermes' own system prompt. Embeddings still use Ollama when it is there, and the hashed fallback otherwise.
+
+To skip Hermes and call Claude directly: `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` (model `ANTHROPIC_MODEL`, default `claude-haiku-5-5`).
+
 Model and settings are in [`src/config.ts`](packages/server/src/config.ts). Override with `NPC_MODEL` and `OLLAMA_HOST` in `.env` (see [`.env.example`](.env.example)). Voices: `PIPER_URL` (a running Piper server's `/synthesize`), `PIPER_BIN`, `PIPER_VOICES` (default `voices`), `PIPER_PORT` (for the npm scripts, default 5055); `FILLER_AFTER_MS` (default 3000, `0` turns filler lines off). Also: `DIRECTOR=off` (no nightly chronicle), `PLANNING=off` (no off-screen plans), `SUMMARIES=off` (no conversation summaries), `EMBED_MODEL` (default `nomic-embed-text`) and `DB_FILE` (default `saves/world.db`). Families: `ADMIN=on` (skip the this-machine check on `/admin`, N17), `NPC_MARRIAGE=off` (no courting or births among NPCs), `PREGNANCY_DAYS` (default 9); the rest is `config.family`.
 
 For recall by meaning, optionally pull a small embedding model: `ollama pull nomic-embed-text` (~270 MB). Without it, a hashed bag of words stands in (no download, works offline).
