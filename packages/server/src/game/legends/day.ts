@@ -264,11 +264,13 @@ export function nameEras(realm: Realm, st: LegendsState, day: number): Era | nul
     const last = Math.max(...e.legends.map((id) => st.legends.find((l) => l.id === id)?.last ?? e.start));
     if (day - last > config.daysPerYear) e.end = day;
   }
-  const latest = st.eras.reduce((m, e) => Math.max(m, e.start), -Infinity);
+  // A year between namings, counted from the day the last era was named: an era starts on its legend's day, which can be
+  // years back, so counting from `start` let a new era be named every day that an old legend was the biggest unnamed one.
+  const latest = st.eras.reduce((m, e) => Math.max(m, e.named ?? e.start), -Infinity);
   if (day - latest < config.daysPerYear) return null;
   const best = st.legends.filter((l) => !l.era && l.faded === undefined && l.weight >= LEGENDS.eraAt).sort((a, b) => b.weight - a.weight || a.day - b.day)[0];
   if (!best) return null;
-  const era: Era = { id: legendId(st, "er"), name: eraName(best), start: best.day, legends: [best.id], kind: best.kind };
+  const era: Era = { id: legendId(st, "er"), name: eraName(best), start: best.day, named: day, legends: [best.id], kind: best.kind };
   best.era = era.id;
   st.eras.push(era);
   return era;

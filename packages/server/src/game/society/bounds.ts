@@ -82,7 +82,13 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N50 ----
   const faith = peekFaith(realm);
   const facs = faithFactions(realm);
-  out.push({ name: "faiths-persist", phase: "N50", ok: !faith || Object.keys(faith.faiths).every((id) => realm.factions[id]?.dissolved === undefined || (realm.factions[id]?.dissolved ?? 0) > day - year), detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever` });
+  // A faith is wiped out when an established one is gone. A splinter that never got its charter (dissolved with the charter still on it:
+  // too few would pledge within the year) never was a faith of its own, and one folded into another of its creed lives on there.
+  const faithsWiped = Object.keys(faith?.faiths ?? {}).filter((id) => {
+    const f = realm.factions[id];
+    return f?.dissolved !== undefined && f.dissolved <= day - year && !f.charter && !f.mergedInto;
+  });
+  out.push({ name: "faiths-persist", phase: "N50", ok: !faith || faithsWiped.length === 0, detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever${faithsWiped.length ? `; wiped out: ${faithsWiped.map((id) => realm.factions[id]!.name).slice(0, 4).join(", ")}` : ""}` });
   const omens = (realm.news ?? []).filter((n) => n.kind === "omen").length;
   out.push({ name: "omens-rare", phase: "N50", ok: (faith?.omens.length ?? 0) <= 24, detail: `${faith?.omens.length ?? 0} omens kept, ${omens} in the news` });
   const persecutions = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "heresy").length;
@@ -158,7 +164,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const places = Object.values(realm.settlements).filter((x) => !x.way && !x.abandoned).length;
   const roseAt = new Set(risings.map((b) => b.site));
   out.push({ name: "revolts-not-constant", phase: "N56", ok: perKingdomYear <= 6 && (years < 4 || roseAt.size <= Math.max(3, places * 0.5)), detail: `${risings.length} risings in ${years.toFixed(1)} years (${perKingdomYear.toFixed(2)} a kingdom a year), in ${roseAt.size} of ${places} places` });
-  const idle = bands.filter((b) => b.ended === null && day - b.data.grew > year + 4);
+  // As of the place's own last day: a place nobody has lived in since (not on the player's way, no journey through it) has not yet
+  // had the days in which its band would fade, and dissolves it when it is next caught up, as the soldiers above go home.
+  const idle = bands.filter((b) => b.ended === null && Math.min(day, (b.site && store.people.seq(b.site).stepped) || day) - b.data.grew > year + 4);
   out.push({ name: "bands-dissolve", phase: "N56", ok: idle.length === 0, detail: `${bands.filter((b) => b.ended === null).length} bands sworn, ${idle.length} idle for more than a year` });
   // ---- N58 ----
   const curfews = Object.values(realm.kingdoms).filter((k) => !k.fallen && k.policy?.curfew?.value === "dusk" && day - k.policy.curfew.since > 2 * year);

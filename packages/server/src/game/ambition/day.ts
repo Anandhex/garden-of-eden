@@ -159,6 +159,31 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
         }
       }
 
+      // ---- 1b. A place shrunk by war, plague or flight keeps fewer shops: once a year, where a trade has more than its custom keeps
+      // and one to spare, the least skilled keepers shut theirs until it keeps no more than its custom (a town at war lost half its people
+      // over a few years and kept every shop it had: N40's shops-bounded).
+      if (careerYearDay(site, day)) {
+        const byTrade = new Map<string, PersonRow[]>();
+        for (const { who, row } of careers.holdersOf(`shop:${site}:`)) {
+          if (row.site !== site || row.job.endsWith(":unlicensed")) continue;
+          const r = rows.get(who);
+          if (!r || r.death !== null) continue;
+          const tr = row.job.split(":")[2]!;
+          byTrade.set(tr, [...(byTrade.get(tr) ?? []), r]);
+        }
+        for (const [tr, keepers] of [...byTrade].sort((a, b) => a[0].localeCompare(b[0]))) {
+          const keeps = Math.max(1, Math.round(place.population / (TRADES[tr as keyof typeof TRADES]?.demand ?? 100)));
+          if (keepers.length <= keeps + 1) continue;
+          const shut = keepers.sort((a, b) => (a.skill ?? 0) - (b.skill ?? 0) || byId(a, b)).slice(0, keepers.length - keeps);
+          for (const r of shut) {
+            careers.endJob(r.id, JOBS.shop(site, tr), day);
+            patch(r.id, { shop: null });
+            place.shops.set(tr, Math.max(0, (place.shops.get(tr) ?? 1) - 1));
+            emit({ kind: "closed-shop", actor: r.id, site, day, details: `${r.name} shut their ${TRADES[tr as keyof typeof TRADES]?.shop ?? "shop"} in ${s.name}: too few left to buy`, importance: 3 });
+          }
+        }
+      }
+
       // ---- 2. Careers never worked out ----
       for (const id of ids) {
         const r = rows.get(id)!;

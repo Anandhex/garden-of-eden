@@ -284,6 +284,13 @@ export class WorldStore {
     return this.sql(`SELECT kind, actor, target FROM events WHERE site = ? AND day = ? AND id LIKE '%-choice:%' ORDER BY hour, id`).all(site, day) as Array<{ kind: string; actor: string; target: string }>;
   }
 
+  /** How many events of a kind had someone as their target between two days (after `after`, before `before`): no limit, so whatever
+   * else happened to them, or in what order other places' days were worked out, the answer is the same. */
+  countTargeted(who: string, kind: string, after: number, before: number): number {
+    const row = this.sql("SELECT COUNT(*) AS n FROM events WHERE target = ? AND kind = ? AND day > ? AND day < ?").get(who, kind, after, before) as { n: number };
+    return row.n;
+  }
+
   /** The latest `limit` events involving someone (as actor or target), oldest first. */
   eventsAbout(who: string, limit = 100): GameEvent[] {
     const rows = this

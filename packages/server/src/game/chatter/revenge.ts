@@ -37,9 +37,11 @@ export const REVENGE = {
   faded: 0.15,
   /** The share of the weight settled that the target now holds against the avenger. */
   backlash: 0.5,
-  /** Days someone just paid back is left alone (others with a grudge against them wait, and their grudge cools meanwhile), and days
-   * someone who just took revenge waits before taking the next. */
-  respite: 7,
+  /** Days someone just paid back is left alone (others with a grudge against them wait, and their grudge cools meanwhile) and nurses
+   * it before hitting back themselves, and days
+   * someone who just took revenge waits before taking the next: a season, so one person's string of grudges doesn't keep a
+   * place at it (N37's `revenge-bounded`; a week let it). */
+  respite: 12,
 } as const;
 
 /**
@@ -119,8 +121,9 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
       // Someone who isn't one of the townsfolk (a realm figure: a lord, an enemy ruler; the player): held against them while they live, but
       // not a target for townsfolk revenge (N45, N52, N55 leave such grudges). Kept, not acted on here.
       if (!other && (g.against === "player" || ctx.realm.figures[g.against]?.alive)) continue;
-      // Dead by this day: a place caught up late sees deaths that came after the day it is working out, and they settle nothing yet.
-      const gone = !other || (other.death !== null && (parseDeath(other.death)?.day ?? 0) <= day);
+      // Dead before this day: a place caught up late sees deaths that came after the day it is working out, and they settle nothing yet;
+      // and a death today in another place (one away there, killed in a raid) is seen tomorrow, whichever place is worked out first.
+      const gone = !other || (other.death !== null && (parseDeath(other.death)?.day ?? 0) < day);
       if (gone) store.social.settle(g.id, day);
       else live.push(g);
     }
@@ -140,7 +143,7 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
       if (goal.since < day && left >= REVENGE.actAt) {
         const target = store.people.get(goal.target);
         // They can only reach someone of their own place; if the other has gone away, the goal waits (it fades as the hatred does).
-        if (target && target.death === null && target.site === row.site && !target.away && !row.away && !paidBackLately(store, target.id, day) && !tookRevengeLately(store, row.id, day)) {
+        if (target && target.death === null && target.site === row.site && !target.away && !row.away && !paidBackLately(store, target.id, day) && !tookRevengeLately(store, row.id, day) && !paidBackLately(store, row.id, day)) {
           actOnVendetta(ctx, row, target, goal, live.filter((g) => g.against === target.id), day);
           out.acted++;
           continue;
