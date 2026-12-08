@@ -17,6 +17,7 @@ import { enchantedOf, makeEnchanted } from "./enchant.js";
 import { forbiddenHere, giftCell, giftOf, lawOfSchool, magicAt, magicOf, peekMagic, rollGift, schoolOfPeople, type Gift } from "./model.js";
 import { foundMageGuilds, guildSiteDay, guildTeacher, mageGuildAt } from "./guild.js";
 import { crownsHireMagesDay, healerHiredDay } from "./hire.js";
+import { pruneRogues, rogueSiteDay } from "./rogue.js";
 
 /**
  * Magic in a place's day (N51): gifts show in childhood (odd things happen; the household and neighbours know); a village's first gifted
@@ -35,8 +36,8 @@ export function giftLevel(ctx: LifeCtx, r: PersonRow): number {
   return rollGift(ctx.realm.seed, r.id, pg);
 }
 
-export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: number): { shown: string[]; taken: string[]; hunted: string[] } {
-  const out = { shown: [] as string[], taken: [] as string[], hunted: [] as string[] };
+export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: number): { shown: string[]; taken: string[]; hunted: string[]; rogues?: ReturnType<typeof rogueSiteDay> } {
+  const out: { shown: string[]; taken: string[]; hunted: string[]; rogues?: ReturnType<typeof rogueSiteDay> } = { shown: [], taken: [], hunted: [] };
   if (!config.society.magic) return out;
   const { realm, store } = ctx;
   const site = step.site;
@@ -62,7 +63,7 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
   const own = schoolOfPeople(s.species);
   const witch = rows.find((r) => giftOf(r)?.role === "hedge");
   if (!witch && ((s.kind !== "capital" && s.kind !== "city") || own)) {
-    const first = rows.filter((r) => r.job !== "child" && isGrown(r.species, ageFrom(r.born_day, day)) && giftLevel(ctx, r) >= 1).sort((a, b) => a.id.localeCompare(b.id))[0];
+    const first = rows.filter((r) => r.job !== "child" && giftOf(r)?.role !== "rogue" && !giftOf(r)?.coven && isGrown(r.species, ageFrom(r.born_day, day)) && giftLevel(ctx, r) >= 1).sort((a, b) => a.id.localeCompare(b.id))[0];
     const taught = own ? { [own.id]: 2, healing: 1 } : { healing: 2, growth: 1 };
     if (first) set(first, { ...(giftOf(first) ?? { gift: giftLevel(ctx, first), schools: {} }), schools: { ...taught, ...(giftOf(first)?.schools ?? {}) }, role: "hedge", shown: giftOf(first)?.shown ?? day });
   }
@@ -100,6 +101,9 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
   // ---- A mages' guild's day (testing, joining, trials), and the sick here tended by a healer the place hires ----
   guildSiteDay(ctx, site, rows, day);
   healerHiredDay(ctx, site, rows, day);
+
+  // ---- Rogue mages and covens (N51 rogues and cults): a season's day of the place's own ----
+  if ((day + Math.floor(unitFor(realm.seed, "rogue-day", site) * seasonDays())) % seasonDays() === 0) out.rogues = rogueSiteDay(ctx, site, (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away), day);
 
   // ---- Witch hunts: where a school is burned, those known to work it are denounced ----
   for (const r of rows) {
@@ -170,6 +174,7 @@ export function magicRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
   foundMageGuilds(realm, day);
   crownsHireMagesDay(realm, day);
   st.divinations = st.divinations.filter((d) => day - d.day < 4 * seasonDays());
+  if (day % seasonDays() === 0) pruneRogues(realm, day);
   if (store) mageEnchantsDay(realm, store, day);
 }
 

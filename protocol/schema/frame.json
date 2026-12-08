@@ -523,7 +523,10 @@
               "guards",
               "boarded",
               "memorial",
-              "war_grave"
+              "war_grave",
+              "notice",
+              "sabotaged",
+              "gibbet"
             ]
           },
           "x": {

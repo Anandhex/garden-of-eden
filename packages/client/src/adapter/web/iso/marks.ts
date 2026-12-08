@@ -81,6 +81,20 @@ export class IsoMarks {
           flag.rotation.y = this.ctx.yaw;
           break;
         }
+        case "notice":
+          // A threat nailed up (N56): a pale sheet on a post.
+          add(new THREE.BoxGeometry(0.06, 1.2, 0.06), mat(0x5a4a3a), x + 0.5, 0.6, z + 0.5);
+          add(new THREE.BoxGeometry(0.35, 0.45, 0.03), mat(0xe8dfc8), x + 0.5, 1.0, z + 0.54);
+          break;
+        case "sabotaged":
+          // Sabotage (N56): scorched, fouled ground by what was struck.
+          ground(0x2a201a, 0.6);
+          break;
+        case "gibbet":
+          // After a rising put down (N56): a gibbet in the square.
+          add(new THREE.BoxGeometry(0.12, 2.6, 0.12), mat(0x4a3a2a), x + 0.3, 1.3, z + 0.5);
+          add(new THREE.BoxGeometry(0.9, 0.1, 0.1), mat(0x4a3a2a), x + 0.7, 2.55, z + 0.5);
+          break;
         default:
           ground(0xc0b090, 0.25);
       }

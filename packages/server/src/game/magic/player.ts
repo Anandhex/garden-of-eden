@@ -9,6 +9,7 @@ import { cast, type Cast } from "./cast.js";
 import { forbiddenHere, giftOf, magicAt, rollGift, schoolById, spellById, spells } from "./model.js";
 import { ENCHANT_WORDS, enchantItem, enchantmentOf, kindForSchool } from "./enchant.js";
 import { guildTeacher, mageGuildAt } from "./guild.js";
+import { seasonDays as seasonDaysOf } from "../weather.js";
 
 /**
  * The player's magic (N51 step 7): a gift rolled at the start (low odds; or never), learned from a teacher (a hedge witch, for coin),
@@ -115,6 +116,47 @@ export function borderCheck(ctx: LifeCtx, p: PlayerState, from: string, to: stri
 }
 
 export { spells };
+
+/** Forbidden books the player could read (N51 rogues): a grimoire of each forbidden school they carry. */
+export const BOOKS: Record<string, string> = { grimoire_necromancy: "necromancy", grimoire_blood: "blood" };
+/** What reading one does: a rank a season at most, and a mark on whoever reads it. */
+export const BOOK_CORRUPTION = 0.1;
+export const BOOK_STRIKES = 0.25;
+
+/** The forbidden books in the player's pack. */
+export const booksOf = (p: PlayerState): string[] => Object.keys(BOOKS).filter((k) => (p.inventory?.[k] ?? 0) > 0);
+
+/**
+ * The player reads a forbidden book (N51 decision 4, "a forbidden book"): with the gift, its art to the next rank (as far as the gift
+ * goes, a rank a season), a mark that stays (corruption), and a chance the reading turns on them. Without the gift, the words are only
+ * words. Read where the art is a crime with people looking, it is a sorcery case.
+ */
+export function readBook(ctx: LifeCtx, p: PlayerState, book: string, site: string, day: number, onlookers: string[], rng: Rng): { ok: boolean; lines: string[]; caseId?: string } {
+  const school = BOOKS[book];
+  if (!school || (p.inventory?.[book] ?? 0) <= 0) return { ok: false, lines: ["You have no such book."] };
+  const m = magicOfPlayer(ctx.realm.seed, p) as PlayerMagic & { readBook?: number };
+  const words = schoolById(school)?.words ?? school;
+  if (m.gift <= 0) return { ok: false, lines: [`You turn the pages of the ${words} book by candlelight. The letters crawl, and mean nothing to you.`] };
+  const season = seasonDaysOf();
+  if (m.readBook !== undefined && day - m.readBook < season) return { ok: false, lines: ["You've taken all you can from it for now. The rest won't come yet."] };
+  const rank = m.schools[school] ?? 0;
+  if (rank >= Math.min(4, m.gift + 1)) return { ok: false, lines: ["There's nothing more in it that your gift can hold."] };
+  m.readBook = day;
+  m.schools[school] = rank + 1;
+  m.corruption = Math.min(1, Math.round(((m.corruption ?? 0) + BOOK_CORRUPTION) * 100) / 100);
+  const lines = [`You read the ${words} book through the night. By dawn you know it to rank ${rank + 1}, and something of it knows you.`];
+  if (rng() < BOOK_STRIKES) {
+    const hurt = Math.max(1, Math.round(p.maxHp * 0.15));
+    p.hp = Math.max(1, p.hp - hurt);
+    lines.push(`A page bites back: you wake on the floor, cold to the bone (−${hurt} HP).`);
+  }
+  if (forbiddenHere(ctx.realm, site, school, day) && onlookers.length > 0) {
+    recordLifeEvent(ctx.realm, ctx.store, { kind: "spell", actor: "player", site, day, key: `player:book:${day}`, details: `${p.name} was seen poring over a book of ${words}`, importance: 5, witnesses: onlookers });
+    const caseId = openPlayerCase(ctx, p, "sorcery", site, day, onlookers);
+    return { ok: true, lines: [...lines, "People saw what you were reading. Here, that's sorcery."], caseId };
+  }
+  return { ok: true, lines };
+}
 
 /** What a hedge witch charges to bless something (N51 magical things). */
 export const BLESS_FEE = 80;

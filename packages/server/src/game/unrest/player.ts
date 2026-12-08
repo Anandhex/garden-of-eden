@@ -14,7 +14,7 @@ import { addFaction } from "../realm/generate.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { FactionKind, Realm, RealmFaction } from "../realm/types.js";
 import { oppresses } from "./totals.js";
-import { factionSeason } from "./orders.js";
+import { factionSeason, guardSeat } from "./orders.js";
 import { transfer } from "../realm/ledger.js";
 import { config } from "../../config.js";
 
@@ -69,6 +69,11 @@ export interface PlayerFactionState {
   /** The last day a trading house traded, and the wars a company has fought in (unrest/orders.ts). */
   tradedOn?: number;
   served?: Array<{ kingdom: string; war: string; day: number; n: number; weighed?: boolean }>;
+  /** Standing guard over the seat (the defend order, unrest/orders.ts): who, until when, and the fights it has had. */
+  guard?: { by: string[]; from: number; until: number; fought?: Array<{ day: number; against: string; won: boolean }> };
+  /** The last day a liberation group freed slaves on the player's order, and how many it has freed. */
+  freedOn?: number;
+  freed?: number;
   log: Array<{ day: number; text: string }>;
 }
 
@@ -291,6 +296,8 @@ export function playerFactionsDay(realm: Realm, store: WorldStore, day: number):
       note(st, day, `${r.name} deserted${unpaid > 0 ? ` (unpaid for ${unpaid} days)` : ""}`);
     }
     fac.rows = Object.keys(st.members).length;
+    // Standing guard (the defend order): a raid on the seat is fought.
+    guardSeat(ctx, st, day);
     // Each season: splits, and how the crown and the other factions treat it (unrest/orders.ts).
     if (day % Math.max(4, Math.round(config.daysPerYear / 4)) === 0) factionSeason(realm, store, st, day);
     if (st.betrayed) continue;
@@ -321,9 +328,17 @@ function betray(ctx: LifeCtx, st: PlayerFactionState, r: PersonRow, day: number,
   const why = parts.filter(([k]) => k !== "loyalty").map(([k]) => k).join(", ");
   st.betrayed = { by: r.id, day, why, parts };
   delete st.members[r.id];
-  // The lord's men raid the seat: members there are taken for sedition, the stores seized.
+  // The lord's men raid the seat: members there are taken for sedition, the stores seized. Unless the band stands guard (the defend order),
+  // and beats them off.
   const taken: string[] = [];
   const guards = (store.people.loadSite(s.id, "full") as PersonRow[]).filter((x) => x.death === null && x.job === "guard").map((x) => x.id).slice(0, 3);
+  const held = defended(ctx, st, `${head ? head.name : "the watch"}'s men`, guards.length, day);
+  if (held) {
+    recordLifeEvent(realm, store, { kind: "exposure", actor: r.id, ...(head?.person ? { target: head.person } : {}), site: s.id, day, details: `${r.name} sold ${fac.name} to ${head ? head.name : "the watch"}, but the band stood guard and beat the raid off.`, importance: 5, key: `${st.id}:betrayed`, why });
+    realmNews(realm, day, s.id, "band", `${head ? head.name : "The watch"}'s men raided the hideout of ${fac.name} in ${s.name} on ${r.name}'s word, and were beaten off by the band on guard.`, 5, [s.name, fac.name], { why });
+    note(st, day, `${r.name} betrayed the band (${why}); the guard beat the raid off`);
+    return;
+  }
   for (const m of membersHere(ctx, st).filter((x) => x.site === s.id).slice(0, 4)) {
     const id = `case:sedition:${st.id}:${m.id}`;
     if (!store.records.has(id)) store.records.put<CaseData>({ id, kind: "case", site: s.id, a: r.id, b: m.id, since: day, status: "open", ended: null, data: { crime: "sedition", accused: m.id, accuser: r.id, witnesses: [r.id, ...guards], text: `sworn to ${fac.name}` } });
@@ -336,6 +351,26 @@ function betray(ctx: LifeCtx, st: PlayerFactionState, r: PersonRow, day: number,
   recordLifeEvent(realm, store, { kind: "exposure", actor: r.id, ...(head?.person ? { target: head.person } : {}), site: s.id, day, details: `${r.name} sold ${fac.name} to ${head ? head.name : "the watch"}.`, importance: 6, key: `${st.id}:betrayed`, why });
   realmNews(realm, day, s.id, "band", `${head ? head.name : "The watch"}'s men raided the hideout of ${fac.name} in ${s.name}: ${r.name} sold them out, and ${taken.length} were taken.`, 5, [s.name, fac.name], { why });
   note(st, day, `${r.name} betrayed the band (${why}); ${taken.length} taken`);
+}
+
+/**
+ * The band stands guard over its seat (the defend order) and a force comes against it: those on guard who are still with the band fight it.
+ * Returns true when they beat it off. A win is a victory and loyalty for those who stood; a loss is a defeat. Exported for the seat's raids.
+ */
+export function defended(ctx: LifeCtx, st: PlayerFactionState, against: string, force: number, day: number): boolean {
+  const g = st.guard;
+  if (!g || day < g.from || day > g.until) return false;
+  const on = g.by.filter((id) => st.members[id] && ctx.store.people.get(id)?.death === null);
+  if (on.length === 0) return false;
+  const strength = on.length + 1;
+  const won = streamFor(ctx.realm.seed, "pf-defend", st.id, against, day)() < Math.max(0.1, Math.min(0.9, strength / (strength + Math.max(1, force) * 1.2)));
+  (g.fought ??= []).push({ day, against, won });
+  if (won) {
+    st.victories++;
+    for (const id of on) st.members[id]!.loyalty = Math.min(100, st.members[id]!.loyalty + 6);
+  } else st.defeats++;
+  note(st, day, `${on.length} on guard ${won ? "beat off" : "could not hold against"} ${against}`);
+  return won;
 }
 
 export function playerFactionView(realm: Realm, store: WorldStore, p: Pick<PlayerState, "society">): { name: string; kind: string; seat: string; owed: number; stores: number; bounty?: number; members: Array<{ id: string; name: string; rank: string; loyalty: number; wage: number }>; log: string[] } | null {

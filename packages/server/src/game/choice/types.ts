@@ -148,8 +148,22 @@ export interface ChoiceCtx {
   ambition?: AmbitionCtx;
   /** Their faith's tenets and how devout they are (N50): small parts on the actions the tenets speak to. */
   faith?: { tenets: string[]; devotion: number };
+  /** A mage's art as the menu reads it (N51, the `cast` action): the spells they know, which are a crime here, how far a forbidden art has them. */
+  magic?: MagicCtx;
   /** Secrets they know about others (N46): what each is, about whom, how bad, and whether they already have a demand on it. */
   secrets?: KnownSecret[];
+}
+
+/** A mage's spells as choosing reads them (N51 decision 7: mages act through N38). */
+export interface MagicCtx {
+  spells: Array<{ id: string; name: string; kind: string; school: string; crime: boolean }>;
+  corruption: number;
+  /** A rogue: works a forbidden art in secret (game/magic/rogue.ts). */
+  rogue: boolean;
+  /** A sickness is in the place (N61): someone with healing could tend it. */
+  sickHere: boolean;
+  /** Their place's hedge witch (or wise one): the place looks to them. */
+  hedge: boolean;
 }
 
 /** A secret someone knows about another (N46), as choosing reads it. */
@@ -205,6 +219,8 @@ export interface Deed {
   leave?: boolean;
   /** The target is knocked senseless for a while (talkers): never killed. */
   knockOut?: boolean;
+  /** A spell worked (N51 `cast`): the host casts it (cost, risk, corruption, a crime seen), and a misfire spoils the deed. */
+  cast?: { spell: string };
   /** The target is the one who comes off worse (a fight): the actor takes the harm instead. */
   lost?: boolean;
 }
