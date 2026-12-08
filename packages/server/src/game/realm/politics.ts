@@ -1,7 +1,7 @@
 import { fromCrowd } from "./crowd.js";
 import { fromTransit, toTransit } from "./ledger.js";
 import { config } from "../../config.js";
-import type { Rng } from "../dice.js";
+import { streamFor, unitFor, type Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { addDeed, addRenown, leaderRole, residents, titled } from "./figures.js";
 import { foundFaction, join, leave, standing } from "./factions.js";
@@ -52,12 +52,20 @@ export function willPay(realm: Realm, s: Settlement): boolean {
 /** Taxes: from the bottom of the chain up. Then tributes and wages (treaties). */
 export function taxDay(realm: Realm, day: number, rng: Rng): void {
   const order = [...SETTLEMENT_KINDS];
-  const places = Object.values(realm.settlements).filter((s) => !s.abandoned && s.liege).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  // A waystation (an inn and a few houses on the road) keeps no coffers of its own to tax: its lord sent men every tax day to take
+  // the arrears by force, and lost a hundred of his own people a year doing it (N31's marks-bounded: the graves of the raiders).
+  const places = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.way && s.liege).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   for (const s of places) {
     const liege = realm.settlements[s.liege!];
     if (!liege || liege.abandoned) continue;
     const war = s.kingdom && warOf(realm, `k:${s.kingdom}`) ? WAR_TAX : 0;
     if (!willPay(realm, s)) {
+      // A place with nothing to give is let off for the year: its lord's men raided a village too poor to pay every tax day, burned the
+      // fields it would have paid from, and carried off nothing (N26G's fields-feed, N22's food-band). A head who won't pay is another matter.
+      if (s.treasury < 20 || s.prosperity < 18) {
+        tally(realm, "taxes_remitted");
+        continue;
+      }
       s.arrears += 1;
       tally(realm, "unpaid");
       if (s.arrears >= 2) collect(realm, s, liege, day, rng);
@@ -208,6 +216,29 @@ export function courtDay(realm: Realm, day: number, rng: Rng): void {
     }
   }
   refreshHierarchy(realm);
+}
+
+/** A day's chance that a village or hamlet with no hunter left raises one from its own people (about once a season). */
+export const HUNTER_RISES = 1 / 12;
+
+/**
+ * Someone always takes up the bow: a village or hamlet whose hunters are all dead (fallen defending it, lost in a nest they went to
+ * clear) has one of its own people take their place. Without it the realm's hunters only ever died, four in five by the tenth year
+ * (N42's adventurer-deaths), and the places they kept were left to the wolves.
+ */
+export function huntersDay(realm: Realm, day: number): void {
+  const hunting = new Set(Object.values(realm.figures).filter((f) => f.alive && f.role === "hunter" && f.home).map((f) => f.home!));
+  for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (s.abandoned || s.fallen || s.way || s.species || (s.kind !== "hamlet" && s.kind !== "village") || s.population < 15 || hunting.has(s.id)) continue;
+    if (unitFor(realm.seed, "hunter-rises", s.id, day) >= HUNTER_RISES) continue;
+    const rng = streamFor(realm.seed, "hunter", s.id, day);
+    const why = `took up the bow for ${s.name}`;
+    const f = fromCrowd(realm, rng, { role: "hunter", home: s.id, tier: rng() < 0.5 ? "G" : "F", age: 18 + Math.floor(rng() * 15) }, day, { site: s.id, jobs: ["hunter", "labourer", "farmer", "carter", "miner"], why, ref: `hunter:${s.id}` });
+    if (!f) continue;
+    addDeed(f, why);
+    hunting.add(s.id);
+    tally(realm, "hunters_risen");
+  }
 }
 
 /** Make someone head of a settlement (and ruler of its kingdom, at a capital). */

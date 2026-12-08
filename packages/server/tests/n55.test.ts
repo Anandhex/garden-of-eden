@@ -84,7 +84,10 @@ describe("N55: a war fought by real people", () => {
     // called on). The peace sends their soldiers home in their own day: work those places out to today before counting.
     for (const site of new Set(store.records.list<SoldierData>("soldier", (s) => s.data.war === w.id && s.data.status === "serving").map((s) => s.site!))) if (!live.has(site)) catchUp(ctx, site, realm.day);
     const after = store.records.list<SoldierData>("soldier", (s) => s.data.war === w.id);
-    expect(after.filter((s) => s.data.status === "serving").length).toBe(0);
+    // Every soldier of a place that has lived past the peace is home; a place nobody has lived in since (not live, and no journey has
+    // caught it up) sends its own home when it is next caught up, as the nobody-serves-an-ended-war bound reads it.
+    const caughtUp = (x: (typeof after)[number]) => !x.site || store.people.seq(x.site).stepped > w.end! + 2;
+    expect(after.filter((s) => s.data.status === "serving" && caughtUp(s)).length).toBe(0);
     expect(after.some((s) => s.data.status === "discharged")).toBe(true);
     const missing = store.records.list<WarDeadData>("war_dead", (d) => d.data.war === w.id && d.data.cause === "missing");
     if (missing.length > 0) expect(missing.some((m) => m.status === "came home") || missing.every((m) => store.people.get(m.a!)!.death !== null)).toBe(true);

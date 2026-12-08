@@ -1,9 +1,10 @@
+import { config } from "../../config.js";
 import { fromCrowd } from "./crowd.js";
 import { newId } from "./ids.js";
 import { mint, sink, transfer } from "./ledger.js";
 import type { WorldStore } from "../db.js";
 import { seededRng, unitFor, type Rng } from "../dice.js";
-import { charterDay, minimumDay, startCharter } from "../office/charter.js";
+import { charterDay, splinterDay, minimumDay, startCharter } from "../office/charter.js";
 import { memberCount } from "../office/members.js";
 import { cofferMod } from "../office/posts.js";
 import { fadeGlory, figureJoined, prestigeOf } from "../office/prestige.js";
@@ -184,7 +185,7 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
     // A charter gathers its members or fails; a chartered guild under its minimum for a season folds (N69).
     if (fac.charter) {
       if (charterDay(realm, fac, day) === "failed") continue;
-    } else if (minimumDay(realm, fac, day) !== null) continue;
+    } else if (minimumDay(realm, fac, day) !== null || splinterDay(realm, fac, day) !== null) continue;
     // Income: townsfolk members' dues come in with their work, more with halls (figures pay theirs on tax day: game/office/treasury.ts).
     if (fac.kind === "guild" || fac.kind === "association" || fac.kind === "order" || fac.kind === "cult") mint(realm, `f:${fac.id}`, rowDues(fac, cofferMod(realm, `f:${fac.id}`)) * (fac.shaken !== undefined && day < fac.shaken ? 0.7 : 1), "members' dues", undefined, day);
     if (fac.kind === "rebels") mint(realm, `f:${fac.id}`, (ms.length + (fac.rows ?? 0)) * 2, "members' dues", undefined, day);
@@ -209,6 +210,26 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
   }
 }
 
+/**
+ * A faction that split off within the last two years is still finding its feet: its people came over for its leader, and no rival among
+ * them breaks away again yet. Without this one order split into "the New New Free Liora's Order" and a dozen more in a few years, and
+ * the realm's factions ran past the director's ceiling (N22's factions-band).
+ */
+const settled = (fac: RealmFaction, day: number): boolean => !fac.parent || day - fac.founded >= 2 * config.daysPerYear;
+
+/** The most factions of one kind (and trade) a place holds before its malcontents stop breaking away and fight it out inside. */
+export const SPLIT_ROOM = 2;
+
+/**
+ * Whether a faction can split now: it is settled, and its seat doesn't already hold `SPLIT_ROOM` of its kind and trade. One realm's church order
+ * split into eleven "Free", "Reformed" and "New" orders at its seat in ten years, each big enough to last (N22's factions-band).
+ */
+export function roomToSplit(realm: Realm, fac: RealmFaction, day: number): boolean {
+  if (!settled(fac, day)) return false;
+  const kind: FactionKind = fac.kind === "crown" ? "rebels" : fac.kind;
+  return Object.values(realm.factions).filter((x) => x.dissolved === undefined && x.kind === kind && x.seat === fac.seat && x.trade === fac.trade).length < SPLIT_ROOM;
+}
+
 /** The best member leads; a close, ambitious rival may break away with followers. */
 function succeed(realm: Realm, fac: RealmFaction, ms: Figure[], day: number, rng: Rng): void {
   const [first, second] = ms.filter((f) => !f.talks);
@@ -222,7 +243,7 @@ function succeed(realm: Realm, fac: RealmFaction, ms: Figure[], day: number, rng
   first.superior = null;
   addRenown(first, 5);
   realmNews(realm, day, fac.seat, "leader", `${first.name} now leads ${fac.name}.`, fac.kind === "crown" ? 7 : 4, [first.name, fac.name]);
-  if (second && fac.kind !== "crown" && standing(first, fac.kind) - standing(second, fac.kind) < 8 && second.ambition > 0.6 && rng() < 0.6) {
+  if (second && fac.kind !== "crown" && roomToSplit(realm, fac, day) && standing(first, fac.kind) - standing(second, fac.kind) < 8 && second.ambition > 0.6 && rng() < 0.6) {
     split(realm, fac, second, day, rng, `${second.name} would not follow ${first.name}`);
   }
 }
@@ -232,7 +253,7 @@ function succeed(realm: Realm, fac: RealmFaction, ms: Figure[], day: number, rng
  * one is likelier to; `chance` overrides the day's chance (a defeat runs the check at once).
  */
 export function maybeSplit(realm: Realm, fac: RealmFaction, day: number, rng: Rng, chance = SPLIT_CHANCE): RealmFaction | null {
-  if (fac.members.length < 3 || !fac.leader) return null;
+  if (fac.members.length < 3 || !fac.leader || !roomToSplit(realm, fac, day)) return null;
   const leader = realm.figures[fac.leader];
   if (!leader?.alive) return null;
   const bar = fac.shaken !== undefined && day < fac.shaken ? 0.55 : 0.45;

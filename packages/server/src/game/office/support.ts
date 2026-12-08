@@ -3,7 +3,7 @@ import { hateOn } from "../chatter/grievance.js";
 import { feelings } from "../chatter/rel.js";
 import { streamFor } from "../dice.js";
 import { outlookOf } from "../people/outlook.js";
-import { foundFaction, membersOf, split, standing } from "../realm/factions.js";
+import { foundFaction, membersOf, roomToSplit, split, standing } from "../realm/factions.js";
 import { addDeed, addRenown, residents, titled } from "../realm/figures.js";
 import { realmNews, tally } from "../realm/log.js";
 import { install } from "../realm/politics.js";
@@ -203,8 +203,25 @@ export function challenge(realm: Realm, f: Figure, day: number, store: WorldStor
     voteOut(realm, fac, f, rival, day, why);
     return true;
   }
+  // No room for another of its kind (or it split off itself only lately): the rival puts them out from within instead.
+  if (!roomToSplit(realm, fac, day)) {
+    putOut(realm, fac, f, rival, day, why);
+    return true;
+  }
   split(realm, fac, rival, day, streamFor(realm.seed, "challenge", f.id, day), `${rival.name} would no longer follow ${f.name}: ${why}`);
   return true;
+}
+
+/** A rival puts a faction's leader out and leads it themselves. */
+function putOut(realm: Realm, fac: RealmFaction, old: Figure, by: Figure, day: number, why: string): void {
+  fac.leader = by.id;
+  by.superior = null;
+  for (const m of membersOf(realm, fac)) if (m.id !== by.id) m.superior = by.id;
+  addRenown(old, -5);
+  addRenown(by, 5);
+  addDeed(old, `was put out as head of ${fac.name}`);
+  addDeed(by, `took ${fac.name} from ${old.name}`);
+  realmNews(realm, day, fac.seat, "challenge", `${by.name} has put ${old.name} out as head of ${fac.name}, and leads it now.`, 5, [fac.name, old.name, by.name], { why });
 }
 
 /** A guild's masters vote their master out: the best-standing of them takes the chair. */
