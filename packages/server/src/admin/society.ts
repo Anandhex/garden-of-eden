@@ -3,6 +3,7 @@ import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
 import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
 import { lawLines, type LawLine } from "../game/realm/laws.js";
+import { directorCardSections } from "./director.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
 import { crimes } from "../game/law/sentence.js";
@@ -228,6 +229,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
   // N74 step 1: every kingdom's laws, and every faith.
   sections.push(...lawsCardSections(ctx), ...faithsCardSections(ctx));
+  // N72: the director's budgets and pushes, and the quietest places.
+  sections.push(...directorCardSections(ctx));
   const faith = peekFaith(realm);
   sections.push({ title: "Omens and readings", rows: [...(faith?.omens ?? []).slice(-10).reverse().map((o): Row => [`Day ${o.day}`, `${o.text}${o.at ? ` (${placeName(o.at)})` : ""}`]), ...(faith?.readings ?? []).slice(-10).reverse().map((r): Row => [`Reading, day ${r.day}`, `${nameOf(ctx, r.seer)} read it as ${r.means} (${realm.kingdoms[r.kingdom]?.name ?? r.kingdom})`, refOf(ctx, r.seer)])] });
   const mages = Object.entries(peekMagic(realm)?.mages ?? {});

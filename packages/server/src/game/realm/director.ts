@@ -1,5 +1,7 @@
 import { broken } from "../../balance/break.js";
-import { putUp, transfer } from "./ledger.js";
+import { putUp, sink, transfer } from "./ledger.js";
+import { config } from "../../config.js";
+import { canHost, hostTournament } from "../leisure/events.js";
 import { plural } from "./names.js";
 import { z } from "zod";
 import { structured } from "../../director/structured.js";
@@ -29,17 +31,40 @@ import { charterFailedLately } from "../office/charter.js";
  * The model's part is words only: it may rename a faction code founded, with a
  * creed, through the invented-name check (nameFaction), else code's name stands.
  */
+/**
+ * N72: the director's budget grows with the people. Each kingdom (and the free places together) gets `1 + people / PEOPLE_PER_PUSH`
+ * pushes a day, spent only on its own places, at most one push a place a day. With some 20,000 people that is 15 or so a day, not 3.
+ */
+export const PEOPLE_PER_PUSH = Number(process.env.DIRECTOR_PEOPLE_PER_PUSH) > 0 ? Number(process.env.DIRECTOR_PEOPLE_PER_PUSH) : 1500;
+/** The old realm-wide count, kept as the floor a tiny realm still gets. */
 export const PUSHES_PER_DAY = 3;
-/** Days before the director pushes the same thing at the same place again. */
+/**
+ * Pushes that can start a fight (gangs, rebels, tribute, a sword sold to a war) keep realm-wide caps however big the realm: more pushes
+ * must not mean more bloodshed (N56's lesson: a 4%-a-day grievance made every place rise and wars follow).
+ */
+export const HEAVY: ReadonlySet<string> = new Set(["found_gang", "found_rebels", "tribute", "service"]);
+export const HEAVY_PER_DAY = 2;
+/** Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`). */
 export const COOLDOWN_DAYS = 10;
-/** Most factions alive at once: past it, nobody founds a new one (splits still happen). */
-export const MAX_FACTIONS = 24;
-/** New factions a day, at most. */
+export const COOLDOWNS: Record<string, number> = { caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20 };
+const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS : (COOLDOWNS[kind] ?? COOLDOWN_DAYS));
+/**
+ * Most factions alive at once: past it, nobody founds a new one (splits still happen). N72: 36, was 24, which seed 1 sat at from its
+ * first year, so no adventurers' or merchants' guild could be founded however great the need.
+ */
+export const MAX_FACTIONS = 36;
+/** New outlaw bands (gangs, rebels) a day in the whole realm, at most; other foundings, one a day per kingdom. */
 export const FOUNDINGS_PER_DAY = 1;
+/** N72 decision 3: a place with no news of note for days is pushed first: +0.5 a day after two quiet days, up to +4. */
+export const QUIET_GRACE = 2;
+export const QUIET_MAX = 4;
 
-interface Candidate {
+export interface Candidate {
   kind: string;
   target: string;
+  /** The place it is for (null for a crown's own pushes), and whose budget pays for it: a kingdom id, or "" for the free places. */
+  place?: string | null;
+  kingdom?: string;
   reason: string;
   /** How pressing, 0..10. */
   score: number;
@@ -79,11 +104,66 @@ function founderFor(realm: Realm, s: Settlement, rng: Rng, day: number, pick: (f
   return f;
 }
 
+/** Members a new adventurers' guild starts with besides its master (N72: was 2; N73's rosters fill it out over its first season). */
+export const GUILD_FOUNDERS = 5;
+/** Coin a hall costs a guild (as factionsDay's own openings). */
+const HALL_COST = 800;
+
+/** The nearest town or city to a place, by road (its guild hall or market serves it). */
+function nearestTown(realm: Realm, s: Settlement): Settlement | undefined {
+  return Object.values(realm.settlements)
+    .filter((x) => !x.abandoned && !x.fallen && (x.kind === "town" || x.kind === "city") && x.kingdom === s.kingdom)
+    .map((x) => ({ x, d: travelDays(realm, s.id, x.id) }))
+    .filter((o) => o.d <= 3)
+    .sort((a, b) => a.d - b.d || a.x.id.localeCompare(b.x.id))[0]?.x;
+}
+
+/**
+ * N72's new light pushes for a place, besides the old ones: a guild with coin opens a hall where its trade is wanted, and a quiet town's
+ * lord puts on a tournament (N41). Each is a rule with a reason, like the rest.
+ */
+function pushesOf(realm: Realm, s: Settlement, day: number, _rng: Rng, out: Candidate[]): void {
+  if (s.fallen || s.kind === "hamlet") return;
+  // A guild opens a hall where its trade is wanted: adventurers near danger, merchants at a busy market.
+  const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 50) || Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.6);
+  for (const fac of Object.values(realm.factions).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (fac.dissolved !== undefined || fac.charter || fac.kind !== "guild" || fac.branches.includes(s.id) || fac.seat === s.id || fac.wealth < HALL_COST * 1.5) continue;
+    const wanted = fac.trade === "adventurers" ? danger : fac.trade === "merchants" ? (s.buildings.market ?? 0) >= 1 && s.prosperity > 50 : false;
+    if (!wanted || within(realm, s.id, 1, (f) => f.trade === fac.trade)) continue;
+    if (![fac.seat, ...fac.branches].some((b) => b && travelDays(realm, b, s.id) <= 2)) continue;
+    out.push({ kind: "open_branch", target: s.id, reason: fac.trade === "adventurers" ? `${s.name} has monsters at its door and ${fac.name} has coin` : `${s.name}'s market is busy and ${fac.name} has coin`, score: 3 + (fac.trade === "adventurers" ? 1 : 0), run: () => {
+      if (fac.wealth < HALL_COST) return false;
+      fac.branches.push(s.id);
+      s.buildings.guildhall = Math.max(1, s.buildings.guildhall ?? 0);
+      sink(realm, `f:${fac.id}`, HALL_COST, `a hall in ${s.name}`, undefined, day);
+      tally(realm, "branches");
+      realmNews(realm, day, s.id, "faction", `${fac.name[0]!.toUpperCase()}${fac.name.slice(1)} has opened a hall in ${s.name}.`, 3, [fac.name, s.name]);
+      return true;
+    } });
+  }
+  // A quiet, well-off town: its lord puts on a tournament (people travel, meet, fight, court).
+  if (config.leisure && canHost(realm, s, day) && s.prosperity >= 45 && quietDays(realm, s.id, day) >= 6) {
+    out.push({ kind: "festival", target: s.id, reason: `${s.name} has been quiet and its coffers are full`, score: 2.5, run: () => hostTournament(realm, undefined, s.id, day, "to liven up a quiet season") !== null });
+  }
+}
+
+/** Days since a place had news of note (importance 3 or more), from the realm's news (N72 decision 3). */
+export function quietDays(realm: Realm, site: string, day: number): number {
+  let last = -Infinity;
+  for (const n of realm.news) if (n.at === site && n.importance >= 3 && n.day > last) last = n.day;
+  return last === -Infinity ? 30 : day - last;
+}
+
+/** What a place's quiet adds to a push's score there. */
+export const quietBonus = (days: number): number => Math.min(QUIET_MAX, Math.max(0, (days - QUIET_GRACE) * 0.5));
+
 /** What each settlement needs, as pushes code could make. */
 export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
   const out: Candidate[] = [];
   const live = Object.values(realm.settlements).filter((s) => !s.abandoned);
   for (const s of live) {
+    const first = out.length;
+    pushesOf(realm, s, day, rng, out);
     // The desperate turn outlaw.
     if (s.prosperity < 30 && s.food < 30 && !within(realm, s.id, 2, (f) => f.kind === "gang")) {
       out.push({ kind: "found_gang", target: s.id, reason: `${s.name} is poor and hungry`, score: 6 + (30 - s.food) / 10, run: () => {
@@ -108,14 +188,18 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     // Danger nearby and no adventurers to meet it.
     const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 60) || Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.7);
     const advNear = within(realm, s.id, 2, (f) => f.trade === "adventurers");
-    if (danger && !advNear && (s.kind === "town" || s.kind === "city") && !charterFailedLately(realm, s.id, "adventurers", day)) {
-      out.push({ kind: "found_guild", target: s.id, reason: `monsters near ${s.name} and no adventurers within reach`, score: 5, run: () => {
-        const f = founderFor(realm, s, rng, day, (x) => (x.role === "adventurer" || x.role === "hunter" ? 1 : 0) * (0.5 + x.bravery), "adventurer", ["adventurer", "hunter", "sellsword", "guard"]);
+    // N72: a village in danger counts too (its guild sits in the nearest town), and the worse the danger the likelier.
+    const seatFor = s.kind === "town" || s.kind === "city" ? s : (s.kind === "village" || s.kind === "hamlet") && danger ? nearestTown(realm, s) : undefined;
+    if (danger && !advNear && seatFor && !within(realm, seatFor.id, 1, (f) => f.trade === "adventurers") && !charterFailedLately(realm, seatFor.id, "adventurers", day)) {
+      const worst = Math.max(0, ...Object.values(realm.dungeons).filter((d) => d.near === s.id).map((d) => d.danger), ...Object.values(realm.packs).filter((p) => p.near === s.id).map((p) => (100 * p.count) / Math.max(1, p.cap)));
+      const seat = seatFor;
+      out.push({ kind: "found_guild", target: seat.id, reason: seat === s ? `monsters near ${s.name} and no adventurers within reach` : `monsters near ${s.name} and no adventurers within reach of it or ${seat.name}`, score: 4 + worst / 25, run: () => {
+        const f = founderFor(realm, seat, rng, day, (x) => (x.role === "adventurer" || x.role === "hunter" ? 1 : 0) * (0.5 + x.bravery), "adventurer", ["adventurer", "hunter", "sellsword", "guard"]);
         if (!f) return false;
         f.role = "adventurer";
-        foundFaction(realm, rng, { kind: "guild", trade: "adventurers", founder: f, seat: s.id, creed: "the wilds made safe, for a price", why: `the beasts and the deep places near ${s.name} need dealing with` }, day);
-        for (let i = 0; i < 2; i++) {
-          const a = fromCrowd(realm, rng, { role: "adventurer", home: s.id, tier: (["G", "F", "E"] as Tier[])[Math.floor(rng() * 3)]!, age: 18 + Math.floor(rng() * 15), faction: f.faction!, superior: f.id }, day, { site: s.id, jobs: ["adventurer", "hunter", "sellsword", "guard"], why: `joined ${realm.factions[f.faction!]!.name}`, ref: `guild:${f.faction}:${i}` });
+        foundFaction(realm, rng, { kind: "guild", trade: "adventurers", founder: f, seat: seat.id, creed: "the wilds made safe, for a price", why: `the beasts and the deep places near ${s.name} need dealing with` }, day);
+        for (let i = 0; i < GUILD_FOUNDERS; i++) {
+          const a = fromCrowd(realm, rng, { role: "adventurer", home: seat.id, tier: (["G", "F", "E"] as Tier[])[Math.floor(rng() * 3)]!, age: 18 + Math.floor(rng() * 15), faction: f.faction!, superior: f.id }, day, { site: seat.id, jobs: ["adventurer", "hunter", "sellsword", "guard"], why: `joined ${realm.factions[f.faction!]!.name}`, ref: `guild:${f.faction}:${i}` });
           if (a && !realm.factions[f.faction!]!.members.includes(a.id)) realm.factions[f.faction!]!.members.push(a.id);
         }
         return true;
@@ -158,7 +242,9 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
       } });
     }
     // Beasts or a dungeon too full: whoever can pay puts up a bounty.
-    for (const p of Object.values(realm.packs).filter((x) => x.near === s.id && x.count >= x.cap * 0.7 && x.bounty === 0)) {
+    // N72: a place that has been quiet a while puts one up sooner (work for its adventurers).
+    const restless = quietDays(realm, s.id, day) >= 4;
+    for (const p of Object.values(realm.packs).filter((x) => x.near === s.id && x.count >= x.cap * (restless ? 0.5 : 0.7) && x.bounty === 0)) {
       out.push({ kind: "bounty", target: p.id, reason: `the ${plural(p.species)} near ${s.name} are too many`, score: 4 + p.count / p.cap, run: () => {
         if (Math.min(Math.round(s.treasury * 0.2), 400) < 40) return false;
         const amount = putUp(realm, `s:${s.id}`, Math.min(Math.round(s.treasury * 0.2), 400), `pack ${p.id}`, day);
@@ -167,7 +253,7 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
         return true;
       } });
     }
-    for (const d of Object.values(realm.dungeons).filter((x) => x.near === s.id && x.danger >= 70 && x.bounty === 0)) {
+    for (const d of Object.values(realm.dungeons).filter((x) => x.near === s.id && x.danger >= (restless ? 55 : 70) && x.bounty === 0)) {
       out.push({ kind: "bounty", target: d.id, reason: `${d.name} near ${s.name} is filling up`, score: 4 + d.danger / 30, run: () => {
         if (Math.min(Math.round(s.treasury * 0.25), 600) < 40) return false;
         const amount = putUp(realm, `s:${s.id}`, Math.min(Math.round(s.treasury * 0.25), 600), `dungeon ${d.id}`, day);
@@ -184,12 +270,13 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
       if (gs < settlementSide(realm, s).strength * 2) continue;
       out.push({ kind: "tribute", target: s.id, reason: `${g.name} is stronger than ${s.name}'s watch`, score: 3, run: () => (sign(realm, "tribute", `s:${s.id}`, `f:${g.id}`, day, 30, `protection from ${g.name}`, Math.max(10, Math.round(s.treasury * 0.03))), true) });
     }
+    for (let i = first; i < out.length; i++) Object.assign(out[i]!, { place: s.id, kingdom: s.kingdom ?? "" });
   }
   // Friends across a border trade.
   for (const a of Object.values(realm.kingdoms)) {
     for (const b of Object.values(realm.kingdoms)) {
       if (a.id >= b.id || (a.opinion[b.id] ?? 0) < 15 || treatiesBetween(realm, [`k:${a.id}`], [`k:${b.id}`], day, ["trade"]).length > 0 || warOf(realm, `k:${a.id}`)?.war.defenders.includes(`k:${b.id}`)) continue;
-      out.push({ kind: "treaty", target: a.id, reason: `${a.name} and ${b.name} are on good terms`, score: 3, run: () => (sign(realm, "trade", `k:${a.id}`, `k:${b.id}`, day, 60, "good terms between their crowns"), true) });
+      out.push({ kind: "treaty", target: a.id, place: null, kingdom: a.id, reason: `${a.name} and ${b.name} are on good terms`, score: 3, run: () => (sign(realm, "trade", `k:${a.id}`, `k:${b.id}`, day, 60, "good terms between their crowns"), true) });
     }
   }
   // A kingdom at war hires the strongest free swords.
@@ -200,7 +287,7 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
       .filter((f) => !realm.treaties.some((t) => t.kind === "service" && t.a === `p:${f.id}` && !t.broken && t.until >= day))
       .sort((a, b) => figurePower(b) - figurePower(a));
     const f = swords[0];
-    if (f) out.push({ kind: "service", target: f.id, reason: `${k.name} needs fighters`, score: 6, run: () => (sign(realm, "service", `p:${f.id}`, `k:${k.id}`, day, 30, `${titled(f)} sells their sword to the crown`, 80), addRenown(f, 3), true) });
+    if (f) out.push({ kind: "service", target: f.id, place: null, kingdom: k.id, reason: `${k.name} needs fighters`, score: 6, run: () => (sign(realm, "service", `p:${f.id}`, `k:${k.id}`, day, 30, `${titled(f)} sells their sword to the crown`, 80), addRenown(f, 3), true) });
   }
   return out;
 }
@@ -210,31 +297,63 @@ function atPeaceBroken(realm: Realm, a: Settlement, b: Settlement, day: number):
   return (a.kingdom !== b.kingdom && (atWar(realm, a) || atWar(realm, b))) || (a.lastRaided === day && b.lastRaided === day);
 }
 
+/** A kingdom's pushes a day (N72 decision 1): one, and one more for each `PEOPLE_PER_PUSH` of its people. "" is the free places together. */
+export function budgetOf(realm: Realm, kingdom: string): number {
+  const people = Object.values(realm.settlements).filter((s) => !s.abandoned && (s.kingdom ?? "") === kingdom).reduce((t, s) => t + s.population, 0);
+  return people > 0 ? 1 + Math.floor(people / PEOPLE_PER_PUSH) : 0;
+}
+
 /**
- * The director's morning: the most pressing needs get a push (some luck in which,
- * so the same pressure doesn't always win). Returns what it did.
+ * The director's morning (N72): each kingdom spends its own budget on its own places, the most pressing first, quiet places before busy
+ * ones, some luck in which so the same pressure doesn't always win; one push a place a day; heavy pushes and outlaw foundings under
+ * realm-wide caps. Returns what it did.
  */
 export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[] {
-  const alive = Object.values(realm.factions).filter((f) => !f.dissolved).length;
+  let alive = Object.values(realm.factions).filter((f) => !f.dissolved).length;
+  const quiet = new Map<string, number>();
+  const quietOf = (site: string | null | undefined) => {
+    if (!site) return 0;
+    if (!quiet.has(site)) quiet.set(site, quietBonus(quietDays(realm, site, day)));
+    return quiet.get(site)!;
+  };
   const pool = candidates(realm, day, rng)
     .filter((c) => (realm.cooldowns[`${c.kind}:${c.target}`] ?? 0) <= day)
     .filter((c) => !c.kind.startsWith("found_") || alive < MAX_FACTIONS)
-    .map((c) => ({ c, w: c.score + rng() * 3 }));
-  let foundings = 0;
+    .map((c) => ({ c, w: c.score + quietOf(c.place) + rng() * 3 }));
   pool.sort((a, b) => b.w - a.w);
+  // Budgets: each kingdom's own, and a realm that small still gets the old three between them.
+  const left = new Map<string, number>();
+  for (const { c } of pool) if (!left.has(c.kingdom ?? "")) left.set(c.kingdom ?? "", budgetOf(realm, c.kingdom ?? ""));
+  const total = [...left.values()].reduce((a, b) => a + b, 0);
+  if (total < PUSHES_PER_DAY && left.size > 0) for (const k of [...left.keys()].sort()) left.set(k, left.get(k)! + Math.ceil((PUSHES_PER_DAY - total) / left.size));
+  let heavy = 0;
+  let outlaws = 0;
+  const founded = new Set<string>();
   const done: DirectorPush[] = [];
   const touched = new Set<string>();
   for (const { c } of pool) {
-    if (done.length >= PUSHES_PER_DAY) break;
-    if (touched.has(c.target) || rng() < 0.35) continue;
-    if (c.kind.startsWith("found_") && foundings >= FOUNDINGS_PER_DAY) continue;
+    const k = c.kingdom ?? "";
+    if ((left.get(k) ?? 0) <= 0) continue;
+    if (touched.has(c.target) || (c.place && touched.has(`place:${c.place}`))) continue;
+    const isHeavy = HEAVY.has(c.kind);
+    if (isHeavy && heavy >= HEAVY_PER_DAY) continue;
+    const outlaw = c.kind === "found_gang" || c.kind === "found_rebels";
+    if (outlaw && outlaws >= FOUNDINGS_PER_DAY) continue;
+    if (c.kind.startsWith("found_") && !outlaw && (founded.has(k) || alive >= MAX_FACTIONS)) continue;
     touched.add(c.target);
+    if (c.place) touched.add(`place:${c.place}`);
+    left.set(k, left.get(k)! - 1);
     const nextBefore = realm.next;
     const ok = c.run();
     // News the push caused carries the push's reason (N17: the admin view shows why).
     for (const n of realm.news) if (!n.why && Number(n.id.slice(2)) >= nextBefore) n.why = c.reason;
-    realm.cooldowns[`${c.kind}:${c.target}`] = day + COOLDOWN_DAYS * (c.kind.startsWith("found_") ? 2 : 1);
-    if (ok && c.kind.startsWith("found_")) foundings += 1;
+    realm.cooldowns[`${c.kind}:${c.target}`] = day + cooldownOf(c.kind);
+    if (isHeavy) heavy += 1;
+    if (ok && outlaw) outlaws += 1;
+    if (ok && c.kind.startsWith("found_")) {
+      alive += 1;
+      if (!outlaw) founded.add(k);
+    }
     const push = { day, kind: c.kind, target: c.target, reason: c.reason, ok };
     logPush(realm, push);
     done.push(push);

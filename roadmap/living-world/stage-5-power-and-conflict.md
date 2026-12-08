@@ -165,7 +165,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N72: A director for twenty thousand
 
-**Status:** 📝 Planned 2026-12-08, asked for by the user ("the realm director and nightly chronicle, 3 for 20,000 NPCs, is very little; the world will be boring").
+**Status:** 🟨 Steps 1–2 built 2026-12-08 (`game/realm/director.ts`, admin `admin/director.ts`, `tests/n72.test.ts`): budgets per kingdom (`budgetOf`, `PEOPLE_PER_PUSH` 1500, env `DIRECTOR_PEOPLE_PER_PUSH`), one push a place a day, quiet places first (`quietDays`, `quietBonus`), cooldowns by kind, `HEAVY` pushes capped at 2 a day, outlaw foundings 1 a day, other foundings 1 a day per kingdom, `MAX_FACTIONS` 24 → 36 (seed 1 sat at 24 from its first year, so no guild could be founded), the adventurers' guild for a village in danger (in its nearest town, score by danger, 5 founders), `open_branch` and `festival` (a tournament in a quiet town), bounties sooner in quiet places. In 96-day realm runs pushes went from about 1.5 a day to 3, adventurer figures from 5 to 17 (seed 1) and 3 to 27 (seed 2); 4 seeds × 3 years held every bound. Not yet: `post_jobs` (the market already posts realm jobs), `hire_hands` and `match` (they need rows: N73 and a place-day push), heavy `muster`/`rivalry`, the chronicle per kingdom, the shared log with the master. Planned 2026-12-08, asked for by the user ("the realm director and nightly chronicle, 3 for 20,000 NPCs, is very little; the world will be boring").
 
 **Implementation plan:** [plans/n72-a-director-for-twenty-thousand.md](plans/n72-a-director-for-twenty-thousand.md)
 
