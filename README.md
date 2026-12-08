@@ -71,14 +71,9 @@ The NPCs can speak through [Hermes Agent](https://hermes-agent.nousresearch.com/
 
 The game uses its own Hermes profile, `npc`, with every Hermes tool turned off (terminal, files, browser, code, web, skills, memory, delegation, cron), because player lines reach the model. `hermes gateway` serves it on the shared listener at `http://127.0.0.1:8642/p/npc/v1`, with its own `API_SERVER_KEY` in `~/.hermes/profiles/npc/.env` (the main key is refused there).
 
-1. Set the profile's model to Haiku, in `~/.hermes/profiles/npc/config.yaml`, with `ANTHROPIC_API_KEY` in the profile's `.env`:
-   ```yaml
-   model:
-     provider: "anthropic"
-     default: "claude-haiku-5-5"
-   ```
-2. Start Hermes: `hermes gateway`.
-3. In the game's `.env`: `LLM_PROVIDER=hermes` and `HERMES_API_KEY=` the npc profile's `API_SERVER_KEY`. The URL (`HERMES_URL`) and model name (`HERMES_MODEL=npc-dialogue`) default to that profile. To make Hermes run Haiku whatever the profile says, add `HERMES_PROVIDER=anthropic` and `HERMES_MODEL=claude-haiku-5-5`.
+1. Give the profile an Anthropic key (`ANTHROPIC_API_KEY` in `~/.hermes/profiles/npc/.env`) and start Hermes: `hermes gateway`.
+2. In the game's `.env`: `LLM_PROVIDER=hermes` and `HERMES_API_KEY=` the npc profile's `API_SERVER_KEY`.
+3. The rest defaults to that profile: `HERMES_URL=http://127.0.0.1:8642/p/npc/v1`, and every request asks Hermes for `HERMES_PROVIDER=anthropic`, `HERMES_MODEL=claude-haiku-5-5`, whatever the profile's own default model is. `HERMES_PROVIDER=` (empty) leaves the model to the profile's `config.yaml` instead. (Hermes' own side calls, such as conversation titles, use the profile's default.)
 4. Check it with `npm run model:check` (one line from a blacksmith, and the model that answered), then `npm run web` or `npm run chat`.
 
 The game sends each NPC's persona as the `system` message, with the conversation so far, on every request. Its own tools travel as `<tool_call>` tags in the text (`HERMES_TOOLS=prompt`), because Hermes runs tool calls itself rather than handing them back. Only the reply's `content` is read, never `reasoning_content`, which can talk about Hermes' own system prompt. Embeddings still use Ollama when it is there, and the hashed fallback otherwise.

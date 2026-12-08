@@ -15,10 +15,10 @@ export const config = {
     url: (process.env.HERMES_URL ?? "http://127.0.0.1:8642/p/npc/v1").replace(/\/+$/, "").replace(/\/v1$/, ""),
     // API_SERVER_KEY from that profile's .env (~/.hermes/profiles/npc/.env). Never commit it.
     key: process.env.HERMES_API_KEY ?? "",
-    // The model name sent to Hermes. With no HERMES_PROVIDER, Hermes runs whatever its profile is set to (Claude Haiku in config.yaml).
-    model: process.env.HERMES_MODEL ?? "npc-dialogue",
-    // A Hermes provider slug (e.g. "anthropic"): then Hermes runs HERMES_MODEL on it whatever the profile says (HERMES_MODEL=claude-haiku-5-5).
-    provider: process.env.HERMES_PROVIDER ?? "",
+    // Hermes runs this provider and model for every game request, whatever its profile's default is (the npc profile's is Sonnet).
+    // HERMES_PROVIDER="" leaves the model to the profile, and HERMES_MODEL is then only a name (e.g. npc-dialogue).
+    provider: process.env.HERMES_PROVIDER ?? "anthropic",
+    model: process.env.HERMES_MODEL ?? "claude-haiku-5-5",
     // Hermes runs its own tools and doesn't hand the game's back, so the game's tools are described in the prompt and the
     // model answers with <tool_call> tags (HERMES_TOOLS=prompt). HERMES_TOOLS=native sends them as OpenAI `tools` instead.
     tools: (process.env.HERMES_TOOLS === "native" ? "native" : "prompt") as "native" | "prompt",
