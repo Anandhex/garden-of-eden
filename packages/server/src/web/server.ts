@@ -939,8 +939,17 @@ function npcInRange(id: string): string | null {
   if (agents[id]!.isDead) return `${personas[id]!.name} is dead.`;
   const away = absence(id);
   if (away) return away;
-  if (distance(world.position!, npcPos(id)!) > TALK_RANGE) return `You are too far from ${personas[id]!.name}.`;
+  if (!withinOfPlayer(id, TALK_RANGE)) return `You are too far from ${personas[id]!.name}.`;
   return null;
+}
+
+/**
+ * Whether an NPC stands within `range` tiles of the player. Someone counted at a place but with no spot on the map
+ * (away, dormant, out of sight) is not near: their position is null, never read through.
+ */
+function withinOfPlayer(id: string, range: number): boolean {
+  const pos = npcPos(id);
+  return !!pos && !!world.position && distance(world.position, pos) <= range;
 }
 
 /** The conversation happens where the NPC is: that place's description, and who else is there. */
@@ -1362,7 +1371,8 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
       if (!text) return;
       // A group scene (N6.5): others here may chime in, at most one a turn.
       const place = npcPlace(id);
-      const here = presentAt(place).filter((a) => distance(world.position!, npcPos(a.persona.id)!) <= TALK_RANGE * 3);
+      // Those close enough to chime in. The one spoken to always counts, whether or not the map has a spot for them.
+      const here = presentAt(place).filter((a) => a.persona.id === id || withinOfPlayer(a.persona.id, TALK_RANGE * 3));
       if (here.length <= 1 || agent.state.inCombat) {
         await npcSpeaks(id, emit, (a, on) => a.respond(text, world, on));
         sceneAt(place ?? "square").record(p.name, text);

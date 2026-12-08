@@ -1,4 +1,5 @@
 import { parsePersona } from "../../npc/personaSchema.js";
+import { leadsLiberation } from "../unrest/leader.js";
 import { assemblePersona, fallbackIdentity, rollTemplate, SOMEWHERE, type NpcTemplate, type Where } from "../../npc/templates.js";
 import type { NpcPersona } from "../../npc/types.js";
 import { peopleView, speciesOf } from "../../world/species.js";
@@ -167,6 +168,8 @@ export function readyToTalk(realm: Realm, creatures: Record<string, Creature>, s
     const local = f.home === site || !!f.person || (!!f.faction && realm.factions[f.faction]?.kind === "gang" && onMap);
     // Fame, not approval (N69): the infamous talk too; one who holds an epithet and lives here is worth talking to whatever their name.
     const known = fame(f) >= TALKER_RENOWN || (f.home === site && epithetOf(f) !== null);
+    // A runaway who leads a liberation group (N59) is worth talking to for that alone, wherever their camp is.
+    if (leadsLiberation(realm, f)) return true;
     return local && known && (onMap || COMMONER_ROLES.has(f.role) || epithetOf(f) !== null) && tierIndex(f.life.tier as Tier) >= 1;
   });
 }

@@ -15,7 +15,9 @@ import type { Realm } from "../realm/types.js";
 import { peekArmies, type SoldierData } from "../war/armies.js";
 import { payerOf, SIGNING, WAGE } from "../war/pay.js";
 import { riseRow } from "./bands.js";
-import { note, playerFactionOf, type PlayerFactionState } from "./player.js";
+import { defended, note, playerFactionOf, type PlayerFactionState } from "./player.js";
+import { moveRows } from "../people/migration.js";
+import { killPerson } from "../people/index.js";
 
 /**
  * The rest of N57: orders beyond a raid, splits, and how the realm treats a player's faction.
@@ -116,6 +118,101 @@ export function orderRumour(ctx: LifeCtx, p: PlayerState, site: string, day: num
   const lines = [`${went.length} of your band talk against ${realm.figures[head]?.name ?? "the head"} in the taverns of ${s.name}; ${turned.length} come away angry.`];
   note(st, day, lines[0]!);
   return { ok: true, lines, turned };
+}
+
+/** How long a defend order holds: two paydays. */
+export const GUARD_DAYS = 8;
+
+/**
+ * Defend (any faction): those loyal enough stand guard over the seat for GUARD_DAYS. A raid on the seat in that time (the lord's men on a
+ * traitor's word, bandits on the place) is fought by them (`defended` in unrest/player.ts).
+ */
+export function orderDefend(ctx: LifeCtx, p: PlayerState, day: number): { ok: boolean; lines: string[]; went: string[] } {
+  const { realm } = ctx;
+  const st = playerFactionOf(realm, p);
+  if (!st) return { ok: false, lines: ["You lead no band."], went: [] };
+  if (st.guard && day <= st.guard.until) return { ok: false, lines: [`Your people already stand guard until day ${st.guard.until}.`], went: [] };
+  const went = whoGoes(ctx, st, `defend:${st.seat}`, day).filter((r) => r.site === st.seat);
+  if (went.length === 0) return { ok: false, lines: ["None of your people at the seat will stand guard."], went: [] };
+  st.guard = { by: went.map((r) => r.id), from: day, until: day + GUARD_DAYS };
+  const lines = [`${went.length} of your people stand guard over ${realm.settlements[st.seat]?.name ?? "the seat"} until day ${st.guard.until}.`];
+  note(st, day, lines[0]!);
+  return { ok: true, lines, went: went.map((r) => r.id) };
+}
+
+/**
+ * A raid on the seat while the band stands guard (realm day): bandits or raiders hit the place, and those on guard fight beside the watch.
+ * It doesn't change the raid's toll (the realm's raid is already worked out); it's a fight the band had, won or lost, and news.
+ */
+export function guardSeat(ctx: LifeCtx, st: PlayerFactionState, day: number): boolean | null {
+  const { realm } = ctx;
+  const s = realm.settlements[st.seat];
+  if (!s || !st.guard || s.lastRaided === undefined || s.lastRaided < st.guard.from || s.lastRaided > st.guard.until) return null;
+  if (st.guard.fought?.some((f) => f.day === s.lastRaided)) return null;
+  const won = defended(ctx, st, "the raiders", 3, s.lastRaided);
+  realmNews(realm, day, s.id, "band", won ? `${realm.factions[st.id]?.name ?? "A band"} stood with the watch of ${s.name} against the raiders.` : `${realm.factions[st.id]?.name ?? "A band"} stood against the raiders in ${s.name}, and was beaten back.`, 3, [s.name], { why: "standing guard over its seat" });
+  return won;
+}
+
+/**
+ * Free slaves (a liberation group, N59's own order): those loyal enough go with the player by night to a place where slavery is the law,
+ * against the watch about at that hour. Won, two to four slaves (real rows) are freed and join the group; they go to its seat where its
+ * people live as rows, and stay hidden where they were freed otherwise. Lost, one falls. Either way it is "liberation" news, which slave
+ * kingdoms fear (N58) and slaves take hope from (N59).
+ */
+export function orderFree(ctx: LifeCtx, p: PlayerState, site: string, day: number): { ok: boolean; lines: string[]; freed: string[]; won?: boolean } {
+  const { realm, store } = ctx;
+  const st = playerFactionOf(realm, p);
+  const s = realm.settlements[site];
+  if (!st || !s) return { ok: false, lines: ["You lead no band."], freed: [] };
+  if (st.kind !== "liberation") return { ok: false, lines: ["Only a liberation group goes to free slaves."], freed: [] };
+  const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
+  if (!k?.laws.slavery) return { ok: false, lines: ["Nobody is a slave here."], freed: [] };
+  if (st.freedOn === day) return { ok: false, lines: ["Your people went out last night already."], freed: [] };
+  const rows = store.people.loadSite(site, "full") as PersonRow[];
+  const slaves = rows.filter((r) => r.death === null && r.cls === "slave" && !r.away && r.job !== "child" && !st.members[r.id]).sort((a, b) => a.id.localeCompare(b.id));
+  if (slaves.length === 0) return { ok: false, lines: ["You find no slaves here to free."], freed: [] };
+  const went = whoGoes(ctx, st, `free:${site}`, day);
+  if (went.length === 0) return { ok: false, lines: ["Nobody comes."], freed: [] };
+  st.freedOn = day;
+  const rng = seededRng(Math.floor(unitFor(realm.seed, "pf-free", st.id, site, day) * 2 ** 31));
+  const guards = rows.filter((r) => r.death === null && r.job === "guard" && !r.away).length;
+  const strength = went.length + 1;
+  const force = Math.max(1, Math.round(guards * 0.25));
+  const won = rng() < Math.max(0.15, Math.min(0.85, strength / (strength + force)));
+  const fac = realm.factions[st.id]!;
+  const freed: string[] = [];
+  const lines = [`${went.length} of ${fac.name} go with you by night into ${s.name}.`];
+  if (won) {
+    const pool = [...slaves];
+    const n = Math.min(pool.length, 2 + Math.floor(rng() * 3));
+    const chosen: PersonRow[] = [];
+    for (let i = 0; i < n; i++) chosen.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]!);
+    const seat = realm.settlements[st.seat];
+    const toSeat = seat && seat.id !== site && store.people.count(seat.id) > 0;
+    if (toSeat) moveRows(ctx, chosen, s, seat, day);
+    for (const r of chosen) {
+      store.people.update(r.id, { cls: "commoner", master: null, master_id: null, job: "labourer", faction: st.id, origin: JSON.stringify({ site, day, why: `freed by ${fac.name}` }) });
+      st.members[r.id] = { joined: day, wage: 0, loyalty: 75, rank: "member", why: [[`freed by ${fac.name}`, 1]] };
+      recordLifeEvent(realm, store, { kind: "manumission", actor: r.id, site, day, key: `${st.id}:freed:${r.id}`, details: `${r.name} was freed from slavery in ${s.name} by ${fac.name}${toSeat ? ` and taken to ${seat!.name}` : ""}`, importance: 4 });
+      freed.push(r.id);
+    }
+    st.victories++;
+    st.freed = (st.freed ?? 0) + freed.length;
+    for (const r of went) st.members[r.id]!.loyalty = Math.min(100, st.members[r.id]!.loyalty + 6);
+    lines.push(`You beat off the ${force} of the watch about and bring out ${freed.length} slaves, who swear to the group${toSeat ? ` and go to ${seat!.name}` : ""}.`);
+  } else {
+    st.defeats++;
+    const fell = went[went.length - 1]!;
+    if (killPerson(realm, store, fell.id, { cause: "raid", day, note: `fell freeing slaves in ${s.name}` })) delete st.members[fell.id];
+    for (const m of Object.values(st.members)) m.loyalty = Math.max(0, m.loyalty - 5);
+    lines.push(`The watch is out in force; you're driven off, and ${fell.name} falls.`);
+  }
+  fac.rows = Object.keys(st.members).length;
+  realmNews(realm, day, site, "liberation", won ? `Liberators raided ${s.name} by night and freed ${freed.length} slaves.` : `Liberators raided ${s.name} by night and were driven off.`, won ? 6 : 4, [s.name], { why: fac.creed });
+  tally(realm, won ? "liberation_raids_won" : "liberation_raids_lost");
+  note(st, day, lines.join(" "));
+  return { ok: true, lines, freed, won };
 }
 
 /**

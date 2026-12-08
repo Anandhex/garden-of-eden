@@ -58,6 +58,17 @@ export class MarksLayer {
           g.lineStyle(2, 0x5a4a3a, 1).lineBetween(x + TILE / 2, y, x + TILE / 2, y + h);
           g.fillStyle(hexColor(m.colour ?? "#b5763f"), 1).fillRect(x + TILE / 2, y + 2, TILE * 0.4, TILE * 0.5);
           break;
+        case "notice":
+          g.lineStyle(2, 0x5a4a3a, 1).lineBetween(x + TILE / 2, y + TILE * 0.3, x + TILE / 2, y + h);
+          g.fillStyle(0xe8dfc8, 1).fillRect(x + TILE * 0.3, y + TILE * 0.15, TILE * 0.4, TILE * 0.35);
+          break;
+        case "sabotaged":
+          g.fillStyle(0x2a201a, 0.6).fillRect(x, y, w, h);
+          break;
+        case "gibbet":
+          g.lineStyle(3, 0x4a3a2a, 1).lineBetween(x + TILE * 0.3, y, x + TILE * 0.3, y + h);
+          g.lineBetween(x + TILE * 0.3, y + 2, x + TILE * 0.85, y + 2);
+          break;
         default:
           g.lineStyle(2, 0xc0b090, 0.8).strokeRect(x + 2, y + 2, w - 4, h - 4);
       }

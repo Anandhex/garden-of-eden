@@ -14,7 +14,7 @@ import { bribeJudge, breakOut, openPlayerCase, playerCases, tryPlayer } from "..
 import { crimes } from "../law/sentence.js";
 import type { CaseData } from "../law/trial.js";
 import { jailedNow } from "../law/trial.js";
-import { BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, wontTeach, type PlayerMagic } from "../magic/player.js";
+import { BOOKS, booksOf, readBook, BLESS_FEE, enchantByWitch, learnSpell, playerCast, teacherAt, witchEnchantOffer, wontTeach, type PlayerMagic } from "../magic/player.js";
 import { guildTrial, guildWork, hireMage, hireOffers, JOIN_FEE, joinGuild as joinMageGuild, memberHere, trialOffer, TRIAL_FEE, WORK_PAY } from "../magic/guildPlayer.js";
 import { bestRank, mageGuildAt, mageRank } from "../magic/guild.js";
 import { seasonDays } from "../weather.js";
@@ -35,13 +35,14 @@ import { ENCHANT_WORDS, enchantmentOf } from "../magic/enchant.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt } from "../realm/policy.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { peekPlayerUnrest } from "../unrest/encounters.js";
 import { nurse, nurseRefusal, playerSicknessRows } from "../epidemic/player.js";
 import { diseaseOf, gatesShut, outbreakAt } from "../epidemic/model.js";
 import { arson, rescueMiners } from "../disaster/day.js";
 import { openCollapse } from "../disaster/model.js";
 import { courtRows, crownOffer, crownRefusal, declineCrown, decree, playerKingdom, takeCrown } from "../kingdoms/player.js";
 import { siteMap } from "../../web/sites.js";
-import { orderRumour, orderTrade, orderWar } from "../unrest/orders.js";
+import { orderDefend, orderFree, orderRumour, orderTrade, orderWar } from "../unrest/orders.js";
 import { catchRunaway, helpRunaway, RUNAWAY_JOB, runawaysBound, takeBounty } from "../unrest/bounty.js";
 import { caughtBy } from "../unrest/runaways.js";
 import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/bargain.js";
@@ -80,7 +81,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage"]);
+const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage", "readbook"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -213,6 +214,10 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     case "hiremage": {
       const o = hireOffers(ctxOf(h)!, h.site()).find((x) => x.spell.id === a.spell);
       return o ? `Pay ${o.mage.name} ${formatMoney(o.fee)} to work ${o.spell.name} on you? Magic can miss.` : null;
+    }
+    case "readbook": {
+      const sc = BOOKS[String(a.book ?? "")];
+      return sc && (p.inventory?.[String(a.book)] ?? 0) > 0 ? `Read the book of ${schoolById(sc)?.words ?? sc}? What's in it can be learned by the gifted, and it leaves a mark on whoever does.${forbiddenHere(realm, h.site(), sc, h.world.day) ? " It's a crime here: don't be seen." : ""}` : null;
     }
     case "enchant": {
       const o = witchEnchantOffer(ctxOf(h)!, p, h.site());
@@ -401,6 +406,11 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       if (!config.society.magic) return res(["Nobody here works such things."], false);
       const r = hireMage(ctx, p, site, String(args.spell ?? ""), day, h.actionRng());
       return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "readbook": {
+      if (!config.society.magic) return res(["It's only a book."], false);
+      const r = readBook(ctx, p, String(args.book ?? ""), site, day, onlookers(h), h.actionRng());
+      return res(r.lines, r.ok, r.ok ? 8 : undefined);
     }
     case "cast": {
       const r = playerCast(ctx, p, String(args.spell ?? ""), site, day, hour, onlookers(h), null, h.actionRng());
@@ -594,6 +604,14 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     case "rumour": {
       const r = orderRumour(ctx, p, site, day);
       return res(r.lines, r.ok, 3);
+    }
+    case "defend": {
+      const r = orderDefend(ctx, p, day);
+      return res(r.lines, r.ok, 1);
+    }
+    case "freeslaves": {
+      const r = orderFree(ctx, p, site, day);
+      return res(r.lines, r.ok, 6);
     }
     // ---- The rest of the realm's troubles on the boards (boardjobs/): cures, rescues, champions, a faction's job ----
     case "boardjob": {
@@ -811,6 +829,17 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       });
   }
   if (config.society.magic) {
+    const books = booksOf(p);
+    if (books.length > 0) {
+      const m = peekMagicOf(realm.seed, p) as PlayerMagic & { readBook?: number };
+      const resting = m.readBook !== undefined && h.world.day - m.readBook < seasonDays();
+      me.push({
+        text: `In your pack: ${books.map((b) => `a forbidden book of ${schoolById(BOOKS[b]!)?.words ?? BOOKS[b]}`).join(", ")}.`,
+        actions: books.map((b) => btn(`readbook:${b}`, `Read the book of ${schoolById(BOOKS[b]!)?.words ?? BOOKS[b]}`, "readbook", { args: { book: b }, enabled: !held && !resting, why: resting ? "You've taken what you can from it this season" : "It leaves a mark on whoever reads it", danger: true })),
+      });
+    }
+  }
+  if (config.society.magic) {
     const worn = [p.equipment?.weapon, p.equipment?.armor].filter((k): k is string => !!k && !!enchantmentOf(realm, k));
     if (worn.length > 0) me.push({ text: `Enchanted: ${worn.map((k) => { const e = enchantmentOf(realm, k)!; return `${k.replace(/\s*#i\d+$/, "")} (${ENCHANT_WORDS[e.kind as keyof typeof ENCHANT_WORDS]}, ${schoolById(e.school)?.words ?? e.school} ${e.power}, by ${e.byName})`; }).join("; ")}.` });
   }
@@ -836,8 +865,26 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
   }
   const guild = p.society?.guild as { id: string; rank: string } | undefined;
   if (guild) me.push({ text: `Of ${realm.factions[guild.id]?.name ?? "a thieves' guild"}, a ${guild.rank}.` });
+  // A band of this place that sounded the player out, or that they're sworn to (N56, N58): join it or tell the watch.
+  if (config.society.unrest && !onRoad) {
+    const asked = peekPlayerUnrest(p).approached ?? {};
+    for (const b of bandsAt(ctx, site).filter((x) => asked[x.id] || x.data.members.includes("player"))) {
+      const sworn = b.data.members.includes("player");
+      me.push({
+        text: `${sworn ? "You're sworn to" : `${store.people.get(asked[b.id]!.by)?.name ?? "Someone"} asked you into`} a band of ${b.data.members.filter((m) => m !== "player").length} here sworn against ${b.data.targetName}: "${b.data.creed}."`,
+        actions: [
+          ...(sworn ? [] : [btn(`joinband:${b.id}`, "Swear yourself to it", "joinband", { args: { band: b.id }, enabled: !held, why: "One more for the rising; the watch may come for you", danger: true })]),
+          btn(`informband:${b.id}`, "Tell the watch", "informband", { args: { band: b.id }, enabled: !held, why: "A little coin from the head; the band lies low, and won't forget", danger: true }),
+        ],
+      });
+    }
+    const stops = (peekPlayerUnrest(p).stopped ?? []).filter((x) => day - x.day <= 2);
+    if (stops.length > 0) me.push({ text: `The watch has stopped you ${stops.length} time${stops.length === 1 ? "" : "s"} lately (${stops.at(-1)!.why}).` });
+  }
   // Your own band (N57): its members and their loyalty, wages owed, what it holds; pay, or lead a raid.
   const band = config.society.unrest ? playerFactionView(realm, store, p) : null;
+  const hereK = realm.settlements[site]?.kingdom;
+  const slaveryHere = !!(hereK && realm.kingdoms[hereK]?.laws.slavery);
   if (band) {
     const avg = band.members.length > 0 ? Math.round(band.members.reduce((a, m) => a + m.loyalty, 0) / band.members.length) : 0;
     me.push({
@@ -850,6 +897,10 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
               btn(`rumour:${site}`, "Talk against the head here", "rumour", { enabled: !held && !onRoad && band.members.length > 0, why: "Your people in the taverns: some who hear will turn" }),
             ]
           : []),
+        ...(band.kind === "liberation" && slaveryHere
+          ? [btn(`freeslaves:${site}`, "Free the slaves here", "freeslaves", { enabled: !held && !onRoad && band.members.length > 0, why: "By night, against the watch about: those freed join you", danger: true })]
+          : []),
+        btn("defend", "Stand guard over the seat", "defend", { enabled: !held && band.members.length > 0, why: "Those loyal enough at the seat guard it for eight days: a raid on it is fought" }),
         ...(band.kind === "trading_house" ? [btn(`trade:${site}`, "Trade here", "trade", { enabled: !held && !onRoad && band.members.length > 0, why: "The house's profit, out of this market" })] : []),
         ...(band.kind === "company"
           ? peekArmies(realm)
@@ -864,6 +915,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       text: "You lead no band of your own.",
       actions: [
         btn("found", "Found a rebel band here", "found", { args: { kind: "rebels" }, enabled: p.money >= 20, why: "20 copper to start; in secret", danger: true, input: { arg: "name", placeholder: "its name" } }),
+        btn("found:liberation", "Found a liberation group here", "found", { args: { kind: "liberation" }, enabled: p.money >= 20 && Object.values(realm.kingdoms).some((k) => !k.fallen && k.laws.slavery), why: "20 copper; to free the slaves of the realm", danger: true, input: { arg: "name", placeholder: "its name" } }),
         btn("found:company", "Found a sellsword company", "found", { args: { kind: "company" }, enabled: p.money >= 150 && (p.renown ?? 0) >= 10, why: "150 copper, and a name people know", input: { arg: "name", placeholder: "its name" } }),
         btn("found:house", "Found a trading house", "found", { args: { kind: "trading_house" }, enabled: p.money >= 300, why: "300 copper to start", input: { arg: "name", placeholder: "its name" } }),
       ],
