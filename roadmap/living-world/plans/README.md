@@ -73,7 +73,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N67 | [NPCs come to you, and reputation by place](n67-npcs-come-to-you.md) | N33, N38 | |
 | N68 | [Legends, songs and the realm's history](n68-legends-songs-and-history.md) | N20, N33 | |
 | N72 | [A director for twenty thousand](n72-a-director-for-twenty-thousand.md) | N12, N13.8, N19, N20, N42 | built 2026-12-08 |
-| N73 | [Members with real jobs](n73-members-with-real-jobs.md) | N26H, N42, N69, N72 | steps 1–5 built 2026-12-08 |
+| N73 | [Members with real jobs](n73-members-with-real-jobs.md) | N26H, N42, N69, N72 | built 2026-12-08 |
 | N74 | [Faith and laws that matter, and that you can see](n74-faith-and-laws-that-matter.md) | N50, §14, N65, N72, N73 | built 2026-12-08 |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.

@@ -50,6 +50,7 @@ import { nameOfRef, parseRef, refOfId } from "./refs.js";
 import { hallCap, holdersAt, rosterOf, roleWords } from "../game/roles/rosters.js";
 import { beatNeeds, beatOf, beatsOf, placeDistricts } from "../game/roles/watch.js";
 import { hiredAs } from "../game/roles/hire.js";
+import { postWords as tradePost, tradesRows } from "../game/roles/trades.js";
 import { guildCap, guildHands } from "../game/roles/adventurers.js";
 
 /**
@@ -459,6 +460,7 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
         // N73: a member's role in their guild, a guard's beat, a hand's hire.
         ...(row && roleWords(world.realm!, row) ? ([["Role", roleWords(world.realm!, row)!]] as Array<[string, string]>) : []),
         ...(row && row.job === "guard" ? ([["Beat", beatName(world.realm!, row) ?? "none yet (the barracks)"]] as Array<[string, string]>) : []),
+        ...(row && ctx.store && tradePost(world.realm!, ctx.store, row) ? ([["Works", tradePost(world.realm!, ctx.store, row)!]] as Array<[string, string]>) : []),
         ...(row && ctx.store && hiredAs(ctx.store, row.id, world.day) ? ([["Hired", hiredAs(ctx.store, row.id, world.day)!]] as Array<[string, string]>) : []),
         ...(person.master ? ([["Belongs to / serves", person.master, person.masterId ? `town:${person.masterId}` : undefined]] as Array<[string, string, string?]>) : []),
       ],
@@ -653,6 +655,7 @@ function placeCard(ctx: AdminContext, id: string): AdminCard | null {
       ...factions.filter((f) => f.seat === id).map((f) => factionSection(ctx, f)),
       fieldsSection(ctx, s),
       townWatchSection(ctx, s),
+      tradesSection(ctx, s),
       watchSection(ctx, s),
       // Stages 4–5 (N70): its culture, faith, den, court and cells, residents of other peoples, levy.
       ...placeSocietySections(ctx, id),
@@ -722,6 +725,13 @@ function townWatchSection(ctx: AdminContext, s: Settlement): AdminSection {
       ...(off > 0 ? ([["No beat", `${off} (the barracks, away, or too young)`]] as Array<[string, string]>) : []),
     ],
   };
+}
+
+/** The other trades at work here (N73 step 6): healers' rounds, thieves' streets, hunters' grounds, apprentices, hired hands and lookouts. */
+function tradesSection(ctx: AdminContext, s: Settlement): AdminSection {
+  if (!ctx.store) return { title: "Trades at work", unavailable: "no database" };
+  const rows = tradesRows(ctx.world().realm!, ctx.store, s.id, ctx.world().day);
+  return rows.length ? { title: "Trades at work", rows } : { title: "Trades at work", unavailable: "no healers on rounds, thieves on streets, hunters on grounds, apprentices, harvest hands or lookouts here" };
 }
 
 /** A place's fields (N26G): plots by holder and crop, how they stand, and what happened to them lately. */

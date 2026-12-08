@@ -93,6 +93,9 @@ interface RosterRole { id: string; tie: "member" | "hired"; jobs: string[]; coun
 - Done when: each guild head's choice is logged daily with its score parts; meetings make contracts both sides remember.
 
 ### Step 6: the other trades
+
+_Built 2026-12-08: `game/roles/apprentices.ts`, `harvest.ts`, `rounds.ts`, `grounds.ts`, `thieves.ts`, `lookouts.ts`, with `posts.ts` and `trades.ts`; `tests/n73-trades.test.ts`._
+
 - Smiths and apprentices, farmers' hands, healers' districts, hunters' territories, thieves' beats, gangs' lookouts. One small file each under `game/roles/`.
 
 ## Done when

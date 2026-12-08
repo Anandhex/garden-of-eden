@@ -12,10 +12,11 @@ import { FAMINE } from "../realm/economy.js";
 export { EATEN_PER_YEAR, FROM_STORES } from "../realm/economy.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
-import { weatherOn, yearNo } from "../weather.js";
+import { seasonOf, weatherOn, yearNo } from "../weather.js";
 import { cropFor, loadCrops } from "./crops.js";
 import { noteHarvest } from "../realm/harvest.js";
 import { ensurePlots, householdsAt, plotsOf, workersOf } from "./fields.js";
+import { harvestHands } from "../roles/harvest.js";
 
 /**
  * A day in the fields (N26G decisions 5–8), for one place whose people are rows. Each plot's holder works it: its people
@@ -100,7 +101,12 @@ export function fieldsDay(realm: Realm, store: WorldStore, site: string, day: nu
     const { crop, def, sowing } = standing(c, p);
     if (!crop || !def) continue;
     let workers = crews.get(row.holder);
-    if (!workers) crews.set(row.holder, (workers = workersOf(row.holder, site, day, hh.all, everyone)));
+    if (!workers) {
+      workers = workersOf(row.holder, site, day, hh.all, everyone);
+      // N73 step 6: the hands a household's farmer took on for the harvest reap with it.
+      if (row.holder.startsWith("hh:") && seasonOf(day) === "autumn") workers = [...workers, ...harvestHands(store, site, day, new Set((hh.all.get(row.holder) ?? []).map((r) => r.id)))];
+      crews.set(row.holder, workers);
+    }
     const hands = workers.length;
     const crew = workers;
     const by = () => (crew.length > 0 ? crew[Math.floor(c.rng() * crew.length)]!.id : row.holder);

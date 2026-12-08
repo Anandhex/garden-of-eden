@@ -16,6 +16,7 @@ import { perDay, seasonDays } from "../weather.js";
 import { denOf, guildAt, type DenData, type Rank } from "./guilds.js";
 import { squalorOf } from "../upkeep/model.js";
 import { beatNeeds, beatOf } from "../roles/watch.js";
+import { isLookout } from "../roles/thieves.js";
 
 /**
  * Crime at scale (N47 decisions 2, 4–6): a den's thefts in its place each day (a batch: how many from its members, the place's wealth, its
@@ -24,6 +25,8 @@ import { beatNeeds, beatOf } from "../roles/watch.js";
  * places under a curfew or a crackdown where they fetch more, slipping past at night or bribing their way; guards have a price; and when
  * thefts pile up, the crown cracks down (a temporary `crackdown` law) and the watch arrests members.
  */
+/** How much of the watch's eye a lookout on the street leaves (N73 step 6). */
+export const LOOKOUT_COVER = 0.6;
 /** Thefts a member makes a year, before the watch. */
 export const THEFTS_A_YEAR = 4;
 /** A fence sells this share of what it's worth. */
@@ -84,17 +87,21 @@ export function crimeDay(ctx: LifeCtx, site: string, day: number): { thefts: num
   const streets = guards.some((g) => beatOf(g)) ? beatNeeds(realm, store, site, day) : [];
   const onBeat = (id: string) => guards.filter((g) => beatOf(g) === id);
   const where = streamFor(realm.seed, "theft-street", site, day);
+  // N73 step 6: a thief works their own street (game/roles/thieves.ts); a lookout there watches the watch, and steals nothing.
+  const lookouts = new Set(members.filter((m) => isLookout(realm, m) && beatOf(m)).map((m) => beatOf(m)!));
   let stash = den.data.stash;
   for (const m of members.sort((a, b) => a.id.localeCompare(b.id))) {
     const rank = den.data.ranks[m.id] ?? "footpad";
     if (rank === "fence") continue;
+    if (isLookout(realm, m) && beatOf(m)) continue;
     if (rng() >= perDay(THEFTS_A_YEAR) * (crack ? 0.5 : 1) * (1 + squalor)) continue;
     // A mark: the better off, more often.
     const v = victims[Math.floor(rng() * victims.length)]!;
     const take = Math.round((5 + 8 * rankOfRow(v)) * prosperity * (rank === "master thief" ? 2 : 1));
-    const street = streets.length ? streets[Math.floor(where() * streets.length)]! : null;
+    const pick = streets.length ? streets[Math.floor(where() * streets.length)]! : null;
+    const street = streets.find((x) => x.d.id === beatOf(m)) ?? pick;
     const kept = street ? onBeat(street.d.id) : guards;
-    const cover = street ? (kept.length === 0 ? 0.35 : Math.min(1.5, 0.6 + kept.length / street.need)) : 1;
+    const cover = (street ? (kept.length === 0 ? 0.35 : Math.min(1.5, 0.6 + kept.length / street.need)) : 1) * (street && lookouts.has(street.d.id) ? LOOKOUT_COVER : 1);
     const seen = rng() < Math.min(0.8, watch * cover);
     const pool = kept.length ? kept : guards;
     const guard = pool[Math.floor(rng() * Math.max(1, pool.length))];

@@ -104,6 +104,9 @@ export function dangersOn(realm: Realm, r: Route): string[] {
   return [...out];
 }
 
+/** A gang's chance to spring on a traveller near a place where its lookouts watch the road (0.3 otherwise). */
+export const LOOKOUT_SPRING = 0.45;
+
 export function gangsNear(realm: Realm, id: string) {
   const near = new Set([id, ...(realm.settlements[id]?.roads ?? [])]);
   return Object.values(realm.factions).filter((f) => !f.dissolved && f.kind === "gang" && f.seat && near.has(f.seat) && f.members.length > 0);
@@ -203,7 +206,8 @@ function encounterAt(realm: Realm, id: string, rng: Rng): Foe | null {
     return packFoe(realm, p);
   }
   for (const g of gangsNear(realm, id)) {
-    if (rng() >= 0.3) continue;
+    // A gang with lookouts at the place (N73 step 6) knows who is on the road.
+    if (rng() >= ((g.lookouts?.[id] ?? -1) >= realm.day ? LOOKOUT_SPRING : 0.3)) continue;
     const foe = gangFoe(realm, g, rng);
     if (foe) return foe;
   }

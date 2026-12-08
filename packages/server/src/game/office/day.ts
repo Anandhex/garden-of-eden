@@ -9,6 +9,7 @@ import type { Realm } from "../realm/types.js";
 import { hallCap, hasRoster, holdersAt, rosterOf } from "../roles/rosters.js";
 import { watchDay } from "../roles/watch.js";
 import { endHires } from "../roles/hire.js";
+import { tradesDay } from "../roles/trades.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { SiteDay } from "../people/conditions.js";
 import { TITLES } from "../titles.js";
@@ -83,6 +84,8 @@ export function officesSiteDay(realm: Realm, store: WorldStore, site: string, da
   // N73: the captain sets the watch's beats (weekly), and a new guard gets one.
   watchDay(realm, store, site, day);
   endHires(store, site, day);
+  // N73 step 6: apprentices, healers' rounds, thieves' streets, hunters' grounds, harvest hands, gangs' lookouts.
+  tradesDay(realm, store, site, day, rows());
   const facs = today?.factions ?? {};
   for (const [id, snap] of Object.entries(facs).sort(([a], [b]) => a.localeCompare(b))) recruitRows(realm, id, snap, site, day, store);
   skimDay(realm, day, site);
