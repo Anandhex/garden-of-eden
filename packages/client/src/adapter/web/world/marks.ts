@@ -46,6 +46,11 @@ export class MarksLayer {
           g.fillStyle(m.label?.startsWith("an old grave") ? 0x6f6a5c : 0x8f8a7e, 1).fillRoundedRect(x + TILE * 0.3, y + TILE * 0.2, TILE * 0.4, TILE * 0.55, 4);
           g.fillStyle(0x4a5a32, 0.6).fillRect(x + TILE * 0.2, y + TILE * 0.75, TILE * 0.6, TILE * 0.15);
           break;
+        case "war_grave":
+          // A long mound of turned earth over the pit, with plain wooden markers along it.
+          g.fillStyle(0x5a4632, 0.85).fillRoundedRect(x + 2, y + TILE * 0.35, w - 4, TILE * 0.45, 6);
+          for (let k = 0; k < m.w * 2; k++) g.lineStyle(2, 0x9a8466, 1).lineBetween(x + (k + 0.5) * (TILE / 2), y + TILE * 0.1, x + (k + 0.5) * (TILE / 2), y + TILE * 0.4);
+          break;
         case "stall_empty":
           g.lineStyle(2, 0x7a5a3a, 0.9).strokeRect(x + 3, y + TILE * 0.4, w - 6, TILE * 0.3);
           break;
