@@ -17,6 +17,8 @@ import type { Party, Realm, War } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
 import { campaignDay, type Camp } from "./campaign.js";
 import { front } from "../realm/diplomacy.js";
+import { ransomTerms, tryRansom, warGravesSiteDay, type PrisonerData } from "./aftermath.js";
+import { campFeverRealmDay, feverGoesHome } from "./fever.js";
 import { campFever, dieOfFever, grantPension, hireMercenaries, lootField, memorialsSiteDay, mercenariesSiteDay, payDay, pensionsSiteDay, WAGE } from "./pay.js";
 
 /**
@@ -114,6 +116,8 @@ export function armiesRealmDay(realm: Realm, day: number): void {
         if (a && w.end !== undefined && a.status !== "disbanded") {
           a.status = "disbanded";
           a.ended = w.end;
+          // Fever in the camp goes home with the soldiers (war/fever.ts, N61's outbreaks).
+          feverGoesHome(realm, a, day);
         } else if (a && a.status === "mustering" && day - a.since >= 2) a.status = "fighting";
       }
     }
@@ -122,6 +126,8 @@ export function armiesRealmDay(realm: Realm, day: number): void {
   realm.society!.armies = armies.filter((a) => a.status !== "disbanded" || day - (a.ended ?? day) < 96);
   // On the map: marching, camps, supply, sieges, weariness (N55 step 2).
   campaignDay(realm, day, (w) => front(realm, w, day));
+  // Camps and the realm's sicknesses: a sick place sickens the camp, a sick camp the place (war/fever.ts).
+  campFeverRealmDay(realm, realm.society!.armies as Army[], day);
 }
 
 /**
@@ -150,8 +156,8 @@ export function soldiersSiteDay(
   ctx: LifeCtx,
   step: Pick<SiteStep, "site" | "deaths">,
   day: number,
-): { levied: string[]; promoted: string[]; fallen: string[]; home: string[]; deserted: string[]; captured: string[]; volunteered: string[]; hired: string[]; fever: string[]; pensions: string[]; memorials: string[] } {
-  const out = { levied: [] as string[], promoted: [] as string[], fallen: [] as string[], home: [] as string[], deserted: [] as string[], captured: [] as string[], volunteered: [] as string[], hired: [] as string[], fever: [] as string[], pensions: [] as string[], memorials: [] as string[] };
+): { levied: string[]; promoted: string[]; fallen: string[]; home: string[]; deserted: string[]; captured: string[]; volunteered: string[]; hired: string[]; fever: string[]; pensions: string[]; memorials: string[]; ransomed: string[]; graves: string[] } {
+  const out = { levied: [] as string[], promoted: [] as string[], fallen: [] as string[], home: [] as string[], deserted: [] as string[], captured: [] as string[], volunteered: [] as string[], hired: [] as string[], fever: [] as string[], pensions: [] as string[], memorials: [] as string[], ransomed: [] as string[], graves: [] as string[] };
   if (!config.society.armies) return out;
   const { realm, store } = ctx;
   const site = step.site;
@@ -291,7 +297,7 @@ export function soldiersSiteDay(
     }
     if (fate === "captured") {
       store.records.end(sol.id, day, "captured", { status: "captured" });
-      store.records.put({ id: `prisoner:${r.id}:${w.id}`, kind: "prisoner", site, a: r.id, b: w.id, since: day, status: "held", ended: null, data: { war: w.id, side, rank: sol.data.rank } });
+      store.records.put<PrisonerData>({ id: `prisoner:${r.id}:${w.id}`, kind: "prisoner", site, a: r.id, b: w.id, since: day, status: "held", ended: null, data: { war: w.id, side, rank: sol.data.rank, ...ransomTerms(w, side, sol.data) } });
       recordLifeEvent(realm, store, { kind: "captured", actor: r.id, site, day, key: `${r.id}:taken:${w.id}`, details: `${r.name} was taken prisoner by the enemy`, importance: 4, witnesses: [] });
       out.captured.push(r.id);
       continue;
@@ -311,14 +317,18 @@ export function soldiersSiteDay(
     store.records.patch<SoldierData>(sol.id, { data: { battles: fought.length, rank, heroics, loot } });
   }
   // ---- Prisoners: exchanged at the peace (N55 step 3) ----
-  for (const pr of store.records.openAt<{ war: string }>("prisoner", site, () => true)) {
+  for (const pr of store.records.openAt<PrisonerData>("prisoner", site, () => true)) {
     const w = realm.wars.find((x) => x.id === pr.data.war);
     const r = pr.a ? store.people.get(pr.a) : null;
     if (!r || r.death !== null) {
       store.records.end(pr.id, day, "died");
       continue;
     }
-    if (w && w.end === undefined) continue;
+    // While the war lasts (as of this place's day), their side may buy them back (war/aftermath.ts).
+    if (w && (w.end === undefined || w.end > day)) {
+      if (tryRansom(ctx, pr, r, w, day)) out.ransomed.push(r.id);
+      continue;
+    }
     store.people.update(r.id, { away: null });
     store.careers.endJob(r.id, `soldier:${(store.records.get<SoldierData>(`soldier:${r.id}:${pr.data.war}`)?.data.rank) ?? "levy"}`, day);
     store.records.end(pr.id, day, "exchanged");
@@ -343,6 +353,8 @@ export function soldiersSiteDay(
   // ---- Pensions paid, and memorials raised after the peace (war/pay.ts) ----
   pensionsSiteDay(ctx, site, day);
   out.memorials.push(...memorialsSiteDay(ctx, site, day));
+  // ---- The dead of battles fought here, buried where they fell (war/aftermath.ts) ----
+  out.graves.push(...warGravesSiteDay(ctx, site, day));
   return out;
 }
 

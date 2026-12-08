@@ -43,7 +43,7 @@ import {
   teachableSkills,
   teachCap,
 } from "./game/training.js";
-import { OllamaProvider } from "./llm/ollama.js";
+import { makeProvider, providerLabel, unreachableMessage } from "./llm/index.js";
 import { NpcAgent } from "./npc/NpcAgent.js";
 import { repairForPlayer } from "./npc/actions.js";
 import { SKILLS, skillLevel, TIERS } from "./npc/skills.js";
@@ -110,7 +110,7 @@ const names = () => Object.fromEntries(Object.entries(personas).map(([id, p]) =>
 const creatureTemplates = loadCreatureTemplates();
 // One writer at a time: the save file and the database go together (N18).
 acquireSaveLock(config.saveFile);
-const llm = new OllamaProvider();
+const llm = makeProvider();
 // The long-term store (SQLite): every event, summaries for recall by meaning, the director's log.
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
 // The world and its database come as a pair (N18); a new world starts from an empty database.
@@ -132,7 +132,7 @@ if (world.player.death) {
 }
 // The player's own name: --name=Anand (kept in the save). NPCs only learn it when told (N4.3).
 if (nameArg) world.player.name = nameArg;
-const town = new Town({ personas, creatureTemplates, world, llm, backgroundLlm: new OllamaProvider(), store });
+const town = new Town({ personas, creatureTemplates, world, llm, backgroundLlm: makeProvider(), store });
 const agents: Record<string, NpcAgent> = town.agents;
 for (const id of town.ids) {
   // A new session: however the last encounter ended (they fled, you fled, you were knocked out), it's over.
@@ -218,11 +218,11 @@ const placesHere = () => PLACES.filter((p) => p !== "home" && areasOf(world.real
 
 const rl = createInterface({ input: stdin, output: stdout });
 
-console.log(`Loading ${config.model}...`);
+console.log(`Loading ${providerLabel()}...`);
 try {
   await llm.warmUp();
 } catch (err) {
-  console.error(`Could not reach Ollama at ${config.ollamaHost}. Is it running? (${(err as Error).message})`);
+  console.error(unreachableMessage(err));
   process.exit(1);
 }
 console.log(
