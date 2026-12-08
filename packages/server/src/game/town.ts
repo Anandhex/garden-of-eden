@@ -12,6 +12,7 @@ import type { NpcPersona, WorldSnapshot } from "../npc/types.js";
 import { BackgroundWork, type BackgroundJob } from "../director/background.js";
 import type { InputJournal, ModelReply } from "./share/inputs.js";
 import { runChronicle } from "../director/chronicle.js";
+import { runRegionChronicles } from "../director/regionChronicle.js";
 import { flavorBoard } from "../director/flavor.js";
 import { needsPlan, planDay } from "../director/planning.js";
 import { summariseConversation } from "../director/summary.js";
@@ -1821,6 +1822,7 @@ export class Town {
     if (config.review.enabled) this.reviews.newDay();
     this.queueMissingStories();
     if (config.director) this.chronicle(ended);
+    if (config.director) this.regionChronicle(ended);
     if (config.master.on) this.queueMaster();
     if (config.planning) this.queuePlans();
     for (const m of this.members()) {
@@ -1855,6 +1857,23 @@ export class Town {
     );
     this.chronicling = p;
     return p;
+  }
+
+  /** Each kingdom's chronicle for `day` (N72 step 4), in the background after the town's own; shed from a long queue (code's news stands). */
+  regionChronicle(day: number): void {
+    const realm = this.world.realm;
+    if (!realm) return;
+    const sink = (e: { kingdom: string; kind: string; ok: boolean; reason: string; proposal: string }) =>
+      this.store?.logDirector({ day, kind: (["add_news", "add_lore"].includes(e.kind) ? e.kind : e.kind === "propose_trait_shift" ? "propose_trait_shift" : "propose_quest") as DirectorLogEntry["kind"], ok: e.ok, reason: `${realm.kingdoms[e.kingdom]?.name ?? e.kingdom}: ${e.reason}`, proposal: e.proposal });
+    this.background.add({
+      key: `region-chronicle:${day}`,
+      kind: "region-chronicle",
+      fallback: () => undefined,
+      run: async () => {
+        // Its news reaches the player as all realm news does: by the road, from where it happened.
+        await runRegionChronicles({ llm: this.bgLlm, realm, store: this.store ?? null, sink }, day);
+      },
+    });
   }
 
   // ---- The admin's hand, and the master's (game/steer.ts, game/master.ts) ----

@@ -11,6 +11,8 @@ import { formatMoney } from "../game/money.js";
 import { ITEMS } from "../game/items.js";
 import type { SpawnRule } from "../game/spawning.js";
 import { describeObjective } from "../game/quests.js";
+import type { Realm } from "../game/realm/types.js";
+import { dayLog } from "../game/realm/directorDay.js";
 import {
   AddLoreArgs,
   AddNewsArgs,
@@ -35,6 +37,11 @@ import {
  * NEWS_DAYS. Runs only while the player isn't mid-conversation.
  */
 export const EVENTS_PER_NIGHT = 4;
+
+/** Events a night for a town of `talkers` (N72 decision 6): four, and one more for every eight talkers, at most twelve. */
+export const eventsPerNight = (talkers: number): number => Math.min(12, EVENTS_PER_NIGHT + Math.floor(talkers / 8));
+/** Proposals accepted a night: three quarters of the events, and never fewer than the configured cap. */
+export const acceptsPerNight = (talkers: number): number => Math.max(config.directorMaxPerNight, Math.floor(eventsPerNight(talkers) * 0.75));
 /** Events below this importance aren't worth a chronicle entry. */
 export const CHRONICLE_IMPORTANCE = 5;
 /** Days news stays in everyone's ears. */
@@ -68,10 +75,10 @@ export interface ChronicleResult {
 }
 
 /** The day's events worth chronicling, most important first. */
-export function chronicleEvents(world: Pick<WorldSnapshot, "events">, day: number): GameEvent[] {
+export function chronicleEvents(world: Pick<WorldSnapshot, "events">, day: number, talkers = 0): GameEvent[] {
   return eventsOn(world, day)
     .filter((e) => e.importance >= CHRONICLE_IMPORTANCE && !ORDINARY.has(e.kind))
-    .slice(0, EVENTS_PER_NIGHT);
+    .slice(0, eventsPerNight(talkers));
 }
 
 /** How each kind of event reads, actor first: "{a} attacked {t}". Unlisted kinds read "{a}: <kind> ({t})". */
@@ -149,8 +156,10 @@ export async function runChronicle(ctx: ChronicleContext, day: number): Promise<
   const items = Object.keys(ITEMS).join(", ");
   const kinds = Object.values(creatures).map((c) => c.id).join(", ");
 
-  for (const event of chronicleEvents(world, day)) {
-    if (result.accepted.length >= config.directorMaxPerNight) break;
+  const talkers = living.length;
+  const cap = acceptsPerNight(talkers);
+  for (const event of chronicleEvents(world, day, talkers)) {
+    if (result.accepted.length >= cap) break;
     const prompt = [
       describeEventForDirector(event, names),
       `People: ${people}. The player is ${world.player.name}.`,
@@ -166,11 +175,14 @@ export async function runChronicle(ctx: ChronicleContext, day: number): Promise<
       continue;
     }
     for (const call of calls.slice(0, 3)) {
-      if (result.accepted.length >= config.directorMaxPerNight) break;
+      if (result.accepted.length >= cap) break;
       const entry = (ok: boolean, reason: string): DirectorLogEntry => ({ day, kind: call.name as DirectorLogEntry["kind"], ok, reason, proposal: JSON.stringify(call.arguments), event: event.id });
       const decide = (ok: boolean, reason: string) => {
         const e = entry(ok, reason);
         logDecision(world, e, ctx.sink);
+        // N72: the day's one log for all three directors (the town's own chronicle is the kingdom-less line).
+        const realm = (world as { realm?: Realm | null }).realm;
+        if (realm) dayLog(realm, day).chronicled.push({ kingdom: null, kind: call.name, ok, why: reason });
         (ok ? result.accepted : result.rejected).push(e);
       };
       if (call.name === "add_lore" || call.name === "add_news") {

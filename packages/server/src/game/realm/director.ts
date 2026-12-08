@@ -21,6 +21,7 @@ import { fromCrowd } from "./crowd.js";
 import { charterFailedLately, merge } from "../office/charter.js";
 import { memberCount } from "../office/members.js";
 import { policyAt } from "./policy.js";
+import { dayLog } from "./directorDay.js";
 
 /**
  * An active director (N13.8). The nightly chronicle (N12) only reacts; this one
@@ -348,6 +349,8 @@ export function budgetOf(realm: Realm, kingdom: string): number {
  * realm-wide caps. Returns what it did.
  */
 export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[] {
+  // The morning opens the day's log for all three directors (N72 decision 8).
+  const log = dayLog(realm, day);
   let alive = Object.values(realm.factions).filter((f) => !f.dissolved).length;
   const quiet = new Map<string, number>();
   const quietOf = (site: string | null | undefined) => {
@@ -399,6 +402,7 @@ export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[]
     }
     const push = { day, kind: c.kind, target: c.target, reason: c.reason, ok };
     logPush(realm, push);
+    log.pushes.push({ kind: c.kind, target: c.target, place: c.place ?? null, kingdom: c.kingdom ?? null, why: c.reason, ok });
     done.push(push);
     tally(realm, `push_${c.kind}`);
   }

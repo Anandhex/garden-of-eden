@@ -26,6 +26,7 @@ export const CALL_KINDS = [
   "incident-line", // a new game's opening incident, told in a voice (N39: the first minutes matter; fallback: the incident's own words)
   "plan", // daily plans (fallback: the schedule without a model plan)
   "chronicle", // the nightly world director (cheap, and every night's matters more than a story: it comes before the stories and reviews)
+  "region-chronicle", // N72: each kingdom's nightly chronicle, one call a kingdom (fallback: code's own news stands)
   "master", // the master's morning: a few NPCs anywhere pushed to do something (game/master.ts; fallback: nobody is pushed)
   "persona-story", // a new talker's story and depth, written from their facts (fallback: code's pools; a story that was shed is asked for again later)
   "life-review", // a talker's periodic review of how they feel and what they want (fallback: code's rules)
@@ -84,6 +85,7 @@ export const budgets = {
       "persona-story": num("BUDGET_CALLS_PERSONA_STORY", 30),
       "life-review": num("BUDGET_CALLS_LIFE_REVIEW", 10),
       chronicle: num("BUDGET_CALLS_CHRONICLE", 8),
+      "region-chronicle": num("BUDGET_CALLS_REGION_CHRONICLE", 12),
       master: num("BUDGET_CALLS_MASTER", 4),
       retell: num("BUDGET_CALLS_RETELL", 4),
       "faction-name": num("BUDGET_CALLS_FACTION_NAME", 3),
@@ -116,6 +118,7 @@ export const budgets = {
       "persona-story": 60_000, // measured (npm run bench:busy shape, a live town of six): about a minute each with qwen3:4b on the M2
       "life-review": 25_000, // measured (npm run bench:reviews): about 25 s for a batch of three with qwen3:4b on the M2; a batch of one is about a third of that
       chronicle: 3000,
+      "region-chronicle": 3000,
       master: 4000,
       retell: 2000,
       "faction-name": 1500,
