@@ -3,6 +3,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { logDecision } from "../director/validator.js";
 import { structured } from "../director/structured.js";
+import { dayLog } from "./realm/directorDay.js";
 import type { LLMProvider } from "../llm/provider.js";
 import { strongestEmotion } from "../npc/emotions.js";
 import { knownNameWords, unknownNames } from "../npc/knowledge.js";
@@ -151,6 +152,9 @@ export function masterPrompt(host: MasterHost, cast: MasterCandidate[], pushes: 
     .slice(-6)
     .map((e) => `- day ${e.day}: ${e.details}`);
   const people = cast.map((c) => `- ${c.id}: ${c.name}, in ${c.where}. ${c.line}`);
+  // N72: what the realm's director did this morning, so a push can give it a human face (and doesn't do the same thing again).
+  const log = world.realm?.directorDay;
+  const morning = log && log.day === world.day ? log.pushes.filter((p) => p.ok).slice(0, 6).map((p) => `- ${p.kind.replace(/_/g, " ")}${p.place ? ` in ${placeName(world, p.place)}` : ""}: ${p.why}`) : [];
   const system = [
     "You are the unseen game master of a medieval RPG world. Each morning you choose a few people anywhere in the world to push, so things happen: a want, a quarrel, a secret, a rumour, someone seeking the player out.",
     "Keep it grounded in who they are and what has happened. Small, human pushes; one person at most once. Only name people listed or the player.",
@@ -160,6 +164,7 @@ export function masterPrompt(host: MasterHost, cast: MasterCandidate[], pushes: 
   const prompt = [
     `Day ${world.day}. The player, ${player.name}, is in ${placeName(world, host.siteOf("player"))}${rep ? `, said to be ${rep}` : ""}.`,
     recent.length ? `Lately:\n${recent.join("\n")}` : null,
+    morning.length ? `This morning across the realm (already done; push people it touches, don't repeat it):\n${morning.join("\n")}` : null,
     `People:\n${people.join("\n")}`,
     `Choose up to ${pushes} pushes.`,
   ]
@@ -238,6 +243,7 @@ export async function masterDay(llm: LLMProvider, host: MasterHost, pushes = con
     }
     pushed.add(req.who);
     result.applied.push({ who: req.who, action: req.action, message: r.message, why: push.why ?? "" });
+    if (world.realm) dayLog(world.realm, world.day).nudges.push({ who: req.who, kind: req.action, why: push.why ?? "" });
   }
   return result;
 }

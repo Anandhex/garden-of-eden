@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { adjustRel } from "../chatter/rel.js";
 import type { WorldStore } from "../db.js";
 import { unitFor } from "../dice.js";
@@ -128,8 +129,11 @@ function optionsOf(realm: Realm, store: WorldStore, f: RealmFaction, head: Figur
       act: () => {
         const a = head.person ?? head.id;
         const b = whom.person ?? whom.id;
-        adjustRel(store, a, b, { trust: 3, respect: 2 }, day);
-        adjustRel(store, b, a, { trust: 3, respect: 2 }, day);
+        // Feelings are kept only with chatter on (N37), like every other.
+        if (config.chatter) {
+          adjustRel(store, a, b, { trust: 3, respect: 2 }, day);
+          adjustRel(store, b, a, { trust: 3, respect: 2 }, day);
+        }
         if (pick) {
           f.stances[pick.id] = Math.min(100, (f.stances[pick.id] ?? 0) + 5);
           pick.stances[f.id] = Math.min(100, (pick.stances[f.id] ?? 0) + 5);

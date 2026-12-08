@@ -34,7 +34,18 @@ export function directorCardSections(ctx: AdminContext): AdminSection[] {
     .sort((a, b) => b[1] - a[1] || a[0].id.localeCompare(b[0].id))
     .slice(0, 10)
     .map(([s, d]): Row => [s.name, d >= 30 ? "no news of note on record" : `${d} days without news of note`, `place:${s.id}`]);
+  // The day's one log for all three directors (N72 decision 8): the morning's pushes, the master's nudges, the night's chronicles.
+  const log = realm.directorDay;
+  const name = (id: string) => ctx.town().personas[id]?.name ?? ctx.store?.people.get(id)?.name ?? realm.figures[id]?.name ?? id;
+  const directors: Row[] = log
+    ? [
+        ...log.pushes.map((p): Row => [`morning: ${p.kind.replace(/_/g, " ")}${p.ok ? "" : " (fell through)"}`, `${p.place ? `${realm.settlements[p.place]?.name ?? p.place}: ` : ""}${p.why}`, p.place ? `place:${p.place}` : undefined]),
+        ...log.nudges.map((n): Row => [`day: master ${n.kind}`, `${name(n.who)}${n.why ? `: ${n.why}` : ""}`]),
+        ...log.chronicled.map((c): Row => [`night: ${c.kind.replace(/_/g, " ")}${c.ok ? "" : " (refused)"}`, `${c.kingdom ? (realm.kingdoms[c.kingdom]?.name ?? c.kingdom) : "the player's town"}: ${c.why}`]),
+      ]
+    : [];
   return [
+    { title: `Directors, day ${log?.day ?? "-"}: ${log?.pushes.length ?? 0} pushes, ${log?.nudges.length ?? 0} nudges, ${log?.chronicled.filter((c) => c.ok).length ?? 0} chronicled`, rows: directors.length > 0 ? directors : [["None", "nothing logged yet today"]] },
     { title: `Director (N72): budgets, ${today.length} pushes on day ${last}`, rows: budgets.length > 0 ? budgets : [["None", "no kingdom has people"]] },
     { title: "Director's pushes, last day", rows: pushes.length > 0 ? pushes : [["None", "nothing pushed"]] },
     { title: "Quietest places (pushed first)", rows: quiet },

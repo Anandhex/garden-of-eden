@@ -546,6 +546,20 @@ export const RealmSchema = z.object({
   packs: z.record(z.string(), PackSchema),
   news: z.array(RealmNewsSchema),
   director: z.array(DirectorPushSchema),
+  /**
+   * One day's log for all three directors (N72 decision 8, game/realm/directorDay.ts): the code director's pushes in the morning, the
+   * master's nudges in the day, the chronicles' decisions at night. Replaced each morning.
+   */
+  directorDay: z
+    .object({
+      day: z.number().int(),
+      pushes: z.array(z.object({ kind: z.string(), target: z.string(), place: z.string().nullable(), kingdom: z.string().nullable(), why: z.string(), ok: z.boolean() })),
+      nudges: z.array(z.object({ who: z.string(), kind: z.string(), why: z.string() })),
+      chronicled: z.array(z.object({ kingdom: z.string().nullable(), kind: z.string(), ok: z.boolean(), why: z.string() })),
+    })
+    .optional(),
+  /** The last day the kingdoms' chronicles ran for (N72 step 4). */
+  regionChronicleDay: z.number().int().optional(),
   /** What the realm sends to places' own maps, by place, until the place applies it (game/realm/arrivals.ts). */
   arrivals: z.record(z.string(), z.array(ArrivalSchema)).default({}),
   /** Running counter for ids. */
