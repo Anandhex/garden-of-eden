@@ -3,6 +3,7 @@ import { festivalOn } from "../events-calendar.js";
 import { atWar, FAMINE } from "../realm/economy.js";
 import { isTaxDay, WAR_TAX } from "../realm/politics.js";
 import type { Realm, Settlement } from "../realm/types.js";
+import { servicesHere } from "../faith/life.js";
 import { squalorOf } from "../upkeep/model.js";
 
 /**
@@ -91,6 +92,8 @@ export function shocksOf(realm: Realm, s: Settlement, day: number, yesterdayAtWa
     if (h.yield === "good") out.push({ ref: `harvest:${h.year}:${s.id}`, mood: "joy", push: 25 }, { ref: `harvest:${h.year}:${s.id}`, mood: "hope", push: 20 });
     else if (h.yield === "poor") out.push({ ref: `harvest:${h.year}:${s.id}`, mood: "unease", push: 25 });
   }
+  // A holy day with a service (N74): a little hope.
+  if (servicesHere(realm, s, day)) out.push({ ref: `service:${day}:${s.id}`, mood: "hope", push: 4 });
   // A festival: a day's joy, more after a good harvest and in good times.
   const fest = festivalOn(day);
   if (fest) {

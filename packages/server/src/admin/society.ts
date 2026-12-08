@@ -1,4 +1,5 @@
 import { boardJobsCardSections } from "./boardjobs.js";
+import { holyDay, lawsAgainstFaith } from "../game/faith/life.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
 import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
@@ -403,9 +404,17 @@ export function faithsCardSections(ctx: AdminContext): AdminSection[] {
     const missions = st.missions.filter((m) => m.faith === f.id && !m.done).length;
     return [
       f.name,
-      `${f.kind === "order" ? "a church" : "a cult"}${fa ? ` of ${fa.deity}` : ""}${tenets.length > 0 ? `; teaches ${tenets.map((t) => `"${t}"`).join(" and ")}` : ""}; holy site ${fa?.holy ? (realm.settlements[fa.holy]?.name ?? fa.holy) : "none"}; ${crowns.length > 0 ? `the crown's faith in ${crowns.join(", ")}` : "no crown's faith"}; kept in ${places.length > 0 ? `${places.length} place${places.length === 1 ? "" : "s"} (${places.slice(0, 6).join(", ")}${places.length > 6 ? ", …" : ""})` : "no place as its own"}; a flock of ${f.rows ?? 0}; head ${nameOf(ctx, f.leader)}; coffer ${f.wealth}${missions > 0 ? `; ${missions} missionar${missions === 1 ? "y" : "ies"} on the road` : ""}`,
+      `${f.kind === "order" ? "a church" : "a cult"}${fa ? ` of ${fa.deity}` : ""}${tenets.length > 0 ? `; teaches ${tenets.map((t) => `"${t}"`).join(" and ")}` : ""}; holy site ${fa?.holy ? (realm.settlements[fa.holy]?.name ?? fa.holy) : "none"}; ${crowns.length > 0 ? `the crown's faith in ${crowns.join(", ")}` : "no crown's faith"}; kept in ${places.length > 0 ? `${places.length} place${places.length === 1 ? "" : "s"} (${places.slice(0, 6).join(", ")}${places.length > 6 ? ", …" : ""})` : "no place as its own"}; a flock of ${f.rows ?? 0}; head ${nameOf(ctx, f.leader)}; coffer ${f.wealth}; holy day ${holyDay(realm, f.id, ctx.world().day) ? "today" : `in ${[1, 2, 3, 4, 5, 6].find((d) => holyDay(realm, f.id, ctx.world().day + d)) ?? 7} days`}${missions > 0 ? `; ${missions} missionar${missions === 1 ? "y" : "ies"} on the road` : ""}`,
       f.seat ? `place:${f.seat}` : undefined,
     ];
   });
-  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }];
+  // N74: what faith did lately (counts since the world began), and laws that go against a crown's faith.
+  const tal = realm.stats;
+  const doing: Row = ["Faith at work (N74)", `${tal.services ?? 0} services, ${tal.tithes ?? 0} copper in tithes, ${tal.alms ?? 0} alms, ${tal.missions ?? 0} missions, ${tal.blessings ?? 0} blessings, ${tal.denounced ?? 0} denunciations, ${tal.faith_rebukes ?? 0} rebukes of a ruler, ${tal.proclamations ?? 0} laws proclaimed`];
+  const against: Row[] = Object.values(realm.kingdoms)
+    .filter((k) => !k.fallen)
+    .map((k) => [k, lawsAgainstFaith(realm, k.id, ctx.world().day)] as const)
+    .filter(([, b]) => b.length > 0)
+    .map(([k, b]): Row => [`${k.name}: laws against its faith`, b.map((x) => `${x.key} (${x.tenet})`).join(", ")]);
+  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }];
 }

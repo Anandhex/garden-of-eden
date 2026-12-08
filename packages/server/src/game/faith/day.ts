@@ -13,6 +13,7 @@ import { decidePolicy, policyAt, PRESSURES, setPolicy } from "../realm/policy.js
 import type { Realm } from "../realm/types.js";
 import { addSecret, knowSecret } from "../secrets/model.js";
 import { perDay, seasonDays } from "../weather.js";
+import { faithLawsSeason, serviceDay } from "./life.js";
 import { beliefCell, beliefOf, ensureFaiths, faithFactions, faithOf, faithOfPlace, peekFaith, tenetById, type Reading } from "./model.js";
 
 /**
@@ -121,6 +122,8 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
       for (const z of zealots.slice(0, 4)) learn(ctx, z.id, eventRef(e.id), { day, source: "saw", accuracy: 1 });
     }
   }
+  // ---- The holy day (N74): services, tithes, prayers ----
+  serviceDay(realm, store, site, day);
   return out;
 }
 
@@ -175,6 +178,8 @@ export function faithRealmDay(realm: Realm, day: number): void {
       decidePolicy(realm, s.kingdom, "heresy", day, `blame:${cult.id}`, { persecute: 0.5 }, `${cult.name} was blamed for the hunger in ${s.name}`);
     }
   }
+  // N74: a ruler whose laws go against the church's tenets is rebuked each season.
+  faithLawsSeason(realm, day);
   // Keep the record short.
   st.omens = st.omens.slice(-24);
   st.readings = st.readings.filter((r) => day - r.day < 4 * seasonDays());

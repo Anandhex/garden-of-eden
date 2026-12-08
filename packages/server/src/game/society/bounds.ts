@@ -89,6 +89,10 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     return f?.dissolved !== undefined && f.dissolved <= day - year && !f.charter && !f.mergedInto;
   });
   out.push({ name: "faiths-persist", phase: "N50", ok: !faith || faithsWiped.length === 0, detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever${faithsWiped.length ? `; wiped out: ${faithsWiped.map((id) => realm.factions[id]!.name).slice(0, 4).join(", ")}` : ""}` });
+  // N74: tithes don't pile up without end in any faith's coffer.
+  const richest = facs.slice().sort((a, b) => b.wealth - a.wealth)[0];
+  const tithesOk = facs.every((f) => f.wealth <= Math.max(6000, (f.rows ?? 0) * 25));
+  out.push({ name: "tithes-band", phase: "N74", ok: tithesOk, detail: `${realm.stats.tithes ?? 0} copper tithed in all; the richest faith holds ${richest ? `${richest.wealth} (${richest.name}, a flock of ${richest.rows ?? 0})` : "nothing"}` });
   const omens = (realm.news ?? []).filter((n) => n.kind === "omen").length;
   out.push({ name: "omens-rare", phase: "N50", ok: (faith?.omens.length ?? 0) <= 24, detail: `${faith?.omens.length ?? 0} omens kept, ${omens} in the news` });
   const persecutions = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "heresy").length;

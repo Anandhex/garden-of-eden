@@ -6,6 +6,7 @@ import { raidsDay, warsDay } from "./diplomacy.js";
 import { economyDay } from "./economy.js";
 import { careRealmDay } from "../upkeep/day.js";
 import { factionsDay } from "./factions.js";
+import { proclaimDay } from "./laws.js";
 import { ageFigures, titled } from "./figures.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { realmNews } from "./log.js";
@@ -56,6 +57,8 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     if (isTaxDay(day)) timed("realm.taxes", () => taxDay(realm, day, rng("taxes")));
     timed("realm.factions", () => factionsDay(realm, day, rng("factions"), opts.store));
     timed("realm.director", () => directorDay(realm, day, rng("director")));
+    // New laws read out in the squares on market day (N74).
+    proclaimDay(realm, day);
     timed("realm.raids", () => raidsDay(realm, day, rng("raids")));
     timed("realm.wars", () => warsDay(realm, day, rng("wars")));
     timed("realm.packs", () => packsDay(realm, day, rng("packs")));

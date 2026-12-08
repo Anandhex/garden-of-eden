@@ -208,6 +208,8 @@ export const SettlementSchema = z.object({
   arrears: z.number().int().min(0),
   /** Last day it was raided, by anyone. */
   lastRaided: z.number().int().optional(),
+  /** The last day a faith brought grain for its hungry (N74 alms): prayers answered. */
+  alms: z.number().int().optional(),
   /** The watch called up (N72 `muster`): until this day the captain keeps `n` hired watchmen on the troubled streets. */
   muster: z.object({ from: z.number().int(), until: z.number().int(), n: z.number().int().min(1), why: z.string() }).optional(),
   /** Day it became free of its liege (broke away), if it did. */
@@ -296,6 +298,8 @@ export const KingdomSchema = z.object({
   /** Its crown faction. */
   crown: z.string(),
   ruler: z.string().nullable(),
+  /** The last market day its new laws were proclaimed (N74 step 2). */
+  proclaimed: z.number().int().optional(),
   color: z.string(),
   /** How it feels about other kingdoms, -100..100: raids, broken treaties and wars move it. */
   opinion: z.record(z.string(), z.number().min(-100).max(100)),

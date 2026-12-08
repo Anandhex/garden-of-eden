@@ -1,0 +1,220 @@
+import type { PersonRow } from "../../store/peopleStore.js";
+import { unitFor } from "../dice.js";
+import { FAMINE } from "../realm/economy.js";
+import { atWar } from "../realm/economy.js";
+import { neighbours, travelDays } from "../realm/generate.js";
+import { mint, sink, transfer } from "../realm/ledger.js";
+import { realmNews, tally } from "../realm/log.js";
+import { decidePolicy, policyAt, PRESSURES } from "../realm/policy.js";
+import type { Realm, RealmFaction, Settlement } from "../realm/types.js";
+import type { Candidate } from "../realm/director.js";
+import { ageOn } from "../realm/who.js";
+import { beliefCell, beliefOf, faithFactions, faithOfPlace, peekFaith } from "./model.js";
+import { seasonDays } from "../weather.js";
+
+/**
+ * Faith that does things (N74 steps 3–5).
+ *
+ * - **Holy days and services** (step 3): every faith keeps one day in seven (`holyDay`, the same for all its places). In a place with a
+ *   temple the devout attend; the place's mood lifts a little that day (game/mood/model.ts reads `servicesHere`).
+ * - **Tithes and the clergy's keep** (step 3): those who attend give from their day's earnings, more the more devout (minted with their
+ *   work, as members' dues are: townsfolk keep no purses in the books, §24), and a share goes to the priest's keep and the temple (sunk).
+ * - **Devotion moves**: in a hungry place, prayers answered by alms (a faith's grain within the season) raise the attending flock's devotion;
+ *   unanswered, they lower it.
+ * - **The director's faith pushes** (step 4): `alms` (a faith buys grain for a hungry place of its flock from a neighbour, coin and grain
+ *   moved, not made), `mission` (a faith with coin sends a preacher where few share it; N50's missions convert on arrival), and, heavy, behind
+ *   N72's caps, `bless` (a crown at war gets its church's blessing: the ruler's support) and `denounce` (a state church speaks against a cult
+ *   in its kingdom: the ruler leans to hunt it). Pilgrimages at a faith's festival were already N50's.
+ * - **Laws lean on the state faith** (step 5): its tenets weigh on the ruler's choices (`PRESSURES`), and a ruler whose laws go against
+ *   them loses the clergy's support each season.
+ */
+
+/** Is today a faith's holy day? */
+export const holyDay = (realm: Realm, faith: string, day: number): boolean => (day + Math.floor(unitFor(realm.seed, "holy-day", faith) * 7)) % 7 === 0;
+
+/** A place keeps services: it has a temple (or a shrine, a chapel) and a faith. */
+export function serviceAt(realm: Realm, s: Settlement): string | null {
+  const b = s.buildings as Record<string, number | undefined>;
+  if (!((b.temple ?? 0) + (b.shrine ?? 0) + (b.chapel ?? 0) + (b.cathedral ?? 0) > 0)) return null;
+  return faithOfPlace(realm, s.id);
+}
+
+/** Is there a service in a place today? (The mood reads this.) */
+export function servicesHere(realm: Realm, s: Settlement, day: number): boolean {
+  const f = serviceAt(realm, s);
+  return !!f && holyDay(realm, f, day);
+}
+
+/** Copper a fully devout attendant tithes a holy day. */
+export const TITHE = 0.6;
+/** Share of the tithes that keeps the priest and the temple. */
+export const KEEP = 0.35;
+
+/**
+ * A place's holy day (its own day): the devout attend, tithe and, in hunger, pray. Returns how many attended and the tithe. Deterministic
+ * from the place's rows and the realm's state that day.
+ */
+export function serviceDay(realm: Realm, store: { people: { loadSite(site: string, mode: "full"): unknown[]; update(id: string, p: Partial<PersonRow>): void } }, site: string, day: number): { attended: number; tithe: number } {
+  const s = realm.settlements[site];
+  const faith = s ? serviceAt(realm, s) : null;
+  if (!s || !faith || !holyDay(realm, faith, day) || !realm.factions[faith] || realm.factions[faith]!.dissolved !== undefined) return { attended: 0, tithe: 0 };
+  const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive && ageOn(r, day) >= 12);
+  const flock = rows.filter((r) => {
+    const b = beliefOf(r);
+    return b?.faith === faith && b.devotion >= 0.35;
+  });
+  if (flock.length === 0) return { attended: 0, tithe: 0 };
+  const sum = flock.reduce((t, r) => t + (beliefOf(r)?.devotion ?? 0), 0);
+  const tithe = Math.round(sum * TITHE);
+  if (tithe > 0) {
+    mint(realm, `f:${faith}`, tithe, `tithes at ${s.name}`, undefined, day);
+    sink(realm, `f:${faith}`, Math.round(tithe * KEEP), `the priest's keep and the temple at ${s.name}`, undefined, day);
+  }
+  // Prayers in hunger: answered by alms within the season, or not.
+  if (s.food < FAMINE) {
+    const answered = s.alms !== undefined && day - s.alms <= seasonDays();
+    for (const r of flock) {
+      const b = beliefOf(r)!;
+      store.people.update(r.id, { faith: beliefCell(b.faith, b.devotion + (answered ? 0.03 : -0.02)) });
+    }
+  }
+  tally(realm, "services");
+  tally(realm, "tithes", tithe);
+  return { attended: flock.length, tithe };
+}
+
+// ---- The director's faith pushes ----
+
+const holyName = (f: RealmFaction) => f.name;
+
+/** Faith pushes for a place, beside N72's own. */
+export function faithPushes(realm: Realm, s: Settlement, day: number, out: Candidate[]): void {
+  const st = peekFaith(realm);
+  if (!st || s.fallen || s.way) return;
+  const mine = faithOfPlace(realm, s.id);
+  const faith = mine ? realm.factions[mine] : undefined;
+  // Alms: a hungry place, its faith with coin, a neighbour with grain.
+  if (faith && faith.dissolved === undefined && s.food < FAMINE && faith.wealth >= 120 && !(s.alms !== undefined && day - s.alms < 8)) {
+    const giver = neighbours(realm, s.id).filter((n) => n.food > 55 && !n.abandoned).sort((a, b) => b.food - a.food || a.id.localeCompare(b.id))[0];
+    if (giver) {
+      out.push({ kind: "alms", target: s.id, reason: `${s.name} is hungry and ${holyName(faith)} has coin for grain`, score: 5 + (FAMINE - s.food) / 10, run: () => {
+        const cost = Math.max(30, Math.min(Math.floor(faith.wealth * 0.3), Math.round(s.population * 1)));
+        const paid = transfer(realm, `f:${faith.id}`, `s:${giver.id}`, cost, `grain for the hungry of ${s.name}`, undefined, day);
+        if (paid < 30) return false;
+        s.food = Math.min(100, s.food + 12);
+        giver.food = Math.max(0, giver.food - 6);
+        s.alms = day;
+        tally(realm, "alms");
+        realmNews(realm, day, s.id, "faith", `${cap(holyName(faith))} brought grain from ${giver.name} to feed the hungry of ${s.name}.`, 4, [faith.name, giver.name, s.name]);
+        return true;
+      } });
+    }
+  }
+  // Mission: a faith with coin sends a preacher where few share it (one faith a place: the richest that can).
+  if (s.kind !== "hamlet" && day % 4 === 0) {
+    const sender = faithFactions(realm)
+      .filter((f) => f.id !== mine && f.wealth >= 200 && f.seat && travelDays(realm, f.seat, s.id) <= 3 && !st.missions.some((m) => m.faith === f.id && m.to === s.id && !m.done))
+      .filter((f) => policyAt(realm, s.id, "heresy", day) !== "persecute" || policyAt(realm, s.id, "state_faith", day) === f.id)
+      .sort((a, b) => b.wealth - a.wealth || a.id.localeCompare(b.id))[0];
+    if (sender) {
+      out.push({ kind: "mission", target: s.id, reason: `${sender.name} has coin and few in ${s.name} share its creed`, score: 2.5, run: () => {
+        if (sink(realm, `f:${sender.id}`, 60, `a mission to ${s.name}`, undefined, day) < 60) return false;
+        const who = sender.leader ?? sender.members[0] ?? `mission:${sender.id}`;
+        st.missions.push({ faith: sender.id, who, from: sender.seat!, to: s.id, arrives: day + Math.max(1, travelDays(realm, sender.seat!, s.id)) });
+        tally(realm, "missions");
+        realmNews(realm, day, s.id, "faith", `${cap(sender.name)} is sending a preacher to ${s.name}.`, 3, [sender.name, s.name]);
+        return true;
+      } });
+    }
+  }
+  // Heavy pushes, at a capital: bless a crown at war, denounce a cult.
+  const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
+  if (!k || k.capital !== s.id || k.fallen) return;
+  const church = realm.factions[policyAt(realm, s.id, "state_faith", day)];
+  if (!church || church.dissolved !== undefined) return;
+  const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
+  if (ruler?.alive && atWar(realm, s)) {
+    out.push({ kind: "bless", target: k.id, place: s.id, kingdom: k.id, reason: `${k.name} is at war and ${church.name} stands with its crown`, score: 3, run: () => {
+      ruler.support = Math.min(20, (ruler.support ?? 0) + 4);
+      tally(realm, "blessings");
+      realmNews(realm, day, s.id, "faith", `${cap(church.name)} blessed the arms of ${k.name} and its ruler ${ruler.name}.`, 4, [church.name, k.name, ruler.name]);
+      return true;
+    } });
+  }
+  const places = new Set(Object.values(realm.settlements).filter((x) => x.kingdom === k.id).map((x) => x.id));
+  const cult = faithFactions(realm).find((f) => f.kind === "cult" && f.id !== church.id && ((f.seat && places.has(f.seat)) || f.branches.some((b) => places.has(b))) && (church.stances[f.id] ?? 0) > -80);
+  if (cult && policyAt(realm, s.id, "heresy", day) !== "persecute") {
+    out.push({ kind: "denounce", target: cult.id, place: s.id, kingdom: k.id, reason: `${church.name} will not suffer ${cult.name} in ${k.name}`, score: 2.5, run: () => {
+      church.stances[cult.id] = Math.max(-100, (church.stances[cult.id] ?? 0) - 30);
+      cult.stances[church.id] = Math.max(-100, (cult.stances[church.id] ?? 0) - 30);
+      tally(realm, "denounced");
+      realmNews(realm, day, s.id, "faith", `${cap(church.name)} denounced ${cult.name} from the pulpits of ${k.name}.`, 4, [church.name, cult.name, k.name]);
+      decidePolicy(realm, k.id, "heresy", day, `denounce:${cult.id}`, { persecute: 0.35 }, `${church.name} denounced ${cult.name}`);
+      return true;
+    } });
+  }
+}
+
+// ---- Laws leaning on the state faith (step 5) ----
+
+/** What each tenet asks of the crown's laws. */
+export const TENET_LAWS: Record<string, Array<{ key: string; value: string; push: number }>> = {
+  mercy: [{ key: "punishments", value: "lenient", push: 0.3 }],
+  purity: [{ key: "heresy", value: "persecute", push: 0.3 }],
+  charity: [{ key: "tax_relief", value: "lowered", push: 0.25 }],
+  martial: [{ key: "levy", value: "heavy", push: 0.3 }],
+  obedience: [{ key: "unrest", value: "repress", push: 0.3 }],
+  liberation: [{ key: "runaways:", value: "shelter", push: 0.3 }],
+};
+
+const tenetKey = (rule: { key: string }, key: string) => (rule.key.endsWith(":") ? key.startsWith(rule.key) : key === rule.key);
+
+PRESSURES.push((realm, kingdom, key, day) => {
+  const k = realm.kingdoms[kingdom];
+  const fid = k ? policyAt(realm, k.capital, "state_faith", day) : "none";
+  const f = peekFaith(realm)?.faiths[fid];
+  if (!f) return null;
+  const p: Record<string, number> = {};
+  const why: string[] = [];
+  for (const t of f.tenets) for (const rule of TENET_LAWS[t] ?? []) if (tenetKey(rule, key)) {
+    p[rule.value] = (p[rule.value] ?? 0) + rule.push;
+    why.push(t);
+  }
+  return why.length ? { pressures: p, why: `the crown's faith (${realm.factions[fid]?.name ?? fid}) holds to ${why.join(" and ")}` } : null;
+});
+
+/** Laws of a kingdom that go against its state faith's tenets now. */
+export function lawsAgainstFaith(realm: Realm, kingdom: string, day: number): Array<{ key: string; tenet: string }> {
+  const k = realm.kingdoms[kingdom];
+  if (!k) return [];
+  const fid = policyAt(realm, k.capital, "state_faith", day);
+  const f = peekFaith(realm)?.faiths[fid];
+  if (!f) return [];
+  const out: Array<{ key: string; tenet: string }> = [];
+  for (const t of f.tenets)
+    for (const rule of TENET_LAWS[t] ?? []) {
+      if (rule.key.endsWith(":")) continue;
+      const v = policyAt(realm, k.capital, rule.key, day);
+      // Against it: the opposite end of the law (a harsh law under mercy, a tolerant one under purity...).
+      const against: Record<string, string> = { lenient: "harsh", persecute: "tolerate", heavy: "light", repress: "concede" };
+      if (against[rule.value] === v) out.push({ key: rule.key, tenet: t });
+    }
+  return out;
+}
+
+/** Each season: a ruler whose laws go against the church's tenets loses its clergy's support (and the devout's). */
+export function faithLawsSeason(realm: Realm, day: number): void {
+  if (day % seasonDays() !== 2) return;
+  for (const k of Object.values(realm.kingdoms).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (k.fallen || !k.ruler) continue;
+    const ruler = realm.figures[k.ruler];
+    const bad = lawsAgainstFaith(realm, k.id, day);
+    if (!ruler?.alive || bad.length === 0) continue;
+    ruler.support = Math.max(-20, (ruler.support ?? 0) - 2 * bad.length);
+    tally(realm, "faith_rebukes");
+    const church = realm.factions[policyAt(realm, k.capital, "state_faith", day)];
+    realmNews(realm, day, k.capital, "faith", `${cap(church?.name ?? "The church")} rebukes ${ruler.name}: the laws of ${k.name} go against ${bad.map((b) => b.tenet).join(" and ")}.`, 4, [church?.name ?? "", ruler.name, k.name].filter(Boolean), { why: "the crown's laws and its faith's tenets disagree" });
+  }
+}
+
+const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);

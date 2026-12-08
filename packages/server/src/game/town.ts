@@ -13,6 +13,7 @@ import { BackgroundWork, type BackgroundJob } from "../director/background.js";
 import type { InputJournal, ModelReply } from "./share/inputs.js";
 import { runChronicle } from "../director/chronicle.js";
 import { runRegionChronicles } from "../director/regionChronicle.js";
+import { lawsTouching } from "./realm/laws.js";
 import { flavorBoard } from "../director/flavor.js";
 import { needsPlan, planDay } from "../director/planning.js";
 import { summariseConversation } from "../director/summary.js";
@@ -358,7 +359,12 @@ export class Town {
     // Where one of the player's choices led, if they know both ends (N21).
     if (store && config.stories) this.agents[id]!.callback = () => this.callbackFor(id);
     // Their post, their guild's standing and their name (N69).
-    this.agents[id]!.standing = () => talkerStanding(this.world.realm ?? null, store ?? undefined, id);
+    // N74: and the laws that touch them.
+    this.agents[id]!.standing = () => {
+      const realm = this.world.realm ?? null;
+      const lines = [talkerStanding(realm, store ?? undefined, id), realm ? lawsTouching(realm, store?.people.get(id) ?? null, this.world.day) : null].filter(Boolean);
+      return lines.length ? lines.join(" ") : null;
+    };
     // What they want from their life (N40): their row's ambition, or one kept under their persona id.
     if (store && config.ambitions) {
       this.agents[id]!.ambition = () => {
