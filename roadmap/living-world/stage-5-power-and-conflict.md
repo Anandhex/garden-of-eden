@@ -181,7 +181,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N74: Faith and laws that matter
 
-**Status:** 📝 Planned 2026-12-08, asked for by the user ("there is no religion influence, and domain laws and religion are not listed").
+**Status:** 🟨 Step 1 built 2026-12-08: the admin's "Laws of …" sections (every key of `policyKeysOf`, in words, `game/realm/laws.ts`) and "Faiths" (`admin/society.ts`); the player reads a kingdom's laws posted in its places (`player.laws`, the journal's "Laws you know") and sees each place's faith. Planned 2026-12-08, asked for by the user ("there is no religion influence, and domain laws and religion are not listed").
 
 **Implementation plan:** [plans/n74-faith-and-laws-that-matter.md](plans/n74-faith-and-laws-that-matter.md)
 

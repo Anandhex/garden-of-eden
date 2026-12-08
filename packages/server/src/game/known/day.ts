@@ -10,6 +10,8 @@ import type { Realm } from "../realm/types.js";
 import { atWar } from "../realm/economy.js";
 import { priceFactor } from "../events-calendar.js";
 import { ITEMS } from "../items.js";
+import { faithOfPlace, peekFaith } from "../faith/model.js";
+import { lawLines } from "../realm/laws.js";
 import { hearOfBorder, hearOfPerson, hearOfPlace, learnOfPerson, placeNews, placesOf, type PlaceSeen } from "./model.js";
 
 /**
@@ -74,10 +76,19 @@ export function seeOf(realm: Realm, site: string, day: number): PlaceSeen | null
     kingdomId: s.kingdom ?? null,
     atWar: atWar(realm, s),
     prices: pricesAt(realm, site, day),
+    faith: faithWords(realm, site),
     prosperity: Math.round(s.prosperity),
     stores: Math.round(s.food),
     treasury: s.treasury,
   };
+}
+
+/** A place's faith in words, as its temple and folk show it: "the Lantern Church, of the Lantern", or null where it keeps none. */
+function faithWords(realm: Realm, site: string): string | null {
+  const f = faithOfPlace(realm, site);
+  if (!f) return null;
+  const deity = peekFaith(realm)?.faiths[f]?.deity;
+  return `${realm.factions[f]?.name ?? f}${deity ? `, of ${deity}` : ""}`;
 }
 
 /** The player is at a place (arrived, or living a day there): its page is written from what they see, and its neighbours heard of. */
@@ -88,6 +99,9 @@ export function seePlace(realm: Realm, p: PlayerState, site: string, day: number
   n.visited = day;
   const seen = seeOf(realm, site, day);
   if (seen) n.seen = seen;
+  // Its crown's laws are posted in it (N74 step 1): the player reads them as they stand today.
+  const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
+  if (k && !k.fallen) (p.laws ??= {})[k.id] = { day, site, laws: lawLines(realm, k, day).map((l) => [l.label, l.words]) };
   for (const r of s.roads) {
     const nb = realm.settlements[r];
     if (!nb) continue;
