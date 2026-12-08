@@ -47,6 +47,9 @@ import { storiesCard } from "./stories.js";
 import { playerCard } from "./player.js";
 import { careOf, careWords } from "../game/upkeep/model.js";
 import { nameOfRef, parseRef, refOfId } from "./refs.js";
+import { hallCap, holdersAt, rosterOf, roleWords } from "../game/roles/rosters.js";
+import { beatNeeds, beatOf, beatsOf, placeDistricts } from "../game/roles/watch.js";
+import { hiredAs } from "../game/roles/hire.js";
 
 /**
  * Person and place cards (N17). A card is a list of sections (title + rows), not one big
@@ -452,6 +455,10 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
         ["Lives in", buildingName(folk.map, person.home) ?? "the streets"],
         ["Works", workIndex !== undefined ? (buildingName(folk.map, Number(workIndex)) ?? person.work) : person.work.replace(/^zone:|^out:/, "")],
         ["Faction", person.factionName ?? "none"],
+        // N73: a member's role in their guild, a guard's beat, a hand's hire.
+        ...(row && roleWords(world.realm!, row) ? ([["Role", roleWords(world.realm!, row)!]] as Array<[string, string]>) : []),
+        ...(row && row.job === "guard" ? ([["Beat", beatName(world.realm!, row) ?? "none yet (the barracks)"]] as Array<[string, string]>) : []),
+        ...(row && ctx.store && hiredAs(ctx.store, row.id, world.day) ? ([["Hired", hiredAs(ctx.store, row.id, world.day)!]] as Array<[string, string]>) : []),
         ...(person.master ? ([["Belongs to / serves", person.master, person.masterId ? `town:${person.masterId}` : undefined]] as Array<[string, string, string?]>) : []),
       ],
     },
@@ -644,6 +651,7 @@ function placeCard(ctx: AdminContext, id: string): AdminCard | null {
       { title: "Marks", rows: [...(ctx.store?.marks.of(id).values() ?? [])].slice(-40).reverse().map((m): [string, string] => [`${m.kind}${m.label ? `: ${m.label}` : ""}`, `day ${m.since}${m.ends !== null ? `, until day ${m.ends}` : ""}${m.ref ? ` (${m.ref})` : ""}`]) },
       ...factions.filter((f) => f.seat === id).map((f) => factionSection(ctx, f)),
       fieldsSection(ctx, s),
+      townWatchSection(ctx, s),
       watchSection(ctx, s),
       // Stages 4–5 (N70): its culture, faith, den, court and cells, residents of other peoples, levy.
       ...placeSocietySections(ctx, id),
@@ -663,6 +671,7 @@ function factionSection(ctx: AdminContext, f: RealmFaction): AdminSection {
       ["Kind", `${f.kind}${f.trade ? ` (${f.trade})` : ""}, founded day ${f.founded}`],
       ["Leader", lead ? titled(lead) : "none", lead ? `figure:${lead.id}` : undefined],
       ["Members", `${n}: ${f.members.length} named, ${f.rows ?? 0} townsfolk (needs ${minMembers(realm, f)})`],
+      ...rosterRows(ctx, f),
       ...(f.charter ? ([["Charter", `gathering members: ${n} of ${f.charter.need} by day ${f.charter.until}`]] as Array<[string, string]>) : []),
       ...(f.belowMin !== undefined ? ([["Under its minimum", `since day ${f.belowMin}`]] as Array<[string, string]>) : []),
       ["Prestige", `${f.prestige ?? 0}/100${f.glory ? ` (deeds ${f.glory >= 0 ? "+" : ""}${f.glory})` : ""}`],
@@ -670,6 +679,42 @@ function factionSection(ctx: AdminContext, f: RealmFaction): AdminSection {
       ["Coffer", formatMoney(f.wealth)],
       ...officeRows(realm, `f:${f.id}`, ctx.store ?? undefined),
       ...bookRows(realm, `f:${f.id}`),
+    ],
+  };
+}
+
+/** A guild's roster at its seat (N73): each role, who holds it and how many the hall takes. */
+function rosterRows(ctx: AdminContext, f: RealmFaction): Array<[string, string, string?]> {
+  const realm = ctx.world().realm!;
+  const roles = rosterOf(f);
+  if (roles.length === 0 || !ctx.store || !f.seat) return [];
+  const seat = f.seat;
+  const held = holdersAt(f, ctx.store.people.loadSite(seat, "full") as PersonRow[]);
+  return roles.map((r): [string, string] => {
+    const who = held.get(r.id) ?? [];
+    return [`Roster: ${r.title}`, `${who.length} of ${hallCap(realm, seat, r)} (${r.duty})${who.length ? `: ${who.slice(0, 6).map((x) => x.name).join(", ")}${who.length > 6 ? ", ..." : ""}` : ""}`];
+  });
+}
+
+/** A guard's beat by its district's name. */
+function beatName(realm: Realm, row: PersonRow): string | null {
+  const b = beatOf(row);
+  return b ? (placeDistricts(realm, row.site).find((d) => d.id === b)?.name ?? b) : null;
+}
+
+/** The town watch (N73 step 2): each district, how much it needs the watch, and the guards whose beat it is. */
+function townWatchSection(ctx: AdminContext, s: Settlement): AdminSection {
+  const realm = ctx.world().realm!;
+  if (!ctx.store) return { title: "The watch", unavailable: "no database" };
+  const day = ctx.world().day;
+  const need = new Map(beatNeeds(realm, ctx.store, s.id, day).map((n) => [n.d.id, n.need]));
+  const beats = beatsOf(realm, ctx.store, s.id, day);
+  const off = (ctx.store.people.loadSite(s.id, "full") as PersonRow[]).filter((r) => r.job === "guard" && r.death === null && !beatOf(r)).length;
+  return {
+    title: "The watch",
+    rows: [
+      ...beats.filter((b) => (need.get(b.d.id) ?? 0) > 0 || b.guards.length > 0).map((b): [string, string] => [b.d.name, `need ${need.get(b.d.id) ?? 0}, ${b.guards.length} guard${b.guards.length === 1 ? "" : "s"}${b.guards.length ? `: ${b.guards.slice(0, 5).map((g) => g.name).join(", ")}${b.guards.length > 5 ? ", ..." : ""}` : ""}`]),
+      ...(off > 0 ? ([["No beat", `${off} (the barracks, away, or too young)`]] as Array<[string, string]>) : []),
     ],
   };
 }

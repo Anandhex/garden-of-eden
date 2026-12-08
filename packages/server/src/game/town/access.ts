@@ -39,6 +39,9 @@ export function guardsOf(store: WorldStore, site: string, day: number): PersonRo
 export function onDuty(store: WorldStore, post: Post, posts: Post[], day: number, hour: number): PersonRow | null {
   const guards = guardsOf(store, post.site, day);
   if (guards.length === 0) return null;
+  // N73: the guards whose beat is this quarter keep its gate, by watch; a quarter with none on its beat falls back to the place's rota.
+  const own = guards.filter((g) => g.work === `zone:${post.district}`);
+  if (own.length > 0) return own[(watchOf(hour) + day) % own.length]!;
   const k = Math.max(0, posts.findIndex((p) => p.id === post.id));
   return guards[(k * 3 + watchOf(hour) + day) % guards.length]!;
 }
