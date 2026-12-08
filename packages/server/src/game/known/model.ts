@@ -26,6 +26,8 @@ export interface PlaceSeen {
   atWar?: boolean;
   /** What a few staples cost at its market that day (copper), as seen. */
   prices?: Record<string, number>;
+  /** Its faith, as its temple and folk showed it (N74 step 1): "the Lantern Church, of the Lantern". */
+  faith?: string | null;
   /** The numbers the realm tab shows, as they were that day. */
   prosperity?: number;
   stores?: number;
@@ -124,3 +126,10 @@ export function hearOfBorder(p: PlayerState, site: string, day: number, told: { 
 
 /** Words for how sure, from accuracy. */
 export const sureWords = (a: number): string => (a >= 0.95 ? "certain" : a >= 0.8 ? "fairly sure" : a >= 0.6 ? "a rumour" : "doubtful");
+
+/** A kingdom's laws as the player read them posted in one of its places (N74 step 1): where, when, and each law in words. */
+export interface LawsSeen {
+  day: number;
+  site: string;
+  laws: Array<[label: string, words: string]>;
+}

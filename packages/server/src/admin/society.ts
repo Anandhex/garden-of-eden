@@ -1,7 +1,8 @@
 import { boardJobsCardSections } from "./boardjobs.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
-import { beliefOf, faithOfPlace, peekFaith } from "../game/faith/model.js";
+import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
+import { lawLines, type LawLine } from "../game/realm/laws.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
 import { crimes } from "../game/law/sentence.js";
@@ -225,6 +226,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push(...playerWorldCardSections(ctx));
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
+  // N74 step 1: every kingdom's laws, and every faith.
+  sections.push(...lawsCardSections(ctx), ...faithsCardSections(ctx));
   const faith = peekFaith(realm);
   sections.push({ title: "Omens and readings", rows: [...(faith?.omens ?? []).slice(-10).reverse().map((o): Row => [`Day ${o.day}`, `${o.text}${o.at ? ` (${placeName(o.at)})` : ""}`]), ...(faith?.readings ?? []).slice(-10).reverse().map((r): Row => [`Reading, day ${r.day}`, `${nameOf(ctx, r.seer)} read it as ${r.means} (${realm.kingdoms[r.kingdom]?.name ?? r.kingdom})`, refOf(ctx, r.seer)])] });
   const mages = Object.entries(peekMagic(realm)?.mages ?? {});
@@ -358,4 +361,48 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   });
   void titled;
   return { ref: "society", kind: "society", name: "Society", subtitle: "Stages 4–7: feuds, cases, unrest, plots, omens, armies, the fallen, the changing land, legends and the player's life", alive: true, site: null, siteName: null, doing: `day ${day}`, sections };
+}
+
+/** A law the kingdom was made with (written down on its first day), not one changed since. */
+const bornLaw = (l: LawLine): boolean => !l.why || l.why.startsWith("the law of the land since") || l.why.startsWith("the faith of ");
+const lawSince = (l: LawLine): string => (l.since === undefined || !l.why ? "" : bornLaw(l) ? " (since the kingdom began)" : ` (since day ${l.since}: ${l.why})`);
+
+/** "Laws of the realm" (N74 step 1): every kingdom's laws in words, one section a kingdom, with since, until and why where written down. */
+export function lawsCardSections(ctx: AdminContext): AdminSection[] {
+  const realm = ctx.world().realm;
+  if (!realm) return [];
+  const day = ctx.world().day;
+  return Object.values(realm.kingdoms)
+    .filter((k) => !k.fallen)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((k): AdminSection => ({
+      title: `Laws of ${k.name}`,
+      rows: lawLines(realm, k, day).map((l): Row => [
+        l.label,
+        `${l.words}${lawSince(l)}${l.until !== undefined ? `; until day ${l.until}` : ""}${l.since !== undefined && day - l.since <= 12 && !bornLaw(l) ? " [new]" : ""}`,
+        `place:${k.capital}`,
+      ]),
+    }));
+}
+
+/** "Faiths" (N74 step 1): each faith with its kind, deity, tenets, holy site, the crowns that hold it, the places that keep it, its flock and head. */
+export function faithsCardSections(ctx: AdminContext): AdminSection[] {
+  const realm = ctx.world().realm;
+  const st = realm ? peekFaith(realm) : undefined;
+  if (!realm || !st) return [];
+  const day = ctx.world().day;
+  const live = Object.values(realm.settlements).filter((s) => !s.abandoned);
+  const rows: Row[] = faithFactions(realm).map((f): Row => {
+    const fa = st.faiths[f.id];
+    const crowns = Object.values(realm.kingdoms).filter((k) => !k.fallen && policyOf(realm, k.id, "state_faith", day) === f.id).map((k) => k.name);
+    const places = live.filter((s) => faithOfPlace(realm, s.id) === f.id).map((s) => s.name);
+    const tenets = (fa?.tenets ?? []).map((t) => tenetById(t)?.words ?? t);
+    const missions = st.missions.filter((m) => m.faith === f.id && !m.done).length;
+    return [
+      f.name,
+      `${f.kind === "order" ? "a church" : "a cult"}${fa ? ` of ${fa.deity}` : ""}${tenets.length > 0 ? `; teaches ${tenets.map((t) => `"${t}"`).join(" and ")}` : ""}; holy site ${fa?.holy ? (realm.settlements[fa.holy]?.name ?? fa.holy) : "none"}; ${crowns.length > 0 ? `the crown's faith in ${crowns.join(", ")}` : "no crown's faith"}; kept in ${places.length > 0 ? `${places.length} place${places.length === 1 ? "" : "s"} (${places.slice(0, 6).join(", ")}${places.length > 6 ? ", …" : ""})` : "no place as its own"}; a flock of ${f.rows ?? 0}; head ${nameOf(ctx, f.leader)}; coffer ${f.wealth}${missions > 0 ? `; ${missions} missionar${missions === 1 ? "y" : "ies"} on the road` : ""}`,
+      f.seat ? `place:${f.seat}` : undefined,
+    ];
+  });
+  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }];
 }

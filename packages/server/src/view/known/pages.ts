@@ -127,11 +127,23 @@ export function playerPlaces(realm: Realm, p: PlayerState, day: number, limit = 
       const s = n.seen;
       const how = axesWords(p.repute?.view[id]);
       const prices = s.prices && Object.keys(s.prices).length > 0 ? ` Prices then: ${Object.entries(s.prices).map(([k, v]) => `${k} ${v}c`).join(", ")}.` : "";
-      rows.push({ text: `${name} (as you saw it ${ago(day, s.day)}): ${s.kingdom ? `of ${s.kingdom}` : "free of any crown"}${s.atWar ? ", at war" : ""}, about ${s.population} people under ${s.head ?? "no one"}; food ${s.food}, ${s.fortune}${s.mood ? `, folk ${s.mood}` : ""}${s.dangers.length > 0 ? `. Dangers: ${s.dangers.join(", ")}` : ""}.${prices}${toldWords(realm, n, day)}${how ? ` They seem to think you ${how}.` : ""}` });
+      rows.push({ text: `${name} (as you saw it ${ago(day, s.day)}): ${s.kingdom ? `of ${s.kingdom}` : "free of any crown"}${s.atWar ? ", at war" : ""}, about ${s.population} people under ${s.head ?? "no one"}; food ${s.food}, ${s.fortune}${s.mood ? `, folk ${s.mood}` : ""}${s.faith ? `; its faith ${s.faith}` : ""}${s.dangers.length > 0 ? `. Dangers: ${s.dangers.join(", ")}` : ""}.${prices}${toldWords(realm, n, day)}${how ? ` They seem to think you ${how}.` : ""}` });
     } else if (n.heard) rows.push({ text: `${name}: heard of ${ago(day, n.heard.day)} (${n.heard.from}); you've never been.${toldWords(realm, n, day)}${n.news?.length ? ` You've heard ${n.news.length} piece${n.news.length === 1 ? "" : "s"} of news from there.` : ""}` });
   }
   if (rows.length === 0) rows.push({ text: "Nowhere yet." });
   return { title: "Places you know", rows };
+}
+
+/** The laws of each kingdom as the player read them posted in its places (N74 step 1), with where and when: never the laws as they stand now. */
+export function playerLaws(realm: Realm, p: PlayerState, day: number): Page | null {
+  const read = Object.entries(p.laws ?? {}).sort((a, b) => b[1].day - a[1].day || (a[0] < b[0] ? -1 : 1));
+  if (read.length === 0) return null;
+  const rows: SocietyRow[] = [];
+  for (const [k, l] of read) {
+    rows.push({ text: `${realm.kingdoms[k]?.name ?? "A kingdom"}, as posted in ${placeName(realm, l.site)} ${ago(day, l.day)}:` });
+    for (const [label, words] of l.laws) rows.push({ text: `${label}: ${words}.` });
+  }
+  return { title: "Laws you know", rows };
 }
 
 /** How the places the player has been see them, as far as they can tell (N67 decision 6: perceived, never the numbers). */
@@ -159,5 +171,7 @@ export function playerJournal(realm: Realm, store: WorldStore | undefined, p: Pl
     if (ch) out.push(ch);
   }
   out.push(playerPeople(realm, p, day, feel), playerPlaces(realm, p, day));
+  const laws = playerLaws(realm, p, day);
+  if (laws) out.push(laws);
   return out;
 }

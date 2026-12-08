@@ -698,6 +698,8 @@ export interface PlayerState {
   mount?: Mount;
   /** Places the player has been to or heard of, with what they saw and when (N65, game/known/). */
   places?: Record<string, import("../game/known/model.js").PlaceNote>;
+  /** Kingdoms' laws as the player last read them posted in their places (N74): kingdom id → what they read, where and when. */
+  laws?: Record<string, import("../game/known/model.js").LawsSeen>;
   /** People the player has met or heard of, with where they last knew them to be (N65). */
   people?: Record<string, import("../game/known/model.js").PersonNote>;
   /** The day the player's news was last taken into their places and people (N65). */

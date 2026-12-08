@@ -72,6 +72,9 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N66 | [The player's own life](n66-the-players-own-life.md) | N32, N40, N45 | |
 | N67 | [NPCs come to you, and reputation by place](n67-npcs-come-to-you.md) | N33, N38 | |
 | N68 | [Legends, songs and the realm's history](n68-legends-songs-and-history.md) | N20, N33 | |
+| N72 | [A director for twenty thousand](n72-a-director-for-twenty-thousand.md) | N12, N13.8, N19, N20, N42 | planned 2026-12-08 (asked by the user) |
+| N73 | [Members with real jobs](n73-members-with-real-jobs.md) | N26H, N42, N69, N72 | planned 2026-12-08 (asked by the user) |
+| N74 | [Faith and laws that matter, and that you can see](n74-faith-and-laws-that-matter.md) | N50, §14, N65, N72, N73 | planned 2026-12-08 (asked by the user) |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 
@@ -350,6 +353,14 @@ Every name the model invents goes through the invented-name check (`inventedWord
 5. **In hand (2026-11-26).** Finish N54 and N55 against their plans, or cut the plans down to what was built and record why in the stage file.
 6. N56 → N59 (first cuts built 2026-11-30, in `game/unrest/`; what is left is listed in the stage file), then Stage 6 (N60–N64 first cuts built 2026-11-30, in `game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/` and `game/kingdoms/`), then Stage 7 (N65–N68 first cuts built 2026-12-01 and finished 2026-12-02, in `game/known/`, `game/life/`, `game/repute/` and `game/legends/`, the pages in `view/known/`), with a play after each stage.
 7. [N71](n71-upkeep-and-neglect.md) upkeep and neglect, asked for by the user on 2026-11-30 (first cut built that day, in `game/upkeep/`): places kept by their heads and residents or let go to filth, robbery and grievances. Built beside Stage 6, which reads it (N61's outbreaks use `squalorOf`).
+8. **Planned 2026-12-08, waiting for the user's go-ahead.** The user found the world too quiet for its 20,000 people, guild members who are only townsfolk with a matching trade, and faith and laws nobody can see. In this order, each step small enough for one PR:
+   1. [N74](n74-faith-and-laws-that-matter.md) step 1: list every kingdom's laws and every faith (admin and the player's pages). Small, and it shows what the later steps change.
+   2. [N72](n72-a-director-for-twenty-thousand.md) steps 1–2: pushes budgeted per kingdom from its people, quiet places first, the new light pushes, the adventurers' founding fixed.
+   3. [N73](n73-members-with-real-jobs.md) steps 1–3: roles and rosters (members by role, not by trade), the watch on named streets, hired hands.
+   4. N73 steps 4–5: adventurers by grade (townsfolk included), heads' agendas. Then N72 step 3 (heavy pushes, which need the roster and books).
+   5. N72 steps 4–5: the chronicle per kingdom, and one log with the master (the steering thread's daily Haiku director).
+   6. N74 steps 2–5 and N73 step 6: proclaimed laws, clergy, services, tithes and alms, faith pushes; the other trades.
+   Each step runs the nightly bounds before it merges (more pushes must not mean more wars: the N56 lesson).
 
 The plans for N27–N68 were written before the slice was played. They are a good starting point, not a contract: if a playtest shows a phase is noise, cut it and record why in the stage file.
 
