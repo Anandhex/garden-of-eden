@@ -34,7 +34,11 @@ export const ROSTERS: Partial<Record<GuildTrade, RosterRole[]>> = {
     role("master", "master merchant", ["merchant"], 3, "runs a trading house and sends out caravans"),
     role("factor", "factor", ["stallholder"], 3, "keeps a stall and the guild's prices at the market"),
   ],
-  smiths: [role("master", "master smith", ["smith"], 3, "keeps a forge to the guild's standard")],
+  smiths: [
+    role("master", "master smith", ["smith"], 3, "keeps a forge to the guild's standard"),
+    // Sworn with their master, not by the recruiter (game/roles/apprentices.ts).
+    role("apprentice", "apprentice", ["apprentice"], 3, "learns the trade at a master smith's forge"),
+  ],
   thieves: [
     role("cutpurse", "cutpurse", ["beggar"], 3, "works the crowds"),
     role("footpad", "footpad", ["labourer"], 2, "works the dark lanes"),

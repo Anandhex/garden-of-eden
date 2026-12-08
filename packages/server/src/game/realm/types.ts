@@ -368,6 +368,8 @@ export const RealmFactionSchema = z.object({
   agenda: z.object({ day: z.number().int(), kind: z.string(), text: z.string(), parts: z.array(z.tuple([z.string(), z.number()])), with: z.string().optional() }).optional(),
   /** Its head is out recruiting (N73 step 5): until this day its drive asks more often. */
   drive: z.number().int().optional(),
+  /** A gang's lookouts (N73 step 6, game/roles/lookouts.ts): place → the last day they watch its roads. */
+  lookouts: z.record(z.string(), z.number().int()).optional(),
 });
 export type RealmFaction = z.infer<typeof RealmFactionSchema>;
 
