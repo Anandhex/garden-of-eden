@@ -320,6 +320,86 @@ export interface AdminTimeResponse {
   advanced: number;
 }
 
+// ---------- steering NPCs (the admin's hand) ----------
+
+/**
+ * What the admin can do to a talking NPC (`POST /api/admin/steer`). Each one changes what the NPC is told on their next turns (their
+ * `<situation>`), so the model (Ollama, Hermes or Claude) plays it; none of them makes a person.
+ */
+export type AdminSteerAction = "whisper" | "goal" | "call" | "feel" | "regard" | "memory" | "rumour" | "feud" | "bond" | "clear" | "master";
+/** `master`: run the master model's morning now (it picks whom to push itself; `who` is ignored). */
+export const ADMIN_STEER_ACTIONS: readonly AdminSteerAction[] = ["whisper", "goal", "call", "feel", "regard", "memory", "rumour", "feud", "bond", "clear", "master"];
+export const ADMIN_STEER_MOODS = ["happy", "neutral", "annoyed", "angry", "afraid", "sad"] as const;
+export const ADMIN_STEER_EMOTIONS = ["pride", "gratitude", "joy", "grief", "embarrassment", "resentment", "worry"] as const;
+export const ADMIN_STEER_AXES = ["trust", "fear", "respect", "affection"] as const;
+
+export interface AdminSteerRequest {
+  action: AdminSteerAction;
+  /** The NPC: a talker's id, or a card ref (`cast:<id>`, `town:<id>`). A townsperson who has never talked becomes a talker first. */
+  who: string;
+  /** whisper, goal, call, memory, rumour: the words. feel: what the feeling is about. feud, bond: the reason. */
+  text?: string;
+  /** whisper, goal, call: how many days it lasts (whisper 3, goal 7, call 1 by default; at most 30). */
+  days?: number;
+  /** feel */
+  mood?: (typeof ADMIN_STEER_MOODS)[number];
+  emotion?: (typeof ADMIN_STEER_EMOTIONS)[number];
+  /** feel: 0..1 (default 0.6). */
+  strength?: number;
+  /** regard: which feeling toward the player, and by how much (-50..50). */
+  axis?: (typeof ADMIN_STEER_AXES)[number];
+  delta?: number;
+  /** memory: 1..10 (default 6); good, bad or neither for the player. */
+  importance?: number;
+  valence?: -1 | 0 | 1;
+  /** rumour: who it is about (an NPC id or ref, or "player"), and whether it is true. */
+  about?: string;
+  truth?: "true" | "exaggerated" | "false";
+  /** feud, bond: the other NPC (id or ref). */
+  with?: string;
+  /** clear: one note's id; without it, every note on them. */
+  id?: string;
+  /** Who pushed: the admin by hand (the default) or the master model (server/src/game/master.ts). */
+  by?: "admin" | "master";
+  /** Why, in the pusher's words (the master always says). */
+  why?: string;
+}
+
+/** A standing nudge on an NPC: a whisper, a goal, or a call to come over to the player. */
+export interface AdminSteerNote {
+  id: string;
+  kind: "whisper" | "goal" | "call";
+  text: string;
+  day: number;
+  /** The last day it holds. */
+  until: number;
+  /** A goal or call they have already raised with the player. */
+  raised?: boolean;
+  /** Who put it there: the admin, or the master model. */
+  by: "admin" | "master";
+  /** Why (the master's reason). */
+  why?: string;
+}
+
+export interface AdminSteerResponse {
+  ok: boolean;
+  message: string;
+  /** The NPC's talker id, once known. */
+  who?: string;
+  /** Their standing notes after the action. */
+  notes?: AdminSteerNote[];
+}
+
+/** Every NPC with standing notes, and what the master and the admin did lately (`GET /api/admin/steering`). */
+export interface AdminSteering {
+  day: number;
+  /** Is the master model on (MASTER), and how many pushes a day. */
+  master: { on: boolean; pushes: number };
+  npcs: Array<{ id: string; ref: string; name: string; where: string | null; notes: AdminSteerNote[] }>;
+  /** Newest first: every push (by the admin or the master), and the master's refused proposals with why. */
+  log: Array<{ day: number; by: "admin" | "master"; ok: boolean; text: string; why: string; people: string[] }>;
+}
+
 // ---------- cursors ----------
 
 /** A row's place in the stream: "day:hour:rank:n". Rows are ordered by these four numbers. */

@@ -16,6 +16,7 @@ import { PinnedView } from "./views/pinned";
 import { RoadsView } from "./views/roads";
 import { SearchView } from "./views/search";
 import { SocietyView } from "./views/society";
+import { SteeringView } from "./views/steering";
 import type { View } from "./views/types";
 
 const POLL_MS = 2000;
@@ -29,6 +30,7 @@ const views: Record<string, View> = {
   gossip: new GossipView(),
   society: new SocietyView(),
   stories: new SocietyView("stories"),
+  steer: new SteeringView(),
   health: new HealthView(),
 };
 let tab = "overview";

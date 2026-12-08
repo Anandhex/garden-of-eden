@@ -54,6 +54,7 @@ import { describeDilemma, dilemmasFor } from "../game/dilemmas.js";
 import { describeReputation } from "../game/reputation.js";
 import { describeStockPrices } from "../game/economy.js";
 import { npcName } from "../world/names.js";
+import { describeSteer } from "./steerNotes.js";
 
 /**
  * Build the NPC's system prompt from its persona.
@@ -226,6 +227,8 @@ function buildSituation(
     describeNeeds(state.needs),
     ...activeQuirks(persona, state, world, playerLine),
     ...extra,
+    // The admin's standing nudges (game/steer.ts): whispers, goals, a call to come over.
+    ...(state.inCombat ? [] : describeSteer(state, world.day, player.name)),
     state.inCombat ? null : noticeLine(persona, state, world),
     ...(playerLine ? describeSecretPressure(persona, state, player, world.day, playerLine) : []),
     describeBeliefs(state, player.name),

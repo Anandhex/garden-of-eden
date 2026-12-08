@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { AdminCardKind, AdminEventQuery, AdminSource, AdminTimeRequest } from "@garden-of-eden/shared";
+import { ADMIN_STEER_ACTIONS, type AdminCardKind, type AdminEventQuery, type AdminSource, type AdminSteerRequest, type AdminTimeRequest } from "@garden-of-eden/shared";
+import { steeringView } from "../../admin/steering.js";
 import { card, crowdOf, pinned } from "../../admin/person.js";
 import { choicesView } from "../../admin/choices.js";
 import type { AdminContext } from "../../admin/context.js";
@@ -21,7 +22,8 @@ import { encodeMbWorld, exportWorld } from "../../store/exchange.js";
 /**
  * The admin view's routes (N17). `GET /api/admin/*` only: nothing there writes, and any
  * other method answers 405, except the time controls (`POST /api/admin/time`), which move
- * the clock exactly as the player waiting would. It shows the truth (spoilers) and will
+ * the clock exactly as the player waiting would, and steering (`POST /api/admin/steer`), which
+ * pushes an NPC or runs the master now (game/steer.ts, game/master.ts). It shows the truth (spoilers) and will
  * grow powers, so it answers only to this machine unless ADMIN=on.
  */
 
@@ -95,7 +97,19 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       return send(res, 400, { error: (err as Error).message });
     }
   }
-  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only." });
+  // Steering NPCs (game/steer.ts) and the master's morning on demand (game/master.ts).
+  if (route === "steer") {
+    if (req.method !== "POST") return send(res, 405, { error: "Use POST to steer." });
+    try {
+      const body = (await readJson(req)) as unknown as AdminSteerRequest;
+      if (!ADMIN_STEER_ACTIONS.includes(body.action)) return send(res, 400, { error: "Unknown steering action." });
+      const r = ctx.steer ? await ctx.steer(body) : ctx.town().steer(body);
+      return send(res, r.ok ? 200 : 400, r);
+    } catch (err) {
+      return send(res, 400, { error: (err as Error).message });
+    }
+  }
+  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only (but the clock and steering)." });
 
   switch (route) {
     case "overview":
@@ -131,6 +145,8 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
     }
     case "player":
       return send(res, 200, playerView(ctx));
+    case "steering":
+      return send(res, 200, steeringView(ctx));
     case "roads":
       return send(res, 200, roadsOf(ctx));
     case "gossip":

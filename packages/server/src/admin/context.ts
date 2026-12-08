@@ -1,3 +1,4 @@
+import type { AdminSteerRequest, AdminSteerResponse } from "@garden-of-eden/shared";
 import type { WorldStore } from "../game/db.js";
 import type { SavedWorld } from "../game/save.js";
 import type { Town } from "../game/town.js";
@@ -6,7 +7,7 @@ import type { Town } from "../game/town.js";
  * What the admin view reads (N17). Functions, not values: the server replaces `world`
  * and `town` on a new game, so nothing here may hold on to one.
  *
- * Everything under `admin/` is read-only: it takes this and returns plain data. It must
+ * Everything under `admin/` is read-only (but for `time` and `steer`, which go through the game): it takes this and returns plain data. It must
  * not write to the world, and so must not call helpers that fill in missing fields on
  * read (`familyOf`, `world.events ??= []`): the hash test in tests/n17.test.ts catches that.
  */
@@ -18,8 +19,13 @@ export interface AdminContext {
   queueLength(): number;
   /** N23: the input journal, or the replay of one (game/share/inputs.ts): where it stands and the world's hash now. */
   journal?: (o?: { hash?: boolean }) => unknown;
-  /** The one thing the admin view changes: the clock. Absent in tests that don't need it. */
+  /** The clock: one of the two things the admin view changes. Absent in tests that don't need it. */
   time?: AdminTimeControls;
+  /**
+   * The other: steering NPCs (game/steer.ts) and running the master now (game/master.ts). The server runs it through its queue and
+   * journals it (N23). Absent: steering goes straight to the town (tests).
+   */
+  steer?: (req: AdminSteerRequest) => Promise<AdminSteerResponse>;
 }
 
 export interface AdminTimeControls {

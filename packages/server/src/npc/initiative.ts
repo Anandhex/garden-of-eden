@@ -9,6 +9,7 @@ import { fearOf, holdsGrudge } from "./relationship.js";
 import { bountyOf, describeWanted, isGuard } from "../game/crime.js";
 import type { NpcPersona, NpcState, WorldSnapshot } from "./types.js";
 import { firstHourOpening } from "../game/firsthour/run.js";
+import { markRaised, steerOpening, steerOpeningEvent } from "./steerNotes.js";
 
 /**
  * NPCs who start things (N6.3). Triggers in code decide when an NPC speaks first:
@@ -17,10 +18,12 @@ import { firstHourOpening } from "../game/firsthour/run.js";
  * the one opening line, from a short event line. A cooldown per trigger stops
  * nagging, and the caller lets at most one NPC per scene speak first (pickOpener).
  */
-export const TRIGGERS = ["crime", "apology", "confront", "promise_due", "recognise", "reclaim", "firsthour", "challenge", "jobdone", "grudge", "fear", "favour", "quest_followup", "news", "need", "greeting"] as const;
+export const TRIGGERS = ["steer", "crime", "apology", "confront", "promise_due", "recognise", "reclaim", "firsthour", "challenge", "jobdone", "grudge", "fear", "favour", "quest_followup", "news", "need", "greeting"] as const;
 export type InitiativeTrigger = (typeof TRIGGERS)[number];
 
 export const PRIORITY: Record<InitiativeTrigger, number> = {
+  // The admin called them over or gave them a goal (game/steer.ts): what the admin asked for comes first.
+  steer: 96,
   crime: 95,
   apology: 90,
   confront: 85,
@@ -68,6 +71,9 @@ export function openingsFor(persona: NpcPersona, state: NpcState, world: WorldSn
   const now = absoluteMinute(world);
   const player = world.player;
   const out: Opening[] = [];
+  // The admin's goal or call (game/steer.ts): once each, when the player is in front of them.
+  const steered = steerOpening(state, world.day);
+  if (steered) out.push({ trigger: "steer", key: `steer:${steered.id}`, once: true, priority: PRIORITY.steer, event: steerOpeningEvent(steered, player.name) });
   const add = (o: Omit<Opening, "priority">) => {
     if (ready(state, o.key, now, o.once)) out.push({ ...o, priority: PRIORITY[o.trigger] });
   };
@@ -155,6 +161,7 @@ export function initiativeFor(persona: NpcPersona, state: NpcState, world: World
  */
 export function fireOpening(persona: NpcPersona, state: NpcState, world: WorldSnapshot, opening: Opening): string {
   state.initiative[opening.key] = absoluteMinute(world);
+  if (opening.trigger === "steer") markRaised(state, opening.key.slice("steer:".length));
   if (opening.trigger === "favour") {
     const job = callInFavour(persona, state, world.day);
     if (!job || job.objective.type !== "deliver") return `${world.player.name} owes you a favour. Remind them.`;
