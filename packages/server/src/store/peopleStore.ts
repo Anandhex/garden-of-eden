@@ -108,6 +108,8 @@ const COLUMNS = TABLES.people;
 const INSERT = `INSERT OR REPLACE INTO people (${COLUMNS.join(", ")}) VALUES (${COLUMNS.map(() => "?").join(", ")})`;
 
 /** Columns whose change leaves a place's roster as it was. */
+/** Optional columns the file stores as NULL when unset. */
+const NULLABLE = ["captive", "renown", "epithet", "grade", "will", "claimed_father", "gift"] as const;
 const QUIET = new Set(["persona", "traits", "expecting", "last_birth", "stepped_day", "spouse", "mother", "father", "figure", "outlook", "skill", "renown", "epithet", "grade", "will", "claimed_father", "faith", "gift"]);
 const values = (r: PersonRow) => COLUMNS.map((c) => r[c] ?? null) as Array<string | number | null>;
 const dayOfDeath = (cell: string): number => {
@@ -286,6 +288,8 @@ export class PeopleStore {
 
   /** A person who isn't in the file yet (a birth): held with the other changes and written by `flush`. */
   add(row: PersonRow): void {
+    // As the file gives them back: a field left out is null, so a world loaded from the file reads the newcomer the same as this one.
+    for (const k of NULLABLE) if (row[k] === undefined) (row as unknown as Record<string, unknown>)[k] = null;
     this.setDirty(null, row);
     this.fresh.add(row.id);
     this.touch(row.site);

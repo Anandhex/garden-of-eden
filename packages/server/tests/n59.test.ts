@@ -112,7 +112,8 @@ describe("N59: runaways and liberation", () => {
     advanceWorld(realm, store, realm.day + 16, { live });
     const resp = (unrestState(realm).responses ?? []).filter((r) => r.kingdom === slaver.id);
     // (A raid whose news has reached the court: this one, or one of the group's later raids nearer the capital.)
-    const raids = new Set(realm.news.filter((n) => n.kind === "liberation").map((n) => n.id).concat(raidNews.id));
+    // (Its news may have dropped out of the realm's record by then, MAX_NEWS: the group's own raids keep their news ids.)
+    const raids = new Set(realm.news.filter((n) => n.kind === "liberation").map((n) => n.id).concat(raidNews.id, ...(store.records.get<LiberationData>(g.id)?.data.raids ?? []).map((r) => r.news).filter((x): x is string => !!x)));
     expect(resp.some((r) => r.response === "repress" && r.refs.some((id) => raids.has(id)))).toBe(true);
     expect(realm.kingdoms[slaver.id]!.policy!.crackdown!.why).toMatch(/raided|freed|runaway/i);
   });

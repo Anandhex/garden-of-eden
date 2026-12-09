@@ -56,11 +56,7 @@ describe("N57: the player leads a band of their own", () => {
     expect(joined.some((x) => x.a.parts.some(([k]) => k === `grievance vs ${head.name}`))).toBe(true);
     expect(asked.some((x) => !x.a.joined)).toBe(true);
 
-    // Step 3: a lieutenant, the most ambitious of them.
-    const lt = [...joined].sort((a, b) => traitsOfRow(b.r).ambition - traitsOfRow(a.r).ambition)[0]!.r;
-    promote(ctx, p, lt.id, "lieutenant", 2);
     const st = playerFactionOf(realm, p)!;
-    expect(st.members[lt.id]!.rank).toBe("lieutenant");
 
     // Step 4: the raid on the head's granary: those loyal enough go, and fight its guards.
     const food = s.food;
@@ -71,12 +67,18 @@ describe("N57: the player leads a band of their own", () => {
     expect(s.food).toBeLessThan(food);
     expect(st.stores).toBeGreaterThan(0);
     expect(st.bounty?.by).toBe(head.id);
+
+    // Step 3: a lieutenant, the most ambitious of those who came through the raid alive (whoever falls in it can't sell the band later).
+    const lt = joined.filter((x) => st.members[x.r.id]).sort((a, b) => traitsOfRow(b.r).ambition - traitsOfRow(a.r).ambition)[0]!.r;
+    promote(ctx, p, lt.id, "lieutenant", realm.day);
+    expect(st.members[lt.id]!.rank).toBe("lieutenant");
     const afterRaid = Object.fromEntries(Object.entries(st.members).map(([id, m]) => [id, m.loyalty]));
 
     // Step 5: the wages stop. Two weeks unpaid wear every member's loyalty down; the lieutenant sells the band to the head.
     advanceWorld(realm, store, realm.day + 16, { live });
     for (const [id, m] of Object.entries(st.members)) expect(m.loyalty).toBeLessThan(afterRaid[id]!);
-    for (let d = realm.day + 1; !st.betrayed && d < realm.day + 40; d++) advanceWorld(realm, store, d, { live });
+    const end = realm.day + 40;
+    for (let d = realm.day + 1; !st.betrayed && d < end; d++) advanceWorld(realm, store, d, { live });
     expect(st.betrayed).toBeTruthy();
     expect(st.betrayed!.by).toBe(lt.id);
     expect(st.betrayed!.why).toMatch(/unpaid wages/);

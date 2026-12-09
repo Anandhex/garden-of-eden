@@ -4,6 +4,8 @@ import type { DatabaseSync, StatementSync } from "node:sqlite";
  * The shared quest market (N42): every job on every board, and the parties that take them. A few hundred rows across the realm at most;
  * read once and kept in memory, written straight through (inside the caller's transaction when there is one).
  */
+const byId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 export type JobStatus = "open" | "held" | "done" | "failed" | "expired";
 
 export interface JobRow {
@@ -80,7 +82,9 @@ export class JobStore {
 
   /** Every job, in id order. */
   list(filter?: (j: JobRow) => boolean): JobRow[] {
-    const out = [...this.allJobs().values()];
+    // In id order, not the map's: a world loaded from a save fills the map in another order than the one that made it, and a caller
+    // that takes jobs one after another (market/day.ts claimJobs) must take them the same way in both.
+    const out = [...this.allJobs().values()].sort(byId);
     return filter ? out.filter(filter) : out;
   }
 
@@ -99,7 +103,7 @@ export class JobStore {
   }
 
   partyList(filter?: (p: PartyRow) => boolean): PartyRow[] {
-    const out = [...this.allParties().values()];
+    const out = [...this.allParties().values()].sort(byId);
     return filter ? out.filter(filter) : out;
   }
 

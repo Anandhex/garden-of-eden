@@ -1,3 +1,4 @@
+import { broken } from "../../balance/break.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { unitFor } from "../dice.js";
 import { FAMINE } from "../realm/economy.js";
@@ -97,7 +98,8 @@ export function faithPushes(realm: Realm, s: Settlement, day: number, out: Candi
   const mine = faithOfPlace(realm, s.id);
   const faith = mine ? realm.factions[mine] : undefined;
   // Alms: a hungry place, its faith with coin, a neighbour with grain.
-  if (faith && faith.dissolved === undefined && s.food < FAMINE && faith.wealth >= 120 && !(s.alms !== undefined && day - s.alms < 8)) {
+  // (Alms are famine relief too: the `no-famine-relief` break switch turns them off with the rest, N22.)
+  if (faith && faith.dissolved === undefined && s.food < FAMINE && faith.wealth >= 120 && !(s.alms !== undefined && day - s.alms < 8) && !broken("no-famine-relief")) {
     const giver = neighbours(realm, s.id).filter((n) => n.food > 55 && !n.abandoned).sort((a, b) => b.food - a.food || a.id.localeCompare(b.id))[0];
     if (giver) {
       out.push({ kind: "alms", target: s.id, reason: `${s.name} is hungry and ${holyName(faith)} has coin for grain`, score: 5 + (FAMINE - s.food) / 10, run: () => {
