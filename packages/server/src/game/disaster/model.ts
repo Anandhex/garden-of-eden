@@ -37,6 +37,9 @@ export interface Disaster {
   roads?: string[];
   /** Help taken off the board (boardjobs/): who saw to it, when, and what it did (stores saved, homes cleared, miners brought out). */
   helped?: Array<{ by: string; day: number; what: string }>;
+  /** A fire (N62 migration): households whose home burned and who left for kin or a nearby place, by the day it was decided (`migrated`). */
+  moved?: Array<{ to: string; kin: boolean; ids: string[] }>;
+  migrated?: number;
   /** The liege's answer: relief sent (coin) or none. */
   relief?: { from: string; coin: number } | { from: string; none: true };
 }

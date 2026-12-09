@@ -20,6 +20,8 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Overhunting empties woods; hungry predators come for herds and villages
 - [x] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
 - [x] Stocks visible in the admin view
+- [x] **Migration after a fire (2026-12-09):** two days after a fire that burned homes, each free household whose home burned (serfs, slaves and captives stay) is looked at by the dice (40% leave). It goes to the near place where kin live (a parent or a grown child at home there), else the roomiest well-off neighbour, by the road like any household (`game/disaster/migrate.ts`, run after N25's moves). The fire's record keeps `moved` (place, kin or not, the people by id), news names where they went, the admin tracked card counts them. Their arrivals are not judged by `migration-follows-need`.
+- [x] **`burn` as an NPC choice (2026-12-09):** a townsperson (day grain, violence setting and disasters on) with a grudge of 0.6 or more against someone may set fire to that person's home (`choice/actions/arson.ts`). Rare: a heavy cost in the score (the rope, honesty, fear) that only a long grudge plus a hot head or desperation (hungry, broke, sour) outweighs, a 90-day cooldown, and the place's fight cap. It is the realm's own fire with the arsonist named on its record, an `arson` event (importance 6, a one-in-three chance someone saw it, then it is an arson case before the law) and a heavy grievance against them.
 - [x] Tests, README, this roadmap
 
 **What differs from the plan (first cut, 2026-11-30):**
@@ -67,7 +69,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N62: Disasters
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Not built: floodwater drawn on the map, migration away from a burned place, N38's `burn` as an NPC choice outside bands, and fire and flood drawn on the map beyond the burned marks.
+**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Migration after a fire and `burn` as an NPC choice built 2026-12-09 (below). Not built: floodwater drawn on the map, and fire and flood drawn on the map beyond the burned marks (art).
 
 **Implementation plan:** [plans/n62-disasters.md](plans/n62-disasters.md)
 

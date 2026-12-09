@@ -132,6 +132,8 @@ export interface ChoiceCtx {
   recruiter: boolean;
   /** How badly their faction needs members (N69: chartering, or under its minimum: 0.3), 0 otherwise. */
   recruitNeed?: number;
+  /** Fires can be set at all (config.society.disasters): offered to townsfolk only, with the violence setting. */
+  fires?: boolean;
   /** Wants to leave (a `move` goal on their outlook). */
   wantsToLeave: boolean;
   /** Violent actions allowed at all (config.choice.violence). */
@@ -223,6 +225,8 @@ export interface Deed {
   cast?: { spell: string };
   /** The target is the one who comes off worse (a fight): the actor takes the harm instead. */
   lost?: boolean;
+  /** A fire set on purpose (N62 `burn`): the host lights the target's home through the disaster module and the deed is an arson event. */
+  burn?: true;
 }
 
 /** How a chosen action reaches the world. A talker's host writes to the world and the talkers' states; a townsperson's to the database. */

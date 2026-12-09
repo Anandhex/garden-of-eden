@@ -66,6 +66,9 @@ export const W = {
   play: 0.35,
   gamble: 0.4,
   compete: 0.4,
+  /** Burning (N62): a grudge to a fire, a hard want or a hot head, the cost of being the one who lit it (honesty, fear, the rope). */
+  burn: 1.0,
+  burnCost: 1.7,
   /** A repeat of the same non-habit action is damped by this per time in a row. */
   loop: 0.35,
 } as const;
@@ -110,6 +113,7 @@ export const DAY_COOLDOWNS: Record<string, number> = {
   expose: 4,
   accuse: 12,
   cast: 3,
+  burn: 90,
 };
 
 /** Violent deeds a place may see in a day, and in the player's place per hour. */

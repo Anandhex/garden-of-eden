@@ -20,6 +20,7 @@ export const EVENT_KINDS = [
   "complimented",
   "threatened",
   "attacked",
+  "arson",
   "fled",
   "lied-to",
   "lie-spotted",

@@ -26,6 +26,7 @@ import { reviewDay } from "./outlook.js";
 import { lazySites, liveSites } from "./live.js";
 import { riseDay, syncRisen } from "./rising.js";
 import { migrationDay } from "./migration.js";
+import { fireMigrationDay } from "../disaster/migrate.js";
 import { chatterDay } from "../chatter/day.js";
 import { gossipDay } from "../gossip/day.js";
 import { choiceDay } from "../choice/day.js";
@@ -153,7 +154,7 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
     for (const id of live) if (store.people.seq(id).stepped === 0) store.people.setSeq(id, { stepped: day - 1 });
     // The road (N26 Part E): yesterday's journeys end, then households set out, then the day's trips go and swap news.
     timed("road.arrivals", () => roadArrivals(ctx, day, ensureCurrent));
-    result.moved = timed("people.moves", () => migrationDay(ctx, day, live, ensureCurrent));
+    result.moved = timed("people.moves", () => migrationDay(ctx, day, live, ensureCurrent) + fireMigrationDay(ctx, day, live, ensureCurrent));
     roadTrips(ctx, day, live, ensureCurrent);
     // The post (N34): letters put down where their carriers stop, and handed to parties leaving today.
     timed("letters.day", () => lettersDay(realm, roadDataOf(realm), day));
