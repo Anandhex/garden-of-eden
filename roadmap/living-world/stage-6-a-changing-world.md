@@ -118,7 +118,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N64: New kingdoms
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12); the player as founder and ruler and the N63 breakaway built 2026-12-01. Not built: clusters of free places that are allied but not under one seat, a culture of its own (it shares the old kingdom's), war and peace from the court panel, and merging by royal marriage.
+**Status:** ✅ Built. First cut 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12); the player as founder and ruler and the N63 breakaway 2026-12-01; the rest 2026-12-09: allied free clusters (`league.ts`: free places within a day's walk, held out a fortnight, band into a league with pacts of mutual defence; a league that together has a kingdom's people, coin and defenders rises through its strongest place, the others under it), a culture of its own (`culture.ts`: written down as `c:<kingdom>` at founding with its own tongue, then one change a year for six years, each news), war and peace from the court panel (`court.ts`: declare war on a crown, sue for peace; the enemy yields, wants tribute or refuses by the score, weariness and opinion), and merging by royal marriage (`union.ts`: a marriage of six years with a living heir of both, warm crowns at peace, a yearly chance; the smaller crown is folded into the larger, never the player's). Left: the player proposing a union from the court.
 
 **Implementation plan:** [plans/n64-new-kingdoms.md](plans/n64-new-kingdoms.md)
 
@@ -135,6 +135,6 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Causes that lead here (the N63 breakaway built 2026-12-01, birth `settlers`): a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
 - [x] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
 - [x] The player can found one by holding a free settlement that meets the rules (2026-12-01, `kingdoms/player.ts`): when the free place where the player's band (N57) sits meets the rules (its head's renown aside), the crown is offered to the player instead of the head. They take it (`takecrown`, needs renown 30, confirmed) or refuse it (`declinecrown`); left unanswered for 14 days it lapses and the head is crowned. Taking it founds the kingdom as any other, with the place's head as steward (the throne's figure in the realm's books, so every rule that asks who rules has a person); the court panel lists each realm law with the values the player can decree (`decree`). Laws they leave alone the council keeps as any ruler's.
-- [x] Tests (`tests/n64.test.ts`), README, this roadmap
+- [x] Tests (`tests/n64.test.ts`, `tests/n64-rest.test.ts`), README, this roadmap
 
 - **Done when:** a settlement that broke away after a revolt holds out, becomes a kingdom with a crown and laws, is recognised by one neighbour and attacked by its old liege, and never pushes the count past the cap.

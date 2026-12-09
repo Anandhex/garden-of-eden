@@ -37,6 +37,7 @@ import { peekEcology } from "../game/ecology/model.js";
 import { diseaseOf, peekEpidemics } from "../game/epidemic/model.js";
 import { peekDisasters } from "../game/disaster/model.js";
 import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
+import { distinctness } from "../game/kingdoms/culture.js";
 import { BIRTH_WORDS, OFFER_DAYS, peekKingdoms } from "../game/kingdoms/model.js";
 import { breakawayPush } from "../game/explore/day.js";
 import { regionWords } from "../game/ecology/step.js";
@@ -221,13 +222,17 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   }
   if (ex?.breakaways?.length) sections.push({ title: `Hamlets broken away (N63): ${ex.breakaways.length}`, rows: ex.breakaways.map((b): Row => [placeName(b.site), `day ${b.day} from ${placeName(b.from)}, led by ${nameOf(ctx, b.head)}: ${b.why}${realm.settlements[b.site]?.kingdom ? `; now of ${realm.kingdoms[realm.settlements[b.site]!.kingdom!]?.name}` : ""}`, `place:${b.site}`]) });
   const nks = peekKingdoms(realm);
-  if (nks && (nks.born.length > 0 || Object.keys(nks.waiting).length > 0 || Object.keys(nks.offers ?? {}).length > 0)) {
+  if (nks && (nks.born.length > 0 || Object.keys(nks.waiting).length > 0 || Object.keys(nks.offers ?? {}).length > 0 || (nks.leagues?.length ?? 0) > 0 || (nks.unions?.length ?? 0) > 0)) {
     sections.push({
       title: `New kingdoms (N64): ${nks.born.length} born, ${nks.born.filter((b) => !b.ended).length} standing`,
       rows: [
         ...nks.born.map((b): Row => [realm.kingdoms[b.id]?.name ?? b.id, `day ${b.day} at ${placeName(b.seat)}, from ${b.from ? (realm.kingdoms[b.from]?.name ?? b.from) : "no crown"}, born of ${BIRTH_WORDS[b.how]}; ${b.answers.map((x) => `${realm.kingdoms[x.k]?.name ?? x.k} ${x.did ?? "deciding"}`).join(", ")}${b.ended ? `; ${b.ended.how} on day ${b.ended.day}` : ""}`, `place:${b.seat}`]),
         ...Object.entries(nks.waiting).map(([site, since]): Row => [placeName(site), `a free city since day ${since}: the realm is at its cap of kingdoms`, `place:${site}`]),
         ...Object.entries(nks.offers ?? {}).map(([site, o]): Row => [placeName(site), `crown offered to the player's band day ${o.day}${o.declined !== undefined ? `, refused day ${o.declined}` : day - o.day >= OFFER_DAYS ? ", lapsed" : ", waiting"}`, `place:${site}`]),
+        ...(nks.leagues ?? []).map((l): Row => [l.name, `since day ${l.since}: ${l.members.map((m) => placeName(m)).join(", ") || "no one left"}${l.ended ? `; ended day ${l.ended.day} (${l.ended.how === "kingdom" ? `became ${realm.kingdoms[l.ended.kingdom ?? ""]?.name ?? "a kingdom"}` : "dissolved"})` : ""}`, `place:${l.members[0] ?? ""}`]),
+        ...Object.entries(nks.cultures ?? {}).map(([k, g]): Row => [`The ways of ${realm.kingdoms[k]?.name ?? k}`, `born day ${g.born}, ${g.grown} years grown, ${distinctness(realm, k)} things unlike the old crown's${g.changes.length > 0 ? `: ${g.changes.join("; ")}` : ""}`]),
+        ...(nks.unions ?? []).map((u): Row => [`${realm.kingdoms[u.joined]?.name ?? u.joined} joined ${realm.kingdoms[u.kept]?.name ?? u.kept}`, `by the marriage ${u.marriage}, day ${u.day}`]),
+        ...(nks.court ? [[`The player's court at war and peace`, `${nks.court.declared} wars declared, ${nks.court.peaces} peaces made`] as Row] : []),
         ...(nks.player ? [[`The player's kingdom`, `${realm.kingdoms[nks.player.k]?.name ?? nks.player.k}, crowned day ${nks.player.day}; steward ${nameOf(ctx, nks.player.steward)}; ${nks.player.decrees} decrees${realm.kingdoms[nks.player.k]?.fallen ? "; fallen" : ""}`, refOf(ctx, nks.player.steward)] as Row] : []),
       ],
     });

@@ -45,6 +45,7 @@ import { nurse, nurseRefusal, playerSicknessRows } from "../epidemic/player.js";
 import { diseaseOf, gatesShut, outbreakAt } from "../epidemic/model.js";
 import { arson, rescueMiners } from "../disaster/day.js";
 import { openCollapse } from "../disaster/model.js";
+import { declareWarOn, suePeace, warRefusal, warRows } from "../kingdoms/court.js";
 import { courtRows, crownOffer, crownRefusal, declineCrown, decree, playerKingdom, takeCrown } from "../kingdoms/player.js";
 import { siteMap } from "../../web/sites.js";
 import { orderDefend, orderFree, orderRumour, orderTrade, orderWar } from "../unrest/orders.js";
@@ -86,7 +87,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["backclaim", "fundrising", "bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage", "readbook"]);
+const COSTLY = new Set(["backclaim", "fundrising", "bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "declarewar", "joinmages", "trial", "hiremage", "readbook"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -199,6 +200,10 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     case "takecrown": {
       const why = crownRefusal(realm, p, h.site(), h.world.day);
       return why ? null : `Take the crown of ${realm.settlements[h.site()]?.name ?? "this place"}? Its old liege will want it back, and a crown is not easily put down.`;
+    }
+    case "declarewar": {
+      const t = realm.kingdoms[String(a.target ?? "")];
+      return t && !warRefusal(realm, t.id, h.world.day) ? `Declare war on ${t.name}? Blood will be spilled, and a war once begun is ended only by victory, defeat or a peace they will accept.` : null;
     }
     case "fightden": {
       const g = guildAt(realm, h.site());
@@ -603,6 +608,14 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       const r = declineCrown(realm, site, day);
       return res(r.lines, r.ok);
     }
+    case "declarewar": {
+      const r = declareWarOn(realm, p, String(args.target ?? ""), day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "suepeace": {
+      const r = suePeace(realm, p, day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
     case "decree": {
       const r = decree(realm, p, String(args.key ?? ""), String(args.value ?? ""), day);
       return res(r.lines, r.ok, r.ok ? 1 : undefined);
@@ -994,6 +1007,10 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
     const court: SocietyRow[] = [{ text: `You rule ${realmK.name} from ${realm.settlements[realmK.capital]?.name ?? realmK.capital}${steward ? `; ${steward.name} holds the seat for you as steward` : ""}. Laws you leave alone, the council keeps.` }];
     // The form of rule it has now (N77 step 4), and what a crown may do about it.
     for (const r of courtFormRows(realm, day)) court.push({ text: r.text, actions: r.actions.map((a) => btn(a.id.replace(/^society:/, ""), a.label, a.op, { ...(a.args ? { args: a.args } : {}), enabled: !held && a.enabled, why: a.why })) });
+    // War and peace (N64): the war the crown is in, with a plea for peace, and the crowns it could fight.
+    const wr = warRows(realm, day);
+    if (wr.war) court.push({ text: `${realmK.name} is at war with ${wr.war.enemy}, ${wr.war.days} days in, and it is ${wr.war.words}.`, actions: [btn("suepeace", "Sue for peace", "suepeace", { enabled: !held, why: "Ask the enemy to lay down arms: one that is beaten or worn out will; one that is winning will want tribute" })] });
+    else if (wr.targets.length > 0) court.push({ text: "War: you may call the banners against a crown.", actions: wr.targets.map((t) => btn(`declarewar:${t.id}`, `War on ${t.name}`, "declarewar", { args: { target: t.id }, enabled: !held && !t.why, why: t.why ?? `${realmK.name} is ${t.odds}`, danger: true })) });
     for (const r of courtRows(realm, day)) court.push({ text: `${r.key.replace(/_/g, " ")}: ${r.words}.`, actions: r.options.map((o) => btn(`decree:${r.key}:${o.value}`, o.value.replace(/_/g, " "), "decree", { args: { key: r.key, value: o.value }, enabled: !held, why: o.words })) });
     sections.push({ title: `The court of ${realmK.name}`, rows: court });
   }
