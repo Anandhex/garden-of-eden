@@ -46,6 +46,7 @@ import { magicCardSections, magicPlaceRows } from "./magic.js";
 import type { Kingdom } from "../game/realm/types.js";
 import { sitting } from "../game/rule/council.js";
 import { claimsOn, headOf, peekRuleState, ruleOf } from "../game/rule/model.js";
+import { bar, peekPressure, PRESSURE_KEYS, PRESSURE_WORDS } from "../game/rule/pressure.js";
 import { FORM_WORDS, franchiseWords, HOW_WORDS } from "../game/rule/words.js";
 
 /**
@@ -426,6 +427,11 @@ function ruleRows(ctx: AdminContext, k: Kingdom, day: number): Row[] {
     rows.push(["Council", seated.length > 0 ? `${seated.length} seats: ${seated.map((f) => f.name).join(", ")}${rule.speaker && realm.figures[rule.speaker] ? `; speaker ${realm.figures[rule.speaker]!.name}` : ""}` : "not yet seated"]);
     if (rule.nextVote !== undefined) rows.push(["Next vote", `day ${rule.nextVote} (in ${Math.max(0, rule.nextVote - day)} days), every ${Math.round((rule.term ?? 96) / 48)} years`]);
   }
+  // N77: the six pressures on how it is ruled, each a bar with its parts, and the changes it has had.
+  const pr = peekPressure(realm, k.id);
+  if (pr) for (const key of PRESSURE_KEYS) rows.push([`Pressure: ${PRESSURE_WORDS[key]}`, `${bar(pr[key])} of 100${pr.parts[key].length > 0 ? ` (${pr.parts[key].map(([w, n]) => `${w} ${n > 0 ? "+" : ""}${n}`).join(", ")})` : ""}, as of day ${pr.day}`]);
+  const changes = (peekRuleState(realm)?.changes ?? []).filter((c) => c.k === k.id).slice(-3);
+  for (const c of changes) rows.push(["Changed", `day ${c.day}, ${c.kind.replace(/_/g, " ")}: ${c.from} to ${c.to}; ${c.why}${c.parts ? ` [${c.parts.map(([w, n]) => `${w} ${n}`).join(", ")}]` : ""}`]);
   const claims = claimsOn(realm, k.id).slice(0, 5);
   if (claims.length > 0) rows.push(["Claims on the throne", claims.map((c) => `${nameOf(ctx, c.who)} (${c.strength}: ${c.why})`).join("; ")]);
   return rows;

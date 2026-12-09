@@ -16,7 +16,7 @@ import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
 import { warVote } from "../rule/council.js";
-import { addClaim } from "../rule/model.js";
+import { aimOfCreed, seize } from "../rule/change.js";
 import { brokeOath } from "../office/epithets.js";
 import { memberCount } from "../office/members.js";
 import { callerOf, captainOf, conquered, factionOfParty, sackedSurrendered, ventureOutcome } from "../office/ventures.js";
@@ -475,25 +475,12 @@ export function takeThrone(realm: Realm, f: RealmFaction, seat: Settlement, day:
   const k = seat.kingdom ? realm.kingdoms[seat.kingdom] : undefined;
   const lead = f.leader ? realm.figures[f.leader] : undefined;
   if (!k || k.fallen || k.capital !== seat.id || !lead?.alive) return false;
-  const old = k.ruler ? realm.figures[k.ruler] : undefined;
-  if (old?.alive && old.id !== lead.id) {
-    const refuge = Object.values(realm.kingdoms).filter((o) => o.id !== k.id && !o.fallen && realm.settlements[o.capital]?.kingdom === o.id).sort((a, b) => distance(realm, a.capital, seat.id) - distance(realm, b.capital, seat.id) || a.id.localeCompare(b.id))[0];
-    old.home = refuge?.capital ?? null;
-    old.role = "noble";
-    addRenown(old, -10);
-    addDeed(old, `was driven from the throne of ${k.name} by ${lead.name}`);
-    if (seat.leader === old.id) seat.leader = null;
-  }
-  install(realm, seat, lead, day, "usurper");
-  // The one driven out keeps a claim on the throne, and the rebels' leader founds a house of their own (N75 decisions 4 and 5).
-  if (old?.alive && old.id !== lead.id) addClaim(realm, old, k, 60, day, `was driven from the throne of ${k.name} by ${lead.name}`);
-  lead.house = lead.name.split(" ").at(-1) ?? lead.house;
-  addRenown(lead, 15);
-  addDeed(lead, `took the throne of ${k.name}`);
+  // N77: what they set up is what their creed names (a crown for them, a free council, the faith's rule, the old laws): rule/change.ts. The
+  // one driven out keeps a claim on the throne, and the rebels' leader founds a house of their own (N75 decisions 4 and 5).
+  seize(realm, k, { kind: "revolution", aim: aimOfCreed(f.creed), leader: lead, by: f.name, day, why: `${f.name} won its war against the crown: "${f.creed}"` });
   f.dissolved = day;
   f.mergedInto = k.crown;
   tally(realm, "thrones_taken");
-  realmNews(realm, day, seat.id, "succession", `${lead.name} has taken the throne of ${k.name}${old && old.id !== lead.id ? ` from ${old.name}, who fled${old.home ? ` to ${realm.settlements[old.home]?.name ?? "abroad"}` : ""}` : ""}.`, 9, [lead.name, k.name, ...(old ? [old.name] : [])], { why: `${f.name} won its war against the crown` });
   return true;
 }
 

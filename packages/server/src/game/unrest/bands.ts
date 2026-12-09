@@ -24,6 +24,8 @@ import { jail } from "../law/trial.js";
 import { grievanceTotals, overThreshold, rulesOver, type Oppression } from "./totals.js";
 import { privateGuardsOf } from "./memory.js";
 import { bandMark } from "../marks/rules.js";
+import { aimOfCreed, seize } from "../rule/change.js";
+import { capitalRuledBy, creedWithAim, mayRiseAtCapital, risingAim, RISING_BAR } from "../rule/rising.js";
 
 /**
  * Bands and revolts (N56). Every few days a place's grievances are summed by oppressor (unrest/totals.ts); past the threshold the
@@ -64,6 +66,9 @@ export interface BandData {
   /** Ambushes on the oppressor's men and sabotage of what they own (N56 step 3), each with who took part and what came of it. */
   ambushes?: Array<{ day: number; on: string; by: string[]; won: boolean; dead: string[] }>;
   sabotage?: Array<{ day: number; what: string; by: string }>;
+  /** N77: a band at a kingdom's capital sworn against its ruler: the form it would set up (rule/change.ts `Aim`), and coin the player (or anyone) put behind it. */
+  aim?: { form: "crown" | "elective" | "council" | "church" | "chief" | "old"; franchise?: "nobles" | "guilds" | "freeholders" | "all_free"; free?: boolean };
+  funded?: number;
   revolt?: { day: number; outcome: "won" | "crushed"; strength: number; force: number; dead: string[]; captured: string[]; why: string; news?: string; broke?: boolean };
 }
 export type Band = Rec<BandData>;
@@ -198,11 +203,19 @@ export function foundBand(ctx: LifeCtx, site: string, o: Oppression, day: number
   const members = Object.keys(joined).sort();
   if (members.length < MIN_BAND) return null;
   const id = `band:${site}:${o.against}:${day}`;
-  const creed = creedFor(ctx, o, rows);
+  let creed = creedFor(ctx, o, rows);
+  // At a kingdom's capital, against its ruler: the creed carries the form the band would set up (N77).
+  const capitalOf = o.as === "figure" ? capitalRuledBy(realm, site, o.against) : undefined;
+  let aim: BandData["aim"] | undefined;
+  if (capitalOf) {
+    const most = [...rows.reduce((m, r) => m.set(r.cls, (m.get(r.cls) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? "commoner";
+    aim = risingAim(realm, capitalOf, most, day, id);
+    creed = creedWithAim(creed, aim, lead.name, capitalOf.name);
+  }
   const e = recordLifeEvent(realm, store, { kind: "band", actor: lead.id, ...(o.as === "row" ? { target: o.against } : {}), site, day, details: `${lead.name} and ${members.length - 1} others swore to bring down ${o.name}: "${creed}".`, importance: 4, key: id, why: `${o.aggrieved.length} people of the place hold grievances against ${o.name} (weight ${o.sum})` });
   const secret = addSecret(store, { site, day, key: id, data: { what: "plot", about: lead.id, others: members.filter((m) => m !== lead.id), text: `${lead.name} leads a band sworn against ${o.name}`, weight: 7, event: e.id } });
   for (const m of members) knowSecret(ctx, m, secret.id, day, "sworn");
-  const band: Band = { id, kind: "band", site, a: lead.id, b: o.against, since: day, status: "open", ended: null, data: { target: o.against, as: o.as, targetName: o.name, creed, leader: lead.id, members, joined, secret: secret.id, event: e.id, grew: day, threats: 0 } };
+  const band: Band = { id, kind: "band", site, a: lead.id, b: o.against, since: day, status: "open", ended: null, data: { target: o.against, as: o.as, targetName: o.name, creed, leader: lead.id, members, joined, secret: secret.id, event: e.id, grew: day, threats: 0, ...(aim ? { aim } : {}) } };
   store.records.put(band);
   tally(realm, "bands");
   return band;
@@ -303,7 +316,8 @@ export function strengthOf(ctx: LifeCtx, b: Band, day: number): { strength: numb
     .filter((r) => r.site === b.site && !r.away && r.job !== "child" && hateOn(store, r.id, b.data.target, day) >= 0.1)
     .map((r) => r.id)
     .sort();
-  return { strength: b.data.members.length + 0.5 * sympathisers.length, sympathisers };
+  // Coin put behind a band buys it arms and bread (N77 step 4: up to six more hands).
+  return { strength: b.data.members.length + 0.5 * sympathisers.length + Math.min(6, (b.data.funded ?? 0) / 50), sympathisers };
 }
 
 function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: Rng): { joined: string[]; revolt: boolean } {
@@ -385,7 +399,10 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     const force = forceAgainst(ctx, b, rows, cond, day);
     const breaks = !!festivalOn(day) || heardOfRevolt(ctx, site, day, 6) || (cond?.mood?.anger ?? 0) >= 50;
     const ripe = day - b.since >= RIPEN_DAYS;
-    if ((ripe && strength >= force * 1.5 + 1) || (breaks && strength >= force)) {
+    // At a kingdom's capital against its ruler the bar is higher, and the kingdom must be open to a change (N77 step 3).
+    const atCapital = d.as === "figure" ? capitalRuledBy(realm, site, d.target) : undefined;
+    const open = !atCapital || (mayRiseAtCapital(realm, atCapital, day) && strength >= force * RISING_BAR + 2 && ripe);
+    if (open && ((ripe && strength >= force * 1.5 + 1) || (breaks && strength >= force))) {
       revolt(ctx, b, day, rng);
       return { joined, revolt: true };
     }
@@ -518,11 +535,18 @@ export function revolt(ctx: LifeCtx, b: Band, day: number, rng: Rng = streamFor(
       }
       dead.push(...(kill ? [f.id] : []));
       // They ruled the place: it is the band's now, and breaks away under its leader (N13's breakaway, not a copy of it).
-      if (ruled && s.kind !== "capital") {
+      const capital = ruled ? Object.values(realm.kingdoms).find((x) => !x.fallen && x.capital === site && realm.settlements[site]?.kingdom === x.id) : undefined;
+      if (ruled && !capital) {
         const fig = riseLeader(ctx, lead, site, day);
         install(realm, s, fig, day);
         breakAway(realm, s, day, rng);
         noteBirth(realm, s.id, "revolt");
+        broke = true;
+      } else if (ruled && capital) {
+        // A rising that won at a kingdom's capital (N77): the throne changes by the band's creed, rule/change.ts.
+        const fig = riseLeader(ctx, lead, site, day);
+        seize(realm, capital, { kind: "revolution", aim: d.aim ?? aimOfCreed(d.creed), leader: fig, by: `${lead.name}'s band`, day, why: `${d.members.length} sworn and ${sympathisers.length} more who hated ${d.targetName} won at ${s.name} against ${force}: "${d.creed}"` });
+        tally(realm, "risings_at_capitals");
         broke = true;
       }
     }

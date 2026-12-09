@@ -68,6 +68,20 @@ export interface Polity {
   since: number;
 }
 
+/** One change in how a kingdom is ruled (N77), for the bounds, the admin and the "old laws" a rising may call back. */
+export interface Change {
+  k: string;
+  day: number;
+  kind: string;
+  from: string;
+  to: string;
+  why: string;
+  /** The pressures that made it (their names and sizes), for "every change has a why naming its pressures". */
+  parts?: Array<[string, number]>;
+  /** Before the change: the form, franchise and charter, so "the old laws" can bring them back. */
+  was?: { form: Rule["form"]; franchise?: Rule["franchise"]; charter?: boolean };
+}
+
 export interface RuleState {
   claims: Claim[];
   reigns: Reign[];
@@ -75,6 +89,20 @@ export interface RuleState {
   cities: Record<string, Polity>;
   /** The watch for the bounds (rule/bounds.ts): the day each gap began (`capital:<k>`, `headless:<k>`) and the longest of each seen. */
   watch?: { since: Record<string, number>; worst: { capital: number; headless: number } };
+  /** N77: every change of how a kingdom is ruled (newest last), the day each kingdom's two-year immunity ends and the day of the realm's last change. */
+  changes?: Change[];
+  immune?: Record<string, number>;
+  lastChange?: number;
+  /** N77: the day a crown last refused a charter; petitions (the player's, weighed at the season); the day a ruler's legitimacy first fell under 20; a strong man's war. */
+  refused?: Record<string, number>;
+  petitions?: Record<string, Array<{ who: string; day: number; weight: number }>>;
+  lowSince?: Record<string, number>;
+  strongmen?: Record<string, { day: number; war: string }>;
+  /** N77 step 4: the player's vote in a council's coming election (by body ref), a seat they stand for, a coup plot waiting on their word, and the money behind a revolution. */
+  playerVotes?: Record<string, { for: string; day: number; weight: number }>;
+  standing?: Record<string, { day: number; name: string; renown: number; friends: number }>;
+  seated?: Record<string, { day: number; until: number }>;
+  plots?: Record<string, { who: string; day: number; answer?: "join" | "refuse" }>;
 }
 
 export function ruleStateOf(realm: Realm): RuleState {

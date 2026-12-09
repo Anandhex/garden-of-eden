@@ -410,7 +410,7 @@ describe("N75: bounds, admin and the player's page", () => {
     generatePeoples(realm, 1);
     for (let d = 2; d <= 40; d++) realmDay(realm, d);
     const bounds = checkRuleBounds(realm);
-    expect(bounds.map((b) => b.name).sort()).toEqual(["capital-held", "crown-not-headless", "elections-held", "pretenders-bounded", "reigns-turn-over", "rule-varies"]);
+    expect(bounds.map((b) => b.name).sort()).toEqual(["capital-held", "crown-not-headless", "elections-held", "forms-survive", "order-changes", "pretenders-bounded", "reigns-turn-over", "revolutions-bounded", "rule-varies"]);
     for (const b of bounds) expect(b.ok, `${b.name}: ${b.detail}`).toBe(true);
     const store = new WorldStore(":memory:");
     expect(checkSocietyBounds(realm, store).filter((b) => b.phase === "N75")).toHaveLength(6);
