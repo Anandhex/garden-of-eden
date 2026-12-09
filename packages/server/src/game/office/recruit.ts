@@ -13,7 +13,7 @@ import { perDay } from "../weather.js";
 import { speciesOf } from "../../world/species.js";
 import { memberCount, minMembers } from "./members.js";
 import { recruiterSkill } from "./posts.js";
-import { opening } from "../roles/rosters.js";
+import { hallCap, hasRoster, holdersAt, roleFor } from "../roles/rosters.js";
 import { joiningRenown } from "./prestige.js";
 import { addRowRenown, reputeOf } from "./repute.js";
 
@@ -180,10 +180,18 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
   const x = perDay(snap.perYear);
   const tries = Math.floor(x) + (rng() < x - Math.floor(x) ? 1 : 0);
   const joined: string[] = [];
+  if (tries === 0) return joined;
   const all = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
-  // N73: only into an open place on the hall's roster (a guild of a trade); the rest as before.
+  // N73: only into an open place on the hall's roster (a guild of a trade); the rest as before. The hall's places are counted once and
+  // kept up as people join (`opening` counts them afresh each time: over every row of a big town, that was most of a realm's day).
   const fac = { id: facId, kind: snap.kind, ...(snap.trade ? { trade: snap.trade } : {}) };
-  const pool = all.filter((r) => r.faction !== facId && !r.figure && !r.persona && !r.away && !r.captive && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge && rowSuits(snap, r) && opening(realm, fac, site, r.job, all));
+  const held = hasRoster(fac) ? new Map([...holdersAt(fac, all)].map(([role, rows]) => [role, rows.length])) : null;
+  const open = (job: string): boolean => {
+    if (!held) return true;
+    const role = roleFor(fac, job);
+    return !!role && (held.get(role.id) ?? 0) < hallCap(realm, site, role);
+  };
+  const pool = all.filter((r) => r.faction !== facId && !r.figure && !r.persona && !r.away && !r.captive && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge && rowSuits(snap, r) && open(r.job));
   for (let t = 0; t < tries && pool.length > 0; t++) {
     const r = pool.splice(Math.floor(rng() * pool.length), 1)[0]!;
     const cur = r.faction ? store.people.siteDay<{ factions?: Record<string, FactionDay> }>(site, day)?.factions?.[r.faction] : undefined;
@@ -193,9 +201,11 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
     const score = snap.offer + 0.3 + 0.2 * traits.ambition + 0.3 * regard - (cur ? cur.offer + 0.2 + 0.3 * traits.loyalty : r.faction ? 0.2 + 0.3 * traits.loyalty : 0);
     if (score + 0.3 * rng() <= 0.6) continue;
     // The faction's count follows on the realm's next day (`countRows`): a place's day changes its rows, not the realm's numbers.
-    if (!opening(realm, fac, site, r.job, all)) continue;
+    if (!open(r.job)) continue;
     store.people.update(r.id, { faction: facId });
     r.faction = facId;
+    const role = held ? roleFor(fac, r.job) : undefined;
+    if (held && role) held.set(role.id, (held.get(role.id) ?? 0) + 1);
     addRowRenown(realm, store, r.id, joiningRenown(snap));
     joined.push(r.id);
     tally(realm, "recruited_rows");
