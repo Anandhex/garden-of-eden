@@ -101,7 +101,7 @@ describe("N77 step 1: the season's pressures", () => {
     ruler.legit = 15;
     ruler.support = -15;
     expect(pressuresOf(realm, k, 1).crown).toBeGreaterThan(base.crown + 20);
-    const guild = foundFaction(realm, seededRng(7), { kind: "guild", trade: "smith", founder: person(realm, k, { role: "merchant" }), seat: k.capital, creed: "a test", why: "a test" }, 1);
+    const guild = foundFaction(realm, seededRng(7), { kind: "guild", trade: "smiths", founder: person(realm, k, { role: "merchant" }), seat: k.capital, creed: "a test", why: "a test" }, 1);
     guild.wealth += 50_000;
     expect(pressuresOf(realm, k, 1).towns).toBeGreaterThan(base.towns);
     (realm.settlements[k.capital]!.mood ??= {} as never) as Record<string, number>;
