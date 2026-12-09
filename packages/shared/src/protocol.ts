@@ -257,6 +257,17 @@ export interface LeisureView {
   organise: number | null;
 }
 
+/** What the player can do in the faith of the place's temple (N74): pray, attend the service on a holy day, confess to the priest. */
+export interface FaithView {
+  faith: string;
+  priest: string | null;
+  holyToday: boolean;
+  devotion: number;
+  prayed: boolean;
+  attended: boolean;
+  confessed: boolean;
+}
+
 /** The jobs board where the player is (N42): every job and who holds it, the player's grade, the parties who take jobs. */
 export interface BoardView {
   grade: string;
@@ -464,6 +475,8 @@ export interface Snapshot {
   incident?: SituationView | null;
   /** Games and contests where the player is (N41). */
   leisure?: LeisureView | null;
+  /** The faith of the place's temple, where there is one (N74). */
+  faith?: FaithView | null;
   /** The jobs board where the player is, and the parties about (N42). */
   board?: BoardView | null;
   /** The player's things with a history, as far as they know them (N43). */

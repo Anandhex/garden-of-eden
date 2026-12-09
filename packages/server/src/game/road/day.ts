@@ -15,6 +15,7 @@ import { marketTrips } from "./trips/market.js";
 import { officialsTrips } from "./trips/officials.js";
 import { patrolTrips } from "./trips/patrol.js";
 import { festivalPilgrims, pilgrimageTrips } from "./trips/pilgrimage.js";
+import { reliefPilgrims } from "./trips/relief.js";
 import { workTrips } from "./trips/work.js";
 
 /**
@@ -71,6 +72,7 @@ export function roadTrips(ctx: LifeCtx, day: number, live: ReadonlySet<string>, 
     workTrips(tc);
     pilgrimageTrips(tc);
     festivalPilgrims(tc);
+    reliefPilgrims(tc);
     patrolTrips(tc);
     officialsTrips(tc);
     courierTrips(tc);

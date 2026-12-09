@@ -4,8 +4,9 @@ import { tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { apprenticesDay } from "./apprentices.js";
 import { groundOf, groundsDay } from "./grounds.js";
+import { disciplineDay } from "./discipline.js";
 import { harvestDay } from "./harvest.js";
-import type { HireData } from "./hire.js";
+import { handsDay, type HireData } from "./hire.js";
 import { lookoutsDay } from "./lookouts.js";
 import { postName } from "./posts.js";
 import { roundsDay } from "./rounds.js";
@@ -25,6 +26,8 @@ export function tradesDay(realm: Realm, store: WorldStore, site: string, day: nu
   harvestDay(realm, store, site, day, rows);
   lookoutsDay(realm, store, site, day, rows);
   freePosts(realm, store, site, day, rows);
+  disciplineDay(realm, store, site, day, rows);
+  handsDay(realm, store, site, day);
 }
 
 /** Does this row keep a street for a trade (not the watch)? */

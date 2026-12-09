@@ -430,6 +430,20 @@ function realmTab(s: Snapshot, st: UiState): Section[] {
       for (const e of nat.entries) t.kv(`${e.name} [${e.kind}]`, e.text || "seen");
     }
   }
+  // Faith (N74): pray, attend the service on a holy day, confess.
+  const fv = s.faith;
+  if (fv) {
+    t.h("Faith");
+    t.p(`The temple here keeps ${fv.faith}${fv.priest ? `; ${fv.priest} keeps it` : ""}.${fv.holyToday ? " Today is a holy day." : ""}`);
+    t.row({
+      text: "Worship",
+      actions: [
+        button("pray", "Pray", act("pray"), { enabled: !busy && !fv.prayed }),
+        button("attend", "Attend the service", act("attend"), { enabled: !busy && fv.holyToday && !fv.attended, why: "On a holy day, in the morning; a copper for the keep" }),
+        button("confess", "Confess", act("confess"), { enabled: !busy && !!fv.priest && !fv.confessed, why: "To the priest, once a season" }),
+      ],
+    });
+  }
   // Games and contests (N41).
   const lz = s.leisure;
   if (lz) {

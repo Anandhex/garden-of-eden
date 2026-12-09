@@ -7,6 +7,7 @@ import { describeWeather, isCold, seasonOf, weatherOn, whereOf } from "./weather
 import type { Realm } from "./realm/types.js";
 import type { WorldSnapshot } from "../npc/types.js";
 import { orderAt } from "./unrest/hope.js";
+import { servicesHere } from "./faith/life.js";
 import { policyAt } from "./realm/policy.js";
 
 /**
@@ -170,6 +171,8 @@ export function crowdDayAt(world: Calendar & { realm?: Realm | null }, site: str
     set,
     season,
     harvest: season === "autumn",
+    // A holy day with a service at the place's temple (N74): the devout go to it.
+    ...(s && world.realm && config.society.belief && servicesHere(world.realm, s, world.day) ? { service: true } : {}),
     // A curfew from dusk (N58): the townsfolk's day follows it.
     ...(site && world.realm && orderAt(world.realm, site, world.day).curfew ? { curfew: true } : {}),
     // Longer slave hours (N58): a crackdown where slavery is the law.

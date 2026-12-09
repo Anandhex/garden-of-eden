@@ -223,6 +223,8 @@ export const SettlementSchema = z.object({
   alms: z.number().int().optional(),
   /** The watch called up (N72 `muster`): until this day the captain keeps `n` hired watchmen on the troubled streets. */
   muster: z.object({ from: z.number().int(), until: z.number().int(), n: z.number().int().min(1), why: z.string() }).optional(),
+  /** Hands wanted (N73 `hire_hands`): a guild at this place takes on `n` labourers or porters until `until`, paid from its coffer; `done` once hired. */
+  hands: z.object({ faction: z.string(), from: z.number().int(), until: z.number().int(), n: z.number().int().min(1), why: z.string(), done: z.boolean().optional() }).optional(),
   /** Day it became free of its liege (broke away), if it did. */
   freeSince: z.number().int().optional(),
   abandoned: z.boolean().optional(),
