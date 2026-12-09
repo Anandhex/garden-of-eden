@@ -3,6 +3,7 @@ import { realmNews } from "../realm/log.js";
 import type { Party, Realm, Settlement, War } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
 import { peekArmies, type Army } from "./armies.js";
+import { commandDay, type Order } from "./commands.js";
 
 /**
  * N55 steps 2 and 6: armies on the map. An army musters at its party's seat, then **marches** toward the war's front at an army's pace,
@@ -38,6 +39,10 @@ export interface Camp {
   counted?: number;
   /** 0..0.5: how sick the camp is (N55: disease in camp). Sitting still, hunger, winter and a siege's filth raise it; marching fed lowers it. */
   sick?: number;
+  /** The senior officer's order in force, the ones before it, and how many times the army has been ordered back (war/commands.ts). */
+  order?: Order;
+  orders?: Order[];
+  retreats?: number;
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -76,10 +81,21 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
     }
     const field = front(w);
     c.target = field?.id ?? null;
-    // ---- March ----
-    if (field && !c.arrived) {
-      const d = dist(c.pos, field.pos);
+    const ord = commandDay(realm, a, c, day, partyName(realm, a.party));
+    // ---- Fall back: the army is ordered back toward its muster, and no longer at the field ----
+    if (ord?.kind === "retreat") {
+      const d = dist(c.pos, home.pos);
       const step = PACE * (winter ? 0.6 : 1);
+      c.pos = d <= step ? { ...home.pos } : { x: Math.round(c.pos.x + ((home.pos.x - c.pos.x) * step) / d), y: Math.round(c.pos.y + ((home.pos.y - c.pos.y) * step) / d) };
+      c.arrived = false;
+      c.marchDays = 0;
+      delete c.siege;
+      c.last = `falling back on ${home.name} by order of ${ord.name}`;
+    }
+    // ---- March ----
+    else if (field && !c.arrived) {
+      const d = dist(c.pos, field.pos);
+      const step = PACE * (winter ? 0.6 : 1) * (ord?.kind === "press" ? 1.3 : 1);
       if (d <= step || c.marchDays >= MARCH_LIMIT) {
         c.pos = { ...field.pos };
         c.arrived = true;
@@ -91,7 +107,7 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
       }
     }
     // ---- Supply ----
-    c.supply = Math.max(0, c.supply - 1);
+    c.supply = Math.max(0, c.supply - (ord?.kind === "press" ? 1.5 : 1));
     const near = Object.values(realm.settlements)
       .filter((s) => !s.way && !s.abandoned && !s.fallen && dist(s.pos, c.pos) <= 80)
       .sort((x, y) => dist(x.pos, c.pos) - dist(y.pos, c.pos) || x.id.localeCompare(y.id));
@@ -102,10 +118,12 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
       own.food = Math.max(0, own.food - take * 0.8);
       c.supply += take;
       c.last = `${c.last ?? "camped"}; drew stores from ${own.name}`;
-    } else if (c.supply < SUPPLY_MAX && enemy && !winter) {
-      enemy.food = Math.max(0, enemy.food - 3);
-      enemy.prosperity = Math.max(0, enemy.prosperity - 1);
-      c.supply += 2;
+    } else if (c.supply < SUPPLY_MAX && enemy && (!winter || ord?.kind === "forage")) {
+      // Ordered to forage, the camp strips the country harder, in any season.
+      const hard = ord?.kind === "forage";
+      enemy.food = Math.max(0, enemy.food - (hard ? 5 : 3));
+      enemy.prosperity = Math.max(0, enemy.prosperity - (hard ? 2 : 1));
+      c.supply += hard ? 3 : 2;
       c.last = `${c.last ?? "camped"}; foraged about ${enemy.name}`;
     }
     // ---- Morale: fed and winning, or hungry and beaten ----
@@ -115,10 +133,11 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
       c.morale -= 6;
       if (day % 3 === 0) realmNews(realm, day, c.target, "war", `The army of ${partyName(realm, a.party)} is hungry: its wagons are empty.`, 4, [], { why: "no stores to draw on" });
     } else c.morale += c.morale < 70 ? 2 : 0;
+    if (ord?.kind === "hold") c.morale += 1;
     c.morale = Math.max(5, Math.min(100, c.morale));
     // ---- Sickness in camp: an army that sits, starves or shivers grows sick; one on the march and fed sheds it ----
     const still = c.arrived;
-    const worse = (still ? 0.01 : 0) + (c.siege ? 0.01 : 0) + (c.supply <= 0 ? 0.02 : 0) + (winter ? 0.01 : 0);
+    const worse = (still ? (ord?.kind === "hold" ? 0.005 : 0.01) : 0) + (c.siege ? 0.01 : 0) + (c.supply <= 0 ? 0.02 : 0) + (winter ? 0.01 : 0);
     c.sick = Math.round(Math.max(0, Math.min(0.5, (c.sick ?? 0) + (worse > 0 ? worse : -0.02))) * 1000) / 1000;
     if (c.sick >= 0.2 && (c.sick - worse) < 0.2) realmNews(realm, day, c.target, "war", `Fever is in the camp of ${partyName(realm, a.party)}.`, 4, [], { why: c.siege ? "the filth of a long siege" : c.supply <= 0 ? "hunger" : "too long in one camp" });
     // ---- Siege ----
@@ -149,7 +168,8 @@ export function sideMod(realm: Realm, w: War, side: "attackers" | "defenders"): 
   if (!config.society.armies) return 1;
   const camps = peekArmies(realm).filter((a) => a.war === w.id && a.side === side && a.status !== "disbanded").map(campOf).filter((c): c is Camp => !!c);
   if (camps.length === 0) return 1;
-  const m = camps.reduce((s, c) => s + (0.5 + (0.5 * c.morale) / 70) * (c.supply > 0 ? 1 : 0.7), 0) / camps.length;
+  const bear = (c: Camp) => (c.order?.kind === "press" ? 1.1 : c.order?.kind === "hold" ? 1.05 : c.order?.kind === "retreat" ? 0.8 : 1);
+  const m = camps.reduce((s, c) => s + (0.5 + (0.5 * c.morale) / 70) * (c.supply > 0 ? 1 : 0.7) * bear(c), 0) / camps.length;
   return Math.max(0.4, Math.min(1.25, m));
 }
 

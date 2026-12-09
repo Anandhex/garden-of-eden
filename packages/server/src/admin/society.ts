@@ -28,6 +28,7 @@ import { LEY_BOOST, magicPlacesNear, magicPlacesOf } from "../game/magic/places.
 import { surnameOf } from "../game/people/step.js";
 import { peekArmies, rollOfTheFallen, type SoldierData } from "../game/war/armies.js";
 import { campOfArmy } from "../game/war/campaign.js";
+import { orderWords } from "../game/war/commands.js";
 import type { PensionData } from "../game/war/pay.js";
 import type { PrisonerData } from "../game/war/aftermath.js";
 import type { PersonRow } from "../store/peopleStore.js";
@@ -281,6 +282,9 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
         ["Pay", `${soldiers.reduce((n, x) => n + (x.data.paid ?? 0), 0)} copper of wages sent home, ${soldiers.filter((x) => x.data.status === "serving").reduce((n, x) => n + (x.data.owed ?? 0), 0)} owed; ${soldiers.reduce((n, x) => n + (x.data.loot ?? 0), 0)} carried off in loot`],
         ...(c ? ([["Sickness in camp", `${Math.round((c.sick ?? 0) * 100)}%: ${soldiers.filter((x) => x.status === "dead" && store?.records.get<{ cause: string }>(`wardead:${x.a}`)?.data.cause === "camp_disease").length} dead of camp fever`]] as Row[]) : []),
         ...Object.entries(a.hire ?? {}).map(([site, n]): Row => [`Sellswords from ${placeName(site)}`, `contracted ${n}, came ${a.hired?.[site] ?? 0}`, `place:${site}`]),
+        // N55 officers' commands (war/commands.ts): who commands, and the orders given.
+        ...(a.officers ?? []).map((o, i): Row => [i === 0 ? `Commander: ${o.name}` : `Officer: ${o.name}`, `${o.rank}; bravery ${o.bravery}, ambition ${o.ambition}, greed ${o.greed}`, `person:${o.id}`]),
+        ...(c?.orders ?? []).slice(-4).reverse().map((o): Row => [`Order, day ${o.day}`, `${orderWords(o.kind)} (${o.name}): ${o.why}`, `person:${o.by}`]),
         ...camp, ...Object.entries(a.levy).sort((x, y) => x[0].localeCompare(y[0])).map(([site, n]): Row => [placeName(site), `owes ${n}, sent ${a.raised[site] ?? 0}`, `place:${site}`])],
     });
   }

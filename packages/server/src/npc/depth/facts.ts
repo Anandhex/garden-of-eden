@@ -1,3 +1,4 @@
+import { runawayTalk } from "../../game/unrest/border.js";
 import { parseDeath } from "../../game/people/death.js";
 import { atWar } from "../../game/realm/economy.js";
 import { rankIn } from "../../game/realm/factions.js";
@@ -157,6 +158,8 @@ function conditionsOf(realm: Realm | null | undefined, s: Settlement | undefined
   if (s.prosperity < 30) out.push(`times are hard in ${s.name}`);
   if (s.arrears > 0) out.push(`${s.name} is behind on its taxes`);
   if (atWar(realm, s)) out.push(`the kingdom is at war`);
+  // N59: what the crown does with runaways, as the people there say it.
+  out.push(...runawayTalk(realm, s, day));
   return out;
 }
 
