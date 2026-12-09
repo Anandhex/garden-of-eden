@@ -216,7 +216,8 @@ describe("N13.3 hierarchy and taxes", () => {
     expect(k.ruler).not.toBeNull();
     expect(k.ruler).not.toBe(ruler.id);
     expect(r.figures[k.ruler!]!.role).toBe("ruler");
-    expect(titled(r.figures[k.ruler!]!)).toMatch(/^(King|Queen) /);
+    // N75: a council kingdom's head is its Speaker, a chiefdom's its Chief; other crowns have a King or Queen.
+    expect(titled(r.figures[k.ruler!]!)).toMatch(/^(King|Queen|Speaker|Chief|Hierarch) /);
   });
 
   it("breakAway frees the place and those under it", () => {

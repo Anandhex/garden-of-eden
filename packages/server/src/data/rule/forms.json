@@ -1,0 +1,36 @@
+{
+  "_comment": "How each people's kingdoms are ruled at the start (N75 decision 2): weights by species for crown, elective, council, church and chief. A council also needs a capital rich in trade (a market or a guild hall) and a church a kingdom whose piety is at least `churchPiety`; culture shifts the weights (a loose culture leans to councils and elections, a rigid one to crowns). Tune here, not in code.",
+  "churchPiety": 0.78,
+  "tradeBuildings": ["market", "guildhall"],
+  "species": {
+    "human": { "crown": 6, "elective": 2, "council": 2.5, "church": 1.5 },
+    "elf": { "crown": 5, "elective": 1, "council": 4 },
+    "dwarf": { "elective": 1 },
+    "halfling": { "council": 4, "elective": 2, "crown": 1 },
+    "orc": { "chief": 1 },
+    "goblin": { "chief": 1 },
+    "hobgoblin": { "chief": 3, "crown": 1 },
+    "ogre": { "chief": 1 },
+    "gnoll": { "chief": 1 },
+    "hill_giant": { "chief": 1 },
+    "frost_giant": { "chief": 1 },
+    "stone_giant": { "chief": 1 },
+    "kobold": { "chief": 1 },
+    "centaur": { "elective": 2, "chief": 2 },
+    "lizardfolk": { "chief": 2, "elective": 1 },
+    "default": { "crown": 4, "elective": 2, "chief": 2 }
+  },
+  "culture": {
+    "loose": { "council": 1.6, "elective": 1.5, "crown": 0.8 },
+    "rigid": { "crown": 1.3, "council": 0.7 }
+  },
+  "birth": {
+    "revolt": { "council": 3, "elective": 2 },
+    "liberation": { "council": 3, "elective": 1.5 },
+    "rebels": { "elective": 2, "council": 1.5 },
+    "settlers": { "council": 2 },
+    "breakaway": { "crown": 2 }
+  },
+  "style": { "council": "Speaker", "church": "Hierarch", "chief": "Chief" },
+  "franchise": { "guilds": 0.55, "nobles": 0.2, "freeholders": 0.25 }
+}

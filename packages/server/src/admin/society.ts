@@ -43,6 +43,10 @@ import { trackedRows } from "./tracked.js";
 import { careOf, careWords, FILTHY, SQUALID } from "../game/upkeep/model.js";
 import { playerWorldCardSections, playerWorldPlaceRows } from "./playerWorld.js";
 import { magicCardSections, magicPlaceRows } from "./magic.js";
+import type { Kingdom } from "../game/realm/types.js";
+import { sitting } from "../game/rule/council.js";
+import { claimsOn, headOf, peekRuleState, ruleOf } from "../game/rule/model.js";
+import { FORM_WORDS, franchiseWords, HOW_WORDS } from "../game/rule/words.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -379,17 +383,52 @@ export function lawsCardSections(ctx: AdminContext): AdminSection[] {
   const realm = ctx.world().realm;
   if (!realm) return [];
   const day = ctx.world().day;
-  return Object.values(realm.kingdoms)
+  // Free cities (N75): a council of one place, with its seats, speaker and next vote.
+  const cities = Object.values(peekRuleState(realm)?.cities ?? {})
+    .sort((a, b) => a.site.localeCompare(b.site))
+    .map((c): AdminSection => ({
+      title: `Council of ${realm.settlements[c.site]?.name ?? c.site} (a free city)`,
+      rows: [
+        ["Form of rule", `a council of one place: seats are voted each term by ${franchiseWords(c.franchise)}, and the council chooses a speaker`, `place:${c.site}`],
+        ["Council", `${sitting(realm, c).map((f) => f.name).join(", ") || "not yet seated"}${c.speaker && realm.figures[c.speaker] ? `; speaker ${realm.figures[c.speaker]!.name}` : ""}`],
+        ["Next vote", `day ${c.nextVote} (in ${Math.max(0, c.nextVote - day)} days)`],
+      ],
+    }));
+  const kingdoms = Object.values(realm.kingdoms)
     .filter((k) => !k.fallen)
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((k): AdminSection => ({
       title: `Laws of ${k.name}`,
-      rows: lawLines(realm, k, day).map((l): Row => [
+      rows: [...ruleRows(ctx, k, day), ...lawLines(realm, k, day).map((l): Row => [
         l.label,
         `${l.words}${lawSince(l)}${l.until !== undefined ? `; until day ${l.until}` : ""}${l.since !== undefined && day - l.since <= 12 && !bornLaw(l) ? " [new]" : ""}`,
         `place:${k.capital}`,
-      ]),
+      ])],
     }));
+  return [...kingdoms, ...cities];
+}
+
+/**
+ * The form of rule at the top of a kingdom's laws (N75 decision 8): how it is ruled, the head of state and how they came to it, their house
+ * and legitimacy, a regent, the council's seats and next vote, and the claims on the throne. Read from what is written down (or the born form).
+ */
+function ruleRows(ctx: AdminContext, k: Kingdom, day: number): Row[] {
+  const realm = ctx.world().realm!;
+  const rule = ruleOf(realm, k);
+  const head = headOf(realm, k);
+  const rows: Row[] = [["Form of rule", `${FORM_WORDS[rule.form]}${rule.franchise ? `; voted by ${franchiseWords(rule.franchise)}` : ""}${rule.charter ? "; bound by a charter" : ""}${k.rule ? "" : " (its born form; not yet written down)"}`, `place:${k.capital}`]];
+  rows.push(["Head of state", head ? `${titled(head)}${head.alive ? "" : " (dead)"}${rule.how ? `: ${HOW_WORDS[rule.how] ?? rule.how}` : ""}${rule.headSince !== undefined ? `, since day ${rule.headSince}` : ""}` : "no one on the throne", ...(head ? [`figure:${head.id}`] : [])] as Row);
+  if (head?.house) rows.push(["House", `the house of ${head.house}`]);
+  if (head?.legit !== undefined) rows.push(["Legitimacy", `${head.legit} of 100${head.legit < 50 ? " (pretenders may rise)" : ""}${head.legit < 30 ? " (the court's nobles think less of them)" : ""}`]);
+  if (rule.regent) rows.push(["Regent", `${nameOf(ctx, rule.regent.who)}, for the child ${nameOf(ctx, rule.regent.for)}, since day ${rule.regent.since}`]);
+  if (rule.form === "council" || rule.charter) {
+    const seated = sitting(realm, rule);
+    rows.push(["Council", seated.length > 0 ? `${seated.length} seats: ${seated.map((f) => f.name).join(", ")}${rule.speaker && realm.figures[rule.speaker] ? `; speaker ${realm.figures[rule.speaker]!.name}` : ""}` : "not yet seated"]);
+    if (rule.nextVote !== undefined) rows.push(["Next vote", `day ${rule.nextVote} (in ${Math.max(0, rule.nextVote - day)} days), every ${Math.round((rule.term ?? 96) / 48)} years`]);
+  }
+  const claims = claimsOn(realm, k.id).slice(0, 5);
+  if (claims.length > 0) rows.push(["Claims on the throne", claims.map((c) => `${nameOf(ctx, c.who)} (${c.strength}: ${c.why})`).join("; ")]);
+  return rows;
 }
 
 /** "Faiths" (N74 step 1): each faith with its kind, deity, tenets, holy site, the crowns that hold it, the places that keep it, its flock and head. */

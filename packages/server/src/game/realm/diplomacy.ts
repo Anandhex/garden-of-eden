@@ -15,6 +15,8 @@ import type { Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } 
 import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
+import { warVote } from "../rule/council.js";
+import { addClaim } from "../rule/model.js";
 import { brokeOath } from "../office/epithets.js";
 import { memberCount } from "../office/members.js";
 import { callerOf, captainOf, conquered, factionOfParty, sackedSurrendered, ventureOutcome } from "../office/ventures.js";
@@ -421,7 +423,10 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
       const mine = armyOf(realm, `k:${a.id}`, day).strength;
       const theirs = armyOf(realm, `k:${b.id}`, day).strength;
       if (mine < theirs * (bold ? 0.9 : 1.15) || rng() >= WAR_CHANCE) continue;
-      declareWar(realm, [`k:${a.id}`], [`k:${b.id}`], day, `${a.name} has had enough of ${b.name}`);
+      // A council kingdom (or a crown under a charter, N77) goes to war only if its council votes for it (N75 step 2).
+      const vote = warVote(realm, a, b, day);
+      if (!vote.ok) continue;
+      declareWar(realm, [`k:${a.id}`], [`k:${b.id}`], day, `${a.name} has had enough of ${b.name}${vote.text ? ` (${vote.text})` : ""}`);
       return;
     }
   }
@@ -479,7 +484,10 @@ export function takeThrone(realm: Realm, f: RealmFaction, seat: Settlement, day:
     addDeed(old, `was driven from the throne of ${k.name} by ${lead.name}`);
     if (seat.leader === old.id) seat.leader = null;
   }
-  install(realm, seat, lead, day);
+  install(realm, seat, lead, day, "usurper");
+  // The one driven out keeps a claim on the throne, and the rebels' leader founds a house of their own (N75 decisions 4 and 5).
+  if (old?.alive && old.id !== lead.id) addClaim(realm, old, k, 60, day, `was driven from the throne of ${k.name} by ${lead.name}`);
+  lead.house = lead.name.split(" ").at(-1) ?? lead.house;
   addRenown(lead, 15);
   addDeed(lead, `took the throne of ${k.name}`);
   f.dissolved = day;

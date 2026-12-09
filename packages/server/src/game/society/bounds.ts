@@ -23,6 +23,7 @@ import type { PlayerState } from "../../npc/types.js";
 import { peekLegends } from "../legends/model.js";
 import { SEEK } from "../repute/day.js";
 import { ECHO } from "../repute/model.js";
+import { checkRuleBounds } from "../rule/bounds.js";
 
 /**
  * The balance bounds of Stages 4–7 (N45–N68), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -300,6 +301,8 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     });
     out.push({ name: "songs-drift-not-explode", phase: "N68", ok: lost.length <= variants.length / 2, detail: `${variants.length} drifted songs; ${lost.length} lost both who and where` });
   }
+  // ---- N75 ----
+  out.push(...checkRuleBounds(realm));
   return out;
 }
 
