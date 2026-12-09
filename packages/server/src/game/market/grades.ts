@@ -47,6 +47,10 @@ interface MarketState {
   /** Giver lines owed to the player (N42 decision 9), by giver persona id: what they'd say of a job someone else did. */
   told: Record<string, Array<{ job: string; text: string; day: number }>>;
   next: number;
+  /** Givers' trust lists (N42 rest): by giver (a place `s:<id>` or a talker), who they have found good (+) or bad (-) to give work to. */
+  trust?: Record<string, Record<string, number>>;
+  /** Jobs an NPC party took out from under the player (N42 rest), newest last, kept short. */
+  poached?: Array<{ job: string; title: string; by: string; day: number }>;
 }
 
 export function marketOf(realm: Realm): MarketState {

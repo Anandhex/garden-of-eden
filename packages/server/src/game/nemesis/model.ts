@@ -52,6 +52,8 @@ export interface Nemesis {
   titles: string[];
   scars: string[];
   lastStrike?: number;
+  /** The last day they ambushed one of the player's companions (N44 rest). */
+  lastAmbush?: number;
   struck: Array<{ day: number; what: string; site: string | null }>;
   /** The taunt they will open with when they face the player again. */
   taunt?: string;

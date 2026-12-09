@@ -63,6 +63,16 @@ export function boardJobsCardSections(ctx: AdminContext): AdminSection[] {
   }
   for (const e of store.eventsOfKinds(["expelled"], 0).slice(-20)) if (!rows.some((r) => r[2] === `town:${e.actor}`)) rows.push([store.people.get(e.actor)?.name ?? e.actor, `${e.details} (day ${e.day})`, refOf(ctx, e.actor)]);
   out.push({ title: `Put out of the guild (N42 with N48): ${rows.length}`, rows: rows.length > 0 ? rows : [["Nobody", "no member of the guild has been put out for a crime"]] });
+  // Givers' trust lists and poached jobs (N42 rest).
+  const m = realm.market as { trust?: Record<string, Record<string, number>>; poached?: Array<{ job: string; title: string; by: string; day: number }> } | undefined;
+  const trows: Row[] = [];
+  for (const [giver, t] of Object.entries(m?.trust ?? {}).sort()) {
+    const name = realm.settlements[giver.replace(/^s:/, "")]?.name ?? ctx.store?.people.get(giver)?.name ?? giver;
+    const marks = Object.entries(t).filter(([, v]) => v !== 0).sort(([a], [b]) => a.localeCompare(b));
+    if (marks.length > 0) trows.push([name, marks.map(([w, v]) => `${realm.figures[w]?.name ?? (w === "player" ? "the player" : w)} ${v > 0 ? "+" : ""}${v}`).join(", ")]);
+  }
+  for (const x of (m?.poached ?? []).slice(-8)) trows.push(["Poached", `${x.by}'s party took "${x.title}" from the player (day ${x.day})`]);
+  out.push({ title: `Givers' trust and poached jobs (N42 rest): ${trows.length}`, rows: trows.length > 0 ? trows : [["Nobody", "no giver has marked anyone, and no job has been poached"]] });
   return out;
 }
 

@@ -1,3 +1,4 @@
+import { setPins } from "../../game/people/pins.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { ADMIN_STEER_ACTIONS, type AdminCardKind, type AdminEventQuery, type AdminSource, type AdminSteerRequest, type AdminTimeRequest } from "@garden-of-eden/shared";
 import { steeringView } from "../../admin/steering.js";
@@ -141,6 +142,8 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
     }
     case "pinned": {
       const refs = (q.get("refs") ?? "").split(",").filter(Boolean);
+      // A pinned person's place is worked out in full each day (N17 rest): a viewing choice, not world state.
+      setPins(refs);
       return send(res, 200, { ...pinned(ctx, refs), player: refs.includes("player") ? playerView(ctx) : null });
     }
     case "player":

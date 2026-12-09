@@ -6,7 +6,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 
 ## N17: The admin world view
 
-**Status:** ✅ Built (2026-10-13), apart from "simulated at full detail", which waits for N25
+**Status:** ✅ Built (2026-10-13), with "simulated at full detail" added 2026-12-09 (`game/people/pins.ts`: the admin's pins are sent to the server, and a pinned person's place is worked out in full every day, first, even if it is lazy; level of detail never changes outcomes, so it moves no result)
 
 **Implementation plan:** [plans/n17-admin-world-view.md](plans/n17-admin-world-view.md)
 
@@ -17,7 +17,7 @@ See the world, keep it fast and stable, and know what the player knows. Everythi
 - [x] **Realm overview:** a live map with kingdom borders, settlements, roads, armies, packs and caravans; per place population (by class), prosperity, food, coin; current wars, treaties and factions
 - [x] **Event stream:** every event in the realm, filterable by place, faction, person, type and importance, each with its **why** (the director's reason, an NPC's decision and the options it weighed once N38 exists)
 - [x] **Search:** anyone by name, class, job, place or faction (cast, notables, townsfolk, beasts)
-- [~] **Pinning:** pin NPCs, the player or a place. A pinned NPC shows: where they are and what they're doing now; needs, emotions, goals and grudges; relationships; what they know or believe and who told them; family tree; a timeline of what they've done and why. A pinned NPC is simulated at full detail (N25) wherever they are *(not yet: until N25 gives the townsfolk lives, a pinned townsperson's day is worked out on demand from the roster, the map and the clock, which needs no simulation, and pinning cannot change what happens)*
+- [x] **Pinning:** pin NPCs, the player or a place. A pinned NPC shows: where they are and what they're doing now; needs, emotions, goals and grudges; relationships; what they know or believe and who told them; family tree; a timeline of what they've done and why. A pinned NPC is simulated at full detail (N25) wherever they are
 - [x] **Pinning the player:** what each NPC currently believes about the player (rumours, reputation, grudges, debts), and who believes what
 - [x] **Time controls:** pause, step an hour or a day, fast-forward; the camera can follow a pinned NPC *(a townsperson is picked out on their town's map; the talking cast's spots belong to the live game, so for them the town is shown without a marker)*
 - [x] **Health:** tick timings, counts (fights, factions, kingdoms, population), the numbers `sim:realm` prints, so tuning can be done live
