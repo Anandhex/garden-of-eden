@@ -16,6 +16,8 @@ export const KNOWLEDGE_CAP = 24;
 export const GOSSIP_LOSS = 0.1;
 /** Days over which something loses half its interest. */
 const HALF_LIFE = 8;
+/** How much more a death is worth telling in the place it happened (other things there: 1.3). */
+export const DEATH_HERE = 1.7;
 
 export { MIN_ACCURACY };
 
@@ -24,12 +26,17 @@ export function tellable(ctx: LifeCtx, row: Pick<KnowledgeRow, "ref" | "learned_
   const imp = cachedImportance(ctx, row.ref);
   if (imp <= 0) return 0;
   const fresh = 1 / (1 + Math.max(0, day - row.learned_day) / HALF_LIFE);
-  const near = listenerSite && placeOfRef(ctx, row.ref) === listenerSite ? 1.3 : 1;
+  // What happened here is worth more; a death here most of all (in a small place everyone knew them), so the realm's busier days (N72:
+  // a bounty, a new hall, a delve nearby) don't drown out a neighbour's death.
+  const near = listenerSite && placeOfRef(ctx, row.ref) === listenerSite ? (row.ref.startsWith("d:") ? DEATH_HERE : 1.3) : 1;
   return imp * fresh * near;
 }
 
 const importances = new WeakMap<object, Map<string, number>>();
 function cachedImportance(ctx: LifeCtx, ref: string): number {
+  // News is looked up each time: it drops out of the realm's record (MAX_NEWS) and is no longer worth telling, and a weight kept from
+  // before would have a world loaded from a save (which has no such memory) tell different things.
+  if (ref.startsWith("n:")) return importanceOf(ctx, ref);
   let m = importances.get(ctx.store);
   if (!m || m.size > 20000) importances.set(ctx.store, (m = new Map()));
   let v = m.get(ref);

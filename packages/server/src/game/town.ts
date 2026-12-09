@@ -1205,7 +1205,10 @@ export class Town {
     syncTalkers(realm, folk, site, this.world.day);
     this.world.atWar = atWar(realm, realm.settlements[site]!);
     log.push(...applyArrivals(realm, this.world, site, folk, Object.keys(this.templates), (f, n, k, kind) => this.raidersFrom(f, n, k, kind)));
-    log.push(...deliverNews(realm, this.world, site, folk));
+    // A place that was active when the world was saved (visited, never frozen) has had today's news at its night already: delivering
+    // again on load would give it a second day's worth, and a loaded world would part from the one that went on.
+    const wasActive = state.visited === true && state.lastActive === undefined;
+    if (!wasActive) log.push(...deliverNews(realm, this.world, site, folk));
     // N24: arriving, the player learns everything that has reached this place (their feed reads only what they know).
     learnAt(realm, this.world.player, site, this.world.day);
     // Arriving (N34): letters waiting here, and what people here know of those the player follows.

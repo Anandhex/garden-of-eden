@@ -33,15 +33,17 @@ const MISTAKEN: Partial<Record<DeathCause, DeathCause[]>> = {
   childbirth: ["illness"],
 };
 
-const figureLists = new WeakMap<object, { n: number; list: Array<LifeCtx["realm"]["figures"][string]>; names: Set<string> }>();
+const figureLists = new WeakMap<object, { n: number; day: number; list: Array<LifeCtx["realm"]["figures"][string]>; names: Set<string> }>();
 /** The realm's figures in id order (kept until one is added or lost: sorting them for every retelling is the daily cost of gossip). */
 function figuresOf(ctx: LifeCtx) {
   const figs = ctx.realm.figures;
   const n = Object.keys(figs).length;
   let held = figureLists.get(figs);
-  if (!held || held.n !== n) {
+  // Made again each day as well as when the count changes: a name can change (a title, a talker's) with the count the same, and a list
+  // kept from before a save would then differ from the one a loaded world makes.
+  if (!held || held.n !== n || held.day !== ctx.realm.day) {
     const list = Object.values(figs).sort((a, b) => (a.id < b.id ? -1 : 1));
-    figureLists.set(figs, (held = { n, list, names: new Set(list.map((f) => f.name)) }));
+    figureLists.set(figs, (held = { n, day: ctx.realm.day, list, names: new Set(list.map((f) => f.name)) }));
   }
   return held;
 }
