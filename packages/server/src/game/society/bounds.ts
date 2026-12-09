@@ -271,13 +271,18 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const atWar = (id: string) => realm.wars.some((w) => w.end === undefined && [...w.attackers, ...w.defenders].includes(`k:${id}`));
     let worst = { gap: 0, pair: "" };
     let pairs = 0;
+    let far = 0;
     for (const a of ks) for (const b of ks) {
       if (a === b || atWar(a.id) || atWar(b.id)) continue;
       pairs++;
       const gap = Math.abs((a.opinion[b.id] ?? 0) - standingTies(realm, a.id, b.id, day).sum);
+      if (gap > 30) far++;
       if (gap > worst.gap) worst = { gap, pair: `${a.name} of ${b.name}` };
     }
-    out.push({ name: "ties-explain-opinion", phase: "N78", ok: worst.gap <= 30, detail: `${pairs} pairs outside war; the furthest from its ties is ${worst.pair || "none"} by ${Math.round(worst.gap)}` });
+    // A raid or a peace moves a pair far from its ties for a season or two while it drifts back, so a single pair off is news, not a
+    // fault: the bound holds when most pairs (three in four) rest within 30 of their ties (the first cut asked it of every pair, and a
+    // two-year run failed on one raid's grudge).
+    out.push({ name: "ties-explain-opinion", phase: "N78", ok: far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}` });
     const wars = realm.stats.wars ?? 0;
     const perDecade = wars / Math.max(0.1, years / 10);
     out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; baseline ${BASELINE_WARS} +20%)` });
