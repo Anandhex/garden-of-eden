@@ -16,6 +16,7 @@ import { policyAt } from "../realm/policy.js";
 import type { Party, Realm, War } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
 import { campaignDay, type Camp } from "./campaign.js";
+import { officersSiteDay, type Officer } from "./commands.js";
 import { front } from "../realm/diplomacy.js";
 import { ransomTerms, tryRansom, warGravesSiteDay, type PrisonerData } from "./aftermath.js";
 import { campFeverRealmDay, feverGoesHome } from "./fever.js";
@@ -51,6 +52,8 @@ export interface Army {
   /** Sellswords the crown pays for, by the (foreign) place they're hired from, and how many came (war/pay.ts). */
   hire?: Record<string, number>;
   hired?: Record<string, number>;
+  /** Its named officers, highest rank first, who give it orders (war/commands.ts). */
+  officers?: Officer[];
 }
 
 export interface SoldierData {
@@ -199,6 +202,8 @@ export function soldiersSiteDay(
     // A place with nobody left to send owes nothing more.
     if (sent.length < want) a.levy[site] = a.raised[site]!;
   }
+  // ---- The army's named officers, who give it orders (war/commands.ts) ----
+  officersSiteDay(ctx, armies, site);
   // ---- Sellswords who take a foreign crown's coin (war/pay.ts) ----
   out.hired.push(...mercenariesSiteDay(ctx, site, armies, day));
   // ---- The fallen ----
