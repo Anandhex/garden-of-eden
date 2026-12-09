@@ -10,6 +10,7 @@ import type { Rng } from "../dice.js";
 import type { Tier } from "../life.js";
 import type { Building } from "../../web/map.js";
 import { FACTION_OF_TEMPLATE } from "../factions.js";
+import { beliefOf, faithOfPlace } from "../faith/model.js";
 import { titled } from "./figures.js";
 import { knowsFor } from "./lore.js";
 import { personName } from "./names.js";
@@ -235,7 +236,15 @@ export function townspersonOfRow(r: PersonRow, realm: Realm, day: number, fallba
     masterId: r.master_id,
     ...(r.shop !== null && r.shop !== undefined && r.shop < buildings ? { shop: r.shop } : {}),
     color: shade(CLASS_COLORS[r.cls as SocialClass], hashStr(r.id)),
+    ...(isDevout(r, realm) ? { devout: true } : {}),
   };
+}
+
+/** Devout (0.35+) in the faith of the place's temple (N74): they go to its services. */
+function isDevout(r: PersonRow, realm: Realm): boolean {
+  if (!r.faith) return false;
+  const b = beliefOf(r);
+  return !!b && b.devotion >= 0.35 && b.faith === faithOfPlace(realm, r.site);
 }
 
 const fromStore = new WeakMap<PeopleStore, Map<string, { key: string; builtDay: number; people: Townsperson[] }>>();

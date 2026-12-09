@@ -1,4 +1,5 @@
 import type { PersonRow } from "../../store/peopleStore.js";
+import { beliefOf } from "../faith/model.js";
 import type { FactionKind, GuildTrade, Realm, SettlementKind } from "../realm/types.js";
 
 /**
@@ -90,8 +91,17 @@ export function opening(realm: Realm, fac: { id: string; kind: FactionKind; trad
   return (holdersAt(fac, rows).get(role.id)?.length ?? 0) < hallCap(realm, site, role);
 }
 
+/** What a clergy row's job is called in its church's service. */
+export const CLERGY_TITLES: Record<string, string> = { priest: "priest of the temple", acolyte: "acolyte", monk: "brother" };
+
 /** A townsperson member's role in words: "factor of the Golden Scales". */
-export function roleWords(realm: Realm, r: Pick<PersonRow, "faction" | "job">): string | null {
+export function roleWords(realm: Realm, r: Pick<PersonRow, "faction" | "job"> & Partial<Pick<PersonRow, "cls" | "faith">>): string | null {
+  // Clergy are the roles of their faith (N74): the priest of its temple, its acolytes, its monks.
+  if (r.cls === "clergy" && r.faith) {
+    const faith = beliefOf({ faith: r.faith })?.faith;
+    const church = faith ? realm.factions[faith] : undefined;
+    if (church && church.dissolved === undefined && (church.kind === "order" || church.kind === "cult")) return `${CLERGY_TITLES[r.job] ?? r.job} of ${church.name}`;
+  }
   const fac = r.faction ? realm.factions[r.faction] : undefined;
   if (!fac) return null;
   const role = roleFor(fac, r.job);

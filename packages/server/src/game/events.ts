@@ -167,6 +167,8 @@ export const EVENT_KINDS = [
   "witch-hunt",
   // A guild head's choice for the day (N73): leading a job, recruiting, the books, a meeting
   "head-agenda",
+  "guild-warned",
+  "guild-expelled",
   // Mages' guilds and mages for hire (N51): the guild's testing, a member sworn, a trial passed, a mage hired
   "guild-testing",
   "joined-guild",
