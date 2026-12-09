@@ -101,6 +101,7 @@ export function realmView(realm: Realm, opts: { here?: string; heard?: (newsId: 
       raided: s.lastRaided !== undefined && realm.day - s.lastRaided <= 5,
       arrears: s.arrears,
       taxRate: s.taxRate,
+      ...(s.founded ? { founded: true } : {}),
     })),
     factions: Object.values(realm.factions)
       .filter((f) => !f.dissolved)
@@ -121,7 +122,7 @@ export function realmView(realm: Realm, opts: { here?: string; heard?: (newsId: 
       })),
     treaties: realm.treaties.filter((t) => !t.broken && t.until >= realm.day).map((t) => ({ kind: t.kind, a: partyName(realm, t.a), b: partyName(realm, t.b), until: t.until, why: t.why })),
     wars: realm.wars.slice(-6).map((w) => ({ id: w.id, attackers: w.attackers.map((p) => partyName(realm, p)), defenders: w.defenders.map((p) => partyName(realm, p)), cause: w.cause, start: w.start, score: w.score, battles: w.battles.length, end: w.end ?? null, outcome: w.outcome ?? null })),
-    dungeons: Object.values(realm.dungeons).map((d) => ({ id: d.id, name: d.name, near: realm.settlements[d.near]?.name ?? d.near, x: d.pos.x, y: d.pos.y, tier: d.tier, depth: d.depth, danger: Math.round(d.danger), bounty: d.bounty, cleared: d.clearedUntil !== undefined && realm.day < d.clearedUntil })),
+    dungeons: Object.values(realm.dungeons).map((d) => ({ id: d.id, name: d.name, near: realm.settlements[d.near]?.name ?? d.near, x: d.pos.x, y: d.pos.y, tier: d.tier, depth: d.depth, danger: Math.round(d.danger), bounty: d.bounty, cleared: d.clearedUntil !== undefined && realm.day < d.clearedUntil, ...(d.found !== undefined ? { found: d.found } : {}) })),
     packs: Object.values(realm.packs).filter((p) => p.count > 0).map((p) => ({ species: p.species, near: realm.settlements[p.near]?.name ?? p.near, count: p.count, cap: p.cap, alpha: fig(p.alpha), bounty: p.bounty })),
     notables: Object.values(realm.figures)
       .filter((f) => f.alive && (fame(f) >= 30 || f.talks || f.rose))

@@ -1,6 +1,7 @@
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { streamFor, type Rng } from "../dice.js";
+import { newRoadReach } from "../explore/roads.js";
 import { killPerson } from "../people/index.js";
 import { recordLifeEvent } from "../people/events.js";
 import { departHouseholds } from "../people/migration.js";
@@ -227,7 +228,9 @@ function strongholdWeek(ctx: LifeCtx, s: Settlement, day: number): string[] {
   // Tribute from the weak round about.
   let refused: Settlement | null = null;
   const strength = gangSide(realm, g.id).strength;
-  for (const id of s.roads) {
+  // Their reach: the roads they have, and hamlets reached by a new road once word of it has come (N63).
+  const reach = [...s.roads, ...newRoadReach(realm, s.id, day)];
+  for (const id of reach) {
     const n = realm.settlements[id];
     if (!n || n.way || n.abandoned || n.fallen) continue;
     const def = settlementSide(realm, n).strength;
@@ -246,7 +249,7 @@ function strongholdWeek(ctx: LifeCtx, s: Settlement, day: number): string[] {
   }
   // Raid: a place that refused, or the richest weak one when the gang is hungry or poor.
   const hungry = st.food < 15 || g.wealth < 100;
-  const target = refused ?? (hungry ? s.roads.map((x) => realm.settlements[x]).filter((x): x is Settlement => !!x && !x.way && !x.abandoned && !x.fallen).sort((a, b) => b.treasury - a.treasury)[0] ?? null : null);
+  const target = refused ?? (hungry ? reach.map((x) => realm.settlements[x]).filter((x): x is Settlement => !!x && !x.way && !x.abandoned && !x.fallen).sort((a, b) => b.treasury - a.treasury)[0] ?? null : null);
   if (target && rng() < (refused ? 0.8 : 0.6)) {
     const won = raid(realm, gangSide(realm, g.id), `f:${g.id}`, target, day, rng, refused ? "tribute refused" : "hunger");
     if (won) {

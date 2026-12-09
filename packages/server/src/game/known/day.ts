@@ -13,7 +13,8 @@ import { ITEMS } from "../items.js";
 import { faithOfPlace, peekFaith } from "../faith/model.js";
 import { lawLines } from "../realm/laws.js";
 import { ruleLine } from "../rule/words.js";
-import { hearOfBorder, hearOfPerson, hearOfPlace, learnOfPerson, placeNews, placesOf, type PlaceSeen } from "./model.js";
+import { peekExplore } from "../explore/model.js";
+import { hearOfBorder, hearOfDungeon, hearOfPerson, hearOfPlace, learnOfPerson, placeNews, placesOf, unheardNew, type PlaceSeen } from "./model.js";
 
 /**
  * The player's knowledge of places and people kept up (N65 steps 3–5), in code, from what the player meets:
@@ -100,12 +101,16 @@ export function seePlace(realm: Realm, p: PlayerState, site: string, day: number
   n.visited = day;
   const seen = seeOf(realm, site, day);
   if (seen) n.seen = seen;
+  // The folk of a place know the dungeon mouths found near them.
+  for (const d of Object.values(realm.dungeons)) if (d.near === site && d.found !== undefined) hearOfDungeon(p, site, d.id);
   // Its crown's laws are posted in it (N74 step 1): the player reads them as they stand today.
   const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
   if (k && !k.fallen) (p.laws ??= {})[k.id] = { day, site, laws: [["How it is ruled", ruleLine(realm, k)], ...lawLines(realm, k, day).map((l): [string, string] => [l.label, l.words])] };
   for (const r of s.roads) {
     const nb = realm.settlements[r];
     if (!nb) continue;
+    // A place founded in play is named only once word of it has come (N63); a visitor on its road would see it themselves.
+    if (unheardNew(p, r, !!nb.founded && nb.kind === "hamlet")) continue;
     hearOfPlace(p, r, day, `folk in ${s.name}`);
     // Folk here know whose the next towns are, and whether there's fighting there.
     hearOfBorder(p, r, day, { kingdom: nb.kingdom ?? null, war: atWar(realm, nb) });
@@ -140,6 +145,20 @@ export function bordersFromNews(realm: Realm, p: PlayerState, newsId: string, da
     // "X has fallen to K", "X opened its gates to K", "X is a kingdom now: ... crown of K".
     const k = (n.names ?? []).map(kingdomNamed).find((id) => !!id);
     if (k) hearOfBorder(p, n.at, day, { kingdom: k });
+  }
+}
+
+/** A news item that tells of a new place (a hamlet founded) or a dungeon mouth found puts it on the player's map (N63). */
+function newPlaceFromNews(realm: Realm, p: PlayerState, newsId: string, day: number, from: string): void {
+  const t = peekExplore(realm)?.told?.[newsId];
+  if (!t) return;
+  if (t.kind === "hamlet" && realm.settlements[t.id]) hearOfPlace(p, t.id, day, from);
+  else if (t.kind === "dungeon") {
+    const d = realm.dungeons[t.id];
+    if (d && realm.settlements[d.near]) {
+      hearOfPlace(p, d.near, day, from);
+      hearOfDungeon(p, d.near, d.id);
+    }
   }
 }
 
@@ -225,7 +244,10 @@ export function takeInKnown(h: KnownHost, day: number): number {
       }
     }
     const r = parseRef(ref);
-    if (r?.kind === "n") bordersFromNews(h.realm, p, r.id, e.day);
+    if (r?.kind === "n") {
+      bordersFromNews(h.realm, p, r.id, e.day);
+      newPlaceFromNews(h.realm, p, r.id, e.day, from);
+    }
     n++;
   }
   p.knownSeen = day;

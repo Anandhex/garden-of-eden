@@ -476,6 +476,8 @@ export const DungeonSchema = z.object({
   /** Copper the director or a settlement put up for clearing it. */
   bounty: z.number().int().min(0),
   delves: z.number().int().min(0),
+  /** Found in play (N63): the day adventurers came on its mouth. The player's map shows it once they have heard of it. */
+  found: z.number().int().optional(),
 });
 export type Dungeon = z.infer<typeof DungeonSchema>;
 
