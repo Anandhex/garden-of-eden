@@ -27,7 +27,7 @@ export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "f
 export type GuildTrade = (typeof GUILD_TRADES)[number];
 
 /** `revolt_pact` (N58): each crown sends men to put down the other's risings. */
-export const TREATY_KINDS = ["non_aggression", "mutual_defense", "trade", "tribute", "service", "revolt_pact"] as const;
+export const TREATY_KINDS = ["non_aggression", "mutual_defense", "trade", "tribute", "service", "revolt_pact", "marriage_alliance"] as const;
 export type TreatyKind = (typeof TREATY_KINDS)[number];
 
 export const ROLES = [
@@ -451,8 +451,10 @@ export const WarSchema = z.object({
   outcome: z.string().optional(),
   /** Which side won, once it's over (N36: a victory gladdens the winners' places). */
   winner: z.enum(["attackers", "defenders", "none"]).optional(),
+  /** What the attackers fight for (N78): decides what a won peace gives (a throne for a claimant, a town). Absent: hate, or another cause named in `cause`. */
+  aim: z.object({ kind: z.enum(["claim", "restoration", "border", "revolution"]), claimant: z.string().optional(), town: z.string().optional(), kingdom: z.string().optional() }).optional(),
 });
-export type War = z.infer<typeof WarSchema>;
+export type War =z.infer<typeof WarSchema>;
 
 export const DungeonSchema = z.object({
   id: z.string().regex(/^[a-z0-9_]+$/),

@@ -5,6 +5,7 @@ import { customsAt } from "../game/culture/day.js";
 import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
 import { lawLines, type LawLine } from "../game/realm/laws.js";
 import { standingTies } from "../game/realm/ties.js";
+import { aimedWars, marriageBetween } from "../game/realm/crowns.js";
 import { churchOf, churchPower, churchPowerParts, peekSample, pietyWords } from "../game/faith/power.js";
 import { pietyOf } from "../game/faith/piety.js";
 import { directorCardSections } from "./director.js";
@@ -490,8 +491,12 @@ export function tiesCardSections(ctx: AdminContext): AdminSection[] {
         const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
         return `${x.name} of ${y.name}: ${sign(x.opinion[y.id] ?? 0)}, ties ${sign(t.sum)}${t.parts.length ? ` (${t.parts.map((p) => `${p.words} ${sign(p.n)}`).join(", ")})` : " (nothing between them)"}`;
       };
-      rows.push([`${a.name} and ${b.name}`, `${view(a, b)}; ${view(b, a)}`]);
+      const m = marriageBetween(realm, a.id, b.id);
+      const spouses = m ? `a royal marriage: ${realm.figures[m.a]?.name} of ${realm.kingdoms[m.ka]?.name} and ${realm.figures[m.b]?.name} of ${realm.kingdoms[m.kb]?.name}, wed day ${m.day}` : "";
+      const claims = [...claimsOn(realm, a.id).filter((c) => realm.figures[c.who]?.home && realm.settlements[realm.figures[c.who]!.home!]?.kingdom === b.id), ...claimsOn(realm, b.id).filter((c) => realm.figures[c.who]?.home && realm.settlements[realm.figures[c.who]!.home!]?.kingdom === a.id)].map((c) => `${realm.figures[c.who]!.name} claims the throne of ${realm.kingdoms[c.k]!.name} (${c.strength}: ${c.why})`);
+      rows.push([`${a.name} and ${b.name}`, [`${view(a, b)}; ${view(b, a)}`, spouses, ...claims].filter(Boolean).join("; ")]);
     }
   }
-  return [{ title: `Kingdoms and each other (N78): ${rows.length} pairs`, rows }];
+  const aimed = aimedWars(realm).map(({ war, words }): Row => [`${war.end === undefined ? "War now" : "War ended"} (${war.id}, day ${war.start})`, `${words}; cause: ${war.cause}${war.outcome ? `; ${war.outcome}` : ""}`]);
+  return [{ title: `Kingdoms and each other (N78): ${rows.length} pairs`, rows }, { title: `Wars with aims (N78): ${aimed.length}`, rows: aimed.length > 0 ? aimed : [["None", "no war has had an aim yet"]] }];
 }

@@ -281,6 +281,8 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const wars = realm.stats.wars ?? 0;
     const perDecade = wars / Math.max(0.1, years / 10);
     out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; baseline ${BASELINE_WARS} +20%)` });
+    const succ = realm.wars.filter((w) => w.end === undefined && w.aim && w.aim.kind !== "border").length;
+    out.push({ name: "succession-wars-rare", phase: "N78", ok: succ <= 1, detail: `${succ} wars of succession going now` });
   }
   const nk = peekKingdoms(realm);
   if (nk) {

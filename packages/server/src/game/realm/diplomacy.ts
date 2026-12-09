@@ -13,6 +13,7 @@ import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
 import type { Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
 import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
+import { causeOpen, causeRolls, crownsDay, peaceAims, warCauses, type WarAim } from "./crowns.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
 import { warVote } from "../rule/council.js";
@@ -44,7 +45,7 @@ export const WAR_WON = 70;
 /** Score at which the attackers take the settlement they're fighting over. */
 export const CAPTURE_SCORE = 35;
 /** Daily chance a kingdom that hates a weaker neighbour declares war. */
-export const WAR_CHANCE = 0.03;
+export const WAR_CHANCE = 0.026;
 /** Daily chance a crown moves against rebels or a place that broke away. */
 export const REBEL_WAR_CHANCE = 0.05;
 /**
@@ -68,7 +69,7 @@ export function treatiesBetween(realm: Realm, a: Party[], b: Party[], day: numbe
 
 /** Are they sworn not to fight? */
 export function atPeace(realm: Realm, a: Party[], b: Party[], day: number): boolean {
-  return treatiesBetween(realm, a, b, day, ["non_aggression", "mutual_defense", "tribute"]).length > 0;
+  return treatiesBetween(realm, a, b, day, ["non_aggression", "mutual_defense", "tribute", "marriage_alliance"]).length > 0;
 }
 
 /** A display name for a party. */
@@ -91,7 +92,7 @@ export function sign(realm: Realm, kind: TreatyKind, a: Party, b: Party, day: nu
   const t: Treaty = { id: newId(realm, "t"), kind, a, b, since: day, until: day + days, why, ...(amount !== undefined ? { amount } : {}) };
   realm.treaties.push(t);
   tally(realm, "treaties");
-  const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service", revolt_pact: "a pact to put down each other's risings" };
+  const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service", revolt_pact: "a pact to put down each other's risings", marriage_alliance: "a marriage alliance" };
   const where = a.startsWith("s:") ? a.slice(2) : b.startsWith("s:") ? b.slice(2) : a.startsWith("k:") ? realm.kingdoms[a.slice(2)]?.capital ?? null : null;
   realmNews(realm, day, where, "treaty", `${cap(partyName(realm, a))} and ${partyName(realm, b)} have sworn ${words[kind]} (${why}).`, kind === "service" ? 4 : 5, [partyName(realm, a), partyName(realm, b)], { why });
   // Old, finished treaties go.
@@ -132,7 +133,7 @@ export function alliedHelp(realm: Realm, defender: Settlement, day: number): { s
   const mine = partiesOf(realm, defender);
   let strength = 0;
   const names: string[] = [];
-  for (const t of realm.treaties.filter((x) => x.kind === "mutual_defense" && !x.broken && x.until >= day)) {
+  for (const t of realm.treaties.filter((x) => (x.kind === "mutual_defense" || x.kind === "marriage_alliance") && !x.broken && x.until >= day)) {
     const other = mine.includes(t.a) ? t.b : mine.includes(t.b) ? t.a : null;
     if (!other) continue;
     const s = other.startsWith("s:") ? realm.settlements[other.slice(2)] : other.startsWith("k:") ? realm.settlements[realm.kingdoms[other.slice(2)]?.capital ?? ""] : undefined;
@@ -301,17 +302,17 @@ export function armyOf(realm: Realm, p: Party, day: number): Side & { seats: Set
 }
 
 /** Declare a war. Allies with mutual defence join the defenders. */
-export function declareWar(realm: Realm, attackers: Party[], defenders: Party[], day: number, cause: string): War {
+export function declareWar(realm: Realm, attackers: Party[], defenders: Party[], day: number, cause: string, aim?: WarAim): War {
   const allies: Party[] = [];
   for (const d of defenders) {
-    for (const t of realm.treaties.filter((x) => x.kind === "mutual_defense" && !x.broken && x.until >= day && (x.a === d || x.b === d))) {
+    for (const t of realm.treaties.filter((x) => (x.kind === "mutual_defense" || x.kind === "marriage_alliance") && !x.broken && x.until >= day && (x.a === d || x.b === d))) {
       const ally = t.a === d ? t.b : t.a;
       if (!attackers.includes(ally) && !defenders.includes(ally) && !allies.includes(ally) && ally.startsWith("k:")) allies.push(ally);
     }
     // Breaking a promise not to fight.
     for (const t of treatiesBetween(realm, attackers, [d], day, ["non_aggression", "trade"])) breakTreaty(realm, t, attackers[0]!, day, "it went to war");
   }
-  const w: War = { id: newId(realm, "w"), attackers, defenders: [...defenders, ...allies], cause, start: day, score: 0, battles: [] };
+  const w: War = { id: newId(realm, "w"), attackers, defenders: [...defenders, ...allies], cause, start: day, score: 0, battles: [], ...(aim ? { aim } : {}) };
   realm.wars.push(w);
   tally(realm, "wars");
   const capitalOf = (p: Party) => (p[0] === "k" ? realm.kingdoms[p.slice(2)]?.capital ?? null : p[0] === "s" ? p.slice(2) : (realm.factions[p.slice(2)]?.seat ?? null));
@@ -321,6 +322,9 @@ export function declareWar(realm: Realm, attackers: Party[], defenders: Party[],
 
 /** Where the fighting is: the defenders' settlement nearest the attackers. */
 export function front(realm: Realm, w: War, day: number): Settlement | null {
+  // A war for a town fights at that town while the defenders hold it (N78).
+  const aimed = w.aim?.kind === "border" && w.aim.town ? realm.settlements[w.aim.town] : undefined;
+  if (aimed && aimed.kingdom && w.defenders.includes(`k:${aimed.kingdom}`) && !aimed.abandoned) return aimed;
   const att = armyOf(realm, w.attackers[0]!, day).seats;
   const def = w.defenders.flatMap((p) => armyOf(realm, p, day).seats);
   let best: { s: Settlement; d: number } | null = null;
@@ -395,6 +399,7 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
   }
   // Kingdoms rest when not fighting; opinions drift back.
   tiesSeason(realm, day);
+  crownsDay(realm, day);
   for (const k of Object.values(realm.kingdoms)) {
     if (!warOf(realm, `k:${k.id}`)) k.weariness = Math.max(0, k.weariness - 1.5);
     for (const o of Object.keys(k.opinion)) {
@@ -414,6 +419,16 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
   for (const a of ks) {
     if (warOf(realm, `k:${a.id}`) || a.weariness > 30) continue;
     const ruler = a.ruler ? realm.figures[a.ruler] : undefined;
+    // N78 step 3: a claim, a town to take back, a revolution abroad; each with its own chance, the strength check and the council's vote.
+    for (const c of warCauses(realm, a, day)) {
+      if (!causeOpen(realm, a, c, day) || !causeRolls(realm, a, c, day)) continue;
+      const b = realm.kingdoms[c.against]!;
+      if (armyOf(realm, `k:${a.id}`, day).strength < armyOf(realm, `k:${b.id}`, day).strength) continue;
+      const vote = warVote(realm, a, b, day);
+      if (!vote.ok) continue;
+      declareWar(realm, [`k:${a.id}`], [`k:${b.id}`], day, `${c.text}${vote.text ? ` (${vote.text})` : ""}`, c.aim);
+      return;
+    }
     for (const b of ks) {
       if (a === b || warOf(realm, `k:${b.id}`)) continue;
       const hate = (a.opinion[b.id] ?? 0) <= -50;
@@ -448,7 +463,7 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
 }
 
 /** A settlement taken in war: it now answers to the winner's nearest town, city or capital. */
-function capture(realm: Realm, s: Settlement, kingdom: string, day: number): void {
+export function capture(realm: Realm, s: Settlement, kingdom: string, day: number): void {
   const from = s.kingdom;
   const lieges = Object.values(realm.settlements).filter((x) => x.kingdom === kingdom && (x.kind === "town" || x.kind === "city" || x.kind === "capital") && x.id !== s.id);
   lieges.sort((a, b) => distance(realm, a.id, s.id) - distance(realm, b.id, s.id));
@@ -462,7 +477,7 @@ function capture(realm: Realm, s: Settlement, kingdom: string, day: number): voi
   // The ruler who took it is a conqueror (N69).
   conquered(realm, callerOf(realm, `k:${kingdom}`), s.name, day);
   tally(realm, "captured");
-  noteCapture(realm, kingdom, from, day);
+  noteCapture(realm, kingdom, from, day, s.id);
   realmNews(realm, day, s.id, "war", `${s.name} has fallen to ${realm.kingdoms[kingdom]!.name}${from ? `, taken from ${realm.kingdoms[from]?.name ?? from}` : ""}.`, 8, [s.name, realm.kingdoms[kingdom]!.name], { why: "its defenders lost the war" });
 }
 
@@ -507,6 +522,9 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
   const winnerName = winner === "none" ? null : partyName(realm, winner === "attackers" ? a : d);
   w.outcome = winner === "none" ? `a peace with no winner (${why})` : `${winnerName} won (${why})`;
   tally(realm, "wars_ended");
+  // N78: peace that remembers: a won war's aim (a claimant on the throne, a town moved back).
+  const gave = peaceAims(realm, w, day);
+  if (gave) w.outcome = `${w.outcome}; ${gave}`;
   if (a.startsWith("k:") && d.startsWith("k:")) {
     sign(realm, "non_aggression", a, d, day, 40, `the peace after the war`);
     if (winner !== "none") sign(realm, "tribute", winner === "attackers" ? d : a, winner === "attackers" ? a : d, day, 30, "the price of losing the war", 600);

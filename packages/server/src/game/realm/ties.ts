@@ -39,6 +39,8 @@ interface TieData {
   of: Record<string, Ties>;
   /** "taker>loser": the day the taker last took a town from the loser. */
   captures: Record<string, number>;
+  /** The towns taken in war lately (N78 step 3): who took which from whom, and when (the newest 24), for a war to take one back. */
+  lost?: Array<{ town: string; from: string; to: string; day: number }>;
 }
 
 const tieData = (realm: Realm): TieData => {
@@ -48,8 +50,20 @@ const tieData = (realm: Realm): TieData => {
 export const peekTies = (realm: Realm): TieData | undefined => realm.society?.ties as TieData | undefined;
 
 /** A town taken in war (called by `capture`). */
-export function noteCapture(realm: Realm, taker: string, loser: string | null, day: number): void {
-  if (loser) tieData(realm).captures[`${taker}>${loser}`] = day;
+export function noteCapture(realm: Realm, taker: string, loser: string | null, day: number, town?: string): void {
+  if (!loser) return;
+  const d = tieData(realm);
+  d.captures[`${taker}>${loser}`] = day;
+  if (town) {
+    const lost = (d.lost ??= []);
+    lost.push({ town, from: loser, to: taker, day });
+    if (lost.length > 24) lost.splice(0, lost.length - 24);
+  }
+}
+
+/** Towns `kingdom` lost within a generation that are still held by who took them (a border war's aim). */
+export function townsToRetake(realm: Realm, kingdom: string, day: number): Array<{ town: string; from: string; to: string; day: number }> {
+  return (peekTies(realm)?.lost ?? []).filter((l) => l.from === kingdom && day - l.day <= GRUDGE_DAYS && realm.settlements[l.town]?.kingdom === l.to && realm.settlements[l.town]?.kind !== "capital" && !realm.kingdoms[l.to]?.fallen);
 }
 
 /** The state faith of a kingdom, or null ("none" is no faith). */
