@@ -13,6 +13,7 @@ import { atWar } from "../realm/economy.js";
 import { officesOf, placeInst, factionInst } from "./posts.js";
 import { effective, fame, oweRenown, reputeOf } from "./repute.js";
 import { seasonDays } from "../weather.js";
+import { CHALLENGE_BELOW, NOBLES_BELOW } from "../rule/legitimacy.js";
 
 /**
  * Support: followers make (and unmake) a leader (N69 decision 9). A leader's renown has two parts: their deeds (`renown`, kept) and
@@ -37,6 +38,8 @@ const ref = (f: Figure) => f.person ?? f.id;
 /** What a figure who follows them thinks of a leader, −1..1. */
 export function figureRegard(realm: Realm, store: WorldStore | undefined, follower: Figure, leader: Figure, day: number): number {
   let r = (follower.loyalty - 0.5) * 1.2;
+  // A head of state whose hold on the throne is weak (N75 step 3, under 30 legitimacy) is thought the less of by the court's nobles.
+  if (leader.legit !== undefined && leader.legit < NOBLES_BELOW && (follower.role === "noble" || follower.role === "lord")) r -= (NOBLES_BELOW - leader.legit) / 60;
   if (store) {
     const rel = store.social.rel(ref(follower), ref(leader));
     if (rel) {
@@ -69,9 +72,9 @@ interface Voice {
 }
 
 /** Up to `SAMPLE` townsfolk of a place, picked by the leader's own stream (the same however the place was worked out). */
-function sampleRows(realm: Realm, store: WorldStore, site: string, inst: string, day: number, faction?: string): PersonRow[] {
+export function sampleRows(realm: Realm, store: WorldStore, site: string, inst: string, day: number, faction?: string, keep?: (r: PersonRow) => boolean): PersonRow[] {
   if (store.people.count(site) === 0) return [];
-  const all = (store.people.loadSite(site, "coarse") as PersonRow[]).filter((r) => r.job !== "child" && (faction === undefined || r.faction === faction));
+  const all = (store.people.loadSite(site, "coarse") as PersonRow[]).filter((r) => r.job !== "child" && (faction === undefined || r.faction === faction) && (!keep || keep(r)));
   if (all.length <= SAMPLE) return all.map((c) => store.people.get(c.id)!).filter(Boolean);
   const rng = streamFor(realm.seed, "support", inst, day);
   const pool = [...all];
@@ -180,8 +183,12 @@ export function challenge(realm: Realm, f: Figure, day: number, store: WorldStor
     // The rival is a named figure of the place (a townsperson rises only in their place's own day; one who has is a figure now).
     const rival = residents(realm, s.id).filter((x) => x.id !== f.id && !x.talks && x.life.stage !== "young" && !["bandit", "bandit chief", "beast"].includes(x.role)).sort((a, b) => standing(b) - standing(a))[0];
     if (!rival) return false;
+    // A kingdom's capital (by id: other peoples' capitals are made as towns): a challenge there needs the ruler's legitimacy under 40 as well as
+    // their people's scorn (N75 step 3), so a firmly seated ruler is not put out by a bad season.
+    const seat = Object.values(realm.kingdoms).some((k) => !k.fallen && k.capital === s.id) || s.kind === "capital";
+    if (seat && (f.legit ?? 50) >= CHALLENGE_BELOW) return false;
     tally(realm, "challenges");
-    if (s.kind === "capital") {
+    if (seat) {
       foundFaction(realm, streamFor(realm.seed, "challenge", f.id, day), { kind: "rebels", founder: rival, seat: s.id, creed: `${rival.name} for the crown`, why: `${rival.name} would no longer bow to ${f.name}: ${why}` }, day);
       return true;
     }

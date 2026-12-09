@@ -175,6 +175,8 @@ export function epithetOf(f: Pick<Figure, "life">): string | null {
 }
 
 function office(f: Figure): string {
+  // A head of state with a style of their own (N75: "Speaker", "Chief", "Hierarch", "Regent") goes by it, whatever their place's size.
+  if (f.style && (f.role === "ruler" || f.role === "mayor" || f.role === "lord" || f.role === "elder")) return `${f.style} ${f.name}`;
   switch (f.role) {
     case "ruler":
       return `${f.gender === "female" ? "Queen" : "King"} ${f.name}`;

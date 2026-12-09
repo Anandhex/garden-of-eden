@@ -9,6 +9,9 @@ import { declareWar, payTreaties, raid, warOf } from "./diplomacy.js";
 import { realmNews, tally } from "./log.js";
 import { settlementSide } from "./military.js";
 import { SETTLEMENT_KINDS, type Figure, type Realm, type Settlement } from "./types.js";
+import { legitOf } from "../rule/legitimacy.js";
+import { ensureRule, noteReign } from "../rule/model.js";
+import { succeedAtCapital } from "../rule/succession.js";
 
 /**
  * Hierarchy and taxes (N13.3). Every settlement has a head (elder, village head,
@@ -132,6 +135,10 @@ function inChain(realm: Realm, s: Settlement, top: string): boolean {
 export function successionDay(realm: Realm, day: number, rng: Rng): void {
   for (const s of Object.values(realm.settlements)) {
     if (s.abandoned || (s.leader && realm.figures[s.leader]?.alive)) continue;
+    // A kingdom's capital is filled by its form of rule (N75, game/rule/succession.ts): by the law of inheritance, a vote, a council's speaker, the
+    // clergy or the strongest. Every other place keeps the old rule below. Nobody to seat by the form's way: the old rule raises someone.
+    const realmOf = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
+    if (realmOf && !realmOf.fallen && realmOf.capital === s.id && succeedAtCapital(realm, realmOf, s, day, rng)) continue;
     const old = s.leader ? realm.figures[s.leader] : undefined;
     // Not someone whose own faction would be left with nobody named in it: taking the seat swears them to the crown (`install`), and the
     // church they alone kept (a new people's priest, say) would be dissolved for it (N22's faiths-persist).
@@ -156,8 +163,9 @@ export function successionDay(realm: Realm, day: number, rng: Rng): void {
     install(realm, s, heir, day);
     tally(realm, "successions");
     realmNews(realm, day, s.id, "succession", `${titled(heir)} is the new head of ${s.name}${old ? `, after ${old.name}` : ""}${appointed ? ", appointed from above" : ""}.`, s.kind === "capital" ? 8 : s.kind === "city" ? 6 : 4, [heir.name, s.name, ...(old ? [old.name] : [])], { why: appointed ? "no one in the place could lead, so the liege appointed a head" : old && heir.parents?.includes(old.id) ? "the old head's child, and the most standing" : "the most standing of those who lived there" });
-    // A rival who won't bow: they found rebels (at the capital, a pretender to the crown).
-    if (rival && score(heir) - score(rival) < 10 && rival.ambition > 0.65 && rival.loyalty < 0.5 && rng() < 0.5) {
+    // A rival who won't bow: they found rebels (at the capital, a pretender to the crown: more likely the weaker the new ruler's hold, N75 step 3).
+    const hold = s.kind === "capital" && heir.legit !== undefined ? pretenderLegit(heir.legit) : 0.5;
+    if (rival && score(heir) - score(rival) < 10 && rival.ambition > 0.65 && rival.loyalty < 0.5 && rng() < hold) {
       const fac = foundFaction(realm, rng, { kind: "rebels", founder: rival, seat: s.id, creed: s.kind === "capital" ? `${rival.name} for the crown` : `${rival.name} should rule ${s.name}`, why: `${rival.name} would not bow to ${heir.name}` }, day);
       for (const f of residents(realm, s.id)) if (f !== rival && f !== heir && !f.talks && f.loyalty < 0.35 && rng() < 0.5) join(realm, f, fac);
     }
@@ -241,8 +249,14 @@ export function huntersDay(realm: Realm, day: number): void {
   }
 }
 
-/** Make someone head of a settlement (and ruler of its kingdom, at a capital). */
-export function install(realm: Realm, s: Settlement, f: Figure, day: number): void {
+/** A pretender's chance at a place, from the new head's legitimacy (a coin toss no longer): none when firm, up to nine in ten when they have none. */
+const pretenderLegit = (legit: number): number => (legit >= 50 ? 0 : Math.min(0.9, 0.1 + (50 - legit) / 62.5));
+
+/**
+ * Make someone head of a settlement (and ruler of its kingdom, at its capital). `how` says how they came to a throne (N75: heir, elected, council,
+ * church, chief, regent, usurper, conqueror, first, appointed); left out, a child of the last head is an heir and anyone else is appointed.
+ */
+export function install(realm: Realm, s: Settlement, f: Figure, day: number, how?: string): void {
   s.leader = f.id;
   f.home = s.id;
   f.role = leaderRole(s.kind);
@@ -254,11 +268,16 @@ export function install(realm: Realm, s: Settlement, f: Figure, day: number): vo
     if (fac && f.faction !== fac.id) join(realm, f, fac);
     // By id, not by kind: other peoples' kingdoms are seated in a hold made as a town (N75 step 0, A3).
     if (crown.capital === s.id) {
+      // A kingdom's head is its ruler whatever size its capital is (another people's capital is made as a town).
+      f.role = "ruler";
+      const rule = ensureRule(realm, crown);
+      const was = rule.head ? realm.figures[rule.head] : undefined;
       crown.ruler = f.id;
       if (fac) fac.leader = f.id;
+      noteReign(realm, crown, f, how ?? (was && f.parents?.includes(was.id) ? "heir" : "appointed"), day);
+      f.legit = legitOf(realm, crown, f, day);
     }
   }
-  void day;
 }
 
 /**

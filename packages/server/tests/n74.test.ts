@@ -59,7 +59,9 @@ describe("N74 step 1: the laws of the realm", () => {
       expect(new Set(lines.flatMap((l) => l.keys))).toEqual(new Set(policyKeysOf(realm, k)));
       for (const l of lines) expect(l.words.length, `${k.name} ${l.label}`).toBeGreaterThan(3);
       const sec = sections.find((s) => s.title === `Laws of ${k.name}`)!;
-      expect(rowsOf(sec).length).toBe(lines.length);
+      // N75: the section opens with the form of rule and the head of state before the laws.
+      expect(rowsOf(sec)[0]![0]).toBe("Form of rule");
+      expect(rowsOf(sec).length).toBeGreaterThanOrEqual(lines.length + 2);
     }
   });
 

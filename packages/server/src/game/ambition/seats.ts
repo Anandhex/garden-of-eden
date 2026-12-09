@@ -32,6 +32,9 @@ export interface Seat {
 
 const COUNCIL: Record<string, number> = { hamlet: 0, village: 2, town: 3, city: 4, capital: 5 };
 
+/** How many seats a place's council has by its size (N75 gives a council kingdom's capital this many elected seats, in game/rule/council.ts). */
+export const councilSizeOf = (kind: string): number => COUNCIL[kind] ?? 0;
+
 /** The seats of a place, in a fixed order. `members`: a guild's members living there (by faction). */
 export function seatsOf(realm: Realm, site: string, guilds: ReadonlySet<string>, members: ReadonlyMap<string, number>): Seat[] {
   const s = realm.settlements[site];

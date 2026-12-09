@@ -2,6 +2,7 @@ import { unitFor } from "../dice.js";
 import { realmNews } from "./log.js";
 import type { Figure, Kingdom, Realm } from "./types.js";
 import { stanceOf } from "../../world/species.js";
+import { ruleOf } from "../rule/model.js";
 
 /**
  * Kingdom policies (plans README section 14, built in N45): one mechanism for every law a ruler picks, can change, and that play follows.
@@ -200,6 +201,36 @@ export function rulerLean(realm: Realm, k: Kingdom, ruler: Figure | undefined = 
   return { harsh: 0.6 * (1 - ruler.loyalty) + 0.4 * u("harsh"), pious: u("pious"), greedy: ruler.greed, bold: ruler.bravery, proud: 0.5 * ruler.ambition + 0.5 * u("proud") };
 }
 
+const median = (xs: number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length === 0 ? 0.5 : s.length % 2 === 1 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+};
+
+/** The seats of a kingdom that are alive (a council's, or a crown's advisers: N75 decision 7). */
+const sitting = (realm: Realm, k: Kingdom): Figure[] => (k.rule?.seats ?? []).map((id) => realm.figures[id]).filter((f): f is Figure => !!f?.alive);
+
+/**
+ * What a kingdom's rule is like for laws (N75 decision 6), by its form: a crown's, an elective crown's and a church's is the ruler's own lean
+ * (a crown with advisers adds a quarter of theirs); a council's is the **median** of its seats' leans; a chief's is the chief's with `harsh` and
+ * `bold` raised. With no ruler it is the seed's, as `rulerLean` has it.
+ */
+export function ruleLean(realm: Realm, k: Kingdom): RulerLean {
+  const rule = ruleOf(realm, k);
+  const seats = sitting(realm, k);
+  if (rule.form === "council" && seats.length >= 3) {
+    const leans = seats.map((f) => rulerLean(realm, k, f));
+    return { harsh: median(leans.map((l) => l.harsh)), pious: median(leans.map((l) => l.pious)), greedy: median(leans.map((l) => l.greedy)), bold: median(leans.map((l) => l.bold)), proud: median(leans.map((l) => l.proud)) };
+  }
+  const own = rulerLean(realm, k);
+  if (rule.form === "chief") return { ...own, harsh: Math.min(1, own.harsh + 0.25), bold: Math.min(1, own.bold + 0.25) };
+  if (rule.form === "crown" && seats.length > 0) {
+    const leans = seats.map((f) => rulerLean(realm, k, f));
+    const mean = (key: keyof RulerLean) => leans.reduce((a, l) => a + l[key], 0) / leans.length;
+    return { harsh: 0.75 * own.harsh + 0.25 * mean("harsh"), pious: 0.75 * own.pious + 0.25 * mean("pious"), greedy: 0.75 * own.greedy + 0.25 * mean("greedy"), bold: 0.75 * own.bold + 0.25 * mean("bold"), proud: 0.75 * own.proud + 0.25 * mean("proud") };
+  }
+  return own;
+}
+
 /** The value a ruler like this picks for a key: the best score, with a little of the ruler's own dice so kingdoms differ. */
 export function pickValue(realm: Realm, k: Kingdom, key: string, lean: RulerLean, salt: string | number): string {
   const def = policyDef(key);
@@ -285,20 +316,45 @@ export function decidePolicy(realm: Realm, kingdomId: string, key: string, day: 
   const k = realm.kingdoms[kingdomId];
   const def = policyDef(key);
   if (!k || !def || def.values.length === 0) return null;
-  const lean = rulerLean(realm, k);
+  const rule = ruleOf(realm, k);
+  const lean = ruleLean(realm, k);
   const cur = policyOf(realm, kingdomId, key, day);
-  // Whatever else weighs on the ruler (N50: a court seer's reading of an omen), with its words for the why.
+  // Whatever else weighs on the ruler (N50: a court seer's reading of an omen), with its words for the why. A church's rule feels it twice over (N75).
   const extra = PRESSURES.map((f) => f(realm, kingdomId, key, day)).filter((x): x is Pressure => !!x);
+  const weight = rule.form === "church" ? 2 : 1;
+  const pushed = (v: string) => weight * extra.reduce((a, x) => a + (x.pressures[v] ?? 0), 0);
+  const seats = sitting(realm, k);
   let best = cur;
-  let top = -Infinity;
-  for (const v of def.values) {
-    const s = def.score(v, lean, k) + (pressures[v] ?? 0) + extra.reduce((a, x) => a + (x.pressures[v] ?? 0), 0) + (v === cur ? 0.2 : 0) + 0.15 * unitFor(realm.seed, "decide", k.id, key, v, salt);
-    if (s > top) [best, top] = [v, s];
+  let votesFor = 0;
+  if (rule.form === "council" && seats.length >= 3) {
+    // A council votes: each seat backs the value it likes best (its own lean, the pressures, the law as it stands, a little of its own dice);
+    // the law changes only if a majority backs another value (N75 decision 6).
+    const tallied = new Map<string, number>();
+    for (const f of seats) {
+      const own = rulerLean(realm, k, f);
+      let pick = cur;
+      let topSeat = -Infinity;
+      for (const v of def.values) {
+        const s = def.score(v, own, k) + (pressures[v] ?? 0) + pushed(v) + (v === cur ? 0.2 : 0) + 0.15 * unitFor(realm.seed, "decide", k.id, key, v, salt, f.id);
+        if (s > topSeat) [pick, topSeat] = [v, s];
+      }
+      tallied.set(pick, (tallied.get(pick) ?? 0) + 1);
+    }
+    const [leader, n] = [...tallied].sort((a, b) => b[1] - a[1] || (a[0] === cur ? -1 : b[0] === cur ? 1 : a[0].localeCompare(b[0])))[0]!;
+    if (leader === cur || n * 2 <= seats.length) return null;
+    best = leader;
+    votesFor = n;
+  } else {
+    let top = -Infinity;
+    for (const v of def.values) {
+      const s = def.score(v, lean, k) + (pressures[v] ?? 0) + pushed(v) + (v === cur ? 0.2 : 0) + 0.15 * unitFor(realm.seed, "decide", k.id, key, v, salt);
+      if (s > top) [best, top] = [v, s];
+    }
   }
   if (best === cur) return null;
   const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
   const moved = extra.filter((x) => (x.pressures[best] ?? 0) > 0).map((x) => x.why);
-  const base = why || `${ruler ? ruler.name : "the crown"} so decided`;
+  const base = why || (votesFor > 0 ? `the council of ${k.name} voted ${votesFor} to ${seats.length - votesFor}` : `${ruler ? ruler.name : "the crown"} so decided`);
   return setPolicy(realm, kingdomId, key, best, day, moved.length > 0 ? `${base}, ${moved.join(", ")}` : base, until);
 }
 
@@ -326,6 +382,8 @@ export function policyRealmDay(realm: Realm, day: number): void {
       k.policyRuler = k.ruler ?? undefined;
       const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
       if (!ruler) continue;
+      // A council's laws are weighed by its votes (game/rule/council.ts), not by a new speaker.
+      if (ruleOf(realm, k).form === "council") continue;
       // A new reign: each lasting law is weighed once; most stay as they were.
       for (const key of policyKeysOf(realm, k)) {
         if (TEMPORARY_KEYS.has(key)) continue;

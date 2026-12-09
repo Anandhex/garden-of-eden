@@ -189,7 +189,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N75: Who rules, and how
 
-**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change").
+**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change"). **Built 2026-12-09 (steps 0-3):** step 0 crown bugs; `Kingdom.rule` (crown, elective, council, church, chief; born forms from `data/rule/forms.json`), `game/rule/` (model, succession by the inheritance law with regents, houses and claims; councils with sampled voters, speakers and votes in the news; legitimacy with pretenders and challenges reading it), admin "Laws of" rows, the player page's "How it is ruled" line, six bounds. Left: N40 council seat rows are not yet the council (it is figures), no taxes/levies vote, split does not found a new kingdom, nobles hiring guards at under 20 legitimacy, N76 crowning hooks (`Rule.crowned`, `LEGIT_PARTS`) wait for N76.
 
 **Implementation plan:** [plans/n75-who-rules-and-how.md](plans/n75-who-rules-and-how.md)
 
