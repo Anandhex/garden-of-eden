@@ -11,7 +11,7 @@ import { addDeed, addRenown, titled } from "./figures.js";
 import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
-import type { Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
+import type { Kingdom, Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
 import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
@@ -453,7 +453,11 @@ function capture(realm: Realm, s: Settlement, kingdom: string, day: number): voi
   const lieges = Object.values(realm.settlements).filter((x) => x.kingdom === kingdom && (x.kind === "town" || x.kind === "city" || x.kind === "capital") && x.id !== s.id);
   lieges.sort((a, b) => distance(realm, a.id, s.id) - distance(realm, b.id, s.id));
   const liege = lieges[0];
-  const moved = [s, ...Object.values(realm.settlements).filter((x) => x.liege === s.id)];
+  // A kingdom's capital taken: the court goes on from its next town (N75 bounds capital-held and crown-not-headless; a run had a kingdom
+  // standing 867 days with its capital the enemy's and no ruler). Its towns and cities stay its own; only the capital's own villages go.
+  const lost = from ? realm.kingdoms[from] : undefined;
+  const wasCapital = !!lost && !lost.fallen && lost.capital === s.id;
+  const moved = [s, ...Object.values(realm.settlements).filter((x) => x.liege === s.id && (!wasCapital || x.kind === "hamlet" || x.kind === "village"))];
   for (const x of moved) x.kingdom = kingdom;
   s.liege = liege?.id ?? null;
   s.freeSince = undefined;
@@ -464,6 +468,39 @@ function capture(realm: Realm, s: Settlement, kingdom: string, day: number): voi
   tally(realm, "captured");
   noteCapture(realm, kingdom, from, day);
   realmNews(realm, day, s.id, "war", `${s.name} has fallen to ${realm.kingdoms[kingdom]!.name}${from ? `, taken from ${realm.kingdoms[from]?.name ?? from}` : ""}.`, 8, [s.name, realm.kingdoms[kingdom]!.name], { why: "its defenders lost the war" });
+  if (wasCapital) moveCapital(realm, lost!, s, day);
+}
+
+const KIND_RANK: Record<string, number> = { capital: 5, city: 4, town: 3, village: 2, hamlet: 1 };
+
+/**
+ * A kingdom whose capital fell: its greatest remaining place (by kind, then people) becomes its seat, the places that answered to the old
+ * capital answer to it, and the ruler (if they live) holds court there; with the ruler dead, the head of the new seat is crowned. With
+ * nowhere left, nothing moves (the kingdom's fall is N64's).
+ */
+export function moveCapital(realm: Realm, k: Kingdom, old: Settlement, day: number): void {
+  const left = Object.values(realm.settlements).filter((x) => x.kingdom === k.id && !x.abandoned && x.id !== old.id).sort((a, b) => (KIND_RANK[b.kind] ?? 0) - (KIND_RANK[a.kind] ?? 0) || b.population - a.population || a.id.localeCompare(b.id));
+  const seat = left[0];
+  if (!seat) return;
+  for (const x of left) if (x.liege === old.id) x.liege = x.id === seat.id ? null : seat.id;
+  seat.liege = null;
+  k.capital = seat.id;
+  const crown = realm.factions[k.crown];
+  if (crown) {
+    crown.seat = seat.id;
+    if (!crown.branches.includes(seat.id)) crown.branches.push(seat.id);
+  }
+  const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
+  const head = seat.leader ? realm.figures[seat.leader] : undefined;
+  if (ruler?.alive) {
+    if (head?.alive && head.id !== ruler.id) head.role = "noble";
+    seat.leader = ruler.id;
+    ruler.home = seat.id;
+  } else if (head?.alive) {
+    install(realm, seat, head, day, "the old capital fell");
+  }
+  tally(realm, "capitals_moved");
+  realmNews(realm, day, seat.id, "politics", `With ${old.name} lost, the court of ${k.name} moves to ${seat.name}.`, 7, [k.name, seat.name, old.name], { why: `${old.name} fell to the enemy` });
 }
 
 /**
