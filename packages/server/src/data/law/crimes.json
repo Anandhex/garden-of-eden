@@ -61,6 +61,11 @@
       "words": "slander and false witness"
     },
     {
+      "id": "quarantine",
+      "weight": 2,
+      "words": "breaking the quarantine"
+    },
+    {
       "id": "smuggling",
       "weight": 2,
       "words": "smuggling"

@@ -1,4 +1,5 @@
 import type { Realm, Settlement } from "../realm/types.js";
+import { ILLNESSES } from "../health.js";
 import { squalorOf } from "../upkeep/model.js";
 
 /**
@@ -43,6 +44,8 @@ export interface Outbreak {
   saved?: number;
   /** The player caught it here, on this day. */
   playerCaught?: number;
+  /** People who fled it (N61: the well-off leaving a sick town). */
+  fled?: number;
   /** Begun by an army's camp (N55 camp fever, war/fever.ts): the army's id. */
   camp?: string;
 }
@@ -59,6 +62,8 @@ export interface EpidemicState {
   next: number;
   /** Journeys that set out sick (journey id → the outbreak whose sickness they carry). */
   carrying?: Record<string, string>;
+  /** The talking cast who fell ill (N61): person id -> the disease and the day, so they are spared a second round for a while. */
+  cast?: Record<string, { disease: string; day: number }>;
 }
 
 export function epidemicsOf(realm: Realm): EpidemicState {
@@ -100,6 +105,8 @@ export interface Disease {
   spreadsBy: Array<"contact" | "water" | "rats">;
   /** What shows on the sick. */
   marks: string;
+  /** Endemic (N61): a fever of the place that comes back in its season, mild and seldom fatal, not a visitation. */
+  endemic?: boolean;
 }
 
 export const DISEASES: Record<string, Disease> = {
@@ -111,6 +118,8 @@ export const DISEASES: Record<string, Disease> = {
   // ordinary town), so each flare kills some of those the camp brought it to and dies down within weeks; it never settles in. (Near one an
   // outbreak smoulders for years: outbreaks-burn-out.)
   camp_fever: { id: "camp_fever", name: "the camp fever", r0: 0.35, incubationDays: 2, infectiousDays: 3, mortality: 0.2, spreadsBy: ["contact"], marks: "a spotted rash" },
+  // The ague (N61): the endemic fever of dirty, crowded places, back each autumn. Many take it, few die of it.
+  ague: { id: "ague", name: "the ague", r0: 1.5, incubationDays: 2, infectiousDays: 4, mortality: 0.012, spreadsBy: ["water", "contact"], marks: "shaking chills", endemic: true },
 };
 export const diseaseOf = (id: string): Disease => DISEASES[id] ?? DISEASES.plague!;
 
@@ -128,3 +137,35 @@ export function contactFactor(s: Settlement, d: Disease, crowd: number, winter: 
   const dirt = squalorOf(s) * (d.spreadsBy.some((x) => x === "rats" || x === "water") ? 0.6 : 0.25);
   return (DENSITY[s.kind] ?? 0.8) * Math.max(0.7, Math.min(1.6, crowd)) * (winter ? 1.15 : 1) * (1 + dirt);
 }
+
+// ---- The talking cast, herb prices and the town's talk (N61) ----
+
+/** The herbs and salves people look for in a sickness, besides the disease's own remedy. */
+export const HEALING_GOODS = ["wild herbs", "healing salve", "feverfew", "willow", "kingsroot", "sage", "elder"];
+
+/**
+ * How much dearer the herbs are in a place with an outbreak (1 when none): the disease's own remedy most, up to two and a half times at the
+ * worst, and the other healing herbs and salves by half as much. Dearer still once it is news and the place is afraid.
+ */
+export function herbDemand(realm: Realm, site: string, item: string): number {
+  if (!HEALING_GOODS.includes(item)) return 1;
+  const o = outbreakAt(realm, site);
+  if (!o || o.share <= 0) return 1;
+  const d = diseaseOf(o.disease);
+  const rise = Math.min(1.5, o.share * 12 + (o.known !== undefined ? 0.2 : 0)) * (d.endemic ? 0.4 : 1);
+  return 1 + (ILLNESSES[o.disease as keyof typeof ILLNESSES]?.remedy.item === item ? rise : rise / 2);
+}
+
+/** What a place's talkers say of a sickness there, when there is one that people know of or can see. */
+export function sicknessLineHere(world: object): string | null {
+  const w = world as { realm?: Realm | null; player?: { site?: string } };
+  const site = w.player?.site;
+  const o = site && w.realm ? outbreakAt(w.realm, site) : undefined;
+  if (!o || !site || o.share < 0.005 || !w.realm) return null;
+  const s = w.realm.settlements[site];
+  const d = diseaseOf(o.disease);
+  if (d.endemic) return `${cap(d.name)} is about ${s?.name ?? "the place"} again, as it is most autumns; most shrug it off.`;
+  const bad = o.share >= 0.05;
+  return `${cap(d.name)} is in ${s?.name ?? "the place"}${bad ? ", and many lie ill of it" : ""}: ${o.dead >= 3 ? `${Math.round(o.dead)} dead already, and ` : ""}the sick show ${d.marks}. ${o.quarantine !== undefined ? "The gates are shut. " : ""}Folk are afraid, keep their distance and ask for herbs.`;
+}
+const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);

@@ -191,7 +191,17 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   if (epi && epi.outbreaks.length > 0) {
     sections.push({
       title: `Outbreaks (N61): ${epi.outbreaks.filter((o) => o.ended === undefined).length} open`,
-      rows: [...epi.outbreaks].reverse().slice(0, 30).map((o): Row => [placeName(o.site), `${diseaseOf(o.disease).name}, day ${o.since}${o.ended !== undefined ? `–${o.ended}` : ", open"}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; by ${o.via ?? "?"}${o.quarantine !== undefined ? "; gates shut" : ""}`, `place:${o.site}`]),
+      rows: [...epi.outbreaks].reverse().slice(0, 30).map((o): Row => [placeName(o.site), `${diseaseOf(o.disease).name}, day ${o.since}${o.ended !== undefined ? `–${o.ended}` : ", open"}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; by ${o.via ?? "?"}${o.quarantine !== undefined ? "; gates shut" : ""}${o.fled ? `; ${o.fled} of the well-off fled` : ""}`, `place:${o.site}`]),
+    });
+    // The talking cast who fell ill, the well-off who fled and the quarantine broken (N61).
+    const cast = Object.entries(epi.cast ?? {});
+    const st = realm.stats;
+    sections.push({
+      title: `Sickness among the cast, flight and quarantine (N61): ${cast.length} of the cast sick lately`,
+      rows: [
+        ["Totals", `${st.cast_ill ?? 0} of the cast fell ill; ${st.fled_sickness ?? 0} fled sick places; quarantine broken ${st.quarantine_broken ?? 0} times, seen ${st.quarantine_breaches_seen ?? 0}`] as Row,
+        ...cast.slice(-20).reverse().map(([id, h]): Row => [nameOf(ctx, id), `${diseaseOf(h.disease).name}, day ${h.day}`, refOf(ctx, id)]),
+      ],
     });
   }
   const dis = peekDisasters(realm);

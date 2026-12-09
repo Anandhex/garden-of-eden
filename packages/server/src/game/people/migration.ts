@@ -93,11 +93,11 @@ function roomiestHome(occupancy: Map<number, number>): number {
  * (`arriveHouseholds`) the move is applied to both places. If no road joins the places, or the roads are full, the
  * move is made at once, as it always was. Both places must be current (see `ensureCurrent`). Returns how many people set out.
  */
-export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement, count: number, rng: Rng, day: number, opts: { everyone?: boolean } = {}): number {
+export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement, count: number, rng: Rng, day: number, opts: { everyone?: boolean; only?: (h: Household) => boolean } = {}): number {
   const { realm, store } = ctx;
   const people = store.people;
   // Captives don't leave with the rest (N26I): they're held.
-  const homes = householdsOf((people.loadSite(from.id, "full") as PersonRow[]).filter((r) => r.away === null && !r.captive), day, !!opts.everyone);
+  const homes = householdsOf((people.loadSite(from.id, "full") as PersonRow[]).filter((r) => r.away === null && !r.captive), day, !!opts.everyone).filter((h) => !opts.only || opts.only(h));
   if (homes.length === 0) return 0;
   // Who goes: households in an order of the day's dice, while the count isn't reached.
   // A household with someone who has come to want to leave (a review's outcome, N25b) goes before the others: the same one die each, the order shifts.

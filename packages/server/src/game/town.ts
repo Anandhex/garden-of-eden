@@ -107,6 +107,8 @@ import { payDuty } from "./road/watch.js";
 import { captiveDay, isCaptive, maybeTake } from "./law/taken.js";
 import { chooseSetback, dieAndReturn, leftForDead, mark, sell, slaveDay } from "./setback/setback.js";
 import { borderCheck } from "./magic/player.js";
+import { breachCheck } from "./epidemic/quarantine.js";
+import { castDay } from "./epidemic/cast.js";
 import { dayAmong } from "./culture/day.js";
 import { societyArrive, societyPlayerDay } from "./society/player.js";
 import { playerEpidemicDay } from "./epidemic/player.js";
@@ -1161,6 +1163,9 @@ export class Town {
     // A border crossed (N51): what's forbidden on the other side, and a toll that searches the pack.
     const border = this.store ? borderCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
     if (border.length > 0) this.news.push(...border);
+    // A shut gate crossed (N61): the gate watch may see.
+    const breach = this.store && config.society.epidemics ? breachCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
+    if (breach.length > 0) this.news.push(...breach);
     if (from !== to) this.deactivate(from);
     // Off the open road (N26): the stretch they walked is written down, and they are no longer on it.
     commitTrack(realm, this.world.player);
@@ -1321,7 +1326,12 @@ export class Town {
       // The player's own cases on court day, a cell's term served (N70).
       if (this.store) log.push(...societyPlayerDay(this, d));
       // Catching, suffering and carrying a sickness (N61).
-      if (config.society.epidemics) log.push(...playerEpidemicDay(realm, this.world.player, d));
+      if (config.society.epidemics) {
+        log.push(...playerEpidemicDay(realm, this.world.player, d));
+        // The talking cast fall ill too (N61): the names of the sick come out in what they say.
+        const cast = this.ids.filter((id) => !parseTownsfolkId(id) && this.agents[id]).map((id) => ({ id, name: this.personas[id]!.name, site: this.homeSiteOf(id), state: this.agents[id]!.state }));
+        for (const line of castDay(realm, cast, d)) this.tell(line);
+      }
       // The player in the world (N65–N68): what they know, their name abroad and who seeks them, their house and workshop, songs heard.
       log.push(...playerWorldDay(this, d));
       if (this.world.player.chapter?.kind === "recovering" && d - this.world.player.chapter.since >= 2) {
