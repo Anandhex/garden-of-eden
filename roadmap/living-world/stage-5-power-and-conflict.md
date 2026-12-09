@@ -72,7 +72,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] Founding a local band: leader (the boldest, most aggrieved), members, target, creed (model-written) — *the template creed at once; the model words it in the background when the player is in the place, from the wrongs its members hold (2026-12-05)*
 - [x] The band acts: recruit, hide, threaten, ambush, sabotage, revolt — *ambush (2026-12-01): two or three of the boldest lie in wait for one of the watch, a real row; won, he's killed or beaten; lost, one of them dies or goes to court; sabotage: the lord's granary, mill or well (the place's food and coffers), or a row's hayricks*
 - [x] A revolt that succeeds can take a settlement (a breakaway, N13 politics); one that fails ends in punishment and fear
-- [~] Tests, README, this roadmap — *tests and this roadmap done (2026-12-09 check: `tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`); the main README has no section on it yet*
+- [x] Tests, README, this roadmap — *`tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`; the README's "Power from below" section (2026-12-09)*
 
 - **Done when:** a noble who abuses several commoners is targeted by a band they founded, which recruits through gossip and revolts; the revolt's outcome is news across the realm.
 
@@ -93,7 +93,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] Give orders: raid, trade, recruit, spread a rumour, go to war (N55) — *trade (a house's profit out of a market into its purse, which pays wages first), go to war (a company's members become sellswords on a crown's roll), talk against the head (grievances N56 counts), take a board job (2026-12-04); defend (2026-12-05: those loyal enough at the seat stand guard for eight days, and fight the lord's men on a traitor's word or raiders on the place); free slaves (a liberation group, by night, against the watch about: those freed join it)*
 - [x] Loyalty per member; desertion, splits and betrayal — *splits (2026-12-01): a passed-over lieutenant, ambitious and cooling, walks out with those who think as little of the player and founds a faction of their own*
 - [x] Other factions and kingdoms treat it: each season a repressing crown puts a price on a rebel band that has won; rival guilds turn on a growing trading house; a company's paymaster thinks better of it and that crown's enemies worse
-- [~] Tests, README, this roadmap — *tests and this roadmap done (2026-12-09 check: `tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`); the main README has no section on it yet*
+- [x] Tests, README, this roadmap — *`tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`; the README's "Power from below" section (2026-12-09)*
 
 - **Done when:** the player founds a rebel band in Millbrook, recruits aggrieved serfs who join for their own reasons, leads a raid on the lord's granary, and an ambitious lieutenant later betrays the band to the lord when wages stop.
 
@@ -112,7 +112,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [x] **Fear without action** (weak rulers): nobles hire private guards, flee, or ally with other crowns for mutual defence against revolts (a treaty kind)
 - [x] Effects in play: townsfolk's schedules (curfew, longer slave hours), chatter (whispers, guards harassing), prices, taxes and how guards treat the player; rebels may approach the player — *2026-12-05: a crackdown where slavery is law gets slaves up an hour earlier and works them late (`CrowdDay.slaveHours`), and that wrong is held against their master; under a crackdown blades are dearer (×1.3) and food and ale (×1.1), tax relief makes everything 5% cheaper; one of the place's own guards stops the player (a quarter of crackdown days, a tenth under a curfew alone, twice as often for one sworn to a band or wanted) and takes a fine into the coffers; a band with a reason (the player leads rebels, has a name, is liked by the leader, is hated by the target, was just shaken down) draws them aside, and the panel offers to join or tell the watch; the curfew posts guards at the ways out on the map*
 - [x] Every response logged with its reason ("the queen tightened the curfew because of the Ashford revolt, 9 days ago, 2 places away")
-- [~] Tests, README, this roadmap — *tests and this roadmap done (2026-12-09 check: `tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`); the main README has no section on it yet*
+- [x] Tests, README, this roadmap — *`tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`; the README's "Power from below" section (2026-12-09)*
 
 - **Done when:** after a revolt next door, a harsh ruler's kingdom imposes a curfew that the townsfolk's day follows, and grievances there rise faster; a cautious ruler lowers taxes instead and a noble faction forms against them; both policies fade if unrest stays quiet.
 
@@ -136,7 +136,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 - [~] Border guards, NPC talk and bounties follow the policy in play
 - [x] The player can join the group, hunt runaways, or help one in — *help: no catcher finds them, and a border that would hand them back is crossed by night*
 - [x] A liberation leader can rise to a talking NPC with their own history — *2026-12-05: the founder is ready to talk at once (realm/rise.ts `readyToTalk`), and their file is written from the records: where they were a slave and to whom, how they ran and where to, their group and camp, the raids and how many they freed; each raid is a deed*
-- [~] Tests, README, this roadmap — *tests and this roadmap done (2026-12-09 check: `tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`); the main README has no section on it yet*
+- [x] Tests, README, this roadmap — *`tests/n56.test.ts`–`n59.test.ts`, `stage5-extras.test.ts`, `unrest-leftovers.test.ts`; the README's "Power from below" section (2026-12-09)*
 
 - **Done when:** a mistreated slave escapes during a festival, is sheltered by a free kingdom whose relations with the slave kingdom then fall, founds a liberation group that frees others in a raid, and the slave kingdom cracks down; a free kingdom with a "return" policy hands a runaway back for coin and its commoners resent it.
 
