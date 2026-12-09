@@ -97,7 +97,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N63: Exploration, roads and new settlements
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Not built: guild adventurers' finds, herbs, fish and timber as the player's finds, dungeon mouths, trade and raids that know the road is new, and the player's map showing a new place only once they have heard of it (it shows at once).
+**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Guild adventurers' finds, herb, fish and dungeon-mouth finds, new roads known by trade and raiders only once word comes, and new places and dungeon mouths on the player's map only once heard of built 2026-12-09 (`game/explore/roads.ts`, `game/known/`). Not built: timber as the player's own find (N27 has no timber place; the player reports herbs, ore and ruins).
 
 **Implementation plan:** [plans/n63-exploration-roads-and-new-settlements.md](plans/n63-exploration-roads-and-new-settlements.md)
 
@@ -105,7 +105,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** all in code, seeded; the model writes place names and news lines only.
 
-- [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) are built; guild adventurers and the player are not. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
+- [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) and guild adventurers (a hall's party, 2026-12-09) are built, and the player's finds. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
 - [x] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
 - [x] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
 - [x] **The player's finds (2026-12-01):** ore and ruins the player found with their own eyes and reported to a head (N27's `reportFind`) become realm finds at the spot (`playerFind`), the player named as finder; the place claims them by the same rule as its prospectors' finds, and roads and hamlets follow.

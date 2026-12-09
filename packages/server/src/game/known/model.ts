@@ -45,6 +45,8 @@ export interface PlaceNote {
   told?: { day: number; kingdom?: string | null; war?: boolean };
   /** News of it they have heard (refs, newest last; a few). */
   news?: string[];
+  /** Dungeon mouths near it that were found in play and that the player has heard of (N63): the map shows those and no others. */
+  dungeons?: string[];
 }
 
 export interface PersonNote {
@@ -84,6 +86,18 @@ export function hearOfPlace(p: PlayerState, site: string, day: number, from: str
   if (n.heard || n.visited !== undefined) return false;
   n.heard = { day, from };
   return true;
+}
+
+/** The player hears of a dungeon mouth near a place (N63). */
+export function hearOfDungeon(p: PlayerState, near: string, dungeon: string): void {
+  const n = (placesOf(p)[near] ??= {});
+  const list = (n.dungeons ??= []);
+  if (!list.includes(dungeon)) list.push(dungeon);
+}
+
+/** A place founded in play that the player has neither been to nor heard of yet: not on their map, and no one names it at an inn (N63). */
+export function unheardNew(p: Pick<PlayerState, "places" | "site">, site: string, founded: boolean): boolean {
+  return founded && placeKnown(p, site) === null;
 }
 
 /** The player hears news of a place: the ref goes on its page. */

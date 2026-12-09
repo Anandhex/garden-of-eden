@@ -4,14 +4,17 @@ import type { Realm } from "../realm/types.js";
  * Exploration, roads and new settlements (N63), kept in `realm.society.explore`: trips out from a place into the country within a day's
  * walk, what they found, who claimed it, the road being built to it, and the hamlet founded there. The day's step is game/explore/day.ts.
  */
-export const FIND_KINDS = ["ore", "timber", "peat", "salt", "ruin"] as const;
+export const FIND_KINDS = ["ore", "timber", "peat", "salt", "ruin", "herb", "fish", "dungeon"] as const;
 export type FindKind = (typeof FIND_KINDS)[number];
 
 export interface Expedition {
   id: string;
   /** The place it set out from, and why (`prospectors`: its mine is running low, N60; `hunters`: a season's look round). */
   site: string;
-  why: "prospectors" | "hunters";
+  why: "prospectors" | "hunters" | "adventurers";
+  /** Adventurers: the guild (faction id) and the figures who went (N63 step 3). */
+  guild?: string;
+  by?: string[];
   set: number;
   back: number;
   /** What it found (a find id), once back. */
@@ -41,6 +44,8 @@ export interface Find {
   hamlet?: string;
   /** Found and reported by the player (N63 step 6): the place on their map it came from. */
   player?: { poi: string; reportedTo: string };
+  /** A dungeon mouth: the dungeon it made (realm.dungeons). */
+  dungeon?: string;
 }
 
 export interface ExploreState {
@@ -48,6 +53,8 @@ export interface ExploreState {
   finds: Record<string, Find>;
   next: number;
   /** Hamlets founded in play that broke away from the place that founded them (N63 → N64), and when, and why. */
+  /** What a piece of news tells of a new place or find (news id), so the player hears of the place only by hearing the news. */
+  told?: Record<string, { kind: "hamlet" | "dungeon" | "find"; id: string }>;
   breakaways?: Array<{ site: string; from: string; day: number; why: string; head: string }>;
 }
 
@@ -58,6 +65,6 @@ export function exploreOf(realm: Realm): ExploreState {
 export const peekExplore = (realm: Realm): ExploreState | undefined => realm.society?.explore as ExploreState | undefined;
 
 /** Words for a find. */
-export const FIND_WORDS: Record<FindKind, string> = { ore: "iron ore", timber: "a stand of old timber", peat: "a peat bog", salt: "a salt spring", ruin: "an old ruin" };
+export const FIND_WORDS: Record<FindKind, string> = { ore: "iron ore", timber: "a stand of old timber", peat: "a peat bog", salt: "a salt spring", ruin: "an old ruin", herb: "a patch of herbs", fish: "good fishing water", dungeon: "the mouth of a dungeon" };
 /** The land of a find, for the hamlet founded there. */
-export const FIND_TERRAIN: Record<FindKind, "hills" | "forest" | "marsh" | "coast" | "plains"> = { ore: "hills", timber: "forest", peat: "marsh", salt: "coast", ruin: "plains" };
+export const FIND_TERRAIN: Record<FindKind, "hills" | "forest" | "marsh" | "coast" | "plains"> = { ore: "hills", timber: "forest", peat: "marsh", salt: "coast", ruin: "plains", herb: "marsh", fish: "coast", dungeon: "hills" };

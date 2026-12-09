@@ -64,7 +64,7 @@ export interface WildState {
 export const mapOf = (p: PlayerState): WildState => (p.map ??= { pois: {} });
 
 /** Finds worth reporting to a place's head, and the copper each is worth to it. */
-export const FIND_VALUE: Record<string, number> = { ore: 120, ruin: 60, cave: 30, dungeon: 150, lair: 80, battlefield: 20 };
+export const FIND_VALUE: Record<string, number> = { herbs: 40, ore: 120, ruin: 60, cave: 30, dungeon: 150, lair: 80, battlefield: 20 };
 /** A bought map of the country: its price and reach (tiles). */
 export const MAP_PRICE = 60;
 export const MAP_REACH = 3000;

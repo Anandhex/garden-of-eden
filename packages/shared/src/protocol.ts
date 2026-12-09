@@ -214,6 +214,8 @@ export interface RealmView {
     raided: boolean;
     arrears: number;
     taxRate: number;
+    /** Founded in play (N63): the player's map shows it only once they have heard of it. */
+    founded?: boolean;
     /** On the player's map (N65): been there, or only heard of it (then the numbers are blank). Absent on the admin's map. */
     known?: "visited" | "heard";
     /** On the player's map: the day what it shows of this place (crown, war, numbers) was last seen or heard. */
@@ -222,7 +224,7 @@ export interface RealmView {
   factions: Array<{ id: string; name: string; kind: string; creed: string; leader: string | null; members: string[]; /** Everyone sworn: `named` realm figures plus `sworn` townsfolk. */ size: number; named: number; sworn: number; branches: string[]; wealth: number; parent: string | null; founded: number }>;
   treaties: Array<{ kind: string; a: string; b: string; until: number; why: string }>;
   wars: Array<{ id?: string; attackers: string[]; defenders: string[]; cause: string; start: number; score: number; battles: number; end: number | null; outcome: string | null }>;
-  dungeons: Array<{ id: string; name: string; near: string; x: number; y: number; tier: string; depth: number; danger: number; bounty: number; cleared: boolean }>;
+  dungeons: Array<{ id: string; name: string; near: string; x: number; y: number; tier: string; depth: number; danger: number; bounty: number; cleared: boolean; /** Found in play: the day (N63). */ found?: number }>;
   packs: Array<{ species: string; near: string; count: number; cap: number; alpha: string | null; bounty: number }>;
   notables: Array<{ name: string; role: string; rank: string; renown: number; home: string | null; faction: string | null; superior: string | null; deeds: string[]; talks: boolean; rose: boolean }>;
   news: Array<{ day: number; text: string; importance: number; heard: boolean }>;
