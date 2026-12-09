@@ -518,8 +518,12 @@ describe("N25b when reviews happen", () => {
     const town = makeTown({ llm: model, backgroundLlm: model, rng: always(0.5) });
     // Give them all something to weigh, so the quiet-stretch skip doesn't apply.
     for (const a of Object.values(town.agents)) a.state.lifeGoals = [{ id: "move-0", kind: "move", words: "You want to go.", since: 0, strength: 0.9 }];
-    for (let d = 0; d < 7; d++) town.passHours(24);
-    await town.background.drain();
+    // Each day's calls are answered before the next (as in play): a week queued at once is longer than the queue keeps, and since N72's
+    // kingdom chronicles rank above reviews, the reviews would be the ones shed.
+    for (let d = 0; d < 7; d++) {
+      town.passHours(24);
+      await town.background.drain();
+    }
     const calls = model.reviewCalls;
     expect(calls.length).toBeGreaterThan(0);
     // Six people, three to a call: never more than three sections in one prompt.

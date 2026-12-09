@@ -24,11 +24,26 @@ export function parseRef(ref: string): { kind: RefKind; id: string } | null {
   return null;
 }
 
+type RealmNews = LifeCtx["realm"]["news"][number];
+const newsIndex = new WeakMap<object, { len: number; first: string | undefined; last: string | undefined; by: Map<string, RealmNews> }>();
+/** The realm's news by id: asked for every row of every speaker, so indexed, and the index made again when the record changes. */
+function newsById(ctx: LifeCtx, id: string): RealmNews | undefined {
+  const news = ctx.realm.news;
+  let x = newsIndex.get(news);
+  if (!x || x.len !== news.length || x.first !== news[0]?.id || x.last !== news.at(-1)?.id) {
+    const by = new Map<string, RealmNews>();
+    for (const n of news) if (!by.has(n.id)) by.set(n.id, n);
+    x = { len: news.length, first: news[0]?.id, last: news.at(-1)?.id, by };
+    newsIndex.set(news, x);
+  }
+  return x.by.get(id);
+}
+
 /** How much a thing is worth telling (1..10), from what it is about. */
 export function importanceOf(ctx: LifeCtx, ref: string): number {
   const r = parseRef(ref);
   if (!r) return 1;
-  if (r.kind === "n") return ctx.realm.news.find((n) => n.id === r.id)?.importance ?? 0;
+  if (r.kind === "n") return newsById(ctx, r.id)?.importance ?? 0;
   // A secret (N46) is never passed on by gossip by itself: whoever knows it keeps it, or tells it on purpose (game/secrets/).
   if (r.kind === "s") return 0;
   // A rumour someone made up (N52): as juicy as its claim.
@@ -59,7 +74,7 @@ export function importanceOf(ctx: LifeCtx, ref: string): number {
 export function placeOfRef(ctx: LifeCtx, ref: string): string | null {
   const r = parseRef(ref);
   if (!r) return null;
-  if (r.kind === "n") return ctx.realm.news.find((n) => n.id === r.id)?.at ?? null;
+  if (r.kind === "n") return newsById(ctx, r.id)?.at ?? null;
   if (r.kind === "d") {
     const row = ctx.store.people.get(r.id);
     return row ? (parseDeath(row.death)?.site ?? row.site) : null;
