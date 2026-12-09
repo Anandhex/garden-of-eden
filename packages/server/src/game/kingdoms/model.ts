@@ -26,6 +26,31 @@ export interface NewKingdom {
   ended?: { day: number; how: "conquered" | "merged"; by: string };
 }
 
+/** Free places banded in a league (N64): sworn to each other's defence while they hold out, and one may rise to be the seat of a kingdom. */
+export interface League {
+  id: string;
+  name: string;
+  /** Settlement ids. */
+  members: string[];
+  since: number;
+  ended?: { day: number; how: "dissolved" | "kingdom"; kingdom?: string };
+}
+
+/** A new kingdom's own culture growing (N64): the day it was made, the years it has grown, and what changed in it year by year. */
+export interface CultureGrowth {
+  born: number;
+  grown: number;
+  changes: string[];
+}
+
+/** Two crowns joined by a royal marriage (N64): `kept` holds on, `joined` has been folded into it. */
+export interface Union {
+  day: number;
+  kept: string;
+  joined: string;
+  marriage: string;
+}
+
 export interface KingdomsState {
   births: Record<string, Birth>;
   born: NewKingdom[];
@@ -38,6 +63,15 @@ export interface KingdomsState {
   offers?: Record<string, { day: number; faction: string; declined?: number }>;
   /** The player's own kingdom: its id, the day they took the crown, and the steward (a figure) who holds the seat in their name. */
   player?: { k: string; day: number; steward: string; decrees: number };
+  /** Leagues of allied free places, and the count for their ids. */
+  leagues?: League[];
+  leagueSeq?: number;
+  /** Kingdoms born in play with a culture of their own, and how it has grown. */
+  cultures?: Record<string, CultureGrowth>;
+  /** Unions by royal marriage. */
+  unions?: Union[];
+  /** The player's war and peace from the court: wars declared, peaces made, the day peace was last asked (by war id) and the day a war with a kingdom last ended. */
+  court?: { declared: number; peaces: number; asked: Record<string, number> };
 }
 
 /** Days the crown waits on the player's answer. */

@@ -83,7 +83,7 @@ describe("N64 steps 2–3: founding, laws and culture", () => {
     expect(k.opinion[old.id]).toBeLessThan(0);
     expect(old.opinion[k.id]).toBeLessThanOrEqual(-80);
     expect(old.opinion[`free:${s.id}`]).toBeUndefined();
-    expect(k.culture).toBe(old.culture);
+    expect(k.culture).toBe(`c:${k.id}`); // its own culture now (kingdoms/culture.ts)
     // Its laws are written down: kept from the old crown where they fit.
     expect(Object.keys(k.policy ?? {}).length).toBeGreaterThan(10);
     expect(policyOf(realm, k.id, "inheritance", day)).toBe(policyOf(realm, old.id, "inheritance", day));
