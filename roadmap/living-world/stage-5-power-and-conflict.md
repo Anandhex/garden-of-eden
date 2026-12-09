@@ -205,7 +205,7 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 
 ## N77: When the order changes
 
-**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change").
+**Status:** Steps 1-4 built 2026-12-09 (`game/rule/pressure.ts`, `change.ts`, `order.ts`, `rising.ts`, `player.ts`; `tests/n77.test.ts`; `scripts/order-check.ts`, `scripts/pressure-check.ts`). Six seasonal pressures with admin bars; charters (grant or refuse), franchise steps by vote, coups (plot a season ahead), theocracy and its fall, strong man for a war and handing back, restoration by call-back (hook `RESTORERS` for N78), rebels with a form for a creed, risings allowed at capitals with a higher bar (`RISING_BAR` 2.5), one change a season and two years immune; the player petitions, votes, stands, backs a claimant, funds a band, joins or refuses a coup, and decrees a charter or the franchise from the court panel. Left: no tax/levy vote for a charter crown, N76 excommunication read only by duck-typing (`EXCOMMUNICATED` hook), foreign-army restoration is N78's.
 
 **Implementation plan:** [plans/n77-when-the-order-changes.md](plans/n77-when-the-order-changes.md)
 

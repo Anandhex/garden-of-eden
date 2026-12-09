@@ -12,6 +12,8 @@ import { councilDay } from "./council.js";
 import { legitDay, legitOf, pretendersDay } from "./legitimacy.js";
 import { addClaim, bornRule, noteReign, peekRuleState, ruleStateOf } from "./model.js";
 import { watchDay } from "./bounds.js";
+import { orderDay } from "./order.js";
+import { recordChange } from "./change.js";
 
 /**
  * The realm's day for the rule (N75): each kingdom's form of rule written down on the first day it is looked at (a kingdom founded in play
@@ -78,6 +80,7 @@ function regencyDay(realm: Realm, k: Kingdom, day: number): void {
     regent.legit = legitOf(realm, k, regent, day);
     addClaim(realm, heir, k, 70, day, `was the rightful heir, and ${regent.name} would not hand over the throne`);
     tally(realm, "regents_kept");
+    recordChange(realm, k, { day, kind: "usurpation", from: rule.form, to: rule.form, why: `${regent.name} kept the throne of ${k.name} from the heir ${heir.name}`, was: { form: rule.form } });
     realmNews(realm, day, seat.id, "succession", `${regent.name} will not hand the throne of ${k.name} to ${heir.name}, who has come of age: the regent keeps it.`, 8, [regent.name, heir.name, k.name], { why: "the regent was ambitious, and the heir had too few friends at court" });
     return;
   }
@@ -150,6 +153,7 @@ export function ruleRealmDay(realm: Realm, day: number, store?: WorldStore): voi
   legitDay(realm, day);
   pretendersDay(realm, day);
   watchDay(realm, day);
+  orderDay(realm, day, store);
   if (day % config.daysPerYear === 0) {
     for (const k of ks) houseDay(realm, k, day);
     claimsYear(realm, day);

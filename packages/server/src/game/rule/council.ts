@@ -11,7 +11,8 @@ import { realmNews, tally } from "../realm/log.js";
 import { decidePolicy, policyKeysOf, rulerLean, TEMPORARY_KEYS } from "../realm/policy.js";
 import { install } from "../realm/politics.js";
 import type { Figure, Kingdom, Realm, Rule } from "../realm/types.js";
-import { ensureRule, ruleOf, ruleStateOf, TERM_DAYS, type Polity } from "./model.js";
+import { ensureRule, peekRuleState, ruleOf, ruleStateOf, TERM_DAYS, type Polity } from "./model.js";
+import { afterVote } from "./player.js";
 import { franchiseWords } from "./words.js";
 
 /**
@@ -143,6 +144,9 @@ export function electSeats(realm: Realm, b: Body, day: number, store: WorldStore
   }
   if (voters.length === 0) for (const c of cands) voters.push({ id: c.id, fig: c });
   const got = approvals(realm, store, voters, cands, Math.max(2, Math.ceil(size / 2)), day, b.ref);
+  // The player's ballot (N77 step 4): a known name carries a few voices.
+  const pv = peekRuleState(realm)?.playerVotes?.[b.ref];
+  if (pv && got.has(pv.for)) got.set(pv.for, (got.get(pv.for) ?? 0) + pv.weight);
   const chosen = [...cands].sort((a, c) => (got.get(c.id) ?? 0) - (got.get(a.id) ?? 0) || standing(c) - standing(a) || a.id.localeCompare(c.id)).slice(0, size);
   b.h.seats = chosen.map((c) => c.id);
   for (const c of chosen) if (c.life.stage !== "young" && c.role === "commoner") c.role = "merchant";
@@ -290,6 +294,7 @@ export function councilDay(realm: Realm, day: number, store?: WorldStore): void 
     electSeats(realm, b, day, store);
     b.h.nextVote = day + (b.h.term ?? TERM_DAYS);
     logVote(realm, b.ref, early && day < due ? day : due, day);
+    afterVote(realm, b, day);
     if (b.speakerRules) seatSpeaker(realm, b, day, store);
     if (b.kingdom) weighLaws(realm, b.kingdom, day);
   }

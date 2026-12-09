@@ -26,7 +26,9 @@ export function freeSerfsSiteDay(ctx: LifeCtx, site: string, day: number): strin
   if (done && done.day >= granted) return [];
   const freed: string[] = [];
   for (const r of (store.people.loadSite(site, "full") as PersonRow[]).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (r.cls !== "serf" || r.death !== null || unitFor(realm.seed, "manumit", r.id, granted) >= FREED_SHARE) continue;
+    // A revolution's council of the free (N77) frees the serfs and the slaves of the place, all of them; a crown's manumission a share of the serfs.
+    const all = !!st!.manumitAll?.[k!];
+    if (all ? (r.cls !== "serf" && r.cls !== "slave") || r.death !== null : r.cls !== "serf" || r.death !== null || unitFor(realm.seed, "manumit", r.id, granted) >= FREED_SHARE) continue;
     store.people.update(r.id, { cls: "commoner" });
     if (s.leader && config.chatter) settleAll(store, r.id, s.leader, day);
     recordLifeEvent(realm, store, { kind: "manumission", actor: r.id, site, day, key: `${r.id}:freed:${granted}`, details: `${r.name} was freed from serfdom by the crown's grant`, importance: 3 });

@@ -65,5 +65,35 @@ export function checkRuleBounds(realm: Realm): RuleBound[] {
   const taken = realm.stats.thrones_taken ?? 0;
   const perDecade = ks.length > 0 ? taken / ks.length / (years / 10) : 0;
   out.push({ name: "pretenders-bounded", phase: "N75", ok: perDecade <= 1, detail: `${taken} pretenders took a throne in ${years.toFixed(1)} years over ${ks.length} kingdoms (${perDecade.toFixed(2)} a kingdom a decade)` });
+  out.push(...orderBounds(realm, years));
+  return out;
+}
+
+/**
+ * N77's bounds: changes of how a kingdom is ruled are rare (no kingdom changes twice within two years, and no more than twice a decade), a
+ * revolution at a capital comes at most once a kingdom a decade, and at least two forms of rule still stand at the end. "At least two
+ * changes in all" over ten seeds is the test's (one realm may see none).
+ */
+export function orderBounds(realm: Realm, years: number): RuleBound[] {
+  const rs = peekRuleState(realm);
+  const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen);
+  const changes = rs?.changes ?? [];
+  // A strong man giving the rule back ends the change that gave it, and a charter or a step of the franchise is not a change of form: only the
+  // rest count toward "no more than twice a decade"; any two changes (but a handing back) must be two years apart.
+  const per = new Map<string, number[]>();
+  const formal = new Map<string, number[]>();
+  for (const c of changes.filter((x) => x.kind !== "handback")) {
+    per.set(c.k, [...(per.get(c.k) ?? []), c.day]);
+    if (c.from !== c.to && !c.kind.startsWith("franchise")) formal.set(c.k, [...(formal.get(c.k) ?? []), c.day]);
+  }
+  const decade = 10 * config.daysPerYear;
+  const worstDecade = Math.max(0, ...[...formal.values()].map((days) => Math.max(...days.map((d) => days.filter((x) => x >= d && x < d + decade).length))));
+  const tooQuick = [...per.values()].some((days) => days.some((d, i) => i > 0 && d - days[i - 1]! < 2 * config.daysPerYear));
+  const out: RuleBound[] = [{ name: "order-changes", phase: "N77", ok: worstDecade <= 2 && !tooQuick, detail: `${changes.length} changes of rule in ${years.toFixed(1)} years (${changes.map((c) => c.kind).join(", ") || "none"}); most in one kingdom in a decade ${worstDecade}${tooQuick ? "; one changed again within two years" : ""}` }];
+  const revolutions = changes.filter((c) => c.kind === "revolution").length;
+  const perDecade = ks.length > 0 ? revolutions / ks.length / Math.max(years / 10, 0.1) : 0;
+  out.push({ name: "revolutions-bounded", phase: "N77", ok: years < 10 || perDecade <= 1, detail: `${revolutions} revolutions in ${years.toFixed(1)} years over ${ks.length} kingdoms (${perDecade.toFixed(2)} a kingdom a decade)` });
+  const forms = new Set(ks.map((k) => ruleOf(realm, k).form));
+  out.push({ name: "forms-survive", phase: "N77", ok: ks.length < 2 || forms.size >= 2, detail: `forms standing: ${[...forms].join(", ") || "none"}` });
   return out;
 }
