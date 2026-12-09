@@ -23,6 +23,7 @@ import type { PlayerState } from "../../npc/types.js";
 import { peekLegends } from "../legends/model.js";
 import { SEEK } from "../repute/day.js";
 import { ECHO } from "../repute/model.js";
+import { checkCrownBounds } from "../faith/crown.js";
 import { checkRuleBounds } from "../rule/bounds.js";
 
 /**
@@ -308,6 +309,8 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   }
   // ---- N75 ----
   out.push(...checkRuleBounds(realm));
+  // ---- N76 steps 3-5 ----
+  out.push(...checkCrownBounds(realm));
   return out;
 }
 
