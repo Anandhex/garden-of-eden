@@ -64,7 +64,7 @@ Local models are free, so the cost is **speed and memory**.
 - [x] Keep `num_ctx` as small as works: 4096 (3.5 GB loaded, down from 3.8 GB at 8192)
 - [x] Only one chat model loaded at a time. Check with `ollama ps`
 - [~] Close heavy apps while testing. Watch memory pressure in Activity Monitor; if it goes yellow or red, use a smaller model. `npm run bench:voice` prints macOS's free-memory figure before and after; on 2026-10-11 it was 16–36% free with 3.5 GB of swap in use, before Piper started. Measure process memory with `footprint`, not `ps` RSS (see Lessons)
-- [ ] **When local isn't enough:** add a second `LLMProvider` for a free hosted tier (Groq, Gemini, or OpenRouter `:free` models) and use it for the tasks where quality matters most, like memory summaries
+- [x] **When local isn't enough:** *built 2026-12-08 (PR #27): `LLM_PROVIDER=anthropic` calls Claude directly, `LLM_PROVIDER=hermes` goes through Hermes Agent running Claude Haiku; the local model stays the default.* Was: add a second `LLMProvider` for a free hosted tier (Groq, Gemini, or OpenRouter `:free` models) and use it for the tasks where quality matters most, like memory summaries
 
 ---
 
@@ -145,7 +145,7 @@ Goal: the world in 2.5D, "HD-2D and isometric mixed": a lit diorama seen from a 
 
 ## G8: The Unity client
 
-**Status:** ⏹️ Stopped 2026-11-26 (user); was in progress from 2026-11-04. **Art direction:** [plans/g8-art-direction.md](plans/g8-art-direction.md) (the one look everything follows). There is no build guide for the client itself; this section is its record.
+**Status:** ⏹️ Dropped 2026-11-26 (user), not planned further; was in progress from 2026-11-04. **Art direction:** [plans/g8-art-direction.md](plans/g8-art-direction.md) (the one look everything follows). There is no build guide for the client itself; this section is its record.
 
 Goal: the game as a desktop app in soft stylised 3D (the user's reference: a stylised open world, smooth matte shading, no outlines), drawn by Unity from the same server. The game is called **Garden of Eden**.
 
@@ -178,7 +178,7 @@ Goal: the game as a desktop app in soft stylised 3D (the user's reference: a sty
 
 ## G9: Characters (face and body)
 
-**Status:** ⏹️ Stopped 2026-11-26 (user). Planned 2026-11-16; work package 0 of 9 nearly done when stopped. **Build guide:** [plans/g9-characters-face-body-plan.md](plans/g9-characters-face-body-plan.md).
+**Status:** ⏹️ Dropped 2026-11-26 (user), not planned further. Planned 2026-11-16; work package 0 of 9 nearly done when stopped. **Build guide:** [plans/g9-characters-face-body-plan.md](plans/g9-characters-face-body-plan.md).
 
 Goal: our own townsfolk, built in Blender (`art3d/characters/`), that match the reference's style, proportions and render quality: one body on one Humanoid rig with blend shapes, and about thirty options each for hair, beards, brows, eyes, mouths, noses and ears, mixed by a hash of the person's id.
 

@@ -111,7 +111,7 @@ How people live together and against each other: families, secrets, crime, law, 
 - [x] Temples, orders and cults spreading through preaching and gossip; conversion; heresy and persecution
 - [x] Pilgrimages to holy sites (travel and trade)
 - [x] Omens and seers: a court seer's reading can tip a ruler's choice (N58 repression or concession, war or peace)
-- [~] Blame in a crisis: a cult blamed for a plague (N61) — *the blame rule exists, but nothing starts an outbreak until N61 (`epidemic/model.ts` is only the state), so it happens only in tests*
+- [x] Blame in a crisis: a cult blamed for a plague (N61) — *since N61's first cut (2026-11-30) an outbreak with eight dead blames a cult with a foothold (`epidemic/day.ts`)*
 - [x] Tests, README, this roadmap — *tests ✅ (`tests/n50.test.ts`); README section and admin cards added by N70 (2026-11-22)*
 
 - **Done when:** a cult spreads from one town to the next, is persecuted as heresy in a harsh kingdom, an omen read by a court seer changes a ruler's decision (logged with the reading), and pilgrims travel to a shrine at its festival.

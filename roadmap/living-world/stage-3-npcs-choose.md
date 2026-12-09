@@ -275,7 +275,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - [x] **Names and legends:** fame from deeds by the other party's renown; a name at fame 25 (template, `item-name`), a two-sentence legend (template, `item-legend`)
 - [~] **Recognition:** people who know an item recognise it; a stolen one names whose it was; kin want an heirloom back; a dead hero's grief is only the kin's claim
 - [~] **Heirlooms and inheritance:** a dead holder's items go to a killing figure, else kin (spouse, grown child, household), else lie where they died; N45's laws and disputes later
-- [ ] **Artefacts:** hoards (N54), ruins and dungeons with old histories, and enchantment (N51) are not built
+- [~] **Artefacts:** enchantment built with N51 (2026-12-01, `magic/enchant.ts`, history kind `enchanted`); hoards (N54), ruins and dungeons with old histories are not built
 - [x] The item's history in the player's view as far as they know it; the full history in the admin view (N17)
 - [x] Tests, README, this roadmap
 
