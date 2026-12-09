@@ -2,7 +2,8 @@ import { boardJobsCardSections } from "./boardjobs.js";
 import { holyDay, lawsAgainstFaith } from "../game/faith/life.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
-import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
+import { peekCrown } from "../game/faith/crown.js";
+import { beliefOf, faithFactions, faithOfPlace, isGreatChurch, peekFaith, tenetById } from "../game/faith/model.js";
 import { lawLines, type LawLine } from "../game/realm/laws.js";
 import { standingTies } from "../game/realm/ties.js";
 import { churchOf, churchPower, churchPowerParts, peekSample, pietyWords } from "../game/faith/power.js";
@@ -473,7 +474,22 @@ export function faithsCardSections(ctx: AdminContext): AdminSection[] {
       const name = realm.factions[church]?.name ?? church;
       return [k.name, `${head}; ${state === "none" ? `keeps no state faith (its people's church: ${name})` : `state faith ${name}`}; church power ${Math.round(churchPower(realm, church, k.id))} of 100: flock ${p.flock}, clergy and temples ${p.clergy}, coffer ${p.coffer}, state faith ${p.state}`, `place:${k.capital}`];
     });
-  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }, { title: "Church power and piety by kingdom (N76)", rows: power }];
+  // N76 steps 3-5: crownings and refusals, quarrels, great churches, holy wars and schisms.
+  const cs = peekCrown(realm);
+  const kname = (id: string) => realm.kingdoms[id]?.name ?? id;
+  const fname = (id: string) => realm.factions[id]?.name ?? id;
+  const churchRows: Row[] = [
+    ...faithFactions(realm).filter((f) => isGreatChurch(realm, f.id)).map((f): Row => [`Great church: ${f.name}`, `seated at ${realm.settlements[f.seat ?? ""]?.name ?? "its holy city"} with a bishop at ${f.branches.filter((b) => b !== f.seat).map((b) => realm.settlements[b]?.name ?? b).join(", ") || "no other capital"}; for ${(st.faiths[f.id]?.great ?? []).map(kname).join(", ")}`, f.seat ? `place:${f.seat}` : undefined]),
+    ...(cs?.crownings ?? []).slice(-8).reverse().map((c): Row => [`Crowning, day ${c.day}`, `${fname(c.faith)} ${c.verdict === "crowned" ? "crowned" : c.verdict === "refused" ? "refused" : c.verdict === "blessed" ? "only blessed" : "grumbled at"} ${nameOf(ctx, c.ruler)} (${kname(c.k)}): ${c.why}`, refOf(ctx, c.ruler)]),
+    ...(cs?.quarrels ?? []).slice(-8).reverse().map((q): Row => [`${q.kind === "seizure" ? "Seizure" : "Ban"}, day ${q.since}`, `${fname(q.faith)} against ${nameOf(ctx, q.ruler)} of ${kname(q.k)}: ${q.why}${q.seized ? ` (${q.seized} copper)` : ""}; ${q.ended === undefined ? "still on" : `${q.how} on day ${q.ended}`}`, refOf(ctx, q.ruler)]),
+    ...(cs?.holyWars ?? []).slice(-4).reverse().map((h): Row => {
+      const w = realm.wars.find((x) => x.id === h.war);
+      return [`Holy war, day ${h.day}`, `${fname(h.faith)} called ${kname(h.caller)} against ${kname(h.target)}${h.joined.length > 1 ? `, joined by ${h.joined.slice(1).map(kname).join(", ")}` : ""}${h.refused.length > 0 ? `, refused by ${h.refused.map(kname).join(", ")}` : ""}; ${w?.end === undefined ? "still fought" : (w.outcome ?? "over")}`];
+    }),
+    ...(cs?.schisms ?? []).slice(-4).reverse().map((s): Row => [`Schism, day ${s.day}`, `${nameOf(ctx, s.by)} split ${fname(s.from)}: ${fname(s.to)} drops "${tenetById(s.dropped)?.words ?? s.dropped}" for "${tenetById(s.took)?.words ?? s.took}"${s.adopted.length > 0 ? `; ${s.adopted.map(kname).join(", ")} took it as the state faith` : ""}`, refOf(ctx, s.by)]),
+    ["Church and crown at work (N76)", `${tal.crownings ?? 0} crownings, ${tal.crown_refusals ?? 0} refusals, ${tal.excommunications ?? 0} bans (${tal.excomm_lifted ?? 0} lifted, ${tal.excomm_fell ?? 0} ended by a fall, ${tal.excomm_failed ?? 0} failed), ${tal.seizures ?? 0} seizures, ${tal.clergy_tax_coin ?? 0} copper of clergy tax, ${tal.mediations ?? 0} mediated peaces, ${tal.holy_wars ?? 0} holy wars, ${tal.priest_scandals ?? 0} priests' scandals, ${tal.schisms ?? 0} schisms`],
+  ];
+  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }, { title: "Church power and piety by kingdom (N76)", rows: power }, { title: "Church and crown (N76 steps 3-5)", rows: churchRows }];
 }
 
 /** N78 step 1: every pair of standing kingdoms, how each feels about the other and the standing ties behind it, in words. */

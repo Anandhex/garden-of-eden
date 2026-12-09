@@ -236,6 +236,8 @@ export function noteReign(realm: Realm, k: Kingdom, f: Figure, how: string, day:
     rs.reigns.push({ k: k.id, who: f.id, how, from: day });
     if (rs.reigns.length > REIGNS_KEPT) rs.reigns.splice(0, rs.reigns.length - REIGNS_KEPT);
   }
+  // A new head is not yet crowned or refused (N76: the church answers on its own day).
+  if (rule.head !== f.id) delete rule.crowned;
   rule.head = f.id;
   rule.headSince = day;
   rule.how = how;

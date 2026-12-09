@@ -7,6 +7,7 @@ import { mint, sink, transfer } from "../realm/ledger.js";
 import { realmNews, tally } from "../realm/log.js";
 import { decidePolicy, policyAt, PRESSURES, rulerLean } from "../realm/policy.js";
 import { statePower } from "./power.js";
+import { crownPushes } from "./crown.js";
 import type { Realm, RealmFaction, Settlement } from "../realm/types.js";
 import type { Candidate } from "../realm/director.js";
 import { ageOn } from "../realm/who.js";
@@ -135,6 +136,8 @@ export function faithPushes(realm: Realm, s: Settlement, day: number, out: Candi
   if (!k || k.capital !== s.id || k.fallen) return;
   const church = realm.factions[policyAt(realm, s.id, "state_faith", day)];
   if (!church || church.dissolved !== undefined) return;
+  // N76 step 4-5: casting out a ruler, seizing the church's goods, mediating a peace, a holy war (heavy, behind the same caps).
+  crownPushes(realm, k, church, day, out);
   const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
   if (ruler?.alive && atWar(realm, s)) {
     out.push({ kind: "bless", target: k.id, place: s.id, kingdom: k.id, reason: `${k.name} is at war and ${church.name} stands with its crown`, score: 3, run: () => {

@@ -159,6 +159,8 @@ export const FigureSchema = z.object({
   /** Their faith (a faith id) and devotion, 0..1 (N76): from their row when they rose from one, else their place's faith at their kingdom's piety. */
   faith: z.string().optional(),
   devotion: z.number().min(0).max(1).optional(),
+  /** The day the state church put them out of the faith, while the ban stands (N76 step 4; N77's order.ts reads it). */
+  excommunicated: z.number().int().optional(),
   /** Deeds, newest last (short): "beat the raiders of Ashby", "cleared the Sunken Vault". */
   deeds: z.array(z.string()).default([]),
   /** Rose from the crowd: a creature's uid (a map the player was on) or "crowd". */
@@ -326,6 +328,8 @@ export const RuleSchema = z.object({
   regent: z.object({ for: z.string(), who: z.string(), since: z.number().int() }).optional(),
   /** A church's crowning or refusal of the head (N76 sets it; legitimacy reads it). */
   crowned: z.enum(["crowned", "refused"]).optional(),
+  /** The reign the church has answered for (`<head>:<day they took the throne>`), so each new ruler is crowned or refused once (N76 step 3). */
+  crownedFor: z.string().optional(),
   /** Days the head broke the law of the land (a tax a charter did not allow...): each weighs on legitimacy for two years. */
   broken: z.array(z.number().int()).optional(),
 });

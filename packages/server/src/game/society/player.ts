@@ -34,6 +34,7 @@ import { denFighters, denOdds, fightDen } from "../thieves/fight.js";
 import { ENCHANT_WORDS, enchantmentOf } from "../magic/enchant.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
 import { policyAt, policyOf } from "../realm/policy.js";
+import { lastQuarrelWords } from "../faith/crown.js";
 import { powerWords, statePower } from "../faith/power.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
 import { peekPlayerUnrest } from "../unrest/encounters.js";
@@ -956,6 +957,9 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         const state = policyOf(realm, crown.id, "state_faith", day);
         const power = statePower(realm, crown.id, day);
         place.push({ text: state === "none" ? `${crown.name} keeps no state faith.` : `${crown.name} keeps ${realm.factions[state]?.name ?? "a faith"} as its own: ${powerWords(power)}.` });
+        // N76 step 4: the last quarrel between the crown and its church, if there has been one.
+        const quarrel = lastQuarrelWords(realm, crown.id);
+        if (quarrel) place.push({ text: `The church and the crown: ${quarrel}` });
       }
     }
     if (config.society.underworld) {

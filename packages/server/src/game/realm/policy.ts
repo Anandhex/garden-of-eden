@@ -129,6 +129,20 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ off: () => 1, on: () => 0 }),
     words: { off: "the watch keeps its usual round", on: "the watch is cracking down" },
   },
+  // ---- N76 step 4: crown and church ----
+  // What the crown takes from the clergy's coffer, and who names the bishops.
+  clergy_tax: {
+    values: ["none", "tithe_share", "heavy"],
+    default: "none",
+    score: by({ none: (r) => 0.6 - 0.3 * r.greedy + 0.2 * r.pious, tithe_share: (r) => 0.3 + 0.3 * r.greedy, heavy: (r) => 0.05 + 0.35 * r.greedy * (1 - r.pious) }),
+    words: { none: "the clergy pay the crown nothing", tithe_share: "the crown takes a tenth of the church's coffer each season", heavy: "the crown takes a third of the church's coffer each season" },
+  },
+  investiture: {
+    values: ["church", "crown"],
+    default: "church",
+    score: by({ church: (r) => 0.5 + 0.4 * r.pious, crown: (r) => 0.2 + 0.4 * r.proud + 0.2 * r.greedy }),
+    words: { church: "the church names its own bishops", crown: "the crown names the bishops" },
+  },
   // N58: a concession's lighter taxes, for a while.
   tax_relief: {
     values: ["none", "lowered"],

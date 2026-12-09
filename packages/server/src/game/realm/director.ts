@@ -46,13 +46,13 @@ export const PUSHES_PER_DAY = 3;
  * Pushes that can start a fight (gangs, rebels, tribute, a sword sold to a war) keep realm-wide caps however big the realm: more pushes
  * must not mean more bloodshed (N56's lesson: a 4%-a-day grievance made every place rise and wars follow).
  */
-export const HEAVY: ReadonlySet<string> = new Set(["found_gang", "found_rebels", "tribute", "service", "muster", "rivalry", "bless", "denounce"]);
+export const HEAVY: ReadonlySet<string> = new Set(["found_gang", "found_rebels", "tribute", "service", "muster", "rivalry", "bless", "denounce", "excommunicate", "seize", "mediate", "holy_war"]);
 /** Heavy pushes a kingdom gets a day (N72 decision 2). */
 export const HEAVY_PER_KINGDOM = 1;
 export const HEAVY_PER_DAY = 2;
 /** Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`). */
 export const COOLDOWN_DAYS = 10;
-export const COOLDOWNS: Record<string, number> = { caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30 };
+export const COOLDOWNS: Record<string, number> = { caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30, excommunicate: 96, seize: 96, mediate: 24, holy_war: 240 };
 const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS : (COOLDOWNS[kind] ?? COOLDOWN_DAYS));
 /**
  * Most factions alive at once: past it, nobody founds a new one (splits still happen). N72: 36, was 24, which seed 1 sat at from its

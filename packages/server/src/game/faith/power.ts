@@ -94,10 +94,48 @@ export function churchPowerParts(realm: Realm, faith: string, kingdom: string): 
   };
 }
 
+/** A standing change to a church's power in a kingdom (N76 steps 3-4): a crowning's +5 for the reign, a seizure's -20 and a failed excommunication's -10 for two years. */
+export interface PowerMod {
+  n: number;
+  why: string;
+  /** The day it runs out; none: until it is taken off (a reign's end). */
+  until?: number;
+}
+
+const modsOf = (realm: Realm): Record<string, PowerMod[]> => (((realm.society ??= {}) as { powerMods?: Record<string, PowerMod[]> }).powerMods ??= {});
+
+/** Add a standing change to a church's power in a kingdom. Takes effect at once (the cached power is worked out again). */
+export function addPowerMod(realm: Realm, faith: string, kingdom: string, mod: PowerMod): void {
+  (modsOf(realm)[`${faith}:${kingdom}`] ??= []).push(mod);
+  refreshPower(realm, kingdom);
+}
+
+/** Take off a kingdom's changes of a kind (by their `why` starting with a prefix). */
+export function dropPowerMods(realm: Realm, faith: string, kingdom: string, whyStarts: string): void {
+  const key = `${faith}:${kingdom}`;
+  const all = modsOf(realm);
+  if (!all[key]) return;
+  all[key] = all[key]!.filter((m) => !m.why.startsWith(whyStarts));
+  refreshPower(realm, kingdom);
+}
+
+/** The sum of the changes in force now, and the crown's own hand on the bishops (investiture) when it names them. */
+export function powerMods(realm: Realm, faith: string, kingdom: string, day = realm.day): number {
+  const live = (modsOf(realm)[`${faith}:${kingdom}`] ?? []).filter((m) => m.until === undefined || m.until > day);
+  const k = realm.kingdoms[kingdom];
+  const crownNames = !!k && policyAt(realm, k.capital, "state_faith", day) === faith && policyAt(realm, k.capital, "investiture", day) === "crown";
+  return live.reduce((t, m) => t + m.n, 0) - (crownNames ? 8 : 0);
+}
+
+/** The cached power of a kingdom is worked out again at the next look. */
+export function refreshPower(realm: Realm, kingdom: string): void {
+  delete stateOf(realm).power[kingdom];
+}
+
 /** A church's power in a kingdom, 0..100. */
 export function churchPower(realm: Realm, faith: string, kingdom: string): number {
   const p = churchPowerParts(realm, faith, kingdom);
-  return Math.max(0, Math.min(100, round(p.flock + p.clergy + p.coffer + p.state)));
+  return Math.max(0, Math.min(100, round(p.flock + p.clergy + p.coffer + p.state + powerMods(realm, faith, kingdom))));
 }
 
 /** The church a kingdom's power is read for: its state faith, else the church of its capital. */

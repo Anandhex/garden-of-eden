@@ -35,6 +35,8 @@ const LABELS: Record<string, string> = {
   curfew: "Curfew",
   crackdown: "The watch",
   tax_relief: "Taxes",
+  clergy_tax: "The clergy's coffer",
+  investiture: "The bishops",
 };
 
 /** A faith's name for the state-faith law, or "none". */

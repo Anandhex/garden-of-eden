@@ -14,10 +14,11 @@ import type { WorldStore } from "../db.js";
 import type { Realm } from "../realm/types.js";
 import { addSecret, knowSecret } from "../secrets/model.js";
 import { perDay, seasonDays } from "../weather.js";
+import { crownRealmDay } from "./crown.js";
 import { faithLawsSeason, serviceDay } from "./life.js";
 import { bornDevotion, faithSeason, syncFigureFaith } from "./power.js";
 import { bornPiety, figureDevotion } from "./piety.js";
-import { beliefCell, beliefOf, ensureFaiths, faithFactions, faithOf, faithOfPlace, peekFaith, tenetById, type Reading } from "./model.js";
+import { beliefCell, beliefOf, churchOfKingdom, ensureFaiths, faithFactions, faithOf, faithOfPlace, peekFaith, tenetById, type Reading } from "./model.js";
 
 /**
  * A place's faith on a day (N50): everyone is given the faith of their place (a share of a cult's seat to the cult), a newborn their
@@ -150,7 +151,7 @@ export function seerOf(realm: Realm, k: string): { id: string; name: string } | 
 
 const OMENS_A_YEAR = 2;
 
-export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore, "people">): void {
+export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore, "people" | "social">): void {
   if (!config.society.belief) return;
   const st = faithOf(realm);
   if (Object.keys(st.faiths).length === 0 || day % seasonDays() === 0) ensureFaiths(realm, day);
@@ -173,7 +174,7 @@ export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
       if (!heresy || heresy.why.startsWith("the law of the land since")) k.policy.heresy = { value: "tolerate", since: day, why: "no state faith to defend" };
       continue;
     }
-    const church = faithFactions(realm).find((f) => f.kind === "order" && f.seat && realm.settlements[f.seat]?.kingdom === k.id);
+    const church = churchOfKingdom(realm, k);
     if (church) setPolicy(realm, k.id, "state_faith", church.id, day, `the faith of ${k.name}`, undefined, { quiet: true });
   }
   // N76: the season's sample of each flock, piety, church power and the rulers' faith (before the season's rebukes).
@@ -203,6 +204,8 @@ export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
   }
   // N74: a ruler whose laws go against the church's tenets is rebuked each season.
   faithLawsSeason(realm, day);
+  // N76 steps 3-5: crownings and refusals, bans and seizures, the clergy tax, scandal and schism.
+  crownRealmDay(realm, day, store);
   // Keep the record short.
   st.omens = st.omens.slice(-24);
   st.readings = st.readings.filter((r) => day - r.day < 4 * seasonDays());
