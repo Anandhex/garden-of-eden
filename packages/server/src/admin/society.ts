@@ -4,6 +4,7 @@ import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
 import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
 import { lawLines, type LawLine } from "../game/realm/laws.js";
+import { standingTies } from "../game/realm/ties.js";
 import { directorCardSections } from "./director.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
@@ -229,7 +230,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
   // N74 step 1: every kingdom's laws, and every faith.
-  sections.push(...lawsCardSections(ctx), ...faithsCardSections(ctx));
+  sections.push(...lawsCardSections(ctx), ...faithsCardSections(ctx), ...tiesCardSections(ctx));
   // N72: the director's budgets and pushes, and the quietest places.
   sections.push(...directorCardSections(ctx));
   const faith = peekFaith(realm);
@@ -417,4 +418,24 @@ export function faithsCardSections(ctx: AdminContext): AdminSection[] {
     .filter(([, b]) => b.length > 0)
     .map(([k, b]): Row => [`${k.name}: laws against its faith`, b.map((x) => `${x.key} (${x.tenet})`).join(", ")]);
   return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }];
+}
+
+/** N78 step 1: every pair of standing kingdoms, how each feels about the other and the standing ties behind it, in words. */
+export function tiesCardSections(ctx: AdminContext): AdminSection[] {
+  const realm = ctx.world().realm;
+  if (!realm) return [];
+  const day = ctx.world().day;
+  const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen).sort((a, b) => a.id.localeCompare(b.id));
+  const rows: Row[] = [];
+  for (const [i, a] of ks.entries()) {
+    for (const b of ks.slice(i + 1)) {
+      const view = (x: typeof a, y: typeof a): string => {
+        const t = standingTies(realm, x.id, y.id, day);
+        const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+        return `${x.name} of ${y.name}: ${sign(x.opinion[y.id] ?? 0)}, ties ${sign(t.sum)}${t.parts.length ? ` (${t.parts.map((p) => `${p.words} ${sign(p.n)}`).join(", ")})` : " (nothing between them)"}`;
+      };
+      rows.push([`${a.name} and ${b.name}`, `${view(a, b)}; ${view(b, a)}`]);
+    }
+  }
+  return [{ title: `Kingdoms and each other (N78): ${rows.length} pairs`, rows }];
 }
