@@ -2,7 +2,8 @@ import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/let
 import { heardCallback, offerCallback, tellCallbacks } from "./stories/callbacks.js";
 import { learnAt } from "./realm/feed.js";
 import { overhear } from "./follow/follow.js";
-import { fisherHaul, herbalistHaul } from "./nature/wild.js";
+import { drawFromLand, fisherHaul, herbalistHaul } from "./nature/wild.js";
+import { GROUP_OF_SPECIES } from "./ecology/step.js";
 import { config } from "../config.js";
 import { record, timed } from "../metrics/timing.js";
 import { BudgetedProvider, ModelLedger } from "../llm/budgeted.js";
@@ -599,6 +600,8 @@ export class Town {
   readonly roadCreatures: Record<string, Creature> = {};
   /** Which territory each road creature came out of. */
   readonly roadTerritoryOf = new Map<string, string>();
+  /** Road creatures whose death has been taken off the land's stock (N60), so a second settling doesn't count it again. */
+  private readonly roadDrawn = new Set<string>();
   /** Territories whose people the player has already been told they see. */
   readonly roadSighted = new Set<string>();
   /** Road creatures holding back (a gang waiting on its toll). */
@@ -626,6 +629,14 @@ export class Town {
     const realm = this.world.realm;
     if (!realm) return [];
     const lines: string[] = [];
+    // Wild beasts the player killed (not a pack's: those come off the stock through the pack's log) are taken from the land (N60).
+    for (const c of Object.values(this.roadCreatures)) {
+      const g = c.outcome === "dead" && !this.roadTerritoryOf.has(c.uid) ? GROUP_OF_SPECIES[c.template] : undefined;
+      if (g && !this.roadDrawn.has(c.uid)) {
+        this.roadDrawn.add(c.uid);
+        drawFromLand(this, g, 1);
+      }
+    }
     const byNear = new Map<string, Record<string, Creature>>();
     for (const c of Object.values(this.roadCreatures)) {
       const tid = this.roadTerritoryOf.get(c.uid);

@@ -8,7 +8,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N60: Ecology
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`). Not built: the plan's Voronoi regions of chunks and wild regions (one region a place for now, by its terrain), boar and fox stocks, the player's own kills and gathers drawing the stocks, the browser's tree density, and miners moving to other work when a mine closes.
+**Status:** 🟨 First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`); the rest built 2026-12-09: regions of chunks with wild cells, boar and fox stocks, the player's kills, catches and gatherings drawing the stocks, the tree density the server sends, and miners moving on when a mine closes. Not built: the browser drawing fewer trees from the density (the client does not read `RoadView.trees` yet), and the people rows of a closed mine's miners moving to another mine (they take other work; named figures can move).
 
 **Implementation plan:** [plans/n60-ecology.md](plans/n60-ecology.md)
 
@@ -20,6 +20,11 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Overhunting empties woods; hungry predators come for herds and villages
 - [x] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
 - [x] Stocks visible in the admin view
+- [x] **Regions of chunks (2026-12-09):** `regionIdAt` puts a point on the road map in the region of the nearest place if one stands within a day's walk (1800 tiles), else in a wild cell of 32×32 chunks (`wild:cx:cy`). A wild cell is made when the player first draws on it (from the terrain there, with wider capacity and fuller stocks), and stepped each day by nature alone. Light wildlife reads the region at the spot.
+- [x] **Boar and foxes (2026-12-09):** boar are a prey stock (wolves take some, hunters a little; a boar pack's `cap` follows it); foxes live on small game as wolves on deer, more lightly (small game settles higher with them). Lands saved before are filled in on the next day.
+- [x] **The player's draws (2026-12-09):** a kill (a hunted animal, or a wild beast killed on the road that isn't a pack's), a fish landed and a plant gathered come off the region's stock at their feet (`playerTake`, the season's draws under `player`). A stock under 8% of what the land carries is bare: nothing to hunt, catch or gather there.
+- [x] **Tree density (2026-12-09):** `treeDensityAt` (0.2 to 1) from the region's timber; `RoadView.trees` carries it when the land is cut back. Walkability is never changed.
+- [x] **Miners move on (2026-12-09):** when a mine is worked out, once, its named miners go to the nearest place with ore still in its mine (half, by hashed dice) or take other work; miner people rows become labourers; places with a worked-out mine no longer roll new miners. News says where they went.
 - [x] Tests, README, this roadmap
 
 **What differs from the plan (first cut, 2026-11-30):**

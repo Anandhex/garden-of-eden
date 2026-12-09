@@ -396,6 +396,8 @@ export interface RoadView {
   closed?: string[];
   /** Lost in the wilds (N27): the road bar says so and steps drift (the minimap still shows where they are). */
   lost?: boolean;
+  /** How thick the woods stand here (N60, 0.2..1; only sent when the land has been cut back): the browser draws fewer trees where it is low. Never changes what can be walked. */
+  trees?: number;
   /** Quick walking (N26 Part C2): how many times faster the walk runs in real time now (1 when anything is in view). */
   quiet?: number;
 }

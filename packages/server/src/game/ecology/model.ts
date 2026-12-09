@@ -12,8 +12,8 @@ import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
  */
 
 /** The grouped species and resources a region keeps (plan decision 2). */
-export const PREY = ["deer", "small_game", "fish"] as const;
-export const PREDATORS = ["wolves", "bears"] as const;
+export const PREY = ["deer", "small_game", "fish", "boar"] as const;
+export const PREDATORS = ["wolves", "bears", "foxes"] as const;
 export const RESOURCES = ["timber", "herbs"] as const;
 export type Prey = (typeof PREY)[number];
 export type Predator = (typeof PREDATORS)[number];
@@ -26,20 +26,22 @@ export const GROUPS: readonly Group[] = [...PREY, ...PREDATORS, ...RESOURCES];
  * level the land settles to with its prey at half its capacity (their "carrying" number, see step.ts).
  */
 export const CAPACITY: Record<Terrain, Record<Group, number>> = {
-  forest: { deer: 160, small_game: 120, fish: 50, wolves: 12, bears: 4, timber: 1000, herbs: 80 },
-  valley: { deer: 100, small_game: 130, fish: 100, wolves: 9, bears: 1, timber: 300, herbs: 50 },
-  hills: { deer: 80, small_game: 100, fish: 40, wolves: 6, bears: 6, timber: 400, herbs: 50 },
-  plains: { deer: 70, small_game: 160, fish: 40, wolves: 4, bears: 1, timber: 100, herbs: 40 },
-  coast: { deer: 40, small_game: 100, fish: 200, wolves: 2, bears: 1, timber: 100, herbs: 40 },
-  marsh: { deer: 40, small_game: 90, fish: 120, wolves: 2, bears: 1, timber: 200, herbs: 100 },
+  forest: { deer: 160, small_game: 120, fish: 50, wolves: 12, bears: 4, boar: 40, foxes: 14, timber: 1000, herbs: 80 },
+  valley: { deer: 100, small_game: 130, fish: 100, wolves: 9, bears: 1, boar: 20, foxes: 10, timber: 300, herbs: 50 },
+  hills: { deer: 80, small_game: 100, fish: 40, wolves: 6, bears: 6, boar: 24, foxes: 8, timber: 400, herbs: 50 },
+  plains: { deer: 70, small_game: 160, fish: 40, wolves: 4, bears: 1, boar: 14, foxes: 12, timber: 100, herbs: 40 },
+  coast: { deer: 40, small_game: 100, fish: 200, wolves: 2, bears: 1, boar: 8, foxes: 6, timber: 100, herbs: 40 },
+  marsh: { deer: 40, small_game: 90, fish: 120, wolves: 2, bears: 1, boar: 24, foxes: 5, timber: 200, herbs: 100 },
 };
 
-/** Which pack species is which predator stock (N13's packs are the part of the stock that lives by people). Boars and spiders aren't in the model. */
-export const PACK_GROUP: Record<string, Predator | undefined> = { wolf: "wolves", bear: "bears" };
+/** Which pack species is which predator stock (N13's packs are the part of the stock that lives by people). Boars are a prey stock whose pack follows it; spiders aren't in the model. */
+export const PACK_GROUP: Record<string, Group | undefined> = { wolf: "wolves", bear: "bears", boar: "boar" };
 
 export interface Region {
-  /** The place whose land it is. */
+  /** The place whose land it is (a wild region's key, `wild:cx:cy`, when no place's catchment reaches it). */
   site: string;
+  /** A wild region (no place's catchment): its terrain, and the cell it covers. Wild regions have no people, only nature and the player. */
+  wild?: { terrain: Terrain; cx: number; cy: number };
   /** Stocks now. */
   stock: Record<Group, number>;
   /** Capacities, from the terrain and how much of the forest is left (timber cut lowers deer's). */
@@ -68,6 +70,8 @@ export interface Deposit {
   /** Day the place's prospectors went looking for more (decision 7), and the day the mine was worked out. */
   prospecting?: number;
   closed?: number;
+  /** The miners of a closed mine have been moved on (done once): how many went to another mine and how many to other work here. */
+  movedOn?: { elsewhere: number; here: number };
 }
 
 /** Prospectors sent out by a place whose mine runs low: N63's exploration takes these up. */
@@ -83,6 +87,8 @@ export interface EcologyState {
   regions: Record<string, Region>;
   deposits: Record<string, Deposit>;
   prospects: Prospect[];
+  /** Wild regions (land beyond a day's walk of any place), made when the player first draws on one and stepped daily after (nature only). */
+  wild?: Record<string, Region>;
   /** Daily series kept for the admin and the cycles bound: the realm's total of each stock, one a season's turn (newest last, at most 80). */
   series: Array<{ day: number } & Partial<Record<Group, number>>>;
 }
@@ -122,6 +128,16 @@ export function newRegion(realm: Realm, s: Settlement): Region {
   return { site: s.id, stock, cap, draws: {} };
 }
 
+/** A region saved before a group was modelled (boar, foxes) gets that group's stock and capacity, seeded by the place. */
+export function fillGroups(realm: Realm, r: Region, cap: Record<Group, number>): void {
+  for (const g of GROUPS) {
+    if (r.stock[g] !== undefined && r.cap[g] !== undefined) continue;
+    r.cap[g] = cap[g];
+    const u = unitFor(realm.seed, "eco-start", r.site, g);
+    r.stock[g] = Math.round(cap[g] * (PREDATORS.includes(g as Predator) ? 0.6 + 0.6 * u : RESOURCES.includes(g as Resource) ? 0.8 + 0.2 * u : 0.5 + 0.4 * u) * 10) / 10;
+  }
+}
+
 /** A mine's deposit: big enough that most last a few decades of work (a level-3 mine digs 3 a day), seeded by the place. Hills hold more. */
 export function newDeposit(realm: Realm, s: Settlement): Deposit {
   const u = unitFor(realm.seed, "eco-ore", s.id);
@@ -159,6 +175,7 @@ export function packHunger(realm: Realm, p: Pack): number {
   const g = PACK_GROUP[p.species];
   const r = regionAt(realm, p.near);
   if (!g || !r) return 0;
+  if (g === "boar" || g === "foxes") return 0;
   const prey = r.cap.deer > 0 ? r.stock.deer / r.cap.deer : 1;
   const h = Math.max(0, Math.min(1, 1 - prey / HUNGRY_BELOW));
   return g === "bears" ? h / 2 : h;
@@ -183,13 +200,54 @@ export function timberCost(realm: Realm, site: string): number {
   return share >= 0.3 ? 1 : 1 + (0.3 - share) / 1.2;
 }
 
+/** How far a place's land reaches (tiles): past it the country is wild (no one's catchment), kept as coarse cells. About a day's walk on the road map. */
+export const CATCHMENT = 1800;
+/** A wild region is a block of this many chunks a side (a chunk is 64 tiles). */
+export const WILD_CELL = 32;
+const wildKey = (cx: number, cy: number): string => `wild:${cx}:${cy}`;
+const cellOf = (t: number): number => Math.floor(t / (WILD_CELL * 64));
+
+/**
+ * The region a point on the road map (tiles) falls in, by chunk: the place nearest it, if one stands within a day's walk (the Voronoi of
+ * places, capped), else the wild cell of chunks it lies in. A pure function of the settlements, so nothing needs saving for it.
+ */
+export function regionIdAt(realm: Realm, x: number, y: number): string {
+  const near = nearestPlace(realm, x, y);
+  if (near) {
+    const s = realm.settlements[near]!;
+    if (Math.hypot(tileOf(s.pos.x) - x, tileOf(s.pos.y) - y) <= CATCHMENT) return near;
+  }
+  return wildKey(cellOf(x), cellOf(y));
+}
+
+/** The region record at a point, if it has been made (a place's land from the ecology's first day, a wild cell once someone has drawn on it). Read-only. */
+export function regionAtPoint(realm: Realm, x: number, y: number): Region | undefined {
+  const eco = peekEcology(realm);
+  if (!eco) return undefined;
+  const id = regionIdAt(realm, x, y);
+  return id.startsWith("wild:") ? eco.wild?.[id] : eco.regions[id];
+}
+
+/** A wild region: wide country no one hunts, so its stocks start nearer full than a place's, from its terrain. Seeded by its cell. */
+export function newWildRegion(realm: Realm, cx: number, cy: number, terrain: Terrain): Region {
+  const site = wildKey(cx, cy);
+  const base = CAPACITY[terrain] ?? CAPACITY.valley;
+  const cap = {} as Record<Group, number>;
+  const stock = {} as Record<Group, number>;
+  for (const g of GROUPS) {
+    cap[g] = Math.round(base[g] * 1.3 * 10) / 10;
+    stock[g] = Math.round(cap[g] * (0.7 + 0.3 * unitFor(realm.seed, "eco-start", site, g)) * 10) / 10;
+  }
+  return { site, wild: { terrain, cx, cy }, stock, cap, draws: {} };
+}
+
 /** The nearest place to a point on the realm map (a region is a place's catchment). */
 export function nearestPlace(realm: Realm, x: number, y: number): string | null {
   let best: string | null = null;
   let d = Infinity;
   for (const s of Object.values(realm.settlements)) {
     if (!hasLand(s)) continue;
-    const e = (s.pos.x - x) ** 2 + (s.pos.y - y) ** 2;
+    const e = (tileOf(s.pos.x) - x) ** 2 + (tileOf(s.pos.y) - y) ** 2;
     if (e < d || (e === d && best !== null && s.id < best)) {
       d = e;
       best = s.id;
@@ -205,19 +263,19 @@ export function nearestPlace(realm: Realm, x: number, y: number): string | null 
 export function abundanceAt(realm: Realm, x: number, y: number, kind: { small?: boolean; class: string }): number {
   const eco = peekEcology(realm);
   if (!eco || kind.class !== "beast") return 1;
-  let best: Region | undefined;
-  let d = Infinity;
-  for (const r of Object.values(eco.regions)) {
-    const s = realm.settlements[r.site];
-    if (!s || !hasLand(s)) continue;
-    const e = (tileOf(s.pos.x) - x) ** 2 + (tileOf(s.pos.y) - y) ** 2;
-    if (e < d) {
-      d = e;
-      best = r;
-    }
-  }
+  const best = regionAtPoint(realm, x, y);
   if (!best) return 1;
   const g: Group = kind.small ? "small_game" : "deer";
   // Half full looks as N28 drew it before (its abundance is "an ordinary year"); fuller shows a little more of what's drawn, never more groups.
   return best.cap[g] > 0 ? Math.min(1, best.stock[g] / best.cap[g] / 0.5) : 1;
+}
+
+/**
+ * How thick the woods stand at a point (0.2..1): the timber left in its region against what the land carries. Cleared land shows stumps
+ * and fields in the browser's drawing of trees; it never changes what can be walked. 1 where the ecology isn't running or the land holds no wood.
+ */
+export function treeDensityAt(realm: Realm, x: number, y: number): number {
+  const r = regionAtPoint(realm, x, y);
+  if (!r || r.cap.timber <= 0) return 1;
+  return Math.round(Math.max(0.2, Math.min(1, r.stock.timber / (r.cap.timber * 0.9))) * 100) / 100;
 }
