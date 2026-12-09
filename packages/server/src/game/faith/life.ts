@@ -67,8 +67,10 @@ export function serviceDay(realm: Realm, store: { people: { loadSite(site: strin
   const sum = flock.reduce((t, r) => t + (beliefOf(r)?.devotion ?? 0), 0);
   const tithe = Math.round(sum * TITHE);
   if (tithe > 0) {
-    mint(realm, `f:${faith}`, tithe, `tithes at ${s.name}`, undefined, day);
-    sink(realm, `f:${faith}`, Math.round(tithe * KEEP), `the priest's keep and the temple at ${s.name}`, undefined, day);
+    // Given, not made (§24; N75 step 0, A5): the flock's tithe comes out of what their place earns (rows keep no purse of their own
+    // yet), and a place with nothing to spare gives what it has.
+    const given = transfer(realm, `s:${s.id}`, `f:${faith}`, tithe, `tithes at ${s.name}`, undefined, day);
+    if (given > 0) sink(realm, `f:${faith}`, Math.round(given * KEEP), `the priest's keep and the temple at ${s.name}`, undefined, day);
   }
   // Prayers in hunger: answered by alms within the season, or not.
   if (s.food < FAMINE) {
@@ -208,12 +210,21 @@ export function faithLawsSeason(realm: Realm, day: number): void {
   for (const k of Object.values(realm.kingdoms).sort((a, b) => a.id.localeCompare(b.id))) {
     if (k.fallen || !k.ruler) continue;
     const ruler = realm.figures[k.ruler];
-    const bad = lawsAgainstFaith(realm, k.id, day);
-    if (!ruler?.alive || bad.length === 0) continue;
+    if (!ruler?.alive) continue;
+    // The church gives up on a law this ruler has kept through two rebukes (N75 step 0, A4): it rebuked one king 160 times in a run.
+    const rebuked = ((realm.society ??= {}) as { rebukes?: Record<string, number> }).rebukes ??= {};
+    const bad = lawsAgainstFaith(realm, k.id, day).filter((b) => (rebuked[`${k.id}:${ruler.id}:${b.key}`] ?? 0) < 2);
+    if (bad.length === 0) continue;
     ruler.support = Math.max(-20, (ruler.support ?? 0) - 2 * bad.length);
     tally(realm, "faith_rebukes");
     const church = realm.factions[policyAt(realm, k.capital, "state_faith", day)];
     realmNews(realm, day, k.capital, "faith", `${cap(church?.name ?? "The church")} rebukes ${ruler.name}: the laws of ${k.name} go against ${bad.map((b) => b.tenet).join(" and ")}.`, 4, [church?.name ?? "", ruler.name, k.name].filter(Boolean), { why: "the crown's laws and its faith's tenets disagree" });
+    // A rebuked ruler weighs the law again at once, with the rebuke behind the tenet's own pressure: some give in, most don't.
+    for (const b of bad) {
+      rebuked[`${k.id}:${ruler.id}:${b.key}`] = (rebuked[`${k.id}:${ruler.id}:${b.key}`] ?? 0) + 1;
+      const want = TENET_LAWS[b.tenet]?.find((r) => r.key === b.key)?.value;
+      if (want) decidePolicy(realm, k.id, b.key, day, `rebuke:${day}`, { [want]: 0.2 }, `${ruler.name} heeded ${church?.name ?? "the church"}'s rebuke`);
+    }
   }
 }
 

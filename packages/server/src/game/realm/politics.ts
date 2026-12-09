@@ -252,7 +252,8 @@ export function install(realm: Realm, s: Settlement, f: Figure, day: number): vo
   if (crown) {
     const fac = realm.factions[crown.crown];
     if (fac && f.faction !== fac.id) join(realm, f, fac);
-    if (s.kind === "capital") {
+    // By id, not by kind: other peoples' kingdoms are seated in a hold made as a town (N75 step 0, A3).
+    if (crown.capital === s.id) {
       crown.ruler = f.id;
       if (fac) fac.leader = f.id;
     }

@@ -271,7 +271,10 @@ export function maybeSplit(realm: Realm, fac: RealmFaction, day: number, rng: Rn
 export function split(realm: Realm, fac: RealmFaction, rebel: Figure, day: number, rng: Rng, why: string): RealmFaction {
   const kind: FactionKind = fac.kind === "crown" ? "rebels" : fac.kind;
   const followers = membersOf(realm, fac).filter((f) => f.id !== rebel.id && f.id !== fac.leader && !f.talks && f.loyalty < 0.5 && rng() < 0.6);
-  const seat = rebel.home ?? fac.seat;
+  // A crown's breakaway rises in its own kingdom: one seated in another kingdom's capital was fought by that kingdom, and a win there
+  // freed that capital under its own king (N75 step 0, A1). Away from home, they gather at the crown's seat.
+  const home = rebel.home ? realm.settlements[rebel.home] : undefined;
+  const seat = fac.kind === "crown" && home?.kingdom !== fac.kingdom ? fac.seat : (rebel.home ?? fac.seat);
   const out = foundFaction(realm, rng, { kind, ...(fac.trade ? { trade: fac.trade } : {}), founder: rebel, seat, creed: fac.kind === "crown" ? `a new rule, under ${rebel.name}` : `${fac.creed}, done right`, why, parent: fac.id }, day);
   for (const f of followers) join(realm, f, out);
   transfer(realm, `f:${fac.id}`, `f:${out.id}`, Math.round(fac.wealth * 0.3), "the split", undefined, day);

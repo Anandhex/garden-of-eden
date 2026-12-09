@@ -96,6 +96,8 @@ export const faithFactions = (realm: Realm): RealmFaction[] => Object.values(rea
 export function ensureFaiths(realm: Realm, day: number): FaithState {
   const st = faithOf(realm);
   if (!config.society.belief) return st;
+  // Cults are founded with the realm, not kept up by quota (N75 step 0, A6): one town had thirteen founded and dissolved in twenty years.
+  const firstDay = Object.keys(st.faiths).length === 0;
   const used = new Set(Object.values(realm.factions).map((f) => f.leader));
   const founderAt = (site: string) =>
     Object.values(realm.figures)
@@ -119,7 +121,7 @@ export function ensureFaiths(realm: Realm, day: number): FaithState {
   // A cult or two, in towns away from the capitals.
   const towns = Object.values(realm.settlements).filter((s) => !s.way && !s.abandoned && (s.kind === "town" || s.kind === "village") && !Object.values(realm.kingdoms).some((k) => k.capital === s.id)).sort((a, b) => a.id.localeCompare(b.id));
   const cults = faithFactions(realm).filter((f) => f.kind === "cult").length;
-  for (let i = cults; i < 2 && towns.length > 0; i++) {
+  for (let i = cults; firstDay && i < 2 && towns.length > 0; i++) {
     const s = towns[Math.floor(unitFor(realm.seed, "cult-town", i) * towns.length)]!;
     const founder = founderAt(s.id);
     if (!founder) continue;

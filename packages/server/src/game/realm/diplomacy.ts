@@ -11,8 +11,9 @@ import { addDeed, addRenown, titled } from "./figures.js";
 import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
-import type { Party, Realm, Settlement, Treaty, TreatyKind, War } from "./types.js";
+import type { Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
 import { sendArrival } from "./arrivals.js";
+import { install } from "./politics.js";
 import { brokeOath } from "../office/epithets.js";
 import { memberCount } from "../office/members.js";
 import { callerOf, captainOf, conquered, factionOfParty, sackedSurrendered, ventureOutcome } from "../office/ventures.js";
@@ -454,6 +455,34 @@ function capture(realm: Realm, s: Settlement, kingdom: string, day: number): voi
   realmNews(realm, day, s.id, "war", `${s.name} has fallen to ${realm.kingdoms[kingdom]!.name}${from ? `, taken from ${realm.kingdoms[from]?.name ?? from}` : ""}.`, 8, [s.name, realm.kingdoms[kingdom]!.name], { why: "its defenders lost the war" });
 }
 
+/**
+ * Rebels who won their war at their kingdom's own capital take the throne (N75 step 0, A2): their leader is installed as ruler, the old ruler
+ * is driven out (alive, to the nearest other kingdom's capital, or nowhere), and the band is folded into the crown. Returns false when it is
+ * not that case (the seat is not a standing kingdom's capital, or the band has no leader left), and the old breakaway runs instead.
+ */
+export function takeThrone(realm: Realm, f: RealmFaction, seat: Settlement, day: number): boolean {
+  const k = seat.kingdom ? realm.kingdoms[seat.kingdom] : undefined;
+  const lead = f.leader ? realm.figures[f.leader] : undefined;
+  if (!k || k.fallen || k.capital !== seat.id || !lead?.alive) return false;
+  const old = k.ruler ? realm.figures[k.ruler] : undefined;
+  if (old?.alive && old.id !== lead.id) {
+    const refuge = Object.values(realm.kingdoms).filter((o) => o.id !== k.id && !o.fallen && realm.settlements[o.capital]?.kingdom === o.id).sort((a, b) => distance(realm, a.capital, seat.id) - distance(realm, b.capital, seat.id) || a.id.localeCompare(b.id))[0];
+    old.home = refuge?.capital ?? null;
+    old.role = "noble";
+    addRenown(old, -10);
+    addDeed(old, `was driven from the throne of ${k.name} by ${lead.name}`);
+    if (seat.leader === old.id) seat.leader = null;
+  }
+  install(realm, seat, lead, day);
+  addRenown(lead, 15);
+  addDeed(lead, `took the throne of ${k.name}`);
+  f.dissolved = day;
+  f.mergedInto = k.crown;
+  tally(realm, "thrones_taken");
+  realmNews(realm, day, seat.id, "succession", `${lead.name} has taken the throne of ${k.name}${old && old.id !== lead.id ? ` from ${old.name}, who fled${old.home ? ` to ${realm.settlements[old.home]?.name ?? "abroad"}` : ""}` : ""}.`, 9, [lead.name, k.name, ...(old ? [old.name] : [])], { why: `${f.name} won its war against the crown` });
+  return true;
+}
+
 /** Peace: the loser pays tribute, and both swear not to fight for a while. */
 export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | "defenders" | "none", why: string): void {
   if (w.end !== undefined) return;
@@ -476,7 +505,9 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
     if (!f) continue;
     const won = (winner === "attackers" && p === a) || (winner === "defenders" && p === d);
     const seat = f.seat ? realm.settlements[f.seat] : undefined;
-    if (won && seat && seat.kingdom) {
+    if (won && seat && seat.kingdom && takeThrone(realm, f, seat, day)) {
+      // A rising at the capital that won: its leader is crowned, not the capital set free under its own king (N75 step 0, A2).
+    } else if (won && seat && seat.kingdom) {
       const crown = realm.kingdoms[seat.kingdom];
       if (crown) crown.opinion[`free:${seat.id}`] = -60;
       seat.kingdom = null;
