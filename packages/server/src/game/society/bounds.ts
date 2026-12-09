@@ -14,6 +14,7 @@ import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { peekExplore } from "../explore/model.js";
+import { standingTies } from "../realm/ties.js";
 import { peekKingdoms, standing } from "../kingdoms/model.js";
 import { config } from "../../config.js";
 import type { PlayerState } from "../../npc/types.js";
@@ -31,6 +32,9 @@ export interface SocietyBound {
   ok: boolean;
   detail: string;
 }
+
+/** Wars in a decade, the mean of realm-only seeds 1-5 before the ties (N78): seeds 1-5 gave 8, 4, 13, 7 and 20 (mean 10.4); with the ties 8, 4, 16, 7 and 20 (+6%). The check allows +20% and one war. */
+const BASELINE_WARS = 10.4;
 
 export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBound[] {
   const day = realm.day;
@@ -247,6 +251,23 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     out.push({ name: "roads-finish", phase: "N63", ok: stuck.length === 0, detail: `${Object.values(ex.finds).filter((f) => f.road).length} roads built to finds, ${stuck.length} overdue` });
   }
   // ---- N64 ----
+  // ---- N78 ----
+  {
+    const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen);
+    const atWar = (id: string) => realm.wars.some((w) => w.end === undefined && [...w.attackers, ...w.defenders].includes(`k:${id}`));
+    let worst = { gap: 0, pair: "" };
+    let pairs = 0;
+    for (const a of ks) for (const b of ks) {
+      if (a === b || atWar(a.id) || atWar(b.id)) continue;
+      pairs++;
+      const gap = Math.abs((a.opinion[b.id] ?? 0) - standingTies(realm, a.id, b.id, day).sum);
+      if (gap > worst.gap) worst = { gap, pair: `${a.name} of ${b.name}` };
+    }
+    out.push({ name: "ties-explain-opinion", phase: "N78", ok: worst.gap <= 30, detail: `${pairs} pairs outside war; the furthest from its ties is ${worst.pair || "none"} by ${Math.round(worst.gap)}` });
+    const wars = realm.stats.wars ?? 0;
+    const perDecade = wars / Math.max(0.1, years / 10);
+    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; baseline ${BASELINE_WARS} +20%)` });
+  }
   const nk = peekKingdoms(realm);
   if (nk) {
     const now = standing(realm);

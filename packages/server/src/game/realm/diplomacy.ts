@@ -12,6 +12,7 @@ import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
 import type { Party, Realm, Settlement, Treaty, TreatyKind, War } from "./types.js";
+import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
 import { sendArrival } from "./arrivals.js";
 import { brokeOath } from "../office/epithets.js";
 import { memberCount } from "../office/members.js";
@@ -390,11 +391,15 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
     }
   }
   // Kingdoms rest when not fighting; opinions drift back.
+  tiesSeason(realm, day);
   for (const k of Object.values(realm.kingdoms)) {
     if (!warOf(realm, `k:${k.id}`)) k.weariness = Math.max(0, k.weariness - 1.5);
     for (const o of Object.keys(k.opinion)) {
       const trade = treatiesBetween(realm, [`k:${k.id}`], [`k:${o}`], day, ["trade"]).length > 0;
-      k.opinion[o] = Math.max(-100, Math.min(100, k.opinion[o]! + (trade ? 0.4 : 0) + (k.opinion[o]! < 0 ? 0.3 : k.opinion[o]! > 0 ? -0.2 : 0)));
+      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds.
+      const rest = realm.kingdoms[o] && !k.fallen && !realm.kingdoms[o]!.fallen ? restingOpinion(realm, k.id, o, day) : 0;
+      const at = k.opinion[o]!;
+      k.opinion[o] = Math.max(-100, Math.min(100, at + (trade ? 0.4 : 0) + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
     }
   }
   declareWars(realm, day, rng);
@@ -451,6 +456,7 @@ function capture(realm: Realm, s: Settlement, kingdom: string, day: number): voi
   // The ruler who took it is a conqueror (N69).
   conquered(realm, callerOf(realm, `k:${kingdom}`), s.name, day);
   tally(realm, "captured");
+  noteCapture(realm, kingdom, from, day);
   realmNews(realm, day, s.id, "war", `${s.name} has fallen to ${realm.kingdoms[kingdom]!.name}${from ? `, taken from ${realm.kingdoms[from]?.name ?? from}` : ""}.`, 8, [s.name, realm.kingdoms[kingdom]!.name], { why: "its defenders lost the war" });
 }
 
