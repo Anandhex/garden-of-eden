@@ -152,7 +152,7 @@ describe("N26 Part E: why people travel", () => {
       if (j.kind === "migrants" || j.kind === "refugees") continue;
       for (const t of j.party) {
         const r = store.people.get(t.person);
-        if (r) expect(["serf", "slave"]).not.toContain(r.cls);
+        if (r) expect(["serf", "slave"], `${j.kind} ${j.purpose} ${r.name} ${r.job}`).not.toContain(r.cls);
       }
     }
   });

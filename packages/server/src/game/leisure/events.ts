@@ -207,8 +207,9 @@ function callKnights(realm: Realm, store: WorldStore, ev: LeisureEvent, day: num
   });
   const l = leisureOf(realm);
   // A knight's squire rides with them (retinue.ts), from the knight's own place; a place with no youngster fit sends the knight alone.
+  const riding = new Set(going.slice(0, TOURNEY.most).map(({ r }) => r.id));
   const squireFor = (r: PersonRow): PersonRow | null => {
-    const sq = squireOf(realm, store, l, r, rowsAt.get(r.site) ?? [], day);
+    const sq = squireOf(realm, store, l, r, rowsAt.get(r.site) ?? [], day, riding);
     if (sq) (ev.squires ??= {})[r.id] = sq.id;
     return sq;
   };
@@ -398,7 +399,7 @@ export function holdTournament(realm: Realm, store: WorldStore, ev: LeisureEvent
     const killed = res.deaths.map((id) => store.people.get(id)?.name).filter(Boolean) as string[];
     const renown = store.people.get(champion.id)?.renown ?? 0;
     res.news = `${champion.name} of ${home} is champion of the tournament at ${s.name}${killed.length > 0 ? `; ${killed.join(" and ")} died in the lists` : ""}${heraldName ? `; ${heraldName}, the herald, cried it through the town` : ""}.`;
-    realmNews(realm, day, ev.site, "tournament", res.news, Math.min(9, 6 + Math.floor(renown / 40)), [champion.name, s.name, home, ...killed]);
+    realmNews(realm, day, ev.site, "tournament", res.news, Math.min(9, 6 + Math.floor(renown / 40)), [champion.name, s.name, home, ...killed, ...(heraldName ? [heraldName] : [])]);
     // The beaten in the final may take it hard.
     const final = res.games.filter((g) => g.game === "joust").at(-1);
     const loser = final?.entrants.find((id) => id !== champion.id && !dead.has(id));
