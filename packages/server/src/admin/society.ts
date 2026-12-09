@@ -146,7 +146,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   if (offer) rows.push(["Crown offered (N64)", `to the player's band ${realm.factions[offer.faction]?.name ?? offer.faction}, day ${offer.day}${offer.declined !== undefined ? `; refused day ${offer.declined}` : ""}`]);
   for (const d of (peekDisasters(realm)?.list ?? []).filter((x) => x.site === site).slice(-6)) rows.push([`Disaster (N62): ${d.kind}`, `day ${d.day}, ${d.cause}${d.burned ? `: ${d.burned.length} buildings burned (${d.houses} homes)` : ""}${d.dead ? `, ${d.dead} dead` : ""}${d.arson ? `; arson by ${d.arson.by === "player" ? "the player" : d.arson.name}` : ""}${d.roads ? `; roads shut to day ${d.ended}: ${d.roads.join(", ")}` : ""}${d.trapped || d.trappedCount !== undefined ? `; trapped ${d.trapped?.length ?? "?"}, rescued ${d.rescued?.length ?? 0}, lost ${d.lost?.length ?? 0}` : ""}${d.moved && d.moved.length > 0 ? `; ${d.moved.reduce((n, m) => n + m.ids.length, 0)} burned out went to ${d.moved.map((m) => `${realm.settlements[m.to]?.name ?? m.to}${m.kin ? " (kin)" : ""}`).join(", ")}` : ""}${d.relief ? ("coin" in d.relief ? `; relief from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}` : `; no help from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}`) : ""}`]);
   const ore = peekEcology(realm)?.deposits[site];
-  if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
+  if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}${ore.movedOn ? `; miners moved on: ${ore.movedOn.elsewhere} to another mine, ${ore.movedOn.here} to other work` : ""}`]);
   rows.push(...unrestPlaceRows(ctx, site));
   rows.push(...magicPlaceRows(ctx, site));
   // Stage 7: songs sung here, a name from a legend, how it sees the player, what the player knows of it (N65–N68).
@@ -183,8 +183,10 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     sections.push({
       title: `Nature (N60): ${regions.length} lands, emptiest first`,
       rows: [
-        ...eco.series.slice(-8).map((p): Row => [`Day ${p.day}`, `deer ${p.deer}, small game ${p.small_game}, wolves ${p.wolves}, bears ${p.bears}, fish ${p.fish}, timber ${p.timber}, herbs ${p.herbs}`]),
+        ...eco.series.slice(-8).map((p): Row => [`Day ${p.day}`, `deer ${p.deer}, small game ${p.small_game}, boar ${p.boar ?? 0}, wolves ${p.wolves}, bears ${p.bears}, foxes ${p.foxes ?? 0}, fish ${p.fish}, timber ${p.timber}, herbs ${p.herbs}`]),
         ...regions.slice(0, 25).map((r): Row => [placeName(r.site), regionWords(r), `place:${r.site}`]),
+        ...Object.values(eco.wild ?? {}).sort((x, y) => (x.site < y.site ? -1 : 1)).slice(0, 15).map((r): Row => [`Wild land ${r.wild?.terrain ?? ""} (${r.site.slice(5)})`, `${regionWords(r)}${r.draws["player"] ? `; the player took ${Math.round(r.draws["player"])} this season` : ""}`]),
+        ...Object.values(eco.regions).filter((r) => (r.draws["player"] ?? 0) > 0).slice(0, 10).map((r): Row => [`The player's draws, ${placeName(r.site)}`, `${Math.round(r.draws["player"]!)} taken this season`, `place:${r.site}`]),
         ...Object.values(eco.deposits).filter((d) => d.prospecting !== undefined).map((d): Row => [`Mine, ${placeName(d.site)}`, `${d.ore} of ${d.start} ore left${d.closed !== undefined ? ", worked out" : ", prospectors out"}`, `place:${d.site}`]),
       ],
     });

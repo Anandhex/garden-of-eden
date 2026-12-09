@@ -1,10 +1,12 @@
+import { tileOf } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import { residents } from "../realm/figures.js";
 import { realmNews, tally } from "../realm/log.js";
-import type { Pack, Realm, Settlement } from "../realm/types.js";
+import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
 import { perDay, seasonDays, seasonOf, yearNo, type Season } from "../weather.js";
 import { inDrought } from "../disaster/model.js";
-import { capacityOf, ecologyOf, peekEcology, GROUPS, hasLand, newDeposit, newRegion, PACK_GROUP, packsOf, type Deposit, type EcologyState, type Group, type Region } from "./model.js";
+import type { WorldStore } from "../db.js";
+import { capacityOf, ecologyOf, fillGroups, peekEcology, regionIdAt, GROUPS, hasLand, newDeposit, newRegion, newWildRegion, PACK_GROUP, packsOf, type Deposit, type EcologyState, type Group, type Region } from "./model.js";
 
 /**
  * The ecology's day (N60), for the whole realm: run by society/day.ts after the beasts' day. For each place's land:
@@ -29,6 +31,9 @@ export const RATES = {
   fish: { r: 2 },
   herbs: { r: 2 },
   bears: { r: 0.5 },
+  /** Boar: logistic, a wolf takes some. Foxes: like the wolves but on small game, and lighter on it (small game settles higher with them than with wolves). */
+  boar: { r: 2.5, alpha: 0.5 },
+  foxes: { beta: 4, mu: 3, alpha: 0.15 },
   /** Woods regrow over decades (coppice and seedlings), far slower than they're cut near a city. */
   timber: { r: 0.3 },
   /** Game wanders in from the wild beyond: a trickle back into emptied land (as a share of capacity a year). */
@@ -55,7 +60,12 @@ export interface EcoCtx {
   season: Season;
 }
 
-export function ecologyDay(realm: Realm, day: number): void {
+export interface EcologyOptions {
+  /** The people rows, so a closed mine's miners are moved on in them too. */
+  store?: WorldStore;
+}
+
+export function ecologyDay(realm: Realm, day: number, opts: EcologyOptions = {}): void {
   const eco = ecologyOf(realm);
   const ctx: EcoCtx = { day, season: seasonOf(day) };
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
@@ -63,13 +73,21 @@ export function ecologyDay(realm: Realm, day: number): void {
     const r = (eco.regions[s.id] ??= newRegion(realm, s));
     if (day % seasonDays() === 0) r.draws = {};
     updateCapacity(r, s, inDrought(realm, s.id, yearNo(day)));
+    fillGroups(realm, r, r.cap);
     const packs = packsOf(realm, s.id);
     packLosses(r, packs, day);
     natureDay(r, unitFor(realm.seed, "eco", s.id, day), ctx);
     peopleDraw(realm, r, s, ctx);
     linkPacks(r, packs);
     noteLows(r, day);
-    mineDay(realm, eco, s, day);
+    mineDay(realm, eco, s, day, opts);
+  }
+  // Wild regions (made when the player first drew on one): nature only, no people.
+  for (const key of Object.keys(eco.wild ?? {}).sort()) {
+    const w = eco.wild![key]!;
+    if (day % seasonDays() === 0) w.draws = {};
+    natureDay(w, unitFor(realm.seed, "eco", key, day), ctx);
+    noteLows(w, day);
   }
   if (day % seasonDays() === 0) {
     const totals: { day: number } & Partial<Record<Group, number>> = { day };
@@ -104,7 +122,14 @@ export function natureDay(r: Region, noise: number, ctx: Pick<EcoCtx, "season">)
   // A pair wanders back into empty woods with deer in them (as packsDay's do).
   if (cap.wolves > 0 && stock.wolves < 0.5 && x > 0.6 && noise < 0.02) stock.wolves = 2;
   const s = cap.small_game > 0 ? stock.small_game / cap.small_game : 0;
-  stock.small_game = clampStock(cap.small_game * (s + perDay(RATES.smallGame.r * PREY_SEASON[ctx.season] * n * s * (1 - s) - RATES.smallGame.alpha * s * y - winter * s * 0.5 + RATES.inflow * (1 - s))), cap.small_game);
+  const z = cap.foxes > 0 ? stock.foxes / cap.foxes : 0;
+  stock.small_game = clampStock(cap.small_game * (s + perDay(RATES.smallGame.r * PREY_SEASON[ctx.season] * n * s * (1 - s) - RATES.smallGame.alpha * s * y - RATES.foxes.alpha * s * z - winter * s * 0.5 + RATES.inflow * (1 - s))), cap.small_game);
+  // Foxes live on small game as wolves do on deer; a pair finds their way back to bare ground with game in it.
+  stock.foxes = clampStock(cap.foxes * (z + perDay(RATES.foxes.beta * PRED_SEASON[ctx.season] * s * z - RATES.foxes.mu * z)), cap.foxes * 1.5);
+  if (cap.foxes > 0 && stock.foxes < 0.5 && s > 0.6 && noise < 0.02) stock.foxes = 2;
+  // Boar: they breed in the spring woods, wolves take some, the winter takes some.
+  const b = cap.boar > 0 ? stock.boar / cap.boar : 0;
+  stock.boar = clampStock(cap.boar * (b + perDay(RATES.boar.r * PREY_SEASON[ctx.season] * n * b * (1 - b) - RATES.boar.alpha * b * y - winter * b * 0.5 + RATES.inflow * (1 - b))), cap.boar);
   stock.fish = logistic(stock.fish, cap.fish, RATES.fish.r * n, true);
   stock.herbs = logistic(stock.herbs, cap.herbs, RATES.herbs.r * PREY_SEASON[ctx.season] * n, true);
   stock.bears = logistic(stock.bears, cap.bears, RATES.bears.r * PRED_SEASON[ctx.season], false);
@@ -156,6 +181,7 @@ function peopleDraw(realm: Realm, r: Region, s: Settlement, ctx: EcoCtx): void {
   const hunters = (residents(realm, s.id).filter((f) => f.role === "hunter").length + pop * SHARE.hunter) * press;
   take(r, "deer", hunters * TAKE.hunter * 0.6 * share(r, "deer"), "hunted");
   take(r, "small_game", hunters * TAKE.hunter * 0.4 * share(r, "small_game"), "hunted");
+  take(r, "boar", hunters * TAKE.hunter * 0.1 * share(r, "boar"), "hunted");
   take(r, "fish", pop * SHARE.fisher * TAKE.fisher * share(r, "fish"), "fished");
   take(r, "herbs", pop * SHARE.herbalist * TAKE.herbalist * share(r, "herbs"), "gathered");
   // Fuel (more in winter) and timber for what is being built.
@@ -167,7 +193,7 @@ function peopleDraw(realm: Realm, r: Region, s: Settlement, ctx: EcoCtx): void {
 
 const share = (r: Region, g: Group): number => (r.cap[g] > 0 ? Math.min(1, r.stock[g] / r.cap[g]) : 0);
 
-function take(r: Region, g: Group, n: number, why: string): void {
+export function take(r: Region, g: Group, n: number, why: string): void {
   if (n <= 0) return;
   const k = Math.min(r.stock[g], n);
   r.stock[g] = Math.round((r.stock[g] - k) * 1000) / 1000;
@@ -186,17 +212,21 @@ function noteLows(r: Region, day: number): void {
 }
 
 /** A mine draws its deposit down: low, its prospectors go looking (N63); empty, it's worked out. */
-function mineDay(realm: Realm, eco: EcologyState, s: Settlement, day: number): void {
+function mineDay(realm: Realm, eco: EcologyState, s: Settlement, day: number, opts: EcologyOptions = {}): void {
   const lv = s.buildings.mine ?? 0;
   if (lv <= 0 && !eco.deposits[s.id]) return;
   const d: Deposit = (eco.deposits[s.id] ??= newDeposit(realm, s));
+  // A mine worked out before this was built (or whose miners were left): they move on once.
+  if (d.ore <= 0 && d.closed !== undefined && !d.movedOn) minersMoveOn(realm, s, d, opts);
   if (lv <= 0 || d.ore <= 0) return;
   d.ore = Math.max(0, d.ore - lv * TAKE.oreByLevel);
   if (d.ore < d.start * PROSPECT_AT && d.prospecting === undefined) sendProspectors(realm, eco, s, d, day);
   if (d.ore <= 0) {
     d.closed = day;
     tally(realm, "mines_worked_out");
-    realmNews(realm, day, s.id, "mine", `The mine at ${s.name} is worked out: the last of the ore is gone, and the miners must find other work.`, 5, [s.name]);
+    const moved = minersMoveOn(realm, s, d, opts);
+    const where = moved.to.length > 0 ? ` ${moved.elsewhere} of the miners have gone to dig at ${moved.to.slice(0, 2).join(" and ")}${moved.here > 0 ? ", the rest to other work" : ""}.` : moved.here > 0 ? ` ${moved.here} of the miners have taken other work.` : "";
+    realmNews(realm, day, s.id, "mine", `The mine at ${s.name} is worked out: the last of the ore is gone, and the miners must find other work.${where}`, 5, [s.name]);
   }
 }
 
@@ -220,5 +250,74 @@ const peekRegions = (realm: Realm) => peekEcology(realm)?.regions;
 
 /** Overhunting and the like, for tests and the admin: a region's stocks in words. */
 export function regionWords(r: Region): string {
-  return GROUPS.map((g) => `${g.replace("_", " ")} ${Math.round(r.stock[g])}/${Math.round(r.cap[g])}`).join(", ");
+  return GROUPS.map((g) => `${g.replace("_", " ")} ${Math.round(r.stock[g] ?? 0)}/${Math.round(r.cap[g] ?? 0)}`).join(", ");
 }
+
+/** Within this many tiles a closed mine's miners will walk to dig somewhere else (about a day and a half's walk). */
+export const MINERS_RANGE = 3200;
+
+/**
+ * The miners of a mine that has run out move on, once: named miners (figures; and people rows where the place's people are rows) go to
+ * the nearest place with a mine still giving ore, if one is in reach and the dice say so (half of them), the rest to other work (labourers).
+ * Nobody is made up: it's the miners already there. Returns how many went where.
+ */
+export function minersMoveOn(realm: Realm, s: Settlement, d: Deposit, opts: EcologyOptions = {}): { elsewhere: number; here: number; to: string[] } {
+  const out = { elsewhere: 0, here: 0, to: [] as string[] };
+  const day0 = d.closed ?? 0;
+  const dests = Object.values(realm.settlements)
+    .filter((o) => o.id !== s.id && !o.abandoned && !o.nomadic && (o.buildings.mine ?? 0) > 0 && (peekEcology(realm)?.deposits[o.id]?.ore ?? 1) > 0)
+    .map((o) => ({ o, d: Math.hypot(tileOf(o.pos.x) - tileOf(s.pos.x), tileOf(o.pos.y) - tileOf(s.pos.y)) }))
+    .filter((x) => x.d <= MINERS_RANGE)
+    .sort((a, b) => a.d - b.d || (a.o.id < b.o.id ? -1 : 1));
+  const dest = dests[0]?.o;
+  const goes = (id: string) => dest !== undefined && unitFor(realm.seed, "miner-moves", id, day0) < 0.5;
+  for (const f of Object.values(realm.figures).filter((x) => x.alive && x.home === s.id && x.role === "miner").sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (goes(f.id)) {
+      f.home = dest!.id;
+      out.elsewhere++;
+      if (!out.to.includes(dest!.name)) out.to.push(dest!.name);
+    } else {
+      f.role = "commoner";
+      out.here++;
+    }
+  }
+  if (opts.store) {
+    for (const r of opts.store.people.loadSite(s.id, "coarse") as Array<{ id: string; job: string; death: number | null; away?: unknown; captive?: unknown }>) {
+      if (r.job !== "miner" || r.death !== null) continue;
+      opts.store.people.update(r.id, { job: "labourer" });
+      out.here++;
+    }
+  }
+  d.movedOn = { elsewhere: out.elsewhere, here: out.here };
+  if (out.elsewhere + out.here > 0) tally(realm, "miners_moved_on", out.elsewhere + out.here);
+  return out;
+}
+
+/**
+ * The player takes from the land (a kill, a catch, a gathering) at a point on the road map (tiles): it comes off the stock of the region
+ * there, a place's or a wild cell's (made on the first draw, from the terrain the caller reads). Returns the share of the stock left, or
+ * null when the ecology isn't running there.
+ */
+export function playerTake(realm: Realm, x: number, y: number, g: Group, n: number, terrain?: Terrain): number | null {
+  const eco = peekEcology(realm);
+  if (!eco || n <= 0) return null;
+  const id = regionIdAt(realm, x, y);
+  let r = id.startsWith("wild:") ? eco.wild?.[id] : eco.regions[id];
+  if (!r && id.startsWith("wild:") && terrain) {
+    const [, cx, cy] = id.split(":");
+    r = ((eco.wild ??= {})[id] = newWildRegion(realm, Number(cx), Number(cy), terrain));
+  }
+  if (!r) return null;
+  take(r, g, n, "player");
+  const t = r.draws;
+  t["player_" + g] = Math.round(((t["player_" + g] ?? 0) + n) * 100) / 100;
+  tally(realm, "player_draws", n);
+  return r.cap[g] > 0 ? r.stock[g] / r.cap[g] : 0;
+}
+
+/** What each of the animals a player can take is, in the model (species ids of the nature book and the road creatures'). */
+export const GROUP_OF_SPECIES: Record<string, Group> = {
+  red_deer: "deer", roe_deer: "deer", deer: "deer", wild_goat: "deer", goat: "deer",
+  hare: "small_game", rabbit: "small_game", partridge: "small_game", pheasant: "small_game", wood_pigeon: "small_game",
+  boar: "boar", fox: "foxes", wolf: "wolves", bear: "bears",
+};
