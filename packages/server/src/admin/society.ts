@@ -4,6 +4,8 @@ import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
 import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
 import { lawLines, type LawLine } from "../game/realm/laws.js";
+import { churchOf, churchPower, churchPowerParts, peekSample, pietyWords } from "../game/faith/power.js";
+import { pietyOf } from "../game/faith/piety.js";
 import { directorCardSections } from "./director.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
@@ -368,7 +370,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
 }
 
 /** A law the kingdom was made with (written down on its first day), not one changed since. */
-const bornLaw = (l: LawLine): boolean => !l.why || l.why.startsWith("the law of the land since") || l.why.startsWith("the faith of ");
+const bornLaw = (l: LawLine): boolean => !l.why || l.why.startsWith("the law of the land since") || l.why.startsWith("the faith of ") || l.why.includes("keeps no faith of its own");
 const lawSince = (l: LawLine): string => (l.since === undefined || !l.why ? "" : bornLaw(l) ? " (since the kingdom began)" : ` (since day ${l.since}: ${l.why})`);
 
 /** "Laws of the realm" (N74 step 1): every kingdom's laws in words, one section a kingdom, with since, until and why where written down. */
@@ -416,5 +418,20 @@ export function faithsCardSections(ctx: AdminContext): AdminSection[] {
     .map((k) => [k, lawsAgainstFaith(realm, k.id, ctx.world().day)] as const)
     .filter(([, b]) => b.length > 0)
     .map(([k, b]): Row => [`${k.name}: laws against its faith`, b.map((x) => `${x.key} (${x.tenet})`).join(", ")]);
-  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }];
+  // N76: each kingdom's piety and the power of its church, with the parts it is made of.
+  const power: Row[] = Object.values(realm.kingdoms)
+    .filter((k) => !k.fallen)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((k): Row => {
+      const piety = pietyOf(realm, k.id);
+      const state = policyOf(realm, k.id, "state_faith", day);
+      const church = churchOf(realm, k, day);
+      const sample = peekSample(realm, k.id);
+      const head = `piety ${piety.toFixed(2)} (${pietyWords(piety)})${sample && sample.drivers.length > 0 ? `, lately moved by ${sample.drivers.join(", ")}` : ""}`;
+      if (!church) return [k.name, `${head}; no church there`, `place:${k.capital}`];
+      const p = churchPowerParts(realm, church, k.id);
+      const name = realm.factions[church]?.name ?? church;
+      return [k.name, `${head}; ${state === "none" ? `keeps no state faith (its people's church: ${name})` : `state faith ${name}`}; church power ${Math.round(churchPower(realm, church, k.id))} of 100: flock ${p.flock}, clergy and temples ${p.clergy}, coffer ${p.coffer}, state faith ${p.state}`, `place:${k.capital}`];
+    });
+  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }, { title: "Church power and piety by kingdom (N76)", rows: power }];
 }
