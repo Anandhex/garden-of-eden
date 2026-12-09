@@ -5,6 +5,8 @@ import { parseDeath } from "../src/game/people/death.js";
 import type { LifeCtx } from "../src/game/people/step.js";
 import { advanceWorld, catchUp } from "../src/game/people/world.js";
 import { declareWar } from "../src/game/realm/diplomacy.js";
+import { churchOfKingdom } from "../src/game/faith/model.js";
+import { addPowerMod } from "../src/game/faith/power.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import { enlist, peekArmies, rollOfTheFallen, type SoldierData, type WarDeadData } from "../src/game/war/armies.js";
@@ -39,6 +41,9 @@ describe("N55: a war fought by real people", () => {
     const live = new Set([start, realm.kingdoms[mine]!.capital, realm.kingdoms[foe]!.capital]);
     advanceWorld(realm, store, 2, { live });
     const w = declareWar(realm, [`k:${foe}`], [`k:${mine}`], 3, "a test war");
+    // N76: a church both crowns keep may mediate a peace after a season; this war is for the armies, so its word carries no weight here.
+    const church = churchOfKingdom(realm, realm.kingdoms[foe]!);
+    if (church) addPowerMod(realm, church.id, foe, { n: -100, why: "test: no mediation", until: 200 });
     advanceWorld(realm, store, 40, { live });
     // Levies: real people of the start town, marched away.
     const soldiers = store.records.list<SoldierData>("soldier", (s) => s.data.war === w.id);

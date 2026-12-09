@@ -282,8 +282,10 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     }
     // A raid or a peace moves a pair far from its ties for a season or two while it drifts back, so a single pair off is news, not a
     // fault: the bound holds when most pairs (three in four) rest within 30 of their ties (the first cut asked it of every pair, and a
-    // two-year run failed on one raid's grudge).
-    out.push({ name: "ties-explain-opinion", phase: "N78", ok: far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}` });
+    // two-year run failed on one raid's grudge). Opinion drifts at most 0.2-0.3 a day, so the first opinions (rolled, not from the ties) and
+    // a new kingdom's hate take a few years to settle: the bound is judged from four years on.
+    const young = years < 4;
+    out.push({ name: "ties-explain-opinion", phase: "N78", ok: young || far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}${young ? " (not judged under four years)" : ""}` });
     const wars = realm.stats.wars ?? 0;
     const perDecade = wars / Math.max(0.1, years / 10);
     out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; baseline ${BASELINE_WARS} +20%)` });

@@ -496,7 +496,17 @@ const KIND_RANK: Record<string, number> = { capital: 5, city: 4, town: 3, villag
 export function moveCapital(realm: Realm, k: Kingdom, old: Settlement, day: number): void {
   const left = Object.values(realm.settlements).filter((x) => x.kingdom === k.id && !x.abandoned && x.id !== old.id).sort((a, b) => (KIND_RANK[b.kind] ?? 0) - (KIND_RANK[a.kind] ?? 0) || b.population - a.population || a.id.localeCompare(b.id));
   const seat = left[0];
-  if (!seat) return;
+  if (!seat) {
+    // Nowhere left: the kingdom is no more (a kingdom founded in play falls through N64's `endings`; this is the same for the first ones).
+    if (!k.founded) {
+      k.fallen = true;
+      const crown = realm.factions[k.crown];
+      if (crown && !crown.dissolved) crown.dissolved = day;
+      tally(realm, "kingdoms_conquered");
+      realmNews(realm, day, old.id, "politics", `${k.name} is no more: ${old.name} has fallen to ${realm.kingdoms[old.kingdom ?? ""]?.name ?? "its enemies"}.`, 9, [k.name, old.name], { why: "its last town was lost" });
+    }
+    return;
+  }
   for (const x of left) if (x.liege === old.id) x.liege = x.id === seat.id ? null : seat.id;
   seat.liege = null;
   k.capital = seat.id;
