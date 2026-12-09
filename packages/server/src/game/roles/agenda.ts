@@ -11,6 +11,7 @@ import type { Figure, Realm, RealmFaction } from "../realm/types.js";
 import { recordLifeEvent } from "../people/events.js";
 import { gradeIndex, gradeRecord, marketOf } from "../market/grades.js";
 import { minMembers, memberCount } from "../office/members.js";
+import { post } from "../market/jobs.js";
 import { guildHands } from "./adventurers.js";
 
 /**
@@ -45,6 +46,26 @@ function freeHands(realm: Realm, store: WorldStore, f: RealmFaction, seat: strin
   return guildHands(realm, f)
     .filter((x): x is Figure => !!x && x.id !== head.id && x.home === seat && !x.away && !inParty.has(x.id) && !expelledNow(realm, x.id, day))
     .sort((a, b) => figurePower(b) - figurePower(a) || a.id.localeCompare(b.id));
+}
+
+/**
+ * A contract that comes out of a meeting (N73 step 7): an adventurers' or hunters' guild meeting the place's lord is paid by the place to
+ * deal with the worst pack or dungeon within a day's reach of the hall, as a job on the hall's board (a fifth more than the market's own
+ * posting, from the treasury, and only if nobody has a job up for it). Returns the words of it, or null.
+ */
+export function contractFrom(realm: Realm, store: WorldStore, f: RealmFaction, whom: Figure, place: Realm["settlements"][string] | undefined, day: number): string | null {
+  if (!place || !LEAD_TRADES.has(f.trade ?? "") || place.treasury < 60 || whom.id !== place.leader) return null;
+  const live = new Set(store.jobs.list((j) => j.status === "open" || j.status === "held").map((j) => j.target));
+  const pack = Object.values(realm.packs)
+    .filter((p) => p.count >= 2 && !live.has(p.id) && travelDays(realm, place.id, p.near) <= 1)
+    .sort((a, b) => b.count / Math.max(1, b.cap) - a.count / Math.max(1, a.cap) || a.id.localeCompare(b.id))[0];
+  if (!pack) return null;
+  const near = realm.settlements[pack.near];
+  const reward = Math.min(180, Math.floor(place.treasury * 0.06));
+  if (!near || reward <= 0) return null;
+  post(store, { id: `contract:${f.id}:${day}`, site: f.seat!, kind: "cull", giver: `s:${place.id}`, title: `Cull the ${pack.species.replace(/_/g, " ")}s near ${near.name} (contract agreed by ${whom.name} and ${f.name})`, target: pack.id, tier: pack.tier, reward, day });
+  tally(realm, "meeting_contracts");
+  return `${place.name} put up a cull of the ${pack.species.replace(/_/g, " ")}s near ${near.name}`;
 }
 
 /** The options a head has today. */
@@ -138,7 +159,8 @@ function optionsOf(realm: Realm, store: WorldStore, f: RealmFaction, head: Figur
           f.stances[pick.id] = Math.min(100, (f.stances[pick.id] ?? 0) + 5);
           pick.stances[f.id] = Math.min(100, (pick.stances[f.id] ?? 0) + 5);
         }
-        return { text: `${head.name} of ${f.name} met ${whom.name}${pick ? ` of ${pick.name}` : `, who holds ${place?.name ?? "the place"}`}, and they parted on good terms`, with: whom.id };
+        const deal = contractFrom(realm, store, f, whom, pick ? undefined : place, day);
+        return { text: `${head.name} of ${f.name} met ${whom.name}${pick ? ` of ${pick.name}` : `, who holds ${place?.name ?? "the place"}`}, and they parted on good terms${deal ? `: ${deal}` : ""}`, with: whom.id };
       },
     });
   }

@@ -1,5 +1,6 @@
 import { moodLineHere } from "../game/mood/model.js";
 import { careLineHere } from "../game/upkeep/model.js";
+import { sicknessLineHere } from "../game/epidemic/model.js";
 import { formatTime } from "../game/clock.js";
 import { describeFamily, FAMILY_TALK, familyPresent } from "../game/family.js";
 import { describeQuestsForNpc, findQuest, isQuestTalk } from "../game/quests.js";
@@ -43,7 +44,7 @@ import { describeFactionView } from "../game/factions.js";
 import { describeWanted } from "../game/crime.js";
 import { describePlayerRumours } from "../game/rumours.js";
 import { describeStatuses } from "../game/status.js";
-import { describeHealth } from "../game/health.js";
+import { describeHealth, epidemicIll } from "../game/health.js";
 import { describeGrowth } from "./growth.js";
 import { describeArcs } from "./arcs.js";
 import { describeRevenge } from "../director/revenge.js";
@@ -197,6 +198,8 @@ function buildSituation(
     placeMood,
     // How the place is kept (N71): only when it has gone dirty.
     careLineHere(world),
+    // A sickness in the place (N61): what folk say of it.
+    sicknessLineHere(world),
     news.length > 0 ? `Recent news: ${news.join(" ")}` : null,
     ...lore,
     // Someone dead was named: what this NPC believes (N13.0). Only when the talk is about them.
@@ -212,7 +215,7 @@ function buildSituation(
     (world.present ?? []).length > 0 ? describePresentRelations(state, (world.present ?? []).map((id) => ({ id, name: npcName(id) }))) : null,
     describeCompanion(state, player.name),
     // Design rule 3: these only when the talk is about them (or it's a game event, with no line).
-    !playerLine || trading || training || questing || HEALTH_TALK.test(playerLine) ? describeHealth(state) : null,
+    !playerLine || trading || training || questing || HEALTH_TALK.test(playerLine) || epidemicIll(state) ? describeHealth(state) : null,
     describeGrowth(state, world.day),
     ...(!playerLine || arcTalk(persona, playerLine) ? describeArcs(persona, state) : []),
     describeRevenge(state),

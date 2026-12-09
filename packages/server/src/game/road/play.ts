@@ -22,6 +22,7 @@ import { plotUnder } from "../farm/fields.js";
 import { playerReaps, plotTiles } from "../farm/day.js";
 import { passSigns, signsNear } from "./signs.js";
 import { hireOn, SELLSWORD_WAGE } from "./watch.js";
+import { treeDensityAt } from "../ecology/model.js";
 import { campsNear, minersWords, searchWreck, useOldPlace, wrecksNear } from "./roadside.js";
 import type { AreaId } from "../schedule.js";
 import { stepOnRoad } from "./walk.js";
@@ -507,6 +508,7 @@ export class RoadPlay {
       lightLeft: minuteOfDay >= DAY_STARTS * 60 && minuteOfDay < DAY_ENDS * 60 ? DAY_ENDS * 60 - minuteOfDay : null,
       ...this.closedNear(),
       ...(p.map?.lost ? { lost: true } : {}),
+      ...(treesHere(realm, p.road.x, p.road.y) < 1 ? { trees: treesHere(realm, p.road.x, p.road.y) } : {}),
       quiet: this.quiet(),
     };
   }
@@ -547,3 +549,6 @@ export class RoadPlay {
 }
 
 export { advanceMinutes, absoluteHour, itemKey };
+
+/** How thick the woods stand where the player is (N60), 1 where the ecology is off. */
+const treesHere = (realm: import("../realm/types.js").Realm, x: number, y: number): number => (config.society.ecology ? treeDensityAt(realm, x, y) : 1);

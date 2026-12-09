@@ -13,6 +13,7 @@ import { tileOf, TILES_PER_UNIT } from "@garden-of-eden/shared";
 import { breakAway } from "../realm/politics.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { peekDisasters } from "../disaster/model.js";
+import { dungeonName } from "../realm/names.js";
 import { exploreOf, FIND_TERRAIN, FIND_WORDS, type ExploreState, type Find, type FindKind } from "./model.js";
 
 /**
@@ -33,7 +34,13 @@ import { exploreOf, FIND_TERRAIN, FIND_WORDS, type ExploreState, type Find, type
 /** A place's yearly chance of its hunters looking round the country. */
 export const HUNTERS_YEARLY = 0.25;
 /** Chance a trip finds something, by who went. */
-export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35 } as const;
+export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35, adventurers: 0.5 } as const;
+/** A guild hall's yearly chance of sending its adventurers out to look for what the country holds. */
+export const ADVENTURERS_YEARLY = 0.5;
+/** Most dungeon mouths found in play (the realm starts with about nine). */
+export const FOUND_DUNGEONS_MAX = 6;
+/** What a worked patch of herbs or good fishing water gives its place each week, and the most it lifts the place to. */
+export const WORKED_WEEKLY = { fish: { food: 0.8, to: 80 }, herb: { prosperity: 0.25, to: 70 } } as const;
 /** Copper a road costs per unit of the realm map, and the days of work per unit. */
 export const ROAD_COST_PER_UNIT = 25;
 export const ROAD_DAYS_PER_UNIT = 0.3;
@@ -56,6 +63,7 @@ export function exploreDay(realm: Realm, day: number, opts: ExploreDayOptions = 
     if (f.road && f.road.done === undefined && day >= f.road.start + f.road.days) f.road.done = day;
     if (f.road?.done !== undefined && !f.hamlet) found(realm, f, day, opts);
   }
+  if (day % 7 === 0) workedWeek(realm, st);
   breakawaysDay(realm, day);
   if (st.expeditions.length > 200) st.expeditions = st.expeditions.filter((e) => !e.done || day - e.back < 96);
 }
@@ -67,6 +75,7 @@ function setOut(realm: Realm, st: ExploreState, day: number): void {
     p.taken = day;
     st.expeditions.push({ id: `ex${st.next++}`, site: p.site, why: "prospectors", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", p.site, day) * 3) });
   }
+  adventurersSetOut(realm, st, day);
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (s.abandoned || s.way || s.fallen || s.nomadic || s.species || s.kind === "capital" || s.kind === "city") continue;
     if (st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
@@ -76,13 +85,31 @@ function setOut(realm: Realm, st: ExploreState, day: number): void {
   }
 }
 
+/** Guild adventurers (N63 step 3): a hall of the adventurers' guild with members at home now and then sends a party out to look round. */
+function adventurersSetOut(realm: Realm, st: ExploreState, day: number): void {
+  for (const g of Object.values(realm.factions).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (g.kind !== "guild" || g.trade !== "adventurers" || g.dissolved !== undefined) continue;
+    for (const site of [g.seat, ...g.branches]) {
+      const s = site ? realm.settlements[site] : undefined;
+      if (!s || s.abandoned || s.way || s.fallen || st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
+      if (unitFor(realm.seed, "ex-adv", s.id, day) >= dailyChance(ADVENTURERS_YEARLY)) continue;
+      const party = residents(realm, s.id)
+        .filter((f) => f.role === "adventurer" && f.faction === g.id && !f.away)
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .slice(0, 3);
+      if (party.length === 0) continue;
+      st.expeditions.push({ id: `ex${st.next++}`, site: s.id, why: "adventurers", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 4), guild: g.id, by: party.map((f) => f.id) });
+    }
+  }
+}
+
 const WEIGHTS: Record<string, Partial<Record<FindKind, number>>> = {
-  hills: { ore: 3, timber: 1, ruin: 1 },
-  forest: { timber: 3, ore: 1, ruin: 1 },
-  marsh: { peat: 3, ruin: 1 },
-  coast: { salt: 3, ruin: 1 },
-  valley: { timber: 1, ore: 1, ruin: 1 },
-  plains: { ruin: 1, timber: 1 },
+  hills: { ore: 3, timber: 1, ruin: 1, herb: 1, dungeon: 1 },
+  forest: { timber: 3, ore: 1, ruin: 1, herb: 2, dungeon: 1 },
+  marsh: { peat: 3, ruin: 1, herb: 3, dungeon: 1 },
+  coast: { salt: 3, ruin: 1, fish: 3, dungeon: 1 },
+  valley: { timber: 1, ore: 1, ruin: 1, herb: 2, fish: 1, dungeon: 1 },
+  plains: { ruin: 1, timber: 1, herb: 1, fish: 1, dungeon: 1 },
 };
 
 /** A trip comes home: perhaps with a find. Exported for tests (a trip forced home today). */
@@ -93,7 +120,11 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
   if (!s || s.abandoned) return null;
   const u = (k: string) => unitFor(realm.seed, "ex", e.id, k);
   if (u("found") >= FIND_CHANCE[e.why]) return null;
-  const w = e.why === "prospectors" && s.terrain !== "marsh" && s.terrain !== "coast" ? { ore: 4, ...WEIGHTS[s.terrain] } : (WEIGHTS[s.terrain] ?? WEIGHTS.plains!);
+  const base = WEIGHTS[s.terrain] ?? WEIGHTS.plains!;
+  // Prospectors look for ore, and come on no dungeon or herbs; only adventurers come on dungeon mouths.
+  const w: Partial<Record<FindKind, number>> =
+    e.why === "prospectors" ? { ...(s.terrain !== "marsh" && s.terrain !== "coast" ? { ore: 4 } : {}), ...base, herb: 0, fish: 0, dungeon: 0 } : e.why === "adventurers" ? { ...base, dungeon: (base.dungeon ?? 1) * 2 } : { ...base, dungeon: 0 };
+  if (Object.values(realm.dungeons).filter((d) => d.found !== undefined).length >= FOUND_DUNGEONS_MAX) w.dungeon = 0;
   const total = Object.values(w).reduce((a, x) => a + (x ?? 0), 0);
   let pick = u("kind") * total;
   let kind: FindKind = "ruin";
@@ -106,14 +137,42 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
   }
   const pos = spotNear(realm, st, s, e.id);
   if (!pos) return null;
-  const f: Find = { id: `fd${st.next++}`, kind, pos, near: s.id, size: kind === "ore" ? newDeposit(realm, s).start : Math.round(200 + 400 * u("size")), foundBy: `${e.why === "prospectors" ? "prospectors" : "hunters"} from ${s.name}`, day };
+  const lead = e.why === "adventurers" ? realm.figures[e.by?.[0] ?? ""] : undefined;
+  const guild = e.guild ? realm.factions[e.guild] : undefined;
+  const foundBy = e.why === "adventurers" ? `adventurers of ${guild?.name ?? "the guild"}${lead ? `, led by ${lead.name}` : ""}` : `${e.why} from ${s.name}`;
+  const f: Find = { id: `fd${st.next++}`, kind, pos, near: s.id, size: kind === "ore" ? newDeposit(realm, s).start : Math.round(200 + 400 * u("size")), foundBy, day };
   st.finds[f.id] = f;
   e.found = f.id;
   tally(realm, "finds");
   const dir = compass(pos.x - s.pos.x, pos.y - s.pos.y);
-  realmNews(realm, day, s.id, "discovery", `${cap(f.foundBy)} found ${FIND_WORDS[kind]} in the ${kind === "ore" ? "hills" : "country"} ${dir} of ${s.name}.`, kind === "ore" || kind === "ruin" ? 5 : 4, [s.name]);
+  if (kind === "dungeon") openMouth(realm, f, day);
+  const nid = realmNews(realm, day, s.id, "discovery", `${cap(f.foundBy)} found ${FIND_WORDS[kind]} in the ${kind === "ore" ? "hills" : "country"} ${dir} of ${s.name}.`, kind === "ore" || kind === "ruin" || kind === "dungeon" ? 5 : 4, [s.name]);
+  told(realm, st, nid, kind === "dungeon" ? { kind: "dungeon", id: f.dungeon! } : { kind: "find", id: f.id });
   claim(realm, f, day);
   return f;
+}
+
+/** What a piece of news tells of a new place or find, so the player's map learns of it only by hearing the news (game/known/day.ts). */
+function told(realm: Realm, st: ExploreState, newsId: string, what: { kind: "hamlet" | "dungeon" | "find"; id: string }): void {
+  const t = (st.told ??= {});
+  t[newsId] = what;
+  const live = new Set(realm.news.map((n) => n.id));
+  for (const k of Object.keys(t)) if (!live.has(k)) delete t[k];
+}
+
+/** Adventurers come on a dungeon mouth: it goes on the realm's list, to be delved like any other (the guild's N13.6 rules). */
+function openMouth(realm: Realm, f: Find, day: number): void {
+  const rng = streamFor(realm.seed, "mouth", f.id);
+  const taken = new Set(Object.values(realm.dungeons).map((d) => d.name));
+  const name = dungeonName(rng, taken);
+  let id = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `mouth_${f.id}`;
+  while (realm.dungeons[id]) id = `${id}_${f.id}`;
+  const tiers = ["F", "E", "D", "C"] as const;
+  const tier = tiers[Math.floor(rng() * tiers.length)]!;
+  const depth = 1 + Math.floor(rng() * 3);
+  realm.dungeons[id] = { id, name, near: f.near, pos: { ...f.pos }, tier, depth, danger: Math.round(30 + rng() * 25), treasure: Math.round(300 * depth * (1 + ["G", "F", "E", "D", "C", "B", "A"].indexOf(tier))), bounty: 0, delves: 0, found: day };
+  f.dungeon = id;
+  tally(realm, "mouths_found");
 }
 
 /** A spot within a day's walk, clear of every place (a hamlet's room) and every road. */
@@ -140,10 +199,11 @@ export function claim(realm: Realm, f: Find, day: number): boolean {
   const eco = peekEcology(realm);
   const dep = eco?.deposits[s.id];
   const wants =
-    f.kind === "ore" ? !dep || dep.prospecting !== undefined || dep.ore < dep.start * 0.3 : f.kind === "timber" ? (eco?.regions[s.id] ? eco.regions[s.id]!.stock.timber < eco.regions[s.id]!.cap.timber * 0.5 : false) : false;
+    f.kind === "fish" ? s.terrain === "coast" || s.terrain === "valley" : f.kind === "herb" ? s.population >= 20 : f.kind === "dungeon" ? false : f.kind === "ore" ? !dep || dep.prospecting !== undefined || dep.ore < dep.start * 0.3 : f.kind === "timber" ? (eco?.regions[s.id] ? eco.regions[s.id]!.stock.timber < eco.regions[s.id]!.cap.timber * 0.5 : false) : false;
   if (!wants) return false;
   f.claimedBy = s.id;
   f.claimed = day;
+  if (f.kind === "fish" || f.kind === "herb") f.worked = day;
   if (f.kind === "ore") {
     // The surface ore is carried out by hand at once: the old mine works again a while, at the find's cost.
     const d = (ecologyOf(realm).deposits[s.id] ??= newDeposit(realm, s));
@@ -161,7 +221,19 @@ export function claim(realm: Realm, f: Find, day: number): boolean {
   return true;
 }
 
+/** Fishing water and herb patches that are claimed give their place a little each week. */
+function workedWeek(realm: Realm, st: ExploreState): void {
+  for (const f of Object.values(st.finds)) {
+    if ((f.kind !== "fish" && f.kind !== "herb") || f.worked === undefined || !f.claimedBy) continue;
+    const s = realm.settlements[f.claimedBy];
+    if (!s || s.abandoned) continue;
+    if (f.kind === "fish") s.food = Math.min(Math.max(s.food, WORKED_WEEKLY.fish.to), s.food + WORKED_WEEKLY.fish.food);
+    else s.prosperity = Math.min(Math.max(s.prosperity, WORKED_WEEKLY.herb.to), s.prosperity + WORKED_WEEKLY.herb.prosperity);
+  }
+}
+
 function startRoad(realm: Realm, f: Find, day: number): void {
+  if (f.kind === "fish" || f.kind === "herb" || f.kind === "dungeon") return;
   const s = realm.settlements[f.claimedBy!];
   if (!s || s.abandoned) return;
   const units = Math.hypot(f.pos.x - s.pos.x, f.pos.y - s.pos.y);
@@ -220,7 +292,8 @@ export function found(realm: Realm, f: Find, day: number, opts: ExploreDayOption
   }
   transfer(realm, `s:${parent.id}`, `s:${id}`, Math.min(80, Math.floor(parent.treasury * 0.05)), `the founding of ${name}`, undefined, day);
   tally(realm, "founded");
-  realmNews(realm, day, parent.id, "growth", `Settlers from ${parent.name} have founded ${name} by the ${FIND_WORDS[f.kind]}, and a new road joins the two.`, 6, [parent.name, name]);
+  const nid = realmNews(realm, day, parent.id, "growth", `Settlers from ${parent.name} have founded ${name} by the ${FIND_WORDS[f.kind]}, and a new road joins the two.`, 6, [parent.name, name]);
+  told(realm, exploreOf(realm), nid, { kind: "hamlet", id });
   return id;
 }
 
@@ -234,7 +307,7 @@ const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 // ---------- The player's own finds (N63 step 6) ----------
 
 /** What a find on the player's map becomes when reported (N27's kinds that N63 works). */
-export const PLAYER_FIND_KINDS: Readonly<Record<string, FindKind>> = { ore: "ore", ruin: "ruin" };
+export const PLAYER_FIND_KINDS: Readonly<Record<string, FindKind>> = { ore: "ore", ruin: "ruin", herbs: "herb" };
 
 /**
  * A find the player saw with their own eyes and reported to the head of a place (road/wildPlaces.ts `reportFind`): it goes into the realm's

@@ -223,6 +223,8 @@ export const SettlementSchema = z.object({
   alms: z.number().int().optional(),
   /** The watch called up (N72 `muster`): until this day the captain keeps `n` hired watchmen on the troubled streets. */
   muster: z.object({ from: z.number().int(), until: z.number().int(), n: z.number().int().min(1), why: z.string() }).optional(),
+  /** Hands wanted (N73 `hire_hands`): a guild at this place takes on `n` labourers or porters until `until`, paid from its coffer; `done` once hired. */
+  hands: z.object({ faction: z.string(), from: z.number().int(), until: z.number().int(), n: z.number().int().min(1), why: z.string(), done: z.boolean().optional() }).optional(),
   /** Day it became free of its liege (broke away), if it did. */
   freeSince: z.number().int().optional(),
   abandoned: z.boolean().optional(),
@@ -476,6 +478,8 @@ export const DungeonSchema = z.object({
   /** Copper the director or a settlement put up for clearing it. */
   bounty: z.number().int().min(0),
   delves: z.number().int().min(0),
+  /** Found in play (N63): the day adventurers came on its mouth. The player's map shows it once they have heard of it. */
+  found: z.number().int().optional(),
 });
 export type Dungeon = z.infer<typeof DungeonSchema>;
 
@@ -662,6 +666,8 @@ export const RealmSchema = z.object({
   market: z.any().optional(),
   /** Notable items dropped by the dead of the realm's own day, for the people's day to hand on (N43, game/items/notable.ts). */
   drops: z.array(z.object({ item: z.string(), from: z.string(), to: z.string().nullable(), day: z.number().int(), how: z.string(), site: z.string().nullable() })).optional(),
+  /** The pasts of dungeons and ruins (N43 rest, game/items/pasts.ts): `dungeon:<id>` or `ruin:<id>` -> who built it, how it fell, what lies in it. */
+  pasts: z.record(z.string(), z.any()).optional(),
   /** Nemeses of the player (N44, game/nemesis/): who, why, what they know of the player and what they plan. */
   nemeses: z.any().optional(),
   /** Finds in the wilds the player reported to a place's head (N27, game/road/wildPlaces.ts): N63 turns them into mines and expeditions. */

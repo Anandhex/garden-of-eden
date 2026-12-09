@@ -26,7 +26,7 @@ import { crimes, sentence, SENTENCE_WORDS, type Accused, type Sentence } from ".
  */
 
 /** Events that are crimes when someone saw them, and the crime each is. */
-export const CRIME_EVENTS: Record<string, string> = { "theft-caught": "petty_theft", theft: "stealing_crops", attacked: "assault", killed: "killing", bribe: "bribery" };
+export const CRIME_EVENTS: Record<string, string> = { "theft-caught": "petty_theft", theft: "stealing_crops", attacked: "assault", arson: "arson", killed: "killing", bribe: "bribery" };
 
 /** Hours a lock-up day, and the stocks, cost the player. */
 export const LOCKUP_HOURS_A_DAY = 24;

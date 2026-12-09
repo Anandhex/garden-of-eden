@@ -214,6 +214,8 @@ export interface RealmView {
     raided: boolean;
     arrears: number;
     taxRate: number;
+    /** Founded in play (N63): the player's map shows it only once they have heard of it. */
+    founded?: boolean;
     /** On the player's map (N65): been there, or only heard of it (then the numbers are blank). Absent on the admin's map. */
     known?: "visited" | "heard";
     /** On the player's map: the day what it shows of this place (crown, war, numbers) was last seen or heard. */
@@ -222,7 +224,7 @@ export interface RealmView {
   factions: Array<{ id: string; name: string; kind: string; creed: string; leader: string | null; members: string[]; /** Everyone sworn: `named` realm figures plus `sworn` townsfolk. */ size: number; named: number; sworn: number; branches: string[]; wealth: number; parent: string | null; founded: number }>;
   treaties: Array<{ kind: string; a: string; b: string; until: number; why: string }>;
   wars: Array<{ id?: string; attackers: string[]; defenders: string[]; cause: string; start: number; score: number; battles: number; end: number | null; outcome: string | null }>;
-  dungeons: Array<{ id: string; name: string; near: string; x: number; y: number; tier: string; depth: number; danger: number; bounty: number; cleared: boolean }>;
+  dungeons: Array<{ id: string; name: string; near: string; x: number; y: number; tier: string; depth: number; danger: number; bounty: number; cleared: boolean; /** Found in play: the day (N63). */ found?: number }>;
   packs: Array<{ species: string; near: string; count: number; cap: number; alpha: string | null; bounty: number }>;
   notables: Array<{ name: string; role: string; rank: string; renown: number; home: string | null; faction: string | null; superior: string | null; deeds: string[]; talks: boolean; rose: boolean }>;
   news: Array<{ day: number; text: string; importance: number; heard: boolean }>;
@@ -255,6 +257,17 @@ export interface LeisureView {
   rivals: Array<{ id: string; name: string; game: string; here: boolean }>;
   /** What putting on a contest day here costs, or null where nobody can. */
   organise: number | null;
+}
+
+/** What the player can do in the faith of the place's temple (N74): pray, attend the service on a holy day, confess to the priest. */
+export interface FaithView {
+  faith: string;
+  priest: string | null;
+  holyToday: boolean;
+  devotion: number;
+  prayed: boolean;
+  attended: boolean;
+  confessed: boolean;
 }
 
 /** The jobs board where the player is (N42): every job and who holds it, the player's grade, the parties who take jobs. */
@@ -396,6 +409,8 @@ export interface RoadView {
   closed?: string[];
   /** Lost in the wilds (N27): the road bar says so and steps drift (the minimap still shows where they are). */
   lost?: boolean;
+  /** How thick the woods stand here (N60, 0.2..1; only sent when the land has been cut back): the browser draws fewer trees where it is low. Never changes what can be walked. */
+  trees?: number;
   /** Quick walking (N26 Part C2): how many times faster the walk runs in real time now (1 when anything is in view). */
   quiet?: number;
 }
@@ -464,6 +479,8 @@ export interface Snapshot {
   incident?: SituationView | null;
   /** Games and contests where the player is (N41). */
   leisure?: LeisureView | null;
+  /** The faith of the place's temple, where there is one (N74). */
+  faith?: FaithView | null;
   /** The jobs board where the player is, and the parties about (N42). */
   board?: BoardView | null;
   /** The player's things with a history, as far as they know them (N43). */

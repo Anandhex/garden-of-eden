@@ -89,6 +89,7 @@ export function unrestCardSections(ctx: AdminContext): AdminSection[] {
         title: `Liberation groups (N59): ${libs.filter((g) => g.status === "open").length} active`,
         rows: libs.flatMap((g): Row[] => [
           [realm.factions[g.data.faction]?.name ?? g.data.faction, `led by ${nameOf(ctx, g.data.leader)}${realm.figures[store.people.get(g.data.leader)?.figure ?? ""]?.talks ? " (talks)" : ""}, ${g.data.members.length} strong, against ${kingdomName(ctx, g.data.against)}; camp near ${placeName(ctx, g.data.camp.near)}; ${g.status}`, refOf(ctx, g.data.leader)],
+          ...(g.data.held ? [[`  holds ${placeName(ctx, g.data.held.site)}`, `taken day ${g.data.held.day}, ${g.data.held.freed} freed; ${realm.settlements[g.data.held.site]?.kingdom === null ? "still free of the crown" : "the crown has it again"}`, `place:${g.data.held.site}`] as Row] : []),
           ...g.data.raids.slice(-5).reverse().map((r): Row => [`  raid, day ${r.day}`, `on ${placeName(ctx, r.at)}: ${r.won ? `won, ${r.freed.length} freed` : "beaten off"}`, `place:${r.at}`]),
         ]),
       });

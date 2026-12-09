@@ -7,7 +7,9 @@ import { describeWeather, isCold, seasonOf, weatherOn, whereOf } from "./weather
 import type { Realm } from "./realm/types.js";
 import type { WorldSnapshot } from "../npc/types.js";
 import { orderAt } from "./unrest/hope.js";
+import { servicesHere } from "./faith/life.js";
 import { policyAt } from "./realm/policy.js";
+import { herbDemand } from "./epidemic/model.js";
 
 /**
  * Town events (N6.4): a market every seventh day (on a day of the week that is each place's own, N25a), a
@@ -111,11 +113,20 @@ export function priceFactor(item: string, world: Calendar & { atWar?: boolean })
     if (FOOD.has(name) || name === "ale") factor *= 1.1;
   }
   if (order.relief) factor *= 0.95;
+  // A sickness in the place (N61): herbs and salves are dear.
+  factor *= herbPrice(world, name);
   if (townEventsOn(world).includes("raid")) {
     if (WEAPONS_AND_ARMOUR(name)) factor *= 1.25;
     if (name === "iron ore") factor *= 1.5;
   }
   return factor;
+}
+
+/** The herbs' price where the player is, while a sickness is in the place (N61). */
+function herbPrice(world: object, name: string): number {
+  const w = world as { realm?: Realm | null; player?: { site?: string } };
+  const site = w.player?.site;
+  return site && w.realm && config.society.epidemics ? herbDemand(w.realm, site, name) : 1;
 }
 
 /** The unrest laws in force where the player is (N58), for prices. */
@@ -170,6 +181,8 @@ export function crowdDayAt(world: Calendar & { realm?: Realm | null }, site: str
     set,
     season,
     harvest: season === "autumn",
+    // A holy day with a service at the place's temple (N74): the devout go to it.
+    ...(s && world.realm && config.society.belief && servicesHere(world.realm, s, world.day) ? { service: true } : {}),
     // A curfew from dusk (N58): the townsfolk's day follows it.
     ...(site && world.realm && orderAt(world.realm, site, world.day).curfew ? { curfew: true } : {}),
     // Longer slave hours (N58): a crackdown where slavery is the law.

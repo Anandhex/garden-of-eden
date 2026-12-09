@@ -62,6 +62,8 @@ export interface FaithState {
   /** Missionaries on their way: a cult's member bound for another place, and when they get there. */
   missions: Array<{ faith: string; who: string; from: string; to: string; arrives: number; done?: boolean }>;
   next: number;
+  /** The player's standing with each faith and the last day of their acts (game/faith/player.ts). */
+  player?: import("./player.js").PlayerFaith;
 }
 
 export function faithOf(realm: Realm): FaithState {

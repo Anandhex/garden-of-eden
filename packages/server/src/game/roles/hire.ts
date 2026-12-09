@@ -1,9 +1,12 @@
+import { config } from "../../config.js";
+import { adjustRel } from "../chatter/rel.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
-import type { Rng } from "../dice.js";
+import { streamFor, type Rng } from "../dice.js";
 import { sink } from "../realm/ledger.js";
 import { tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
+import { ageOn } from "../realm/who.js";
 
 /**
  * Hired hands (N73 step 3). Work a guild or a trader needs but doesn't swear people for (carrying, hauling, guarding a caravan) is done
@@ -22,6 +25,8 @@ export interface HireData {
   employerName: string;
   /** What the hand's work was before a beat was set for them (watchmen), given back when the hire ends. */
   prev?: string;
+  /** The last day the wages cover, when the coffer could not pay for the whole contract: the hand quits the day after (N73 step 7). */
+  paidTo?: number;
 }
 
 /** Days an employer remembers a hand. */
@@ -52,25 +57,30 @@ export function hire(realm: Realm, store: Pick<WorldStore, "records">, o: { empl
   const rest = pool.filter((x) => !taken.includes(x));
   while (taken.length < o.n && rest.length > 0) taken.push(rest.splice(Math.floor(o.rng() * rest.length), 1)[0]!);
   const until = o.day + Math.max(1, o.days);
-  for (const r of taken) {
-    store.records.put<HireData>({ id: `hire:${o.day}:${r.id}`, kind: "hire", site: o.site, a: r.id, b: o.employer.id, data: { role: o.role, inst: o.inst, wage: HAND_WAGE, until, why: o.why, employerName: o.employer.name }, since: o.day, status: "open", ended: null });
-  }
   // A guild pays from its coffer, a place (watchmen for the captain) from its treasury; `sink` takes no more than there is.
+  let paidTo: number | undefined;
   const fac = o.inst?.startsWith("f:") ? realm.factions[o.inst.slice(2)] : undefined;
   const place = o.inst?.startsWith("s:") ? realm.settlements[o.inst.slice(2)] : undefined;
   if ((fac && fac.dissolved === undefined) || place) {
     const owed = HAND_WAGE * taken.length * Math.max(1, o.days);
-    sink(realm, o.inst! as `f:${string}`, owed, `wages for ${taken.length} hired hand${taken.length === 1 ? "" : "s"}`, undefined, o.day);
+    const paid = sink(realm, o.inst! as `f:${string}`, owed, `wages for ${taken.length} hired hand${taken.length === 1 ? "" : "s"}`, undefined, o.day);
+    if (paid < owed) paidTo = o.day + Math.floor(paid / (HAND_WAGE * taken.length));
+  }
+  for (const r of taken) {
+    store.records.put<HireData>({ id: `hire:${o.day}:${r.id}`, kind: "hire", site: o.site, a: r.id, b: o.employer.id, data: { role: o.role, inst: o.inst, wage: HAND_WAGE, until, why: o.why, employerName: o.employer.name, ...(paidTo !== undefined ? { paidTo } : {}) }, since: o.day, status: "open", ended: null });
   }
   if (taken.length > 0) tally(realm, "hands_hired", taken.length);
   return taken;
 }
 
 /** Hires at a place whose work is over are ended (done). */
-export function endHires(store: Pick<WorldStore, "records" | "people">, site: string, day: number): number {
-  const over = store.records.openAt<HireData>("hire", site, (h) => h.data.until < day);
+export function endHires(store: Pick<WorldStore, "records" | "people"> & Partial<Pick<WorldStore, "social">>, site: string, day: number): number {
+  const over = store.records.openAt<HireData>("hire", site, (h) => h.data.until < day || (h.data.paidTo !== undefined && h.data.paidTo < day));
   for (const h of over) {
-    store.records.end(h.id, day, "done");
+    // Unpaid: the hand walks off and bears the employer a grudge (N73 step 7).
+    const quit = h.data.until >= day;
+    store.records.end(h.id, day, quit ? "quit" : "done");
+    if (quit && h.a && h.b && store.social && config.chatter) adjustRel(store as Pick<WorldStore, "social">, h.a, h.b, { trust: -8, affection: -4 }, day);
     // A watchman goes back to their own work.
     if (h.data.prev !== undefined && h.a && store.people.get(h.a)?.work?.startsWith("zone:d:")) store.people.update(h.a, { work: h.data.prev });
   }
@@ -83,4 +93,24 @@ export function endHires(store: Pick<WorldStore, "records" | "people">, site: st
 export function hiredAs(store: Pick<WorldStore, "records">, person: string, day: number): string | null {
   const h = store.records.open<HireData>("hire", (x) => x.a === person && x.data.until >= day).at(-1);
   return h ? `${h.data.role} for ${h.data.employerName}, ${h.data.wage} copper a day, to day ${h.data.until} (${h.data.why})` : null;
+}
+
+/**
+ * The director's `hire_hands` (N72, N73 step 7), in the place's own day: the guild named on `settlement.hands` takes on its few porters
+ * from the place's idle labourers and porters, once, paid from its coffer (a hand it cannot pay quits: `endHires`). Nobody to hire: the
+ * work goes short-handed.
+ */
+export function handsDay(realm: Realm, store: WorldStore, site: string, day: number): PersonRow[] {
+  const s = realm.settlements[site];
+  const w = s?.hands;
+  if (!s || !w || w.done || w.until < day || w.from > day) return [];
+  w.done = true;
+  const fac = realm.factions[w.faction];
+  const head = fac && fac.dissolved === undefined && fac.leader ? realm.figures[fac.leader] : undefined;
+  const employer = head?.person ? store.people.get(head.person) : undefined;
+  if (!fac || !employer) return [];
+  const pool = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => (r.job === "porter" || r.job === "labourer") && r.death === null && !r.away && !r.captive && r.persona === null && !r.figure && !r.faction && ageOn(r, day) >= 18).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const taken = hire(realm, store, { employer, inst: `f:${fac.id}`, role: "porter", pool: pool.slice(0, w.n * 4), n: w.n, days: w.until - day, day, why: w.why, rng: streamFor(realm.seed, "hire-hands", site, day), site });
+  if (taken.length > 0) tally(realm, "hands_hired_by_push", taken.length);
+  return taken;
 }

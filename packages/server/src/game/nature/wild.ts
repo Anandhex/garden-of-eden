@@ -1,7 +1,8 @@
 import { CHUNK, Ground, animalsInChunk, countryAt, plantsInChunk, seedOf, stageOf, tileOf, yearFraction, type AnimalGroup, type NatureCtx, type PlantPatch } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { check, streamFor, unitFor } from "../dice.js";
-import { abundanceAt } from "../ecology/model.js";
+import { abundanceAt, regionAtPoint, type Group } from "../ecology/model.js";
+import { GROUP_OF_SPECIES, playerTake } from "../ecology/step.js";
 import { recordEvent } from "../events.js";
 import { cure, fallIll, type IllnessId, ILLNESSES } from "../health.js";
 import { itemKey, parseItem } from "../items.js";
@@ -53,6 +54,27 @@ function ctxAt(realm: Realm, x: number, y: number, day: number): NatureCtx {
       return false;
     },
   };
+}
+
+/** Under this share of what the land carries, a stock is gone for the player's purposes: nothing to hunt, catch or gather there. */
+const BARE = 0.08;
+
+/** The share of a stock left on the land where the player stands (1 where the ecology isn't running). */
+function landShare(town: Town, g: Group): number {
+  const realm = town.world.realm;
+  const road = town.world.player.road;
+  if (!realm || !road) return 1;
+  const r = regionAtPoint(realm, road.x, road.y);
+  return r && r.cap[g] > 0 ? r.stock[g] / r.cap[g] : 1;
+}
+
+/** The player takes `n` of a stock from the land under their feet (N60): it comes off the region's stock like anyone's. */
+export function drawFromLand(town: Town, g: Group, n = 1): void {
+  const realm = town.world.realm;
+  const road = town.world.player.road;
+  if (!realm || !road || !config.society.ecology) return;
+  const terrain = ctxAt(realm, road.x, road.y, town.world.day).terrain as import("../realm/types.js").Terrain;
+  playerTake(realm, road.x, road.y, g, n, terrain);
 }
 
 /** How far a predator's lair hushes the small birds and beasts round it. */
@@ -222,9 +244,12 @@ export function huntAnimal(town: Town, id: string): { creature?: Creature; lines
     return { creature: c, lines: [...lines, `You go after the ${def.name}.`] };
   }
   if (!def.hunt) return { lines: [...lines, `You can't hunt ${def.plural}.`] };
+  const grp = GROUP_OF_SPECIES[def.id];
+  if (grp && landShare(town, grp) < BARE) return { lines: [...lines, `You search for ${def.plural} all morning: this country has been hunted bare.`] };
   town.walkMinutes(40);
   const r = check(rng, p.attributes.agility, def.hunt.difficulty, skillLevel(p.skills, "hunting") + (hasPet(p, "dog") ? 2 : 0));
   if (!r.success) return { lines: [...lines, `You stalk the ${def.plural} for the best part of an hour; they're away before you're close.`] };
+  if (grp) drawFromLand(town, grp, 1);
   return { lines: [...lines, `You take ${give(p, def.products, rng)}.`] };
 }
 
@@ -263,6 +288,7 @@ export function fish(town: Town): string[] {
   const rng = streamFor(town.world.seed, "fish", road.x, road.y, day, minute);
   town.walkMinutes(30);
   if (total <= 0) return ["Half an hour with a line in, and not a bite: nothing lives in this water."];
+  if (landShare(town, "fish") < BARE) return ["Half an hour with a line in, and not a bite: this water has been fished out."];
   let r = rng() * total;
   let i = 0;
   for (; i < fishes.length - 1; i++) {
@@ -273,6 +299,7 @@ export function fish(town: Town): string[] {
   const hit = check(rng, p.attributes.agility, f.hunt?.difficulty ?? 10, skillLevel(p.skills, "fishing"));
   if (!hit.success) return ["Half an hour with a line in. Something takes the bait and is gone."];
   noteSpecies(p, f.id, 3, day);
+  drawFromLand(town, "fish", 1);
   return [`You land a ${f.name}: ${give(p, f.products, rng)}.`];
 }
 
@@ -289,6 +316,7 @@ export function gatherPlant(town: Town, id: string): string[] {
   if (!patch) return ["That is out of reach."];
   if (!patch.ready) return [`The ${patch.name} here is picked over, or not ready.`];
   const def = book().plants[patch.species]!;
+  if (landShare(town, "herbs") < BARE) return [`The ${patch.name} here has been gathered bare.`];
   const day = town.world.day;
   const rng = streamFor(town.world.seed, "gather", patch.id, day);
   natureOf(p).gathered[patch.id] = day;
@@ -319,6 +347,7 @@ export function gatherPlant(town: Town, id: string): string[] {
     p.inventory[k] = (p.inventory[k] ?? 0) + n;
     got.push(`${n} ${x.item}`);
   }
+  drawFromLand(town, "herbs", 1);
   return [`You gather ${got.join(" and ")}.`];
 }
 

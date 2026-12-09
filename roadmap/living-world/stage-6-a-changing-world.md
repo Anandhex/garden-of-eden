@@ -8,7 +8,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N60: Ecology
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`). Not built: the plan's Voronoi regions of chunks and wild regions (one region a place for now, by its terrain), boar and fox stocks, the player's own kills and gathers drawing the stocks, the browser's tree density, and miners moving to other work when a mine closes.
+**Status:** ✅ First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`); the rest built 2026-12-09: regions of chunks with wild cells, boar and fox stocks, the player's kills, catches and gatherings drawing the stocks, the tree density the server sends, and miners moving on when a mine closes. Not built: the browser drawing fewer trees from the density (the client does not read `RoadView.trees` yet), and the people rows of a closed mine's miners moving to another mine (they take other work; named figures can move).
 
 **Implementation plan:** [plans/n60-ecology.md](plans/n60-ecology.md)
 
@@ -20,6 +20,11 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Overhunting empties woods; hungry predators come for herds and villages
 - [x] Forests cleared for building and fuel; mines that run out (driving N63's exploration)
 - [x] Stocks visible in the admin view
+- [x] **Regions of chunks (2026-12-09):** `regionIdAt` puts a point on the road map in the region of the nearest place if one stands within a day's walk (1800 tiles), else in a wild cell of 32×32 chunks (`wild:cx:cy`). A wild cell is made when the player first draws on it (from the terrain there, with wider capacity and fuller stocks), and stepped each day by nature alone. Light wildlife reads the region at the spot.
+- [x] **Boar and foxes (2026-12-09):** boar are a prey stock (wolves take some, hunters a little; a boar pack's `cap` follows it); foxes live on small game as wolves on deer, more lightly (small game settles higher with them). Lands saved before are filled in on the next day.
+- [x] **The player's draws (2026-12-09):** a kill (a hunted animal, or a wild beast killed on the road that isn't a pack's), a fish landed and a plant gathered come off the region's stock at their feet (`playerTake`, the season's draws under `player`). A stock under 8% of what the land carries is bare: nothing to hunt, catch or gather there.
+- [x] **Tree density (2026-12-09):** `treeDensityAt` (0.2 to 1) from the region's timber; `RoadView.trees` carries it when the land is cut back. Walkability is never changed.
+- [x] **Miners move on (2026-12-09):** when a mine is worked out, once, its named miners go to the nearest place with ore still in its mine (half, by hashed dice) or take other work; miner people rows become labourers; places with a worked-out mine no longer roll new miners. News says where they went.
 - [x] Tests, README, this roadmap
 
 **What differs from the plan (first cut, 2026-11-30):**
@@ -36,7 +41,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N61: Epidemics
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Cure jobs on N42's board built 2026-12-04 (`game/boardjobs/`: the place posts for the disease's herb; a party forages it or the player brings it, and the sick are nursed with it for six days). Camp fever in armies spreads through it since 2026-12-05 (`war/fever.ts`, N55's leftovers). Not built: the talking cast falling ill (N8's `fallIll`), herb prices, breaking a quarantine as a crime, flight of the rich, a dungeon or caravan from far away as a start, and endemic fevers.
+**Status:** ✅ First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Cure jobs on N42's board built 2026-12-04 (`game/boardjobs/`: the place posts for the disease's herb; a party forages it or the player brings it, and the sick are nursed with it for six days). Camp fever in armies spreads through it since 2026-12-05 (`war/fever.ts`, N55's leftovers). The rest built 2026-12-09: the talking cast fall ill in a sick place (`epidemic/cast.ts`, N8's `fallIll`; it shows in their talk and sapped work, and the town's talk names the sickness), herbs dearer in a sick place (`herbDemand`, through `priceFactor`), breaking a quarantine as a crime (`epidemic/quarantine.ts`: the crime `quarantine`, seen by the gate watch or not), flight of the well-off (`epidemic/flight.ts`: merchant households walk out as journeys, a number leaves from places without rows, and they may carry it), starts from a caravan from far lands and from a dungeon's delvers, and the endemic ague (autumn, dirty and crowded places; no gates, no blame, news only when it kills many). Not built: sprites, and the talking cast never die of it by this route (their deaths stay the life step's).
 
 **Implementation plan:** [plans/n61-epidemics.md](plans/n61-epidemics.md)
 
@@ -67,7 +72,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N62: Disasters
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Not built: floodwater drawn on the map, migration away from a burned place, N38's `burn` as an NPC choice outside bands, and fire and flood drawn on the map beyond the burned marks.
+**Status:** ✅ First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Migration after a fire and `burn` as an NPC choice built 2026-12-09 (below). Not built: floodwater drawn on the map, and fire and flood drawn on the map beyond the burned marks (art).
 
 **Implementation plan:** [plans/n62-disasters.md](plans/n62-disasters.md)
 
@@ -80,6 +85,8 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Rescue as quests for the player (the `dig` society op, offered while miners are trapped) and as N42 jobs (2026-12-04): a fallen mine posts for diggers (miners brought out by name), a flood for hands (the stranded got out, half the spoiled stores saved), a fire that burned two homes or more for hands to clear them (rebuilt in half the time). NPC parties, the player and the player's faction can take them
 - [x] **Arson (2026-12-01):** the player's `burn` society op (offered, then confirmed) sets the building they're inside alight: the same fire as any other, the player named on the record, and a case for `arson` (a new crime, weight 5) if anyone saw. A sworn band (N56) that has left two threats and isn't lying low may burn its target's house or the head's hall (4% a day in a lived place): its leader, a named row, is the arsonist.
 - [x] **Floods close roads (2026-12-01):** a flood shuts the roads out of the place that cross a river at a ford or by ferry (bridges stand) for its three days: `closedOn` (road/snow.ts) adds them to the snowed-in passes, so journeys go round or wait, the player's route finder does too, and a walker is stopped at the ford (`floodAt`). News names the roads shut.
+- [x] **Migration after a fire (2026-12-09):** two days after a fire that burned homes, each free household whose home burned (serfs, slaves and captives stay) is looked at by the dice (40% leave). It goes to the near place where kin live (a parent or a grown child at home there), else the roomiest well-off neighbour, by the road like any household (`game/disaster/migrate.ts`, run after N25's moves). The fire's record keeps `moved` (place, kin or not, the people by id), news names where they went, the admin tracked card counts them. Their arrivals are not judged by `migration-follows-need`.
+- [x] **`burn` as an NPC choice (2026-12-09):** a townsperson (day grain, violence setting and disasters on) with a grudge of 0.6 or more against someone may set fire to that person's home (`choice/actions/arson.ts`). Rare: a heavy cost in the score (the rope, honesty, fear) that only a long grudge plus a hot head or desperation (hungry, broke, sour) outweighs, a 90-day cooldown, and the place's fight cap. It is the realm's own fire with the arsonist named on its record, an `arson` event (importance 6, a one-in-three chance someone saw it, then it is an arson case before the law) and a heavy grievance against them.
 - [x] Tests, README, this roadmap
 
 **What differs from the plan (first cut, 2026-11-30):**
@@ -95,7 +102,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N63: Exploration, roads and new settlements
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Not built: guild adventurers' finds, herbs, fish and timber as the player's finds, dungeon mouths, trade and raids that know the road is new, and the player's map showing a new place only once they have heard of it (it shows at once).
+**Status:** ✅ First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Guild adventurers' finds, herb, fish and dungeon-mouth finds, new roads known by trade and raiders only once word comes, and new places and dungeon mouths on the player's map only once heard of built 2026-12-09 (`game/explore/roads.ts`, `game/known/`). Not built: timber as the player's own find (N27 has no timber place; the player reports herbs, ore and ruins).
 
 **Implementation plan:** [plans/n63-exploration-roads-and-new-settlements.md](plans/n63-exploration-roads-and-new-settlements.md)
 
@@ -103,7 +110,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 **The rules:** all in code, seeded; the model writes place names and news lines only.
 
-- [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) are built; guild adventurers and the player are not. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
+- [~] **Exploration:** prospectors (N60's, when a mine runs low) and hunters (a place's yearly look round) and guild adventurers (a hall's party, 2026-12-09) are built, and the player's finds. Prospectors, hunters, guild adventurers and the player (walking N27's wilds) go into unexplored land within a day's reach; each trip rolls for a find weighted by terrain (ore in hills, timber in forest, peat and herbs in marsh, fish and salt on the coast, ruins or a dungeon mouth anywhere)
 - [x] **Discoveries:** a find is news and a place on the realm map; a nearby settlement can claim an ore deposit and build a mine (the building N13 already has)
 - [x] **Roads:** built from a settlement to a find with labour and time; a road becomes a new edge in the travel graph (N14), changing routes and travel times; trade, caravans and raids are easier along it
 - [x] **The player's finds (2026-12-01):** ore and ruins the player found with their own eyes and reported to a head (N27's `reportFind`) become realm finds at the spot (`playerFind`), the player named as finder; the place claims them by the same rule as its prospectors' finds, and roads and hamlets follow.
@@ -116,7 +123,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N64: New kingdoms
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12); the player as founder and ruler and the N63 breakaway built 2026-12-01. Not built: clusters of free places that are allied but not under one seat, a culture of its own (it shares the old kingdom's), war and peace from the court panel, and merging by royal marriage.
+**Status:** ✅ Built. First cut 2026-11-30, in `game/kingdoms/` (switch `NEW_KINGDOMS=off`, cap `MAX_KINGDOMS`, default 12); the player as founder and ruler and the N63 breakaway 2026-12-01; the rest 2026-12-09: allied free clusters (`league.ts`: free places within a day's walk, held out a fortnight, band into a league with pacts of mutual defence; a league that together has a kingdom's people, coin and defenders rises through its strongest place, the others under it), a culture of its own (`culture.ts`: written down as `c:<kingdom>` at founding with its own tongue, then one change a year for six years, each news), war and peace from the court panel (`court.ts`: declare war on a crown, sue for peace; the enemy yields, wants tribute or refuses by the score, weariness and opinion), and merging by royal marriage (`union.ts`: a marriage of six years with a living heir of both, warm crowns at peace, a yearly chance; the smaller crown is folded into the larger, never the player's). Left: the player proposing a union from the court.
 
 **Implementation plan:** [plans/n64-new-kingdoms.md](plans/n64-new-kingdoms.md)
 
@@ -133,6 +140,6 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Causes that lead here (the N63 breakaway built 2026-12-01, birth `settlers`): a successful uprising (N56), a liberation group holding a settlement (N59), a new settlement that breaks away (N63)
 - [x] Laws for the new kingdom (serfs, slaves or neither, as N16's `kingdomLaws`), from how it was born (a liberation kingdom keeps no slaves)
 - [x] The player can found one by holding a free settlement that meets the rules (2026-12-01, `kingdoms/player.ts`): when the free place where the player's band (N57) sits meets the rules (its head's renown aside), the crown is offered to the player instead of the head. They take it (`takecrown`, needs renown 30, confirmed) or refuse it (`declinecrown`); left unanswered for 14 days it lapses and the head is crowned. Taking it founds the kingdom as any other, with the place's head as steward (the throne's figure in the realm's books, so every rule that asks who rules has a person); the court panel lists each realm law with the values the player can decree (`decree`). Laws they leave alone the council keeps as any ruler's.
-- [x] Tests (`tests/n64.test.ts`), README, this roadmap
+- [x] Tests (`tests/n64.test.ts`, `tests/n64-rest.test.ts`), README, this roadmap
 
 - **Done when:** a settlement that broke away after a revolt holds out, becomes a kingdom with a crown and laws, is recognised by one neighbour and attacked by its old liege, and never pushes the count past the cap.

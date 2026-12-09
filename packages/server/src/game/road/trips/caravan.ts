@@ -3,6 +3,7 @@ import { tradeTreaties } from "../../realm/economy.js";
 import { pick } from "../../realm/names.js";
 import { nearby, roundPath, shortest } from "../paths.js";
 import { REACH_DAYS, TRIPS } from "./config.js";
+import { unknownRoadIds } from "../../explore/roads.js";
 import { hire } from "../../roles/hire.js";
 import { travelDays } from "../../realm/generate.js";
 import { activeOf, athome, departureOn, go, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
@@ -22,7 +23,7 @@ export function caravanTrips(ctx: TripCtx): void {
     const merchants = folk.filter((r) => r.job === "merchant" || r.job === "stallholder");
     if (merchants.length === 0) continue;
     const to = nearby(data, s, rng, (id) => realm.settlements[id]!.kind !== "hamlet" && !realm.settlements[id]!.abandoned, REACH_DAYS.caravan);
-    const out = to ? shortest(data, s.id, to) : null;
+    const out = to ? shortest(data, s.id, to, unknownRoadIds(realm, data, s.id, day)) : null;
     if (!to || !out) continue;
     const merchant = take(rng, merchants, 1)[0]!;
     // N73: the merchant hires the hands for the trip (their guild pays, if they are sworn to one): porters and labourers to carry, and

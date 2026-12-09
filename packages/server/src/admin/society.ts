@@ -1,4 +1,5 @@
 import { boardJobsCardSections } from "./boardjobs.js";
+import { pastsCardSections } from "./pasts.js";
 import { holyDay, lawsAgainstFaith } from "../game/faith/life.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
@@ -28,6 +29,7 @@ import { LEY_BOOST, magicPlacesNear, magicPlacesOf } from "../game/magic/places.
 import { surnameOf } from "../game/people/step.js";
 import { peekArmies, rollOfTheFallen, type SoldierData } from "../game/war/armies.js";
 import { campOfArmy } from "../game/war/campaign.js";
+import { orderWords } from "../game/war/commands.js";
 import type { PensionData } from "../game/war/pay.js";
 import type { PrisonerData } from "../game/war/aftermath.js";
 import type { PersonRow } from "../store/peopleStore.js";
@@ -36,6 +38,7 @@ import { peekEcology } from "../game/ecology/model.js";
 import { diseaseOf, peekEpidemics } from "../game/epidemic/model.js";
 import { peekDisasters } from "../game/disaster/model.js";
 import { FIND_WORDS, peekExplore } from "../game/explore/model.js";
+import { distinctness } from "../game/kingdoms/culture.js";
 import { BIRTH_WORDS, OFFER_DAYS, peekKingdoms } from "../game/kingdoms/model.js";
 import { breakawayPush } from "../game/explore/day.js";
 import { regionWords } from "../game/ecology/step.js";
@@ -142,9 +145,9 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   if (broke) rows.push(["Broke away (N63)", `day ${broke.day} from ${realm.settlements[broke.from]?.name ?? broke.from}, led by ${nameOf(ctx, broke.head)}: ${broke.why}`, refOf(ctx, broke.head)]);
   const offer = peekKingdoms(realm)?.offers?.[site];
   if (offer) rows.push(["Crown offered (N64)", `to the player's band ${realm.factions[offer.faction]?.name ?? offer.faction}, day ${offer.day}${offer.declined !== undefined ? `; refused day ${offer.declined}` : ""}`]);
-  for (const d of (peekDisasters(realm)?.list ?? []).filter((x) => x.site === site).slice(-6)) rows.push([`Disaster (N62): ${d.kind}`, `day ${d.day}, ${d.cause}${d.burned ? `: ${d.burned.length} buildings burned (${d.houses} homes)` : ""}${d.dead ? `, ${d.dead} dead` : ""}${d.arson ? `; arson by ${d.arson.by === "player" ? "the player" : d.arson.name}` : ""}${d.roads ? `; roads shut to day ${d.ended}: ${d.roads.join(", ")}` : ""}${d.trapped || d.trappedCount !== undefined ? `; trapped ${d.trapped?.length ?? "?"}, rescued ${d.rescued?.length ?? 0}, lost ${d.lost?.length ?? 0}` : ""}${d.relief ? ("coin" in d.relief ? `; relief from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}` : `; no help from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}`) : ""}`]);
+  for (const d of (peekDisasters(realm)?.list ?? []).filter((x) => x.site === site).slice(-6)) rows.push([`Disaster (N62): ${d.kind}`, `day ${d.day}, ${d.cause}${d.burned ? `: ${d.burned.length} buildings burned (${d.houses} homes)` : ""}${d.dead ? `, ${d.dead} dead` : ""}${d.arson ? `; arson by ${d.arson.by === "player" ? "the player" : d.arson.name}` : ""}${d.roads ? `; roads shut to day ${d.ended}: ${d.roads.join(", ")}` : ""}${d.trapped || d.trappedCount !== undefined ? `; trapped ${d.trapped?.length ?? "?"}, rescued ${d.rescued?.length ?? 0}, lost ${d.lost?.length ?? 0}` : ""}${d.moved && d.moved.length > 0 ? `; ${d.moved.reduce((n, m) => n + m.ids.length, 0)} burned out went to ${d.moved.map((m) => `${realm.settlements[m.to]?.name ?? m.to}${m.kin ? " (kin)" : ""}`).join(", ")}` : ""}${d.relief ? ("coin" in d.relief ? `; relief from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}` : `; no help from ${realm.settlements[d.relief.from]?.name ?? d.relief.from}`) : ""}`]);
   const ore = peekEcology(realm)?.deposits[site];
-  if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}`]);
+  if (ore) rows.push(["Mine's ore", `${ore.ore} of ${ore.start} left${ore.prospecting !== undefined ? `; prospectors out since day ${ore.prospecting}` : ""}${ore.closed !== undefined ? `; worked out on day ${ore.closed}` : ""}${ore.movedOn ? `; miners moved on: ${ore.movedOn.elsewhere} to another mine, ${ore.movedOn.here} to other work` : ""}`]);
   rows.push(...unrestPlaceRows(ctx, site));
   rows.push(...magicPlaceRows(ctx, site));
   // Stage 7: songs sung here, a name from a legend, how it sees the player, what the player knows of it (N65–N68).
@@ -181,8 +184,10 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     sections.push({
       title: `Nature (N60): ${regions.length} lands, emptiest first`,
       rows: [
-        ...eco.series.slice(-8).map((p): Row => [`Day ${p.day}`, `deer ${p.deer}, small game ${p.small_game}, wolves ${p.wolves}, bears ${p.bears}, fish ${p.fish}, timber ${p.timber}, herbs ${p.herbs}`]),
+        ...eco.series.slice(-8).map((p): Row => [`Day ${p.day}`, `deer ${p.deer}, small game ${p.small_game}, boar ${p.boar ?? 0}, wolves ${p.wolves}, bears ${p.bears}, foxes ${p.foxes ?? 0}, fish ${p.fish}, timber ${p.timber}, herbs ${p.herbs}`]),
         ...regions.slice(0, 25).map((r): Row => [placeName(r.site), regionWords(r), `place:${r.site}`]),
+        ...Object.values(eco.wild ?? {}).sort((x, y) => (x.site < y.site ? -1 : 1)).slice(0, 15).map((r): Row => [`Wild land ${r.wild?.terrain ?? ""} (${r.site.slice(5)})`, `${regionWords(r)}${r.draws["player"] ? `; the player took ${Math.round(r.draws["player"])} this season` : ""}`]),
+        ...Object.values(eco.regions).filter((r) => (r.draws["player"] ?? 0) > 0).slice(0, 10).map((r): Row => [`The player's draws, ${placeName(r.site)}`, `${Math.round(r.draws["player"]!)} taken this season`, `place:${r.site}`]),
         ...Object.values(eco.deposits).filter((d) => d.prospecting !== undefined).map((d): Row => [`Mine, ${placeName(d.site)}`, `${d.ore} of ${d.start} ore left${d.closed !== undefined ? ", worked out" : ", prospectors out"}`, `place:${d.site}`]),
       ],
     });
@@ -191,14 +196,24 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   if (epi && epi.outbreaks.length > 0) {
     sections.push({
       title: `Outbreaks (N61): ${epi.outbreaks.filter((o) => o.ended === undefined).length} open`,
-      rows: [...epi.outbreaks].reverse().slice(0, 30).map((o): Row => [placeName(o.site), `${diseaseOf(o.disease).name}, day ${o.since}${o.ended !== undefined ? `–${o.ended}` : ", open"}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; by ${o.via ?? "?"}${o.quarantine !== undefined ? "; gates shut" : ""}`, `place:${o.site}`]),
+      rows: [...epi.outbreaks].reverse().slice(0, 30).map((o): Row => [placeName(o.site), `${diseaseOf(o.disease).name}, day ${o.since}${o.ended !== undefined ? `–${o.ended}` : ", open"}: ${Math.round((o.share ?? 0) * 1000) / 10}% sick, peak ${Math.round((o.peak ?? 0) * 1000) / 10}%, ${Math.round(o.dead)} dead; by ${o.via ?? "?"}${o.quarantine !== undefined ? "; gates shut" : ""}${o.fled ? `; ${o.fled} of the well-off fled` : ""}`, `place:${o.site}`]),
+    });
+    // The talking cast who fell ill, the well-off who fled and the quarantine broken (N61).
+    const cast = Object.entries(epi.cast ?? {});
+    const st = realm.stats;
+    sections.push({
+      title: `Sickness among the cast, flight and quarantine (N61): ${cast.length} of the cast sick lately`,
+      rows: [
+        ["Totals", `${st.cast_ill ?? 0} of the cast fell ill; ${st.fled_sickness ?? 0} fled sick places; quarantine broken ${st.quarantine_broken ?? 0} times, seen ${st.quarantine_breaches_seen ?? 0}`] as Row,
+        ...cast.slice(-20).reverse().map(([id, h]): Row => [nameOf(ctx, id), `${diseaseOf(h.disease).name}, day ${h.day}`, refOf(ctx, id)]),
+      ],
     });
   }
   const dis = peekDisasters(realm);
   if (dis && dis.list.length > 0) {
     sections.push({
       title: `Disasters (N62): ${dis.list.length} kept`,
-      rows: [...dis.list].reverse().filter((d) => d.kind !== "drought").slice(0, 25).map((d): Row => [placeName(d.site), `${d.kind}${d.arson ? " (arson)" : ""}, day ${d.day}: ${d.cause}${d.burned ? `; ${d.burned.length} burned` : ""}; ${d.dead} dead${d.roads ? `; ${d.roads.length} road${d.roads.length === 1 ? "" : "s"} shut to day ${d.ended}` : ""}${d.relief ? ("coin" in d.relief ? "; relief sent" : "; no help") : ""}`, d.arson && d.arson.by !== "player" ? refOf(ctx, d.arson.by) ?? `place:${d.site}` : `place:${d.site}`]),
+      rows: [...dis.list].reverse().filter((d) => d.kind !== "drought").slice(0, 25).map((d): Row => [placeName(d.site), `${d.kind}${d.arson ? " (arson)" : ""}, day ${d.day}: ${d.cause}${d.burned ? `; ${d.burned.length} burned` : ""}; ${d.dead} dead${d.roads ? `; ${d.roads.length} road${d.roads.length === 1 ? "" : "s"} shut to day ${d.ended}` : ""}${d.moved && d.moved.length > 0 ? `; ${d.moved.reduce((n, m) => n + m.ids.length, 0)} left` : ""}${d.relief ? ("coin" in d.relief ? "; relief sent" : "; no help") : ""}`, d.arson && d.arson.by !== "player" ? refOf(ctx, d.arson.by) ?? `place:${d.site}` : `place:${d.site}`]),
     });
   }
   const ex = peekExplore(realm);
@@ -210,19 +225,24 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   }
   if (ex?.breakaways?.length) sections.push({ title: `Hamlets broken away (N63): ${ex.breakaways.length}`, rows: ex.breakaways.map((b): Row => [placeName(b.site), `day ${b.day} from ${placeName(b.from)}, led by ${nameOf(ctx, b.head)}: ${b.why}${realm.settlements[b.site]?.kingdom ? `; now of ${realm.kingdoms[realm.settlements[b.site]!.kingdom!]?.name}` : ""}`, `place:${b.site}`]) });
   const nks = peekKingdoms(realm);
-  if (nks && (nks.born.length > 0 || Object.keys(nks.waiting).length > 0 || Object.keys(nks.offers ?? {}).length > 0)) {
+  if (nks && (nks.born.length > 0 || Object.keys(nks.waiting).length > 0 || Object.keys(nks.offers ?? {}).length > 0 || (nks.leagues?.length ?? 0) > 0 || (nks.unions?.length ?? 0) > 0)) {
     sections.push({
       title: `New kingdoms (N64): ${nks.born.length} born, ${nks.born.filter((b) => !b.ended).length} standing`,
       rows: [
         ...nks.born.map((b): Row => [realm.kingdoms[b.id]?.name ?? b.id, `day ${b.day} at ${placeName(b.seat)}, from ${b.from ? (realm.kingdoms[b.from]?.name ?? b.from) : "no crown"}, born of ${BIRTH_WORDS[b.how]}; ${b.answers.map((x) => `${realm.kingdoms[x.k]?.name ?? x.k} ${x.did ?? "deciding"}`).join(", ")}${b.ended ? `; ${b.ended.how} on day ${b.ended.day}` : ""}`, `place:${b.seat}`]),
         ...Object.entries(nks.waiting).map(([site, since]): Row => [placeName(site), `a free city since day ${since}: the realm is at its cap of kingdoms`, `place:${site}`]),
         ...Object.entries(nks.offers ?? {}).map(([site, o]): Row => [placeName(site), `crown offered to the player's band day ${o.day}${o.declined !== undefined ? `, refused day ${o.declined}` : day - o.day >= OFFER_DAYS ? ", lapsed" : ", waiting"}`, `place:${site}`]),
+        ...(nks.leagues ?? []).map((l): Row => [l.name, `since day ${l.since}: ${l.members.map((m) => placeName(m)).join(", ") || "no one left"}${l.ended ? `; ended day ${l.ended.day} (${l.ended.how === "kingdom" ? `became ${realm.kingdoms[l.ended.kingdom ?? ""]?.name ?? "a kingdom"}` : "dissolved"})` : ""}`, `place:${l.members[0] ?? ""}`]),
+        ...Object.entries(nks.cultures ?? {}).map(([k, g]): Row => [`The ways of ${realm.kingdoms[k]?.name ?? k}`, `born day ${g.born}, ${g.grown} years grown, ${distinctness(realm, k)} things unlike the old crown's${g.changes.length > 0 ? `: ${g.changes.join("; ")}` : ""}`]),
+        ...(nks.unions ?? []).map((u): Row => [`${realm.kingdoms[u.joined]?.name ?? u.joined} joined ${realm.kingdoms[u.kept]?.name ?? u.kept}`, `by the marriage ${u.marriage}, day ${u.day}`]),
+        ...(nks.court ? [[`The player's court at war and peace`, `${nks.court.declared} wars declared, ${nks.court.peaces} peaces made`] as Row] : []),
         ...(nks.player ? [[`The player's kingdom`, `${realm.kingdoms[nks.player.k]?.name ?? nks.player.k}, crowned day ${nks.player.day}; steward ${nameOf(ctx, nks.player.steward)}; ${nks.player.decrees} decrees${realm.kingdoms[nks.player.k]?.fallen ? "; fallen" : ""}`, refOf(ctx, nks.player.steward)] as Row] : []),
       ],
     });
   }
   // The realm's other troubles as board jobs (boardjobs/): cures, rescues, champions, factions' jobs, and who the guild put out.
   sections.push(...boardJobsCardSections(ctx));
+  sections.push(...pastsCardSections(ctx));
   // N71: how well each place is kept (its `care`), the most neglected first; squalor feeds N61's outbreaks.
   const kept = Object.values(realm.settlements).filter((x) => !x.abandoned).sort((a, b) => careOf(a) - careOf(b));
   sections.push({
@@ -281,6 +301,9 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
         ["Pay", `${soldiers.reduce((n, x) => n + (x.data.paid ?? 0), 0)} copper of wages sent home, ${soldiers.filter((x) => x.data.status === "serving").reduce((n, x) => n + (x.data.owed ?? 0), 0)} owed; ${soldiers.reduce((n, x) => n + (x.data.loot ?? 0), 0)} carried off in loot`],
         ...(c ? ([["Sickness in camp", `${Math.round((c.sick ?? 0) * 100)}%: ${soldiers.filter((x) => x.status === "dead" && store?.records.get<{ cause: string }>(`wardead:${x.a}`)?.data.cause === "camp_disease").length} dead of camp fever`]] as Row[]) : []),
         ...Object.entries(a.hire ?? {}).map(([site, n]): Row => [`Sellswords from ${placeName(site)}`, `contracted ${n}, came ${a.hired?.[site] ?? 0}`, `place:${site}`]),
+        // N55 officers' commands (war/commands.ts): who commands, and the orders given.
+        ...(a.officers ?? []).map((o, i): Row => [i === 0 ? `Commander: ${o.name}` : `Officer: ${o.name}`, `${o.rank}; bravery ${o.bravery}, ambition ${o.ambition}, greed ${o.greed}`, `person:${o.id}`]),
+        ...(c?.orders ?? []).slice(-4).reverse().map((o): Row => [`Order, day ${o.day}`, `${orderWords(o.kind)} (${o.name}): ${o.why}`, `person:${o.by}`]),
         ...camp, ...Object.entries(a.levy).sort((x, y) => x[0].localeCompare(y[0])).map(([site, n]): Row => [placeName(site), `owes ${n}, sent ${a.raised[site] ?? 0}`, `place:${site}`])],
     });
   }

@@ -10,6 +10,9 @@ import { settlementSide } from "../realm/military.js";
 import { COLORS, factionName, kingdomName } from "../realm/names.js";
 import { policyDef, policyKeysOf, policyOf, rulerLean, pickValue, TEMPORARY_KEYS } from "../realm/policy.js";
 import { KIND_POPULATION, type Kingdom, type Realm, type Settlement } from "../realm/types.js";
+import { bornCulture, cultureYear } from "./culture.js";
+import { leagueOf, leagueSeat, leaguesWeek } from "./league.js";
+import { unionsYear } from "./union.js";
 import { BIRTH_WORDS, kingdomsOf, OFFER_DAYS, standing, type Birth, type KingdomsState, type NewKingdom } from "./model.js";
 
 /**
@@ -40,6 +43,11 @@ const EXTRA_COLORS = ["#5f8f8a", "#a04a3f", "#6b6b9a", "#9a8a5a", "#4f7f4f", "#8
 
 export function newKingdomsDay(realm: Realm, day: number): void {
   const st = kingdomsOf(realm);
+  if (day % 7 === 0) leaguesWeek(realm, day);
+  if (day % config.daysPerYear === 0) {
+    cultureYear(realm, day);
+    unionsYear(realm, day);
+  }
   if (day % 7 === 0) for (const s of candidates(realm, day, { player: true })) {
     // A place where the player's band sits: the crown is the player's to take (they're asked; the head is crowned if they decline).
     const band = playerBandAt(realm, s.id);
@@ -95,15 +103,21 @@ export function qualifies(realm: Realm, s: Settlement, day: number, o: { anyHead
   if (warOf(realm, `s:${s.id}`)) return false;
   const lead = s.leader ? realm.figures[s.leader] : undefined;
   if (!lead?.alive || (lead.renown < NEEDS.renown && !o.anyHead)) return false;
+  // A league of free places (kingdoms/league.ts) rises through its strongest place, and its defenders all count.
+  const lg = leagueOf(realm, s.id);
+  if (lg && leagueSeat(realm, lg)?.id !== s.id) return false;
   const under = cluster(realm, s);
   if (under.reduce((n, x) => n + x.population, 0) < NEEDS.population) return false;
   if (under.reduce((n, x) => n + x.treasury, 0) < NEEDS.treasury) return false;
-  return settlementSide(realm, s).strength >= NEEDS.defenders;
+  const guards = lg ? under.filter((x) => lg.members.includes(x.id)) : [s];
+  return guards.reduce((n, x) => n + settlementSide(realm, x).strength, 0) >= NEEDS.defenders;
 }
 
-/** The place and the free places under it (those that broke away with it). */
+/** The place, the free places of its league, and the free places under any of them (those that broke away with them). */
 function cluster(realm: Realm, s: Settlement): Settlement[] {
   const out = [s];
+  const lg = leagueOf(realm, s.id);
+  if (lg) for (const m of lg.members) { const x = realm.settlements[m]; if (x && x !== s && x.kingdom === null && x.liege === null && !x.abandoned) out.push(x); }
   for (let i = 0; i < out.length; i++) for (const x of Object.values(realm.settlements)) if (x.liege === out[i]!.id && x.kingdom === null && !x.abandoned && !out.includes(x)) out.push(x);
   return out.sort((a, b) => (a === s ? -1 : b === s ? 1 : a.id < b.id ? -1 : 1));
 }
@@ -133,9 +147,12 @@ export function foundKingdom(realm: Realm, seat: Settlement, day: number, o: { p
   const k: Kingdom = { id, name, capital: seat.id, crown: `crown_${id}`, ruler: lead.id, color, opinion: {}, weariness: 0, laws, founded: { day, from: old?.id ?? "none", how }, ...(old?.culture ? { culture: old.culture } : {}) };
   realm.kingdoms[id] = k;
   const places = cluster(realm, seat);
+  const lg = leagueOf(realm, seat.id);
+  if (lg) lg.ended = { day, how: "kingdom", kingdom: id };
   for (const x of places) {
     x.kingdom = id;
     x.freeSince = undefined;
+    if (x !== seat && x.liege === null) x.liege = seat.id;
     for (const o of Object.values(realm.kingdoms)) delete o.opinion[`free:${x.id}`];
   }
   // How the realm feels about it: the old crown hates it, it hates the old crown back; the old crown's enemies warm to it.
@@ -166,6 +183,7 @@ export function foundKingdom(realm: Realm, seat: Settlement, day: number, o: { p
   }
   transfer(realm, `s:${seat.id}`, `f:${k.crown}`, Math.floor(seat.treasury * 0.2), `the crown of ${name}`, undefined, day);
   writeLaws(realm, k, old, how, day);
+  bornCulture(realm, k, old, day);
   delete st.births[seat.id];
   delete st.waiting[seat.id];
   if (st.offers) delete st.offers[seat.id];

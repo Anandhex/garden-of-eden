@@ -2,7 +2,8 @@ import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/let
 import { heardCallback, offerCallback, tellCallbacks } from "./stories/callbacks.js";
 import { learnAt } from "./realm/feed.js";
 import { overhear } from "./follow/follow.js";
-import { fisherHaul, herbalistHaul } from "./nature/wild.js";
+import { drawFromLand, fisherHaul, herbalistHaul } from "./nature/wild.js";
+import { GROUP_OF_SPECIES } from "./ecology/step.js";
 import { config } from "../config.js";
 import { record, timed } from "../metrics/timing.js";
 import { BudgetedProvider, ModelLedger } from "../llm/budgeted.js";
@@ -65,6 +66,7 @@ import { catchUp } from "./catchup.js";
 import { areaWords, siteMap } from "../web/sites.js";
 import { advanceRealm } from "./realm/day.js";
 import { lazySites, liveSites } from "./people/live.js";
+import { pinnedSites } from "./people/pins.js";
 import { ensureLivePeople } from "../store/materialise.js";
 import { lifeDay } from "./people/world.js";
 import { describeKnown } from "./gossip/describe.js";
@@ -107,6 +109,8 @@ import { payDuty } from "./road/watch.js";
 import { captiveDay, isCaptive, maybeTake } from "./law/taken.js";
 import { chooseSetback, dieAndReturn, leftForDead, mark, sell, slaveDay } from "./setback/setback.js";
 import { borderCheck } from "./magic/player.js";
+import { breachCheck } from "./epidemic/quarantine.js";
+import { castDay } from "./epidemic/cast.js";
 import { dayAmong } from "./culture/day.js";
 import { societyArrive, societyPlayerDay } from "./society/player.js";
 import { playerEpidemicDay } from "./epidemic/player.js";
@@ -599,6 +603,8 @@ export class Town {
   readonly roadCreatures: Record<string, Creature> = {};
   /** Which territory each road creature came out of. */
   readonly roadTerritoryOf = new Map<string, string>();
+  /** Road creatures whose death has been taken off the land's stock (N60), so a second settling doesn't count it again. */
+  private readonly roadDrawn = new Set<string>();
   /** Territories whose people the player has already been told they see. */
   readonly roadSighted = new Set<string>();
   /** Road creatures holding back (a gang waiting on its toll). */
@@ -626,6 +632,14 @@ export class Town {
     const realm = this.world.realm;
     if (!realm) return [];
     const lines: string[] = [];
+    // Wild beasts the player killed (not a pack's: those come off the stock through the pack's log) are taken from the land (N60).
+    for (const c of Object.values(this.roadCreatures)) {
+      const g = c.outcome === "dead" && !this.roadTerritoryOf.has(c.uid) ? GROUP_OF_SPECIES[c.template] : undefined;
+      if (g && !this.roadDrawn.has(c.uid)) {
+        this.roadDrawn.add(c.uid);
+        drawFromLand(this, g, 1);
+      }
+    }
     const byNear = new Map<string, Record<string, Creature>>();
     for (const c of Object.values(this.roadCreatures)) {
       const tid = this.roadTerritoryOf.get(c.uid);
@@ -1161,6 +1175,9 @@ export class Town {
     // A border crossed (N51): what's forbidden on the other side, and a toll that searches the pack.
     const border = this.store ? borderCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
     if (border.length > 0) this.news.push(...border);
+    // A shut gate crossed (N61): the gate watch may see.
+    const breach = this.store && config.society.epidemics ? breachCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
+    if (breach.length > 0) this.news.push(...breach);
     if (from !== to) this.deactivate(from);
     // Off the open road (N26): the stretch they walked is written down, and they are no longer on it.
     commitTrack(realm, this.world.player);
@@ -1321,7 +1338,12 @@ export class Town {
       // The player's own cases on court day, a cell's term served (N70).
       if (this.store) log.push(...societyPlayerDay(this, d));
       // Catching, suffering and carrying a sickness (N61).
-      if (config.society.epidemics) log.push(...playerEpidemicDay(realm, this.world.player, d));
+      if (config.society.epidemics) {
+        log.push(...playerEpidemicDay(realm, this.world.player, d));
+        // The talking cast fall ill too (N61): the names of the sick come out in what they say.
+        const cast = this.ids.filter((id) => !parseTownsfolkId(id) && this.agents[id]).map((id) => ({ id, name: this.personas[id]!.name, site: this.homeSiteOf(id), state: this.agents[id]!.state }));
+        for (const line of castDay(realm, cast, d)) this.tell(line);
+      }
       // The player in the world (N65–N68): what they know, their name abroad and who seeks them, their house and workshop, songs heard.
       log.push(...playerWorldDay(this, d));
       if (this.world.player.chapter?.kind === "recovering" && d - this.world.player.chapter.since >= 2) {
@@ -1403,7 +1425,7 @@ export class Town {
     const realm = this.world.realm!;
     const here = this.site();
     ensureLivePeople(realm, this.store!.people, live, day);
-    const result = lifeDay({ realm, store: this.store!, player: this.world.player }, day, { live, lazy: lazySites(), watched: new Set([here]), player: { site: here, ...(this.world.player.known ? { known: this.world.player.known } : {}) } });
+    const result = lifeDay({ realm, store: this.store!, player: this.world.player }, day, { live, lazy: lazySites(), watched: new Set([here]), pinned: pinnedSites(realm, this.store), player: { site: here, ...(this.world.player.known ? { known: this.world.player.known } : {}) } });
     for (const step of result.steps) {
       if (step.day !== day) continue;
       this.afterSiteStep(step, step.site === here);

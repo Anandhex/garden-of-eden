@@ -93,11 +93,11 @@ function roomiestHome(occupancy: Map<number, number>): number {
  * (`arriveHouseholds`) the move is applied to both places. If no road joins the places, or the roads are full, the
  * move is made at once, as it always was. Both places must be current (see `ensureCurrent`). Returns how many people set out.
  */
-export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement, count: number, rng: Rng, day: number, opts: { everyone?: boolean } = {}): number {
+export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement, count: number, rng: Rng, day: number, opts: { everyone?: boolean; only?: ReadonlySet<string>; purpose?: string; onlyHouse?: (h: Household) => boolean } = {}): number {
   const { realm, store } = ctx;
   const people = store.people;
   // Captives don't leave with the rest (N26I): they're held.
-  const homes = householdsOf((people.loadSite(from.id, "full") as PersonRow[]).filter((r) => r.away === null && !r.captive), day, !!opts.everyone);
+  const homes = householdsOf((people.loadSite(from.id, "full") as PersonRow[]).filter((r) => r.away === null && !r.captive && (!opts.only || opts.only.has(r.id))), day, !!opts.everyone).filter((h) => !opts.onlyHouse || opts.onlyHouse(h));
   if (homes.length === 0) return 0;
   // Who goes: households in an order of the day's dice, while the count isn't reached.
   // A household with someone who has come to want to leave (a review's outcome, N25b) goes before the others: the same one die each, the order shifts.
@@ -113,7 +113,7 @@ export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement,
     const members = h.members.sort((a, b) => (a.id < b.id ? -1 : 1));
     const head = members.find((m) => ageFrom(m.born_day, day) >= speciesOf(m.species).adultAge) ?? members[0]!;
     const party: Traveller[] = members.map((m) => ({ person: m.id, name: m.name, role: ageFrom(m.born_day, day) < speciesOf(m.species).adultAge ? "child" : m.job, gender: m.gender === "female" ? ("female" as const) : ("male" as const) }));
-    const j = way ? launch(realm, data, { kind, party, path: way, depart: departureOn(day, rng()), pace: WALK_PACE * 0.8, move: { from: from.id, to: to.id, everyone: !!opts.everyone }, purpose: `leaving ${from.name} for ${to.name}` }, people) : null;
+    const j = way ? launch(realm, data, { kind, party, path: way, depart: departureOn(day, rng()), pace: WALK_PACE * 0.8, move: { from: from.id, to: to.id, everyone: !!opts.everyone }, purpose: opts.purpose ?? `leaving ${from.name} for ${to.name}` }, people) : null;
     if (!j) applyMove(ctx, members, from, to, day, !!opts.everyone);
     moved += members.length;
     recordLifeEvent(realm, store, {
@@ -201,6 +201,8 @@ export function arriveHouseholds(ctx: LifeCtx, j: Journey, day: number, ensureCu
   // Settlers walking out to found a hamlet (N63) go to a new place that is poorer than the one they leave, on purpose: they are not the
   // migration N26's migration-follows-need judges.
   if (to.founded?.from === from.id) tally(realm, "settlers_arrived", rows.length);
+  // Burned-out households (N62) went because of a fire, not for a better place: the migration bound doesn't judge them.
+  else if (j.purpose.startsWith("burned out")) tally(realm, "fire_migrants_arrived", rows.length);
   else tally(realm, to.prosperity + to.food >= from.prosperity + from.food ? "migrants_up" : "migrants_down", rows.length);
   if (rows.length >= 3) sendArrival(realm, to.id, { day, kind: "refugees", count: Math.min(4, Math.ceil(rows.length / 3)), by: from.name });
   return rows.length;

@@ -44,6 +44,8 @@ export function trackedRows(ctx: AdminContext): Row[] {
     const fires = (peekDisasters(realm)?.list ?? []).filter((d) => d.kind === "fire");
     const fought = fires.reduce((a, d) => a + (d.fought?.length ?? 0), 0);
     rows.push(["Fire bucket lines (N62)", `${fought} townsfolk by id fought ${fires.filter((d) => d.fought).length} of ${fires.length} fires on record (the rest were in places whose people are a count)`]);
+    const left = fires.reduce((n, d) => n + (d.moved ?? []).reduce((k, m) => k + m.ids.length, 0), 0);
+    rows.push(["Burned-out households (N62)", `${left} townsfolk by id left a burned place for kin or a near place (${fires.filter((d) => d.moved?.length).length} fires)`]);
     const guards = Object.values((realm.society?.unrest as UnrestState | undefined)?.privateGuards ?? {}).flat();
     const alive = guards.filter((g) => store.people.get(g.person)?.death === null).length;
     rows.push(["Nobles' private guards (N58)", `${alive} living, ${guards.length} hired in all, every one a townsperson's row`]);

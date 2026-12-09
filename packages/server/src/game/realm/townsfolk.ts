@@ -10,11 +10,13 @@ import type { Rng } from "../dice.js";
 import type { Tier } from "../life.js";
 import type { Building } from "../../web/map.js";
 import { FACTION_OF_TEMPLATE } from "../factions.js";
+import { beliefOf, faithOfPlace } from "../faith/model.js";
 import { titled } from "./figures.js";
 import { knowsFor } from "./lore.js";
 import { personName } from "./names.js";
 import { cultureAt, cultureName } from "../culture/model.js";
 import type { Realm, RealmFaction, Settlement, SettlementKind } from "./types.js";
+import { minedOut } from "../ecology/model.js";
 
 /**
  * The townsfolk (N16): every one of a place's people, not just its notables. A
@@ -235,7 +237,15 @@ export function townspersonOfRow(r: PersonRow, realm: Realm, day: number, fallba
     masterId: r.master_id,
     ...(r.shop !== null && r.shop !== undefined && r.shop < buildings ? { shop: r.shop } : {}),
     color: shade(CLASS_COLORS[r.cls as SocialClass], hashStr(r.id)),
+    ...(isDevout(r, realm) ? { devout: true } : {}),
   };
+}
+
+/** Devout (0.35+) in the faith of the place's temple (N74): they go to its services. */
+function isDevout(r: PersonRow, realm: Realm): boolean {
+  if (!r.faith) return false;
+  const b = beliefOf(r);
+  return !!b && b.devotion >= 0.35 && b.faith === faithOfPlace(realm, r.site);
 }
 
 const fromStore = new WeakMap<PeopleStore, Map<string, { key: string; builtDay: number; people: Townsperson[] }>>();
@@ -390,7 +400,7 @@ function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slav
               ["washer", 0.07],
               ["server", inns.length > 0 ? 0.05 : 0],
               ["guard", (s.buildings.walls ?? 0) > 0 || barracks.length > 0 ? 0.08 : 0.02],
-              ["miner", zone("exit_road") && (s.buildings.mine ?? 0) > 0 ? 0.12 : 0],
+              ["miner", zone("exit_road") && (s.buildings.mine ?? 0) > 0 && !minedOut(realm, s.id) ? 0.12 : 0],
               ["hunter", zone("exit_woods") ? 0.05 : 0],
               ["beggar", s.kind === "town" || s.kind === "city" || s.kind === "capital" ? 0.04 : 0],
               ["adventurer", guild("adventurers") || guildhalls.length > 0 ? 0.03 : 0],

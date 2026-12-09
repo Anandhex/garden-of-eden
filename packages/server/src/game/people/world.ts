@@ -26,6 +26,7 @@ import { reviewDay } from "./outlook.js";
 import { lazySites, liveSites } from "./live.js";
 import { riseDay, syncRisen } from "./rising.js";
 import { migrationDay } from "./migration.js";
+import { fireMigrationDay } from "../disaster/migrate.js";
 import { chatterDay } from "../chatter/day.js";
 import { gossipDay } from "../gossip/day.js";
 import { choiceDay } from "../choice/day.js";
@@ -65,6 +66,8 @@ export interface LifeOptions {
   lazy?: ReadonlySet<string>;
   /** Places the player is watching (or pins): worked out first, and their events keep their hour. */
   watched?: ReadonlySet<string>;
+  /** Places with a pinned person (N17 rest, pins.ts): worked out in full every day, first, even if lazy. Outcomes are the same either way. */
+  pinned?: ReadonlySet<string>;
   /** The player, where they are and what they know: the drama manager watches their place, the liveness metrics count what reached them (N20). */
   player?: { site?: string; known?: Record<string, KnownEntry> };
 }
@@ -136,6 +139,7 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
   const live = opts.live ?? liveSites(realm);
   const lazy = opts.lazy ?? lazySites();
   const watched = opts.watched ?? new Set<string>();
+  const pinned = opts.pinned ?? new Set<string>();
   const result: DayLife = { day, steps: [], moved: 0 };
   // Pack beasts are rows (N26F decision 14): the realm's day logged what happened to them; the rows follow.
   timed("beasts.day", () => syncBeasts(realm, store.beasts, day));
@@ -153,15 +157,15 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
     for (const id of live) if (store.people.seq(id).stepped === 0) store.people.setSeq(id, { stepped: day - 1 });
     // The road (N26 Part E): yesterday's journeys end, then households set out, then the day's trips go and swap news.
     timed("road.arrivals", () => roadArrivals(ctx, day, ensureCurrent));
-    result.moved = timed("people.moves", () => migrationDay(ctx, day, live, ensureCurrent));
+    result.moved = timed("people.moves", () => migrationDay(ctx, day, live, ensureCurrent) + fireMigrationDay(ctx, day, live, ensureCurrent));
     roadTrips(ctx, day, live, ensureCurrent);
     // The post (N34): letters put down where their carriers stop, and handed to parties leaving today.
     timed("letters.day", () => lettersDay(realm, roadDataOf(realm), day));
     // The mine watch: guards posted, swords hired and paid (N26F decision 13).
     timed("road.watch", () => watchDay(realm, store.people, roadDataOf(realm), day, live));
-    const sites = [...live].filter((id) => realm.settlements[id]).sort((a, b) => Number(watched.has(b)) - Number(watched.has(a)) || a.localeCompare(b));
+    const sites = [...live].filter((id) => realm.settlements[id]).sort((a, b) => Number(watched.has(b) || pinned.has(b)) - Number(watched.has(a) || pinned.has(a)) || a.localeCompare(b));
     for (const id of sites) {
-      if (lazy.has(id) && !watched.has(id)) continue;
+      if (lazy.has(id) && !watched.has(id) && !pinned.has(id)) continue;
       // Anything behind is brought up to yesterday first (a place that was lazy, or newly live).
       const behind = catchUp(ctx, id, day - 1);
       // What the place's day makes is named by the place (ids.ts), as it is when a lazy place's day is worked out later.
@@ -197,7 +201,7 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
     }
     // Lazy places are worked out at the end of the live places' day (issue #6): the same function over the same stored conditions, before
     // the risen are synced, the day's stories are found and the realm's next day reads their numbers, so nothing reads a lazy place stale.
-    for (const id of sites) if (lazy.has(id) && !watched.has(id)) settle(ctx, id, day);
+    for (const id of sites) if (lazy.has(id) && !watched.has(id) && !pinned.has(id)) settle(ctx, id, day);
     syncRisen(ctx, day);
     // A risen townsperson whose figure died today (an adventurer lost on a job, N42) dies as a row here, after their place was
     // counted: count again the places that changed, so the realm's numbers match the rows at the end of the day.

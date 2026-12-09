@@ -1,6 +1,7 @@
 import type { WorldStore } from "../game/db.js";
 import { totalCoin, unaccounted } from "../game/realm/ledger.js";
 import type { Realm } from "../game/realm/types.js";
+import { HEAVY } from "../game/realm/director.js";
 import { officeSample, type OfficeSample } from "../game/office/bounds.js";
 import { careOf, FILTHY } from "../game/upkeep/model.js";
 
@@ -35,6 +36,8 @@ export interface Sample {
   splits?: number;
   /** How well places are kept (N71): the mean care, and places filthy (under the line) today. */
   care?: { mean: number; filthy: number };
+  /** The director's morning (N72): places pushed today, and the heavy pushes made (realm-wide, and most in one kingdom). */
+  director?: { pushed: string[]; heavy: number; heavyKingdom: number };
 }
 
 export interface SampleCtx {
@@ -79,5 +82,21 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     office: officeSample(realm, day),
     splits: realm.stats.splits ?? 0,
     care: { mean: mean(places.map((s) => careOf(s))), filthy: places.filter((s) => careOf(s) < FILTHY).length },
+    director: directorSample(realm, day),
   };
+}
+
+/** Today's pushes of the code director: the places they touched, and how many were heavy. */
+function directorSample(realm: Realm, day: number): NonNullable<Sample["director"]> {
+  const log = realm.directorDay;
+  const pushes = log && log.day === day ? log.pushes.filter((p) => p.ok) : [];
+  const pushed = new Set<string>();
+  for (const p of pushes) {
+    if (p.place) pushed.add(p.place);
+    else if (realm.settlements[p.target]) pushed.add(p.target);
+  }
+  const heavy = pushes.filter((p) => HEAVY.has(p.kind));
+  const by = new Map<string, number>();
+  for (const p of heavy) by.set(p.kingdom ?? "", (by.get(p.kingdom ?? "") ?? 0) + 1);
+  return { pushed: [...pushed], heavy: heavy.length, heavyKingdom: Math.max(0, ...by.values()) };
 }

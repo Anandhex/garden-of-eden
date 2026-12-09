@@ -5,6 +5,7 @@ import { cultureAt } from "../game/culture/model.js";
 import { startCandidates } from "../game/realm/start.js";
 import { boardView, playerClaim, playerGiveUp, playerJoinParty } from "../game/market/player.js";
 import { giveBack, itemsView } from "../game/items/player.js";
+import { faithView, playerAttend, playerConfess, playerPray } from "../game/faith/player.js";
 import { leisureView, playerContest, playerGamble, playerOrganise, playerRematch, playerRig } from "../game/leisure/player.js";
 import { generateRealm } from "../game/realm/generate.js";
 import { maxSkipHours, passUntil, summaryLines, type WakeCondition } from "../game/time/pass.js";
@@ -778,6 +779,7 @@ function snapshot(): Snapshot {
     door: !roadView && !insideNow ? doorBeside() : null,
     incident: town.incident(),
     leisure: leisureView(town),
+    faith: faithView(town),
     board: config.market ? boardView(town) : null,
     items: itemsView(town),
     society: insideNow ? null : societyView(town, local().filter((id) => !agents[id]!.state.dormant)),
@@ -1085,6 +1087,14 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
   // The shared quest market (N42): a board job claimed or given up, an NPC party joined.
   if (action === "claimjob" || action === "giveupjob" || action === "joinparty") {
     const r = action === "claimjob" ? playerClaim(town, String(body.job ?? "")) : action === "giveupjob" ? playerGiveUp(town, String(body.job ?? "")) : playerJoinParty(town, String(body.party ?? ""));
+    for (const text of r.lines) emit({ t: "note", kind: r.ok ? "action" : "fail", text });
+    for (const text of town.consequences()) emit({ t: "system", text });
+    return;
+  }
+
+  // Faith (N74): pray, attend the service, confess.
+  if (action === "pray" || action === "attend" || action === "confess") {
+    const r = action === "pray" ? playerPray(town) : action === "attend" ? playerAttend(town) : playerConfess(town);
     for (const text of r.lines) emit({ t: "note", kind: r.ok ? "action" : "fail", text });
     for (const text of town.consequences()) emit({ t: "system", text });
     return;
@@ -2094,7 +2104,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
       turnActions = [];
       try {
         // Waiting, opening a chat and fighting creatures need no model.
-        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society"].includes(String(body.action));
+        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
         if (!llmReady && !offline) await checkLlm();
         if (!llmReady && !offline) emit({ t: "error", text: llmError });
         else await act(body, emit);

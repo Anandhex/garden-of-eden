@@ -52,7 +52,7 @@ export const HEAVY_PER_KINGDOM = 1;
 export const HEAVY_PER_DAY = 2;
 /** Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`). */
 export const COOLDOWN_DAYS = 10;
-export const COOLDOWNS: Record<string, number> = { caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30, excommunicate: 96, seize: 96, mediate: 24, holy_war: 240 };
+export const COOLDOWNS: Record<string, number> = { hire_hands: 12, caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30, excommunicate: 96, seize: 96, mediate: 24, holy_war: 240 };
 const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS : (COOLDOWNS[kind] ?? COOLDOWN_DAYS));
 /**
  * Most factions alive at once: past it, nobody founds a new one (splits still happen). N72: 36, was 24, which seed 1 sat at from its
@@ -159,6 +159,20 @@ function pushesOf(realm: Realm, s: Settlement, day: number, _rng: Rng, out: Cand
       realmNews(realm, day, s.id, "watch", `The captain of ${s.name}'s watch has called up ${n} watchmen for the ${raided ? "streets after the raid" : "streets the thieves work"}.`, 3, [s.name]);
       return true;
     } });
+  }
+  // Hire hands (light, N73): a trading guild with coin and a hall here takes on porters for a spell (roles/hire.ts `handsDay` does it
+  // in the place's own day, from the coffer); with nobody to hire, the work goes short-handed.
+  if (!(s.hands && s.hands.until >= day)) {
+    const house = Object.values(realm.factions)
+      .filter((f) => f.seat === s.id && f.dissolved === undefined && f.kind === "guild" && f.trade === "merchants" && f.wealth >= 150 && f.leader && realm.figures[f.leader]?.alive)
+      .sort((x, y) => y.wealth - x.wealth || x.id.localeCompare(y.id))[0];
+    if (house) {
+      out.push({ kind: "hire_hands", target: s.id, reason: `${house.name} has coin and goods to move in ${s.name}`, score: 2 + Math.min(1.5, house.wealth / 600), run: () => {
+        s.hands = { faction: house.id, from: day, until: day + 8, n: s.kind === "village" ? 1 : s.kind === "town" ? 2 : 3, why: "porters for the guild's goods" };
+        tally(realm, "hands_wanted");
+        return true;
+      } });
+    }
   }
   // Rivalry (heavy): two guilds of one trade seated within a day of each other undercut each other; when it has gone too far, the
   // stronger buys the weaker out (N69 `merge`), or they are left at daggers drawn.

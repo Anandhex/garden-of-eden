@@ -20,6 +20,7 @@ export const EVENT_KINDS = [
   "complimented",
   "threatened",
   "attacked",
+  "arson",
   "fled",
   "lied-to",
   "lie-spotted",
@@ -130,6 +131,7 @@ export const EVENT_KINDS = [
   "job-claimed",
   "job-done",
   "job-failed",
+  "job-poached",
   // Put out of the adventurers' guild for a crime (N42 with N48, boardjobs/expel.ts)
   "expelled",
   // A nemesis (N44): a beaten foe let go, or who ran
@@ -166,6 +168,8 @@ export const EVENT_KINDS = [
   "witch-hunt",
   // A guild head's choice for the day (N73): leading a job, recruiting, the books, a meeting
   "head-agenda",
+  "guild-warned",
+  "guild-expelled",
   // Mages' guilds and mages for hire (N51): the guild's testing, a member sworn, a trial passed, a mage hired
   "guild-testing",
   "joined-guild",

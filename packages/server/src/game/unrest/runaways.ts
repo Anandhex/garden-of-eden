@@ -20,6 +20,8 @@ import { policyOf } from "../realm/policy.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { riseRow } from "./bands.js";
 import { addDeed, addRenown } from "../realm/figures.js";
+import { guardActs, type RunawayLaw } from "./border.js";
+import { declareWar, warOf } from "../realm/diplomacy.js";
 import { clauseBroken, postRunawayBounties, runawayTreatiesDay } from "./bounty.js";
 
 /**
@@ -61,6 +63,8 @@ export interface LiberationData {
   camp: { near: string; x: number; y: number };
   members: string[];
   raids: Array<{ day: number; at: string; won: boolean; freed: string[]; news?: string }>;
+  /** A place the group took and holds (N59): set free of the slave kingdom, which will try to take it back. */
+  held?: { site: string; day: number; freed: number; lost?: number };
 }
 export type Liberation = Rec<LiberationData>;
 
@@ -184,6 +188,8 @@ function runDay(ctx: LifeCtx, run: Runaway, day: number, live?: ReadonlySet<stri
   const fromK = realm.kingdoms[d.kingdom];
   if (!refK || refK.laws.slavery) return finish(ctx, run, r, day, "hiding", "the border had moved: hiding in the wilds");
   const law = policyOf(realm, refK.id, `runaways:${d.kingdom}`, day);
+  // A named guard of the place stands at the gate and does what the crown's law says (unrest/border.ts).
+  guardActs(ctx, to, law as RunawayLaw, r, run.id, day, live);
   if (law === "shelter") {
     if (live && !live.has(to.id)) return finish(ctx, run, r, day, "hiding", `${to.name} was out of reach`);
     moveRows(ctx, [r], from, to, day);
@@ -356,8 +362,68 @@ export function raidDay(ctx: LifeCtx, g: Liberation, day: number, live?: Readonl
   }
   const raid = { day, at: t.s.id, won, freed, news: newsId };
   d.raids.push(raid);
+  // Strong enough, the group does not only raid: it takes the place (below).
+  if (won) takeSettlement(ctx, g, t.s, t.slaves, day);
   if (lead) recordLifeEvent(realm, store, { kind: "freed", actor: lead.id, site: t.s.id, day, details: raid.won ? `${lead.name}'s runaways freed ${freed.length} slaves in ${t.s.name}.` : `${lead.name}'s runaways were driven off from ${t.s.name}.`, importance: 6, key: `${g.id}:raid:${day}`, why: fac.creed });
   store.records.patch<LiberationData>(g.id, { data: d });
   tally(realm, won ? "liberation_raids_won" : "liberation_raids_lost");
   return raid;
+}
+
+/** Members and won raids a group needs before it tries to hold a place. */
+export const TAKE_MEMBERS = 10;
+export const TAKE_WINS = 2;
+
+/**
+ * A liberation group taking a settlement (N59). Strong enough (ten or more, two raids won, at least twice the watch's number) and with no
+ * place yet held, it frees every slave of a small place of the kingdom it fights (a hamlet or village, not the crown's seat) and holds it: the
+ * place is set free of the kingdom and its liege (`freeSince`, the crown's opinion of it sinks), the group's faction makes it its seat, the
+ * leader is its lord, and the crown moves to take it back (realm/diplomacy.ts keeps the war for a free place; one is declared at once here).
+ * A place the crown has retaken is noted on the group's record, and the group may try another.
+ */
+export function takeSettlement(ctx: LifeCtx, g: Liberation, s: Settlement, slaves: PersonRow[], day: number): boolean {
+  const { realm, store } = ctx;
+  const d = g.data;
+  const held = d.held ? realm.settlements[d.held.site] : undefined;
+  if (d.held && held && held.kingdom === null && held.freeSince !== undefined && !held.fallen && !held.abandoned) return false;
+  if (d.held) {
+    d.held.lost = day;
+    delete d.held;
+  }
+  const fac = realm.factions[d.faction];
+  const crown = realm.kingdoms[d.against];
+  if (!fac || fac.dissolved !== undefined || !crown || crown.fallen) return false;
+  if (d.members.length < TAKE_MEMBERS || d.raids.filter((r) => r.won).length < TAKE_WINS) return false;
+  if (s.kingdom !== d.against || (s.kind !== "hamlet" && s.kind !== "village") || s.id === crown.capital || s.freeSince !== undefined) return false;
+  const guards = (store.people.loadSite(s.id, "full") as PersonRow[]).filter((x) => x.death === null && x.job === "guard" && !x.away).length;
+  if (d.members.length < guards * 2) return false;
+  // Everyone enslaved in the place is freed and joins the group.
+  const freed: string[] = [];
+  for (const r of slaves) {
+    if (store.people.get(r.id)?.cls !== "slave") continue;
+    store.people.update(r.id, { cls: "commoner", master: null, master_id: null, job: "labourer", faction: d.faction, origin: JSON.stringify({ site: s.id, day, why: "freed when the group took the place" }) });
+    freed.push(r.id);
+  }
+  d.members = [...new Set([...d.members, ...freed])].sort();
+  const lead = store.people.get(d.leader);
+  const fig = lead?.figure ? realm.figures[lead.figure] : undefined;
+  s.kingdom = null;
+  s.liege = null;
+  s.freeSince = day;
+  crown.opinion[`free:${s.id}`] = -60;
+  fac.seat = s.id;
+  if (fig?.alive) {
+    s.leader = fig.id;
+    fig.home = s.id;
+    fig.role = "lord";
+    fig.superior = null;
+    addRenown(fig, 8);
+    addDeed(fig, `took ${s.name} from ${crown.name} and held it`);
+  }
+  d.held = { site: s.id, day, freed: freed.length };
+  tally(realm, "liberation_holds");
+  realmNews(realm, day, s.id, "liberation", `Runaways led by ${lead?.name ?? "a runaway"} have taken ${s.name} from ${crown.name}: ${freed.length} slaves are free there, and the place is held against the crown.`, 8, [s.name, crown.name, ...(lead ? [lead.name] : [])], { why: fac.creed });
+  if (lead) recordLifeEvent(realm, store, { kind: "freed", actor: lead.id, site: s.id, day, details: `${lead.name}'s runaways took ${s.name} and freed ${freed.length} slaves there.`, importance: 8, key: `${g.id}:took:${s.id}`, why: fac.creed });
+  if (!warOf(realm, `s:${s.id}`) && !warOf(realm, `k:${crown.id}`)) declareWar(realm, [`k:${crown.id}`], [`s:${s.id}`], day, `${s.name} was taken by runaways`);
+  return true;
 }

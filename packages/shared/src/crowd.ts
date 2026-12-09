@@ -172,6 +172,8 @@ export interface Townsperson {
   /** The building that is their own shop (N40): it bears their sign. */
   shop?: number;
   color: string;
+  /** Devout in the faith of the place's temple (N74): goes to the service on a holy day. */
+  devout?: boolean;
 }
 
 /** Everyone in a place, and what they talk about. */
@@ -257,6 +259,8 @@ export interface CrowdDay {
   curfew?: boolean;
   /** Longer slave hours (N58, a crackdown in a slave kingdom): slaves are up an hour earlier, rest less and work late (a curfew still sends them in). */
   slaveHours?: boolean;
+  /** A holy day with a service in the place's temple (N74): the devout spend the morning there. */
+  service?: boolean;
 }
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
@@ -510,7 +514,7 @@ export class CrowdSim {
 
   /** Their plan for a day (kept until the day or the weather changes). */
   plan(p: Townsperson, day: number, d: CrowdDay): PlanEntry[] {
-    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}`;
+    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.service ? 1 : 0}`;
     const hit = this.plans.get(p.id);
     if (hit && hit.key === key) return hit.plan;
     const plan = dayPlan(this, p, day, d);
@@ -918,6 +922,19 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
     out.length = 0;
     out.push(...kept, { at, t: square(sim), doing: "at the festival" });
     out.push({ at: Math.max(at + 60, Math.min(1439, sleep?.at ?? 22 * H)), t: home, doing: "asleep" });
+  }
+  // A holy day (N74): the devout go to the temple for the service in the morning and are back at what they were doing after.
+  if (d.service && p.devout && !storm && p.job !== "slave" && p.job !== "guard" && p.job !== "child" && sim.buildingsOf("temple").length > 0) {
+    const from = roll(8.5 * H, 9.5 * H);
+    const to = from + roll(60, 90);
+    const before = [...out].filter((e) => e.at <= to).sort((a, b) => a.at - b.at).at(-1);
+    if (before && before.doing !== "asleep") {
+      const kept = out.filter((e) => e.at < from || e.at > to);
+      kept.push({ at: from, t: frontOf(sim, "temple", r), doing: "at the service" }, { at: to + 1, t: before.t, doing: before.doing });
+      kept.sort((a, b) => a.at - b.at);
+      out.length = 0;
+      out.push(...kept);
+    }
   }
   const intent = d.intents?.find((i) => i.id === p.id);
   if (intent) {

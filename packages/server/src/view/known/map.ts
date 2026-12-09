@@ -14,7 +14,8 @@ export function knownRealmView(view: RealmView, p: Pick<PlayerState, "places" | 
   // Anyone where the player stands can name the places a road away, even on their first morning.
   const near = new Set(view.settlements.find((s) => s.here)?.roads ?? []);
   for (const s of view.settlements) {
-    const k = s.here ? "visited" : (placeKnown(p, s.id) ?? (near.has(s.id) ? "heard" : null));
+    // A place founded in play is on the map only once heard of or visited, however near (N63).
+    const k = s.here ? "visited" : (placeKnown(p, s.id) ?? (near.has(s.id) && !s.founded ? "heard" : null));
     if (k) known.set(s.id, k);
   }
   const settlements = view.settlements
@@ -53,6 +54,12 @@ export function knownRealmView(view: RealmView, p: Pick<PlayerState, "places" | 
     news: view.news.filter((n) => n.heard),
     packs: view.packs.filter((pk) => knownNames.has(pk.near)),
     notables: view.notables.filter((f) => people.some((n) => f.name === n || f.name.endsWith(` ${n}`))),
-    dungeons: view.dungeons.filter((d) => knownNames.has(d.near)),
+    // Dungeon mouths found in play are shown once the player has heard of them (N63).
+    dungeons: view.dungeons.filter((d) => knownNames.has(d.near) && (d.found === undefined || heardMouth(p, view, d))),
   };
+}
+
+function heardMouth(p: Pick<PlayerState, "places">, view: RealmView, d: RealmView["dungeons"][number]): boolean {
+  const near = view.settlements.find((s) => s.name === d.near);
+  return !!near && !!p.places?.[near.id]?.dungeons?.includes(d.id);
 }

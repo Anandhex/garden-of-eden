@@ -41,6 +41,9 @@ import { outbreakAt } from "../epidemic/model.js";
 import { secretsHeldAt } from "../secrets/model.js";
 import { tenetsOf } from "../faith/model.js";
 import { reasonOf } from "./score.js";
+import { arson } from "../disaster/day.js";
+import { siteMap } from "../../web/sites.js";
+import { tally } from "../realm/log.js";
 import type { ChoiceCtx, ChoiceHost, ChoiceLog, Deed, Other } from "./types.js";
 
 /**
@@ -179,6 +182,7 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
     ...(me.faction && (siteDay.factions?.[me.faction]?.need ?? 0) > 0 ? { recruitNeed: siteDay.factions![me.faction]!.need } : {}),
     wantsToLeave: outlook.goal?.kind === "move",
     violence: config.choice.violence,
+    ...(config.society.disasters ? { fires: true } : {}),
     last: outlook.choice?.cd ?? {},
     streak: null,
     fights: { place: fights, hour: 0 },
@@ -224,7 +228,18 @@ function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void): 
       const a = store.people.get(d.actor);
       const b = d.target ? store.people.get(d.target) : null;
       if (!a) return undefined;
-      const fx = d.interaction ? EFFECTS[d.interaction] : null;
+      // A fire set on purpose (N62 `burn`): their target's home goes up as any fire does (spreading, the dead, the marks), with them named on its record.
+      if (d.burn && b) {
+        const s = realm.settlements[a.site];
+        const buildings = s ? siteMap(s, "village", realm).buildings : [];
+        const at = b.home !== null && buildings[b.home] ? b.home : buildings.findIndex((x) => x.kind === "house");
+        if (s && at >= 0) {
+          const f = arson(realm, s, at, day, { id: a.id, name: a.name, against: b.name }, { store, live: new Set([s.id]) });
+          d = { ...d, details: `${d.details}${(f.burned?.length ?? 0) > 1 ? `; the fire took ${f.burned!.length} buildings` : ""}${f.dead > 0 ? `; ${f.dead} died in it` : ""}` };
+          tally(realm, "arson_by_choice");
+        }
+      }
+      const fx =d.interaction ? EFFECTS[d.interaction] : null;
       const e = recordLifeEvent(realm, store, {
         kind: d.kind,
         actor: d.actor,
