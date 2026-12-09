@@ -2,6 +2,7 @@ import { speciesOf } from "../../world/species.js";
 import { config } from "../../config.js";
 import { streamFor, unitFor } from "../dice.js";
 import { legitOf, LEGIT_BASE } from "../rule/legitimacy.js";
+import { RESTORERS } from "../rule/order.js";
 import { addClaim, claimsOn, houseNameOf, peekRuleState, ruleOf, ruleStateOf } from "../rule/model.js";
 import { seasonDays } from "../weather.js";
 import { fromCrowd, rowsAt } from "./crowd.js";
@@ -394,3 +395,11 @@ export function aimedWars(realm: Realm): Array<{ war: War; words: string }> {
     return { war: w, words: `${partyName(realm, w.attackers[0]!)} v ${partyName(realm, w.defenders[0]!)}: ${words}` };
   });
 }
+
+/**
+ * N77's hook: while a foreign army fights to put a claimant back on this throne, the crown does not call them home as well (a won war
+ * crowns them through `peaceAims`).
+ */
+const armyBringsBack = (realm: Realm, k: Kingdom, claimant: Figure): boolean =>
+  ongoing(realm).some((w) => (w.aim?.kind === "restoration" || w.aim?.kind === "claim" || w.aim?.kind === "revolution") && w.aim.claimant === claimant.id && w.aim.kingdom === k.id);
+if (!RESTORERS.includes(armyBringsBack as never)) RESTORERS.push((realm, k, claimant) => armyBringsBack(realm, k, claimant));
