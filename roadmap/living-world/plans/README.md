@@ -1,6 +1,6 @@
 [← Living world overview](../README.md) · [Stage 1](../stage-1-foundations.md) · [Stage 2](../stage-2-everyone-lives.md) · [Stage 3](../stage-3-npcs-choose.md) · [Stage 4](../stage-4-society.md) · [Stage 5](../stage-5-power-and-conflict.md) · [Stage 6](../stage-6-a-changing-world.md) · [Stage 7](../stage-7-the-player-in-the-world.md)
 
-# Implementation plans, N17–N70
+# Implementation plans, N17–N74
 
 Written 2026-10-13 (N17–N28) and 2026-10-14 (N29–N68). These are build guides for every phase of the living world track, for a coding agent (Sonnet, Opus) or a person picking up a phase cold. The stage files say **what** each phase is and when it's done. These plans say **how**: what exists now, which files to touch, the data shapes, the order of steps, the traps, and the tests that prove it.
 
@@ -350,14 +350,14 @@ Every name the model invents goes through the invented-name check (`inventedWord
 
 **Order from 2026-11-16** (after the audit; the look came first by the user's decision of 2026-11-04 until the user stopped the Unity work on 2026-11-26):
 
-1. ⏹️ [G9](../../game/plans/g9-characters-face-body-plan.md) characters, then the rest of [G8](../../game/README.md#g8-the-unity-client). Stopped by the user on 2026-11-26; the plans stay, unbuilt.
+1. ⏹️ [G9](../../game/plans/g9-characters-face-body-plan.md) characters, then the rest of [G8](../../game/README.md#g8-the-unity-client). Dropped by the user on 2026-11-26; the plans stay as a record, unbuilt, and are not planned further.
 2. ✅ [N70](n70-society-in-play.md) society in play: fix `n55`, close the two dead ends, wire the player's actions, admin, bounds (built 2026-11-22). Next: a playtest of Stages 2–4, then N20 step 1.
 3. **Play** (skipped for now by the user on 2026-11-26, who went on to step 5 without it) Stages 2–4 (the playtests that were skipped: playtest 2, Stage 2, Stage 3, N39's first hours by hand) and revise the plans for Stages 5–7 from it.
 4. [N20](n20-stories-drama-liveness.md) step 1 (causes on every event, the `withCause` scope) and [N24](n24-global-reporting.md) steps 2–3 (delivery to the player). N56, N58, N65 and N68 need them.
 5. **In hand (2026-11-26).** Finish N54 and N55 against their plans, or cut the plans down to what was built and record why in the stage file.
 6. N56 → N59 (first cuts built 2026-11-30, in `game/unrest/`; what is left is listed in the stage file), then Stage 6 (N60–N64 first cuts built 2026-11-30, in `game/ecology/`, `game/epidemic/`, `game/disaster/`, `game/explore/` and `game/kingdoms/`), then Stage 7 (N65–N68 first cuts built 2026-12-01 and finished 2026-12-02, in `game/known/`, `game/life/`, `game/repute/` and `game/legends/`, the pages in `view/known/`), with a play after each stage.
 7. [N71](n71-upkeep-and-neglect.md) upkeep and neglect, asked for by the user on 2026-11-30 (first cut built that day, in `game/upkeep/`): places kept by their heads and residents or let go to filth, robbery and grievances. Built beside Stage 6, which reads it (N61's outbreaks use `squalorOf`).
-8. **Planned 2026-12-08, waiting for the user's go-ahead.** The user found the world too quiet for its 20,000 people, guild members who are only townsfolk with a matching trade, and faith and laws nobody can see. In this order, each step small enough for one PR:
+8. ✅ **Built 2026-12-08** (PRs #29, #31–#37; the full CI run after them fixed in PR #39, 2026-12-09). Planned the same day: the user found the world too quiet for its 20,000 people, guild members who are only townsfolk with a matching trade, and faith and laws nobody can see. In this order, each step small enough for one PR:
    1. [N74](n74-faith-and-laws-that-matter.md) step 1: list every kingdom's laws and every faith (admin and the player's pages). Small, and it shows what the later steps change.
    2. [N72](n72-a-director-for-twenty-thousand.md) steps 1–2: pushes budgeted per kingdom from its people, quiet places first, the new light pushes, the adventurers' founding fixed.
    3. [N73](n73-members-with-real-jobs.md) steps 1–3: roles and rosters (members by role, not by trade), the watch on named streets, hired hands.
