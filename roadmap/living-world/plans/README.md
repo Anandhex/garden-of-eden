@@ -75,6 +75,10 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N72 | [A director for twenty thousand](n72-a-director-for-twenty-thousand.md) | N12, N13.8, N19, N20, N42 | built 2026-12-08 |
 | N73 | [Members with real jobs](n73-members-with-real-jobs.md) | N26H, N42, N69, N72 | built 2026-12-08 |
 | N74 | [Faith and laws that matter, and that you can see](n74-faith-and-laws-that-matter.md) | N50, §14, N65, N72, N73 | built 2026-12-08 |
+| N75 | [Who rules, and how](n75-who-rules-and-how.md) (with step 0: the crown bugs of the [2026-12-09 review](review-2026-12-09-what-feels-unreal.md)) | N13, N40, N45, N56, N64, N69, N74 | planned 2026-12-09 |
+| N76 | [Churches with power, and kingdoms without](n76-churches-with-power.md) | N50, N74, N75 | planned 2026-12-09 |
+| N77 | [When the order changes](n77-when-the-order-changes.md) | N56–N58, N64, N75, N76 | planned 2026-12-09 |
+| N78 | [Ties between crowns](n78-ties-between-crowns.md) | N13, N45, N75–N77 | planned 2026-12-09 |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 
@@ -361,6 +365,14 @@ Every name the model invents goes through the invented-name check (`inventedWord
    5. N72 steps 4–5: the chronicle per kingdom, and one log with the master (the steering thread's daily Haiku director).
    6. N74 steps 2–5 and N73 step 6: proclaimed laws, clergy, services, tithes and alms, faith pushes; the other trades.
    Each step runs the nightly bounds before it merges (more pushes must not mean more wars: the N56 lesson).
+9. **Planned 2026-12-09, waiting for the user's go-ahead.** The user asked for a review of what keeps the world from feeling real, naming churches that weigh more in some kingdoms than others, kingdoms with no faith, democracies beside monarchies, and change over time. The [review](review-2026-12-09-what-feels-unreal.md) found every kingdom ruled the same way with no way to change it, faith weighing the same everywhere, and seven bugs (a capital that breaks free under its own king, pretenders who can never win, peoples' kingdoms left without a ruler, a church that rebukes its king forever). In this order, each step one PR:
+   1. [N75](n75-who-rules-and-how.md) step 0: the bugs (A1–A7), with tests and the `capital-held` and `crown-not-headless` bounds.
+   2. N75 steps 1–3: forms of rule (crown, elected crown, council, church, chief), succession by the kingdom's law with regents, houses and claims, councils that vote, legitimacy.
+   3. [N76](n76-churches-with-power.md) steps 1–3: piety by kingdom, the ruler's own faith, church power that scales its pull on the laws, kingdoms with no state faith, crowning and refusal.
+   4. [N77](n77-when-the-order-changes.md) steps 1–3: the pressures on each crown, then reforms, franchise, revolutions, coups and restorations. Step 4 (the player's part) after.
+   5. N76 steps 4–5: the quarrel between church and crown (excommunication, seizure, investiture), great churches above crowns, holy wars and schism.
+   6. [N78](n78-ties-between-crowns.md): ties between crowns, royal marriages and claims, wars with causes.
+   Each step runs the nightly bounds before it merges; long runs go on the user's computer. The N56 lesson holds: more pressure must not mean every kingdom in revolt.
 
 The plans for N27–N68 were written before the slice was played. They are a good starting point, not a contract: if a playtest shows a phase is noise, cut it and record why in the stage file.
 

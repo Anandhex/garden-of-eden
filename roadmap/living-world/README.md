@@ -58,6 +58,18 @@ A read through every plan for where the world stops feeling real. Most topics ar
 
 **Next:** the [migration guide](plans/migration-2026-10-23-one-year-ageless-player.md) says how the decisions change built code; gap 1 (the 48-day clock) was built alone after G5 and G6 and before N40 (✅ 2026-10-23), the ageless, returning player with N49/N66, quick travel as an N26 follow-up; gaps 2–7 go into the phases named, or into a follow-up phase for those already built (N25, N26).
 
+## Realism review, 2026-12-09: crowns, churches and change
+
+Asked for by the user: what keeps the world from feeling real, with churches that weigh more in some kingdoms, kingdoms that keep no faith, democracies beside monarchies, and change over time. The full [review](plans/review-2026-12-09-what-feels-unreal.md) has the evidence (code and a 5-seed realm run). In short:
+
+1. **Every kingdom is ruled the same way, and that can never change.** All are monarchies; the throne goes to the capital's best-standing resident like a hamlet's headship, ignoring the kingdom's own inheritance law; no regents, houses, elections, councils with power, or legitimacy. Plans: [N75](plans/n75-who-rules-and-how.md), [N77](plans/n77-when-the-order-changes.md).
+2. **Faith weighs the same everywhere.** Devotion is drawn the same in every kingdom, a ruler's piety is a dice roll, every kingdom has exactly one church of its own, and a church's pull on the laws is a constant. Plan: [N76](plans/n76-churches-with-power.md).
+3. **Kingdoms have no lasting reasons to love or hate each other**, and wars have one cause (hate). Plan: [N78](plans/n78-ties-between-crowns.md).
+4. **Bugs:** a capital breaks free while its king still sits in it (2 of 5 seeds), a pretender who wins never takes the throne, other peoples' kingdoms lose their ruler for good, a church rebukes its king every season with no answer, tithes are minted, cults are kept by quota. [N75 step 0](plans/n75-who-rules-and-how.md#step-0-the-crown-bugs-do-first-one-pr).
+5. Older gaps still open: goods don't flow (gap 2), modern child deaths (gap 4).
+
+**Order:** [plans README §20](plans/README.md#20-suggested-order-and-when-to-stop-and-play) item 9.
+
 ## Audit, 2026-11-16: the roadmap against the code
 
 The whole roadmap was checked against the code on 2026-11-16 (links, file paths, `npm` scripts, each stage's status, and for Stages 4–5 every player function's callers). What it found, most serious first:

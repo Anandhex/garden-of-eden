@@ -186,3 +186,35 @@ Other peoples and monsters with settlements and kingdoms of their own, armies of
 **Implementation plan:** [plans/n74-faith-and-laws-that-matter.md](plans/n74-faith-and-laws-that-matter.md)
 
 **Goal:** every law and faith is listed for the admin and the player; faith shows in daily life (services, tithes, alms, clergy, missions); laws are proclaimed and known, and lean on the state faith.
+
+## N75: Who rules, and how
+
+**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change").
+
+**Implementation plan:** [plans/n75-who-rules-and-how.md](plans/n75-who-rules-and-how.md)
+
+**Goal:** kingdoms ruled in different ways (crown, elected crown, council, church, chief), the throne passing by the kingdom's own law with regents, houses and claims, councils that vote, and a legitimacy that decides how hard a ruler is to unseat; step 0 fixes the crown bugs of the 2026-12-09 review.
+
+## N76: Churches with power, and kingdoms without
+
+**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change").
+
+**Implementation plan:** [plans/n76-churches-with-power.md](plans/n76-churches-with-power.md)
+
+**Goal:** kingdoms differ in piety, a church's hold on a crown grows and shrinks with its flock, clergy and coffer and the ruler's own faith, worldly kingdoms may keep no state faith, and great churches crown, refuse and cast out kings while crowns tax, seize or change their church.
+
+## N77: When the order changes
+
+**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change").
+
+**Implementation plan:** [plans/n77-when-the-order-changes.md](plans/n77-when-the-order-changes.md)
+
+**Goal:** how a kingdom is ruled changes for visible reasons: charters, a franchise widened or narrowed, revolutions, coups, usurpations, restorations, theocracies rising and falling.
+
+## N78: Ties between crowns
+
+**Status:** Planned 2026-12-09, waiting for the user's go-ahead. From the [2026-12-09 review](plans/review-2026-12-09-what-feels-unreal.md), asked for by the user ("some churches have more influence on the rules and kingdom, some kingdoms who don't follow religion have less, some kingdoms are democratic and some monarchy, and things can change").
+
+**Implementation plan:** [plans/n78-ties-between-crowns.md](plans/n78-ties-between-crowns.md)
+
+**Goal:** kingdoms like and hate each other for lasting reasons (faith, marriages, claims, borders, the way the other is ruled), and wars have causes.
