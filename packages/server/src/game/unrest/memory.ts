@@ -48,6 +48,8 @@ export interface UnrestState {
   nobles?: Record<string, string>;
   /** Serfs freed as a concession (N58): kingdom → the day the crown granted it; place → the day its serfs were freed, and how many. */
   manumit?: Record<string, number>;
+  /** N77: a revolution that set up a council of all the free frees every serf and slave of the kingdom, not a share (kingdom → true). */
+  manumitAll?: Record<string, boolean>;
   freed?: Record<string, { day: number; n: number }>;
   /** The nobles' private guards (N58 "ignore"): noble figure → the townsfolk they hired (row ids) and since when. */
   privateGuards?: Record<string, Array<{ person: string; since: number }>>;

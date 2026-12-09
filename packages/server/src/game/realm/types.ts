@@ -27,7 +27,7 @@ export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "f
 export type GuildTrade = (typeof GUILD_TRADES)[number];
 
 /** `revolt_pact` (N58): each crown sends men to put down the other's risings. */
-export const TREATY_KINDS = ["non_aggression", "mutual_defense", "trade", "tribute", "service", "revolt_pact"] as const;
+export const TREATY_KINDS = ["non_aggression", "mutual_defense", "trade", "tribute", "service", "revolt_pact", "marriage_alliance"] as const;
 export type TreatyKind = (typeof TREATY_KINDS)[number];
 
 export const ROLES = [
@@ -156,6 +156,11 @@ export const FigureSchema = z.object({
   death: DeathRecordSchema.optional(),
   /** The townsperson (a `people` id) they rose from, when they were born or lived as one (N25). */
   person: z.string().optional(),
+  /** Their faith (a faith id) and devotion, 0..1 (N76): from their row when they rose from one, else their place's faith at their kingdom's piety. */
+  faith: z.string().optional(),
+  devotion: z.number().min(0).max(1).optional(),
+  /** The day the state church put them out of the faith, while the ban stands (N76 step 4; N77's order.ts reads it). */
+  excommunicated: z.number().int().optional(),
   /** Deeds, newest last (short): "beat the raiders of Ashby", "cleared the Sunken Vault". */
   deeds: z.array(z.string()).default([]),
   /** Rose from the crowd: a creature's uid (a map the player was on) or "crowd". */
@@ -168,6 +173,12 @@ export const FigureSchema = z.object({
   away: z.string().optional(),
   /** What their followers make of them (N69, game/office/support.ts), -20..20: recomputed each season. */
   support: z.number().min(-20).max(20).optional(),
+  /** The royal house they belong to (N75): a family name, handed down to their children. */
+  house: z.string().optional(),
+  /** How firmly they hold a throne, 0..100 (N75, game/rule/legitimacy.ts): recomputed each season for a head of state. */
+  legit: z.number().min(0).max(100).optional(),
+  /** What they are called as head of state when not King or Queen: "Speaker", "Chief", "Hierarch" (N75). */
+  style: z.string().optional(),
   /** The ventures they led (N69, game/office/ventures.ts), the last six. */
   ventures: z.array(VentureSchema).optional(),
   /** What their name rests on (N69): the facts epithets are awarded from (game/office/epithets.ts). */
@@ -291,6 +302,39 @@ export const SettlementSchema = z.object({
 });
 export type Settlement = z.infer<typeof SettlementSchema>;
 
+/** How a kingdom is ruled (N75, game/rule/): written down on its first day; absent, it reads as its born form from the seed. */
+export const RULE_FORMS = ["crown", "elective", "council", "church", "chief"] as const;
+export type RuleForm = (typeof RULE_FORMS)[number];
+export const FRANCHISES = ["nobles", "guilds", "freeholders", "all_free"] as const;
+export const RuleSchema = z.object({
+  form: z.enum(RULE_FORMS),
+  since: z.number().int(),
+  why: z.string(),
+  /** Council: who may vote and sit (N77 widens or narrows it). */
+  franchise: z.enum(FRANCHISES).optional(),
+  /** Council (and a charter crown's council): the seats, as figure ids; the speaker is the head of state. */
+  seats: z.array(z.string()).optional(),
+  speaker: z.string().optional(),
+  /** The length of a council's term in days and the day of its next vote. */
+  term: z.number().int().optional(),
+  nextVote: z.number().int().optional(),
+  /** A crown bound by a charter (N77): its council must agree to new taxes, levies and wars. */
+  charter: z.boolean().optional(),
+  /** The head of state (or the last one, while the seat is empty), the day they took it and how: heir, elected, council, church, chief, regent, usurper, first, appointed. */
+  head: z.string().optional(),
+  headSince: z.number().int().optional(),
+  how: z.string().optional(),
+  /** A child heir on the throne under a regent: the heir, the regent (also `head`) and since when. */
+  regent: z.object({ for: z.string(), who: z.string(), since: z.number().int() }).optional(),
+  /** A church's crowning or refusal of the head (N76 sets it; legitimacy reads it). */
+  crowned: z.enum(["crowned", "refused"]).optional(),
+  /** The reign the church has answered for (`<head>:<day they took the throne>`), so each new ruler is crowned or refused once (N76 step 3). */
+  crownedFor: z.string().optional(),
+  /** Days the head broke the law of the land (a tax a charter did not allow...): each weighs on legitimacy for two years. */
+  broken: z.array(z.number().int()).optional(),
+});
+export type Rule = z.infer<typeof RuleSchema>;
+
 export const KingdomSchema = z.object({
   id: z.string().regex(/^[a-z0-9_]+$/),
   name: z.string().min(1),
@@ -313,8 +357,15 @@ export const KingdomSchema = z.object({
    * Written down on the kingdom's first day; a key not here is what its first ruler chose.
    */
   policy: z.record(z.string(), z.object({ value: z.string(), since: z.number().int(), until: z.number().int().optional(), why: z.string() })).optional(),
+  /** How it is ruled (N75, game/rule/model.ts `ruleOf`): absent, its born form from the seed. */
+  rule: RuleSchema.optional(),
   /** The ruler the laws were last weighed under (a new reign may change some). */
   policyRuler: z.string().optional(),
+  /**
+   * How devout its people are, 0..1 (N76, game/faith/piety.ts). Absent: what it was born with (its seed and its culture's or people's lean).
+   * It drifts each season toward the flock's mean devotion, up in plague, famine and war, down in a long peace.
+   */
+  piety: z.number().min(0).max(1).optional(),
   /** The people whose kingdom it is, when not humans (N54): an orc kingdom, a dwarf hold. */
   species: z.string().optional(),
   /** Its culture (N53, game/culture/): a culture id from data/cultures, or one born with a new kingdom (N64). */
@@ -404,8 +455,10 @@ export const WarSchema = z.object({
   outcome: z.string().optional(),
   /** Which side won, once it's over (N36: a victory gladdens the winners' places). */
   winner: z.enum(["attackers", "defenders", "none"]).optional(),
+  /** What the attackers fight for (N78): decides what a won peace gives (a throne for a claimant, a town). Absent: hate, or another cause named in `cause`. */
+  aim: z.object({ kind: z.enum(["claim", "restoration", "border", "revolution"]), claimant: z.string().optional(), town: z.string().optional(), kingdom: z.string().optional() }).optional(),
 });
-export type War = z.infer<typeof WarSchema>;
+export type War =z.infer<typeof WarSchema>;
 
 export const DungeonSchema = z.object({
   id: z.string().regex(/^[a-z0-9_]+$/),

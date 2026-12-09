@@ -57,8 +57,8 @@ describe("N50 step 1: faiths and people's faith", () => {
       const home = faithOfPlace(w.realm, site)!;
       expect(rows.filter((r) => beliefOf(r)!.faith === home).length / rows.length).toBeGreaterThan(0.6);
     }
-    // Each kingdom's state faith is its church.
-    for (const k of Object.values(w.realm.kingdoms)) expect(st.faiths[policyOf(w.realm, k.id, "state_faith")]).toBeDefined();
+    // Each kingdom's state faith is its church (N76: or none, in a worldly kingdom whose ruler has little faith).
+    for (const k of Object.values(w.realm.kingdoms)) expect(policyOf(w.realm, k.id, "state_faith") === "none" || st.faiths[policyOf(w.realm, k.id, "state_faith")] !== undefined).toBe(true);
   });
 });
 
@@ -96,6 +96,10 @@ describe("N50 step 4: heresy and persecution", () => {
   it("the cult is persecuted as heresy in a harsh kingdom: denounced, tried, its shrine burned, kept in secret", () => {
     const w = world(1, 3);
     const k = w.realm.settlements[w.liege]!.kingdom!;
+    // N76: a kingdom may keep no state faith, and then hunts no heresy: this one keeps its church's.
+    const orders = faithFactions(w.realm).filter((f) => f.kind === "order");
+    const church = (orders.find((f) => w.realm.settlements[f.seat ?? ""]?.kingdom === k) ?? orders[0])!;
+    setPolicy(w.realm, k, "state_faith", church.id, 4, "test", undefined, { quiet: true });
     setPolicy(w.realm, k, "heresy", "persecute", 4, "test");
     const cult = faithFactions(w.realm).find((f) => f.kind === "cult")!;
     // Some of the place hold the cult's faith.

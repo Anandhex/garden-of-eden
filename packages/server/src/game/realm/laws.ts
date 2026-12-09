@@ -35,11 +35,13 @@ const LABELS: Record<string, string> = {
   curfew: "Curfew",
   crackdown: "The watch",
   tax_relief: "Taxes",
+  clergy_tax: "The clergy's coffer",
+  investiture: "The bishops",
 };
 
 /** A faith's name for the state-faith law, or "none". */
 function stateFaithWords(realm: Realm, value: string): string {
-  if (!value || value === "none") return "no faith is the crown's";
+  if (!value || value === "none") return "keeps no state faith";
   const name = realm.factions[value]?.name ?? value;
   const deity = peekFaith(realm)?.faiths[value]?.deity;
   return `${name}${deity ? `, of ${deity},` : ""} is the crown's faith`;

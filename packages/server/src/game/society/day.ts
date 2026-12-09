@@ -3,6 +3,7 @@ import type { WorldStore } from "../db.js";
 import { timed } from "../../metrics/timing.js";
 import type { LifeCtx, SiteStep } from "../people/step.js";
 import { policyRealmDay } from "../realm/policy.js";
+import { ruleRealmDay } from "../rule/day.js";
 import type { Realm } from "../realm/types.js";
 import { figureEstatesDay } from "../kin/estate.js";
 import { kinSiteDay } from "../kin/day.js";
@@ -60,11 +61,13 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   void rng;
   // Other peoples first: a kingdom they found on this day has its laws written down below, the same day as everyone else's.
   timed("society.peoples", () => peoplesRealmDay(realm, day));
+  // How each kingdom is ruled (N75): forms written down, councils voting, regents, claims, legitimacy and pretenders; before the laws are weighed.
+  timed("society.rule", () => ruleRealmDay(realm, day, opts.store));
   timed("society.policy", () => policyRealmDay(realm, day));
   timed("society.cultures", () => cultureRealmDay(realm, day));
   timed("society.armies", () => armiesRealmDay(realm, day));
   timed("society.estates", () => figureEstatesDay(realm, day, opts.store));
-  timed("society.faith", () => faithRealmDay(realm, day));
+  timed("society.faith", () => faithRealmDay(realm, day, opts.store));
   timed("society.magic", () => magicRealmDay(realm, day, opts.store));
   timed("society.court", () => courtDaySecrets(realm, day));
   timed("society.guilds", () => foundGuilds(realm, day));

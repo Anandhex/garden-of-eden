@@ -2,8 +2,13 @@ import { boardJobsCardSections } from "./boardjobs.js";
 import { holyDay, lawsAgainstFaith } from "../game/faith/life.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
 import { customsAt } from "../game/culture/day.js";
-import { beliefOf, faithFactions, faithOfPlace, peekFaith, tenetById } from "../game/faith/model.js";
+import { peekCrown } from "../game/faith/crown.js";
+import { beliefOf, faithFactions, faithOfPlace, isGreatChurch, peekFaith, tenetById } from "../game/faith/model.js";
 import { lawLines, type LawLine } from "../game/realm/laws.js";
+import { standingTies } from "../game/realm/ties.js";
+import { aimedWars, marriageBetween } from "../game/realm/crowns.js";
+import { churchOf, churchPower, churchPowerParts, peekSample, pietyWords } from "../game/faith/power.js";
+import { pietyOf } from "../game/faith/piety.js";
 import { directorCardSections } from "./director.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
@@ -40,6 +45,11 @@ import { trackedRows } from "./tracked.js";
 import { careOf, careWords, FILTHY, SQUALID } from "../game/upkeep/model.js";
 import { playerWorldCardSections, playerWorldPlaceRows } from "./playerWorld.js";
 import { magicCardSections, magicPlaceRows } from "./magic.js";
+import type { Kingdom } from "../game/realm/types.js";
+import { sitting } from "../game/rule/council.js";
+import { claimsOn, headOf, peekRuleState, ruleOf } from "../game/rule/model.js";
+import { bar, peekPressure, PRESSURE_KEYS, PRESSURE_WORDS } from "../game/rule/pressure.js";
+import { FORM_WORDS, franchiseWords, HOW_WORDS } from "../game/rule/words.js";
 
 /**
  * Stages 4–5 on the admin page (N70): what a person is in society (kin disputes and feuds, secrets known and held, faith, gift, a
@@ -229,7 +239,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   const court = peekCourt(realm);
   sections.push({ title: "Plots at court", rows: (court?.plots ?? []).slice(-15).reverse().map((p): Row => [realm.kingdoms[p.k]?.name ?? p.k, `${nameOf(ctx, p.claimant)} against ${nameOf(ctx, p.target)} (strength ${p.strength.toFixed(1)}, ${p.conspirators.length} sworn, since day ${p.since})${p.end ? `: ${p.end.how} on day ${p.end.day} (${p.end.why})` : ""}`, refOf(ctx, p.claimant)]) });
   // N74 step 1: every kingdom's laws, and every faith.
-  sections.push(...lawsCardSections(ctx), ...faithsCardSections(ctx));
+  sections.push(...lawsCardSections(ctx), ...faithsCardSections(ctx), ...tiesCardSections(ctx));
   // N72: the director's budgets and pushes, and the quietest places.
   sections.push(...directorCardSections(ctx));
   const faith = peekFaith(realm);
@@ -368,7 +378,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
 }
 
 /** A law the kingdom was made with (written down on its first day), not one changed since. */
-const bornLaw = (l: LawLine): boolean => !l.why || l.why.startsWith("the law of the land since") || l.why.startsWith("the faith of ");
+const bornLaw = (l: LawLine): boolean => !l.why || l.why.startsWith("the law of the land since") || l.why.startsWith("the faith of ") || l.why.includes("keeps no faith of its own");
 const lawSince = (l: LawLine): string => (l.since === undefined || !l.why ? "" : bornLaw(l) ? " (since the kingdom began)" : ` (since day ${l.since}: ${l.why})`);
 
 /** "Laws of the realm" (N74 step 1): every kingdom's laws in words, one section a kingdom, with since, until and why where written down. */
@@ -376,17 +386,57 @@ export function lawsCardSections(ctx: AdminContext): AdminSection[] {
   const realm = ctx.world().realm;
   if (!realm) return [];
   const day = ctx.world().day;
-  return Object.values(realm.kingdoms)
+  // Free cities (N75): a council of one place, with its seats, speaker and next vote.
+  const cities = Object.values(peekRuleState(realm)?.cities ?? {})
+    .sort((a, b) => a.site.localeCompare(b.site))
+    .map((c): AdminSection => ({
+      title: `Council of ${realm.settlements[c.site]?.name ?? c.site} (a free city)`,
+      rows: [
+        ["Form of rule", `a council of one place: seats are voted each term by ${franchiseWords(c.franchise)}, and the council chooses a speaker`, `place:${c.site}`],
+        ["Council", `${sitting(realm, c).map((f) => f.name).join(", ") || "not yet seated"}${c.speaker && realm.figures[c.speaker] ? `; speaker ${realm.figures[c.speaker]!.name}` : ""}`],
+        ["Next vote", `day ${c.nextVote} (in ${Math.max(0, c.nextVote - day)} days)`],
+      ],
+    }));
+  const kingdoms = Object.values(realm.kingdoms)
     .filter((k) => !k.fallen)
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((k): AdminSection => ({
       title: `Laws of ${k.name}`,
-      rows: lawLines(realm, k, day).map((l): Row => [
+      rows: [...ruleRows(ctx, k, day), ...lawLines(realm, k, day).map((l): Row => [
         l.label,
         `${l.words}${lawSince(l)}${l.until !== undefined ? `; until day ${l.until}` : ""}${l.since !== undefined && day - l.since <= 12 && !bornLaw(l) ? " [new]" : ""}`,
         `place:${k.capital}`,
-      ]),
+      ])],
     }));
+  return [...kingdoms, ...cities];
+}
+
+/**
+ * The form of rule at the top of a kingdom's laws (N75 decision 8): how it is ruled, the head of state and how they came to it, their house
+ * and legitimacy, a regent, the council's seats and next vote, and the claims on the throne. Read from what is written down (or the born form).
+ */
+function ruleRows(ctx: AdminContext, k: Kingdom, day: number): Row[] {
+  const realm = ctx.world().realm!;
+  const rule = ruleOf(realm, k);
+  const head = headOf(realm, k);
+  const rows: Row[] = [["Form of rule", `${FORM_WORDS[rule.form]}${rule.franchise ? `; voted by ${franchiseWords(rule.franchise)}` : ""}${rule.charter ? "; bound by a charter" : ""}${k.rule ? "" : " (its born form; not yet written down)"}`, `place:${k.capital}`]];
+  rows.push(["Head of state", head ? `${titled(head)}${head.alive ? "" : " (dead)"}${rule.how ? `: ${HOW_WORDS[rule.how] ?? rule.how}` : ""}${rule.headSince !== undefined ? `, since day ${rule.headSince}` : ""}` : "no one on the throne", ...(head ? [`figure:${head.id}`] : [])] as Row);
+  if (head?.house) rows.push(["House", `the house of ${head.house}`]);
+  if (head?.legit !== undefined) rows.push(["Legitimacy", `${head.legit} of 100${head.legit < 50 ? " (pretenders may rise)" : ""}${head.legit < 30 ? " (the court's nobles think less of them)" : ""}`]);
+  if (rule.regent) rows.push(["Regent", `${nameOf(ctx, rule.regent.who)}, for the child ${nameOf(ctx, rule.regent.for)}, since day ${rule.regent.since}`]);
+  if (rule.form === "council" || rule.charter) {
+    const seated = sitting(realm, rule);
+    rows.push(["Council", seated.length > 0 ? `${seated.length} seats: ${seated.map((f) => f.name).join(", ")}${rule.speaker && realm.figures[rule.speaker] ? `; speaker ${realm.figures[rule.speaker]!.name}` : ""}` : "not yet seated"]);
+    if (rule.nextVote !== undefined) rows.push(["Next vote", `day ${rule.nextVote} (in ${Math.max(0, rule.nextVote - day)} days), every ${Math.round((rule.term ?? 96) / 48)} years`]);
+  }
+  // N77: the six pressures on how it is ruled, each a bar with its parts, and the changes it has had.
+  const pr = peekPressure(realm, k.id);
+  if (pr) for (const key of PRESSURE_KEYS) rows.push([`Pressure: ${PRESSURE_WORDS[key]}`, `${bar(pr[key])} of 100${pr.parts[key].length > 0 ? ` (${pr.parts[key].map(([w, n]) => `${w} ${n > 0 ? "+" : ""}${n}`).join(", ")})` : ""}, as of day ${pr.day}`]);
+  const changes = (peekRuleState(realm)?.changes ?? []).filter((c) => c.k === k.id).slice(-3);
+  for (const c of changes) rows.push(["Changed", `day ${c.day}, ${c.kind.replace(/_/g, " ")}: ${c.from} to ${c.to}; ${c.why}${c.parts ? ` [${c.parts.map(([w, n]) => `${w} ${n}`).join(", ")}]` : ""}`]);
+  const claims = claimsOn(realm, k.id).slice(0, 5);
+  if (claims.length > 0) rows.push(["Claims on the throne", claims.map((c) => `${nameOf(ctx, c.who)} (${c.strength}: ${c.why})`).join("; ")]);
+  return rows;
 }
 
 /** "Faiths" (N74 step 1): each faith with its kind, deity, tenets, holy site, the crowns that hold it, the places that keep it, its flock and head. */
@@ -416,5 +466,59 @@ export function faithsCardSections(ctx: AdminContext): AdminSection[] {
     .map((k) => [k, lawsAgainstFaith(realm, k.id, ctx.world().day)] as const)
     .filter(([, b]) => b.length > 0)
     .map(([k, b]): Row => [`${k.name}: laws against its faith`, b.map((x) => `${x.key} (${x.tenet})`).join(", ")]);
-  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }];
+  // N76: each kingdom's piety and the power of its church, with the parts it is made of.
+  const power: Row[] = Object.values(realm.kingdoms)
+    .filter((k) => !k.fallen)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((k): Row => {
+      const piety = pietyOf(realm, k.id);
+      const state = policyOf(realm, k.id, "state_faith", day);
+      const church = churchOf(realm, k, day);
+      const sample = peekSample(realm, k.id);
+      const head = `piety ${piety.toFixed(2)} (${pietyWords(piety)})${sample && sample.drivers.length > 0 ? `, lately moved by ${sample.drivers.join(", ")}` : ""}`;
+      if (!church) return [k.name, `${head}; no church there`, `place:${k.capital}`];
+      const p = churchPowerParts(realm, church, k.id);
+      const name = realm.factions[church]?.name ?? church;
+      return [k.name, `${head}; ${state === "none" ? `keeps no state faith (its people's church: ${name})` : `state faith ${name}`}; church power ${Math.round(churchPower(realm, church, k.id))} of 100: flock ${p.flock}, clergy and temples ${p.clergy}, coffer ${p.coffer}, state faith ${p.state}`, `place:${k.capital}`];
+    });
+  // N76 steps 3-5: crownings and refusals, quarrels, great churches, holy wars and schisms.
+  const cs = peekCrown(realm);
+  const kname = (id: string) => realm.kingdoms[id]?.name ?? id;
+  const fname = (id: string) => realm.factions[id]?.name ?? id;
+  const churchRows: Row[] = [
+    ...faithFactions(realm).filter((f) => isGreatChurch(realm, f.id)).map((f): Row => [`Great church: ${f.name}`, `seated at ${realm.settlements[f.seat ?? ""]?.name ?? "its holy city"} with a bishop at ${f.branches.filter((b) => b !== f.seat).map((b) => realm.settlements[b]?.name ?? b).join(", ") || "no other capital"}; for ${(st.faiths[f.id]?.great ?? []).map(kname).join(", ")}`, f.seat ? `place:${f.seat}` : undefined]),
+    ...(cs?.crownings ?? []).slice(-8).reverse().map((c): Row => [`Crowning, day ${c.day}`, `${fname(c.faith)} ${c.verdict === "crowned" ? "crowned" : c.verdict === "refused" ? "refused" : c.verdict === "blessed" ? "only blessed" : "grumbled at"} ${nameOf(ctx, c.ruler)} (${kname(c.k)}): ${c.why}`, refOf(ctx, c.ruler)]),
+    ...(cs?.quarrels ?? []).slice(-8).reverse().map((q): Row => [`${q.kind === "seizure" ? "Seizure" : "Ban"}, day ${q.since}`, `${fname(q.faith)} against ${nameOf(ctx, q.ruler)} of ${kname(q.k)}: ${q.why}${q.seized ? ` (${q.seized} copper)` : ""}; ${q.ended === undefined ? "still on" : `${q.how} on day ${q.ended}`}`, refOf(ctx, q.ruler)]),
+    ...(cs?.holyWars ?? []).slice(-4).reverse().map((h): Row => {
+      const w = realm.wars.find((x) => x.id === h.war);
+      return [`Holy war, day ${h.day}`, `${fname(h.faith)} called ${kname(h.caller)} against ${kname(h.target)}${h.joined.length > 1 ? `, joined by ${h.joined.slice(1).map(kname).join(", ")}` : ""}${h.refused.length > 0 ? `, refused by ${h.refused.map(kname).join(", ")}` : ""}; ${w?.end === undefined ? "still fought" : (w.outcome ?? "over")}`];
+    }),
+    ...(cs?.schisms ?? []).slice(-4).reverse().map((s): Row => [`Schism, day ${s.day}`, `${nameOf(ctx, s.by)} split ${fname(s.from)}: ${fname(s.to)} drops "${tenetById(s.dropped)?.words ?? s.dropped}" for "${tenetById(s.took)?.words ?? s.took}"${s.adopted.length > 0 ? `; ${s.adopted.map(kname).join(", ")} took it as the state faith` : ""}`, refOf(ctx, s.by)]),
+    ["Church and crown at work (N76)", `${tal.crownings ?? 0} crownings, ${tal.crown_refusals ?? 0} refusals, ${tal.excommunications ?? 0} bans (${tal.excomm_lifted ?? 0} lifted, ${tal.excomm_fell ?? 0} ended by a fall, ${tal.excomm_failed ?? 0} failed), ${tal.seizures ?? 0} seizures, ${tal.clergy_tax_coin ?? 0} copper of clergy tax, ${tal.mediations ?? 0} mediated peaces, ${tal.holy_wars ?? 0} holy wars, ${tal.priest_scandals ?? 0} priests' scandals, ${tal.schisms ?? 0} schisms`],
+  ];
+  return [{ title: `Faiths (N50: ${rows.length})`, rows: rows.length > 0 ? rows : [["None", "no faith in the realm yet"]] }, { title: "Faith at work (N74)", rows: [doing, ...against] }, { title: "Church power and piety by kingdom (N76)", rows: power }, { title: "Church and crown (N76 steps 3-5)", rows: churchRows }];
+}
+
+/** N78 step 1: every pair of standing kingdoms, how each feels about the other and the standing ties behind it, in words. */
+export function tiesCardSections(ctx: AdminContext): AdminSection[] {
+  const realm = ctx.world().realm;
+  if (!realm) return [];
+  const day = ctx.world().day;
+  const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen).sort((a, b) => a.id.localeCompare(b.id));
+  const rows: Row[] = [];
+  for (const [i, a] of ks.entries()) {
+    for (const b of ks.slice(i + 1)) {
+      const view = (x: typeof a, y: typeof a): string => {
+        const t = standingTies(realm, x.id, y.id, day);
+        const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+        return `${x.name} of ${y.name}: ${sign(x.opinion[y.id] ?? 0)}, ties ${sign(t.sum)}${t.parts.length ? ` (${t.parts.map((p) => `${p.words} ${sign(p.n)}`).join(", ")})` : " (nothing between them)"}`;
+      };
+      const m = marriageBetween(realm, a.id, b.id);
+      const spouses = m ? `a royal marriage: ${realm.figures[m.a]?.name} of ${realm.kingdoms[m.ka]?.name} and ${realm.figures[m.b]?.name} of ${realm.kingdoms[m.kb]?.name}, wed day ${m.day}` : "";
+      const claims = [...claimsOn(realm, a.id).filter((c) => realm.figures[c.who]?.home && realm.settlements[realm.figures[c.who]!.home!]?.kingdom === b.id), ...claimsOn(realm, b.id).filter((c) => realm.figures[c.who]?.home && realm.settlements[realm.figures[c.who]!.home!]?.kingdom === a.id)].map((c) => `${realm.figures[c.who]!.name} claims the throne of ${realm.kingdoms[c.k]!.name} (${c.strength}: ${c.why})`);
+      rows.push([`${a.name} and ${b.name}`, [`${view(a, b)}; ${view(b, a)}`, spouses, ...claims].filter(Boolean).join("; ")]);
+    }
+  }
+  const aimed = aimedWars(realm).map(({ war, words }): Row => [`${war.end === undefined ? "War now" : "War ended"} (${war.id}, day ${war.start})`, `${words}; cause: ${war.cause}${war.outcome ? `; ${war.outcome}` : ""}`]);
+  return [{ title: `Kingdoms and each other (N78): ${rows.length} pairs`, rows }, { title: `Wars with aims (N78): ${aimed.length}`, rows: aimed.length > 0 ? aimed : [["None", "no war has had an aim yet"]] }];
 }

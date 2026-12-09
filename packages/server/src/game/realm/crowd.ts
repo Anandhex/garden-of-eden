@@ -100,6 +100,17 @@ export function fromCrowd(realm: Realm, rng: Rng, o: NewFigure, day: number, c: 
   return f;
 }
 
+/**
+ * A named townsperson of a place raised to a figure now (N75: a ruler's own child, grown). A lazy place is caught up first, as for
+ * `fromCrowd`. Null where the place's people are a count, or the person cannot rise.
+ */
+export function raiseAt(realm: Realm, site: string, rowId: string, day: number, why: string): Figure | null {
+  if (!rowsAt(site)) return null;
+  const { store } = source!;
+  ready(realm, store, site, day);
+  return raiseRow(realm, store, rowId, day, why, { tally: "crowd_risen" });
+}
+
 export interface Hands {
   /** The place they come from. */
   site: string;

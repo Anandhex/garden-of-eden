@@ -33,8 +33,13 @@ import { denOf, guildAt } from "../thieves/guilds.js";
 import { denFighters, denOdds, fightDen } from "../thieves/fight.js";
 import { ENCHANT_WORDS, enchantmentOf } from "../magic/enchant.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
-import { policyAt } from "../realm/policy.js";
-import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
+import { policyAt, policyOf } from "../realm/policy.js";
+import { lastQuarrelWords } from "../faith/crown.js";
+import { powerWords, statePower } from "../faith/power.js";
+import { bandsAt, informOnBand, joinBand, type BandData } from "../unrest/bands.js";
+import { answerPlot, backClaimant, BACK_PER, castVote, courtFormRows, decreeCharter, decreeFranchise, fundRevolution, FUND_MIN, mayPlayer, moveFranchise, petitionCharter, plotFor, seatOf, standForSeat } from "../rule/player.js";
+import { bodiesOf } from "../rule/council.js";
+import { claimsOn, peekRuleState } from "../rule/model.js";
 import { peekPlayerUnrest } from "../unrest/encounters.js";
 import { nurse, nurseRefusal, playerSicknessRows } from "../epidemic/player.js";
 import { diseaseOf, gatesShut, outbreakAt } from "../epidemic/model.js";
@@ -81,7 +86,7 @@ export interface SocietyResult {
 }
 
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
-const COSTLY = new Set(["bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage", "readbook"]);
+const COSTLY = new Set(["backclaim", "fundrising", "bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "joinmages", "trial", "hiremage", "readbook"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
 export const COURT_EVERY = 6;
 /** Court days a player may stay away from their case before it's heard without them. */
@@ -234,6 +239,17 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     case "paystreets": {
       const n = Math.max(0, Math.floor(Number(a.amount) || 0));
       return n > 0 ? `Pay ${formatMoney(n)} for the streets here to be mended?` : null;
+    }
+    case "backclaim": {
+      const n = Math.max(BACK_PER, Math.floor(Number(a.amount) || BACK_PER * 5));
+      const c = claimsOn(realm, realm.settlements[h.site()]?.kingdom ?? "").find((x) => x.who === a.who);
+      const f = c ? realm.figures[c.who] : undefined;
+      return f ? `Put ${formatMoney(n)} behind ${f.name}'s claim on the throne? The crown's friends will hear whose coin it was.` : null;
+    }
+    case "fundrising": {
+      const b = h.store?.records.get<BandData>(String(a.band ?? ""));
+      const n = Math.floor(Number(a.amount) || 0);
+      return b && b.ended === null && n >= FUND_MIN ? `Put ${formatMoney(n)} behind the band sworn against ${b.data.targetName}? If it is found out, the watch will want to know whose coin it was.` : null;
     }
   }
   return null;
@@ -656,6 +672,46 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       const r = payForStreets(realm, p, site, Number(args.amount) || 0, day);
       return res(r.lines, r.ok);
     }
+    // ---- When the order changes (N77 step 4) ----
+    case "petitioncharter": {
+      const r = petitionCharter(realm, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 2 : undefined);
+    }
+    case "vote": {
+      const r = castVote(realm, p, site, String(args.who ?? ""), day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "stand": {
+      const r = standForSeat(realm, p, site, day);
+      return res(r.lines, r.ok, r.ok ? 2 : undefined);
+    }
+    case "motion": {
+      const r = moveFranchise(realm, p, site, args.way !== "narrow", day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "backclaim": {
+      const r = backClaimant(realm, p, site, String(args.who ?? ""), Number(args.amount) || BACK_PER * 5, day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "fundrising": {
+      const b = h.store?.records.get<BandData>(String(args.band ?? ""));
+      if (!b) return res(["There's no band here to put coin behind."], false);
+      const r = fundRevolution(realm, ctx.store, p, b, Number(args.amount) || 0, day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "plotjoin":
+    case "plotrefuse": {
+      const r = answerPlot(realm, p, op === "plotjoin" ? "join" : "refuse", day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "grantcharter": {
+      const r = decreeCharter(realm, p, day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
+    case "franchise": {
+      const r = decreeFranchise(realm, p, args.way !== "narrow", day);
+      return res(r.lines, r.ok, r.ok ? 1 : undefined);
+    }
     case "petition": {
       if (!config.society.upkeep) return res(["Nobody here takes petitions about the streets."], false);
       const r = petitionHead(realm, p, site, day);
@@ -863,6 +919,13 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
     for (const r of RANKS) if (RANKS.indexOf(r) > RANKS.indexOf(rank as (typeof RANKS)[number]) && fought >= RANK_AT[r]) rank = r;
     me.push({ text: `On the roll of ${army.army.split(":").at(-1) ? (realm.kingdoms[army.army.split(":").at(-1)!]?.name ?? "the crown") : "the crown"}'s army, a ${rank}, since day ${army.joined}${fought > 0 ? `; ${fought} battle${fought === 1 ? "" : "s"} lived through` : ""}${w?.end !== undefined ? ". The war is over: you may go home" : ""}.` });
   }
+  // A plot to seize the throne that sounds out a sergeant or better of the crown's army (N77 step 4).
+  const plot = plotFor(realm, p, day);
+  if (plot && !plot.answer)
+    me.push({
+      text: `${plot.plotter.name} has taken you aside: the throne of ${plot.k.name} is weak, the soldiers have lost their loyalty to it, and at the season's turn ${plot.plotter.name} means to take it. Will you stand with them?`,
+      actions: [btn("plotjoin", "Join them", "plotjoin", { enabled: !held, why: "Coin now, and a name among the new ruler's friends; if it fails, you hang", danger: true }), btn("plotrefuse", "Tell the watch", "plotrefuse", { enabled: !held, why: "The plot is put down; the plotter will remember who told", danger: true })],
+    });
   const guild = p.society?.guild as { id: string; rank: string } | undefined;
   if (guild) me.push({ text: `Of ${realm.factions[guild.id]?.name ?? "a thieves' guild"}, a ${guild.rank}.` });
   // A band of this place that sounded the player out, or that they're sworn to (N56, N58): join it or tell the watch.
@@ -875,6 +938,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         actions: [
           ...(sworn ? [] : [btn(`joinband:${b.id}`, "Swear yourself to it", "joinband", { args: { band: b.id }, enabled: !held, why: "One more for the rising; the watch may come for you", danger: true })]),
           btn(`informband:${b.id}`, "Tell the watch", "informband", { args: { band: b.id }, enabled: !held, why: "A little coin from the head; the band lies low, and won't forget", danger: true }),
+          ...(sworn ? [btn(`fundrising:${b.id}`, `Put ${formatMoney(100)} behind it`, "fundrising", { args: { band: b.id, amount: 100 }, enabled: !held && p.money >= 100, why: b.data.aim ? `It would set up ${b.data.aim.form === "council" ? "a council" : b.data.aim.form === "old" ? "the old laws" : b.data.aim.form === "church" ? "the church's rule" : "a new crown"}; coin arms it, and the place spends it` : "Coin arms it; the place spends it", danger: true })] : []),
         ],
       });
     }
@@ -928,6 +992,8 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
   if (realmK) {
     const steward = realmK.ruler ? realm.figures[realmK.ruler] : undefined;
     const court: SocietyRow[] = [{ text: `You rule ${realmK.name} from ${realm.settlements[realmK.capital]?.name ?? realmK.capital}${steward ? `; ${steward.name} holds the seat for you as steward` : ""}. Laws you leave alone, the council keeps.` }];
+    // The form of rule it has now (N77 step 4), and what a crown may do about it.
+    for (const r of courtFormRows(realm, day)) court.push({ text: r.text, actions: r.actions.map((a) => btn(a.id.replace(/^society:/, ""), a.label, a.op, { ...(a.args ? { args: a.args } : {}), enabled: !held && a.enabled, why: a.why })) });
     for (const r of courtRows(realm, day)) court.push({ text: `${r.key.replace(/_/g, " ")}: ${r.words}.`, actions: r.options.map((o) => btn(`decree:${r.key}:${o.value}`, o.value.replace(/_/g, " "), "decree", { args: { key: r.key, value: o.value }, enabled: !held, why: o.words })) });
     sections.push({ title: `The court of ${realmK.name}`, rows: court });
   }
@@ -949,6 +1015,16 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       const fac = f ? realm.factions[f] : undefined;
       const faith = f ? peekFaith(realm)?.faiths[f] : undefined;
       if (fac) place.push({ text: `The faith here: ${fac.name}${faith ? `, who worship ${faith.deity}` : ""}.` });
+      // N76: the crown's own faith, or none, and how far the church's word carries with it.
+      const crown = realm.settlements[site]?.kingdom ? realm.kingdoms[realm.settlements[site]!.kingdom!] : undefined;
+      if (crown && !crown.fallen) {
+        const state = policyOf(realm, crown.id, "state_faith", day);
+        const power = statePower(realm, crown.id, day);
+        place.push({ text: state === "none" ? `${crown.name} keeps no state faith.` : `${crown.name} keeps ${realm.factions[state]?.name ?? "a faith"} as its own: ${powerWords(power)}.` });
+        // N76 step 4: the last quarrel between the crown and its church, if there has been one.
+        const quarrel = lastQuarrelWords(realm, crown.id);
+        if (quarrel) place.push({ text: `The church and the crown: ${quarrel}` });
+      }
     }
     if (config.society.underworld) {
       const g = guildAt(realm, site);
@@ -1063,6 +1139,32 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
     if (config.society.newKingdoms && crownOffer(realm, site, day)) {
       const why = crownRefusal(realm, p, site, day);
       place.push({ text: `${name} has held out long enough to stand as a kingdom, and its people look to your band for a crown.`, actions: [btn("takecrown", "Take the crown", "takecrown", { enabled: !held && !why, why: why ?? "You'll rule; the place's head holds the seat for you", danger: true }), btn("declinecrown", "Refuse it", "declinecrown", { enabled: !held, why: "The head will be crowned instead" })] });
+    }
+    // How this place's kingdom is ruled, and what the player may do about it (N77 step 4).
+    {
+      const hereKing = realm.settlements[site]?.kingdom ? realm.kingdoms[realm.settlements[site]!.kingdom!] : undefined;
+      if (hereKing && !hereKing.fallen && config.society.unrest) {
+        const rule = hereKing.rule;
+        if (rule && (rule.form === "crown" || rule.form === "elective") && !rule.charter && (!hereKing.species || hereKing.species === "human")) {
+          const signed = (peekRuleState(realm)?.petitions?.[hereKing.id] ?? []).some((x) => x.who === "player" && day - x.day < seasonDays());
+          place.push({ text: `${hereKing.name} is ruled by a ${rule.form === "elective" ? "elected " : ""}crown with no charter: the nobles and the guilds have no say in its wars and its taxes.`, actions: [btn("petitioncharter", "Sign the petition for a charter", "petitioncharter", { enabled: !held && !signed, why: signed ? "You've signed this season" : "The nobles and the towns will weigh it; a weak crown may give way" })] });
+        }
+        const body = bodiesOf(realm).find((b) => b.kingdom?.id === hereKing.id);
+        if (body && body.h.nextVote !== undefined && body.h.nextVote - day <= 12 && body.h.nextVote >= day) {
+          const may = mayPlayer(p, body);
+          const cands = (body.h.seats ?? []).map((id) => realm.figures[id]).filter((f) => !!f?.alive).slice(0, 4);
+          place.push({
+            text: `The council of ${hereKing.name} is voted on day ${body.h.nextVote}${may ? "" : `: only ${body.h.franchise === "nobles" ? "nobles" : "burghers and better"} vote, and nobody counts you among them`}.`,
+            actions: [...cands.map((f) => btn(`vote:${f!.id}`, `Vote for ${f!.name}`, "vote", { args: { who: f!.id }, enabled: !held && may, why: "One ballot among a sample of many; a known name carries a few voices" })), btn("stand", "Stand for a seat", "stand", { enabled: !held && may, why: "What your name is worth by the vote decides it" })],
+          });
+        }
+        if (body && seatOf(realm, body.ref, day)) place.push({ text: `You hold a seat on the council of ${hereKing.name}.`, actions: [btn("motion:widen", "Move to widen the vote", "motion", { args: { way: "widen" }, enabled: !held && body.h.franchise !== "all_free", why: "The seats vote it, with yours among them" }), btn("motion:narrow", "Move to narrow the vote", "motion", { args: { way: "narrow" }, enabled: !held && body.h.franchise !== "nobles", why: "The people will remember who moved it", danger: true })] });
+        const claims = claimsOn(realm, hereKing.id).slice(0, 3);
+        for (const c of claims) {
+          const f = realm.figures[c.who];
+          if (f) place.push({ text: `${f.name} has a claim on the throne of ${hereKing.name} (${c.strength}): ${c.why}.`, actions: [btn(`backclaim:${f.id}`, `Back ${f.name}'s claim (${formatMoney(BACK_PER * 5)})`, "backclaim", { args: { who: f.id, amount: BACK_PER * 5 }, enabled: !held && p.money >= BACK_PER * 5, why: "A hundred copper makes the claim stronger; the crown's friends will hear whose coin it was", danger: true })] });
+        }
+      }
     }
     const residents = (peoplesOf(realm)?.residents ?? []).filter((x) => x.site === site);
     if (residents.length > 0) {

@@ -11,8 +11,13 @@ import { addDeed, addRenown, titled } from "./figures.js";
 import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
-import type { Party, Realm, Settlement, Treaty, TreatyKind, War } from "./types.js";
+import type { Kingdom, Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
+import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
+import { causeOpen, causeRolls, crownsDay, peaceAims, warCauses, type WarAim } from "./crowns.js";
 import { sendArrival } from "./arrivals.js";
+import { install } from "./politics.js";
+import { warVote } from "../rule/council.js";
+import { aimOfCreed, seize } from "../rule/change.js";
 import { brokeOath } from "../office/epithets.js";
 import { memberCount } from "../office/members.js";
 import { callerOf, captainOf, conquered, factionOfParty, sackedSurrendered, ventureOutcome } from "../office/ventures.js";
@@ -40,7 +45,7 @@ export const WAR_WON = 70;
 /** Score at which the attackers take the settlement they're fighting over. */
 export const CAPTURE_SCORE = 35;
 /** Daily chance a kingdom that hates a weaker neighbour declares war. */
-export const WAR_CHANCE = 0.03;
+export const WAR_CHANCE = 0.026;
 /** Daily chance a crown moves against rebels or a place that broke away. */
 export const REBEL_WAR_CHANCE = 0.05;
 /**
@@ -64,7 +69,7 @@ export function treatiesBetween(realm: Realm, a: Party[], b: Party[], day: numbe
 
 /** Are they sworn not to fight? */
 export function atPeace(realm: Realm, a: Party[], b: Party[], day: number): boolean {
-  return treatiesBetween(realm, a, b, day, ["non_aggression", "mutual_defense", "tribute"]).length > 0;
+  return treatiesBetween(realm, a, b, day, ["non_aggression", "mutual_defense", "tribute", "marriage_alliance"]).length > 0;
 }
 
 /** A display name for a party. */
@@ -87,7 +92,7 @@ export function sign(realm: Realm, kind: TreatyKind, a: Party, b: Party, day: nu
   const t: Treaty = { id: newId(realm, "t"), kind, a, b, since: day, until: day + days, why, ...(amount !== undefined ? { amount } : {}) };
   realm.treaties.push(t);
   tally(realm, "treaties");
-  const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service", revolt_pact: "a pact to put down each other's risings" };
+  const words: Record<TreatyKind, string> = { non_aggression: "a pact of non-aggression", mutual_defense: "a pact of mutual defence", trade: "a trade agreement", tribute: "a tribute", service: "an oath of service", revolt_pact: "a pact to put down each other's risings", marriage_alliance: "a marriage alliance" };
   const where = a.startsWith("s:") ? a.slice(2) : b.startsWith("s:") ? b.slice(2) : a.startsWith("k:") ? realm.kingdoms[a.slice(2)]?.capital ?? null : null;
   realmNews(realm, day, where, "treaty", `${cap(partyName(realm, a))} and ${partyName(realm, b)} have sworn ${words[kind]} (${why}).`, kind === "service" ? 4 : 5, [partyName(realm, a), partyName(realm, b)], { why });
   // Old, finished treaties go.
@@ -128,7 +133,7 @@ export function alliedHelp(realm: Realm, defender: Settlement, day: number): { s
   const mine = partiesOf(realm, defender);
   let strength = 0;
   const names: string[] = [];
-  for (const t of realm.treaties.filter((x) => x.kind === "mutual_defense" && !x.broken && x.until >= day)) {
+  for (const t of realm.treaties.filter((x) => (x.kind === "mutual_defense" || x.kind === "marriage_alliance") && !x.broken && x.until >= day)) {
     const other = mine.includes(t.a) ? t.b : mine.includes(t.b) ? t.a : null;
     if (!other) continue;
     const s = other.startsWith("s:") ? realm.settlements[other.slice(2)] : other.startsWith("k:") ? realm.settlements[realm.kingdoms[other.slice(2)]?.capital ?? ""] : undefined;
@@ -297,17 +302,17 @@ export function armyOf(realm: Realm, p: Party, day: number): Side & { seats: Set
 }
 
 /** Declare a war. Allies with mutual defence join the defenders. */
-export function declareWar(realm: Realm, attackers: Party[], defenders: Party[], day: number, cause: string): War {
+export function declareWar(realm: Realm, attackers: Party[], defenders: Party[], day: number, cause: string, aim?: WarAim): War {
   const allies: Party[] = [];
   for (const d of defenders) {
-    for (const t of realm.treaties.filter((x) => x.kind === "mutual_defense" && !x.broken && x.until >= day && (x.a === d || x.b === d))) {
+    for (const t of realm.treaties.filter((x) => (x.kind === "mutual_defense" || x.kind === "marriage_alliance") && !x.broken && x.until >= day && (x.a === d || x.b === d))) {
       const ally = t.a === d ? t.b : t.a;
       if (!attackers.includes(ally) && !defenders.includes(ally) && !allies.includes(ally) && ally.startsWith("k:")) allies.push(ally);
     }
     // Breaking a promise not to fight.
     for (const t of treatiesBetween(realm, attackers, [d], day, ["non_aggression", "trade"])) breakTreaty(realm, t, attackers[0]!, day, "it went to war");
   }
-  const w: War = { id: newId(realm, "w"), attackers, defenders: [...defenders, ...allies], cause, start: day, score: 0, battles: [] };
+  const w: War = { id: newId(realm, "w"), attackers, defenders: [...defenders, ...allies], cause, start: day, score: 0, battles: [], ...(aim ? { aim } : {}) };
   realm.wars.push(w);
   tally(realm, "wars");
   const capitalOf = (p: Party) => (p[0] === "k" ? realm.kingdoms[p.slice(2)]?.capital ?? null : p[0] === "s" ? p.slice(2) : (realm.factions[p.slice(2)]?.seat ?? null));
@@ -317,6 +322,9 @@ export function declareWar(realm: Realm, attackers: Party[], defenders: Party[],
 
 /** Where the fighting is: the defenders' settlement nearest the attackers. */
 export function front(realm: Realm, w: War, day: number): Settlement | null {
+  // A war for a town fights at that town while the defenders hold it (N78).
+  const aimed = w.aim?.kind === "border" && w.aim.town ? realm.settlements[w.aim.town] : undefined;
+  if (aimed && aimed.kingdom && w.defenders.includes(`k:${aimed.kingdom}`) && !aimed.abandoned) return aimed;
   const att = armyOf(realm, w.attackers[0]!, day).seats;
   const def = w.defenders.flatMap((p) => armyOf(realm, p, day).seats);
   let best: { s: Settlement; d: number } | null = null;
@@ -390,11 +398,16 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
     }
   }
   // Kingdoms rest when not fighting; opinions drift back.
+  tiesSeason(realm, day);
+  crownsDay(realm, day);
   for (const k of Object.values(realm.kingdoms)) {
     if (!warOf(realm, `k:${k.id}`)) k.weariness = Math.max(0, k.weariness - 1.5);
     for (const o of Object.keys(k.opinion)) {
       const trade = treatiesBetween(realm, [`k:${k.id}`], [`k:${o}`], day, ["trade"]).length > 0;
-      k.opinion[o] = Math.max(-100, Math.min(100, k.opinion[o]! + (trade ? 0.4 : 0) + (k.opinion[o]! < 0 ? 0.3 : k.opinion[o]! > 0 ? -0.2 : 0)));
+      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds.
+      const rest = realm.kingdoms[o] && !k.fallen && !realm.kingdoms[o]!.fallen ? restingOpinion(realm, k.id, o, day) : 0;
+      const at = k.opinion[o]!;
+      k.opinion[o] = Math.max(-100, Math.min(100, at + (trade ? 0.4 : 0) + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
     }
   }
   declareWars(realm, day, rng);
@@ -406,6 +419,16 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
   for (const a of ks) {
     if (warOf(realm, `k:${a.id}`) || a.weariness > 30) continue;
     const ruler = a.ruler ? realm.figures[a.ruler] : undefined;
+    // N78 step 3: a claim, a town to take back, a revolution abroad; each with its own chance, the strength check and the council's vote.
+    for (const c of warCauses(realm, a, day)) {
+      if (!causeOpen(realm, a, c, day) || !causeRolls(realm, a, c, day)) continue;
+      const b = realm.kingdoms[c.against]!;
+      if (armyOf(realm, `k:${a.id}`, day).strength < armyOf(realm, `k:${b.id}`, day).strength) continue;
+      const vote = warVote(realm, a, b, day);
+      if (!vote.ok) continue;
+      declareWar(realm, [`k:${a.id}`], [`k:${b.id}`], day, `${c.text}${vote.text ? ` (${vote.text})` : ""}`, c.aim);
+      return;
+    }
     for (const b of ks) {
       if (a === b || warOf(realm, `k:${b.id}`)) continue;
       const hate = (a.opinion[b.id] ?? 0) <= -50;
@@ -415,7 +438,10 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
       const mine = armyOf(realm, `k:${a.id}`, day).strength;
       const theirs = armyOf(realm, `k:${b.id}`, day).strength;
       if (mine < theirs * (bold ? 0.9 : 1.15) || rng() >= WAR_CHANCE) continue;
-      declareWar(realm, [`k:${a.id}`], [`k:${b.id}`], day, `${a.name} has had enough of ${b.name}`);
+      // A council kingdom (or a crown under a charter, N77) goes to war only if its council votes for it (N75 step 2).
+      const vote = warVote(realm, a, b, day);
+      if (!vote.ok) continue;
+      declareWar(realm, [`k:${a.id}`], [`k:${b.id}`], day, `${a.name} has had enough of ${b.name}${vote.text ? ` (${vote.text})` : ""}`);
       return;
     }
   }
@@ -437,12 +463,16 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
 }
 
 /** A settlement taken in war: it now answers to the winner's nearest town, city or capital. */
-function capture(realm: Realm, s: Settlement, kingdom: string, day: number): void {
+export function capture(realm: Realm, s: Settlement, kingdom: string, day: number): void {
   const from = s.kingdom;
   const lieges = Object.values(realm.settlements).filter((x) => x.kingdom === kingdom && (x.kind === "town" || x.kind === "city" || x.kind === "capital") && x.id !== s.id);
   lieges.sort((a, b) => distance(realm, a.id, s.id) - distance(realm, b.id, s.id));
   const liege = lieges[0];
-  const moved = [s, ...Object.values(realm.settlements).filter((x) => x.liege === s.id)];
+  // A kingdom's capital taken: the court goes on from its next town (N75 bounds capital-held and crown-not-headless; a run had a kingdom
+  // standing 867 days with its capital the enemy's and no ruler). Its towns and cities stay its own; only the capital's own villages go.
+  const lost = from ? realm.kingdoms[from] : undefined;
+  const wasCapital = !!lost && !lost.fallen && lost.capital === s.id;
+  const moved = [s, ...Object.values(realm.settlements).filter((x) => x.liege === s.id && (!wasCapital || x.kind === "hamlet" || x.kind === "village"))];
   for (const x of moved) x.kingdom = kingdom;
   s.liege = liege?.id ?? null;
   s.freeSince = undefined;
@@ -451,7 +481,69 @@ function capture(realm: Realm, s: Settlement, kingdom: string, day: number): voi
   // The ruler who took it is a conqueror (N69).
   conquered(realm, callerOf(realm, `k:${kingdom}`), s.name, day);
   tally(realm, "captured");
+  noteCapture(realm, kingdom, from, day, s.id);
   realmNews(realm, day, s.id, "war", `${s.name} has fallen to ${realm.kingdoms[kingdom]!.name}${from ? `, taken from ${realm.kingdoms[from]?.name ?? from}` : ""}.`, 8, [s.name, realm.kingdoms[kingdom]!.name], { why: "its defenders lost the war" });
+  if (wasCapital) moveCapital(realm, lost!, s, day);
+}
+
+const KIND_RANK: Record<string, number> = { capital: 5, city: 4, town: 3, village: 2, hamlet: 1 };
+
+/**
+ * A kingdom whose capital fell: its greatest remaining place (by kind, then people) becomes its seat, the places that answered to the old
+ * capital answer to it, and the ruler (if they live) holds court there; with the ruler dead, the head of the new seat is crowned. With
+ * nowhere left, nothing moves (the kingdom's fall is N64's).
+ */
+export function moveCapital(realm: Realm, k: Kingdom, old: Settlement, day: number): void {
+  const left = Object.values(realm.settlements).filter((x) => x.kingdom === k.id && !x.abandoned && x.id !== old.id).sort((a, b) => (KIND_RANK[b.kind] ?? 0) - (KIND_RANK[a.kind] ?? 0) || b.population - a.population || a.id.localeCompare(b.id));
+  const seat = left[0];
+  if (!seat) {
+    // Nowhere left: the kingdom is no more (a kingdom founded in play falls through N64's `endings`; this is the same for the first ones).
+    if (!k.founded) {
+      k.fallen = true;
+      const crown = realm.factions[k.crown];
+      if (crown && !crown.dissolved) crown.dissolved = day;
+      tally(realm, "kingdoms_conquered");
+      realmNews(realm, day, old.id, "politics", `${k.name} is no more: ${old.name} has fallen to ${realm.kingdoms[old.kingdom ?? ""]?.name ?? "its enemies"}.`, 9, [k.name, old.name], { why: "its last town was lost" });
+    }
+    return;
+  }
+  for (const x of left) if (x.liege === old.id) x.liege = x.id === seat.id ? null : seat.id;
+  seat.liege = null;
+  k.capital = seat.id;
+  const crown = realm.factions[k.crown];
+  if (crown) {
+    crown.seat = seat.id;
+    if (!crown.branches.includes(seat.id)) crown.branches.push(seat.id);
+  }
+  const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
+  const head = seat.leader ? realm.figures[seat.leader] : undefined;
+  if (ruler?.alive) {
+    if (head?.alive && head.id !== ruler.id) head.role = "noble";
+    seat.leader = ruler.id;
+    ruler.home = seat.id;
+  } else if (head?.alive) {
+    install(realm, seat, head, day, "the old capital fell");
+  }
+  tally(realm, "capitals_moved");
+  realmNews(realm, day, seat.id, "politics", `With ${old.name} lost, the court of ${k.name} moves to ${seat.name}.`, 7, [k.name, seat.name, old.name], { why: `${old.name} fell to the enemy` });
+}
+
+/**
+ * Rebels who won their war at their kingdom's own capital take the throne (N75 step 0, A2): their leader is installed as ruler, the old ruler
+ * is driven out (alive, to the nearest other kingdom's capital, or nowhere), and the band is folded into the crown. Returns false when it is
+ * not that case (the seat is not a standing kingdom's capital, or the band has no leader left), and the old breakaway runs instead.
+ */
+export function takeThrone(realm: Realm, f: RealmFaction, seat: Settlement, day: number): boolean {
+  const k = seat.kingdom ? realm.kingdoms[seat.kingdom] : undefined;
+  const lead = f.leader ? realm.figures[f.leader] : undefined;
+  if (!k || k.fallen || k.capital !== seat.id || !lead?.alive) return false;
+  // N77: what they set up is what their creed names (a crown for them, a free council, the faith's rule, the old laws): rule/change.ts. The
+  // one driven out keeps a claim on the throne, and the rebels' leader founds a house of their own (N75 decisions 4 and 5).
+  seize(realm, k, { kind: "revolution", aim: aimOfCreed(f.creed), leader: lead, by: f.name, day, why: `${f.name} won its war against the crown: "${f.creed}"` });
+  f.dissolved = day;
+  f.mergedInto = k.crown;
+  tally(realm, "thrones_taken");
+  return true;
 }
 
 /** Peace: the loser pays tribute, and both swear not to fight for a while. */
@@ -464,6 +556,9 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
   const winnerName = winner === "none" ? null : partyName(realm, winner === "attackers" ? a : d);
   w.outcome = winner === "none" ? `a peace with no winner (${why})` : `${winnerName} won (${why})`;
   tally(realm, "wars_ended");
+  // N78: peace that remembers: a won war's aim (a claimant on the throne, a town moved back).
+  const gave = peaceAims(realm, w, day);
+  if (gave) w.outcome = `${w.outcome}; ${gave}`;
   if (a.startsWith("k:") && d.startsWith("k:")) {
     sign(realm, "non_aggression", a, d, day, 40, `the peace after the war`);
     if (winner !== "none") sign(realm, "tribute", winner === "attackers" ? d : a, winner === "attackers" ? a : d, day, 30, "the price of losing the war", 600);
@@ -476,7 +571,9 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
     if (!f) continue;
     const won = (winner === "attackers" && p === a) || (winner === "defenders" && p === d);
     const seat = f.seat ? realm.settlements[f.seat] : undefined;
-    if (won && seat && seat.kingdom) {
+    if (won && seat && seat.kingdom && takeThrone(realm, f, seat, day)) {
+      // A rising at the capital that won: its leader is crowned, not the capital set free under its own king (N75 step 0, A2).
+    } else if (won && seat && seat.kingdom) {
       const crown = realm.kingdoms[seat.kingdom];
       if (crown) crown.opinion[`free:${seat.id}`] = -60;
       seat.kingdom = null;

@@ -142,7 +142,12 @@ export function factionName(rng: Rng, kind: FactionKind, ctx: { place: string; k
 
 /** "the True Red Hand", "the New Merchants' League": a faction that split off. */
 export function splinterName(rng: Rng, parent: string, leader: string, taken: Set<string>): string {
-  const base = parent.replace(/^the /, "");
+  // A splinter of a splinter takes the root's name, not "the Reformed Reformed …" (N75 step 0, A7).
+  let base = parent.replace(/^the /, "");
+  for (let prev = ""; prev !== base; ) {
+    prev = base;
+    base = base.replace(/^(True|New|Free|Reformed) /, "");
+  }
   const options = [`the True ${base}`, `the New ${base}`, `${leader.split(" ")[0]}'s ${base}`, `the Free ${base}`, `the Reformed ${base}`];
   const free = options.filter((n) => !taken.has(n));
   const n = free.length > 0 ? pick(rng, free) : `${options[0]} (${leader})`;

@@ -6,7 +6,9 @@ import { atWar } from "../realm/economy.js";
 import { neighbours, travelDays } from "../realm/generate.js";
 import { mint, sink, transfer } from "../realm/ledger.js";
 import { realmNews, tally } from "../realm/log.js";
-import { decidePolicy, policyAt, PRESSURES } from "../realm/policy.js";
+import { decidePolicy, policyAt, PRESSURES, rulerLean } from "../realm/policy.js";
+import { statePower } from "./power.js";
+import { crownPushes } from "./crown.js";
 import type { Realm, RealmFaction, Settlement } from "../realm/types.js";
 import type { Candidate } from "../realm/director.js";
 import { ageOn } from "../realm/who.js";
@@ -68,8 +70,10 @@ export function serviceDay(realm: Realm, store: { people: { loadSite(site: strin
   const sum = flock.reduce((t, r) => t + (beliefOf(r)?.devotion ?? 0), 0);
   const tithe = Math.round(sum * TITHE);
   if (tithe > 0) {
-    mint(realm, `f:${faith}`, tithe, `tithes at ${s.name}`, undefined, day);
-    sink(realm, `f:${faith}`, Math.round(tithe * KEEP), `the priest's keep and the temple at ${s.name}`, undefined, day);
+    // Given, not made (§24; N75 step 0, A5): the flock's tithe comes out of what their place earns (rows keep no purse of their own
+    // yet), and a place with nothing to spare gives what it has.
+    const given = transfer(realm, `s:${s.id}`, `f:${faith}`, tithe, `tithes at ${s.name}`, undefined, day);
+    if (given > 0) sink(realm, `f:${faith}`, Math.round(given * KEEP), `the priest's keep and the temple at ${s.name}`, undefined, day);
   }
   // Prayers in hunger: answered by alms within the season, or not.
   if (s.food < FAMINE) {
@@ -134,6 +138,8 @@ export function faithPushes(realm: Realm, s: Settlement, day: number, out: Candi
   if (!k || k.capital !== s.id || k.fallen) return;
   const church = realm.factions[policyAt(realm, s.id, "state_faith", day)];
   if (!church || church.dissolved !== undefined) return;
+  // N76 step 4-5: casting out a ruler, seizing the church's goods, mediating a peace, a holy war (heavy, behind the same caps).
+  crownPushes(realm, k, church, day, out);
   const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
   if (ruler?.alive && atWar(realm, s)) {
     out.push({ kind: "bless", target: k.id, place: s.id, kingdom: k.id, reason: `${k.name} is at war and ${church.name} stands with its crown`, score: 3, run: () => {
@@ -174,12 +180,16 @@ const tenetKey = (rule: { key: string }, key: string) => (rule.key.endsWith(":")
 PRESSURES.push((realm, kingdom, key, day) => {
   const k = realm.kingdoms[kingdom];
   const fid = k ? policyAt(realm, k.capital, "state_faith", day) : "none";
+  // A kingdom with no state faith has no church to lean on its laws, and lets heresy be (N76 decision 5).
+  if (k && fid === "none") return key === "heresy" ? { pressures: { tolerate: 0.4 }, why: `${k.name} keeps no state faith to defend` } : null;
   const f = peekFaith(realm)?.faiths[fid];
-  if (!f) return null;
+  if (!f || !k) return null;
+  // N76: the pull is the church's power (0..100, 50 is a middling church) and the ruler's own piety: 0 to 2x, and from half to one and a half.
+  const scale = (statePower(realm, kingdom, day) / 50) * (0.5 + rulerLean(realm, k).pious);
   const p: Record<string, number> = {};
   const why: string[] = [];
   for (const t of f.tenets) for (const rule of TENET_LAWS[t] ?? []) if (tenetKey(rule, key)) {
-    p[rule.value] = (p[rule.value] ?? 0) + rule.push;
+    p[rule.value] = (p[rule.value] ?? 0) + rule.push * scale;
     why.push(t);
   }
   return why.length ? { pressures: p, why: `the crown's faith (${realm.factions[fid]?.name ?? fid}) holds to ${why.join(" and ")}` } : null;
@@ -210,12 +220,23 @@ export function faithLawsSeason(realm: Realm, day: number): void {
   for (const k of Object.values(realm.kingdoms).sort((a, b) => a.id.localeCompare(b.id))) {
     if (k.fallen || !k.ruler) continue;
     const ruler = realm.figures[k.ruler];
-    const bad = lawsAgainstFaith(realm, k.id, day);
-    if (!ruler?.alive || bad.length === 0) continue;
-    ruler.support = Math.max(-20, (ruler.support ?? 0) - 2 * bad.length);
+    if (!ruler?.alive) continue;
+    // The church gives up on a law this ruler has kept through two rebukes (N75 step 0, A4): it rebuked one king 160 times in a run.
+    const rebuked = ((realm.society ??= {}) as { rebukes?: Record<string, number> }).rebukes ??= {};
+    const bad = lawsAgainstFaith(realm, k.id, day).filter((b) => (rebuked[`${k.id}:${ruler.id}:${b.key}`] ?? 0) < 2);
+    if (bad.length === 0) continue;
+    // N76: a rebuke costs the church's power over 25 a law (0 to 4): a church with no hold on the crown costs it nothing.
+    const power = statePower(realm, k.id, day);
+    ruler.support = Math.max(-20, (ruler.support ?? 0) - (power / 25) * bad.length);
     tally(realm, "faith_rebukes");
     const church = realm.factions[policyAt(realm, k.capital, "state_faith", day)];
     realmNews(realm, day, k.capital, "faith", `${cap(church?.name ?? "The church")} rebukes ${ruler.name}: the laws of ${k.name} go against ${bad.map((b) => b.tenet).join(" and ")}.`, 4, [church?.name ?? "", ruler.name, k.name].filter(Boolean), { why: "the crown's laws and its faith's tenets disagree" });
+    // A rebuked ruler weighs the law again at once, with the rebuke behind the tenet's own pressure: some give in, most don't.
+    for (const b of bad) {
+      rebuked[`${k.id}:${ruler.id}:${b.key}`] = (rebuked[`${k.id}:${ruler.id}:${b.key}`] ?? 0) + 1;
+      const want = TENET_LAWS[b.tenet]?.find((r) => r.key === b.key)?.value;
+      if (want) decidePolicy(realm, k.id, b.key, day, `rebuke:${day}`, { [want]: 0.2 * (power / 50) }, `${ruler.name} heeded ${church?.name ?? "the church"}'s rebuke`);
+    }
   }
 }
 

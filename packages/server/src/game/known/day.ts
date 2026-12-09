@@ -12,6 +12,7 @@ import { priceFactor } from "../events-calendar.js";
 import { ITEMS } from "../items.js";
 import { faithOfPlace, peekFaith } from "../faith/model.js";
 import { lawLines } from "../realm/laws.js";
+import { ruleLine } from "../rule/words.js";
 import { hearOfBorder, hearOfPerson, hearOfPlace, learnOfPerson, placeNews, placesOf, type PlaceSeen } from "./model.js";
 
 /**
@@ -101,7 +102,7 @@ export function seePlace(realm: Realm, p: PlayerState, site: string, day: number
   if (seen) n.seen = seen;
   // Its crown's laws are posted in it (N74 step 1): the player reads them as they stand today.
   const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
-  if (k && !k.fallen) (p.laws ??= {})[k.id] = { day, site, laws: lawLines(realm, k, day).map((l) => [l.label, l.words]) };
+  if (k && !k.fallen) (p.laws ??= {})[k.id] = { day, site, laws: [["How it is ruled", ruleLine(realm, k)], ...lawLines(realm, k, day).map((l): [string, string] => [l.label, l.words])] };
   for (const r of s.roads) {
     const nb = realm.settlements[r];
     if (!nb) continue;

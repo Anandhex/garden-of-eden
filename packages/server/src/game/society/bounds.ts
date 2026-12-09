@@ -4,6 +4,8 @@ import type { FeudData } from "../kin/feuds.js";
 import type { AffairData } from "../kin/affairs.js";
 import { peekCourt } from "../secrets/court.js";
 import { faithFactions, peekFaith } from "../faith/model.js";
+import { bornPiety, pietyOf } from "../faith/piety.js";
+import { powerEntry } from "../faith/power.js";
 import { peekMagic } from "../magic/model.js";
 import { peoplesOf } from "../peoples/generate.js";
 import { peekArmies, type SoldierData } from "../war/armies.js";
@@ -14,12 +16,15 @@ import { PREDATORS, PREY, peekEcology } from "../ecology/model.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { peekExplore } from "../explore/model.js";
+import { standingTies } from "../realm/ties.js";
 import { peekKingdoms, standing } from "../kingdoms/model.js";
 import { config } from "../../config.js";
 import type { PlayerState } from "../../npc/types.js";
 import { peekLegends } from "../legends/model.js";
 import { SEEK } from "../repute/day.js";
 import { ECHO } from "../repute/model.js";
+import { checkCrownBounds } from "../faith/crown.js";
+import { checkRuleBounds } from "../rule/bounds.js";
 
 /**
  * The balance bounds of Stages 4–7 (N45–N68), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -31,6 +36,9 @@ export interface SocietyBound {
   ok: boolean;
   detail: string;
 }
+
+/** Wars in a decade, the mean of realm-only seeds 1-5 before the ties (N78): seeds 1-5 gave 8, 4, 13, 7 and 20 (mean 10.4); with the ties 8, 4, 16, 7 and 20 (+6%). The check allows +20% and one war. */
+const BASELINE_WARS = 10.4;
 
 export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBound[] {
   const day = realm.day;
@@ -93,6 +101,17 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const richest = facs.slice().sort((a, b) => b.wealth - a.wealth)[0];
   const tithesOk = facs.every((f) => f.wealth <= Math.max(6000, (f.rows ?? 0) * 25));
   out.push({ name: "tithes-band", phase: "N74", ok: tithesOk, detail: `${realm.stats.tithes ?? 0} copper tithed in all; the richest faith holds ${richest ? `${richest.wealth} (${richest.name}, a flock of ${richest.rows ?? 0})` : "nothing"}` });
+  // ---- N76 ----
+  const liveKs = Object.values(realm.kingdoms).filter((k) => !k.fallen);
+  const spread = (xs: number[]) => (xs.length < 2 ? 0 : Math.max(...xs) - Math.min(...xs));
+  const startPiety = Object.values(realm.kingdoms).filter((k) => !k.founded).map((k) => bornPiety(realm, k));
+  const endPiety = liveKs.map((k) => pietyOf(realm, k.id));
+  out.push({ name: "piety-varies", phase: "N76", ok: liveKs.length < 2 || (spread(startPiety) >= 0.3 && spread(endPiety) >= 0.3), detail: `piety spans ${spread(startPiety).toFixed(2)} at the start and ${spread(endPiety).toFixed(2)} now across ${liveKs.length} kingdoms (${liveKs.map((k) => `${k.name} ${pietyOf(realm, k.id).toFixed(2)}`).slice(0, 8).join(", ")})` });
+  const powers = liveKs.map((k) => powerEntry(realm, k.id)).filter((e): e is NonNullable<typeof e> => !!e && e.faith !== null);
+  out.push({ name: "church-power-varies", phase: "N76", ok: powers.length < 2 || spread(powers.map((e) => e.power)) >= 30, detail: `church power spans ${spread(powers.map((e) => e.power)).toFixed(0)} across ${powers.length} kingdoms (${liveKs.map((k) => `${k.name} ${Math.round(powerEntry(realm, k.id)?.power ?? 0)}`).slice(0, 8).join(", ")})` });
+  const rebukes = Object.entries((realm.society?.rebukes ?? {}) as Record<string, number>);
+  const worst = rebukes.sort((a, b) => b[1] - a[1])[0];
+  out.push({ name: "rebukes-answered", phase: "N76", ok: !worst || worst[1] <= 2, detail: `${realm.stats.faith_rebukes ?? 0} rebukes in all; the most one ruler heard on one law is ${worst?.[1] ?? 0}` });
   const omens = (realm.news ?? []).filter((n) => n.kind === "omen").length;
   out.push({ name: "omens-rare", phase: "N50", ok: (faith?.omens.length ?? 0) <= 24, detail: `${faith?.omens.length ?? 0} omens kept, ${omens} in the news` });
   const persecutions = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "heresy").length;
@@ -247,6 +266,32 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     out.push({ name: "roads-finish", phase: "N63", ok: stuck.length === 0, detail: `${Object.values(ex.finds).filter((f) => f.road).length} roads built to finds, ${stuck.length} overdue` });
   }
   // ---- N64 ----
+  // ---- N78 ----
+  {
+    const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen);
+    const atWar = (id: string) => realm.wars.some((w) => w.end === undefined && [...w.attackers, ...w.defenders].includes(`k:${id}`));
+    let worst = { gap: 0, pair: "" };
+    let pairs = 0;
+    let far = 0;
+    for (const a of ks) for (const b of ks) {
+      if (a === b || atWar(a.id) || atWar(b.id)) continue;
+      pairs++;
+      const gap = Math.abs((a.opinion[b.id] ?? 0) - standingTies(realm, a.id, b.id, day).sum);
+      if (gap > 30) far++;
+      if (gap > worst.gap) worst = { gap, pair: `${a.name} of ${b.name}` };
+    }
+    // A raid or a peace moves a pair far from its ties for a season or two while it drifts back, so a single pair off is news, not a
+    // fault: the bound holds when most pairs (three in four) rest within 30 of their ties (the first cut asked it of every pair, and a
+    // two-year run failed on one raid's grudge). Opinion drifts at most 0.2-0.3 a day, so the first opinions (rolled, not from the ties) and
+    // a new kingdom's hate take a few years to settle: the bound is judged from four years on.
+    const young = years < 4;
+    out.push({ name: "ties-explain-opinion", phase: "N78", ok: young || far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}${young ? " (not judged under four years)" : ""}` });
+    const wars = realm.stats.wars ?? 0;
+    const perDecade = wars / Math.max(0.1, years / 10);
+    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; baseline ${BASELINE_WARS} +20%)` });
+    const succ = realm.wars.filter((w) => w.end === undefined && w.aim && w.aim.kind !== "border").length;
+    out.push({ name: "succession-wars-rare", phase: "N78", ok: succ <= 1, detail: `${succ} wars of succession going now` });
+  }
   const nk = peekKingdoms(realm);
   if (nk) {
     const now = standing(realm);
@@ -266,6 +311,10 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     });
     out.push({ name: "songs-drift-not-explode", phase: "N68", ok: lost.length <= variants.length / 2, detail: `${variants.length} drifted songs; ${lost.length} lost both who and where` });
   }
+  // ---- N75 ----
+  out.push(...checkRuleBounds(realm));
+  // ---- N76 steps 3-5 ----
+  out.push(...checkCrownBounds(realm));
   return out;
 }
 

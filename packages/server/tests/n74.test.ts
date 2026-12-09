@@ -59,7 +59,9 @@ describe("N74 step 1: the laws of the realm", () => {
       expect(new Set(lines.flatMap((l) => l.keys))).toEqual(new Set(policyKeysOf(realm, k)));
       for (const l of lines) expect(l.words.length, `${k.name} ${l.label}`).toBeGreaterThan(3);
       const sec = sections.find((s) => s.title === `Laws of ${k.name}`)!;
-      expect(rowsOf(sec).length).toBe(lines.length);
+      // N75: the section opens with the form of rule and the head of state before the laws.
+      expect(rowsOf(sec)[0]![0]).toBe("Form of rule");
+      expect(rowsOf(sec).length).toBeGreaterThanOrEqual(lines.length + 2);
     }
   });
 
@@ -136,7 +138,8 @@ describe("N74 step 2: laws proclaimed and known", () => {
 
   it("a talker is told the laws that touch them: the curfew for everyone, the heresy law for one of another faith", () => {
     const { realm, store } = game(1);
-    const k = Object.values(realm.kingdoms).find((x) => !x.fallen)!;
+    // N76: a kingdom may keep no state faith, and then there is no heresy to speak of: take one that keeps one.
+    const k = Object.values(realm.kingdoms).find((x) => !x.fallen && policyAt(realm, x.capital, "state_faith", realm.day) !== "none")!;
     const day = realm.day;
     setPolicy(realm, k.id, "curfew", "dusk", day, "a test", day + 20);
     const row = (store.people.loadSite(k.capital, "full") as PersonRow[]).find((r) => r.death === null && r.job !== "child")!;
