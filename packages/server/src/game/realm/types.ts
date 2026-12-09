@@ -666,6 +666,8 @@ export const RealmSchema = z.object({
   market: z.any().optional(),
   /** Notable items dropped by the dead of the realm's own day, for the people's day to hand on (N43, game/items/notable.ts). */
   drops: z.array(z.object({ item: z.string(), from: z.string(), to: z.string().nullable(), day: z.number().int(), how: z.string(), site: z.string().nullable() })).optional(),
+  /** The pasts of dungeons and ruins (N43 rest, game/items/pasts.ts): `dungeon:<id>` or `ruin:<id>` -> who built it, how it fell, what lies in it. */
+  pasts: z.record(z.string(), z.any()).optional(),
   /** Nemeses of the player (N44, game/nemesis/): who, why, what they know of the player and what they plan. */
   nemeses: z.any().optional(),
   /** Finds in the wilds the player reported to a place's head (N27, game/road/wildPlaces.ts): N63 turns them into mines and expeditions. */

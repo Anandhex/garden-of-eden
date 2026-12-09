@@ -14,6 +14,7 @@ import type { Town } from "../town.js";
 import { weatherOn, whereOf } from "../weather.js";
 import { groundAt, landOf, nearestRoad } from "./ground.js";
 import { sightAt, stockTerritory } from "./hostiles.js";
+import { pastOf, pastWords } from "../items/pasts.js";
 import { useOldPlace } from "./roadside.js";
 import { learnRoadsNear } from "./fast.js";
 
@@ -295,7 +296,8 @@ export function useWild(town: Town, id: string, op: string, minute: number): str
     }
     case "dungeon": {
       const d = realm.dungeons[poi.ref];
-      return [d ? `The mouth of ${d.name}: steps going down into the dark. ${d.danger > 60 ? "Something moves far below." : "It's quiet."} (The adventurers' guild sends delvers here.)` : "A hole in the ground."];
+      const past = d ? pastOf(realm, `dungeon:${d.id}`, day) : null;
+      return [d ? `The mouth of ${d.name}: steps going down into the dark. ${d.danger > 60 ? "Something moves far below." : "It's quiet."} (The adventurers' guild sends delvers here.)` : "A hole in the ground.", ...(past ? pastWords(realm, past, day) : [])];
     }
     case "abandoned":
       return ruinsOf(town, poi as StatePoi);
@@ -315,6 +317,8 @@ function ruinsOf(town: Town, poi: StatePoi): string[] {
   const lines = [`The ruins of ${s.name}: roofless houses, a well choked with leaves.`];
   if (why) lines.push(`Scratched on a doorpost, or remembered by the stones: ${why.text}`);
   if (dead.length > 0) lines.push(`Graves by the old chapel: ${dead.map((r) => r.name).join(", ")}.`);
+  const past = pastOf(realm, `ruin:${s.id}`, town.world.day);
+  if (past) lines.push(...pastWords(realm, past, town.world.day));
   return lines;
 }
 

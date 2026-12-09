@@ -1,5 +1,5 @@
 import { config } from "../../config.js";
-import type { PartyRow } from "../../store/jobStore.js";
+import type { JobRow, PartyRow } from "../../store/jobStore.js";
 import { addGrievance } from "../chatter/grievance.js";
 import type { WorldStore } from "../db.js";
 import { streamFor, unitFor } from "../dice.js";
@@ -17,6 +17,7 @@ import { roadDataOf } from "../road/generateRoads.js";
 import { departureOn, journeyOf, launch } from "../road/journeys.js";
 import { shortest } from "../road/paths.js";
 import { gradeIndex, gradeRecord, marketOf, mayTake, recordJob, type GradeChange } from "./grades.js";
+import { addTrust, refuses, trustBonus } from "./trust.js";
 import { claim, complete, post, pruneJobs, reopen, resultOf } from "./jobs.js";
 import { expelledNow } from "../boardjobs/expel.js";
 import { PARTY_KINDS } from "../boardjobs/model.js";
@@ -41,6 +42,10 @@ export const MARKET = {
   claimChance: 0.6,
   /** Beasts a cull kills. */
   cull: 3,
+  /** A party may take a job the player holds and has not yet got to: the chance a day, the days the player has had it first, the least score. */
+  poachChance: 0.12,
+  poachAfter: 2,
+  poachLeast: 0.35,
 } as const;
 
 export type PartyRole = "fighter" | "healer" | "scout";
@@ -154,26 +159,67 @@ export function claimJobs(realm: Realm, store: WorldStore, day: number): void {
     for (const p of parties) {
       if (busy.has(p.id)) continue;
       const s = scoreJob(realm, p, job);
-      if (!s.allowed || s.score < MARKET.least) continue;
+      if (!s.allowed || s.score < MARKET.least || refuses(realm, job.giver, p.leader)) continue;
+      s.score += trustBonus(realm, job.giver, p.leader);
       if (!best || s.score > best.score || (s.score === best.score && p.id < best.p.id)) best = { p, score: s.score, parts: s.parts };
     }
     if (!best || unitFor(realm.seed, "claim", job.id, best.p.id, day) >= MARKET.claimChance) continue;
-    const lead = realm.figures[best.p.leader]!;
-    const ms = living(realm, best.p);
-    let arrive = day + 1;
-    let journey: string | undefined;
-    if (lead.home !== job.site) {
-      const way = shortest(roadDataOf(realm), lead.home!, job.site);
-      const j = way ? launch(realm, roadDataOf(realm), { kind: "adventurers", party: ms.map((f) => ({ person: f.id, name: f.name, role: "adventurer", gender: f.gender })), path: way, depart: departureOn(day + 1, 0.2), purpose: `going to ${job.title.toLowerCase()}`, guards: ms.length }) : null;
-      if (!j) continue;
-      for (const f of ms) f.away = j.id;
-      journey = j.id;
-      arrive = Math.floor(j.arrive / 1440) + 2;
+    if (dispatch(realm, store, job, best, day)) busy.add(best.p.id);
+  }
+}
+
+/** A party that has won a job sets out for it (or is there tomorrow), and the claim is written. False if it cannot be sent. */
+function dispatch(realm: Realm, store: WorldStore, job: JobRow, best: { p: PartyRow; parts: Array<[string, number]> }, day: number): boolean {
+  const lead = realm.figures[best.p.leader]!;
+  const ms = living(realm, best.p);
+  let arrive = day + 1;
+  let journey: string | undefined;
+  if (lead.home !== job.site) {
+    const way = shortest(roadDataOf(realm), lead.home!, job.site);
+    const j = way ? launch(realm, roadDataOf(realm), { kind: "adventurers", party: ms.map((f) => ({ person: f.id, name: f.name, role: "adventurer", gender: f.gender })), path: way, depart: departureOn(day + 1, 0.2), purpose: `going to ${job.title.toLowerCase()}`, guards: ms.length }) : null;
+    if (!j) return false;
+    for (const f of ms) f.away = j.id;
+    journey = j.id;
+    arrive = Math.floor(j.arrive / 1440) + 2;
+  }
+  if (!claim(store, job.id, best.p.id, day, { arrive, ...(journey ? { journey } : {}), why: best.parts.filter(([, v]) => Math.abs(v) >= 0.05).map(([k, v]) => `${k} ${v.toFixed(2)}`) })) {
+    for (const f of ms) if (journey && f.away === journey) delete f.away;
+    return false;
+  }
+  recordLifeEvent(realm, store, { kind: "job-claimed", actor: lead.id, site: job.site, day, key: job.id, details: `${lead.name}'s party took the job: ${job.title}`, importance: 3, why: best.parts.map(([k]) => k).slice(0, 3).join(", ") });
+  tally(realm, "jobs_claimed");
+  return true;
+}
+
+/**
+ * Poached jobs (N42 rest): a free party that wants a job the player holds, and has not got to in a couple of days, may take it from them.
+ * The player's hold is broken (they are told in the town's hours: `syncJobs`) and the party goes for it.
+ */
+export function poachJobs(realm: Realm, store: WorldStore, day: number): void {
+  const mine = store.jobs.list((j) => j.status === "held" && j.holder === "player" && !j.ref && (j.kind === "cull" || j.kind === "delve") && day - (j.claimed_day ?? day) >= MARKET.poachAfter);
+  if (mine.length === 0) return;
+  const busy = new Set(store.jobs.list((j) => j.status === "held").map((j) => j.holder));
+  const parties = store.jobs.partyList((p) => p.disbanded === null && !busy.has(p.id)).filter((p) => living(realm, p).length > 0 && living(realm, p).every((f) => !f.away));
+  for (const job of mine) {
+    if (job.kind === "cull" ? (realm.packs[job.target ?? ""]?.count ?? 0) < 2 : !realm.dungeons[job.target ?? ""]) continue;
+    let best: { p: PartyRow; score: number; parts: Array<[string, number]> } | null = null;
+    for (const p of parties) {
+      if (busy.has(p.id) || refuses(realm, job.giver, p.leader)) continue;
+      const s = scoreJob(realm, p, job);
+      if (!s.allowed || s.score < MARKET.poachLeast) continue;
+      if (!best || s.score > best.score || (s.score === best.score && p.id < best.p.id)) best = { p, score: s.score, parts: s.parts };
     }
-    if (!claim(store, job.id, best.p.id, day, { arrive, ...(journey ? { journey } : {}), why: best.parts.filter(([, v]) => Math.abs(v) >= 0.05).map(([k, v]) => `${k} ${v.toFixed(2)}`) })) continue;
+    if (!best || unitFor(realm.seed, "poach", job.id, best.p.id, day) >= MARKET.poachChance) continue;
+    store.jobs.putJob({ ...job, holder: null, claimed_day: null, status: "open", result: null });
+    if (!dispatch(realm, store, store.jobs.job(job.id)!, best, day)) {
+      store.jobs.putJob(job);
+      continue;
+    }
     busy.add(best.p.id);
-    recordLifeEvent(realm, store, { kind: "job-claimed", actor: lead.id, site: job.site, day, key: job.id, details: `${lead.name}'s party took the job: ${job.title}`, importance: 3, why: best.parts.map(([k]) => k).slice(0, 3).join(", ") });
-    tally(realm, "jobs_claimed");
+    const lead = realm.figures[best.p.leader]!;
+    const m = marketOf(realm);
+    m.poached = [...(m.poached ?? []), { job: job.id, title: job.title, by: lead.name, day }].slice(-12);
+    recordLifeEvent(realm, store, { kind: "job-poached", actor: lead.id, target: "player", site: job.site, day, key: job.id, details: `${lead.name}'s party took "${job.title}" out from under the player`, importance: 3 });
   }
 }
 
@@ -286,6 +332,8 @@ function finish(realm: Realm, store: WorldStore, jobId: string, party: PartyRow,
   const lead = realm.figures[party.leader];
   const rec = recordOf(party);
   rec.deaths += res.deaths.length;
+  if (job.giver) addTrust(realm, job.giver, party.leader, res.ok ? 1 : -1);
+  if (job.giver) addTrust(realm, job.giver, party.leader, res.ok ? 1 : -1);
   if (res.ok) {
     rec.done++;
     // The giver pays: a place from its treasury, a standing bounty from the realm's books; a talker giver pays when the player's town sees to it (sync.ts).
@@ -360,6 +408,7 @@ export function marketDay(realm: Realm, store: WorldStore, day: number): JobOutc
   agendaDay(realm, store, day);
   formParties(realm, store, day);
   const out = resolveJobs(realm, store, day);
+  poachJobs(realm, store, day);
   claimJobs(realm, store, day);
   pruneJobs(store, day);
   return out;

@@ -16,6 +16,7 @@ import { delve, packSide, playerPower } from "../realm/wilds.js";
 import type { SavedWorld } from "../save.js";
 import { cullStrength, delveTier, membersOf, recordOf } from "./day.js";
 import { gradeIndex, gradeRecord, marketOf, mayTake, recordJob } from "./grades.js";
+import { addTrust, refuses } from "./trust.js";
 import { boardOf, claim, complete, post, reopen, resultOf } from "./jobs.js";
 import { expulsionOf } from "../boardjobs/expel.js";
 import { BOARD_KINDS, holderWords } from "../boardjobs/model.js";
@@ -70,7 +71,10 @@ export function syncJobs(h: MarketHost): string[] {
     const onBoard = giver.state.questBoard.some((q) => q.id === job.ref);
     const mine = p.quests.active.some((q) => q.id === job.ref);
     if (mine && job.status === "open") claim(store, job.id, "player", day);
-    if (p.quests.completed.includes(job.ref!) && job.status !== "done") complete(store, job.id, "player", day, "the player did it");
+    if (p.quests.completed.includes(job.ref!) && job.status !== "done") {
+      complete(store, job.id, "player", day, "the player did it");
+      addTrust(realm, job.giver, "player", 1);
+    }
     if (job.status === "held" && job.holder !== "player" && onBoard) {
       // Someone else has it: the giver stops offering it, and the quarry it would have brought stays away.
       giver.state.questBoard = giver.state.questBoard.filter((q) => q.id !== job.ref);
@@ -91,6 +95,14 @@ export function syncJobs(h: MarketHost): string[] {
   if (expulsionOf(p.grade, day)) for (const j of store.jobs.list((x) => x.status === "held" && x.holder === "player" && !x.ref)) {
     reopen(store, j.id, day, "failed", "the guild put them out");
     p.quests.active = p.quests.active.filter((q) => q.id !== j.id);
+  }
+  // Poached (poachJobs): a party took a job the player held; it is no longer theirs to do.
+  for (const q of [...p.quests.active]) {
+    if (!q.giverId.startsWith("board:")) continue;
+    const job = store.jobs.job(q.id);
+    if (!job || job.holder === "player" || job.status === "done") continue;
+    p.quests.active = p.quests.active.filter((x) => x !== q);
+    lines.push(job.status === "held" ? `${partyName(realm, store, job.holder)} took "${job.title}" out from under you.` : `"${job.title}" is no longer yours.`);
   }
   // Board jobs the player holds: finished ones are paid at the board.
   for (const q of [...p.quests.active]) {
@@ -115,6 +127,7 @@ function payPlayer(realm: Realm, store: WorldStore, p: PlayerState, job: JobRow,
     p.money += amount;
   }
   complete(store, job.id, "player", day, "the player did it");
+  addTrust(realm, job.giver, "player", 1);
   playerGainXp(p, QUEST_TIER_XP[job.tier as QuestTier] ?? 20);
   p.renown = Math.min(100, (p.renown ?? 0) + 2);
   lines.push(`The job "${job.title}" is done${paid > 0 ? `: ${formatMoney(paid)}` : ""}.`);
@@ -147,6 +160,7 @@ export function playerClaim(h: MarketHost, id: string): Done {
     const r = takeBounty({ realm, store }, job.id, h.world.day);
     return r.ok ? { ok: true, lines: r.lines } : no(r.lines[0] ?? "That bounty isn't up any more.");
   }
+  if (refuses(realm, job.giver, "player")) return no(`${realm.settlements[(job.giver ?? "").replace(/^s:/, "")]?.name ?? "The giver"} won't give you work any more: you let them down.`);
   const g = gradeRecord(realm, "player", { player: p, day: h.world.day });
   if (!mayTake(g.g, job.tier)) return no(`That's a ${job.tier}-grade job; the guild has you at grade ${g.g}.`);
   const objective: QuestDef["objective"] | null =
@@ -167,6 +181,7 @@ export function playerGiveUp(h: MarketHost, id: string): Done {
   const p = h.world.player;
   p.quests.active = p.quests.active.filter((q) => q.id !== id && q.id !== job.ref);
   reopen(store, id, h.world.day, "failed", "the player gave it up");
+  addTrust(realm, job.giver, "player", -1);
   recordJob(gradeRecord(realm, "player", { player: p }), job.tier, false, h.world.day);
   p.renown = Math.max(0, (p.renown ?? 0) - 1);
   return { ok: true, lines: [`You give up "${job.title}". It's back on the board.`] };

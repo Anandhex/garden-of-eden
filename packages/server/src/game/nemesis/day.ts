@@ -164,6 +164,34 @@ export function strike(realm: Realm, store: WorldStore, n: Nemesis, player: Play
 }
 
 /**
+ * Ambushing a companion (N44 rest), at most once a season: a nemesis who has risen has their men waylay a hired companion of the player's
+ * (never killed: beaten and frightened, their loyalty to the player shaken), with no player present. Their own men, else their gang's, else
+ * the nemesis alone: nobody made up. Returns the line the player hears, or null.
+ */
+export function ambushCompanion(h: NemesisHost, n: Nemesis, day: number): string | null {
+  const realm = h.world.realm;
+  const store = h.store;
+  const f = realm?.figures[n.who];
+  if (!realm || !store || !f?.alive || !n.rank) return null;
+  if (n.lastAmbush !== undefined && day - n.lastAmbush < strikeEvery()) return null;
+  const target = Object.values(h.agents)
+    .filter((a) => a.state.companion && !a.state.outcome && a.state.hp > 1)
+    .sort((a, b) => a.persona.id.localeCompare(b.persona.id))[0];
+  if (!target) return null;
+  const site = h.site();
+  const men = (n.men.length > 0 ? n.men : (f.faction ? realm.factions[f.faction]?.members ?? [] : []).filter((id) => id !== f.id).slice(0, 2)).filter((id) => realm.figures[id]?.alive).map((id) => realm.figures[id]!.name);
+  const by = men.length > 0 ? `${f.name}'s men (${men.join(", ")})` : f.name;
+  const hurt = Math.max(1, Math.min(target.state.hp - 1, 3 + Math.floor(unitFor(realm.seed, "nemesis-ambush", n.who, day) * 5)));
+  target.state.hp -= hurt;
+  const comp = target.state.companion!;
+  comp.loyalty = Math.max(0, comp.loyalty - 12);
+  recordLifeEvent(realm, store, { kind: "ambush", actor: f.id, target: target.persona.id, site, day, key: `nemesis-ambush:${f.id}:${day}`, details: `${by} waylaid ${target.persona.name}, who rides with ${h.world.player.name}, and beat them`, importance: 5, why: `revenge on ${h.world.player.name}` });
+  n.lastAmbush = day;
+  n.struck.push({ day, what: `ambushed ${target.persona.name}`, site });
+  return `${by} caught ${target.persona.name} alone and beat them: ${hurt} hurt, and they are shaken.`;
+}
+
+/**
  * Facing the player again (decision 6): when the player is within a day of them, after they have struck, they come with their men
  * (staged like N39's first hour: they really travel, never appear from nowhere) and open with a taunt from a real meeting.
  */
@@ -210,6 +238,10 @@ export function nemesisDay(h: NemesisHost, day: number): string[] {
     prepare(realm, store, n, h.world.player, day);
     rise(realm, store, n, h.world.player, day);
     if (n.rank && unitFor(realm.seed, "nemesis-strike", n.who, day) < 0.5) strike(realm, store, n, h.world.player, day);
+    if (n.rank && unitFor(realm.seed, "nemesis-ambush-day", n.who, day) < 0.3) {
+      const amb = ambushCompanion(h, n, day);
+      if (amb) lines.push(amb);
+    }
     const t = approach(h, n, day);
     if (t) lines.push(`${n.name} is coming for you, with men at their back.`, `${n.name}: "${t}"`);
   }

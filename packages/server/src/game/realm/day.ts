@@ -20,6 +20,7 @@ import { fame } from "../office/repute.js";
 import { dungeonsDay, packsDay } from "./wilds.js";
 import { leisureRealmDay } from "../leisure/events.js";
 import { marketDay } from "../market/day.js";
+import { pastsDay } from "../items/pasts.js";
 import { config } from "../../config.js";
 import { societyRealmDay } from "../society/day.js";
 
@@ -63,6 +64,8 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     timed("realm.wars", () => warsDay(realm, day, rng("wars")));
     timed("realm.packs", () => packsDay(realm, day, rng("packs")));
     timed("realm.dungeons", () => dungeonsDay(realm, day, rng("dungeons")));
+    // Dungeons and ruins get their pasts (N43 rest), weekly.
+    pastsDay(realm, day);
     // Fairs and tournaments (N41): announced, travelled to, held.
     if (config.leisure) timed("realm.leisure", () => leisureRealmDay(realm, day, rng("leisure"), opts.store));
     // The shared quest market (N42): jobs posted, parties formed, jobs claimed and done.

@@ -193,7 +193,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 
 ## N41: Leisure and contests
 
-**Status:** ✅ Built (2026-11-03; save v16: `realm.leisure` (announced fairs and tournaments, results, contest days held) and `player.leisure` (games played, rivals), both optional; no database change; new skills `gambling` and `sleight`, journey kind `tourney`). On by default; `LEISURE=off` turns it off.
+**Status:** ✅ Built (2026-11-03; save v16: `realm.leisure` (announced fairs and tournaments, results, contest days held) and `player.leisure` (games played, rivals), both optional; no database change; new skills `gambling` and `sleight`, journey kind `tourney`). On by default; `LEISURE=off` turns it off. Heralds and squires added 2026-12-09 (`leisure/retinue.ts`; save: `realm.leisure.retinue`; tests in `tests/n41-44-rest.test.ts`).
 
 **Implementation plan:** [plans/n41-leisure-and-contests.md](plans/n41-leisure-and-contests.md)
 
@@ -203,7 +203,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 
 - [x] **Tavern games:** dice, cards, knucklebones, arm-wrestling, drinking contests, darts; betting and cheating, caught or not (grudges, N37)
 - [x] **Contests and sports:** archery, wrestling, foot and horse races, strongman feats, a village ball game; prizes and renown
-- [~] **Tournaments and jousts:** held by lords, knights riding in from places up to eight days off, jousts and a melee, injuries and deaths, the champion's name as realm news; no heralds or squires as their own rank (N55)
+- [~] **Tournaments and jousts:** held by lords, knights riding in from places up to eight days off, jousts and a melee, injuries and deaths, the champion's name as realm news; heralds and squires added 2026-12-09 (`leisure/retinue.ts`: a herald of the host's town, a real courier, clerk or scholar, cries the tournament and its result; a squire from the knight's own place rides with them, shares the champion's glory and rides home alone if the knight dies); no ranks for them in the armies (N55)
 - [~] **Fairs and market days:** a town's fair twice a year with visitors from places within two days (journeys arriving the day before) and games; menagerie and fortune tellers only in the fair's news line (N28/N50/N51)
 - [~] **Music, stories and dancing:** dancing at festivals (affection between partners); storytelling and bard games are data; bards' songs of famous items in inns (N43's template, N68 later)
 - [~] **Who takes part:** by class, traits, coin and the place's mood (N36); culture waits for N53; the player can play, bet, compete, organise and rig
@@ -227,7 +227,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - **Who is drawn for fairs and tournaments:** free folk only (no serf or slave sets out alone), a lazy place is caught up first (as the road does), and a place worked out once and then left behind sends nobody (its later catch-up would have them learn older news after newer, past the knowledge cap). A contest settled the next day is learned on that day.
 ## N42: A shared quest market and adventurer grades
 
-**Status:** ✅ Built (2026-11-03; database schema 16: `jobs`, `parties`, `people.grade`; save v16: `realm.market` (figures' grades, givers' news for the player) and `player.grade`/`player.party`, all optional). On by default; `MARKET=off` turns it off.
+**Status:** ✅ Built (2026-11-03; database schema 16: `jobs`, `parties`, `people.grade`; save v16: `realm.market` (figures' grades, givers' news for the player) and `player.grade`/`player.party`, all optional). On by default; `MARKET=off` turns it off. Poached jobs and givers' trust lists added 2026-12-09 (`market/trust.ts`; save: `realm.market.trust` and `realm.market.poached`, optional; event kind `job-poached`).
 
 **Implementation plan:** [plans/n42-shared-quest-market.md](plans/n42-shared-quest-market.md)
 
@@ -242,8 +242,8 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - [~] **Adventurer grades for everyone** (F…SSS): eligibility, promotion from jobs done, trials from B, demotion after failures; `guildRank` is the grade. Expulsion for crimes (2026-12-04, `boardjobs/expel.ts`): a member sentenced for a crime of weight 3 or more is put out for a year, a grade down; their jobs go back on the board and they leave their party
 - [~] **Parties:** formed by place and role (fighter, healer, scout), shares equal or leader-heavy (a greedy member's grudge), broken up by deaths or failures; the player can join an NPC party for its job; hiring a party or recruiting NPCs into the player's own is not built
 - [x] **Real outcomes:** success, failure, death; an unfinished job goes back on the board; events and realm news (songs wait for N68)
-- [~] **Competition:** an NPC party can take a job the player saw first, and the board says who holds it; poached jobs and grudges over stolen kills are not built
-- [~] **Quest-givers react:** a giver whose job a party did pays them, stops offering it and tells the player; givers do not keep a trust list of parties
+- [~] **Competition:** an NPC party can take a job the player saw first, and the board says who holds it; a party may take a job the player holds and has not got to in two days (2026-12-09, `market/day.ts` `poachJobs`, the player is told); grudges over stolen kills are not built
+- [x] **Quest-givers react:** a giver whose job a party did pays them, stops offering it and tells the player; givers keep a trust list (2026-12-09, `market/trust.ts`: +1 for a job done, -1 for a failure or a job given up; at -2 a giver gives that party or the player no work, at +2 the party is the favourite)
 - [~] **Rising:** adventurers rise by N13's rules as before (renown from jobs counts); no `grade` ambition in N40's ladders
 - [x] The admin view (N17) lists every board, who holds which job, and each adventurer's grade and record
 - [x] Tests, README, this roadmap
@@ -263,7 +263,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - **A culled pack's standing bounty is paid out through the books** to the party's leader (it is realm coin; zeroing it lost about 2,000 copper by day 60).
 ## N43: Items with a history
 
-**Status:** ✅ Built (2026-11-03; database schema 17: `notable_items`; save v16: figures' `items`, `realm.drops`, `world.itemClaims`, all optional). Item keys may end in `#i<n>`.
+**Status:** ✅ Built (2026-11-03; database schema 17: `notable_items`; save v16: figures' `items`, `realm.drops`, `world.itemClaims`, all optional). Item keys may end in `#i<n>`. Pasts of dungeons and ruins added 2026-12-09 (`items/pasts.ts`; save: `realm.pasts`, optional).
 
 **Implementation plan:** [plans/n43-items-with-a-history.md](plans/n43-items-with-a-history.md)
 
@@ -275,7 +275,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - [x] **Names and legends:** fame from deeds by the other party's renown; a name at fame 25 (template, `item-name`), a two-sentence legend (template, `item-legend`)
 - [~] **Recognition:** people who know an item recognise it; a stolen one names whose it was; kin want an heirloom back; a dead hero's grief is only the kin's claim
 - [~] **Heirlooms and inheritance:** a dead holder's items go to a killing figure, else kin (spouse, grown child, household), else lie where they died; N45's laws and disputes later
-- [~] **Artefacts:** enchantment built with N51 (2026-12-01, `magic/enchant.ts`, history kind `enchanted`); hoards (N54), ruins and dungeons with old histories are not built
+- [~] **Artefacts:** enchantment built with N51 (2026-12-01, `magic/enchant.ts`, history kind `enchanted`); dungeons and ruins have pasts since 2026-12-09 (`items/pasts.ts`: who built it, how it fell, tied to the realm's wars and news, its hoard; told on arrival and in the admin view); hoards of peoples (N54) have no past of their own
 - [x] The item's history in the player's view as far as they know it; the full history in the admin view (N17)
 - [x] Tests, README, this roadmap
 
@@ -293,7 +293,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - **Ids are made from the item and its day** (`i<day><six digits>`), not taken from `realm.next`: an item made in a lazy place's catch-up would otherwise shift every news, figure and faction id after it.
 ## N44: A nemesis
 
-**Status:** ✅ Built (2026-11-03; save v16: `realm.nemeses` (the nemeses and the meetings of everyone who survived the player), optional; no database change; items `spear` and `wooden shield` added). On by default; `NEMESIS=off` turns it off.
+**Status:** ✅ Built (2026-11-03; save v16: `realm.nemeses` (the nemeses and the meetings of everyone who survived the player), optional; no database change; items `spear` and `wooden shield` added). On by default; `NEMESIS=off` turns it off. Ambushing a companion added 2026-12-09 (`nemesis/day.ts` `ambushCompanion`; `Nemesis.lastAmbush`, optional).
 
 **Implementation plan:** [plans/n44-a-nemesis.md](plans/n44-a-nemesis.md)
 
@@ -305,7 +305,7 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - [x] Memory of every meeting (where, when, how, what the player used): they taunt with it
 - [x] Adapting: a shield against a spear, armour against arrows, men against companions, a watch against sneaking, training against the player's weapon
 - [~] Rising: their gang's lieutenant after a season (N55's ranks later); scars from meetings; not yet through grades or offices
-- [~] They act off-screen: hired men burn the player's home or their room at the inn, once a season at most; ambushing companions and rumours are not built
+- [~] They act off-screen: hired men burn the player's home or their room at the inn, once a season at most; a risen nemesis's men also beat a hired companion, once a season (2026-12-09, `ambushCompanion`: hurt and shaken, never killed); rumours are not built
 - [x] Tests, README, this roadmap
 
 - **Done when:** a bandit the player beat and let go returns months later as a sergeant with a shield against the player's favoured spear, names the day they met, and has hired men to burn the player's workshop. ✅, as a lieutenant and the player's room (`tests/n44.test.ts`: "a bandit the player beat with a spear and let go returns months later as a lieutenant with a shield against the spear, names the day they met, and has hired men to burn the player's room")
@@ -319,4 +319,4 @@ NPCs act for themselves: interactions with consequences, hourly choices, life go
 - **Revenge is a ladder on the nemesis record** (gather, rise, strike, finish), not an N40 ambition row (the nemesis is a figure, and N40's ambitions are rows').
 - **New items:** `spear` (two-handed) and `wooden shield` (worn as armour) were added for the done-when.
 - **The taunt** is a template from the first meeting ("<place>'s road, the third day of spring. You let me live."), and the model's `taunt` replaces it only if it still names the place and the day.
-- **Not built:** ambushing a companion, rumours against the player, claiming the player's jobs first, winning one over by deeds (only a settled grudge counts).
+- **Not built:** rumours against the player, claiming the player's jobs first, winning one over by deeds (only a settled grudge counts).

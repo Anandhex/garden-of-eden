@@ -131,6 +131,7 @@ export const EVENT_KINDS = [
   "job-claimed",
   "job-done",
   "job-failed",
+  "job-poached",
   // Put out of the adventurers' guild for a crime (N42 with N48, boardjobs/expel.ts)
   "expelled",
   // A nemesis (N44): a beaten foe let go, or who ran
