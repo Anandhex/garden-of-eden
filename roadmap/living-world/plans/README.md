@@ -1,6 +1,6 @@
 [← Living world overview](../README.md) · [Stage 1](../stage-1-foundations.md) · [Stage 2](../stage-2-everyone-lives.md) · [Stage 3](../stage-3-npcs-choose.md) · [Stage 4](../stage-4-society.md) · [Stage 5](../stage-5-power-and-conflict.md) · [Stage 6](../stage-6-a-changing-world.md) · [Stage 7](../stage-7-the-player-in-the-world.md)
 
-# Implementation plans, N17–N70
+# Implementation plans, N17–N74
 
 Written 2026-10-13 (N17–N28) and 2026-10-14 (N29–N68). These are build guides for every phase of the living world track, for a coding agent (Sonnet, Opus) or a person picking up a phase cold. The stage files say **what** each phase is and when it's done. These plans say **how**: what exists now, which files to touch, the data shapes, the order of steps, the traps, and the tests that prove it.
 
