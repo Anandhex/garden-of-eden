@@ -8,7 +8,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N60: Ecology
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`); the rest built 2026-12-09: regions of chunks with wild cells, boar and fox stocks, the player's kills, catches and gatherings drawing the stocks, the tree density the server sends, and miners moving on when a mine closes. Not built: the browser drawing fewer trees from the density (the client does not read `RoadView.trees` yet), and the people rows of a closed mine's miners moving to another mine (they take other work; named figures can move).
+**Status:** ✅ First cut built 2026-11-30, in `game/ecology/` (switch `ECOLOGY=off`); the rest built 2026-12-09: regions of chunks with wild cells, boar and fox stocks, the player's kills, catches and gatherings drawing the stocks, the tree density the server sends, and miners moving on when a mine closes. Not built: the browser drawing fewer trees from the density (the client does not read `RoadView.trees` yet), and the people rows of a closed mine's miners moving to another mine (they take other work; named figures can move).
 
 **Implementation plan:** [plans/n60-ecology.md](plans/n60-ecology.md)
 
@@ -41,7 +41,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N61: Epidemics
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Cure jobs on N42's board built 2026-12-04 (`game/boardjobs/`: the place posts for the disease's herb; a party forages it or the player brings it, and the sick are nursed with it for six days). Camp fever in armies spreads through it since 2026-12-05 (`war/fever.ts`, N55's leftovers). The rest built 2026-12-09: the talking cast fall ill in a sick place (`epidemic/cast.ts`, N8's `fallIll`; it shows in their talk and sapped work, and the town's talk names the sickness), herbs dearer in a sick place (`herbDemand`, through `priceFactor`), breaking a quarantine as a crime (`epidemic/quarantine.ts`: the crime `quarantine`, seen by the gate watch or not), flight of the well-off (`epidemic/flight.ts`: merchant households walk out as journeys, a number leaves from places without rows, and they may carry it), starts from a caravan from far lands and from a dungeon's delvers, and the endemic ague (autumn, dirty and crowded places; no gates, no blame, news only when it kills many). Not built: sprites, and the talking cast never die of it by this route (their deaths stay the life step's).
+**Status:** ✅ First cut built 2026-11-30, in `game/epidemic/` (switch `EPIDEMICS=off`); the player's part built 2026-12-01 (`epidemic/player.ts`). Cure jobs on N42's board built 2026-12-04 (`game/boardjobs/`: the place posts for the disease's herb; a party forages it or the player brings it, and the sick are nursed with it for six days). Camp fever in armies spreads through it since 2026-12-05 (`war/fever.ts`, N55's leftovers). The rest built 2026-12-09: the talking cast fall ill in a sick place (`epidemic/cast.ts`, N8's `fallIll`; it shows in their talk and sapped work, and the town's talk names the sickness), herbs dearer in a sick place (`herbDemand`, through `priceFactor`), breaking a quarantine as a crime (`epidemic/quarantine.ts`: the crime `quarantine`, seen by the gate watch or not), flight of the well-off (`epidemic/flight.ts`: merchant households walk out as journeys, a number leaves from places without rows, and they may carry it), starts from a caravan from far lands and from a dungeon's delvers, and the endemic ague (autumn, dirty and crowded places; no gates, no blame, news only when it kills many). Not built: sprites, and the talking cast never die of it by this route (their deaths stay the life step's).
 
 **Implementation plan:** [plans/n61-epidemics.md](plans/n61-epidemics.md)
 
@@ -72,7 +72,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N62: Disasters
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Migration after a fire and `burn` as an NPC choice built 2026-12-09 (below). Not built: floodwater drawn on the map, and fire and flood drawn on the map beyond the burned marks (art).
+**Status:** ✅ First cut built 2026-11-30, in `game/disaster/` (switch `DISASTERS=off`); arson, flooded fords and the player's dig built 2026-12-01. Rescue jobs on N42's board built 2026-12-04 (`game/boardjobs/`). Migration after a fire and `burn` as an NPC choice built 2026-12-09 (below). Not built: floodwater drawn on the map, and fire and flood drawn on the map beyond the burned marks (art).
 
 **Implementation plan:** [plans/n62-disasters.md](plans/n62-disasters.md)
 
@@ -102,7 +102,7 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 
 ## N63: Exploration, roads and new settlements
 
-**Status:** 🟨 First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Guild adventurers' finds, herb, fish and dungeon-mouth finds, new roads known by trade and raiders only once word comes, and new places and dungeon mouths on the player's map only once heard of built 2026-12-09 (`game/explore/roads.ts`, `game/known/`). Not built: timber as the player's own find (N27 has no timber place; the player reports herbs, ore and ruins).
+**Status:** ✅ First cut built 2026-11-30, in `game/explore/` (switch `EXPLORATION=off`); the player's finds and hamlets breaking away built 2026-12-01. Guild adventurers' finds, herb, fish and dungeon-mouth finds, new roads known by trade and raiders only once word comes, and new places and dungeon mouths on the player's map only once heard of built 2026-12-09 (`game/explore/roads.ts`, `game/known/`). Not built: timber as the player's own find (N27 has no timber place; the player reports herbs, ore and ruins).
 
 **Implementation plan:** [plans/n63-exploration-roads-and-new-settlements.md](plans/n63-exploration-roads-and-new-settlements.md)
 
