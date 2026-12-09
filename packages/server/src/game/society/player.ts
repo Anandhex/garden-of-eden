@@ -33,7 +33,8 @@ import { denOf, guildAt } from "../thieves/guilds.js";
 import { denFighters, denOdds, fightDen } from "../thieves/fight.js";
 import { ENCHANT_WORDS, enchantmentOf } from "../magic/enchant.js";
 import { enlist, peekArmies, RANK_AT, RANKS, type SoldierData } from "../war/armies.js";
-import { policyAt } from "../realm/policy.js";
+import { policyAt, policyOf } from "../realm/policy.js";
+import { powerWords, statePower } from "../faith/power.js";
 import { bandsAt, informOnBand, joinBand } from "../unrest/bands.js";
 import { peekPlayerUnrest } from "../unrest/encounters.js";
 import { nurse, nurseRefusal, playerSicknessRows } from "../epidemic/player.js";
@@ -949,6 +950,13 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       const fac = f ? realm.factions[f] : undefined;
       const faith = f ? peekFaith(realm)?.faiths[f] : undefined;
       if (fac) place.push({ text: `The faith here: ${fac.name}${faith ? `, who worship ${faith.deity}` : ""}.` });
+      // N76: the crown's own faith, or none, and how far the church's word carries with it.
+      const crown = realm.settlements[site]?.kingdom ? realm.kingdoms[realm.settlements[site]!.kingdom!] : undefined;
+      if (crown && !crown.fallen) {
+        const state = policyOf(realm, crown.id, "state_faith", day);
+        const power = statePower(realm, crown.id, day);
+        place.push({ text: state === "none" ? `${crown.name} keeps no state faith.` : `${crown.name} keeps ${realm.factions[state]?.name ?? "a faith"} as its own: ${powerWords(power)}.` });
+      }
     }
     if (config.society.underworld) {
       const g = guildAt(realm, site);

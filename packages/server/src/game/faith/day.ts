@@ -9,11 +9,14 @@ import type { LifeCtx, SiteStep } from "../people/step.js";
 import { FAMINE } from "../realm/economy.js";
 import { travelDays } from "../realm/generate.js";
 import { realmNews } from "../realm/log.js";
-import { decidePolicy, policyAt, PRESSURES, setPolicy } from "../realm/policy.js";
+import { decidePolicy, policyAt, PRESSURES, rulerLean, setPolicy } from "../realm/policy.js";
+import type { WorldStore } from "../db.js";
 import type { Realm } from "../realm/types.js";
 import { addSecret, knowSecret } from "../secrets/model.js";
 import { perDay, seasonDays } from "../weather.js";
 import { faithLawsSeason, serviceDay } from "./life.js";
+import { bornDevotion, faithSeason, syncFigureFaith } from "./power.js";
+import { bornPiety, figureDevotion } from "./piety.js";
 import { beliefCell, beliefOf, ensureFaiths, faithFactions, faithOf, faithOfPlace, peekFaith, tenetById, type Reading } from "./model.js";
 
 /**
@@ -62,7 +65,9 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
     const u = unitFor(realm.seed, "faith", r.id);
     const faith = mb?.faith ?? (cultHere && u < 0.15 ? cultHere.id : home);
     if (!faith) continue;
-    store.people.update(r.id, { faith: beliefCell(faith, mb ? mb.devotion * 0.8 + 0.1 : 0.25 + 0.6 * unitFor(realm.seed, "devotion", r.id)) });
+    // N76: drawn around the kingdom's piety (± 0.25); a child takes half from their mother and half from their kingdom.
+    const around = bornDevotion(realm, site, r.id);
+    store.people.update(r.id, { faith: beliefCell(faith, mb ? mb.devotion * 0.5 + around * 0.5 : around) });
   }
   const now = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away);
   const mood = realm.settlements[site]?.mood as Record<string, number> | undefined;
@@ -82,7 +87,7 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
     const b = beliefOf(p)!;
     const f = st.faiths[b.faith];
     if (!f) continue;
-    const hunted = persecutes && state !== b.faith;
+    const hunted = persecutes && state !== "none" && state !== b.faith;
     if (unitFor(realm.seed, "preach", p.id, day) >= PREACH_DAILY * (hunted ? 0.4 : 1)) continue;
     const pool = now.filter((r) => r.id !== p.id && r.job !== "child" && beliefOf(r)?.faith !== b.faith);
     if (pool.length === 0) continue;
@@ -145,16 +150,34 @@ export function seerOf(realm: Realm, k: string): { id: string; name: string } | 
 
 const OMENS_A_YEAR = 2;
 
-export function faithRealmDay(realm: Realm, day: number): void {
+export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore, "people">): void {
   if (!config.society.belief) return;
   const st = faithOf(realm);
   if (Object.keys(st.faiths).length === 0 || day % seasonDays() === 0) ensureFaiths(realm, day);
-  // Each kingdom's state faith is its church, written down quietly the first time.
+  // Each kingdom's state faith is its church, written down quietly the first time (N76: or none, in a worldly kingdom whose ruler has little
+  // faith). "Not yet written" is no entry, or the "none" the laws' first day gave every key.
   for (const k of Object.values(realm.kingdoms)) {
-    if (k.fallen || (k.policy?.state_faith && k.policy.state_faith.value !== "none")) continue;
+    if (k.fallen) continue;
+    k.piety ??= bornPiety(realm, k);
+    const e = k.policy?.state_faith;
+    if (e && !(e.value === "none" && e.why.startsWith("the law of the land since"))) continue;
+    const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
+    if (ruler?.alive) syncFigureFaith(realm, ruler, store);
+    const devotion = ruler?.alive ? figureDevotion(realm, ruler) : k.piety;
+    if (k.piety < 0.35 && devotion < 0.45 && unitFor(realm.seed, "born-none", k.id) < 0.8) {
+      const why = `the crown of ${k.name} keeps no faith of its own`;
+      k.policy ??= {};
+      k.policy.state_faith = { value: "none", since: day, why };
+      // With no state faith to defend, heresy is let be.
+      const heresy = k.policy.heresy;
+      if (!heresy || heresy.why.startsWith("the law of the land since")) k.policy.heresy = { value: "tolerate", since: day, why: "no state faith to defend" };
+      continue;
+    }
     const church = faithFactions(realm).find((f) => f.kind === "order" && f.seat && realm.settlements[f.seat]?.kingdom === k.id);
     if (church) setPolicy(realm, k.id, "state_faith", church.id, day, `the faith of ${k.name}`, undefined, { quiet: true });
   }
+  // N76: the season's sample of each flock, piety, church power and the rulers' faith (before the season's rebukes).
+  if (day % seasonDays() === 1 || !realm.society?.flockSamples) faithSeason(realm, day, store);
   // ---- Omens ----
   if (unitFor(realm.seed, "omen", day) < perDay(OMENS_A_YEAR)) {
     const kinds = ["a comet in the west", "an eclipse of the sun", "a two-headed calf", "crows flying south in spring", "a bleeding statue"];
@@ -216,10 +239,14 @@ PRESSURES.push((realm, kingdom, key, day) => {
   const st = peekFaith(realm);
   const r = st?.readings.filter((x) => x.kingdom === kingdom && day - x.day <= seasonDays()).at(-1);
   const p = r ? MEANS[key]?.[r.means] : undefined;
-  if (!r || !p) return null;
+  const k = realm.kingdoms[kingdom];
+  // N76: a kingdom with no state faith heeds no seer; elsewhere the reading weighs by the ruler's own piety (half to one and a half).
+  if (!r || !p || !k || policyAt(realm, k.capital, "state_faith", day) === "none") return null;
+  const scale = 0.5 + rulerLean(realm, k).pious;
+  const scaled = Object.fromEntries(Object.entries(p).map(([v, x]) => [v, x * scale]));
   const omen = st!.omens.find((o) => o.id === r.omen);
   const seer = realm.figures[r.seer]?.name ?? `the court seer`;
-  return { pressures: p, why: `after ${seer} read ${omen ? omen.kind : "the omen"} as a sign of ${r.means}` };
+  return { pressures: scaled, why: `after ${seer} read ${omen ? omen.kind : "the omen"} as a sign of ${r.means}` };
 });
 
 /** On a faith's festival, the devout of the places near its holy site go there as pilgrims (N50 decision 7). */

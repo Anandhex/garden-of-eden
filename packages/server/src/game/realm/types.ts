@@ -156,6 +156,9 @@ export const FigureSchema = z.object({
   death: DeathRecordSchema.optional(),
   /** The townsperson (a `people` id) they rose from, when they were born or lived as one (N25). */
   person: z.string().optional(),
+  /** Their faith (a faith id) and devotion, 0..1 (N76): from their row when they rose from one, else their place's faith at their kingdom's piety. */
+  faith: z.string().optional(),
+  devotion: z.number().min(0).max(1).optional(),
   /** Deeds, newest last (short): "beat the raiders of Ashby", "cleared the Sunken Vault". */
   deeds: z.array(z.string()).default([]),
   /** Rose from the crowd: a creature's uid (a map the player was on) or "crowd". */
@@ -315,6 +318,11 @@ export const KingdomSchema = z.object({
   policy: z.record(z.string(), z.object({ value: z.string(), since: z.number().int(), until: z.number().int().optional(), why: z.string() })).optional(),
   /** The ruler the laws were last weighed under (a new reign may change some). */
   policyRuler: z.string().optional(),
+  /**
+   * How devout its people are, 0..1 (N76, game/faith/piety.ts). Absent: what it was born with (its seed and its culture's or people's lean).
+   * It drifts each season toward the flock's mean devotion, up in plague, famine and war, down in a long peace.
+   */
+  piety: z.number().min(0).max(1).optional(),
   /** The people whose kingdom it is, when not humans (N54): an orc kingdom, a dwarf hold. */
   species: z.string().optional(),
   /** Its culture (N53, game/culture/): a culture id from data/cultures, or one born with a new kingdom (N64). */

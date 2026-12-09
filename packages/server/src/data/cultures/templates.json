@@ -1,7 +1,7 @@
 {
   "templates": [
     {
-      "id": "highland", "family": "north", "terrain": ["hills"],
+      "id": "highland", "piety": 0.6, "family": "north", "terrain": ["hills"],
       "female": ["Morag", "Ailsa", "Isla", "Fenna", "Brida", "Eilid", "Kenna", "Moira", "Seona", "Una"],
       "male": ["Calum", "Duncan", "Eoin", "Fergus", "Gorrie", "Lachie", "Murdo", "Ruairi", "Tormod", "Angus"],
       "familyA": ["Mac", "Mor", "Dun", "Craig", "Glen", "Ben"], "familyB": ["leod", "rae", "cairn", "lochy", "gowan", "tarn"],
@@ -14,7 +14,7 @@
       "attitudes": { "strangers": "wary", "classes": "loose" }
     },
     {
-      "id": "river", "family": "west", "terrain": ["valley", "plains"],
+      "id": "river", "piety": 0.5, "family": "west", "terrain": ["valley", "plains"],
       "female": ["Ada", "Bess", "Cora", "Edda", "Gwen", "Maud", "Nell", "Rosa", "Tilda", "Wynn"],
       "male": ["Aldo", "Bran", "Cole", "Edric", "Finn", "Hob", "Ned", "Piers", "Tam", "Wat"],
       "familyA": ["Ash", "Brook", "Mill", "Reed", "Thatch", "Wain"], "familyB": ["ford", "er", "wright", "ley", "son", "well"],
@@ -27,7 +27,7 @@
       "attitudes": { "strangers": "warm", "classes": "rigid" }
     },
     {
-      "id": "coastal", "family": "south", "terrain": ["coast", "marsh"],
+      "id": "coastal", "piety": 0.4, "family": "south", "terrain": ["coast", "marsh"],
       "female": ["Marisa", "Delphine", "Oriel", "Sabela", "Nerea", "Liora", "Calla", "Ondine", "Perla", "Thessa"],
       "male": ["Corin", "Davio", "Ennis", "Lucan", "Marro", "Nerio", "Orsin", "Silvan", "Tobin"],
       "familyA": ["Sal", "Mar", "Port", "Vel", "Cor", "Bel"], "familyB": ["vari", "ena", "ucci", "aro", "ezzo", "inna"],
@@ -40,7 +40,7 @@
       "attitudes": { "strangers": "warm", "classes": "loose" }
     },
     {
-      "id": "forest", "family": "north", "terrain": ["forest"],
+      "id": "forest", "piety": 0.7, "family": "north", "terrain": ["forest"],
       "female": ["Aino", "Hilja", "Kaisa", "Lumi", "Marja", "Noora", "Saga", "Tyyni", "Ulla", "Vellamo"],
       "male": ["Aarne", "Eero", "Hannu", "Ilmari", "Kalle", "Lauri", "Oskari", "Tapio", "Ukko", "Vesa"],
       "familyA": ["Kuu", "Mets", "Kivi", "Lah", "Joki", "Var"], "familyB": ["sela", "anen", "inen", "ola", "aari", "lund"],
@@ -53,7 +53,7 @@
       "attitudes": { "strangers": "wary", "classes": "loose" }
     },
     {
-      "id": "steppe", "family": "east", "terrain": ["plains"],
+      "id": "steppe", "piety": 0.45, "family": "east", "terrain": ["plains"],
       "female": ["Altani", "Borte", "Checheg", "Khulan", "Oyun", "Saran", "Tuya", "Yesui", "Narana", "Odval"],
       "male": ["Arslan", "Batu", "Chagan", "Jebe", "Khasar", "Mongke", "Subo", "Temur", "Uldan", "Yesun"],
       "familyA": ["Kha", "Bor", "Tem", "Ula", "Sar", "Ong"], "familyB": ["gan", "tai", "jin", "dai", "ruk", "ghol"],
@@ -66,7 +66,7 @@
       "attitudes": { "strangers": "warm", "classes": "loose" }
     },
     {
-      "id": "imperial", "family": "west", "terrain": ["valley", "hills", "coast"],
+      "id": "imperial", "piety": 0.3, "family": "west", "terrain": ["valley", "hills", "coast"],
       "female": ["Aurelia", "Cassia", "Drusa", "Flavia", "Julia", "Livia", "Marcia", "Octavia", "Silvia", "Valeria"],
       "male": ["Aulus", "Cassius", "Decimus", "Gaius", "Lucius", "Marcus", "Quintus", "Sextus", "Titus", "Varro"],
       "familyA": ["Aem", "Cor", "Val", "Jun", "Clau", "Fab"], "familyB": ["ilius", "elius", "erius", "onius", "ius", "anus"],

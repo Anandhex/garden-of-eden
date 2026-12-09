@@ -13,6 +13,8 @@ import type { Realm } from "../realm/types.js";
  */
 const TemplateSchema = z.object({
   id: z.string(),
+  /** How devout the culture leans, 0..1 (N76): a kingdom's piety starts near it. */
+  piety: z.number().min(0).max(1).default(0.5),
   family: z.string(),
   terrain: z.array(z.string()),
   female: z.array(z.string()).min(5),

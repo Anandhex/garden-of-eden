@@ -2,6 +2,7 @@ import { unitFor } from "../dice.js";
 import { realmNews } from "./log.js";
 import type { Figure, Kingdom, Realm } from "./types.js";
 import { stanceOf } from "../../world/species.js";
+import { devotionAround, figureDevotion, pietyOf } from "../faith/piety.js";
 
 /**
  * Kingdom policies (plans README section 14, built in N45): one mechanism for every law a ruler picks, can change, and that play follows.
@@ -196,8 +197,8 @@ export function policyKeysOf(realm: Realm, k: Kingdom): string[] {
 /** What a ruler is like for laws (a figure's traits; a kingdom with no ruler leans on its own seed). */
 export function rulerLean(realm: Realm, k: Kingdom, ruler: Figure | undefined = k.ruler ? realm.figures[k.ruler] : undefined): RulerLean {
   const u = (salt: string) => unitFor(realm.seed, "lean", k.id, ruler?.id ?? "none", salt);
-  if (!ruler) return { harsh: u("harsh"), pious: u("pious"), greedy: u("greedy"), bold: u("bold"), proud: u("proud") };
-  return { harsh: 0.6 * (1 - ruler.loyalty) + 0.4 * u("harsh"), pious: u("pious"), greedy: ruler.greed, bold: ruler.bravery, proud: 0.5 * ruler.ambition + 0.5 * u("proud") };
+  if (!ruler) return { harsh: u("harsh"), pious: devotionAround(pietyOf(realm, k.id), u("pious")), greedy: u("greedy"), bold: u("bold"), proud: u("proud") };
+  return { harsh: 0.6 * (1 - ruler.loyalty) + 0.4 * u("harsh"), pious: figureDevotion(realm, ruler), greedy: ruler.greed, bold: ruler.bravery, proud: 0.5 * ruler.ambition + 0.5 * u("proud") };
 }
 
 /** The value a ruler like this picks for a key: the best score, with a little of the ruler's own dice so kingdoms differ. */
