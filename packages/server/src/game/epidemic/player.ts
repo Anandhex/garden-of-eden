@@ -22,7 +22,7 @@ import { diseaseOf, gatesShut, outbreakAt, peekEpidemics, type Outbreak } from "
  */
 
 /** The epidemics' diseases that are illnesses the player can have. */
-export const EPIDEMIC_ILLNESS: Readonly<Record<string, IllnessId>> = { plague: "plague", pox: "pox", flux: "flux" };
+export const EPIDEMIC_ILLNESS: Readonly<Record<string, IllnessId>> = { plague: "plague", pox: "pox", flux: "flux", ague: "ague" };
 const isEpidemic = (id: string | undefined): boolean => !!id && Object.values(EPIDEMIC_ILLNESS).includes(id as IllnessId);
 
 /** A day among the people of a sick place counts as this many meetings with someone who may be sick; a day nursing as more. */

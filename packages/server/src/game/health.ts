@@ -68,6 +68,8 @@ export const ILLNESSES = {
   plague: { name: "the plague", visible: "black swellings at the neck and a fevered stare", attributes: { endurance: -3, strength: -2 }, energyDrain: 4, work: 0.2, spread: 0, days: 6, remedy: { item: "kingsroot", qty: 1 } },
   pox: { name: "the pox", visible: "a rash of red blisters", attributes: { endurance: -2, charisma: -2 }, energyDrain: 3, work: 0.4, spread: 0, days: 7, remedy: { item: "feverfew", qty: 2 } },
   flux: { name: "the bloody flux", visible: "a grey, wasted face", attributes: { endurance: -3, strength: -1 }, energyDrain: 4, work: 0.3, spread: 0, days: 4, remedy: { item: "willow", qty: 2 } },
+  // An endemic fever (N61): the autumn ague of dirty, crowded places, back most years and seldom fatal.
+  ague: { name: "the ague", visible: "shaking chills and a sweat-soaked brow", attributes: { endurance: -2 }, energyDrain: 2, work: 0.5, spread: 0, days: 5, remedy: { item: "willow", qty: 1 } },
 } as const satisfies Record<string, IllnessDef>;
 export type IllnessId = keyof typeof ILLNESSES;
 
@@ -258,3 +260,6 @@ export function cureQuest(npcId: string, who: Sufferer, existing: QuestDef[], mo
     cures: id,
   };
 }
+
+/** Ill with one of the epidemics' diseases (N61): it shows in their talk whether or not the talk is about health. */
+export const epidemicIll = (who: Sufferer): boolean => !!who.illness && ["plague", "pox", "flux", "ague"].includes(who.illness.id);
