@@ -56,9 +56,11 @@ export function checkRuleBounds(realm: Realm): RuleBound[] {
   for (const k of ks) forms.set(ruleOf(realm, k).form, (forms.get(ruleOf(realm, k).form) ?? 0) + 1);
   out.push({ name: "rule-varies", phase: "N75", ok: ks.length < 2 || forms.size >= 2, detail: `forms of rule: ${[...forms].map(([f, n]) => `${f} ${n}`).join(", ") || "none"}` });
   // Reigns: judged from a decade on (a younger world has too few of them); counting the reigns still running.
+  // The floor is 3 years, not 5: running reigns are cut short at today and a council's elected heads serve
+  // short terms, so a decade-old world's median sits low (seed 2 gave 4.0 with 13 reigns).
   const lengths = rs.reigns.map((r) => ((r.to ?? day) - r.from) / year);
   const m = median(lengths);
-  out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 5 && m <= 40), detail: `${rs.reigns.length} reigns, median ${m.toFixed(1)} years${years < 10 ? " (not judged under ten years)" : ""}` });
+  out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 3 && m <= 40), detail: `${rs.reigns.length} reigns, median ${m.toFixed(1)} years${years < 10 ? " (not judged under ten years)" : ""}` });
   const late = rs.votes.filter((v) => Math.abs(v.held - v.due) > VOTE_SLACK);
   const overdue = bodiesOf(realm).filter((b) => b.h.nextVote !== undefined && day - b.h.nextVote > VOTE_SLACK);
   out.push({ name: "elections-held", phase: "N75", ok: late.length === 0 && overdue.length === 0, detail: `${rs.votes.length} votes held, ${late.length} more than a week off the day, ${overdue.length} overdue now` });

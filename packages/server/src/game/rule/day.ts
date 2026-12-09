@@ -8,12 +8,13 @@ import { realmNews, tally } from "../realm/log.js";
 import { install } from "../realm/politics.js";
 import type { Figure, Kingdom, Realm } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
-import { councilDay } from "./council.js";
+import { councilDay, sitting } from "./council.js";
 import { legitDay, legitOf, pretendersDay } from "./legitimacy.js";
 import { addClaim, bornRule, noteReign, peekRuleState, ruleStateOf } from "./model.js";
 import { watchDay } from "./bounds.js";
 import { orderDay } from "./order.js";
 import { recordChange } from "./change.js";
+import { moveCapital } from "../realm/diplomacy.js";
 
 /**
  * The realm's day for the rule (N75): each kingdom's form of rule written down on the first day it is looked at (a kingdom founded in play
@@ -144,9 +145,29 @@ function claimsYear(realm: Realm, day: number): void {
   rs.claims = next;
 }
 
+/**
+ * A standing kingdom whose capital is no longer its own (taken, set free by rebels whose leader died, broken away) holds court at its next
+ * greatest place (realm/diplomacy.ts `moveCapital`); and a kingdom with no ruler and no sitting council whose seat has a living head crowns
+ * that head, so no crown stands headless past a day for want of someone to install.
+ */
+function seatDay(realm: Realm, day: number): void {
+  for (const k of Object.values(realm.kingdoms).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (k.fallen) continue;
+    const seat = realm.settlements[k.capital];
+    if (seat && seat.kingdom !== k.id) moveCapital(realm, k, seat, day);
+    const now = realm.settlements[k.capital];
+    if (!now || now.kingdom !== k.id) continue;
+    const ruler = k.ruler ? realm.figures[k.ruler] : undefined;
+    if (ruler?.alive || (!k.ruler && sitting(realm, k.rule ?? {}).length > 0)) continue;
+    const head = now.leader ? realm.figures[now.leader] : undefined;
+    if (head?.alive && !k.rule?.regent) install(realm, now, head, day, "the seat's lord took the empty throne");
+  }
+}
+
 /** The rule's day, called by society/day.ts after the other peoples' kingdoms are written and before the laws are weighed. */
 export function ruleRealmDay(realm: Realm, day: number, store?: WorldStore): void {
   ensureRules(realm, day);
+  seatDay(realm, day);
   const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen && k.rule).sort((a, b) => a.id.localeCompare(b.id));
   for (const k of ks) regencyDay(realm, k, day);
   councilDay(realm, day, store);

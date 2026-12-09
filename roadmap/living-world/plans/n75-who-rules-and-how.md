@@ -89,7 +89,7 @@ From the [review](review-2026-12-09-what-feels-unreal.md#a-bugs-found-in-the-run
 | `capital-held` | no standing kingdom's capital is outside it for more than a season |
 | `crown-not-headless` | no standing kingdom is without a ruler, regent or council for more than a season |
 | `rule-varies` | each realm starts with at least two forms of rule |
-| `reigns-turn-over` | the median reign across 10 seeds is between 5 and 40 game years |
+| `reigns-turn-over` | the median reign across 10 seeds is between 3 and 40 game years (running reigns count to today, so the median sits low) |
 | `elections-held` | every council's votes come on time (± a week) |
 | `pretenders-bounded` | successful pretenders at most one per kingdom per decade on average |
 

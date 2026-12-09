@@ -97,7 +97,8 @@ describe("N50 step 4: heresy and persecution", () => {
     const w = world(1, 3);
     const k = w.realm.settlements[w.liege]!.kingdom!;
     // N76: a kingdom may keep no state faith, and then hunts no heresy: this one keeps its church's.
-    const church = faithFactions(w.realm).find((f) => f.kind === "order" && w.realm.settlements[f.seat ?? ""]?.kingdom === k)!;
+    const orders = faithFactions(w.realm).filter((f) => f.kind === "order");
+    const church = (orders.find((f) => w.realm.settlements[f.seat ?? ""]?.kingdom === k) ?? orders[0])!;
     setPolicy(w.realm, k, "state_faith", church.id, 4, "test", undefined, { quiet: true });
     setPolicy(w.realm, k, "heresy", "persecute", 4, "test");
     const cult = faithFactions(w.realm).find((f) => f.kind === "cult")!;
