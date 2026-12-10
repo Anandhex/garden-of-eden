@@ -2,7 +2,7 @@ import type { WorldStore } from "../db.js";
 import type { GameEvent } from "../events.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { memoryWeightOn, type LifeMemoryRow } from "../../store/memoryBookStore.js";
-import { nudgeTraits, type RowTrait } from "./drift.js";
+import { fullTraitsOf, nudgeTraits, type RowTrait } from "./drift.js";
 import { addGrievance } from "../chatter/grievance.js";
 
 /**
@@ -231,7 +231,90 @@ export function memoryFeelings(store: Pick<WorldStore, "book">, who: string, day
 /** A memory heavy enough to be a turn in a life: a spouse or child lost, a home burned, being carried off. */
 export const SHOCK_MEMORY = 7;
 
-/** Did something life-changing happen to them yesterday (a bad memory of at least SHOCK_MEMORY, to them or their kin)? */
-export function shockedYesterday(store: Pick<WorldStore, "book">, who: string, day: number): boolean {
-  return store.book.of(who).some((m) => m.day === day - 1 && m.valence < 0 && m.importance >= SHOCK_MEMORY && (m.source === "done-to" || m.source === "kin"));
+
+// ---- The monthly review of a life (N80 part 3) ----
+
+/** Days between a person's monthly looks back over their memory book (spread by a seeded offset); a shock brings one forward that night. */
+export const MONTH_DAYS = 30;
+/** Memories kept as they are after a monthly review; the rest older than a month are folded into the month's chapter. */
+export const KEEP_LOOSE = 16;
+
+export const monthDue = (id: string, day: number, offsetOf: (id: string) => number): boolean => (day + offsetOf(id)) % MONTH_DAYS === 0;
+
+export interface MonthReview {
+  moved: Partial<Record<RowTrait, number>>;
+  folded: number;
 }
+
+/**
+ * A person looks back over their month (code's rules; talkers are reviewed by the model, which sees the same book). What weighed on them
+ * moves who they are: many wrongs suffered make them harder (quicker temper, slower to forgive, warier), a month of kindness softer, losses
+ * in the family graver and braver or more afraid by their nerve, thefts tighter with coin. On a shock night the same look is taken at once,
+ * at double weight. Then the loose memories older than a month, past the strongest KEEP_LOOSE, are folded into one chapter line.
+ */
+export function monthlyReview(store: Pick<WorldStore, "people" | "book">, who: string, day: number, shock = false): MonthReview {
+  const out: MonthReview = { moved: {}, folded: 0 };
+  const row = store.people.get(who);
+  if (!row || row.death !== null) return out;
+  const all = store.book.of(who);
+  const since = day - (shock ? 1 : MONTH_DAYS);
+  const recent = all.filter((m) => m.day >= since && m.day <= day && m.kind !== "chapter");
+  const wrongs = recent.filter((m) => m.valence < 0 && (m.source === "done-to" || m.source === "kin"));
+  const kind = recent.filter((m) => m.valence > 0 && m.source === "done-to");
+  const losses = recent.filter((m) => m.source === "kin" && (m.kind === "death" || m.kind === "killed"));
+  const thefts = wrongs.filter((m) => m.kind === "theft" || m.kind === "arson" || m.kind === "raid");
+  const k = shock ? 2 : 1;
+  const moves: Partial<Record<RowTrait, number>> = {};
+  const add = (t: RowTrait, d: number) => (moves[t] = (moves[t] ?? 0) + d * k);
+  if (wrongs.length >= 2) {
+    add("temper", 0.01 * Math.min(3, wrongs.length - 1));
+    add("forgiveness", -0.01 * Math.min(3, wrongs.length - 1));
+  }
+  if (kind.length >= 2 && wrongs.length === 0) {
+    add("temper", -0.01);
+    add("forgiveness", 0.01);
+    add("loyalty", 0.01);
+  }
+  if (losses.length > 0) {
+    // Grief hardens the bold and cows the timid.
+    const t = traitsOfRowSafe(row);
+    add("bravery", t.bravery >= 0.5 ? 0.01 : -0.01);
+    add("ambition", -0.01);
+  }
+  if (thefts.length > 0) add("greed", 0.01);
+  out.moved = Object.keys(moves).length > 0 ? nudgeTraits(store.people, who, moves) : {};
+
+  if (!shock) {
+    // Fold what is older than a month and not among the strongest into the month's chapter.
+    const strong = new Set(store.book.strongest(who, day, KEEP_LOOSE).map((m) => m.id));
+    const old = all.filter((m) => m.kind !== "chapter" && m.day < day - MONTH_DAYS && !strong.has(m.id));
+    if (old.length >= 3) {
+      const top = [...old].sort((a, b) => b.importance - a.importance || (a.id < b.id ? -1 : 1));
+      const bad = old.filter((m) => m.valence < 0).length;
+      const good = old.filter((m) => m.valence > 0).length;
+      const tone = bad > good * 2 ? "a hard stretch" : good > bad * 2 ? "a good stretch" : "an ordinary stretch";
+      const from = Math.min(...old.map((m) => m.day));
+      const to = Math.max(...old.map((m) => m.day));
+      store.book.add({
+        id: `${who}|chapter:${day}`,
+        who,
+        day: to,
+        kind: "chapter",
+        about: null,
+        ref: null,
+        text: `days ${from} to ${to} were ${tone}: ${top.slice(0, 2).map((m) => m.text).join("; ")}`,
+        importance: Math.min(10, Math.round(top[0]!.importance * 0.8 * 100) / 100),
+        valence: bad > good ? -1 : good > bad ? 1 : 0,
+        source: "chapter",
+      });
+      store.book.forget(old.map((m) => m.id));
+      out.folded = old.length;
+    }
+  }
+  return out;
+}
+
+function traitsOfRowSafe(row: PersonRow): { bravery: number } {
+  return { bravery: fullTraitsOf(row).bravery };
+}
+

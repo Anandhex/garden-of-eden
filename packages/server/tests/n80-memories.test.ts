@@ -91,3 +91,31 @@ describe("N80 memories in the choice menu", () => {
     expect(habitWeight({ mood: 2 })).toBe(habitWeight({ mood: 0 }));
   });
 });
+
+describe("N80 monthly look back and the model's trait shifts", () => {
+  it("a month of wrongs hardens someone, and old memories fold into a chapter", async () => {
+    const { monthlyReview } = await import("../src/game/people/memories.js");
+    const { store, rows } = world();
+    const [a, b] = rows.filter((r) => r.job !== "child" && !r.spouse).slice(0, 2) as [PersonRow, PersonRow];
+    for (let i = 0; i < 4; i++) store.archiveEvent(ev({ id: `w${i}`, kind: "affront", actor: b.id, target: a.id, day: 40 + i, importance: 5 }));
+    for (let i = 0; i < 12; i++) store.archiveEvent(ev({ id: `o${i}`, kind: "gift", actor: b.id, target: a.id, day: 2 + i, importance: 2 }));
+    const before = fullTraitsOf(store.people.get(a.id)!);
+    const r = monthlyReview(store, a.id, 50);
+    expect(r.moved.temper ?? 0).toBeGreaterThan(0);
+    expect(fullTraitsOf(store.people.get(a.id)!).forgiveness).toBeLessThan(before.forgiveness);
+    expect(store.book.of(a.id).some((m) => m.kind === "chapter")).toBe(true);
+  });
+
+  it("a review's trait shift must cite something that happened, and is clipped", async () => {
+    const { checkProposal } = await import("../src/npc/review/validate.js");
+    const input = {
+      who: { id: "x", name: "Ada Fen", job: "smith", cls: "artisan", site: "s", siteName: "Town", age: 30, minor: false, traits: {}, goals: [], fears: [], loves: [], secrets: [], money: 0, owed: 0 },
+      day: 10, since: 1, news: [{ ref: "e:1", text: "Odo struck Ada", importance: 6, day: 9, kind: "attacked", tone: -1 as const }], recalled: [], people: [],
+      place: { name: "Town", conditions: [] }, opinions: [], rumours: [], candidates: [], arcs: [], names: ["Ada Fen", "Odo"],
+    };
+    const out = checkProposal({ changes: [{ kind: "trait", trait: "bravery", delta: -0.2, because: ["e:1"], why: "struck down" }, { kind: "trait", trait: "temper", delta: 0.02, because: ["self"], why: "no reason" }] }, input as never);
+    expect(out.accepted).toHaveLength(1);
+    expect((out.accepted[0] as { delta: number }).delta).toBe(-0.05);
+    expect(out.rejected).toHaveLength(1);
+  });
+});

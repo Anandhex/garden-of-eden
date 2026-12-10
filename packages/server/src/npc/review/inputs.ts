@@ -18,7 +18,7 @@ import type { Axes, ReviewInput } from "./types.js";
  */
 export interface InputCtx {
   world: Pick<SavedWorld, "day" | "events" | "player" | "realm" | "talkers" | "npcStates">;
-  store?: Pick<WorldStore, "recall" | "people"> | undefined;
+  store?: (Pick<WorldStore, "recall" | "people"> & Partial<Pick<WorldStore, "book">>) | undefined;
   personas: Record<string, NpcPersona>;
   states: Record<string, NpcState>;
 }
@@ -87,6 +87,9 @@ export async function reviewInput(ctx: InputCtx, id: string, opts: { shock?: { r
 }
 
 /** The same without the recall: all of it a plain read, so a review by code's rules is done in one go (no waiting, nothing left half done). */
+/** N80: memories from their memory book a review is given. */
+export const BOOK_LINES = 5;
+
 export function reviewInputNow(ctx: InputCtx, id: string, opts: { shock?: { ref: string; text: string; impact: number } } = {}): ReviewInput {
   const { world } = ctx;
   const persona = ctx.personas[id]!;
@@ -130,7 +133,8 @@ export function reviewInputNow(ctx: InputCtx, id: string, opts: { shock?: { ref:
       return { ref: `e:${e.id}`, text: e.details, importance: e.importance, day: e.day, kind: e.kind, ...(by ? { by } : {}), ...(to ? { to } : {}), tone, saw: (e.witnesses ?? []).includes(id) };
     });
 
-  const recalled: ReviewInput["recalled"] = [];
+  // N80: what they remember of their own life (the memory book, when they have a row): its strongest, as refs "b:<n>".
+  const recalled: ReviewInput["recalled"] = ctx.store?.book ? ctx.store.book.strongest(id, day, BOOK_LINES).map((m, n) => ({ ref: `b:${n + 1}`, text: m.text, day: m.day })) : [];
 
   // ---- Subjects in play: who and what they have views about ----
   const subjects: Array<{ about: string; label: string }> = [];

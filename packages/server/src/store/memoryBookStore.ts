@@ -90,6 +90,11 @@ export class MemoryBookStore {
     return new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day >= ? AND day < ? AND valence < 0 AND about IS NOT NULL AND source IN ('done-to', 'kin')").all(since, until) as Array<{ who: string }>).map((r) => r.who));
   }
 
+  /** Everyone with a bad memory of at least `min` from this very day, done to them or their kin: a shock (N80's look back that night). */
+  shockedOn(day: number, min: number): Set<string> {
+    return new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day = ? AND valence < 0 AND importance >= ? AND source IN ('done-to', 'kin')").all(day, min) as Array<{ who: string }>).map((r) => r.who));
+  }
+
   /** Nothing is held in memory yet; kept so the store resets like the others. */
   dropCache(): void {}
 

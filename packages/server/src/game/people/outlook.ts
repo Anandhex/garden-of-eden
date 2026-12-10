@@ -1,3 +1,4 @@
+import { monthDue, monthlyReview, MONTH_DAYS, SHOCK_MEMORY } from "./memories.js";
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -112,6 +113,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The day a person's reviews fall on: `(day + offset) % everyDays === 0`. */
 export const offsetOf = (id: string): number => seedFrom(`review:${id}`) % config.review.everyDays;
+/** N80: the offset of each person's monthly look back (its own spread, so a town's fall on different nights). */
+export const monthOffsetOf = (id: string): number => seedFrom(`month:${id}`) % MONTH_DAYS;
 export const cycleDue = (id: string, day: number): boolean => (day + offsetOf(id)) % config.review.everyDays === 0;
 
 /**
@@ -289,6 +292,14 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
   for (const [id, o, hits] of staged) {
     grudgeFromGrievances(ctx, id, o, hits, day);
     people.update(id, { outlook: JSON.stringify(o) });
+  }
+  // N80: once a month each person looks back over their memory book (who they are moves, old memories fold into a chapter); a shock
+  // today brings the look forward to tonight. Talkers too (their rows), beside the model's own reviews of them.
+  const shocked = ctx.store.book.shockedOn(day, SHOCK_MEMORY);
+  for (const row of people.loadSite(step.site, "full") as PersonRow[]) {
+    if (row.death !== null) continue;
+    if (monthDue(row.id, day, monthOffsetOf)) monthlyReview(ctx.store, row.id, day);
+    else if (shocked.has(row.id)) monthlyReview(ctx.store, row.id, day, true);
   }
   return done;
 }

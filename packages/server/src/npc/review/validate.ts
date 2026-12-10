@@ -1,7 +1,7 @@
 import { config } from "../../config.js";
 import { knownNameWords, unknownNames } from "../knowledge.js";
 import { ADULT_WORDS } from "../templates.js";
-import { ChangeSchema, type Change, type Checked, type Proposal, type ReviewInput, refsOf, refTexts } from "./types.js";
+import { ChangeSchema, TRAIT_STEP, type Change, type Checked, type Proposal, type ReviewInput, refsOf, refTexts } from "./types.js";
 
 /**
  * The checks on a review's proposal (N25b step 4), before anything is applied. Both the model's proposals and code's
@@ -43,11 +43,13 @@ function textsOf(c: Change): string[] {
       return [c.why, c.words];
     case "story":
       return [c.why, c.words];
+    case "trait":
+      return [c.why];
   }
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const harmRef = (because: string[]) => because.some((b) => b.startsWith("e:") || b.startsWith("m:"));
+const harmRef = (because: string[]) => because.some((b) => b.startsWith("e:") || b.startsWith("m:") || b.startsWith("b:"));
 /** Goals a child may be given. */
 const CHILD_GOALS = new Set(["protect", "make_amends"]);
 
@@ -274,6 +276,23 @@ export function checkProposal(raw: Pick<Proposal, "changes"> & { malformed?: num
           continue;
         }
         break;
+      case "trait": {
+        // N80: who someone is moves only from something they lived through (an event or a memory), a little, twice a review at most.
+        if (!harmRef(c.because) && !(input.shock && c.because.includes(input.shock.ref))) {
+          reject("a trait moves only from something that happened to them (cite an event or a memory)");
+          continue;
+        }
+        if (count("trait") > 2) {
+          out.clipped.push({ kind: "trait", note: "dropped: two trait shifts a review" });
+          continue;
+        }
+        if (Math.abs(c.delta) > TRAIT_STEP) {
+          out.clipped.push({ kind: "trait", note: `${c.trait} ${c.delta} clipped to ±${TRAIT_STEP}` });
+          c = { ...c, delta: clamp(c.delta, -TRAIT_STEP, TRAIT_STEP) };
+        }
+        if (c.delta === 0) continue;
+        break;
+      }
     }
     out.accepted.push(c);
   }

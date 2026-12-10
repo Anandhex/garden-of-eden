@@ -6,6 +6,7 @@ import { remember } from "../memory.js";
 import { adjust, settleGrudge, setGrudge, type Axis } from "../relationship.js";
 import { adjustRelation, NO_RELATION } from "../social.js";
 import { traitsOf } from "../traits.js";
+import { driftTrait } from "../growth.js";
 import type { FactsSheet } from "../depth/facts.js";
 import { secretFrom } from "../depth/fallback.js";
 import type { LifeGoal, NpcPersona, NpcState } from "../types.js";
@@ -162,6 +163,12 @@ export function applyChanges(ctx: ApplyCtx, changes: readonly Change[], mood?: N
         persona = { ...persona, backstory: trimBackstory(`${persona.backstory} ${c.words}`) };
         line(c, c.words, "story-turn");
         break;
+      case "trait": {
+        // N80: on top of the file's traits, within growth's caps (per event, per week, over a life).
+        const moved = driftTrait(persona, state, c.trait, c.delta, c.why.slice(0, 80), day);
+        if (moved !== 0) line(c, `${c.trait} ${moved > 0 ? "+" : ""}${moved}`, "changed-mind");
+        break;
+      }
     }
   }
   if (mood && !state.inCombat) state.mood = mood;
