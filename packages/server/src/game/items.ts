@@ -128,6 +128,9 @@ export const ITEMS: Record<string, ItemDef> = {
   "wildcat pelt": { value: 150, tier: "E" },
   "willow bark": { value: 10, tier: "G" },
   yarrow: { value: 10, tier: "G", heal: 8 },
+  // N79: herbs of the wild's patches.
+  comfrey: { value: 12, tier: "G", heal: 6 },
+  mandrake: { value: 250, tier: "D" },
   // Tools for the wild (N28): a rod to fish with.
   "fishing rod": { value: 40, tier: "G" },
   // What the wild's new kinds leave (N79).
