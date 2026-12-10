@@ -304,6 +304,10 @@ export function herdsDay(realm: Realm, st: WildState, day: number): void {
     let rng: Rng | null = null;
     const dice = () => (rng ??= streamFor(realm.seed, "wild-herds", region, day));
     for (const g of HERD_GROUPS) {
+      // What someone took (a person, a band, the player) comes off the herds first, by name, even where the land grew more than
+      // was taken since the herds were last counted (the far wild is counted a week at a time).
+      const taken = Math.floor(Object.entries(st.owed[region]?.[g] ?? {}).reduce((a, [k, v]) => a + (k.endsWith("|") ? 0 : v), 0));
+      if (taken > 0) lose(realm, st, region, r, g, taken, day, dice());
       const herds = ix.herds.get(hk(region, g)) ?? [];
       const target = Math.round(r.stock[g]);
       let have = 0;

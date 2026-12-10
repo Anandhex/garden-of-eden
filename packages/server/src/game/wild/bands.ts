@@ -363,7 +363,7 @@ function undeadRise(realm: Realm, st: WildState, day: number): void {
     const p = newBand(realm, st, k, c, sizeOf(realm, k, `${c.id}:${day}`), day, { from: "barrow" });
     reindexBands();
     note(st, { day, ref: p.id, kind: k.id, n: p.count, how: "rose from a barrow" });
-    if (c.owner) realmNews(realm, day, c.owner, "omen", `The old barrow near ${realm.settlements[c.owner]?.name ?? "the village"} has opened, and its dead walk.`, 5);
+    if (c.owner) realmNews(realm, day, c.owner, "omen", `The old barrow near ${realm.settlements[c.owner]?.name ?? "the village"} has opened, and its dead walk.`, 3);
   }
   // Battlefields: a great battle in the last two years leaves dead enough to rise.
   for (const w of realm.wars) for (const b of w.battles) {
@@ -378,7 +378,7 @@ function undeadRise(realm: Realm, st: WildState, day: number): void {
     const p = newBand(realm, st, host, c, n, day, { from });
     reindexBands();
     note(st, { day, ref: p.id, kind: host.id, n, how: `the dead of the battle at ${s!.name} rose` });
-    realmNews(realm, day, s!.id, "omen", `The dead of the battle at ${s!.name} have risen from their graves.`, 6, [s!.name]);
+    realmNews(realm, day, s!.id, "omen", `The dead of the battle at ${s!.name} have risen from their graves.`, 4, [s!.name]);
   }
   // Necromancers: a rogue of the forbidden art raises a host near their place.
   const rogues = (realm.society?.magic as { rogues?: Record<string, { site: string; school: string; ended?: unknown; name: string }> } | undefined)?.rogues ?? {};

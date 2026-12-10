@@ -89,7 +89,7 @@ function countsMatch(realm: Realm, st: WildState): string[] {
   for (const region of new Set(Object.values(st.cells).map((c) => c.region))) {
     const r = region.startsWith("wild:") ? eco.wild?.[region] : eco.regions[region];
     // The far wild is counted on its day of the week: only regions counted today are checked.
-    if (!r || !dueToday(region, realm.day, true)) continue;
+    if (!r || !dueToday(region, realm.day, false)) continue;
     for (const g of HERD_GROUPS) {
       const have = herdsIn(st, region, g).reduce((a, h) => a + h.n, 0);
       if (have !== Math.round(r.stock[g])) bad.push(`${region} ${g}: herds ${have}, stock ${r.stock[g]}`);
@@ -288,6 +288,8 @@ describe("N79 step 6: stands and patches", () => {
       // Each region's stands hold its timber and its patches its herbs.
       const eco = ecologyOf(realm);
       for (const [id, r] of [...Object.entries(eco.regions), ...Object.entries(eco.wild ?? {})]) {
+        // The far wild is counted on its day of the week: only regions counted today are checked.
+        if (!dueToday(id, realm.day, false)) continue;
         const wood = standsIn(st, id).reduce((a, s) => a + s.n, 0);
         const herbs = patchesIn(st, id).reduce((a, p) => a + p.n, 0);
         if (standsIn(st, id).length > 0) expect(Math.abs(wood - Math.round(r.stock.timber)), `seed ${seed} ${id} wood`).toBeLessThanOrEqual(1);
