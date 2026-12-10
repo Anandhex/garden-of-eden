@@ -18,6 +18,10 @@ import { noteSighting, reportsDay } from "../src/game/reports/day.js";
 import { reportsOf } from "../src/game/reports/model.js";
 import { settlementSide } from "../src/game/realm/military.js";
 import { dueToday, livedIn } from "../src/game/liveness/common.js";
+import { SEASON_CHARACTERS, seasonCharacter, setSeasonYears, weatherAt } from "@garden-of-eden/shared";
+import { config } from "../src/config.js";
+import { seasonDays, seasonOf } from "../src/game/weather.js";
+import { feastOn, feastsDay, peekFeasts } from "../src/game/feasts/day.js";
 
 /**
  * N82–N90, a world that runs itself (plans/n82-n90-a-world-that-runs-itself.md). Each part is driven directly on a fresh realm with its
@@ -214,5 +218,63 @@ describe("N84 reports that can be wrong", () => {
       expect(m[p.id]!.count).toBeGreaterThanOrEqual(Math.round(p.count * 0.8) - 1);
       expect(m[p.id]!.count).toBeLessThanOrEqual(Math.round(p.count * 1.3) + 1);
     }
+  });
+});
+
+describe("N86 years with their own weather", () => {
+  it("a season's character is the same every time, every kind turns up over the years, and off means ordinary", () => {
+    const seen = new Set<string>();
+    for (let n = 0; n < 200; n++) for (let x = 50; x < 1000; x += 250) for (let y = 50; y < 700; y += 230) {
+      const day = 1 + n * seasonDays();
+      const ch = seasonCharacter(7, day, { x, y }, config.daysPerYear);
+      expect(seasonCharacter(7, day, { x, y }, config.daysPerYear)).toBe(ch);
+      seen.add(ch);
+    }
+    for (const c of SEASON_CHARACTERS) expect(seen.has(c), c).toBe(true);
+    setSeasonYears(false);
+    try {
+      expect(seasonCharacter(7, 50, { x: 100, y: 100 }, config.daysPerYear)).toBe("ordinary");
+    } finally {
+      setSeasonYears(true);
+    }
+  });
+
+  it("a hard winter snows more than an ordinary one in the same place", () => {
+    const pos = { x: 500, y: 100 };
+    let hard = 0, hardDays = 0, plain = 0, plainDays = 0;
+    for (let n = 3; n < 800; n += 4) {
+      const start = 1 + n * seasonDays();
+      if (seasonOf(start) !== "winter") continue;
+      const ch = seasonCharacter(11, start, pos, config.daysPerYear);
+      for (let d = start; d < start + seasonDays(); d++) {
+        const snow = weatherAt(11, d, pos, "plains", config.daysPerYear) === "snow" ? 1 : 0;
+        if (ch === "hard") (hard += snow), hardDays++;
+        else if (ch === "ordinary") (plain += snow), plainDays++;
+      }
+    }
+    expect(hardDays).toBeGreaterThan(0);
+    expect(hard / hardDays).toBeGreaterThan(plain / plainDays);
+  });
+});
+
+describe("N87 feasts and pilgrimages", () => {
+  it("three feasts a year, on fixed days", () => {
+    const days = [];
+    for (let d = 1; d <= config.daysPerYear; d++) if (feastOn(d)) days.push(feastOn(d));
+    expect(days.sort()).toEqual(["harvest", "midsummer", "midwinter"]);
+  });
+
+  it("on a feast day every lived-in place keeps it (or says why not), with a champion of the game where it is full", () => {
+    const { realm, store, site } = world(7);
+    let day = 1;
+    while (feastOn(day) !== "midsummer") day++;
+    feastsDay(realm, store, day);
+    const st = peekFeasts(realm)!;
+    const here = st.last.find((f) => f.site === site)!;
+    expect(here).toBeTruthy();
+    if (here.how === "full") expect(here.champion).toBeTruthy();
+    else expect(here.why).toBeTruthy();
+    // Meetings, not weddings: nobody married at the feast.
+    expect(store.records.count("marriage")).toBe(0);
   });
 });
