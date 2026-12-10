@@ -128,9 +128,9 @@ describe("N79 step 2: herds and waters", () => {
         expect(end[k] ?? 0, `seed ${seed} ${k} kept`).toBeGreaterThan(n * 0.15);
         expect(end[k] ?? 0, `seed ${seed} ${k} bounded`).toBeLessThan(n * 3);
       }
-      // Every loss with a taker names a real one: a place (its people), a pack, a fox herd, or the player.
+      // Every happening with a taker names a real one: a place (its people), a pack, a fox herd, a person (a lord who planted), a crown, or the player.
       for (const e of st.events) if (e.by) {
-        const known = e.by === "player" || realm.settlements[e.by] || realm.packs[e.by] || e.by.startsWith("h");
+        const known = e.by === "player" || realm.settlements[e.by] || realm.packs[e.by] || realm.figures[e.by] || realm.kingdoms[e.by] || e.by.startsWith("h") || e.by.startsWith("s:");
         expect(known, `${JSON.stringify(e)}`).toBeTruthy();
       }
     }
