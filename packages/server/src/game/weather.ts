@@ -1,4 +1,4 @@
-import { TILES_PER_UNIT, baseWeather, daysInSeason, forcedWeather, hashUnit, seasonAt, weatherAt, yearDay, yearNumber, type WeatherKind } from "@garden-of-eden/shared";
+import { TILES_PER_UNIT, setSeasonYears, baseWeather, daysInSeason, forcedWeather, hashUnit, seasonAt, weatherAt, yearDay, yearNumber, type WeatherKind } from "@garden-of-eden/shared";
 import { config } from "../config.js";
 import type { Realm } from "./realm/types.js";
 
@@ -7,6 +7,9 @@ import type { Realm } from "./realm/types.js";
  * each day's weather is rolled from its season. The roll is a hash of the day, so
  * it's the same every time it's asked for and needs nothing in the save.
  */
+// N86: seasons with their own character (shared/weather.ts), on unless SEASON_YEARS=off.
+setSeasonYears(config.society.seasonYears);
+
 export const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
 export type Season = (typeof SEASONS)[number];
 
