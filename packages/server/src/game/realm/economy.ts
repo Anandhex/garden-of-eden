@@ -17,6 +17,7 @@ import { peopleOf } from "../../world/species.js";
 import { squalorOf } from "../upkeep/model.js";
 import { claimedFood, holdsAt, onAbandoned, refugeFor } from "./abandon.js";
 import { packsNear } from "./packIndex.js";
+import { digForBuilding, materialCost } from "../wild/deposits.js";
 
 /**
  * Prosperity, building and moving (N13.2), a day at a time, in code.
@@ -244,7 +245,7 @@ function build(realm: Realm, s: Settlement, day: number): void {
   const need = neededBuilding(realm, s, day);
   if (!need) return;
   // A good steward or clerk builds for less (N69).
-  const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s) * timberCost(realm, s.id));
+  const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s) * timberCost(realm, s.id) * materialCost(realm, s.id));
   if (s.treasury < cost * 1.2) {
     // A hungry place that cannot pay for new fields clears them by hand, slowly: a village whose land never quite fed it spent every
     // copper it earned on bought grain and never saved for a farm, and starved for years (N22's food-band, the marsh villages above all).
@@ -255,6 +256,8 @@ function build(realm: Realm, s: Settlement, day: number): void {
     return;
   }
   sink(realm, `s:${s.id}`, cost, `building ${need.building}`, undefined, day);
+  // Its stone or clay is dug from its own land (N79).
+  digForBuilding(realm, s, cost, `building ${need.building}`, day);
   s.project = { building: need.building, done: day + 4 + level(s, need.building) * 3, cost };
   tally(realm, "projects");
   realmNews(realm, day, s.id, "building", `${s.name} has started ${need.building === "farms" ? "clearing new fields" : `building ${BUILDING_WORDS[need.building]}`} ${need.why}.`, 2, [s.name], { why: need.why });

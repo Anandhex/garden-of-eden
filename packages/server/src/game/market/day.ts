@@ -76,12 +76,14 @@ export const delveTier = (tier: string, depth: number): ItemTier => ITEM_TIERS[M
 export function postRealmJobs(realm: Realm, store: WorldStore, day: number): void {
   const live = new Set(store.jobs.list((j) => j.status === "open" || j.status === "held").map((j) => j.target));
   for (const p of Object.values(realm.packs).sort((a, b) => a.id.localeCompare(b.id))) {
-    const near = realm.settlements[p.near];
+    // A band of the wild (N79) is posted by the place it last raided.
+    const site = p.near || p.foe || "";
+    const near = realm.settlements[site];
     if (!near || near.abandoned || near.fallen || p.count < 2 || live.has(p.id)) continue;
     if (p.bounty <= 0 && p.count < Math.ceil(p.cap * 0.7)) continue;
     const reward = p.bounty > 0 ? p.bounty : Math.min(150, Math.floor(near.treasury * 0.05));
     if (reward <= 0) continue;
-    post(store, { id: `cull:${p.id}:${day}`, site: p.near, kind: "cull", giver: p.bounty > 0 ? null : `s:${p.near}`, title: `Cull the ${p.species === "wolf" ? "wolves" : `${p.species}s`} near ${near.name}`, target: p.id, tier: p.tier, reward, day });
+    post(store, { id: `cull:${p.id}:${day}`, site, kind: "cull", giver: p.bounty > 0 ? null : `s:${site}`, title: `Cull the ${p.species === "wolf" ? "wolves" : `${p.species.replace(/_/g, " ")}s`} near ${near.name}`, target: p.id, tier: p.tier, reward, day });
   }
   for (const d of Object.values(realm.dungeons).sort((a, b) => a.id.localeCompare(b.id))) {
     const near = realm.settlements[d.near];
