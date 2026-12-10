@@ -9,7 +9,10 @@ import { gameById } from "../leisure/games.js";
 import { post, reopen } from "../market/jobs.js";
 import { tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
-import { BOARD, championDay, CHAMPION_JOB, CURE_JOB, cureHerb, RESCUE_JOB, type RescueWhat } from "./model.js";
+import type { PersonRow } from "../../store/peopleStore.js";
+import { errandWanted, postErrands } from "./errand.js";
+import { bestRival, championTier, PAY_FLOOR, payForTier, RANK } from "./rank.js";
+import { BOARD, championDay, CHAMPION_JOB, CURE_JOB, ERRAND_JOB, cureHerb, RESCUE_JOB, type RescueWhat } from "./model.js";
 
 /**
  * What the realm's troubles post on the boards (the market's day, before parties choose): a cure for a sick place, a rescue for a fallen
@@ -30,10 +33,11 @@ export function postBoardJobs(realm: Realm, store: WorldStore, day: number): str
     for (const o of (peekEpidemics(realm)?.outbreaks ?? []).filter((x) => x.ended === undefined).sort((a, b) => a.id.localeCompare(b.id))) {
       const s = realm.settlements[o.site];
       if (!s || s.abandoned || s.fallen || live.has(o.id) || o.share < BOARD.cureShare) continue;
-      const reward = Math.min(120, Math.floor(s.treasury * 0.05));
+      const tier = TIER(diseaseOf(o.disease).mortality >= 0.1 ? 2 : 1);
+      const reward = payForTier(tier, Math.min(120, Math.floor(s.treasury * 0.05)), s.treasury);
       if (reward <= 0) continue;
       const herb = cureHerb(o.disease);
-      post(store, { id: `cure:${o.id}`, site: s.id, kind: CURE_JOB, giver: `s:${s.id}`, title: `Bring ${herb} for the sick of ${s.name} (${diseaseOf(o.disease).name})`, target: o.id, tier: TIER(diseaseOf(o.disease).mortality >= 0.1 ? 2 : 1), reward, day, deadline: 10 });
+      post(store, { id: `cure:${o.id}`, site: s.id, kind: CURE_JOB, giver: `s:${s.id}`, title: `Bring ${herb} for the sick of ${s.name} (${diseaseOf(o.disease).name})`, target: o.id, tier, reward, day, deadline: 10 });
       live.add(o.id);
       out.push(`cure:${o.id}`);
       tally(realm, "board_cures_posted");
@@ -46,11 +50,12 @@ export function postBoardJobs(realm: Realm, store: WorldStore, day: number): str
       if (!s || s.abandoned || live.has(d.id) || store.jobs.job(`rescue:${d.id}`)) continue;
       const what = rescueWhat(d, day);
       if (!what) continue;
-      const reward = Math.min(what === "collapse" ? 150 : 80, Math.floor(s.treasury * 0.04));
+      const tier = TIER(what === "collapse" ? 3 : what === "flood" ? 2 : 1);
+      const reward = payForTier(tier, Math.min(what === "collapse" ? 150 : 80, Math.floor(s.treasury * 0.04)), s.treasury);
       if (reward <= 0) continue;
       const title = what === "collapse" ? `Dig out the miners trapped at ${s.name}` : what === "flood" ? `Get the stranded out of ${s.name}'s flooded streets` : `Clear the burned-out homes of ${s.name}`;
       const deadline = what === "collapse" ? 6 : what === "flood" ? Math.max(1, (d.ended ?? day + 2) - day) : BOARD.fireDays;
-      post(store, { id: `rescue:${d.id}`, site: s.id, kind: RESCUE_JOB, giver: `s:${s.id}`, title, target: d.id, tier: TIER(what === "collapse" ? 3 : what === "flood" ? 2 : 1), reward, day, deadline });
+      post(store, { id: `rescue:${d.id}`, site: s.id, kind: RESCUE_JOB, giver: `s:${s.id}`, title, target: d.id, tier, reward, day, deadline });
       live.add(d.id);
       out.push(`rescue:${d.id}`);
       tally(realm, "board_rescues_posted");
@@ -65,14 +70,21 @@ export function postBoardJobs(realm: Realm, store: WorldStore, day: number): str
         const id = `champion:${s.id}:${fest}`;
         if (store.jobs.job(id)) continue;
         const game = CHAMPION_GAMES[Math.floor(unitFor(realm.seed, "champion-game", s.id, fest) * CHAMPION_GAMES.length)]!;
-        const reward = Math.min((CONTEST.prize[s.kind] ?? 0) * BOARD.championTimes, Math.floor(s.treasury * 0.03));
-        if (reward <= 0) continue;
-        post(store, { id, site: s.id, kind: CHAMPION_JOB, giver: `s:${s.id}`, title: `Champion wanted: win ${gameById(game).name} for ${s.name} at the festival (day ${fest})`, target: game, tier: "E", reward, day, deadline: fest - day });
+        // Its rank: the festival's size and the best of the place's own people at that game. Its pay: the prize twice over, at least
+        // the rank's least; a place that can't pay that from its coffers posts no champion.
+        const g = gameById(game);
+        const rows = (store.people.loadSite(s.id, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive);
+        const tier = championTier(s, bestRival(rows, g, fest));
+        const reward = Math.min(Math.max((CONTEST.prize[s.kind] ?? 0) * BOARD.championTimes, PAY_FLOOR[tier]), Math.floor(s.treasury * RANK.championPurse));
+        if (reward < PAY_FLOOR[tier]) continue;
+        post(store, { id, site: s.id, kind: CHAMPION_JOB, giver: `s:${s.id}`, title: `Champion wanted: win ${g.name} for ${s.name} at the festival (day ${fest})`, target: game, tier, reward, day, deadline: fest - day });
         out.push(id);
         tally(realm, "board_champions_posted");
       }
     }
   }
+  // Errands: rats, hauling, a patrol, the low-grade work of every place.
+  out.push(...postErrands(realm, store, day));
   return out;
 }
 
@@ -86,8 +98,10 @@ export function rescueWhat(d: Disaster, day: number): RescueWhat | null {
 
 /** Take down the jobs whose need is over (before the market's own expiry, which would keep them up). */
 export function takeDownBoardJobs(realm: Realm, store: WorldStore, day: number): void {
-  for (const j of store.jobs.list((x) => (x.status === "open" || x.status === "held") && (x.kind === CURE_JOB || x.kind === RESCUE_JOB || x.kind === CHAMPION_JOB))) {
-    if (j.kind === CURE_JOB) {
+  for (const j of store.jobs.list((x) => (x.status === "open" || x.status === "held") && (x.kind === CURE_JOB || x.kind === RESCUE_JOB || x.kind === CHAMPION_JOB || x.kind === ERRAND_JOB))) {
+    if (j.kind === ERRAND_JOB) {
+      if (j.status === "open" && !errandWanted(j, day)) reopen(store, j.id, day, "expired", "nobody took it", false);
+    } else if (j.kind === CURE_JOB) {
       const o = (peekEpidemics(realm)?.outbreaks ?? []).find((x) => x.id === j.target) as Outbreak | undefined;
       if (!o || o.ended !== undefined) reopen(store, j.id, day, "expired", "the sickness has passed", false);
     } else if (j.kind === RESCUE_JOB) {

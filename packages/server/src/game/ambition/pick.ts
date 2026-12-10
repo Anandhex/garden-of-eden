@@ -76,7 +76,7 @@ export function weightsFor(row: PersonRow, env: PickEnv): Array<[AmbitionKind, n
   if (env.trade && !(env.rank === "master" && env.hasShop)) add("master_trade", 0.9 * drive, env.trade, env.rank === "apprentice" ? 0 : env.rank === "journeyman" ? 1 : 2);
   // A guild's seats are for its members, and only those of a free class.
   if (row.faction && env.guilds.has(row.faction) && rank >= 2) {
-    const officer = env.seats.some((s) => s.startsWith(`g:${row.faction}:`) && s.endsWith(":officer"));
+    const officer = env.seats.some((s) => s.startsWith(`g:${row.faction}:`) && /:officer(:\d+)?$/.test(s));
     const master = env.seats.some((s) => s.startsWith(`g:${row.faction}:`) && s.endsWith(":master"));
     if (!master) add("guild_seat", (env.rank === "master" ? 0.7 : 0.3) * drive + 0.2 * temper.pride, row.faction, officer ? 1 : 0);
   }

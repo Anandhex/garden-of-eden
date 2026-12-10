@@ -75,7 +75,7 @@ export function rivalsOf(store: WorldStore, row: PersonRow, amb: AmbitionRow, li
   if (amb.kind === "guild_seat" || amb.kind === "office") {
     // Whoever holds the next seat now, and the others hoping for it.
     const job = amb.kind === "office" ? "seat:council:" : amb.step === 0 ? `seat:g:${amb.target}:${row.site}:officer` : `seat:g:${amb.target}:${row.site}:master`;
-    const holders = store.careers.holdersOf(job).map((h) => store.people.get(h.who)).filter((r): r is PersonRow => !!r && r.death === null && r.site === row.site);
+    const holders = store.careers.holdersOf(job).map((h) => store.people.get(h.who)).filter((r): r is PersonRow => !!r && r.id !== row.id && r.death === null && r.site === row.site);
     out = [...holders, ...place.filter(same).sort((a, b) => (store.careers.ambitionOf(b.id)!.progress - store.careers.ambitionOf(a.id)!.progress) || (a.id < b.id ? -1 : 1))];
   } else if (amb.kind === "master_trade" && amb.step >= 2) {
     out = place.filter((r) => r.job === amb.target && r.shop !== null);

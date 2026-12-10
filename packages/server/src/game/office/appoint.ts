@@ -13,6 +13,7 @@ import { speciesOf } from "../../world/species.js";
 import { factionInst, officeKey, placeInst, postsOf, postWords, type Duty, type PostDef } from "./posts.js";
 import { memberCount } from "./members.js";
 import { addRowRenown } from "./repute.js";
+import { adventurersGuild, recordOf, recordQualifies } from "../ambition/record.js";
 import { placeEvent, raiseRow } from "./rising.js";
 
 /**
@@ -168,6 +169,14 @@ export function fillPosts(realm: Realm, inst: string, day: number, store?: World
     // Named figures get first refusal where the place's townsfolk may stand too: only one fit for the work is taken now.
     if (opts.minFit !== undefined) for (let i = cands.length - 1; i >= 0; i--) if (cands[i]!.skill < opts.minFit) cands.splice(i, 1);
     for (const r of rows) if (!taken.has(r.id)) cands.push(scoreRow(realm, store!, def, r, head, day, inst, store!.careers.openJobs(r.id).map((j) => j.job)));
+    // An adventurers' guild's masters are members with a record: jobs done at a grade, or a veteran's grade on the first days (ambition/record.ts).
+    if (def.duty === "master" && fac && adventurersGuild(realm, fac.id)) {
+      for (let i = cands.length - 1; i >= 0; i--) {
+        const c = cands[i]!;
+        const rec = c.row ? recordOf(realm, store, store!.people.get(c.id) ?? { id: c.id, figure: null }) : recordOf(realm, store, { id: c.id, figure: c.id });
+        if (!recordQualifies(rec, "officer", day <= 2)) cands.splice(i, 1);
+      }
+    }
     if (cands.length === 0) {
       // No named figure fit for it: it is left to the place's townsfolk, held for now by one of them (named in the place's own day).
       if (opts.minFit !== undefined) {
