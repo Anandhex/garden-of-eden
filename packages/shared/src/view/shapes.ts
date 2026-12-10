@@ -29,6 +29,19 @@ export const LocaleSchema = z.object({
   size: z.string(),
   /** The culture's colours (its dress), for trim. */
   colours: z.array(z.string()).optional(),
+  /**
+   * The place's defences (N91): its ditch and palisade by condition (0..100, absent: none), its stone walls' level, how far they reach
+   * round the place now (1: all of it; less once it has outgrown them), and the work under way with how far along it is (0..1).
+   */
+  defences: z
+    .object({
+      ditch: z.number().optional(),
+      palisade: z.number().optional(),
+      stone: z.number().int(),
+      cover: z.number(),
+      work: z.object({ kind: z.string(), share: z.number() }).optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

@@ -303,6 +303,40 @@ export const SettlementSchema = z.object({
    */
   care: z.number().min(0).max(100).optional(),
   careLow: z.number().int().optional(),
+  /**
+   * Works a place builds in answer to need (N91, game/works/): how afraid it is (0..1, `fear`), its ditch and palisade (condition 0..100,
+   * absent: none), the head count they were dug round (`ring`), raids it has had this year and the day a palisade was broken through,
+   * the job under way (labour needed and done, the crew by row id or a count, its cost), the wild cells it has taken in (`land`) and a
+   * short log of what it built.
+   */
+  works: z
+    .object({
+      fear: z.number().min(0).max(1),
+      high: z.number().int().optional(),
+      ditch: z.number().min(0).max(100).optional(),
+      palisade: z.number().min(0).max(100).optional(),
+      ring: z.number().int().optional(),
+      raids: z.array(z.number().int()).optional(),
+      seenRaid: z.number().int().optional(),
+      breached: z.number().int().optional(),
+      job: z
+        .object({
+          kind: z.enum(["ditch", "palisade", "stone", "mend_ditch", "mend_palisade"]),
+          start: z.number().int(),
+          need: z.number(),
+          done: z.number(),
+          crew: z.array(z.string()),
+          count: z.number().int().min(0),
+          cost: z.number().int().min(0),
+          why: z.string(),
+        })
+        .optional(),
+      land: z.array(z.string()).optional(),
+      landYear: z.number().int().optional(),
+      waiting: z.string().optional(),
+      log: z.array(z.object({ day: z.number().int(), text: z.string() })).optional(),
+    })
+    .optional(),
   harvest: z
     .object({
       year: z.number().int(),

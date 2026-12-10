@@ -446,7 +446,7 @@ export function needsOf(realm: Realm, site: string, day: number, opts: { opening
   const pack = packsNear(realm, site)[0];
   if (pack && (pack.count >= pack.cap * 0.6 || (opts.opening && pack.count >= 2))) out.push({ need: "beasts", why: `the ${plural(pack.species)} in the woods are ${pack.count >= pack.cap * 0.6 ? "breeding" : "troubling the flocks"} (${pack.count} of them)` });
   if (s.lastRaided !== undefined && day - s.lastRaided <= 6) out.push({ need: "raiders", why: `raiders hit ${s.name}` });
-  if (s.project?.building === "walls" || (s.lastRaided !== undefined && day - s.lastRaided <= 12 && (s.buildings.walls ?? 0) < 2)) out.push({ need: "walls", why: `${s.name} is putting up walls` });
+  if (s.project?.building === "walls" || s.works?.job?.kind === "stone" || s.works?.job?.kind === "palisade" || (s.lastRaided !== undefined && day - s.lastRaided <= 12 && (s.buildings.walls ?? 0) < 2)) out.push({ need: "walls", why: `${s.name} is putting up walls` });
   if (s.food < 35) out.push({ need: "food", why: `${s.name}'s stores are running low` });
   const d = Object.values(realm.dungeons).find((x) => x.near === site);
   if (d && (d.danger >= 70 || opts.opening)) out.push({ need: "dungeon", why: `${d.name} is ${d.danger >= 70 ? "filling up with things" : "close by, and nobody has cleared it"}` });

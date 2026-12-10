@@ -49,6 +49,7 @@ import { placeLifeRows } from "./lives.js";
 import { storiesCard } from "./stories.js";
 import { playerCard } from "./player.js";
 import { careOf, careWords } from "../game/upkeep/model.js";
+import { worksPlaceRows } from "./works.js";
 import { nameOfRef, parseRef, refOfId } from "./refs.js";
 import { hallCap, holdersAt, rosterOf, roleWords } from "../game/roles/rosters.js";
 import { beatNeeds, beatOf, beatsOf, placeDistricts } from "../game/roles/watch.js";
@@ -567,6 +568,7 @@ function settlementRows(ctx: AdminContext, s: Settlement): Array<[string, string
     s.abandoned ? lapsedRow(realm, s) : ["Pays taxes to", liege ? `${liege.name} (${Math.round(s.taxRate * 100)}%${s.arrears > 0 ? `, ${s.arrears} days behind` : ""})` : "no one", liege ? `place:${liege.id}` : undefined],
     ...(s.abandoned && !s.fallen && ctx.store && ctx.store.people.count(s.id) > 0 ? ([["Still living there", leftBehind(ctx, s)]] as Array<[string, string]>) : []),
     ["Buildings", Object.entries(s.buildings).filter(([, l]) => (l ?? 0) > 0).map(([b, l]) => `${b} ${l}`).join(", ") || "none"],
+    ...worksPlaceRows(ctx, s),
     ["Now", [view?.atWar ? "at war" : "", view?.raided ? "raided lately" : "", s.project ? `building ${s.project.building}` : ""].filter(Boolean).join(", ") || "quiet"],
   ];
 }
