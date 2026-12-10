@@ -17,7 +17,7 @@ import type { Rec } from "../../store/recordStore.js";
  */
 
 /** What the trouble is. */
-export type Trouble = "beasts" | "sick" | "raided";
+export type Trouble = "beasts" | "sick" | "raided" | "lair" | "dungeon";
 
 /** The doors a person may knock on, nearest first. `liege` goes over the head's head. */
 export type Door = "guild" | "faith" | "head" | "liege";

@@ -14,6 +14,9 @@ import type { Figure, Realm, RealmFaction, Settlement } from "../realm/types.js"
 import { seasonDays } from "../weather.js";
 import { doorWords, PLEA_JOB, PLEA_KIND, PLEAS, SICK_KIND, WELL_OFF, type Plea, type PleaData, type PleaStep, type SickData } from "./model.js";
 import { endPlea } from "./troubles.js";
+import { peekExplore } from "../explore/model.js";
+import { kindOf } from "../wild/roster.js";
+import { CELL_TILES, cellDistance } from "../wild/cells.js";
 
 /**
  * The realm's morning of answers (N81): every plea asked yesterday is answered, in id order, by the one it was put to.
@@ -42,7 +45,7 @@ interface Decider {
   fac?: RealmFaction;
 }
 
-const TRADES_FOR: Record<string, readonly string[]> = { beasts: ["hunters", "farmers"], sick: ["healers"], raided: [] };
+const TRADES_FOR: Record<string, readonly string[]> = { beasts: ["hunters", "farmers"], sick: ["healers"], raided: [], lair: [], dungeon: [] };
 
 const hallHere = (f: RealmFaction, site: string) => f.dissolved === undefined && (f.seat === site || f.branches.includes(site));
 
@@ -173,6 +176,16 @@ function payerFor(realm: Realm, store: Store, p: Plea, dec: Decider, reward: num
 /** The help itself, paid by `payer`: the sick tended, coin on a beast, or a job on the board. */
 function giveHelp(realm: Realm, store: Store, p: Plea, dec: Decider, payer: string, reward: number, day: number): void {
   const site = p.site ?? "";
+  const dungeon = p.data.trouble === "dungeon" ? realm.dungeons[p.data.about] : undefined;
+  if (dungeon) {
+    // Coin on a dungeon found: the delve on the board carries it (market/day.ts postRealmJobs).
+    const from = payer.startsWith("r:") ? `s:${site}` : payer;
+    if (payer.startsWith("r:")) mint(realm, from, reward, `${p.data.askerName}'s own coin, for ${dungeon.name}`, undefined, day);
+    const put = putUp(realm, from, reward, `dungeon ${dungeon.id}`, day);
+    dungeon.bounty += put;
+    helped(realm, store, p, dec, day, `put ${put} copper on clearing ${dungeon.name}`, { status: "posted", payer, reward: put });
+    return;
+  }
   const pack = p.data.trouble !== "sick" && p.data.about !== "deer" ? realm.packs[p.data.about] : undefined;
   if (pack && pack.count >= 2) {
     // Coin on its head: the cull on the board carries it (market/day.ts postRealmJobs), whoever takes it.
@@ -210,6 +223,10 @@ function troubleGone(realm: Realm, store: Store, p: Plea): string | null {
     return null;
   }
   if (p.data.about === "deer") return null;
+  if (p.data.trouble === "dungeon") {
+    const d = realm.dungeons[p.data.about];
+    return !d ? "the dungeon is no more" : d.clearedUntil !== undefined && d.clearedUntil > realm.day ? `${d.name} was cleared` : null;
+  }
   const pack = realm.packs[p.data.about];
   return !pack || pack.count < 2 ? "the beasts are gone" : null;
 }
@@ -225,6 +242,7 @@ function answeredThisSeason(pleas: readonly Plea[], day: number): Map<string, nu
 export function answerPleas(realm: Realm, store: Store, day: number): void {
   if (!config.society.pleas) return;
   raidedPleas(realm, store, day);
+  reportsDay(realm, store, day);
   const all = store.records.list<PleaData>(PLEA_KIND);
   const busy = answeredThisSeason(all, day);
   for (const p0 of all) {
@@ -305,6 +323,53 @@ function raidedPleas(realm: Realm, store: Store, day: number): void {
       store.records.put<PleaData>({ id, kind: PLEA_KIND, site: s.id, a: head.id, b: null, since: day, status: "asked", ended: null, data: { trouble: "raided", about: packId, words: `${s.name} was raided by ${pack.species.replace(/_/g, " ")}s`, tier: pack.tier, askerName: head.name, tried: ["liege"], door: "liege", level: 1, asked: day, chain: [] } });
       realmNews(realm, day, s.id, "beast", `${head.name} of ${s.name} sent to ${doorWords("liege", 1)} for help against the raiders.`, 2, [head.name, s.name]);
       tally(realm, "pleas_raided");
+    }
+  }
+}
+
+/** How far (in wild cells) an expedition sees round its place. */
+export const SEEN_REACH = 3;
+
+/**
+ * Seen and reported (N81 step 3): an expedition home since yesterday tells the head of its place what it came on: the lair of a band that
+ * raids (the nearest within reach, not reported before), or a dungeon's mouth it found. The head answers like any plea: coin on its head
+ * (its cull or delve then goes on the board), or up the chain when it is past them.
+ */
+function reportsDay(realm: Realm, store: Store, day: number): void {
+  const ex = peekExplore(realm);
+  if (!ex) return;
+  const pleaded = new Set(store.records.list<PleaData>(PLEA_KIND, (p) => p.ended === null || p.ended > day - PLEAS.lapseDays).map((p) => p.data.about));
+  for (const e of ex.expeditions.filter((x) => x.done && x.back >= day - 1 && x.back <= day).sort((a, b) => a.id.localeCompare(b.id))) {
+    const s = realm.settlements[e.site];
+    if (!s || s.abandoned || s.fallen || !s.leader || !realm.figures[s.leader]?.alive) continue;
+    const lead = e.by?.map((id) => realm.figures[id]).find((f) => f?.alive);
+    const asker = lead ?? realm.figures[s.leader]!;
+    const report = (trouble: "lair" | "dungeon", about: string, words: string, tier: string): void => {
+      if (pleaded.has(about)) return;
+      pleaded.add(about);
+      const id = `plea:${trouble}:${about}:${asker.id}`;
+      if (store.records.has(id)) store.records.remove(id);
+      store.records.put<PleaData>({ id, kind: PLEA_KIND, site: s.id, a: asker.id, b: null, since: day, status: "asked", ended: null, data: { trouble, about, words, tier: tier as PleaData["tier"], askerName: asker.name, tried: ["head"], door: "head", level: 0, asked: day, chain: [] } });
+      recordLifeEvent(realm, store, { kind: "plea", actor: asker.id, site: s.id, day, key: id, details: `${asker.name} told the head of ${s.name}: ${words}`, importance: 4 });
+      tally(realm, `pleas_reported_${trouble}`);
+    };
+    const f = e.found ? ex.finds[e.found] : undefined;
+    if (f?.kind === "dungeon" && f.dungeon && realm.dungeons[f.dungeon]) {
+      const d = realm.dungeons[f.dungeon]!;
+      report("dungeon", d.id, `${e.why} from ${s.name} found the mouth of ${d.name}, and things live in it`, d.tier);
+    }
+    const near = Object.values(realm.packs)
+      .filter((p) => p.cell && p.count >= 2 && kindOf(p.kind ?? "")?.raids && !pleaded.has(p.id))
+      .map((p) => {
+        const [cx, cy] = p.cell!.split(":").map(Number) as [number, number];
+        return { p, d: cellDistance({ cx, cy }, s.pos) };
+      })
+      .filter((x) => x.d <= SEEN_REACH * CELL_TILES)
+      .sort((a, b) => a.d - b.d || a.p.id.localeCompare(b.p.id))[0];
+    if (near) {
+      const k = kindOf(near.p.kind ?? "");
+      near.p.reported ??= s.id;
+      report("lair", near.p.id, `${e.why} from ${s.name} saw the lair of ${near.p.count} ${k?.plural ?? `${near.p.species.replace(/_/g, " ")}s`} out in the wild`, near.p.tier);
     }
   }
 }

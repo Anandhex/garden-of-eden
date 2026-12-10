@@ -30,7 +30,7 @@ const faithOf = (r: PersonRow): { faith: string; devotion: number } | null => {
 };
 
 /** The trades whose halls answer a trouble. */
-const TRADES_FOR: Record<Trouble, readonly string[]> = { beasts: ["hunters", "farmers"], sick: ["healers"], raided: [] };
+const TRADES_FOR: Record<Trouble, readonly string[]> = { beasts: ["hunters", "farmers"], sick: ["healers"], raided: [], lair: [], dungeon: [] };
 
 /**
  * The doors this person may knock on for this trouble, nearest first: a hall of a trade that answers it here (their own body first), their

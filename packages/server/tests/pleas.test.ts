@@ -11,6 +11,9 @@ import { pleaJobDone } from "../src/game/pleas/job.js";
 import { PLEA_JOB, PLEAS, type PleaData, type SickData } from "../src/game/pleas/model.js";
 import { doorsFor, openPlea } from "../src/game/pleas/troubles.js";
 import { ageOn } from "../src/game/realm/who.js";
+import { exploreOf } from "../src/game/explore/model.js";
+import { cellOfTile } from "../src/game/wild/cells.js";
+import { tileOf } from "@garden-of-eden/shared";
 
 /**
  * N81: asking for help up the chain of authority. A person with a trouble asks a door; the one asked helps from their own, posts a job
@@ -136,6 +139,31 @@ describe("N81 answers", () => {
     store.records.end(sick, 4, "recovered");
     answerPleas(realm, store, 5);
     expect(store.records.get<PleaData>(p.id)!.status).toBe("over");
+  });
+});
+
+describe("N81 seen and reported", () => {
+  it("an expedition home from the wild tells its head of a goblin lair nearby; the head puts coin on it or sends it up", () => {
+    const { realm, store } = world(1);
+    const { site } = family(realm, store, ["town", "city"]);
+    const s = realm.settlements[site]!;
+    const cx = cellOfTile(tileOf(s.pos.x));
+    const cy = cellOfTile(tileOf(s.pos.y));
+    for (const p of Object.values(realm.packs)) if (p.cell) delete realm.packs[p.id];
+    realm.packs["band:test"] = { id: "band:test", species: "goblin", near: "", cell: `${cx}:${cy}`, kind: "goblin_band", count: 8, cap: 10, tier: "D", alpha: null, bounty: 0 };
+    s.treasury = 50_000;
+    const ex = exploreOf(realm);
+    ex.expeditions.push({ id: "ex:test", site, why: "hunters", set: 1, back: 4, done: true });
+    answerPleas(realm, store, 5);
+    const plea = store.records.list<PleaData>("plea", (p) => p.data.trouble === "lair")[0];
+    expect(plea).toBeDefined();
+    expect(plea!.data.about).toBe("band:test");
+    expect(realm.packs["band:test"]!.reported).toBe(site);
+    const answered = realm.packs["band:test"]!.bounty > 0 || plea!.data.chain.length > 0;
+    expect(answered).toBe(true);
+    // Told once: the next morning brings no second plea for the same band.
+    answerPleas(realm, store, 6);
+    expect(store.records.list<PleaData>("plea", (p) => p.data.about === "band:test").length).toBe(1);
   });
 });
 
