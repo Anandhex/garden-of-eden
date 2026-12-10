@@ -96,6 +96,15 @@
    - Lazy places (N25) keep their own rules: a band's raid on a lazy place catches it up first (as `fromCrowd` does).
    - `bench` gets an N79 case; `sim:realm --check` fails if the budget is passed.
 
+### When the world runs low: the director renews it
+
+24. **Renewal pushes (asked for by the user, 2026-12-10).** The realm director (N72) watches the wild's totals beside its other crises: game, fish, timber, herbs, each deposit kind, and each roster kind's living count, as a share of the realm's capacity. When one falls below a **low line** (game or fish under 30% of capacity, a roster kind under a quarter of its start, a building resource with fewer than two known deposits left in a kingdom, healing herbs stripped round a sick place), the director may spend a push on renewal, and always does when it falls below a **doom line** (under 10%, or a kind down to its last band). Renewal always has a cause the world can tell, never a number set from nowhere:
+   - **Game and fish:** herds and shoals wander in from beyond the realm's edge into the emptiest wild cells (new named herds, with "came down from the north" in their history); a closed season is proclaimed by a crown (N74 law) that halves hunting for a year.
+   - **Creatures:** a kind near its end gets a new band from a cell far from people (wolves from the mountains, a unicorn foal born in the oldest forest); undead and monsters are never renewed this way (they have their own sources).
+   - **Deposits:** prospectors (N63) are sent with good odds to cells whose hidden deposits are still unfound, and when none are left a **new seam** is revealed by an event (a landslide, a flood that cuts a bank, a dwarf hold that trades its knowledge) in a hill or river cell, a real deposit with an id and a cause.
+   - **Stands and herbs:** a lord or church plants a wood or a herb garden (a new young stand or patch), a wet year makes every patch regrow twice as fast in a kingdom, and wild seed comes back into cleared ground.
+   Each renewal is a push with a kind (`renew_game`, `renew_kind`, `new_seam`, `plant_wood`, `closed_season`), a cooldown (a season for each kind of renewal in a kingdom), news, and a line on the admin. Renewals stay rare: the bounds check that most of the wild's stock over three years comes from the world's own breeding and growth, not from pushes, and the master (the steering model) can ask for a renewal through the same push.
+
 ### Seen and checked
 
 23. **Admin.** A "Wilds" card: a map of cells shaded by what they hold; counts by kind over time; each band with its members, leader, shaman, home, lair, raids and kills; herds, waters, stands and patches per cell; deposits known and unknown, worked and left; and the **"Everyone tracked"** section gets wild rows (bands without rows, raids without a band, takes without a taker: all must stay 0).
@@ -121,7 +130,8 @@
 ### Step 6: stands and patches
 - Stands by species and age, felling by use, regrowth and fire; patches by species with calendar and potency; herbalists, healers, `herbDemand` and the player take from them; tree density for the browser read from stands.
 
-### Step 7: admin, speed and balance
+### Step 7: admin, speed, balance and renewal
+- The director's renewal pushes (decision 24) with their low and doom lines.
 - The Wilds card and the tracked rows; the weekly stepping of far cells; `bench` and `sim:realm --check` numbers; the bounds below in the nightly run.
 
 ## Balance bounds (N22, across seeds 1–5, three game years)
@@ -132,6 +142,7 @@
 - Raids, kills and takes: 100% name a band or a person (the tracked bound).
 - Deposits only fall by recorded draws; at least one mine somewhere runs low and sends prospectors within three years on most seeds.
 - Stands near cities shrink, wild stands hold within 10%; herb patches recover within a year after an outbreak ends.
+- Renewal: on seeds where something nears its end, a renewal comes before it is gone, and pushes give under 15% of the wild's growth over three years.
 - N79's realm day p95 under 150 ms on the full realm (with `PERF_SLACK` in CI).
 
 ## Edge cases and traps

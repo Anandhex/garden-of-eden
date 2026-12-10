@@ -155,6 +155,6 @@ Plan: [N79](plans/n79-a-full-and-tracked-wild.md) (planned 2026-12-10, waiting f
 - [ ] Hunting and raiding with reasons, lairs and loot
 - [ ] Deposits of stone, clay, ore, salt and more that run out; soil per field
 - [ ] Tree stands and herb patches by species that grow and get harvested
-- [ ] Admin Wilds card, speed budget, balance bounds
+- [ ] Admin Wilds card, speed budget, balance bounds, and director renewal when the wild runs low
 
 - **Done when:** every kind lives somewhere in every seed, everything that acts or is taken has an id, and the N79 day stays under 150 ms at full scale.
