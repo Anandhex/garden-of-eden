@@ -319,17 +319,23 @@ describe("N26 Part E: news travels with people", () => {
   });
 
   it("great news reaches the kingdom by couriers within days, even on quiet roads", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 6, { live });
-    const capital = Object.values(realm.settlements).find((s) => s.kind === "capital" && !s.abandoned)!;
-    realmNews(realm, realm.day, capital.id, "death", `The king of ${capital.name} is dead.`, 9, [capital.name]);
-    const n = realm.news.at(-1)!;
-    const start = realm.day;
-    advanceWorld(realm, store, start + 12, { live });
-    const kingdom = Object.values(realm.settlements).filter((s) => !s.way && !s.abandoned && s.kingdom === capital.kingdom);
-    const heard = kingdom.filter((s) => reachesAt(realm, n, s.id) !== null).length;
-    expect(heard / kingdom.length).toBeGreaterThanOrEqual(0.8);
-    expect(journeysOf(realm).some((j) => j.kind === "courier" && j.carries?.some((c) => c.id === n.id))).toBe(true);
+    // Which places a courier gets to in twelve days is chance (who sets out, which roads a gang holds): judged over three worlds.
+    const shares: number[] = [];
+    for (const seed of [1, 2, 3]) {
+      const { realm, store, live } = world(seed);
+      advanceWorld(realm, store, 6, { live });
+      const capital = Object.values(realm.settlements).find((s) => s.kind === "capital" && !s.abandoned)!;
+      realmNews(realm, realm.day, capital.id, "death", `The king of ${capital.name} is dead.`, 9, [capital.name]);
+      const n = realm.news.at(-1)!;
+      const start = realm.day;
+      advanceWorld(realm, store, start + 12, { live });
+      const kingdom = Object.values(realm.settlements).filter((s) => !s.way && !s.abandoned && s.kingdom === capital.kingdom);
+      shares.push(kingdom.filter((s) => reachesAt(realm, n, s.id) !== null).length / kingdom.length);
+      expect(journeysOf(realm).some((j) => j.kind === "courier" && j.carries?.some((c) => c.id === n.id))).toBe(true);
+    }
+    console.log("great news reached", shares);
+    expect(Math.min(...shares)).toBeGreaterThanOrEqual(0.6);
+    expect(shares.reduce((a, b) => a + b, 0) / shares.length).toBeGreaterThanOrEqual(0.8);
   });
 
   it("a place nobody comes to or goes from does not hear", () => {
