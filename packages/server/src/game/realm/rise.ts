@@ -1,3 +1,4 @@
+import { packsNear } from "./packIndex.js";
 import { parsePersona } from "../../npc/personaSchema.js";
 import { leadsLiberation } from "../unrest/leader.js";
 import { assemblePersona, fallbackIdentity, rollTemplate, SOMEWHERE, type NpcTemplate, type Where } from "../../npc/templates.js";
@@ -149,7 +150,7 @@ export function nameRisers(realm: Realm, templates: Record<string, CreatureTempl
     const old = c.name;
     c.name = name;
     if (!human) {
-      const pack = Object.values(realm.packs).find((p) => p.near === site && p.species === t.species);
+      const pack = packsNear(realm, site).find((p) => p.species === t.species);
       if (pack && !pack.alpha) pack.alpha = fig.id;
     }
     tally(realm, "named");

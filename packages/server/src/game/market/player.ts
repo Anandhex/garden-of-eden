@@ -1,3 +1,4 @@
+import { packsNear } from "../realm/packIndex.js";
 import { RUNAWAY_JOB, takeBounty } from "../unrest/bounty.js";
 import type { ActiveQuest, NpcPersona, NpcState, PlayerState, QuestDef } from "../../npc/types.js";
 import type { JobRow } from "../../store/jobStore.js";
@@ -46,7 +47,7 @@ const no = (line: string): Done => ({ ok: false, lines: [line] });
 /** A giver's quest, mirrored as a job on the market (decision 2: `questBoard` entries are rows). */
 export function mirrorQuest(realm: Realm, store: WorldStore, site: string, giver: string, q: QuestDef, day: number): JobRow {
   const o = q.objective;
-  const pack = o.type === "defeat" ? Object.values(realm.packs).find((p) => p.near === site && p.species === o.creature) : undefined;
+  const pack = o.type === "defeat" ? packsNear(realm, site).find((p) => p.species === o.creature) : undefined;
   const kind = pack ? "cull" : o.type === "clear" ? "delve" : o.type === "defeat" ? "bounty" : "need";
   return post(store, { id: `q:${giver}:${q.id}`, site, board: giver, kind, giver, title: q.title, target: pack?.id ?? (o.type === "clear" ? o.dungeon : null), tier: q.tier, reward: q.reward.money, day, ...(q.deadlineHours ? { deadline: Math.max(2, Math.ceil(q.deadlineHours / 24)) } : {}), ref: q.id });
 }
