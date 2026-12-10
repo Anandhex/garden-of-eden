@@ -17,7 +17,8 @@ function sectionEl(s: AdminSection): HTMLElement {
   d.open = !("unavailable" in s) && s.rows.length > 0;
   d.append(el("summary", { textContent: s.title }));
   if ("unavailable" in s) {
-    d.append(el("p", { className: "empty", textContent: `Not built yet: ${s.unavailable}` }));
+    // Why the section is empty (switched off, nothing here yet, no database): said as it is, not as a missing feature.
+    d.append(el("p", { className: "empty", textContent: s.unavailable.charAt(0).toUpperCase() + s.unavailable.slice(1) }));
     return d;
   }
   if (s.rows.length === 0) {

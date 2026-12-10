@@ -1,7 +1,7 @@
 import { holderWords } from "../game/boardjobs/model.js";
 import { MOOD_KINDS, moodLine } from "../game/mood/model.js";
 import { seasonOf, weatherAtSite } from "../game/weather.js";
-import { plotsOf } from "../game/farm/fields.js";
+import { fieldsMissingWhy, plotsOf } from "../game/farm/fields.js";
 import { plotTiles } from "../game/farm/day.js";
 import { findCreature } from "../game/site.js";
 import type { AdminCard, AdminHour, AdminPinned, AdminSection } from "@garden-of-eden/shared";
@@ -56,7 +56,7 @@ import { guildCap, guildHands } from "../game/roles/adventurers.js";
 /**
  * Person and place cards (N17). A card is a list of sections (title + rows), not one big
  * typed object, so later phases add sections (grievances N37, choices N38, ambitions N40)
- * without the page changing. A section whose phase isn't built says so: `unavailable: "N38"`.
+ * without the page changing. A section with nothing to show says why in plain words (`unavailable`): switched off, nothing here, or no database.
  *
  * Everything here reads. It never calls a helper that fills in missing fields on the world.
  */
@@ -738,7 +738,8 @@ function tradesSection(ctx: AdminContext, s: Settlement): AdminSection {
 function fieldsSection(ctx: AdminContext, s: Settlement): AdminSection {
   const realm = ctx.world().realm!;
   const store = ctx.store;
-  if (!store || !s.fields?.kept) return { title: "Fields", unavailable: "Its fields aren't kept as plots (its people aren't rows, or FIELDS=off): its food is the old formula." };
+  const why = fieldsMissingWhy(s, store);
+  if (!store || why) return { title: "Fields", unavailable: why ?? "no database" };
   const day = ctx.world().day;
   const plots = plotsOf(realm, s, day);
   const rows = store.farm.plotsOf(s.id);
