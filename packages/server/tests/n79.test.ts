@@ -15,6 +15,7 @@ import { peekWild, type WildState } from "../src/game/wild/state.js";
 import { bandCounts, bandsList, bandsOf } from "../src/game/wild/bands.js";
 import type { Track } from "../src/game/wild/raids.js";
 import { depositCounts, landStateOf } from "../src/game/wild/deposits.js";
+import { patchesIn, plantCounts, plantsOf, standsIn } from "../src/game/wild/plants.js";
 import type { Realm } from "../src/game/realm/types.js";
 
 /**
@@ -265,5 +266,33 @@ describe("N79 step 5: deposits and soil", () => {
     expect(realm.stats.deposit_loads ?? 0).toBeGreaterThan(0);
     const worked = Object.values(landStateOf(st).deposits).filter((d) => (d.kind === "stone" || d.kind === "clay") && d.known && d.left < d.size);
     expect(worked.length).toBeGreaterThan(0);
+  });
+});
+
+describe("N79 step 6: stands and patches", () => {
+  it("the woods are stands of trees by species and the herbs patches by herb, counted to the land's timber and herbs, on every seed", () => {
+    for (const seed of SEEDS) {
+      const realm = generateRealm(seed, 1);
+      advanceRealm(realm, 3);
+      const st = peekWild(realm)!;
+      const counts = plantCounts(st);
+      expect(counts.stands, `seed ${seed} stands`).toBeGreaterThan(2000);
+      expect(counts.patches, `seed ${seed} patches`).toBeGreaterThan(2000);
+      for (const t of ["oak", "pine", "ash", "birch"]) expect(counts.trees[t] ?? 0, `seed ${seed} ${t}`).toBeGreaterThan(0);
+      for (const h of ["wild herbs", "feverfew", "yarrow"]) expect(counts.herbs[h] ?? 0, `seed ${seed} ${h}`).toBeGreaterThan(0);
+      advanceRealm(realm, 3 + 48);
+      // Each region's stands hold its timber and its patches its herbs.
+      const eco = ecologyOf(realm);
+      for (const [id, r] of [...Object.entries(eco.regions), ...Object.entries(eco.wild ?? {})]) {
+        const wood = standsIn(st, id).reduce((a, s) => a + s.n, 0);
+        const herbs = patchesIn(st, id).reduce((a, p) => a + p.n, 0);
+        if (standsIn(st, id).length > 0) expect(Math.abs(wood - Math.round(r.stock.timber)), `seed ${seed} ${id} wood`).toBeLessThanOrEqual(1);
+        if (patchesIn(st, id).length > 0) expect(Math.abs(herbs - Math.round(r.stock.herbs)), `seed ${seed} ${id} herbs`).toBeLessThanOrEqual(1);
+      }
+      // Woodcutters' cuts name their place.
+      const cut = Object.values(plantsOf(st).stands).filter((s) => s.cut);
+      expect(cut.length, `seed ${seed} cut`).toBeGreaterThan(0);
+      for (const s of cut) expect(realm.settlements[s.cut!.by] || s.cut!.by === "player", s.id).toBeTruthy();
+    }
   });
 });

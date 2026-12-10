@@ -94,7 +94,7 @@ function removeHerd(st: WildState, h: Herd, g: Group, region: string): void {
 }
 
 /** Split `total` among weights by largest remainder (whole numbers, summing to total). */
-function shareOut(total: number, weights: number[]): number[] {
+export function shareOut(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, w) => a + w, 0);
   if (total <= 0 || sum <= 0) return weights.map(() => 0);
   const raw = weights.map((w) => (total * w) / sum);
@@ -221,7 +221,8 @@ function owe(st: WildState, region: string, notes: readonly TakeNote[]): void {
   for (const t of notes) {
     const o = ((st.owed[region] ??= {})[t.g] ??= {});
     const key = `${t.why}|${t.by ?? ""}`;
-    o[key] = Math.min(OWED_MAX, Math.round(((o[key] ?? 0) + t.n) * 1000) / 1000);
+    // Wood and herbs are taken by the load every day: their stands and patches keep a bigger tally (wild/plants.ts).
+    o[key] = Math.min(t.g === "timber" || t.g === "herbs" ? OWED_MAX * 100 : OWED_MAX, Math.round(((o[key] ?? 0) + t.n) * 1000) / 1000);
   }
 }
 

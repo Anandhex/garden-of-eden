@@ -5,6 +5,7 @@ import { realmNews, tally } from "../realm/log.js";
 import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
 import { perDay, seasonDays, seasonOf, yearNo, type Season } from "../weather.js";
 import { inDrought } from "../disaster/model.js";
+import { outbreakAt } from "../epidemic/model.js";
 import type { WorldStore } from "../db.js";
 import { capacityOf, ecologyOf, fillGroups, peekEcology, regionIdAt, GROUPS, hasLand, newDeposit, newRegion, newWildRegion, PACK_GROUP, packsOf, type Deposit, type EcologyState, type Group, type Region } from "./model.js";
 
@@ -183,7 +184,9 @@ function peopleDraw(realm: Realm, r: Region, s: Settlement, ctx: EcoCtx): void {
   take(r, "small_game", hunters * TAKE.hunter * 0.4 * share(r, "small_game"), "hunted", s.id);
   take(r, "boar", hunters * TAKE.hunter * 0.1 * share(r, "boar"), "hunted", s.id);
   take(r, "fish", pop * SHARE.fisher * TAKE.fisher * share(r, "fish"), "fished", s.id);
-  take(r, "herbs", pop * SHARE.herbalist * TAKE.herbalist * share(r, "herbs"), "gathered", s.id);
+  // A sick place's gatherers strip the patches round it for the remedies (N61 with N79).
+  const sick = Math.min(2, (outbreakAt(realm, s.id)?.share ?? 0) * 20);
+  take(r, "herbs", pop * SHARE.herbalist * TAKE.herbalist * share(r, "herbs") * (1 + sick), sick > 0 ? "gathered for the sick" : "gathered", s.id);
   // Fuel (more in winter) and timber for what is being built.
   const fuel = perDay(pop * TAKE.woodPerHeadYear) * (ctx.season === "winter" ? 1.6 : 0.8);
   const building = s.project ? 1 : 0;
