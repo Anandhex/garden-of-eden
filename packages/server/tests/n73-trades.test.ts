@@ -10,7 +10,7 @@ import { LOOKOUT_SPRING } from "../src/game/realm/travel.js";
 import { apprenticesDay } from "../src/game/roles/apprentices.js";
 import { groundOf, groundsDay } from "../src/game/roles/grounds.js";
 import { harvestDay, harvestHands } from "../src/game/roles/harvest.js";
-import { hiredAs } from "../src/game/roles/hire.js";
+import { hiredAs, payHires } from "../src/game/roles/hire.js";
 import { lookoutsDay } from "../src/game/roles/lookouts.js";
 import { postDay } from "../src/game/roles/posts.js";
 import { roundsDay } from "../src/game/roles/rounds.js";
@@ -186,6 +186,7 @@ describe("N73 step 6: harvest hands", () => {
     const hands: PersonRow[] = [];
     for (let d = day; d < day + 5; d++) hands.push(...harvestDay(realm, store, start, d, rowsAt(store, start)));
     expect(hands.length).toBeGreaterThan(0);
+    payHires(realm, store, day + 5);
     expect(fac.wealth).toBeLessThan(wealth);
     for (const h of hands) expect(h.faction).toBeNull();
     expect(hiredAs(store, hands[0]!.id, day + 4)).toMatch(/^harvest hand/);

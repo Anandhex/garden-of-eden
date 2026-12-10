@@ -48,7 +48,7 @@ export function pastHands(store: Pick<WorldStore, "records">, employer: string):
  * Take on `n` hands from `pool` for `days` (those who worked for the employer before first, the rest by the stream), write their hires
  * and pay the guild's share. Returns the hands.
  */
-export function hire(realm: Realm, store: Pick<WorldStore, "records">, o: { employer: PersonRow; inst: string | null; role: string; pool: readonly PersonRow[]; n: number; days: number; day: number; why: string; rng: Rng; site: string }): PersonRow[] {
+export function hire(realm: Realm, store: Pick<WorldStore, "records">, o: { employer: PersonRow; inst: string | null; role: string; pool: readonly PersonRow[]; n: number; days: number; day: number; why: string; rng: Rng; site: string; now?: boolean }): PersonRow[] {
   if (o.n <= 0 || o.pool.length === 0) return [];
   const known = new Set(pastHands(store, o.employer.id));
   const pool = [...o.pool];
@@ -61,16 +61,50 @@ export function hire(realm: Realm, store: Pick<WorldStore, "records">, o: { empl
   let paidTo: number | undefined;
   const fac = o.inst?.startsWith("f:") ? realm.factions[o.inst.slice(2)] : undefined;
   const place = o.inst?.startsWith("s:") ? realm.settlements[o.inst.slice(2)] : undefined;
-  if ((fac && fac.dissolved === undefined) || place) {
-    const owed = HAND_WAGE * taken.length * Math.max(1, o.days);
-    const paid = sink(realm, o.inst! as `f:${string}`, owed, `wages for ${taken.length} hired hand${taken.length === 1 ? "" : "s"}`, undefined, o.day);
+  const owed = HAND_WAGE * taken.length * Math.max(1, o.days);
+  const payer = taken.length > 0 && ((fac && fac.dissolved === undefined) || place);
+  if (payer && o.now) {
+    const paid = sink(realm, o.inst! as `f:${string}`, owed, wagesWhy(taken.length), undefined, o.day);
     if (paid < owed) paidTo = o.day + Math.floor(paid / (HAND_WAGE * taken.length));
+  } else if (payer) {
+    // Hired in a place's own day: the wages are paid in the realm's next morning (`payHires`), in id order, so a place worked out later
+    // (lazy) pays the same coin in the same order as one that ran daily.
+    store.records.put<HirePay>({ id: `hirepay:${o.day}:${o.site}:${taken[0]!.id}`, kind: "hire-pay", site: o.site, a: null, b: o.employer.id, data: { inst: o.inst!, owed, hands: taken.map((r) => r.id) }, since: o.day, status: "open", ended: null });
   }
   for (const r of taken) {
     store.records.put<HireData>({ id: `hire:${o.day}:${r.id}`, kind: "hire", site: o.site, a: r.id, b: o.employer.id, data: { role: o.role, inst: o.inst, wage: HAND_WAGE, until, why: o.why, employerName: o.employer.name, ...(paidTo !== undefined ? { paidTo } : {}) }, since: o.day, status: "open", ended: null });
   }
   if (taken.length > 0) tally(realm, "hands_hired", taken.length);
   return taken;
+}
+
+/** Wages owed for hands taken on in a place's own day, paid in the realm's next morning. */
+export interface HirePay {
+  inst: string;
+  owed: number;
+  hands: string[];
+}
+
+const wagesWhy = (n: number): string => `wages for ${n} hired hand${n === 1 ? "" : "s"}`;
+
+/**
+ * The realm's morning (officesDay): wages for hands hired in places' days are paid, in id order. A guild or treasury that cannot pay the
+ * whole contract pays what it has, and the hands' wages run out that much sooner (`paidTo`: they quit the day after, `endHires`).
+ */
+export function payHires(realm: Realm, store: Pick<WorldStore, "records">, day: number): number {
+  let n = 0;
+  for (const p of store.records.list<HirePay>("hire-pay")) {
+    store.records.remove(p.id);
+    const fac = p.data.inst.startsWith("f:") ? realm.factions[p.data.inst.slice(2)] : undefined;
+    const place = p.data.inst.startsWith("s:") ? realm.settlements[p.data.inst.slice(2)] : undefined;
+    if (!(fac && fac.dissolved === undefined) && !place) continue;
+    const paid = sink(realm, p.data.inst as `f:${string}`, p.data.owed, wagesWhy(p.data.hands.length), undefined, day);
+    n++;
+    if (paid >= p.data.owed) continue;
+    const paidTo = p.since + Math.floor(paid / (HAND_WAGE * p.data.hands.length));
+    for (const h of p.data.hands) if (store.records.has(`hire:${p.since}:${h}`)) store.records.patch<HireData>(`hire:${p.since}:${h}`, { data: { paidTo } });
+  }
+  return n;
 }
 
 /** Hires at a place whose work is over are ended (done). */

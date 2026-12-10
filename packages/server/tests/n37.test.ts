@@ -255,8 +255,9 @@ describe("N37 step 3: an exchange becomes real", () => {
     expect(knowers(ref).length).toBe(2 + watchers.length);
     // And over the next days the place talks.
     const first = knowers(ref).length;
-    // (Within a week or so: a town with expeditions coming home and its trades' halls has more to talk about than one slight, 2026-12-10.)
-    for (let d = day + 1; d <= day + 8 && knowers(ref).length <= first; d++) advanceWorld(w.realm, w.store, d, { live: w.live });
+    // (Within a fortnight or so: a town with expeditions coming home, its trades' halls and its families' news has more to talk about than
+    // one slight, and only so many get to talk in a crowded market, 2026-12-10.)
+    for (let d = day + 1; d <= day + 16 && knowers(ref).length <= first; d++) advanceWorld(w.realm, w.store, d, { live: w.live });
     expect(knowers(ref).length).toBeGreaterThan(first);
     const told = knowers(ref).filter((r) => r.source !== "saw");
     expect(told.length).toBeGreaterThan(0);

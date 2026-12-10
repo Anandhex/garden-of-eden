@@ -17,7 +17,7 @@ export function apprenticesDay(realm: Realm, store: WorldStore, site: string, ro
   for (const fac of hallsHere(realm, site, "smiths")) {
     const role = roleFor(fac, "apprentice");
     if (!role) continue;
-    const cap = hallCap(realm, site, role);
+    const cap = hallCap(realm, site, role, rows.filter((r) => r.death === null).length);
     const masterOf = (r: PersonRow) => (r.master_id ? byId.get(r.master_id) : undefined);
     const ofGuild = (m: PersonRow | undefined) => !!m && m.faction === fac.id && m.death === null && roleFor(fac, m.job)?.id === "master";
     const apprentices = rows.filter((r) => r.job === "apprentice" && r.death === null && r.persona === null && ofGuild(masterOf(r)));

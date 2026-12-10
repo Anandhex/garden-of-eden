@@ -34,6 +34,8 @@ export function hateOn(store: Pick<WorldStore, "social">, who: string, against: 
 
 /** Add a wrong. Merges into the lightest open grievance when the pair already has the most they keep. */
 export function addGrievance(store: Pick<WorldStore, "social">, g: { who: string; against: string; cause: string; weight: number; day: number }): GrievanceRow | null {
+  // Chatter off (N37): no feelings are kept at all, whoever would have written one (a war's mourners, a crown's quarrel, a cheat at dice).
+  if (!config.chatter) return null;
   const weight = Math.max(0, Math.min(1, Math.round(g.weight * 100) / 100));
   if (weight <= 0) return null;
   const open = store.social.openBetween(g.who, g.against);
