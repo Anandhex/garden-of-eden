@@ -196,10 +196,10 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
       const behind = catchUp(ctx, id, day - 1);
       // What the place's day makes is named by the place (ids.ts), as it is when a lazy place's day is worked out later.
       inSiteDay(id, day, () => {
-        const step = stepSite(ctx, id, day);
+        const step = timed("people.step", () => stepSite(ctx, id, day));
         result.steps.push(...behind, step);
-        riseDay(ctx, step, day);
-        reviewDay(ctx, step, day);
+        timed("people.rise", () => riseDay(ctx, step, day));
+        timed("people.review", () => reviewDay(ctx, step, day));
         // The place the player is watching talks and quarrels hour by hour as the day passes (town.ts), not all at once.
         chatterDay(ctx, step, day, { hourly: watched.has(id) });
         gossipDay(ctx, step, day, { hourly: watched.has(id) });
@@ -207,13 +207,13 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
         // Games at the inn, contest days (N41): the watched place's tables are played by the hour.
         leisureDay(ctx, step, day, { hourly: watched.has(id) });
         // What the day's dead held passes to their kin or their killer (N43).
-        inheritDay(ctx, step, day);
+        timed("people.inherit", () => inheritDay(ctx, step, day));
         // The fields outside the place (N26G): sown, worked, damaged and reaped by its people; the harvest is its food.
         if (config.fields) timed("fields.day", () => fieldsDay(realm, store, id, day));
         // The crimes seen today are judged by the place's head (N26J).
-        justiceDay(realm, store, id, day);
+        timed("people.justice", () => justiceDay(realm, store, id, day));
         // Those whose class no longer fits their quarter move when a house is free (N26H).
-        rehouse(realm, store, id, day);
+        timed("people.rehouse", () => rehouse(realm, store, id, day));
         // Its graves (N31).
         marksSiteDay(realm, store, id, day);
         ambitionDay(ctx, step, day);

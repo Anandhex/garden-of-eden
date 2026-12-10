@@ -233,7 +233,7 @@ export class WorldStore {
       for (const c of e.causedBy) if (c && c !== e.id) this.causeRow.run(e.id, c);
     }
     // N80: the people it happened to remember it (and their nearest kin, and what it does to them).
-    if (!again) rememberLifeEvent(this, e);
+    if (!again) timed("memory.remember", () => rememberLifeEvent(this, e));
   }
 
   /** N20: what an event was caused by, and what it caused (event ids, or other refs a cause may be: a feud, a secret). */

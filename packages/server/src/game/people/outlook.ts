@@ -1,6 +1,7 @@
 import { monthDue, monthlyReview, MONTH_DAYS, SHOCK_MEMORY } from "./memories.js";
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
+import { timed } from "../../metrics/timing.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { seedFrom, streamFor } from "../dice.js";
 import { KEEP_DAYS, NEUTRAL_DAY, type SiteDay } from "./conditions.js";
@@ -298,12 +299,14 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
   // N80: once a month each person looks back over their memory book (who they are moves, old memories fold into a chapter); a shock
   // brings the look forward to the next night (yesterday's: today's are still being written by places whose day runs after this one).
   // Talkers too (their rows), beside the model's own reviews of them.
-  const shocked = ctx.store.book.shockedOn(day - 1, SHOCK_MEMORY);
-  for (const row of people.loadSite(step.site, "full") as PersonRow[]) {
-    if (row.death !== null) continue;
-    if (monthDue(row.id, day, monthOffsetOf)) monthlyReview(ctx.store, row.id, day);
-    else if (shocked.has(row.id)) monthlyReview(ctx.store, row.id, day, true);
-  }
+  timed("memory.month", () => {
+    const shocked = ctx.store.book.shockedOn(day - 1, SHOCK_MEMORY);
+    for (const row of people.loadSite(step.site, "full") as PersonRow[]) {
+      if (row.death !== null) continue;
+      if (monthDue(row.id, day, monthOffsetOf)) monthlyReview(ctx.store, row.id, day);
+      else if (shocked.has(row.id)) monthlyReview(ctx.store, row.id, day, true);
+    }
+  });
   return done;
 }
 
