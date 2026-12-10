@@ -7,6 +7,7 @@ import { tally } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { ERRAND_JOB } from "./model.js";
 import { PAY_FLOOR } from "./rank.js";
+import { packsNear } from "../realm/packIndex.js";
 
 /**
  * Errands: the small, low-grade work every place has, so a board is never only beasts, dungeons and disasters. A young adventurer
@@ -42,7 +43,7 @@ export const ERRAND = {
 export const ERRANDS: readonly ErrandWhat[] = ["vermin", "haul", "patrol"];
 
 /** Beasts close to the place (a pack of two or more near it). */
-export const beastsNear = (realm: Realm, site: string): boolean => Object.values(realm.packs).some((p) => p.near === site && p.count >= 2);
+export const beastsNear = (realm: Realm, site: string): boolean => packsNear(realm, site).some((p) => p.count >= 2);
 
 /** An errand's grade. */
 export function errandTier(what: ErrandWhat, danger: boolean): ItemTier {

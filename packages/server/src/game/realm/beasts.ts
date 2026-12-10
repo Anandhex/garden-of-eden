@@ -9,6 +9,7 @@ import { realmNews, tally } from "./log.js";
 import { crowdStore } from "./crowd.js";
 import { beastName, plural } from "./names.js";
 import type { Figure, Pack, Realm } from "./types.js";
+import { forgetPacks } from "./packIndex.js";
 
 /**
  * Pack beasts as rows (N26F decision 14). The realm's pack rules (wilds.ts) still work in numbers, a day at a time and
@@ -35,10 +36,10 @@ export const BEAST_MENDS = 0.25;
 // ---- The log the realm writes ----
 
 /** Young born into a pack. */
-export function bear(p: Pack, n: number, day: number): void {
+export function bear(p: Pack, n: number, day: number, how: "born" | "joined" = "born"): void {
   if (n <= 0) return;
   p.count += n;
-  (p.log ??= []).push({ day, born: n, how: "born" });
+  (p.log ??= []).push({ day, born: n, how });
 }
 
 /** Beasts lost from a pack, and how ("starved", "hunted by Hal", "killed in the attack on Ashby"). */
@@ -58,11 +59,11 @@ export function tookLife(p: Pack, day: number, victim: { who: string; name: stri
 
 const sexOf = (rng: Rng): "f" | "m" => (rng() < 0.5 ? "f" : "m");
 
-function newRow(p: Pack, id: string, age: number, day: number, rng: Rng, mother: string | null): BeastRow {
-  const def = speciesOf(p.species);
+function newRow(p: Pack, id: string, age: number, day: number, rng: Rng, mother: string | null, species = p.species): BeastRow {
+  const def = speciesOf(species);
   const tier = p.tier as Tier;
   const life = createLife(def, age, tier, day, TIERS[Math.min(tierIndex(def.maxTier), tierIndex(tier) + (rng() < 0.3 ? 1 : 0))]!);
-  return { id, pack: p.id, species: p.species, sex: sexOf(rng), born: life.bornOnDay, mother, life: JSON.stringify(life), wounds: JSON.stringify({ hp: 1, scars: [], survived: 0 }), wins: 0, kills: "[]", figure: null, died: null, died_how: null, died_by: null };
+  return { id, pack: p.id, species, sex: sexOf(rng), born: life.bornOnDay, mother, life: JSON.stringify(life), wounds: JSON.stringify({ hp: 1, scars: [], survived: 0 }), wins: 0, kills: "[]", figure: null, died: null, died_how: null, died_by: null };
 }
 
 export const lifeOfRow = (b: BeastRow): Life => JSON.parse(b.life) as Life;
@@ -76,8 +77,10 @@ export function seedPack(store: BeastStore, realm: Realm, p: Pack, day: number):
   const def = speciesOf(p.species);
   const alpha = p.alpha ? realm.figures[p.alpha] : undefined;
   for (let i = 0; i < p.count; i++) {
-    const age = i === 0 && alpha ? Math.max(def.adultAge, Math.min(def.elderAge, Math.floor((day - alpha.life.bornOnDay) / config.daysPerYear))) : Math.floor(rng() * def.elderAge);
-    const row = newRow(p, `b-${p.id}-${i + 1}`, age, day, rng, null);
+    // A band led by another people (N79: a hobgoblin over goblins) has its chief as its first row, grown.
+    const chief = i === 0 && p.chief ? speciesOf(p.chief) : undefined;
+    const age = i === 0 && alpha ? Math.max(def.adultAge, Math.min(def.elderAge, Math.floor((day - alpha.life.bornOnDay) / config.daysPerYear))) : chief ? chief.adultAge + Math.floor(rng() * Math.max(1, chief.elderAge - chief.adultAge)) : Math.floor(rng() * def.elderAge);
+    const row = newRow(p, `b-${p.id}-${i + 1}`, age, day, rng, null, i === 0 && p.chief ? p.chief : p.species);
     if (i === 0 && alpha?.alive) {
       row.figure = alpha.id;
       row.life = JSON.stringify(alpha.life);
@@ -118,8 +121,14 @@ export function syncBeasts(realm: Realm, store: BeastStore, day: number): string
     const rng = streamFor(realm.seed, "beasts-day", p.id, day);
     const log = p.log ?? [];
     delete p.log;
+    // A band of the wild (N79) with nothing new is looked over once a week, not daily: a thousand of them, and nothing to mend.
+    if (p.cell !== undefined && log.length === 0 && (day + p.id.length) % 7 !== 0 && store.livingCount(p.id) === p.count) continue;
     for (const e of log) {
-      if (e.born) {
+      if (e.born && e.how === "joined") {
+        // Grown members who came from the band's home (N79): not young, and with no mother in the band.
+        const def = speciesOf(p.species);
+        for (let i = 0; i < e.born; i++) store.add(newRow(p, nextId(store, p), def.adultAge + Math.floor(rng() * Math.max(1, def.elderAge - def.adultAge)), day, rng, null));
+      } else if (e.born) {
         const mothers = store.living(p.id).filter((b) => b.sex === "f" && grown(b, day));
         for (let i = 0; i < e.born; i++) {
           const mother = mothers.length > 0 ? mothers[Math.floor(rng() * mothers.length)]!.id : null;
@@ -159,9 +168,11 @@ export function syncBeasts(realm: Realm, store: BeastStore, day: number): string
     }
     // Wounds mend; the very old are known by name; a pack with no leader gets one.
     for (const b of living) {
-      const w = woundsOf(b);
-      if (w.hp < 1) store.update(b.id, { wounds: JSON.stringify({ ...w, hp: Math.min(1, w.hp + BEAST_MENDS) }) });
-      out.push(...maybeRise(realm, store, p, b.id, day, rng));
+      if (!b.wounds.startsWith('{"hp":1,')) {
+        const w = woundsOf(b);
+        if (w.hp < 1) store.update(b.id, { wounds: JSON.stringify({ ...w, hp: Math.min(1, w.hp + BEAST_MENDS) }) });
+      }
+      if (!b.figure) out.push(...maybeRise(realm, store, p, b.id, day, rng));
     }
     if (p.alpha && !realm.figures[p.alpha]?.alive) {
       p.alpha = null;
@@ -190,6 +201,8 @@ export function remember(realm: Realm, store: BeastStore, p: Pack, b: BeastRow, 
 
 /** Why a beast would be named now, or null. */
 function riseReason(b: BeastRow, day: number): string | null {
+  // Most beasts have no kills, wins or fights behind them: only their age can name them (no JSON read for those).
+  if (b.kills === "[]" && b.wins < BEAST_NAMED_AFTER_WINS && b.wounds.startsWith('{"hp":1,"scars":[],"survived":0')) return ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE ? "lived to a great age" : null;
   const kills = killsOf(b);
   if (kills.length > 0) return `the ${speciesOf(b.species).name.replace(/^an? /, "")} that took ${kills[0]!.name}`;
   if (b.wins >= BEAST_NAMED_AFTER_WINS) return `won ${b.wins} fights`;
@@ -255,6 +268,12 @@ export function beastFromPack(realm: Realm, rng: Rng, packOrSide: Pack | { pack?
     .filter((x) => !x.figure && grown(x, day))
     .sort((x, y) => tierIndex(lifeOfRow(y).tier) - tierIndex(lifeOfRow(x).tier) || y.wins - x.wins || x.born - y.born || (x.id < y.id ? -1 : 1))[0];
   if (!b) return null;
+  return figureFromRow(realm, store, b, how, day, rng);
+}
+
+/** A beast row known by name from now on: a figure made from it (its life, its age, its sex), with the deed that named it. */
+export function figureFromRow(realm: Realm, store: BeastStore, b: BeastRow, how: string, day: number, rng: Rng): Figure {
+  if (b.figure && realm.figures[b.figure]) return realm.figures[b.figure]!;
   const life = lifeOfRow(b);
   const fig = makeFigure(realm, rng, { role: "beast", home: null, tier: life.tier as Tier, age: ageOfRow(b, day), species: b.species, renown: 20, rose: `beast:${b.id}`, name: `${beastName(rng, b.species, takenNames(realm))} ${epithetOf(b, day)}`, wealth: 0, gender: b.sex === "f" ? "female" : "male" }, day, `fig-${b.id}`);
   fig.life = structuredClone(life) as Figure["life"];
@@ -304,6 +323,7 @@ function maybeSplit(realm: Realm, store: BeastStore, p: Pack, day: number, rng: 
   const n = Math.max(2, Math.floor(living.length / 3));
   const going = [second, ...living.filter((b) => b.id !== second.id && b.figure !== p.alpha).slice(0, n - 1)];
   realm.packs[id] = { id, species: p.species, near: to.id, count: going.length, cap: p.cap, tier: p.tier, alpha: second.figure, bounty: 0 };
+  forgetPacks(realm);
   for (const b of going) store.update(b.id, { pack: id });
   p.count -= going.length;
   tally(realm, "packs_split");

@@ -12,6 +12,7 @@ import { ecologyOf } from "../src/game/ecology/model.js";
 import { playerTake } from "../src/game/ecology/step.js";
 import { cellsOfRegion, fishIn, HERD_GROUPS, herdsIn, wildCounts, watersIn } from "../src/game/wild/herds.js";
 import { peekWild, type WildState } from "../src/game/wild/state.js";
+import { bandCounts, bandsList } from "../src/game/wild/bands.js";
 import type { Realm } from "../src/game/realm/types.js";
 
 /**
@@ -159,6 +160,46 @@ describe("N79 step 2: herds and waters", () => {
     for (const e of hunted) {
       const h = st.herds[e.ref];
       if (h) expect(st.cells[h.cell]!.region).toBe(e.by);
+    }
+  });
+});
+
+describe("N79 step 3: bands", () => {
+  it("places named bands of every kind that can live on the map, with chiefs for led kinds, on every seed", () => {
+    const bandKinds = kindsList().filter((k) => k.tracked === "band");
+    for (const seed of SEEDS) {
+      const realm = generateRealm(seed, 1);
+      advanceRealm(realm, 3);
+      const st = peekWild(realm)!;
+      const counts = bandCounts(realm);
+      expect(counts.wolf?.bands ?? 0, `seed ${seed} wolves`).toBeGreaterThan(50);
+      expect(counts.bear?.bands ?? 0, `seed ${seed} bears`).toBeGreaterThan(50);
+      for (const k of bandKinds) {
+        if (!Object.values(st.cells).some((c) => canLive(k, c))) continue;
+        if (k.needs?.includes("barrow")) continue;
+        expect(counts[k.id]?.bands ?? 0, `seed ${seed} ${k.id}`).toBeGreaterThan(0);
+      }
+      const led = new Set<string>();
+      for (const p of bandsList(realm)) {
+        expect(st.cells[p.cell!], `${p.id} cell`).toBeTruthy();
+        expect(roster()[p.kind!], `${p.id} kind`).toBeTruthy();
+        if (p.chief) led.add(p.kind!);
+      }
+      // Kinds with a chief have some bands big enough to be led by one.
+      for (const k of bandKinds) if (k.roles?.chief && (counts[k.id]?.members ?? 0) >= 10) expect(led.has(k.id), `seed ${seed} ${k.id} led`).toBe(true);
+    }
+  });
+
+  it("bands live, breed and die over a year without running away", () => {
+    const realm = generateRealm(1, 1);
+    advanceRealm(realm, 3);
+    const start = bandCounts(realm);
+    advanceRealm(realm, 3 + 48);
+    const end = bandCounts(realm);
+    for (const [k, v] of Object.entries(start)) {
+      if (v.members < 30) continue;
+      expect(end[k]?.members ?? 0, `${k} kept`).toBeGreaterThan(v.members * 0.2);
+      expect(end[k]?.members ?? 0, `${k} bounded`).toBeLessThan(v.members * 4);
     }
   });
 });

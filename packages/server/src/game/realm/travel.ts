@@ -16,6 +16,7 @@ import { gangSide } from "./military.js";
 import type { Realm } from "./types.js";
 import { packSide, playerPower } from "./wilds.js";
 import { gangMembers } from "./who.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * Travel (N14): the player walks the realm's roads. Where they are is
@@ -97,7 +98,7 @@ export function dangersOn(realm: Realm, r: Route): string[] {
   const out = new Set<string>();
   for (const id of r.path.slice(1)) {
     const s = realm.settlements[id]!;
-    for (const p of Object.values(realm.packs)) if (p.near === id && p.count >= p.cap * 0.6) out.add(`${plural(p.species)} near ${s.name}`);
+    for (const p of packsNear(realm, id)) if (p.count >= p.cap * 0.6) out.add(`${plural(p.species)} near ${s.name}`);
     for (const g of gangsNear(realm, id)) out.add(`${g.name} near ${s.name}`);
     if (atWar(realm, s)) out.add(`war at ${s.name}`);
   }

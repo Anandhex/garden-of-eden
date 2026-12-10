@@ -23,6 +23,7 @@ import { memberCount } from "../office/members.js";
 import { policyAt } from "./policy.js";
 import { dayLog } from "./directorDay.js";
 import { faithPushes } from "../faith/life.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * An active director (N13.8). The nightly chronicle (N12) only reacts; this one
@@ -131,7 +132,7 @@ function nearestTown(realm: Realm, s: Settlement): Settlement | undefined {
 function pushesOf(realm: Realm, s: Settlement, day: number, _rng: Rng, out: Candidate[]): void {
   if (s.fallen || s.kind === "hamlet") return;
   // A guild opens a hall where its trade is wanted: adventurers near danger, merchants at a busy market.
-  const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 50) || Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.6);
+  const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 50) || packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.6);
   for (const fac of Object.values(realm.factions).sort((a, b) => a.id.localeCompare(b.id))) {
     if (fac.dissolved !== undefined || fac.charter || fac.kind !== "guild" || fac.branches.includes(s.id) || fac.seat === s.id || fac.wealth < HALL_COST * 1.5) continue;
     const wanted = fac.trade === "adventurers" ? danger : fac.trade === "merchants" ? (s.buildings.market ?? 0) >= 1 && s.prosperity > 50 : false;
@@ -243,12 +244,12 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
       } });
     }
     // Danger nearby and no adventurers to meet it.
-    const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 60) || Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.7);
+    const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 60) || packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7);
     const advNear = within(realm, s.id, 2, (f) => f.trade === "adventurers");
     // N72: a village in danger counts too (its guild sits in the nearest town), and the worse the danger the likelier.
     const seatFor = s.kind === "town" || s.kind === "city" ? s : (s.kind === "village" || s.kind === "hamlet") && danger ? nearestTown(realm, s) : undefined;
     if (danger && !advNear && seatFor && !within(realm, seatFor.id, 1, (f) => f.trade === "adventurers") && !charterFailedLately(realm, seatFor.id, "adventurers", day)) {
-      const worst = Math.max(0, ...Object.values(realm.dungeons).filter((d) => d.near === s.id).map((d) => d.danger), ...Object.values(realm.packs).filter((p) => p.near === s.id).map((p) => (100 * p.count) / Math.max(1, p.cap)));
+      const worst = Math.max(0, ...Object.values(realm.dungeons).filter((d) => d.near === s.id).map((d) => d.danger), ...packsNear(realm, s.id).map((p) => (100 * p.count) / Math.max(1, p.cap)));
       const seat = seatFor;
       out.push({ kind: "found_guild", target: seat.id, reason: seat === s ? `monsters near ${s.name} and no adventurers within reach` : `monsters near ${s.name} and no adventurers within reach of it or ${seat.name}`, score: 4 + worst / 25, run: () => {
         const f = founderFor(realm, seat, rng, day, (x) => (x.role === "adventurer" || x.role === "hunter" ? 1 : 0) * (0.5 + x.bravery), "adventurer", ["adventurer", "hunter", "sellsword", "guard"]);
@@ -301,7 +302,7 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     // Beasts or a dungeon too full: whoever can pay puts up a bounty.
     // N72: a place that has been quiet a while puts one up sooner (work for its adventurers).
     const restless = quietDays(realm, s.id, day) >= 4;
-    for (const p of Object.values(realm.packs).filter((x) => x.near === s.id && x.count >= x.cap * (restless ? 0.5 : 0.7) && x.bounty === 0)) {
+    for (const p of packsNear(realm, s.id).filter((x) => x.count >= x.cap * (restless ? 0.5 : 0.7) && x.bounty === 0)) {
       out.push({ kind: "bounty", target: p.id, reason: `the ${plural(p.species)} near ${s.name} are too many`, score: 4 + p.count / p.cap, run: () => {
         if (Math.min(Math.round(s.treasury * 0.2), 400) < 40) return false;
         const amount = putUp(realm, `s:${s.id}`, Math.min(Math.round(s.treasury * 0.2), 400), `pack ${p.id}`, day);
@@ -438,7 +439,7 @@ export function needsOf(realm: Realm, site: string, day: number, opts: { opening
   const s = realm.settlements[site];
   if (!s) return [];
   const out: Array<{ need: Need; why: string }> = [];
-  const pack = Object.values(realm.packs).find((p) => p.near === site);
+  const pack = packsNear(realm, site)[0];
   if (pack && (pack.count >= pack.cap * 0.6 || (opts.opening && pack.count >= 2))) out.push({ need: "beasts", why: `the ${plural(pack.species)} in the woods are ${pack.count >= pack.cap * 0.6 ? "breeding" : "troubling the flocks"} (${pack.count} of them)` });
   if (s.lastRaided !== undefined && day - s.lastRaided <= 6) out.push({ need: "raiders", why: `raiders hit ${s.name}` });
   if (s.project?.building === "walls" || (s.lastRaided !== undefined && day - s.lastRaided <= 12 && (s.buildings.walls ?? 0) < 2)) out.push({ need: "walls", why: `${s.name} is putting up walls` });

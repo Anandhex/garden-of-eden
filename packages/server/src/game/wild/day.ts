@@ -3,6 +3,7 @@ import { hasLand, peekEcology } from "../ecology/model.js";
 import type { Realm } from "../realm/types.js";
 import { homeCell, makeCells } from "./cells.js";
 import { dropIndex, ensureWildRegions, herdsDay, makeHerds, makeWaters } from "./herds.js";
+import { bandsDay, bandsOf, forgetRanges, makeBands } from "./bands.js";
 import { note, peekWild, type WildState } from "./state.js";
 
 /**
@@ -33,6 +34,8 @@ export function wildDay(realm: Realm, day: number, opts: WildOptions = {}): void
   ensureWildRegions(realm, st);
   if (st.herdsMade === undefined) makeHerds(realm, st, day);
   else herdsDay(realm, st, day);
+  if (bandsOf(st).made === undefined) makeBands(realm, st, day);
+  else bandsDay(realm, st, day);
 }
 
 /**
@@ -60,6 +63,7 @@ function adoptPlaces(realm: Realm, st: WildState, day: number): void {
   }
   if (!changed) return;
   dropIndex(st);
+  forgetRanges();
   // The settled cells' waters, empty until the place's fish are counted into them.
   for (const c of Object.values(st.cells)) if (c.owner && c.waters.length > 0 && !Object.values(st.waters).some((w) => w.cell === c.id)) makeWaters(st, c.region, [c], 0);
 }

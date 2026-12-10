@@ -15,6 +15,7 @@ import { lawLines } from "../realm/laws.js";
 import { ruleLine } from "../rule/words.js";
 import { peekExplore } from "../explore/model.js";
 import { hearOfBorder, hearOfDungeon, hearOfPerson, hearOfPlace, learnOfPerson, placeNews, placesOf, unheardNew, type PlaceSeen } from "./model.js";
+import { packsNear } from "../realm/packIndex.js";
 
 /**
  * The player's knowledge of places and people kept up (N65 steps 3–5), in code, from what the player meets:
@@ -60,7 +61,7 @@ export function seeOf(realm: Realm, site: string, day: number): PlaceSeen | null
   if (!s) return null;
   const head = s.leader ? realm.figures[s.leader] : undefined;
   const dangers: string[] = [];
-  for (const pk of Object.values(realm.packs)) if (pk.near === site && pk.count > 0) dangers.push(`${pk.species.replace(/_/g, " ")}s about (${pk.count})`);
+  for (const pk of packsNear(realm, site)) if (pk.count > 0) dangers.push(`${pk.species.replace(/_/g, " ")}s about (${pk.count})`);
   for (const f of Object.values(realm.factions)) if (!f.dissolved && f.kind === "gang" && f.seat === site) dangers.push(`${f.name} keep a hideout near`);
   const ob = outbreakAt(realm, site);
   if (ob) dangers.push("sickness in the town");
