@@ -242,12 +242,14 @@ describe("N12 done when: 30 simulated days", () => {
   it("the chronicle's lore always passes the invented-name check, and every director quest is checkable", async () => {
     const names = ["Brena Ashford", "Old Pell", "Corporal Hale", "Rook"];
     // A director that tries everything, good and bad.
+    // (An unknown item is asked for on every third call, so one reaches the item check whatever the days bring: a call whose giver
+    // was not part of the event is turned away before its item is looked at, 2026-12-10.)
     const llm = new Director((prompt, n) => {
       const who = names.find((x) => prompt.split("\n")[0]!.includes(x)) ?? "Old Pell";
       const bad = n % 3 === 0;
       return [
         { name: "add_news", arguments: { id: `day_news_${n}`, text: bad ? `Sir Bastion of Kell came to see ${who}.` : `Folk talk of what happened with ${who} (${n}).` } },
-        { name: "propose_quest", arguments: { giver: who, title: `Help for ${who}`, description: "Something needs doing after what happened.", goal: n % 2 ? "deliver" : "defeat", item: n % 5 === 0 ? "unicorn horn" : "wild herbs", creature: "wolf", qty: 1 + (n % 3) } },
+        { name: "propose_quest", arguments: { giver: who, title: `Help for ${who}`, description: "Something needs doing after what happened.", goal: n % 2 ? "deliver" : "defeat", item: n % 3 === 1 ? "unicorn horn" : "wild herbs", creature: "wolf", qty: 1 + (n % 3) } },
         { name: "propose_trait_shift", arguments: { npc: who, trait: "bravery", direction: "up", reason: "it changed them" } },
       ];
     });
