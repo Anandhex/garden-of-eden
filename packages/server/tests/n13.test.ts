@@ -150,6 +150,14 @@ describe("N13.2 prosperity, building and moving", () => {
     const r = fresh();
     const v = Object.values(r.settlements).find((s) => s.kind === "village" && s.id !== startOf(r))!;
     v.population = 500;
+    // A village becomes a town only once it has a ring of defences and a market (N91): without them it waits.
+    v.buildings.market = 0;
+    delete v.works;
+    economyDay(r, 2, seededRng(3));
+    expect(v.kind).toBe("village");
+    expect(v.works?.waiting).toBeDefined();
+    v.buildings.market = 1;
+    v.works = { fear: 0, palisade: 100, ring: 500 };
     economyDay(r, 2, seededRng(3));
     expect(v.kind).toBe("town");
     const poor = Object.values(r.settlements).find((s) => s.kind === "village" && s.id !== startOf(r) && neighbours(r, s.id).length > 0)!;
