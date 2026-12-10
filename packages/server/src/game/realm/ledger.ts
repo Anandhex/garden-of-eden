@@ -165,6 +165,15 @@ export function fromTransit(realm: Realm, to: Holder, amount: number, day = real
   return n;
 }
 
+/** Held coin (a bounty, a hoard) that nobody will ever claim, gone out of the realm's books. Returns what went. */
+export function lapse(realm: Realm, amount: number, why: string, day = realm.day): number {
+  const n = Math.floor(amount);
+  if (n <= 0) return 0;
+  bookOf(realm).sunk += n;
+  write(realm, { day, from: `bounty:${why}`, to: "sink", amount: n, why });
+  return n;
+}
+
 /** All the realm's coin: treasuries, faction coffers, figures' purses (the dead's too, until it's handed on), and tax on the road. */
 export function totalCoin(realm: Realm): number {
   let n = 0;
@@ -172,7 +181,11 @@ export function totalCoin(realm: Realm): number {
   for (const f of Object.values(realm.factions)) n += f.wealth;
   for (const f of Object.values(realm.figures)) n += f.wealth;
   for (const t of realm.transit) n += t.amount;
-  for (const p of Object.values(realm.packs)) n += p.bounty;
+  for (const p of Object.values(realm.packs)) {
+    n += p.bounty;
+    // What a band carried off in a raid (N79, wild/raids.ts): held at its lair until it goes back.
+    for (const x of Object.values(p.loot ?? {})) n += x;
+  }
   for (const d of Object.values(realm.dungeons)) n += d.bounty;
   for (const s of Object.values(realm.settlements)) n += s.stores?.coin ?? 0;
   return n;
