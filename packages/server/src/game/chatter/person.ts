@@ -24,6 +24,12 @@ export interface Temper {
 
 export const rankOf = (row: Pick<PersonRow, "cls">): number => CLASS_RANK[row.cls as SocialClass] ?? 2;
 
+/** A person's temperament as it was before life moved it: the id's (N80 stores it on the row the first time it moves). */
+export function bornTemper(row: Pick<PersonRow, "id" | "cls">): { temper: number; pride: number; forgiveness: number; honesty: number } {
+  const h = idTemper(row.id);
+  return { temper: h.temper, pride: Math.min(1, 0.55 * h.pride + 0.07 * rankOf(row)), forgiveness: h.forgive, honesty: h.honest };
+}
+
 /** The parts of a temper that come from the id alone, hashed once per person (the same numbers every time). */
 const byId = new Map<string, { pride: number; temper: number; forgive: number; honest: number }>();
 function idTemper(id: string) {
@@ -40,13 +46,14 @@ export function temperOf(row: Pick<PersonRow, "id" | "cls" | "traits" | "outlook
   const t = traitsOfRow(row);
   const h = idTemper(row.id);
   // Station breeds pride: a noble is proud before they are anything else.
-  const pride = Math.min(1, 0.55 * h.pride + 0.07 * rank);
+  const pride = t.pride ?? Math.min(1, 0.55 * h.pride + 0.07 * rank);
   return {
     rank,
-    temper: h.temper,
+    // N80: once life has moved them, they are kept on the row (game/people/drift.ts).
+    temper: t.temper ?? h.temper,
     pride,
-    forgiveness: h.forgive,
-    honesty: h.honest,
+    forgiveness: t.forgiveness ?? h.forgive,
+    honesty: t.honesty ?? h.honest,
     bravery: t.bravery,
     greed: t.greed,
     mood: moodOf(row),
