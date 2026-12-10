@@ -8,13 +8,13 @@ import { realmNews, tally } from "../realm/log.js";
 import { placeName } from "../realm/names.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { roadDataOf } from "../road/generateRoads.js";
-import { dailyChance } from "../weather.js";
+import { dailyChance, perDay } from "../weather.js";
 import { tileOf, TILES_PER_UNIT } from "@garden-of-eden/shared";
 import { breakAway } from "../realm/politics.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { dungeonName } from "../realm/names.js";
-import { exploreOf, FIND_TERRAIN, FIND_WORDS, type ExploreState, type Find, type FindKind } from "./model.js";
+import { exploreOf, FIND_TERRAIN, FIND_WORDS, type Expedition, type ExploreState, type Find, type FindKind } from "./model.js";
 
 /**
  * Exploration, roads and new settlements (N63), the realm's day, run by society/day.ts:
@@ -31,12 +31,22 @@ import { exploreOf, FIND_TERRAIN, FIND_WORDS, type ExploreState, type Find, type
  *    liege, and a road joins them. The rest of the map is not moved: places founded in play are laid out after the first ones (road data).
  */
 
-/** A place's yearly chance of its hunters looking round the country. */
-export const HUNTERS_YEARLY = 0.25;
+/**
+ * A place's yearly chance of its hunters looking round the country (2026-12-10: was 0.25, and towns and cities sent none, so a realm of a
+ * hundred places saw some ten trips a year; the user found too few explorers going out).
+ */
+export const HUNTERS_YEARLY = 0.5;
+/** The fewest people a place without a named hunter has before its hunters go looking round (2026-12-10: was 80, leaving out most hamlets). */
+export const HUNTERS_FROM = 40;
 /** Chance a trip finds something, by who went. */
-export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35, adventurers: 0.5 } as const;
-/** A guild hall's yearly chance of sending its adventurers out to look for what the country holds. */
-export const ADVENTURERS_YEARLY = 0.5;
+export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35, adventurers: 0.5, venturers: 0.45 } as const;
+/**
+ * Parties a guild hall sends out a year to look for what the country holds (2026-12-10: was a yearly chance of 0.5, and the seat was
+ * weighed twice). A rate, not a chance (`perDay`): `dailyChance` of 1 or more is every day.
+ */
+export const ADVENTURERS_YEARLY = 1.5;
+/** Parties of venturers a merchants' hall sends out a year for new goods to trade: salt, timber, ore, fishing water (2026-12-10). */
+export const VENTURERS_YEARLY = 1;
 /** Most dungeon mouths found in play (the realm starts with about nine). */
 export const FOUND_DUNGEONS_MAX = 6;
 /** What a worked patch of herbs or good fishing water gives its place each week, and the most it lifts the place to. */
@@ -68,20 +78,53 @@ export function exploreDay(realm: Realm, day: number, opts: ExploreDayOptions = 
   if (st.expeditions.length > 200) st.expeditions = st.expeditions.filter((e) => !e.done || day - e.back < 96);
 }
 
+/** A trip sets out: on the list, and counted (the list is pruned; the tallies are what a year's trips are measured by). */
+function setOff(realm: Realm, st: ExploreState, e: Expedition): void {
+  st.expeditions.push(e);
+  tally(realm, "expeditions");
+  tally(realm, `expeditions_${e.why}`);
+}
+
 function setOut(realm: Realm, st: ExploreState, day: number): void {
   const eco = peekEcology(realm);
   for (const p of eco?.prospects ?? []) {
     if (p.taken !== undefined || !realm.settlements[p.site] || realm.settlements[p.site]!.abandoned) continue;
     p.taken = day;
-    st.expeditions.push({ id: `ex${st.next++}`, site: p.site, why: "prospectors", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", p.site, day) * 3) });
+    setOff(realm, st, { id: `ex${st.next++}`, site: p.site, why: "prospectors", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", p.site, day) * 3) });
   }
   adventurersSetOut(realm, st, day);
+  venturersSetOut(realm, st, day);
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (s.abandoned || s.way || s.fallen || s.nomadic || s.species || s.kind === "capital" || s.kind === "city") continue;
+    if (s.abandoned || s.way || s.fallen || s.nomadic || s.species) continue;
     if (st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
     if (unitFor(realm.seed, "ex-hunters", s.id, day) >= dailyChance(HUNTERS_YEARLY)) continue;
-    if (!residents(realm, s.id).some((f) => f.role === "hunter" || f.role === "adventurer") && s.population < 80) continue;
-    st.expeditions.push({ id: `ex${st.next++}`, site: s.id, why: "hunters", set: day, back: day + 2 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 3) });
+    // The place's named hunters lead it, where it has any (every NPC tracked: the trip names who went).
+    const party = residents(realm, s.id)
+      .filter((f) => (f.role === "hunter" || f.role === "adventurer") && !f.away && !f.talks)
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .slice(0, 3);
+    if (party.length === 0 && s.population < HUNTERS_FROM) continue;
+    setOff(realm, st, { id: `ex${st.next++}`, site: s.id, why: "hunters", set: day, back: day + 2 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 3), ...(party.length > 0 ? { by: party.map((f) => f.id) } : {}) });
+  }
+}
+
+/**
+ * Venturers (2026-12-10): a merchants' hall in a town or bigger now and then sends a party out to look for new goods to trade, led by its
+ * named merchants where it has any. They come on salt, timber, ore and fishing water, a ruin now and then, never a dungeon mouth.
+ */
+function venturersSetOut(realm: Realm, st: ExploreState, day: number): void {
+  for (const g of Object.values(realm.factions).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (g.kind !== "guild" || g.trade !== "merchants" || g.dissolved !== undefined || g.charter) continue;
+    for (const site of [...new Set([g.seat, ...g.branches])]) {
+      const s = site ? realm.settlements[site] : undefined;
+      if (!s || s.abandoned || s.way || s.fallen || s.kind === "hamlet" || s.kind === "village" || st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
+      if (unitFor(realm.seed, "ex-venture", s.id, g.id, day) >= perDay(VENTURERS_YEARLY)) continue;
+      const party = residents(realm, s.id)
+        .filter((f) => f.role === "merchant" && f.faction === g.id && !f.away && !f.talks)
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .slice(0, 2);
+      setOff(realm, st, { id: `ex${st.next++}`, site: s.id, why: "venturers", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 4), guild: g.id, ...(party.length > 0 ? { by: party.map((f) => f.id) } : {}) });
+    }
   }
 }
 
@@ -89,16 +132,16 @@ function setOut(realm: Realm, st: ExploreState, day: number): void {
 function adventurersSetOut(realm: Realm, st: ExploreState, day: number): void {
   for (const g of Object.values(realm.factions).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (g.kind !== "guild" || g.trade !== "adventurers" || g.dissolved !== undefined) continue;
-    for (const site of [g.seat, ...g.branches]) {
+    for (const site of [...new Set([g.seat, ...g.branches])]) {
       const s = site ? realm.settlements[site] : undefined;
       if (!s || s.abandoned || s.way || s.fallen || st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
-      if (unitFor(realm.seed, "ex-adv", s.id, day) >= dailyChance(ADVENTURERS_YEARLY)) continue;
+      if (unitFor(realm.seed, "ex-adv", s.id, day) >= perDay(ADVENTURERS_YEARLY)) continue;
       const party = residents(realm, s.id)
         .filter((f) => f.role === "adventurer" && f.faction === g.id && !f.away)
         .sort((a, b) => (a.id < b.id ? -1 : 1))
         .slice(0, 3);
       if (party.length === 0) continue;
-      st.expeditions.push({ id: `ex${st.next++}`, site: s.id, why: "adventurers", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 4), guild: g.id, by: party.map((f) => f.id) });
+      setOff(realm, st, { id: `ex${st.next++}`, site: s.id, why: "adventurers", set: day, back: day + 3 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 4), guild: g.id, by: party.map((f) => f.id) });
     }
   }
 }
@@ -123,7 +166,13 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
   const base = WEIGHTS[s.terrain] ?? WEIGHTS.plains!;
   // Prospectors look for ore, and come on no dungeon or herbs; only adventurers come on dungeon mouths.
   const w: Partial<Record<FindKind, number>> =
-    e.why === "prospectors" ? { ...(s.terrain !== "marsh" && s.terrain !== "coast" ? { ore: 4 } : {}), ...base, herb: 0, fish: 0, dungeon: 0 } : e.why === "adventurers" ? { ...base, dungeon: (base.dungeon ?? 1) * 2 } : { ...base, dungeon: 0 };
+    e.why === "prospectors"
+      ? { ...(s.terrain !== "marsh" && s.terrain !== "coast" ? { ore: 4 } : {}), ...base, herb: 0, fish: 0, dungeon: 0 }
+      : e.why === "adventurers"
+        ? { ...base, dungeon: (base.dungeon ?? 1) * 2 }
+        : e.why === "venturers"
+          ? { ...base, salt: (base.salt ?? 0) * 2, timber: (base.timber ?? 0) + 1, ore: (base.ore ?? 0) + 1, herb: 0, dungeon: 0 }
+          : { ...base, dungeon: 0 };
   if (Object.values(realm.dungeons).filter((d) => d.found !== undefined).length >= FOUND_DUNGEONS_MAX) w.dungeon = 0;
   const total = Object.values(w).reduce((a, x) => a + (x ?? 0), 0);
   let pick = u("kind") * total;
@@ -137,9 +186,10 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
   }
   const pos = spotNear(realm, st, s, e.id);
   if (!pos) return null;
-  const lead = e.why === "adventurers" ? realm.figures[e.by?.[0] ?? ""] : undefined;
+  const lead = e.by?.[0] ? realm.figures[e.by[0]] : undefined;
   const guild = e.guild ? realm.factions[e.guild] : undefined;
-  const foundBy = e.why === "adventurers" ? `adventurers of ${guild?.name ?? "the guild"}${lead ? `, led by ${lead.name}` : ""}` : `${e.why} from ${s.name}`;
+  const led = lead ? `, led by ${lead.name}` : "";
+  const foundBy = e.why === "adventurers" || e.why === "venturers" ? `${e.why} of ${guild?.name ?? "the guild"}${led}` : `${e.why} from ${s.name}${led}`;
   const f: Find = { id: `fd${st.next++}`, kind, pos, near: s.id, size: kind === "ore" ? newDeposit(realm, s).start : Math.round(200 + 400 * u("size")), foundBy, day };
   st.finds[f.id] = f;
   e.found = f.id;

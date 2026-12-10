@@ -27,6 +27,7 @@ beforeEach(() => {
   config.realmSeed = undefined;
   config.society.unrest = true;
   config.society.runaways = true;
+  config.society.armies = true;
 });
 
 /** The slave kingdom, the free kingdoms, and a slave village in it with a small watch. */
@@ -48,6 +49,8 @@ function mistreat(store: WorldStore, slave: PersonRow, master: string, day: numb
 
 describe("N59: runaways and liberation", () => {
   it("a mistreated slave escapes at a festival, is sheltered, founds a liberation group that frees others, and the slave kingdom cracks down", () => {
+    // The story is a runaway's, not a war's: a levy that marches the chosen slave off to an army (N55) is another test's (2026-12-10).
+    config.society.armies = false;
     const realm = generateRealm(1, 1);
     const store = new WorldStore(":memory:");
     materialisePeople(realm, store.people, 1);

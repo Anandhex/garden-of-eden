@@ -109,6 +109,8 @@ export function fallPlace(ctx: LifeCtx, s: Settlement, to: "pack" | "gang", id: 
     s.population = 0;
   }
   for (const f of Object.values(realm.figures)) if (f.alive && f.home === s.id && f.role !== "bandit" && f.role !== "bandit chief") f.home = refuge?.id ?? null;
+  // Its head flees with the rest: nobody rules a lair or a stronghold for the crown.
+  s.leader = null;
   if (to === "pack") {
     const p = realm.packs[id];
     if (p) {

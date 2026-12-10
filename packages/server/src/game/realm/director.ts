@@ -369,7 +369,8 @@ export function budgetOf(realm: Realm, kingdom: string): number {
 export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[] {
   // The morning opens the day's log for all three directors (N72 decision 8).
   const log = dayLog(realm, day);
-  let alive = Object.values(realm.factions).filter((f) => !f.dissolved).length;
+  // The trades' own bodies (roles/customary.ts) are not the director's foundings: they don't fill its ceiling.
+  let alive = Object.values(realm.factions).filter((f) => !f.dissolved && !f.custom).length;
   const quiet = new Map<string, number>();
   const quietOf = (site: string | null | undefined) => {
     if (!site) return 0;

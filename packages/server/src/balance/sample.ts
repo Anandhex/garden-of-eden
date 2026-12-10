@@ -57,7 +57,8 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     const atWar = realm.wars.some((w) => w.end === undefined && [...w.attackers, ...w.defenders].includes(`k:${k.id}`));
     kingdoms[k.id] = { alive: !k.fallen && mine.length > 0, places: mine.length, people: mine.reduce((a, s) => a + s.population, 0), weariness: k.weariness, atWar, ...(k.fallen && realm.factions[k.crown]?.mergedInto ? { united: true } : {}) };
   }
-  const active = Object.values(realm.factions).filter((f) => f.dissolved === undefined);
+  // The trades' own bodies (customary.ts) are one a trade a kingdom, bounded by the realm's shape: not counted with the director's foundings.
+  const active = Object.values(realm.factions).filter((f) => f.dissolved === undefined && !f.custom);
   const byKind: Record<string, number> = {};
   for (const f of active) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
   const wars = realm.wars.filter((w) => w.end === undefined);
