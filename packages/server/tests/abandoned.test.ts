@@ -124,6 +124,7 @@ describe("places given up", () => {
     let lapsed = 0;
     let decided = 0;
     let back = 0;
+    let fell = 0;
     for (const seed of [1, 2, 3]) {
       const realm = generateRealm(seed, 1);
       const store = new WorldStore(":memory:");
@@ -132,6 +133,12 @@ describe("places given up", () => {
       for (const s of low) s.population = 3;
       advanceWorld(realm, store, realm.day + DECIDE_AFTER + seasonDays() + 4, { live: new Set() });
       for (const s of low) {
+        // Overrun by beasts or a gang is another story (N26I): not given up.
+        if (s.fallen) {
+          expect(s.leader).toBeNull();
+          fell++;
+          continue;
+        }
         if (!s.lapsed && !s.abandoned) {
           back++;
           continue;
@@ -143,7 +150,7 @@ describe("places given up", () => {
         expect(s.treasury).toBe(0);
       }
     }
-    expect(lapsed + back).toBe(18);
+    expect(lapsed + back + fell).toBe(18);
     expect(decided).toBe(lapsed);
     // Lieges differ: not every one is resettled, not every one written off.
     expect(back).toBeGreaterThanOrEqual(1);

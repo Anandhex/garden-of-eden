@@ -304,9 +304,14 @@ describe("N33 step 4: news enters with people", () => {
       quiet.road = false;
       quiet.moves = false;
     });
-    // With no one on the road (no trips, nobody moving house) it never arrives.
+    // With no one on the road it never arrives: no trips, nobody moving house, and no festival pilgrims (N74's, outside the trip caps).
     noRoads();
     quiet.moves = true;
+    const belief = config.society.belief;
+    config.society.belief = false;
+    onTestFinished(() => {
+      config.society.belief = belief;
+    });
     let w = world(2);
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     let k = killAt(w, w.start, dies, notable(w));
@@ -314,6 +319,7 @@ describe("N33 step 4: news enters with people", () => {
     expect(holdersAt(w, k.ref, w.liege)).toEqual([]);
     quiet.moves = false;
 
+    config.society.belief = belief;
     // With them it does, and every row there came from a person who had it before: a traveller of another place, or someone in the liege town who had it from one.
     for (const key of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[key]!.cap = trips[key]!;
     (FAIR as { perPlace: number }).perPlace = fairGoers;
