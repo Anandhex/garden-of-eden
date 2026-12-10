@@ -424,6 +424,10 @@ export function takeSettlement(ctx: LifeCtx, g: Liberation, s: Settlement, slave
   tally(realm, "liberation_holds");
   realmNews(realm, day, s.id, "liberation", `Runaways led by ${lead?.name ?? "a runaway"} have taken ${s.name} from ${crown.name}: ${freed.length} slaves are free there, and the place is held against the crown.`, 8, [s.name, crown.name, ...(lead ? [lead.name] : [])], { why: fac.creed });
   if (lead) recordLifeEvent(realm, store, { kind: "freed", actor: lead.id, site: s.id, day, details: `${lead.name}'s runaways took ${s.name} and freed ${freed.length} slaves there.`, importance: 8, key: `${g.id}:took:${s.id}`, why: fac.creed });
-  if (!warOf(realm, `s:${s.id}`) && !warOf(realm, `k:${crown.id}`)) declareWar(realm, [`k:${crown.id}`], [`s:${s.id}`], day, `${s.name} was taken by runaways`);
+  if (!warOf(realm, `s:${s.id}`) && !warOf(realm, `k:${crown.id}`)) {
+    declareWar(realm, [`k:${crown.id}`], [`s:${s.id}`], day, `${s.name} was taken by runaways`);
+    // A crown taking back its own town is a rising put down, not a war between crowns: N78's wars-bounded leaves it out.
+    tally(realm, "wars_retake");
+  }
   return true;
 }

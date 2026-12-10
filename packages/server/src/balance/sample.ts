@@ -11,7 +11,7 @@ import { careOf, FILTHY } from "../game/upkeep/model.js";
  */
 export interface Sample {
   day: number;
-  kingdoms: Record<string, { alive: boolean; places: number; people: number; weariness: number; atWar: boolean }>;
+  kingdoms: Record<string, { alive: boolean; places: number; people: number; weariness: number; atWar: boolean; united?: boolean }>;
   population: number;
   /** Over places that are lived in (not abandoned, not fallen, not waystations). */
   food: { min: number; mean: number };
@@ -55,7 +55,7 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
   for (const k of Object.values(realm.kingdoms)) {
     const mine = places.filter((s) => s.kingdom === k.id);
     const atWar = realm.wars.some((w) => w.end === undefined && [...w.attackers, ...w.defenders].includes(`k:${k.id}`));
-    kingdoms[k.id] = { alive: !k.fallen && mine.length > 0, places: mine.length, people: mine.reduce((a, s) => a + s.population, 0), weariness: k.weariness, atWar };
+    kingdoms[k.id] = { alive: !k.fallen && mine.length > 0, places: mine.length, people: mine.reduce((a, s) => a + s.population, 0), weariness: k.weariness, atWar, ...(k.fallen && realm.factions[k.crown]?.mergedInto ? { united: true } : {}) };
   }
   const active = Object.values(realm.factions).filter((f) => f.dissolved === undefined);
   const byKind: Record<string, number> = {};

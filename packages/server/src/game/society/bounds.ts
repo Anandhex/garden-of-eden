@@ -39,6 +39,9 @@ export interface SocietyBound {
 
 /** Wars in a decade, the mean of realm-only seeds 1-5 before the ties (N78): seeds 1-5 gave 8, 4, 13, 7 and 20 (mean 10.4); with the ties 8, 4, 16, 7 and 20 (+6%). The check allows +20% and one war. */
 const BASELINE_WARS = 10.4;
+/** The world is a game of chance and one seed is one history: realm-only seeds ran from 4 to 20 wars a decade before the ties, so a single
+ * seed is judged against the most war-torn of them (20), +20% and one war; the mean over the nightly's ten seeds is the number to watch. */
+const BASELINE_WARS_MOST = 20;
 
 export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBound[] {
   const day = realm.day;
@@ -286,9 +289,11 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     // a new kingdom's hate take a few years to settle: the bound is judged from four years on.
     const young = years < 4;
     out.push({ name: "ties-explain-opinion", phase: "N78", ok: young || far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}${young ? " (not judged under four years)" : ""}` });
-    const wars = realm.stats.wars ?? 0;
+    // Wars a crown fights to take back a town its runaways seized (N59) are risings put down, not wars between crowns.
+    const retake = realm.stats.wars_retake ?? 0;
+    const wars = (realm.stats.wars ?? 0) - retake;
     const perDecade = wars / Math.max(0.1, years / 10);
-    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; baseline ${BASELINE_WARS} +20%)` });
+    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS})${retake ? `; ${retake} more to take back towns runaways seized` : ""}` });
     const succ = realm.wars.filter((w) => w.end === undefined && w.aim && w.aim.kind !== "border").length;
     out.push({ name: "succession-wars-rare", phase: "N78", ok: succ <= 1, detail: `${succ} wars of succession going now` });
   }

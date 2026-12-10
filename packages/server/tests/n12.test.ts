@@ -267,8 +267,8 @@ describe("N12 done when: 30 simulated days", () => {
       await town.background.drain();
     }
     // (The names beasts rise to are in the realm's lore: they are known names too.)
-    // (And the realm's places: a talker who rose elsewhere, such as a clever resident of another people (N54 D1), is "of" their real place.)
-    const places = Object.values(world.realm?.settlements ?? {}).map((s) => s.name);
+    // (And the realm's places, dungeon mouths found in play among them (N63): a talker who rose elsewhere, such as a clever resident of another people (N54 D1), is "of" their real place.)
+    const places = [...Object.values(world.realm?.settlements ?? {}).map((s) => s.name), ...Object.values(world.realm?.dungeons ?? {}).map((d) => d.name)];
     const known = knownNameWords(Object.values(allPersonas()), [world.player.name, ...Object.values(templates).map((t) => t.name), ...Object.values(BEAST_NAMES).flat(), ...places]);
     const grown = world.lore ?? [];
     expect(grown.length).toBeGreaterThan(0);

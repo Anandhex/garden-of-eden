@@ -55,6 +55,11 @@ export function epidemicsDay(realm: Realm, day: number, opts: EpidemicDayOptions
       o.ended = day;
       continue;
     }
+    // The ague is the autumn's: when the damp season is over it dies down until the next (an endemic fever comes back, it doesn't smoulder).
+    if (diseaseOf(o.disease).endemic && seasonOf(day) !== "autumn" && day > o.since) {
+      o.ended = day;
+      continue;
+    }
     stepOutbreak(realm, s, o, day, live.has(s.id));
     // Travellers set out at dawn, before the head hears of the day's dead and shuts the gates.
     if (o.ended === undefined) {

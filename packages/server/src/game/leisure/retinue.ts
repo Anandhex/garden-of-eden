@@ -28,6 +28,7 @@ export function retinueOf(l: LeisureState): Retinue {
 const HERALD_JOBS = new Set(["courier", "clerk", "scholar"]);
 const NOT_SQUIRE = new Set(["priest", "clerk", "scholar", "knight", "guard"]);
 
+const BOUND: ReadonlySet<string> = new Set(["serf", "slave"]);
 const free = (r: PersonRow) => r.death === null && !r.away && !r.captive;
 
 /** A place's herald: the one it has if they are still here and well, else the likeliest of its couriers, clerks and scholars, by hashed dice. */
@@ -48,19 +49,22 @@ export function heraldOf(realm: Realm, store: WorldStore, l: LeisureState, site:
 }
 
 /** A knight's squire: theirs already if still fit, else a youngster (15 to 20) of their place, nobody's squire yet, the gentry first. */
-export function squireOf(realm: Realm, store: WorldStore, l: LeisureState, knight: PersonRow, rows: readonly PersonRow[], day: number): PersonRow | null {
+export function squireOf(realm: Realm, store: WorldStore, l: LeisureState, knight: PersonRow, rows: readonly PersonRow[], day: number, skip: ReadonlySet<string> = new Set()): PersonRow | null {
   const ret = retinueOf(l);
   const have = ret.squires[knight.id];
   if (have) {
     const r = store.people.get(have.id);
-    if (r && r.death === null && r.site === knight.site) return free(r) ? r : null;
+    if (r && r.death === null && r.site === knight.site) return free(r) && !skip.has(r.id) ? r : null;
     delete ret.squires[knight.id];
   }
   const taken = new Set(Object.values(ret.squires).map((s) => s.id));
   const pick = rows
     .filter((r) => {
       const age = ageFrom(r.born_day, day);
-      return free(r) && age >= 15 && age <= 20 && !NOT_SQUIRE.has(r.job) && !taken.has(r.id) && r.id !== knight.id && r.persona === null;
+      // Read afresh: the rows were loaded before today's knights set out. Serfs and slaves don't ride as squires (they travel only for
+      // their masters), and a knight riding to the lists themselves is nobody's squire.
+      const now = store.people.get(r.id);
+      return !!now && free(now) && !BOUND.has(now.cls) && !skip.has(r.id) && age >= 15 && age <= 20 && !NOT_SQUIRE.has(r.job) && !taken.has(r.id) && r.id !== knight.id && r.persona === null;
     })
     .map((r) => ({ r, k: unitFor(realm.seed, "squire", knight.id, r.id) - (["gentry", "noble", "royal"].includes(r.cls) ? 0.5 : 0) }))
     .sort((a, b) => a.k - b.k || (a.r.id < b.r.id ? -1 : 1))[0]?.r;
