@@ -23,7 +23,7 @@ export const FACTION_KINDS = ["crown", "guild", "association", "gang", "rebels",
 export type FactionKind = (typeof FACTION_KINDS)[number];
 
 /** What a guild or association is for. */
-export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "farmers", "healers", "hunters", "mages"] as const;
+export const GUILD_TRADES = ["adventurers", "merchants", "smiths", "thieves", "farmers", "healers", "hunters", "mages", "crafts", "labourers"] as const;
 export type GuildTrade = (typeof GUILD_TRADES)[number];
 
 /** `revolt_pact` (N58): each crown sends men to put down the other's risings. */
@@ -420,6 +420,11 @@ export const RealmFactionSchema = z.object({
   prestige: z.number().min(0).max(100).optional(),
   /** While it gathers members (N69, game/office/charter.ts): chartered once `need` have pledged, or it fails at `until`. */
   charter: z.object({ until: z.number().int(), need: z.number().int() }).optional(),
+  /**
+   * A trade's own body, kept by custom (game/roles/customary.ts): one for each trade in a kingdom, with a hall in every town that works
+   * that trade. Not one of the director's foundings: it doesn't count against the director's ceiling (MAX_FACTIONS) or N22's band.
+   */
+  custom: z.boolean().optional(),
   /** The share of a member's earnings it takes (N69): dues. */
   dues: z.number().min(0).max(0.2).optional(),
   /** The day it fell under its minimum of members (N69); folded after a season. */

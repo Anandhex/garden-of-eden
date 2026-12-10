@@ -9,10 +9,13 @@ export type FindKind = (typeof FIND_KINDS)[number];
 
 export interface Expedition {
   id: string;
-  /** The place it set out from, and why (`prospectors`: its mine is running low, N60; `hunters`: a season's look round). */
+  /**
+   * The place it set out from, and why (`prospectors`: its mine is running low, N60; `hunters`: a season's look round; `venturers`: a
+   * merchant company out for new goods to trade, 2026-12-10).
+   */
   site: string;
-  why: "prospectors" | "hunters" | "adventurers";
-  /** Adventurers: the guild (faction id) and the figures who went (N63 step 3). */
+  why: "prospectors" | "hunters" | "adventurers" | "venturers";
+  /** Adventurers and venturers: the guild (faction id); and the figures who went (N63 step 3; hunters too, where the place has named ones). */
   guild?: string;
   by?: string[];
   set: number;
