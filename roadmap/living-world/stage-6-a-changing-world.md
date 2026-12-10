@@ -158,3 +158,16 @@ Plan: [N79](plans/n79-a-full-and-tracked-wild.md) (planned 2026-12-10, waiting f
 - [ ] Admin Wilds card, speed budget, balance bounds, and director renewal when the wild runs low
 
 - **Done when:** every kind lives somewhere in every seed, everything that acts or is taken has an id, and the N79 day stays under 150 ms at full scale.
+
+## N91: Places that build their defences and grow
+
+Plan: [N91](plans/n91-places-that-build-and-grow.md) (asked for and built 2026-12-10).
+
+- [x] Threat and fear from bands, packs, raids on the place and its neighbours, and war (`game/works/threat.ts`)
+- [x] A ditch dug by the place's own people, a palisade paid for, stone walls when the danger stays; crews by row id as hired hands
+- [x] Wear and mending; raids break the palisade and fill the ditch; the works count in `settlementSide`
+- [x] A village becomes a town only with a ring and a market, a town a city only with stone walls; growing places take in wild cells as land
+- [x] Admin (Society card "Works (N91)", place rows) and the view: `map.locale.defences`, drawn round the place in the three.js view
+- [ ] The player on a crew or paying for walls; walls in Unity; gates and towers; land taken in shown on the realm map
+
+- **Done when:** a raided village digs, raises and pays for its defences with named hands, they wear away once it is safe, and a village grows into a town only once it is defended.

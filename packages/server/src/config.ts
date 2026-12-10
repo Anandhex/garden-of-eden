@@ -160,6 +160,8 @@ export const config = {
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
     /** Upkeep and neglect (N71, game/upkeep/): places kept by their heads and people, or let go to filth and robbery. UPKEEP=off. */
     upkeep: (process.env.UPKEEP ?? "on") !== "off",
+    /** Places that build their defences and grow (N91, game/works/): ditches, palisades, stone walls, growth and land. WORKS=off. */
+    works: (process.env.WORKS ?? "on") !== "off",
     // Stage 7 (N65–N68): the player in the world.
     /** The player's map shows only places they have been to or heard of (N65, game/known/). KNOWN_MAP=off shows the whole realm again. */
     knownMap: (process.env.KNOWN_MAP ?? "on") !== "off",

@@ -18,6 +18,8 @@ import { squalorOf } from "../upkeep/model.js";
 import { claimedFood, holdsAt, onAbandoned, refugeFor } from "./abandon.js";
 import { packsNear } from "./packIndex.js";
 import { digForBuilding, materialCost } from "../wild/deposits.js";
+import { config } from "../../config.js";
+import { landFood, mayGrow, onGrown } from "../works/growth.js";
 
 /**
  * Prosperity, building and moving (N13.2), a day at a time, in code.
@@ -97,7 +99,7 @@ const gameFood = (share: number): number => 1 - 0.03 * Math.max(0, 0.25 - share)
 /** Food made per head before the season, as a share of what's eaten. */
 function baseFood(realm: Realm, s: Settlement): number {
   const workers = residents(realm, s.id).filter((f) => f.role === "farmer" || f.role === "hunter").length;
-  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers + claimedFood(s)) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
+  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers + claimedFood(s) + landFood(s)) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
 }
 
 /** Food made per head, as a share of what's eaten (1 = enough): the land, and the farming year (N30, harvest.ts). */
@@ -126,7 +128,8 @@ export function neededBuilding(realm: Realm, s: Settlement, day: number): { buil
   const can = (b: BuildingId) => level(s, b) < max;
   const raided = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS * 2;
   const beasts = packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7);
-  if ((raided || beasts || atWar(realm, s)) && can("walls")) return { building: "walls", why: raided ? "after the raid" : beasts ? "against the beasts" : "for the war" };
+  // With N91 on, walls are the works' to build (game/works/): a ditch and a palisade first, stone when the danger stays.
+  if (!config.society.works && (raided || beasts || atWar(realm, s)) && can("walls")) return { building: "walls", why: raided ? "after the raid" : beasts ? "against the beasts" : "for the war" };
   if (s.food < 45 && can("farms")) return { building: "farms", why: "to feed its people" };
   if (atWar(realm, s) && s.kind !== "hamlet" && can("barracks")) return { building: "barracks", why: "for the war" };
   if (s.food < 35 && level(s, "farms") >= 2 && can("granary")) return { building: "granary", why: "against lean winters" };
@@ -266,11 +269,14 @@ function build(realm: Realm, s: Settlement, day: number): void {
 /** A place that grew enough is promoted; one that emptied is abandoned (its people and figures go elsewhere). */
 function growOrEmpty(realm: Realm, s: Settlement, day: number, own = false): void {
   const next = NEXT_KIND[s.kind];
-  if (next && s.population >= KIND_POPULATION[next]) {
+  // A village becomes a town only with a ring of defences and a market, a town a city only with stone walls (N91): short of that it waits.
+  if (next && s.population >= KIND_POPULATION[next] && mayGrow(realm, s, next, day)) {
     const was = s.kind;
     s.kind = next;
     tally(realm, "promotions");
     realmNews(realm, day, s.id, "growth", `${s.name} has grown from a ${was} into a ${next}.`, 5, [s.name]);
+    // It takes in more of the land round it (N91).
+    onGrown(realm, s, day);
   }
   // A hamlet founded in play (N63) gets a season to fill before it can be given up.
   const young = s.founded !== undefined && day - s.founded.day < 12;
