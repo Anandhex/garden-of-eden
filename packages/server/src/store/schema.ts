@@ -39,6 +39,7 @@ export const TABLES = {
   metrics_daily: ["day", "data"],
   drama_log: ["id", "day", "thread", "action", "reason"],
   callbacks: ["id", "choice", "outcome", "data", "found", "told"],
+  life_memories: ["id", "who", "day", "kind", "about", "ref", "text", "importance", "valence", "source"],
 } as const;
 export type TableName = keyof typeof TABLES;
 
@@ -72,6 +73,7 @@ export const ORDER_BY: Record<TableName, string> = {
   metrics_daily: "day",
   drama_log: "id",
   callbacks: "id",
+  life_memories: "id",
 };
 
 const V1 = `
@@ -338,6 +340,15 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
     db.exec(`
       CREATE TABLE IF NOT EXISTS journal_start (id INTEGER PRIMARY KEY, day INTEGER NOT NULL, data BLOB NOT NULL);
       CREATE TABLE IF NOT EXISTS inputs (seq INTEGER PRIMARY KEY, day INTEGER NOT NULL, hour INTEGER NOT NULL, minute INTEGER NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL);
+    `);
+  },
+  // 21: N80's memory book. `life_memories` is what each person remembers of their own life (townsfolk and talkers with a row alike): a row
+  // per memory, `ref` the event behind it, `source` how they know it (did, done-to, saw, kin, told, inherited). Capped per person in code.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS life_memories (id TEXT PRIMARY KEY, who TEXT NOT NULL, day INTEGER NOT NULL, kind TEXT NOT NULL, about TEXT, ref TEXT,
+        text TEXT NOT NULL, importance REAL NOT NULL, valence INTEGER NOT NULL, source TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS life_memories_who ON life_memories(who, day);
     `);
   },
 ];

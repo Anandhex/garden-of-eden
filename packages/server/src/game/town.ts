@@ -1,3 +1,4 @@
+import { lifeMemoryLine } from "./people/memories.js";
 import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/letters.js";
 import { heardCallback, offerCallback, tellCallbacks } from "./stories/callbacks.js";
 import { learnAt } from "./realm/feed.js";
@@ -366,7 +367,8 @@ export class Town {
     // N74: and the laws that touch them.
     this.agents[id]!.standing = () => {
       const realm = this.world.realm ?? null;
-      const lines = [talkerStanding(realm, store ?? undefined, id), realm ? lawsTouching(realm, store?.people.get(id) ?? null, this.world.day) : null].filter(Boolean);
+      // N80: and what they remember of their own life (their memory book).
+      const lines = [talkerStanding(realm, store ?? undefined, id), realm ? lawsTouching(realm, store?.people.get(id) ?? null, this.world.day) : null, store ? lifeMemoryLine(store, id, this.world.day) : null].filter(Boolean);
       return lines.length ? lines.join(" ") : null;
     };
     // What they want from their life (N40): their row's ambition, or one kept under their persona id.
