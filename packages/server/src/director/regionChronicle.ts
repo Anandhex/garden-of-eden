@@ -1,3 +1,4 @@
+import { packsNear } from "../game/realm/packIndex.js";
 import { z } from "zod";
 import { CallDropped } from "../llm/budgeted.js";
 import type { LLMProvider, ToolDef } from "../llm/provider.js";
@@ -108,7 +109,7 @@ export function regionPrompt(realm: Realm, sc: Scope, news: RealmNews[]): string
   const sites = sc.places.filter((s) => near.has(s.id));
   const lines = news.map((n) => `- ${realm.settlements[n.at!]?.name}: ${n.text}${n.why ? ` (because ${n.why})` : ""}`);
   const nearby = sites.map((s) => {
-    const packs = Object.values(realm.packs).filter((p) => p.near === s.id && p.count >= 2).map((p) => `${p.count} ${p.species}s`);
+    const packs = packsNear(realm, s.id).filter((p) => p.count >= 2).map((p) => `${p.count} ${p.species}s`);
     const ds = Object.values(realm.dungeons).filter((d) => d.near === s.id).map((d) => d.name);
     return `- ${s.name} (${s.kind}): ${[...packs, ...ds].join(", ") || "nothing dangerous near"}`;
   });
@@ -186,7 +187,7 @@ async function oneKingdom(ctx: RegionContext, k: string, day: number, out: Regio
         continue;
       }
       const about = a.data.about.trim().toLowerCase().replace(/s$/, "");
-      const pack = Object.values(realm.packs).find((p) => p.near === s.id && p.count >= 2 && p.species.toLowerCase() === about);
+      const pack = packsNear(realm, s.id).find((p) => p.count >= 2 && p.species.toLowerCase() === about);
       const dungeon = Object.values(realm.dungeons).find((d) => d.near === s.id && d.name.toLowerCase().replace(/s$/, "") === about);
       if (!pack && !dungeon) {
         decide(false, `nothing called "${a.data.about}" near ${s.name}`);

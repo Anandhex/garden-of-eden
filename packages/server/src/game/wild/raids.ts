@@ -36,6 +36,8 @@ import { note, peekWild, type WildState } from "./state.js";
 export const RAID = {
   /** Head of game a member eats a day. */
   eat: 0.01,
+  /** Below this share of the land's capacity a band catches nothing. */
+  preyFloor: 0.25,
   /** Cells a band reaches to hunt, fed and hungry. */
   huntReach: 1,
   hungryReach: 2,
@@ -96,8 +98,11 @@ function hunt(realm: Realm, st: WildState, p: Pack, k: WildKind, day: number): v
     for (const id of regions) {
       if (need <= 0.001) break;
       const r = regionOf(realm, id);
-      if (!r || r.stock[g] <= 1) continue;
-      const n = Math.min(need, r.stock[g] - 1);
+      // Game grown scarce is hard to catch: a band takes nothing below a quarter of what the land carries, and goes hungry instead.
+      if (!r) continue;
+      const floor = Math.max(1, r.cap[g] * RAID.preyFloor);
+      if (r.stock[g] <= floor) continue;
+      const n = Math.min(need, r.stock[g] - floor);
       take(r, g, Math.round(n * 1000) / 1000, k.group === "serpent" ? "taken by serpents" : "eaten by beasts", p.id);
       need -= n;
     }

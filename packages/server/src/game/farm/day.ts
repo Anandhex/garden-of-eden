@@ -1,3 +1,4 @@
+import { packsNear } from "../realm/packIndex.js";
 import { dayOfYear, growthAt, isMarked, PER_HEAD, seedOf, STAGE, yearOf, type FieldEvent, type FieldEventKind, type Plot } from "@garden-of-eden/shared";
 import { DROUGHT_YIELD, inDrought } from "../disaster/model.js";
 import { config } from "../../config.js";
@@ -173,7 +174,7 @@ function damage(c: Ctx, p: Plot, row: PlotRow, sown: number, eatenBy: string[], 
     raiseFence(c, p, row);
   }
   // A boar pack near the place roots a path through a plot at night: its own beasts, by row.
-  const boars = Object.values(c.realm.packs).find((x) => x.near === c.s.id && x.species === "boar" && x.count >= 2);
+  const boars = packsNear(c.realm, c.s.id).find((x) => x.species === "boar" && x.count >= 2);
   if (boars && eatenBy.includes("boar") && p.ring >= 1 && r() < 0.006 * (fence >= 2 ? 0.3 : 1)) {
     const beast = c.store.beasts.living(boars.id)[Math.floor(r() * Math.max(1, c.store.beasts.livingCount(boars.id)))];
     record(c, p, "root", tiles(6 + Math.floor(r() * 9)), beast?.id ?? `pack:${boars.id}`);

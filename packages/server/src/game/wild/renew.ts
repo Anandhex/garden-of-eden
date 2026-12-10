@@ -8,7 +8,7 @@ import type { Realm, Settlement } from "../realm/types.js";
 import type { Candidate } from "../realm/director.js";
 import { bandCounts, newBand, sizeOf } from "./bands.js";
 import type { Cell } from "./cells.js";
-import { knownIn, landStateOf, type LandDeposit } from "./deposits.js";
+import { forgetKnown, knownIn, landStateOf, type LandDeposit } from "./deposits.js";
 import { fitOf } from "./fit.js";
 import { cellsOfRegion } from "./herds.js";
 import { plantsOf, dropPlantIndex } from "./plants.js";
@@ -204,6 +204,7 @@ function newSeam(realm: Realm, st: WildState, kingdom: string, places: readonly 
   const k = realm.kingdoms[kingdom]!;
   dp.known = true;
   dp.finder = `s:${c?.owner ?? k.capital}`;
+  forgetKnown(st);
   dp.found = day;
   note(st, { day, ref: dp.id, kind: dp.kind, n: dp.left, how: `${cause(c)} a seam of ${dp.kind}`, by: dp.finder });
   tally(realm, "wild_new_seams");

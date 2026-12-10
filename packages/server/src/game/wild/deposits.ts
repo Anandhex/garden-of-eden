@@ -113,6 +113,7 @@ function rollCell(realm: Realm, ls: LandState, c: Cell, day: number): void {
 function addDeposit(ls: LandState, d: Omit<LandDeposit, "id">): LandDeposit {
   const dp = { id: `dp${++ls.next}`, ...d };
   ls.deposits[dp.id] = dp;
+  knownIdx.delete(ls);
   return dp;
 }
 
@@ -177,6 +178,7 @@ export function revealDeposit(realm: Realm, f: Find, finder: string | undefined,
   if (!dp) dp = addDeposit(ls, { cell: c.id, kind: kinds[0]!, size: f.size, left: f.size, quality: 0.5, depth: 2, known: false });
   dp.known = true;
   dp.finder = finder ?? `s:${f.near}`;
+  knownIdx.delete(ls);
   dp.found = day;
   note(st, { day, ref: dp.id, kind: dp.kind, n: dp.left, how: `found by ${f.foundBy}`, by: dp.finder });
   tally(realm, "deposits_found");
@@ -185,11 +187,26 @@ export function revealDeposit(realm: Realm, f: Find, finder: string | undefined,
 
 /** The known deposits in a place's land of the given kinds, with something left, biggest first. */
 export function knownIn(st: WildState, site: string, kinds: readonly DepositKind[]): LandDeposit[] {
-  const cells = new Set(cellsOfRegion(st, site).map((c) => c.id));
-  return Object.values(landStateOf(st).deposits)
-    .filter((d) => d.known && d.left > 0 && cells.has(d.cell) && kinds.includes(d.kind))
-    .sort((a, b) => b.left - a.left || (a.id < b.id ? -1 : 1));
+  const byCell = knownByCell(landStateOf(st));
+  const out: LandDeposit[] = [];
+  for (const c of cellsOfRegion(st, site)) for (const d of byCell.get(c.id) ?? []) if (d.left > 0 && kinds.includes(d.kind)) out.push(d);
+  return out.sort((a, b) => b.left - a.left || (a.id < b.id ? -1 : 1));
 }
+
+/** The known deposits by cell, kept while none is found or made (`forgetKnown`). Not saved. */
+const knownIdx = new WeakMap<LandState, Map<string, LandDeposit[]>>();
+function knownByCell(ls: LandState): Map<string, LandDeposit[]> {
+  let m = knownIdx.get(ls);
+  if (m) return m;
+  m = new Map();
+  for (const d of Object.values(ls.deposits)) if (d.known) (m.get(d.cell) ?? m.set(d.cell, []).get(d.cell)!).push(d);
+  knownIdx.set(ls, m);
+  return m;
+}
+/** A deposit was found, made or changed hands: the next ask builds the index again. */
+export const forgetKnown = (st: WildState): void => {
+  knownIdx.delete(landStateOf(st));
+};
 
 /** Building with stone and clay from the place's own land costs as usual; with neither, they are bought in (up to a sixth more). */
 export const MATERIALS_BOUGHT = 1.15;

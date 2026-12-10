@@ -1,3 +1,4 @@
+import { packsNear } from "../realm/packIndex.js";
 import { config } from "../../config.js";
 import type { WorldStore } from "../db.js";
 import { streamFor, type Rng } from "../dice.js";
@@ -100,7 +101,7 @@ const BINDERS: Record<NeedKind, Binder> = {
   },
   /** A pack that roams this place's land, and a farmer whose beasts are out. */
   pack_near(t, _n, rng, used) {
-    const pack = Object.values(t.realm.packs).filter((p) => p.near === t.site && p.count >= 2).sort((a, b) => a.id.localeCompare(b.id))[0];
+    const pack = packsNear(t.realm, t.site).filter((p) => p.count >= 2).sort((a, b) => a.id.localeCompare(b.id))[0];
     if (!pack) return null;
     const farmer = pick(rng, t.rows.filter((r) => free(used)(r) && grown(t, r) && (r.job === "farmer" || r.job === "herder")));
     return farmer ? { roles: { farmer: farmer.id }, words: { pack: pack.species }, refs: { pack: pack.id } } : null;
@@ -165,7 +166,7 @@ function newsFrom(t: TownNow, from: string): string {
   const heard = t.realm.heard[from] ?? {};
   const known = t.realm.news.filter((n) => heard[n.id] !== undefined && n.importance >= 3).sort((a, b) => b.day - a.day || b.importance - a.importance)[0];
   if (known) return known.text.replace(/\.$/, "");
-  const pack = Object.values(t.realm.packs).find((p) => p.near === from && p.count >= 2);
+  const pack = packsNear(t.realm, from).find((p) => p.count >= 2);
   if (pack) return `${pack.species}s have taken sheep on the road out of ${t.realm.settlements[from]?.name ?? "there"}`;
   const gang = Object.values(t.realm.factions).find((f) => f.kind === "gang" && f.dissolved === undefined && f.seat === from);
   if (gang) return `${gang.name} have been stopping carts on the road`;
