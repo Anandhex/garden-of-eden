@@ -220,6 +220,8 @@ export const EVENT_KINDS = [
   "plea",
   "plea-answered",
   "plea-refused",
+  // A lord's call to arms cried in a square, and one who answered it staying on as an adventurer (N81 step 4)
+  "call-to-arms",
   // Stories (N20–N21): the player told that something they did led to something notable
   "callback-told",
   // A world that runs itself (N82–N90): a rivalry and its turns, a dream taken up, won or lost, a young person stirred by a song, a relic
