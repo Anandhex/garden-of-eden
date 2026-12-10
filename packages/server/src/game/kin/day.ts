@@ -1,3 +1,4 @@
+import { inheritMemories } from "../people/memories.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
 import { ageFrom } from "../people/rules.js";
@@ -23,6 +24,8 @@ export interface KinDay {
 
 export function kinSiteDay(ctx: LifeCtx, step: SiteStep, day: number): KinDay {
   const out: KinDay = { disputes: [], feudEvents: [], affairEvents: [], matches: [], passed: 0 };
+  // N80 part D: children keep what their parents remembered (on a death, and as they come of age).
+  inheritMemories(ctx.store, step, day);
   if (!config.society.feuds) return out;
   const { realm, store } = ctx;
   const site = step.site;

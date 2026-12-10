@@ -76,6 +76,15 @@ export interface RowTraits {
   bravery: number;
   /** The highest rank they could ever reach (the same letters as items, quests and ranks). */
   potential: ItemTier;
+  /**
+   * N80: the rest of a temperament, once life has moved it (before then it is worked out from the id: game/chatter/person.ts). 0..1.
+   */
+  temper?: number;
+  pride?: number;
+  forgiveness?: number;
+  honesty?: number;
+  /** N80: how far life has moved each trait from where they started, for the lifetime cap (game/people/drift.ts). */
+  drift?: Record<string, number>;
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));

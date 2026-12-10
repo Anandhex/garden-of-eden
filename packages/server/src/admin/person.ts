@@ -16,6 +16,8 @@ import { deathWords, parseDeath } from "../game/people/death.js";
 import { describeKnown } from "../game/gossip/describe.js";
 import { planWords } from "../game/chatter/revenge.js";
 import { outlookOf } from "../game/people/outlook.js";
+import { fullTraitsOf, ROW_TRAITS } from "../game/people/drift.js";
+import { memoryWeightOn } from "../store/memoryBookStore.js";
 import { socialSections } from "./social.js";
 import { ambitionRows } from "../game/ambition/words.js";
 import { choiceSections } from "./choices.js";
@@ -187,6 +189,24 @@ function ambitionSection(ctx: AdminContext, id: string): AdminSection {
   if (!store) return { title: "Ambitions", unavailable: "N40: ambitions live in the database (no store is open)" };
   const rows = ambitionRows(ctx.world().realm ?? null, store, id);
   return { title: "Ambitions", rows: rows.length > 0 ? rows : [["Wants", "nothing worked out yet (a child, or their place's careers have not run)"]] };
+}
+
+/** What they remember of their own life (N80 memory book), strongest first, and their temperament with how far life has moved it. */
+function memorySection(ctx: AdminContext, id: string): AdminSection {
+  const store = ctx.town().store;
+  if (!store) return { title: "Memories", unavailable: "N80: memories live in the database (no store is open)" };
+  const day = ctx.world().day;
+  const row = store.people.get(id);
+  const rows: Array<[string, string]> = [];
+  if (row) {
+    const t = fullTraitsOf(row);
+    const words = ROW_TRAITS.map((k) => `${k} ${t[k].toFixed(2)}${t.drift[k] ? ` (${t.drift[k] > 0 ? "+" : ""}${t.drift[k].toFixed(2)})` : ""}`);
+    rows.push(["Temperament", words.join(", ")]);
+  }
+  const book = store.book.strongest(id, day, 12);
+  for (const m of book) rows.push([`Day ${m.day}, ${m.source}`, `${m.text} (weight ${memoryWeightOn(m, day).toFixed(1)}${m.valence < 0 ? ", bad" : m.valence > 0 ? ", good" : ""})`]);
+  if (book.length === 0) rows.push(["Remembers", "nothing yet"]);
+  return { title: "Memories", rows };
 }
 
 const nameOfRefId = (ctx: AdminContext, raw: string): string => {
@@ -418,7 +438,7 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
   // Someone who has died is no longer on the map: their card is their life.
   if (gone) {
     const place = ctx.world().realm?.settlements[gone.site];
-    return { ref: `town:${id}`, kind: "townsperson", name: gone.name, subtitle: `${gone.cls} ${gone.job}${place ? ` of ${place.name}` : ""} (dead)`, alive: false, site: gone.site, siteName: place?.name ?? null, doing: "dead", sections: [...lifeSections(ctx, gone), ambitionSection(ctx, gone.id), ...personSocietySections(ctx, gone)], follow: { site: gone.site, id: "" } };
+    return { ref: `town:${id}`, kind: "townsperson", name: gone.name, subtitle: `${gone.cls} ${gone.job}${place ? ` of ${place.name}` : ""} (dead)`, alive: false, site: gone.site, siteName: place?.name ?? null, doing: "dead", sections: [...lifeSections(ctx, gone), ambitionSection(ctx, gone.id), memorySection(ctx, gone.id), ...personSocietySections(ctx, gone)], follow: { site: gone.site, id: "" } };
   }
   // On a journey: out of their town's crowd, so the card is their road (unless they are visiting the town whose crowd they are in).
   if (row && row.away !== null && !ctx.town().whereNow(id)?.site) return awayCard(ctx, row);
@@ -474,6 +494,7 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
     // Stages 4–5 (N70): feuds, secrets, faith, gift, soldiering, cases.
     ...(row ? personSocietySections(ctx, row) : []),
     ...(row && !(persona && state) ? [ambitionSection(ctx, row.id)] : []),
+    ...(row ? [memorySection(ctx, row.id)] : []),
     ...(row && !row.persona ? [outlookSection(ctx, row, world.realm!.settlements[row.site]?.leader ? world.realm!.figures[world.realm!.settlements[row.site]!.leader!] : undefined)] : []),
   ];
   if (persona && state) sections.push(...castSections(ctx, id, persona, state), ...choiceSections(ctx, id, state));
@@ -630,6 +651,7 @@ function risenSections(ctx: AdminContext, f: Figure): AdminSection[] {
     { title: "Rose from the townsfolk (N25)", rows: [["Was", `${row.name}, ${CLASS_WORDS[row.cls as keyof typeof CLASS_WORDS] ?? row.cls} ${JOB_INFO[row.job as keyof typeof JOB_INFO]?.words ?? row.job} of ${realm?.settlements[row.site]?.name ?? row.site}`, `town:${row.id}`]] },
     ...personSocietySections(ctx, row),
     ambitionSection(ctx, row.id),
+    memorySection(ctx, row.id),
   ];
 }
 

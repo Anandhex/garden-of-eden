@@ -1,0 +1,88 @@
+import type { DatabaseSync, StatementSync } from "node:sqlite";
+
+/**
+ * The memory book (N80): what each person remembers of their own life, a row per memory in `life_memories`. Every person has one, not
+ * only the talkers: a townsperson remembers their wedding, their son's birth, the night the raiders came and who struck them in the
+ * market. Rows are written by code as things happen (game/people/memories.ts) and read by the life reviews, the choice menu and the model's
+ * prompt. A person keeps at most MEMORY_CAP: past it, the one that weighs least now (importance, faded by age) is forgotten.
+ */
+export interface LifeMemoryRow {
+  /** `<who>|<ref or key>`: one memory per person per thing. */
+  id: string;
+  who: string;
+  day: number;
+  /** The event kind behind it ("death", "marriage", "attacked"...), or "chapter" for a month folded into a line. */
+  kind: string;
+  /** The person it is about (a row id), when it is about someone. */
+  about: string | null;
+  /** The event (`e:<id>`) or other ref it came from. */
+  ref: string | null;
+  text: string;
+  /** 1..10 when made. */
+  importance: number;
+  /** -1 bad for them, 0 neither, 1 good. */
+  valence: number;
+  /** How they know it: did (they did it), done-to, saw, kin (it happened to family), told (heard it), inherited (a parent's memory). */
+  source: string;
+}
+
+export const MEMORY_CAP = 40;
+/** Days for a memory to fade to half its weight; a bad one lasts longer, the good fade sooner. */
+export const MEMORY_HALF_LIFE = { bad: 90, other: 45 } as const;
+
+/** How much a memory weighs on a day: importance, faded by age. Chapters (a month's summary) fade slowest. */
+export function memoryWeightOn(m: Pick<LifeMemoryRow, "importance" | "day" | "valence" | "kind">, day: number): number {
+  const half = m.kind === "chapter" ? MEMORY_HALF_LIFE.bad * 2 : m.valence < 0 ? MEMORY_HALF_LIFE.bad : MEMORY_HALF_LIFE.other;
+  return m.importance * 0.5 ** (Math.max(0, day - m.day) / half);
+}
+
+export class MemoryBookStore {
+  private readonly statements = new Map<string, StatementSync>();
+
+  constructor(private readonly db: DatabaseSync) {}
+
+  private sql(text: string): StatementSync {
+    let st = this.statements.get(text);
+    if (!st) this.statements.set(text, (st = this.db.prepare(text)));
+    return st;
+  }
+
+  /** Keep a memory (the same id again replaces it). Past the cap, the weakest goes. */
+  add(m: LifeMemoryRow): void {
+    this.sql(
+      `INSERT INTO life_memories (id, who, day, kind, about, ref, text, importance, valence, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET day = excluded.day, kind = excluded.kind, text = excluded.text, importance = MAX(importance, excluded.importance), valence = excluded.valence, source = excluded.source`,
+    ).run(m.id, m.who, m.day, m.kind, m.about, m.ref, m.text, Math.round(m.importance * 100) / 100, m.valence, m.source);
+    const n = (this.sql("SELECT COUNT(*) AS n FROM life_memories WHERE who = ?").get(m.who) as { n: number }).n;
+    if (n <= MEMORY_CAP) return;
+    const rows = this.of(m.who);
+    const weakest = rows
+      .map((r) => ({ id: r.id, w: memoryWeightOn(r, m.day) }))
+      .sort((a, b) => a.w - b.w || (a.id < b.id ? -1 : 1))
+      .slice(0, n - MEMORY_CAP);
+    for (const x of weakest) this.sql("DELETE FROM life_memories WHERE id = ?").run(x.id);
+  }
+
+  /** Everything a person remembers, oldest first. */
+  of(who: string): LifeMemoryRow[] {
+    return this.sql("SELECT * FROM life_memories WHERE who = ? ORDER BY day, id").all(who) as unknown as LifeMemoryRow[];
+  }
+
+  /** What weighs on them most today, strongest first. */
+  strongest(who: string, day: number, n: number): LifeMemoryRow[] {
+    return this.of(who)
+      .map((m) => ({ m, w: memoryWeightOn(m, day) }))
+      .sort((a, b) => b.w - a.w || (a.m.id < b.m.id ? -1 : 1))
+      .slice(0, n)
+      .map((x) => x.m);
+  }
+
+  /** Forget some memories (folded into a chapter). */
+  forget(ids: readonly string[]): void {
+    for (const id of ids) this.sql("DELETE FROM life_memories WHERE id = ?").run(id);
+  }
+
+  has(id: string): boolean {
+    return !!this.sql("SELECT 1 FROM life_memories WHERE id = ?").get(id);
+  }
+}

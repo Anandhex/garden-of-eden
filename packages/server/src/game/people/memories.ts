@@ -1,0 +1,194 @@
+import type { WorldStore } from "../db.js";
+import type { GameEvent } from "../events.js";
+import type { PersonRow } from "../../store/peopleStore.js";
+import { memoryWeightOn, type LifeMemoryRow } from "../../store/memoryBookStore.js";
+import { nudgeTraits, type RowTrait } from "./drift.js";
+
+/**
+ * Writing the memory book (N80 part 2). Every event the database keeps (`WorldStore.archiveEvent`) is remembered by the people it
+ * happened to: the one who did it, the one it was done to, a few who saw it, and, for the things that mark a family (a death, a killing,
+ * a wedding, a birth, a kidnapping), their nearest kin. What it does to who they are (part A) is applied once, the first time the memory
+ * is made, by the rules in `MARKS` (small; the monthly review does the rest). Only people with a row remember here: the talkers' own
+ * list of what passed between them and the player stays theirs (npc/memory.ts).
+ */
+
+/** Events below this importance are not worth a memory to those who only saw them. */
+export const SAW_MIN = 3;
+/** The most witnesses who remember an event. */
+export const WITNESSES = 4;
+
+/** How a kind of event feels to each side: [doer, done-to, witness]. */
+const VALENCE: Record<string, [number, number, number]> = {
+  attacked: [0, -1, -1],
+  "npc-fight": [0, -1, 0],
+  killed: [0, -1, -1],
+  death: [0, -1, -1],
+  theft: [0, -1, 0],
+  "theft-caught": [-1, 0, 0],
+  raid: [0, -1, -1],
+  insulted: [0, -1, 0],
+  affront: [0, -1, 0],
+  slight: [0, -1, 0],
+  menace: [0, -1, -1],
+  threatened: [0, -1, -1],
+  kidnapped: [0, -1, -1],
+  sentence: [0, -1, 0],
+  injury: [-1, -1, 0],
+  illness: [-1, -1, 0],
+  arson: [0, -1, -1],
+  revenge: [0, -1, 0],
+  marriage: [1, 1, 0],
+  birth: [1, 1, 0],
+  courtship: [1, 1, 0],
+  gift: [0, 1, 0],
+  complimented: [0, 1, 0],
+  apology: [0, 1, 0],
+  amends: [0, 1, 0],
+  freed: [0, 1, 1],
+  "raid-repelled": [1, 1, 1],
+};
+
+/** Kinds that reach the family of those involved, and how heavy for them. */
+const FAMILY: Record<string, number> = { death: 7, killed: 8, kidnapped: 7, marriage: 5, birth: 6, sentence: 5, attacked: 4, arson: 5 };
+
+/** What an event does to each side's traits, the first time they remember it: [doer, done-to, kin of the one it was done to]. */
+const MARKS: Record<string, [Partial<Record<RowTrait, number>>, Partial<Record<RowTrait, number>>, Partial<Record<RowTrait, number>>]> = {
+  attacked: [{ bravery: 0.02, temper: 0.01 }, { bravery: -0.02, temper: 0.02, forgiveness: -0.02 }, { temper: 0.02 }],
+  "npc-fight": [{ bravery: 0.02 }, { bravery: -0.01, temper: 0.02 }, {}],
+  killed: [{ temper: 0.01 }, {}, { temper: 0.03, forgiveness: -0.04, bravery: 0.01 }],
+  theft: [{ honesty: -0.02, greed: 0.01 }, { greed: 0.02, forgiveness: -0.02 }, {}],
+  "theft-caught": [{ honesty: 0.01 }, {}, {}],
+  insulted: [{}, { temper: 0.01, pride: 0.01 }, {}],
+  affront: [{}, { temper: 0.02, pride: 0.01 }, {}],
+  kidnapped: [{}, { bravery: -0.03, loyalty: -0.02 }, { temper: 0.03, forgiveness: -0.02 }],
+  freed: [{ bravery: 0.02 }, { loyalty: 0.03 }, {}],
+  marriage: [{ temper: -0.02, loyalty: 0.01 }, { temper: -0.02, loyalty: 0.01 }, {}],
+  birth: [{ ambition: 0.02, greed: 0.01 }, {}, {}],
+  sentence: [{}, { honesty: 0.01, loyalty: -0.02 }, { loyalty: -0.02 }],
+  arson: [{ honesty: -0.02 }, { greed: 0.01, forgiveness: -0.03, temper: 0.02 }, { forgiveness: -0.01 }],
+  apology: [{ pride: -0.01 }, { forgiveness: 0.01 }, {}],
+  "raid-repelled": [{ bravery: 0.03 }, {}, {}],
+  raid: [{}, { bravery: -0.02, loyalty: -0.01 }, {}],
+};
+/** A death that wasn't natural marks the family like a killing. */
+const VIOLENT_DEATH = /\((?!old-age|illness)[a-z-]+\)|killed|slain|murder|battle|raid|beast|execution/;
+
+type Store = Pick<WorldStore, "people" | "book">;
+
+function kinOf(store: Store, r: PersonRow): string[] {
+  const out = new Set<string>();
+  for (const id of [r.spouse, r.mother, r.father]) if (id) out.add(id);
+  for (const c of store.people.childrenOf(r.id)) out.add(c.id);
+  out.delete(r.id);
+  return [...out].sort();
+}
+
+/** Keep one memory; returns true if it is new (so what it does to them is applied once). */
+function keep(store: Store, m: LifeMemoryRow): boolean {
+  const fresh = !store.book.has(m.id);
+  store.book.add(m);
+  return fresh;
+}
+
+/** Remember an event: those it happened to, those who saw it, and their kin. Safe to call again for the same event (gossip re-archives it). */
+export function rememberLifeEvent(store: Store, e: GameEvent): void {
+  const ref = `e:${e.id}`;
+  const actor = e.actor ? store.people.get(e.actor) : null;
+  const target = e.target && e.target !== e.actor ? store.people.get(e.target) : null;
+  if (!actor && !target) return;
+  const v = VALENCE[e.kind] ?? [0, 0, 0];
+  const marks = MARKS[e.kind];
+  const imp = Math.max(1, Math.min(10, e.importance));
+  const base = { day: e.day, kind: e.kind, ref, text: e.details };
+  const alive = (r: PersonRow | null): r is PersonRow => !!r && r.death === null;
+
+  // A death is the dead's last event: it is their family who remember it.
+  const dies = e.kind === "death";
+  if (alive(actor) && !dies && keep(store, { ...base, id: `${actor.id}|${ref}`, who: actor.id, about: target?.id ?? null, importance: imp, valence: v[0], source: "did" }) && marks) nudgeTraits(store.people, actor.id, marks[0]);
+  if (alive(target) && keep(store, { ...base, id: `${target.id}|${ref}`, who: target.id, about: actor?.id ?? null, importance: Math.min(10, imp + 1), valence: v[1], source: "done-to" }) && marks) nudgeTraits(store.people, target.id, marks[1]);
+
+  if (imp >= SAW_MIN) {
+    const involved = new Set([e.actor, e.target]);
+    for (const w of (e.witnesses ?? []).filter((x) => !involved.has(x)).slice(0, WITNESSES)) {
+      const r = store.people.get(w);
+      if (alive(r)) keep(store, { ...base, id: `${r.id}|${ref}`, who: r.id, about: target?.id ?? actor?.id ?? null, importance: imp - 1, valence: v[2], source: "saw" });
+    }
+  }
+
+  const family = FAMILY[e.kind];
+  if (family === undefined) return;
+  // Whose family it is: the dead's for a death; the one it was done to for anything else; both for a wedding.
+  const subjects = dies ? [actor] : e.kind === "marriage" ? [actor, target] : e.kind === "birth" ? [actor] : [target ?? actor];
+  const violent = e.kind === "killed" || (dies && VIOLENT_DEATH.test(e.details));
+  for (const s of subjects) {
+    if (!s) continue;
+    for (const k of kinOf(store, s)) {
+      if (k === e.actor || k === e.target) continue;
+      const r = store.people.get(k);
+      if (!alive(r)) continue;
+      const fresh = keep(store, { ...base, id: `${k}|${ref}`, who: k, about: s.id, importance: family + (violent ? 1 : 0), valence: dies || v[1] < 0 ? -1 : v[1], source: "kin" });
+      if (!fresh) continue;
+      if (violent) nudgeTraits(store.people, k, MARKS.killed![2]);
+      else if (marks) nudgeTraits(store.people, k, marks[2]);
+    }
+  }
+}
+
+// ---- Family memory (N80 part D) ----
+
+/** How many of a parent's memories a child is told: their strongest. */
+export const TOLD_TO_CHILD = 3;
+/** What a told memory weighs against the parent's own. */
+export const TOLD_SHARE = 0.6;
+/** A parent's memory must weigh at least this (after fading) to be worth telling. */
+export const TOLD_MIN = 3;
+
+/**
+ * Memories handed down: when someone dies, their grown children keep the strongest of what they remembered; when a child comes of age,
+ * the strongest of each parent's. Each is a "told" memory ("Your father told you: ..."), lighter than the parent's own. What the dead
+ * remembered about the child themself is not passed back to them.
+ */
+export function inheritMemories(store: Pick<WorldStore, "people" | "book">, step: { deaths: Array<{ id: string }>; grownUp: string[] }, day: number): number {
+  let passed = 0;
+  const tell = (parent: PersonRow, child: PersonRow) => {
+    const word = parent.gender === "female" ? "mother" : "father";
+    let told = 0;
+    for (const m of store.book.strongest(parent.id, day, TOLD_TO_CHILD + 3)) {
+      if (told >= TOLD_TO_CHILD) break;
+      // Not what they remembered of the child, not what was told to them in turn, and only what still weighs.
+      if (m.about === child.id || m.source === "inherited" || memoryWeightOn(m, day) < TOLD_MIN) continue;
+      const id = `${child.id}|told:${m.ref ?? m.id}`;
+      if (store.book.has(id) || store.book.has(`${child.id}|${m.ref}`)) continue;
+      store.book.add({ id, who: child.id, day, kind: m.kind, about: m.about, ref: m.ref, text: `your ${word} told you: ${m.text}`, importance: Math.round(m.importance * TOLD_SHARE * 100) / 100, valence: m.valence, source: "inherited" });
+      told++;
+      passed++;
+    }
+  };
+  for (const d of step.deaths) {
+    const dead = store.people.get(d.id);
+    if (!dead) continue;
+    for (const c of store.people.childrenOf(d.id)) if (c.death === null && c.job !== "child") tell(dead, c);
+  }
+  for (const id of step.grownUp) {
+    const r = store.people.get(id);
+    if (!r) continue;
+    for (const p of [r.mother, r.father]) {
+      const parent = p ? store.people.get(p) : null;
+      if (parent) tell(parent, r);
+    }
+  }
+  return passed;
+}
+
+// ---- For the model ----
+
+/** How many of their own life's memories a talker is told each turn. */
+export const PROMPT_MEMORIES = 3;
+
+/** "From your own life you remember: ..." for a talker with a row: their strongest memories now, or null. */
+export function lifeMemoryLine(store: Pick<WorldStore, "book">, id: string, day: number): string | null {
+  const ms = store.book.strongest(id, day, PROMPT_MEMORIES).filter((m) => memoryWeightOn(m, day) >= 1);
+  if (ms.length === 0) return null;
+  const ago = (d: number) => (day - d <= 0 ? "today" : day - d === 1 ? "yesterday" : day - d < 14 ? `${day - d} days ago` : day - d < 60 ? "some weeks ago" : "long ago");
+  return `From your own life you remember: ${ms.map((m) => `${ago(m.day)}, ${m.text}.`).join(" ")}`;
+}
