@@ -179,7 +179,7 @@ function raid(realm: Realm, st: WildState, p: Pack, k: WildKind, s: Settlement, 
   const text = r.attackerWon
     ? `${cap(side.name)} came out of the ${st.cells[p.cell!]!.terrain} ${why} and fell on ${s.name}${r.lost.defenders > 0 ? `; ${r.lost.defenders} died` : ""}${took > 0 ? `, and carried off coin and stores` : ""}.`
     : `${s.name} drove off ${side.name}, come out of the ${st.cells[p.cell!]!.terrain} ${why}.`;
-  realmNews(realm, day, s.id, "beast", text, 5, [s.name, ...(lead ? [lead.name] : [])], { why: `${k.plural} raiding ${why}` });
+  realmNews(realm, day, s.id, "beast", text, 3, [s.name, ...(lead ? [lead.name] : [])], { why: `${k.plural} raiding ${why}` });
 }
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -191,7 +191,7 @@ function returnLoot(realm: Realm, st: WildState, p: Pack, day: number): void {
     const back = payOut(realm, `s:${site}`, n, `the hoard of ${p.id}`, undefined, day);
     if (back > 0 && realm.settlements[site]) {
       note(st, { day, ref: p.id, kind: p.kind ?? p.species, n: 0, how: `its hoard went back to ${realm.settlements[site]!.name}`, by: site });
-      realmNews(realm, day, site, "beast", `The hoard taken by the ${kindOf(p.kind ?? "")?.name ?? p.species} has been found at its lair and brought back to ${realm.settlements[site]!.name}.`, 3, [realm.settlements[site]!.name]);
+      realmNews(realm, day, site, "beast", `The hoard taken by the ${kindOf(p.kind ?? "")?.name ?? p.species} has been found at its lair and brought back to ${realm.settlements[site]!.name}.`, 2, [realm.settlements[site]!.name]);
     }
   }
   delete p.loot;

@@ -172,7 +172,7 @@ function renewGame(realm: Realm, st: WildState, groups: Array<"deer" | "boar" | 
   if (added <= 0) return false;
   tally(realm, groups[0] === "fish" ? "wild_renewed_fish" : "wild_renewed_game", Math.round(added));
   const k = Object.values(realm.kingdoms)[0];
-  if (k) realmNews(realm, day, k.capital, "omen", groups[0] === "fish" ? "Fishers say the shoals have come back up the rivers from the sea beyond the realm." : "Hunters say game has come down out of the far country into the empty woods at the realm's edge.", 3);
+  if (k) realmNews(realm, day, k.capital, "omen", groups[0] === "fish" ? "Fishers say the shoals have come back up the rivers from the sea beyond the realm." : "Hunters say game has come down out of the far country into the empty woods at the realm's edge.", 2);
   return true;
 }
 
@@ -181,7 +181,7 @@ function closeSeason(realm: Realm, st: WildState, kingdom: string, day: number):
   const k = realm.kingdoms[kingdom]!;
   note(st, { day, ref: kingdom, kind: "game", n: 0, how: `${k.name} proclaimed a closed season`, by: kingdom });
   tally(realm, "wild_closed_seasons");
-  realmNews(realm, day, k.capital, "law", `The crown of ${k.name} has proclaimed a closed season: for a year its people may hunt but half what they did, so the game can come back.`, 5, [k.name]);
+  realmNews(realm, day, k.capital, "law", `The crown of ${k.name} has proclaimed a closed season: for a year its people may hunt but half what they did, so the game can come back.`, 3, [k.name]);
   return true;
 }
 
@@ -208,7 +208,7 @@ function newSeam(realm: Realm, st: WildState, kingdom: string, places: readonly 
   note(st, { day, ref: dp.id, kind: dp.kind, n: dp.left, how: `${cause(c)} a seam of ${dp.kind}`, by: dp.finder });
   tally(realm, "wild_new_seams");
   const s = realm.settlements[c?.owner ?? k.capital];
-  if (s) realmNews(realm, day, s.id, "discovery", `${cap(cause(c))} good ${dp.kind} near ${s.name}; the builders of ${k.name} will have it.`, 4, [s.name]);
+  if (s) realmNews(realm, day, s.id, "discovery", `${cap(cause(c))} good ${dp.kind} near ${s.name}; the builders of ${k.name} will have it.`, 3, [s.name]);
   return true;
 }
 
@@ -227,7 +227,7 @@ function plant(realm: Realm, st: WildState, s: Settlement, what: "wood" | "herbs
     const lord = s.leader ? realm.figures[s.leader] : undefined;
     note(st, { day, ref: id, kind: species, n, how: `planted by ${lord?.name ?? `the lord of ${s.name}`}`, by: lord?.id ?? s.id });
     tally(realm, "wild_renewed_timber", n);
-    realmNews(realm, day, s.id, "building", `${lord?.name ?? `The lord of ${s.name}`} has had young ${species} planted where ${s.name}'s woods were cut.`, 3, [s.name, ...(lord ? [lord.name] : [])]);
+    realmNews(realm, day, s.id, "building", `${lord?.name ?? `The lord of ${s.name}`} has had young ${species} planted where ${s.name}'s woods were cut.`, 2, [s.name, ...(lord ? [lord.name] : [])]);
   } else {
     const n = Math.round(r.cap.herbs * 0.25);
     if (n <= 0) return false;
@@ -238,7 +238,7 @@ function plant(realm: Realm, st: WildState, s: Settlement, what: "wood" | "herbs
     ps.patches[id] = { id, cell: c.id, herb, n, potency: 0.8 };
     note(st, { day, ref: id, kind: herb, n, how: `a herb garden planted by the church of ${s.name}`, by: s.id });
     tally(realm, "wild_renewed_herbs", n);
-    realmNews(realm, day, s.id, "faith", `The church of ${s.name} has planted a herb garden of ${herb} for the sick.`, 3, [s.name]);
+    realmNews(realm, day, s.id, "faith", `The church of ${s.name} has planted a herb garden of ${herb} for the sick.`, 2, [s.name]);
   }
   dropPlantIndex(st);
   return true;
