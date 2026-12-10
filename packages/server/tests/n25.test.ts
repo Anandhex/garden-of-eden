@@ -5,7 +5,7 @@
 import { days, LONG } from "./long.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
-import { resetTimings, snapshot as timingSnapshot } from "../src/metrics/timing.js";
+import { resetTimings, totals as timingTotals } from "../src/metrics/timing.js";
 import { WorldStore } from "../src/game/db.js";
 import { worldHash } from "../src/game/hash.js";
 import { DEATH_CAUSES, DeathRecordSchema, parseDeath } from "../src/game/people/death.js";
@@ -230,8 +230,8 @@ describe("N25.5 the whole realm is within budget and in balance", () => {
     const t0 = performance.now();
     advanceWorld(realm, store, 1 + config.daysPerYear * 3);
     const ms = (performance.now() - t0) / (config.daysPerYear * 3);
-    // Over budget, say where the time went (median times calls, the biggest first).
-    const spent = Object.entries(timingSnapshot()).map(([k, t]) => [k, Math.round(t.p50 * t.count)] as const).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    // Over budget, say where the time went (total ms by name, the biggest first; names nest).
+    const spent = Object.entries(timingTotals()).sort((a, b) => b[1] - a[1]).slice(0, 30);
     expect(ms, spent.map(([k, v]) => `${k} ${v}`).join(", ")).toBeLessThan(250 * Number(process.env.PERF_SLACK ?? 1));
     const stats = lifeStats(store, realm.day);
     expect(stats.pyramid.children).toBeGreaterThan(0.1);

@@ -9,16 +9,22 @@ import type { AdminTiming } from "@garden-of-eden/shared";
 /** Durations kept per name. */
 export const KEPT = 200;
 
-const rings = new Map<string, { ms: number[]; next: number; calls: number }>();
+const rings = new Map<string, { ms: number[]; next: number; calls: number; total: number }>();
 
 /** Record how long something took. */
 export function record(name: string, ms: number): void {
   let r = rings.get(name);
-  if (!r) rings.set(name, (r = { ms: [], next: 0, calls: 0 }));
+  if (!r) rings.set(name, (r = { ms: [], next: 0, calls: 0, total: 0 }));
   if (r.ms.length < KEPT) r.ms.push(ms);
   else r.ms[r.next] = ms;
   r.next = (r.next + 1) % KEPT;
   r.calls++;
+  r.total += ms;
+}
+
+/** Total ms spent under each name since the last reset (tests: where a budget went). */
+export function totals(): Record<string, number> {
+  return Object.fromEntries([...rings].map(([k, r]) => [k, Math.round(r.total)]));
 }
 
 /** Run `fn` and record how long it took under `name`. */
