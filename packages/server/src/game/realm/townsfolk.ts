@@ -17,6 +17,7 @@ import { personName } from "./names.js";
 import { cultureAt, cultureName } from "../culture/model.js";
 import type { Realm, RealmFaction, Settlement, SettlementKind } from "./types.js";
 import { minedOut } from "../ecology/model.js";
+import { formHouseholds } from "../people/households.js";
 
 /**
  * The townsfolk (N16): every one of a place's people, not just its notables. A
@@ -180,6 +181,13 @@ export function rosterFor(realm: Realm, site: string, map: MapLike, day: number)
 
 // ---- The people in the database (N18) ----
 
+/** A place's freshly rolled people as rows, paired into families (N80: game/people/households.ts). */
+export function rowsOfRoster(realm: Pick<Realm, "seed">, people: Townsperson[], site: string, day: number, species = "human"): PersonRow[] {
+  const rows = people.map((p) => rowOfTownsperson(p, site, day, species));
+  if (config.content.npcMarriage) formHouseholds(rows, realm.seed, site, day);
+  return rows;
+}
+
 /** A townsperson as a `people` row, for the day the world was made. */
 export function rowOfTownsperson(p: Townsperson, site: string, day: number, species = "human"): PersonRow {
   const n = parseTownsfolkId(p.id)?.n ?? 0;
@@ -254,7 +262,7 @@ export function ensurePeople(store: PeopleStore, realm: Realm, site: string, map
   if (store.count(site) > 0) return 0;
   const roster = rosterFor(realm, site, map, day);
   if (!roster) return 0;
-  store.insertMany(roster.people.map((p) => rowOfTownsperson(p, site, day, realm.settlements[site]?.species)));
+  store.insertMany(rowsOfRoster(realm, roster.people, site, day, realm.settlements[site]?.species));
   store.setSeq(site, { stepped: day });
   return roster.people.length;
 }

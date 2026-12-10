@@ -24,8 +24,8 @@ export const LIVES = {
   fertileUntil: 45,
   /** She dies in childbirth with this chance. */
   childbirthDeath: 0.012,
-  /** Yearly chance an unmarried adult looks for a match (they meet `meets` candidates that day). */
-  seeking: 0.22,
+  /** Yearly chance an unmarried adult looks for a match (they meet `meets` candidates that day). Was 0.22: a widow waited years (N80). */
+  seeking: 0.28,
   /** How many candidates a seeker meets in a day. */
   meets: 8,
   /** Famine: the yearly chance of dying of a whole year at full famine, before who they are. */
