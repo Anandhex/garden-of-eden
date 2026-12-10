@@ -309,6 +309,8 @@ describe("N40 step 3: seats and rivalries", () => {
     for (const j of w.store.careers.holdersOf(`seat:g:${fac}:${site}:`)) w.store.careers.endJob(j.who, j.row.job, day - CAREER.vacancyDays);
     for (const r of others) w.store.careers.setAmbition({ who: r.id, kind: "quiet_life", target: null, progress: 0, since: 1, step: 0, ...AMBITION_DEFAULTS });
     for (const r of pair) w.store.careers.setAmbition({ who: r.id, kind: "guild_seat", target: fac, progress: 0.8, since: 1, step: 0, ...AMBITION_DEFAULTS });
+    // An adventurers' guild's seats also want a record of jobs done at a grade (ambition/record.ts): the pair have one.
+    for (const r of pair) w.store.people.update(r.id, { grade: JSON.stringify({ g: "E", done: 0, fail: 0, since: 1, total: { done: 4, failed: 0 } }) });
     // A master of the guild here already, so only the officer's seat is free.
     w.store.careers.startJob(others[0]!.id, JOBS.seat(`g:${fac}:${site}:master`), site, 1);
     const seats = seatsOf(w.realm, site, new Set([fac]), new Map([[fac, 5]]));

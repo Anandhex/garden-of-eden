@@ -14,6 +14,7 @@ import { realmNews, tally } from "../realm/log.js";
 import { policyOf, rulerLean, setPolicy } from "../realm/policy.js";
 import type { Kingdom, Realm, Treaty } from "../realm/types.js";
 import type { RunawayData } from "./runaways.js";
+import { payForTier, runawayTier } from "../boardjobs/rank.js";
 
 /**
  * N59's last parts: the bounty on a runaway as a job anyone can take, the player hunting or helping runaways, and the treaty clause.
@@ -47,7 +48,10 @@ export function postRunawayBounties(ctx: LifeCtx, day: number): string[] {
     const from = realm.settlements[run.data.from];
     if (!r || !from) continue;
     const to = run.data.refuge ? realm.settlements[run.data.refuge] : undefined;
-    post(store, { id, site: from.id, kind: RUNAWAY_JOB, giver: `s:${from.id}`, title: `Bring back ${r.name}, a runaway slave${to ? ` making for ${to.name}` : ""}`, target: r.id, tier: "E", reward: run.data.bounty, day, deadline: Math.max(2, (run.data.arrives ?? day + 4) - day), ref: null });
+    // Its rank from the road, the refuge's law and the runaway's own fight (boardjobs/rank.ts); the master's bounty, topped up by the
+    // place to the rank's least where its coffers allow.
+    const tier = runawayTier(realm, { from, to, kingdom: run.data.kingdom, runaway: r, day });
+    post(store, { id, site: from.id, kind: RUNAWAY_JOB, giver: `s:${from.id}`, title: `Bring back ${r.name}, a runaway slave${to ? ` making for ${to.name}` : ""}`, target: r.id, tier, reward: payForTier(tier, run.data.bounty, from.treasury), day, deadline: Math.max(2, (run.data.arrives ?? day + 4) - day), ref: null });
     out.push(id);
   }
   // A run that has ended takes its bounty down.

@@ -1,6 +1,6 @@
 import type { AdminSection } from "@garden-of-eden/shared";
 import { expulsionOf } from "../game/boardjobs/expel.js";
-import { BOARD_KINDS, CHAMPION_JOB, CURE_JOB, holderWords, jobResult, RESCUE_JOB } from "../game/boardjobs/model.js";
+import { BOARD_KINDS, CHAMPION_JOB, CURE_JOB, ERRAND_JOB, holderWords, jobResult, RESCUE_JOB } from "../game/boardjobs/model.js";
 import type { GradeRecord } from "../game/market/grades.js";
 import type { JobRow } from "../store/jobStore.js";
 import type { AdminContext } from "./context.js";
@@ -12,7 +12,7 @@ import type { AdminContext } from "./context.js";
  */
 type Row = [string, string, string?];
 
-const KIND_WORDS: Record<string, string> = { [CURE_JOB]: "Cure", [RESCUE_JOB]: "Rescue", [CHAMPION_JOB]: "Champion", cull: "Cull" };
+const KIND_WORDS: Record<string, string> = { [CURE_JOB]: "Cure", [RESCUE_JOB]: "Rescue", [CHAMPION_JOB]: "Champion", [ERRAND_JOB]: "Errand", cull: "Cull" };
 
 const refOf = (ctx: AdminContext, id: string | null | undefined): string | undefined => {
   if (!id) return undefined;
@@ -47,8 +47,9 @@ export function boardJobsCardSections(ctx: AdminContext): AdminSection[] {
       ["Cures", `${count(CURE_JOB)} posted, ${count(CURE_JOB, "done")} done`],
       ["Rescues", `${count(RESCUE_JOB)} posted, ${count(RESCUE_JOB, "done")} done`],
       ["Champions", `${count(CHAMPION_JOB)} posted, ${count(CHAMPION_JOB, "done")} won`],
+      ["Errands (G/F/E)", `${count(ERRAND_JOB)} posted, ${count(ERRAND_JOB, "done")} done`],
       ["By factions", `${ours.filter((j) => j.holder?.startsWith("f:")).length} taken by a player's faction`],
-      ...ours.slice(0, 30).map((j): Row => [`${KIND_WORDS[j.kind] ?? j.kind}, ${realm.settlements[j.site]?.name ?? j.site}`, jobWords(ctx, j), refOf(ctx, j.holder) ?? `place:${j.site}`]),
+      ...ours.slice(0, 30).map((j): Row => [`${KIND_WORDS[j.kind] ?? j.kind} [${j.tier}], ${realm.settlements[j.site]?.name ?? j.site}`, jobWords(ctx, j), refOf(ctx, j.holder) ?? `place:${j.site}`]),
     ],
   });
   // Put out of the guild (N42 with N48): figures and townsfolk by their grade records, and the player.

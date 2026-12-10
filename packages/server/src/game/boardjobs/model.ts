@@ -24,13 +24,15 @@ import type { Realm } from "../realm/types.js";
 export const CURE_JOB = "cure";
 export const RESCUE_JOB = "rescue";
 export const CHAMPION_JOB = "champion";
+/** Small, low-grade work every place has (boardjobs/errand.ts): rats, hauling, a patrol. */
+export const ERRAND_JOB = "errand";
 
 /** Board jobs NPC parties take besides culls and delves. */
-export const PARTY_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB]);
+export const PARTY_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, ERRAND_JOB]);
 /** Board jobs the player's faction can take. */
 export const FACTION_KINDS: ReadonlySet<string> = new Set(["cull", CURE_JOB, RESCUE_JOB]);
 /** All the kinds made here. */
-export const BOARD_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, CHAMPION_JOB]);
+export const BOARD_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, CHAMPION_JOB, ERRAND_JOB]);
 
 export const BOARD = {
   /** Herbs a cure job wants. */
