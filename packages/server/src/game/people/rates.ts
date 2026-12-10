@@ -13,8 +13,12 @@ import { dailyChance } from "../weather.js";
 export const LIVES = {
   /** Yearly chance of dying of illness or accident (apart from old age), by age. */
   yearly: { infant: 0.035, child: 0.006, adult: 0.004, middle: 0.01, elder: 0.02 },
-  /** Yearly chance, for a married woman of child-bearing age with room, to conceive (before the place's conditions). */
-  conception: 0.31,
+  /**
+   * Yearly chance, for a married woman of child-bearing age with room, to conceive (before the place's conditions). Was 0.31 when a world
+   * started with nobody married; with families from day one (N80) four wives in five of an age to bear are wed, and 0.31 tripled the
+   * births (about 55 a thousand a year) and the realm's people with them.
+   */
+  conception: 0.2,
   /**
    * Most children a couple has. The cast's cap (config.family.maxChildrenPerCouple, 3) is about how many
    * talking NPCs 8 GB can hold; the townsfolk are rows, and a realm of three-child families could not grow.
