@@ -12,7 +12,9 @@ import { ecologyOf } from "../src/game/ecology/model.js";
 import { playerTake } from "../src/game/ecology/step.js";
 import { cellsOfRegion, fishIn, HERD_GROUPS, herdsIn, wildCounts, watersIn } from "../src/game/wild/herds.js";
 import { peekWild, type WildState } from "../src/game/wild/state.js";
-import { bandCounts, bandsList } from "../src/game/wild/bands.js";
+import { bandCounts, bandsList, bandsOf } from "../src/game/wild/bands.js";
+import type { Track } from "../src/game/wild/raids.js";
+import { depositCounts, landStateOf } from "../src/game/wild/deposits.js";
 import type { Realm } from "../src/game/realm/types.js";
 
 /**
@@ -208,21 +210,60 @@ describe("N79 step 4: hunting and raiding", () => {
   it("bands eat from named herds, raid places for a reason, and every raid names its band, on every seed", () => {
     for (const seed of SEEDS) {
       const realm = generateRealm(seed, 1);
-      advanceRealm(realm, 2 + 96);
+      advanceRealm(realm, 2);
       const st = peekWild(realm)!;
-      // Beasts eat from herds, and the herd's loss names the band.
-      const eaten = st.events.filter((e) => e.by?.startsWith("band_"));
-      expect(eaten.length, `seed ${seed} eaten by bands`).toBeGreaterThan(0);
-      const raids = st.events.filter((e) => e.how.startsWith("raided "));
-      expect(raids.length, `seed ${seed} raids`).toBeGreaterThan(0);
-      for (const e of raids) {
-        expect(realm.packs[e.ref] ?? e.ref.startsWith("band_"), JSON.stringify(e)).toBeTruthy();
-        expect(realm.settlements[e.by!], JSON.stringify(e)).toBeTruthy();
+      const seen = new Map<string, Track>();
+      for (let d = 12; d <= 2 + 96; d += 10) {
+        advanceRealm(realm, d);
+        for (const t of (bandsOf(st) as { tracks?: Track[] }).tracks ?? []) seen.set(`${t.band}:${t.day}`, t);
       }
-      // No place is raided by the wild more than about once a fortnight.
+      // Beasts eat from herds: the draws of the land name the bands' hunting.
+      const eco = ecologyOf(realm);
+      const eaten = [...Object.values(eco.regions), ...Object.values(eco.wild ?? {})].reduce((a, r) => a + (r.draws["eaten by beasts"] ?? 0), 0);
+      expect(eaten, `seed ${seed} eaten by bands`).toBeGreaterThan(0);
+      expect(realm.stats.wild_raids ?? 0, `seed ${seed} raids`).toBeGreaterThan(0);
+      expect(seen.size, `seed ${seed} tracks`).toBeGreaterThan(0);
+      for (const t of seen.values()) {
+        expect(t.band.startsWith("band_"), JSON.stringify(t)).toBe(true);
+        expect(realm.settlements[t.to], JSON.stringify(t)).toBeTruthy();
+      }
+      // No place is raided by the wild more than once a fortnight.
       const byPlace = new Map<string, number[]>();
-      for (const e of raids) (byPlace.get(e.by!) ?? byPlace.set(e.by!, []).get(e.by!)!).push(e.day);
-      for (const [site, days] of byPlace) for (let i = 1; i < days.length; i++) expect(days[i]! - days[i - 1]!, `seed ${seed} ${site}`).toBeGreaterThanOrEqual(14);
+      for (const t of seen.values()) (byPlace.get(t.to) ?? byPlace.set(t.to, []).get(t.to)!).push(t.day);
+      for (const [site, days] of byPlace) {
+        days.sort((a, b) => a - b);
+        for (let i = 1; i < days.length; i++) expect(days[i]! - days[i - 1]!, `seed ${seed} ${site}`).toBeGreaterThanOrEqual(14);
+      }
     }
+  });
+});
+
+describe("N79 step 5: deposits and soil", () => {
+  it("every map holds deposits of stone, clay and ores by its country, most unknown, and each mine is one of them, on every seed", () => {
+    for (const seed of SEEDS) {
+      const realm = generateRealm(seed, 1);
+      advanceRealm(realm, 3);
+      const st = peekWild(realm)!;
+      const counts = depositCounts(st);
+      const all = Object.values(counts).reduce((a, x) => a + x.deposits, 0);
+      expect(all, `seed ${seed} deposits`).toBeGreaterThan(1500);
+      for (const k of ["stone", "clay", "iron"]) expect(counts[k]?.deposits ?? 0, `seed ${seed} ${k}`).toBeGreaterThan(0);
+      // Ores start unknown (but for the mines' own).
+      expect(counts.iron!.unknown, `seed ${seed} iron unknown`).toBeGreaterThan(0);
+      const eco = ecologyOf(realm);
+      const mines = Object.values(landStateOf(st).deposits).filter((d) => d.mine);
+      for (const site of Object.keys(eco.deposits)) expect(mines.some((d) => d.mine === site), `seed ${seed} mine ${site}`).toBe(true);
+      // Every known deposit names who found it.
+      for (const d of Object.values(landStateOf(st).deposits)) if (d.known) expect(d.finder, d.id).toBeTruthy();
+    }
+  });
+
+  it("building digs stone or clay from the place's own land", () => {
+    const realm = generateRealm(1, 1);
+    advanceRealm(realm, 2 + 96);
+    const st = peekWild(realm)!;
+    expect(realm.stats.deposit_loads ?? 0).toBeGreaterThan(0);
+    const worked = Object.values(landStateOf(st).deposits).filter((d) => (d.kind === "stone" || d.kind === "clay") && d.known && d.left < d.size);
+    expect(worked.length).toBeGreaterThan(0);
   });
 });

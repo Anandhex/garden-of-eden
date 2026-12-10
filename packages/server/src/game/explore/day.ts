@@ -15,6 +15,7 @@ import { noteBirth } from "../kingdoms/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { dungeonName } from "../realm/names.js";
 import { exploreOf, FIND_TERRAIN, FIND_WORDS, type Expedition, type ExploreState, type Find, type FindKind } from "./model.js";
+import { revealDeposit } from "../wild/deposits.js";
 
 /**
  * Exploration, roads and new settlements (N63), the realm's day, run by society/day.ts:
@@ -191,6 +192,12 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
   const led = lead ? `, led by ${lead.name}` : "";
   const foundBy = e.why === "adventurers" || e.why === "venturers" ? `${e.why} of ${guild?.name ?? "the guild"}${led}` : `${e.why} from ${s.name}${led}`;
   const f: Find = { id: `fd${st.next++}`, kind, pos, near: s.id, size: kind === "ore" ? newDeposit(realm, s).start : Math.round(200 + 400 * u("size")), foundBy, day };
+  // A find of ore, peat or salt is a real deposit in a real cell, with its finder (N79).
+  const dp = revealDeposit(realm, f, lead?.id, day);
+  if (dp) {
+    f.deposit = dp.id;
+    if (kind === "ore") f.size = dp.left;
+  }
   st.finds[f.id] = f;
   e.found = f.id;
   tally(realm, "finds");

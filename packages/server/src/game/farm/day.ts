@@ -17,6 +17,7 @@ import { cropFor, loadCrops } from "./crops.js";
 import { noteHarvest } from "../realm/harvest.js";
 import { ensurePlots, householdsAt, plotsOf, workersOf } from "./fields.js";
 import { harvestHands } from "../roles/harvest.js";
+import { drawSoil, soilYield } from "../wild/deposits.js";
 
 /**
  * A day in the fields (N26G decisions 5–8), for one place whose people are rows. Each plot's holder works it: its people
@@ -139,7 +140,9 @@ export function fieldsDay(realm: Realm, store: WorldStore, site: string, day: nu
       const land = 0.5 / (PER_HEAD[s.terrain] ?? 0.4);
       // A drought year (N62) withers what stands.
       const dry = inDrought(realm, site, yearNo(day)) ? DROUGHT_YIELD : 1;
-      const units = healthy * def.yield * care * like * land * YIELD_SCALE * dry;
+      // Tired soil yields less; each harvest tires it by its crop (N79).
+      const units = healthy * def.yield * care * like * land * YIELD_SCALE * dry * soilYield(realm, s, p.id);
+      drawSoil(realm, s, p.id, sowing.crop);
       record(c, p, "harvest", [], by(), Math.round(units * 10) / 10);
       reaped += units;
       continue;
@@ -285,8 +288,9 @@ export function playerReaps(realm: Realm, store: WorldStore, site: string, plotI
   const healthy = [...stages].filter((x) => x === STAGE.ripe).length;
   if (healthy === 0) return ["It isn't ripe yet."];
   const land = 0.5 / (PER_HEAD[s.terrain] ?? 0.4);
-  const units = Math.round(healthy * def.yield * (events.some((e) => e.kind === "weed") ? 1 : 0.8) * land * YIELD_SCALE * 10) / 10;
+  const units = Math.round(healthy * def.yield * (events.some((e) => e.kind === "weed") ? 1 : 0.8) * land * YIELD_SCALE * soilYield(realm, s, plotId) * 10) / 10;
   store.farm.record(site, { plot: p.id, day, kind: "harvest", tiles: [], by: "player", amount: units });
+  drawSoil(realm, s, p.id, sowing.crop);
   s.food = Math.min(100, s.food + pointsFor(units, s.population));
   noteHarvest(s, day, pointsFor(units, s.population), 0);
   player.duty = { site, day, wage: 6, what: `the harvest at ${s.name}` };
