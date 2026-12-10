@@ -501,8 +501,11 @@ export type Dungeon = z.infer<typeof DungeonSchema>;
 export const PackSchema = z.object({
   id: z.string(),
   species: z.string(),
-  /** The settlement whose woods and fields it roams. */
+  /** The settlement whose woods and fields it roams ("" for a band out in the deep wild, far from any place: N79). */
   near: z.string(),
+  /** A band of the wild (N79): the land cell it lives in (`cx:cy`), its kind on the wild's roster, its lair and the members who stand out. */
+  cell: z.string().optional(),
+  kind: z.string().optional(),
   count: z.number().int().min(0),
   /** How many the land can feed. */
   cap: z.number().int().min(1),

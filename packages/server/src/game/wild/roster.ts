@@ -13,9 +13,9 @@ import { peopleOf } from "../../world/species.js";
  * stay the truth and the roster says which named herd they are. Adding a kind is adding a file.
  */
 const TERRAINS = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
-export const FEATURES = ["river", "lake", "marsh", "coast", "water", "peaks", "caves", "oldwood", "barrow", "deep"] as const;
+export const FEATURES = ["river", "stream", "lake", "marsh", "coast", "water", "peaks", "caves", "oldwood", "barrow", "deep"] as const;
 export type Feature = (typeof FEATURES)[number];
-export const WATER_KINDS = ["river", "lake", "marsh", "coast"] as const;
+export const WATER_KINDS = ["river", "stream", "lake", "marsh", "coast"] as const;
 export type WaterKind = (typeof WATER_KINDS)[number];
 export const KIND_GROUPS = ["game", "predator", "fish", "serpent", "monster", "undead", "mystical"] as const;
 
