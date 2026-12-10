@@ -4,6 +4,7 @@ import type { Realm } from "../realm/types.js";
 import { homeCell, makeCells } from "./cells.js";
 import { dropIndex, ensureWildRegions, herdsDay, makeHerds, makeWaters } from "./herds.js";
 import { bandsDay, bandsOf, forgetRanges, makeBands } from "./bands.js";
+import { raidsDay } from "./raids.js";
 import { note, peekWild, type WildState } from "./state.js";
 
 /**
@@ -35,7 +36,10 @@ export function wildDay(realm: Realm, day: number, opts: WildOptions = {}): void
   if (st.herdsMade === undefined) makeHerds(realm, st, day);
   else herdsDay(realm, st, day);
   if (bandsOf(st).made === undefined) makeBands(realm, st, day);
-  else bandsDay(realm, st, day);
+  else {
+    bandsDay(realm, st, day);
+    raidsDay(realm, st, day);
+  }
 }
 
 /**
