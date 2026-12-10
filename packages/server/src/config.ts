@@ -169,6 +169,8 @@ export const config = {
     repute: (process.env.REPUTE ?? "on") !== "off",
     /** Legends, songs that drift as they spread, eras and the chronicle (N68, game/legends/). LEGENDS=off. */
     legends: (process.env.LEGENDS ?? "on") !== "off",
+    /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
+    pleas: (process.env.PLEAS ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

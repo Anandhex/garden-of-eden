@@ -9,7 +9,7 @@ import { recordLifeEvent } from "../people/events.js";
 import { lose } from "../realm/beasts.js";
 import { addDeed, addRenown, figureOvercomes, figurePower, killFigure } from "../realm/figures.js";
 import { travelDays } from "../realm/generate.js";
-import { payOut, transfer } from "../realm/ledger.js";
+import { mint, payOut, transfer } from "../realm/ledger.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Figure, Pack, Realm } from "../realm/types.js";
 import { delve, levelPower, packSide } from "../realm/wilds.js";
@@ -341,6 +341,9 @@ function finish(realm: Realm, store: WorldStore, jobId: string, party: PartyRow,
     // The giver pays: a place from its treasury, a standing bounty from the realm's books; a talker giver pays when the player's town sees to it (sync.ts).
     let paid = 0;
     if (job.giver?.startsWith("s:")) paid = transfer(realm, job.giver, `p:${party.leader}`, Math.min(job.reward, realm.settlements[job.giver.slice(2)]?.treasury ?? 0), `the job "${job.title}"`, undefined, day);
+    // A guild's or a faith's job pays from its coffer; a townsperson's (a plea they paid for themself, N81) from their own earnings.
+    else if (job.giver?.startsWith("f:")) paid = transfer(realm, job.giver, `p:${party.leader}`, job.reward, `the job "${job.title}"`, undefined, day);
+    else if (job.giver?.startsWith("r:")) paid = mint(realm, `p:${party.leader}`, job.reward, `the job "${job.title}", paid by ${store.people.get(job.giver.slice(2))?.name ?? "the one who asked"}`, undefined, day);
     // Loot split by the party's agreement.
     if (paid > 0 && ms.length > 1) {
       const heavy = party.shares === "leader-heavy";
@@ -360,7 +363,7 @@ function finish(realm: Realm, store: WorldStore, jobId: string, party: PartyRow,
     tally(realm, "jobs_done");
   } else {
     rec.failed++;
-    const still = job.kind === "cull" ? !!realm.packs[job.target ?? ""] : PARTY_KINDS.has(job.kind) ? stillNeeded(realm, job, day) : true;
+    const still = job.kind === "cull" ? !!realm.packs[job.target ?? ""] : PARTY_KINDS.has(job.kind) ? stillNeeded(realm, job, day, store) : true;
     reopen(store, jobId, day, "failed", `${lead?.name ?? "a party"}'s party failed${res.deaths.length ? `, and ${res.deaths.length} died` : ""}`, still);
     recordLifeEvent(realm, store, { kind: "job-failed", actor: party.leader, site: job.site, day, key: job.id, details: `${lead?.name ?? "A party"}'s party failed at the job: ${job.title}${res.deaths.length ? `; ${res.deaths.map((id) => realm.figures[id]?.name).join(" and ")} did not come back` : ""}`, importance: 4 + res.deaths.length });
     if (res.deaths.length) realmNews(realm, day, job.site, "adventurers", `${res.deaths.map((id) => realm.figures[id]?.name).join(" and ")} died ${job.kind === "cull" ? "hunting" : "in"} ${job.title.replace(/^(Cull|Clear out) /, "").replace(/^the /, "the ")}; the job is on the board again.`, 4, res.deaths.map((id) => realm.figures[id]?.name ?? "").filter(Boolean));
@@ -387,7 +390,7 @@ export function expireJobs(realm: Realm, store: WorldStore, day: number): void {
   for (const j of store.jobs.list((x) => (x.status === "held" || x.status === "open") && x.deadline < day)) {
     if (j.status === "open") {
       // Nobody took it in time: it stays up while what it was for is still there, or is taken down.
-      const still = j.kind === "cull" ? (realm.packs[j.target ?? ""]?.count ?? 0) >= 2 : j.kind === "delve" ? !!realm.dungeons[j.target ?? ""] : PARTY_KINDS.has(j.kind) ? stillNeeded(realm, j, day) : true;
+      const still = j.kind === "cull" ? (realm.packs[j.target ?? ""]?.count ?? 0) >= 2 : j.kind === "delve" ? !!realm.dungeons[j.target ?? ""] : PARTY_KINDS.has(j.kind) ? stillNeeded(realm, j, day, store) : true;
       if (still) store.jobs.putJob({ ...j, deadline: day + 6 });
       else reopen(store, j.id, day, "expired", "nobody took it, and it is not needed now", false);
       continue;

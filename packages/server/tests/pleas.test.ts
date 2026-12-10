@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { runYears } from "../src/balance/run.js";
+import { WorldStore } from "../src/game/db.js";
+import { streamFor } from "../src/game/dice.js";
+import { generateRealm } from "../src/game/realm/generate.js";
+import type { Realm } from "../src/game/realm/types.js";
+import { materialisePeople } from "../src/store/materialise.js";
+import type { PersonRow } from "../src/store/peopleStore.js";
+import { answerPleas, pleaReward } from "../src/game/pleas/answer.js";
+import { pleaJobDone } from "../src/game/pleas/job.js";
+import { PLEA_JOB, PLEAS, type PleaData, type SickData } from "../src/game/pleas/model.js";
+import { doorsFor, openPlea } from "../src/game/pleas/troubles.js";
+import { ageOn } from "../src/game/realm/who.js";
+
+/**
+ * N81: asking for help up the chain of authority. A person with a trouble asks a door; the one asked helps from their own, posts a job
+ * (paid by whoever was asked, if they can), passes it up, or turns it away (and is held to blame for it).
+ */
+
+function world(seed = 1) {
+  const realm = generateRealm(seed, 1);
+  const store = new WorldStore(":memory:");
+  materialisePeople(realm, store.people, 1);
+  return { realm, store };
+}
+
+const rowsAt = (store: WorldStore, site: string) => (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
+
+/** A place of this kind with a living head and a liege, and a child of it with a mother there. */
+function family(realm: Realm, store: WorldStore, kinds: string[]): { site: string; child: PersonRow; mother: PersonRow } {
+  for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (!kinds.includes(s.kind) || !s.leader || !realm.figures[s.leader]?.alive || !s.liege || s.abandoned) continue;
+    const rows = rowsAt(store, s.id);
+    const child = rows.find((r) => ageOn(r, 1) < 5 && r.mother && rows.some((m) => m.id === r.mother && !m.away));
+    if (child) return { site: s.id, child, mother: rows.find((m) => m.id === child.mother)! };
+  }
+  throw new Error("no family found");
+}
+
+function sickChild(store: WorldStore, site: string, child: PersonRow, day: number): string {
+  const id = `sick:${child.id}:${day}`;
+  store.records.put<SickData>({ id, kind: "sick", site, a: child.id, b: null, since: day, status: "open", ended: null, data: { grave: true, until: day + 10, name: child.name } });
+  return id;
+}
+
+describe("N81 doors", () => {
+  it("a sick person's kin try the healers' hall, then their priest, then the head, then over the head; beasts go to the head with no hunters here", () => {
+    const r = { faith: JSON.stringify({ faith: "fac1", devotion: 0.8 }) } as PersonRow;
+    expect(doorsFor("sick", r, { factions: { f: { kind: "guild", trade: "healers", offer: 0, need: 0, perYear: 0, prestige: 0, leader: null } } })).toEqual(["guild", "faith", "head", "liege"]);
+    expect(doorsFor("beasts", { faith: null } as PersonRow, { factions: {} })).toEqual(["head", "liege"]);
+    expect(doorsFor("beasts", { faith: null } as PersonRow, { factions: { f: { kind: "association", trade: "farmers", offer: 0, need: 0, perYear: 0, prestige: 0, leader: null } } })).toEqual(["guild", "head", "liege"]);
+  });
+});
+
+describe("N81 answers", () => {
+  it("a head with the coin posts a job for a sick child, paid from the treasury; a party that does it tends the child and the plea is done", () => {
+    const { realm, store } = world(1);
+    const { site, child, mother } = family(realm, store, ["town", "city", "village"]);
+    realm.figures[realm.settlements[site]!.leader!]!.greed = 0.1;
+    realm.settlements[site]!.treasury = 5000;
+    const sick = sickChild(store, site, child, 3);
+    const p = openPlea(store, { trouble: "sick", about: sick, asker: mother, site, day: 3, words: `${child.name} lies gravely ill`, tier: "E", status: "asked", door: "head" })!;
+    answerPleas(realm, store, 4);
+    const after = store.records.get<PleaData>(p.id)!;
+    expect(after.status).toBe("posted");
+    expect(after.data.payer).toBe(`s:${site}`);
+    const job = store.jobs.job(after.data.job!)!;
+    expect(job.kind).toBe(PLEA_JOB);
+    expect(job.reward).toBe(pleaReward("E"));
+    expect(after.data.chain.at(-1)!.answer).toBe("posted");
+    const done = pleaJobDone(realm, store, job, "fig-x", "A party", 1000, 5, streamFor(1, "t"));
+    expect(done.ok).toBe(true);
+    expect(store.records.get<SickData>(sick)!.data.tended).toBe(5);
+    expect(store.records.get<PleaData>(p.id)!.status).toBe("done");
+    // The mother thinks better of the head who helped.
+    const head = realm.figures[realm.settlements[site]!.leader!]!;
+    if ((head.person ?? head.id) !== mother.id) expect(store.social.rel(mother.id, head.person ?? head.id)).not.toBeNull();
+  });
+
+  it("an empty treasury passes it up to the lord above, as a petition, and the lord answers the next morning", () => {
+    const { realm, store } = world(1);
+    const { site, child, mother } = family(realm, store, ["village", "hamlet", "town"]);
+    const s = realm.settlements[site]!;
+    realm.figures[s.leader!]!.greed = 0.1;
+    s.treasury = 0;
+    const liege = realm.settlements[s.liege!]!;
+    liege.treasury = 10000;
+    if (liege.leader) realm.figures[liege.leader]!.greed = 0.1;
+    const sick = sickChild(store, site, child, 3);
+    const p = openPlea(store, { trouble: "sick", about: sick, asker: { ...mother, cls: "commoner" }, site, day: 3, words: "sick", tier: "F", status: "asked", door: "head" })!;
+    answerPleas(realm, store, 4);
+    const up = store.records.get<PleaData>(p.id)!;
+    expect(up.status).toBe("asked");
+    expect(up.data.door).toBe("liege");
+    expect(up.data.chain.at(-1)!.answer).toBe("passed-up");
+    answerPleas(realm, store, 5);
+    const answered = store.records.get<PleaData>(p.id)!;
+    expect(["posted", "refused"]).toContain(answered.status);
+    if (answered.status === "posted") expect(answered.data.payer).toBe(`s:${liege.id}`);
+  });
+
+  it("a greedy head turns a plea away: the asker holds a grudge and goes around after a day or two", () => {
+    const { realm, store } = world(1);
+    const { site, child, mother } = family(realm, store, ["town", "city", "village"]);
+    const head = realm.figures[realm.settlements[site]!.leader!]!;
+    head.greed = 1;
+    realm.settlements[site]!.treasury = 5000;
+    const sick = sickChild(store, site, child, 3);
+    const p = openPlea(store, { trouble: "sick", about: sick, asker: mother, site, day: 3, words: "sick", tier: "F", status: "asked", door: "head" })!;
+    answerPleas(realm, store, 4);
+    const after = store.records.get<PleaData>(p.id)!;
+    expect(after.status).toBe("refused");
+    expect(after.data.next).toBe(4 + PLEAS.aroundAfter);
+    expect(after.data.chain.at(-1)!.answer).toBe("refused");
+    if ((head.person ?? head.id) !== mother.id) expect(store.social.openBetween(mother.id, head.person ?? head.id).length).toBeGreaterThan(0);
+  });
+
+  it("a priest of the asker's own faith comes to tend the sick themself", () => {
+    const { realm, store } = world(1);
+    const { site, child, mother } = family(realm, store, ["town", "city", "village"]);
+    const faith = Object.values(realm.factions).find((f) => (f.kind === "order" || f.kind === "cult") && f.dissolved === undefined);
+    if (!faith) return;
+    store.people.update(mother.id, { faith: JSON.stringify({ faith: faith.id, devotion: 0.9 }) });
+    const sick = sickChild(store, site, child, 3);
+    const p = openPlea(store, { trouble: "sick", about: sick, asker: store.people.get(mother.id)!, site, day: 3, words: "sick", tier: "F", status: "asked", door: "faith" })!;
+    answerPleas(realm, store, 4);
+    expect(store.records.get<PleaData>(p.id)!.status).toBe("done");
+    expect(store.records.get<SickData>(sick)!.data.tended).toBe(4);
+  });
+
+  it("a trouble that passes by itself closes its plea", () => {
+    const { realm, store } = world(1);
+    const { site, child, mother } = family(realm, store, ["town", "city", "village"]);
+    const sick = sickChild(store, site, child, 3);
+    const p = openPlea(store, { trouble: "sick", about: sick, asker: mother, site, day: 3, words: "sick", tier: "F" })!;
+    store.records.end(sick, 4, "recovered");
+    answerPleas(realm, store, 5);
+    expect(store.records.get<PleaData>(p.id)!.status).toBe("over");
+  });
+});
+
+describe("N81 in a living realm", () => {
+  it("over a year people fall ill and ask, beasts at the fields bring pleas, and most pleas are answered somewhere up the chain", () => {
+    const r = runYears({ seed: 2, years: 1 });
+    const st = r.realm.stats;
+    expect(st.sick_fell ?? 0).toBeGreaterThan(5);
+    const asked = (st.pleas_asked_guild ?? 0) + (st.pleas_asked_faith ?? 0) + (st.pleas_asked_head ?? 0) + (st.pleas_asked_liege ?? 0);
+    expect(asked).toBeGreaterThan(5);
+    const answered = (st.pleas_answered_guild ?? 0) + (st.pleas_answered_faith ?? 0) + (st.pleas_answered_head ?? 0) + (st.pleas_answered_liege ?? 0);
+    expect(answered).toBeGreaterThan(0);
+    // Every plea names a person who exists: a townsperson or a figure.
+    for (const p of r.store.records.list<PleaData>("plea")) expect(!!r.store.people.get(p.a ?? "") || !!r.realm.figures[p.a ?? ""]).toBe(true);
+    expect(r.bounds.filter((b) => !b.ok).map((b) => `${b.id}: ${b.detail}`)).toEqual([]);
+  }, 600_000);
+});
