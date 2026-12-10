@@ -56,6 +56,9 @@ const VALENCE: Record<string, [number, number, number]> = {
   feast: [1, 1, 0],
   hardship: [0, -1, -1],
   "relic-found": [1, 0, 1],
+  // Asking for help (N81): the one who answered or turned away is the doer, the asker the one it was done to.
+  "plea-answered": [0, 1, 0],
+  "plea-refused": [0, -1, 0],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */

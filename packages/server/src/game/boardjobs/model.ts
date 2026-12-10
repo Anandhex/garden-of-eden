@@ -27,8 +27,11 @@ export const CHAMPION_JOB = "champion";
 /** Small, low-grade work every place has (boardjobs/errand.ts): rats, hauling, a patrol. */
 export const ERRAND_JOB = "errand";
 
+/** A plea's job (N81, game/pleas/): a healer fetched, the deer kept off the crops. */
+export const PLEA_JOB = "plea";
+
 /** Board jobs NPC parties take besides culls and delves. */
-export const PARTY_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, ERRAND_JOB]);
+export const PARTY_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, ERRAND_JOB, PLEA_JOB]);
 /** Board jobs the player's faction can take. */
 export const FACTION_KINDS: ReadonlySet<string> = new Set(["cull", CURE_JOB, RESCUE_JOB]);
 /** All the kinds made here. */

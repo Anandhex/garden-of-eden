@@ -3,6 +3,12 @@ import type { Rec } from "../../store/recordStore.js";
 import { plotRoom } from "../ambition/careers.js";
 import { temperOf } from "../chatter/person.js";
 import { adjustRel } from "../chatter/rel.js";
+import { config as cfg } from "../../config.js";
+
+/** Feelings are kept only with chatter on (N37): off, nothing is written. */
+const feel = (...a: Parameters<typeof adjustRel>): void => {
+  if (cfg.chatter) adjustRel(...a);
+};
 import type { WorldStore } from "../db.js";
 import { unitFor, type Rng } from "../dice.js";
 import { killPerson } from "../people/index.js";
@@ -270,7 +276,7 @@ function huntBand(realm: Realm, store: WorldStore, s: Settlement, d: Dream, r: P
     }
     const text = `${names.join(" and ")} went out after ${d.data.targetName} and killed ${killed}${leader}`;
     finish(realm, store, d, r, "won", text, day, party.map((x) => x.id), d.data.kind === "avenge" ? 6 : 5);
-    for (const x of party) if (x.id !== r.id) adjustRel(store, x.id, r.id, { respect: 15, affection: 8 }, day);
+    for (const x of party) if (x.id !== r.id) feel(store, x.id, r.id, { respect: 15, affection: 8 }, day);
     if (leader || killed >= 5) realmNews(realm, day, s.id, "deed", `${r.name} of ${s.name} ${d.data.kind === "avenge" ? "avenged their kin on" : "brought down"} ${d.data.targetName}${leader}.`, leader ? 6 : 4, [r.name, s.name], { why: d.data.why, people: [r.id] });
     return;
   }

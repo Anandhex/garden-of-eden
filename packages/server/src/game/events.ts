@@ -216,6 +216,10 @@ export const EVENT_KINDS = [
   "disaster",
   "founded",
   "kingdom-born",
+  // Asking for help (N81): a plea made, answered, or turned away
+  "plea",
+  "plea-answered",
+  "plea-refused",
   // Stories (N20–N21): the player told that something they did led to something notable
   "callback-told",
   // A world that runs itself (N82–N90): a rivalry and its turns, a dream taken up, won or lost, a young person stirred by a song, a relic

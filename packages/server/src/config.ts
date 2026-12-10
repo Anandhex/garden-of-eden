@@ -160,6 +160,8 @@ export const config = {
     newKingdoms: (process.env.NEW_KINGDOMS ?? "on") !== "off",
     /** Upkeep and neglect (N71, game/upkeep/): places kept by their heads and people, or let go to filth and robbery. UPKEEP=off. */
     upkeep: (process.env.UPKEEP ?? "on") !== "off",
+    /** Places that build their defences and grow (N91, game/works/): ditches, palisades, stone walls, growth and land. WORKS=off. */
+    works: (process.env.WORKS ?? "on") !== "off",
     // Stage 7 (N65–N68): the player in the world.
     /** The player's map shows only places they have been to or heard of (N65, game/known/). KNOWN_MAP=off shows the whole realm again. */
     knownMap: (process.env.KNOWN_MAP ?? "on") !== "off",
@@ -188,6 +190,8 @@ export const config = {
     inspire: (process.env.INSPIRE ?? "on") !== "off",
     /** Rivalries between peers (N90, game/rivals/). RIVALS=off. */
     rivals: (process.env.RIVALS ?? "on") !== "off",
+    /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
+    pleas: (process.env.PLEAS ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

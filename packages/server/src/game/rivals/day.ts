@@ -4,6 +4,12 @@ import { TRADES } from "../ambition/kinds.js";
 import { temperOf } from "../chatter/person.js";
 import { addGrievance } from "../chatter/grievance.js";
 import { adjustRel } from "../chatter/rel.js";
+import { config as cfg } from "../../config.js";
+
+/** Feelings are kept only with chatter on (N37): off, nothing is written. */
+const feel = (...a: Parameters<typeof adjustRel>): void => {
+  if (cfg.chatter) adjustRel(...a);
+};
 import type { WorldStore } from "../db.js";
 import { unitFor } from "../dice.js";
 import { recordLifeEvent } from "../people/events.js";
@@ -87,8 +93,8 @@ export function startRivalry(realm: Realm, store: WorldStore, site: string, a: s
     const rb = store.people.get(b);
     if (ra && rb) {
       recordLifeEvent(realm, store, { kind: "rivalry", actor: a, target: b, site, day, key: `${id}:start`, details: `${ra.name} and ${rb.name} became rivals: ${why}`, importance: 3, why });
-      adjustRel(store, a, b, { affection: -10, respect: 5 }, day);
-      adjustRel(store, b, a, { affection: -10, respect: 5 }, day);
+      feel(store, a, b, { affection: -10, respect: 5 }, day);
+      feel(store, b, a, { affection: -10, respect: 5 }, day);
     }
   } else if (o.names) {
     realmNews(realm, day, site, "society", `${o.names[0]} and ${o.names[1]} are rivals in ${realm.settlements[site]?.name ?? site}: ${why}.`, 2, []);
@@ -204,7 +210,7 @@ function turn(realm: Realm, store: WorldStore, r: Rivalry, a: PersonRow, b: Pers
     what = `${sore.name} spoiled ${other.name}'s work in the night`;
     h = clamp01(h + 0.1);
     recordLifeEvent(realm, store, { kind: "sabotage", actor: sore.id, target: other.id, site, day, key: `${r.id}:sab:${day}`, details: what, importance: 4, why: `their rivalry (${r.data.why})` });
-    adjustRel(store, other.id, sore.id, { trust: -15, affection: -15 }, day);
+    feel(store, other.id, sore.id, { trust: -15, affection: -15 }, day);
   } else if (h >= 0.55 && roll < 0.55) {
     // A challenge, at the next market or feast: skill and nerve and the dice. The loser is sorer still.
     const sa = (sore.skill ?? 1) + 2 * ts.bravery + 2 * rng();
@@ -214,14 +220,14 @@ function turn(realm: Realm, store: WorldStore, r: Rivalry, a: PersonRow, b: Pers
     what = `${sore.name} challenged ${other.name}${r.data.trade ? ` to show who is the better ${r.data.trade}` : ""}, and ${winner === sore.id ? sore.name : other.name} won`;
     h = clamp01(h + 0.08);
     recordLifeEvent(realm, store, { kind: "challenge", actor: winner, target: loser.id, site, day, key: `${r.id}:ch:${day}`, details: what, importance: 3, why: `their rivalry (${r.data.why})` });
-    adjustRel(store, loser.id, winner, { affection: -8, respect: 6 }, day);
+    feel(store, loser.id, winner, { affection: -8, respect: 6 }, day);
     // A proud loser of a hot rivalry may set their heart on beating the other once and for all (N82).
     if (h >= 0.65) rivalDream(realm, store, loser, r.id, winner === sore.id ? sore.name : other.name, day);
   } else if (h >= 0.4 && ts.honesty < 0.45 && roll < 0.75) {
     what = `${sore.name} spread talk against ${other.name}`;
     h = clamp01(h + 0.05);
     recordLifeEvent(realm, store, { kind: "slight", actor: sore.id, target: other.id, site, day, key: `${r.id}:sl:${day}`, details: what, importance: 2, why: `their rivalry (${r.data.why})` });
-    adjustRel(store, other.id, sore.id, { affection: -10 }, day);
+    feel(store, other.id, sore.id, { affection: -10 }, day);
   } else if (h >= 0.3 && r.data.kind === "trade" && roll < 0.85) {
     what = `${sore.name} cut their prices to take ${other.name}'s custom`;
     winner = sore.id;
@@ -244,8 +250,8 @@ function turn(realm: Realm, store: WorldStore, r: Rivalry, a: PersonRow, b: Pers
     recordLifeEvent(realm, store, { kind: "rivalry", actor: sore.id, target: other.id, site, day, key: `${r.id}:grudge`, details: `What was a rivalry between ${a.name} and ${b.name} has turned to hatred`, importance: 4, why: r.data.why });
   } else if (day - warm >= 360) {
     store.records.end(r.id, day, "respect", { heat: round2(h) });
-    adjustRel(store, a.id, b.id, { respect: 15, affection: 5 }, day);
-    adjustRel(store, b.id, a.id, { respect: 15, affection: 5 }, day);
+    feel(store, a.id, b.id, { respect: 15, affection: 5 }, day);
+    feel(store, b.id, a.id, { respect: 15, affection: 5 }, day);
     recordLifeEvent(realm, store, { kind: "rivalry", actor: a.id, target: b.id, site, day, key: `${r.id}:respect`, details: `${a.name} and ${b.name} have let their rivalry go, and speak well of each other now`, importance: 2, why: r.data.why });
   }
 }

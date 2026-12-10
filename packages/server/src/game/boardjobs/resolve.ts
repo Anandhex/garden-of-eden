@@ -7,7 +7,8 @@ import { diseaseOf, peekEpidemics, type Outbreak } from "../epidemic/model.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Figure, Realm } from "../realm/types.js";
 import { figurePower } from "../realm/figures.js";
-import { BOARD, CURE_JOB, cureHerb, ERRAND_JOB, RESCUE_JOB } from "./model.js";
+import { BOARD, CURE_JOB, cureHerb, ERRAND_JOB, PLEA_JOB, RESCUE_JOB } from "./model.js";
+import { pleaJobDanger, pleaJobDone, pleaJobWanted } from "../pleas/job.js";
 import { errandDanger, errandDone, errandWanted } from "./errand.js";
 import { rescueWhat } from "./post.js";
 
@@ -20,7 +21,8 @@ const outbreakOf = (realm: Realm, id: string | null): Outbreak | undefined => (p
 const disasterOf = (realm: Realm, id: string | null): Disaster | undefined => (peekDisasters(realm)?.list ?? []).find((d) => d.id === id);
 
 /** Is what the job was for still there? */
-export function stillNeeded(realm: Realm, job: Pick<JobRow, "kind" | "target" | "posted">, day: number): boolean {
+export function stillNeeded(realm: Realm, job: Pick<JobRow, "kind" | "target" | "posted">, day: number, store?: Pick<WorldStore, "records">): boolean {
+  if (job.kind === PLEA_JOB) return store ? pleaJobWanted(store, job) : true;
   if (job.kind === CURE_JOB) return !!outbreakOf(realm, job.target);
   if (job.kind === RESCUE_JOB) {
     const d = disasterOf(realm, job.target);
@@ -34,6 +36,7 @@ export function stillNeeded(realm: Realm, job: Pick<JobRow, "kind" | "target" | 
 export function boardDanger(realm: Realm, job: Pick<JobRow, "kind" | "target" | "tier">, day: number): number {
   if (job.kind === CURE_JOB) return 6;
   if (job.kind === ERRAND_JOB) return errandDanger(realm, job);
+  if (job.kind === PLEA_JOB) return pleaJobDanger(job);
   const d = disasterOf(realm, job.target);
   const what = d ? rescueWhat(d, day) : null;
   return what === "collapse" ? 18 : what === "flood" ? 10 : 6;
@@ -107,7 +110,7 @@ export function rescueDone(realm: Realm, store: WorldStore | undefined, job: Pic
  * herbs), a rescue by their strength. `gone` when it was over before they came.
  */
 export function partyBoardJob(realm: Realm, store: WorldStore, job: JobRow, ms: Figure[], lead: Figure, day: number, rng: Rng): { ok: boolean; gone: boolean } {
-  if (!stillNeeded(realm, job, day)) return { ok: true, gone: true };
+  if (!stillNeeded(realm, job, day, store)) return { ok: true, gone: true };
   if (job.kind === CURE_JOB) {
     const scouts = ms.filter((f) => f.role === "hunter").length;
     if (rng() >= Math.min(0.9, 0.45 + 0.15 * scouts + 0.05 * ms.length)) return { ok: false, gone: false };
@@ -115,5 +118,6 @@ export function partyBoardJob(realm: Realm, store: WorldStore, job: JobRow, ms: 
   }
   const strength = ms.reduce((a, f) => a + figurePower(f), 0);
   if (job.kind === ERRAND_JOB) return { ok: errandDone(realm, job, strength, rng).ok, gone: false };
+  if (job.kind === PLEA_JOB) return { ok: pleaJobDone(realm, store, job, lead.id, `${lead.name}'s party`, strength, day, rng).ok, gone: false };
   return { ok: rescueDone(realm, store, job, lead.id, `${lead.name}'s party`, strength, day, rng).ok, gone: false };
 }
