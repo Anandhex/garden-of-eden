@@ -257,6 +257,8 @@ const pretenderLegit = (legit: number): number => (legit >= 50 ? 0 : Math.min(0.
  * church, chief, regent, usurper, conqueror, first, appointed); left out, a child of the last head is an heir and anyone else is appointed.
  */
 export function install(realm: Realm, s: Settlement, f: Figure, day: number, how?: string): void {
+  // A place given up has no head to make (realm/abandon.ts); a stronghold's is its gang's chief.
+  if (s.abandoned) return;
   s.leader = f.id;
   f.home = s.id;
   f.role = leaderRole(s.kind);

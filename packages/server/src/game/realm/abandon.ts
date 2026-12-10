@@ -127,6 +127,8 @@ export function lapsedDay(realm: Realm, day: number, rows: LapseRows): void {
       if (!s.abandoned) delete s.lapsed;
       continue;
     }
+    // Nobody is head of a place given up, whoever may have been named to it since (a council, a claim, a post).
+    if (s.leader) s.leader = null;
     const rng = streamFor(realm.seed, "lapsed", s.id, day);
     // Squatters give up, a few a year; with nobody grown left among them, the children are taken in.
     if (l.squatters?.length) {
