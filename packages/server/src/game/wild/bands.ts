@@ -1,3 +1,4 @@
+import { lapse } from "../realm/ledger.js";
 import { config } from "../../config.js";
 import { unitFor } from "../dice.js";
 import { peekEcology, type Region } from "../ecology/model.js";
@@ -308,6 +309,8 @@ function splitBand(realm: Realm, st: WildState, p: Pack, k: WildKind, day: numbe
 }
 
 function letGo(realm: Realm, p: Pack): void {
+  // A bounty or a hoard on a band that is no more is never claimed: it leaves the books rather than vanishing from them.
+  lapse(realm, p.bounty + Object.values(p.loot ?? {}).reduce((a, b) => a + b, 0), `pack ${p.id}`);
   delete realm.packs[p.id];
   forgetPacks(realm);
   reindexBands();

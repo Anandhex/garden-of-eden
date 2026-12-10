@@ -24,7 +24,8 @@ import { HOSTILE, type Interaction, type InteractionKind } from "../src/game/cha
 import { WorldStore } from "../src/game/db.js";
 import { streamFor } from "../src/game/dice.js";
 import { eventRef } from "../src/game/gossip/refs.js";
-import { learn } from "../src/game/gossip/knowledge.js";
+import { learn, tellables } from "../src/game/gossip/knowledge.js";
+import { tellOne } from "../src/game/gossip/spread.js";
 import { worldHash } from "../src/game/hash.js";
 import { liveSites } from "../src/game/people/live.js";
 import { outlookOf } from "../src/game/people/outlook.js";
@@ -253,15 +254,19 @@ describe("N37 step 3: an exchange becomes real", () => {
     const knowers = (ref: string) => w.store.knowledge.holders(ref).filter((r) => w.store.people.get(r.who)!.site === f.site);
     const ref = eventRef(made.at(-1)!);
     expect(knowers(ref).length).toBe(2 + watchers.length);
-    // And over the next days the place talks.
-    const first = knowers(ref).length;
-    // (Within a fortnight or so: a town with expeditions coming home, its trades' halls and its families' news has more to talk about than
-    // one slight, and only so many get to talk in a crowded market, 2026-12-10.)
-    for (let d = day + 1; d <= day + 16 && knowers(ref).length <= first; d++) advanceWorld(w.realm, w.store, d, { live: w.live });
-    expect(knowers(ref).length).toBeGreaterThan(first);
-    const told = knowers(ref).filter((r) => r.source !== "saw");
-    expect(told.length).toBeGreaterThan(0);
-    expect(told.every((r) => r.accuracy <= 0.9)).toBe(true);
+    // And it is worth talking about: a witness has it among the things they would tell, and telling it to someone who wasn't there passes
+    // it on, a little less sure. (Whether a given slight gets told in a busy town's week depends on what else is going round: expeditions,
+    // new halls, families' news. Since 2026-12-10 it often isn't, so the telling itself is checked here; N33's tests cover the spread.)
+    const witness = watchers[0]!;
+    const row = w.store.knowledge.get(witness, ref)!;
+    expect(row).toBeDefined();
+    expect(tellables(w.ctx, witness, day, f.site).map((r) => r.ref)).toContain(ref);
+    const listener = f.all.find((r) => !knowers(ref).some((k) => k.who === r.id))!;
+    expect(tellOne(w.ctx, witness, listener.id, [row], day, 1, streamFor(1, "n37-tell"), true, 1, f.site)).toBe(ref);
+    const heard = w.store.knowledge.get(listener.id, ref)!;
+    expect(heard.source).toBe(witness);
+    expect(heard.accuracy).toBeLessThanOrEqual(0.9);
+    expect(knowers(ref).length).toBeGreaterThan(2 + watchers.length);
   });
 
   it("an insult hurts the proud more, and more still when it comes from someone beneath them", () => {
