@@ -8,7 +8,7 @@ import { isTaxDay } from "../realm/politics.js";
 import type { Realm } from "../realm/types.js";
 import { hallCap, hasRoster, holdersAt, rosterOf } from "../roles/rosters.js";
 import { watchDay } from "../roles/watch.js";
-import { endHires } from "../roles/hire.js";
+import { endHires, payHires } from "../roles/hire.js";
 import { tradesDay } from "../roles/trades.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { SiteDay } from "../people/conditions.js";
@@ -35,6 +35,8 @@ import { takeoversDay } from "./ventures.js";
  */
 export function officesDay(realm: Realm, day: number, store?: WorldStore, live: ReadonlySet<string> = new Set()): void {
   if (store) countRows(realm, store);
+  // Wages for hands hired in yesterday's places' days (roles/hire.ts), in id order: a place worked out later pays the same.
+  if (store) payHires(realm, store, day);
   vacate(realm, day, store, live);
   appointDay(realm, day, store, live);
   skimDay(realm, day);
@@ -74,12 +76,13 @@ export function officesSiteDay(realm: Realm, store: WorldStore, site: string, da
   if (!realm.settlements[site] || store.people.count(site) === 0) return;
   const rows = () => (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
   releaseRows(realm, store, rows());
-  // N73: a hall keeps only the members its roster has room for, each in a role their work fits; the rest are let go.
-  trimToRoster(realm, store, site, rows());
-  payOwed(realm, store, site, day);
   // The posts the place's conditions say were waiting for a townsperson that day, and the factions recruiting here as they were that
   // day: not the realm as it is now, so a place worked out later does the same.
   const today = store.people.siteDay<SiteDay>(site, day);
+  // N73: a hall keeps only the members its roster has room for, each in a role their work fits; the rest are let go. The halls are the
+  // ones the place's conditions list for that day (a hall opened since is not trimmed to before it opened).
+  trimToRoster(realm, store, site, rows(), today ? new Set(Object.keys(today.factions ?? {})) : undefined);
+  payOwed(realm, store, site, day);
   fillSitePosts(realm, site, day, store, today?.vacant ?? []);
   // N73: the captain sets the watch's beats (weekly), and a new guard gets one.
   watchDay(realm, store, site, day);
@@ -128,17 +131,22 @@ function releaseRows(realm: Realm, store: WorldStore, rows: readonly PersonRow[]
  * Townsfolk sworn to a guild with a roster (N73): one whose work fits no role, or one past what the hall here holds (the least renowned
  * first), goes back to none. Members sworn where the guild has no hall keep their place (they moved; the guild still counts them).
  */
-function trimToRoster(realm: Realm, store: WorldStore, site: string, rows: readonly PersonRow[]): void {
+function trimToRoster(realm: Realm, store: WorldStore, site: string, rows: readonly PersonRow[], halls?: ReadonlySet<string>): void {
   const sworn = new Map<string, PersonRow[]>();
-  for (const r of rows) if (r.faction) sworn.set(r.faction, [...(sworn.get(r.faction) ?? []), r]);
+  for (const r of rows) {
+    if (!r.faction) continue;
+    const list = sworn.get(r.faction);
+    if (list) list.push(r);
+    else sworn.set(r.faction, [r]);
+  }
   for (const [id, members] of [...sworn].sort(([a], [b]) => a.localeCompare(b))) {
     const fac = realm.factions[id];
-    if (!fac || fac.dissolved !== undefined || !hasRoster(fac) || (fac.seat !== site && !fac.branches.includes(site))) continue;
+    if (!fac || fac.dissolved !== undefined || !hasRoster(fac) || (halls ? !halls.has(id) : fac.seat !== site && !fac.branches.includes(site))) continue;
     const held = holdersAt(fac, members);
     const keep = new Set<string>();
     for (const role of rosterOf(fac)) {
       const list = [...(held.get(role.id) ?? [])].sort((a, b) => (b.renown ?? 0) - (a.renown ?? 0) || (b.skill ?? 0) - (a.skill ?? 0) || (a.id < b.id ? -1 : 1));
-      for (const r of list.slice(0, hallCap(realm, site, role))) keep.add(r.id);
+      for (const r of list.slice(0, hallCap(realm, site, role, rows.length))) keep.add(r.id);
     }
     for (const r of members) {
       if (keep.has(r.id) || r.figure) continue;

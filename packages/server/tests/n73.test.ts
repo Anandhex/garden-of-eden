@@ -7,7 +7,7 @@ import { generateRealm } from "../src/game/realm/generate.js";
 import type { Realm, RealmFaction } from "../src/game/realm/types.js";
 import { guildCap, guildHands, musterDay, waitingWork } from "../src/game/roles/adventurers.js";
 import { agendaDay } from "../src/game/roles/agenda.js";
-import { endHires, HAND_WAGE, hire, hiredAs, pastHands } from "../src/game/roles/hire.js";
+import { endHires, HAND_WAGE, hire, hiredAs, pastHands, payHires } from "../src/game/roles/hire.js";
 import { hallCap, hasRoster, holdersAt, opening, roleFor, roleWords, rosterOf } from "../src/game/roles/rosters.js";
 import { beatNeeds, beatOf, beatsOf, placeDistricts, watchDay, watchmenOf, watchOf } from "../src/game/roles/watch.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
@@ -132,6 +132,7 @@ describe("N73 step 3: hired hands", () => {
     const w0 = fac?.wealth ?? 0;
     const taken = hire(realm, store, { employer: merchant, inst, role: "porter", pool, n: 2, days: 5, day: 10, why: "a test caravan", rng: seededRng(1), site: start });
     expect(taken.length).toBe(Math.min(2, pool.length));
+    payHires(realm, store, 11);
     if (fac) expect(w0 - fac.wealth).toBe(HAND_WAGE * taken.length * 5);
     expect(hiredAs(store, taken[0]!.id, 12)).toMatch(/^porter for /);
     // Over: ended, and remembered.

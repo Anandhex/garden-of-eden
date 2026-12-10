@@ -205,10 +205,12 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
   const open = (job: string): boolean => {
     if (!held) return true;
     const role = roleFor(fac, job);
-    return !!role && (held.get(role.id) ?? 0) < hallCap(realm, site, role);
+    return !!role && (held.get(role.id) ?? 0) < hallCap(realm, site, role, all.length);
   };
   const pool = all.filter((r) => r.faction !== facId && !r.figure && !r.persona && !r.away && !r.captive && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge && rowSuits(snap, r) && open(r.job));
   const asked = tries;
+  // The place's factions as they were that day, read once (each read parses the day's conditions).
+  const facsToday = store.people.siteDay<{ factions?: Record<string, FactionDay> }>(site, day)?.factions;
   if (custom) {
     const c = pool.length * perDay(CUSTOM_ASKED_YEARLY);
     tries += Math.floor(c) + (rng() < c - Math.floor(c) ? 1 : 0);
@@ -217,7 +219,7 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
     const r = pool.splice(Math.floor(rng() * pool.length), 1)[0]!;
     // Some go their own way and are not swayed by custom: only the body's own drive (its handful of tries a year) asks them.
     if (t >= asked && ownWay(realm.seed, r.id)) continue;
-    const cur = r.faction ? store.people.siteDay<{ factions?: Record<string, FactionDay> }>(site, day)?.factions?.[r.faction] : undefined;
+    const cur = r.faction ? facsToday?.[r.faction] : undefined;
     const traits = traitsOfRow(r);
     const rel = snap.leader ? store.social.rel(r.id, snap.leader) : null;
     const regard = rel ? (feelings(rel, day).trust + feelings(rel, day).respect - feelings(rel, day).fear / 2) / 250 : 0;
