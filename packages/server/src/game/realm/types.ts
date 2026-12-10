@@ -524,6 +524,11 @@ export const PackSchema = z.object({
   range: z.string().optional(),
   emptied: z.number().int().optional(),
   timid: z.number().int().optional(),
+  /** How short of food it has been (0 fed, 1 starving), the last place it raided, what it took from whom (copper by place), its raids. */
+  hunger: z.number().min(0).max(1).optional(),
+  foe: z.string().optional(),
+  loot: z.record(z.string(), z.number().int().min(0)).optional(),
+  raids: z.number().int().min(0).optional(),
   count: z.number().int().min(0),
   /** How many the land can feed. */
   cap: z.number().int().min(1),

@@ -203,3 +203,26 @@ describe("N79 step 3: bands", () => {
     }
   });
 });
+
+describe("N79 step 4: hunting and raiding", () => {
+  it("bands eat from named herds, raid places for a reason, and every raid names its band, on every seed", () => {
+    for (const seed of SEEDS) {
+      const realm = generateRealm(seed, 1);
+      advanceRealm(realm, 2 + 96);
+      const st = peekWild(realm)!;
+      // Beasts eat from herds, and the herd's loss names the band.
+      const eaten = st.events.filter((e) => e.by?.startsWith("band_"));
+      expect(eaten.length, `seed ${seed} eaten by bands`).toBeGreaterThan(0);
+      const raids = st.events.filter((e) => e.how.startsWith("raided "));
+      expect(raids.length, `seed ${seed} raids`).toBeGreaterThan(0);
+      for (const e of raids) {
+        expect(realm.packs[e.ref] ?? e.ref.startsWith("band_"), JSON.stringify(e)).toBeTruthy();
+        expect(realm.settlements[e.by!], JSON.stringify(e)).toBeTruthy();
+      }
+      // No place is raided by the wild more than about once a fortnight.
+      const byPlace = new Map<string, number[]>();
+      for (const e of raids) (byPlace.get(e.by!) ?? byPlace.set(e.by!, []).get(e.by!)!).push(e.day);
+      for (const [site, days] of byPlace) for (let i = 1; i < days.length; i++) expect(days[i]! - days[i - 1]!, `seed ${seed} ${site}`).toBeGreaterThanOrEqual(14);
+    }
+  });
+});

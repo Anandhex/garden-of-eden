@@ -27,6 +27,7 @@ import { sendArrival } from "./arrivals.js";
 import { playerGrade } from "../market/grades.js";
 import { packHunger } from "../ecology/model.js";
 import { noteAttack } from "../ecology/step.js";
+import { spillBand } from "../wild/raids.js";
 
 /**
  * Beasts and dungeons (N13.6), in code.
@@ -176,6 +177,8 @@ function spill(realm: Realm, d: Dungeon, day: number, rng: Rng): void {
   // What came out is out: the nest is near empty again. Taking off only a quarter of it let a dungeon nobody delved spill every few weeks,
   // and the hunters and watch of the place by it died defending it (N42's adventurer-deaths).
   d.danger = Math.max(30, d.danger - SPILL_EMPTIES);
+  // What lived through it stays out in the wild by the mouth, a band with rows (N79).
+  if (r.lost.attackers < side.men) spillBand(realm, d, day);
   if (r.attackerWon) s.lastRaided = day;
   sendArrival(realm, s.id, { day, kind: "beasts", count: 2, by: "spider" });
   tally(realm, "spills");

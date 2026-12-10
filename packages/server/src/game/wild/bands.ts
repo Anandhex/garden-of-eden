@@ -64,12 +64,13 @@ export function bandsOf(st: WildState): BandsState {
   return (x.bands ??= { dens: {}, next: 0 });
 }
 
+export const STOCK_KINDS: ReadonlySet<string> = new Set(["wolf", "bear"]);
 export const isBand = (p: Pack): boolean => p.cell !== undefined;
 export const bandsList = (realm: Realm): Pack[] => Object.values(realm.packs).filter(isBand);
 
 const regionOf = (realm: Realm, id: string): Region | undefined => (id.startsWith("wild:") ? peekEcology(realm)?.wild?.[id] : peekEcology(realm)?.regions[id]);
 
-function newBand(realm: Realm, st: WildState, k: WildKind, c: Cell, count: number, day: number, extra: Partial<Pack> = {}): Pack {
+export function newBand(realm: Realm, st: WildState, k: WildKind, c: Cell, count: number, day: number, extra: Partial<Pack> = {}): Pack {
   const b = bandsOf(st);
   const id = `band_${k.id}_${++b.next}`;
   const cap = Math.max(count, Math.round(k.size[1] * CAP_TIMES));
@@ -83,7 +84,7 @@ function newBand(realm: Realm, st: WildState, k: WildKind, c: Cell, count: numbe
   return p;
 }
 
-const sizeOf = (realm: Realm, k: WildKind, key: string): number => k.size[0] + Math.floor(unitFor(realm.seed, "band-size", key) * (k.size[1] - k.size[0] + 1));
+export const sizeOf = (realm: Realm, k: WildKind, key: string): number => k.size[0] + Math.floor(unitFor(realm.seed, "band-size", key) * (k.size[1] - k.size[0] + 1));
 
 /** The cells a people's warbands are sent from: its settlements and its dens. */
 function homesOf(realm: Realm, st: WildState, people: string): Array<{ cell: Cell; site?: Settlement }> {
@@ -97,7 +98,7 @@ function homesOf(realm: Realm, st: WildState, people: string): Array<{ cell: Cel
   return out;
 }
 
-const cellsNear = (st: WildState, c: Cell, reach: number): Cell[] => {
+export const cellsNear = (st: WildState, c: Cell, reach: number): Cell[] => {
   const out: Cell[] = [];
   for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
     const n = st.cells[cellKey(c.cx + dx, c.cy + dy)];
