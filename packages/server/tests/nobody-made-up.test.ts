@@ -279,7 +279,9 @@ describe("Every NPC tracked: the realm's day makes nobody up", () => {
     expect(madeUpFigures.map((f) => `${f.name} (${f.role}, day ${f.since})`)).toEqual([]);
     expect(Object.values(a.realm.offices ?? {}).filter((o) => o.holder === "crowd" && o.inst.startsWith("s:") && a.live.has(o.inst.slice(2)))).toEqual([]);
     expect(worldHash({ realm: a.realm }, a.store)).toBe(worldHash({ realm: b.realm }, b.store));
-  });
+    // Two whole realms of rows for two weeks each: 117 s on CI before the trade bodies (2026-12-10), so the fast project's 120 s was too
+    // tight for it.
+  }, 300_000);
 
   it("a fire's bucket line is the place's own people by id where they are rows, and a number where they aren't", () => {
     const { realm, store, live } = rowWorld(1);

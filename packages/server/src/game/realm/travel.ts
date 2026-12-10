@@ -202,8 +202,8 @@ export function desertersNear(realm: Realm, s: Realm["settlements"][string], day
 }
 
 function encounterAt(realm: Realm, id: string, rng: Rng): Foe | null {
-  for (const p of Object.values(realm.packs)) {
-    if (p.near !== id || p.count < p.cap * 0.6 || rng() >= 0.35) continue;
+  for (const p of packsNear(realm, id)) {
+    if ( p.count < p.cap * 0.6 || rng() >= 0.35) continue;
     return packFoe(realm, p);
   }
   for (const g of gangsNear(realm, id)) {

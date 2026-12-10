@@ -88,10 +88,12 @@ export const rosterOf = (fac: { kind: FactionKind; trade?: GuildTrade | undefine
 export const roleFor = (fac: { kind: FactionKind; trade?: GuildTrade | undefined }, job: string): RosterRole | undefined => rosterOf(fac).find((r) => r.jobs.includes(job));
 
 /** How many of a role a hall in this place holds. */
-export function hallCap(realm: Realm, site: string, r: RosterRole): number {
+export function hallCap(realm: Realm, site: string, r: RosterRole, people?: number): number {
   const s = realm.settlements[site];
   const kind = s?.kind ?? "village";
-  return Math.max(1, Math.ceil(r.per * HALL_SCALE[kind]), r.share ? Math.ceil(r.share * (s?.population ?? 0)) : 0);
+  // `people`: the place's living rows as its own day has them. A place worked out later (lazy) reads its own rows, never the realm's count,
+  // which may have moved on since (N25.9: level of detail never changes outcomes).
+  return Math.max(1, Math.ceil(r.per * HALL_SCALE[kind]), r.share ? Math.ceil(r.share * (people ?? s?.population ?? 0)) : 0);
 }
 
 /** Townsfolk of a place sworn to a faction in a role: the rows, by role id. */
@@ -101,7 +103,9 @@ export function holdersAt(fac: { id: string; kind: FactionKind; trade?: GuildTra
     if (r.faction !== fac.id || r.death !== null) continue;
     const role = roleFor(fac, r.job);
     if (!role) continue;
-    out.set(role.id, [...(out.get(role.id) ?? []), r]);
+    const list = out.get(role.id);
+    if (list) list.push(r);
+    else out.set(role.id, [r]);
   }
   return out;
 }
@@ -111,7 +115,7 @@ export function opening(realm: Realm, fac: { id: string; kind: FactionKind; trad
   if (!hasRoster(fac)) return true;
   const role = roleFor(fac, job);
   if (!role) return false;
-  return (holdersAt(fac, rows).get(role.id)?.length ?? 0) < hallCap(realm, site, role);
+  return (holdersAt(fac, rows).get(role.id)?.length ?? 0) < hallCap(realm, site, role, rows.filter((r) => r.death === null).length);
 }
 
 /** What a clergy row's job is called in its church's service. */

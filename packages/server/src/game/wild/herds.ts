@@ -7,7 +7,7 @@ import { seasonOf } from "../weather.js";
 import { neighbours, type Cell } from "./cells.js";
 import { fitOf } from "./fit.js";
 import { kindsList, type WildKind } from "./roster.js";
-import { nextId, note, type Herd, type Water, type WildState } from "./state.js";
+import { nextId, note, type Herd, type Water, type WildEvent, type WildState } from "./state.js";
 
 /**
  * Herds and waters (N79 decisions 2 and 9). N60 keeps each region's stocks as numbers and steps them by its tuned equations;
@@ -250,6 +250,46 @@ const pickWeighted = <T>(xs: readonly T[], w: (x: T) => number, rng: Rng): T | u
   return xs[xs.length - 1];
 };
 
+/**
+ * A take with a taker: a band's kill is counted on the band (its `kills`, with the herd it came from as `lastKill`), as hundreds a day would
+ * crowd out the wild's log; the others go in the log.
+ */
+function noteTake(realm: Realm, st: WildState, e: WildEvent): void {
+  const p = e.by?.startsWith("band_") ? realm.packs[e.by] : undefined;
+  if (p) {
+    p.kills = (p.kills ?? 0) + 1;
+    p.lastKill = e.ref;
+    return;
+  }
+  note(st, e);
+}
+
+/** The first day: what was taken before the herds were counted is in their count already. */
+export function clearNotes(realm: Realm, st: WildState): void {
+  for (const region of indexOf(st).cells.keys()) {
+    const r = regionOf(realm, region);
+    if (r) takeNotes.delete(r);
+  }
+}
+
+/**
+ * The far wild is counted a week at a time (N79 decision 22): a wild region nobody took from today is stepped on its own day of the
+ * week (by a hash of its id), so its herds, stands and bands catch up with its stocks then; a place's land, and wild land someone took
+ * from, is stepped every day.
+ */
+export const WILD_EVERY = 7;
+const offsets = new Map<string, number>();
+export function dueToday(region: string, day: number, busy: boolean): boolean {
+  if (busy || !region.startsWith("wild:")) return true;
+  let o = offsets.get(region);
+  if (o === undefined) {
+    o = 0;
+    for (let i = 0; i < region.length; i++) o = (o * 31 + region.charCodeAt(i)) % 9973;
+    offsets.set(region, o);
+  }
+  return (o + day) % WILD_EVERY === 0;
+}
+
 /** One day: every region's herds and waters counted to its stocks, with every loss given its cause. */
 export function herdsDay(realm: Realm, st: WildState, day: number): void {
   const ix = indexOf(st);
@@ -258,6 +298,7 @@ export function herdsDay(realm: Realm, st: WildState, day: number): void {
     const r = regionOf(realm, region);
     if (!r) continue;
     const notes = takeNotes.get(r) ?? [];
+    if (!dueToday(region, day, notes.length > 0)) continue;
     takeNotes.delete(r);
     owe(st, region, notes);
     let rng: Rng | null = null;
@@ -283,7 +324,7 @@ function lose(realm: Realm, st: WildState, region: string, r: Region, g: Group, 
     const why = causeOfLoss(realm, st, region, r, g, day, rng);
     h.n -= 1;
     tally(realm, "wild_herd_losses");
-    if (why.by) note(st, { day, ref: h.id, kind: h.kind, n: -1, how: why.how, by: why.by });
+    if (why.by) noteTake(realm, st, { day, ref: h.id, kind: h.kind, n: -1, how: why.how, by: why.by });
     if (h.n <= 0) {
       removeHerd(st, h, g, region);
       note(st, { day, ref: h.id, kind: h.kind, n: 0, how: `gone (${why.how})`, ...(why.by ? { by: why.by } : {}) });
@@ -368,7 +409,7 @@ function countFish(realm: Realm, st: WildState, region: string, r: Region, day: 
       if (!s) return;
       const why = causeOfLoss(realm, st, region, r, "fish", day, rng);
       s.w.fish[s.k]! -= 1;
-      if (why.by) note(st, { day, ref: s.w.id, kind: s.k, n: -1, how: why.how, by: why.by });
+      if (why.by) noteTake(realm, st, { day, ref: s.w.id, kind: s.k, n: -1, how: why.how, by: why.by });
       if (s.w.fish[s.k]! <= 0) delete s.w.fish[s.k];
     }
     return;

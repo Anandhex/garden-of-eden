@@ -1,3 +1,4 @@
+import { forgetPacks } from "../src/game/realm/packIndex.js";
 /**
  * N26G: fields outside the village. A place's farmland lies around it in the road world, cut into plots held by its
  * households, the lord, the temple and the commons; they sow, weed and reap them; deer, boars, crows, stock, weather,
@@ -191,6 +192,7 @@ describe("N26G steps 3–6: the work, the damage, the food", () => {
   it("a boar sounder by the place roots paths through its plots by its own beasts; after three nights running, its hunters go after it", () => {
     const { realm, store, start } = world(1);
     realm.packs.boars_test = { id: "boars_test", species: "boar", near: start, count: 6, cap: 8, tier: "F", alpha: null, bounty: 0 };
+    forgetPacks(realm);
     syncBeasts(realm, store.beasts, 1);
     const rows = new Set(Object.values(realm.packs).filter((p) => p.near === start && p.species === "boar").flatMap((p) => store.beasts.ofPack(p.id).map((b) => b.id)));
     for (let d = 1; d <= 48; d++) fieldsDay(realm, store, start, d);

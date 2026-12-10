@@ -106,8 +106,7 @@ export function statePois(realm: Realm, data: RoadData): StatePoi[] {
     const s = realm.settlements[id];
     return s ? { x: tileOf(s.pos.x), y: tileOf(s.pos.y) } : null;
   };
-  for (const p of Object.values(realm.packs).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (p.count <= 0) continue;
+  for (const p of Object.values(realm.packs).filter((x) => x.near && x.count > 0).sort((a, b) => a.id.localeCompare(b.id))) {
     const c = centre(p.near);
     const at = c && spotOffRoad(data, c, `lair|${realm.seed}|${p.id}`, 900, 1700);
     if (at) out.push({ id: `lair:${p.id}`, kind: "lair", ...at, name: `a ${p.species}s' lair`, ref: p.id, hidden: 0.3 });
@@ -478,7 +477,8 @@ export const MAX_LAIRS = 4;
 /** N27's bounds: `pois-band` (lairs per place), and the finds reported (a count, never failing). */
 export function checkWildBounds(realm: Realm): Array<{ name: string; ok: boolean; detail: string }> {
   const lairs = new Map<string, number>();
-  for (const p of Object.values(realm.packs)) if (p.count > 0) lairs.set(p.near, (lairs.get(p.near) ?? 0) + 1);
+  // The wild's bands (N79) live in the land cells, by no place: they are not a place's lairs.
+  for (const p of Object.values(realm.packs)) if (p.count > 0 && p.near) lairs.set(p.near, (lairs.get(p.near) ?? 0) + 1);
   const worst = [...lairs.entries()].sort((a, b) => b[1] - a[1])[0];
   return [
     { name: "pois-band", ok: !worst || worst[1] <= MAX_LAIRS, detail: worst ? `at most ${worst[1]} lairs near ${realm.settlements[worst[0]]?.name ?? worst[0]}` : "no lairs" },

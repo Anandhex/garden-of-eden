@@ -12,7 +12,8 @@ const cache = new WeakMap<Realm, { key: string; ts: Territory[] }>();
 
 /** What changes a territory: who is alive and where gangs sit. */
 function keyOf(realm: Realm): string {
-  const packs = Object.values(realm.packs).map((p) => `${p.id}:${p.near}:${p.count > 0 ? 1 : 0}:${p.count >= Math.ceil(p.cap * 0.6) ? 1 : 0}`);
+  // The wild's bands (N79) hold no road: only the packs by places make territories.
+  const packs = Object.values(realm.packs).filter((p) => p.near).map((p) => `${p.id}:${p.near}:${p.count > 0 ? 1 : 0}:${p.count >= Math.ceil(p.cap * 0.6) ? 1 : 0}`);
   const gangs = Object.values(realm.factions).filter((f) => f.kind === "gang").map((f) => `${f.id}:${f.seat}:${f.dissolved ?? ""}:${f.members.length > 0 ? 1 : 0}`);
   return `${packs.join(",")}|${gangs.join(",")}`;
 }

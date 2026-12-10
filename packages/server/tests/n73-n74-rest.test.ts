@@ -12,7 +12,7 @@ import { townspersonOfRow } from "../src/game/realm/townsfolk.js";
 import type { RealmFaction } from "../src/game/realm/types.js";
 import { contractFrom } from "../src/game/roles/agenda.js";
 import { disciplineDay, PUT_OUT_AT } from "../src/game/roles/discipline.js";
-import { endHires, handsDay, hire, type HireData } from "../src/game/roles/hire.js";
+import { endHires, handsDay, hire, type HireData, payHires } from "../src/game/roles/hire.js";
 import { postDay } from "../src/game/roles/posts.js";
 import { hasRoster, roleWords } from "../src/game/roles/rosters.js";
 import { newWorld } from "../src/game/save.js";
@@ -54,6 +54,8 @@ describe("N73: unpaid hands quit", () => {
     fac.wealth = 6;
     const hands = hire(realm, store, { employer, inst: `f:${fac.id}`, role: "porter", pool, n: 2, days: 10, day: 5, why: "test", rng: seededRng(3), site });
     expect(hands.length).toBe(2);
+    // Hired in a place's day: the wages are paid in the realm's next morning.
+    payHires(realm, store, 6);
     const hs = store.records.listAt<HireData>("hire", site, (h) => h.a === hands[0]!.id);
     expect(hs[0]!.data.paidTo).toBeDefined();
     expect(hs[0]!.data.paidTo!).toBeLessThan(15);
@@ -64,6 +66,7 @@ describe("N73: unpaid hands quit", () => {
     // Paid in full: no paidTo, done on time.
     fac.wealth = 500;
     const more = hire(realm, store, { employer, inst: `f:${fac.id}`, role: "porter", pool, n: 1, days: 4, day: 30, why: "test", rng: seededRng(4), site });
+    payHires(realm, store, 31);
     const h2 = store.records.listAt<HireData>("hire", site, (h) => h.a === more[0]!.id && h.since === 30);
     expect(h2[0]!.data.paidTo).toBeUndefined();
   });
@@ -119,6 +122,7 @@ describe("N73: meetings, discipline, hire_hands", () => {
     const wealth = guild.wealth;
     const taken = handsDay(realm, store, site, 5);
     expect(taken.length).toBeGreaterThan(0);
+    payHires(realm, store, 6);
     expect(guild.wealth).toBeLessThan(wealth);
     expect(handsDay(realm, store, site, 6)).toEqual([]);
   });

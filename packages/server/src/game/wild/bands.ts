@@ -9,6 +9,7 @@ import { seasonDays, seasonOf } from "../weather.js";
 import { speciesOf } from "../../world/species.js";
 import { cellKey, homeCell, neighbours, type Cell } from "./cells.js";
 import { fitOf } from "./fit.js";
+import { dueToday } from "./herds.js";
 import { kindsList, kindOf, type WildKind } from "./roster.js";
 import { note, type WildState } from "./state.js";
 import { forgetPacks } from "../realm/packIndex.js";
@@ -241,7 +242,14 @@ const reindexBands = (): void => {
 export function bandsDay(realm: Realm, st: WildState, day: number): void {
   reindexBands();
   const season = seasonOf(day);
-  for (const [rk, cs] of rangesOf(st)) syncStockBands(realm, st, rk, cs, day);
+  // A range's wolves and bears follow its stocks on its day of the week, or today if something there was killed or taken.
+  for (const [rk, cs] of rangesOf(st)) {
+    const busy = cs.some((c) => {
+      const r = regionOf(realm, c.region);
+      return !!r && (takeNotes.get(r)?.length ?? 0) > 0;
+    });
+    if (dueToday(`wild:${rk}`, day, busy)) syncStockBands(realm, st, rk, cs, day);
+  }
   for (const p of bandsList(realm).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const k = p.kind ? kindOf(p.kind) : undefined;
     if (!k) continue;
@@ -321,7 +329,6 @@ function seasonOfBands(realm: Realm, st: WildState, day: number): void {
       const p = newBand(realm, st, k, to, sizeOf(realm, k, `${k.id}:${to.id}:${day}`), day, { home: h.cell.id });
       reindexBands();
       note(st, { day, ref: p.id, kind: k.id, n: p.count, how: `sent out from ${h.site?.name ?? "a den in the wild"}`, ...(h.site ? { by: h.site.id } : {}) });
-      if (h.site) realmNews(realm, day, h.site.id, "beast", `A new ${k.name} has gone out from ${h.site.name} into the ${st.cells[to.id]!.terrain} beyond.`, 3, [h.site.name]);
     }
     // A warband that has held a wild cell a year, far enough from its homes, digs a den there.
     const dens = Object.values(bs.dens).filter((d) => d.people === k.source).length;
