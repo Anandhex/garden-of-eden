@@ -98,7 +98,7 @@ describe("N80 monthly look back and the model's trait shifts", () => {
     const { store, rows } = world();
     const [a, b] = rows.filter((r) => r.job !== "child" && !r.spouse).slice(0, 2) as [PersonRow, PersonRow];
     for (let i = 0; i < 4; i++) store.archiveEvent(ev({ id: `w${i}`, kind: "affront", actor: b.id, target: a.id, day: 40 + i, importance: 5 }));
-    for (let i = 0; i < 12; i++) store.archiveEvent(ev({ id: `o${i}`, kind: "gift", actor: b.id, target: a.id, day: 2 + i, importance: 2 }));
+    for (let i = 0; i < 22; i++) store.archiveEvent(ev({ id: `o${i}`, kind: "gift", actor: b.id, target: a.id, day: 2 + i, importance: 2 }));
     const before = fullTraitsOf(store.people.get(a.id)!);
     const r = monthlyReview(store, a.id, 50);
     expect(r.moved.temper ?? 0).toBeGreaterThan(0);
