@@ -383,6 +383,8 @@ export function applySchema(db: DatabaseSync, wal: boolean): void {
   }
   // Speed only (no version step: an index changes no data). A place's dead by day of death, the exact expression `diedAt` reads, so
   // the daily look at the recent dead doesn't parse every death record the place ever had.
+  // N80: who was wronged lately (the choice day's look at the memory book), by day.
+  db.exec("CREATE INDEX IF NOT EXISTS life_memories_day ON life_memories(day, valence)");
   db.exec(`CREATE INDEX IF NOT EXISTS people_dead_day ON people(site, (${DEATH_DAY})) WHERE death IS NOT NULL`);
 }
 

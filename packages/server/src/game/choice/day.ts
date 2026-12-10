@@ -22,6 +22,7 @@ function dailyUnit(seed: number, id: string, day: number, purpose = "pick"): num
   return (x >>> 0) / 4294967296;
 }
 import { learn } from "../gossip/knowledge.js";
+import { memoryFeelings, WRONGED_DAYS } from "../people/memories.js";
 import { eventRef } from "../gossip/refs.js";
 import { sociability } from "../gossip/venues.js";
 import { recordLifeEvent } from "../people/events.js";
@@ -56,11 +57,11 @@ import type { ChoiceCtx, ChoiceHost, ChoiceLog, Deed, Other } from "./types.js";
  */
 export const CHOICE_DAY = {
   /** Share of everyone else in a place who is looked at for a day's variety, and the most chosen for in a place a day. */
-  sample: 0.01,
+  sample: 0.03,
   /** The most chosen for in a place a day: this share of its grown people (so a capital is not starved and a hamlet is not made to choose for all), within a least and a most. */
-  share: 0.02,
+  share: 0.05,
   least: 4,
-  most: 60,
+  most: 120,
   /** Others in reach: the people they hold something against, plus more by the stream up to this many. */
   others: 5,
   /** Share of the days someone who wants a seat looks at the menu (N40): their chance to sway whoever decides it. */
@@ -310,8 +311,10 @@ export function choiceDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numbe
     // to leave is looked at only for these: reading every person's outlook every day would cost more than the choosing.
     const wanting: PersonRow[] = [];
     const rest: PersonRow[] = [];
+    // N80: someone wronged lately (in their memory book: done to them or their kin) has something to decide too.
+    const wronged = store.book.wronged(day - WRONGED_DAYS, day);
     for (const r of everyone) {
-      if (store.social.hasOpen(r.id)) wanting.push(r);
+      if (store.social.hasOpen(r.id) || wronged.has(r.id)) wanting.push(r);
       else if (dailyUnit(realm.seed, r.id, day) < CHOICE_DAY.sample) rest.push(r);
       else if (config.ambitions && SEATED.has(store.careers.ambitionOf(r.id)?.kind ?? "") && dailyUnit(realm.seed, r.id, day, "ambition") < CHOICE_DAY.ambitious) rest.push(r);
       else if (config.society.magic && r.gift && r.gift.includes('"schools":{"') && dailyUnit(realm.seed, r.id, day, "mage") < CHOICE_DAY.mage) rest.push(r);
@@ -340,7 +343,11 @@ export function choiceDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numbe
         const open = store.social.openOf(me.id);
         const hates = new Map<string, number>();
         for (const g of open) hates.set(g.against, Math.min(2, (hates.get(g.against) ?? 0) + weightOn(g, day)));
-        const grudges = open.map((g) => byId.get(g.against)).filter((r): r is PersonRow => !!r && r.id !== me.id);
+        // N80: what they remember of people weighs too: the wrongs they suffered, and the kindnesses.
+        const felt = memoryFeelings(store, me.id, day);
+        for (const [id, f] of felt) if (f.hate > 0) hates.set(id, Math.min(2, (hates.get(id) ?? 0) + f.hate));
+        const remembered = [...felt.entries()].filter(([, f]) => f.hate >= 0.3).map(([id]) => byId.get(id)).filter((r): r is PersonRow => !!r && r.id !== me.id);
+        const grudges = [...open.map((g) => byId.get(g.against)), ...remembered].filter((r): r is PersonRow => !!r && r.id !== me.id);
         const ambition = ambitionCtxOf(ctx, fresh, day);
         // Whoever decides what they want is in reach too (they live here).
         const deciders = (ambition?.deciders ?? []).map((id) => byId.get(id)).filter((r): r is PersonRow => !!r && r.id !== me.id);

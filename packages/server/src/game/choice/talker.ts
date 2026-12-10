@@ -1,3 +1,4 @@
+import { memoryFeelings } from "../people/memories.js";
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { joinedByRecruit, recruitNeed } from "../office/recruit.js";
@@ -193,8 +194,14 @@ export function talkerCtx(env: TalkerEnv, me: VillageMember, plans: Map<string, 
   });
   const count = new Map<PlaceId, number>();
   for (const m of about) count.set(plans.get(m.id)!.place, (count.get(plans.get(m.id)!.place) ?? 0) + 1);
+  // N80: what they remember of the others (their memory book, when they have a row) adds to how they feel about them.
+  const felt = env.store && row ? memoryFeelings(env.store, row.id, env.at.day) : null;
   const present = about
     .map((m) => otherOf(env, rowOf, me, m, plans.get(m.id)!))
+    .map((o) => {
+      const f = felt?.get(o.id);
+      return f ? { ...o, hate: Math.min(2, o.hate + f.hate), trust: Math.min(100, o.trust + Math.round(f.warmth * 30)) } : o;
+    })
     .sort((a, b) => b.hate - a.hate || (a.id < b.id ? -1 : 1))
     .slice(0, 12);
   const presentIds = new Set(present.map((p) => p.id));
@@ -239,7 +246,13 @@ export function talkerCtx(env: TalkerEnv, me: VillageMember, plans: Map<string, 
     ...(goalOf(env, me, row) ? { goal: goalOf(env, me, row)! } : {}),
     recruiter: !!row?.faction,
     ...(row?.faction && env.realm && recruitNeed(env.realm, row.faction) > 0 ? { recruitNeed: recruitNeed(env.realm, row.faction) } : {}),
+    // Travel is a townsperson's day choice: a talker's wish to move is told to the model and weighed in their review (N80 part 3).
     wantsToLeave: false,
+    // N80: a life goal to save coin or pay a debt is worked toward.
+    ...(() => {
+      const g = [...(state.lifeGoals ?? [])].filter((x) => x.kind === "save_coin" || x.kind === "pay_debt").sort((a, b) => b.strength - a.strength)[0];
+      return g ? { goalWork: { kind: g.kind, strength: g.strength } } : {};
+    })(),
     violence: env.violence,
     last: mem?.last ?? {},
     streak: mem?.streak ?? null,

@@ -3,6 +3,7 @@ import type { GameEvent } from "../events.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { memoryWeightOn, type LifeMemoryRow } from "../../store/memoryBookStore.js";
 import { nudgeTraits, type RowTrait } from "./drift.js";
+import { addGrievance } from "../chatter/grievance.js";
 
 /**
  * Writing the memory book (N80 part 2). Every event the database keeps (`WorldStore.archiveEvent`) is remembered by the people it
@@ -73,7 +74,10 @@ const MARKS: Record<string, [Partial<Record<RowTrait, number>>, Partial<Record<R
 /** A death that wasn't natural marks the family like a killing. */
 const VIOLENT_DEATH = /\((?!old-age|illness)[a-z-]+\)|killed|slain|murder|battle|raid|beast|execution/;
 
-type Store = Pick<WorldStore, "people" | "book">;
+type Store = Pick<WorldStore, "people" | "book" | "social">;
+
+/** How heavy a grudge against whoever killed or hurt their family is. */
+export const KIN_GRUDGE = 0.5;
 
 function kinOf(store: Store, r: PersonRow): string[] {
   const out = new Set<string>();
@@ -128,7 +132,12 @@ export function rememberLifeEvent(store: Store, e: GameEvent): void {
       if (!alive(r)) continue;
       const fresh = keep(store, { ...base, id: `${k}|${ref}`, who: k, about: s.id, importance: family + (violent ? 1 : 0), valence: dies || v[1] < 0 ? -1 : v[1], source: "kin" });
       if (!fresh) continue;
-      if (violent) nudgeTraits(store.people, k, MARKS.killed![2]);
+      if (violent) {
+        nudgeTraits(store.people, k, MARKS.killed![2]);
+        // N80 part B: whoever did it to their family is someone they now hold it against (a killer named on a death, the doer otherwise).
+        const doer = dies ? e.target : e.actor;
+        if (doer && doer !== k && doer !== s.id && store.people.get(doer)) addGrievance(store, { who: k, against: doer, cause: ref, weight: KIN_GRUDGE, day: e.day });
+      }
       else if (marks) nudgeTraits(store.people, k, marks[2]);
     }
   }
@@ -191,4 +200,38 @@ export function lifeMemoryLine(store: Pick<WorldStore, "book">, id: string, day:
   if (ms.length === 0) return null;
   const ago = (d: number) => (day - d <= 0 ? "today" : day - d === 1 ? "yesterday" : day - d < 14 ? `${day - d} days ago` : day - d < 60 ? "some weeks ago" : "long ago");
   return `From your own life you remember: ${ms.map((m) => `${ago(m.day)}, ${m.text}.`).join(" ")}`;
+}
+
+// ---- Memories in the choice menu (N80 part B) ----
+
+/** Days back a wrong still makes someone one of the day's choosers. */
+export const WRONGED_DAYS = 30;
+/** What a memory's weight (0..10) adds to hate or warmth toward the person it is about. */
+export const MEMORY_HATE = 0.08;
+export const MEMORY_WARMTH = 0.05;
+
+/**
+ * How a person's memories make them feel toward the people they are about, for the choice menu: hate from what those people did to them
+ * or their kin (bad memories they suffered), warmth from the good. Each is the sum of the memories' weights now, scaled, at most 1.
+ */
+export function memoryFeelings(store: Pick<WorldStore, "book">, who: string, day: number): Map<string, { hate: number; warmth: number }> {
+  const out = new Map<string, { hate: number; warmth: number }>();
+  for (const m of store.book.of(who)) {
+    if (!m.about || m.about === who || m.day >= day) continue;
+    const w = memoryWeightOn(m, day);
+    if (w < 1) continue;
+    const f = out.get(m.about) ?? { hate: 0, warmth: 0 };
+    if (m.valence < 0 && (m.source === "done-to" || m.source === "kin" || m.source === "inherited")) f.hate = Math.min(1, f.hate + w * MEMORY_HATE);
+    else if (m.valence > 0) f.warmth = Math.min(1, f.warmth + w * MEMORY_WARMTH);
+    out.set(m.about, f);
+  }
+  return out;
+}
+
+/** A memory heavy enough to be a turn in a life: a spouse or child lost, a home burned, being carried off. */
+export const SHOCK_MEMORY = 7;
+
+/** Did something life-changing happen to them yesterday (a bad memory of at least SHOCK_MEMORY, to them or their kin)? */
+export function shockedYesterday(store: Pick<WorldStore, "book">, who: string, day: number): boolean {
+  return store.book.of(who).some((m) => m.day === day - 1 && m.valence < 0 && m.importance >= SHOCK_MEMORY && (m.source === "done-to" || m.source === "kin"));
 }

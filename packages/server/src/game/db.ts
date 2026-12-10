@@ -135,6 +135,7 @@ export class WorldStore {
     this.notables.dropCache();
     this.goods.dropCache();
     this.records.dropCache();
+    this.book.dropCache();
     this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start;");
   }
 
@@ -192,6 +193,7 @@ export class WorldStore {
     if (table === "notable_items") this.notables.dropCache();
     if (table === "household_goods") this.goods.dropCache();
     if (table === "records") this.records.dropCache();
+    if (table === "life_memories") this.book.dropCache();
   }
 
   /** Set a `meta` value. */

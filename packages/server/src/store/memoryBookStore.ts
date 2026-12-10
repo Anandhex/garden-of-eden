@@ -82,6 +82,17 @@ export class MemoryBookStore {
     for (const id of ids) this.sql("DELETE FROM life_memories WHERE id = ?").run(id);
   }
 
+  /**
+   * Everyone with a bad memory (done to them, or to their kin) about a person, made on a day from `since` to before `until`: those with
+   * something to decide. Never today's (a place worked out later must see what one worked out on the day saw).
+   */
+  wronged(since: number, until: number): Set<string> {
+    return new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day >= ? AND day < ? AND valence < 0 AND about IS NOT NULL AND source IN ('done-to', 'kin')").all(since, until) as Array<{ who: string }>).map((r) => r.who));
+  }
+
+  /** Nothing is held in memory yet; kept so the store resets like the others. */
+  dropCache(): void {}
+
   has(id: string): boolean {
     return !!this.sql("SELECT 1 FROM life_memories WHERE id = ?").get(id);
   }

@@ -70,3 +70,24 @@ describe("N80 memory book", () => {
     expect(lifeMemoryLine(store, family.id, 60)).toMatch(/^From your own life you remember:/);
   });
 });
+
+describe("N80 memories in the choice menu", () => {
+  it("a wrong remembered is hate toward whoever did it; a kindness is warmth", async () => {
+    const { memoryFeelings } = await import("../src/game/people/memories.js");
+    const { store, rows } = world();
+    const [a, b] = rows.filter((r) => r.job !== "child" && !r.spouse).slice(0, 2) as [PersonRow, PersonRow];
+    store.archiveEvent(ev({ id: "h1", kind: "attacked", actor: b.id, target: a.id, importance: 8 }));
+    store.archiveEvent(ev({ id: "w1", kind: "gift", actor: a.id, target: b.id, importance: 6 }));
+    expect(memoryFeelings(store, a.id, 6).get(b.id)!.hate).toBeGreaterThan(0.3);
+    expect(memoryFeelings(store, b.id, 6).get(a.id)!.warmth).toBeGreaterThan(0);
+    // The one wronged is among the next day's choosers.
+    expect(store.book.wronged(0, 6).has(a.id)).toBe(true);
+    expect(store.book.wronged(0, 5).has(a.id)).toBe(false);
+  });
+
+  it("the unhappy keep to their routine less", async () => {
+    const { habitWeight } = await import("../src/game/choice/actions/basic.js");
+    expect(habitWeight({ mood: -3 })).toBeLessThan(habitWeight({ mood: 0 }));
+    expect(habitWeight({ mood: 2 })).toBe(habitWeight({ mood: 0 }));
+  });
+});

@@ -47,6 +47,10 @@ import {
 import { isTrade, topStep, TRADES, type AmbitionKind } from "./kinds.js";
 import { wantsOf } from "./words.js";
 import { pickAmbition, type PickEnv } from "./pick.js";
+import { shockedYesterday } from "../people/memories.js";
+
+/** N80: the chance a shock makes someone want something else from their life. */
+export const SHOCK_REPICK = 0.4;
 import { decideSeat, lossWeight, mayStand, seatIdOf, seatsOf, type Contest, type Seat } from "./seats.js";
 
 /**
@@ -226,6 +230,11 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
         let amb = careers.ambitionOf(id);
         if (!amb) {
           amb = repick(r, null, null);
+          continue;
+        }
+        // N80: a blow that changes a life (a spouse or child lost, a home burned, being carried off) may change what they want from it.
+        if (!amb.urgent && shockedYesterday(store, id, day) && roll(r, "shock-repick") < SHOCK_REPICK) {
+          repick(r, amb, amb.kind as AmbitionKind);
           continue;
         }
         const check = birthday || checkDay(id, day);
