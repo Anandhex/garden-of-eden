@@ -171,8 +171,13 @@ describe("N25.9 level of detail never changes outcomes", () => {
       config.peopleLazy = lazy;
       advanceWorld(b.realm, b.store, days(61, 25), { live: b.live, settleLazy: true });
       config.peopleLazy = "";
-      const rows = (w: ReturnType<typeof world>) => JSON.stringify(w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 })));
-      expect(rows(b)).toBe(rows(a));
+      const rows = (w: ReturnType<typeof world>) => w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 }));
+      // Row by row, so a failure names the first person who differs (and the place: lazy or not).
+      const ra = rows(a);
+      const rb = rows(b);
+      const first = ra.findIndex((r, i) => JSON.stringify(r) !== JSON.stringify(rb[i]));
+      if (first >= 0) expect({ lazy, row: rb[first] }).toEqual({ lazy, row: ra[first] });
+      expect(rb.length).toBe(ra.length);
       // The people, their counters, every event they made, what they know, and the realm's numbers.
       expect(worldHash({}, b.store)).toBe(worldHash({}, a.store));
       expect(JSON.stringify(b.realm.settlements)).toBe(JSON.stringify(a.realm.settlements));

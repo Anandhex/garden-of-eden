@@ -15,7 +15,7 @@ import { WorldStore } from "../src/game/db.js";
 import { worldHash } from "../src/game/hash.js";
 import { openWorld } from "../src/game/openWorld.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
-import { parseTownsfolkId, rosterFor, rosterFromStore } from "../src/game/realm/townsfolk.js";
+import { parseTownsfolkId, rosterFor, rosterFromStore, rowsOfRoster, townspersonOfRow } from "../src/game/realm/townsfolk.js";
 import { loadWorld, loadWorldWithNotice, newWorld, SAVE_VERSION, SaveMismatchError, saveHooks, saveWorld, type SavedWorld } from "../src/game/save.js";
 import { Town } from "../src/game/town.js";
 import { biggestSite, bigRealm } from "../src/store/bench.js";
@@ -186,7 +186,11 @@ describe("N18.3 everyone is in the database, rolled once", () => {
       expect(store.people.count(s.id), s.name).toBe(rolled.people.length);
       const back = rosterFromStore(store.people, realm, s.id, map, 1)!;
       expect(back.people.length).toBe(rolled.people.length);
-      for (const [i, p] of rolled.people.entries()) expect(back.people[i], `${s.name} #${i}`).toEqual(p);
+      // The rolled people as they are stored: paired into families on the first day (N80), a wife in her husband's house, a child
+      // with their father's surname.
+      const houses = map.buildings.map((b, i) => ({ b, i })).filter((x) => x.b.kind === "house" && x.b.front).map((x) => x.i);
+      const stored = rowsOfRoster(realm, rolled.people, s.id, 1, s.species).map((r) => townspersonOfRow(r, realm, 1, houses[0] ?? 0, map.buildings.length));
+      for (const [i, p] of stored.entries()) expect(back.people[i], `${s.name} #${i}`).toEqual(p);
       expect({ ...back, people: [] }).toEqual({ ...rolled, people: [] });
       total += rolled.people.length;
     }
