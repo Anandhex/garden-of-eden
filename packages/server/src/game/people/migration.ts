@@ -4,7 +4,7 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import { speciesOf } from "../../world/species.js";
 import { streamFor, type Rng } from "../dice.js";
 import { FAMINE } from "../realm/economy.js";
-import { neighbours } from "../realm/generate.js";
+import { distance, neighbours } from "../realm/generate.js";
 import { crowding, PER_HOUSE } from "../realm/houses.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
@@ -19,6 +19,7 @@ import { WALK_PACE, type Journey, type Traveller } from "@garden-of-eden/shared"
 import { roadDataOf } from "../road/generateRoads.js";
 import { departureOn, launch } from "../road/journeys.js";
 import { shortest } from "../road/paths.js";
+import { refugeFor, SQUAT_CHANCE, SQUAT_MOST } from "../realm/abandon.js";
 
 /**
  * People moving between places (N25). Decided once a day for the whole realm, by household, before
@@ -208,6 +209,62 @@ export function arriveHouseholds(ctx: LifeCtx, j: Journey, day: number, ensureCu
   return rows.length;
 }
 
+/**
+ * The last people of a place given up set out for `to`, remembering where they came from (so they may go back if it is taken up
+ * again: realm/fall.ts `resettle`). The first time, an old household may stay on as squatters (realm/abandon.ts); they are left be.
+ */
+function leaveLapsed(ctx: LifeCtx, s: Settlement, to: Settlement, rng: Rng, day: number, live: ReadonlySet<string>): number {
+  const people = ctx.store.people;
+  const rows = (people.loadSite(s.id, "full") as PersonRow[]).filter((r) => r.death === null && r.away === null && !r.captive);
+  const l = s.lapsed;
+  if (l && l.squatters === undefined) {
+    l.squatters = [];
+    const old = householdsOf(rows, day, true).filter((h) => h.members.length <= SQUAT_MOST && h.members.some((m) => ageFrom(m.born_day, day) >= 45));
+    if (!s.fallen && old.length > 0 && rng() < SQUAT_CHANCE) {
+      const h = old[Math.floor(rng() * old.length)]!;
+      l.squatters = h.members.map((m) => m.id);
+      tally(ctx.realm, "squatters", h.members.length);
+      realmNews(ctx.realm, day, s.id, "squatters", `${h.members[0]!.name}'s household will not leave ${s.name}: they stay on in the empty place.`, 3, [s.name, h.members[0]!.name]);
+    }
+  }
+  const stay = new Set(l?.squatters ?? []);
+  const going = rows.filter((r) => !stay.has(r.id) && !(r.mother && stay.has(r.mother)) && !(r.father && stay.has(r.father)));
+  if (going.length === 0) return 0;
+  // Each household goes its own way: most settle where they are taken in; some hope to go back and rebuild one day (realm/fall.ts
+  // `resettle`); some young ones make for the best place within reach rather than the nearest.
+  const better = betterThan(ctx.realm, s, to, live);
+  let moved = 0;
+  for (const h of householdsOf(going, day, true)) {
+    const head = h.members.find((m) => ageFrom(m.born_day, day) >= speciesOf(m.species).adultAge) ?? h.members[0]!;
+    const age = ageFrom(head.born_day, day);
+    const roll = rng();
+    const hope = age < 55 && roll < LEAVERS.hope;
+    const dest = !hope && better && age < 40 && roll < LEAVERS.hope + LEAVERS.better ? better : to;
+    for (const r of h.members) people.update(r.id, { origin: JSON.stringify({ site: s.id, day, why: "left", ...(hope ? { hope: true } : {}) }) });
+    moved += departHouseholds(ctx, s, dest, Infinity, rng, day, { everyone: true, only: new Set(h.members.map((m) => m.id)) });
+  }
+  return moved;
+}
+
+/** How the households leaving a place given up split: hoping to go back one day, or making for a better place than the nearest. */
+export const LEAVERS = { hope: 0.3, better: 0.25 };
+
+/** The best place within reach of one given up, if it is clearly better than the nearest (`to`). */
+function betterThan(realm: Realm, s: Settlement, to: Settlement, live: ReadonlySet<string>): Settlement | undefined {
+  const reach = Math.max(1, distance(realm, s.id, to.id)) * 2.5;
+  return Object.values(realm.settlements)
+    .filter((x) => live.has(x.id) && !x.abandoned && !x.fallen && !x.way && x.id !== to.id && distance(realm, s.id, x.id) <= reach && x.prosperity >= to.prosperity + 10 && x.food > 30)
+    .sort((a, b) => b.prosperity - a.prosperity || (a.id < b.id ? -1 : 1))[0];
+}
+
+/** Squatters give up (realm/abandon.ts): everyone left at the place goes. */
+export function squattersLeave(ctx: LifeCtx, s: Settlement, to: Settlement, day: number): number {
+  const rng = streamFor(ctx.realm.seed, "squatters", s.id, day);
+  const moved = departHouseholds(ctx, s, to, Infinity, rng, day, { everyone: true });
+  s.population = ctx.store.people.livingCount(s.id);
+  return moved;
+}
+
 /** Bring a place's people up to `day` (a lazy place, before it gives or takes anyone). */
 export type Catcher = (site: string, toDay: number) => void;
 
@@ -225,11 +282,13 @@ export function migrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string
     const rng = streamFor(realm.seed, "migrate", s.id, day);
     const near = neighbours(realm, s.id).filter((n) => live.has(n.id)).sort((a, b) => b.prosperity - a.prosperity || a.id.localeCompare(b.id));
     if (s.abandoned) {
-      if (people.livingCount(s.id) === 0 || near.length === 0) continue;
-      const to = near[0]!;
+      if (people.livingCount(s.id) === 0) continue;
+      // The nearest place that will have them, even from an inn on the road, which has no roads of its own (realm/abandon.ts).
+      const to = refugeFor(realm, s, (x) => live.has(x.id));
+      if (!to) continue;
       ensureCurrent(s.id, day - 1);
       ensureCurrent(to.id, day - 1);
-      const moved = departHouseholds(ctx, s, to, Infinity, rng, day, { everyone: true });
+      const moved = leaveLapsed(ctx, s, to, rng, day, live);
       total += moved;
       s.population = people.livingCount(s.id);
       to.population = people.livingCount(to.id);

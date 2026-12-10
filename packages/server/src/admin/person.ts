@@ -25,6 +25,7 @@ import { parseAway, type PersonRow } from "../store/peopleStore.js";
 import { awayAndVisiting, journeyOfPerson } from "./roads.js";
 import { parseTownsfolkId } from "../game/realm/townsfolk.js";
 import type { Figure, Realm, RealmFaction, Settlement } from "../game/realm/types.js";
+import { CHOICE_WORDS, squattersOf } from "../game/realm/abandon.js";
 import { realmView } from "../game/realm/view.js";
 import { currentPlan, describePlan } from "../game/schedule.js";
 import { describeRelation } from "../npc/social.js";
@@ -542,10 +543,29 @@ function settlementRows(ctx: AdminContext, s: Settlement): Array<[string, string
     ["Streets", `${Math.round(careOf(s))}: ${careWords(careOf(s))}${s.careLow !== undefined ? ` since day ${s.careLow}` : ""}`],
     ["Coffers", formatMoney(s.treasury)],
     ["Head", lead ? titled(lead) : "no one", lead ? `figure:${lead.id}` : undefined],
-    ["Pays taxes to", liege ? `${liege.name} (${Math.round(s.taxRate * 100)}%${s.arrears > 0 ? `, ${s.arrears} days behind` : ""})` : "no one", liege ? `place:${liege.id}` : undefined],
+    s.abandoned ? lapsedRow(realm, s) : ["Pays taxes to", liege ? `${liege.name} (${Math.round(s.taxRate * 100)}%${s.arrears > 0 ? `, ${s.arrears} days behind` : ""})` : "no one", liege ? `place:${liege.id}` : undefined],
+    ...(s.abandoned && !s.fallen && ctx.store && ctx.store.people.count(s.id) > 0 ? ([["Still living there", leftBehind(ctx, s)]] as Array<[string, string]>) : []),
     ["Buildings", Object.entries(s.buildings).filter(([, l]) => (l ?? 0) > 0).map(([b, l]) => `${b} ${l}`).join(", ") || "none"],
     ["Now", [view?.atWar ? "at war" : "", view?.raided ? "raided lately" : "", s.project ? `building ${s.project.building}` : ""].filter(Boolean).join(", ") || "quiet"],
   ];
+}
+
+/** A place given up pays no one: who it answered to, and what they did with it (realm/abandon.ts). */
+function lapsedRow(realm: Realm, s: Settlement): [string, string, string?] {
+  const l = s.lapsed;
+  const was = l?.liege ? realm.settlements[l.liege] : undefined;
+  if (!was) return ["Pays taxes to", "no one: given up"];
+  const what = l?.choice ? `${was.name} ${CHOICE_WORDS[l.choice]}${l.choice === "resettle" && l.due !== undefined ? ` (due day ${l.due})` : ""}` : `${was.name} has yet to decide what to do with it`;
+  return ["Pays taxes to", `no one: given up on day ${l!.day}; ${what}`, `place:${was.id}`];
+}
+
+/** Who is still living in a place given up: squatters who would not leave, and those yet to go. */
+function leftBehind(ctx: AdminContext, s: Settlement): string {
+  const living = ctx.store!.people.livingCount(s.id);
+  const stay = new Set(squattersOf(s));
+  const rows = (ctx.store!.people.loadSite(s.id, "full") as Array<{ id: string; death: unknown; mother: string | null; father: string | null }>).filter((r) => r.death === null);
+  const squat = rows.filter((r) => stay.has(r.id) || (r.mother && stay.has(r.mother)) || (r.father && stay.has(r.father))).length;
+  return `${living} in the wilds: ${squat} squatting (would not leave), ${living - squat} yet to go`;
 }
 
 /** The season there, its weather, how the last harvest went and whether the place is going hungry (N30). */
