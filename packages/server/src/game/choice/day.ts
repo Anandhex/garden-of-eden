@@ -57,11 +57,11 @@ import type { ChoiceCtx, ChoiceHost, ChoiceLog, Deed, Other } from "./types.js";
  */
 export const CHOICE_DAY = {
   /** Share of everyone else in a place who is looked at for a day's variety, and the most chosen for in a place a day. */
-  sample: 0.03,
+  sample: 0.02,
   /** The most chosen for in a place a day: this share of its grown people (so a capital is not starved and a hamlet is not made to choose for all), within a least and a most. */
-  share: 0.05,
+  share: 0.035,
   least: 4,
-  most: 120,
+  most: 90,
   /** Others in reach: the people they hold something against, plus more by the stream up to this many. */
   others: 5,
   /** Share of the days someone who wants a seat looks at the menu (N40): their chance to sway whoever decides it. */

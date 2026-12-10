@@ -77,7 +77,7 @@ const VIOLENT_DEATH = /\((?!old-age|illness)[a-z-]+\)|killed|slain|murder|battle
 type Store = Pick<WorldStore, "people" | "book" | "social">;
 
 /** How heavy a grudge against whoever killed or hurt their family is. */
-export const KIN_GRUDGE = 0.5;
+export const KIN_GRUDGE = 0.35;
 
 function kinOf(store: Store, r: PersonRow): string[] {
   const out = new Set<string>();

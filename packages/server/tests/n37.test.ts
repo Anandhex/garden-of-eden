@@ -254,11 +254,13 @@ describe("N37 step 3: an exchange becomes real", () => {
     const ref = eventRef(made.at(-1)!);
     expect(knowers(ref).length).toBe(2 + watchers.length);
     // And over the next days the place talks.
-    const first = knowers(ref).length;
+    // (Counted over everyone who has heard, wherever they are now: one of the first to know may have left for a day's errand.)
+    const heard = () => w.store.knowledge.holders(ref).length;
+    const first = heard();
     // (Within a fortnight or so: a town with expeditions coming home, its trades' halls and its families' news has more to talk about than
     // one slight, and only so many get to talk in a crowded market, 2026-12-10.)
-    for (let d = day + 1; d <= day + 16 && knowers(ref).length <= first; d++) advanceWorld(w.realm, w.store, d, { live: w.live });
-    expect(knowers(ref).length).toBeGreaterThan(first);
+    for (let d = day + 1; d <= day + 16 && heard() <= first; d++) advanceWorld(w.realm, w.store, d, { live: w.live });
+    expect(heard()).toBeGreaterThan(first);
     const told = knowers(ref).filter((r) => r.source !== "saw");
     expect(told.length).toBeGreaterThan(0);
     expect(told.every((r) => r.accuracy <= 0.9)).toBe(true);
