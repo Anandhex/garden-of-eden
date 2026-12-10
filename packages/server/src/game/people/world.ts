@@ -25,7 +25,9 @@ import { conditionsOf, KEEP_DAYS } from "./conditions.js";
 import { reviewDay } from "./outlook.js";
 import { lazySites, liveSites } from "./live.js";
 import { riseDay, syncRisen } from "./rising.js";
-import { migrationDay } from "./migration.js";
+import { departHouseholds, migrationDay, squattersLeave } from "./migration.js";
+import { countRows, lapsedDay, type LapseRows } from "../realm/abandon.js";
+import { streamFor } from "../dice.js";
 import { fireMigrationDay } from "../disaster/migrate.js";
 import { chatterDay } from "../chatter/day.js";
 import { gossipDay } from "../gossip/day.js";
@@ -79,6 +81,28 @@ export interface DayLife {
 }
 
 /** Bring a place's people up to `toDay`, one day after another (a year at a time is timed against `yearCatchupMs`). */
+/** Places given up, where people are rows: settlers go as households, squatters by household. */
+function lapseRows(ctx: LifeCtx, live: ReadonlySet<string>): LapseRows {
+  const people = ctx.store.people;
+  return {
+    living: (site) => (live.has(site) ? people.livingCount(site) : null),
+    send(from, to, n, d) {
+      if (!live.has(from.id) || !live.has(to.id)) return countRows.send(from, to, n, d);
+      catchUp(ctx, from.id, d - 1);
+      catchUp(ctx, to.id, d - 1);
+      const went = departHouseholds(ctx, from, to, n, streamFor(ctx.realm.seed, "settlers", to.id, d), d, { purpose: `settling ${to.name}` });
+      from.population = people.livingCount(from.id);
+      return went;
+    },
+    leave(s, to, d) {
+      if (!live.has(s.id) || !live.has(to.id)) return 0;
+      catchUp(ctx, s.id, d - 1);
+      catchUp(ctx, to.id, d - 1);
+      return squattersLeave(ctx, s, to, d);
+    },
+  };
+}
+
 export function catchUp(ctx: LifeCtx, site: string, toDay: number): SiteStep[] {
   const people = ctx.store.people;
   const out: SiteStep[] = [];
@@ -147,6 +171,8 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
   if (realm.drops?.length) handOnDrops(realm, store, day);
   // Places broken by attacks fall; lairs and strongholds live their days (N26I).
   timed("fallen.day", () => fallenDay(ctx, day));
+  // Places given up: squatters, the liege's choice, settlers sent (realm/abandon.ts).
+  timed("lapsed.day", () => lapsedDay(realm, day, live.size === 0 ? countRows : lapseRows(ctx, live)));
   // Burned houses after today's raids, scaffolding for projects (N31): every place, whether its people live or not.
   timed("marks.day", () => marksRealmDay(realm, store, day));
   if (live.size === 0) return result;

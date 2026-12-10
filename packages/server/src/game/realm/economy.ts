@@ -15,6 +15,7 @@ import { noteDay } from "../office/repute.js";
 import { judgeHarvest, noteHarvest, seasonYield } from "./harvest.js";
 import { peopleOf } from "../../world/species.js";
 import { squalorOf } from "../upkeep/model.js";
+import { claimedFood, holdsAt, onAbandoned, refugeFor } from "./abandon.js";
 
 /**
  * Prosperity, building and moving (N13.2), a day at a time, in code.
@@ -94,7 +95,7 @@ const gameFood = (share: number): number => 1 - 0.03 * Math.max(0, 0.25 - share)
 /** Food made per head before the season, as a share of what's eaten. */
 function baseFood(realm: Realm, s: Settlement): number {
   const workers = residents(realm, s.id).filter((f) => f.role === "farmer" || f.role === "hunter").length;
-  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
+  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers + claimedFood(s)) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
 }
 
 /** Food made per head, as a share of what's eaten (1 = enough): the land, and the farming year (N30, harvest.ts). */
@@ -269,15 +270,16 @@ function growOrEmpty(realm: Realm, s: Settlement, day: number, own = false): voi
   }
   // A hamlet founded in play (N63) gets a season to fill before it can be given up.
   const young = s.founded !== undefined && day - s.founded.day < 12;
-  if (s.population < 8 && s.kind !== "capital" && !young) {
+  if (s.population < holdsAt(s) && s.kind !== "capital" && !young) {
     s.abandoned = true;
-    const to = neighbours(realm, s.id).sort((a, b) => b.prosperity - a.prosperity)[0];
-    // Its people (if they are rows) walk to the neighbour in the day's moves (game/people/migration.ts).
+    // Somewhere to go even from an inn on the road, which has no roads of its own (abandon.ts).
+    const to = refugeFor(realm, s);
+    // Its people (if they are rows) walk there in the day's moves (game/people/migration.ts).
     if (!own) {
       if (to) to.population += s.population;
       s.population = 0;
     }
-    for (const f of residents(realm, s.id)) f.home = to?.id ?? null;
+    onAbandoned(realm, s, to, day);
     tally(realm, "abandoned");
     realmNews(realm, day, s.id, "abandoned", `${s.name} stands empty: the last of its people have left${to ? ` for ${to.name}` : ""}.`, 6, [s.name, ...(to ? [to.name] : [])]);
   }

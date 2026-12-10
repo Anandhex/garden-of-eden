@@ -263,6 +263,21 @@ export const SettlementSchema = z.object({
   fallen: z.object({ to: z.enum(["pack", "gang"]), id: z.string(), day: z.number().int(), how: z.string() }).optional(),
   /** Who it pays tribute to (N26I): a stronghold's gang id, how much a tribute day, the last day paid, and when it refused. */
   tribute: z.record(z.string(), z.object({ amount: z.number().int(), last: z.number().int(), refused: z.number().int().optional() })).optional(),
+  /**
+   * Given up (game/realm/abandon.ts): the day, the liege it answered to then, the liege's choice (settlers, its fields taken, or
+   * struck from the rolls), when the settlers are due, and the people of a squatter household who stayed on.
+   */
+  lapsed: z
+    .object({
+      day: z.number().int(),
+      liege: z.string().nullable(),
+      choice: z.enum(["resettle", "claim", "write-off"]).optional(),
+      due: z.number().int().optional(),
+      squatters: z.array(z.string()).optional(),
+    })
+    .optional(),
+  /** Places given up whose fields this place has taken in (abandon.ts): its people work them from here. */
+  claims: z.array(z.string()).optional(),
   /** Retaken and left empty (N26I): the day; resettled by those who fled it, or a ruin after a year. */
   ruinSince: z.number().int().optional(),
   /** A stronghold's own stores (N26I): what the gang holding it has laid by. */
