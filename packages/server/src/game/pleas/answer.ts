@@ -112,7 +112,7 @@ export const pleaReward = (tier: string): number => Math.round((PAY_FLOOR[tier a
 
 /** The asker's regard for the one who answered: up when helped, down (and a grudge) when turned away. */
 function regard(store: Store, p: Plea, dec: Decider, helped: boolean, day: number): void {
-  if (!p.a || !store.people.get(p.a) || !dec.fig) return;
+  if (!config.chatter || !p.a || !store.people.get(p.a) || !dec.fig) return;
   const them = dec.fig.person ?? dec.fig.id;
   if (them === p.a) return;
   if (helped) adjustRel(store, p.a, them, { trust: 6, respect: 4 }, day);
