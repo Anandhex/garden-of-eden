@@ -211,12 +211,16 @@ export class WorldStore {
   /** Keep an event for good (insert, or update who knows it). */
   private archive: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private causeRow: ReturnType<DatabaseSyncType["prepare"]> | null = null;
+  private archivedQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private causesQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private effectsQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private dayQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private readonly adhoc = new Map<string, ReturnType<DatabaseSyncType["prepare"]>>();
 
   archiveEvent(e: GameEvent): void {
+    // Gossip archives an event again each time it spreads (its known_by grows): only the first time is it remembered (N80).
+    this.archivedQ ??= this.db.prepare("SELECT 1 FROM events WHERE id = ?");
+    const again = !!this.archivedQ.get(e.id);
     this.archive ??= this.db.prepare(
       `INSERT INTO events (id, day, hour, kind, actor, target, details, importance, place, witnesses, known_by, why, caused_by, site, kingdom, seq)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -229,7 +233,7 @@ export class WorldStore {
       for (const c of e.causedBy) if (c && c !== e.id) this.causeRow.run(e.id, c);
     }
     // N80: the people it happened to remember it (and their nearest kin, and what it does to them).
-    rememberLifeEvent(this, e);
+    if (!again) rememberLifeEvent(this, e);
   }
 
   /** N20: what an event was caused by, and what it caused (event ids, or other refs a cause may be: a feud, a secret). */
