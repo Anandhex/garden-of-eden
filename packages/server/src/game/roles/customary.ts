@@ -4,7 +4,7 @@ import { rowsAt, fromCrowd } from "../realm/crowd.js";
 import { foundFaction } from "../realm/factions.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { GuildTrade, Realm, RealmFaction, Role, Settlement } from "../realm/types.js";
-import { perDay } from "../weather.js";
+import { perDay, seasonDays } from "../weather.js";
 import { CUSTOM_TRADES } from "./rosters.js";
 
 /**
@@ -25,6 +25,9 @@ import { CUSTOM_TRADES } from "./rosters.js";
 export const CUSTOM_HALLS_YEARLY = 12;
 /** The fewest people a place has before it keeps a hall of a trade (a village keeps only the farmers'). */
 export const CUSTOM_HALL_FROM = { big: 150, village: 60 } as const;
+
+/** Days from the realm's start in which bodies and halls are set up quietly (a season). */
+const OLD_CUSTOM_DAYS = () => seasonDays();
 
 const BIG: ReadonlySet<string> = new Set(["town", "city", "capital"]);
 const ASSOCIATIONS: ReadonlySet<GuildTrade> = new Set<GuildTrade>(["labourers", "farmers"]);
@@ -66,10 +69,13 @@ export function customaryDay(realm: Realm, day: number): void {
       if (!keepsHall(s, trade) || hallOf(realm, s.id, trade)) continue;
       if (unitFor(realm.seed, "custom-hall", s.id, trade, day) >= chance) continue;
       const body = bodyOf(realm, s.kingdom, trade);
+      // In the realm's first season the trades' bodies are old custom being written down, not news: a flood of foundings and halls on the
+      // first days would crowd out everything the towns talk about (N33).
+      const old = day <= OLD_CUSTOM_DAYS();
       if (body) {
         body.branches.push(s.id);
         tally(realm, "custom_halls");
-        realmNews(realm, day, s.id, "faction", `${cap(body.name)} has opened a hall in ${s.name}, and its ${WORDS[trade]} are asked to swear to it.`, 2, [body.name, s.name]);
+        if (!old) realmNews(realm, day, s.id, "faction", `${cap(body.name)} has opened a hall in ${s.name}, and its ${WORDS[trade]} are asked to swear to it.`, 2, [body.name, s.name]);
         continue;
       }
       const rng = streamFor(realm.seed, "custom-found", s.id, trade, day);
@@ -77,6 +83,7 @@ export function customaryDay(realm: Realm, day: number): void {
       if (!founder) continue;
       const fac = foundFaction(realm, rng, { kind: ASSOCIATIONS.has(trade) ? "association" : "guild", trade, founder, seat: s.id, creed: CREED[trade] ?? "the trade kept together", why: `the ${WORDS[trade]} of ${s.name} want a body of their own` }, day);
       fac.custom = true;
+      if (old) realm.news = realm.news.filter((n) => !(n.day === day && n.kind === "faction" && n.text.includes(fac.name)));
       tally(realm, "custom_bodies");
     }
   }

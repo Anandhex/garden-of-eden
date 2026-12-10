@@ -51,9 +51,14 @@ vi.setConfig({ testTimeout: 600_000 });
 
 /**
  * For a test of how a thing travels: `deathsOnly`, only deaths are worth telling, not the realm's news or a place's quarrels (not which
- * story wins a traveller's breath); `road`, nothing on the road turns a party back (not whether a spider pack sits on the one road that year).
+ * story wins a traveller's breath); `road`, nothing on the road turns a party back (not whether a spider pack sits on the one road that year);
+ * `moves`, no household moves house (a family walking to a new home talks at the places it passes, 2026-12-10).
  */
-const quiet = vi.hoisted(() => ({ deathsOnly: false, road: false }));
+const quiet = vi.hoisted(() => ({ deathsOnly: false, road: false, moves: false }));
+vi.mock("../src/game/people/migration.js", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../src/game/people/migration.js")>();
+  return { ...real, migrationDay: (...a: Parameters<typeof real.migrationDay>) => (quiet.moves ? 0 : real.migrationDay(...a)) };
+});
 vi.mock("../src/game/road/encounters.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/game/road/encounters.js")>();
   return { ...real, encountersDay: (...a: Parameters<typeof real.encountersDay>) => (quiet.road ? 0 : real.encountersDay(...a)) };
@@ -297,14 +302,17 @@ describe("N33 step 4: news enters with people", () => {
     onTestFinished(() => {
       quiet.deathsOnly = false;
       quiet.road = false;
+      quiet.moves = false;
     });
-    // With no one on the road it never arrives.
+    // With no one on the road (no trips, nobody moving house) it never arrives.
     noRoads();
+    quiet.moves = true;
     let w = world(2);
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     let k = killAt(w, w.start, dies, notable(w));
     advanceWorld(w.realm, w.store, dies + 14, { live: w.live });
     expect(holdersAt(w, k.ref, w.liege)).toEqual([]);
+    quiet.moves = false;
 
     // With them it does, and every row there came from a person who had it before: a traveller of another place, or someone in the liege town who had it from one.
     for (const key of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[key]!.cap = trips[key]!;
