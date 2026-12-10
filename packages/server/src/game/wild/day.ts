@@ -5,6 +5,8 @@ import { homeCell, makeCells } from "./cells.js";
 import { dropIndex, ensureWildRegions, herdsDay, makeHerds, makeWaters } from "./herds.js";
 import { bandsDay, bandsOf, forgetRanges, makeBands } from "./bands.js";
 import { raidsDay } from "./raids.js";
+import { depositsDay, restSoil } from "./deposits.js";
+import { config } from "../../config.js";
 import { note, peekWild, type WildState } from "./state.js";
 
 /**
@@ -40,6 +42,8 @@ export function wildDay(realm: Realm, day: number, opts: WildOptions = {}): void
     bandsDay(realm, st, day);
     raidsDay(realm, st, day);
   }
+  depositsDay(realm, st, day);
+  if (day % config.daysPerYear === 0) restSoil(realm, st);
 }
 
 /**

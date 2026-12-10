@@ -49,6 +49,8 @@ export interface Find {
   player?: { poi: string; reportedTo: string };
   /** A dungeon mouth: the dungeon it made (realm.dungeons). */
   dungeon?: string;
+  /** The deposit of the land it is (N79): ore, peat and salt finds. */
+  deposit?: string;
 }
 
 export interface ExploreState {
