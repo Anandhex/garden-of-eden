@@ -128,6 +128,8 @@ export class PeopleStore {
   private readonly fresh = new Set<string>();
   /** Which dirty people are in which place now, so reading a place needn't scan every change. */
   private readonly dirtyAt = new Map<string, Set<string>>();
+  /** Where each changed person that is already in the file is in the file (its place before the first change), so `count` sees moves not yet written. */
+  private readonly fileSite = new Map<string, string>();
   /**
    * The living people of each place that has been read, in roster order, kept up to date as people change: a
    * day's step reads a place's people, and reading 25,000 rows back out of SQLite every day would cost more
@@ -303,6 +305,7 @@ export class PeopleStore {
       if (was !== null) this.alive!.set(was, (this.alive!.get(was) ?? 1) - 1);
       if (now !== null) this.alive!.set(now, (this.alive!.get(now) ?? 0) + 1);
     }
+    if (before && !this.fresh.has(next.id) && !this.fileSite.has(next.id)) this.fileSite.set(next.id, before.site);
     if (before && before.site !== next.site) this.dirtyAt.get(before.site)?.delete(next.id);
     // The read copies of the places: a living person stays where they are in the order, a leaver or a dead one drops out, a newcomer goes last.
     if (before) {
@@ -427,6 +430,7 @@ export class PeopleStore {
     });
     this.dirty.clear();
     this.fresh.clear();
+    this.fileSite.clear();
     this.dirtyAt.clear();
     this.days.clear();
     this.daysOf.clear();
@@ -446,6 +450,12 @@ export class PeopleStore {
     const row = site === undefined ? this.sql("SELECT COUNT(*) AS n FROM people").get() : this.sql("SELECT COUNT(*) AS n FROM people WHERE site = ?").get(site);
     let n = Number((row as { n: number }).n);
     for (const id of this.fresh) if (site === undefined || this.dirty.get(id)?.site === site) n++;
+    // Those who moved since the last flush are still under their old place in the file (settlers who founded a hamlet today were counted nowhere).
+    if (site !== undefined) for (const [id, from] of this.fileSite) {
+      const now = this.dirty.get(id)?.site;
+      if (now === site && from !== site) n++;
+      else if (from === site && now !== site) n--;
+    }
     return n;
   }
 
@@ -576,6 +586,7 @@ export class PeopleStore {
   dropCache(): void {
     this.dirty.clear();
     this.fresh.clear();
+    this.fileSite.clear();
     this.dirtyAt.clear();
     this.alive = null;
     this.sites.clear();

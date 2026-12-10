@@ -41,6 +41,22 @@ describe("every place keeps its fields", () => {
     }
   });
 
+  it("a place's head of people counts those who moved in today, before they are written (settlers founding a hamlet)", () => {
+    const { realm, store } = world(3);
+    const from = Object.values(realm.settlements).find((x) => !x.abandoned && store.people.count(x.id) > 3)!;
+    const before = store.people.count(from.id);
+    const movers = (store.people.loadSite(from.id, "full") as Array<{ id: string }>).slice(0, 3);
+    for (const r of movers) store.people.update(r.id, { site: "new_hamlet" });
+    expect(store.people.count("new_hamlet")).toBe(3);
+    expect(store.people.count(from.id)).toBe(before - 3);
+    store.people.update(movers[0]!.id, { site: from.id });
+    expect(store.people.count("new_hamlet")).toBe(2);
+    expect(store.people.count(from.id)).toBe(before - 2);
+    store.people.flush(1);
+    expect(store.people.count("new_hamlet")).toBe(2);
+    expect(store.people.count(from.id)).toBe(before - 2);
+  });
+
   it("the admin reason names the real cause: FIELDS off, a head count only, a lazy place not yet worked out, or not a day lived yet", () => {
     const { realm, store } = world(2);
     const s = Object.values(realm.settlements).find((x) => !x.abandoned && x.population > 0 && store.people.count(x.id) > 0)!;
