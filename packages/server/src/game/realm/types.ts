@@ -529,6 +529,9 @@ export const PackSchema = z.object({
   foe: z.string().optional(),
   loot: z.record(z.string(), z.number().int().min(0)).optional(),
   raids: z.number().int().min(0).optional(),
+  /** Head it has killed from the wild's herds and waters (N79), and the herd or water of the last. */
+  kills: z.number().int().min(0).optional(),
+  lastKill: z.string().optional(),
   count: z.number().int().min(0),
   /** How many the land can feed. */
   cap: z.number().int().min(1),

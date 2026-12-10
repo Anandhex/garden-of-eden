@@ -6,6 +6,7 @@ import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
 import { perDay, seasonDays, seasonOf, yearNo, type Season } from "../weather.js";
 import { inDrought } from "../disaster/model.js";
 import { outbreakAt } from "../epidemic/model.js";
+import { closedSeason } from "../wild/renew.js";
 import type { WorldStore } from "../db.js";
 import { capacityOf, ecologyOf, fillGroups, peekEcology, regionIdAt, GROUPS, hasLand, newDeposit, newRegion, newWildRegion, PACK_GROUP, packsOf, type Deposit, type EcologyState, type Group, type Region } from "./model.js";
 
@@ -179,7 +180,8 @@ function peopleDraw(realm: Realm, r: Region, s: Settlement, ctx: EcoCtx): void {
   const pop = s.population * (OFF_THE_LAND[s.kind] ?? 1);
   const hungry = s.food < 30 ? 2 : 1;
   const press = (r.pressure ?? 1) * hungry;
-  const hunters = (residents(realm, s.id).filter((f) => f.role === "hunter").length + pop * SHARE.hunter) * press;
+  // A crown's closed season (N79 renewal) halves the hunting.
+  const hunters = (residents(realm, s.id).filter((f) => f.role === "hunter").length + pop * SHARE.hunter) * press * (closedSeason(realm, s.kingdom) ? 0.5 : 1);
   take(r, "deer", hunters * TAKE.hunter * 0.6 * share(r, "deer"), "hunted", s.id);
   take(r, "small_game", hunters * TAKE.hunter * 0.4 * share(r, "small_game"), "hunted", s.id);
   take(r, "boar", hunters * TAKE.hunter * 0.1 * share(r, "boar"), "hunted", s.id);

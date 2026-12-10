@@ -1,3 +1,4 @@
+import { forgetPacks } from "../src/game/realm/packIndex.js";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,6 +47,7 @@ describe("N14 travel: routes and the road", () => {
     const start = town.site();
     const next = neighbours(realm, start)[0]!;
     realm.packs.road_test = { id: "road_test", species: "wolf", near: next.id, count: 8, cap: 8, tier: "F", alpha: null, bounty: 0 };
+    forgetPacks(realm);
     expect(dangersOn(realm, route(realm, start, next.id)!).join(" ")).toMatch(/wolves near/);
     const p = town.world.player;
     const trip = setOut(realm, p, next.id, 1, always(0.01));

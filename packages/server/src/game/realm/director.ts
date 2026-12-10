@@ -24,6 +24,7 @@ import { policyAt } from "./policy.js";
 import { dayLog } from "./directorDay.js";
 import { faithPushes } from "../faith/life.js";
 import { packsNear } from "./packIndex.js";
+import { renewalCandidates } from "../wild/renew.js";
 
 /**
  * An active director (N13.8). The nightly chronicle (N12) only reacts; this one
@@ -53,7 +54,7 @@ export const HEAVY_PER_KINGDOM = 1;
 export const HEAVY_PER_DAY = 2;
 /** Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`). */
 export const COOLDOWN_DAYS = 10;
-export const COOLDOWNS: Record<string, number> = { hire_hands: 12, caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30, excommunicate: 96, seize: 96, mediate: 24, holy_war: 240 };
+export const COOLDOWNS: Record<string, number> = { hire_hands: 12, caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30, excommunicate: 96, seize: 96, mediate: 24, holy_war: 240, renew_game: 12, closed_season: 12, renew_kind: 12, new_seam: 12, plant_wood: 12 };
 const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS : (COOLDOWNS[kind] ?? COOLDOWN_DAYS));
 /**
  * Most factions alive at once: past it, nobody founds a new one (splits still happen). N72: 36, was 24, which seed 1 sat at from its
@@ -347,6 +348,8 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
     const f = swords[0];
     if (f) out.push({ kind: "service", target: f.id, place: null, kingdom: k.id, reason: `${k.name} needs fighters`, score: 6, run: () => (sign(realm, "service", `p:${f.id}`, `k:${k.id}`, day, 30, `${titled(f)} sells their sword to the crown`, 80), addRenown(f, 3), true) });
   }
+  // When the wild runs low, renew it (N79 decision 24).
+  out.push(...renewalCandidates(realm, day));
   return out;
 }
 

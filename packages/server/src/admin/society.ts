@@ -12,6 +12,7 @@ import { aimedWars, marriageBetween } from "../game/realm/crowns.js";
 import { churchOf, churchPower, churchPowerParts, peekSample, pietyWords } from "../game/faith/power.js";
 import { pietyOf } from "../game/faith/piety.js";
 import { directorCardSections } from "./director.js";
+import { wildsSections, wildTrackedRows } from "./wilds.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
 import { crimes } from "../game/law/sentence.js";
@@ -354,7 +355,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     });
   }
   if (store) sections.push({ title: "Townsfolk lives (N25): births, deaths, marriages, moves", rows: realmLifeRows(ctx) });
-  sections.push({ title: "Everyone tracked (section 21): who the world knows by id", rows: trackedRows(ctx) });
+  sections.push({ title: "Everyone tracked (section 21): who the world knows by id", rows: [...trackedRows(ctx), ...wildTrackedRows(ctx)] });
+  sections.push(...wildsSections(ctx));
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));

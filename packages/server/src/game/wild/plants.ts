@@ -4,7 +4,7 @@ import { peekEcology, type Group, type Region } from "../ecology/model.js";
 import { tally } from "../realm/log.js";
 import type { Realm, Terrain } from "../realm/types.js";
 import type { Cell } from "./cells.js";
-import { cellsOfRegion, shareOut } from "./herds.js";
+import { cellsOfRegion, dueToday, shareOut } from "./herds.js";
 import { note, type WildState } from "./state.js";
 
 /**
@@ -208,7 +208,7 @@ export function plantsDay(realm: Realm, st: WildState, day: number): void {
   const regions = new Set([...ix.stands.keys(), ...ix.patches.keys()]);
   for (const region of [...regions].sort()) {
     const r = regionOf(realm, region);
-    if (!r) continue;
+    if (!r || !dueToday(region, day, !!st.owed[region]?.timber || !!st.owed[region]?.herbs)) continue;
     let rng: Rng | null = null;
     const dice = () => (rng ??= streamFor(realm.seed, "wild-plants", region, day));
     const stands = ix.stands.get(region) ?? [];
