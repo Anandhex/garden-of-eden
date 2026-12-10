@@ -287,7 +287,7 @@ describe("N12 done when: 30 simulated days", () => {
     expect(store.directorEntries().some((e) => !e.ok && /Bastion|Kell/.test(e.reason))).toBe(true);
     expect(log.length).toBeLessThanOrEqual(50); // the save keeps the latest; the database keeps them all
     const all = store.directorEntries();
-    expect(all.some((e) => !e.ok && /unicorn/.test(e.reason))).toBe(true);
+    expect(all.some((e) => !e.ok && /unicorn/.test(e.reason)), [...new Set(all.filter((e) => e.kind === "propose_quest").map((e) => `${e.ok}: ${e.reason.replace(/\d+/g, "#")}`))].join(" | ")).toBe(true);
     expect(all.length).toBe(store.directorStats().accepted + store.directorStats().rejected);
     // Caps held for everyone.
     for (const a of Object.values(town.agents)) expect(Math.abs(traitsOf(a.persona, a.state).bravery - traitsOf(a.persona).bravery)).toBeLessThanOrEqual(TRAIT_LIFETIME_CAP + 1e-9);
