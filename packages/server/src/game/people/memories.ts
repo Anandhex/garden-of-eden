@@ -162,7 +162,7 @@ export function inheritMemories(store: Pick<WorldStore, "people" | "book">, step
   const tell = (parent: PersonRow, child: PersonRow) => {
     const word = parent.gender === "female" ? "mother" : "father";
     let told = 0;
-    for (const m of store.book.strongest(parent.id, day, TOLD_TO_CHILD + 3)) {
+    for (const m of store.book.strongest(parent.id, day, TOLD_TO_CHILD + 3, day)) {
       if (told >= TOLD_TO_CHILD) break;
       // Not what they remembered of the child, not what was told to them in turn, and only what still weighs.
       if (m.about === child.id || m.source === "inherited" || memoryWeightOn(m, day) < TOLD_MIN) continue;
@@ -234,7 +234,7 @@ export const SHOCK_MEMORY = 7;
 
 // ---- The monthly review of a life (N80 part 3) ----
 
-/** Days between a person's monthly looks back over their memory book (spread by a seeded offset); a shock brings one forward that night. */
+/** Days between a person's monthly looks back over their memory book (spread by a seeded offset); a shock brings one forward, to the next night. */
 export const MONTH_DAYS = 30;
 /** Memories kept as they are after a monthly review; the rest older than a month are folded into the month's chapter. */
 export const KEEP_LOOSE = 16;
@@ -257,8 +257,10 @@ export function monthlyReview(store: Pick<WorldStore, "people" | "book">, who: s
   const row = store.people.get(who);
   if (!row || row.death !== null) return out;
   const all = store.book.of(who);
+  // Only what happened before today: today's memories of someone whose kin live elsewhere are written whenever that place's day runs,
+  // before or after this one (a place worked out later must come to the same). A shock is yesterday's, looked back on tonight.
   const since = day - (shock ? 1 : MONTH_DAYS);
-  const recent = all.filter((m) => m.day >= since && m.day <= day && m.kind !== "chapter");
+  const recent = all.filter((m) => m.day >= since && m.day < day && m.kind !== "chapter");
   const wrongs = recent.filter((m) => m.valence < 0 && (m.source === "done-to" || m.source === "kin"));
   const kind = recent.filter((m) => m.valence > 0 && m.source === "done-to");
   const losses = recent.filter((m) => m.source === "kin" && (m.kind === "death" || m.kind === "killed"));
@@ -286,7 +288,7 @@ export function monthlyReview(store: Pick<WorldStore, "people" | "book">, who: s
 
   if (!shock) {
     // Fold what is older than a month and not among the strongest into the month's chapter.
-    const strong = new Set(store.book.strongest(who, day, KEEP_LOOSE).map((m) => m.id));
+    const strong = new Set(store.book.strongest(who, day, KEEP_LOOSE, day).map((m) => m.id));
     const old = all.filter((m) => m.kind !== "chapter" && m.day < day - MONTH_DAYS && !strong.has(m.id));
     if (old.length >= 3) {
       const top = [...old].sort((a, b) => b.importance - a.importance || (a.id < b.id ? -1 : 1));

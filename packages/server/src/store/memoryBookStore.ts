@@ -68,9 +68,10 @@ export class MemoryBookStore {
     return this.sql("SELECT * FROM life_memories WHERE who = ? ORDER BY day, id").all(who) as unknown as LifeMemoryRow[];
   }
 
-  /** What weighs on them most today, strongest first. */
-  strongest(who: string, day: number, n: number): LifeMemoryRow[] {
+  /** What weighs on them most today, strongest first. With `before`, only memories made before that day (what a place's day may read). */
+  strongest(who: string, day: number, n: number, before = Infinity): LifeMemoryRow[] {
     return this.of(who)
+      .filter((m) => m.day < before)
       .map((m) => ({ m, w: memoryWeightOn(m, day) }))
       .sort((a, b) => b.w - a.w || (a.m.id < b.m.id ? -1 : 1))
       .slice(0, n)
@@ -87,16 +88,32 @@ export class MemoryBookStore {
    * something to decide. Never today's (a place worked out later must see what one worked out on the day saw).
    */
   wronged(since: number, until: number): Set<string> {
-    return new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day >= ? AND day < ? AND valence < 0 AND about IS NOT NULL AND source IN ('done-to', 'kin')").all(since, until) as Array<{ who: string }>).map((r) => r.who));
+    return this.once(`w:${since}:${until}`, () => new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day >= ? AND day < ? AND valence < 0 AND about IS NOT NULL AND source IN ('done-to', 'kin')").all(since, until) as Array<{ who: string }>).map((r) => r.who)));
   }
 
-  /** Everyone with a bad memory of at least `min` from this very day, done to them or their kin: a shock (N80's look back that night). */
+  /** Everyone with a bad memory of at least `min` from that day, done to them or their kin: a shock (N80's look back, the night after). */
   shockedOn(day: number, min: number): Set<string> {
-    return new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day = ? AND valence < 0 AND importance >= ? AND source IN ('done-to', 'kin')").all(day, min) as Array<{ who: string }>).map((r) => r.who));
+    return this.once(`s:${day}:${min}`, () => new Set((this.sql("SELECT DISTINCT who FROM life_memories WHERE day = ? AND valence < 0 AND importance >= ? AND source IN ('done-to', 'kin')").all(day, min) as Array<{ who: string }>).map((r) => r.who)));
   }
 
-  /** Nothing is held in memory yet; kept so the store resets like the others. */
-  dropCache(): void {}
+  /**
+   * The day-level questions (who was wronged lately, who had a shock) are asked by every place's day: the realm's whole book over a month,
+   * a thousand times a day. They ask only about days before today, which no place's day writes any more, so each is answered once.
+   */
+  private readonly answers = new Map<string, Set<string>>();
+  private once(key: string, ask: () => Set<string>): Set<string> {
+    let got = this.answers.get(key);
+    if (!got) {
+      if (this.answers.size > 16) this.answers.clear();
+      this.answers.set(key, (got = ask()));
+    }
+    return got;
+  }
+
+  /** Forget the day-level answers (a reset, a snapshot restored, an import). */
+  dropCache(): void {
+    this.answers.clear();
+  }
 
   has(id: string): boolean {
     return !!this.sql("SELECT 1 FROM life_memories WHERE id = ?").get(id);

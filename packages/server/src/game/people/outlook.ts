@@ -294,8 +294,9 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
     people.update(id, { outlook: JSON.stringify(o) });
   }
   // N80: once a month each person looks back over their memory book (who they are moves, old memories fold into a chapter); a shock
-  // today brings the look forward to tonight. Talkers too (their rows), beside the model's own reviews of them.
-  const shocked = ctx.store.book.shockedOn(day, SHOCK_MEMORY);
+  // brings the look forward to the next night (yesterday's: today's are still being written by places whose day runs after this one).
+  // Talkers too (their rows), beside the model's own reviews of them.
+  const shocked = ctx.store.book.shockedOn(day - 1, SHOCK_MEMORY);
   for (const row of people.loadSite(step.site, "full") as PersonRow[]) {
     if (row.death !== null) continue;
     if (monthDue(row.id, day, monthOffsetOf)) monthlyReview(ctx.store, row.id, day);
