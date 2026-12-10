@@ -1,0 +1,30 @@
+{
+  "id": "ghoul_pack",
+  "name": "ghoul pack",
+  "plural": "ghoul packs",
+  "group": "undead",
+  "tracked": "band",
+  "species": "ghoul",
+  "creature": "ghoul",
+  "terrains": {
+    "marsh": 1,
+    "plains": 0.6,
+    "valley": 0.5,
+    "forest": 0.4,
+    "hills": 0.4,
+    "coast": 0.3
+  },
+  "needs": [
+    "barrow"
+  ],
+  "avoidsPeople": 0.1,
+  "perCell": 0.015,
+  "size": [
+    2,
+    6
+  ],
+  "tier": "E",
+  "raids": true,
+  "products": [],
+  "lore": ""
+}

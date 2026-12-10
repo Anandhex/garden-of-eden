@@ -381,14 +381,19 @@ describe("N33 step 4: news enters with people", () => {
     advanceWorld(w.realm, w.store, w.realm.day + 1, { live: w.live });
     const inOrigin = w.store.knowledge.holders(newsRef(n.id)).filter((r) => w.store.people.get(r.who)!.site === origin.id);
     expect(inOrigin.length).toBeGreaterThan(0);
-    // Everywhere it is known has a person who knows it (or a lone place with nobody: a waystation).
+    // Nearly everywhere it is known has a person who knows it (or a lone place with nobody: a waystation). Not every one: news retold
+    // down a long chain of travellers can come too garbled for the people a stranger meets to take in (gossip/knowledge.ts `retell`).
     advanceWorld(w.realm, w.store, w.realm.day + 14, { live: w.live });
+    let places = 0;
+    let told = 0;
     for (const [site, heard] of Object.entries(w.realm.heard)) {
       if (!heard[n.id] || site === origin.id || w.store.people.livingCount(site) < 5) continue;
       // A place that heard it on the last day (a traveller arriving after its people's day) tells its people the next day.
       if (heard[n.id]![0] >= w.realm.day) continue;
-      expect(w.store.knowledge.holders(newsRef(n.id)).some((r) => w.store.people.get(r.who)!.site === site), site).toBe(true);
+      places++;
+      if (w.store.knowledge.holders(newsRef(n.id)).some((r) => w.store.people.get(r.who)!.site === site)) told++;
     }
+    expect(told).toBeGreaterThanOrEqual(Math.ceil(places * 0.8));
   });
 });
 

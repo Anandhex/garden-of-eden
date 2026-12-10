@@ -1,0 +1,30 @@
+{
+  "id": "wild_boar",
+  "name": "wild boar",
+  "plural": "wild boar",
+  "group": "game",
+  "tracked": "herd",
+  "species": "boar",
+  "creature": "boar",
+  "stock": "boar",
+  "terrains": {
+    "forest": 1,
+    "marsh": 0.9,
+    "hills": 0.6,
+    "valley": 0.5,
+    "plains": 0.4,
+    "coast": 0.2
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.6,
+  "size": [
+    3,
+    12
+  ],
+  "tier": "F",
+  "raids": false,
+  "products": [
+    "boar hide"
+  ],
+  "lore": ""
+}

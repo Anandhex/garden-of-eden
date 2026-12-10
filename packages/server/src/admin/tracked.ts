@@ -1,6 +1,7 @@
 import type { AdminContext } from "./context.js";
 import { peekArmies } from "../game/war/armies.js";
 import { peekDisasters } from "../game/disaster/model.js";
+import { inTheWilds } from "../game/realm/abandon.js";
 import type { UnrestState } from "../game/unrest/memory.js";
 
 /**
@@ -49,6 +50,13 @@ export function trackedRows(ctx: AdminContext): Row[] {
     const guards = Object.values((realm.society?.unrest as UnrestState | undefined)?.privateGuards ?? {}).flat();
     const alive = guards.filter((g) => store.people.get(g.person)?.death === null).length;
     rows.push(["Nobles' private guards (N58)", `${alive} living, ${guards.length} hired in all, every one a townsperson's row`]);
+  }
+  if (store) {
+    // People in places given up (realm/abandon.ts): squatters who would not leave, and those not yet gone.
+    const wild = inTheWilds(realm, (site) => (store.people.count(site) > 0 ? store.people.livingCount(site) : 0));
+    const total = wild.reduce((a, w) => a + w.people, 0);
+    const squat = wild.reduce((a, w) => a + Math.min(w.people, w.squatters), 0);
+    rows.push(["In the wilds (places given up)", total === 0 ? "nobody: everyone from a place given up has gone to another" : `${total} people in ${wild.length} places given up (${squat} of them squatters who would not leave): ${wild.slice(0, 12).map((w) => `${w.name} ${w.people}`).join(", ")}${wild.length > 12 ? `, and ${wild.length - 12} more` : ""}`]);
   }
   rows.push(["Raised from a place's people", `${realm.stats.crowd_risen ?? 0} townsfolk stepped forward as figures for the realm's needs (heroes of a fight, followers, founders, heirs, captains, priests)`]);
   // Places whose people are rows: a figure that came into the record there after the first day with no row behind it was made up.

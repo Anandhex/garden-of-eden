@@ -1,0 +1,28 @@
+{
+  "id": "gnoll_pack",
+  "name": "gnoll pack",
+  "plural": "gnoll packs",
+  "group": "monster",
+  "tracked": "band",
+  "species": "gnoll",
+  "creature": "gnoll",
+  "terrains": {
+    "plains": 1,
+    "valley": 0.4,
+    "hills": 0.3
+  },
+  "avoidsPeople": 0.3,
+  "perCell": 0.05,
+  "size": [
+    4,
+    10
+  ],
+  "tier": "E",
+  "raids": true,
+  "source": "gnoll",
+  "roles": {
+    "shaman": 0.3
+  },
+  "products": [],
+  "lore": ""
+}

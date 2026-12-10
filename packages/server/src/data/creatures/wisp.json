@@ -1,0 +1,53 @@
+{
+  "id": "wisp",
+  "name": "will-o'-the-wisp",
+  "species": "wisp",
+  "tier": "E",
+  "potential": [
+    "E",
+    "C"
+  ],
+  "ageRange": [
+    1,
+    300
+  ],
+  "stats": {
+    "maxHp": 12,
+    "maxMp": 30,
+    "attributes": {
+      "strength": 2,
+      "agility": 20,
+      "endurance": 8,
+      "intelligence": 8,
+      "willpower": 18,
+      "charisma": 10,
+      "perception": 16,
+      "luck": 14
+    }
+  },
+  "skills": {
+    "evasion": 5
+  },
+  "attack": {
+    "name": "chill light",
+    "die": 6,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.6,
+  "loot": [],
+  "barks": {
+    "idle": [
+      "*a pale light bobs out over the bog*"
+    ],
+    "attack": [
+      "*flares, cold and blinding*"
+    ],
+    "hurt": [
+      "*gutters*"
+    ],
+    "flee": [
+      "*winks out*"
+    ]
+  },
+  "aggressive": false
+}

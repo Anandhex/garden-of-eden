@@ -11,7 +11,8 @@ import { tally } from "../realm/log.js";
 import { playerPower } from "../realm/wilds.js";
 import type { Realm } from "../realm/types.js";
 import { expulsionOf } from "./expel.js";
-import { BOARD, championDay, CHAMPION_JOB, CURE_JOB, cureHerb, holderWords, RESCUE_JOB } from "./model.js";
+import { BOARD, BOARD_KINDS, championDay, CHAMPION_JOB, CURE_JOB, cureHerb, ERRAND_JOB, holderWords, RESCUE_JOB } from "./model.js";
+import { errandDone, errandWhat } from "./errand.js";
 import { cureDone, rescueDone, stillNeeded } from "./resolve.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
@@ -31,7 +32,7 @@ const no = (line: string): Out => ({ ok: false, lines: [line] });
 export function takeBoardJob(ctx: LifeCtx, p: PlayerState, id: string, day: number): Out {
   const { realm, store } = ctx;
   const j = store.jobs.job(id);
-  if (!j || (j.kind !== CURE_JOB && j.kind !== RESCUE_JOB && j.kind !== CHAMPION_JOB)) return no("That job isn't on the board.");
+  if (!j || !BOARD_KINDS.has(j.kind)) return no("That job isn't on the board.");
   if (j.status !== "open") return no(`That job is held by ${holderWords(realm, store, j.holder)}.`);
   const out = expulsionOf(p.grade, day);
   if (out) return no(`The guild has put you out until day ${out.until}: no board will give you a job.`);
@@ -39,7 +40,7 @@ export function takeBoardJob(ctx: LifeCtx, p: PlayerState, id: string, day: numb
   if (!mayTake(g.g, j.tier)) return no(`That's a ${j.tier}-grade job; the guild has you at grade ${g.g}.`);
   if (!stillNeeded(realm, j, day)) return no("There's nothing left to do for that one.");
   store.jobs.putJob({ ...j, holder: "player", claimed_day: day, status: "held" });
-  const how = j.kind === CURE_JOB ? `Bring ${BOARD.cureQty} ${herbOf(realm, j)} to ${realm.settlements[j.site]?.name ?? "the place"}.` : j.kind === CHAMPION_JOB ? `Be in the square at ${realm.settlements[j.site]?.name ?? "the place"} on day ${championDay(j.id)}, and win.` : "Go and help, while there's still time.";
+  const how = j.kind === CURE_JOB ? `Bring ${BOARD.cureQty} ${herbOf(realm, j)} to ${realm.settlements[j.site]?.name ?? "the place"}.` : j.kind === ERRAND_JOB ? "A day's work here: do it from the board when you're ready." : j.kind === CHAMPION_JOB ? `Be in the square at ${realm.settlements[j.site]?.name ?? "the place"} on day ${championDay(j.id)}, and win.` : "Go and help, while there's still time.";
   return { ok: true, lines: [`You take the job "${j.title}" (${formatMoney(j.reward)}). ${how}`] };
 }
 
@@ -103,6 +104,29 @@ export function playerRescue(ctx: LifeCtx, p: PlayerState, site: string, day: nu
     return no(`Too late: ${r.words}.`);
   }
   return { ok: true, lines: [`You ${r.words}.`, ...payBoardJob(ctx, p, j, day, "the player did the rescue")] };
+}
+
+/** What an errand asks of the player: a check on this attribute against this. */
+export const ERRAND_CHECK = { vermin: { attr: "agility", dc: 9 }, haul: { attr: "strength", dc: 9 }, patrol: { attr: "endurance", dc: 10 } } as const;
+
+/** A day's errand the player holds here (rats, hauling, a patrol): a check, then the work and the pay. A failed patrol may hurt. */
+export function playerErrand(ctx: LifeCtx, p: PlayerState, site: string, day: number, rng: Rng): Out {
+  const { realm } = ctx;
+  const j = heldHere(ctx, ERRAND_JOB, site);
+  if (!j) return no("You hold no errand here.");
+  const what = errandWhat(j);
+  const c = ERRAND_CHECK[what];
+  const res = check(rng, p.attributes[c.attr] ?? 10, c.dc + (what === "patrol" && j.tier !== "F" ? 2 : 0));
+  const done = res.success ? errandDone(realm, j, playerPower(p, realm), rng) : { ok: false, words: "" };
+  if (!done.ok) {
+    if (what === "patrol" && !res.success) {
+      const hurt = Math.ceil(p.maxHp * 0.06);
+      p.hp = Math.max(1, p.hp - hurt);
+      return { ok: false, lines: [`Something on the road gets the better of you (−${hurt} HP). The errand is still yours.`] };
+    }
+    return { ok: false, lines: [`You work at it all day and get little done${done.words ? `: you ${done.words}` : ""}. The errand is still yours.`] };
+  }
+  return { ok: true, lines: [`You ${done.words}.`, ...payBoardJob(ctx, p, j, day, "the player did it")] };
 }
 
 /** After the player's dig at a fallen mine (disaster/day.ts `rescueMiners`): if they hold the rescue job and brought someone out, it's done. */

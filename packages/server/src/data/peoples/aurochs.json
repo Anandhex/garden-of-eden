@@ -1,0 +1,31 @@
+{
+  "id": "aurochs",
+  "name": "an aurochs",
+  "body": {
+    "size": "large",
+    "strength": 20,
+    "toughness": 18,
+    "adultAge": 3,
+    "elderAge": 12,
+    "maxAge": 22,
+    "maxTier": "D",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "plains",
+    "valley"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.4,
+    "greed": 0.1,
+    "sociability": 0.7,
+    "xenophobia": 0.5
+  },
+  "creature": "aurochs",
+  "sizeClass": 2,
+  "stances": {}
+}

@@ -1,0 +1,30 @@
+{
+  "id": "trout",
+  "name": "trout",
+  "plural": "trout",
+  "group": "fish",
+  "tracked": "water",
+  "stock": "fish",
+  "terrains": {
+    "hills": 1,
+    "forest": 0.8,
+    "valley": 0.7
+  },
+  "waters": [
+    "river",
+    "stream",
+    "lake"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 6,
+  "size": [
+    10,
+    60
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "trout"
+  ],
+  "lore": ""
+}

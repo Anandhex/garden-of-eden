@@ -1,7 +1,7 @@
 import { holderWords } from "../game/boardjobs/model.js";
 import { MOOD_KINDS, moodLine } from "../game/mood/model.js";
 import { seasonOf, weatherAtSite } from "../game/weather.js";
-import { plotsOf } from "../game/farm/fields.js";
+import { fieldsMissingWhy, plotsOf } from "../game/farm/fields.js";
 import { plotTiles } from "../game/farm/day.js";
 import { findCreature } from "../game/site.js";
 import type { AdminCard, AdminHour, AdminPinned, AdminSection } from "@garden-of-eden/shared";
@@ -25,6 +25,7 @@ import { parseAway, type PersonRow } from "../store/peopleStore.js";
 import { awayAndVisiting, journeyOfPerson } from "./roads.js";
 import { parseTownsfolkId } from "../game/realm/townsfolk.js";
 import type { Figure, Realm, RealmFaction, Settlement } from "../game/realm/types.js";
+import { CHOICE_WORDS, squattersOf } from "../game/realm/abandon.js";
 import { realmView } from "../game/realm/view.js";
 import { currentPlan, describePlan } from "../game/schedule.js";
 import { describeRelation } from "../npc/social.js";
@@ -56,7 +57,7 @@ import { guildCap, guildHands } from "../game/roles/adventurers.js";
 /**
  * Person and place cards (N17). A card is a list of sections (title + rows), not one big
  * typed object, so later phases add sections (grievances N37, choices N38, ambitions N40)
- * without the page changing. A section whose phase isn't built says so: `unavailable: "N38"`.
+ * without the page changing. A section with nothing to show says why in plain words (`unavailable`): switched off, nothing here, or no database.
  *
  * Everything here reads. It never calls a helper that fills in missing fields on the world.
  */
@@ -542,10 +543,29 @@ function settlementRows(ctx: AdminContext, s: Settlement): Array<[string, string
     ["Streets", `${Math.round(careOf(s))}: ${careWords(careOf(s))}${s.careLow !== undefined ? ` since day ${s.careLow}` : ""}`],
     ["Coffers", formatMoney(s.treasury)],
     ["Head", lead ? titled(lead) : "no one", lead ? `figure:${lead.id}` : undefined],
-    ["Pays taxes to", liege ? `${liege.name} (${Math.round(s.taxRate * 100)}%${s.arrears > 0 ? `, ${s.arrears} days behind` : ""})` : "no one", liege ? `place:${liege.id}` : undefined],
+    s.abandoned ? lapsedRow(realm, s) : ["Pays taxes to", liege ? `${liege.name} (${Math.round(s.taxRate * 100)}%${s.arrears > 0 ? `, ${s.arrears} days behind` : ""})` : "no one", liege ? `place:${liege.id}` : undefined],
+    ...(s.abandoned && !s.fallen && ctx.store && ctx.store.people.count(s.id) > 0 ? ([["Still living there", leftBehind(ctx, s)]] as Array<[string, string]>) : []),
     ["Buildings", Object.entries(s.buildings).filter(([, l]) => (l ?? 0) > 0).map(([b, l]) => `${b} ${l}`).join(", ") || "none"],
     ["Now", [view?.atWar ? "at war" : "", view?.raided ? "raided lately" : "", s.project ? `building ${s.project.building}` : ""].filter(Boolean).join(", ") || "quiet"],
   ];
+}
+
+/** A place given up pays no one: who it answered to, and what they did with it (realm/abandon.ts). */
+function lapsedRow(realm: Realm, s: Settlement): [string, string, string?] {
+  const l = s.lapsed;
+  const was = l?.liege ? realm.settlements[l.liege] : undefined;
+  if (!was) return ["Pays taxes to", "no one: given up"];
+  const what = l?.choice ? `${was.name} ${CHOICE_WORDS[l.choice]}${l.choice === "resettle" && l.due !== undefined ? ` (due day ${l.due})` : ""}` : `${was.name} has yet to decide what to do with it`;
+  return ["Pays taxes to", `no one: given up on day ${l!.day}; ${what}`, `place:${was.id}`];
+}
+
+/** Who is still living in a place given up: squatters who would not leave, and those yet to go. */
+function leftBehind(ctx: AdminContext, s: Settlement): string {
+  const living = ctx.store!.people.livingCount(s.id);
+  const stay = new Set(squattersOf(s));
+  const rows = (ctx.store!.people.loadSite(s.id, "full") as Array<{ id: string; death: unknown; mother: string | null; father: string | null }>).filter((r) => r.death === null);
+  const squat = rows.filter((r) => stay.has(r.id) || (r.mother && stay.has(r.mother)) || (r.father && stay.has(r.father))).length;
+  return `${living} in the wilds: ${squat} squatting (would not leave), ${living - squat} yet to go`;
 }
 
 /** The season there, its weather, how the last harvest went and whether the place is going hungry (N30). */
@@ -738,7 +758,8 @@ function tradesSection(ctx: AdminContext, s: Settlement): AdminSection {
 function fieldsSection(ctx: AdminContext, s: Settlement): AdminSection {
   const realm = ctx.world().realm!;
   const store = ctx.store;
-  if (!store || !s.fields?.kept) return { title: "Fields", unavailable: "Its fields aren't kept as plots (its people aren't rows, or FIELDS=off): its food is the old formula." };
+  const why = fieldsMissingWhy(s, store);
+  if (!store || why) return { title: "Fields", unavailable: why ?? "no database" };
   const day = ctx.world().day;
   const plots = plotsOf(realm, s, day);
   const rows = store.farm.plotsOf(s.id);

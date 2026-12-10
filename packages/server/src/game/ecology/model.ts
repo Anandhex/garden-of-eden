@@ -229,13 +229,13 @@ export function regionAtPoint(realm: Realm, x: number, y: number): Region | unde
 }
 
 /** A wild region: wide country no one hunts, so its stocks start nearer full than a place's, from its terrain. Seeded by its cell. */
-export function newWildRegion(realm: Realm, cx: number, cy: number, terrain: Terrain): Region {
+export function newWildRegion(realm: Realm, cx: number, cy: number, terrain: Terrain, scale = 1.3): Region {
   const site = wildKey(cx, cy);
   const base = CAPACITY[terrain] ?? CAPACITY.valley;
   const cap = {} as Record<Group, number>;
   const stock = {} as Record<Group, number>;
   for (const g of GROUPS) {
-    cap[g] = Math.round(base[g] * 1.3 * 10) / 10;
+    cap[g] = Math.round(base[g] * scale * 10) / 10;
     stock[g] = Math.round(cap[g] * (0.7 + 0.3 * unitFor(realm.seed, "eco-start", site, g)) * 10) / 10;
   }
   return { site, wild: { terrain, cx, cy }, stock, cap, draws: {} };

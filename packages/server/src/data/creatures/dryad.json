@@ -1,0 +1,62 @@
+{
+  "id": "dryad",
+  "name": "dryad",
+  "species": "dryad",
+  "tier": "D",
+  "potential": [
+    "D",
+    "A"
+  ],
+  "ageRange": [
+    30,
+    500
+  ],
+  "stats": {
+    "maxHp": 45,
+    "maxMp": 40,
+    "attributes": {
+      "strength": 8,
+      "agility": 14,
+      "endurance": 14,
+      "intelligence": 14,
+      "willpower": 18,
+      "charisma": 16,
+      "perception": 15,
+      "luck": 12
+    }
+  },
+  "skills": {
+    "unarmed": 2,
+    "evasion": 4,
+    "sneak": 5,
+    "herbalism": 5
+  },
+  "attack": {
+    "name": "grasping roots",
+    "die": 8,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.4,
+  "loot": [
+    {
+      "item": "heartwood",
+      "qty": 1,
+      "chance": 1.0
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*the old oak's leaves move with no wind*"
+    ],
+    "attack": [
+      "*roots tear up from the ground*"
+    ],
+    "hurt": [
+      "*bark splits*"
+    ],
+    "flee": [
+      "*steps back into the tree*"
+    ]
+  },
+  "aggressive": false
+}

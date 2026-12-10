@@ -1,0 +1,32 @@
+{
+  "id": "wight",
+  "name": "a wight",
+  "body": {
+    "size": "medium",
+    "strength": 14,
+    "toughness": 13,
+    "adultAge": 0,
+    "elderAge": 500,
+    "maxAge": 1000,
+    "maxTier": "B",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.1,
+  "living": "wild",
+  "habitat": [
+    "hills",
+    "plains",
+    "marsh"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.9,
+    "greed": 0.6,
+    "sociability": 0.3,
+    "xenophobia": 1.0
+  },
+  "creature": "wight",
+  "sizeClass": 1,
+  "stances": {}
+}

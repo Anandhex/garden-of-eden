@@ -15,6 +15,8 @@ import { realmNews, tally } from "./log.js";
 import { fight, gangSide, settlementSide } from "./military.js";
 import { packSide } from "./wilds.js";
 import type { Realm, Settlement } from "./types.js";
+import { distance } from "./generate.js";
+import { holdsAt } from "./abandon.js";
 
 /**
  * Fallen places, lairs and strongholds (N26I). A place an attacker breaks doesn't just empty: it falls to whoever broke it.
@@ -404,11 +406,32 @@ function resettle(ctx: LifeCtx, s: Settlement, day: number): void {
   const { realm, store } = ctx;
   if (day - s.ruinSince! > RUIN_YEARS_DAYS * 2) return;
   const rng = streamFor(realm.seed, "resettle", s.id, day);
-  // Who remembers it: rows whose origin is this place, living elsewhere now.
-  const near = s.roads.map((x) => realm.settlements[x]).filter((x): x is Settlement => !!x && !x.abandoned && !x.way);
-  for (const n of near) {
-    const fled = (store.people.loadSite(n.id, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && r.origin && (JSON.parse(r.origin) as { site: string }).site === s.id);
-    if (fled.length === 0) continue;
+  // Who remembers it: rows whose origin is this place, living elsewhere now (an inn on the road has no roads: the nearest places).
+  // Those who fled a fall all count; those who left a place given up only if they hoped to go back (people/migration.ts).
+  const byRoad = s.roads.map((x) => realm.settlements[x]).filter((x): x is Settlement => !!x && !x.abandoned && !x.way);
+  const near = byRoad.length > 0 ? byRoad : Object.values(realm.settlements).filter((x) => !x.abandoned && !x.way && !x.fallen).sort((a, b) => distance(realm, s.id, a.id) - distance(realm, s.id, b.id) || (a.id < b.id ? -1 : 1)).slice(0, 4);
+  const remembers = (r: PersonRow): boolean => {
+    if (r.death !== null || r.away || !r.origin) return false;
+    const o = JSON.parse(r.origin) as { site: string; why?: string; hope?: boolean };
+    return o.site === s.id && (o.why !== "left" || !!o.hope);
+  };
+  const groups = near.map((n) => ({ n, fled: (store.people.count(n.id) > 0 ? (store.people.loadSite(n.id, "full") as PersonRow[]) : []).filter(remembers) })).filter((g) => g.fled.length > 0);
+  const hopeful = groups.filter((g) => g.fled.some((r) => (JSON.parse(r.origin!) as { why?: string }).why === "left"));
+  // Those who hoped to rebuild go back together, once there are enough of them to hold it.
+  if (hopeful.length > 0 && hopeful.reduce((a, g) => a + g.fled.length, 0) >= holdsAt(s)) {
+    s.abandoned = false;
+    s.kind = "hamlet";
+    delete s.ruinSince;
+    s.founded = { day, from: hopeful[0]!.n.id, how: "rebuilt by those who left it" };
+    let went = 0;
+    for (const g of hopeful) went += departHouseholds(ctx, g.n, s, g.fled.length, rng, day, { only: new Set(g.fled.map((r) => r.id)), purpose: `going back to rebuild ${s.name}` });
+    realmNews(realm, day, s.id, "resettled", `Folk who left ${s.name} have gone back to rebuild it: ${went} of them, from ${hopeful.map((g) => g.n.name).join(" and ")}.`, 6, [s.name, ...hopeful.map((g) => g.n.name)]);
+    tally(realm, "resettled");
+    tally(realm, "rebuilt");
+    return;
+  }
+  for (const { n, fled } of groups) {
+    if (fled.some((r) => (JSON.parse(r.origin!) as { why?: string }).why === "left")) continue;
     if (n.prosperity > 55 && rng() < 0.6) continue;
     s.abandoned = false;
     s.kind = "hamlet";

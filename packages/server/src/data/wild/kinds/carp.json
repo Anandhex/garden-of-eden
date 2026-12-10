@@ -1,0 +1,29 @@
+{
+  "id": "carp",
+  "name": "carp",
+  "plural": "carp",
+  "group": "fish",
+  "tracked": "water",
+  "stock": "fish",
+  "terrains": {
+    "valley": 1,
+    "plains": 0.9,
+    "marsh": 0.8
+  },
+  "waters": [
+    "lake",
+    "marsh"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 3,
+  "size": [
+    8,
+    40
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "carp"
+  ],
+  "lore": ""
+}

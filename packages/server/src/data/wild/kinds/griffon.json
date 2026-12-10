@@ -1,0 +1,28 @@
+{
+  "id": "griffon",
+  "name": "griffon",
+  "plural": "griffons",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "griffon",
+  "creature": "griffon",
+  "terrains": {
+    "hills": 1
+  },
+  "needs": [
+    "peaks"
+  ],
+  "avoidsPeople": 0.8,
+  "perCell": 0.03,
+  "size": [
+    1,
+    2
+  ],
+  "tier": "D",
+  "realmMax": 6,
+  "raids": true,
+  "products": [
+    "griffon feather"
+  ],
+  "lore": ""
+}

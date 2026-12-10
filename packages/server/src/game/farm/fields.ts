@@ -5,6 +5,8 @@ import type { PlotRow } from "../../store/farmStore.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { ageOn } from "../realm/who.js";
 import { roadDataOf } from "../road/generateRoads.js";
+import { config } from "../../config.js";
+import { lazySites } from "../people/live.js";
 
 /**
  * A place's plots and who holds and works them (N26G decisions 1, 2 and 5). The layout is the shared one; the number of
@@ -123,4 +125,20 @@ export function plotUnder(realm: Realm, store: WorldStore, x: number, y: number,
     if (hit) return { s, plot: hit.plot, i: hit.i, row: store.farm.plotsOf(s.id).get(hit.plot.id) };
   }
   return null;
+}
+
+/**
+ * Why a place's fields aren't kept as plots, in plain words for the admin page, or null when they are. Every place whose people
+ * are rows keeps its fields from the end of its first day (waystation inns too, since 2026-12-10); the rest eat by the old
+ * formula (land, farms and the season's weather).
+ */
+export function fieldsMissingWhy(s: Settlement, store: Pick<WorldStore, "people"> | null | undefined, lazy: ReadonlySet<string> = lazySites()): string | null {
+  if (s.fields?.kept && config.fields) return null;
+  const formula = "its food comes from the old formula (its land, its farms and the season's weather) instead of from plots";
+  if (!config.fields) return `Fields are switched off for the whole world (FIELDS=off), so ${formula}.`;
+  if (!store) return `There's no database, so nobody here is a real person to work plots: ${formula}.`;
+  if (s.abandoned || s.population <= 0) return "Nobody lives here any more, so its fields lie fallow.";
+  if (store.people.count(s.id) === 0) return `Its people are only a head count here, not real people (PEOPLE_LIVE leaves this place out), so nobody works plots: ${formula}.`;
+  if (lazy.has(s.id)) return `Its days are only worked out when something needs them (PEOPLE_LAZY), and that hasn't happened yet: until it does, ${formula}.`;
+  return `It hasn't lived a day since its people became real, so its plots aren't laid out yet: they will be by tomorrow. Until then, ${formula}.`;
 }

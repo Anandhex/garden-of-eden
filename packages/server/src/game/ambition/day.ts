@@ -17,6 +17,7 @@ import { adjustRel } from "../chatter/rel.js";
 import { temperOf } from "../chatter/person.js";
 import { baseStrength, chooseRoute, hardTimes, LIVING, urgentOf, ventOf, type Route, type RouteEnv, type Urgent } from "./situations.js";
 import { decidersOf } from "./seats.js";
+import { adventurersGuild, recordOf } from "./record.js";
 import { rivalsOf } from "./words.js";
 import { ageFrom } from "../people/rules.js";
 import type { LifeCtx, SiteStep } from "../people/step.js";
@@ -110,6 +111,8 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
     const rows = new Map((people.loadSite(site, "full") as PersonRow[]).map((r) => [r.id, r]));
     const ids = [...rows.keys()].sort();
     const cur = (id: string): PersonRow | null => rows.get(id) ?? null;
+    // A member's grade and jobs done, for an adventurers' guild's seats (ambition/record.ts).
+    const recordFor = (r: PersonRow) => recordOf(realm, store, r);
     const patch = (id: string, p: Partial<PersonRow>): PersonRow | null => {
       const next = people.update(id, p);
       if (next && rows.has(id)) rows.set(id, next);
@@ -201,7 +204,7 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
         const members = memberCounts();
         for (const seat of seatsOf(realm, site, place.guilds, members)) {
           if (careers.seatHolders(site).has(JOBS.seat(seat.id))) continue;
-          const cands = ids.map((id) => rows.get(id)!).filter((r) => grown(r) && mayStand(seat, r, null, seatsHeld(r.id), day, s.kind, false));
+          const cands = ids.map((id) => rows.get(id)!).filter((r) => grown(r) && mayStand(seat, r, null, seatsHeld(r.id), day, s.kind, false, recordFor));
           if (cands.length === 0) continue;
           const c = decideSeat(store, realm, seat, cands, voters(seat), day);
           careers.startJob(c.winner, JOBS.seat(seat.id), site, day);
@@ -243,7 +246,7 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
           if (a && seatWanted(seat, a)) careers.setAmbition({ ...a, strength: a.strength + LIVING.opening });
         }
         if (hist.left !== null && day - hist.left < CAREER.vacancyDays) continue;
-        const cands = ids.map((id) => rows.get(id)!).filter((r) => grown(r) && mayStand(seat, r, careers.ambitionOf(r.id), seatsHeld(r.id), day, s.kind, true));
+        const cands = ids.map((id) => rows.get(id)!).filter((r) => grown(r) && mayStand(seat, r, careers.ambitionOf(r.id), seatsHeld(r.id), day, s.kind, true, recordFor));
         if (cands.length === 0) continue;
         contest(seat, cands);
       }
@@ -402,6 +405,7 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
       const t = traitsOfRow(r);
       const extra: Parameters<typeof progressOf>[2] = {};
       if (kind === "revenge" && amb.target) extra.hate = hateOn(store, r.id, amb.target, day);
+      if (kind === "guild_seat" && adventurersGuild(realm, amb.target)) extra.record = recordFor(r);
       let child: PersonRow | null = null;
       if (kind === "good_match" && amb.target) {
         child = people.get(amb.target);
@@ -430,6 +434,8 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
         case "guild_seat":
           if (!amb.target || r.faction !== amb.target || !place.guilds.has(amb.target)) return giveUp(r, amb, "they are no longer of the guild here");
           if (amb.step >= topStep(kind)) return achieve(r, amb, "they are master of their guild here");
+          // Already an officer here (a seat held before the story began): the ladder is past its first rung.
+          if (amb.step === 0 && careers.openJobs(r.id).some((j) => j.job.startsWith(`seat:g:${amb.target}:${site}:officer`))) moveOn(amb, 1);
           return;
         case "office":
           if (amb.step === 1 && r.figure && s!.leader === r.figure) {

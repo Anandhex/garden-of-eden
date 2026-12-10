@@ -20,6 +20,7 @@ import { peoplesRealmDay, residentsSiteDay } from "../peoples/day.js";
 import { armiesRealmDay, soldiersSiteDay } from "../war/armies.js";
 import { unrestRealmDay, unrestSiteDay } from "../unrest/day.js";
 import { upkeepSiteDay } from "../upkeep/day.js";
+import { wildDay } from "../wild/day.js";
 import { ecologyDay } from "../ecology/step.js";
 import { epidemicsDay } from "../epidemic/day.js";
 import { disastersDay } from "../disaster/day.js";
@@ -77,6 +78,8 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   timed("society.unrest", () => unrestRealmDay(realm, day, opts.store, opts.live));
   // Game, predators, woods and ore: what the land carries and what people take from it (N60).
   if (config.society.ecology) timed("society.ecology", () => ecologyDay(realm, day, opts.store ? { store: opts.store } : {}));
+  // The full and tracked wild (N79): land cells, herds, waters, bands, deposits, stands and patches, after the ecology has stepped the stocks they share out.
+  if (config.society.ecology && config.society.wild) timed("society.wild", () => wildDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // Outbreaks: counted, carried, answered, ended (N61).
   if (config.society.epidemics) timed("society.epidemics", () => epidemicsDay(realm, day, { ...(opts.live ? { live: opts.live } : {}), ...(opts.store ? { store: opts.store } : {}) }));
   // Fires, floods, droughts and mines falling in (N62).

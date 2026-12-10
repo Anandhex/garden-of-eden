@@ -1,0 +1,64 @@
+{
+  "id": "basilisk",
+  "name": "basilisk",
+  "species": "basilisk",
+  "tier": "D",
+  "potential": [
+    "D",
+    "B"
+  ],
+  "ageRange": [
+    3,
+    100
+  ],
+  "stats": {
+    "maxHp": 60,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 14,
+      "agility": 9,
+      "endurance": 18,
+      "intelligence": 3,
+      "willpower": 16,
+      "charisma": 2,
+      "perception": 12,
+      "luck": 8
+    }
+  },
+  "skills": {
+    "unarmed": 4
+  },
+  "attack": {
+    "name": "petrifying gaze",
+    "die": 10,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.2,
+  "loot": [
+    {
+      "item": "basilisk eye",
+      "qty": 1,
+      "chance": 0.9
+    },
+    {
+      "item": "serpent scale",
+      "qty": 2,
+      "chance": 0.8
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*stone birds in the grass, frozen mid-flight*"
+    ],
+    "attack": [
+      "*fixes you with its eyes*"
+    ],
+    "hurt": [
+      "*hisses*"
+    ],
+    "flee": [
+      "*slides into a crack in the rock*"
+    ]
+  },
+  "aggressive": true
+}

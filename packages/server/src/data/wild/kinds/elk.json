@@ -1,0 +1,28 @@
+{
+  "id": "elk",
+  "name": "elk",
+  "plural": "elk",
+  "group": "game",
+  "tracked": "herd",
+  "species": "elk",
+  "creature": "elk",
+  "stock": "deer",
+  "terrains": {
+    "forest": 0.8,
+    "hills": 0.5,
+    "marsh": 0.6
+  },
+  "avoidsPeople": 0.5,
+  "perCell": 0.6,
+  "size": [
+    2,
+    7
+  ],
+  "tier": "E",
+  "raids": false,
+  "products": [
+    "elk hide",
+    "antler"
+  ],
+  "lore": ""
+}

@@ -151,7 +151,7 @@ function packLosses(r: Region, packs: Pack[], day: number): void {
     if (!g) continue;
     const lost = (p.log ?? []).filter((l) => l.day === day && l.lost && /^(hunted|killed)/.test(l.how)).reduce((a, l) => a + (l.lost ?? 0), 0);
     if (lost > 0) {
-      take(r, g, lost, "culled");
+      take(r, g, lost, "culled", p.id);
     }
   }
 }
@@ -179,23 +179,41 @@ function peopleDraw(realm: Realm, r: Region, s: Settlement, ctx: EcoCtx): void {
   const hungry = s.food < 30 ? 2 : 1;
   const press = (r.pressure ?? 1) * hungry;
   const hunters = (residents(realm, s.id).filter((f) => f.role === "hunter").length + pop * SHARE.hunter) * press;
-  take(r, "deer", hunters * TAKE.hunter * 0.6 * share(r, "deer"), "hunted");
-  take(r, "small_game", hunters * TAKE.hunter * 0.4 * share(r, "small_game"), "hunted");
-  take(r, "boar", hunters * TAKE.hunter * 0.1 * share(r, "boar"), "hunted");
-  take(r, "fish", pop * SHARE.fisher * TAKE.fisher * share(r, "fish"), "fished");
-  take(r, "herbs", pop * SHARE.herbalist * TAKE.herbalist * share(r, "herbs"), "gathered");
+  take(r, "deer", hunters * TAKE.hunter * 0.6 * share(r, "deer"), "hunted", s.id);
+  take(r, "small_game", hunters * TAKE.hunter * 0.4 * share(r, "small_game"), "hunted", s.id);
+  take(r, "boar", hunters * TAKE.hunter * 0.1 * share(r, "boar"), "hunted", s.id);
+  take(r, "fish", pop * SHARE.fisher * TAKE.fisher * share(r, "fish"), "fished", s.id);
+  take(r, "herbs", pop * SHARE.herbalist * TAKE.herbalist * share(r, "herbs"), "gathered", s.id);
   // Fuel (more in winter) and timber for what is being built.
   const fuel = perDay(pop * TAKE.woodPerHeadYear) * (ctx.season === "winter" ? 1.6 : 0.8);
   const building = s.project ? 1 : 0;
   // Short of wood, people burn and build less from their own land (they buy it in: timberCost).
-  take(r, "timber", (fuel + building) * Math.min(1, share(r, "timber") / 0.1), "logged");
+  take(r, "timber", (fuel + building) * Math.min(1, share(r, "timber") / 0.1), "logged", s.id);
 }
 
 const share = (r: Region, g: Group): number => (r.cap[g] > 0 ? Math.min(1, r.stock[g] / r.cap[g]) : 0);
 
-export function take(r: Region, g: Group, n: number, why: string): void {
+/**
+ * What was taken from each region since the wild last shared it out (N79): which stock, how much, why and by whom (a place's id for its
+ * people, a figure's or a pack's id, or "player"), so the named herd or shoal it came off can say who took it. Not saved: the wild's day
+ * reads and clears it the same day as the takes.
+ */
+export interface TakeNote {
+  g: Group;
+  n: number;
+  why: string;
+  by?: string;
+}
+export const takeNotes = new WeakMap<Region, TakeNote[]>();
+
+export function take(r: Region, g: Group, n: number, why: string, by?: string): void {
   if (n <= 0) return;
   const k = Math.min(r.stock[g], n);
+  if (k > 0) {
+    let notes = takeNotes.get(r);
+    if (!notes) takeNotes.set(r, (notes = []));
+    notes.push({ g, n: k, why, ...(by ? { by } : {}) });
+  }
   r.stock[g] = Math.round((r.stock[g] - k) * 1000) / 1000;
   r.draws[why] = Math.round(((r.draws[why] ?? 0) + k) * 100) / 100;
   const t = (r.taken ??= {});
@@ -308,7 +326,7 @@ export function playerTake(realm: Realm, x: number, y: number, g: Group, n: numb
     r = ((eco.wild ??= {})[id] = newWildRegion(realm, Number(cx), Number(cy), terrain));
   }
   if (!r) return null;
-  take(r, g, n, "player");
+  take(r, g, n, "player", "player");
   const t = r.draws;
   t["player_" + g] = Math.round(((t["player_" + g] ?? 0) + n) * 100) / 100;
   tally(realm, "player_draws", n);

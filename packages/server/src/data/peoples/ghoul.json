@@ -1,0 +1,35 @@
+{
+  "id": "ghoul",
+  "name": "a ghoul",
+  "body": {
+    "size": "medium",
+    "strength": 12,
+    "toughness": 10,
+    "adultAge": 0,
+    "elderAge": 200,
+    "maxAge": 400,
+    "maxTier": "C",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "marsh",
+    "plains",
+    "valley",
+    "forest",
+    "hills",
+    "coast"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 1.0,
+    "greed": 0.3,
+    "sociability": 0.6,
+    "xenophobia": 1.0
+  },
+  "creature": "ghoul",
+  "sizeClass": 1,
+  "stances": {}
+}

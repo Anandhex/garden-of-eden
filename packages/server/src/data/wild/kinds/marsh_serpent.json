@@ -1,0 +1,27 @@
+{
+  "id": "marsh_serpent",
+  "name": "marsh serpent",
+  "plural": "marsh serpents",
+  "group": "serpent",
+  "tracked": "band",
+  "species": "marsh_serpent",
+  "creature": "marsh_serpent",
+  "terrains": {
+    "marsh": 1
+  },
+  "needs": [
+    "water"
+  ],
+  "avoidsPeople": 0.5,
+  "perCell": 0.05,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "E",
+  "raids": true,
+  "products": [
+    "serpent scale"
+  ],
+  "lore": ""
+}

@@ -1,0 +1,30 @@
+{
+  "id": "marsh_serpent",
+  "name": "a marsh serpent",
+  "body": {
+    "size": "large",
+    "strength": 15,
+    "toughness": 13,
+    "adultAge": 3,
+    "elderAge": 30,
+    "maxAge": 60,
+    "maxTier": "C",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "marsh"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.7,
+    "greed": 0.1,
+    "sociability": 0.0,
+    "xenophobia": 0.9
+  },
+  "creature": "marsh_serpent",
+  "sizeClass": 2,
+  "stances": {}
+}

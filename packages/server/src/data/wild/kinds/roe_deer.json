@@ -1,0 +1,30 @@
+{
+  "id": "roe_deer",
+  "name": "roe deer",
+  "plural": "roe deer",
+  "group": "game",
+  "tracked": "herd",
+  "species": "deer",
+  "creature": "deer",
+  "stock": "deer",
+  "terrains": {
+    "forest": 0.9,
+    "valley": 1,
+    "plains": 0.6,
+    "hills": 0.4,
+    "marsh": 0.3,
+    "coast": 0.3
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 2.4,
+  "size": [
+    2,
+    8
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "deer hide"
+  ],
+  "lore": ""
+}

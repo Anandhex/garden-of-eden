@@ -1,4 +1,5 @@
 import { CLASS_RANK, hashStr, type SocialClass } from "@garden-of-eden/shared";
+import { recordProgress } from "./record.js";
 import { config } from "../../config.js";
 import type { AmbitionRow, CareerStore, JobRow } from "../../store/careerStore.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -147,7 +148,7 @@ export interface Standing {
  * coin put by for land (years of work at what their work pays), years in a seat, a child's age for a match. `ready` is when the next rung
  * can be taken (the event that takes it is the career day's).
  */
-export function progressOf(st: Standing, day: number, extra: { hate?: number; childAge?: number; courtAge?: number } = {}): number {
+export function progressOf(st: Standing, day: number, extra: { hate?: number; childAge?: number; courtAge?: number; record?: { g: string; done: number } } = {}): number {
   const { amb, open, skill, row } = st;
   const kind = amb.kind as AmbitionKind;
   const since = yearsOf(day - amb.since);
@@ -162,8 +163,9 @@ export function progressOf(st: Standing, day: number, extra: { hate?: number; ch
       return 1;
     }
     case "guild_seat":
-      if (amb.step === 0) return clamp(0.5 * (skill / 3) + 0.5 * (grown / 6));
-      return clamp(yearsIn(open, open.find((j) => j.job.startsWith("seat:g:") && j.job.endsWith(":officer"))?.job ?? "", day) / 3);
+      // An adventurers' guild's officers also need a record of jobs done at a grade (ambition/record.ts).
+      if (amb.step === 0) return clamp(Math.min(0.5 * (skill / 3) + 0.5 * (grown / 6), extra.record ? recordProgress(extra.record, "officer") : 1));
+      return clamp(yearsIn(open, open.find((j) => j.job.startsWith("seat:g:") && /:officer(:\d+)?$/.test(j.job))?.job ?? "", day) / 3);
     case "office":
       if (amb.step === 0) return clamp(Math.min(1, (grown - 4) / 12) * (0.6 + 0.1 * skill));
       return clamp(yearsIn(open, open.find((j) => j.job.startsWith("seat:council:"))?.job ?? "", day) / 6);

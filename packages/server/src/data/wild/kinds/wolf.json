@@ -1,0 +1,30 @@
+{
+  "id": "wolf",
+  "name": "wolf",
+  "plural": "wolves",
+  "group": "predator",
+  "tracked": "band",
+  "species": "wolf",
+  "creature": "wolf",
+  "stock": "wolves",
+  "terrains": {
+    "forest": 1,
+    "hills": 0.8,
+    "valley": 0.6,
+    "plains": 0.5,
+    "marsh": 0.3,
+    "coast": 0.2
+  },
+  "avoidsPeople": 0.4,
+  "perCell": 0.45,
+  "size": [
+    3,
+    9
+  ],
+  "tier": "F",
+  "raids": true,
+  "products": [
+    "wolf pelt"
+  ],
+  "lore": ""
+}

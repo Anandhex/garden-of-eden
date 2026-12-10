@@ -48,7 +48,10 @@ describe("creature files", () => {
     // Bears, boars and giant spiders are the beasts of other places' woods (N15).
     // N28 added the wild goat and the stray dog.
     // N54 Part A2 added a fight template for each people met in the wild.
-    expect(Object.keys(templates).sort()).toEqual(["adder", "bandit", "bear", "boar", "centaur", "crow", "deer", "dog", "dragon", "fox", "giant", "gnoll", "goat", "goblin", "hare", "harpy", "heron", "hobgoblin", "horse", "kobold", "lizardfolk", "minotaur", "ogre", "spider", "troll", "villager", "wolf"]);
+    // N79 added the wild's new kinds (elk, aurochs, lynx, the undead, mystical creatures, great serpents) and the orc.
+    expect(Object.keys(templates).sort()).toEqual(
+      ["adder", "aurochs", "bandit", "basilisk", "bear", "black_dog", "boar", "centaur", "crow", "deer", "dog", "dragon", "dryad", "elk", "fox", "ghoul", "giant", "gnoll", "goat", "goblin", "griffon", "hare", "harpy", "heron", "hobgoblin", "horse", "kelpie", "kobold", "lizardfolk", "lynx", "marsh_serpent", "minotaur", "ogre", "orc", "river_wyrm", "sea_serpent", "skeleton", "spider", "troll", "unicorn", "villager", "wight", "wisp", "wolf", "wyvern"].sort(),
+    );
     expect(wolf.species).toBe("wolf");
     expect(bandit.species).toBe("human"); // people can be stat blocks too
   });

@@ -1,0 +1,30 @@
+{
+  "id": "unicorn",
+  "name": "a unicorn",
+  "body": {
+    "size": "large",
+    "strength": 14,
+    "toughness": 14,
+    "adultAge": 5,
+    "elderAge": 150,
+    "maxAge": 300,
+    "maxTier": "A",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.2,
+  "living": "wild",
+  "habitat": [
+    "forest"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.2,
+    "greed": 0.0,
+    "sociability": 0.1,
+    "xenophobia": 1.0
+  },
+  "creature": "unicorn",
+  "sizeClass": 2,
+  "stances": {}
+}

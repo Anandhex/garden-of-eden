@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { config } from "../src/config.js";
+import { loadCreatureTemplates } from "../src/game/creatures.js";
+import { regionIdAt } from "../src/game/ecology/model.js";
+import { generateRealm } from "../src/game/realm/generate.js";
+import { CELL_TILES, gridSize, homeCell } from "../src/game/wild/cells.js";
+import { wildOf } from "../src/game/wild/day.js";
+import { checkRoster, kindsList, roster } from "../src/game/wild/roster.js";
+import { canLive, landOf } from "../src/game/wild/fit.js";
+import { advanceRealm } from "../src/game/realm/day.js";
+import { ecologyOf } from "../src/game/ecology/model.js";
+import { playerTake } from "../src/game/ecology/step.js";
+import { cellsOfRegion, fishIn, HERD_GROUPS, herdsIn, wildCounts, watersIn } from "../src/game/wild/herds.js";
+import { peekWild, type WildState } from "../src/game/wild/state.js";
+import type { Realm } from "../src/game/realm/types.js";
+
+/**
+ * N79: a full and tracked wild. Range tests across seeds: the land is cut into cells over the whole map, every kind on the roster
+ * can live somewhere, and (later steps) everything that lives, grows or lies in the land is a named record.
+ */
+vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
+
+beforeEach(() => {
+  config.realm = true;
+  config.society.ecology = true;
+  config.society.wild = true;
+});
+
+const SEEDS = [1, 2, 3, 4, 5];
+
+describe("N79 step 1: land cells and the roster", () => {
+  it("the roster's files all load and point at real peoples, fight templates and items", () => {
+    expect(checkRoster(roster(), Object.keys(loadCreatureTemplates()))).toEqual([]);
+    const groups = new Set(kindsList().map((k) => k.group));
+    for (const g of ["game", "predator", "fish", "serpent", "monster", "undead", "mystical"]) expect(groups.has(g as never), g).toBe(true);
+    // The kinds the user named are all there.
+    for (const id of ["goblin_band", "kobold_clutch", "orc_band", "hobgoblin_band", "skeleton_host", "wild_boar", "bear", "red_deer", "trout", "sea_serpent", "unicorn"]) expect(roster()[id], id).toBeTruthy();
+    // Goblin and orc bands can carry a shaman; goblins are led by a hobgoblin.
+    expect(roster().goblin_band!.roles?.shaman).toBeGreaterThan(0);
+    expect(roster().orc_band!.roles?.shaman).toBeGreaterThan(0);
+    expect(roster().goblin_band!.roles?.chief).toBe("hobgoblin");
+  });
+
+  it("cuts the whole map into cells once, each standing place has land, and every kind has somewhere it can live, on every seed", () => {
+    const { cols, rows } = gridSize();
+    for (const seed of SEEDS) {
+      const realm = generateRealm(seed, 1);
+      const st = wildOf(realm, 1);
+      const cells = Object.values(st.cells);
+      expect(cells.length, `seed ${seed}`).toBe(cols * rows);
+      expect(new Set(cells.map((c) => c.id)).size).toBe(cells.length);
+      // Most of the map is wild; the places' land is a fair part of it.
+      const owned = cells.filter((c) => c.owner).length;
+      expect(owned / cells.length, `seed ${seed} owned share`).toBeGreaterThan(0.05);
+      expect(owned / cells.length, `seed ${seed} owned share`).toBeLessThan(0.4);
+      // A cell's owner is the place N60 counts its middle in, or a place standing in it.
+      for (const c of cells) {
+        const mid = regionIdAt(realm, c.cx * CELL_TILES + CELL_TILES / 2, c.cy * CELL_TILES + CELL_TILES / 2);
+        if (c.owner) expect(mid === c.owner || c.places.includes(c.owner), `${c.id}`).toBe(true);
+        else expect(mid.startsWith("wild:")).toBe(true);
+      }
+      for (const s of Object.values(realm.settlements)) {
+        if (s.abandoned || s.nomadic) continue;
+        expect(landOf(st, s.id).length, `${s.id} has land`).toBeGreaterThan(0);
+        expect(homeCell(st.cells, s.pos)!.places).toContain(s.id);
+      }
+      // Water, peaks, caves, barrows and old woods all appear somewhere.
+      for (const f of ["water", "caves", "barrow", "deep"]) expect(cells.some((c) => c.features.includes(f as never)), `seed ${seed} ${f}`).toBe(true);
+      for (const k of kindsList()) expect(cells.some((c) => canLive(k, c)), `seed ${seed}: ${k.id} has nowhere to live`).toBe(true);
+    }
+  });
+
+  it("makes the same cells from the same seed", () => {
+    const a = wildOf(generateRealm(3, 1), 1);
+    const b = wildOf(generateRealm(3, 1), 1);
+    expect(JSON.stringify(a.cells)).toBe(JSON.stringify(b.cells));
+  });
+});
+
+/** Each region's herds and waters add up to its N60 stocks. */
+function countsMatch(realm: Realm, st: WildState): string[] {
+  const eco = ecologyOf(realm);
+  const bad: string[] = [];
+  for (const region of new Set(Object.values(st.cells).map((c) => c.region))) {
+    const r = region.startsWith("wild:") ? eco.wild?.[region] : eco.regions[region];
+    if (!r) continue;
+    for (const g of HERD_GROUPS) {
+      const have = herdsIn(st, region, g).reduce((a, h) => a + h.n, 0);
+      if (have !== Math.round(r.stock[g])) bad.push(`${region} ${g}: herds ${have}, stock ${r.stock[g]}`);
+    }
+    const ws = watersIn(st, region);
+    if (ws.length > 0) {
+      const fish = ws.reduce((a, w) => a + fishIn(w), 0);
+      if (fish !== Math.round(r.stock.fish)) bad.push(`${region} fish: waters ${fish}, stock ${r.stock.fish}`);
+    }
+  }
+  return bad;
+}
+
+describe("N79 step 2: herds and waters", () => {
+  it("counts every region's game into named herds and its fish into waters, which follow the stocks for a year, on every seed", () => {
+    const herdKinds = kindsList().filter((k) => k.tracked !== "band").map((k) => k.id);
+    for (const seed of SEEDS) {
+      const realm = generateRealm(seed, 1);
+      advanceRealm(realm, 2);
+      const st = peekWild(realm)!;
+      expect(st.herdsMade, `seed ${seed}`).toBe(2);
+      // Thousands of herds and every water, across the wild as well as the places' land.
+      expect(Object.keys(st.herds).length, `seed ${seed} herds`).toBeGreaterThan(4000);
+      expect(Object.values(st.herds).filter((h) => st.cells[h.cell]!.owner === null).length).toBeGreaterThan(2000);
+      expect(Object.keys(st.waters).length).toBeGreaterThan(500);
+      expect(countsMatch(realm, st)).toEqual([]);
+      const start = wildCounts(st);
+      // Every herd and fish kind lives somewhere on every seed that has its country (sea fish need a coast).
+      for (const k of herdKinds) if (Object.values(st.cells).some((c) => canLive(roster()[k]!, c))) expect(start[k] ?? 0, `seed ${seed} ${k}`).toBeGreaterThan(0);
+      advanceRealm(realm, 2 + 48);
+      expect(countsMatch(realm, st), `seed ${seed} after a year`).toEqual([]);
+      const end = wildCounts(st);
+      // Nothing that lived at the start is wiped out in a year, and nothing runs away (the N60 cycles stay in their range).
+      for (const [k, n] of Object.entries(start)) {
+        if (n < 50) continue;
+        expect(end[k] ?? 0, `seed ${seed} ${k} kept`).toBeGreaterThan(n * 0.15);
+        expect(end[k] ?? 0, `seed ${seed} ${k} bounded`).toBeLessThan(n * 3);
+      }
+      // Every loss with a taker names a real one: a place (its people), a pack, a fox herd, or the player.
+      for (const e of st.events) if (e.by) {
+        const known = e.by === "player" || realm.settlements[e.by] || realm.packs[e.by] || e.by.startsWith("h");
+        expect(known, `${JSON.stringify(e)}`).toBeTruthy();
+      }
+    }
+  });
+
+  it("a kill by the player comes off a named herd of the land where it was made, and says so", () => {
+    const realm = generateRealm(2, 1);
+    advanceRealm(realm, 3);
+    const st = peekWild(realm)!;
+    // A wild cell with deer in it.
+    const h = Object.values(st.herds).find((x) => x.kind === "red_deer" && st.cells[x.cell]!.owner === null && x.n >= 3)!;
+    const c = st.cells[h.cell]!;
+    const region = c.region;
+    const before = herdsIn(st, region, "deer").reduce((a, x) => a + x.n, 0);
+    const x = c.cx * 2048 + 1024;
+    const y = c.cy * 2048 + 1024;
+    playerTake(realm, x, y, "deer", 2, c.terrain);
+    advanceRealm(realm, 4);
+    const after = herdsIn(st, region, "deer").reduce((a, x) => a + x.n, 0);
+    expect(after).toBeLessThan(before + 1);
+    const mine = st.events.filter((e) => e.by === "player" && e.day === 4);
+    expect(mine.length).toBeGreaterThanOrEqual(1);
+    expect(cellsOfRegion(st, region).some((cc) => st.herds[mine[0]!.ref] ? st.herds[mine[0]!.ref]!.cell === cc.id : true)).toBe(true);
+  });
+
+  it("a village's hunters take from named herds of its own land", () => {
+    const realm = generateRealm(1, 1);
+    advanceRealm(realm, 2 + 24);
+    const st = peekWild(realm)!;
+    const hunted = st.events.filter((e) => e.how === "hunted" && e.by && realm.settlements[e.by]);
+    expect(hunted.length).toBeGreaterThan(0);
+    for (const e of hunted) {
+      const h = st.herds[e.ref];
+      if (h) expect(st.cells[h.cell]!.region).toBe(e.by);
+    }
+  });
+});

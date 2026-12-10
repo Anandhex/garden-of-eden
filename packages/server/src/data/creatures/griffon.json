@@ -1,0 +1,61 @@
+{
+  "id": "griffon",
+  "name": "griffon",
+  "species": "griffon",
+  "tier": "D",
+  "potential": [
+    "D",
+    "B"
+  ],
+  "ageRange": [
+    4,
+    60
+  ],
+  "stats": {
+    "maxHp": 65,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 18,
+      "agility": 16,
+      "endurance": 15,
+      "intelligence": 5,
+      "willpower": 14,
+      "charisma": 6,
+      "perception": 18,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 4,
+    "evasion": 2,
+    "hunting": 4
+  },
+  "attack": {
+    "name": "talons",
+    "die": 10,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.3,
+  "loot": [
+    {
+      "item": "griffon feather",
+      "qty": 2,
+      "chance": 1.0
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a shriek from the high rocks*"
+    ],
+    "attack": [
+      "*stoops from the sky, talons first*"
+    ],
+    "hurt": [
+      "*screams*"
+    ],
+    "flee": [
+      "*beats away into the heights*"
+    ]
+  },
+  "aggressive": true
+}

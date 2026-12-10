@@ -78,7 +78,7 @@ function record(c: Ctx, p: Plot, kind: FieldEventKind, tiles: number[], by: stri
 /** The fields of one place for a day. Returns lines worth telling. */
 export function fieldsDay(realm: Realm, store: WorldStore, site: string, day: number): string[] {
   const s = realm.settlements[site];
-  if (!s || s.way || s.abandoned) return [];
+  if (!s || s.abandoned) return [];
   const plots = plotsOf(realm, s, day);
   if (plots.length === 0) return [];
   const rows = ensurePlots(realm, store, s, plots, day);

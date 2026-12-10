@@ -1,0 +1,33 @@
+{
+  "id": "skeleton_host",
+  "name": "skeleton host",
+  "plural": "skeleton hosts",
+  "group": "undead",
+  "tracked": "band",
+  "species": "skeleton",
+  "creature": "skeleton",
+  "terrains": {
+    "plains": 1,
+    "hills": 1,
+    "marsh": 0.6,
+    "forest": 0.4,
+    "valley": 0.4,
+    "coast": 0.3
+  },
+  "needs": [
+    "barrow"
+  ],
+  "avoidsPeople": 0.1,
+  "perCell": 0.02,
+  "size": [
+    4,
+    14
+  ],
+  "tier": "F",
+  "raids": true,
+  "roles": {
+    "chief": "wight"
+  },
+  "products": [],
+  "lore": "the old dead of the barrows, risen"
+}

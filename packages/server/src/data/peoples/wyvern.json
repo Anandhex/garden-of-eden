@@ -1,0 +1,30 @@
+{
+  "id": "wyvern",
+  "name": "a wyvern",
+  "body": {
+    "size": "huge",
+    "strength": 22,
+    "toughness": 18,
+    "adultAge": 5,
+    "elderAge": 60,
+    "maxAge": 120,
+    "maxTier": "A",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "hills"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.9,
+    "greed": 0.5,
+    "sociability": 0.1,
+    "xenophobia": 1.0
+  },
+  "creature": "wyvern",
+  "sizeClass": 3,
+  "stances": {}
+}

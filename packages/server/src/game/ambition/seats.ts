@@ -10,6 +10,7 @@ import type { Realm } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
 import { standingOf } from "./careers.js";
 import { councilClass } from "./pick.js";
+import { adventurersGuild, recordQualifies } from "./record.js";
 
 /**
  * Scarce seats (N40): a guild's officers and master in a place, the council, the captain of the guard. A seat is derived from the place (its
@@ -28,6 +29,8 @@ export interface Seat {
   /** "an officer of the Smiths' Guild", for the words. */
   title: string;
   rule: "vote" | "appointed";
+  /** An adventurers' guild's seat: it goes by the member's record of jobs and grade too (ambition/record.ts). */
+  record?: true;
 }
 
 const COUNCIL: Record<string, number> = { hamlet: 0, village: 2, town: 3, city: 4, capital: 5 };
@@ -44,8 +47,9 @@ export function seatsOf(realm: Realm, site: string, guilds: ReadonlySet<string>,
     const f = realm.factions[fac];
     const n = members.get(fac) ?? 0;
     if (!f || n < 4) continue;
-    out.push({ id: `g:${fac}:${site}:master`, site, kind: "guild_master", faction: fac, title: `master of the ${f.name} in ${s.name}`, rule: "vote" });
-    for (let k = 1; k <= (n >= 10 ? 2 : 1); k++) out.push({ id: `g:${fac}:${site}:officer:${k}`, site, kind: "guild_officer", faction: fac, title: `an officer of the ${f.name} in ${s.name}`, rule: "vote" });
+    const record = adventurersGuild(realm, fac) ? { record: true as const } : {};
+    out.push({ id: `g:${fac}:${site}:master`, site, kind: "guild_master", faction: fac, title: `master of the ${f.name} in ${s.name}`, rule: "vote", ...record });
+    for (let k = 1; k <= (n >= 10 ? 2 : 1); k++) out.push({ id: `g:${fac}:${site}:officer:${k}`, site, kind: "guild_officer", faction: fac, title: `an officer of the ${f.name} in ${s.name}`, rule: "vote", ...record });
   }
   for (let k = 1; k <= (COUNCIL[s.kind] ?? 0); k++) out.push({ id: `council:${site}:${k}`, site, kind: "council", title: `a councillor of ${s.name}`, rule: "appointed" });
   if ((s.buildings.walls ?? 0) > 0 || (s.buildings.barracks ?? 0) > 0) out.push({ id: `captain:${site}`, site, kind: "captain", title: `captain of the guard of ${s.name}`, rule: "appointed" });
@@ -57,20 +61,24 @@ export const seatIdOf = (job: string): string => job.slice("seat:".length);
 
 /**
  * Who may stand for a seat. With `ambitious`, only those whose ambition is the seat and whose progress qualifies (a seat falling free);
- * without, anyone the seat's rule would take (a place's first day: its seats were held before the story began).
+ * without, anyone the seat's rule would take (a place's first day: its seats were held before the story began). A guild's seats want years
+ * and skill in its trade; an adventurers' guild's also a record of jobs and grade (`record`: a member's grade and jobs done).
  */
-export function mayStand(seat: Seat, r: PersonRow, amb: AmbitionRow | null, held: readonly string[], day: number, kind: string, ambitious: boolean): boolean {
+export function mayStand(seat: Seat, r: PersonRow, amb: AmbitionRow | null, held: readonly string[], day: number, kind: string, ambitious: boolean, record?: (r: PersonRow) => { g: string; done: number }): boolean {
   const grown = ageFrom(r.born_day, day) - speciesOf(r.species).adultAge;
   if (r.job === "child" || r.job === "elder" || r.away || grown < 2) return false;
   if (held.some((h) => h === seat.id)) return false;
   const officerOf = (fac: string) => held.some((h) => h.startsWith(`g:${fac}:`) && h.includes(":officer"));
+  const skill = r.skill ?? 0;
+  if (seat.record && record && (seat.kind === "guild_officer" || seat.kind === "guild_master") && !recordQualifies(record(r), seat.kind === "guild_master" ? "master" : "officer", !ambitious)) return false;
   switch (seat.kind) {
     case "guild_officer":
       if (r.faction !== seat.faction || officerOf(seat.faction!) || held.some((h) => h.startsWith(`g:${seat.faction}:`) && h.endsWith(":master"))) return false;
+      if (!ambitious) return grown >= 4 && skill >= 2;
       return !ambitious || (amb?.kind === "guild_seat" && amb.target === seat.faction && amb.step === 0 && amb.progress >= 0.5);
     case "guild_master":
       if (r.faction !== seat.faction) return false;
-      if (!ambitious) return grown >= 6;
+      if (!ambitious) return grown >= 8 && skill >= 3;
       return amb?.kind === "guild_seat" && amb.target === seat.faction && amb.step === 1 && officerOf(seat.faction!);
     case "council":
       if (standingOf(r) < councilClass(kind) || held.some((h) => h.startsWith("council:")) || grown < 6) return false;

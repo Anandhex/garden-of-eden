@@ -1,4 +1,5 @@
 import { config } from "../../config.js";
+import { recordOf } from "./record.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
 import type { Bound } from "../road/bounds.js";
@@ -69,7 +70,7 @@ export function checkAmbitionBounds(realm: Realm, store: WorldStore, sample: Amb
       const left = store.careers.lastHeld(job).left ?? sample.from;
       if (day - left <= seasonDays() + CAREER.vacancyDays) continue;
       const held = (who: string) => store.careers.openJobs(who).filter((j) => j.job.startsWith("seat:")).map((j) => j.job.slice(5));
-      if (!rows.some((r) => mayStand(seat, r, store.careers.ambitionOf(r.id), held(r.id), day, s.kind, true))) continue;
+      if (!rows.some((r) => mayStand(seat, r, store.careers.ambitionOf(r.id), held(r.id), day, s.kind, true, (x) => recordOf(realm, store, x)))) continue;
       empty++;
       if (emptyWhich.length < 3) emptyWhich.push(`${seat.id} (empty since day ${left})`);
     }

@@ -1,0 +1,29 @@
+{
+  "id": "basilisk",
+  "name": "basilisk",
+  "plural": "basilisks",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "basilisk",
+  "creature": "basilisk",
+  "terrains": {
+    "hills": 1,
+    "plains": 0.6
+  },
+  "needs": [
+    "caves"
+  ],
+  "avoidsPeople": 0.8,
+  "perCell": 0.02,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "D",
+  "realmMax": 4,
+  "raids": true,
+  "products": [
+    "basilisk eye"
+  ],
+  "lore": ""
+}
