@@ -5,6 +5,8 @@ import type { Realm } from "../realm/types.js";
 import { dreamsDay } from "../dreams/day.js";
 import { inspireDay } from "../legends/inspire.js";
 import { rivalsDay } from "../rivals/day.js";
+import { reportsDay } from "../reports/day.js";
+import { tribesDay } from "../tribes/day.js";
 
 /**
  * A world that runs itself (N82–N90), the realm's day, run by society/day.ts after the wild, outbreaks, disasters and exploration and before
@@ -12,8 +14,11 @@ import { rivalsDay } from "../rivals/day.js";
  */
 export function livenessDay(realm: Realm, day: number, opts: { store?: WorldStore; live?: ReadonlySet<string> } = {}): void {
   const store = opts.store;
-  if (!store) return;
   const on = config.society;
+  // The wild first: tribes move, split, quarrel and march (N85), then what the places believe of it and what they do about it (N84).
+  if (on.tribes && on.wild) timed("liveness.tribes", () => tribesDay(realm, day));
+  if (on.reports && on.wild) timed("liveness.reports", () => reportsDay(realm, store, day));
+  if (!store) return;
   if (on.rivals) timed("liveness.rivals", () => rivalsDay(realm, store, day));
   if (on.dreams) timed("liveness.dreams", () => dreamsDay(realm, store, day));
   if (on.inspire && on.legends) timed("liveness.inspire", () => inspireDay(realm, store, day));

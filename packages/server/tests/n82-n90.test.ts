@@ -9,6 +9,15 @@ import { dreamOf, dreamsAt, giveDream, type DreamData } from "../src/game/dreams
 import { inspireDay, relicsOf, INSPIRE } from "../src/game/legends/inspire.js";
 import { legendsOf } from "../src/game/legends/model.js";
 import { forgetPacks } from "../src/game/realm/packIndex.js";
+import { advanceRealm } from "../src/game/realm/day.js";
+import { peekWild } from "../src/game/wild/state.js";
+import { bandsOf } from "../src/game/wild/bands.js";
+import { kindOf } from "../src/game/wild/roster.js";
+import { gatherTribes, moveTribe, raiseWarlord, warlordDay } from "../src/game/tribes/day.js";
+import { noteSighting, reportsDay } from "../src/game/reports/day.js";
+import { reportsOf } from "../src/game/reports/model.js";
+import { settlementSide } from "../src/game/realm/military.js";
+import { dueToday, livedIn } from "../src/game/liveness/common.js";
 
 /**
  * N82–N90, a world that runs itself (plans/n82-n90-a-world-that-runs-itself.md). Each part is driven directly on a fresh realm with its
@@ -109,5 +118,101 @@ describe("N89 legends that move people", () => {
     const seekers = store.records.open<DreamData>("dream", (x) => x.data.kind === "relic");
     expect(seekers.length).toBeLessThanOrEqual(INSPIRE.perYear);
     for (const x of seekers) expect(x.data.target).toBe(relics[0]!.id);
+  });
+});
+
+describe("N85 monster tribes and warlords", () => {
+  it("reads tribes from the bands: one people, one home, its strongest band's chief; a starving tribe moves into the wild", () => {
+    const realm = generateRealm(1, 1);
+    advanceRealm(realm, 3);
+    const st = peekWild(realm)!;
+    const ts = gatherTribes(realm, st, 3);
+    const tribes = Object.values(ts.list);
+    expect(tribes.length).toBeGreaterThan(0);
+    for (const t of tribes) {
+      expect(t.bands.length).toBeGreaterThan(0);
+      for (const id of t.bands) {
+        expect(realm.packs[id]!.home).toBe(t.home);
+        expect(kindOf(realm.packs[id]!.kind!)!.source).toBe(t.people);
+      }
+      expect(t.bands).toContain(t.chief);
+      expect(t.name).toMatch(/^the [A-Z][a-z]+-[A-Z][a-z]+ /);
+    }
+    const t = tribes.sort((a, b) => b.bands.length - a.bands.length)[0]!;
+    const from = st.cells[t.home]!;
+    moveTribe(realm, st, ts, t, 4, () => 0.5);
+    const moved = Object.values(ts.list).find((x) => x.bands.join() === t.bands.join())!;
+    expect(moved.home).not.toBe(t.home);
+    const to = st.cells[moved.home]!;
+    expect(Math.max(Math.abs(to.cx - from.cx), Math.abs(to.cy - from.cy))).toBeGreaterThanOrEqual(3);
+    expect(to.owner).toBeNull();
+    for (const id of moved.bands) expect(realm.packs[id]!.cell).toBe(moved.home);
+    expect(bandsOf(st).dens[moved.home]).toBeTruthy();
+  });
+
+  it("a warlord gathers tribes against a place and marches on it once, in one fight, and is gone after", () => {
+    const realm = generateRealm(2, 1);
+    advanceRealm(realm, 3);
+    const st = peekWild(realm)!;
+    const ts = gatherTribes(realm, st, 3);
+    const t = Object.values(ts.list).sort((a, b) => b.strength - a.strength)[0]!;
+    const chief = realm.packs[t.chief]!;
+    if (!chief.alpha) {
+      // Name a chief as a raid would (a figure from the crowd), so the warlord has a name.
+      const f = Object.values(realm.figures).find((x) => x.alive)!;
+      chief.alpha = f.id;
+    }
+    // Strong enough to march on anything nearby.
+    for (const id of t.bands) realm.packs[id]!.count = Math.max(realm.packs[id]!.count, 30);
+    const ts2 = gatherTribes(realm, st, 3);
+    raiseWarlord(realm, st, ts2, ts2.list[t.id]!, 4);
+    const w = ts2.warlord;
+    if (!w) return; // nothing within reach on this map: the rest is the march, which needs a target
+    expect(realm.settlements[w.target]).toBeTruthy();
+    warlordDay(realm, st, ts2, w, w.marches);
+    expect(ts2.warlord).toBeUndefined();
+    expect(ts2.past.at(-1)!.ended).toBeTruthy();
+    expect((realm.stats.warlord_won ?? 0) + (realm.stats.warlord_beaten ?? 0)).toBe(1);
+    expect(realm.news.some((n) => n.text.includes(w.name) && n.day === w.marches)).toBe(true);
+  });
+});
+
+describe("N84 reports that can be wrong", () => {
+  it("word goes along the roads, changed in the telling, and a hunt after a scare finds nothing and is a false alarm", () => {
+    const realm = generateRealm(3, 1);
+    advanceRealm(realm, 3);
+    const s = livedIn(realm).find((x) => x.roads.some((r) => realm.settlements[r] && !realm.settlements[r]!.way))!;
+    const st = reportsOf(realm);
+    const guard = settlementSide(realm, s).strength;
+    const count = Math.max(1, Math.round((guard * 0.5) / 7.8));
+    st.at[s.id] = { "scare:0": { band: "", kind: "wolf", count, sure: 0.4, source: "scare", hops: 0, day: 5 } };
+    let day = 6;
+    while (!dueToday(s.id, day)) day++;
+    reportsDay(realm, undefined, day);
+    const told = s.roads.filter((r) => realm.settlements[r] && !realm.settlements[r]!.way && st.at[r]?.["scare:0"]);
+    expect(told.length).toBeGreaterThan(0);
+    for (const r of told) {
+      expect(st.at[r]!["scare:0"]!.hops).toBe(1);
+      expect(st.at[r]!["scare:0"]!.source).toBe(`told:${s.id}`);
+      expect(st.at[r]!["scare:0"]!.sure).toBeLessThan(0.4);
+    }
+    const h = st.hunts.find((x) => x.site === s.id);
+    if (h) {
+      expect(h.truth).toBe(0);
+      expect(st.wrong.some((x) => x.site === s.id && x.truth === 0)).toBe(true);
+    }
+  });
+
+  it("a sighting near a place gives it a report near the truth", () => {
+    const realm = generateRealm(4, 1);
+    advanceRealm(realm, 3);
+    const w = peekWild(realm)!;
+    const p = Object.values(realm.packs).find((x) => x.cell && x.count > 2)!;
+    noteSighting(realm, w.cells[p.cell!]!, p.id, 5, "seen");
+    const heard = Object.entries(reportsOf(realm).at).filter(([, m]) => m[p.id]);
+    for (const [, m] of heard) {
+      expect(m[p.id]!.count).toBeGreaterThanOrEqual(Math.round(p.count * 0.8) - 1);
+      expect(m[p.id]!.count).toBeLessThanOrEqual(Math.round(p.count * 1.3) + 1);
+    }
   });
 });

@@ -4,6 +4,8 @@ import type { AdminContext } from "./context.js";
 import { dreamCounts, dreamOf, DREAM_WORDS, type DreamData } from "../game/dreams/day.js";
 import { peekInspire } from "../game/legends/inspire.js";
 import { rivalriesOf, rivalryCounts, type RivalryData } from "../game/rivals/day.js";
+import { peekReports } from "../game/reports/model.js";
+import { peekTribes } from "../game/tribes/day.js";
 
 /**
  * A world that runs itself (N82–N90) on the admin page: the Society card's sections, a person's rows and a place's rows. Read-only: only
@@ -74,6 +76,45 @@ export function livenessSections(ctx: AdminContext): AdminSection[] {
         ...ins.last.slice(-15).reverse().map((x): Row => [x.name, `day ${x.day} at ${place(x.site)}: heard ${x.song}, means to ${x.dream}`, refOf(ctx, x.who)]),
       ],
     });
+  // N85 tribes and warlords
+  const tr = peekTribes(realm);
+  if (!tr) out.push({ title: "Monster tribes (N85)", unavailable: "no tribe has been read from the bands yet (TRIBES=off, WILD=off, or the bands not placed)" });
+  else {
+    const list = Object.values(tr.list).sort((a, b) => b.strength - a.strength || (a.id < b.id ? -1 : 1));
+    const chiefOf = (band: string) => {
+      const p = realm.packs[band];
+      const f = p?.alpha ? realm.figures[p.alpha] : undefined;
+      return f?.alive ? f.name : "no named chief";
+    };
+    const w = tr.warlord;
+    out.push({
+      title: `Monster tribes (N85): ${list.length} tribes${w ? `; ${w.name} is warlord` : ""}`,
+      rows: [
+        ...(w ? [[`Warlord: ${w.name}`, `of the ${w.people}, risen day ${w.rose} over ${w.tribes.length} tribes; marches on ${place(w.target)} on day ${w.marches}`, w.leader ? `figure:${w.leader}` : undefined] as Row] : []),
+        ...tr.past.slice(-5).reverse().map((x): Row => [`Warlord (past): ${x.name}`, `rose day ${x.rose} against ${place(x.target)}; ${x.ended?.how ?? "?"} (day ${x.ended?.day ?? "?"})`]),
+        ...list.slice(0, 30).map((t): Row => [t.name, `${t.people} at ${t.home}: ${t.bands.length} bands, strength ${t.strength}, hunger ${Math.round(t.hunger * 100)}%; chief ${chiefOf(t.chief)}${t.from ? `; split from ${tr.list[t.from]?.name ?? t.from}` : ""}${t.moves ? `; moved ${t.moves} times` : ""}${Object.keys(t.grudges).length ? `; hates ${Object.entries(t.grudges).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([sid]) => place(sid)).join(", ")}` : ""}`]),
+        ...tr.log.slice(-12).reverse().map((x): Row => [`day ${x.day}`, x.what]),
+      ],
+    });
+  }
+
+  // N84 reports that can be wrong
+  const rp = peekReports(realm);
+  if (!rp) out.push({ title: "Reports of the wild (N84)", unavailable: "no report has reached any place yet (REPORTS=off or WILD=off)" });
+  else {
+    const beliefs = Object.entries(rp.at).flatMap(([site, m]) => Object.entries(m).map(([key, r]) => ({ site, key, r })));
+    const truthOf = (key: string) => (key.startsWith("scare:") ? 0 : (realm.packs[key]?.count ?? 0));
+    const far = beliefs.filter((b) => !b.r.corrected).sort((a, b) => Math.abs(b.r.count - truthOf(b.key)) - Math.abs(a.r.count - truthOf(a.key)) || (a.key < b.key ? -1 : 1));
+    out.push({
+      title: `Reports of the wild (N84): ${beliefs.length} beliefs in ${Object.keys(rp.at).length} places, ${Object.keys(rp.panic).length} in a panic`,
+      rows: [
+        ["Panics now", Object.entries(rp.panic).map(([sid, p]) => `${place(sid)} (believes ${p.believed}, to day ${p.until})`).join("; ") || "none"],
+        ...far.slice(0, 20).map((b): Row => [place(b.site), `believes ${b.r.count} ${b.r.kind} (${b.key.startsWith("scare:") ? "a scare: nothing is there" : `truly ${truthOf(b.key)}`}), ${Math.round(b.r.sure * 100)}% sure, ${b.r.hops} tellings, from ${b.r.source.startsWith("told:") ? place(b.r.source.slice(5)) : b.r.source}, day ${b.r.day}`, `place:${b.site}`]),
+        ...rp.hunts.slice(-10).reverse().map((h): Row => [`Hunt from ${place(h.site)}`, `day ${h.day}: ${h.men} men after ${h.believed} believed, ${h.truth} there; ${h.won ? "came home" : "beaten"}; cost ${h.cost}`]),
+        ...rp.wrong.slice(-10).reverse().map((x): Row => [`Wrong at ${place(x.site)}`, `day ${x.day}: believed ${x.believed}, truly ${x.truth} (${x.how})`]),
+      ],
+    });
+  }
   return out;
 }
 
