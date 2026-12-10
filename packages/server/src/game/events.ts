@@ -218,6 +218,20 @@ export const EVENT_KINDS = [
   "kingdom-born",
   // Stories (N20–N21): the player told that something they did led to something notable
   "callback-told",
+  // A world that runs itself (N82–N90): a rivalry and its turns, a dream taken up, won or lost, a young person stirred by a song, a relic
+  // found, a gang formed or fighting, a name put up as wanted, a feast kept, a hard season's loss, a founding party led out
+  "rivalry",
+  "dream",
+  "dream-won",
+  "dream-failed",
+  "inspired",
+  "relic-found",
+  "gang",
+  "gang-fight",
+  "wanted",
+  "feast",
+  "hardship",
+  "founding-party",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
