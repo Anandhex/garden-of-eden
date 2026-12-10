@@ -89,6 +89,8 @@ export function makeCells(realm: Realm): Record<string, Cell> {
       if (u("lake") < LAKE[terrain]) waters.push("lake");
       if (terrain === "marsh") waters.push("marsh");
       if (terrain === "coast") waters.push("coast");
+      // Brooks run through most country; a place always has one at least (its people fish somewhere).
+      if (!waters.includes("river") && terrain !== "coast" && (owner || u("stream") < 0.5)) waters.push("stream");
       const features: Feature[] = [...waters];
       if (waters.length > 0) features.push("water");
       if (terrain === "hills" && u("peaks") < 0.4) features.push("peaks");

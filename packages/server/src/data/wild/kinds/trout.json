@@ -12,6 +12,7 @@
   },
   "waters": [
     "river",
+    "stream",
     "lake"
   ],
   "avoidsPeople": 0.0,
