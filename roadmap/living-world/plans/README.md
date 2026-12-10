@@ -79,6 +79,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N76 | [Churches with power, and kingdoms without](n76-churches-with-power.md) | N50, N74, N75 | planned 2026-12-09 |
 | N77 | [When the order changes](n77-when-the-order-changes.md) | N56–N58, N64, N75, N76 | planned 2026-12-09 |
 | N78 | [Ties between crowns](n78-ties-between-crowns.md) | N13, N45, N75–N77 | planned 2026-12-09 |
+| N79 | [A full and tracked wild](n79-a-full-and-tracked-wild.md) | N13.6, N28, N54, N55, N60, N61, N63 | planned 2026-12-10, waiting for go-ahead |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 
@@ -373,6 +374,7 @@ Every name the model invents goes through the invented-name check (`inventedWord
    5. N76 steps 4–5: the quarrel between church and crown (excommunication, seizure, investiture), great churches above crowns, holy wars and schism.
    6. [N78](n78-ties-between-crowns.md): ties between crowns, royal marriages and claims, wars with causes.
    Each step runs the nightly bounds before it merges; long runs go on the user's computer. The N56 lesson holds: more pressure must not mean every kingdom in revolt.
+10. **Planned 2026-12-10, waiting for the user's go-ahead.** The user found the wilds too empty: no goblins, kobolds, orcs, hobgoblins, shamans or skeletons out in the land, no mystical creatures, serpents or fish by kind, too little game, and resources and plants not tracked. [N79](n79-a-full-and-tracked-wild.md) cuts the map into land cells holding named herds, waters, stands, herb patches and deposits, and puts everything that hunts or raids into bands of beast rows. In this order, each step one PR: (1) land cells and roster files; (2) herds and waters; (3) bands for every kind that acts; (4) hunting and raiding; (5) deposits and soil; (6) stands and patches; (7) admin, speed and balance. No art or Unity. Range tests across seeds; merge once local tests pass.
 
 The plans for N27–N68 were written before the slice was played. They are a good starting point, not a contract: if a playtest shows a phase is noise, cut it and record why in the stage file.
 

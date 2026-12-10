@@ -143,3 +143,18 @@ Nature, disease and disaster, and a map that grows new places and new kingdoms.
 - [x] Tests (`tests/n64.test.ts`, `tests/n64-rest.test.ts`), README, this roadmap
 
 - **Done when:** a settlement that broke away after a revolt holds out, becomes a kingdom with a crown and laws, is recognised by one neighbour and attacked by its old liege, and never pushes the count past the cap.
+
+## N79: A full and tracked wild
+
+Plan: [N79](plans/n79-a-full-and-tracked-wild.md) (planned 2026-12-10, waiting for the go-ahead).
+
+- [ ] Land cells over the whole map; N60 regions read from them
+- [ ] Roster files: game, predators, fish, serpents, monster bands of the peoples (with shamans and chiefs), undead, mystical creatures
+- [ ] Named herds and waters that breed, move and get hunted and fished
+- [ ] Bands of beast rows for every kind that acts, across the wild; undead that rise and crumble
+- [ ] Hunting and raiding with reasons, lairs and loot
+- [ ] Deposits of stone, clay, ore, salt and more that run out; soil per field
+- [ ] Tree stands and herb patches by species that grow and get harvested
+- [ ] Admin Wilds card, speed budget, balance bounds
+
+- **Done when:** every kind lives somewhere in every seed, everything that acts or is taken has an id, and the N79 day stays under 150 ms at full scale.
