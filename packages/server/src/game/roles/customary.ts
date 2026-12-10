@@ -79,7 +79,9 @@ export function customaryDay(realm: Realm, day: number): void {
         continue;
       }
       const rng = streamFor(realm.seed, "custom-found", s.id, trade, day);
-      const founder = fromCrowd(realm, rng, { role: FOUNDER[trade] ?? "commoner", home: s.id, tier: "F", age: 30 + Math.floor(rng() * 20), renown: 5 }, day, { site: s.id, jobs: TRADE_JOBS[trade], why: `founded the ${WORDS[trade]}' body of ${s.name}`, ref: `custom:${trade}:${s.id}` });
+      // The founder is one of the trade who belongs to nobody: not sworn to another body, not in a band the player leads (N57).
+      const banded = playerBandsOf(realm);
+      const founder = fromCrowd(realm, rng, { role: FOUNDER[trade] ?? "commoner", home: s.id, tier: "F", age: 30 + Math.floor(rng() * 20), renown: 5 }, day, { site: s.id, jobs: TRADE_JOBS[trade], why: `founded the ${WORDS[trade]}' body of ${s.name}`, ref: `custom:${trade}:${s.id}`, only: (r) => !r.faction && !banded.has(r.id) && TRADE_JOBS[trade].includes(r.job) });
       if (!founder) continue;
       const fac = foundFaction(realm, rng, { kind: ASSOCIATIONS.has(trade) ? "association" : "guild", trade, founder, seat: s.id, creed: CREED[trade] ?? "the trade kept together", why: `the ${WORDS[trade]} of ${s.name} want a body of their own` }, day);
       fac.custom = true;
@@ -87,6 +89,12 @@ export function customaryDay(realm: Realm, day: number): void {
       tally(realm, "custom_bodies");
     }
   }
+}
+
+/** Townsfolk in a band the player leads (N57 keeps them on the band's own record, not on their row). */
+function playerBandsOf(realm: Realm): Set<string> {
+  const bands = (realm.society?.playerFactions ?? {}) as Record<string, { members?: Record<string, unknown> }>;
+  return new Set(Object.values(bands).flatMap((b) => Object.keys(b.members ?? {})));
 }
 
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
