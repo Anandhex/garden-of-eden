@@ -33,8 +33,8 @@ export function caravanTrips(ctx: TripCtx): void {
     const why = `the caravan to ${realm.settlements[to]!.name}`;
     const nCarry = 1 + Math.floor(rng() * 2);
     const nGuard = rng() < 0.7 ? 1 + Math.floor(rng() * 3) : 0;
-    const carters = hire(realm, ctx.store, { employer: merchant, inst: guild, role: "porter", pool: folk.filter((r) => r.id !== merchant.id && (r.job === "porter" || r.job === "labourer")), n: nCarry, days, day, why, rng, site: s.id });
-    const guards = hire(realm, ctx.store, { employer: merchant, inst: guild, role: "caravan guard", pool: folk.filter((r) => r.job === "guard" || r.job === "sellsword"), n: Math.min(nGuard, TRIPS.caravan.party - 1 - carters.length), days, day, why, rng, site: s.id });
+    const carters = hire(realm, ctx.store, { employer: merchant, inst: guild, role: "porter", pool: folk.filter((r) => r.id !== merchant.id && (r.job === "porter" || r.job === "labourer")), n: nCarry, days, day, why, rng, site: s.id, now: true });
+    const guards = hire(realm, ctx.store, { employer: merchant, inst: guild, role: "caravan guard", pool: folk.filter((r) => r.job === "guard" || r.job === "sellsword"), n: Math.min(nGuard, TRIPS.caravan.party - 1 - carters.length), days, day, why, rng, site: s.id, now: true });
     const cargo: Record<string, number> = {};
     for (const [item, [lo, hi]] of [pick(rng, GOODS), pick(rng, GOODS)]) cargo[item] = (cargo[item] ?? 0) + lo + Math.floor(rng() * (hi - lo));
     const { path, index } = roundPath(out);

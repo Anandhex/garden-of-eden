@@ -99,10 +99,13 @@ describe("N40 step 1: kinds, picking, the table", () => {
     const bound = all.filter((r) => r.cls === "slave" || r.cls === "serf");
     expect(kinds(bound)).not.toContain("guild_seat");
     expect(kinds(bound)).not.toContain("office");
-    // In a trade and still short of a shop of their own: mastery is what most of them want.
-    const learning = all.filter((r) => (isTrade(r.job) || r.job === "apprentice") && r.shop === null && ageFrom(r.born_day, 2) < 55);
+    // In a trade and still short of a shop of their own: mastery is what most of them want, or, sworn to their trade's guild (most are,
+    // 2026-12-10), a seat in it: the guild's ladder is the trade's. Parents are left out: since families are made from the first day
+    // (2026-12-10) a parent may want a good match for their child first.
+    const parents = new Set([w.start, w.liege].flatMap((s) => (w.store.people.loadSite(s, "full") as PersonRow[]).flatMap((r) => [r.mother, r.father])).filter((x): x is string => !!x));
+    const learning = all.filter((r) => (isTrade(r.job) || r.job === "apprentice") && r.shop === null && ageFrom(r.born_day, 2) < 55 && !parents.has(r.id));
     expect(learning.length).toBeGreaterThan(5);
-    expect(kinds(learning).filter((k) => k === "master_trade").length / learning.length).toBeGreaterThan(0.5);
+    expect(kinds(learning).filter((k) => k === "master_trade" || k === "guild_seat").length / learning.length).toBeGreaterThan(0.5);
     const old = all.filter((r) => ageFrom(r.born_day, 2) >= 61);
     expect(kinds(old).filter((k) => k === "quiet_life").length / old.length).toBeGreaterThan(0.6);
     // A seat on a city's or town's council is for those of the class it takes.
