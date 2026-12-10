@@ -241,7 +241,7 @@ export const BOUNDS: LongBound[] = [
   {
     id: "guild-sizes",
     phase: "N69",
-    describe: "no chartered guild under its minimum past a season; the median guild has 4 or more members (figures and townsfolk), and none holds a quarter of the people where it has halls",
+    describe: "no chartered guild under its minimum past a season; the median guild has 4 or more members (figures and townsfolk), and no chartered guild (a trade's customary body aside) holds a quarter of the people where it has halls",
     check: (series) => {
       const withOffice = series.filter((s) => s.office);
       const under = Math.max(0, ...withOffice.map((s) => s.office!.underMinLong));

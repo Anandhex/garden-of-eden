@@ -79,7 +79,9 @@ export function officeSample(realm: Realm, day: number): OfficeSample {
     bare: places.filter((s) => s.treasury <= 0 && s.kind !== "hamlet").map((s) => s.id),
     maxTreasury: Math.max(0, ...places.map((s) => s.treasury)),
     guildSizes: guilds.map((f) => memberCount(realm, f)).sort((a, b) => a - b),
-    guildShare: Math.max(0, ...guilds.map((f) => memberCount(realm, f) / Math.max(1, [...new Set([f.seat, ...f.branches])].reduce((a, id) => a + (id ? (realm.settlements[id]?.population ?? 0) : 0), 0)))),
+    // A trade's customary body (roles/customary.ts) is meant to hold most of its trade where it stands (a village's farmers): only chartered
+    // guilds are held to a share of the people.
+    guildShare: Math.max(0, ...guilds.filter((f) => !f.custom).map((f) => memberCount(realm, f) / Math.max(1, [...new Set([f.seat, ...f.branches])].reduce((a, id) => a + (id ? (realm.settlements[id]?.population ?? 0) : 0), 0)))),
     underMinLong: guilds.filter((f) => f.belowMin !== undefined && day - f.belowMin > seasonDays() && memberCount(realm, f) < minMembers(realm, f)).length,
     figures: figs.length,
     renownMean: mean(figs.map((f) => f.renown)),
