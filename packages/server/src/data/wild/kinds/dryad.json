@@ -1,0 +1,28 @@
+{
+  "id": "dryad",
+  "name": "dryad",
+  "plural": "dryads",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "dryad",
+  "creature": "dryad",
+  "terrains": {
+    "forest": 1
+  },
+  "needs": [
+    "oldwood"
+  ],
+  "avoidsPeople": 0.9,
+  "perCell": 0.03,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "D",
+  "realmMax": 5,
+  "raids": false,
+  "products": [
+    "heartwood"
+  ],
+  "lore": "bound to one old oak; fell it and she dies"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "hobgoblin_band",
+  "name": "hobgoblin war party",
+  "plural": "hobgoblin war parties",
+  "group": "monster",
+  "tracked": "band",
+  "species": "hobgoblin",
+  "creature": "hobgoblin",
+  "terrains": {
+    "hills": 1,
+    "plains": 0.6,
+    "forest": 0.5
+  },
+  "avoidsPeople": 0.2,
+  "perCell": 0.05,
+  "size": [
+    3,
+    8
+  ],
+  "tier": "E",
+  "raids": true,
+  "source": "hobgoblin",
+  "roles": {
+    "shaman": 0.2
+  },
+  "products": [],
+  "lore": ""
+}

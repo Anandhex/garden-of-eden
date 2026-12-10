@@ -1,0 +1,65 @@
+{
+  "id": "elk",
+  "name": "elk",
+  "species": "elk",
+  "tier": "E",
+  "potential": [
+    "E",
+    "D"
+  ],
+  "ageRange": [
+    1,
+    16
+  ],
+  "stats": {
+    "maxHp": 40,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 16,
+      "agility": 12,
+      "endurance": 14,
+      "intelligence": 3,
+      "willpower": 10,
+      "charisma": 4,
+      "perception": 13,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 1,
+    "evasion": 1
+  },
+  "attack": {
+    "name": "antlers",
+    "die": 8,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.5,
+  "loot": [
+    {
+      "item": "antler",
+      "qty": 1,
+      "chance": 0.7
+    },
+    {
+      "item": "elk hide",
+      "qty": 1,
+      "chance": 0.8
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a heavy crashing in the brush*"
+    ],
+    "attack": [
+      "*lowers its antlers and charges*"
+    ],
+    "hurt": [
+      "*bellows*"
+    ],
+    "flee": [
+      "*crashes away through the trees*"
+    ]
+  },
+  "aggressive": false
+}

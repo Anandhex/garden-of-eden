@@ -27,6 +27,7 @@
   },
   "culture": "steppe",
   "magic": "shamanic",
+  "creature": "orc",
   "sizeClass": 1,
   "economy": {
     "breed": 1.4,

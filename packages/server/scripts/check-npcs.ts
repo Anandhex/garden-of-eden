@@ -15,6 +15,7 @@ import { loadTemplates } from "../src/npc/templates.js";
 import { checkSpecies, loadSpecies } from "../src/game/nature/species.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { checkPeoples, loadPeoples } from "../src/world/species.js";
+import { checkRoster, roster } from "../src/game/wild/roster.js";
 import { generatedCast } from "./generated.js";
 
 let failed = false;
@@ -51,6 +52,17 @@ try {
   for (const b of bad) console.error(b);
   if (bad.length > 0) failed = true;
   else console.log(`Peoples: ${peoples.length} (${peoples.filter((p) => p.mind !== "beast").length} who talk)`);
+} catch (err) {
+  failed = true;
+  console.error((err as Error).message);
+}
+// The wild's roster (N79): every kind parses and points at real peoples, fight templates and items.
+try {
+  const kinds = roster();
+  const bad = checkRoster(kinds, Object.keys(loadCreatureTemplates()));
+  for (const b of bad) console.error(b);
+  if (bad.length > 0) failed = true;
+  else console.log(`Wild kinds: ${Object.keys(kinds).length}`);
 } catch (err) {
   failed = true;
   console.error((err as Error).message);

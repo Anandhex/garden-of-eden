@@ -1,0 +1,27 @@
+{
+  "id": "kobold_clutch",
+  "name": "kobold clutch",
+  "plural": "kobold clutches",
+  "group": "monster",
+  "tracked": "band",
+  "species": "kobold",
+  "creature": "kobold",
+  "terrains": {
+    "hills": 1,
+    "forest": 0.3
+  },
+  "avoidsPeople": 0.3,
+  "perCell": 0.08,
+  "size": [
+    5,
+    14
+  ],
+  "tier": "G",
+  "raids": true,
+  "source": "kobold",
+  "roles": {
+    "shaman": 0.4
+  },
+  "products": [],
+  "lore": ""
+}

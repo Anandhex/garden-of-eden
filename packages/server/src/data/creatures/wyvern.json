@@ -1,0 +1,60 @@
+{
+  "id": "wyvern",
+  "name": "wyvern",
+  "species": "wyvern",
+  "tier": "C",
+  "potential": [
+    "C",
+    "A"
+  ],
+  "ageRange": [
+    5,
+    100
+  ],
+  "stats": {
+    "maxHp": 110,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 20,
+      "agility": 13,
+      "endurance": 18,
+      "intelligence": 4,
+      "willpower": 15,
+      "charisma": 3,
+      "perception": 15,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 5,
+    "hunting": 4
+  },
+  "attack": {
+    "name": "sting",
+    "die": 12,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.2,
+  "loot": [
+    {
+      "item": "wyvern scale",
+      "qty": 3,
+      "chance": 1.0
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*leathery wings over the peaks*"
+    ],
+    "attack": [
+      "*lashes its barbed tail*"
+    ],
+    "hurt": [
+      "*roars*"
+    ],
+    "flee": [
+      "*takes to the air*"
+    ]
+  },
+  "aggressive": true
+}

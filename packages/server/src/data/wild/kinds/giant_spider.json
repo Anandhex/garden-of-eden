@@ -1,0 +1,25 @@
+{
+  "id": "giant_spider",
+  "name": "giant spider",
+  "plural": "giant spiders",
+  "group": "monster",
+  "tracked": "band",
+  "species": "spider",
+  "creature": "spider",
+  "terrains": {
+    "marsh": 1,
+    "forest": 0.6
+  },
+  "avoidsPeople": 0.5,
+  "perCell": 0.08,
+  "size": [
+    3,
+    8
+  ],
+  "tier": "E",
+  "raids": true,
+  "products": [
+    "spider silk"
+  ],
+  "lore": ""
+}

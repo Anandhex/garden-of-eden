@@ -1,0 +1,28 @@
+{
+  "id": "bear",
+  "name": "brown bear",
+  "plural": "brown bears",
+  "group": "predator",
+  "tracked": "band",
+  "species": "bear",
+  "creature": "bear",
+  "stock": "bears",
+  "terrains": {
+    "hills": 1,
+    "forest": 0.9,
+    "valley": 0.3,
+    "marsh": 0.2
+  },
+  "avoidsPeople": 0.6,
+  "perCell": 0.3,
+  "size": [
+    1,
+    3
+  ],
+  "tier": "E",
+  "raids": true,
+  "products": [
+    "bear pelt"
+  ],
+  "lore": ""
+}

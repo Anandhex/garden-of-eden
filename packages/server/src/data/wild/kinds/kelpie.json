@@ -1,0 +1,30 @@
+{
+  "id": "kelpie",
+  "name": "kelpie",
+  "plural": "kelpies",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "kelpie",
+  "creature": "kelpie",
+  "terrains": {
+    "marsh": 1,
+    "valley": 0.6,
+    "coast": 0.5
+  },
+  "needs": [
+    "water"
+  ],
+  "avoidsPeople": 0.4,
+  "perCell": 0.03,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "D",
+  "realmMax": 5,
+  "raids": true,
+  "products": [
+    "kelpie mane"
+  ],
+  "lore": ""
+}

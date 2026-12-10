@@ -1,0 +1,54 @@
+{
+  "id": "black_dog",
+  "name": "black dog",
+  "species": "black_dog",
+  "tier": "E",
+  "potential": [
+    "E",
+    "C"
+  ],
+  "ageRange": [
+    2,
+    100
+  ],
+  "stats": {
+    "maxHp": 40,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 15,
+      "agility": 16,
+      "endurance": 13,
+      "intelligence": 4,
+      "willpower": 16,
+      "charisma": 2,
+      "perception": 16,
+      "luck": 8
+    }
+  },
+  "skills": {
+    "unarmed": 4,
+    "sneak": 3
+  },
+  "attack": {
+    "name": "bite",
+    "die": 8,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.2,
+  "loot": [],
+  "barks": {
+    "idle": [
+      "*eyes like coals at the crossroads*"
+    ],
+    "attack": [
+      "*leaps, silent*"
+    ],
+    "hurt": [
+      "*no sound at all*"
+    ],
+    "flee": [
+      "*fades into the dark lane*"
+    ]
+  },
+  "aggressive": true
+}

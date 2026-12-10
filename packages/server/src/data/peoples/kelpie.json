@@ -1,0 +1,32 @@
+{
+  "id": "kelpie",
+  "name": "a kelpie",
+  "body": {
+    "size": "large",
+    "strength": 17,
+    "toughness": 14,
+    "adultAge": 3,
+    "elderAge": 80,
+    "maxAge": 160,
+    "maxTier": "B",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.3,
+  "living": "wild",
+  "habitat": [
+    "marsh",
+    "valley",
+    "coast"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.8,
+    "greed": 0.2,
+    "sociability": 0.1,
+    "xenophobia": 1.0
+  },
+  "creature": "kelpie",
+  "sizeClass": 2,
+  "stances": {}
+}

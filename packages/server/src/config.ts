@@ -148,6 +148,8 @@ export const config = {
     runaways: (process.env.RUNAWAYS ?? "on") !== "off",
     // Game, predators, woods and mines (N60, game/ecology/).
     ecology: (process.env.ECOLOGY ?? "on") !== "off",
+    // The full and tracked wild (N79, game/wild/): land cells, herds, waters, bands of every kind, deposits, stands and patches. WILD=off.
+    wild: (process.env.WILD ?? "on") !== "off",
     // Outbreaks started, counted, carried, answered (N61, game/epidemic/).
     epidemics: (process.env.EPIDEMICS ?? "on") !== "off",
     // Fires, floods, droughts, mine collapses (N62, game/disaster/).

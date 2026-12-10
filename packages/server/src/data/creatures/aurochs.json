@@ -1,0 +1,59 @@
+{
+  "id": "aurochs",
+  "name": "aurochs",
+  "species": "aurochs",
+  "tier": "E",
+  "potential": [
+    "E",
+    "D"
+  ],
+  "ageRange": [
+    1,
+    18
+  ],
+  "stats": {
+    "maxHp": 55,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 20,
+      "agility": 9,
+      "endurance": 18,
+      "intelligence": 2,
+      "willpower": 12,
+      "charisma": 3,
+      "perception": 10,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 2
+  },
+  "attack": {
+    "name": "horns",
+    "die": 10,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.4,
+  "loot": [
+    {
+      "item": "aurochs hide",
+      "qty": 1,
+      "chance": 0.8
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a deep lowing across the grass*"
+    ],
+    "attack": [
+      "*paws the ground and charges*"
+    ],
+    "hurt": [
+      "*bellows in pain*"
+    ],
+    "flee": [
+      "*thunders off across the plain*"
+    ]
+  },
+  "aggressive": false
+}

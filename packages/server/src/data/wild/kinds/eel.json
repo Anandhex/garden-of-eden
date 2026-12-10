@@ -1,0 +1,31 @@
+{
+  "id": "eel",
+  "name": "eel",
+  "plural": "eels",
+  "group": "fish",
+  "tracked": "water",
+  "stock": "fish",
+  "terrains": {
+    "marsh": 1,
+    "valley": 0.7,
+    "coast": 0.5,
+    "plains": 0.5
+  },
+  "waters": [
+    "river",
+    "lake",
+    "marsh"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 4,
+  "size": [
+    10,
+    50
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "eel"
+  ],
+  "lore": ""
+}

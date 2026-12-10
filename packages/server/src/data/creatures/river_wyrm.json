@@ -1,0 +1,59 @@
+{
+  "id": "river_wyrm",
+  "name": "river wyrm",
+  "species": "river_wyrm",
+  "tier": "D",
+  "potential": [
+    "D",
+    "B"
+  ],
+  "ageRange": [
+    5,
+    100
+  ],
+  "stats": {
+    "maxHp": 80,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 19,
+      "agility": 11,
+      "endurance": 16,
+      "intelligence": 4,
+      "willpower": 14,
+      "charisma": 2,
+      "perception": 13,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 4
+  },
+  "attack": {
+    "name": "jaws",
+    "die": 11,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.2,
+  "loot": [
+    {
+      "item": "serpent scale",
+      "qty": 4,
+      "chance": 1.0
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*the river boils at the ford*"
+    ],
+    "attack": [
+      "*rears up out of the deep pool*"
+    ],
+    "hurt": [
+      "*roars*"
+    ],
+    "flee": [
+      "*slides back under*"
+    ]
+  },
+  "aggressive": true
+}

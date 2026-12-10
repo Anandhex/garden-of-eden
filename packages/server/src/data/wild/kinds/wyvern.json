@@ -1,0 +1,28 @@
+{
+  "id": "wyvern",
+  "name": "wyvern",
+  "plural": "wyverns",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "wyvern",
+  "creature": "wyvern",
+  "terrains": {
+    "hills": 1
+  },
+  "needs": [
+    "peaks"
+  ],
+  "avoidsPeople": 0.7,
+  "perCell": 0.02,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "C",
+  "realmMax": 4,
+  "raids": true,
+  "products": [
+    "wyvern scale"
+  ],
+  "lore": ""
+}

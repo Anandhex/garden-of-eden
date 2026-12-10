@@ -130,6 +130,34 @@ export const ITEMS: Record<string, ItemDef> = {
   yarrow: { value: 10, tier: "G", heal: 8 },
   // Tools for the wild (N28): a rod to fish with.
   "fishing rod": { value: 40, tier: "G" },
+  // What the wild's new kinds leave (N79).
+  "elk hide": { value: 120, tier: "E" },
+  "aurochs hide": { value: 150, tier: "E" },
+  "orc tusk": { value: 40, tier: "F" },
+  "old bones": { value: 2, tier: "G" },
+  "grave dust": { value: 25, tier: "F" },
+  "barrow gold": { value: 800, tier: "C" },
+  "unicorn horn": { value: 6000, tier: "A" },
+  "griffon feather": { value: 400, tier: "D" },
+  "wyvern scale": { value: 900, tier: "C" },
+  "basilisk eye": { value: 1200, tier: "C" },
+  "kelpie mane": { value: 350, tier: "D" },
+  heartwood: { value: 500, tier: "D" },
+  "serpent scale": { value: 300, tier: "D" },
+  // What the land gives up (N79): stone, clay, ores and the rest, by the load.
+  "building stone": { value: 6, tier: "G" },
+  clay: { value: 3, tier: "G" },
+  sand: { value: 2, tier: "G" },
+  peat: { value: 3, tier: "G" },
+  coal: { value: 12, tier: "G" },
+  "copper ore": { value: 50, tier: "F" },
+  "tin ore": { value: 70, tier: "F" },
+  "lead ore": { value: 40, tier: "F" },
+  "silver ore": { value: 300, tier: "D" },
+  "gold ore": { value: 900, tier: "C" },
+  salt: { value: 20, tier: "G" },
+  "rough gem": { value: 600, tier: "D" },
+  timber: { value: 8, tier: "G" },
 };
 
 /**

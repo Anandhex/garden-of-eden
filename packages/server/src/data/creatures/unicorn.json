@@ -1,0 +1,60 @@
+{
+  "id": "unicorn",
+  "name": "unicorn",
+  "species": "unicorn",
+  "tier": "C",
+  "potential": [
+    "C",
+    "A"
+  ],
+  "ageRange": [
+    5,
+    200
+  ],
+  "stats": {
+    "maxHp": 70,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 15,
+      "agility": 18,
+      "endurance": 16,
+      "intelligence": 12,
+      "willpower": 20,
+      "charisma": 16,
+      "perception": 18,
+      "luck": 18
+    }
+  },
+  "skills": {
+    "unarmed": 4,
+    "evasion": 4
+  },
+  "attack": {
+    "name": "horn",
+    "die": 12,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.4,
+  "loot": [
+    {
+      "item": "unicorn horn",
+      "qty": 1,
+      "chance": 1.0
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*something white moves between the old trees*"
+    ],
+    "attack": [
+      "*lowers its horn and charges*"
+    ],
+    "hurt": [
+      "*a cry like breaking glass*"
+    ],
+    "flee": [
+      "*is gone, as if it had never been*"
+    ]
+  },
+  "aggressive": false
+}

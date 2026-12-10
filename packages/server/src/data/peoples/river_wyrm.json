@@ -1,0 +1,32 @@
+{
+  "id": "river_wyrm",
+  "name": "a river wyrm",
+  "body": {
+    "size": "huge",
+    "strength": 19,
+    "toughness": 16,
+    "adultAge": 5,
+    "elderAge": 60,
+    "maxAge": 120,
+    "maxTier": "B",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "valley",
+    "marsh",
+    "forest"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.7,
+    "greed": 0.3,
+    "sociability": 0.0,
+    "xenophobia": 1.0
+  },
+  "creature": "river_wyrm",
+  "sizeClass": 2,
+  "stances": {}
+}

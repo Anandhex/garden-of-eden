@@ -1,0 +1,60 @@
+{
+  "id": "orc",
+  "name": "orc",
+  "species": "orc",
+  "tier": "E",
+  "potential": [
+    "E",
+    "C"
+  ],
+  "ageRange": [
+    14,
+    40
+  ],
+  "stats": {
+    "maxHp": 34,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 15,
+      "agility": 11,
+      "endurance": 14,
+      "intelligence": 8,
+      "willpower": 11,
+      "charisma": 6,
+      "perception": 10,
+      "luck": 9
+    }
+  },
+  "skills": {
+    "one_handed": 3,
+    "intimidation": 2
+  },
+  "attack": {
+    "name": "crude axe",
+    "die": 8,
+    "skill": "one_handed"
+  },
+  "fleeAt": 0.2,
+  "loot": [
+    {
+      "item": "orc tusk",
+      "qty": 1,
+      "chance": 0.4
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*harsh voices and laughter round a fire*"
+    ],
+    "attack": [
+      "*roars and swings*"
+    ],
+    "hurt": [
+      "*grunts*"
+    ],
+    "flee": [
+      "*falls back, cursing*"
+    ]
+  },
+  "aggressive": true
+}

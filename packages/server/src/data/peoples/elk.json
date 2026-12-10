@@ -1,0 +1,31 @@
+{
+  "id": "elk",
+  "name": "an elk",
+  "body": {
+    "size": "large",
+    "strength": 16,
+    "toughness": 14,
+    "adultAge": 2,
+    "elderAge": 10,
+    "maxAge": 20,
+    "maxTier": "D",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "forest",
+    "hills"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.2,
+    "greed": 0.1,
+    "sociability": 0.6,
+    "xenophobia": 0.6
+  },
+  "creature": "elk",
+  "sizeClass": 2,
+  "stances": {}
+}

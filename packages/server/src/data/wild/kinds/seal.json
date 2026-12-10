@@ -1,0 +1,26 @@
+{
+  "id": "seal",
+  "name": "seal",
+  "plural": "seals",
+  "group": "game",
+  "tracked": "herd",
+  "stock": "fish",
+  "terrains": {
+    "coast": 1
+  },
+  "waters": [
+    "coast"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 1.2,
+  "size": [
+    4,
+    20
+  ],
+  "tier": "F",
+  "raids": false,
+  "products": [
+    "seal blubber"
+  ],
+  "lore": ""
+}

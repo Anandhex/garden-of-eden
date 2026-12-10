@@ -1,0 +1,25 @@
+{
+  "id": "black_dog",
+  "name": "black dog",
+  "plural": "black dogs",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "black_dog",
+  "creature": "black_dog",
+  "terrains": {
+    "plains": 1,
+    "valley": 0.8,
+    "hills": 0.6
+  },
+  "avoidsPeople": 0.2,
+  "perCell": 0.03,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "E",
+  "realmMax": 6,
+  "raids": false,
+  "products": [],
+  "lore": "seen at crossroads before a death"
+}

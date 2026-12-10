@@ -1,0 +1,26 @@
+{
+  "id": "aurochs",
+  "name": "aurochs",
+  "plural": "aurochs",
+  "group": "game",
+  "tracked": "herd",
+  "species": "aurochs",
+  "creature": "aurochs",
+  "stock": "deer",
+  "terrains": {
+    "plains": 1,
+    "valley": 0.6
+  },
+  "avoidsPeople": 0.6,
+  "perCell": 0.4,
+  "size": [
+    4,
+    14
+  ],
+  "tier": "E",
+  "raids": false,
+  "products": [
+    "aurochs hide"
+  ],
+  "lore": "the wild cattle of the old grass, scarcer each lifetime"
+}
