@@ -14,6 +14,7 @@ import { churchOf, churchPower, churchPowerParts, peekSample, pietyWords } from 
 import { pietyOf } from "../game/faith/piety.js";
 import { directorCardSections } from "./director.js";
 import { wildsSections, wildTrackedRows } from "./wilds.js";
+import { livenessPersonRows, livenessPlaceRows, livenessSections } from "./liveness.js";
 import { worksSections } from "./works.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
@@ -107,6 +108,7 @@ export function personSocietySections(ctx: AdminContext, row: PersonRow): AdminS
   for (const c of store.records.list<CaseData>("case", (x) => x.data.accused === row.id || x.data.accuser === row.id)) rows.push([c.data.accused === row.id ? "Accused" : "Accuser", `${crimeWords(c.data.crime)} at ${realm.settlements[c.site ?? ""]?.name ?? c.site} (day ${c.since}): ${c.status}${c.data.record ? `. ${c.data.record}` : ""}`]);
   for (const j of store.records.list<{ until: number; why: string }>("jail", (x) => x.a === row.id)) rows.push(["Jailed", `for ${j.data.why}, day ${j.since} to ${j.data.until} (${j.status})`]);
   rows.push(...unrestPersonRows(ctx, row));
+  rows.push(...livenessPersonRows(ctx, row));
   return [{ title: "Society (N45–N59)", rows: rows.length > 0 ? rows : [["Nothing", "no feud, dispute, secret, faith, gift, soldiering, case, band or flight on record"]] }];
 }
 
@@ -156,6 +158,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   rows.push(...magicPlaceRows(ctx, site));
   // Stage 7: songs sung here, a name from a legend, how it sees the player, what the player knows of it (N65–N68).
   rows.push(...playerWorldPlaceRows(ctx, site));
+  rows.push(...livenessPlaceRows(ctx, site));
   return [{ title: "Society (N45–N68)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
 }
 
@@ -382,6 +385,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   if (store) sections.push({ title: "Townsfolk lives (N25): births, deaths, marriages, moves", rows: realmLifeRows(ctx) });
   sections.push({ title: "Everyone tracked (section 21): who the world knows by id", rows: [...trackedRows(ctx), ...wildTrackedRows(ctx)] });
   sections.push(...wildsSections(ctx));
+  sections.push(...livenessSections(ctx));
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));

@@ -27,6 +27,7 @@ import { disastersDay } from "../disaster/day.js";
 import { exploreDay } from "../explore/day.js";
 import { newKingdomsDay } from "../kingdoms/day.js";
 import { legendsDay } from "../legends/day.js";
+import { livenessDay } from "../liveness/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -88,6 +89,8 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (config.society.exploration) timed("society.explore", () => exploreDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // Free places that hold out become kingdoms; the others answer them; new kingdoms fall or merge back (N64).
   if (config.society.newKingdoms) timed("society.kingdoms", () => newKingdomsDay(realm, day));
+  // A world that runs itself (N82–N90): rivals, dreams, songs that stir the young; tribes, reports, weather years, feasts, gangs, foundings.
+  timed("society.liveness", () => livenessDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
   if (config.society.legends) timed("society.legends", () => legendsDay(realm, day, opts.store ? { store: opts.store } : {}));
 }

@@ -47,6 +47,15 @@ const VALENCE: Record<string, [number, number, number]> = {
   amends: [0, 1, 0],
   freed: [0, 1, 1],
   "raid-repelled": [1, 1, 1],
+  // N82–N90
+  rivalry: [0, -1, 0],
+  "dream-won": [1, -1, 1],
+  "dream-failed": [-1, 0, -1],
+  "gang-fight": [0, -1, 0],
+  wanted: [0, -1, 0],
+  feast: [1, 1, 0],
+  hardship: [0, -1, -1],
+  "relic-found": [1, 0, 1],
   // Asking for help (N81): the one who answered or turned away is the doer, the asker the one it was done to.
   "plea-answered": [0, 1, 0],
   "plea-refused": [0, -1, 0],

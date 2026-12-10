@@ -171,6 +171,25 @@ export const config = {
     repute: (process.env.REPUTE ?? "on") !== "off",
     /** Legends, songs that drift as they spread, eras and the chronicle (N68, game/legends/). LEGENDS=off. */
     legends: (process.env.LEGENDS ?? "on") !== "off",
+    // A world that runs itself (N82–N90, plans/n82-n90-a-world-that-runs-itself.md).
+    /** Dreams and daring (N82, game/dreams/). DREAMS=off. */
+    dreams: (process.env.DREAMS ?? "on") !== "off",
+    /** Parties that found new places (N83, game/founding/). FOUNDING=off. */
+    founding: (process.env.FOUNDING ?? "on") !== "off",
+    /** Reports of the wild that can be wrong, and places acting on them (N84, game/reports/). REPORTS=off. */
+    reports: (process.env.REPORTS ?? "on") !== "off",
+    /** Monster tribes, their moves and splits, and warlords (N85, game/tribes/). TRIBES=off. */
+    tribes: (process.env.TRIBES ?? "on") !== "off",
+    /** Years with their own weather: hard winters, wet harvests, storm years (N86, game/seasons/). SEASON_YEARS=off. */
+    seasonYears: (process.env.SEASON_YEARS ?? "on") !== "off",
+    /** Feasts of the year and pilgrimages (N87, game/feasts/). FEASTS=off. */
+    feasts: (process.env.FEASTS ?? "on") !== "off",
+    /** Gangs, manhunts and the hunted fleeing (N88, game/gangs/). GANGS=off. */
+    gangs: (process.env.GANGS ?? "on") !== "off",
+    /** Legends that stir the young and leave relics (N89, game/legends/inspire.ts). INSPIRE=off. */
+    inspire: (process.env.INSPIRE ?? "on") !== "off",
+    /** Rivalries between peers (N90, game/rivals/). RIVALS=off. */
+    rivals: (process.env.RIVALS ?? "on") !== "off",
     /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
     pleas: (process.env.PLEAS ?? "on") !== "off",
   },
