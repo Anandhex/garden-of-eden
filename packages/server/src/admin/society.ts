@@ -1,3 +1,4 @@
+import { CALL_KIND, type CallData } from "../game/pleas/calls.js";
 import { boardJobsCardSections } from "./boardjobs.js";
 import { belongingShare } from "../game/society/belonging.js";
 import { PLEA_KIND, type PleaData } from "../game/pleas/model.js";
@@ -264,6 +265,12 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
         rows: [
           ["Asked, by door", `guild ${st.pleas_asked_guild ?? 0}, priest ${st.pleas_asked_faith ?? 0}, head ${st.pleas_asked_head ?? 0}, over the head ${st.pleas_asked_liege ?? 0}; raided places ${st.pleas_raided ?? 0}`] as Row,
           ["Answered, by door", `guild ${st.pleas_answered_guild ?? 0}, priest ${st.pleas_answered_faith ?? 0}, head ${st.pleas_answered_head ?? 0}, lords and crown ${st.pleas_answered_liege ?? 0}; passed up ${st.pleas_passed_up ?? 0}, turned away ${st.pleas_refused ?? 0}; jobs posted ${st.pleas_jobs_posted ?? 0}, done ${st.pleas_jobs_done ?? 0}`] as Row,
+          ["Seen and reported; calls to arms", `lairs reported ${st.pleas_reported_lair ?? 0}, dungeons ${st.pleas_reported_dungeon ?? 0}; calls ${st.calls_made ?? 0} (won ${st.calls_won ?? 0}, lost ${st.calls_lost ?? 0}, band gone ${st.calls_gone ?? 0}); ${st.call_fighters ?? 0} answered, ${st.call_fallen ?? 0} fell, ${st.call_stayed_adventurers ?? 0} stayed on as adventurers`] as Row,
+          ...store.records
+            .list<CallData>(CALL_KIND)
+            .sort((x, y) => y.since - x.since || x.id.localeCompare(y.id))
+            .slice(0, 10)
+            .map((c): Row => [`Call to arms by ${c.data.lordName}`, `day ${c.since} against ${c.data.band}, cried in ${c.data.places.map(placeName).join(", ")}: ${c.data.raised.length} answered; ${c.ended === null ? `muster meets the band day ${c.data.fight}` : `${c.data.words}${c.data.fell?.length ? `, ${c.data.fell.length} fell` : ""}${c.data.stayed?.length ? `, ${c.data.stayed.length} stayed on as adventurers` : ""}`}`, refOf(ctx, c.data.lord) ?? `place:${c.site ?? ""}`]),
           ["The seriously ill", `${st.sick_fell ?? 0} fell ill; tended by a hall or priest ${st.sick_tended_by_hall ?? 0}; got well ${(st.sick_recovered ?? 0) + (st.sick_recovered_tended ?? 0)}; died ${st.sick_died_untended ?? 0} untended, ${st.sick_died_tended ?? 0} though tended`] as Row,
           ...[...pleas]
             .sort((x, y) => y.since - x.since || x.id.localeCompare(y.id))
