@@ -9,7 +9,7 @@ import { ageFrom, ageGapTooWide, canCourtAt } from "./rules.js";
  * Families from the first day (N80 part 1). The generator rolls everyone of a place one by one, so a new world used to start with
  * every grown person single and every child an orphan: a 53-year-old with no wife and no children, and a family tree that took years
  * of slow matches to fill. This pass runs once on a place's freshly rolled rows, before they are stored: it marries a share of the
- * grown people to each other (by the same rules a match follows later: class, age gap, never close kin, which on day one nobody is),
+ * grown people to each other (by the rules a match follows later, but within one class: age gap, never close kin, which on day one nobody is),
  * gives children and some young adults a mother and father of the right ages and class, and has a child live in their parents' house
  * and carry their father's surname. Seeded by the realm's seed and the place, so the same world always starts with the same families.
  */
@@ -83,12 +83,13 @@ export function formHouseholds(rows: PersonRow[], seed: number, site: string, da
       const b = others[Math.floor(rng() * others.length)]!;
       if (b.spouse || b.id === a.id || b.species !== a.species) continue;
       if (ageGapTooWide(age(a), age(b))) continue;
-      const gap = Math.abs(rankOf(a) - rankOf(b));
-      if (gap > 1) continue;
+      // On day one a couple are of one class: they share a house, and a house sits in its class's part of town (a serf's in the
+      // poor end, never on the craft street). Matches across a step of class come later, as people court.
+      if (rankOf(a) !== rankOf(b)) continue;
       // A husband a few years older is the common match; the closer in age and class, the better.
       const [h, w] = a.gender === "male" ? [a, b] : [b, a];
       const diff = age(h) - age(w);
-      const score = (gap === 0 ? 1 : 0.4) * (1 - Math.abs(diff - 3) / 20) * (a.faction && b.faction && a.faction !== b.faction ? 0.7 : 1);
+      const score = (1 - Math.abs(diff - 3) / 20) * (a.faction && b.faction && a.faction !== b.faction ? 0.7 : 1);
       if (score > 0 && (!best || score > best.score)) best = { b, score };
     }
     if (!best) continue;

@@ -5,6 +5,7 @@
 import { days, LONG } from "./long.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
+import { resetTimings, totals as timingTotals } from "../src/metrics/timing.js";
 import { WorldStore } from "../src/game/db.js";
 import { worldHash } from "../src/game/hash.js";
 import { DEATH_CAUSES, DeathRecordSchema, parseDeath } from "../src/game/people/death.js";
@@ -98,7 +99,7 @@ describe("N25.3 a village lives three years", () => {
     const stats = lifeStats(store, realm.day, new Set([site]));
     expect(start).toBeGreaterThan(50);
     const events = store.eventsOfKinds(["birth", "death", "marriage"], 0).filter((e) => e.site === site);
-    // About eight births are expected (a dozen wives of an age to bear, a child in a year at most, conception 0.31 a year); seed 1's
+    // About eight births are expected (a dozen wives of an age to bear, a child in a year at most, conception 0.2 a year); seed 1's
     // dice give three to eight depending on who dies when (with the board jobs in, 2026-12-05, beasts on the roads took ten of its
     // people in the first year and it had three), so this asks that children are born, not for the dice of one run.
     expect(events.filter((e) => e.kind === "birth").length).toBeGreaterThanOrEqual(3);
@@ -171,8 +172,13 @@ describe("N25.9 level of detail never changes outcomes", () => {
       config.peopleLazy = lazy;
       advanceWorld(b.realm, b.store, days(61, 25), { live: b.live, settleLazy: true });
       config.peopleLazy = "";
-      const rows = (w: ReturnType<typeof world>) => JSON.stringify(w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 })));
-      expect(rows(b)).toBe(rows(a));
+      const rows = (w: ReturnType<typeof world>) => w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 }));
+      // Row by row, so a failure names the first person who differs (and the place: lazy or not).
+      const ra = rows(a);
+      const rb = rows(b);
+      const first = ra.findIndex((r, i) => JSON.stringify(r) !== JSON.stringify(rb[i]));
+      if (first >= 0) expect({ lazy, row: rb[first] }).toEqual({ lazy, row: ra[first] });
+      expect(rb.length).toBe(ra.length);
       // The people, their counters, every event they made, what they know, and the realm's numbers.
       expect(worldHash({}, b.store)).toBe(worldHash({}, a.store));
       expect(JSON.stringify(b.realm.settlements)).toBe(JSON.stringify(a.realm.settlements));
@@ -220,10 +226,13 @@ describe("N25.5 the whole realm is within budget and in balance", () => {
     const realm = generateRealm(1, 1);
     const store = new WorldStore(":memory:");
     materialisePeople(realm, store.people, 1);
+    resetTimings();
     const t0 = performance.now();
     advanceWorld(realm, store, 1 + config.daysPerYear * 3);
     const ms = (performance.now() - t0) / (config.daysPerYear * 3);
-    expect(ms).toBeLessThan(250 * Number(process.env.PERF_SLACK ?? 1));
+    // Over budget, say where the time went (total ms by name, the biggest first; names nest).
+    const spent = Object.entries(timingTotals()).sort((a, b) => b[1] - a[1]).slice(0, 30);
+    expect(ms, spent.map(([k, v]) => `${k} ${v}`).join(", ")).toBeLessThan(250 * Number(process.env.PERF_SLACK ?? 1));
     const stats = lifeStats(store, realm.day);
     expect(stats.pyramid.children).toBeGreaterThan(0.1);
     expect(stats.pyramid.children).toBeLessThan(0.55);

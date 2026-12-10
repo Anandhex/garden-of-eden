@@ -185,7 +185,8 @@ describe("N17.3 the event stream shows a war, a death and a director push with t
     expect(war, "a war in the news").toBeDefined();
     expect(war!.why).toBeTruthy();
     expect(war!.text).toContain(war!.why!);
-    const death = byKind(page, "death", "realm")[0];
+    // (Asked for by kind: forty days of a busier realm push its first deaths past the newest thousand.)
+    const death = byKind(events(ctx, { kind: "death", source: "realm", limit: 1000 }), "death", "realm")[0];
     expect(death, "a death in the news").toBeDefined();
     expect(death!.why).toMatch(/old age|killed by/);
     expect(death!.people.length).toBeGreaterThan(0);

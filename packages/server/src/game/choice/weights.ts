@@ -7,6 +7,10 @@ import { seasonDays } from "../weather.js";
 export const W = {
   /** What the schedule's own pick is worth to the action that does it: the day goes on as usual unless something beats this. */
   habit: 0.85,
+  /** N80: the most a bad mood takes off habit (at mood -2 or worse). */
+  restless: 0.3,
+  /** N80: a life goal of saving coin or paying a debt, to working. */
+  goalWork: 0.3,
   /** Hunger (0..1) is worth this to eating, and sours a temper by the second. */
   hunger: 1.4,
   hungerSours: 0.25,

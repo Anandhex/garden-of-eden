@@ -247,7 +247,7 @@ describe("N12 done when: 30 simulated days", () => {
       const bad = n % 3 === 0;
       return [
         { name: "add_news", arguments: { id: `day_news_${n}`, text: bad ? `Sir Bastion of Kell came to see ${who}.` : `Folk talk of what happened with ${who} (${n}).` } },
-        { name: "propose_quest", arguments: { giver: who, title: `Help for ${who}`, description: "Something needs doing after what happened.", goal: n % 2 ? "deliver" : "defeat", item: n % 5 === 0 ? "unicorn horn" : "wild herbs", creature: "wolf", qty: 1 + (n % 3) } },
+        { name: "propose_quest", arguments: { giver: who, title: `Help for ${who}`, description: "Something needs doing after what happened.", goal: n % 2 ? "deliver" : "defeat", item: n % 5 === 0 ? "glass slipper" : "wild herbs", creature: "wolf", qty: 1 + (n % 3) } },
         { name: "propose_trait_shift", arguments: { npc: who, trait: "bravery", direction: "up", reason: "it changed them" } },
       ];
     });
@@ -285,7 +285,8 @@ describe("N12 done when: 30 simulated days", () => {
     expect(store.directorEntries().some((e) => !e.ok && /Bastion|Kell/.test(e.reason))).toBe(true);
     expect(log.length).toBeLessThanOrEqual(50); // the save keeps the latest; the database keeps them all
     const all = store.directorEntries();
-    expect(all.some((e) => !e.ok && /unicorn/.test(e.reason))).toBe(true);
+    // (Not a unicorn horn: since N79 there are unicorns, and their horns are real.)
+    expect(all.some((e) => !e.ok && /glass slipper/.test(e.reason))).toBe(true);
     expect(all.length).toBe(store.directorStats().accepted + store.directorStats().rejected);
     // Caps held for everyone.
     for (const a of Object.values(town.agents)) expect(Math.abs(traitsOf(a.persona, a.state).bravery - traitsOf(a.persona).bravery)).toBeLessThanOrEqual(TRAIT_LIFETIME_CAP + 1e-9);

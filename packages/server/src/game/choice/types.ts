@@ -136,6 +136,8 @@ export interface ChoiceCtx {
   fires?: boolean;
   /** Wants to leave (a `move` goal on their outlook). */
   wantsToLeave: boolean;
+  /** N80: a life goal (a talker's review) that wants coin: save it, or pay a debt. */
+  goalWork?: { kind: string; strength: number };
   /** Violent actions allowed at all (config.choice.violence). */
   violence: boolean;
   /** When each action was last chosen (absolute hour for the hour grain, day for the day grain), for cooldowns. */

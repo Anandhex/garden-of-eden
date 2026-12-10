@@ -9,7 +9,10 @@ import { ambitionPart, urgentPart } from "./ambition.js";
  * pick gets the habit bonus and an ordinary person keeps their day; something else wins only when its score beats habit.
  */
 export const habitPart = (ctx: ChoiceCtx, def: Pick<ActionDef, "habit">, label: string): Part | null =>
-  def.habit?.includes(ctx.habit.activity) ? [`habit: ${label}${ctx.habit.why ? ` (${ctx.habit.why})` : ""}`, W.habit] : null;
+  def.habit?.includes(ctx.habit.activity) ? [`habit: ${label}${ctx.habit.why ? ` (${ctx.habit.why})` : ""}`, habitWeight(ctx)] : null;
+
+/** N80: the day's routine holds less for the unhappy: a miserable person breaks it more readily. */
+export const habitWeight = (ctx: Pick<ChoiceCtx, "mood">): number => W.habit - Math.min(W.restless, W.restless * Math.max(0, -ctx.mood) / 2);
 
 /** A talker goes where the other one is (the hour's plan); a townsperson's whole day is one place, so nothing changes. */
 export const goTo = (ctx: ChoiceCtx, place: PlaceId | undefined, why: string): Pick<Applied, "plan"> =>
@@ -26,6 +29,8 @@ export const work: ActionDef = {
       habitPart(ctx, work, "work block"),
       ctx.broke && ["broke", W.broke],
       ["ambition", W.ambition * ctx.traits.ambition],
+      // N80: a life goal that wants coin (to save, or to pay a debt) is worked toward.
+      !!ctx.goalWork && [`goal: ${ctx.goalWork.kind.replace("_", " ")}`, W.goalWork * ctx.goalWork.strength],
       // Working toward what they want: a trade's mastery, coin for land or wealth, the skill a knight needs.
       !!ctx.ambition && ["master_trade", "land", "wealth", "knighthood"].includes(ctx.ambition.kind) && ambitionPart(ctx, W.ambitionWork),
       urgentPart(ctx, "work"),

@@ -135,6 +135,7 @@ export class WorldStore {
     this.notables.dropCache();
     this.goods.dropCache();
     this.records.dropCache();
+    this.book.dropCache();
     this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start;");
   }
 
@@ -192,6 +193,7 @@ export class WorldStore {
     if (table === "notable_items") this.notables.dropCache();
     if (table === "household_goods") this.goods.dropCache();
     if (table === "records") this.records.dropCache();
+    if (table === "life_memories") this.book.dropCache();
   }
 
   /** Set a `meta` value. */
@@ -209,12 +211,16 @@ export class WorldStore {
   /** Keep an event for good (insert, or update who knows it). */
   private archive: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private causeRow: ReturnType<DatabaseSyncType["prepare"]> | null = null;
+  private archivedQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private causesQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private effectsQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private dayQ: ReturnType<DatabaseSyncType["prepare"]> | null = null;
   private readonly adhoc = new Map<string, ReturnType<DatabaseSyncType["prepare"]>>();
 
   archiveEvent(e: GameEvent): void {
+    // Gossip archives an event again each time it spreads (its known_by grows): only the first time is it remembered (N80).
+    this.archivedQ ??= this.db.prepare("SELECT 1 FROM events WHERE id = ?");
+    const again = !!this.archivedQ.get(e.id);
     this.archive ??= this.db.prepare(
       `INSERT INTO events (id, day, hour, kind, actor, target, details, importance, place, witnesses, known_by, why, caused_by, site, kingdom, seq)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -227,7 +233,7 @@ export class WorldStore {
       for (const c of e.causedBy) if (c && c !== e.id) this.causeRow.run(e.id, c);
     }
     // N80: the people it happened to remember it (and their nearest kin, and what it does to them).
-    rememberLifeEvent(this, e);
+    if (!again) timed("memory.remember", () => rememberLifeEvent(this, e));
   }
 
   /** N20: what an event was caused by, and what it caused (event ids, or other refs a cause may be: a feud, a secret). */

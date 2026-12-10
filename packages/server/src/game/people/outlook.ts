@@ -1,5 +1,7 @@
+import { monthDue, monthlyReview, MONTH_DAYS, SHOCK_MEMORY } from "./memories.js";
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
+import { timed } from "../../metrics/timing.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { seedFrom, streamFor } from "../dice.js";
 import { KEEP_DAYS, NEUTRAL_DAY, type SiteDay } from "./conditions.js";
@@ -112,6 +114,8 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The day a person's reviews fall on: `(day + offset) % everyDays === 0`. */
 export const offsetOf = (id: string): number => seedFrom(`review:${id}`) % config.review.everyDays;
+/** N80: the offset of each person's monthly look back (its own spread, so a town's fall on different nights). */
+export const monthOffsetOf = (id: string): number => seedFrom(`month:${id}`) % MONTH_DAYS;
 export const cycleDue = (id: string, day: number): boolean => (day + offsetOf(id)) % config.review.everyDays === 0;
 
 /**
@@ -277,9 +281,11 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
     if (hits.length === 0 && !cycleDue(row.id, day)) continue;
     const old = outlookOf(row);
     if (old.r >= day) continue;
+    // Only kin who live here pull (they see the same lord). One who lives elsewhere is reviewed in their own place's day, before or after
+    // this one, so reading them would make a place worked out later differ from one worked out on the day (N25.9).
     const kin = [row.spouse, row.mother, row.father]
       .filter((x): x is string => !!x)
-      .map((id) => inSite.get(id) ?? people.get(id))
+      .map((id) => inSite.get(id))
       .filter((r): r is PersonRow => !!r && r.death === null)
       .map(outlookOf);
     const from = old.r === 0 ? Math.max(1, day - config.review.everyDays + 1) : old.r + 1;
@@ -290,6 +296,17 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
     grudgeFromGrievances(ctx, id, o, hits, day);
     people.update(id, { outlook: JSON.stringify(o) });
   }
+  // N80: once a month each person looks back over their memory book (who they are moves, old memories fold into a chapter); a shock
+  // brings the look forward to the next night (yesterday's: today's are still being written by places whose day runs after this one).
+  // Talkers too (their rows), beside the model's own reviews of them.
+  timed("memory.month", () => {
+    const shocked = ctx.store.book.shockedOn(day - 1, SHOCK_MEMORY);
+    for (const row of people.loadSite(step.site, "full") as PersonRow[]) {
+      if (row.death !== null) continue;
+      if (monthDue(row.id, day, monthOffsetOf)) monthlyReview(ctx.store, row.id, day);
+      else if (shocked.has(row.id)) monthlyReview(ctx.store, row.id, day, true);
+    }
+  });
   return done;
 }
 

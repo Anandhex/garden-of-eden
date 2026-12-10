@@ -70,3 +70,52 @@ describe("N80 memory book", () => {
     expect(lifeMemoryLine(store, family.id, 60)).toMatch(/^From your own life you remember:/);
   });
 });
+
+describe("N80 memories in the choice menu", () => {
+  it("a wrong remembered is hate toward whoever did it; a kindness is warmth", async () => {
+    const { memoryFeelings } = await import("../src/game/people/memories.js");
+    const { store, rows } = world();
+    const [a, b] = rows.filter((r) => r.job !== "child" && !r.spouse).slice(0, 2) as [PersonRow, PersonRow];
+    store.archiveEvent(ev({ id: "h1", kind: "attacked", actor: b.id, target: a.id, importance: 8 }));
+    store.archiveEvent(ev({ id: "w1", kind: "gift", actor: a.id, target: b.id, importance: 6 }));
+    expect(memoryFeelings(store, a.id, 6).get(b.id)!.hate).toBeGreaterThan(0.3);
+    expect(memoryFeelings(store, b.id, 6).get(a.id)!.warmth).toBeGreaterThan(0);
+    // The one wronged is among the next day's choosers.
+    expect(store.book.wronged(0, 6).has(a.id)).toBe(true);
+    expect(store.book.wronged(0, 5).has(a.id)).toBe(false);
+  });
+
+  it("the unhappy keep to their routine less", async () => {
+    const { habitWeight } = await import("../src/game/choice/actions/basic.js");
+    expect(habitWeight({ mood: -3 })).toBeLessThan(habitWeight({ mood: 0 }));
+    expect(habitWeight({ mood: 2 })).toBe(habitWeight({ mood: 0 }));
+  });
+});
+
+describe("N80 monthly look back and the model's trait shifts", () => {
+  it("a month of wrongs hardens someone, and old memories fold into a chapter", async () => {
+    const { monthlyReview } = await import("../src/game/people/memories.js");
+    const { store, rows } = world();
+    const [a, b] = rows.filter((r) => r.job !== "child" && !r.spouse).slice(0, 2) as [PersonRow, PersonRow];
+    for (let i = 0; i < 4; i++) store.archiveEvent(ev({ id: `w${i}`, kind: "affront", actor: b.id, target: a.id, day: 40 + i, importance: 5 }));
+    for (let i = 0; i < 22; i++) store.archiveEvent(ev({ id: `o${i}`, kind: "gift", actor: b.id, target: a.id, day: 2 + i, importance: 2 }));
+    const before = fullTraitsOf(store.people.get(a.id)!);
+    const r = monthlyReview(store, a.id, 50);
+    expect(r.moved.temper ?? 0).toBeGreaterThan(0);
+    expect(fullTraitsOf(store.people.get(a.id)!).forgiveness).toBeLessThan(before.forgiveness);
+    expect(store.book.of(a.id).some((m) => m.kind === "chapter")).toBe(true);
+  });
+
+  it("a review's trait shift must cite something that happened, and is clipped", async () => {
+    const { checkProposal } = await import("../src/npc/review/validate.js");
+    const input = {
+      who: { id: "x", name: "Ada Fen", job: "smith", cls: "artisan", site: "s", siteName: "Town", age: 30, minor: false, traits: {}, goals: [], fears: [], loves: [], secrets: [], money: 0, owed: 0 },
+      day: 10, since: 1, news: [{ ref: "e:1", text: "Odo struck Ada", importance: 6, day: 9, kind: "attacked", tone: -1 as const }], recalled: [], people: [],
+      place: { name: "Town", conditions: [] }, opinions: [], rumours: [], candidates: [], arcs: [], names: ["Ada Fen", "Odo"],
+    };
+    const out = checkProposal({ changes: [{ kind: "trait", trait: "bravery", delta: -0.2, because: ["e:1"], why: "struck down" }, { kind: "trait", trait: "temper", delta: 0.02, because: ["self"], why: "no reason" }] }, input as never);
+    expect(out.accepted).toHaveLength(1);
+    expect((out.accepted[0] as { delta: number }).delta).toBe(-0.05);
+    expect(out.rejected).toHaveLength(1);
+  });
+});

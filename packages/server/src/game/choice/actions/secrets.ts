@@ -27,7 +27,7 @@ export const blackmail: ActionDef = {
       [`${t.name} has more to lose`, Math.max(0, t.rank - ctx.rank) * 0.12],
       [`grudge vs ${t.name}`, Math.min(1.5, t.hate) * 0.3],
       ...nerve(ctx, t, 0.6),
-      ["it's a dangerous game", -0.55],
+      ["it's a dangerous game", -0.65],
     );
   },
   apply: (ctx, o, why, host) => {

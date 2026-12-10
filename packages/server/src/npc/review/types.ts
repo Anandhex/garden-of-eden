@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { EMOTION_KINDS } from "../emotions.js";
 import { MOODS } from "../types.js";
+import { TRAITS } from "../traits.js";
+
+/** N80: the most one review moves a trait. */
+export const TRAIT_STEP = 0.05;
 
 /**
  * Lives that change (N25b). A review is a proposal of small changes to what a person feels and wants, each of a
@@ -9,7 +13,7 @@ import { MOODS } from "../types.js";
  * (validate.ts) and the same code (apply.ts) take both. Nothing here is a fact about the world: a review changes
  * a person, never what happened.
  */
-export const CHANGE_KINDS = ["opinion", "emotion", "goal-add", "goal-drop", "grudge", "forgive", "fear", "love", "secret", "belief", "arc-step", "story"] as const;
+export const CHANGE_KINDS = ["opinion", "emotion", "goal-add", "goal-drop", "grudge", "forgive", "fear", "love", "secret", "belief", "arc-step", "story", "trait"] as const;
 export type ChangeKind = (typeof CHANGE_KINDS)[number];
 
 export const OPINION_AXES = ["trust", "affection", "respect", "fear"] as const;
@@ -32,6 +36,8 @@ export const ChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("belief"), rumour: z.string().min(1).max(80), accept: z.boolean(), ...reasons }),
   z.object({ kind: z.literal("arc-step"), arc: z.string().min(1).max(60), words: z.string().min(1).max(200), ...reasons }),
   z.object({ kind: z.literal("story"), words: z.string().min(1).max(280), ...reasons }),
+  // N80: a small shift in who they are, from what they lived through (clipped to TRAIT_STEP; code's caps on top: npc/growth.ts).
+  z.object({ kind: z.literal("trait"), trait: z.enum(TRAITS), delta: z.number(), ...reasons }),
 ]);
 export type Change = z.infer<typeof ChangeSchema>;
 
@@ -69,6 +75,7 @@ export const ModelChangeSchema = z.object({
   accept: z.boolean().optional(),
   arc: z.string().optional(),
   words: z.string().optional(),
+  trait: z.string().optional(),
 });
 export const ModelReplySchema = z.object({ reviews: z.array(z.object({ person: z.string(), changes: z.array(ModelChangeSchema).max(3), mood: z.enum(MOODS).optional() })) });
 

@@ -57,6 +57,7 @@ export function reviewPrompt(inputs: ReviewInput[]): { system: string; prompt: s
     `- {"kind":"fear"|"love","name":"...","mentions":["lower","case","words"]}\n` +
     `- {"kind":"secret","candidate":<id from the list>,"about":"...","text":"...","cover":"what they say instead"}\n` +
     `- {"kind":"belief","rumour":<ref key>,"accept":true|false}  /  {"kind":"arc-step","arc":<id>,"words":"..."}  /  {"kind":"story","words":"a sentence or two, third person, added to their life story"}\n` +
+    `- {"kind":"trait","trait":"temper"|"bravery"|"honesty"|"generosity"|"sociability"|"forgiveness","delta":<-0.05..0.05>} (only from something that happened to them: cite an [e:] or [b:] ref; rare)\n` +
     `All kinds: ${CHANGE_KINDS.join(", ")}.`;
   const prompt =
     `${shared}\n${kinds}\n\nReply as {"reviews":[{"person":"<id>","changes":[...],"mood":"happy"|"neutral"|"annoyed"|"angry"|"afraid"|"sad"}]} with one entry per person below, in the order given (changes may be empty). Fill in only the fields a change needs.\n\n` +
