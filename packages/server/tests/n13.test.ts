@@ -1,3 +1,4 @@
+import { forgetPacks } from "../src/game/realm/packIndex.js";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,6 +47,7 @@ const home = (r: Realm) => r.settlements[startOf(r)]!;
 function withWilds(r: Realm) {
   const site = startOf(r);
   const pack = Object.values(r.packs).find((p) => p.near === site) ?? (r.packs.pack_start = { id: "pack_start", species: "wolf", near: site, count: 6, cap: 8, tier: "F", alpha: null, bounty: 0 });
+  forgetPacks(r);
   const dungeon = Object.values(r.dungeons).find((d) => d.near === site) ?? (r.dungeons.deeps_start = { id: "deeps_start", name: "the Test Deeps", near: site, pos: { x: 0, y: 0 }, tier: "F", depth: 2, danger: 50, treasure: 600, bounty: 0, delves: 0 });
   return { site, pack, dungeon };
 }

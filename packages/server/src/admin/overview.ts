@@ -1,3 +1,5 @@
+import { TILES_PER_UNIT } from "@garden-of-eden/shared";
+import { CELL_TILES } from "../game/wild/cells.js";
 import type { AdminClock, AdminMapLayer, AdminOverview, ClassCounts } from "@garden-of-eden/shared";
 import { isOnTheRoad, partyAt, unitsOf } from "@garden-of-eden/shared";
 import { ongoing } from "../game/realm/diplomacy.js";
@@ -28,8 +30,15 @@ function seatOf(realm: Realm, p: Party): { x: number; y: number } | null {
 /** What the map shows besides the places: packs, war fronts, journeys on the road (N26) and armies in the field (N55). */
 export function mapLayer(realm: Realm, minute = (realm.day - 1) * 1440): AdminMapLayer {
   const packs = Object.values(realm.packs)
-    .filter((p) => p.count > 0 && realm.settlements[p.near])
-    .map((p) => ({ id: p.id, species: p.species, count: p.count, near: p.near, x: realm.settlements[p.near]!.pos.x, y: realm.settlements[p.near]!.pos.y }));
+    .filter((p) => p.count > 0 && (realm.settlements[p.near] || p.cell))
+    .map((p) => {
+      // A band of the wild (N79) is drawn at the middle of its land cell.
+      if (!realm.settlements[p.near]) {
+        const [cx, cy] = p.cell!.split(":").map(Number);
+        return { id: p.id, species: p.species, count: p.count, near: p.near, x: ((cx! + 0.5) * CELL_TILES) / TILES_PER_UNIT, y: ((cy! + 0.5) * CELL_TILES) / TILES_PER_UNIT };
+      }
+      return { id: p.id, species: p.species, count: p.count, near: p.near, x: realm.settlements[p.near]!.pos.x, y: realm.settlements[p.near]!.pos.y };
+    });
   const fronts = ongoing(realm).flatMap((w) => {
     const from = seatOf(realm, w.attackers[0]!);
     const to = seatOf(realm, w.defenders[0]!);

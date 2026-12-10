@@ -14,6 +14,7 @@ import { killFigure, titled } from "./figures.js";
 import { realmNews, tally } from "./log.js";
 import { plural } from "./names.js";
 import type { Figure, Pack, Realm } from "./types.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * The beasts and outlaws of a place, on its maps (N15, N25a). The realm keeps packs and gangs as numbers and
@@ -44,7 +45,7 @@ export function stockHaunts(realm: Realm, creatures: Record<string, Creature>, s
   const isHaunt = (c: Creature) => !!c.packId || c.den === GANG_DEN;
   for (const [uid, c] of Object.entries(here)) if (c.outcome && isHaunt(c)) delete here[uid];
   // The pack (or packs) that roam its woods: its own beasts, by row, where the rows are kept.
-  for (const p of Object.values(realm.packs).filter((x) => x.near === site)) stockPack(realm, here, p, `${site}`, templates, day, rng, beasts, BEAST_DEN);
+  for (const p of packsNear(realm, site)) stockPack(realm, here, p, `${site}`, templates, day, rng, beasts, BEAST_DEN);
   // The gang in its camp, by name.
   const gang = gangOf(realm, site);
   const members = gang

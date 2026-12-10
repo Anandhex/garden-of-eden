@@ -4,6 +4,7 @@ import { unitFor } from "../dice.js";
 import { killBeast, lose } from "../realm/beasts.js";
 import { tally } from "../realm/log.js";
 import type { Pack, Realm } from "../realm/types.js";
+import { packsNear as placePacks } from "../realm/packIndex.js";
 import { postDay } from "./posts.js";
 import { hallsHere, sworn } from "./rounds.js";
 
@@ -26,8 +27,9 @@ const recordId = (fac: string, site: string) => `grounds:${fac}:${site}`;
 /** The packs within a road of a place that a hunter could work: the biggest and the bountied first. */
 export function packsNear(realm: Realm, site: string): Pack[] {
   const near = new Set([site, ...(realm.settlements[site]?.roads ?? [])]);
-  return Object.values(realm.packs)
-    .filter((p) => near.has(p.near) && p.count > 1)
+  return [...near]
+    .flatMap((id) => [...placePacks(realm, id)])
+    .filter((p) => p.count > 1)
     .sort((a, b) => (b.bounty > 0 ? 1 : 0) - (a.bounty > 0 ? 1 : 0) || (p(b) - p(a)) || a.id.localeCompare(b.id));
   function p(x: Pack): number {
     return x.count / Math.max(1, x.cap) + (x.near === site ? 0.5 : 0);

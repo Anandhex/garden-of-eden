@@ -2,9 +2,10 @@ import type { WorldStore } from "../db.js";
 import { hasLand, peekEcology } from "../ecology/model.js";
 import type { Realm } from "../realm/types.js";
 import { homeCell, makeCells } from "./cells.js";
-import { dropIndex, ensureWildRegions, herdsDay, makeHerds, makeWaters } from "./herds.js";
+import { clearNotes, dropIndex, ensureWildRegions, herdsDay, makeHerds, makeWaters } from "./herds.js";
 import { bandsDay, bandsOf, forgetRanges, makeBands } from "./bands.js";
 import { raidsDay } from "./raids.js";
+import { noteStarts } from "./renew.js";
 import { dropPlantIndex, plantsDay } from "./plants.js";
 import { depositsDay, restSoil } from "./deposits.js";
 import { config } from "../../config.js";
@@ -36,14 +37,22 @@ export function wildDay(realm: Realm, day: number, opts: WildOptions = {}): void
   if (!peekEcology(realm)) return;
   adoptPlaces(realm, st, day);
   ensureWildRegions(realm, st);
-  if (st.herdsMade === undefined) makeHerds(realm, st, day);
-  else herdsDay(realm, st, day);
-  plantsDay(realm, st, day);
-  if (bandsOf(st).made === undefined) makeBands(realm, st, day);
-  else {
+  // Bands go first: their hunting is drawn from the stocks today (its notes) and the herds are counted after, so no take is left
+  // over to the next day in memory only (a save and a replay must go on the same).
+  const fresh = st.herdsMade === undefined;
+  if (fresh) {
+    makeHerds(realm, st, day);
+    clearNotes(realm, st);
+  }
+  if (bandsOf(st).made === undefined) {
+    makeBands(realm, st, day);
+    noteStarts(realm, st);
+  } else {
     bandsDay(realm, st, day);
     raidsDay(realm, st, day);
   }
+  if (!fresh) herdsDay(realm, st, day);
+  plantsDay(realm, st, day);
   depositsDay(realm, st, day);
   if (day % config.daysPerYear === 0) restSoil(realm, st);
 }

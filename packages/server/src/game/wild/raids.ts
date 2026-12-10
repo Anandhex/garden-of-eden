@@ -40,9 +40,9 @@ export const RAID = {
   huntReach: 1,
   hungryReach: 2,
   /** Cells a band reaches to raid. */
-  raidReach: 2,
+  raidReach: 3,
   /** A day's chance a warband goes raiding (before fear), a necromancer's host, a barrow's host, a hungry beast (times its hunger). */
-  loot: 1 / 150,
+  loot: 1 / 90,
   master: 1 / 60,
   dead: 1 / 200,
   hungry: 1 / 40,
@@ -52,7 +52,7 @@ export const RAID = {
   /** Raids in the realm a day at most (the N56 lesson: more raiders must not mean every village burns). */
   perDay: 2,
   /** A band will not go at a place this many times stronger than it. */
-  fear: 6,
+  fear: 10,
   /** Tracks are kept this many days. */
   tracksFor: 20,
 } as const;

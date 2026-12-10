@@ -174,3 +174,12 @@ All seven steps are merged, the bounds pass in the nightly run on the user's com
 ## Out of scope
 
 Art, sprites and Unity (the user's rule since 2026-12-09). Animal diseases (N61 later). Taming beyond N28's strays. Farming animals by household. Sea fishing fleets and sea trade. Weather beyond what N30 and N62 give.
+
+## As built (2026-12-10, PRs 47, 48, 52, 54, 56, 57 and step 7)
+
+- Code lives in `packages/server/src/game/wild/`: `cells`, `roster`, `fit`, `herds` (herds and waters), `bands`, `raids`, `deposits` (deposits and soil), `plants` (stands and patches), `renew` (director renewal), `day` (order: bands, raids, herds, plants, deposits). Admin: `src/admin/wilds.ts` on the Society card.
+- Kept in `realm.society.wild` (JSON), not a SQLite `land` table. Bands are realm packs with a `cell`; their members are beast rows.
+- The wild's wolves and bears are kept in step with N60's stocks per 2×2 range of cells. A people's new homes are **dens** in the wild, not new N13 settlements. Undead rows don't carry dead people's ids.
+- The far wild (wild regions nobody took from today) is stepped once a week, on a day set by its id. Places' land is stepped daily.
+- A band's kills are counted on the band (`kills`, `lastKill`) rather than in the wild's log.
+- Not built yet: raids on roads and caravans, captives, quarries and clay pits as their own buildings, stone and clay for N71 repairs, and the master asking for a renewal.
