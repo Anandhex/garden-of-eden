@@ -280,9 +280,11 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
     if (hits.length === 0 && !cycleDue(row.id, day)) continue;
     const old = outlookOf(row);
     if (old.r >= day) continue;
+    // Only kin who live here pull (they see the same lord). One who lives elsewhere is reviewed in their own place's day, before or after
+    // this one, so reading them would make a place worked out later differ from one worked out on the day (N25.9).
     const kin = [row.spouse, row.mother, row.father]
       .filter((x): x is string => !!x)
-      .map((id) => inSite.get(id) ?? people.get(id))
+      .map((id) => inSite.get(id))
       .filter((r): r is PersonRow => !!r && r.death === null)
       .map(outlookOf);
     const from = old.r === 0 ? Math.max(1, day - config.review.everyDays + 1) : old.r + 1;
