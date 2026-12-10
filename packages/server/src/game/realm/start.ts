@@ -1,6 +1,7 @@
 import { streamFor } from "../dice.js";
 import { distance, neighbours } from "./generate.js";
 import type { Realm, Settlement } from "./types.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * Where a new game starts (N25a decision 5). Nothing in the realm is the home place: the start town is picked
@@ -17,7 +18,7 @@ export function startable(s: Settlement): boolean {
 /** How much there is to do near a place: villages first (a small place is a better first hour), then packs, dungeons and gangs. */
 export function startScore(realm: Realm, s: Settlement): number {
   let score = s.kind === "village" ? 2 : 0;
-  if (Object.values(realm.packs).some((p) => p.near === s.id && p.count >= 2)) score += 1;
+  if (packsNear(realm, s.id).some((p) => p.count >= 2)) score += 1;
   if (Object.values(realm.dungeons).some((d) => d.near === s.id)) score += 1;
   const roadAway = new Set([s.id, ...neighbours(realm, s.id).map((n) => n.id)]);
   if (Object.values(realm.factions).some((f) => f.kind === "gang" && f.dissolved === undefined && f.seat && roadAway.has(f.seat))) score += 1;
@@ -71,7 +72,7 @@ export function startLine(realm: Realm, s: Settlement): string {
   const k = s.kingdom ? realm.kingdoms[s.kingdom] : null;
   const where = `${TERRAIN_WORDS[s.terrain] ?? `in the ${s.terrain}`}${k ? ` of ${k.name}` : ", free of any crown"}`;
   const laws = k?.laws.slavery ? " Slaves are kept there." : k?.laws.serfdom ? " Its farmers are serfs." : "";
-  const pack = Object.values(realm.packs).find((p) => p.near === s.id && p.count >= 2);
+  const pack = packsNear(realm, s.id).find((p) => p.count >= 2);
   const dungeon = Object.values(realm.dungeons).find((d) => d.near === s.id);
   const gang = Object.values(realm.factions).find((f) => f.kind === "gang" && f.dissolved === undefined && f.seat && (f.seat === s.id || s.roads.includes(f.seat)));
   const near = pack ? `${pack.species}s have been at the flocks` : gang ? `${gang.name} keep to the roads nearby` : dungeon ? `${dungeon.name} lies close by` : "a quiet place";

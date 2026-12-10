@@ -17,6 +17,7 @@ import { packSide } from "./wilds.js";
 import type { Realm, Settlement } from "./types.js";
 import { distance } from "./generate.js";
 import { holdsAt } from "./abandon.js";
+import { forgetPacks } from "./packIndex.js";
 
 /**
  * Fallen places, lairs and strongholds (N26I). A place an attacker breaks doesn't just empty: it falls to whoever broke it.
@@ -114,6 +115,7 @@ export function fallPlace(ctx: LifeCtx, s: Settlement, to: "pack" | "gang", id: 
     const p = realm.packs[id];
     if (p) {
       p.near = s.id;
+      forgetPacks(realm);
       p.cap = Math.round(p.cap * LAIR_CAP);
     }
     realmNews(realm, day, s.id, "fallen", `${s.name} has fallen to the ${p?.species ?? "beast"}s: its people have fled${refuge ? ` to ${refuge.name}` : ""}, and the ${p?.species ?? "beast"}s den in its ruins.`, 7, [s.name, ...(refuge ? [refuge.name] : [])]);
@@ -395,7 +397,10 @@ export function retake(ctx: LifeCtx, s: Settlement, day: number, why: string): v
   } else {
     const p = realm.packs[was.id];
     const elsewhere = s.roads.map((x) => realm.settlements[x]).find((x) => x && !x.abandoned && !x.way);
-    if (p && elsewhere) p.near = elsewhere.id;
+    if (p && elsewhere) {
+      p.near = elsewhere.id;
+      forgetPacks(realm);
+    }
   }
   delete s.fallen;
   s.ruinSince = day;

@@ -16,6 +16,7 @@ import { judgeHarvest, noteHarvest, seasonYield } from "./harvest.js";
 import { peopleOf } from "../../world/species.js";
 import { squalorOf } from "../upkeep/model.js";
 import { claimedFood, holdsAt, onAbandoned, refugeFor } from "./abandon.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * Prosperity, building and moving (N13.2), a day at a time, in code.
@@ -123,7 +124,7 @@ export function neededBuilding(realm: Realm, s: Settlement, day: number): { buil
   const max = MAX_LEVEL[s.kind];
   const can = (b: BuildingId) => level(s, b) < max;
   const raided = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS * 2;
-  const beasts = Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.7);
+  const beasts = packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7);
   if ((raided || beasts || atWar(realm, s)) && can("walls")) return { building: "walls", why: raided ? "after the raid" : beasts ? "against the beasts" : "for the war" };
   if (s.food < 45 && can("farms")) return { building: "farms", why: "to feed its people" };
   if (atWar(realm, s) && s.kind !== "hamlet" && can("barracks")) return { building: "barracks", why: "for the war" };

@@ -7,6 +7,7 @@ import { seasonOf } from "../weather.js";
 import { hopeAt, orderAt } from "../unrest/hope.js";
 import { diseaseOf, nursedFactor, outbreakAt, plagueAt } from "../epidemic/model.js";
 import { squalorOf } from "../upkeep/model.js";
+import { packsNear } from "../realm/packIndex.js";
 
 /**
  * A place's conditions on a day (N25): the part of the realm's state the lives of its people depend on.
@@ -83,7 +84,7 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     raided: s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS,
     atWar: war,
     besieged: war && recentlyRaided,
-    beasts: Object.values(realm.packs).some((p) => p.near === s.id && p.count >= p.cap * 0.7),
+    beasts: packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7),
     plague: round3(plagueAt(realm, s.id)),
     ...plagueFields(realm, s.id, day),
     casualties: casualties.map((c) => ({ cause: c.cause, count: c.count, event: c.event, ...(c.killer ? { killer: c.killer } : {}), ...(c.war ? { war: c.war, side: c.side } : {}) })),

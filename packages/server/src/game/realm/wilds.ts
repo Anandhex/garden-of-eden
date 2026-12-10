@@ -71,6 +71,8 @@ export function packSide(realm: Realm, p: Pack): Side {
 export function packsDay(realm: Realm, day: number, rng: Rng): void {
   const season = seasonOf(day);
   for (const p of Object.values(realm.packs)) {
+    // Bands of the wild (N79) live by their own day (game/wild/bands.ts).
+    if (p.cell !== undefined) continue;
     const near = realm.settlements[p.near];
     if (!near) continue;
     // Births in spring and summer, while there's room.

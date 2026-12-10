@@ -11,6 +11,7 @@ import { gangMembers } from "./who.js";
 import { tally } from "./log.js";
 import type { Talking } from "./arrivals.js";
 import type { Realm } from "./types.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * A place's needs become work (N13.8, N25a decision 8): quests on the boards of the talkers who'd want them done,
@@ -35,7 +36,7 @@ const JOBS: Record<Need, NeedJob> = {
   beasts: {
     giver: (m) => isHead(m) || !!m.persona.guard,
     quest: (realm, site) => {
-      const pack = Object.values(realm.packs).find((p) => p.near === site);
+      const pack = packsNear(realm, site)[0];
       const species = pack?.species ?? "wolf";
       return { title: `Thin out the ${species === "wolf" ? "wolves" : `${species}s`}`, description: `The ${species === "wolf" ? "wolves" : `${species}s`} in the woods around ${places(realm, site)} are a danger to the flocks (${pack?.count ?? "too many"} of them now). Kill three.`, objective: { type: "defeat", creature: species, qty: 3 }, value: 300, tier: tierOfAsk("defeat", 0, pack?.tier ?? "F", 3) };
     },

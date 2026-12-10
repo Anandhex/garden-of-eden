@@ -50,6 +50,8 @@ export const killsOf = (b: BeastRow): Kill[] => JSON.parse(b.kills) as Kill[];
 export class BeastStore {
   private readonly statements = new Map<string, StatementSync>();
   private rows: Map<string, BeastRow> | null = null;
+  /** Rows by pack (N79: a realm has a thousand bands and thousands of beasts; a pack's rows are read many times a day). */
+  private byPack: Map<string, BeastRow[]> = new Map();
 
   constructor(private readonly db: DatabaseSync) {}
 
@@ -61,14 +63,28 @@ export class BeastStore {
 
   dropCache(): void {
     this.rows = null;
+    this.byPack = new Map();
   }
 
   private all(): Map<string, BeastRow> {
     if (!this.rows) {
       const rows = this.sql(`SELECT ${BEAST_COLUMNS.join(", ")} FROM beasts ORDER BY id`).all() as unknown as BeastRow[];
       this.rows = new Map(rows.map((r) => [r.id, { ...r }]));
+      this.byPack = new Map();
+      for (const r of this.rows.values()) this.file(r);
     }
     return this.rows;
+  }
+
+  private file(r: BeastRow): void {
+    const list = this.byPack.get(r.pack);
+    if (list) list.push(r);
+    else this.byPack.set(r.pack, [r]);
+  }
+
+  private rowsOf(pack: string): BeastRow[] {
+    this.all();
+    return this.byPack.get(pack) ?? [];
   }
 
   get(id: string): BeastRow | null {
@@ -77,12 +93,12 @@ export class BeastStore {
 
   /** The living beasts of a pack, oldest first (then by id). */
   living(pack: string): BeastRow[] {
-    return [...this.all().values()].filter((b) => b.pack === pack && b.died === null).sort((a, b) => a.born - b.born || (a.id < b.id ? -1 : 1));
+    return this.rowsOf(pack).filter((b) => b.died === null).sort((a, b) => a.born - b.born || (a.id < b.id ? -1 : 1));
   }
 
-  /** Every row of a pack, the dead too. */
+  /** Every row of a pack, the dead too (in id order, as the table gives them). */
   ofPack(pack: string): BeastRow[] {
-    return [...this.all().values()].filter((b) => b.pack === pack);
+    return [...this.rowsOf(pack)].sort((a, b) => (a.id < b.id ? -1 : 1));
   }
 
   count(): number {
@@ -91,19 +107,26 @@ export class BeastStore {
 
   livingCount(pack: string): number {
     let n = 0;
-    for (const b of this.all().values()) if (b.pack === pack && b.died === null) n++;
+    for (const b of this.rowsOf(pack)) if (b.died === null) n++;
     return n;
   }
 
   add(row: BeastRow): void {
     this.sql(`INSERT INTO beasts (${BEAST_COLUMNS.join(", ")}) VALUES (${BEAST_COLUMNS.map(() => "?").join(", ")})`).run(...BEAST_COLUMNS.map((c) => row[c]));
-    this.all().set(row.id, { ...row });
+    const r = { ...row };
+    this.all().set(row.id, r);
+    this.file(r);
   }
 
   update(id: string, patch: Partial<Omit<BeastRow, "id">>): BeastRow | null {
     const r = this.all().get(id);
     if (!r) return null;
-    Object.assign(r, patch);
+    if (patch.pack !== undefined && patch.pack !== r.pack) {
+      const old = this.byPack.get(r.pack);
+      if (old) old.splice(old.indexOf(r), 1);
+      Object.assign(r, patch);
+      this.file(r);
+    } else Object.assign(r, patch);
     const cols = Object.keys(patch) as Array<keyof BeastRow>;
     if (cols.length > 0) this.sql(`UPDATE beasts SET ${cols.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`).run(...cols.map((c) => r[c]), id);
     return r;
@@ -112,5 +135,6 @@ export class BeastStore {
   clear(): void {
     this.db.exec("DELETE FROM beasts");
     this.rows = new Map();
+    this.byPack = new Map();
   }
 }

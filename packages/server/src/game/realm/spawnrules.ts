@@ -3,6 +3,7 @@ import type { BeastStore } from "../../store/beastStore.js";
 import { gangOf } from "./haunts.js";
 import type { Realm } from "./types.js";
 import { memberOnDuty } from "./who.js";
+import { packsNear } from "./packIndex.js";
 
 /**
  * Spawn rules for a place, made from what the realm says is there (N25a decision 9), by den kind. Every map has
@@ -17,7 +18,7 @@ export function rulesFor(realm: Realm | undefined, site: string, beasts?: BeastS
   if (!realm || !s) return [];
   const out: SpawnRule[] = [];
   if ((s.buildings.farms ?? 0) > 0) out.push({ id: `gen_horse_${site}`, creature: "horse", count: 1, place: "paddock" });
-  for (const p of Object.values(realm.packs).filter((x) => x.near === site && x.count >= 2)) {
+  for (const p of packsNear(realm, site).filter((x) => x.count >= 2)) {
     // A hungry pack comes to the edge of the woods by night: some of its own beasts, by row where the rows are kept.
     const n = Math.min(3, Math.max(1, Math.round(p.count / 4)));
     const rows = beasts?.living(p.id).filter((b) => b.figure !== p.alpha).slice(-n) ?? [];

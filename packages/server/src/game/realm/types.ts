@@ -511,6 +511,19 @@ export const PackSchema = z.object({
   /** A band of the wild (N79): the land cell it lives in (`cx:cy`), its kind on the wild's roster, its lair and the members who stand out. */
   cell: z.string().optional(),
   kind: z.string().optional(),
+  /** The people its chief is, when not its own (a hobgoblin over goblins): its first row. */
+  chief: z.string().optional(),
+  /** The row that is its shaman (goblin and orc bands, N79 decision 5). */
+  shaman: z.string().optional(),
+  /** The cell of the home that sent it out (a warren, a den), or the source an undead host rose from (`barrow`, `battle:<war>:<day>`, `rogue:<row>`). */
+  home: z.string().optional(),
+  from: z.string().optional(),
+  /** Day it was made; day it fell to nothing (removed a season later); timid until (its shaman lost). */
+  made: z.number().int().optional(),
+  /** The range of wild cells (2×2) whose wolves or bears it is, for the wild's own packs (`rx:ry`). */
+  range: z.string().optional(),
+  emptied: z.number().int().optional(),
+  timid: z.number().int().optional(),
   count: z.number().int().min(0),
   /** How many the land can feed. */
   cap: z.number().int().min(1),

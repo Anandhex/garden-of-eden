@@ -1,6 +1,7 @@
 import { tileOf } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
+import { packsNear } from "../realm/packIndex.js";
 
 /**
  * Ecology (N60): every place's land keeps stocks of game, predators, fish, timber and herbs, and its mine a deposit of ore. Kept in
@@ -145,7 +146,7 @@ export function newDeposit(realm: Realm, s: Settlement): Deposit {
   return { site: s.id, start, ore: start };
 }
 
-export const packsOf = (realm: Realm, site: string): Pack[] => Object.values(realm.packs).filter((p) => p.near === site);
+export const packsOf = (realm: Realm, site: string): Pack[] => [...packsNear(realm, site)];
 
 /** The region of a place (undefined before the ecology's first day, or for a place without land). Read-only. */
 export const regionAt = (realm: Realm, site: string): Region | undefined => peekEcology(realm)?.regions[site];
