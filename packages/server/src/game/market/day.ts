@@ -77,7 +77,7 @@ export function postRealmJobs(realm: Realm, store: WorldStore, day: number): voi
   const live = new Set(store.jobs.list((j) => j.status === "open" || j.status === "held").map((j) => j.target));
   for (const p of Object.values(realm.packs).sort((a, b) => a.id.localeCompare(b.id))) {
     // A band of the wild (N79) is posted by the place it last raided.
-    const site = p.near || p.foe || "";
+    const site = p.near || p.foe || p.reported || "";
     const near = realm.settlements[site];
     if (!near || near.abandoned || near.fallen || p.count < 2 || live.has(p.id)) continue;
     if (p.bounty <= 0 && p.count < Math.ceil(p.cap * 0.7)) continue;

@@ -106,4 +106,10 @@ Code is in `packages/server/src/game/pleas/`:
 - Events `plea`, `plea-answered` and `plea-refused` go into the memory books: answered is good for the asker, refused bad.
 - Switch: `PLEAS=off`.
 
-Not built yet: steps 3 to 5; the player taking plea jobs; family, friends and the guild's own members helping without a board job.
+### Step 3 (seen and reported)
+
+- `answer.ts` `reportsDay`, at the start of the morning of answers. An expedition home since yesterday tells the head of its place what it came on. If it found a dungeon's mouth, that becomes a `dungeon` plea. The nearest band that raids, within 3 wild cells and not reported before, becomes a `lair` plea. The asker is the expedition's leader, or the head.
+- The head answers like any plea. With the coin, they put it on the band's or the dungeon's head, and the cull or delve goes on the board. Without it, or when it's past them, the plea goes up the chain.
+- A band reported to a place keeps that place in `pack.reported`, so that place's board carries its cull even when the band never raided there.
+
+Not built yet: steps 4 and 5; the player taking plea jobs; family, friends and the guild's own members helping without a board job.

@@ -528,6 +528,8 @@ export const PackSchema = z.object({
   hunger: z.number().min(0).max(1).optional(),
   foe: z.string().optional(),
   loot: z.record(z.string(), z.number().int().min(0)).optional(),
+  /** The place it was reported to (N81: an expedition or a hunter saw its lair): that place's board carries its cull. */
+  reported: z.string().optional(),
   raids: z.number().int().min(0).optional(),
   /** Head it has killed from the wild's herds and waters (N79), and the herd or water of the last. */
   kills: z.number().int().min(0).optional(),
