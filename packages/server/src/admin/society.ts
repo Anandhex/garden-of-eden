@@ -1,5 +1,6 @@
 import { boardJobsCardSections } from "./boardjobs.js";
 import { belongingShare } from "../game/society/belonging.js";
+import { PLEA_KIND, type PleaData } from "../game/pleas/model.js";
 import { pastsCardSections } from "./pasts.js";
 import { holyDay, lawsAgainstFaith } from "../game/faith/life.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
@@ -246,6 +247,27 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
         ...Object.values(realm.factions).filter((f) => f.custom && f.dissolved === undefined).sort((x, y) => x.id.localeCompare(y.id)).map((f): Row => [f.name, `${f.trade} of ${realm.kingdoms[realm.settlements[f.seat ?? ""]?.kingdom ?? ""]?.name ?? "no kingdom"}: halls in ${[...new Set([f.seat, ...f.branches])].filter(Boolean).map((s) => placeName(s!)).join(", ")}; ${f.rows ?? 0} sworn townsfolk`, `place:${f.seat ?? ""}`]),
       ],
     });
+  }
+  if (store) {
+    // N81: who asked whom for help, and where each plea stopped.
+    const pleas = store.records.list<PleaData>(PLEA_KIND);
+    if (pleas.length > 0) {
+      const st = realm.stats;
+      const open = pleas.filter((p) => p.ended === null);
+      const by = (k: string) => pleas.filter((p) => p.status === k).length;
+      sections.push({
+        title: `Asking for help (N81): ${open.length} pleas open, ${by("done")} helped, ${by("lapsed")} lapsed, ${by("over")} passed by themselves`,
+        rows: [
+          ["Asked, by door", `guild ${st.pleas_asked_guild ?? 0}, priest ${st.pleas_asked_faith ?? 0}, head ${st.pleas_asked_head ?? 0}, over the head ${st.pleas_asked_liege ?? 0}; raided places ${st.pleas_raided ?? 0}`] as Row,
+          ["Answered, by door", `guild ${st.pleas_answered_guild ?? 0}, priest ${st.pleas_answered_faith ?? 0}, head ${st.pleas_answered_head ?? 0}, lords and crown ${st.pleas_answered_liege ?? 0}; passed up ${st.pleas_passed_up ?? 0}, turned away ${st.pleas_refused ?? 0}; jobs posted ${st.pleas_jobs_posted ?? 0}, done ${st.pleas_jobs_done ?? 0}`] as Row,
+          ["The seriously ill", `${st.sick_fell ?? 0} fell ill; tended by a hall or priest ${st.sick_tended_by_hall ?? 0}; got well ${(st.sick_recovered ?? 0) + (st.sick_recovered_tended ?? 0)}; died ${st.sick_died_untended ?? 0} untended, ${st.sick_died_tended ?? 0} though tended`] as Row,
+          ...[...pleas]
+            .sort((x, y) => y.since - x.since || x.id.localeCompare(y.id))
+            .slice(0, 25)
+            .map((p): Row => [`${p.data.askerName} (${placeName(p.site ?? "")})`, `day ${p.since}: ${p.data.words}. ${p.data.chain.map((c) => `day ${c.day} ${c.whoName}: ${c.answer}${c.why ? ` (${c.why})` : ""}`).join("; ") || `asked ${p.data.door ?? "nobody yet"}`}; ${p.status}${p.data.end ? `: ${p.data.end}` : ""}`, refOf(ctx, p.a ?? "") ?? `place:${p.site ?? ""}`]),
+        ],
+      });
+    }
   }
   if (ex?.breakaways?.length) sections.push({ title: `Hamlets broken away (N63): ${ex.breakaways.length}`, rows: ex.breakaways.map((b): Row => [placeName(b.site), `day ${b.day} from ${placeName(b.from)}, led by ${nameOf(ctx, b.head)}: ${b.why}${realm.settlements[b.site]?.kingdom ? `; now of ${realm.kingdoms[realm.settlements[b.site]!.kingdom!]?.name}` : ""}`, `place:${b.site}`]) });
   const nks = peekKingdoms(realm);
