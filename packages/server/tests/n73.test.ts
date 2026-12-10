@@ -215,6 +215,8 @@ describe("N72 step 3 in the place: a muster hires watchmen", () => {
     watchDay(realm, store, site, 3);
     const men = watchmenOf(store, site, 3);
     expect(men.size).toBe(2);
+    // Hired in the place's day: paid from the treasury in the realm's next morning.
+    payHires(realm, store, 4);
     expect(s.treasury).toBeLessThan(1000);
     for (const id of men) expect(beatOf(store.people.get(id)!)).not.toBeNull();
     watchDay(realm, store, site, 4);
