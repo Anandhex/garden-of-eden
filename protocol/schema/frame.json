@@ -54,6 +54,46 @@
               "items": {
                 "type": "string"
               }
+            },
+            "defences": {
+              "type": "object",
+              "properties": {
+                "ditch": {
+                  "type": "number"
+                },
+                "palisade": {
+                  "type": "number"
+                },
+                "stone": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "cover": {
+                  "type": "number"
+                },
+                "work": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "share": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "share"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "stone",
+                "cover"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
