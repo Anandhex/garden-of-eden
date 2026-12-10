@@ -22,9 +22,14 @@ export interface RosterRole {
   per: number;
   /** What they do, in words, for the cards. */
   duty: string;
+  /**
+   * For a trade every town works (customary.ts), the share of the place's people the hall holds at most, when that is more than `per`
+   * by the size of the place: a hall takes in the trade's whole town, not a dozen of it (the user's ask of 2026-12-10).
+   */
+  share?: number;
 }
 
-const role = (id: string, title: string, jobs: string[], per: number, duty: string): RosterRole => ({ id, title, jobs, per, duty });
+const role = (id: string, title: string, jobs: string[], per: number, duty: string, share?: number): RosterRole => ({ id, title, jobs, per, duty, ...(share ? { share } : {}) });
 
 export const ROSTERS: Partial<Record<GuildTrade, RosterRole[]>> = {
   adventurers: [
@@ -32,26 +37,43 @@ export const ROSTERS: Partial<Record<GuildTrade, RosterRole[]>> = {
     role("tracker", "tracker", ["hunter"], 2, "scouts for the guild's parties and takes culls"),
   ],
   merchants: [
-    role("master", "master merchant", ["merchant"], 3, "runs a trading house and sends out caravans"),
-    role("factor", "factor", ["stallholder"], 3, "keeps a stall and the guild's prices at the market"),
+    role("master", "master merchant", ["merchant"], 3, "runs a trading house and sends out caravans", 0.06),
+    role("factor", "factor", ["stallholder"], 3, "keeps a stall and the guild's prices at the market", 0.08),
+    role("host", "host", ["innkeeper"], 1, "keeps an inn to the guild's measures", 0.02),
+    role("runner", "runner", ["courier"], 1, "carries the guild's letters and bills", 0.02),
   ],
   smiths: [
-    role("master", "master smith", ["smith"], 3, "keeps a forge to the guild's standard"),
+    role("master", "master smith", ["smith"], 3, "keeps a forge to the guild's standard", 0.03),
     // Sworn with their master, not by the recruiter (game/roles/apprentices.ts).
-    role("apprentice", "apprentice", ["apprentice"], 3, "learns the trade at a master smith's forge"),
+    role("apprentice", "apprentice", ["apprentice"], 3, "learns the trade at a master smith's forge", 0.03),
   ],
   thieves: [
     role("cutpurse", "cutpurse", ["beggar"], 3, "works the crowds"),
     role("footpad", "footpad", ["labourer"], 2, "works the dark lanes"),
     role("lookout", "lookout", ["porter"], 2, "watches the watch"),
   ],
-  farmers: [role("farmer", "farmer", ["farmer"], 8, "shares seed and grain with the association")],
+  farmers: [role("farmer", "farmer", ["farmer"], 8, "shares seed and grain with the association", 0.8)],
   healers: [
     role("healer", "healer", ["priest"], 2, "tends the sick of the place"),
     role("nurse", "nurse", ["acolyte"], 3, "nurses the sick"),
   ],
-  hunters: [role("hunter", "hunter", ["hunter"], 4, "hunts the guild's grounds and culls beasts")],
+  hunters: [
+    role("hunter", "hunter", ["hunter"], 4, "hunts the guild's grounds and culls beasts", 0.1),
+    role("forager", "forager", ["herbalist", "fisher"], 2, "gathers simples and fish on the guild's grounds", 0.08),
+  ],
+  crafts: [
+    role("master", "master craftsman", ["baker", "weaver", "carpenter", "cobbler", "tailor", "potter"], 4, "keeps a shop to the guild's standard and price", 0.3),
+    role("apprentice", "apprentice", ["apprentice"], 2, "learns a craft at a master's bench", 0.08),
+  ],
+  labourers: [role("hand", "sworn hand", ["labourer", "porter", "washer", "server", "miner"], 6, "takes the fellowship's work and its rates, and its help when hurt", 0.7)],
 };
+
+/**
+ * The trades every town works, whose bodies are kept by custom (customary.ts: one for each trade in a kingdom, a hall wherever the trade
+ * is worked) and swear the trade's whole town in time (office/recruit.ts). Adventurers, thieves, healers and mages are not among them:
+ * their halls are founded for a need, and hold a hall's worth.
+ */
+export const CUSTOM_TRADES: ReadonlySet<GuildTrade> = new Set<GuildTrade>(["merchants", "crafts", "smiths", "labourers", "hunters", "farmers"]);
 
 /** How many of each role a hall holds, by the size of the place it stands in. */
 export const HALL_SCALE: Record<SettlementKind, number> = { hamlet: 0.5, village: 1, town: 2, city: 3, capital: 4 };
@@ -67,8 +89,9 @@ export const roleFor = (fac: { kind: FactionKind; trade?: GuildTrade | undefined
 
 /** How many of a role a hall in this place holds. */
 export function hallCap(realm: Realm, site: string, r: RosterRole): number {
-  const kind = realm.settlements[site]?.kind ?? "village";
-  return Math.max(1, Math.ceil(r.per * HALL_SCALE[kind]));
+  const s = realm.settlements[site];
+  const kind = s?.kind ?? "village";
+  return Math.max(1, Math.ceil(r.per * HALL_SCALE[kind]), r.share ? Math.ceil(r.share * (s?.population ?? 0)) : 0);
 }
 
 /** Townsfolk of a place sworn to a faction in a role: the rows, by role id. */

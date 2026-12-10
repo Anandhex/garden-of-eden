@@ -1,4 +1,5 @@
 import { boardJobsCardSections } from "./boardjobs.js";
+import { belongingShare } from "../game/society/belonging.js";
 import { pastsCardSections } from "./pasts.js";
 import { holyDay, lawsAgainstFaith } from "../game/faith/life.js";
 import type { AdminCard, AdminSection } from "@garden-of-eden/shared";
@@ -221,6 +222,28 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
     sections.push({
       title: `Finds and new places (N63): ${Object.keys(ex.finds).length} found, ${Object.values(ex.finds).filter((f) => f.hamlet).length} settled`,
       rows: Object.values(ex.finds).reverse().slice(0, 25).map((f): Row => [placeName(f.near), `${FIND_WORDS[f.kind]}, day ${f.day}, by ${f.foundBy}${f.claimedBy ? `; claimed day ${f.claimed}` : ""}${f.road ? `; road ${f.road.done !== undefined ? `done day ${f.road.done}` : `begun day ${f.road.start}`}` : ""}${f.hamlet ? `; ${placeName(f.hamlet)} founded` : ""}${f.player ? " (the player's find)" : ""}`, `place:${f.hamlet ?? f.near}`]),
+    });
+  }
+  if (ex && ex.expeditions.length > 0) {
+    const st = realm.stats;
+    sections.push({
+      title: `Expeditions (N63): ${st.expeditions ?? 0} set out, ${ex.expeditions.filter((e) => !e.done).length} out now`,
+      rows: [
+        ["By who went", `hunters ${st.expeditions_hunters ?? 0}, adventurers ${st.expeditions_adventurers ?? 0}, venturers ${st.expeditions_venturers ?? 0}, prospectors ${st.expeditions_prospectors ?? 0}; ${st.finds ?? 0} finds`] as Row,
+        ...[...ex.expeditions].reverse().slice(0, 20).map((e): Row => [placeName(e.site), `${e.why}${e.guild ? ` of ${realm.factions[e.guild]?.name ?? e.guild}` : ""}, day ${e.set}–${e.back}${e.by?.length ? `: ${e.by.map((id) => nameOf(ctx, id)).join(", ")}` : ""}${e.done ? (e.found ? `; found ${FIND_WORDS[ex.finds[e.found]?.kind ?? "ruin"]}` : "; found nothing") : "; out"}`, e.by?.[0] ? (refOf(ctx, e.by[0]) ?? `place:${e.site}`) : `place:${e.site}`]),
+      ],
+    });
+  }
+  if (store) {
+    const b = belongingShare(realm, store, day);
+    sections.push({
+      title: `Who belongs to a trade body: ${Math.round(b.towns.share * 100)}% of working townsfolk, ${Math.round(b.villages.share * 100)}% in villages`,
+      rows: [
+        ["Towns, cities, capitals", `${b.towns.working} working grown, ${Math.round(b.towns.share * 100)}% sworn to a guild or association`] as Row,
+        ["Villages and hamlets", `${b.villages.working} working grown, ${Math.round(b.villages.share * 100)}% sworn`] as Row,
+        ["By trade, in towns", Object.entries(b.byJob).sort(([x], [y]) => x.localeCompare(y)).map(([j, v]) => `${j} ${Math.round(v * 100)}%`).join(", ")] as Row,
+        ...Object.values(realm.factions).filter((f) => f.custom && f.dissolved === undefined).sort((x, y) => x.id.localeCompare(y.id)).map((f): Row => [f.name, `${f.trade} of ${realm.kingdoms[realm.settlements[f.seat ?? ""]?.kingdom ?? ""]?.name ?? "no kingdom"}: halls in ${[...new Set([f.seat, ...f.branches])].filter(Boolean).map((s) => placeName(s!)).join(", ")}; ${f.rows ?? 0} sworn townsfolk`, `place:${f.seat ?? ""}`]),
+      ],
     });
   }
   if (ex?.breakaways?.length) sections.push({ title: `Hamlets broken away (N63): ${ex.breakaways.length}`, rows: ex.breakaways.map((b): Row => [placeName(b.site), `day ${b.day} from ${placeName(b.from)}, led by ${nameOf(ctx, b.head)}: ${b.why}${realm.settlements[b.site]?.kingdom ? `; now of ${realm.kingdoms[realm.settlements[b.site]!.kingdom!]?.name}` : ""}`, `place:${b.site}`]) });

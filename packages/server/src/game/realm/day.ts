@@ -6,6 +6,7 @@ import { raidsDay, warsDay } from "./diplomacy.js";
 import { economyDay } from "./economy.js";
 import { careRealmDay } from "../upkeep/day.js";
 import { factionsDay } from "./factions.js";
+import { customaryDay } from "../roles/customary.js";
 import { proclaimDay } from "./laws.js";
 import { ageFigures, titled } from "./figures.js";
 import { roadDataOf } from "../road/generateRoads.js";
@@ -57,6 +58,8 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     timed("realm.offices", () => officesDay(realm, day, opts.store, opts.live));
     if (isTaxDay(day)) timed("realm.taxes", () => taxDay(realm, day, rng("taxes")));
     timed("realm.factions", () => factionsDay(realm, day, rng("factions"), opts.store));
+    // Each trade's own body and its halls, where a place has none (the user's ask of 2026-12-10).
+    timed("realm.customary", () => customaryDay(realm, day));
     timed("realm.director", () => directorDay(realm, day, rng("director")));
     // New laws read out in the squares on market day (N74).
     proclaimDay(realm, day);

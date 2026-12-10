@@ -1,6 +1,6 @@
 import type { WorldStore } from "../db.js";
 import { feelings } from "../chatter/rel.js";
-import { streamFor, type Rng } from "../dice.js";
+import { streamFor, unitFor, type Rng } from "../dice.js";
 import { ageFrom } from "../people/rules.js";
 import { traitsOfRow } from "../people/traits.js";
 import { join, leave } from "../realm/factions.js";
@@ -13,7 +13,7 @@ import { perDay } from "../weather.js";
 import { speciesOf } from "../../world/species.js";
 import { memberCount, minMembers } from "./members.js";
 import { recruiterSkill } from "./posts.js";
-import { hallCap, hasRoster, holdersAt, roleFor } from "../roles/rosters.js";
+import { CUSTOM_TRADES, hallCap, hasRoster, holdersAt, roleFor } from "../roles/rosters.js";
 import { joiningRenown } from "./prestige.js";
 import { addRowRenown, reputeOf } from "./repute.js";
 
@@ -35,21 +35,35 @@ export const FIGURE_DUES = 20;
 /** Copper a townsperson member brings in a day at the usual dues. */
 export const ROW_DUES = 0.6;
 
+/** How often a year a trade's own body asks each townsperson of its trade who is not sworn (customary.ts). */
+export const CUSTOM_ASKED_YEARLY = 1.5;
+/** What the custom of the trade adds to an unsworn townsperson's will to join its own body: working outside it costs custom and help. */
+export const CUSTOM_PULL = 0.2;
+/** The share of townsfolk who go their own way and keep out of their trade's body unless its drive wins them (2026-12-10). */
+export const OWN_WAY = 0.2;
+/** Does this townsperson go their own way (fixed for life, by their id)? */
+export const ownWay = (seed: number, id: string): boolean => unitFor(seed, "own-way", id) < OWN_WAY;
+const isCustom = (snap: { kind: FactionKind; trade?: GuildTrade | undefined }): boolean => (snap.kind === "guild" || snap.kind === "association") && !!snap.trade && CUSTOM_TRADES.has(snap.trade);
+
 /** Townsfolk jobs that suit each trade and kind. */
-const TRADE_JOBS: Record<GuildTrade, readonly string[]> = {
+export const TRADE_JOBS: Record<GuildTrade, readonly string[]> = {
   // Guards serve the watch (N73: game/roles/watch.ts), not a guild.
   adventurers: ["adventurer", "hunter", "sellsword"],
-  merchants: ["merchant", "stallholder"],
+  merchants: ["merchant", "stallholder", "innkeeper", "courier"],
   smiths: ["smith"],
   thieves: ["beggar", "labourer", "porter"],
   farmers: ["farmer"],
   healers: ["priest", "acolyte"],
-  hunters: ["hunter"],
+  hunters: ["hunter", "herbalist", "fisher"],
+  // The crafts (N40's trades but the forge) and the hands who carry, wash, serve and dig (the user's ask of 2026-12-10: most working
+  // townsfolk belong to a trade body).
+  crafts: ["baker", "weaver", "carpenter", "cobbler", "tailor", "potter", "apprentice"],
+  labourers: ["labourer", "porter", "washer", "server", "miner"],
   // A mages' guild takes the gifted, not a trade's hands: its own day finds and swears them (game/magic/guild.ts).
   mages: [],
 };
 const KIND_JOBS: Partial<Record<FactionKind, readonly string[]>> = { order: ["knight", "guard", "noble"], cult: ["acolyte", "priest", "beggar", "labourer"] };
-const TRADE_ROLES: Record<GuildTrade, Role[]> = { adventurers: ["adventurer", "hunter"], merchants: ["merchant"], smiths: ["smith"], thieves: ["bandit"], farmers: ["farmer"], healers: ["priest"], hunters: ["hunter"], mages: [] };
+const TRADE_ROLES: Record<GuildTrade, Role[]> = { adventurers: ["adventurer", "hunter"], merchants: ["merchant"], smiths: ["smith"], thieves: ["bandit"], farmers: ["farmer"], healers: ["priest"], hunters: ["hunter"], mages: [], crafts: ["apprentice"], labourers: ["miner", "carter"] };
 const HEADS: ReadonlySet<Role> = new Set(["ruler", "lord", "mayor", "village head", "elder"]);
 
 /** Does a townsperson's work suit the faction? */
@@ -178,9 +192,11 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
   if (snap.kind === "gang") return [];
   const rng = streamFor(realm.seed, "recruit-rows", facId, site, day);
   const x = perDay(snap.perYear);
-  const tries = Math.floor(x) + (rng() < x - Math.floor(x) ? 1 : 0);
+  let tries = Math.floor(x) + (rng() < x - Math.floor(x) ? 1 : 0);
   const joined: string[] = [];
-  if (tries === 0) return joined;
+  // A trade's own body (customary.ts) asks everyone of its trade in time, not a handful a year: it is the custom of the trade to be sworn.
+  const custom = isCustom(snap);
+  if (tries === 0 && !custom) return joined;
   const all = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
   // N73: only into an open place on the hall's roster (a guild of a trade); the rest as before. The hall's places are counted once and
   // kept up as people join (`opening` counts them afresh each time: over every row of a big town, that was most of a realm's day).
@@ -192,13 +208,20 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
     return !!role && (held.get(role.id) ?? 0) < hallCap(realm, site, role);
   };
   const pool = all.filter((r) => r.faction !== facId && !r.figure && !r.persona && !r.away && !r.captive && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge && rowSuits(snap, r) && open(r.job));
+  const asked = tries;
+  if (custom) {
+    const c = pool.length * perDay(CUSTOM_ASKED_YEARLY);
+    tries += Math.floor(c) + (rng() < c - Math.floor(c) ? 1 : 0);
+  }
   for (let t = 0; t < tries && pool.length > 0; t++) {
     const r = pool.splice(Math.floor(rng() * pool.length), 1)[0]!;
+    // Some go their own way and are not swayed by custom: only the body's own drive (its handful of tries a year) asks them.
+    if (t >= asked && ownWay(realm.seed, r.id)) continue;
     const cur = r.faction ? store.people.siteDay<{ factions?: Record<string, FactionDay> }>(site, day)?.factions?.[r.faction] : undefined;
     const traits = traitsOfRow(r);
     const rel = snap.leader ? store.social.rel(r.id, snap.leader) : null;
     const regard = rel ? (feelings(rel, day).trust + feelings(rel, day).respect - feelings(rel, day).fear / 2) / 250 : 0;
-    const score = snap.offer + 0.3 + 0.2 * traits.ambition + 0.3 * regard - (cur ? cur.offer + 0.2 + 0.3 * traits.loyalty : r.faction ? 0.2 + 0.3 * traits.loyalty : 0);
+    const score = snap.offer + 0.3 + 0.2 * traits.ambition + 0.3 * regard + (custom && !r.faction ? CUSTOM_PULL : 0) - (cur ? cur.offer + 0.2 + 0.3 * traits.loyalty : r.faction ? 0.2 + 0.3 * traits.loyalty : 0);
     if (score + 0.3 * rng() <= 0.6) continue;
     // The faction's count follows on the realm's next day (`countRows`): a place's day changes its rows, not the realm's numbers.
     if (!open(r.job)) continue;
