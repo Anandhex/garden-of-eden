@@ -1,0 +1,57 @@
+{
+  "id": "skeleton",
+  "name": "skeleton",
+  "species": "skeleton",
+  "tier": "F",
+  "potential": [
+    "F",
+    "D"
+  ],
+  "ageRange": [
+    1,
+    200
+  ],
+  "stats": {
+    "maxHp": 20,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 10,
+      "agility": 10,
+      "endurance": 12,
+      "intelligence": 1,
+      "willpower": 20,
+      "charisma": 1,
+      "perception": 8,
+      "luck": 5
+    }
+  },
+  "skills": {
+    "one_handed": 2
+  },
+  "attack": {
+    "name": "rusted blade",
+    "die": 6,
+    "skill": "one_handed"
+  },
+  "fleeAt": 0.0,
+  "loot": [
+    {
+      "item": "old bones",
+      "qty": 1,
+      "chance": 1.0
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a dry clatter of bones*"
+    ],
+    "attack": [
+      "*rattles forward, blade raised*"
+    ],
+    "hurt": [
+      "*bones crack*"
+    ],
+    "flee": []
+  },
+  "aggressive": true
+}

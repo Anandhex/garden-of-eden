@@ -1,0 +1,29 @@
+{
+  "id": "salmon",
+  "name": "salmon",
+  "plural": "salmon",
+  "group": "fish",
+  "tracked": "water",
+  "stock": "fish",
+  "terrains": {
+    "hills": 0.6,
+    "valley": 0.8,
+    "forest": 0.6,
+    "coast": 0.5
+  },
+  "waters": [
+    "river"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 3,
+  "size": [
+    5,
+    40
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "salmon"
+  ],
+  "lore": ""
+}

@@ -1,0 +1,68 @@
+{
+  "id": "wight",
+  "name": "wight",
+  "species": "wight",
+  "tier": "D",
+  "potential": [
+    "D",
+    "B"
+  ],
+  "ageRange": [
+    1,
+    400
+  ],
+  "stats": {
+    "maxHp": 55,
+    "maxMp": 20,
+    "attributes": {
+      "strength": 15,
+      "agility": 12,
+      "endurance": 15,
+      "intelligence": 10,
+      "willpower": 18,
+      "charisma": 6,
+      "perception": 13,
+      "luck": 8
+    }
+  },
+  "skills": {
+    "one_handed": 4,
+    "evasion": 2
+  },
+  "attack": {
+    "name": "barrow blade",
+    "die": 10,
+    "skill": "one_handed"
+  },
+  "fleeAt": 0.0,
+  "loot": [
+    {
+      "item": "old bones",
+      "qty": 1,
+      "chance": 1.0
+    },
+    {
+      "item": "grave dust",
+      "qty": 2,
+      "chance": 0.8
+    },
+    {
+      "item": "barrow gold",
+      "qty": 1,
+      "chance": 0.5
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a cold that settles on the barrow*"
+    ],
+    "attack": [
+      "*a hollow voice speaks a name, and the blade falls*"
+    ],
+    "hurt": [
+      "*a hiss like wind through a crack*"
+    ],
+    "flee": []
+  },
+  "aggressive": true
+}

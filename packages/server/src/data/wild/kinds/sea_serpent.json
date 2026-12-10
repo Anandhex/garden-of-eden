@@ -1,0 +1,28 @@
+{
+  "id": "sea_serpent",
+  "name": "sea serpent",
+  "plural": "sea serpents",
+  "group": "serpent",
+  "tracked": "band",
+  "species": "sea_serpent",
+  "creature": "sea_serpent",
+  "terrains": {
+    "coast": 1
+  },
+  "needs": [
+    "coast"
+  ],
+  "avoidsPeople": 0.3,
+  "perCell": 0.02,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "C",
+  "realmMax": 3,
+  "raids": true,
+  "products": [
+    "serpent scale"
+  ],
+  "lore": ""
+}

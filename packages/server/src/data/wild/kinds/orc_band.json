@@ -1,0 +1,32 @@
+{
+  "id": "orc_band",
+  "name": "orc warband",
+  "plural": "orc warbands",
+  "group": "monster",
+  "tracked": "band",
+  "species": "orc",
+  "creature": "orc",
+  "terrains": {
+    "hills": 1,
+    "plains": 0.8,
+    "forest": 0.6,
+    "marsh": 0.3,
+    "valley": 0.4
+  },
+  "avoidsPeople": 0.2,
+  "perCell": 0.07,
+  "size": [
+    4,
+    10
+  ],
+  "tier": "E",
+  "raids": true,
+  "source": "orc",
+  "roles": {
+    "shaman": 0.6
+  },
+  "products": [
+    "orc tusk"
+  ],
+  "lore": "outcasts and raiders who answer to no crown"
+}

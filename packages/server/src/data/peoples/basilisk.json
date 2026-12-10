@@ -1,0 +1,31 @@
+{
+  "id": "basilisk",
+  "name": "a basilisk",
+  "body": {
+    "size": "medium",
+    "strength": 14,
+    "toughness": 16,
+    "adultAge": 3,
+    "elderAge": 60,
+    "maxAge": 120,
+    "maxTier": "B",
+    "learnRate": 1.0
+  },
+  "mind": "beast",
+  "cleverShare": 0.0,
+  "living": "wild",
+  "habitat": [
+    "hills",
+    "plains"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.7,
+    "greed": 0.1,
+    "sociability": 0.0,
+    "xenophobia": 1.0
+  },
+  "creature": "basilisk",
+  "sizeClass": 1,
+  "stances": {}
+}

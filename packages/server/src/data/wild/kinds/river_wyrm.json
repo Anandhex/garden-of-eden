@@ -1,0 +1,30 @@
+{
+  "id": "river_wyrm",
+  "name": "river wyrm",
+  "plural": "river wyrms",
+  "group": "serpent",
+  "tracked": "band",
+  "species": "river_wyrm",
+  "creature": "river_wyrm",
+  "terrains": {
+    "valley": 0.8,
+    "marsh": 1,
+    "forest": 0.6
+  },
+  "needs": [
+    "river"
+  ],
+  "avoidsPeople": 0.7,
+  "perCell": 0.02,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "D",
+  "realmMax": 6,
+  "raids": true,
+  "products": [
+    "serpent scale"
+  ],
+  "lore": "old enough to remember the river before the bridges"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "lynx",
+  "name": "lynx",
+  "plural": "lynxes",
+  "group": "predator",
+  "tracked": "band",
+  "species": "lynx",
+  "creature": "lynx",
+  "terrains": {
+    "forest": 1,
+    "hills": 0.8
+  },
+  "avoidsPeople": 0.8,
+  "perCell": 0.15,
+  "size": [
+    1,
+    2
+  ],
+  "tier": "F",
+  "raids": false,
+  "products": [
+    "lynx pelt"
+  ],
+  "lore": ""
+}

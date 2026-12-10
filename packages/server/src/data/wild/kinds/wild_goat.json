@@ -1,0 +1,27 @@
+{
+  "id": "wild_goat",
+  "name": "wild goat",
+  "plural": "wild goats",
+  "group": "game",
+  "tracked": "herd",
+  "species": "goat",
+  "creature": "goat",
+  "stock": "deer",
+  "terrains": {
+    "hills": 1,
+    "coast": 0.3
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.4,
+  "size": [
+    3,
+    12
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "goat hide",
+    "goat meat"
+  ],
+  "lore": ""
+}

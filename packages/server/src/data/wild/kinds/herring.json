@@ -1,0 +1,26 @@
+{
+  "id": "herring",
+  "name": "herring",
+  "plural": "herring",
+  "group": "fish",
+  "tracked": "water",
+  "stock": "fish",
+  "terrains": {
+    "coast": 1
+  },
+  "waters": [
+    "coast"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 10,
+  "size": [
+    50,
+    300
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "herring"
+  ],
+  "lore": ""
+}

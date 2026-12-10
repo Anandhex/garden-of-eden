@@ -1,0 +1,23 @@
+{
+  "id": "wisp",
+  "name": "will-o'-the-wisp",
+  "plural": "will-o'-the-wisps",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "wisp",
+  "creature": "wisp",
+  "terrains": {
+    "marsh": 1
+  },
+  "avoidsPeople": 0.5,
+  "perCell": 0.06,
+  "size": [
+    1,
+    3
+  ],
+  "tier": "E",
+  "realmMax": 12,
+  "raids": false,
+  "products": [],
+  "lore": ""
+}

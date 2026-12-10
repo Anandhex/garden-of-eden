@@ -1,0 +1,28 @@
+{
+  "id": "unicorn",
+  "name": "unicorn",
+  "plural": "unicorns",
+  "group": "mystical",
+  "tracked": "band",
+  "species": "unicorn",
+  "creature": "unicorn",
+  "terrains": {
+    "forest": 1
+  },
+  "needs": [
+    "oldwood"
+  ],
+  "avoidsPeople": 1.0,
+  "perCell": 0.03,
+  "size": [
+    1,
+    1
+  ],
+  "tier": "C",
+  "realmMax": 3,
+  "raids": false,
+  "products": [
+    "unicorn horn"
+  ],
+  "lore": "seen only in the oldest woods, by few"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "rabbit",
+  "name": "rabbit",
+  "plural": "rabbits",
+  "group": "game",
+  "tracked": "herd",
+  "species": "hare",
+  "stock": "small_game",
+  "terrains": {
+    "plains": 1,
+    "valley": 1,
+    "coast": 0.7,
+    "hills": 0.6,
+    "forest": 0.4,
+    "marsh": 0.2
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 2.0,
+  "size": [
+    6,
+    30
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "rabbit pelt"
+  ],
+  "lore": ""
+}

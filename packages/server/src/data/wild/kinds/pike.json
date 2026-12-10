@@ -1,0 +1,30 @@
+{
+  "id": "pike",
+  "name": "pike",
+  "plural": "pike",
+  "group": "fish",
+  "tracked": "water",
+  "stock": "fish",
+  "terrains": {
+    "marsh": 1,
+    "valley": 0.8,
+    "plains": 0.7,
+    "forest": 0.5
+  },
+  "waters": [
+    "lake",
+    "river"
+  ],
+  "avoidsPeople": 0.0,
+  "perCell": 3,
+  "size": [
+    3,
+    20
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "pike"
+  ],
+  "lore": ""
+}

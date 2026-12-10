@@ -1,0 +1,25 @@
+{
+  "id": "partridge",
+  "name": "partridge",
+  "plural": "partridges",
+  "group": "game",
+  "tracked": "herd",
+  "stock": "small_game",
+  "terrains": {
+    "plains": 1,
+    "valley": 0.7,
+    "hills": 0.5
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.2,
+  "size": [
+    5,
+    15
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "partridge meat"
+  ],
+  "lore": ""
+}

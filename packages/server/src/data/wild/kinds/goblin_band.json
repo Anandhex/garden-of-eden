@@ -1,0 +1,30 @@
+{
+  "id": "goblin_band",
+  "name": "goblin warband",
+  "plural": "goblin warbands",
+  "group": "monster",
+  "tracked": "band",
+  "species": "goblin",
+  "creature": "goblin",
+  "terrains": {
+    "hills": 1,
+    "forest": 0.6,
+    "marsh": 0.4,
+    "valley": 0.3
+  },
+  "avoidsPeople": 0.2,
+  "perCell": 0.12,
+  "size": [
+    4,
+    12
+  ],
+  "tier": "F",
+  "raids": true,
+  "source": "goblin",
+  "roles": {
+    "shaman": 0.5,
+    "chief": "hobgoblin"
+  },
+  "products": [],
+  "lore": "sent out from the warrens when the warren grows hungry"
+}

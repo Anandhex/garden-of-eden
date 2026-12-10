@@ -1,0 +1,62 @@
+{
+  "id": "lynx",
+  "name": "lynx",
+  "species": "lynx",
+  "tier": "F",
+  "potential": [
+    "F",
+    "E"
+  ],
+  "ageRange": [
+    1,
+    12
+  ],
+  "stats": {
+    "maxHp": 16,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 9,
+      "agility": 17,
+      "endurance": 9,
+      "intelligence": 3,
+      "willpower": 10,
+      "charisma": 4,
+      "perception": 17,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 2,
+    "evasion": 3,
+    "sneak": 4,
+    "hunting": 3
+  },
+  "attack": {
+    "name": "claws",
+    "die": 6,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.5,
+  "loot": [
+    {
+      "item": "lynx pelt",
+      "qty": 1,
+      "chance": 0.8
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a pair of yellow eyes in the branches*"
+    ],
+    "attack": [
+      "*drops from a branch, claws out*"
+    ],
+    "hurt": [
+      "*spits and hisses*"
+    ],
+    "flee": [
+      "*vanishes up a tree*"
+    ]
+  },
+  "aggressive": false
+}

@@ -1,0 +1,65 @@
+{
+  "id": "ghoul",
+  "name": "ghoul",
+  "species": "ghoul",
+  "tier": "E",
+  "potential": [
+    "E",
+    "D"
+  ],
+  "ageRange": [
+    1,
+    150
+  ],
+  "stats": {
+    "maxHp": 28,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 13,
+      "agility": 13,
+      "endurance": 12,
+      "intelligence": 2,
+      "willpower": 14,
+      "charisma": 1,
+      "perception": 12,
+      "luck": 6
+    }
+  },
+  "skills": {
+    "unarmed": 3,
+    "sneak": 2
+  },
+  "attack": {
+    "name": "claws",
+    "die": 7,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.1,
+  "loot": [
+    {
+      "item": "old bones",
+      "qty": 1,
+      "chance": 0.6
+    },
+    {
+      "item": "grave dust",
+      "qty": 1,
+      "chance": 0.5
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a wet snuffling among the graves*"
+    ],
+    "attack": [
+      "*lunges, jaws wide*"
+    ],
+    "hurt": [
+      "*shrieks*"
+    ],
+    "flee": [
+      "*scuttles back into the dark*"
+    ]
+  },
+  "aggressive": true
+}

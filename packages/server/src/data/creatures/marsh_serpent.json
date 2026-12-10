@@ -1,0 +1,60 @@
+{
+  "id": "marsh_serpent",
+  "name": "marsh serpent",
+  "species": "marsh_serpent",
+  "tier": "E",
+  "potential": [
+    "E",
+    "C"
+  ],
+  "ageRange": [
+    3,
+    50
+  ],
+  "stats": {
+    "maxHp": 45,
+    "maxMp": 0,
+    "attributes": {
+      "strength": 16,
+      "agility": 12,
+      "endurance": 14,
+      "intelligence": 2,
+      "willpower": 12,
+      "charisma": 2,
+      "perception": 13,
+      "luck": 10
+    }
+  },
+  "skills": {
+    "unarmed": 3,
+    "sneak": 4
+  },
+  "attack": {
+    "name": "crushing coils",
+    "die": 9,
+    "skill": "unarmed"
+  },
+  "fleeAt": 0.3,
+  "loot": [
+    {
+      "item": "serpent scale",
+      "qty": 2,
+      "chance": 0.9
+    }
+  ],
+  "barks": {
+    "idle": [
+      "*a long ripple through the reeds*"
+    ],
+    "attack": [
+      "*strikes from the water*"
+    ],
+    "hurt": [
+      "*hisses*"
+    ],
+    "flee": [
+      "*sinks into the black water*"
+    ]
+  },
+  "aggressive": true
+}

@@ -1,0 +1,30 @@
+{
+  "id": "fox",
+  "name": "fox",
+  "plural": "foxes",
+  "group": "predator",
+  "tracked": "herd",
+  "species": "fox",
+  "creature": "fox",
+  "stock": "foxes",
+  "terrains": {
+    "forest": 1,
+    "valley": 0.8,
+    "plains": 0.8,
+    "hills": 0.7,
+    "coast": 0.5,
+    "marsh": 0.5
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.4,
+  "size": [
+    1,
+    4
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "fox pelt"
+  ],
+  "lore": ""
+}

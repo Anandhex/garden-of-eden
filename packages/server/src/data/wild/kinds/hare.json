@@ -1,0 +1,30 @@
+{
+  "id": "hare",
+  "name": "hare",
+  "plural": "hares",
+  "group": "game",
+  "tracked": "herd",
+  "species": "hare",
+  "creature": "hare",
+  "stock": "small_game",
+  "terrains": {
+    "plains": 1,
+    "valley": 0.8,
+    "hills": 0.6,
+    "coast": 0.5,
+    "forest": 0.3,
+    "marsh": 0.3
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 2.0,
+  "size": [
+    4,
+    20
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "hare meat"
+  ],
+  "lore": ""
+}

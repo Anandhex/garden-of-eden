@@ -1,0 +1,25 @@
+{
+  "id": "pheasant",
+  "name": "pheasant",
+  "plural": "pheasants",
+  "group": "game",
+  "tracked": "herd",
+  "stock": "small_game",
+  "terrains": {
+    "forest": 0.8,
+    "valley": 1,
+    "plains": 0.5
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.0,
+  "size": [
+    4,
+    12
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "pheasant meat"
+  ],
+  "lore": ""
+}

@@ -1,0 +1,37 @@
+{
+  "id": "dryad",
+  "name": "a dryad",
+  "body": {
+    "size": "medium",
+    "strength": 8,
+    "toughness": 12,
+    "adultAge": 20,
+    "elderAge": 300,
+    "maxAge": 800,
+    "maxTier": "A",
+    "learnRate": 1.0
+  },
+  "mind": "cunning",
+  "cleverShare": 1.0,
+  "living": "wild",
+  "habitat": [
+    "forest"
+  ],
+  "climate": "any",
+  "temperament": {
+    "aggression": 0.3,
+    "greed": 0.0,
+    "sociability": 0.4,
+    "xenophobia": 0.8
+  },
+  "culture": "forest",
+  "creature": "dryad",
+  "sizeClass": 1,
+  "names": [
+    "Hazelle",
+    "Ashra",
+    "Rowanne",
+    "Alderwyn"
+  ],
+  "stances": {}
+}
