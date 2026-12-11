@@ -371,6 +371,65 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "lifecourse": {
+                      "type": "object",
+                      "properties": {
+                        "wreaths": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "newborn": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "benches": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "almshouse": {
+                          "type": "object",
+                          "properties": {
+                            "queue": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "queue"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "council": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "street": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "wreaths",
+                        "newborn",
+                        "benches"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -955,6 +1014,12 @@
                           },
                           "culture": {
                             "type": "string"
+                          },
+                          "life": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [

@@ -20,6 +20,7 @@ import { officersSiteDay, type Officer } from "./commands.js";
 import { front } from "../realm/diplomacy.js";
 import { ransomTerms, tryRansom, warGravesSiteDay, type PrisonerData } from "./aftermath.js";
 import { campFeverRealmDay, feverGoesHome } from "./fever.js";
+import { harvestHold } from "../lifecourse/state.js";
 import { campFever, dieOfFever, grantPension, hireMercenaries, lootField, memorialsSiteDay, mercenariesSiteDay, payDay, pensionsSiteDay, WAGE } from "./pay.js";
 
 /**
@@ -166,7 +167,8 @@ export function soldiersSiteDay(
   const site = step.site;
   const armies = peekArmies(realm);
   // ---- Levies ----
-  for (const a of armies.filter((x) => x.status !== "disbanded" && (x.levy[site] ?? 0) > (x.raised[site] ?? 0))) {
+  // The campaigning season (N93 W2): a place that has already sent its levy is not called again while the harvest is in.
+  for (const a of armies.filter((x) => x.status !== "disbanded" && (x.levy[site] ?? 0) > (x.raised[site] ?? 0) && !(harvestHold(day) && x.raised[site] !== undefined))) {
     const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive);
     const k = realm.settlements[site]?.kingdom ? realm.kingdoms[realm.settlements[site]!.kingdom!] : undefined;
     const homes = new Map<number | null, number>();

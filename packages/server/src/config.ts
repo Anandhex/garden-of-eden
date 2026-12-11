@@ -199,6 +199,10 @@ export const config = {
     heartbeats: (process.env.HEARTBEATS ?? "on") !== "off",
     /** The living economy (N94, game/trade/): prices from supply and demand, loads on the roads, merchants, mills, wages, riots. TRADE=off. */
     trade: (process.env.TRADE ?? "on") !== "off",
+    /** A whole life (N93, game/lifecourse/): mourning, wounds, bynames, orphans, wills, the old, the poor, graves, rites, period child deaths. LIFECOURSE=off. */
+    lifecourse: (process.env.LIFECOURSE ?? "on") !== "off",
+    /** The campaigning season (N93 W2): levies home for the harvest, none raised again till spring. CAMPAIGN_SEASON=off. */
+    campaignSeason: (process.env.CAMPAIGN_SEASON ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",
