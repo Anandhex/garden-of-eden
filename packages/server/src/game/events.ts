@@ -284,6 +284,26 @@ export const EVENT_KINDS = [
   "tax-revolt",
   "poached",
   "guild-burial",
+  // Inner life (N98): coping with strain, a habit taken or beaten, a mind turned, odd acts of the mad, friends made, sworn and broken, a
+  // household moving for a reason, an oath sworn, kept or broken, faith found or lost or changed, a neighbours' quarrel, envy, forbidden
+  // lovers meeting, eloping, disowned or given their way.
+  "strain",
+  "habit",
+  "habit-beaten",
+  "madness",
+  "mad-act",
+  "friendship",
+  "friendship-broken",
+  "moved-for-reason",
+  "oath",
+  "oath-kept",
+  "oath-broken",
+  "faith-changed",
+  "quarrel",
+  "envy",
+  "secret-love",
+  "elopement",
+  "disowned",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
