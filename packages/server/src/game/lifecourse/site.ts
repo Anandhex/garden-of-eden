@@ -101,7 +101,7 @@ export function lifecourseSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "d
     // ---- F1 the dead's young children ----
     for (const c of kids) {
       const child = here(c.id);
-      if (!child || !isChild(child, day)) continue;
+      if (!child || !isChild(child, day) || life.fostered[child.id]?.day === day || placeLife(realm, site).street.includes(child.id)) continue;
       const other = [child.mother, child.father].filter((p) => p && p !== dead.id).map((p) => here(p));
       if (other.some((p) => p !== null)) continue;
       foster(ctx, child, site, day);

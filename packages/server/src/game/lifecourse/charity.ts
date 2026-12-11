@@ -1,5 +1,4 @@
 import type { PersonRow } from "../../store/peopleStore.js";
-import { siteMap } from "../../web/sites.js";
 import type { WorldStore } from "../db.js";
 import { adjustRel } from "../chatter/rel.js";
 import { config } from "../../config.js";
@@ -36,7 +35,7 @@ export function charityWeek(realm: Realm, store: WorldStore, site: string, rows:
     poor.set(id, { id, name: r.name, why: "a street child" });
   }
   pl.poor = [...poor.values()].slice(0, LIFE.maxPoorShown);
-  pl.almshouse = siteMap(s, "village", realm).buildings.some((b) => b.kind === "temple");
+  pl.almshouse = (s.buildings.temple ?? 0) > 0;
   pl.alms = 0;
   if (pl.poor.length === 0) return;
   // The almshouse's soup.

@@ -57,7 +57,8 @@ export function lifecourseDay(realm: Realm, store: WorldStore, day: number): voi
     timed("lifecourse.season", () => seasonWeek(realm, store, s.id, rows, day));
   }
   if (day % 7 === 0) {
-    capMap(l.mourn, LIFE.maxMourning, (m) => m.until);
+    // Only mourning that is over is struck off (the step reads it by its days, so a live one must never be dropped: N25.9).
+    for (const [id, m] of Object.entries(l.mourn)) if (m.until <= day && (m.widowUntil ?? 0) <= day) delete l.mourn[id];
     capMap(l.wounds, LIFE.maxWounded, () => 0);
     capMap(l.fostered, 2000, (f) => f.day);
     capMap(l.vets, 2000, (v) => v.since);
