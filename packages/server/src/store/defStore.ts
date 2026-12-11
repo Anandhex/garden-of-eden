@@ -17,6 +17,9 @@ export interface DefRow {
   data: string;
 }
 
+/** A row the world made or changed, in SQL. */
+export const OWN = "(origin != 'base' OR rev != 0)";
+
 export interface DefChange {
   day: number;
   by: string;
@@ -62,6 +65,11 @@ export class DefStore {
   /** Every row, by type then id. */
   all(): DefRow[] {
     return this.db.prepare("SELECT type, id, rev, origin, status, parent, cause, born_day, data FROM defs ORDER BY type, id").all() as unknown as DefRow[];
+  }
+
+  /** Rows this world made or changed: what the export, snapshots and hash carry (the starting pack as it came is in every world). */
+  ownCount(): number {
+    return Number((this.db.prepare(`SELECT COUNT(*) AS n FROM defs WHERE ${OWN}`).get() as { n: number }).n);
   }
 
   count(): number {

@@ -72,6 +72,21 @@ class Catalog {
     if (this.store === store) this.bind(store);
   }
 
+  /**
+   * Make `store` the bound one if it isn't already (N95 step 4: a world's day that may make kinds reads and writes its own catalog, even
+   * where one process runs several worlds, as tests do). Two worlds that both hold only the starting pack read the same, so switching
+   * between them reads nothing again.
+   */
+  use(store: DefStore): void {
+    if (this.store === store) return;
+    const plain = (s: DefStore | null) => !s || s.ownCount() === 0;
+    if (plain(this.store) && plain(store)) {
+      this.store = store;
+      return;
+    }
+    this.bind(store);
+  }
+
   /** The active kinds of a type, by id. */
   list(type: string): Def[] {
     return [...(this.byType.get(type)?.values() ?? [])].filter((d) => d.status === "active").sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -80,6 +95,47 @@ class Catalog {
   get(type: string, id: string): Def | undefined {
     const d = this.byType.get(type)?.get(id);
     return d && d.status === "active" ? d : undefined;
+  }
+
+  /** A kind as it is, active or retired. */
+  any(type: string, id: string): Def | undefined {
+    return this.byType.get(type)?.get(id);
+  }
+
+  /** The kinds this world made or changed (not the starting pack as it came), by type then id, retired ones too. */
+  own(): Def[] {
+    const out: Def[] = [];
+    for (const t of this.types()) for (const d of this.byType.get(t)!.values()) if (d.origin !== "base" || d.rev !== 0) out.push(d);
+    return out.sort((a, b) => (a.type < b.type ? -1 : a.type > b.type ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
+  /** Every kind of a type, retired ones too. */
+  all(type: string): Def[] {
+    return [...(this.byType.get(type)?.values() ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
+  /** A kind's changes, oldest first (empty when no world is bound). */
+  history(type: string, id: string): ReturnType<DefStore["history"]> {
+    return this.store?.history(type, id) ?? [];
+  }
+
+  /**
+   * Undo a kind's last change: back to the text it had before it (a kind that was new is retired; one that was retired is active again).
+   * False when there is nothing to undo.
+   */
+  undo(type: string, id: string, day: number, by: string, why: string): boolean {
+    const old = this.byType.get(type)?.get(id);
+    const h = this.history(type, id);
+    const last = h[h.length - 1];
+    if (!old || !last) return false;
+    if (last.before === null) return this.retire(type, id, day, by, why);
+    const def: Def = { ...old, rev: old.rev + 1, status: h.length >= 2 ? (h[h.length - 2]!.status as DefStatus) : "active", text: last.before };
+    // A starting kind changed once and undone is the pack's again, so it follows the pack (and leaves the world's own) as before.
+    if (old.born === 0 && h.length === 1) def.origin = "base";
+    this.store?.write(toRow(def), { day, by, why, before: old.text });
+    this.slot(type).set(id, def);
+    this.version++;
+    return true;
   }
 
   /** Every type the catalog holds. */
@@ -128,6 +184,8 @@ export const catalog = new Catalog();
 
 /** The world's catalog from now on is its store's `defs` (null: the starting pack). */
 export const bindCatalog = (store: DefStore | null): void => catalog.bind(store);
+/** Read and write this world's own catalog from here on (bound only if another is). */
+export const useCatalog = (store: DefStore): void => catalog.use(store);
 
 /** The active entries of a type, by id, each with its JSON text (what a folder of files was). */
 export const catalogEntries = (type: string): Array<{ id: string; text: string }> => catalog.list(type).map((d) => ({ id: d.id, text: d.text }));

@@ -4,6 +4,7 @@ import { TABLES, type TableName } from "../../store/schema.js";
 import { WorldStore } from "../db.js";
 import { worldHash } from "../hash.js";
 import { bindTuning } from "../../catalog/tuning.js";
+import { bindCatalog } from "../../catalog/catalog.js";
 import { advanceWorld, type LifeOptions } from "../people/world.js";
 import type { Realm } from "../realm/types.js";
 
@@ -63,6 +64,7 @@ export function restore(snap: Snapshot, checks: Check[] = []): { realm: Realm; s
   });
   // N95: a replay runs with the world's own knobs.
   bindTuning(store.tuning);
+  bindCatalog(store.defs);
   for (const c of checks) store.sql("INSERT OR IGNORE INTO snapshots (day, hash, data) VALUES (?, ?, ?)").run(c.day, c.hash, new Uint8Array());
   return { realm: structuredClone(snap.realm), store };
 }

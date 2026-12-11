@@ -14,6 +14,9 @@ import { catalogEntries, memoCatalog } from "./catalog.js";
  *   the strength of the feeling or the trait's value. The core traits have none: the menu's own weights already read them.
  */
 
+/** Where a made kind came from (N95 step 4): the director's budgets count by kingdom and season. */
+export const FromSchema = z.object({ kingdom: z.string().nullable(), place: z.string().nullable() }).strict();
+
 /** What a kind adds to an action of the choice menu (by action id), at full strength. */
 export const PartsSchema = z.record(z.string().regex(/^[a-z_]+$/), z.number().min(-1).max(1));
 
@@ -30,6 +33,7 @@ export const EmotionDefSchema = z
     parts: PartsSchema.default({}),
     /** What it is, in a line, for /admin and the director (made kinds say where they came from). */
     about: z.string().max(200).optional(),
+    from: FromSchema.optional(),
   })
   .strict();
 export type EmotionDef = z.infer<typeof EmotionDefSchema>;
@@ -45,6 +49,7 @@ export const TraitDefSchema = z
     high: z.string().min(1).max(40),
     about: z.string().max(200),
     parts: PartsSchema.default({}),
+    from: FromSchema.optional(),
   })
   .strict();
 export type TraitDef = z.infer<typeof TraitDefSchema>;

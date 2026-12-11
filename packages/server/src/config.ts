@@ -194,6 +194,8 @@ export const config = {
     inspire: (process.env.INSPIRE ?? "on") !== "off",
     /** Rivalries between peers (N90, game/rivals/). RIVALS=off. */
     rivals: (process.env.RIVALS ?? "on") !== "off",
+    /** The director makes new kinds of feeling and trait from what happens (N95 step 4, game/invent/). INVENT=off. */
+    invent: (process.env.INVENT ?? "on") !== "off",
     /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
     pleas: (process.env.PLEAS ?? "on") !== "off",
     // Reading the world (N92, game/chronicle/): admin tools that only read, and the few small records they need kept.
