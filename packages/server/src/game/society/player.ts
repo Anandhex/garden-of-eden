@@ -1,5 +1,5 @@
 import { orderBoardJob } from "../boardjobs/faction.js";
-import { afterDig, playerCure, playerErrand, playerRescue, takeBoardJob } from "../boardjobs/player.js";
+import { afterDig, playerCure, playerErrand, playerPlea, playerRescue, takeBoardJob } from "../boardjobs/player.js";
 import { boardJobRows } from "../boardjobs/view.js";
 import type { SocietyAction, SocietyRow, SocietyView } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
@@ -657,6 +657,10 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
     }
     case "errand": {
       const r = playerErrand(ctx, p, site, day, h.actionRng());
+      return res(r.lines, r.ok, 5);
+    }
+    case "plea": {
+      const r = playerPlea(ctx, p, site, day, h.actionRng());
       return res(r.lines, r.ok, 5);
     }
     case "factionjob": {

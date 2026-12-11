@@ -15,6 +15,7 @@ import { seasonDays } from "../weather.js";
 import { doorWords, PLEA_JOB, PLEA_KIND, PLEAS, SICK_KIND, WELL_OFF, type Plea, type PleaData, type PleaStep, type SickData } from "./model.js";
 import { endPlea } from "./troubles.js";
 import { CALLS, callToArms, callsDay } from "./calls.js";
+import { hallsFromNeed } from "./halls.js";
 import { peekExplore } from "../explore/model.js";
 import { kindOf } from "../wild/roster.js";
 import { CELL_TILES, cellDistance } from "../wild/cells.js";
@@ -243,6 +244,7 @@ function answeredThisSeason(pleas: readonly Plea[], day: number): Map<string, nu
 export function answerPleas(realm: Realm, store: Store, day: number): void {
   if (!config.society.pleas) return;
   callsDay(realm, store, day);
+  hallsFromNeed(realm, store, day);
   raidedPleas(realm, store, day);
   reportsDay(realm, store, day);
   const all = store.records.list<PleaData>(PLEA_KIND);

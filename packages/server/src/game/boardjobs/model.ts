@@ -35,7 +35,7 @@ export const PARTY_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, E
 /** Board jobs the player's faction can take. */
 export const FACTION_KINDS: ReadonlySet<string> = new Set(["cull", CURE_JOB, RESCUE_JOB]);
 /** All the kinds made here. */
-export const BOARD_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, CHAMPION_JOB, ERRAND_JOB]);
+export const BOARD_KINDS: ReadonlySet<string> = new Set([CURE_JOB, RESCUE_JOB, CHAMPION_JOB, ERRAND_JOB, PLEA_JOB]);
 
 export const BOARD = {
   /** Herbs a cure job wants. */

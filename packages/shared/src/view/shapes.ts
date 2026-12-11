@@ -42,6 +42,19 @@ export const LocaleSchema = z.object({
       work: z.object({ kind: z.string(), share: z.number() }).optional(),
     })
     .optional(),
+  /**
+   * Asking for help (N81), for the view to draw: people waiting on an answer here (a knot of them at the head's door), the seriously ill
+   * (a lit window, a healer's visit), a job of theirs on the board, and a call to arms cried here (a banner in the square, the muster
+   * gathering, then gone to meet the band until `fight`).
+   */
+  help: z
+    .object({
+      asking: z.number().int(),
+      sick: z.number().int(),
+      jobs: z.number().int(),
+      call: z.object({ against: z.string(), fighters: z.number().int(), fight: z.number().int(), lord: z.string() }).optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

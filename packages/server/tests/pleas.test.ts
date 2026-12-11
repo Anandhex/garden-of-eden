@@ -14,6 +14,8 @@ import { ageOn } from "../src/game/realm/who.js";
 import { exploreOf } from "../src/game/explore/model.js";
 import { withCrowd } from "../src/game/realm/crowd.js";
 import { CALL_KIND, type CallData } from "../src/game/pleas/calls.js";
+import { hallsFromNeed } from "../src/game/pleas/halls.js";
+import { helpOf } from "../src/view/locale.js";
 import { cellOfTile } from "../src/game/wild/cells.js";
 import { tileOf } from "@garden-of-eden/shared";
 
@@ -203,6 +205,26 @@ describe("N81 calls to arms", () => {
       if (r.death === null) expect(r.away).toBeNull();
     }
     expect(realm.packs["band:call"]?.count ?? 0).toBeLessThan(10);
+  });
+});
+
+describe("N81 new halls from need, and what the view is sent", () => {
+  it("a place whose people keep asking about beasts, with no hunters' hall, gets one from the kingdom's hunters; the view sees the askers", () => {
+    const { realm, store } = world(1);
+    const hunters = Object.values(realm.factions).find((f) => f.dissolved === undefined && f.trade === "hunters" && !!f.seat && !!realm.settlements[f.seat]?.kingdom);
+    if (!hunters) return;
+    const kingdom = realm.settlements[hunters.seat!]!.kingdom;
+    const s = Object.values(realm.settlements)
+      .filter((x) => x.kingdom === kingdom && !x.abandoned && x.population >= 60)
+      .find((x) => !Object.values(realm.factions).some((f) => f.trade === "hunters" && (f.seat === x.id || f.branches.includes(x.id))))!;
+    expect(s).toBeDefined();
+    const rows = rowsAt(store, s.id).slice(0, 3);
+    for (const r of rows) openPlea(store, { trouble: "beasts", about: "deer", asker: r, site: s.id, day: 5, words: "deer in the barley", tier: "F", status: "asked", door: "head" });
+    expect(helpOf(store, s.id)?.asking).toBe(3);
+    expect(hallsFromNeed(realm, store, 6)).toBeGreaterThan(0);
+    expect(Object.values(realm.factions).some((f) => f.trade === "hunters" && f.branches.includes(s.id))).toBe(true);
+    // Not twice in a season.
+    expect(hallsFromNeed(realm, store, 7)).toBe(0);
   });
 });
 
