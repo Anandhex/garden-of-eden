@@ -268,6 +268,22 @@ export const EVENT_KINDS = [
   "war-tale",
   "elders-council",
   "home-for-harvest",
+  // Land, money and class (N97): land bought, enclosed, a family evicted, goods seized, a loan, bondage for debt, freedom bought, a rise or
+  // fall in rank, a marriage payment made or left unpaid, goods hidden from the collector, a tax revolt, a poacher caught, a guild burial
+  "enclosure",
+  "evicted",
+  "goods-seized",
+  "loan",
+  "debt-bondage",
+  "bought-freedom",
+  "rose-in-rank",
+  "fell-in-rank",
+  "dowry",
+  "dowry-unpaid",
+  "hid-goods",
+  "tax-revolt",
+  "poached",
+  "guild-burial",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
