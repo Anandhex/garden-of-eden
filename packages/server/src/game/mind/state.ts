@@ -238,11 +238,17 @@ export function strongestHabit(i: Inner | undefined, at = 0.2): { kind: HabitKin
   return best;
 }
 
-/** Friends of a person, by id. */
+/** Friends of a person, by id (for the view and the talk sheet: an index of the realm's friendships, made once a day). */
+let friendIndex: { of: Record<string, Friendship>; day: number; by: Map<string, Friendship[]> } | null = null;
 export function friendsOf(realm: Realm | null | undefined, id: string): Friendship[] {
   const m = peekMind(realm);
-  if (!m) return [];
-  return Object.values(m.friends).filter((f) => f.a === id || f.b === id);
+  if (!m || !realm) return [];
+  if (!friendIndex || friendIndex.of !== m.friends || friendIndex.day !== realm.day) {
+    const by = new Map<string, Friendship[]>();
+    for (const f of Object.values(m.friends)) for (const x of [f.a, f.b]) by.set(x, [...(by.get(x) ?? []), f]);
+    friendIndex = { of: m.friends, day: realm.day, by };
+  }
+  return friendIndex.by.get(id) ?? [];
 }
 
 /**
