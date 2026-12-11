@@ -85,6 +85,8 @@ export interface AdminMapLayer {
   armies?: Array<{ id: string; name: string; x: number; y: number; target?: { x: number; y: number }; siege: boolean }>;
   /** What the map can't show yet, for the legend. */
   missing: string[];
+  /** Liveness by place (N92 A9): how many different kinds of thing happened at each place in the last month (`kinds`), and events all told. */
+  heat?: Array<{ site: string; x: number; y: number; kinds: number; events: number }>;
 }
 
 export type ClassCounts = Partial<Record<SocialClass, number>>;
@@ -153,7 +155,29 @@ export interface AdminHealth {
   summary: string[];
 }
 
-export type AdminCardKind = "cast" | "figure" | "townsperson" | "beast" | "player" | "place" | "item" | "society" | "stories";
+export type AdminCardKind = "cast" | "figure" | "townsperson" | "beast" | "player" | "place" | "item" | "society" | "stories" | "chronicle" | "alarms" | "years" | "followed";
+
+/** A line chart on a card (N92 A3: a place's people, food, coin and care over the years). `x` are days; each series its own scale. */
+export interface AdminChart {
+  title: string;
+  x: number[];
+  series: Array<{ name: string; values: number[] }>;
+}
+
+/** One step of a cause tree (N92 A4): an event or a piece of news, and what led to it (back) or what it set off (forward). */
+export interface AdminCauseNode {
+  ref: string;
+  day: number | null;
+  text: string;
+  kind: string;
+  children: AdminCauseNode[];
+}
+
+export interface AdminCauseTree {
+  ref: string;
+  back: AdminCauseNode;
+  forward: AdminCauseNode;
+}
 
 /** A group of facts on a card. `rows` are [label, value, ref?]: a ref makes the value a link. */
 export type AdminSection = { title: string; rows: Array<[string, string, string?]> } | { title: string; unavailable: string };
@@ -189,6 +213,10 @@ export interface AdminCard {
   follow?: { site: string; id: string };
   /** On a journey (N26 Part E): where they are on the realm map now (map units), and which journey. */
   road?: { journey: string; x: number; y: number; state: string };
+  /** Charts drawn under the sections (N92 A3). */
+  charts?: AdminChart[];
+  /** Filters a feed card offers (N92 A1: kingdoms, places and kinds), as [value, label]. */
+  filters?: { kingdoms: Array<[string, string]>; places: Array<[string, string]>; kinds: string[] };
 }
 
 /** A journey on the roads, for the Roads panel (N26 Part E). */

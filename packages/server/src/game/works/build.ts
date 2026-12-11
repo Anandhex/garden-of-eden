@@ -1,5 +1,6 @@
 import { config } from "../../config.js";
 import { timed } from "../../metrics/timing.js";
+import { registerHeartbeat } from "../chronicle/heartbeat.js";
 import type { Realm } from "../realm/types.js";
 import { dueToday } from "../liveness/common.js";
 import { buildOf, peekBuild, type Site } from "./built.js";
@@ -14,6 +15,10 @@ import { siteWeek, type SiteOpts } from "./sites.js";
  * week on its place's weekday; each place, on its weekday, weighs the works it lacks, its houses, its charter, its council's vote, its
  * drill and its inn; each road on its own weekday; beacons and fairs every day. A seventh of the realm a day, so the day stays quick.
  */
+// The chronicle's heartbeats (N92): sites finished, roads mended, improved or grown over.
+registerHeartbeat({ key: "sites", label: "Building sites finished", phase: "N95", stats: ["sites_done"], perYear: [0.5, 3000], quietDays: 96, on: () => config.society.projects });
+registerHeartbeat({ key: "roads", label: "Roads mended, improved or grown over", phase: "N95", stats: ["roads_mended", "roads_improved", "roads_decayed", "bridges_built", "bridges_lost"], perYear: [0.2, 3000], quietDays: 192, on: () => config.society.roadWear });
+
 export function buildDay(realm: Realm, day: number, opts: SiteOpts): void {
   const on = config.society.projects;
   if (!on && !config.society.roadWear) return;

@@ -12,6 +12,10 @@ import { PLEA_JOB, PLEAS, type PleaData, type SickData } from "../src/game/pleas
 import { doorsFor, openPlea } from "../src/game/pleas/troubles.js";
 import { ageOn } from "../src/game/realm/who.js";
 import { exploreOf } from "../src/game/explore/model.js";
+import { withCrowd } from "../src/game/realm/crowd.js";
+import { CALL_KIND, type CallData } from "../src/game/pleas/calls.js";
+import { hallsFromNeed } from "../src/game/pleas/halls.js";
+import { helpOf } from "../src/view/locale.js";
 import { cellOfTile } from "../src/game/wild/cells.js";
 import { tileOf } from "@garden-of-eden/shared";
 
@@ -164,6 +168,63 @@ describe("N81 seen and reported", () => {
     // Told once: the next morning brings no second plea for the same band.
     answerPleas(realm, store, 6);
     expect(store.records.list<PleaData>("plea", (p) => p.data.about === "band:test").length).toBe(1);
+  });
+});
+
+describe("N81 calls to arms", () => {
+  it("a lord asked against a big band calls the people to arms: they leave their work, meet the band, come home or fall, and the call ends", () => {
+    const { realm, store } = world(1);
+    const { site } = family(realm, store, ["town", "village"]);
+    const s = realm.settlements[site]!;
+    const lord = realm.settlements[s.liege!]!;
+    const head = realm.figures[s.leader!]!;
+    const cx = cellOfTile(tileOf(s.pos.x));
+    const cy = cellOfTile(tileOf(s.pos.y));
+    realm.packs["band:call"] = { id: "band:call", species: "goblin", near: "", cell: `${cx}:${cy}`, kind: "goblin_band", count: 10, cap: 12, tier: "D", alpha: null, bounty: 0 };
+    lord.treasury = 100_000;
+    // Not a greedy lord, who might turn it away.
+    for (const f of [lord.leader, realm.kingdoms[lord.kingdom ?? ""]?.ruler]) if (f && realm.figures[f]) realm.figures[f]!.greed = 0.1;
+    store.records.put<PleaData>({ id: `plea:lair:band:call:${head.id}`, kind: "plea", site, a: head.id, b: null, since: 3, status: "asked", ended: null, data: { trouble: "lair", about: "band:call", words: "goblins", tier: "D", askerName: head.name, tried: ["head", "liege"], door: "liege", level: 1, asked: 3, chain: [] } });
+    const live = new Set(Object.keys(realm.settlements));
+    realm.day = 4;
+    withCrowd(realm, store, live, 4, () => answerPleas(realm, store, 4));
+    const call = store.records.list<CallData>(CALL_KIND)[0];
+    expect(call).toBeDefined();
+    expect(call!.data.raised.length).toBeGreaterThan(1);
+    // They left their work: away with the muster, hired for their term.
+    for (const id of call!.data.raised) expect(store.people.get(id)!.away).not.toBeNull();
+    expect(store.records.list("hire", (h) => (h.data as { why: string }).why === call!.id).length).toBe(call!.data.raised.length);
+    const day = call!.data.fight;
+    realm.day = day;
+    withCrowd(realm, store, live, day, () => answerPleas(realm, store, day));
+    const done = store.records.get<CallData>(call!.id)!;
+    expect(done.ended).toBe(day);
+    expect(["won", "lost"]).toContain(done.data.result);
+    for (const id of done.data.raised) {
+      const r = store.people.get(id)!;
+      if (r.death === null) expect(r.away).toBeNull();
+    }
+    expect(realm.packs["band:call"]?.count ?? 0).toBeLessThan(10);
+  });
+});
+
+describe("N81 new halls from need, and what the view is sent", () => {
+  it("a place whose people keep asking about beasts, with no hunters' hall, gets one from the kingdom's hunters; the view sees the askers", () => {
+    const { realm, store } = world(1);
+    const hunters = Object.values(realm.factions).find((f) => f.dissolved === undefined && f.trade === "hunters" && !!f.seat && !!realm.settlements[f.seat]?.kingdom);
+    if (!hunters) return;
+    const kingdom = realm.settlements[hunters.seat!]!.kingdom;
+    const s = Object.values(realm.settlements)
+      .filter((x) => x.kingdom === kingdom && !x.abandoned && x.population >= 60)
+      .find((x) => !Object.values(realm.factions).some((f) => f.trade === "hunters" && (f.seat === x.id || f.branches.includes(x.id))))!;
+    expect(s).toBeDefined();
+    const rows = rowsAt(store, s.id).slice(0, 3);
+    for (const r of rows) openPlea(store, { trouble: "beasts", about: "deer", asker: r, site: s.id, day: 5, words: "deer in the barley", tier: "F", status: "asked", door: "head" });
+    expect(helpOf(store, s.id)?.asking).toBe(3);
+    expect(hallsFromNeed(realm, store, 6)).toBeGreaterThan(0);
+    expect(Object.values(realm.factions).some((f) => f.trade === "hunters" && f.branches.includes(s.id))).toBe(true);
+    // Not twice in a season.
+    expect(hallsFromNeed(realm, store, 7)).toBe(0);
   });
 });
 

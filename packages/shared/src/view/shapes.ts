@@ -43,6 +43,19 @@ export const LocaleSchema = z.object({
     })
     .optional(),
   /**
+   * Asking for help (N81), for the view to draw: people waiting on an answer here (a knot of them at the head's door), the seriously ill
+   * (a lit window, a healer's visit), a job of theirs on the board, and a call to arms cried here (a banner in the square, the muster
+   * gathering, then gone to meet the band until `fight`).
+   */
+  help: z
+    .object({
+      asking: z.number().int(),
+      sick: z.number().int(),
+      jobs: z.number().int(),
+      call: z.object({ against: z.string(), fighters: z.number().int(), fight: z.number().int(), lord: z.string() }).optional(),
+    })
+    .optional(),
+  /**
    * What the place has built and is building (N95): its building sites (what, who for, how far along 0..1, the scaffolding stage 0..3, its
    * hands, why it is stopped), the works that stand (well, drain, bath, cistern, mill, tower, butts, manor, keep, hall, bell), a fouled
    * well, its houses' ruins, shacks outside the gate and fallen houses, its market (charter, market day today, a fair), the bell ringing,

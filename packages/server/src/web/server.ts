@@ -2269,7 +2269,7 @@ const viewHost: ViewHost = {
   },
   buildLook: () => (world.realm ? buildLookOf(world.realm, town.site()) : null),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, town.site())?.template ?? null : null),
-  locale: () => localeOf(world.realm, town.site()),
+  locale: () => localeOf(world.realm, town.site(), store),
   townSpecies: () => world.realm?.settlements[town.site()]?.species ?? null,
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {

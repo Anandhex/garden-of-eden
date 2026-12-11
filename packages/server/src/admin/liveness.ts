@@ -6,6 +6,9 @@ import { peekInspire } from "../game/legends/inspire.js";
 import { rivalriesOf, rivalryCounts, type RivalryData } from "../game/rivals/day.js";
 import { peekReports } from "../game/reports/model.js";
 import { peekTribes } from "../game/tribes/day.js";
+import { characterAt, characterWords, peekSeasons } from "../game/seasons/day.js";
+import { FEAST_NAMES, nextFeast, peekFeasts, pilgrimsOnRoad } from "../game/feasts/day.js";
+import { seasonOf } from "../game/weather.js";
 
 /**
  * A world that runs itself (N82–N90) on the admin page: the Society card's sections, a person's rows and a place's rows. Read-only: only
@@ -115,6 +118,32 @@ export function livenessSections(ctx: AdminContext): AdminSection[] {
       ],
     });
   }
+  // N86 years with their own weather
+  const sn = peekSeasons(realm);
+  const day = ctx.world().day;
+  const now = Object.values(realm.settlements)
+    .filter((x) => !x.abandoned && !x.way)
+    .map((x) => ({ x, ch: characterAt(realm, x, day) }))
+    .filter((y) => y.ch !== "ordinary");
+  out.push({
+    title: `Years with their own weather (N86): this ${seasonOf(day)}, ${now.length} places out of the ordinary`,
+    rows: [
+      ["This season", Object.entries(now.reduce<Record<string, string[]>>((m, y) => ((m[characterWords(y.ch, seasonOf(day))] ??= []).push(y.x.name), m), {})).map(([w, l]) => `${w}: ${l.slice(0, 6).join(", ")}${l.length > 6 ? ` and ${l.length - 6} more` : ""}`).join("; ") || "ordinary everywhere"],
+      ...(sn?.list ?? []).slice(-15).reverse().map((r): Row => [`Year ${r.year}, ${r.season}`, `${characterWords(r.character, r.season)} round ${r.places.slice(0, 4).join(", ")}: ${r.dead} died of the cold, ${r.herdLost} head of game lost, ${r.foodLost} food lost${r.remembered ? " (remembered)" : ""}`]),
+    ],
+  });
+
+  // N87 feasts and pilgrimages
+  const fs = peekFeasts(realm);
+  const nf = nextFeast(day);
+  const road = pilgrimsOnRoad(realm, day);
+  out.push({
+    title: `Feasts and pilgrimages (N87)${nf ? `: next ${FEAST_NAMES[nf.kind]} on day ${nf.day}` : ""}`,
+    rows: [
+      ["Pilgrims on the road", road.length ? road.map((p) => `${p.names.join(", ")} from ${place(p.from)} to ${place(p.to)} (${p.faithName})${p.robbed.length ? `, ${p.robbed.length} robbed` : ""}`).join("; ") : "none"],
+      ...(fs?.last ?? []).filter((f) => f.how !== "full" || f.came > 0 || f.champion).slice(-20).reverse().map((f): Row => [`${FEAST_NAMES[f.kind]} at ${place(f.site)}`, `day ${f.day}: ${f.how}${f.why ? ` (${f.why})` : ""}; ${f.came} came in${f.champion ? `; ${f.champion.name} won ${f.champion.game}` : ""}; ${f.met} met, ${f.quarrels} quarrels; cost ${f.cost}`, `place:${f.site}`]),
+    ],
+  });
   return out;
 }
 

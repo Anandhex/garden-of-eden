@@ -27,6 +27,8 @@ export interface RealmMapOptions {
   layer?: AdminMapLayer;
   /** Settlements with a pinned card (admin). */
   pinned?: ReadonlySet<string>;
+  /** Draw the liveness heat layer (N92 A9) when the layer has one. */
+  heat?: boolean;
   /** People on the road to mark (admin: the pinned travellers, placed by their journey's formula), in map units. */
   markers?: Array<{ x: number; y: number; label: string }>;
 }
@@ -42,6 +44,18 @@ export function drawRealmMap(r: RealmView, o: RealmMapOptions = {}): SVGSVGEleme
       if (!b || drawn.has(key)) continue;
       drawn.add(key);
       map.append(svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: a.liege === b.id || b.liege === a.id ? "road liege" : "road" }));
+    }
+  }
+  // Liveness by place (N92 A9): a soft disc under each place, cold blue where little of any kind happened lately, warm where much did.
+  if (o.heat) {
+    const most = Math.max(1, ...(o.layer?.heat ?? []).map((h) => h.kinds));
+    for (const h of o.layer?.heat ?? []) {
+      const t = h.kinds / most;
+      const c = svg("circle", { cx: h.x, cy: h.y, r: 26 + 22 * t, class: "heat", fill: `hsl(${Math.round(220 - 200 * t)}, 85%, 50%)`, "fill-opacity": 0.28 + 0.2 * t });
+      const title = svg("title", {});
+      title.textContent = `${at(h.site)?.name ?? h.site}: ${h.kinds} kinds of happening, ${h.events} all told, lately${h.kinds === 0 ? " (a dead corner)" : ""}`;
+      c.append(title);
+      map.append(c);
     }
   }
   // War fronts go under the places so the rings stay clear.

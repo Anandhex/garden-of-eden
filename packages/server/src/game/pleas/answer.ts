@@ -14,6 +14,8 @@ import type { Figure, Realm, RealmFaction, Settlement } from "../realm/types.js"
 import { seasonDays } from "../weather.js";
 import { doorWords, PLEA_JOB, PLEA_KIND, PLEAS, SICK_KIND, WELL_OFF, type Plea, type PleaData, type PleaStep, type SickData } from "./model.js";
 import { endPlea } from "./troubles.js";
+import { CALLS, callToArms, callsDay } from "./calls.js";
+import { hallsFromNeed } from "./halls.js";
 import { peekExplore } from "../explore/model.js";
 import { kindOf } from "../wild/roster.js";
 import { CELL_TILES, cellDistance } from "../wild/cells.js";
@@ -241,6 +243,8 @@ function answeredThisSeason(pleas: readonly Plea[], day: number): Map<string, nu
 /** The realm's morning (office/day.ts `officesDay`): every plea asked is answered, troubles that passed close their pleas. */
 export function answerPleas(realm: Realm, store: Store, day: number): void {
   if (!config.society.pleas) return;
+  callsDay(realm, store, day);
+  hallsFromNeed(realm, store, day);
   raidedPleas(realm, store, day);
   reportsDay(realm, store, day);
   const all = store.records.list<PleaData>(PLEA_KIND);
@@ -285,6 +289,16 @@ export function answerPleas(realm: Realm, store: Store, day: number): void {
     if (head && (busy.get(dec.who) ?? 0) >= PLEAS.stretched && unitFor(realm.seed, "plea-busy", p.id, dec.who) < 0.5) {
       turnAway(realm, store, p, dec, day, "they had too much on their hands this season", true);
       continue;
+    }
+    // A lord or the crown asked against a band too big for a party calls for fighters (step 4), and pays them, rather than put coin on it.
+    const band = (p.data.trouble === "lair" || p.data.trouble === "raided") && p.data.door === "liege" ? realm.packs[p.data.about] : undefined;
+    if (band && band.count >= CALLS.minBand && dec.fig && dec.place) {
+      const call = callToArms(realm, store, p, dec.fig, dec.place, band, day);
+      if (call) {
+        helped(realm, store, p, dec, day, `called ${call.data.raised.length} to arms against ${call.data.band}`, { status: "posted", payer: call.data.payer });
+        busy.set(dec.who, (busy.get(dec.who) ?? 0) + 1);
+        continue;
+      }
     }
     if (!within(dec, p.data.tier)) {
       if (head) passUp(realm, store, p, dec, day, `${p.data.words} was past what ${dec.place?.name ?? "the place"} could deal with`);

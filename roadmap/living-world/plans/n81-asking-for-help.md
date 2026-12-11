@@ -112,4 +112,22 @@ Code is in `packages/server/src/game/pleas/`:
 - The head answers like any plea. With the coin, they put it on the band's or the dungeon's head, and the cull or delve goes on the board. Without it, or when it's past them, the plea goes up the chain.
 - A band reported to a place keeps that place in `pack.reported`, so that place's board carries its cull even when the band never raided there.
 
-Not built yet: steps 4 and 5; the player taking plea jobs; family, friends and the guild's own members helping without a board job.
+### Step 4 (calls to arms)
+
+- `calls.ts`. A lord or the crown, asked against a lair or raiders of 6 or more, calls for fighters instead of putting coin on the band. This happens at most once a season per band.
+  - The heads of the 3 places nearest the band cry the call. These are the asker's place, the lord's seat, and places under the same lord.
+  - Townsfolk answer: those who fight or hunt for a living, the poor who need the pay, and the bold. Each place sends up to 6, and the total is the band's size plus 2, as far as the lord can pay twice the wages.
+  - Each one who answers is a tracked row hired as `levy` for 5 days, paid from the lord's treasury. They are away with the muster (purpose "war"), so they leave their work for the term.
+- Three days later the muster meets the band. Each fighter counts 1, and 2 for armed trades. Each beast counts by its grade.
+  - If the muster wins, it kills most of the band. The bounty goes to the lord's treasury, and the raid loot goes back to the places it was taken from.
+  - Some fighters fall: 5% when they win, 20% when they lose. The rest go home, and their hires end.
+  - After a win, 15% of those who come home stay on as adventurers (35% if they are bold). They are raised to figures and sworn to their place's adventurers' hall if it has one.
+- Admin: calls and their outcomes on the N81 card. Event `call-to-arms`.
+
+### Step 5 (new halls from need, the view, the player)
+
+- `halls.ts` `hallsFromNeed`, in the morning of answers. A place of 60 or more people that has had 3 pleas of one kind in a year, with no hall there that could answer them, gets a hall from the kingdom's body of that trade: hunters for beasts, healers for the sick, adventurers for lairs, raids and dungeons. A place gets at most one such hall a season.
+- The view: each frame's `map.locale.help` gives the place's people waiting on an answer, the seriously ill, plea jobs on the board, and a call to arms cried there (against what, how many answered, the lord, and the day of the fight). The drawing is a follow-up, as the no-art pause still stands.
+- The player can take plea jobs from the board and do them ("See to the sick" or "Keep the beasts off"). The giver pays: a place or guild from its coffers, or an asker from their own earnings.
+
+Not built yet: a formal balance bound (the year test checks that pleas are answered); the player taking plea jobs; family, friends and the guild's own members helping without a board job.

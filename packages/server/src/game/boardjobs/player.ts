@@ -6,7 +6,7 @@ import { formatMoney } from "../money.js";
 import { gradeRecord, mayTake, recordJob } from "../market/grades.js";
 import { complete, reopen } from "../market/jobs.js";
 import type { LifeCtx } from "../people/step.js";
-import { transfer, sink } from "../realm/ledger.js";
+import { balanceOf, mint, transfer, sink } from "../realm/ledger.js";
 import { tally } from "../realm/log.js";
 import { playerPower } from "../realm/wilds.js";
 import type { Realm } from "../realm/types.js";
@@ -17,6 +17,8 @@ import { cureDone, rescueDone, stillNeeded } from "./resolve.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { rescueWhat } from "./post.js";
+import { PLEA_JOB } from "./model.js";
+import { pleaJobDone } from "../pleas/job.js";
 
 /**
  * The player and the new board jobs: take one off the board (first come, by grade, not while put out of the guild), then do it where
@@ -38,9 +40,9 @@ export function takeBoardJob(ctx: LifeCtx, p: PlayerState, id: string, day: numb
   if (out) return no(`The guild has put you out until day ${out.until}: no board will give you a job.`);
   const g = gradeRecord(realm, "player", { player: p, day });
   if (!mayTake(g.g, j.tier)) return no(`That's a ${j.tier}-grade job; the guild has you at grade ${g.g}.`);
-  if (!stillNeeded(realm, j, day)) return no("There's nothing left to do for that one.");
+  if (!stillNeeded(realm, j, day, store)) return no("There's nothing left to do for that one.");
   store.jobs.putJob({ ...j, holder: "player", claimed_day: day, status: "held" });
-  const how = j.kind === CURE_JOB ? `Bring ${BOARD.cureQty} ${herbOf(realm, j)} to ${realm.settlements[j.site]?.name ?? "the place"}.` : j.kind === ERRAND_JOB ? "A day's work here: do it from the board when you're ready." : j.kind === CHAMPION_JOB ? `Be in the square at ${realm.settlements[j.site]?.name ?? "the place"} on day ${championDay(j.id)}, and win.` : "Go and help, while there's still time.";
+  const how = j.kind === CURE_JOB ? `Bring ${BOARD.cureQty} ${herbOf(realm, j)} to ${realm.settlements[j.site]?.name ?? "the place"}.` : j.kind === ERRAND_JOB ? "A day's work here: do it from the board when you're ready." : j.kind === PLEA_JOB ? `${realm.settlements[j.site]?.name ?? "The place"} asked for help: see to it there, from the board.` : j.kind === CHAMPION_JOB ? `Be in the square at ${realm.settlements[j.site]?.name ?? "the place"} on day ${championDay(j.id)}, and win.` : "Go and help, while there's still time.";
   return { ok: true, lines: [`You take the job "${j.title}" (${formatMoney(j.reward)}). ${how}`] };
 }
 
@@ -57,7 +59,9 @@ export function heldHere(ctx: LifeCtx, kind: string, site: string): JobRow | und
 /** Pay the player for a board job done: from the place's coffers, XP, renown and the grade. */
 export function payBoardJob(ctx: LifeCtx, p: PlayerState, j: JobRow, day: number, how: string): string[] {
   const { realm, store } = ctx;
-  const paid = j.giver?.startsWith("s:") ? transfer(realm, j.giver, "player", Math.min(j.reward, realm.settlements[j.giver.slice(2)]?.treasury ?? 0), `the job "${j.title}"`, p, day) : 0;
+  // A place or a guild pays from its coffers; one who asked for help pays from their own earnings (N81: the books don't keep them).
+  const g = j.giver ?? "";
+  const paid = g.startsWith("s:") || g.startsWith("f:") ? transfer(realm, g, "player", Math.min(j.reward, balanceOf(realm, g)), `the job "${j.title}"`, p, day) : g.startsWith("r:") ? mint(realm, "player", j.reward, `the job "${j.title}"`, p, day) : 0;
   complete(store, j.id, "player", day, how);
   playerGainXp(p, QUEST_TIER_XP[j.tier as QuestTier] ?? 20);
   p.renown = Math.min(100, (p.renown ?? 0) + 2);
@@ -161,4 +165,20 @@ export function championPaid(ctx: LifeCtx, p: PlayerState, site: string, day: nu
   // Held by the player, or still open: whoever wins it is the champion.
   if (!j || j.target !== game || !((j.status === "held" && j.holder === "player") || j.status === "open")) return [];
   return payBoardJob(ctx, p, j, day, "the player won it");
+}
+
+/** A plea's job the player holds here (N81): the sick seen to, or the deer kept off the crops. A day's work, by the player's strength. */
+export function playerPlea(ctx: LifeCtx, p: PlayerState, site: string, day: number, rng: Rng): Out {
+  const { realm, store } = ctx;
+  const j = heldHere(ctx, PLEA_JOB, site);
+  if (!j) return no("You hold nobody's plea here.");
+  const r = pleaJobDone(realm, store, j, "player", p.name, playerPower(p, realm), day, rng);
+  if (!r.ok) {
+    if (r.words === "it had been seen to already") {
+      reopen(store, j.id, day, "expired", r.words, false);
+      return no("Someone saw to it already; nobody needs you now.");
+    }
+    return { ok: false, lines: [`You work at it all day: you ${r.words}. The job is still yours.`] };
+  }
+  return { ok: true, lines: [`You ${r.words}.`, ...payBoardJob(ctx, p, j, day, "the player saw to it")] };
 }

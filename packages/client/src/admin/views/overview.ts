@@ -16,6 +16,8 @@ export class OverviewView implements View {
   private lastKey = "";
   private markers: Array<{ x: number; y: number; label: string }> = [];
   private busy = false;
+  /** The liveness heat layer (N92 A9), on or off. */
+  private heat = false;
 
   constructor() {
     pins.onChange(() => void this.loadMarkers().then(() => this.draw()));
@@ -75,6 +77,7 @@ export class OverviewView implements View {
         layer: o.layer,
         pinned: pinnedPlaces,
         markers: this.markers,
+        heat: this.heat,
         onPick: (id) => {
           this.selected = id;
           this.draw();
@@ -82,6 +85,17 @@ export class OverviewView implements View {
       }),
       realmLegend(r, `◆ dungeon · red ring: war · amber: raided · dashed red: war front · dots: beast packs · squares: journeys on the road (${o.layer.caravans.length}) · triangles: armies in the field (${o.layer.armies?.length ?? 0})${o.layer.missing.length ? ` · not yet: ${o.layer.missing.join(", ")}` : ""}`),
     );
+
+    // N92 A9: the heat layer, how many kinds of thing happened at each place lately, so dead corners stand out.
+    const heatBox = el("label", { className: "heat-toggle" });
+    const heatOn = el("input", { type: "checkbox", checked: this.heat });
+    heatOn.addEventListener("change", () => {
+      this.heat = heatOn.checked;
+      this.draw();
+    });
+    const dead = (o.layer.heat ?? []).filter((h) => h.kinds === 0).length;
+    heatBox.append(heatOn, document.createTextNode(` Liveness heat (blue: little happening, red: much)${o.layer.heat ? `; ${dead} dead corners` : ""}`));
+    left.append(heatBox);
 
     const t = o.totals;
     const totals = el("div", { className: "totals" });

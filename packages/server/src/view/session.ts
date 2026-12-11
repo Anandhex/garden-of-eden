@@ -65,6 +65,7 @@ export class ViewSession {
   private pushing = false;
   private pushAgain = false;
   private timer: ReturnType<typeof setInterval>;
+  private heldFollowUps = 0;
   /** Every message sent, for `npm run frames:record`. */
   recorder: ((msg: ServerMsg) => void) | null = null;
 
@@ -174,6 +175,11 @@ export class ViewSession {
     const full = buildFrame({ s, host: this.host, crowd: this.crowd, view: this.view, talking: this.st.talking, hasPatch: (k) => this.sent.patches.has(k), chatter, gossip });
     const d = diffFrame(this.sent, full, solid);
     if (!d.empty || whole) this.send({ t: "frame", seq: ++this.seq, whole: d.whole || whole, frame: d.frame });
+    // Actors held back by the frame's byte budget follow in a frame of their own soon after (a few times at most).
+    if (d.held > 0 && this.heldFollowUps < 8) {
+      this.heldFollowUps++;
+      setTimeout(() => void this.push(), 60);
+    } else if (d.held === 0) this.heldFollowUps = 0;
     // The traveller in reach, for the road bar's offers.
     this.st.traveller = s.road ? (travellersNow(this.host, s, 6).sort((a, b) => tileDistance(s.position, a) - tileDistance(s.position, b))[0] ?? null) : null;
     const ui = diffUi(this.sentUi, buildUi(s, this.st), whole);

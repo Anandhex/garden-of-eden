@@ -24,12 +24,14 @@ export function parseRef(ref: string): ParsedRef | null {
   if (ref === "society") return { kind: "society", id: "realm" };
   // The Stories card (N20): stories, liveness and the drama manager.
   if (ref === "stories") return { kind: "stories", id: "realm" };
+  // Reading the world (N92): the stuck alarms and bounds card, the years in review, the chronicle (its whole realm: filters go by the route).
+  if (ref === "alarms" || ref === "years" || ref === "chronicle") return { kind: ref, id: "realm" };
   const at = ref.indexOf(":");
   const kind = at > 0 ? PREFIX[ref.slice(0, at)] : undefined;
   return kind ? { kind, id: ref.slice(at + 1) } : null;
 }
 
-export const refFor = (kind: AdminCardKind, id: string): string => (kind === "player" ? "player" : kind === "society" || kind === "stories" ? kind : `${Object.entries(PREFIX).find(([, k]) => k === kind)![0]}:${id}`);
+export const refFor = (kind: AdminCardKind, id: string): string => (kind === "player" ? "player" : kind === "society" || kind === "stories" || kind === "alarms" || kind === "years" || kind === "chronicle" || kind === "followed" ? kind : `${Object.entries(PREFIX).find(([, k]) => k === kind)![0]}:${id}`);
 
 /** The ref for an id as events write it (an actor or target): the player, a cast member, a townsperson, a figure or a creature. */
 export function refOfId(ctx: AdminContext, raw: string): string | null {
@@ -68,6 +70,10 @@ export function siteOfRef(ctx: AdminContext, ref: string): string | null {
       return findCreature(world, p.id)?.site ?? null;
     case "society":
     case "stories":
+    case "chronicle":
+    case "alarms":
+    case "years":
+    case "followed":
       return null;
   }
 }
@@ -102,5 +108,13 @@ export function nameOfRef(ctx: AdminContext, ref: string): string {
       return "Society";
     case "stories":
       return "Stories";
+    case "chronicle":
+      return "Chronicle";
+    case "alarms":
+      return "Stuck alarms";
+    case "years":
+      return "Years in review";
+    case "followed":
+      return "Followed";
   }
 }
