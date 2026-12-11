@@ -1,0 +1,14 @@
+{
+  "id": "gratitude",
+  "name": "gratitude",
+  "valence": 1,
+  "fade": {
+    "base": 0.3,
+    "forgiveness": 0
+  },
+  "mood": "happy",
+  "moodFrom": 0.5,
+  "how": "You're grateful for",
+  "colour": "#7fc47f",
+  "parts": {}
+}

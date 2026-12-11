@@ -1,0 +1,9 @@
+{
+  "id": "honesty",
+  "name": "honesty",
+  "core": true,
+  "low": "sly",
+  "high": "honest",
+  "about": "How straight they deal.",
+  "parts": {}
+}

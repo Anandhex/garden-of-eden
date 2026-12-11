@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { bindTuning, knobList, setTuning, tune } from "../src/catalog/tuning.js";
 import { FIRE_YEARLY } from "../src/game/disaster/day.js";
 import { worldHash } from "../src/game/hash.js";
+import { emotionDefs, traitDefs } from "../src/catalog/kinds.js";
+import { withPulls } from "../src/game/choice/registry.js";
+import { feel, feelingsOfRow, giveTrait, rowPulls } from "../src/game/people/kinds.js";
+import { addEmotion, dailyFade, describeEmotion, emotionMood, isNegative } from "../src/npc/emotions.js";
+import type { NpcState } from "../src/npc/types.js";
+import type { PeopleStore, PersonRow } from "../src/store/peopleStore.js";
 import { bindCatalog, catalog, catalogEntries, catalogText } from "../src/catalog/catalog.js";
 import { starterPack } from "../src/catalog/pack.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
@@ -130,5 +136,70 @@ describe("N95 step 2: tuning lives in the database", () => {
     store.reset();
     expect(FIRE_YEARLY()).toBe(0.05);
     store.close();
+  });
+});
+
+/** A people store of one row, enough for the open kinds' functions. */
+function oneRow(id: string): Pick<PeopleStore, "get" | "update"> & { row: PersonRow } {
+  const row = { id, cls: "commoner", traits: null, death: null } as unknown as PersonRow;
+  const get = ((x: string) => (x === id ? row : undefined)) as PeopleStore["get"];
+  const update = ((x: string, p: Partial<PersonRow>) => (x === id ? Object.assign(row, p) : null)) as PeopleStore["update"];
+  return { row, get, update };
+}
+
+describe("N95 step 3: emotions and traits are kinds of the catalog", () => {
+  it("the starting emotions behave exactly as the code's old list did", () => {
+    expect(emotionDefs().map((d) => d.id).sort()).toEqual(["embarrassment", "gratitude", "grief", "joy", "pride", "resentment", "worry"]);
+    expect(traitDefs().filter((d) => d.core).length).toBe(10);
+    expect(dailyFade("grief", { forgiveness: 0.5 })).toBeCloseTo(0.3);
+    expect(dailyFade("resentment", { forgiveness: 0 })).toBeCloseTo(0.1);
+    expect(dailyFade("joy", { forgiveness: 1 })).toBeCloseTo(0.3);
+    const st = (kind: string, strength: number) => ({ emotions: [{ kind, strength, about: "x", since: 1 }] }) as unknown as Pick<NpcState, "emotions">;
+    expect(emotionMood(st("grief", 0.4))).toBe("sad");
+    expect(emotionMood(st("worry", 0.4))).toBe("afraid");
+    expect(emotionMood(st("resentment", 0.4))).toBe("annoyed");
+    expect(emotionMood(st("joy", 0.4))).toBeNull();
+    expect(emotionMood(st("joy", 0.6))).toBe("happy");
+    expect(describeEmotion(st("resentment", 0.4))).toBe("You still resent x.");
+  });
+
+  it("an emotion the world makes is felt, fades, colours the mood and pulls on choices", () => {
+    const store = new WorldStore(":memory:");
+    bindCatalog(store.defs);
+    catalog.put(
+      { type: "emotions", id: "dread", data: { id: "dread", name: "dread", valence: -1, fade: { base: 0.05, forgiveness: 0.1 }, mood: "afraid", moodFrom: 0, how: "You dread", colour: "#402050", parts: { travel: 0.5, gossip: -0.2 } }, origin: "director", cause: "ev_plague" },
+      30, "test", "the plague year",
+    );
+    expect(isNegative("dread")).toBe(true);
+    const state = { emotions: [] } as unknown as NpcState;
+    addEmotion(state, "dread", 0.8, "the sickness in the market", 30);
+    expect(describeEmotion(state)).toBe("You dread the sickness in the market. It weighs on you.");
+    expect(emotionMood(state)).toBe("afraid");
+
+    // A townsperson carries it on their row, faded on read; it pulls from the next day on, not the day it was felt.
+    const people = oneRow("p_1");
+    expect(feel(people, "p_1", "no_such_kind", 0.5, "x", 30)).toBe(false);
+    expect(feel(people, "p_1", "dread", 0.8, "the sickness", 30)).toBe(true);
+    expect(feelingsOfRow(people.row, 30)[0]).toMatchObject({ k: "dread", now: 0.8 });
+    expect(feelingsOfRow(people.row, 40)[0]!.now).toBeLessThan(0.8);
+    expect(rowPulls(people.row, 30)).toEqual([]);
+    const pulls = rowPulls(people.row, 31);
+    expect(pulls.map((p) => p.label)).toEqual(["feeling: dread"]);
+    const s = withPulls({ pulls } as never, "travel", { score: 1, parts: [["base", 1]] });
+    expect(s.score).toBeGreaterThan(1);
+    expect(withPulls({ pulls } as never, "work", { score: 1, parts: [["base", 1]] }).score).toBe(1);
+
+    // A made trait, given to the same person.
+    catalog.put({ type: "traits", id: "wolf_hatred", data: { id: "wolf_hatred", name: "wolf-hatred", low: "indifferent to wolves", high: "hates wolves", about: "Hunters of a village the wolves kept bleeding.", parts: { attack: 0.4 } }, origin: "director" }, 31, "test", "the wolf winters");
+    expect(giveTrait(people, "p_1", "temper", 0.9)).toBe(false);
+    expect(giveTrait(people, "p_1", "wolf_hatred", 0.7)).toBe(true);
+    expect(rowPulls(people.row, 32).map((p) => p.label)).toEqual(["trait: wolf-hatred", "feeling: dread"]);
+    store.close();
+  });
+
+  it("a row with no open kinds keeps its traits exactly", () => {
+    const people = oneRow("p_2");
+    expect(rowPulls(people.row, 5)).toEqual([]);
+    expect(people.row.traits).toBeNull();
   });
 });

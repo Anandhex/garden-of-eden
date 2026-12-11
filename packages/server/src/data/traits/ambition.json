@@ -1,0 +1,9 @@
+{
+  "id": "ambition",
+  "name": "ambition",
+  "core": true,
+  "low": "content",
+  "high": "ambitious",
+  "about": "How much they want to rise.",
+  "parts": {}
+}

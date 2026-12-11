@@ -1,0 +1,9 @@
+{
+  "id": "sociability",
+  "name": "sociability",
+  "core": true,
+  "low": "solitary",
+  "high": "sociable",
+  "about": "How much they seek company.",
+  "parts": {}
+}

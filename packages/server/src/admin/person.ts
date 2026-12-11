@@ -17,6 +17,8 @@ import { describeKnown } from "../game/gossip/describe.js";
 import { planWords } from "../game/chatter/revenge.js";
 import { outlookOf } from "../game/people/outlook.js";
 import { fullTraitsOf, ROW_TRAITS } from "../game/people/drift.js";
+import { feelingsOfRow, moreTraitsOf } from "../game/people/kinds.js";
+import { emotionDef, traitDef } from "../catalog/kinds.js";
 import { memoryWeightOn } from "../store/memoryBookStore.js";
 import { socialSections } from "./social.js";
 import { ambitionRows } from "../game/ambition/words.js";
@@ -205,6 +207,10 @@ function memorySection(ctx: AdminContext, id: string): AdminSection {
     const t = fullTraitsOf(row);
     const words = ROW_TRAITS.map((k) => `${k} ${t[k].toFixed(2)}${t.drift[k] ? ` (${t.drift[k] > 0 ? "+" : ""}${t.drift[k].toFixed(2)})` : ""}`);
     rows.push(["Temperament", words.join(", ")]);
+    // N95: traits beyond the core ones and lasting feelings, kinds of the world's catalog.
+    const more = Object.entries(moreTraitsOf(row));
+    if (more.length > 0) rows.push(["More traits", more.map(([k, v]) => `${traitDef(k)?.name ?? k} ${v.toFixed(2)}`).join(", ")]);
+    for (const f of feelingsOfRow(row, day)) rows.push([`Feels ${emotionDef(f.k)?.name ?? f.k}`, `${Math.round(f.now * 100)}% about ${f.about}, since day ${f.since}`]);
   }
   const book = store.book.strongest(id, day, 12);
   for (const m of book) rows.push([`Day ${m.day}, ${m.source}`, `${m.text} (weight ${memoryWeightOn(m, day).toFixed(1)}${m.valence < 0 ? ", bad" : m.valence > 0 ? ", good" : ""})`]);

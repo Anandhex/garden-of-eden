@@ -44,6 +44,8 @@ export interface ViewHost {
   townSpecies?(): string | null;
   /** A whole life (N93): how a townsperson of the place looks and is called (mourning, wounds, age, a byname), or null for nothing to show. */
   lifeOf?(id: string, years: number, name: string): import("../game/lifecourse/view.js").FolkLife | null;
+  /** N95: the strongest felt feeling of a talker or a townsperson (by id), for its mark over the head; null when none is felt. */
+  feelingOf?(id: string): { kind: string; colour: string } | null;
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;

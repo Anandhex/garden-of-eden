@@ -1,0 +1,14 @@
+{
+  "id": "joy",
+  "name": "joy",
+  "valence": 1,
+  "fade": {
+    "base": 0.3,
+    "forgiveness": 0
+  },
+  "mood": "happy",
+  "moodFrom": 0.5,
+  "how": "You're still glad about",
+  "colour": "#f0d060",
+  "parts": {}
+}

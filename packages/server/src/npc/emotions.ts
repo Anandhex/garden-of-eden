@@ -1,4 +1,5 @@
 import { needsMood } from "../game/needs.js";
+import { emotionDef, emotionDefs } from "../catalog/kinds.js";
 import type { Traits } from "./traits.js";
 import type { Mood, NpcState } from "./types.js";
 
@@ -8,10 +9,12 @@ import type { Mood, NpcState } from "./types.js";
  * piece of work leaves pride); they fade every night, bad ones at the NPC's
  * forgiveness. The strongest nudges the NPC's mood and gets one situation line.
  */
-export const EMOTION_KINDS = ["pride", "gratitude", "joy", "grief", "embarrassment", "resentment", "worry"] as const;
-export type EmotionKind = (typeof EMOTION_KINDS)[number];
-
-const NEGATIVE: ReadonlySet<EmotionKind> = new Set(["grief", "embarrassment", "resentment", "worry"]);
+// N95 step 3: the kinds of emotion are the catalog's (`emotions`, catalog/kinds.ts): the seven of the starting pack and any a world makes.
+export type EmotionKind = string;
+/** Every kind of emotion the world knows now. */
+export const emotionKinds = (): string[] => emotionDefs().map((d) => d.id);
+/** Is this a kind of emotion the world knows? */
+export const isEmotionKind = (kind: string): boolean => emotionDef(kind) !== undefined;
 
 export interface Emotion {
   kind: EmotionKind;
@@ -30,14 +33,15 @@ export const FADED = 0.1;
 /** Strong enough to colour mood and get a situation line. */
 export const FELT = 0.3;
 
-export const isNegative = (kind: EmotionKind) => NEGATIVE.has(kind);
+export const isNegative = (kind: EmotionKind) => (emotionDef(kind)?.valence ?? 0) < 0;
 
 /**
- * Share of a bad feeling lost each night: 10% for the most grudge-holding, 50% for
- * the most forgiving. Good feelings fade at a steady 30%.
+ * Share of a feeling lost each night, from its kind (catalog/kinds.ts): a bad one 10% for the most grudge-holding, 50% for the most
+ * forgiving; a good one a steady 30%. A kind the world no longer knows fades at 30%.
  */
 export function dailyFade(kind: EmotionKind, t: Pick<Traits, "forgiveness">): number {
-  return isNegative(kind) ? 0.1 + 0.4 * t.forgiveness : 0.3;
+  const d = emotionDef(kind);
+  return d ? d.fade.base + d.fade.forgiveness * t.forgiveness : 0.3;
 }
 
 /** Add (or strengthen) a feeling. The same kind about the same thing stacks, up to 1. */
@@ -63,32 +67,21 @@ export function strongestEmotion(state: Pick<NpcState, "emotions">): Emotion | n
   return felt[0] ?? null;
 }
 
-const HOW: Record<EmotionKind, string> = {
-  pride: "You're proud of",
-  gratitude: "You're grateful for",
-  joy: "You're still glad about",
-  grief: "You're grieving",
-  embarrassment: "You're still embarrassed about",
-  resentment: "You still resent",
-  worry: "You're worried about",
-};
-
 /** The situation line for the strongest feeling, e.g. "You still resent them insulting you in front of the regulars." */
 export function describeEmotion(state: Pick<NpcState, "emotions">): string | null {
   const e = strongestEmotion(state);
   if (!e) return null;
   const deep = e.strength >= 0.7 ? " It weighs on you." : "";
-  return `${HOW[e.kind]} ${e.about}.${deep}`;
+  return `${emotionDef(e.kind)?.how ?? "You feel"} ${e.about}.${deep}`;
 }
 
 /** The mood a feeling pulls towards, or null if none is strong enough. */
 export function emotionMood(state: Pick<NpcState, "emotions">): Mood | null {
   const e = strongestEmotion(state);
   if (!e) return null;
-  if (e.kind === "grief") return "sad";
-  if (e.kind === "worry") return "afraid";
-  if (isNegative(e.kind)) return "annoyed";
-  return e.strength >= 0.5 ? "happy" : null;
+  const d = emotionDef(e.kind);
+  if (!d) return null;
+  return e.strength >= d.moodFrom ? d.mood : null;
 }
 
 /** Hours a mood lasts before it drifts back to the NPC's baseline. */

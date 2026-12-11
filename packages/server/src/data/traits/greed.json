@@ -1,0 +1,9 @@
+{
+  "id": "greed",
+  "name": "greed",
+  "core": true,
+  "low": "open-handed",
+  "high": "greedy",
+  "about": "How much they want to have.",
+  "parts": {}
+}

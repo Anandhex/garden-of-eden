@@ -1,7 +1,7 @@
 import type { AdminSteerNote, AdminSteerRequest, AdminSteerResponse } from "@garden-of-eden/shared";
-import { ADMIN_STEER_AXES, ADMIN_STEER_EMOTIONS, ADMIN_STEER_MOODS } from "@garden-of-eden/shared";
+import { ADMIN_STEER_AXES, ADMIN_STEER_MOODS } from "@garden-of-eden/shared";
 import { logDecision } from "../director/validator.js";
-import { addEmotion } from "../npc/emotions.js";
+import { addEmotion, isEmotionKind } from "../npc/emotions.js";
 import { remember } from "../npc/memory.js";
 import { adjust } from "../npc/relationship.js";
 import { adjustRelation } from "../npc/social.js";
@@ -132,7 +132,7 @@ export function steer(host: SteerHost, req: AdminSteerRequest): AdminSteerRespon
     }
     case "feel": {
       const mood = ADMIN_STEER_MOODS.includes(req.mood as never) ? req.mood! : null;
-      const emotion = ADMIN_STEER_EMOTIONS.includes(req.emotion as never) ? req.emotion! : null;
+      const emotion = req.emotion && isEmotionKind(req.emotion) ? req.emotion : null;
       if (!mood && !emotion) return fail("Pick a mood or an emotion.");
       if (emotion && !text) return fail("Say what the feeling is about.");
       if (mood) {

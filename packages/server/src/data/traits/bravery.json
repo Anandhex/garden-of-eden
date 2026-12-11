@@ -1,0 +1,9 @@
+{
+  "id": "bravery",
+  "name": "bravery",
+  "core": true,
+  "low": "timid",
+  "high": "bold",
+  "about": "How much they dare.",
+  "parts": {}
+}

@@ -46,6 +46,7 @@ import { arson } from "../disaster/day.js";
 import { siteMap } from "../../web/sites.js";
 import { tally } from "../realm/log.js";
 import type { ChoiceCtx, ChoiceHost, ChoiceLog, Deed, Other } from "./types.js";
+import { rowPulls } from "../people/kinds.js";
 
 /**
  * The daily menu for townsfolk (N38): the same menu as the talkers' at coarse grain. A townsperson who has something to decide (a grievance
@@ -152,6 +153,11 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
   const t = temperOf(me);
   const rt = traitsOfRow(me);
   const r = rankOf(me);
+  // N95: open kinds (extra traits, felt feelings) only when the row carries any.
+  const pullsOf = (row: typeof me, d: number) => {
+    const p = rowPulls(row, d);
+    return p.length > 0 ? { pulls: p } : {};
+  };
   const poor = r <= 2;
   const hungry = siteDay.famine > 0 ? Math.min(1, siteDay.famine * (poor ? 1 : 0.5)) : 0;
   const retired = me.job === "elder" || me.job === "retired";
@@ -168,6 +174,7 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
     eatPlace: "inn",
     rank: r,
     traits: { bravery: t.bravery, temper: t.temper, honesty: t.honesty, sociability: sociability(me.id), forgiveness: t.forgiveness, greed: t.greed, ambition: rt.ambition },
+    ...pullsOf(me, day),
     hunger: hungry,
     fatigue: 0.2,
     mood: outlook.mood,
