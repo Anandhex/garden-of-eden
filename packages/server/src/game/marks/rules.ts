@@ -61,6 +61,20 @@ export function marksRealmDay(realm: Realm, store: WorldStore, day: number): voi
   }
 }
 
+/** A yard block's graves (eight to a row, six rows), how many blocks side by side, and where plague pits go (past the blocks). */
+const BLOCK = ROW * 6;
+const BLOCKS = 3;
+const PIT_X = BLOCKS * (ROW + 1);
+/** The n-th grave's place in the yard: block by block; past the last block, round again over the oldest. */
+function plot(n: number): { x: number; y: number } {
+  const k = n % (BLOCK * BLOCKS);
+  const block = Math.floor(k / BLOCK);
+  const i = k % BLOCK;
+  return { x: block * (ROW + 1) + (i % ROW), y: Math.floor(i / ROW) };
+}
+/** Died of an outbreak (N61) in this place: the death's note is the disease, not "illness". */
+const isPlague = (rec: DeathRecord, site: string): boolean => rec.cause === "illness" && !!rec.note && rec.note !== "illness" && (rec.site === null || rec.site === site);
+
 /** Where a place's graveyard is: beside its temple, or in a corner by the wall. */
 function graveyardOf(m: SiteMap): { x: number; y: number } {
   const temple = m.buildings.find((b) => b.kind === "temple");
@@ -80,12 +94,28 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
   const marks = store.marks.of(site);
   let count = [...marks.values()].filter((r) => r.kind === "grave").length;
   let yard: { x: number; y: number } | null = null;
+  // B11 (N93): plague dead of one day go into a pit, not a grave each; the high-born into a tomb; a full yard is extended by a block
+  // beside it, and past the last block old faded graves are dug over.
+  const yards = config.society.lifecourse;
+  const plague = yards ? dead.filter((r) => r.death && !marks.has(`grave:${r.id}`) && isPlague(JSON.parse(r.death) as DeathRecord, site)) : [];
+  const pitted = new Set(plague.length >= 2 ? plague.map((r) => r.id) : []);
+  if (pitted.size > 0) {
+    yard ??= graveyardOf(village(realm, s));
+    const recs = plague.map((r) => JSON.parse(r.death!) as DeathRecord);
+    const pitDay = Math.max(...recs.map((x) => x.day));
+    const pits = [...marks.values()].filter((m) => m.kind === "war_grave" && m.ref?.startsWith("pit:")).length;
+    store.marks.add({ id: `pit:${site}:${pitDay}`, site, kind: "war_grave", x: yard.x + PIT_X, y: yard.y + (pits % 6) * 2, w: 3, h: 1, building: null, ref: `pit:${site}:${pitDay}`, label: `a plague pit: ${plague.length} dead of the ${recs[0]!.note ?? "sickness"}, day ${pitDay}`, since: pitDay, ends: null, data: null });
+    for (const r of plague) store.marks.add({ id: `grave:${r.id}`, site, kind: "pitted", x: -1, y: -1, w: 1, h: 1, building: null, ref: r.id, label: null, since: pitDay, ends: pitDay, data: null });
+  }
   for (const r of dead.sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (!r.death || marks.has(`grave:${r.id}`)) continue;
+    if (!r.death || marks.has(`grave:${r.id}`) || pitted.has(r.id)) continue;
     const rec = JSON.parse(r.death) as DeathRecord;
     if (rec.cause === "missing" || (rec.site !== null && rec.site !== site)) continue;
     yard ??= graveyardOf(village(realm, s));
-    store.marks.add({ id: `grave:${r.id}`, site, kind: "grave", x: yard.x + (count % ROW), y: yard.y + Math.floor(count / ROW), w: 1, h: 1, building: null, ref: r.id, label: `${r.name}, died day ${rec.day}, ${deathWords(rec)}`, since: rec.day, ends: null, data: null });
+    const at = yards ? plot(count) : { x: count % ROW, y: Math.floor(count / ROW) };
+    if (yards && count >= BLOCK * BLOCKS) for (const g of marks.values()) if (g.kind === "grave" && g.data && g.x === yard.x + at.x && g.y === yard.y + at.y && g.ends === null) store.marks.end(site, g.id, day);
+    const high = yards && ["noble", "royal", "gentry"].includes(r.cls);
+    store.marks.add({ id: `grave:${r.id}`, site, kind: "grave", x: yard.x + at.x, y: yard.y + at.y, w: 1, h: 1, building: null, ref: r.id, label: `${high ? "the tomb of " : ""}${r.name}, died day ${rec.day}, ${deathWords(rec)}`, since: rec.day, ends: null, data: null });
     count++;
   }
   // Graves nobody tends any more fade to mounds without a name.
@@ -99,7 +129,12 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
 export function marksToDraw(realm: Realm, store: WorldStore | null, site: string, day: number, m: SiteMap): Mark[] {
   const s = realm.settlements[site];
   if (!s) return [];
-  const out: Mark[] = (store?.marks.active(site, day) ?? []).map(toMark);
+  const out: Mark[] = (store?.marks.active(site, day) ?? []).map((r) => {
+    const m = toMark(r);
+    // B11 (N93): a fresh grave has flowers on it for a season, and mourners standing at it its first week (the colour tells the view).
+    if (config.society.lifecourse && r.kind === "grave" && day - r.since <= seasonDays()) return { ...m, colour: day - r.since <= 7 ? MOURNERS : FLOWERS };
+    return m;
+  });
   // A famine: the market's stalls stand empty, more of them the hungrier the place.
   const market = m.zones.find((z) => z.id === "market") ?? m.zones.find((z) => z.id === "square");
   if (market && s.food < FAMINE) {
@@ -153,6 +188,9 @@ export function bandMark(realm: Realm, store: WorldStore, site: string, day: num
   store.marks.add({ id, site, kind, x: at.x, y: at.y, w: 1, h: 1, building: null, ref, label, since: day, ends: day + (kind === "sabotaged" ? repairDays(s) : BAND_MARK_DAYS()), data: null });
 }
 
+/** A grave's colour in the view (N93): mourners at it, or fresh flowers. */
+export const MOURNERS = "#2a2a30";
+export const FLOWERS = "#c8506a";
 const toMark = (r: MarkRow): Mark => ({ id: r.id, kind: r.kind as Mark["kind"], x: r.x, y: r.y, w: r.w, h: r.h, ...(r.label ? { label: r.label } : {}) });
 
 /**

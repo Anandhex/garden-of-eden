@@ -249,6 +249,25 @@ export const EVENT_KINDS = [
   "went-broke",
   "bread-riot",
   "need-theft",
+  // A whole life (N93): mourning and what grief turned to, rites (funerals, namings, wedding feasts), a stillbirth, an orphan taken in or
+  // left, a will read, a stepfamily, a lasting wound, a byname, an old master handing on, alms, a veteran's war tale, the elders' council,
+  // levies home for the harvest
+  "mourning",
+  "funeral",
+  "naming",
+  "wedding-feast",
+  "stillbirth",
+  "fostered",
+  "orphaned",
+  "will-read",
+  "stepfamily",
+  "lasting-wound",
+  "byname",
+  "retired",
+  "alms",
+  "war-tale",
+  "elders-council",
+  "home-for-harvest",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

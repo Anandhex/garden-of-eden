@@ -20,6 +20,8 @@ import { NO_RETIRING, occupationAtAdulthood } from "./jobs.js";
 import { backgroundDaily, birthMultiplier, conceptionDaily, famineDaily, LIVES, oldAgeDaily, seekingDaily, SQUALOR_ILLNESS } from "./rates.js";
 import { ageFrom, ageGapTooWide, canCourtAt, closeKin, inheritRowTraits, isBirthday } from "./rules.js";
 import { traitsOfRow } from "./traits.js";
+import { CHILD_POVERTY, LIFE, mayCourt } from "../lifecourse/state.js";
+import { childbirthOdds, customName } from "../lifecourse/births.js";
 
 /**
  * One place's people living one day (N25). The central rule: a day's step is a pure function of
@@ -137,6 +139,13 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
 
   // ---- 2. Each person, in roster order ----
   const mult = birthMultiplier(sd.prosperity, sd.food, sd.crowding);
+  // A whole life (N93): period child deaths, balanced by more births; childbed by the midwife at hand (F9, M2).
+  const period = config.society.lifecourse;
+  let midwife: boolean | null = null;
+  const hasMidwife = (): boolean => (midwife ??= [...alive].some((id) => {
+    const x = cur.get(id)!;
+    return (x.job === "herbalist" || x.job === "priest" || x.job === "acolyte" || (x.gender === "female" && x.job === "elder")) && !x.away;
+  }));
   const seekers: string[] = [];
   const due = rows.filter((r) => r.stepped_day < day);
   for (const r0 of due) {
@@ -170,11 +179,19 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     if (r.expecting) {
       const exp = JSON.parse(r.expecting) as { father: string; due: number };
       if (exp.due <= day) {
-        const baby = bear(r, exp.father);
-        newborn.push(baby);
+        // M2: a stillbirth, twins, a hard birth, by the place's care (rolled from a stream of its own, so no other roll moves).
+        const brng = period ? streamFor(seed, "life-birth", r.id, day) : null;
+        const still = brng ? brng() < LIFE.stillbirth * (sd.famine > 0.3 ? 1.5 : 1) : false;
+        const twin = brng ? brng() < LIFE.twins : false;
+        if (still) emit({ kind: "stillbirth", actor: r.id, site, day, details: `${r.name}'s child was born still`, importance: 3 });
+        else {
+          newborn.push(bear(r, exp.father));
+          if (twin) newborn.push(bear(r, exp.father, true));
+        }
         patch(r.id, { expecting: null, last_birth: day });
         r = cur.get(r.id)!;
-        if (d5 < LIVES.childbirthDeath) {
+        const childbed = period ? childbirthOdds(LIVES.childbirthDeath, hasMidwife(), sd.famine, sd.squalor ?? 0) : LIVES.childbirthDeath;
+        if (d5 < childbed) {
           die(r, { cause: "childbirth", note: "in childbirth" });
           continue;
         }
@@ -182,7 +199,8 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     }
 
     // The day's chances of dying: old age, illness and accident, hunger, crowded houses, plague.
-    const bg = backgroundDaily(r.species, age);
+    // F9: small children die at period rates, the poor more (N93); the crowding and filth below scale with it.
+    const bg = backgroundDaily(r.species, age) * (period && age < 5 ? (age < 2 ? LIFE.infantK : LIFE.toddlerK) * (CHILD_POVERTY[r.cls] ?? 1) : 1);
     const old = oldAgeDaily(r.species, age);
     const fam = famineDaily(sd.famine, r.cls, age, r.species);
     // Crowded houses and filthy lanes (N71) both breed sickness.
@@ -211,13 +229,13 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     // Conceiving.
     if (config.content.npcMarriage && r.gender === "female" && r.spouse && !r.expecting && age >= sp.adultAge && age <= LIVES.fertileUntil && alive.has(r.spouse)) {
       const rested = r.last_birth === null || day - r.last_birth >= config.family.restDays;
-      if (rested && d3 < conceptionDaily() * mult && people.childCount(r.id, r.spouse) < LIVES.maxChildren) {
+      if (rested && d3 < conceptionDaily() * mult * (period ? LIFE.conceptionK : 1) && people.childCount(r.id, r.spouse) < LIVES.maxChildren) {
         patch(r.id, { expecting: JSON.stringify({ father: r.spouse, due: day + config.family.pregnancyDays }) });
       }
     }
 
     // Looking for a match.
-    if (config.content.npcMarriage && !r.spouse && !r.expecting && canCourtAt(r.species, age) && d4 < seekingDaily()) seekers.push(r.id);
+    if (config.content.npcMarriage && !r.spouse && !r.expecting && canCourtAt(r.species, age) && d4 < seekingDaily() && mayCourt(realm, r.id, day)) seekers.push(r.id);
   }
 
   // ---- 3. Matches ----
@@ -262,12 +280,15 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
   // ---- helpers that need the working copy ----
 
   /** A woman gives birth: the baby's row, made from both parents, and a birth event. */
-  function bear(mother: PersonRow, fatherId: string): PersonRow {
+  function bear(mother: PersonRow, fatherId: string, twin = false): PersonRow {
     const father = row(fatherId);
-    const rng = streamFor(seed, "birth", mother.id, day);
+    const rng = twin ? streamFor(seed, "birth", mother.id, day, "twin") : streamFor(seed, "birth", mother.id, day);
     const gender: "female" | "male" = rng() < 0.5 ? "female" : "male";
     const culture = config.society.cultures ? cultureAt(realm, site) : null;
-    const name = `${culture ? cultureGiven(culture, rng, gender) : givenName(rng, gender)} ${surnameOf(father?.name ?? mother.name)}`;
+    const rolled = culture ? cultureGiven(culture, rng, gender) : givenName(rng, gender);
+    // F6: named by custom after a grandparent or a child lost before (N93), from the family's own rows.
+    const given = period ? (customName(seed, mother, father, gender, day, row, (id) => people.childrenOf(id)) ?? rolled) : rolled;
+    const name = `${given} ${surnameOf(father?.name ?? mother.name)}`;
     const traits = inheritRowTraits(traitsOfRow(mother), traitsOfRow(father ?? mother), rng, mother.species);
     const cls = childClass(mother.cls as SocialClass, (father?.cls as SocialClass | undefined) ?? null, laws);
     const seq = people.seq(site);
@@ -307,7 +328,7 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     out.births.push(id);
     const notable = mother.persona || mother.figure || father?.persona || father?.figure ? 3 : 0;
     const station = CLASS_RANK[cls] >= 5 ? 2 : 0;
-    emit({ kind: "birth", actor: mother.id, target: id, site, day, key: id, details: `${mother.name} bore a ${gender === "female" ? "daughter" : "son"}, ${name}`, importance: 2 + notable + station });
+    emit({ kind: "birth", actor: mother.id, target: id, site, day, key: id, details: `${mother.name} bore a ${twin ? "twin " : ""}${gender === "female" ? "daughter" : "son"}, ${name}`, importance: 2 + notable + station });
     return baby;
   }
 
