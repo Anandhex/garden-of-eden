@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import { ITEMS } from "../items.js";
 import { QUEST_TIERS } from "../levels.js";
 import { GROUPS } from "../ecology/model.js";
@@ -60,22 +60,22 @@ export const KindSchema = z
   .strict();
 export type WildKind = z.infer<typeof KindSchema>;
 
-const DIR = new URL("../../data/wild/kinds/", import.meta.url);
-let cached: Record<string, WildKind> | null = null;
+/** Every kind of the catalog (N95: type "wild/kinds"), by id (sorted by id, so the order never depends on the disk). */
+export function roster(): Record<string, WildKind> {
+  return kinds();
+}
 
-/** Every kind, by id (sorted by file name, so the order never depends on the disk). */
-export function roster(dir: URL = DIR): Record<string, WildKind> {
-  if (cached && dir === DIR) return cached;
+const kinds = memoCatalog((): Record<string, WildKind> => {
   const out: Record<string, WildKind> = {};
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-    const r = KindSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const { id, text } of catalogEntries("wild/kinds")) {
+    const f = `${id}.json`;
+    const r = KindSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`data/wild/kinds/${f}: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
     if (`${r.data.id}.json` !== f) throw new Error(`data/wild/kinds/${f}: id "${r.data.id}" doesn't match the file name`);
     out[r.data.id] = r.data;
   }
-  if (dir === DIR) cached = out;
   return out;
-}
+});
 
 export const kindOf = (id: string): WildKind | undefined => roster()[id];
 export const kindsList = (): WildKind[] => Object.values(roster());

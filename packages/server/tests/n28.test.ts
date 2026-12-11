@@ -4,17 +4,13 @@
  * plants flower and fruit by the calendar, can be gathered (and mistaken for their lookalikes) and cure or sicken; the
  * player keeps a bestiary; herbalists and fishers live off the land and sell what they bring home.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { CHUNK, activeAt, animalsInChunk, plantsInChunk, stageOf, tileOf, type NatureCtx } from "@garden-of-eden/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
 import { itemKey } from "../src/game/items.js";
-import { checkSpecies, lightAnimals, loadSpecies, plantSpecs } from "../src/game/nature/species.js";
+import { checkSpecies, lightAnimals, loadSpecies, parseSpecies, plantSpecs } from "../src/game/nature/species.js";
 import { checkNatureBounds, entryOf, fish, fleeFrom, gatherPlant, herbalistHaul, huntAnimal, isForbidden, natureOf, natureView, noteSpecies, plantsNear, showToHerbalist, signOf, tameStray, track, useWildItem, strayAt, animalsNear } from "../src/game/nature/wild.js";
 import { syncBeasts } from "../src/game/realm/beasts.js";
 import { roadDataOf } from "../src/game/road/generateRoads.js";
@@ -61,11 +57,7 @@ describe("N28 step 1: species are data", () => {
   });
 
   it("a broken file fails with a clear message", () => {
-    const dir = join(tmpdir(), `species-${process.pid}-${Date.now()}`);
-    mkdirSync(join(dir, "animals"), { recursive: true });
-    mkdirSync(join(dir, "plants"), { recursive: true });
-    writeFileSync(join(dir, "animals", "bad.json"), JSON.stringify({ id: "bad", kind: "animal", name: "bad" }));
-    expect(() => loadSpecies(pathToFileURL(`${dir}/`))).toThrow(/species animals\/bad\.json/);
+    expect(() => parseSpecies({ animals: [{ id: "bad", text: JSON.stringify({ id: "bad", kind: "animal", name: "bad" }) }], plants: [] })).toThrow(/species animals\/bad\.json/);
     const wrong = structuredClone(book);
     wrong.plants.willow!.products[0]!.item = "unobtainium";
     expect(checkSpecies(wrong, Object.keys(templates)).join(" ")).toContain("unobtainium");

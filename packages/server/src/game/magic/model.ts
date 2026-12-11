@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { unitFor } from "../dice.js";
 import type { Realm } from "../realm/types.js";
@@ -25,16 +25,18 @@ const SpellSchema = z.object({
 export type School = z.infer<typeof SchoolSchema>;
 export type Spell = z.infer<typeof SpellSchema>;
 
-let SCHOOLS: School[] | null = null;
-let SPELLS: Spell[] | null = null;
-const load = <T>(file: string, schema: z.ZodType<T>): T => schema.parse(JSON.parse(readFileSync(new URL(`../../data/magic/${file}`, import.meta.url), "utf8")));
-export const schools = (): School[] => (SCHOOLS ??= load("schools.json", z.object({ schools: z.array(SchoolSchema) })).schools);
-export function spells(): Spell[] {
-  if (SPELLS) return SPELLS;
-  const list = load("spells.json", z.object({ spells: z.array(SpellSchema) })).spells;
+// N95: the catalog's "magic" entries (schools, spells), parsed again only when the catalog changes.
+const load = <T>(id: string, schema: z.ZodType<T>): T => schema.parse(catalogJson("magic", id));
+const SCHOOLS = memoCatalog((): School[] => load("schools", z.object({ schools: z.array(SchoolSchema) })).schools);
+const SPELLS = memoCatalog((): Spell[] => {
+  const list = load("spells", z.object({ spells: z.array(SpellSchema) })).spells;
   const known = new Set(schools().map((s) => s.id));
   for (const sp of list) if (!known.has(sp.school)) throw new Error(`spell ${sp.id}: no school "${sp.school}"`);
-  return (SPELLS = list);
+  return list;
+});
+export const schools = (): School[] => SCHOOLS();
+export function spells(): Spell[] {
+  return SPELLS();
 }
 export const schoolById = (id: string): School | undefined => schools().find((s) => s.id === id);
 export const spellById = (id: string): Spell | undefined => spells().find((s) => s.id === id);

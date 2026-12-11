@@ -1,5 +1,5 @@
 import { pietyOf as kingdomPiety } from "../faith/piety.js";
-import { readFileSync } from "node:fs";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import { z } from "zod";
 import { cultureOfKingdom } from "../culture/model.js";
 import { unitFor } from "../dice.js";
@@ -27,9 +27,10 @@ const DataSchema = z.object({
   style: z.record(z.string(), z.string()),
   franchise: z.record(z.string(), z.number()),
 });
-let DATA: z.infer<typeof DataSchema> | null = null;
+const DATA = memoCatalog(() => DataSchema.parse(catalogJson("rule", "forms")));
+/** The forms of rule (N95: catalog entry rule/forms). */
 export function formData(): z.infer<typeof DataSchema> {
-  return (DATA ??= DataSchema.parse(JSON.parse(readFileSync(new URL("../../data/rule/forms.json", import.meta.url), "utf8"))));
+  return DATA();
 }
 
 /** A claim on a throne (decision 4): who, which kingdom, how strong (0..100), since when and why. */

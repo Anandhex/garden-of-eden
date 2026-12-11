@@ -1,5 +1,5 @@
 import { fromCrowd } from "../realm/crowd.js";
-import { readFileSync } from "node:fs";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import { z } from "zod";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
@@ -18,9 +18,9 @@ import { bornPiety } from "./piety.js";
  */
 const TenetSchema = z.object({ id: z.string(), words: z.string(), parts: z.record(z.string(), z.number().min(-0.3).max(0.3)), reading: z.string(), listens: z.string() });
 export type Tenet = z.infer<typeof TenetSchema>;
-let TENETS: Tenet[] | null = null;
+const TENETS = memoCatalog((): Tenet[] => z.object({ tenets: z.array(TenetSchema) }).parse(catalogJson("tenets", "tenets")).tenets);
 export function tenets(): Tenet[] {
-  return (TENETS ??= z.object({ tenets: z.array(TenetSchema) }).parse(JSON.parse(readFileSync(new URL("../../data/tenets/tenets.json", import.meta.url), "utf8"))).tenets);
+  return TENETS();
 }
 export const tenetById = (id: string): Tenet | undefined => tenets().find((t) => t.id === id);
 
