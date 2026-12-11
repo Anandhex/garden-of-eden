@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { cumulative, pointAt, Ground, type RoadData, type RoadPath, type SituationView, type Traveller } from "@garden-of-eden/shared";
+import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import { z } from "zod";
 import { check, streamFor, type Rng } from "../dice.js";
 import { recordEvent } from "../events.js";
@@ -118,22 +118,22 @@ export const SituationSchema = z.object({
 });
 export type SituationDef = z.infer<typeof SituationSchema>;
 
-const DIR = new URL("../../data/situations/", import.meta.url);
-let loaded: SituationDef[] | null = null;
+/** Every road situation of the catalog (N92: type "situations"), checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
+export function loadSituations(): SituationDef[] {
+  return situations();
+}
 
-/** Every situation file, checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
-export function loadSituations(dir: URL = DIR): SituationDef[] {
-  if (loaded && dir === DIR) return loaded;
+const situations = memoCatalog((): SituationDef[] => {
   const out: SituationDef[] = [];
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-    const r = SituationSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const { id, text } of catalogEntries("situations")) {
+    const f = `${id}.json`;
+    const r = SituationSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`${f} is invalid:\n${r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n")}`);
     if (r.data.id !== f.replace(/\.json$/, "")) throw new Error(`${f}: the id is "${r.data.id}", which should be the file's name.`);
     out.push(r.data);
   }
-  if (dir === DIR) loaded = out;
   return out;
-}
+});
 
 // ---- Rolling a stretch of road ----
 

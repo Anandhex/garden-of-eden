@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import type { AnimalSpec, PlantSpec } from "@garden-of-eden/shared";
 import { ITEMS } from "../items.js";
 import { ILLNESSES } from "../health.js";
@@ -80,24 +80,24 @@ export interface SpeciesBook {
   plants: Record<string, PlantDef>;
 }
 
-const DIR = new URL("../../data/species/", import.meta.url);
-let cached: SpeciesBook | null = null;
+type Entries = Array<{ id: string; text: string }>;
 
-/** Every species file, parsed (once). */
-export function loadSpecies(dir: URL = DIR): SpeciesBook {
-  if (cached && dir === DIR) return cached;
-  const read = <T>(sub: string, schema: z.ZodType<T>): T[] =>
-    readdirSync(new URL(`${sub}/`, dir))
-      .filter((f) => f.endsWith(".json"))
-      .sort()
-      .map((f) => {
-        const r = schema.safeParse(JSON.parse(readFileSync(new URL(`${sub}/${f}`, dir), "utf8")));
-        if (!r.success) throw new Error(`species ${sub}/${f}: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
-        return r.data;
-      });
-  const book: SpeciesBook = { animals: Object.fromEntries(read("animals", AnimalSchema).map((a) => [a.id, a])), plants: Object.fromEntries(read("plants", PlantSchema).map((p) => [p.id, p])) };
-  if (dir === DIR) cached = book;
-  return book;
+/** Species from catalog entries, checked: what `loadSpecies` does with the catalog's, open for a test to hand in a bad one. */
+export function parseSpecies(entries: { animals: Entries; plants: Entries }): SpeciesBook {
+  const read = <T>(sub: "animals" | "plants", schema: z.ZodType<T>): T[] =>
+    entries[sub].map(({ id, text }) => {
+      const r = schema.safeParse(JSON.parse(text));
+      if (!r.success) throw new Error(`species ${sub}/${id}.json: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+      return r.data;
+    });
+  return { animals: Object.fromEntries(read("animals", AnimalSchema).map((a) => [a.id, a])), plants: Object.fromEntries(read("plants", PlantSchema).map((p) => [p.id, p])) };
+}
+
+const BOOK = memoCatalog((): SpeciesBook => parseSpecies({ animals: catalogEntries("species/animals"), plants: catalogEntries("species/plants") }));
+
+/** Every species of the catalog (N92: types "species/animals" and "species/plants"), parsed again only when the catalog changes. */
+export function loadSpecies(): SpeciesBook {
+  return BOOK();
 }
 
 /** What is wrong with the species files, as lines (empty: all good). `creatures`: the creature template ids. */

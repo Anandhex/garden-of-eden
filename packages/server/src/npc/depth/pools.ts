@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import { DilemmaSchema } from "../../game/dilemmas.js";
 import { parseItem } from "../../game/items.js";
 import { TRAITS } from "../traits.js";
@@ -11,7 +11,6 @@ import type { NpcPersona } from "../types.js";
  * data/templates/depth/*.json. No people are named in them. Everything a pool entry says is a template
  * ({name}, {creditor}...) filled from the facts sheet.
  */
-const DIR = new URL("../../data/templates/depth/", import.meta.url);
 
 const range = z.tuple([z.number(), z.number()]);
 export const FACT_TAGS = ["loss:beast", "loss:raid", "loss:illness", "loss:famine", "loss:battle", "loss:siege", "loss:any", "raided", "famine", "war", "debt", "gang", "faction", "family", "child", "spouse", "poor", "rich"] as const;
@@ -54,17 +53,18 @@ export interface Pools {
   reputation: Array<z.infer<typeof ReputationEntry>>;
 }
 
-let cache: Pools | null = null;
-
 function read<T>(file: string, schema: z.ZodType<T>): T[] {
-  const r = z.array(schema).safeParse(JSON.parse(readFileSync(new URL(file, DIR), "utf8")));
+  const r = z.array(schema).safeParse(catalogJson("templates/depth", file.replace(/\.json$/, "")));
   if (!r.success) throw new Error(`data/templates/depth/${file} is invalid: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   return r.data;
 }
 
-/** Every pool (cached), checked: unknown items and dilemma shapes fail here, not in play. */
+/** Every pool of the catalog (N92: type "templates/depth"), checked: unknown items and dilemma shapes fail here, not in play. */
 export function loadPools(): Pools {
-  if (cache) return cache;
+  return POOLS();
+}
+
+const POOLS = memoCatalog((): Pools => {
   const pools: Pools = {
     fears: read("fears.json", TriggerEntry),
     loves: read("loves.json", TriggerEntry),
@@ -80,9 +80,8 @@ export function loadPools(): Pools {
     if (!r.success) throw new Error(`data/templates/depth/dilemmas.json: ${d.id}: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
     z.object({ requires: WhenSchema }).parse(d);
   }
-  cache = pools;
   return pools;
-}
+});
 
 /** The tags of fact the sheet bears out. */
 export function tagsOf(sheet: FactsSheet): Set<string> {

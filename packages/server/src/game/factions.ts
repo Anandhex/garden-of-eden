@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries, memoCatalog } from "../catalog/catalog.js";
 import type { NpcPersona, PlayerState } from "../npc/types.js";
 
 /**
@@ -31,21 +31,20 @@ export const FactionSchema = z
   .strict();
 export type Faction = z.infer<typeof FactionSchema>;
 
-let cache: Record<string, Faction> | null = null;
+/** Every faction kind of the catalog (N92: type "factions/kinds"), by id (made again only when the catalog changes). */
+export function loadFactions(): Record<string, Faction> {
+  return factionKinds();
+}
 
-/** Every faction, by id (cached). */
-export function loadFactions(dir: URL = new URL("../data/factions/kinds/", import.meta.url)): Record<string, Faction> {
-  if (cache) return cache;
-  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
-  cache = Object.fromEntries(
-    files.map((f) => {
-      const r = FactionSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
-      if (!r.success) throw new Error(`src/data/factions/kinds/${f} is invalid: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+const factionKinds = memoCatalog((): Record<string, Faction> =>
+  Object.fromEntries(
+    catalogEntries("factions/kinds").map(({ id, text }) => {
+      const r = FactionSchema.safeParse(JSON.parse(text));
+      if (!r.success) throw new Error(`factions/kinds/${id} is invalid: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
       return [r.data.id, r.data];
     }),
-  );
-  return cache;
-}
+  ),
+);
 
 /** Problems with faction data: unknown creature kinds or attitude targets (a typo). */
 export function badFactions(factions: Record<string, Faction>, creatureIds: string[]): string[] {

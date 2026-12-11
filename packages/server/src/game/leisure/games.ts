@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import { SKILLS, type Skill } from "../../npc/skills.js";
 import { ATTRIBUTES, type Attribute } from "../../npc/stats.js";
 import { modifier, rollDie, type Rng } from "../dice.js";
@@ -33,23 +33,23 @@ export const GameSchema = z.object({
 });
 export type GameDef = z.infer<typeof GameSchema>;
 
-const DIR = new URL("../../data/games/", import.meta.url);
-let loaded: GameDef[] | null = null;
+/** Every game of the catalog (N92: type "games"), checked (`npm run check-npcs` runs this too). */
+export function loadGames(): GameDef[] {
+  return games();
+}
 
-/** Every game file, checked (`npm run check-npcs` runs this too). */
-export function loadGames(dir: URL = DIR): GameDef[] {
-  if (loaded && dir === DIR) return loaded;
+const games = memoCatalog((): GameDef[] => {
   const out: GameDef[] = [];
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-    const r = GameSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const { id, text } of catalogEntries("games")) {
+    const f = `${id}.json`;
+    const r = GameSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`${f} is invalid:\n${r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n")}`);
     if (r.data.id !== f.replace(/\.json$/, "")) throw new Error(`${f}: the id is "${r.data.id}", which should be the file's name.`);
     if (r.data.players[0] > r.data.players[1]) throw new Error(`${f}: players [min, max] is backwards.`);
     out.push(r.data);
   }
-  if (dir === DIR) loaded = out;
   return out;
-}
+});
 
 export const gameById = (id: string): GameDef => {
   const g = loadGames().find((x) => x.id === id);

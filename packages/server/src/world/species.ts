@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries } from "../catalog/catalog.js";
 import { ITEM_TIERS, type ItemTier } from "../game/items.js";
 
 /**
@@ -91,10 +91,11 @@ export interface SpeciesDef {
 }
 
 /** Reads every people file in a folder (sorted by file name: the order never depends on the disk). */
-export function loadPeoples(dir: URL = new URL("../data/peoples/", import.meta.url)): PeopleDef[] {
+export function loadPeoples(): PeopleDef[] {
   const out: PeopleDef[] = [];
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-    const r = PeopleSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const { id, text } of catalogEntries("peoples")) {
+    const f = `${id}.json`;
+    const r = PeopleSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`data/peoples/${f}: ${r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
     if (`${r.data.id}.json` !== f) throw new Error(`data/peoples/${f}: id "${r.data.id}" doesn't match the file name`);
     out.push(r.data);

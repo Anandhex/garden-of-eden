@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import type { CropDef } from "@garden-of-eden/shared";
 
 /** The crops (N26G decision 4): data/crops/*.json, checked on load (and by `npm run check-npcs`). */
@@ -20,20 +20,22 @@ export const CropSchema = z
   })
   .strict();
 
-const DIR = new URL("../../data/crops/", import.meta.url);
-let loaded: Record<string, CropDef> | null = null;
-
+/** Every crop of the catalog (N92: type "crops"), by id. */
 export function loadCrops(): Record<string, CropDef> {
-  if (loaded) return loaded;
+  return crops();
+}
+
+const crops = memoCatalog((): Record<string, CropDef> => {
   const out: Record<string, CropDef> = {};
-  for (const f of readdirSync(DIR).filter((x) => x.endsWith(".json")).sort()) {
-    const r = CropSchema.safeParse(JSON.parse(readFileSync(new URL(f, DIR), "utf8")));
+  for (const { id, text } of catalogEntries("crops")) {
+    const f = `${id}.json`;
+    const r = CropSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`crops/${f} is invalid:\n${r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n")}`);
     if (r.data.id !== f.replace(/\.json$/, "")) throw new Error(`crops/${f}: the id should be the file's name`);
     out[r.data.id] = r.data;
   }
-  return (loaded = out);
-}
+  return out;
+});
 
 /** The three-field rotation (N26G decision 4): the crop a plot in field `field` carries in `year` (null: lying fallow, grazed). */
 export function cropFor(kind: string, field: number, year: number, terrain: string, plotHash: number): string | null {

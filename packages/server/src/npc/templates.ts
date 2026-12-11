@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries } from "../catalog/catalog.js";
 import type { NpcVoice } from "@garden-of-eden/shared";
 import { structured } from "../director/structured.js";
 import { type Rng } from "../game/dice.js";
@@ -103,13 +103,12 @@ export interface Where {
 }
 export const SOMEWHERE: Where = { place: "the village", kind: "village" };
 
-const TEMPLATE_DIR = new URL("../data/templates/", import.meta.url);
-
-/** Every template file, checked. Throws on the first bad one, naming it. */
-export function loadTemplates(dir: URL = TEMPLATE_DIR): Record<string, NpcTemplate> {
+/** Every NPC template of the catalog (N92: type "templates"), checked: a fresh copy each call. Throws on the first bad one, naming it. */
+export function loadTemplates(): Record<string, NpcTemplate> {
   const out: Record<string, NpcTemplate> = {};
-  for (const f of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-    const r = TemplateSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const { id, text } of catalogEntries("templates")) {
+    const f = `${id}.json`;
+    const r = TemplateSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`${f} is invalid:\n${r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n")}`);
     out[r.data.id] = r.data;
   }

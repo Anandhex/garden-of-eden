@@ -21,6 +21,8 @@ import { RecordStore } from "../store/recordStore.js";
 import { GoodsStore } from "../store/goodsStore.js";
 import { CareerStore } from "../store/careerStore.js";
 import { PeopleStore } from "../store/peopleStore.js";
+import { DefStore } from "../store/defStore.js";
+import { catalog } from "../catalog/catalog.js";
 import { applySchema, ORDER_BY, TABLES, type TableName } from "../store/schema.js";
 
 /**
@@ -97,6 +99,8 @@ export class WorldStore {
   readonly records: RecordStore;
   /** What each person remembers of their own life (N80). */
   readonly book: MemoryBookStore;
+  /** The world's catalog: every kind of thing it knows (N92). */
+  readonly defs: DefStore;
 
   constructor(file = ":memory:", embedder: Embedder = hashedEmbedder) {
     if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
@@ -116,6 +120,8 @@ export class WorldStore {
     this.goods = new GoodsStore(this.db);
     this.records = new RecordStore(this.db);
     this.book = new MemoryBookStore(this.db);
+    this.defs = new DefStore(this.db);
+    this.defs.seed();
   }
 
   close(): void {
@@ -136,7 +142,9 @@ export class WorldStore {
     this.goods.dropCache();
     this.records.dropCache();
     this.book.dropCache();
-    this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start;");
+    this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start; DELETE FROM defs; DELETE FROM def_history;");
+    this.defs.seed();
+    catalog.reloadIf(this.defs);
   }
 
   // ---- The save's commit point (N18) ----

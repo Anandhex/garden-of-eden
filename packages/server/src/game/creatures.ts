@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries } from "../catalog/catalog.js";
 import { config } from "../config.js";
 import { QUEST_TIERS } from "./levels.js";
 import { WEAPON_SKILLS, skillLevel, SkillsSchema, type Skills } from "../npc/skills.js";
@@ -175,12 +175,11 @@ export function parseCreature(raw: unknown, source = "creature file"): CreatureT
   return result.data as CreatureTemplate;
 }
 
-/** Every template in a folder (src/data/creatures by default), by id. */
-export function loadCreatureTemplates(dir: URL = new URL("../data/creatures/", import.meta.url)): Record<string, CreatureTemplate> {
-  const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+/** Every creature template of the catalog (N92: type "creatures"), by id: a fresh copy each call. */
+export function loadCreatureTemplates(): Record<string, CreatureTemplate> {
   return Object.fromEntries(
-    files.map((f) => {
-      const t = parseCreature(JSON.parse(readFileSync(new URL(f, dir), "utf8")), f);
+    catalogEntries("creatures").map(({ id, text }) => {
+      const t = parseCreature(JSON.parse(text), `${id}.json`);
       return [t.id, t];
     }),
   );

@@ -1,5 +1,5 @@
 import { MAGIC_SCHOOLS, policyAt } from "../realm/policy.js";
-import { readFileSync } from "node:fs";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import { z } from "zod";
 import { seedOf } from "@garden-of-eden/shared";
 import type { Rng } from "../dice.js";
@@ -14,11 +14,13 @@ import type { Figure, Realm } from "../realm/types.js";
 export const CrimeSchema = z.object({ id: z.string(), weight: z.number().int().min(1).max(5), words: z.string() });
 export type CrimeDef = z.infer<typeof CrimeSchema>;
 
-let loaded: Record<string, CrimeDef> | null = null;
+const CRIMES = memoCatalog((): Record<string, CrimeDef> => {
+  const raw = catalogJson("law", "crimes") as { crimes: unknown[] };
+  return Object.fromEntries(raw.crimes.map((c) => CrimeSchema.parse(c)).map((c) => [c.id, c]));
+});
+/** The crimes the catalog knows (N92: entry law/crimes). */
 export function crimes(): Record<string, CrimeDef> {
-  if (loaded) return loaded;
-  const raw = JSON.parse(readFileSync(new URL("../../data/law/crimes.json", import.meta.url), "utf8")) as { crimes: unknown[] };
-  return (loaded = Object.fromEntries(raw.crimes.map((c) => CrimeSchema.parse(c)).map((c) => [c.id, c])));
+  return CRIMES();
 }
 
 export const SENTENCES = ["fine", "lockup", "stocks", "flogging", "banished", "bounty", "hanging"] as const;

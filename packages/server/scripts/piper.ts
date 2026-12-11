@@ -3,9 +3,10 @@
  * voice models the NPC files ask for, and starting its HTTP server for the game.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { catalogEntries } from "../src/catalog/catalog.js";
 
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const VENV = join(ROOT, ".venv-piper");
@@ -18,10 +19,9 @@ export const piperInstalled = () => existsSync(PYTHON);
 
 /** The Piper models the NPC templates use, e.g. ["en_GB-semaine-medium"]. */
 export function modelsInNpcFiles(): string[] {
-  const dir = join(ROOT, "packages/server/src/data/templates");
   const models = new Set<string>();
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
-    for (const m of readFileSync(join(dir, f), "utf8").matchAll(/"piper":\s*\{\s*"model":\s*"([^"]+)"/g)) models.add(m[1]!);
+  for (const { text } of catalogEntries("templates")) {
+    for (const m of text.matchAll(/"piper":\s*\{\s*"model":\s*"([^"]+)"/g)) models.add(m[1]!);
   }
   return [...models].sort();
 }
