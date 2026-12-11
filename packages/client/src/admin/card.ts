@@ -1,4 +1,5 @@
-import type { AdminCard, AdminEvent, AdminSection } from "@garden-of-eden/shared";
+import type { AdminCard, AdminCauseNode, AdminChart, AdminEvent, AdminSection } from "@garden-of-eden/shared";
+import { api } from "./api";
 import { el } from "../dom";
 import { nav } from "./nav";
 import { pins } from "./pins";
@@ -106,7 +107,81 @@ export function renderCard(card: AdminCard, o: CardOptions): HTMLElement {
   root.append(el("p", { className: "doing", textContent: `${card.siteName ? `${card.siteName}: ` : ""}${card.doing}` }));
   if (card.day) root.append(dayEl(card, o.nowHour));
   for (const s of card.sections) root.append(sectionEl(s));
+  if (card.charts?.length) {
+    const box = el("div", { className: "charts" });
+    for (const c of card.charts) box.append(chartEl(c));
+    root.append(box);
+  }
   return root;
+}
+
+const NS = "http://www.w3.org/2000/svg";
+const svgEl = (tag: string, attrs: Record<string, string | number>): SVGElement => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e as SVGElement;
+};
+const CHART_COLOURS = ["#2a6fdb", "#d9822b", "#3a9b5c", "#b0413e"];
+
+/** A small line chart (N92 A3): days along the bottom, each series on its own scale, with its lowest and highest written by it. */
+function chartEl(c: AdminChart): HTMLElement {
+  const W = 320;
+  const H = 110;
+  const pad = 6;
+  const box = el("figure", { className: "chart" });
+  box.append(el("figcaption", { textContent: `${c.title} (days ${c.x[0]}–${c.x.at(-1)})` }));
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": c.title });
+  svg.append(svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "none", stroke: "#ccc" }));
+  const x0 = c.x[0]!;
+  const span = Math.max(1, c.x.at(-1)! - x0);
+  const legend: string[] = [];
+  c.series.forEach((s, i) => {
+    const lo = Math.min(...s.values);
+    const hi = Math.max(...s.values);
+    const range = Math.max(1, hi - lo);
+    const pts = s.values.map((v, j) => `${pad + ((c.x[j]! - x0) / span) * (W - 2 * pad)},${H - pad - ((v - lo) / range) * (H - 2 * pad)}`).join(" ");
+    svg.append(svgEl("polyline", { points: pts, fill: "none", stroke: CHART_COLOURS[i % CHART_COLOURS.length]!, "stroke-width": 1.5 }));
+    legend.push(`${s.name} ${lo}–${hi} (now ${s.values.at(-1)})`);
+  });
+  box.append(svg as unknown as Node, el("p", { className: "muted small", textContent: legend.join(" · ") }));
+  return box;
+}
+
+/** A cause tree (N92 A4) as nested lists: each step's day and words, what came before it (or after) indented under it. */
+function treeEl(n: AdminCauseNode): HTMLElement {
+  const li = el("li");
+  li.append(el("span", { textContent: `${n.day !== null ? `day ${n.day}, ` : ""}${n.kind}: ${n.text}` }));
+  if (n.children.length) {
+    const ul = el("ul", { className: "cause-tree" });
+    for (const c of n.children) ul.append(treeEl(c));
+    li.append(ul);
+  }
+  return li;
+}
+
+/** Load and draw an event's cause tree into a box: back to what led to it, forward to what it set off. */
+function causeTreeBox(ref: string): HTMLElement {
+  const box = el("details", { className: "section" });
+  box.append(el("summary", { textContent: "Why did this happen? (cause tree)" }));
+  let loaded = false;
+  box.addEventListener("toggle", () => {
+    if (!box.open || loaded) return;
+    loaded = true;
+    const body = el("div");
+    body.textContent = "Loading…";
+    box.append(body);
+    api
+      .causeTree(ref)
+      .then((t) => {
+        const back = el("ul", { className: "cause-tree" });
+        back.append(treeEl(t.back));
+        const fwd = el("ul", { className: "cause-tree" });
+        fwd.append(treeEl(t.forward));
+        body.replaceChildren(el("h4", { textContent: "What led to it" }), back, el("h4", { textContent: "What it set off" }), fwd);
+      })
+      .catch((err: Error) => (body.textContent = err.message));
+  });
+  return box;
 }
 
 /** One event as a block: its text, why, people (links) and what caused it. */
@@ -137,5 +212,6 @@ export function renderEvent(e: AdminEvent, names: (ref: string) => string): HTML
   row("Player knows", e.playerKnows === undefined || e.playerKnows === null ? "not yet" : `since day ${e.playerKnows}`);
   row("Ref", e.ref);
   root.append(t);
+  if (e.ref.startsWith("e:") || e.ref.startsWith("n:")) root.append(causeTreeBox(e.ref));
   return root;
 }

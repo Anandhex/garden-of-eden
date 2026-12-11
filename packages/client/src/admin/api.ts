@@ -1,5 +1,6 @@
 import type {
   AdminCard,
+  AdminCauseTree,
   AdminClock,
   AdminCrowd,
   AdminEvent,
@@ -55,6 +56,10 @@ export const api = {
   chain: (news: string, site: string) => get<AdminNewsChain>(`chain${params({ news, site })}`),
   crowd: (site: string) => get<AdminCrowd>(`crowd${params({ site })}`),
   steering: () => get<AdminSteering>("steering"),
+  /** N92: the chronicle with its filters (A1), the followed feed (A8), an event's cause tree (A4). */
+  chronicle: (f: { kingdom?: string; site?: string; kind?: string; days?: number } = {}) => get<AdminCard>(`chronicle${params(f)}`),
+  followed: (refs: string[]) => get<AdminCard>(`followed${params({ refs: refs.join(",") })}`),
+  causeTree: (ref: string) => get<AdminCauseTree>(`causetree${params({ ref })}`),
   /** Push an NPC, clear a push, or run the master now (game/steer.ts, game/master.ts). */
   async steer(req: AdminSteerRequest): Promise<AdminSteerResponse> {
     const res = await fetch("/api/admin/steer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });

@@ -11,6 +11,7 @@ import type { Party, Realm } from "../game/realm/types.js";
 import { describeRealm, realmView } from "../game/realm/view.js";
 import type { AdminContext } from "./context.js";
 import { classCounts } from "./folk.js";
+import { heatLayer } from "./chronicle.js";
 
 /** Settlements whose class counts are worked out per request: a capital's roster is thousands of people. */
 const CLASSES_PER_REQUEST = 3;
@@ -89,7 +90,8 @@ export function overview(ctx: AdminContext): AdminOverview {
   return {
     clock,
     realm: realmView(realm, { sworn: ctx.store?.people.swornByFaction() }),
-    layer: mapLayer(realm, (world.day - 1) * 1440 + world.hour * 60 + (world.minute ?? 0)),
+    // Liveness by place (N92 A9): the map's heat layer.
+    layer: { ...mapLayer(realm, (world.day - 1) * 1440 + world.hour * 60 + (world.minute ?? 0)), heat: heatLayer(ctx) },
     totals: {
       kingdoms: Object.keys(realm.kingdoms).length,
       settlements: settlements.length,
