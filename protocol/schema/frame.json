@@ -94,6 +94,60 @@
                 "cover"
               ],
               "additionalProperties": false
+            },
+            "help": {
+              "type": "object",
+              "properties": {
+                "asking": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "sick": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "jobs": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "call": {
+                  "type": "object",
+                  "properties": {
+                    "against": {
+                      "type": "string"
+                    },
+                    "fighters": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fight": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "lord": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "against",
+                    "fighters",
+                    "fight",
+                    "lord"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "asking",
+                "sick",
+                "jobs"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

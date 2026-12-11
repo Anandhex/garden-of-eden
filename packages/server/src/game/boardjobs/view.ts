@@ -5,7 +5,7 @@ import { formatMoney } from "../money.js";
 import type { SavedWorld } from "../save.js";
 import { playerFactionOf } from "../unrest/player.js";
 import { expulsionOf } from "./expel.js";
-import { BOARD, championDay, CHAMPION_JOB, CURE_JOB, cureHerb, ERRAND_JOB, FACTION_KINDS, RESCUE_JOB } from "./model.js";
+import { BOARD, championDay, CHAMPION_JOB, CURE_JOB, cureHerb, ERRAND_JOB, FACTION_KINDS, PLEA_JOB, RESCUE_JOB } from "./model.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import { peekDisasters } from "../disaster/model.js";
 import { rescueWhat } from "./post.js";
@@ -41,7 +41,7 @@ export function boardJobRows(h: ViewHost, site: string, held: boolean): SocietyR
   const out = expulsionOf(p.grade, day);
   const band = playerFactionOf(realm, p);
   const rows: SocietyRow[] = [];
-  const jobs = store.jobs.list((j) => j.site === site && (j.status === "open" || (j.status === "held" && j.holder === "player")) && (j.kind === CURE_JOB || j.kind === RESCUE_JOB || j.kind === CHAMPION_JOB || j.kind === ERRAND_JOB)).sort((a, b) => a.id.localeCompare(b.id));
+  const jobs = store.jobs.list((j) => j.site === site && (j.status === "open" || (j.status === "held" && j.holder === "player")) && (j.kind === CURE_JOB || j.kind === RESCUE_JOB || j.kind === CHAMPION_JOB || j.kind === ERRAND_JOB || j.kind === PLEA_JOB)).sort((a, b) => a.id.localeCompare(b.id));
   for (const j of jobs.slice(0, 6)) {
     const mine = j.holder === "player";
     const actions: SocietyAction[] = [];
@@ -57,6 +57,9 @@ export function boardJobRows(h: ViewHost, site: string, held: boolean): SocietyR
       if (what && what !== "collapse") actions.push(act(`rescue:${j.id}`, what === "flood" ? "Wade in and help" : "Clear the ash", "rescue", { enabled: !held, why: "A day's hard work; a strength check" }));
     } else if (j.kind === ERRAND_JOB) {
       actions.push(act(`errand:${j.id}`, j.target === "vermin" ? "Go after the rats" : j.target === "patrol" ? "Walk the roads" : "Carry the loads", "errand", { enabled: !held, why: j.target === "vermin" ? "Half a day's work; an agility check" : j.target === "patrol" ? "A day on the roads; an endurance check, and it can hurt" : "Half a day's work; a strength check" }));
+    }
+    else if (j.kind === PLEA_JOB) {
+      actions.push(act(`plea:${j.id}`, /healer/i.test(j.title) ? "See to the sick" : "Keep the beasts off", "plea", { enabled: !held, why: "A day's work; the harder it is, the more strength it takes" }));
     }
     if (!mine && band && FACTION_KINDS.has(j.kind)) actions.push(act(`factionjob:${j.id}`, "Send your people", "factionjob", { args: { job: j.id }, enabled: !held, why: "Those loyal enough go; the pay is the band's" }));
     const how = mine ? (j.kind === CHAMPION_JOB ? ` (yours: be in the square on day ${championDay(j.id)}, and win)` : j.kind === RESCUE_JOB && j.target && (peekDisasters(realm)?.list ?? []).find((x) => x.id === j.target)?.kind === "collapse" ? " (yours: dig with them)" : " (yours)") : "";

@@ -8,17 +8,21 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import { cultureAt } from "../game/culture/model.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { coverage } from "../game/works/model.js";
+import type { WorldStore } from "../game/db.js";
+import { CALL_KIND, type CallData } from "../game/pleas/calls.js";
+import { PLEA_KIND, SICK_KIND, type PleaData } from "../game/pleas/model.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
 /** The locale of a settlement, or null when the realm doesn't have it. */
-export function localeOf(realm: Realm | null | undefined, site: string | null | undefined): Locale | null {
+export function localeOf(realm: Realm | null | undefined, site: string | null | undefined, store?: Pick<WorldStore, "records">): Locale | null {
   const s = realm && site ? realm.settlements[site] : undefined;
   if (!realm || !s) return null;
   const wealth = Math.round(Math.max(0, Math.min(1, s.prosperity / 100)) * 100) / 100;
   const c = cultureAt(realm, s.id);
   const defences = defencesOf(s);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}) };
+  const help = store ? helpOf(store, s.id) : null;
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */
@@ -34,5 +38,19 @@ export function defencesOf(s: Settlement): Locale["defences"] | null {
     stone,
     cover: Math.round(coverage(s) * 100) / 100,
     ...(job ? { work: { kind: job.kind, share: Math.round(Math.min(1, job.done / Math.max(1, job.need)) * 100) / 100 } } : {}),
+  };
+}
+
+/** Asking for help at a place (N81), for the view: who waits on an answer, the seriously ill, jobs posted for them, a call to arms. */
+export function helpOf(store: Pick<WorldStore, "records">, site: string): Locale["help"] | null {
+  const pleas = store.records.listAt<PleaData>(PLEA_KIND, site, (p) => p.ended === null);
+  const sick = store.records.listAt(SICK_KIND, site, (r) => r.ended === null).length;
+  const call = store.records.list<CallData>(CALL_KIND, (c) => c.ended === null && c.data.places.includes(site)).at(-1);
+  if (pleas.length === 0 && sick === 0 && !call) return null;
+  return {
+    asking: pleas.filter((p) => p.status === "asked" || p.status === "refused").length,
+    sick,
+    jobs: pleas.filter((p) => p.status === "posted" && !!p.data.job).length,
+    ...(call ? { call: { against: call.data.band, fighters: call.data.raised.length, fight: call.data.fight, lord: call.data.lordName } } : {}),
   };
 }

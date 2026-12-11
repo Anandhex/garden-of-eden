@@ -124,4 +124,10 @@ Code is in `packages/server/src/game/pleas/`:
   - After a win, 15% of those who come home stay on as adventurers (35% if they are bold). They are raised to figures and sworn to their place's adventurers' hall if it has one.
 - Admin: calls and their outcomes on the N81 card. Event `call-to-arms`.
 
-Not built yet: step 5; the player taking plea jobs; family, friends and the guild's own members helping without a board job.
+### Step 5 (new halls from need, the view, the player)
+
+- `halls.ts` `hallsFromNeed`, in the morning of answers. A place of 60 or more people that has had 3 pleas of one kind in a year, with no hall there that could answer them, gets a hall from the kingdom's body of that trade: hunters for beasts, healers for the sick, adventurers for lairs, raids and dungeons. A place gets at most one such hall a season.
+- The view: each frame's `map.locale.help` gives the place's people waiting on an answer, the seriously ill, plea jobs on the board, and a call to arms cried there (against what, how many answered, the lord, and the day of the fight). The drawing is a follow-up, as the no-art pause still stands.
+- The player can take plea jobs from the board and do them ("See to the sick" or "Keep the beasts off"). The giver pays: a place or guild from its coffers, or an asker from their own earnings.
+
+Not built yet: a formal balance bound (the year test checks that pleas are answered); the player taking plea jobs; family, friends and the guild's own members helping without a board job.
