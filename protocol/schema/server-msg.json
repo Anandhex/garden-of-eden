@@ -306,6 +306,71 @@
                         "wage"
                       ],
                       "additionalProperties": false
+                    },
+                    "life": {
+                      "type": "object",
+                      "properties": {
+                        "feast": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string"
+                            },
+                            "how": {
+                              "type": "string"
+                            },
+                            "champion": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "how"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "year": {
+                          "type": "string"
+                        },
+                        "gangs": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "wanted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "panic": {
+                          "type": "boolean"
+                        },
+                        "rivals": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "dreamers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "founder": {
+                          "type": "string"
+                        },
+                        "warlord": {
+                          "type": "string"
+                        },
+                        "relic": {
+                          "type": "string"
+                        },
+                        "pilgrims": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "required": [

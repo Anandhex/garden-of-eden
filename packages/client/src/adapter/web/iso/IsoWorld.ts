@@ -24,6 +24,7 @@ import { IsoLights } from "./lights";
 import { IsoMarks } from "./marks";
 import { IsoDefences } from "./defences";
 import { IsoTrade } from "./trade";
+import { IsoLife } from "./life";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -46,6 +47,7 @@ export class IsoWorld implements WorldView {
   private marks!: IsoMarks;
   private defences!: IsoDefences;
   private trade!: IsoTrade;
+  private life!: IsoLife;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -117,6 +119,7 @@ export class IsoWorld implements WorldView {
     this.marks = new IsoMarks(this.ctx);
     this.defences = new IsoDefences(this.ctx);
     this.trade = new IsoTrade(this.ctx);
+    this.life = new IsoLife(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -252,6 +255,8 @@ export class IsoWorld implements WorldView {
     this.defences.draw(this.core.frame.map?.locale?.defences, m.buildings);
     // The market (N94): mill, stacked goods, carts in and out, boarded shops.
     this.trade.draw(this.core.frame.map?.locale?.trade, m.buildings);
+    // A world that runs itself (N82–N90): feasts, wanted posters, gang marks, a panic, a warlord's banner, a relic, a founding stone.
+    this.life.draw(this.core.frame.map?.locale?.life, m.buildings);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);
