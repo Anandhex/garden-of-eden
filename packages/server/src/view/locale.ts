@@ -8,6 +8,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import { cultureAt } from "../game/culture/model.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { coverage } from "../game/works/model.js";
+import { builtView } from "../game/works/view.js";
 import { localeTrade } from "../game/trade/view.js";
 import type { WorldStore } from "../game/db.js";
 import { CALL_KIND, type CallData } from "../game/pleas/calls.js";
@@ -23,12 +24,13 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const wealth = Math.round(Math.max(0, Math.min(1, s.prosperity / 100)) * 100) / 100;
   const c = cultureAt(realm, s.id);
   const defences = defencesOf(s);
+  const built = builtView(realm, s);
   const help = store ? helpOf(store, s.id) : null;
   // The market (N94): prices, mill, carts, boarded shops.
   const trade = localeTrade(realm, s.id);
   // A world that runs itself (N82–N90).
   const life = lifeOf(realm, s, store);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}) };
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

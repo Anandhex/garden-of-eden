@@ -20,6 +20,9 @@ import { packsNear } from "./packIndex.js";
 import { digForBuilding, materialCost } from "../wild/deposits.js";
 import { config } from "../../config.js";
 import { landFood, mayGrow, onGrown } from "../works/growth.js";
+import { beginBuilding } from "../works/builders.js";
+import { councilSites } from "../works/civic.js";
+import { buildOpts } from "../works/day.js";
 import { sendRelief } from "../trade/ship.js";
 
 /**
@@ -252,6 +255,11 @@ function build(realm: Realm, s: Settlement, day: number): void {
   if (!need) return;
   // A good steward or clerk builds for less (N69).
   const cost = Math.round(buildCost(s, need.building) * worksMod(realm, s) * timberCost(realm, s.id) * materialCost(realm, s.id));
+  // N96: a building is a site its builder (the town, a guild, the church, a family, a lord) pays for as the hands work (game/works/).
+  if (config.society.projects && need.building !== "farms") {
+    beginBuilding(realm, s, need.building, need.why, cost, day, councilSites(realm).has(s.id), buildOpts(realm));
+    return;
+  }
   if (s.treasury < cost * 1.2) {
     // A hungry place that cannot pay for new fields clears them by hand, slowly: a village whose land never quite fed it spent every
     // copper it earned on bought grain and never saved for a farm, and starved for years (N22's food-band, the marsh villages above all).

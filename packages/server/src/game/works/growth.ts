@@ -5,6 +5,7 @@ import { bandsIn, bandsOf, forgetRanges } from "../wild/bands.js";
 import { cellDistance, cellHash, homeCell, neighbours, type Cell } from "../wild/cells.js";
 import { peekWild } from "../wild/state.js";
 import { hasRing, logWork, WORKS, worksOf } from "./model.js";
+import { millFood } from "./built.js";
 
 /**
  * Growth and land (N91 decision 7). A village becomes a town only with a defensive ring and a market, a town a city only with stone walls:
@@ -47,7 +48,7 @@ export function mayGrow(realm: Realm, s: Settlement, next: SettlementKind, day: 
 }
 
 /** Food from the land a place has taken in (a share added to what its fields make). */
-export const landFood = (s: Pick<Settlement, "works">): number => (s.works?.land?.length ?? 0) * WORKS.landFood;
+export const landFood = (s: Pick<Settlement, "works" | "built">): number => (s.works?.land?.length ?? 0) * WORKS.landFood + millFood(s);
 
 /** The wild cell a place would take in next, or undefined. */
 export function nextCell(realm: Realm, s: Settlement): Cell | undefined {
