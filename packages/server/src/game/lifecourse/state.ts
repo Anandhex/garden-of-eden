@@ -11,7 +11,7 @@ import { heartbeat } from "../chronicle/heartbeat.js";
  * A whole life (N93): the state the life-course systems share, kept in `realm.society.lifecourse` (an optional part, so no save bump).
  * Person-level states are keyed by the townsperson's row id and kept small: a mourning ends by its day, a wound or a byname is dropped when
  * its bearer is buried, and every map has a cap. The view (the person's look, the place's wreaths and soup line), the talk sheet and the
- * admin page all read it from the realm, so nothing here needs the database to be shown.
+ * admin page all read it from the realm (the place's part goes out as `locale.lifecourse`), so nothing here needs the database to be shown.
  *
  * Determinism (N25.9): a place's own day (site.ts) writes only its own people's entries; the realm's weekly pass (day.ts) writes a place's
  * entries only after the place has been worked out to yesterday (liveness `homeRows`). The step (people/step.ts) reads only mourning, which

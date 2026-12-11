@@ -8,7 +8,7 @@ import { mourningOf, peekLife, surnameOf, WOUND_LOOK, WOUND_WORDS } from "./stat
 /**
  * A whole life (N93) as it is seen: the tags a person's body is drawn with (`look.life`: mourning, crutch, eye_patch, one_hand, blind,
  * scar, stoop, stick, veteran, ragged), the byname shown over their head, the words in their hover text, the lines their talk sheet
- * carries (npc/depth/facts.ts), and a place's wreaths, newborns, soup line, elders' benches and council for the iso view (`locale.life`).
+ * carries (npc/depth/facts.ts), and a place's wreaths, newborns, soup line, elders' benches and council for the iso view (`locale.lifecourse`).
  * Read-only: only peeks at the realm.
  */
 export interface FolkLife {

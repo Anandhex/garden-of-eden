@@ -53,8 +53,8 @@ measured -12%..+4%) is not near. Risk: N25.5's pyramid floor (children > 10%) mo
 
 - Person view data: `look.life` tags (shared `ActorSchema`), the byname as label, words in the hover text, for townsfolk and talkers.
 - Talk: `lifeTalkLines` in the facts sheet's feelings (npc/depth/facts.ts).
-- Place: `locale.life` (shared `LocaleSchema`): wreaths, newborns, benches, the soup line, the council, street children; drawn by
-  `client/.../iso/life.ts`; figures' extras in `iso/actors.ts`; tombs, flowers and mourners in `iso/marks.ts`.
+- Place: `locale.lifecourse` (shared `LocaleSchema`; `locale.life` is N82–N90's): wreaths, newborns, benches, the soup line, the council, street children; drawn by
+  `client/.../iso/lifecourse.ts`; figures' extras in `iso/actors.ts`; tombs, flowers and mourners in `iso/marks.ts`.
 
 ## Left / partial
 
