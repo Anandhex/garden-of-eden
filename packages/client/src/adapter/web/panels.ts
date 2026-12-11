@@ -240,7 +240,8 @@ export class Panels {
     if (tab.id === "realm" && ui.realm) {
       const r = ui.realm as unknown as RealmView & { here: string; selected: string | null };
       // Armies in the field the player can see or has word of (N55) ride on the map's layer.
-      const layer = r.armies?.length ? { packs: [], fronts: [], caravans: [], armies: r.armies, missing: [] } : undefined;
+      // Loads on the roads (N94) ride on it too: carts, guarded caravans, harvest hands, wrecks.
+      const layer = r.armies?.length || r.carts?.length ? { packs: [], fronts: [], caravans: (r.carts ?? []).map((c) => ({ from: c.from, to: c.to, x: c.x, y: c.y, kind: c.kind, size: c.size })), armies: r.armies ?? [], missing: [] } : undefined;
       out.push(drawRealmMap(r, { here: r.here, selected: r.selected, ...(layer ? { layer } : {}), onPick: (id) => this.send({ t: "select", what: "realm", id }) }), realmLegend(r));
     }
     out.push(...this.sections(tab.sections));

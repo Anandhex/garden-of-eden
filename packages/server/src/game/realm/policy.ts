@@ -150,10 +150,23 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ none: () => 1, lowered: () => 0 }),
     words: { none: "taxes as usual", lowered: "taxes are lowered" },
   },
+  // N94: a law against hoarding after a bread riot, and wages capped when labour is short (both for a while).
+  hoarding: {
+    values: ["allowed", "forbidden"],
+    default: "allowed",
+    score: by({ allowed: () => 1, forbidden: () => 0 }),
+    words: { allowed: "grain and flour may be held back", forbidden: "hoarding grain and flour is forbidden" },
+  },
+  wage_cap: {
+    values: ["free", "capped"],
+    default: "free",
+    score: by({ free: () => 1, capped: () => 0 }),
+    words: { free: "wages are what hands can get", capped: "no hand may take more than the old wage" },
+  },
 };
 
 /** Laws that only ever run for a while (N58): they start at their default and a new reign doesn't weigh them. */
-export const TEMPORARY_KEYS: ReadonlySet<string> = new Set(["curfew", "crackdown", "tax_relief", "state_faith"]);
+export const TEMPORARY_KEYS: ReadonlySet<string> = new Set(["curfew", "crackdown", "tax_relief", "state_faith", "hoarding", "wage_cap"]);
 
 const MAGIC_POLICY: PolicyDef = {
   values: ["licensed", "taxed", "monopoly", "banned", "burned"],

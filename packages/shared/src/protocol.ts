@@ -232,6 +232,8 @@ export interface RealmView {
   stats: Record<string, number>;
   /** Armies in the field the player can see or has word of (N55): within sight of where they are, or of their own kingdom. */
   armies?: Array<{ id: string; name: string; x: number; y: number; target?: { x: number; y: number }; siege: boolean }>;
+  /** Loads on the roads (N94): carts, guarded caravans, harvest hands walking and wrecks after a raid, where each is today. */
+  carts?: Array<{ from: string; to: string; x: number; y: number; kind: string; size: number; label: string }>;
 }
 
 /** A news item: something that happened outside a request (the combat clock, the chronicle). */
