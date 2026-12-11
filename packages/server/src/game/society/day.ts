@@ -31,6 +31,7 @@ import { livenessDay } from "../liveness/day.js";
 import { chronicleDay } from "../chronicle/day.js";
 import { lifecourseDay } from "../lifecourse/day.js";
 import { lifecourseSiteDay } from "../lifecourse/site.js";
+import { estatesDay } from "../estates/day.js";
 import { inventDay } from "../invent/day.js";
 import { config } from "../../config.js";
 
@@ -99,6 +100,8 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   timed("society.liveness", () => livenessDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // A whole life (N93): each place's week of wounds, names, the old, the poor and the campaigning season.
   if (opts.store && config.society.lifecourse) timed("society.lifecourse", () => lifecourseDay(realm, opts.store!, day));
+  // Land, money and class (N97): each place's week of purses, rent, taxes, debts, dowries and class; the crowns' month of loans and coin.
+  if (opts.store && config.society.estates) timed("society.estates", () => estatesDay(realm, opts.store!, day));
   // The director makes new kinds of feeling and trait from the week's news, and the places that lived it take them on (N95 step 4).
   if (opts.store && config.society.invent) timed("society.invent", () => inventDay(realm, day, { store: opts.store! }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).

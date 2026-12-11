@@ -221,6 +221,11 @@ export class IsoActor {
     if (tags.includes("scar")) box(0.02, 0.1, 0.02, 0x9a4a40, -0.04, 1.08);
     if (tags.includes("veteran")) box(0.24, 0.06, 0.02, 0x5a6a4a, 0, 0.98);
     if (tags.includes("ragged")) box(0.26, 0.05, 0.02, 0x6a5a48, 0, 0.3);
+    // N97 G4: an official who skims wears a fine new coat (a rich crimson front with a gold trim).
+    if (tags.includes("fine_coat")) {
+      box(0.28, 0.4, 0.02, 0x8a1a2a, 0, 0.62);
+      box(0.28, 0.04, 0.025, 0xd8b040, 0, 0.84);
+    }
     this.life = g;
     this.mesh.add(g);
   }

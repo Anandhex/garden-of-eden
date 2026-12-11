@@ -132,6 +132,32 @@ export const LocaleSchema = z.object({
       street: z.number().int().optional(),
     })
     .optional(),
+  /**
+   * Land, money and class (N97): houses (building ids) the rent collector and the tax collector with two guards call at (farmed: the taxes
+   * sold to a farmer), houses bailiffs carry goods out of, houses of families put out on the road, plots of commons enclosed (hedges at the
+   * edge), the moneylender's house, a counting house (fallen: a ruined bank), a census clerk, poachers' snares and a hunting party, family
+   * signs over shop doors, a guild funeral, a scandal cried in the square, the royal arms over a chartered good's house, a tax revolt.
+   */
+  estates: z
+    .object({
+      rent: z.array(z.number().int()),
+      tax: z.array(z.number().int()),
+      farmed: z.boolean().optional(),
+      bailiff: z.array(z.number().int()),
+      evicted: z.array(z.number().int()),
+      enclosed: z.number().int(),
+      lender: z.number().int().optional(),
+      counting: z.object({ fallen: z.boolean() }).optional(),
+      clerk: z.boolean().optional(),
+      snares: z.number().int(),
+      hunt: z.boolean().optional(),
+      signs: z.array(z.number().int()),
+      funeral: z.boolean().optional(),
+      scandal: z.boolean().optional(),
+      charter: z.string().optional(),
+      revolt: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

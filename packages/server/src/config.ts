@@ -209,6 +209,8 @@ export const config = {
     lifecourse: (process.env.LIFECOURSE ?? "on") !== "off",
     /** The campaigning season (N93 W2): levies home for the harvest, none raised again till spring. CAMPAIGN_SEASON=off. */
     campaignSeason: (process.env.CAMPAIGN_SEASON ?? "on") !== "off",
+    /** Land, money and class (N97, game/estates/): rent, taxes felt, loans, dowries, class, crown debt, coin, census, charters, hunting. ESTATES=off. */
+    estates: (process.env.ESTATES ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",
