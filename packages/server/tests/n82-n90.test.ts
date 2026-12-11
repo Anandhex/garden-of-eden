@@ -10,6 +10,7 @@ import { inspireDay, relicsOf, INSPIRE } from "../src/game/legends/inspire.js";
 import { legendsOf } from "../src/game/legends/model.js";
 import { forgetPacks } from "../src/game/realm/packIndex.js";
 import { advanceRealm } from "../src/game/realm/day.js";
+import { advanceWorld } from "../src/game/people/world.js";
 import { peekWild } from "../src/game/wild/state.js";
 import { bandsOf } from "../src/game/wild/bands.js";
 import { kindOf } from "../src/game/wild/roster.js";
@@ -22,6 +23,9 @@ import { SEASON_CHARACTERS, seasonCharacter, setSeasonYears, weatherAt } from "@
 import { config } from "../src/config.js";
 import { seasonDays, seasonOf } from "../src/game/weather.js";
 import { feastOn, feastsDay, peekFeasts } from "../src/game/feasts/day.js";
+import { withCrowd } from "../src/game/realm/crowd.js";
+import { foundingDay, peekFounding, pickCell } from "../src/game/founding/day.js";
+import { gangsAt, gangsAtPlace, type GangData, type WantedData } from "../src/game/gangs/day.js";
 
 /**
  * N82–N90, a world that runs itself (plans/n82-n90-a-world-that-runs-itself.md). Each part is driven directly on a fresh realm with its
@@ -268,6 +272,9 @@ describe("N87 feasts and pilgrimages", () => {
     const { realm, store, site } = world(7);
     let day = 1;
     while (feastOn(day) !== "midsummer") day++;
+    // The place's people are read once it has run to the day before (as on any feast day of a running realm).
+    advanceWorld(realm, store, day - 1, { live: new Set([site]) });
+    const weddings = store.records.count("marriage");
     feastsDay(realm, store, day);
     const st = peekFeasts(realm)!;
     const here = st.last.find((f) => f.site === site)!;
@@ -275,6 +282,79 @@ describe("N87 feasts and pilgrimages", () => {
     if (here.how === "full") expect(here.champion).toBeTruthy();
     else expect(here.why).toBeTruthy();
     // Meetings, not weddings: nobody married at the feast.
-    expect(store.records.count("marriage")).toBe(0);
+    expect(store.records.count("marriage")).toBe(weddings);
+  });
+});
+
+describe("N83 parties that found new places", () => {
+  it("a dreamer whose party is ready leads their household out and founds a hamlet they head", () => {
+    const realm = generateRealm(1, 1);
+    const store = new WorldStore(":memory:");
+    materialisePeople(realm, store.people, 1);
+    // The wild is made on the realm's first days.
+    advanceRealm(realm, 2);
+    const site = Object.keys(realm.settlements)
+      .sort()
+      .find((id) => store.people.count(id) >= 120 && !realm.settlements[id]!.way && pickCell(realm, realm.settlements[id]!, "t") !== null)!;
+    expect(site).toBeTruthy();
+    const s = realm.settlements[site]!;
+    s.population = Math.max(s.population, 200);
+    s.food = Math.max(s.food, 80);
+    const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.figure && ["commoner", "artisan", "merchant"].includes(r.cls));
+    const r = grownUps(rows, 3).find((x) => (3 - x.born_day) / 48 <= 45)!;
+    const d = giveDream(realm, store, r, "found", null, "a new place", "no land to be had", 3)!;
+    store.records.patch<DreamData>(d.id, { data: { step: "leading" } });
+    let day = 3;
+    while (!dueToday(site, day)) day++;
+    const before = Object.keys(realm.settlements).length;
+    withCrowd(realm, store, new Set([site]), day, () => foundingDay(realm, store, day));
+    const made = peekFounding(realm)!.made;
+    expect(made.length).toBe(1);
+    expect(Object.keys(realm.settlements).length).toBe(before + 1);
+    const h = realm.settlements[made[0]!.site]!;
+    expect(h.founded?.by).toBe(r.id);
+    expect(h.liege).toBe(site);
+    expect(h.leader && realm.figures[h.leader]?.person).toBe(r.id);
+    expect(made[0]!.went).toBeGreaterThanOrEqual(1);
+    expect(store.records.get<DreamData>(d.id)!.status).toBe("won");
+    // Once a year at most four: the count is kept.
+    expect(peekFounding(realm)!.count).toBe(1);
+  });
+});
+
+describe("N88 gangs and the hunted", () => {
+  it("a den's members form a gang; a hot gang's leader is named, then taken or runs", () => {
+    const { realm, store, site, rows } = world(3);
+    const s = realm.settlements[site]!;
+    const guild = "fac_test_thieves";
+    store.records.put({ id: `den:${site}`, kind: "den", site, a: guild, b: null, since: 1, status: "open", ended: null, data: { guild, stash: 0, coin: 0, ranks: {}, heat: 0, thefts: 0, fenced: 0, arrests: 0 } });
+    const crew = grownUps(rows(), 2).filter((r) => !r.figure).slice(0, 8);
+    for (const r of crew) store.people.update(r.id, { faction: guild });
+    let day = 2;
+    while (!dueToday(site, day)) day++;
+    gangsAt(realm, store, s, day);
+    const g = gangsAtPlace(store, site)[0]!;
+    expect(g).toBeTruthy();
+    expect(g.data.members.length).toBeGreaterThanOrEqual(3);
+    expect(g.data.members.length).toBeLessThanOrEqual(8);
+    expect(g.data.members).toContain(g.data.leader);
+    // Hot: the watch names the leader.
+    store.records.patch<GangData>(g.id, { data: { heat: 0.9 } });
+    day += 7;
+    gangsAt(realm, store, s, day);
+    const w = store.records.get<WantedData>(`wanted:${store.records.get<GangData>(g.id)!.data.leader}`)!;
+    expect(w).toBeTruthy();
+    expect(w.data.price).toBeGreaterThanOrEqual(20);
+    expect(w.data.knownAt).toContain(site);
+    // Week by week the watch hunts them, until they are taken or run.
+    for (let k = 0; k < 40; k++) {
+      const now = store.records.get<WantedData>(w.id)!;
+      if (now.ended !== null || now.data.fled > 0) break;
+      day += 7;
+      gangsAt(realm, store, s, day);
+    }
+    const end = store.records.get<WantedData>(w.id)!;
+    expect(end.ended !== null || end.data.fled > 0).toBe(true);
+    if (end.data.fled > 0) expect(end.data.at).not.toBe(site);
   });
 });
