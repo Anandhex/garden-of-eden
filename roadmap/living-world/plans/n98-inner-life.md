@@ -27,7 +27,7 @@ Switch: `config.society.mind` (`MIND=off`). State: `realm.society.mind` (optiona
   missed payments (N97 purse), grief (N93 mourning), overwork (labourers, serfs, miners), fear (raids, sieges, war, beasts, plague),
   humiliation (a bad memory done to them this week), envy; less friends, devotion, a circle, age. Past 0.7 they cope by temperament
   (drink, pray, fight, work, run, break), an event and a memory. Hooks: the choice menu (`choice/day.ts`, pulls toward rest, the inn,
-  fights or work by the coping), the review (`people/outlook.ts`, up to 1.5 off the mood). Shown: a slumped figure and a darker tint
+  fights or work by the coping), the review (`people/outlook.ts`, up to one point off the mood, nothing below 0.4). Shown: a slumped figure and a darker tint
   (`look.mind.strain`, iso/actors.ts), "worn down by debt" in the hover, "You've not slept in a week" in the talk sheet, a strain bar on
   the admin person rows.
 - **P3 habits.** Drink, dice (N41's evening game at the inn: the `play` pull) and dream-herbs, strength 0..1: started by coping (drink or

@@ -277,12 +277,12 @@ export function mindPulls(realm: Realm, row: Pick<PersonRow, "id">, day: number)
   return out;
 }
 
-/** What strain does to a review's mood (people/outlook.ts): up to a point and a half lower. Only a strain weighed before today. */
+/** What strain does to a review's mood (people/outlook.ts): at most a point lower, and nothing below 0.4. Only a strain weighed before today. */
 export function strainMood(realm: Realm, id: string, day: number): number {
   if (!config.society.mind) return 0;
   const i = peekMind(realm)?.people[id];
   if (!i || i.w >= day) return 0;
-  return -1.5 * Math.max(0, i.s - 0.3);
+  return -Math.max(0, (i.s - 0.4) / 0.6);
 }
 
 /**
