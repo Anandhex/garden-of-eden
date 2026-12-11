@@ -63,10 +63,18 @@ export class IsoMarks {
           add(new THREE.BoxGeometry(m.w, 0.06, 0.08), mat(0x9a7a4a), x + m.w / 2, 1.2, z + m.h);
           add(new THREE.BoxGeometry(m.w, 0.06, 0.08), mat(0x9a7a4a), x + m.w / 2, 1.2, z);
           break;
-        case "grave":
-          add(new THREE.BoxGeometry(0.4, 0.55, 0.14), mat(m.label?.startsWith("an old grave") ? 0x6f6a5c : 0x8f8a7e), x + 0.5, 0.275, z + 0.4);
+        case "grave": {
+          // A tomb for the high-born (N93 B11), a stone for the rest; fresh flowers on a new grave, mourners standing at it its first week.
+          const tomb = m.label?.startsWith("the tomb of");
+          if (tomb) add(new THREE.BoxGeometry(0.8, 0.5, 0.7), mat(0xb0aa98), x + 0.5, 0.25, z + 0.5);
+          else add(new THREE.BoxGeometry(0.4, 0.55, 0.14), mat(m.label?.startsWith("an old grave") ? 0x6f6a5c : 0x8f8a7e), x + 0.5, 0.275, z + 0.4);
           ground(0x4a5a32, 0.6).scale.set(0.6 / m.w, 1, 0.5 / m.h);
+          if (m.colour) {
+            for (let k = 0; k < 3; k++) add(new THREE.SphereGeometry(0.06, 6, 4), mat(0xc8506a), x + 0.3 + k * 0.2, 0.06, z + 0.75, false);
+            if (m.colour === "#2a2a30") for (let k = 0; k < 2; k++) add(new THREE.CylinderGeometry(0.12, 0.16, 0.95, 6), mat(0x1c1c22), x + 0.1 + k * 0.8, 0.48, z + 1.2);
+          }
           break;
+        }
         case "war_grave":
           // A long low mound over the pit, with plain wooden markers along it.
           add(new THREE.BoxGeometry(m.w - 0.2, 0.18, 0.6), mat(0x5a4632), x + m.w / 2, 0.09, z + 0.55);

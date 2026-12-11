@@ -14,6 +14,7 @@ import type { WorldStore } from "../game/db.js";
 import { CALL_KIND, type CallData } from "../game/pleas/calls.js";
 import { PLEA_KIND, SICK_KIND, type PleaData } from "../game/pleas/model.js";
 import { lifeOf } from "./life.js";
+import { localeLife } from "../game/lifecourse/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
@@ -30,7 +31,9 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const trade = localeTrade(realm, s.id);
   // A world that runs itself (N82–N90).
   const life = lifeOf(realm, s, store);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}) };
+  // A whole life (N93): wreaths, newborns, benches, the soup line, the council, street children.
+  const lifecourse = localeLife(realm, s.id, realm.day);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

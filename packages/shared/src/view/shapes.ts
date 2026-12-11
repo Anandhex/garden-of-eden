@@ -117,6 +117,21 @@ export const LocaleSchema = z.object({
       roads: z.array(z.object({ to: z.string(), quality: z.number().int(), use: z.number(), toll: z.number().optional(), crossing: z.string().optional() })),
     })
     .optional(),
+  /**
+   * A whole life (N93): houses (building ids) with a wreath on the door (a death in mourning) or a newborn shown, the benches old masters
+   * sit on by their old work, the soup line at the almshouse (how many wait), the elders' council under the village tree (how many sit), and
+   * ragged street children about the market (how many).
+   */
+  lifecourse: z
+    .object({
+      wreaths: z.array(z.number().int()),
+      newborn: z.array(z.number().int()),
+      benches: z.array(z.number().int()),
+      almshouse: z.object({ queue: z.number().int() }).optional(),
+      council: z.number().int().optional(),
+      street: z.number().int().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

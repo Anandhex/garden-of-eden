@@ -64,6 +64,9 @@ export class IsoActor {
   private material: THREE.MeshLambertMaterial;
   private geometry: THREE.PlaneGeometry | null = null;
   private look: string | null = null;
+  /** What a life has left on the body (N93), drawn as small shapes on the figure: built when `look.life` changes. */
+  private lifeKey = "";
+  private life: THREE.Group | null = null;
   private mode: "person" | "beast" | "grave" | "plain" = "plain";
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
   private path: Array<{ x: number; z: number }> = [];
@@ -109,6 +112,11 @@ export class IsoActor {
       this.look = key;
       this.build(a);
     }
+    const lifeKey = (a.look.life ?? []).join(",");
+    if (lifeKey !== this.lifeKey) {
+      this.lifeKey = lifeKey;
+      this.dressLife(a.look.life ?? []);
+    }
     this.pose(true);
   }
 
@@ -145,6 +153,49 @@ export class IsoActor {
     }
     this.material.needsUpdate = true;
     this.shown = "";
+  }
+
+  /**
+   * N93: mourning black (an armband and a veil band at the head), a crutch or a stick, an eye patch, a lost hand (the sleeve's end tied
+   * off), a stoop (the figure bent a little), a veteran's worn scarf, ragged edges for a street child. Children of the figure's plane, so
+   * they turn and scale with it.
+   */
+  private dressLife(tags: readonly string[]): void {
+    if (this.life) {
+      this.mesh.remove(this.life);
+      this.life.traverse((c) => {
+        const m = c as THREE.Mesh;
+        m.geometry?.dispose();
+        (m.material as THREE.Material | undefined)?.dispose();
+      });
+      this.life = null;
+    }
+    this.mesh.rotation.x = 0;
+    this.mesh.userData.stoop = tags.includes("stoop") ? 0.12 : 0;
+    this.mesh.userData.limp = tags.includes("crutch") || tags.includes("stick") || tags.includes("blind");
+    if (tags.length === 0) return;
+    const g = new THREE.Group();
+    const box = (w: number, h: number, d: number, color: number, x: number, y: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+      m.position.set(x, y, 0.03);
+      g.add(m);
+    };
+    if (tags.includes("mourning")) {
+      box(0.1, 0.05, 0.02, 0x111114, -0.15, 0.82);
+      box(0.3, 0.06, 0.02, 0x111114, 0, 1.22);
+    }
+    if (tags.includes("crutch")) {
+      box(0.04, 0.85, 0.03, 0x8a6a42, 0.2, 0.43);
+      box(0.14, 0.04, 0.03, 0x8a6a42, 0.2, 0.86);
+    } else if (tags.includes("stick")) box(0.035, 0.7, 0.03, 0x6a5232, 0.2, 0.35);
+    if (tags.includes("eye_patch")) box(0.08, 0.06, 0.02, 0x101010, 0.05, 1.12);
+    if (tags.includes("one_hand")) box(0.07, 0.07, 0.02, 0xd8cfb8, -0.2, 0.58);
+    if (tags.includes("blind")) box(0.22, 0.05, 0.02, 0xd8cfb8, 0, 1.12);
+    if (tags.includes("scar")) box(0.02, 0.1, 0.02, 0x9a4a40, -0.04, 1.08);
+    if (tags.includes("veteran")) box(0.24, 0.06, 0.02, 0x5a6a4a, 0, 0.98);
+    if (tags.includes("ragged")) box(0.26, 0.05, 0.02, 0x6a5a48, 0, 0.3);
+    this.life = g;
+    this.mesh.add(g);
   }
 
   private setPlane(w: number, h: number, foot: [number, number]): void {
@@ -196,7 +247,8 @@ export class IsoActor {
       return;
     }
     this.path = (a.route ?? [{ x: a.x, y: a.y }]).map((t) => ({ x: t.x - o.x + 0.5, z: t.y - o.y + 0.5 }));
-    this.speed = 1 / (this.data.kind === "player" ? Math.min(WALK_MS.player, this.ctx.core.frame.stepMs) : WALK_MS[this.data.kind]);
+    // A limp, a crutch, a stick or blindness slows the walk (N93).
+    this.speed = 1 / ((this.data.kind === "player" ? Math.min(WALK_MS.player, this.ctx.core.frame.stepMs) : WALK_MS[this.data.kind]) * (this.mesh.userData.limp ? 1.4 : 1));
   }
 
   get walking(): boolean {
@@ -256,6 +308,8 @@ export class IsoActor {
     const ground = this.ctx.height.scene(p.x, p.z);
     this.mesh.position.set(p.x + lx, ground + bob, p.z + lz);
     this.mesh.rotation.y = this.ctx.yaw;
+    // The old walk stooped (N93): the figure leans forward a little.
+    this.mesh.rotation.x = (this.mesh.userData.stoop as number | undefined) ?? 0;
     this.mesh.scale.setScalar(size);
     this.shadow.position.set(p.x + lx, ground + 0.03, p.z + lz);
     this.shadow.scale.setScalar(size);
@@ -305,6 +359,7 @@ export class IsoActor {
   }
 
   destroy(): void {
+    this.dressLife([]);
     this.ctx.scene.remove(this.mesh, this.shadow);
     this.geometry?.dispose();
     this.material.dispose();
