@@ -1,4 +1,5 @@
 import { config } from "../../config.js";
+import { knob } from "../../catalog/tuning.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
 import { check, unitFor, type Rng } from "../dice.js";
@@ -36,13 +37,13 @@ import type { Rec } from "../../store/recordStore.js";
  *   grievance against it (N58 reads them).
  */
 
-export const FIRE_YEARLY = 0.05;
-export const FLOOD_YEARLY = 0.08;
-export const COLLAPSE_YEARLY = 0.03;
+export const FIRE_YEARLY = knob("disaster.fire_yearly", 0.05, [0, 1], "A place's yearly chance of a fire, before crowding, forges, inns, dry weather and dirt raise it.");
+export const FLOOD_YEARLY = knob("disaster.flood_yearly", 0.08, [0, 1], "A low wet place's yearly chance of a flood, taken on stormy spring days.");
+export const COLLAPSE_YEARLY = knob("disaster.collapse_yearly", 0.03, [0, 1], "A mine's yearly chance of falling in, per level of mine, raised as the seam is worked out.");
 /** Wet days (rain, storm or snow) in spring and summer under this share of the half year: a drought. */
 export const DROUGHT_WET = 0.18;
 /** Each day trapped, a trapped miner's chance of dying (air, injuries); after this many days nobody is left alive down there. */
-export const TRAPPED_DEATH = 0.12;
+export const TRAPPED_DEATH = knob("disaster.trapped_death", 0.12, [0, 1], "Each day trapped, a trapped miner's chance of dying.");
 export const TRAPPED_DAYS = 6;
 
 const DENSE: Record<string, number> = { hamlet: 0.4, village: 0.7, town: 1.1, city: 1.4, capital: 1.5 };
@@ -71,13 +72,13 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
     if (bands) bandArson(realm, s, day, opts, bands);
     if (s.population >= 10 && u("fire") < fireChance(s, day, dry)) fire(realm, st, s, day, dry, opts);
     // Flood: wet low land in spring, after the storms.
-    if ((s.terrain === "valley" || s.terrain === "marsh" || s.terrain === "coast") && season === "spring" && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY * 4)) flood(realm, st, s, day, opts);
+    if ((s.terrain === "valley" || s.terrain === "marsh" || s.terrain === "coast") && season === "spring" && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY() * 4)) flood(realm, st, s, day, opts);
     // A mine falls in.
     const mine = s.buildings.mine ?? 0;
     if (mine > 0 && !openCollapse(realm, s.id) && !st.list.some((d) => d.kind === "collapse" && d.site === s.id && (d.shutUntil ?? 0) > day)) {
       const dep = peekEcology(realm)?.deposits[s.id];
       const worked = dep && dep.start > 0 ? 1 - dep.ore / dep.start : 0.3;
-      if (dep?.ore !== 0 && u("collapse") < dailyChance(COLLAPSE_YEARLY * mine * (1 + 2 * worked))) collapse(realm, st, s, day, opts);
+      if (dep?.ore !== 0 && u("collapse") < dailyChance(COLLAPSE_YEARLY() * mine * (1 + 2 * worked))) collapse(realm, st, s, day, opts);
     }
   }
   if (droughtNow.length > 0) droughtNews(realm, droughtNow, day);
@@ -87,7 +88,7 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
 
 /** A place's chance of a fire today: dense and wooden, forges and inns, dry, winter hearths, dirt (plan step 1). */
 export function fireChance(s: Settlement, day: number, dry: number): number {
-  const yearly = FIRE_YEARLY * (DENSE[s.kind] ?? 1) * Math.max(0.6, Math.min(1.6, crowding(s))) * (1 + 0.15 * ((s.buildings.smithy ?? 0) + (s.buildings.inn ?? 0))) * dry * (seasonOf(day) === "winter" ? 1.2 : 1) * (1 + 0.5 * squalorOf(s));
+  const yearly = FIRE_YEARLY() * (DENSE[s.kind] ?? 1) * Math.max(0.6, Math.min(1.6, crowding(s))) * (1 + 0.15 * ((s.buildings.smithy ?? 0) + (s.buildings.inn ?? 0))) * dry * (seasonOf(day) === "winter" ? 1.2 : 1) * (1 + 0.5 * squalorOf(s));
   return dailyChance(Math.min(0.6, yearly));
 }
 
@@ -219,14 +220,14 @@ export function arson(realm: Realm, s: Settlement, building: number, day: number
  * Bands set fires (N56's threats gone further): a sworn band that has left threats and is not lying low may burn its target's house (a
  * row's home) or the head's hall (a figure). The band's leader lights it; the record and news name them as the place does once it knows.
  */
-export const ARSON_DAILY = 0.04;
+export const ARSON_DAILY = knob("disaster.arson_daily", 0.04, [0, 1], "A sworn band's daily chance of burning its target's house or the head's hall.");
 function bandArson(realm: Realm, s: Settlement, day: number, opts: DisasterDayOptions, bands: ReadonlyArray<Rec<BandData>>): void {
   const store = opts.store;
   if (!store || !opts.live?.has(s.id)) return;
   for (const b of bands) {
     const d = b.data;
     if (d.threats < 2 || (d.watched ?? 0) > day || d.revolt) continue;
-    if (unitFor(realm.seed, "arson", b.id, day) >= ARSON_DAILY) continue;
+    if (unitFor(realm.seed, "arson", b.id, day) >= ARSON_DAILY()) continue;
     const lead = store.people.get(d.leader);
     if (!lead || lead.death !== null) continue;
     const m = siteMap(s, "village", realm);
@@ -266,7 +267,7 @@ function trappedDay(realm: Realm, d: Disaster, day: number, opts: DisasterDayOpt
     const still = d.trapped.filter((id) => !d.rescued!.includes(id) && !d.lost!.includes(id));
     still.forEach((id, i) => {
       if (!late && u("dig", i) < 0.15) return void d.rescued!.push(id);
-      if (late || u("die", i) < TRAPPED_DEATH) {
+      if (late || u("die", i) < TRAPPED_DEATH()) {
         d.lost!.push(id);
         if (opts.store) killPerson(realm, opts.store, id, { cause: "accident", day, note: `trapped in the mine at ${s?.name ?? d.site}`, event: `collapse:${d.day}:${d.site}` });
       }
@@ -277,7 +278,7 @@ function trappedDay(realm: Realm, d: Disaster, day: number, opts: DisasterDayOpt
     let died = 0;
     for (let i = 0; i < n; i++) {
       if (!late && u("dig", i) < 0.15) out++;
-      else if (late || u("die", i) < TRAPPED_DEATH) died++;
+      else if (late || u("die", i) < TRAPPED_DEATH()) died++;
     }
     n -= out + died;
     d.trappedCount = n;

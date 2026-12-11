@@ -1,4 +1,5 @@
 import type { WorldStore } from "../db.js";
+import { knob } from "../../catalog/tuning.js";
 import { streamFor, unitFor } from "../dice.js";
 import { ecologyOf, newDeposit, peekEcology } from "../ecology/model.js";
 import { departHouseholds } from "../people/migration.js";
@@ -36,7 +37,7 @@ import { revealDeposit } from "../wild/deposits.js";
  * A place's yearly chance of its hunters looking round the country (2026-12-10: was 0.25, and towns and cities sent none, so a realm of a
  * hundred places saw some ten trips a year; the user found too few explorers going out).
  */
-export const HUNTERS_YEARLY = 0.5;
+export const HUNTERS_YEARLY = knob("explore.hunters_yearly", 0.5, [0, 10], "A place's yearly chance of its hunters looking round the country.");
 /** The fewest people a place without a named hunter has before its hunters go looking round (2026-12-10: was 80, leaving out most hamlets). */
 export const HUNTERS_FROM = 40;
 /** Chance a trip finds something, by who went. */
@@ -45,9 +46,9 @@ export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35, adventurers: 0.5,
  * Parties a guild hall sends out a year to look for what the country holds (2026-12-10: was a yearly chance of 0.5, and the seat was
  * weighed twice). A rate, not a chance (`perDay`): `dailyChance` of 1 or more is every day.
  */
-export const ADVENTURERS_YEARLY = 1.5;
+export const ADVENTURERS_YEARLY = knob("explore.adventurers_yearly", 1.5, [0, 10], "Parties a guild hall sends out a year to look for what the country holds.");
 /** Parties of venturers a merchants' hall sends out a year for new goods to trade: salt, timber, ore, fishing water (2026-12-10). */
-export const VENTURERS_YEARLY = 1;
+export const VENTURERS_YEARLY = knob("explore.venturers_yearly", 1, [0, 10], "Parties of venturers a merchants' hall sends out a year for new goods to trade.");
 /** Most dungeon mouths found in play (the realm starts with about nine). */
 export const FOUND_DUNGEONS_MAX = 6;
 /** What a worked patch of herbs or good fishing water gives its place each week, and the most it lifts the place to. */
@@ -98,7 +99,7 @@ function setOut(realm: Realm, st: ExploreState, day: number): void {
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (s.abandoned || s.way || s.fallen || s.nomadic || s.species) continue;
     if (st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
-    if (unitFor(realm.seed, "ex-hunters", s.id, day) >= dailyChance(HUNTERS_YEARLY)) continue;
+    if (unitFor(realm.seed, "ex-hunters", s.id, day) >= dailyChance(HUNTERS_YEARLY())) continue;
     // The place's named hunters lead it, where it has any (every NPC tracked: the trip names who went).
     const party = residents(realm, s.id)
       .filter((f) => (f.role === "hunter" || f.role === "adventurer") && !f.away && !f.talks)
@@ -119,7 +120,7 @@ function venturersSetOut(realm: Realm, st: ExploreState, day: number): void {
     for (const site of [...new Set([g.seat, ...g.branches])]) {
       const s = site ? realm.settlements[site] : undefined;
       if (!s || s.abandoned || s.way || s.fallen || s.kind === "hamlet" || s.kind === "village" || st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
-      if (unitFor(realm.seed, "ex-venture", s.id, g.id, day) >= perDay(VENTURERS_YEARLY)) continue;
+      if (unitFor(realm.seed, "ex-venture", s.id, g.id, day) >= perDay(VENTURERS_YEARLY())) continue;
       const party = residents(realm, s.id)
         .filter((f) => f.role === "merchant" && f.faction === g.id && !f.away && !f.talks)
         .sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -136,7 +137,7 @@ function adventurersSetOut(realm: Realm, st: ExploreState, day: number): void {
     for (const site of [...new Set([g.seat, ...g.branches])]) {
       const s = site ? realm.settlements[site] : undefined;
       if (!s || s.abandoned || s.way || s.fallen || st.expeditions.some((e) => e.site === s.id && !e.done)) continue;
-      if (unitFor(realm.seed, "ex-adv", s.id, day) >= perDay(ADVENTURERS_YEARLY)) continue;
+      if (unitFor(realm.seed, "ex-adv", s.id, day) >= perDay(ADVENTURERS_YEARLY())) continue;
       const party = residents(realm, s.id)
         .filter((f) => f.role === "adventurer" && f.faction === g.id && !f.away)
         .sort((a, b) => (a.id < b.id ? -1 : 1))

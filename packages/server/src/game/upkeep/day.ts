@@ -1,4 +1,5 @@
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
+import { knob } from "../../catalog/tuning.js";
 import { config } from "../../config.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { temperOf } from "../chatter/person.js";
@@ -39,9 +40,9 @@ export const RALLY: Record<Settlement["kind"], number> = { hamlet: 3, village: 3
 export const FOOD_FIRST = 45;
 export const FOOD_RESERVE = 4;
 /** Points a day an uncrowded place wears in a mild season. */
-export const WEAR = 0.6;
+export const WEAR = knob("upkeep.wear", 0.6, [0, 10], "Points a day an uncrowded place wears in a mild season.");
 /** A raid tramples, burns and loots: points lost on the day. */
-export const RAID_WEAR = 6;
+export const RAID_WEAR = knob("upkeep.raid_wear", 6, [0, 50], "A raid tramples, burns and loots: points lost on the day.");
 /** Twice a year, the well-off residents of a place that has gone dirty pay for a street or a drain. */
 export const DONATE_EVERY = 24;
 /** Under this, a donor steps in: they keep a place from the worst, not from going dirty. */
@@ -52,9 +53,9 @@ export const DONATE_DAYS = 8;
 /** Points worn on a day: more crowded, more worn; more in winter; a raid; war. */
 export function wearOf(realm: Realm, s: Settlement, day: number): number {
   const crowd = Math.max(0, Math.min(1.5, crowding(s) - 1));
-  let w = WEAR * (1 + crowd);
+  let w = WEAR() * (1 + crowd);
   if (seasonOf(day) === "winter") w *= 1.25;
-  if (s.lastRaided === day) w += RAID_WEAR;
+  if (s.lastRaided === day) w += RAID_WEAR();
   if (atWar(realm, s)) w += 0.15;
   return w;
 }
@@ -144,7 +145,7 @@ export const MAX_ROBBERIES = 3;
 export const ROBBERY_BELOW = 40;
 /** Every so many days, the chance per grown commoner, at full squalor, of holding the neglect against the head (N56 counts these). */
 export const NEGLECT_EVERY = 4;
-export const NEGLECT_WRONG = 0.02;
+export const NEGLECT_WRONG = knob("upkeep.neglect_wrong", 0.02, [0, 1], "Every few days, the chance per grown commoner, at full squalor, of holding the neglect against the head.");
 
 const rankOf = (r: Pick<PersonRow, "cls">) => CLASS_RANK[r.cls as SocialClass] ?? 2;
 const LOW = new Set(["commoner", "serf"]);
@@ -166,7 +167,7 @@ export function upkeepSiteDay(ctx: LifeCtx, site: string, day: number): { robbed
   if (grieving) {
     for (const r of rows) {
       if (r.job === "guard" || HIGH.has(r.cls)) continue;
-      if (unitFor(realm.seed, "neglect-wrong", r.id, day) >= NEGLECT_WRONG * squalor) continue;
+      if (unitFor(realm.seed, "neglect-wrong", r.id, day) >= NEGLECT_WRONG() * squalor) continue;
       if (addGrievance(store, { who: r.id, against: s.leader!, cause: `neglect:${site}:${day}`, weight: 0.12, day })) out.aggrieved++;
     }
   }

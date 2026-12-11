@@ -1,4 +1,5 @@
 import type { Journey } from "@garden-of-eden/shared";
+import { knob } from "../../catalog/tuning.js";
 import { config } from "../../config.js";
 import { unitFor } from "../dice.js";
 import type { WorldStore } from "../db.js";
@@ -28,12 +29,12 @@ import { contactFactor, diseaseOf, nursedFactor, epidemicsOf, squalorOf, type Di
  */
 
 /** A place's yearly chance of a new outbreak, before what raises it. */
-export const START_YEARLY = 0.02;
+export const START_YEARLY = knob("epidemic.start_yearly", 0.02, [0, 1], "A place's yearly chance of a new outbreak, before what raises it.");
 /** Share sick past which the head may shut the gates, and the dead that make it news. */
 export const SHUT_AT = 0.02;
 export const NEWS_DEAD = 3;
 /** Contact left behind shut gates: the sick kept in, doors marked, markets closed. */
-export const QUARANTINE = 0.15;
+export const QUARANTINE = knob("epidemic.quarantine", 0.15, [0, 1], "Contact left behind shut gates: the sick kept in, doors marked, markets closed.");
 /** The road's travellers a day between two places, per head of the smaller (at least half a traveller). */
 export const TRAFFIC_PER_HEAD = 1 / 300;
 
@@ -97,7 +98,7 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
   let E = o.E ?? 0;
   let I = o.I ?? Math.round(o.share * N);
   let R = o.R ?? 0;
-  const beta = (d.r0 / d.infectiousDays) * contactFactor(s, d, crowding(s), seasonOf(day) === "winter") * (o.quarantine !== undefined ? QUARANTINE : 1);
+  const beta = (d.r0 / d.infectiousDays) * contactFactor(s, d, crowding(s), seasonOf(day) === "winter") * (o.quarantine !== undefined ? QUARANTINE() : 1);
   const exposed = Math.min(S, (beta * S * I) / N);
   const sicken = E / d.incubationDays;
   const leave = I / d.infectiousDays;
@@ -224,17 +225,17 @@ function starts(realm: Realm, st: EpidemicState, day: number): void {
     };
     const big = s.kind === "town" || s.kind === "city" || s.kind === "capital";
     // Rats in the granaries of a crowded town in summer.
-    if (big && season === "summer" && pick(diseaseOf("plague"), START_YEARLY * 2 * crowd * dirt, `rats in the granaries of ${s.name}`)) continue;
+    if (big && season === "summer" && pick(diseaseOf("plague"), START_YEARLY() * 2 * crowd * dirt, `rats in the granaries of ${s.name}`)) continue;
     // A famine weakens people: the plague follows hunger.
-    if (s.food < FAMINE && pick(diseaseOf("plague"), START_YEARLY * 3 * dirt, `the hunger in ${s.name}`)) continue;
+    if (s.food < FAMINE && pick(diseaseOf("plague"), START_YEARLY() * 3 * dirt, `the hunger in ${s.name}`)) continue;
     // The flux in a besieged or warring place (foul water, the camps).
-    if (atWar(realm, s) && s.lastRaided !== undefined && day - s.lastRaided <= 3 && pick(diseaseOf("flux"), START_YEARLY * 8 * dirt, `the siege of ${s.name}`)) continue;
+    if (atWar(realm, s) && s.lastRaided !== undefined && day - s.lastRaided <= 3 && pick(diseaseOf("flux"), START_YEARLY() * 8 * dirt, `the siege of ${s.name}`)) continue;
     // The pox among the crowds of a big place.
-    if (big && pick(diseaseOf("pox"), START_YEARLY * crowd * dirt, `a pox among the crowds of ${s.name}`)) continue;
+    if (big && pick(diseaseOf("pox"), START_YEARLY() * crowd * dirt, `a pox among the crowds of ${s.name}`)) continue;
     // A caravan from far lands brings one in with its bales (N61): a trading place on a road, in the seasons the caravans run.
     if (big && s.roads.length > 0 && (season === "summer" || season === "autumn")) {
       const which = unitFor(realm.seed, "far-disease", s.id, day) < 0.5 ? "plague" : "pox";
-      if (pick(diseaseOf(which), START_YEARLY * (s.kind === "town" ? 2 : 3), `a caravan from far lands that came into ${s.name} with it`)) continue;
+      if (pick(diseaseOf(which), START_YEARLY() * (s.kind === "town" ? 2 : 3), `a caravan from far lands that came into ${s.name} with it`)) continue;
     }
     // The ague: endemic in dirty, crowded places, back each autumn.
     if (season === "autumn" && endemicStart(realm, s, crowd, day)) continue;
@@ -243,7 +244,7 @@ function starts(realm: Realm, st: EpidemicState, day: number): void {
   for (const dg of Object.values(realm.dungeons).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const s = realm.settlements[dg.near];
     if (!s || s.abandoned || s.way || s.nomadic || s.population < 30 || dg.delves <= 0) continue;
-    const yearly = START_YEARLY * Math.min(3, 0.5 + dg.delves / 10);
+    const yearly = START_YEARLY() * Math.min(3, 0.5 + dg.delves / 10);
     if (unitFor(realm.seed, "outbreak-dungeon", dg.id, day) >= dailyChance(Math.min(0.5, yearly))) continue;
     const which = unitFor(realm.seed, "dungeon-disease", dg.id, day) < 0.6 ? "plague" : "flux";
     seedOutbreak(realm, s.id, which, day, { via: `delvers who came up sick out of ${dg.name}` });
@@ -251,9 +252,9 @@ function starts(realm: Realm, st: EpidemicState, day: number): void {
 }
 
 /** The ague's autumn: each dirty, crowded place has some chance of its fever back, spread over the season's days. */
-export const AGUE_BASE = 0.12;
+export const AGUE_BASE = knob("epidemic.ague_base", 0.12, [0, 1], "Each dirty, crowded place's chance of the ague's fever coming back in autumn.");
 function endemicStart(realm: Realm, s: Settlement, crowd: number, day: number): boolean {
-  const per = Math.min(0.85, (AGUE_BASE + 0.7 * squalorOf(s)) * Math.min(1.4, crowd));
+  const per = Math.min(0.85, (AGUE_BASE() + 0.7 * squalorOf(s)) * Math.min(1.4, crowd));
   const days = Math.max(1, Math.floor(config.daysPerYear / 4));
   if (unitFor(realm.seed, "ague", s.id, day) >= 1 - (1 - per) ** (1 / days)) return false;
   return seedOutbreak(realm, s.id, "ague", day, { via: `the autumn damp in ${s.name}` }, 3) !== null;

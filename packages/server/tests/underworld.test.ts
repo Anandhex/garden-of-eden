@@ -122,7 +122,7 @@ describe("the black market", () => {
     const village = villageOf(["brena", brena], ["hale", hale]);
     const { deals, log } = blackMarket(templates, creatures, village, 4);
     // Hale (honesty 0.1) sells; Brena (0.9) won't.
-    expect(deals).toEqual([{ seller: "hale", buyer: b.uid, item: "dagger [E]", price: Math.ceil(180 * BLACK_MARKET_MARKUP) }]);
+    expect(deals).toEqual([{ seller: "hale", buyer: b.uid, item: "dagger [E]", price: Math.ceil(180 * BLACK_MARKET_MARKUP()) }]);
     expect(b.equipment!.weapon).toBe("dagger [E]");
     const haleState = village[1]!.state;
     expect(haleState.inventory["dagger [E]"]).toBeUndefined();

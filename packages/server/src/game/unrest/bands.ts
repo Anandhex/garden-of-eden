@@ -1,4 +1,5 @@
 import { noteBirth } from "../kingdoms/model.js";
+import { knob } from "../../catalog/tuning.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { Rec } from "../../store/recordStore.js";
 import { config } from "../../config.js";
@@ -76,7 +77,7 @@ export type Band = Rec<BandData>;
 /** How often a place counts its grievances (N56 decision 2: "weekly" in a 48-day year). */
 export const CHECK_EVERY = 4;
 /** The join score a person needs to swear in. */
-export const JOIN_AT = 0.45;
+export const JOIN_AT = knob("unrest.join_at", 0.45, [0, 1], "The join score a person needs to swear in.");
 /** A band needs this many sworn to found. */
 export const MIN_BAND = 3;
 /** And this many to rise, and to have been sworn this many days (unless something breaks). */
@@ -198,7 +199,7 @@ export function foundBand(ctx: LifeCtx, site: string, o: Oppression, day: number
   for (const r of rows) {
     if (r.id === lead.id) continue;
     const j = joinScore(ctx, r, o.against, lead.id, day, cond);
-    if (j.score >= JOIN_AT) joined[r.id] = { day, via: `sworn in by ${lead.name}`, parts: j.parts };
+    if (j.score >= JOIN_AT()) joined[r.id] = { day, via: `sworn in by ${lead.name}`, parts: j.parts };
   }
   const members = Object.keys(joined).sort();
   if (members.length < MIN_BAND) return null;
@@ -361,7 +362,7 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
       const venue = ["at the inn", "at the market", "at work", "over the fence"][Math.floor(rng() * 4)]!;
       knowSecret(ctx, listener.id, d.secret, day, "venue");
       const j = joinScore(ctx, listener, d.target, d.leader, day, cond, { teller: teller.id, members: d.members });
-      if (j.score >= JOIN_AT) {
+      if (j.score >= JOIN_AT()) {
         d.members.push(listener.id);
         d.members.sort();
         d.joined[listener.id] = { day, via: `heard of it from ${teller.name} ${venue}`, parts: j.parts };
@@ -389,8 +390,8 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
   }
   // Ambush and sabotage (N56 step 3): the band strikes at the oppressor's men and goods before it dares a rising.
   if (!lying && d.members.length >= MIN_REVOLT && day - b.since >= 2) {
-    if (unitFor(realm.seed, "band-ambush", b.id, day) < AMBUSH_CHANCE) ambush(ctx, b, rows, day);
-    else if (unitFor(realm.seed, "band-sabotage", b.id, day) < SABOTAGE_CHANCE) sabotage(ctx, b, day);
+    if (unitFor(realm.seed, "band-ambush", b.id, day) < AMBUSH_CHANCE()) ambush(ctx, b, rows, day);
+    else if (unitFor(realm.seed, "band-sabotage", b.id, day) < SABOTAGE_CHANCE()) sabotage(ctx, b, day);
   }
   store.records.patch<BandData>(b.id, { a: d.leader, data: d });
   // The rising: strength against force, or something breaks.
@@ -411,8 +412,8 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
 }
 
 /** A band's day chances of an ambush and of sabotage (when strong enough and not lying low). */
-export const AMBUSH_CHANCE = 0.05;
-export const SABOTAGE_CHANCE = 0.06;
+export const AMBUSH_CHANCE = knob("unrest.ambush_chance", 0.05, [0, 1], "A strong band's daily chance of an ambush.");
+export const SABOTAGE_CHANCE = knob("unrest.sabotage_chance", 0.06, [0, 1], "A strong band's daily chance of sabotage.");
 
 /**
  * An ambush (N56 step 3): two or three of the boldest members lie in wait for one of the oppressor's men (a guard of the place, a real row)

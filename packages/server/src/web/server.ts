@@ -111,6 +111,7 @@ import { OFFERED_SERVICES } from "../game/services.js";
 import { Town } from "../game/town.js";
 import { WorldStore } from "../game/db.js";
 import { bindCatalog } from "../catalog/catalog.js";
+import { bindTuning, setTuning, type TuneRequest } from "../catalog/tuning.js";
 import { pickEmbedder } from "../game/embeddings.js";
 import { OllamaEmbedder } from "../llm/ollama.js";
 import { forage, playerCraft } from "../game/gathering.js";
@@ -210,6 +211,8 @@ const llm = makeProvider();
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
 // N95: the world's catalog (every kind of creature, people, crop...) is its database's `defs`, seeded from the starting pack.
 bindCatalog(store.defs);
+// N95 step 2: the knobs this world has set away from the code's defaults.
+bindTuning(store.tuning);
 const creatureTemplates = loadCreatureTemplates();
 let world: SavedWorld;
 let agents: Record<string, NpcAgent>;
@@ -2010,6 +2013,16 @@ const adminCtx: AdminContext = {
       return advanceNow(hours);
     },
   },
+  // N95 step 2: a knob set from the Tuning tab, through the queue, journaled (a replay sets it at the same moment), saved.
+  tune: (req) => {
+    if (replayEntries) return Promise.resolve({ ok: false, message: "This is a replay: its knobs are the journal's." });
+    return queue.run(() => {
+      journal.record("tune", req);
+      const r = setTuning(req, world.day, "admin");
+      if (r.ok) persist();
+      return r;
+    });
+  },
   // Steering an NPC (game/steer.ts) or the master now: through the queue, journaled, saved.
   steer: (req) => {
     if (replayEntries) return Promise.resolve({ ok: false, message: "This is a replay: nothing can be steered." });
@@ -2213,6 +2226,12 @@ async function playJournal(entries: InputEntry[]): Promise<void> {
       case "steer":
         await queue.run(() => {
           town.steer(p as never);
+          persist();
+        });
+        break;
+      case "tune":
+        await queue.run(() => {
+          setTuning(p as unknown as TuneRequest, world.day, "admin");
           persist();
         });
         break;

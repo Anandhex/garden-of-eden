@@ -428,6 +428,41 @@ export interface AdminSteering {
   log: Array<{ day: number; by: "admin" | "master"; ok: boolean; text: string; why: string; people: string[] }>;
 }
 
+// ---------- tuning (N95 step 2) ----------
+
+/** One knob: a number a system plays by, kept in the world's database once it is set away from the code's default. */
+export interface AdminKnob {
+  key: string;
+  area: string;
+  about: string;
+  def: number;
+  min: number;
+  max: number;
+  int: boolean;
+  value: number;
+  /** Set away from its default in this world. */
+  changed: boolean;
+}
+
+export interface AdminTuning {
+  day: number;
+  knobs: AdminKnob[];
+  /** With `?key=`: that knob's changes, newest first. */
+  history?: { key: string; changes: Array<{ day: number; by: string; why: string; before: number | null; after: number | null }> };
+}
+
+/** `value` null: back to the default. */
+export interface AdminTuneRequest {
+  key: string;
+  value: number | null;
+  why?: string;
+}
+
+export interface AdminTuneResponse {
+  ok: boolean;
+  message: string;
+}
+
 // ---------- cursors ----------
 
 /** A row's place in the stream: "day:hour:rank:n". Rows are ordered by these four numbers. */

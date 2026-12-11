@@ -1,7 +1,8 @@
 import { setPins } from "../../game/people/pins.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ADMIN_STEER_ACTIONS, type AdminCardKind, type AdminEventQuery, type AdminSource, type AdminSteerRequest, type AdminTimeRequest } from "@garden-of-eden/shared";
+import { ADMIN_STEER_ACTIONS, type AdminCardKind, type AdminEventQuery, type AdminSource, type AdminSteerRequest, type AdminTimeRequest, type AdminTuneRequest, type AdminTuning } from "@garden-of-eden/shared";
 import { steeringView } from "../../admin/steering.js";
+import { knobHistory, knobList, setTuning } from "../../catalog/tuning.js";
 import { card, crowdOf, pinned } from "../../admin/person.js";
 import { choicesView } from "../../admin/choices.js";
 import type { AdminContext } from "../../admin/context.js";
@@ -111,7 +112,19 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       return send(res, 400, { error: (err as Error).message });
     }
   }
-  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only (but the clock and steering)." });
+  // N95 step 2: set a knob (catalog/tuning.ts).
+  if (route === "tune") {
+    if (req.method !== "POST") return send(res, 405, { error: "Use POST to set a knob." });
+    try {
+      const body = (await readJson(req)) as unknown as AdminTuneRequest;
+      const value = body.value === null || body.value === undefined ? null : Number(body.value);
+      const r = ctx.tune ? await ctx.tune({ key: String(body.key ?? ""), value, ...(body.why ? { why: String(body.why) } : {}) }) : setTuning({ key: String(body.key ?? ""), value, ...(body.why ? { why: String(body.why) } : {}) }, ctx.world().day, "admin");
+      return send(res, r.ok ? 200 : 400, r);
+    } catch (err) {
+      return send(res, 400, { error: (err as Error).message });
+    }
+  }
+  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only (but the clock, steering and tuning)." });
 
   switch (route) {
     case "overview":
@@ -151,6 +164,11 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       return send(res, 200, playerView(ctx));
     case "steering":
       return send(res, 200, steeringView(ctx));
+    // N95 step 2: every knob with its value now, and one knob's history.
+    case "tuning": {
+      const key = q.get("key");
+      return send(res, 200, { day: ctx.world().day, knobs: knobList(), ...(key ? { history: { key, changes: knobHistory(key) } } : {}) } satisfies AdminTuning);
+    }
     case "roads":
       return send(res, 200, roadsOf(ctx));
     case "gossip":

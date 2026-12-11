@@ -3,6 +3,7 @@ import { config } from "../../config.js";
 import { TABLES, type TableName } from "../../store/schema.js";
 import { WorldStore } from "../db.js";
 import { worldHash } from "../hash.js";
+import { bindTuning } from "../../catalog/tuning.js";
 import { advanceWorld, type LifeOptions } from "../people/world.js";
 import type { Realm } from "../realm/types.js";
 
@@ -60,6 +61,8 @@ export function restore(snap: Snapshot, checks: Check[] = []): { realm: Realm; s
   store.people.transaction(() => {
     for (const t of Object.keys(TABLES) as TableName[]) store.replaceTable(t, TABLES[t], snap.tables[t] ?? []);
   });
+  // N95: a replay runs with the world's own knobs.
+  bindTuning(store.tuning);
   for (const c of checks) store.sql("INSERT OR IGNORE INTO snapshots (day, hash, data) VALUES (?, ?, ?)").run(c.day, c.hash, new Uint8Array());
   return { realm: structuredClone(snap.realm), store };
 }

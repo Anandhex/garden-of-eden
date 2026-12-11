@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { knob } from "../catalog/tuning.js";
 import { config } from "../config.js";
 import { addEmotion } from "../npc/emotions.js";
 import { addLore, learnLore } from "../npc/knowledge.js";
@@ -260,7 +261,7 @@ function stockOf(members: Kin[], player: PlayerState, id: string): ParentStock |
 }
 
 /** A parent's skill (apprentice, tier 2, or better) passes on as a talent with this chance per tier: 40% at 2, 60% at 3, 100% at 5. */
-export const TALENT_CHANCE_PER_TIER = 0.2;
+export const TALENT_CHANCE_PER_TIER = knob("family.talent_chance_per_tier", 0.2, [0, 1], "Chance per tier that a parent's skill passes on to a child as a talent.");
 export const MAX_TALENTS = 3;
 
 export interface Inheritance {
@@ -302,7 +303,7 @@ export function inherit(a: ParentStock, b: ParentStock, rng: Rng): Inheritance {
   const inherited: Partial<Record<Skill, number>> = {};
   for (const c of candidates) {
     const roll = rng();
-    if (talents.length >= MAX_TALENTS || roll >= c.level * TALENT_CHANCE_PER_TIER) continue;
+    if (talents.length >= MAX_TALENTS || roll >= c.level * TALENT_CHANCE_PER_TIER()) continue;
     talents.push(c.skill);
     inherited[c.skill] = Math.max(1, Math.floor(c.level / 2));
   }

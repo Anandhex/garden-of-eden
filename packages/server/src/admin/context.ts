@@ -1,4 +1,4 @@
-import type { AdminSteerRequest, AdminSteerResponse } from "@garden-of-eden/shared";
+import type { AdminSteerRequest, AdminSteerResponse, AdminTuneRequest, AdminTuneResponse } from "@garden-of-eden/shared";
 import type { WorldStore } from "../game/db.js";
 import type { SavedWorld } from "../game/save.js";
 import type { Town } from "../game/town.js";
@@ -26,6 +26,8 @@ export interface AdminContext {
    * journals it (N23). Absent: steering goes straight to the town (tests).
    */
   steer?: (req: AdminSteerRequest) => Promise<AdminSteerResponse>;
+  /** N95 step 2: set a knob (catalog/tuning.ts), through the queue and the journal. Absent: set straight away (tests). */
+  tune?: (req: AdminTuneRequest) => Promise<AdminTuneResponse>;
 }
 
 export interface AdminTimeControls {

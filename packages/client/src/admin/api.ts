@@ -16,6 +16,9 @@ import type {
   AdminPlayerView,
   AdminSearchResult,
   AdminSteering,
+  AdminTuning,
+  AdminTuneRequest,
+  AdminTuneResponse,
   AdminSteerRequest,
   AdminSteerResponse,
   AdminTimeRequest,
@@ -56,6 +59,13 @@ export const api = {
   chain: (news: string, site: string) => get<AdminNewsChain>(`chain${params({ news, site })}`),
   crowd: (site: string) => get<AdminCrowd>(`crowd${params({ site })}`),
   steering: () => get<AdminSteering>("steering"),
+  /** N95 step 2: every knob (and, with a key, its history). */
+  tuning: (key?: string) => get<AdminTuning>(`tuning${params(key ? { key } : {})}`),
+  async tune(req: AdminTuneRequest): Promise<AdminTuneResponse> {
+    const res = await fetch("/api/admin/tune", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
+    const body = (await res.json().catch(() => ({}))) as AdminTuneResponse & { error?: string };
+    return body.error ? { ok: false, message: body.error } : body;
+  },
   /** N92: the chronicle with its filters (A1), the followed feed (A8), an event's cause tree (A4). */
   chronicle: (f: { kingdom?: string; site?: string; kind?: string; days?: number } = {}) => get<AdminCard>(`chronicle${params(f)}`),
   followed: (refs: string[]) => get<AdminCard>(`followed${params({ refs: refs.join(",") })}`),

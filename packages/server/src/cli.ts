@@ -75,6 +75,7 @@ import { Town } from "./game/town.js";
 import { maxSkipHours, passUntil, summaryLines, type WakeCondition } from "./game/time/pass.js";
 import { WorldStore } from "./game/db.js";
 import { bindCatalog } from "./catalog/catalog.js";
+import { bindTuning, setTuning, type TuneRequest } from "./catalog/tuning.js";
 import { pickEmbedder } from "./game/embeddings.js";
 import { OllamaEmbedder } from "./llm/ollama.js";
 import { forage, playerCraft } from "./game/gathering.js";
@@ -115,6 +116,8 @@ const llm = makeProvider();
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
 // N95: the world's catalog (every kind of creature, people, crop...) is its database's `defs`, seeded from the starting pack.
 bindCatalog(store.defs);
+// N95 step 2: the knobs this world has set away from the code's defaults.
+bindTuning(store.tuning);
 const creatureTemplates = loadCreatureTemplates();
 // The world and its database come as a pair (N18); a new world starts from an empty database.
 let opened: ReturnType<typeof openWorld>;

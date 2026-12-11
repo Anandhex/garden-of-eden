@@ -1,5 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { bindTuning, knobList, setTuning, tune } from "../src/catalog/tuning.js";
+import { FIRE_YEARLY } from "../src/game/disaster/day.js";
+import { worldHash } from "../src/game/hash.js";
 import { bindCatalog, catalog, catalogEntries, catalogText } from "../src/catalog/catalog.js";
 import { starterPack } from "../src/catalog/pack.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
@@ -21,7 +24,10 @@ function filesOnDisk(): Map<string, string> {
   return out;
 }
 
-afterEach(() => bindCatalog(null));
+afterEach(() => {
+  bindCatalog(null);
+  bindTuning(null);
+});
 
 describe("N95 step 1: the catalog lives in the database", () => {
   it("the starting pack is every data file, exactly", () => {
@@ -87,6 +93,42 @@ describe("N95 step 1: the catalog lives in the database", () => {
     bindCatalog(store.defs);
     expect(JSON.parse(catalogText("creatures", "wolf")).name).toBe("grey wolf");
     expect(catalogText("creatures", "bear")).toBe(starterPack().find((e) => e.type === "creatures" && e.id === "bear")!.text);
+    store.close();
+  });
+});
+
+describe("N95 step 2: tuning lives in the database", () => {
+  it("a knob reads its default until the world sets it, within its range, and the world keeps it", () => {
+    const store = new WorldStore(":memory:");
+    bindTuning(store.tuning);
+    expect(FIRE_YEARLY()).toBe(0.05);
+    expect(knobList().find((k) => k.key === "disaster.fire_yearly")).toMatchObject({ def: 0.05, value: 0.05, changed: false });
+    const plain = worldHash({ a: 1 }, store);
+
+    expect(setTuning({ key: "disaster.fire_yearly", value: 2 }, 3, "test").ok).toBe(false);
+    expect(setTuning({ key: "disaster.no_such", value: 0.1 }, 3, "test").ok).toBe(false);
+    expect(setTuning({ key: "disaster.fire_yearly", value: 0.2, why: "a dry age" }, 3, "test").ok).toBe(true);
+    expect(FIRE_YEARLY()).toBe(0.2);
+    expect(tune("disaster.fire_yearly")).toBe(0.2);
+    expect(store.tuning.all()).toEqual([{ key: "disaster.fire_yearly", value: 0.2, day: 3, by: "test", why: "a dry age" }]);
+    expect(worldHash({ a: 1 }, store)).not.toBe(plain);
+
+    // Another world (or none) plays by the defaults; binding this one again brings its knob back.
+    bindTuning(new WorldStore(":memory:").tuning);
+    expect(FIRE_YEARLY()).toBe(0.05);
+    bindTuning(store.tuning);
+    expect(FIRE_YEARLY()).toBe(0.2);
+
+    // Back to the default: the row goes, the history stays, and the hash is as it was.
+    expect(setTuning({ key: "disaster.fire_yearly", value: null }, 4, "test").ok).toBe(true);
+    expect(FIRE_YEARLY()).toBe(0.05);
+    expect(store.tuning.all()).toEqual([]);
+    expect(store.tuning.history("disaster.fire_yearly").map((h) => h.after)).toEqual([null, 0.2]);
+    expect(worldHash({ a: 1 }, store)).toBe(plain);
+
+    setTuning({ key: "disaster.fire_yearly", value: 0.3 }, 5, "test");
+    store.reset();
+    expect(FIRE_YEARLY()).toBe(0.05);
     store.close();
   });
 });
