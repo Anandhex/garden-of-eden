@@ -23,6 +23,7 @@ import { IsoGround } from "./ground";
 import { IsoLights } from "./lights";
 import { IsoMarks } from "./marks";
 import { IsoDefences } from "./defences";
+import { IsoWorks } from "./works";
 import { IsoTrade } from "./trade";
 import { IsoLife } from "./life";
 import { Overlay, type Bubble } from "./overlay";
@@ -46,6 +47,7 @@ export class IsoWorld implements WorldView {
   private buildings!: IsoBuildings;
   private marks!: IsoMarks;
   private defences!: IsoDefences;
+  private works!: IsoWorks;
   private trade!: IsoTrade;
   private life!: IsoLife;
   private lights!: IsoLights;
@@ -118,6 +120,7 @@ export class IsoWorld implements WorldView {
     this.buildings = new IsoBuildings(this.ctx);
     this.marks = new IsoMarks(this.ctx);
     this.defences = new IsoDefences(this.ctx);
+    this.works = new IsoWorks(this.ctx);
     this.trade = new IsoTrade(this.ctx);
     this.life = new IsoLife(this.ctx);
     this.lights = new IsoLights(this.ctx);
@@ -253,6 +256,8 @@ export class IsoWorld implements WorldView {
     }
     // Ditch, palisade and stone walls round the place (N91); redrawn only when they or the place change.
     this.defences.draw(this.core.frame.map?.locale?.defences, m.buildings);
+    // Building sites, works, houses, market, inn and roads (N96).
+    this.works.draw(this.core.frame.map?.locale?.built, m.buildings);
     // The market (N94): mill, stacked goods, carts in and out, boarded shops.
     this.trade.draw(this.core.frame.map?.locale?.trade, m.buildings);
     // A world that runs itself (N82–N90): feasts, wanted posters, gang marks, a panic, a warlord's banner, a relic, a founding stone.

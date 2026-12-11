@@ -238,6 +238,11 @@ export const EVENT_KINDS = [
   "feast",
   "hardship",
   "founding-party",
+  // Everything is built by someone (N96): a site finished by its hands, forced labour called, a market charter granted, beacons lit
+  "built",
+  "corvee",
+  "charter",
+  "beacon",
   // The living economy (N94): a merchant's run sold well, a caravan taken on the road, a merchant gone broke, a bread riot, a theft from need
   "trade-run",
   "caravan-raided",
