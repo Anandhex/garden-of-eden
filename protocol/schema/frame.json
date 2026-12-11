@@ -660,6 +660,97 @@
                 "signs"
               ],
               "additionalProperties": false
+            },
+            "mind": {
+              "type": "object",
+              "properties": {
+                "circles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "faces": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "faces",
+                      "names"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "quarrel": {
+                  "type": "object",
+                  "properties": {
+                    "homes": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "what": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "homes",
+                    "what"
+                  ],
+                  "additionalProperties": false
+                },
+                "shut": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "oath": {
+                  "type": "string"
+                },
+                "mad": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "madSeen": {
+                  "type": "string"
+                },
+                "trysts": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "drunks": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "circles",
+                "shut",
+                "mad",
+                "trysts",
+                "drunks"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -1264,6 +1355,52 @@
                     "required": [
                       "kind",
                       "colour"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "mind": {
+                    "type": "object",
+                    "properties": {
+                      "strain": {
+                        "type": "number"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "with": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "strain",
+                      "tags"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "kin": {
+                    "type": "object",
+                    "properties": {
+                      "hair": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "build": {
+                        "type": "number"
+                      },
+                      "nose": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "hair",
+                      "build",
+                      "nose"
                     ],
                     "additionalProperties": false
                   }

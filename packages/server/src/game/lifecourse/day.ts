@@ -11,6 +11,8 @@ import { seasonWeek } from "./season.js";
 import { capMap, count, LIFE, lifePart, lifeUnit } from "./state.js";
 import { woundsWeek } from "./wounds.js";
 import "./heartbeats.js";
+import { griefTurned } from "../mind/state.js";
+import { beliefCell } from "../faith/model.js";
 
 /**
  * A whole life (N93), the realm's day: each place on its own weekday (liveness/common.ts), after it has been worked out to yesterday, so
@@ -34,9 +36,11 @@ export function lifecourseDay(realm: Realm, store: WorldStore, day: number): voi
       if (u < LIFE.turnFaith) {
         recordLifeEvent(realm, store, { kind: "mourning", actor: r.id, site: s.id, day, key: `grief-faith:${r.id}:${m.forId}`, details: `${r.name} came through the mourning for ${m.for} with the temple's help, and goes to every rite now`, importance: 1 });
         count(realm, "grief-to-faith");
+        griefTurned(realm, store, r, "faith", day, beliefCell);
       } else if (u < LIFE.turnFaith + LIFE.turnDrink) {
         recordLifeEvent(realm, store, { kind: "mourning", actor: r.id, site: s.id, day, key: `grief-drink:${r.id}:${m.forId}`, details: `${r.name} took to drink after ${m.for} died`, importance: 2 });
         count(realm, "grief-to-drink");
+        griefTurned(realm, store, r, "drink", day, beliefCell);
       }
       if ((m.widowUntil ?? 0) <= day) delete l.mourn[r.id];
     }

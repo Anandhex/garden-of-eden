@@ -158,6 +158,24 @@ export const LocaleSchema = z.object({
       revolt: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * Inner life (N98): circles of regulars (D5: the inn's table, the well, the old men's bench, the youths' corner; how many and their first
+   * names), this week's quarrel between two neighbours' houses and what about (D1), houses shut by a family that moved away (P7), an oath
+   * sworn in public at the temple or hall (P9), the mad about (P4) and how the place takes them (fear, pity, worship), lovers meeting at
+   * night (D3), and drunks about after dark (P3).
+   */
+  mind: z
+    .object({
+      circles: z.array(z.object({ kind: z.string(), faces: z.number().int(), names: z.array(z.string()) })),
+      quarrel: z.object({ homes: z.array(z.number().int()), what: z.string() }).optional(),
+      shut: z.array(z.number().int()),
+      oath: z.string().optional(),
+      mad: z.number().int(),
+      madSeen: z.string().optional(),
+      trysts: z.number().int(),
+      drunks: z.number().int(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

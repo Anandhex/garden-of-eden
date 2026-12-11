@@ -278,3 +278,30 @@ export function strainMood(realm: Realm, id: string, day: number): number {
   if (!i || i.w >= day) return 0;
   return -1.5 * Math.max(0, i.s - 0.3);
 }
+
+/**
+ * N93's grief that turns (lifecourse/day.ts, at the end of a mourning) made real: to drink starts the habit (P3) and weighs on them (P1);
+ * to the faith raises their devotion (P10). Called from the place's week, for its own people only.
+ */
+export function griefTurned(realm: Realm, store: { people: { update(id: string, p: Partial<PersonRow>): void } }, r: Pick<PersonRow, "id" | "faith">, way: "drink" | "faith", day: number, beliefCell: (f: string, d: number) => string): void {
+  if (!config.society.mind) return;
+  const i = inner(realm, r.id);
+  if (way === "drink") {
+    const h = (i.habits ??= {});
+    h.drink = Math.max(h.drink ?? 0, 0.35);
+    i.s = r2(clamp(i.s + 0.15));
+    i.cope ??= "drink";
+    count(realm, "grief-drink");
+  } else {
+    let b: { faith: string; devotion: number } | null = null;
+    try {
+      b = r.faith ? (JSON.parse(r.faith) as { faith: string; devotion: number }) : null;
+    } catch {
+      b = null;
+    }
+    if (b) store.people.update(r.id, { faith: beliefCell(b.faith, b.devotion + 0.2) });
+    i.faith = { way: "up", why: "the temple carried them through their grief", day };
+    i.s = r2(clamp(i.s - 0.1));
+    count(realm, "grief-faith");
+  }
+}
