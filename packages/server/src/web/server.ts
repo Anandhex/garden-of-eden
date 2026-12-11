@@ -100,6 +100,7 @@ import { passVillage } from "../game/village.js";
 import { type AreaId, areaOfPlace, currentPlan, describePlan, PLACE_NAMES, type PlaceId, workplaceOf } from "../game/schedule.js";
 import { Scene, sceneTurn } from "../game/scene.js";
 import { folkLife } from "../game/lifecourse/view.js";
+import { folkPurse } from "../game/estates/view.js";
 import { describeNpcAppearance, describePlayerAppearance } from "../npc/appearance.js";
 import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
@@ -2295,6 +2296,7 @@ const viewHost: ViewHost = {
   locale: () => localeOf(world.realm, town.site(), store),
   townSpecies: () => world.realm?.settlements[town.site()]?.species ?? null,
   lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[town.site()]?.species ?? "human", world.realm?.day ?? 0, town.site(), name),
+  purseOf: (id, home) => folkPurse(world.realm, id, town.site(), home),
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {
     if (!world.realm) return null;

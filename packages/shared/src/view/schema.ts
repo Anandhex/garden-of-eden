@@ -65,7 +65,7 @@ export const ActorSchema = z.object({
     job: z.string().optional(),
     /** Culture template of the place (highland, river, coastal, forest, steppe, imperial): sets the style of dress. */
     culture: z.string().optional(),
-    /** What a life has left on the body (N93): mourning, crutch, eye_patch, one_hand, blind, scar, stoop, stick, veteran, ragged. */
+    /** What a life has left on the body (N93): mourning, crutch, eye_patch, one_hand, blind, scar, stoop, stick, veteran, ragged; fine_coat (N97 G4). */
     life: z.array(z.string()).optional(),
   }),
   label: z.string().nullable(),

@@ -527,6 +527,13 @@ export function buildFrame(f: FrameInput): Frame {
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
         flags,
       });
+      // Land, money and class (N97): the household's purse and debts in the hover text; a skimming official's fine coat.
+      const purse = host.purseOf?.(who.id, who.home) ?? null;
+      if (purse) {
+        const a = actors[actors.length - 1]!;
+        if (purse.words.length) a.tip = `${a.tip} · ${purse.words.join(", ")}`;
+        if (purse.tags.length) a.look.life = [...(a.look.life ?? []), ...purse.tags];
+      }
     });
   }
 
