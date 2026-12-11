@@ -10,6 +10,8 @@ import { orderAt } from "./unrest/hope.js";
 import { servicesHere } from "./faith/life.js";
 import { policyAt } from "./realm/policy.js";
 import { herbDemand } from "./epidemic/model.js";
+import { goodOfItem } from "./trade/goods.js";
+import { peekTrade, priceFactorAt } from "./trade/model.js";
 
 /**
  * Town events (N6.4): a market every seventh day (on a day of the week that is each place's own, N25a), a
@@ -97,7 +99,11 @@ export function priceFactor(item: string, world: Calendar & { atWar?: boolean })
     if (FOOD.has(name)) factor *= 1.15;
   }
   if (PELTS.has(name) && isCold(world.day, whereOf(world))) factor *= 1.5;
-  const stores = FOOD.has(name) ? storesHere(world) : null;
+  // The living economy (N94 E1): where the place has a market, the good's price follows its stock there, and the calendar below is only a
+  // small modifier on it (the stores' own factor is in the market's grain and bread prices already).
+  const market = marketFactor(world, name);
+  if (market !== null) factor *= market;
+  const stores = market === null && FOOD.has(name) ? storesHere(world) : null;
   if (stores !== null) factor *= storesFactor(stores);
   // The place's mood (N36): grief and fear make drink and blades dearer; a glad town pours cheaper.
   const mood = moodHere(world);
@@ -120,6 +126,15 @@ export function priceFactor(item: string, world: Calendar & { atWar?: boolean })
     if (name === "iron ore") factor *= 1.5;
   }
   return factor;
+}
+
+/** The supply-and-demand factor of an item's good where the player is (N94), or null with the economy off or no market there. */
+function marketFactor(world: object, name: string): number | null {
+  const w = world as { realm?: Realm | null; player?: { site?: string } };
+  const site = w.player?.site;
+  if (!site || !w.realm || !config.society.trade || !peekTrade(w.realm)?.places[site]) return null;
+  const g = goodOfItem(name);
+  return g ? priceFactorAt(w.realm, site, g) : null;
 }
 
 /** The herbs' price where the player is, while a sickness is in the place (N61). */

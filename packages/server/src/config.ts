@@ -192,6 +192,8 @@ export const config = {
     rivals: (process.env.RIVALS ?? "on") !== "off",
     /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
     pleas: (process.env.PLEAS ?? "on") !== "off",
+    /** The living economy (N94, game/trade/): prices from supply and demand, loads on the roads, merchants, mills, wages, riots. TRADE=off. */
+    trade: (process.env.TRADE ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",
