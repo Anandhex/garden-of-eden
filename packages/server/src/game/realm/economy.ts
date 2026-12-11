@@ -20,6 +20,7 @@ import { packsNear } from "./packIndex.js";
 import { digForBuilding, materialCost } from "../wild/deposits.js";
 import { config } from "../../config.js";
 import { landFood, mayGrow, onGrown } from "../works/growth.js";
+import { sendRelief } from "../trade/ship.js";
 
 /**
  * Prosperity, building and moving (N13.2), a day at a time, in code.
@@ -176,7 +177,9 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
       let lord = s.liege ? realm.settlements[s.liege] : undefined;
       for (let up = 0; up < 3 && lord && (lord.abandoned || lord.fallen || lord.treasury <= lord.population + cost); up++) lord = lord.liege && lord.liege !== s.id ? realm.settlements[lord.liege] : undefined;
       const payer = s.treasury > s.population ? s : lord && !lord.abandoned && !lord.fallen && lord.treasury > lord.population + cost ? lord : null;
-      if (payer) {
+      // With the living economy on (N94), the grain is a real load from a place that has it, and comes in when it arrives; only where
+      // nobody near can spare any is it bought in from beyond the realm, as before.
+      if (payer && !(config.society.trade && sendRelief(realm, s, payer, cost, day))) {
         sink(realm, `s:${payer.id}`, cost, payer === s ? "grain bought in" : `grain sent to ${s.name}`, undefined, day);
         s.food = clamp(s.food + 8);
       }

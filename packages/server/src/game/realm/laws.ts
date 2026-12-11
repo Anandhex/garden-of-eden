@@ -37,6 +37,8 @@ const LABELS: Record<string, string> = {
   tax_relief: "Taxes",
   clergy_tax: "The clergy's coffer",
   investiture: "The bishops",
+  hoarding: "Hoarding",
+  wage_cap: "Wages",
 };
 
 /** A faith's name for the state-faith law, or "none". */

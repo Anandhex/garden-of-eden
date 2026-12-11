@@ -55,6 +55,25 @@ export const LocaleSchema = z.object({
       call: z.object({ against: z.string(), fighters: z.number().int(), fight: z.number().int(), lord: z.string() }).optional(),
     })
     .optional(),
+  /**
+   * The place's market (N94): each good's price in copper and against its usual (1), its mill (water or wind, the lord's or not), how
+   * stacked the stalls are (0..1), carts coming in and going out (a wrecked one after a raid), the shop fronts boarded up (building
+   * indexes), a hand's wage a day, and a bread riot, a panic at the market, hoarding or more watchmen about.
+   */
+  trade: z
+    .object({
+      prices: z.array(z.object({ good: z.string(), price: z.number(), factor: z.number() })),
+      mill: z.object({ kind: z.enum(["water", "wind"]), lord: z.boolean() }).optional(),
+      stalls: z.number(),
+      carts: z.array(z.object({ dir: z.enum(["in", "out"]), good: z.string(), units: z.number(), guards: z.number(), kind: z.string(), wrecked: z.boolean().optional() })),
+      boarded: z.array(z.number()),
+      wage: z.number(),
+      riot: z.boolean().optional(),
+      panic: z.boolean().optional(),
+      hoard: z.boolean().optional(),
+      watch: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 
