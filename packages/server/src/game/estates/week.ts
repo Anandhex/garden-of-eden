@@ -101,7 +101,7 @@ export function estatesWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   // ---- E23: each household's purse ----
   const purses = new Map<string, Purse>();
   for (const h of hhs) {
-    const p = (e.purses[h.key] ??= { coin: Math.round(10 + EST.earn[h.head.cls]! * 3 * estUnit(realm, "purse0", h.key)), debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0, week: day });
+    const p = (e.purses[h.key] ??= { coin: Math.round(10 + (EST.earn[h.head.cls] ?? 4) * 3 * estUnit(realm, "purse0", h.key)), debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0, week: day });
     purses.set(h.key, p);
   }
   let rentMinted = 0;
@@ -219,7 +219,7 @@ export function estatesWeek(realm: Realm, store: WorldStore, s: Settlement, rows
     }
     const tenant = strips(h).filter((pid) => ownerOf(h, pid) !== h.key);
     const own = strips(h).filter((pid) => ownerOf(h, pid) === h.key);
-    if (p.missed >= EST.evictAfter && bad && tenant.length > 0 && pl.evicted.length < 3) {
+    if (p.missed >= EST.evictAfter && bad && tenant.length > 0 && pl.evicted.length < 3 && !pl.evicted.some((x) => x.until === day + 21)) {
       for (const pid of tenant) {
         const owner = ownerOf(h, pid);
         if (plots.has(pid)) store.farm.setPlot(s.id, pid, { holder: owner.startsWith("hh:") || owner.startsWith("crown:") ? (s.leader ? `lord:${s.leader}` : "commons") : owner.startsWith("temple:") ? owner : owner });
