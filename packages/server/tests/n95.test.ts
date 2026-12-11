@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { bindTuning, knobList, setTuning, tune } from "../src/catalog/tuning.js";
 import { FIRE_YEARLY } from "../src/game/disaster/day.js";
 import { worldHash } from "../src/game/hash.js";
-import { emotionDefs, traitDefs } from "../src/catalog/kinds.js";
+import { emotionDef, emotionDefs, traitDefs } from "../src/catalog/kinds.js";
 import { withPulls } from "../src/game/choice/registry.js";
 import { feel, feelingsOfRow, giveTrait, rowPulls } from "../src/game/people/kinds.js";
 import { addEmotion, dailyFade, describeEmotion, emotionMood, isNegative } from "../src/npc/emotions.js";
@@ -15,6 +15,17 @@ import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
 import { loadCrops } from "../src/game/farm/crops.js";
 import { roster } from "../src/game/wild/roster.js";
+import { check, propose } from "../src/game/invent/gate.js";
+import { adminDef } from "../src/game/invent/admin.js";
+import { inventDay } from "../src/game/invent/day.js";
+import { dueToday, livedIn } from "../src/game/liveness/common.js";
+import { realmNews } from "../src/game/realm/log.js";
+import { seasonDays } from "../src/game/weather.js";
+import { TABLES } from "../src/store/schema.js";
+import { config } from "../src/config.js";
+import { newWorld } from "../src/game/save.js";
+import { materialisePeople } from "../src/store/materialise.js";
+import { always } from "./helpers.js";
 
 /** Every JSON file under src/data, as "type/id" → text. */
 function filesOnDisk(): Map<string, string> {
@@ -201,5 +212,105 @@ describe("N95 step 3: emotions and traits are kinds of the catalog", () => {
     const people = oneRow("p_2");
     expect(rowPulls(people.row, 5)).toEqual([]);
     expect(people.row.traits).toBeNull();
+  });
+});
+
+describe("N95 step 4: the director invents", () => {
+  const dread = (over: Record<string, unknown> = {}) => ({ id: "dread_of_howling", name: "dread of the howling", valence: -1, fade: { base: 0.05, forgiveness: 0.2 }, mood: "afraid", moodFrom: 0.4, how: "You dread the howling", colour: "#445566", parts: { travel: -0.2 }, ...over });
+  const fresh = () => {
+    const store = new WorldStore(":memory:");
+    bindCatalog(store.defs);
+    return store;
+  };
+
+  it("the gate wants a cause, a sound shape, effects the game knows, and no clones", () => {
+    fresh();
+    const p = (data: unknown, cause = "wolves in the night") => ({ kind: "emotion" as const, data, origin: "director" as const, cause });
+    expect(check(p(dread(), ""), 10, { budget: true }).ok).toBe(false);
+    expect(check(p(dread({ valence: 3 })), 10, { budget: true }).ok).toBe(false);
+    expect(check(p(dread({ parts: { fly_away: 0.2 } })), 10, { budget: true }).ok).toBe(false);
+    // A made kind moves a choice only so far; the admin's hand may go further.
+    expect(check(p(dread({ parts: { travel: -0.9 } })), 10, { budget: true }).ok).toBe(false);
+    expect(check({ ...p(dread({ parts: { travel: -0.9 } })), origin: "admin" }, 10, { budget: false }).ok).toBe(true);
+    // A clone of grief under another id.
+    expect(check(p(dread({ id: "sorrow_again", name: "Grief" })), 10, { budget: true }).ok).toBe(false);
+    // A made trait is never a core one.
+    expect(check({ kind: "trait", data: { id: "wolfish", name: "wolfish", core: true, low: "tame", high: "wolfish", about: "Like a wolf.", parts: {} }, origin: "director", cause: "wolves" }, 10, { budget: true }).ok).toBe(false);
+    expect(check(p(dread()), 10, { budget: true }).ok).toBe(true);
+  });
+
+  it("budgets: so many new kinds a season, and a kingdom's share of them", () => {
+    fresh();
+    const words = ["ashen", "brittle", "copper", "dusky"];
+    const make = (n: number, kingdom: string, day: number) =>
+      propose({ kind: "emotion", data: dread({ id: `made_${n}`, name: `${words[n]} unease`, parts: { travel: -0.1 * (n + 1) }, from: { kingdom, place: null } }), origin: "director", cause: "a test" }, day, "director", "a test", { budget: true }).ok;
+    expect(make(0, "k1", 10)).toBe(true);
+    expect(make(1, "k1", 10)).toBe(false);
+    expect(make(2, "k2", 10)).toBe(true);
+    expect(make(3, "k3", 10)).toBe(false);
+    expect(make(3, "k3", 10 + seasonDays())).toBe(true);
+  });
+
+  it("a made kind is the world's own: in the export and the hash, and back again", () => {
+    const store = fresh();
+    const all = store.defs.count();
+    const before = worldHash({ a: 1 }, store);
+    expect(store.dumpTable("defs")).toEqual([]);
+    expect(propose({ kind: "emotion", data: dread(), origin: "director", cause: "wolves in the night" }, 5, "director", "a test", { budget: true }).ok).toBe(true);
+    const rows = store.dumpTable("defs");
+    expect(rows.map((r) => r.id)).toEqual(["dread_of_howling"]);
+    expect(catalog.own().map((d) => d.id)).toEqual(["dread_of_howling"]);
+    expect(worldHash({ a: 1 }, store)).not.toBe(before);
+    const other = new WorldStore(":memory:");
+    other.replaceTable("defs", TABLES.defs, rows);
+    expect(other.defs.count()).toBe(all + 1);
+    expect(worldHash({ a: 1 }, other)).toBe(worldHash({ a: 1 }, store));
+  });
+
+  it("retire and undo from /admin; the starting kinds stay", () => {
+    fresh();
+    expect(propose({ kind: "emotion", data: dread(), origin: "director", cause: "wolves in the night" }, 5, "director", "a test", { budget: true }).ok).toBe(true);
+    expect(adminDef({ action: "retire", type: "emotions", id: "dread_of_howling", why: "too grim" }, 6).ok).toBe(true);
+    expect(emotionDef("dread_of_howling")).toBeUndefined();
+    expect(adminDef({ action: "undo", type: "emotions", id: "dread_of_howling" }, 7).ok).toBe(true);
+    expect(emotionDef("dread_of_howling")?.name).toBe("dread of the howling");
+    expect(adminDef({ action: "retire", type: "emotions", id: "grief" }, 7).ok).toBe(false);
+    const grief = JSON.parse(catalogText("emotions", "grief")) as { colour: string };
+    expect(adminDef({ action: "edit", kind: "emotion", data: { ...grief, colour: "#000000" }, why: "darker" }, 8).ok).toBe(true);
+    expect(emotionDef("grief")?.colour).toBe("#000000");
+    expect(adminDef({ action: "undo", type: "emotions", id: "grief" }, 9).ok).toBe(true);
+    expect(emotionDef("grief")?.colour).toBe(grief.colour);
+  });
+
+  it("a raid's week makes a new dread, and the place's folk feel it", () => {
+    const was = { realm: config.realm, seed: config.realmSeed };
+    config.realm = true;
+    config.realmSeed = undefined;
+    try {
+      const store = new WorldStore(":memory:");
+      const world = newWorld({}, loadCreatureTemplates(), always(0.5), 1);
+      const realm = world.realm!;
+      materialisePeople(realm, store.people, world.day);
+      const s = livedIn(realm).find((x) => store.people.count(x.id) >= 20)!;
+      expect(s).toBeDefined();
+      let day = world.day + 1;
+      while (!dueToday(s.id, day)) day++;
+      // The place has been worked out to yesterday (its days ran), so its folk are read.
+      store.people.setSeq(s.id, { stepped: day - 1 });
+      realmNews(realm, day, s.id, "raid", `Raiders hit ${s.name}.`, 5, [s.name]);
+      inventDay(realm, day, { store });
+      expect(catalog.any("emotions", "dread_of_raiders")?.origin).toBe("director");
+      expect(emotionDef("dread_of_raiders")?.from?.place).toBe(s.id);
+      const felt = (store.people.loadSite(s.id) as PersonRow[]).map((r) => store.people.get(r.id)!).filter((r) => feelingsOfRow(r, day).some((f) => f.k === "dread_of_raiders"));
+      expect(felt.length).toBeGreaterThan(0);
+      expect(realm.news.some((n) => n.kind === "new_kind" && n.at === s.id)).toBe(true);
+      // Not again while the place still feels it.
+      const n = realm.news.length;
+      inventDay(realm, day, { store });
+      expect(realm.news.length).toBe(n);
+    } finally {
+      config.realm = was.realm;
+      config.realmSeed = was.seed;
+    }
   });
 });

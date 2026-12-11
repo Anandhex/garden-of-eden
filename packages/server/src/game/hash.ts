@@ -25,10 +25,10 @@ export function canonical(value: unknown): string {
 /** Tables the hash reads. (`site_days` is a working record of each day's conditions, pruned on its own schedule, so it is left out.) */
 export const HASHED_TABLES: TableName[] = ["people", "relationships", "knowledge", "grievances", "ambitions", "jobs_held", "events", "director_log", "memories", "site_seq", "life_reviews", "beasts", "plots", "sowings", "field_events", "plot_years", "marks", "household_goods", "jobs", "parties", "notable_items", "life_memories"];
 /**
- * Tables hashed only once they have a row (N95): a world that never set a knob hashes exactly as before the table existed, so the hashes
- * of journals and snapshots recorded earlier still match.
+ * Tables hashed only once they have a row (N95): a world that never set a knob or made a kind (`defs` dumps only the kinds the world made
+ * or changed) hashes exactly as before the table existed, so the hashes of journals and snapshots recorded earlier still match.
  */
-export const HASHED_WHEN_SET: TableName[] = ["tuning"];
+export const HASHED_WHEN_SET: TableName[] = ["tuning", "defs"];
 /** `rev` counts how often a row was written, which depends on when the world was saved, not on what happened in it. */
 const SKIP_COLUMNS: Partial<Record<TableName, string[]>> = { memories: ["vector", "embedder"], people: ["rev"] };
 

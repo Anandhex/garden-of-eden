@@ -464,6 +464,54 @@ export interface AdminTuneResponse {
   message: string;
 }
 
+// ---------- catalog (N95 step 4) ----------
+
+/** One kind of the world's catalog (a feeling, a trait, a creature...). */
+export interface AdminDef {
+  type: string;
+  id: string;
+  name: string;
+  rev: number;
+  /** base: from the starting pack; director: made by the director; derived: made from a person or creature; admin: made or changed here. */
+  origin: string;
+  status: string;
+  parent: string | null;
+  cause: string | null;
+  born: number;
+  about: string;
+}
+
+export interface AdminCatalog {
+  day: number;
+  types: Array<{ type: string; count: number; own: number }>;
+  /** The kinds this world made or changed, newest first. */
+  own: AdminDef[];
+  /** With `?type=`: every kind of that type. */
+  list?: AdminDef[];
+  /** With `?type=&id=`: that kind's entry and its changes, oldest first. */
+  def?: { def: AdminDef; data: unknown; history: Array<{ rev: number; day: number; by: string; why: string; status: string; before: string | null; after: string }> };
+  /** The director's budgets for new kinds this season. */
+  budget: { season: number; perSeason: number; perKingdom: number; alive: number; maxMade: number };
+}
+
+export const ADMIN_DEF_ACTIONS = ["new", "edit", "retire", "undo"] as const;
+export type AdminDefAction = (typeof ADMIN_DEF_ACTIONS)[number];
+
+/** `new` and `edit` take `kind` and `data` (the entry, with its id); `retire` and `undo` take `type` and `id`. */
+export interface AdminDefRequest {
+  action: AdminDefAction;
+  kind?: "emotion" | "trait";
+  data?: unknown;
+  type?: string;
+  id?: string;
+  why?: string;
+}
+
+export interface AdminDefResponse {
+  ok: boolean;
+  message: string;
+}
+
 // ---------- cursors ----------
 
 /** A row's place in the stream: "day:hour:rank:n". Rows are ordered by these four numbers. */

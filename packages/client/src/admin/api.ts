@@ -17,6 +17,9 @@ import type {
   AdminSearchResult,
   AdminSteering,
   AdminTuning,
+  AdminCatalog,
+  AdminDefRequest,
+  AdminDefResponse,
   AdminTuneRequest,
   AdminTuneResponse,
   AdminSteerRequest,
@@ -64,6 +67,13 @@ export const api = {
   async tune(req: AdminTuneRequest): Promise<AdminTuneResponse> {
     const res = await fetch("/api/admin/tune", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
     const body = (await res.json().catch(() => ({}))) as AdminTuneResponse & { error?: string };
+    return body.error ? { ok: false, message: body.error } : body;
+  },
+  /** N95 step 4: the world's catalog (with a type, its kinds; with a type and id, that kind and its history). */
+  catalog: (type?: string, id?: string) => get<AdminCatalog>(`catalog${params({ ...(type ? { type } : {}), ...(id ? { id } : {}) })}`),
+  async def(req: AdminDefRequest): Promise<AdminDefResponse> {
+    const res = await fetch("/api/admin/def", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
+    const body = (await res.json().catch(() => ({}))) as AdminDefResponse & { error?: string };
     return body.error ? { ok: false, message: body.error } : body;
   },
   /** N92: the chronicle with its filters (A1), the followed feed (A8), an event's cause tree (A4). */

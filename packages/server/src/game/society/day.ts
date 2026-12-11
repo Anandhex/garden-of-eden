@@ -33,6 +33,7 @@ import { lifecourseDay } from "../lifecourse/day.js";
 import { lifecourseSiteDay } from "../lifecourse/site.js";
 import { estatesDay } from "../estates/day.js";
 import { mindDay } from "../mind/day.js";
+import { inventDay } from "../invent/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -104,6 +105,8 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (opts.store && config.society.estates) timed("society.estates", () => estatesDay(realm, opts.store!, day));
   // Inner life (N98): each place's week of strain, habits, friends, oaths, faith, quarrels, envy, circles; households moving for a reason.
   if (opts.store && config.society.mind) timed("society.mind", () => mindDay(realm, opts.store!, day));
+  // The director makes new kinds of feeling and trait from the week's news, and the places that lived it take them on (N95 step 4).
+  if (opts.store && config.society.invent) timed("society.invent", () => inventDay(realm, day, { store: opts.store! }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
   if (config.society.legends) timed("society.legends", () => legendsDay(realm, day, opts.store ? { store: opts.store } : {}));
   // Reading the world (N92): heartbeats counted, the news kept for good, places sampled, the year reviewed. Reads; writes only its records.
