@@ -85,6 +85,18 @@ export interface RowTraits {
   honesty?: number;
   /** N80: how far life has moved each trait from where they started, for the lifetime cap (game/people/drift.ts). */
   drift?: Record<string, number>;
+  /** N95: traits beyond the core ones, kinds of the catalog the world has come to know (game/people/kinds.ts), by id, 0..1. */
+  more?: Record<string, number>;
+  /** N95: lasting feelings, kinds of the catalog's emotions, faded on read from the day they were set (game/people/kinds.ts). */
+  feel?: RowFeeling[];
+}
+
+/** A townsperson's feeling as stored: its kind, strength when set, what it is about, the day it was set. */
+export interface RowFeeling {
+  k: string;
+  s: number;
+  about: string;
+  since: number;
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));

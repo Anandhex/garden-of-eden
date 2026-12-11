@@ -42,7 +42,10 @@ const so = config.society;
 // `const` here would not exist yet for them ("Cannot access 'DEFS' before initialization").
 // eslint-disable-next-line no-var
 var DEFS: Map<string, HeartbeatDef> | undefined;
-const defsMap = (): Map<string, HeartbeatDef> => (DEFS ??= new Map());
+// A function declaration (hoisted), not a `const` arrow: it too must exist before this module's body has run.
+function defsMap(): Map<string, HeartbeatDef> {
+  return (DEFS ??= new Map());
+}
 export function registerHeartbeat(d: HeartbeatDef): void {
   defsMap().set(d.key, d);
 }

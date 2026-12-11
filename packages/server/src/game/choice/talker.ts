@@ -34,6 +34,9 @@ import type { AmbitionCtx, ChoiceCtx, ChoiceHost, ChoiceLog, Deed, Other, Part }
 import { decidersOf, holdsSeat } from "../ambition/seats.js";
 import { rivalsOf } from "../ambition/words.js";
 import { urgentOf } from "../ambition/situations.js";
+import { emotionDef } from "../../catalog/kinds.js";
+import { FELT } from "../../npc/emotions.js";
+import { rowPulls, type KindPull } from "../people/kinds.js";
 
 /**
  * The hourly menu for talkers (N38). Each hour, ahead of it being lived, every talker in the player's place scores what they could do
@@ -232,6 +235,7 @@ export function talkerCtx(env: TalkerEnv, me: VillageMember, plans: Map<string, 
     eatPlace: eatsOut?.place ?? "inn",
     rank: rankOfTalker(persona, row),
     traits: { bravery: t.bravery, temper: t.temper, honesty: t.honesty, sociability: t.sociability, forgiveness: t.forgiveness, greed: persona.greed, ambition: rt?.ambition ?? 0.5 },
+    ...talkerPulls(state, row, env.at.day),
     hunger: state.needs.hunger / 100,
     fatigue: (100 - state.needs.energy) / 100,
     mood: MOOD[state.mood] ?? 0,
@@ -408,3 +412,18 @@ export function chooseHour(env: TalkerEnv): ChoiceLog[] {
 }
 
 export type { Part };
+
+/**
+ * N95: what a talker's open kinds add to the menu: their lasting emotions with parts (felt, strength from FELT), and the extra traits of
+ * the row they have, if any. Nothing (and no field) when there are none, so a talker without them chooses exactly as before.
+ */
+function talkerPulls(state: NpcState, row: PersonRow | null | undefined, day: number): { pulls?: KindPull[] } {
+  const out: KindPull[] = [];
+  for (const e of state.emotions) {
+    if (e.strength < FELT) continue;
+    const def = emotionDef(e.kind);
+    if (def && Object.keys(def.parts).length > 0) out.push({ label: `feeling: ${def.name}`, amount: e.strength, parts: def.parts });
+  }
+  if (row) for (const p of rowPulls(row, day)) if (p.label.startsWith("trait: ")) out.push(p);
+  return out.length > 0 ? { pulls: out } : {};
+}

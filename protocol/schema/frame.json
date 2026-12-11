@@ -1250,6 +1250,22 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "feeling": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "colour": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "colour"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [

@@ -1,0 +1,9 @@
+{
+  "id": "generosity",
+  "name": "generosity",
+  "core": true,
+  "low": "tight-fisted",
+  "high": "generous",
+  "about": "How freely they give.",
+  "parts": {}
+}

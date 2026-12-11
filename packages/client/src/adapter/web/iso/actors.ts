@@ -67,6 +67,9 @@ export class IsoActor {
   /** What a life has left on the body (N93), drawn as small shapes on the figure: built when `look.life` changes. */
   private lifeKey = "";
   private life: THREE.Group | null = null;
+  /** N95: the mark of a felt feeling over the head (a small coloured gem), rebuilt when the feeling's kind changes. */
+  private feelingKey = "";
+  private feeling: THREE.Mesh | null = null;
   private mode: "person" | "beast" | "grave" | "plain" = "plain";
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
   private path: Array<{ x: number; z: number }> = [];
@@ -112,6 +115,11 @@ export class IsoActor {
       this.look = key;
       this.build(a);
     }
+    const feelingKey = a.look.feeling ? `${a.look.feeling.kind}|${a.look.feeling.colour}` : "";
+    if (feelingKey !== this.feelingKey) {
+      this.feelingKey = feelingKey;
+      this.markFeeling(a.look.feeling ?? null);
+    }
     const lifeKey = (a.look.life ?? []).join(",");
     if (lifeKey !== this.lifeKey) {
       this.lifeKey = lifeKey;
@@ -153,6 +161,25 @@ export class IsoActor {
     }
     this.material.needsUpdate = true;
     this.shown = "";
+  }
+
+  /**
+   * N95: a felt feeling as a small gem over the head in its kind's colour (a kind the world made has its own colour too). Over the
+   * name's height, so it reads at a glance across a square: who is grieving, who is seething, who is glad.
+   */
+  private markFeeling(f: { kind: string; colour: string } | null): void {
+    if (this.feeling) {
+      this.mesh.remove(this.feeling);
+      this.feeling.geometry.dispose();
+      (this.feeling.material as THREE.Material).dispose();
+      this.feeling = null;
+    }
+    if (!f) return;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(f.colour) }));
+    gem.position.set(0, this.mode === "beast" ? 0.95 : 1.5, 0.04);
+    gem.userData.feeling = f.kind;
+    this.feeling = gem;
+    this.mesh.add(gem);
   }
 
   /**
@@ -365,6 +392,7 @@ export class IsoActor {
 
   destroy(): void {
     this.dressLife([]);
+    this.markFeeling(null);
     this.ctx.scene.remove(this.mesh, this.shadow);
     this.geometry?.dispose();
     this.material.dispose();

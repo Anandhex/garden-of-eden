@@ -1,0 +1,9 @@
+{
+  "id": "temper",
+  "name": "temper",
+  "core": true,
+  "low": "calm",
+  "high": "quick to anger",
+  "about": "How fast they flare.",
+  "parts": {}
+}

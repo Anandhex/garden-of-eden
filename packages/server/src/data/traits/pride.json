@@ -1,0 +1,9 @@
+{
+  "id": "pride",
+  "name": "pride",
+  "core": true,
+  "low": "humble",
+  "high": "proud",
+  "about": "How much they need to be thought well of.",
+  "parts": {}
+}

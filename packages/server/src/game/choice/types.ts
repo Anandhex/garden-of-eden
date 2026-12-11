@@ -136,6 +136,8 @@ export interface ChoiceCtx {
   fires?: boolean;
   /** Wants to leave (a `move` goal on their outlook). */
   wantsToLeave: boolean;
+  /** N95: what the open kinds they carry (traits beyond the core ones, felt feelings) add to actions: game/people/kinds.ts. */
+  pulls?: Array<{ label: string; amount: number; parts: Record<string, number> }>;
   /** N80: a life goal (a talker's review) that wants coin: save it, or pay a debt. */
   goalWork?: { kind: string; strength: number };
   /** Violent actions allowed at all (config.choice.violence). */

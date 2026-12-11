@@ -46,6 +46,8 @@ export interface ViewHost {
   lifeOf?(id: string, years: number, name: string): import("../game/lifecourse/view.js").FolkLife | null;
   /** Land, money and class (N97): a townsperson's household purse and debts (hover words) and a skimming official's fine coat (a tag). */
   purseOf?(id: string, home: number): { words: string[]; tags: string[] } | null;
+  /** N95: the strongest felt feeling of a talker or a townsperson (by id), for its mark over the head; null when none is felt. */
+  feelingOf?(id: string): { kind: string; colour: string } | null;
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;

@@ -487,7 +487,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: n.companion ? "companion" : "npc",
         x: n.x,
         y: n.y,
-        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}) },
+        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead) },
         label: n.dead ? `${n.name} †` : (nLife?.byname ?? n.name),
         tip: `${n.name} — ${n.role} · ${n.doing}${nLife?.words.length ? ` · ${nLife.words.join(", ")}` : ""}`,
         hp: n.dead ? 1 : n.hp / Math.max(1, n.maxHp),
@@ -522,7 +522,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}) },
+        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false) },
         label: life?.byname ?? who.name.split(" ")[0]!,
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
         flags,
@@ -722,4 +722,11 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;
   return { frame, whole, empty, held };
+}
+
+/** N95: the mark of a felt feeling over a head (any kind the world knows), or nothing. */
+function feelingLook(host: Pick<ViewHost, "feelingOf">, id: string, dead: boolean): { feeling?: { kind: string; colour: string } } {
+  if (dead) return {};
+  const f = host.feelingOf?.(id) ?? null;
+  return f ? { feeling: f } : {};
 }

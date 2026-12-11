@@ -1,0 +1,14 @@
+{
+  "id": "pride",
+  "name": "pride",
+  "valence": 1,
+  "fade": {
+    "base": 0.3,
+    "forgiveness": 0
+  },
+  "mood": "happy",
+  "moodFrom": 0.5,
+  "how": "You're proud of",
+  "colour": "#e0b040",
+  "parts": {}
+}

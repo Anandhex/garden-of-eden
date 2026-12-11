@@ -67,6 +67,8 @@ export const ActorSchema = z.object({
     culture: z.string().optional(),
     /** What a life has left on the body (N93): mourning, crutch, eye_patch, one_hand, blind, scar, stoop, stick, veteran, ragged; fine_coat (N97 G4). */
     life: z.array(z.string()).optional(),
+    /** N95: the strongest lasting feeling, when it is felt: its kind (any the world knows, made ones too) and the colour of its mark over the head. */
+    feeling: z.object({ kind: z.string(), colour: z.string() }).optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */
