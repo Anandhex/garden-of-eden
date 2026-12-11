@@ -27,6 +27,7 @@ import { IsoWorks } from "./works";
 import { IsoTrade } from "./trade";
 import { IsoLife } from "./life";
 import { IsoLifecourse } from "./lifecourse";
+import { IsoMind } from "./mind";
 import { IsoEstates } from "./estates";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
@@ -53,6 +54,7 @@ export class IsoWorld implements WorldView {
   private trade!: IsoTrade;
   private life!: IsoLife;
   private lifecourse!: IsoLifecourse;
+  private mind!: IsoMind;
   private estates!: IsoEstates;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
@@ -128,6 +130,7 @@ export class IsoWorld implements WorldView {
     this.trade = new IsoTrade(this.ctx);
     this.life = new IsoLife(this.ctx);
     this.lifecourse = new IsoLifecourse(this.ctx);
+    this.mind = new IsoMind(this.ctx);
     this.estates = new IsoEstates(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
@@ -270,6 +273,7 @@ export class IsoWorld implements WorldView {
     this.life.draw(this.core.frame.map?.locale?.life, m.buildings);
     // A whole life (N93): wreaths, newborns, old masters' benches, the soup line, the elders' council, street children.
     this.lifecourse.draw(this.core.frame.map?.locale?.lifecourse, m.buildings);
+    this.mind.draw(this.core.frame.map?.locale?.mind, m.buildings, m.ambience.light < 0.3 ? 22 : 12);
     // Land, money and class (N97): collectors, bailiffs, the evicted, fences, the moneylender, signs, snares, a revolt.
     this.estates.draw(this.core.frame.map?.locale?.estates, m.buildings);
     this.lights.setAmbience(m.ambience);
