@@ -42,6 +42,8 @@ export interface ViewHost {
   locale?(): import("./locale.js").Locale | null;
   /** The talking people (human, elf, dwarf, halfling, orc) of the place the player is in, for the bodies of its townsfolk; null: human. */
   townSpecies?(): string | null;
+  /** A whole life (N93): how a townsperson of the place looks and is called (mourning, wounds, age, a byname), or null for nothing to show. */
+  lifeOf?(id: string, years: number, name: string): import("../game/lifecourse/view.js").FolkLife | null;
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;

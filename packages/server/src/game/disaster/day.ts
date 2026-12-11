@@ -19,6 +19,7 @@ import { BUCKET_JOBS, fightersOf, spreadFire } from "./fire.js";
 import { crowdHands, handsFrom } from "../realm/crowd.js";
 import { disastersOf, inDrought, openCollapse, type Disaster, type DisasterState } from "./model.js";
 import { roadDataOf } from "../road/generateRoads.js";
+import { bridgedCrossings, fireWorksMod } from "../works/built.js";
 import type { BandData } from "../unrest/bands.js";
 import type { Rec } from "../../store/recordStore.js";
 
@@ -89,7 +90,8 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
 /** A place's chance of a fire today: dense and wooden, forges and inns, dry, winter hearths, dirt (plan step 1). */
 export function fireChance(s: Settlement, day: number, dry: number): number {
   const yearly = FIRE_YEARLY() * (DENSE[s.kind] ?? 1) * Math.max(0.6, Math.min(1.6, crowding(s))) * (1 + 0.15 * ((s.buildings.smithy ?? 0) + (s.buildings.inn ?? 0))) * dry * (seasonOf(day) === "winter" ? 1.2 : 1) * (1 + 0.5 * squalorOf(s));
-  return dailyChance(Math.min(0.6, yearly));
+  // A cistern and a well at hand (N96 B5).
+  return dailyChance(Math.min(0.6, yearly * fireWorksMod(s)));
 }
 
 /** How dry it is for a fire: days since the last rain, a drought, a storm's wind. 1 on an ordinary day. */
@@ -200,7 +202,9 @@ export const FLOOD_DAYS = 3;
 /** The roads out of a place that a flood closes: those that cross a river at a ford or by a ferry (a bridge stands). */
 export function floodRoadsOf(realm: Realm, s: Settlement): string[] {
   const data = roadDataOf(realm);
-  const wet = new Set(data.crossings.filter((c) => c.kind === "ford" || c.kind === "ferry").map((c) => c.road));
+  // A ford with a bridge built over it (N96 R2) stands.
+  const bridged = bridgedCrossings(realm);
+  const wet = new Set(data.crossings.filter((c) => (c.kind === "ford" || c.kind === "ferry") && !bridged.has(c.id)).map((c) => c.road));
   return data.roads.filter((r) => (r.a === s.id || r.b === s.id) && wet.has(r.id)).map((r) => r.id).sort();
 }
 const roadOther = (id: string, site: string): string => {

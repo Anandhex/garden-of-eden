@@ -16,7 +16,9 @@ import { pietyOf } from "../game/faith/piety.js";
 import { directorCardSections } from "./director.js";
 import { wildsSections, wildTrackedRows } from "./wilds.js";
 import { livenessPersonRows, livenessPlaceRows, livenessSections } from "./liveness.js";
+import { lifecoursePersonRows, lifecoursePlaceRows, lifecourseSections } from "./lifecourse.js";
 import { worksSections } from "./works.js";
+import { buildSections } from "./build.js";
 import { tradePlaceRows, tradeSections } from "./trade.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
@@ -111,6 +113,7 @@ export function personSocietySections(ctx: AdminContext, row: PersonRow): AdminS
   for (const j of store.records.list<{ until: number; why: string }>("jail", (x) => x.a === row.id)) rows.push(["Jailed", `for ${j.data.why}, day ${j.since} to ${j.data.until} (${j.status})`]);
   rows.push(...unrestPersonRows(ctx, row));
   rows.push(...livenessPersonRows(ctx, row));
+  rows.push(...lifecoursePersonRows(ctx, row));
   return [{ title: "Society (N45–N59)", rows: rows.length > 0 ? rows : [["Nothing", "no feud, dispute, secret, faith, gift, soldiering, case, band or flight on record"]] }];
 }
 
@@ -162,6 +165,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   rows.push(...playerWorldPlaceRows(ctx, site));
   rows.push(...livenessPlaceRows(ctx, site));
   rows.push(...tradePlaceRows(ctx, site));
+  rows.push(...lifecoursePlaceRows(ctx, site));
   return [{ title: "Society (N45–N68)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
 }
 
@@ -314,6 +318,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   });
   // N91: ditches, palisades and stone walls dug by need; places waiting to grow; land taken in.
   sections.push(...worksSections(ctx));
+  // N96: building sites, works, charters, roads, bridges, inns.
+  sections.push(...buildSections(ctx));
   sections.push(...tradeSections(ctx));
   sections.push(...unrestCardSections(ctx));
   // Stage 7 (N65–N68): legends, songs and eras; the player's life, name by place and seekers; what the player knows.
@@ -396,6 +402,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push({ title: "Everyone tracked (section 21): who the world knows by id", rows: [...trackedRows(ctx), ...wildTrackedRows(ctx)] });
   sections.push(...wildsSections(ctx));
   sections.push(...livenessSections(ctx));
+  sections.push(...lifecourseSections(ctx));
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));

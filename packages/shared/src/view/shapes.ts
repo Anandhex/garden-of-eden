@@ -74,6 +74,64 @@ export const LocaleSchema = z.object({
       watch: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * A world that runs itself (N82–N90), for the view to draw: today's feast (bunting, and a maypole, sheaves or a bonfire by its kind),
+   * this season's character here, gangs working the place (daubed marks) and wanted names posted (a notice board), a panic at reports of
+   * a band, rivals and dreamers living here, the founder of a hamlet a party founded, a warlord's host bound here, a relic lying here,
+   * and pilgrims away from here on the road.
+   */
+  life: z
+    .object({
+      feast: z.object({ kind: z.string(), how: z.string(), champion: z.string().optional() }).optional(),
+      year: z.string().optional(),
+      gangs: z.number().int().optional(),
+      wanted: z.number().int().optional(),
+      panic: z.boolean().optional(),
+      rivals: z.number().int().optional(),
+      dreamers: z.number().int().optional(),
+      founder: z.string().optional(),
+      warlord: z.string().optional(),
+      relic: z.string().optional(),
+      pilgrims: z.number().int().optional(),
+    })
+    .optional(),
+  /**
+   * What the place has built and is building (N96): its building sites (what, who for, how far along 0..1, the scaffolding stage 0..3, its
+   * hands, why it is stopped), the works that stand (well, drain, bath, cistern, mill, tower, butts, manor, keep, hall, bell), a fouled
+   * well, its houses' ruins, shacks outside the gate and fallen houses, its market (charter, market day today, a fair), the bell ringing,
+   * a beacon lit, its militia's drill (0..1) and practice today, its inn's trade (0..1, closed), and its roads (the other end, quality
+   * 0 overgrown..3 paved, traffic, toll, and the crossing: bridge, broken, building, ford or ferry).
+   */
+  built: z
+    .object({
+      sites: z.array(z.object({ kind: z.string(), label: z.string(), by: z.string(), share: z.number(), stage: z.number().int(), hands: z.number().int(), stopped: z.string().optional() })),
+      works: z.array(z.string()),
+      fouled: z.boolean().optional(),
+      houses: z.object({ ruins: z.number().int(), shacks: z.number().int(), fallen: z.number().int() }).optional(),
+      market: z.object({ charter: z.boolean(), today: z.boolean(), fair: z.boolean() }).optional(),
+      bell: z.boolean().optional(),
+      beacon: z.boolean().optional(),
+      drill: z.number().optional(),
+      practice: z.boolean().optional(),
+      inn: z.object({ busy: z.number(), shut: z.boolean() }).optional(),
+      roads: z.array(z.object({ to: z.string(), quality: z.number().int(), use: z.number(), toll: z.number().optional(), crossing: z.string().optional() })),
+    })
+    .optional(),
+  /**
+   * A whole life (N93): houses (building ids) with a wreath on the door (a death in mourning) or a newborn shown, the benches old masters
+   * sit on by their old work, the soup line at the almshouse (how many wait), the elders' council under the village tree (how many sit), and
+   * ragged street children about the market (how many).
+   */
+  lifecourse: z
+    .object({
+      wreaths: z.array(z.number().int()),
+      newborn: z.array(z.number().int()),
+      benches: z.array(z.number().int()),
+      almshouse: z.object({ queue: z.number().int() }).optional(),
+      council: z.number().int().optional(),
+      street: z.number().int().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

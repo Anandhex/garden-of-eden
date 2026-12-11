@@ -481,14 +481,15 @@ export function buildFrame(f: FrameInput): Frame {
       if (n.inCombat) flags.push("engaged");
       if (n.pending.quest) flags.push("quest");
       if (n.busy) flags.push("busy");
+      const nLife = host.lifeOf?.(n.id, n.age, n.name) ?? null;
       actors.push({
         id: n.id,
         kind: n.companion ? "companion" : "npc",
         x: n.x,
         y: n.y,
-        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }) },
-        label: n.dead ? `${n.name} †` : n.name,
-        tip: `${n.name} — ${n.role} · ${n.doing}`,
+        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}) },
+        label: n.dead ? `${n.name} †` : (nLife?.byname ?? n.name),
+        tip: `${n.name} — ${n.role} · ${n.doing}${nLife?.words.length ? ` · ${nLife.words.join(", ")}` : ""}`,
         hp: n.dead ? 1 : n.hp / Math.max(1, n.maxHp),
         flags,
       });
@@ -514,14 +515,16 @@ export function buildFrame(f: FrameInput): Frame {
       const flags: Actor["flags"] = [];
       if (CLASS_RANK[who.cls] >= 6) flags.push("noble");
       if (who.cls === "slave") flags.push("lowborn");
+      // A whole life (N93): mourning dress, wounds, age, a byname over the head and in the hover text.
+      const life = host.lifeOf?.(who.id, who.age, who.name) ?? null;
       actors.push({
         id: who.id,
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}) },
-        label: who.name.split(" ")[0]!,
-        tip: describeFolk(sim, i, at),
+        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}) },
+        label: life?.byname ?? who.name.split(" ")[0]!,
+        tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
         flags,
       });
     });

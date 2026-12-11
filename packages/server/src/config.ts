@@ -162,6 +162,10 @@ export const config = {
     upkeep: (process.env.UPKEEP ?? "on") !== "off",
     /** Places that build their defences and grow (N91, game/works/): ditches, palisades, stone walls, growth and land. WORKS=off. */
     works: (process.env.WORKS ?? "on") !== "off",
+    /** Everything is built by someone (N96, game/works/): buildings as sites with named hands, many builders, houses, wells and mills, charters, castles, civic votes, forced labour, beacons, drill. PROJECTS=off. */
+    projects: (process.env.PROJECTS ?? "on") !== "off",
+    /** Roads that wear and are mended, bridges washed out and rebuilt, inns living on traffic, tolls (N96 R1, R2, R4, E18). ROAD_WEAR=off. */
+    roadWear: (process.env.ROAD_WEAR ?? "on") !== "off",
     // Stage 7 (N65–N68): the player in the world.
     /** The player's map shows only places they have been to or heard of (N65, game/known/). KNOWN_MAP=off shows the whole realm again. */
     knownMap: (process.env.KNOWN_MAP ?? "on") !== "off",
@@ -199,6 +203,10 @@ export const config = {
     heartbeats: (process.env.HEARTBEATS ?? "on") !== "off",
     /** The living economy (N94, game/trade/): prices from supply and demand, loads on the roads, merchants, mills, wages, riots. TRADE=off. */
     trade: (process.env.TRADE ?? "on") !== "off",
+    /** A whole life (N93, game/lifecourse/): mourning, wounds, bynames, orphans, wills, the old, the poor, graves, rites, period child deaths. LIFECOURSE=off. */
+    lifecourse: (process.env.LIFECOURSE ?? "on") !== "off",
+    /** The campaigning season (N93 W2): levies home for the harvest, none raised again till spring. CAMPAIGN_SEASON=off. */
+    campaignSeason: (process.env.CAMPAIGN_SEASON ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

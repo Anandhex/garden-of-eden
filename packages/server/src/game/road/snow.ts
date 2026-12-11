@@ -3,6 +3,7 @@ import { config } from "../../config.js";
 import type { Realm } from "../realm/types.js";
 import { shortest } from "./paths.js";
 import { floodedRoads } from "../disaster/model.js";
+import { brokenRoads } from "../works/built.js";
 
 /**
  * Snowed-in high roads (N30 decision 6), for the server: which roads are shut today, and journeys and the player's way
@@ -19,7 +20,8 @@ export function closedOn(realm: Realm, data: RoadData, day: number): Set<string>
   const hit = memo.get(data);
   const snow = hit && hit.day === day && hit.seed === realm.seed ? hit.set : closedRoads(realm.seed, data.roads, day, config.daysPerYear);
   if (snow !== hit?.set) memo.set(data, { day, seed: realm.seed, set: snow });
-  const flood = floodedRoads(realm, day);
+  // And roads cut by a bridge washed away (N96 R2).
+  const flood = [...floodedRoads(realm, day), ...brokenRoads(realm)];
   return flood.length === 0 ? snow : new Set([...snow, ...flood]);
 }
 

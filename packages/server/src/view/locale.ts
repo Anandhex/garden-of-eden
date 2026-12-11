@@ -8,24 +8,32 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import { cultureAt } from "../game/culture/model.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { coverage } from "../game/works/model.js";
+import { builtView } from "../game/works/view.js";
 import { localeTrade } from "../game/trade/view.js";
 import type { WorldStore } from "../game/db.js";
 import { CALL_KIND, type CallData } from "../game/pleas/calls.js";
 import { PLEA_KIND, SICK_KIND, type PleaData } from "../game/pleas/model.js";
+import { lifeOf } from "./life.js";
+import { localeLife } from "../game/lifecourse/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
 /** The locale of a settlement, or null when the realm doesn't have it. */
-export function localeOf(realm: Realm | null | undefined, site: string | null | undefined, store?: Pick<WorldStore, "records">): Locale | null {
+export function localeOf(realm: Realm | null | undefined, site: string | null | undefined, store?: Pick<WorldStore, "records" | "people">): Locale | null {
   const s = realm && site ? realm.settlements[site] : undefined;
   if (!realm || !s) return null;
   const wealth = Math.round(Math.max(0, Math.min(1, s.prosperity / 100)) * 100) / 100;
   const c = cultureAt(realm, s.id);
   const defences = defencesOf(s);
+  const built = builtView(realm, s);
   const help = store ? helpOf(store, s.id) : null;
   // The market (N94): prices, mill, carts, boarded shops.
   const trade = localeTrade(realm, s.id);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}) };
+  // A world that runs itself (N82–N90).
+  const life = lifeOf(realm, s, store);
+  // A whole life (N93): wreaths, newborns, benches, the soup line, the council, street children.
+  const lifecourse = localeLife(realm, s.id, realm.day);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

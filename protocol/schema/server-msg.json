@@ -306,6 +306,297 @@
                         "wage"
                       ],
                       "additionalProperties": false
+                    },
+                    "life": {
+                      "type": "object",
+                      "properties": {
+                        "feast": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string"
+                            },
+                            "how": {
+                              "type": "string"
+                            },
+                            "champion": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "how"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "year": {
+                          "type": "string"
+                        },
+                        "gangs": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "wanted": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "panic": {
+                          "type": "boolean"
+                        },
+                        "rivals": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "dreamers": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "founder": {
+                          "type": "string"
+                        },
+                        "warlord": {
+                          "type": "string"
+                        },
+                        "relic": {
+                          "type": "string"
+                        },
+                        "pilgrims": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "built": {
+                      "type": "object",
+                      "properties": {
+                        "sites": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "by": {
+                                "type": "string"
+                              },
+                              "share": {
+                                "type": "number"
+                              },
+                              "stage": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "hands": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "stopped": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "label",
+                              "by",
+                              "share",
+                              "stage",
+                              "hands"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "works": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "fouled": {
+                          "type": "boolean"
+                        },
+                        "houses": {
+                          "type": "object",
+                          "properties": {
+                            "ruins": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "shacks": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "fallen": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "ruins",
+                            "shacks",
+                            "fallen"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "market": {
+                          "type": "object",
+                          "properties": {
+                            "charter": {
+                              "type": "boolean"
+                            },
+                            "today": {
+                              "type": "boolean"
+                            },
+                            "fair": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "charter",
+                            "today",
+                            "fair"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "bell": {
+                          "type": "boolean"
+                        },
+                        "beacon": {
+                          "type": "boolean"
+                        },
+                        "drill": {
+                          "type": "number"
+                        },
+                        "practice": {
+                          "type": "boolean"
+                        },
+                        "inn": {
+                          "type": "object",
+                          "properties": {
+                            "busy": {
+                              "type": "number"
+                            },
+                            "shut": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "busy",
+                            "shut"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "roads": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "to": {
+                                "type": "string"
+                              },
+                              "quality": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "use": {
+                                "type": "number"
+                              },
+                              "toll": {
+                                "type": "number"
+                              },
+                              "crossing": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "to",
+                              "quality",
+                              "use"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "sites",
+                        "works",
+                        "roads"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "lifecourse": {
+                      "type": "object",
+                      "properties": {
+                        "wreaths": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "newborn": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "benches": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "almshouse": {
+                          "type": "object",
+                          "properties": {
+                            "queue": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "queue"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "council": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "street": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "wreaths",
+                        "newborn",
+                        "benches"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -890,6 +1181,12 @@
                           },
                           "culture": {
                             "type": "string"
+                          },
+                          "life": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [

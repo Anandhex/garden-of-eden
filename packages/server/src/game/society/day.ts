@@ -29,6 +29,8 @@ import { newKingdomsDay } from "../kingdoms/day.js";
 import { legendsDay } from "../legends/day.js";
 import { livenessDay } from "../liveness/day.js";
 import { chronicleDay } from "../chronicle/day.js";
+import { lifecourseDay } from "../lifecourse/day.js";
+import { lifecourseSiteDay } from "../lifecourse/site.js";
 import { config } from "../../config.js";
 
 /**
@@ -52,6 +54,8 @@ export function societySiteDay(ctx: LifeCtx, step: SiteStep, day: number): void 
   // Bands and risings, curfew grievances, runaways (N56, N58, N59).
   timed("society.unrest", () => unrestSiteDay(ctx, step.site, day));
   // The player's name goes on a rumour traced to them in the place they're in (N70); elsewhere the case still opens against "a stranger".
+  // A whole life (N93): mourning, rites, wills read and orphans taken in, from the day's births, deaths and weddings.
+  timed("society.lifecourse", () => lifecourseSiteDay(ctx, step, day));
   if (ctx.store.records.count("fabrication") > 0) timed("society.rumours", () => rumoursDay(ctx, step.site, day, ctx.player?.site === step.site ? ctx.player : undefined));
 }
 
@@ -92,6 +96,8 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (config.society.newKingdoms) timed("society.kingdoms", () => newKingdomsDay(realm, day));
   // A world that runs itself (N82–N90): rivals, dreams, songs that stir the young; tribes, reports, weather years, feasts, gangs, foundings.
   timed("society.liveness", () => livenessDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
+  // A whole life (N93): each place's week of wounds, names, the old, the poor and the campaigning season.
+  if (opts.store && config.society.lifecourse) timed("society.lifecourse", () => lifecourseDay(realm, opts.store!, day));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
   if (config.society.legends) timed("society.legends", () => legendsDay(realm, day, opts.store ? { store: opts.store } : {}));
   // Reading the world (N92): heartbeats counted, the news kept for good, places sampled, the year reviewed. Reads; writes only its records.
