@@ -8,6 +8,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import { cultureAt } from "../game/culture/model.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { coverage } from "../game/works/model.js";
+import { builtView } from "../game/works/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
@@ -18,7 +19,8 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const wealth = Math.round(Math.max(0, Math.min(1, s.prosperity / 100)) * 100) / 100;
   const c = cultureAt(realm, s.id);
   const defences = defencesOf(s);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}) };
+  const built = builtView(realm, s);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(built ? { built } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

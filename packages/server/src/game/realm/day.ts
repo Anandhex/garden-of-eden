@@ -5,7 +5,7 @@ import { directorDay } from "./director.js";
 import { raidsDay, warsDay } from "./diplomacy.js";
 import { economyDay } from "./economy.js";
 import { careRealmDay } from "../upkeep/day.js";
-import { worksDay } from "../works/day.js";
+import { withBuildOpts, worksDay } from "../works/day.js";
 import { factionsDay } from "./factions.js";
 import { customaryDay } from "../roles/customary.js";
 import { proclaimDay } from "./laws.js";
@@ -52,7 +52,8 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     timed("realm.succession", () => successionDay(realm, day, rng("succession")));
     timed("realm.court", () => courtDay(realm, day, rng("court")));
     timed("realm.hunters", () => huntersDay(realm, day));
-    timed("realm.economy", () => economyDay(realm, day, rng("economy"), opts.live));
+    // Buildings the economy wants start as sites with the day's hands (N95), so it is given the store and live places.
+    timed("realm.economy", () => withBuildOpts({ ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }, () => economyDay(realm, day, rng("economy"), opts.live)));
     // Ditches, palisades and stone walls dug and raised by need, by the place's own hands (N91).
     timed("realm.works", () => worksDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
     // Streets kept or let go (N71), out of what the economy left in the coffers.

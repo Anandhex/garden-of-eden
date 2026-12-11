@@ -1,6 +1,7 @@
 import type { Realm, Settlement } from "../realm/types.js";
 import { ILLNESSES } from "../health.js";
 import { squalorOf } from "../upkeep/model.js";
+import { waterWorksMod } from "../works/built.js";
 
 /**
  * Epidemics (N61): the realm's outbreaks, kept in `realm.society.epidemics`. Belief and magic (N50, N51) look here for someone to blame
@@ -135,7 +136,8 @@ export { squalorOf } from "../upkeep/model.js";
  */
 export function contactFactor(s: Settlement, d: Disease, crowd: number, winter: boolean): number {
   const dirt = squalorOf(s) * (d.spreadsBy.some((x) => x === "rats" || x === "water") ? 0.6 : 0.25);
-  return (DENSITY[s.kind] ?? 0.8) * Math.max(0.7, Math.min(1.6, crowd)) * (winter ? 1.15 : 1) * (1 + dirt);
+  // Wells and drains, or a fouled well (N95 B5).
+  return (DENSITY[s.kind] ?? 0.8) * Math.max(0.7, Math.min(1.6, crowd)) * (winter ? 1.15 : 1) * (1 + dirt) * waterWorksMod(s, d.spreadsBy);
 }
 
 // ---- The talking cast, herb prices and the town's talk (N61) ----

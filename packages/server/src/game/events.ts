@@ -236,6 +236,11 @@ export const EVENT_KINDS = [
   "feast",
   "hardship",
   "founding-party",
+  // Everything is built by someone (N95): a site finished by its hands, forced labour called, a market charter granted, beacons lit
+  "built",
+  "corvee",
+  "charter",
+  "beacon",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

@@ -16,6 +16,7 @@ import { digForBuilding, materialCost } from "../wild/deposits.js";
 import { landDay } from "./growth.js";
 import { crewSize, labourOf, logWork, WORK_JOBS, WORK_ROLE, WORK_WORDS, WORKS, worksOf, type WorkKind, type Works } from "./model.js";
 import { threatOf } from "./threat.js";
+import { buildDay } from "./build.js";
 
 /**
  * The works' day (N91), after the economy: every standing place weighs its fear, wears its ditch and palisade, counts the raids it had,
@@ -52,10 +53,29 @@ function wagesFor(kind: WorkKind, crew: number, need: number): number {
 }
 
 export function worksDay(realm: Realm, day: number, opts: WorksDayOptions = {}): void {
-  if (!config.society.works) return;
-  for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (s.abandoned || s.fallen || s.nomadic || s.way) continue;
-    placeDay(realm, s, day, opts);
+  if (config.society.works) {
+    for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      if (s.abandoned || s.fallen || s.nomadic || s.way) continue;
+      placeDay(realm, s, day, opts);
+    }
+  }
+  // Everything else built by someone (N95): sites, houses, works, charters, votes, roads, bridges, inns, beacons, drill.
+  buildDay(realm, day, opts);
+}
+
+/**
+ * The store and live places of the day being run, for sites the economy starts (it is called without them): set by `withBuildOpts`
+ * around the realm's day. Empty outside it (a test calling the economy alone): its sites then count hands as a number.
+ */
+let current: WorksDayOptions = {};
+export const buildOpts = (realm: Realm): WorksDayOptions => (void realm, current);
+export function withBuildOpts<T>(opts: WorksDayOptions, f: () => T): T {
+  const was = current;
+  current = opts;
+  try {
+    return f();
+  } finally {
+    current = was;
   }
 }
 

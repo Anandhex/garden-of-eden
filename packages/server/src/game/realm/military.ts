@@ -1,5 +1,6 @@
 import { mageBonus } from "../magic/model.js";
 import { earthworksBonus } from "../works/model.js";
+import { builtDefence, drillMod } from "../works/built.js";
 import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { guardMod } from "../office/posts.js";
@@ -51,10 +52,12 @@ export function fightersOf(realm: Realm, s: Settlement): Figure[] {
 
 /** How strong a settlement is in defence: men, walls, barracks and its fighters. */
 export function settlementSide(realm: Realm, s: Settlement, { defending = true } = {}): Side {
-  const men = Math.round(s.population * MILITIA_SHARE * (1 + 0.25 * (s.buildings.barracks ?? 0)));
+  // A militia that practised at the butts fights better (N95 W9).
+  const men = Math.round(s.population * MILITIA_SHARE * (1 + 0.25 * (s.buildings.barracks ?? 0)) * drillMod(s));
   const fighters = fightersOf(realm, s);
   // Stone walls, and a ditch and palisade dug by need (N91), by their state and how far they reach round the place.
-  const walls = defending ? 1 + 0.3 * (s.buildings.walls ?? 0) + earthworksBonus(s) : 1;
+  // A manor or keep, a watchtower, a beacon's warning (N95 B7, W7).
+  const walls = defending ? 1 + 0.3 * (s.buildings.walls ?? 0) + earthworksBonus(s) + builtDefence(s, realm.day) : 1;
   // Its captain of the watch (in defence) or its marshal (going out) makes the most of them (N69).
   // Another people's folk fight with their own bodies (a centaur, a giant), as they do when they go raiding (peoples/intent): a herd
   // fought like as many farmhands and fell to a gang of a dozen (N54's peoples-survive).

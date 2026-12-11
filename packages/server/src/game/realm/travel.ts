@@ -1,4 +1,5 @@
 import { transfer } from "./ledger.js";
+import { routePace } from "../works/built.js";
 import { lose } from "./beasts.js";
 import { plural } from "./names.js";
 import type { PlayerState } from "../../npc/types.js";
@@ -79,7 +80,9 @@ export function route(realm: Realm, from: string, to: string): Route | null {
   if (best[to] === undefined) return null;
   const path = [to];
   while (path[0] !== from) path.unshift(prev[path[0]!]!);
-  return { path, distance: best[to]!, hours: hoursFor(best[to]!) };
+  // Hours follow the roads' quality (N95 R1): 1 where nothing is known.
+  const pace = routePace(realm, path);
+  return { path, distance: best[to]!, hours: pace === 1 ? hoursFor(best[to]!) : Math.max(1, Math.round(hoursFor(best[to]!) * pace)) };
 }
 
 /** Every place the player can reach from where they are, nearest first. */

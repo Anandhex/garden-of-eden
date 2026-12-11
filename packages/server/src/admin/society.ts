@@ -16,6 +16,7 @@ import { directorCardSections } from "./director.js";
 import { wildsSections, wildTrackedRows } from "./wilds.js";
 import { livenessPersonRows, livenessPlaceRows, livenessSections } from "./liveness.js";
 import { worksSections } from "./works.js";
+import { buildSections } from "./build.js";
 import type { DisputeData } from "../game/kin/disputes.js";
 import type { FeudData } from "../game/kin/feuds.js";
 import { crimes } from "../game/law/sentence.js";
@@ -305,6 +306,8 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   });
   // N91: ditches, palisades and stone walls dug by need; places waiting to grow; land taken in.
   sections.push(...worksSections(ctx));
+  // N95: building sites, works, charters, roads, bridges, inns.
+  sections.push(...buildSections(ctx));
   sections.push(...unrestCardSections(ctx));
   // Stage 7 (N65–N68): legends, songs and eras; the player's life, name by place and seekers; what the player knows.
   sections.push(...playerWorldCardSections(ctx));

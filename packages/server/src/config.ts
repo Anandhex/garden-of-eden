@@ -162,6 +162,10 @@ export const config = {
     upkeep: (process.env.UPKEEP ?? "on") !== "off",
     /** Places that build their defences and grow (N91, game/works/): ditches, palisades, stone walls, growth and land. WORKS=off. */
     works: (process.env.WORKS ?? "on") !== "off",
+    /** Everything is built by someone (N95, game/works/): buildings as sites with named hands, many builders, houses, wells and mills, charters, castles, civic votes, forced labour, beacons, drill. PROJECTS=off. */
+    projects: (process.env.PROJECTS ?? "on") !== "off",
+    /** Roads that wear and are mended, bridges washed out and rebuilt, inns living on traffic, tolls (N95 R1, R2, R4, E18). ROAD_WEAR=off. */
+    roadWear: (process.env.ROAD_WEAR ?? "on") !== "off",
     // Stage 7 (N65–N68): the player in the world.
     /** The player's map shows only places they have been to or heard of (N65, game/known/). KNOWN_MAP=off shows the whole realm again. */
     knownMap: (process.env.KNOWN_MAP ?? "on") !== "off",

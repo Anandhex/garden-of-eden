@@ -23,6 +23,7 @@ import { IsoGround } from "./ground";
 import { IsoLights } from "./lights";
 import { IsoMarks } from "./marks";
 import { IsoDefences } from "./defences";
+import { IsoWorks } from "./works";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -44,6 +45,7 @@ export class IsoWorld implements WorldView {
   private buildings!: IsoBuildings;
   private marks!: IsoMarks;
   private defences!: IsoDefences;
+  private works!: IsoWorks;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -114,6 +116,7 @@ export class IsoWorld implements WorldView {
     this.buildings = new IsoBuildings(this.ctx);
     this.marks = new IsoMarks(this.ctx);
     this.defences = new IsoDefences(this.ctx);
+    this.works = new IsoWorks(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -247,6 +250,8 @@ export class IsoWorld implements WorldView {
     }
     // Ditch, palisade and stone walls round the place (N91); redrawn only when they or the place change.
     this.defences.draw(this.core.frame.map?.locale?.defences, m.buildings);
+    // Building sites, works, houses, market, inn and roads (N95).
+    this.works.draw(this.core.frame.map?.locale?.built, m.buildings);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);

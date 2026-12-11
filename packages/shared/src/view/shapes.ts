@@ -42,6 +42,28 @@ export const LocaleSchema = z.object({
       work: z.object({ kind: z.string(), share: z.number() }).optional(),
     })
     .optional(),
+  /**
+   * What the place has built and is building (N95): its building sites (what, who for, how far along 0..1, the scaffolding stage 0..3, its
+   * hands, why it is stopped), the works that stand (well, drain, bath, cistern, mill, tower, butts, manor, keep, hall, bell), a fouled
+   * well, its houses' ruins, shacks outside the gate and fallen houses, its market (charter, market day today, a fair), the bell ringing,
+   * a beacon lit, its militia's drill (0..1) and practice today, its inn's trade (0..1, closed), and its roads (the other end, quality
+   * 0 overgrown..3 paved, traffic, toll, and the crossing: bridge, broken, building, ford or ferry).
+   */
+  built: z
+    .object({
+      sites: z.array(z.object({ kind: z.string(), label: z.string(), by: z.string(), share: z.number(), stage: z.number().int(), hands: z.number().int(), stopped: z.string().optional() })),
+      works: z.array(z.string()),
+      fouled: z.boolean().optional(),
+      houses: z.object({ ruins: z.number().int(), shacks: z.number().int(), fallen: z.number().int() }).optional(),
+      market: z.object({ charter: z.boolean(), today: z.boolean(), fair: z.boolean() }).optional(),
+      bell: z.boolean().optional(),
+      beacon: z.boolean().optional(),
+      drill: z.number().optional(),
+      practice: z.boolean().optional(),
+      inn: z.object({ busy: z.number(), shut: z.boolean() }).optional(),
+      roads: z.array(z.object({ to: z.string(), quality: z.number().int(), use: z.number(), toll: z.number().optional(), crossing: z.string().optional() })),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

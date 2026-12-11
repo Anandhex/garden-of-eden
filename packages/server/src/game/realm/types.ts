@@ -337,6 +337,11 @@ export const SettlementSchema = z.object({
       log: z.array(z.object({ day: z.number().int(), text: z.string() })).optional(),
     })
     .optional(),
+  /**
+   * What a place has built besides its buildings (N95, game/works/built.ts): wells, drains, mills, towers, a manor or keep, a hall and
+   * bell, its market charter, its houses' ruins and shacks, militia drill, beacons and its inn's trade. Typed in works/built.ts.
+   */
+  built: z.record(z.string(), z.any()).optional(),
   harvest: z
     .object({
       year: z.number().int(),

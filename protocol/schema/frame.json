@@ -94,6 +94,173 @@
                 "cover"
               ],
               "additionalProperties": false
+            },
+            "built": {
+              "type": "object",
+              "properties": {
+                "sites": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "by": {
+                        "type": "string"
+                      },
+                      "share": {
+                        "type": "number"
+                      },
+                      "stage": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "hands": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "stopped": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "label",
+                      "by",
+                      "share",
+                      "stage",
+                      "hands"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "works": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "fouled": {
+                  "type": "boolean"
+                },
+                "houses": {
+                  "type": "object",
+                  "properties": {
+                    "ruins": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "shacks": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "fallen": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "ruins",
+                    "shacks",
+                    "fallen"
+                  ],
+                  "additionalProperties": false
+                },
+                "market": {
+                  "type": "object",
+                  "properties": {
+                    "charter": {
+                      "type": "boolean"
+                    },
+                    "today": {
+                      "type": "boolean"
+                    },
+                    "fair": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "charter",
+                    "today",
+                    "fair"
+                  ],
+                  "additionalProperties": false
+                },
+                "bell": {
+                  "type": "boolean"
+                },
+                "beacon": {
+                  "type": "boolean"
+                },
+                "drill": {
+                  "type": "number"
+                },
+                "practice": {
+                  "type": "boolean"
+                },
+                "inn": {
+                  "type": "object",
+                  "properties": {
+                    "busy": {
+                      "type": "number"
+                    },
+                    "shut": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "busy",
+                    "shut"
+                  ],
+                  "additionalProperties": false
+                },
+                "roads": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "string"
+                      },
+                      "quality": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "use": {
+                        "type": "number"
+                      },
+                      "toll": {
+                        "type": "number"
+                      },
+                      "crossing": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "to",
+                      "quality",
+                      "use"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "sites",
+                "works",
+                "roads"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
