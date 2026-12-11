@@ -41,6 +41,8 @@ export const TABLES = {
   callbacks: ["id", "choice", "outcome", "data", "found", "told"],
   life_memories: ["id", "who", "day", "kind", "about", "ref", "text", "importance", "valence", "source"],
   tuning: ["key", "value", "day", "by", "why"],
+  // N95 step 4: only the kinds this world made or changed (db.ts dumpTable); the starting pack is seeded in every world.
+  defs: ["type", "id", "rev", "origin", "status", "parent", "cause", "born_day", "data"],
 } as const;
 export type TableName = keyof typeof TABLES;
 
@@ -76,6 +78,7 @@ export const ORDER_BY: Record<TableName, string> = {
   callbacks: "id",
   life_memories: "id",
   tuning: "key",
+  defs: "type, id",
 };
 
 const V1 = `

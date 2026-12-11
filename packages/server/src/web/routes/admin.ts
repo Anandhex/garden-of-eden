@@ -1,8 +1,9 @@
 import { setPins } from "../../game/people/pins.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ADMIN_STEER_ACTIONS, type AdminCardKind, type AdminEventQuery, type AdminSource, type AdminSteerRequest, type AdminTimeRequest, type AdminTuneRequest, type AdminTuning } from "@garden-of-eden/shared";
+import { ADMIN_DEF_ACTIONS, ADMIN_STEER_ACTIONS, type AdminCardKind, type AdminDefRequest, type AdminEventQuery, type AdminSource, type AdminSteerRequest, type AdminTimeRequest, type AdminTuneRequest, type AdminTuning } from "@garden-of-eden/shared";
 import { steeringView } from "../../admin/steering.js";
 import { knobHistory, knobList, setTuning } from "../../catalog/tuning.js";
+import { adminDef, catalogView } from "../../game/invent/admin.js";
 import { card, crowdOf, pinned } from "../../admin/person.js";
 import { choicesView } from "../../admin/choices.js";
 import type { AdminContext } from "../../admin/context.js";
@@ -124,7 +125,19 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       return send(res, 400, { error: (err as Error).message });
     }
   }
-  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only (but the clock, steering and tuning)." });
+  // N95 step 4: make, change, retire or undo a feeling or trait (game/invent/admin.ts).
+  if (route === "def") {
+    if (req.method !== "POST") return send(res, 405, { error: "Use POST to change the catalog." });
+    try {
+      const body = (await readJson(req)) as unknown as AdminDefRequest;
+      if (!ADMIN_DEF_ACTIONS.includes(body.action)) return send(res, 400, { error: "Unknown catalog action." });
+      const r = ctx.def ? await ctx.def(body) : adminDef(body, ctx.world().day);
+      return send(res, r.ok ? 200 : 400, r);
+    } catch (err) {
+      return send(res, 400, { error: (err as Error).message });
+    }
+  }
+  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only (but the clock, steering, tuning and the catalog)." });
 
   switch (route) {
     case "overview":
@@ -169,6 +182,9 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       const key = q.get("key");
       return send(res, 200, { day: ctx.world().day, knobs: knobList(), ...(key ? { history: { key, changes: knobHistory(key) } } : {}) } satisfies AdminTuning);
     }
+    // N95 step 4: the world's catalog, its own kinds first; a type's kinds; one kind with its history.
+    case "catalog":
+      return send(res, 200, catalogView(ctx.world().day, { type: q.get("type"), id: q.get("id") }));
     case "roads":
       return send(res, 200, roadsOf(ctx));
     case "gossip":

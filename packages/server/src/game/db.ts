@@ -21,7 +21,7 @@ import { RecordStore } from "../store/recordStore.js";
 import { GoodsStore } from "../store/goodsStore.js";
 import { CareerStore } from "../store/careerStore.js";
 import { PeopleStore } from "../store/peopleStore.js";
-import { DefStore } from "../store/defStore.js";
+import { DefStore, OWN } from "../store/defStore.js";
 import { TuningStore } from "../store/tuningStore.js";
 import { reloadTuningIf } from "../catalog/tuning.js";
 import { catalog } from "../catalog/catalog.js";
@@ -168,6 +168,8 @@ export class WorldStore {
 
   /** Every row of a table in primary key order: the world hash, export and tests read this. */
   dumpTable(table: TableName): Array<Record<string, unknown>> {
+    // The catalog: only the kinds this world made or changed (N95 step 4); the starting pack is the same in every world.
+    if (table === "defs") return this.db.prepare(`SELECT ${TABLES.defs.join(", ")} FROM defs WHERE ${OWN} ORDER BY ${ORDER_BY.defs}`).all() as Array<Record<string, unknown>>;
     const rows = this.db.prepare(`SELECT * FROM ${table} ORDER BY ${ORDER_BY[table]}`).all() as Array<Record<string, unknown>>;
     if (table === "people" && this.people.pending > 0) {
       // People changed since the last flush are part of the world as it is.
@@ -209,6 +211,11 @@ export class WorldStore {
     if (table === "records") this.records.dropCache();
     if (table === "life_memories") this.book.dropCache();
     if (table === "tuning") reloadTuningIf(this.tuning);
+    if (table === "defs") {
+      // The world's own kinds came in; the starting pack goes back under them.
+      this.defs.seed();
+      catalog.reloadIf(this.defs);
+    }
   }
 
   /** Set a `meta` value. */

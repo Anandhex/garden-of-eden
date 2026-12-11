@@ -115,6 +115,8 @@ import { bindCatalog } from "../catalog/catalog.js";
 import { emotionDef } from "../catalog/kinds.js";
 import { feelingsOfRow, ROW_FELT } from "../game/people/kinds.js";
 import { bindTuning, setTuning, type TuneRequest } from "../catalog/tuning.js";
+import { adminDef } from "../game/invent/admin.js";
+import type { AdminDefRequest } from "@garden-of-eden/shared";
 import { pickEmbedder } from "../game/embeddings.js";
 import { OllamaEmbedder } from "../llm/ollama.js";
 import { forage, playerCraft } from "../game/gathering.js";
@@ -2026,6 +2028,16 @@ const adminCtx: AdminContext = {
       return r;
     });
   },
+  // N95 step 4: a feeling or trait made, changed, retired or undone from the Catalog tab: through the queue, journaled, saved.
+  def: (req) => {
+    if (replayEntries) return Promise.resolve({ ok: false, message: "This is a replay: its catalog is the journal's." });
+    return queue.run(() => {
+      journal.record("def", req);
+      const r = adminDef(req, world.day);
+      if (r.ok) persist();
+      return r;
+    });
+  },
   // Steering an NPC (game/steer.ts) or the master now: through the queue, journaled, saved.
   steer: (req) => {
     if (replayEntries) return Promise.resolve({ ok: false, message: "This is a replay: nothing can be steered." });
@@ -2235,6 +2247,12 @@ async function playJournal(entries: InputEntry[]): Promise<void> {
       case "tune":
         await queue.run(() => {
           setTuning(p as unknown as TuneRequest, world.day, "admin");
+          persist();
+        });
+        break;
+      case "def":
+        await queue.run(() => {
+          adminDef(p as unknown as AdminDefRequest, world.day);
           persist();
         });
         break;

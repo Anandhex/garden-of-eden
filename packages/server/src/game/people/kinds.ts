@@ -36,7 +36,8 @@ export function feelingsOfRow(row: Pick<PersonRow, "id" | "cls" | "traits">, day
   const forgiveness = fullTraitsOf(row).forgiveness;
   return t.feel
     .map((f) => ({ ...f, now: strengthOn(f, day, forgiveness) }))
-    .filter((f) => f.now >= ROW_FADED)
+    // A kind the world has retired is let go (N95 step 4).
+    .filter((f) => f.now >= ROW_FADED && emotionDef(f.k) !== undefined)
     .sort((a, b) => b.now - a.now || (a.k < b.k ? -1 : 1));
 }
 
