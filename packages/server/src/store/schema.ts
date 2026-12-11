@@ -40,6 +40,7 @@ export const TABLES = {
   drama_log: ["id", "day", "thread", "action", "reason"],
   callbacks: ["id", "choice", "outcome", "data", "found", "told"],
   life_memories: ["id", "who", "day", "kind", "about", "ref", "text", "importance", "valence", "source"],
+  tuning: ["key", "value", "day", "by", "why"],
 } as const;
 export type TableName = keyof typeof TABLES;
 
@@ -74,6 +75,7 @@ export const ORDER_BY: Record<TableName, string> = {
   drama_log: "id",
   callbacks: "id",
   life_memories: "id",
+  tuning: "key",
 };
 
 const V1 = `
@@ -361,6 +363,15 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
       CREATE TABLE IF NOT EXISTS def_history (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, def_id TEXT NOT NULL, rev INTEGER NOT NULL,
         day INTEGER NOT NULL, by TEXT NOT NULL, why TEXT NOT NULL, before TEXT, after TEXT NOT NULL, status TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS def_history_def ON def_history(type, def_id);
+    `);
+  },
+  // 23: N95 step 2, tuning in the database (store/tuningStore.ts, catalog/tuning.ts). `tuning` the knobs this world has set away from the
+  // code's defaults (a table of the export and, once it has a row, of the hash); `tuning_history` every change.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS tuning (key TEXT PRIMARY KEY, value REAL NOT NULL, day INTEGER NOT NULL, by TEXT NOT NULL, why TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS tuning_history (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, day INTEGER NOT NULL, by TEXT NOT NULL,
+        why TEXT NOT NULL, before REAL, after REAL);
     `);
   },
 ];

@@ -1,4 +1,5 @@
 import { homeDistrict, type SocialClass } from "@garden-of-eden/shared";
+import { knob } from "../../catalog/tuning.js";
 import { siteMap } from "../../web/sites.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { speciesOf } from "../../world/species.js";
@@ -34,9 +35,9 @@ import { refugeFor, SQUAT_CHANCE, SQUAT_MOST } from "../realm/abandon.js";
  * length of the year doesn't change how many leave: frightened or starving (a household at a time), drawn by a better
  * place (per 15 points of prosperity it has over this one), or pushed out of a packed one.
  */
-export const FLEEING_SHARE = 0.144;
-export const BETTER_SHARE = 0.036;
-export const PACKED_SHARE = 0.096;
+export const FLEEING_SHARE = knob("migration.fleeing_share", 0.144, [0, 1], "Share of a place's people who flee, frightened or starving, over a year of such days.");
+export const BETTER_SHARE = knob("migration.better_share", 0.036, [0, 1], "Share of a place's people drawn over a year to a better place, per 15 points of prosperity it has over theirs.");
+export const PACKED_SHARE = knob("migration.packed_share", 0.096, [0, 1], "Share of a packed place's people pushed out over a year.");
 
 const FREE = new Set(["commoner", "artisan", "merchant"]);
 
@@ -304,8 +305,8 @@ export function migrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string
     const roomy = packed ? near.filter((n) => crowding(n) < crowding(s) * 0.8 && n.food > FAMINE)[0] : undefined;
     const to = better ?? roomy ?? (fleeing ? near[0] : undefined);
     if (!to) continue;
-    let share = fleeing ? perDay(FLEEING_SHARE) : better ? perDay(BETTER_SHARE) * ((to.prosperity - s.prosperity) / 15) : 0;
-    if (packed) share = Math.max(share, perDay(PACKED_SHARE));
+    let share = fleeing ? perDay(FLEEING_SHARE()) : better ? perDay(BETTER_SHARE()) * ((to.prosperity - s.prosperity) / 15) : 0;
+    if (packed) share = Math.max(share, perDay(PACKED_SHARE()));
     const moving = Math.min(people.livingCount(s.id) - 5, roundBy(rng, people.livingCount(s.id) * share));
     if (moving <= 0) continue;
     ensureCurrent(s.id, day - 1);

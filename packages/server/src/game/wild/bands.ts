@@ -1,4 +1,5 @@
 import { lapse } from "../realm/ledger.js";
+import { knob } from "../../catalog/tuning.js";
 import { config } from "../../config.js";
 import { unitFor } from "../dice.js";
 import { peekEcology, type Region } from "../ecology/model.js";
@@ -38,11 +39,11 @@ export const DENS_PER_PEOPLE = 10;
 /** Dens each such people has in the wild when the bands are first placed. */
 export const START_DENS = 3;
 /** Breeding: a band in season adds one young about this often a day per pair. */
-const BREED_DAILY = 0.012;
+const BREED_DAILY = knob("wild.breed_daily", 0.012, [0, 1], "Breeding: a band in season adds one young about this often a day per pair.");
 /** A band's young or joiners stop at this many times its largest size; past twice it, it splits. */
 const CAP_TIMES = 1.5;
 /** Undead with nothing feeding them crumble: this share of a host a season. */
-export const CRUMBLE_SEASON = 0.25;
+export const CRUMBLE_SEASON = knob("wild.crumble_season", 0.25, [0, 1], "Undead with nothing feeding them crumble: this share of a host a season.");
 /** Bands at nothing are let go after this many days. */
 const LET_GO = 24;
 
@@ -268,13 +269,13 @@ export function bandsDay(realm: Realm, st: WildState, day: number): void {
     if (k.group === "undead") {
       // A host crumbles without a source feeding it; with one, more of the dead stand up to join it.
       const fed = undeadFed(realm, st, p, day);
-      if (!fed && u("crumble") < (p.count * CRUMBLE_SEASON) / seasonDays()) lose(p, 1, day, "crumbled to dust");
+      if (!fed && u("crumble") < (p.count * CRUMBLE_SEASON()) / seasonDays()) lose(p, 1, day, "crumbled to dust");
       if (fed && p.count < p.cap && u("rise") < 0.02) bear(p, 1, day, "joined");
       continue;
     }
     if (k.group === "mystical") continue;
     // Births in spring and summer; members joining a warband from its home.
-    if ((season === "spring" || season === "summer") && p.count >= 2 && p.count < p.cap && u("breed") < BREED_DAILY * Math.floor(p.count / 2)) bear(p, 1, day);
+    if ((season === "spring" || season === "summer") && p.count >= 2 && p.count < p.cap && u("breed") < BREED_DAILY() * Math.floor(p.count / 2)) bear(p, 1, day);
     if (k.source && p.home && p.count < p.cap && u("join") < 0.01) bear(p, 1, day, "joined");
     if (p.count > k.size[1] * 2) splitBand(realm, st, p, k, day);
   }

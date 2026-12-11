@@ -1,4 +1,5 @@
 import { streamFor, unitFor } from "../dice.js";
+import { knob } from "../../catalog/tuning.js";
 import type { WorldStore } from "../db.js";
 import { departHouseholds } from "../people/migration.js";
 import { neighbours } from "../realm/generate.js";
@@ -15,7 +16,7 @@ import { diseaseOf, epidemicsOf, type Outbreak } from "./model.js";
  */
 export const FLIGHT_AT = 0.01;
 /** The share of a numbered place that flees on a day the rich go (the rich are few). */
-export const FLIGHT_SHARE = 0.015;
+export const FLIGHT_SHARE = knob("epidemic.flight_share", 0.015, [0, 1], "The share of a numbered place that flees on a day the rich go (the rich are few).");
 /** The rich go on one day in this many while it is bad. */
 export const FLIGHT_EVERY = 3;
 /** Merchants (and the households they head) are the well-off who can leave. */
@@ -45,12 +46,12 @@ export function flightDay(realm: Realm, day: number, live: ReadonlySet<string>, 
 }
 
 function fleeRows(realm: Realm, store: WorldStore, from: Settlement, to: Settlement, rng: () => number, day: number): number {
-  const count = Math.max(2, Math.round(from.population * FLIGHT_SHARE));
+  const count = Math.max(2, Math.round(from.population * FLIGHT_SHARE()));
   return departHouseholds({ realm, store }, from, to, count, rng, day, { onlyHouse: (h) => h.members.some((m) => RICH.has(m.cls)) });
 }
 
 function fleeNumbers(realm: Realm, from: Settlement, to: Settlement, o: Outbreak, day: number): number {
-  const n = Math.min(from.population - 10, Math.max(1, Math.round(from.population * FLIGHT_SHARE)));
+  const n = Math.min(from.population - 10, Math.max(1, Math.round(from.population * FLIGHT_SHARE())));
   if (n <= 0) return 0;
   from.population -= n;
   to.population += n;

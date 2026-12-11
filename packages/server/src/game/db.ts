@@ -22,6 +22,8 @@ import { GoodsStore } from "../store/goodsStore.js";
 import { CareerStore } from "../store/careerStore.js";
 import { PeopleStore } from "../store/peopleStore.js";
 import { DefStore } from "../store/defStore.js";
+import { TuningStore } from "../store/tuningStore.js";
+import { reloadTuningIf } from "../catalog/tuning.js";
 import { catalog } from "../catalog/catalog.js";
 import { applySchema, ORDER_BY, TABLES, type TableName } from "../store/schema.js";
 
@@ -101,6 +103,8 @@ export class WorldStore {
   readonly book: MemoryBookStore;
   /** The world's catalog: every kind of thing it knows (N95). */
   readonly defs: DefStore;
+  /** The knobs this world has set away from the code's defaults (N95 step 2). */
+  readonly tuning: TuningStore;
 
   constructor(file = ":memory:", embedder: Embedder = hashedEmbedder) {
     if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
@@ -122,6 +126,7 @@ export class WorldStore {
     this.book = new MemoryBookStore(this.db);
     this.defs = new DefStore(this.db);
     this.defs.seed();
+    this.tuning = new TuningStore(this.db);
   }
 
   close(): void {
@@ -142,9 +147,10 @@ export class WorldStore {
     this.goods.dropCache();
     this.records.dropCache();
     this.book.dropCache();
-    this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start; DELETE FROM defs; DELETE FROM def_history;");
+    this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start; DELETE FROM defs; DELETE FROM def_history; DELETE FROM tuning; DELETE FROM tuning_history;");
     this.defs.seed();
     catalog.reloadIf(this.defs);
+    reloadTuningIf(this.tuning);
   }
 
   // ---- The save's commit point (N18) ----
@@ -202,6 +208,7 @@ export class WorldStore {
     if (table === "household_goods") this.goods.dropCache();
     if (table === "records") this.records.dropCache();
     if (table === "life_memories") this.book.dropCache();
+    if (table === "tuning") reloadTuningIf(this.tuning);
   }
 
   /** Set a `meta` value. */

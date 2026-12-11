@@ -1,4 +1,5 @@
 import { npcPrice } from "../npc/actions.js";
+import { knob } from "../catalog/tuning.js";
 import { worldLore } from "../npc/knowledge.js";
 import { skillLevel } from "../npc/skills.js";
 import { npcGainXp, npcOvercome, npcSkills, statsOf } from "../npc/state.js";
@@ -36,7 +37,7 @@ import { playerGainXp } from "./levels.js";
  *
  * - **The black market.** Bandits can't mend their gear (they have no smith).
  *   One whose weapon is broken or gone tries to buy one, in secret, from a
- *   villager dishonest enough to deal (honesty below FENCE_HONESTY) who has a
+ *   villager dishonest enough to deal (honesty below FENCE_HONESTY()) who has a
  *   weapon it can wield. They pay over the odds from the gang's purse. The
  *   seller remembers it; the player only hears a rumour.
  * - **Raids.** When enough armed bandits clearly outmatch a shop's defenders
@@ -52,15 +53,15 @@ export interface VillageNpc {
 }
 
 /** Villagers below this honesty will sell to bandits. */
-export const FENCE_HONESTY = 0.5;
+export const FENCE_HONESTY = knob("underworld.fence_honesty", 0.5, [0, 1], "Villagers below this honesty will sell to bandits.");
 /** What bandits pay over the usual price for a weapon no honest smith will sell them. */
-export const BLACK_MARKET_MARKUP = 1.5;
+export const BLACK_MARKET_MARKUP = knob("underworld.black_market_markup", 1.5, [1, 5], "What bandits pay over the usual price for a weapon no honest smith will sell them.");
 /** Armed bandits needed before they'll raid. */
 export const RAID_MIN = 3;
 /** How much stronger than the defenders they have to feel. */
 export const RAID_RATIO = 1.2;
 /** Chance, on a night they're strong enough, that they go. */
-export const RAID_CHANCE = 0.25;
+export const RAID_CHANCE = knob("underworld.raid_chance", 0.25, [0, 1], "Chance, on a night they're strong enough, that they go.");
 /** Most pieces a raid carries off. */
 export const RAID_LOOT_ITEMS = 3;
 /** Share of the shop's money a raid takes. */
@@ -116,11 +117,11 @@ export function blackMarket(
     const purse = kin.reduce((sum, k) => sum + (k.money ?? 0), 0);
     // What's on offer: weapons in a dishonest villager's stock that this bandit can wield.
     const offers = village
-      .filter((v) => alive(v) && !v.state.inCombat && traitsOf(v.persona, v.state).honesty < FENCE_HONESTY)
+      .filter((v) => alive(v) && !v.state.inCombat && traitsOf(v.persona, v.state).honesty < FENCE_HONESTY())
       .flatMap((v) =>
         Object.entries(v.state.inventory)
           .filter(([key, qty]) => qty > 0 && slotFor(key) === "weapon" && !isBroken(key) && !gearLimit(c.life.tier, key))
-          .map(([key]) => ({ v, key, price: Math.ceil((npcPrice(v.persona, key) ?? itemValue(key) ?? 0) * BLACK_MARKET_MARKUP) })),
+          .map(([key]) => ({ v, key, price: Math.ceil((npcPrice(v.persona, key) ?? itemValue(key) ?? 0) * BLACK_MARKET_MARKUP()) })),
       )
       .filter((o) => o.price > 0 && o.price <= purse)
       .sort((a, b) => a.price - b.price);
@@ -318,7 +319,7 @@ export function considerRaid(
   const bandits = gang.map(({ t, c }) => banditFighter(t, c));
   const village_ = defenders.map(villageFighter);
   const ratio = bandits.reduce((s, f) => s + power(f), 0) / Math.max(0.1, village_.reduce((s, f) => s + power(f), 0));
-  if (ratio < RAID_RATIO || rng() >= RAID_CHANCE) return none;
+  if (ratio < RAID_RATIO || rng() >= RAID_CHANCE()) return none;
   // The player is there (lodging at the inn, say): they're in it too (N8, raids in the player's sight).
   const player = world.player && world.player.hp > 1 && world.player.place === workplaceOf(target.persona) ? world.player : null;
   if (player) village_.push(playerFighter(player));

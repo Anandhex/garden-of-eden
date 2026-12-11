@@ -38,11 +38,17 @@ export interface HeartbeatDef {
 const so = config.society;
 
 /** The systems known today. Other phases add theirs with `registerHeartbeat`. */
-const DEFS = new Map<string, HeartbeatDef>();
+// A `var`, made on first use: phases that import this module in a cycle (game/works/build.ts) register before its body has run, and a
+// `const` here would not exist yet for them ("Cannot access 'DEFS' before initialization").
+// eslint-disable-next-line no-var
+var DEFS: Map<string, HeartbeatDef> | undefined;
+const defsMap = (): Map<string, HeartbeatDef> => (DEFS ??= new Map());
 export function registerHeartbeat(d: HeartbeatDef): void {
-  DEFS.set(d.key, d);
+  defsMap().set(d.key, d);
 }
-export const heartbeatDefs = (): HeartbeatDef[] => [...DEFS.values()];
+export function heartbeatDefs(): HeartbeatDef[] {
+  return [...(DEFS?.values() ?? [])];
+}
 
 for (const d of [
   { key: "weddings", label: "Weddings", phase: "N25", events: ["marriage"], perYear: [3, 60], perPeople: true, quietDays: 16 },
@@ -128,9 +134,9 @@ export function heartbeatsDay(realm: Realm, store: Pick<WorldStore, "sql"> | und
   const allNews = [...news.values()].reduce((a, n) => a + n, 0);
   const year = String(yearOf(d));
   const yr = (st.years[year] ??= {});
-  const keys = new Set([...DEFS.keys(), ...Object.keys(st.beats)]);
+  const keys = new Set([...defsMap().keys(), ...Object.keys(st.beats)]);
   for (const key of [...keys].sort()) {
-    const def = DEFS.get(key);
+    const def = defsMap().get(key);
     let n = 0;
     for (const k of def?.events ?? []) n += evs.get(k) ?? 0;
     for (const k of def?.news ?? []) n += k === "*" ? allNews : (news.get(k) ?? 0);
@@ -187,10 +193,10 @@ export function heartbeatBoard(realm: Realm, day: number): BeatRow[] {
   const people = Object.values(realm.settlements).reduce((a, s) => a + (s.abandoned ? 0 : s.population), 0);
   const per = config.daysPerYear;
   const year = yearOf(day - 1);
-  const keys = new Set([...DEFS.keys(), ...Object.keys(st?.beats ?? {})]);
+  const keys = new Set([...defsMap().keys(), ...Object.keys(st?.beats ?? {})]);
   const out: BeatRow[] = [];
   for (const key of keys) {
-    const def = DEFS.get(key);
+    const def = defsMap().get(key);
     const scale = def?.perPeople ? people / 1000 : 1;
     const bounds: [number, number] | null = def ? [round1(def.perYear[0] * scale), round1(def.perYear[1] * scale)] : null;
     const w = st?.window[key] ?? [];

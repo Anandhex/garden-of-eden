@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { knob } from "../catalog/tuning.js";
 import { catalogEntries } from "../catalog/catalog.js";
 import { config } from "../config.js";
 import { QUEST_TIERS } from "./levels.js";
@@ -162,9 +163,9 @@ export const HUNT_XP = 10;
 /** Share of max HP lost to a failed hunt. */
 export const HUNT_INJURY_SHARE = 0.2;
 /** Chance a new year starts with a hard winter. */
-export const HARD_WINTER_CHANCE = 0.35;
+export const HARD_WINTER_CHANCE = knob("creatures.hard_winter_chance", 0.35, [0, 1], "Chance a new year starts with a hard winter.");
 /** Daily chance a thinned-out kind gets a young newcomer. */
-export const NEWCOMER_CHANCE = 0.25;
+export const NEWCOMER_CHANCE = knob("creatures.newcomer_chance", 0.25, [0, 1], "Daily chance a thinned-out kind gets a young newcomer.");
 
 export function parseCreature(raw: unknown, source = "creature file"): CreatureTemplate {
   const result = CreatureSchema.safeParse(raw);
@@ -412,7 +413,7 @@ export function repopulate(
     const t = templates[id];
     if (!t) continue;
     const alive = Object.values(creatures).filter((c) => c.template === id && c.outcome !== "dead").length;
-    if (alive >= count || rng() >= NEWCOMER_CHANCE) continue;
+    if (alive >= count || rng() >= NEWCOMER_CHANCE()) continue;
     const [c] = spawnGroup(t, 1, creatures, day, rng, t.ageRange[0]);
     log.push(`A young ${t.name} has come to the area (${c!.name}).`);
   }
@@ -449,7 +450,7 @@ export function passCreatureTime(
       const b = pack[Math.floor(rng() * pack.length)]!;
       log.push(...rivalryDuel(t, a, b, at.day, rng));
     }
-    if (isYearTurn(at.day) && rng() < HARD_WINTER_CHANCE) log.push(...hardWinter(templates, creatures, at.day, rng));
+    if (isYearTurn(at.day) && rng() < HARD_WINTER_CHANCE()) log.push(...hardWinter(templates, creatures, at.day, rng));
     if (usual) log.push(...repopulate(templates, creatures, usual, at.day, rng));
   }
   return log;

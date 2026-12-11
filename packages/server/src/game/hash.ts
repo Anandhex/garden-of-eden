@@ -24,6 +24,11 @@ export function canonical(value: unknown): string {
 
 /** Tables the hash reads. (`site_days` is a working record of each day's conditions, pruned on its own schedule, so it is left out.) */
 export const HASHED_TABLES: TableName[] = ["people", "relationships", "knowledge", "grievances", "ambitions", "jobs_held", "events", "director_log", "memories", "site_seq", "life_reviews", "beasts", "plots", "sowings", "field_events", "plot_years", "marks", "household_goods", "jobs", "parties", "notable_items", "life_memories"];
+/**
+ * Tables hashed only once they have a row (N95): a world that never set a knob hashes exactly as before the table existed, so the hashes
+ * of journals and snapshots recorded earlier still match.
+ */
+export const HASHED_WHEN_SET: TableName[] = ["tuning"];
 /** `rev` counts how often a row was written, which depends on when the world was saved, not on what happened in it. */
 const SKIP_COLUMNS: Partial<Record<TableName, string[]>> = { memories: ["vector", "embedder"], people: ["rev"] };
 
@@ -33,10 +38,12 @@ export function worldHash(world: unknown, store?: Pick<WorldStore, "dumpTable"> 
   const bound = Object.fromEntries(BOUND_FIELDS.map((k) => [k, undefined]));
   const h = createHash("sha256").update(canonical(world !== null && typeof world === "object" ? { ...(world as object), saveTick: undefined, ...bound } : world));
   if (store) {
-    for (const table of HASHED_TABLES) {
+    for (const table of [...HASHED_TABLES, ...HASHED_WHEN_SET]) {
       const skip = SKIP_COLUMNS[table] ?? [];
+      const rows = store.dumpTable(table);
+      if (rows.length === 0 && HASHED_WHEN_SET.includes(table)) continue;
       h.update(`|${table}=`);
-      for (const row of store.dumpTable(table)) h.update(canonical(skip.length > 0 ? Object.fromEntries(Object.entries(row).filter(([k]) => !skip.includes(k))) : row)).update("\n");
+      for (const row of rows) h.update(canonical(skip.length > 0 ? Object.fromEntries(Object.entries(row).filter(([k]) => !skip.includes(k))) : row)).update("\n");
     }
   }
   return h.digest("hex");
@@ -64,10 +71,12 @@ export function worldHashParts(world: object, store?: Pick<WorldStore, "dumpTabl
     }
   }
   if (store) {
-    for (const table of HASHED_TABLES) {
+    for (const table of [...HASHED_TABLES, ...HASHED_WHEN_SET]) {
       const skip = SKIP_COLUMNS[table] ?? [];
       const h = createHash("sha256");
-      for (const row of store.dumpTable(table)) h.update(canonical(skip.length > 0 ? Object.fromEntries(Object.entries(row).filter(([k]) => !skip.includes(k))) : row)).update("\n");
+      const rows = store.dumpTable(table);
+      if (rows.length === 0 && HASHED_WHEN_SET.includes(table)) continue;
+      for (const row of rows) h.update(canonical(skip.length > 0 ? Object.fromEntries(Object.entries(row).filter(([k]) => !skip.includes(k))) : row)).update("\n");
       out[`table:${table}`] = short(h);
     }
   }

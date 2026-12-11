@@ -1,4 +1,5 @@
 import { broken } from "../../balance/break.js";
+import { knob } from "../../catalog/tuning.js";
 import { gameShare, minedOut, oreYield, timberCost } from "../ecology/model.js";
 import { mineShut } from "../disaster/model.js";
 import { mint, sink } from "./ledger.js";
@@ -58,8 +59,8 @@ export const FOOD_SWING = 480;
 export const GRANARY_WINTER = 4.5;
 /** Shares of a place's people (where they are a number) lost over a year of famine, or leaving a year of famine or raids, or drawn by a better place. */
 export const STARVING_SHARE = 0.18;
-export const FLEEING_SHARE = 0.24;
-export const BETTER_SHARE = 0.036;
+export const FLEEING_SHARE = knob("economy.fleeing_share", 0.24, [0, 1], "Share of a place's people (where they are a number) leaving over a year of famine or raids.");
+export const BETTER_SHARE = knob("economy.better_share", 0.036, [0, 1], "Share of a place's people drawn over a year to a better place, per 15 points of prosperity it has over theirs.");
 /** Below this, people starve. */
 export const FAMINE = 12;
 /** Share of what people eat that comes out of the granary (the rest is gardens, livestock, game and market): N26G. */
@@ -321,7 +322,7 @@ function migrate(realm: Realm, day: number, rng: Rng, live: ReadonlySet<string>)
     if (!better && !fleeing) continue;
     const to = better ?? neighbours(realm, s.id).filter((n) => !live.has(n.id)).sort((a, b) => b.prosperity - a.prosperity)[0];
     if (!to) continue;
-    const share = fleeing ? perDay(FLEEING_SHARE) : perDay(BETTER_SHARE) * ((to.prosperity - s.prosperity) / 15);
+    const share = fleeing ? perDay(FLEEING_SHARE()) : perDay(BETTER_SHARE()) * ((to.prosperity - s.prosperity) / 15);
     const moving = Math.min(s.population - 5, roundBy(rng, s.population * share));
     if (moving <= 0) continue;
     s.population -= moving;

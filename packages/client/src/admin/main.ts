@@ -17,6 +17,7 @@ import { RoadsView } from "./views/roads";
 import { SearchView } from "./views/search";
 import { SocietyView } from "./views/society";
 import { SteeringView } from "./views/steering";
+import { TuningView } from "./views/tuning";
 import { ChronicleView, FollowedView } from "./views/chronicle";
 import type { View } from "./views/types";
 
@@ -37,6 +38,7 @@ const views: Record<string, View> = {
   alarms: new SocietyView("alarms"),
   years: new SocietyView("years"),
   steer: new SteeringView(),
+  tuning: new TuningView(),
   health: new HealthView(),
 };
 let tab = "overview";
