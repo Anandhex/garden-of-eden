@@ -9,6 +9,7 @@ import { addGrievance, strongestOf } from "../chatter/grievance.js";
 import { deathRef } from "../gossip/refs.js";
 import type { DeathRecord } from "./death.js";
 import type { LifeCtx, SiteStep } from "./step.js";
+import { strainMood } from "../mind/state.js";
 
 /**
  * How townsfolk change (N25b step 2): the same kinds of change a talker's life review makes (how they see their lord, their
@@ -289,7 +290,11 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
       .filter((r): r is PersonRow => !!r && r.death === null)
       .map(outlookOf);
     const from = old.r === 0 ? Math.max(1, day - config.review.everyDays + 1) : old.r + 1;
-    staged.push([row.id, review(row, old, seasonFrom(from), kin, hits, day, ctx.realm.seed), hits]);
+    const next = review(row, old, seasonFrom(from), kin, hits, day, ctx.realm.seed);
+    // N98: strain weighed before today lowers the spirits.
+    const strain = strainMood(ctx.realm, row.id, day);
+    if (strain < 0) next.mood = Math.round(clamp(next.mood + strain, -3, 3) * 10) / 10;
+    staged.push([row.id, next, hits]);
     done++;
   }
   for (const [id, o, hits] of staged) {

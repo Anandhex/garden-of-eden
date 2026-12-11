@@ -1,6 +1,7 @@
 import { runawayTalk } from "../../game/unrest/border.js";
 import { lifeTalkLines } from "../../game/lifecourse/view.js";
 import { estatesTalkLines } from "../../game/estates/view.js";
+import { mindTalkLines } from "../../game/mind/view.js";
 import { parseDeath } from "../../game/people/death.js";
 import { atWar } from "../../game/realm/economy.js";
 import { rankIn } from "../../game/realm/factions.js";
@@ -239,7 +240,7 @@ export function factsFor(ctx: FactsCtx, persona: NpcPersona): FactsSheet {
     neighbours,
     history,
     // A whole life (N93): mourning, wounds, a byname, the war, being fostered, the family's name, age.
-    feelings: [...(row?.outlook ? feelingsOf(outlookOf(row), head && head.id !== f?.id ? titled(head) : undefined) : []), ...lifeTalkLines(realm, row, ctx.day), ...estatesTalkLines(realm, row, ctx.day)],
+    feelings: [...(row?.outlook ? feelingsOf(outlookOf(row), head && head.id !== f?.id ? titled(head) : undefined) : []), ...lifeTalkLines(realm, row, ctx.day), ...estatesTalkLines(realm, row, ctx.day), ...mindTalkLines(realm, row, ctx.day)],
   };
   const secrets = secretCandidates(base, persona, row, f, ctx);
   const names = new Set<string>([persona.name, base.siteName, ...(base.kingdom ? [base.kingdom] : []), ...(base.lord ? [base.lord] : []), ...(base.master ? [base.master] : []), ...(base.faction ? [base.faction.name] : []), ...base.family.map((r) => r.name), ...neighbours.map((n) => n.name), ...secrets.flatMap((c) => [c.subject, c.creditor].filter(Boolean) as string[])]);

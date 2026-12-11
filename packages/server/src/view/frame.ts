@@ -40,6 +40,14 @@ const O = (id: NonNullable<(typeof OBJECT_IDS)[number]>) => OBJECT_IDS.indexOf(i
 
 /** A journey's colour by its kind (N26). */
 /** What an engine needs to build a person's body from parts (look.species/sex/age/cls/job/culture), only what is known. */
+/** Inner life (N98) on an actor: `look.mind` and `look.kin`, and the words in the hover text. */
+function withMind(a: Actor, m: import("../game/mind/view.js").FolkMind | null): void {
+  if (!m) return;
+  a.look.kin = m.kin;
+  if (m.mind.strain > 0 || m.mind.tags.length || m.mind.with) a.look.mind = m.mind;
+  if (m.words.length) a.tip = `${a.tip ?? ""} · ${m.words.join(", ")}`;
+}
+
 function whoLook(w: { species?: string; sex?: string; years?: number; stage?: string; cls?: string; job?: string; culture?: string }): Partial<Actor["look"]> {
   const out: Partial<Actor["look"]> = {};
   if (w.species) out.species = w.species;
@@ -493,6 +501,7 @@ export function buildFrame(f: FrameInput): Frame {
         hp: n.dead ? 1 : n.hp / Math.max(1, n.maxHp),
         flags,
       });
+      if (!n.dead) withMind(actors[actors.length - 1]!, host.mindOf?.(n.id, n.name, s.time.hour) ?? null);
     }
   }
   for (const c of s.creatures) {
@@ -534,7 +543,27 @@ export function buildFrame(f: FrameInput): Frame {
         if (purse.words.length) a.tip = `${a.tip} · ${purse.words.join(", ")}`;
         if (purse.tags.length) a.look.life = [...(a.look.life ?? []), ...purse.tags];
       }
+      // Inner life (N98): strain, the drink, madness, a friend, the family face.
+      withMind(actors[actors.length - 1]!, host.mindOf?.(who.id, who.name, s.time.hour) ?? null);
     });
+  }
+  // N98: friends walk together (one steps beside the other when both are near), the mad wander off the paths.
+  if (sim) {
+    const at = new Map(actors.map((a) => [a.id, a]));
+    for (const a of actors) {
+      const w = a.look.mind?.with ? at.get(a.look.mind.with) : undefined;
+      if (w && a.id > w.id && Math.abs(w.x - a.x) + Math.abs(w.y - a.y) <= 8 && inBox(box, w.x + 1, w.y)) {
+        a.x = w.x + 1;
+        a.y = w.y;
+      }
+      if (a.look.mind?.tags.includes("mad") && !a.look.mind.tags.includes("withdrawn")) {
+        const k = (s.time.hour * 7 + a.id.length) % 5;
+        if (inBox(box, a.x + k - 2, a.y + 2 - k)) {
+          a.x += k - 2;
+          a.y += 2 - k;
+        }
+      }
+    }
   }
 
   // In a conversation the two face each other (the rest face the way they walk, the adapter's to draw).

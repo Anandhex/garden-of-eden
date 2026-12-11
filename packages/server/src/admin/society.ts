@@ -18,6 +18,7 @@ import { wildsSections, wildTrackedRows } from "./wilds.js";
 import { livenessPersonRows, livenessPlaceRows, livenessSections } from "./liveness.js";
 import { lifecoursePersonRows, lifecoursePlaceRows, lifecourseSections } from "./lifecourse.js";
 import { estatesPersonRows, estatesPlaceRows, estatesSections } from "./estates.js";
+import { mindPersonRows, mindPlaceRows, mindSections } from "./mind.js";
 import { worksSections } from "./works.js";
 import { buildSections } from "./build.js";
 import { tradePlaceRows, tradeSections } from "./trade.js";
@@ -116,6 +117,7 @@ export function personSocietySections(ctx: AdminContext, row: PersonRow): AdminS
   rows.push(...livenessPersonRows(ctx, row));
   rows.push(...lifecoursePersonRows(ctx, row));
   rows.push(...estatesPersonRows(ctx, row));
+  rows.push(...mindPersonRows(ctx, row));
   return [{ title: "Society (N45–N59)", rows: rows.length > 0 ? rows : [["Nothing", "no feud, dispute, secret, faith, gift, soldiering, case, band or flight on record"]] }];
 }
 
@@ -169,6 +171,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   rows.push(...tradePlaceRows(ctx, site));
   rows.push(...lifecoursePlaceRows(ctx, site));
   rows.push(...estatesPlaceRows(ctx, site));
+  rows.push(...mindPlaceRows(ctx, site));
   return [{ title: "Society (N45–N68)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
 }
 
@@ -407,6 +410,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push(...livenessSections(ctx));
   sections.push(...lifecourseSections(ctx));
   sections.push(...estatesSections(ctx));
+  sections.push(...mindSections(ctx));
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));

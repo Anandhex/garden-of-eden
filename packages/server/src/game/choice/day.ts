@@ -1,4 +1,5 @@
 import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
+import { mindPulls } from "../mind/state.js";
 import { config } from "../../config.js";
 import { joinedByRecruit } from "../office/recruit.js";
 import { timed } from "../../metrics/timing.js";
@@ -155,7 +156,7 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
   const r = rankOf(me);
   // N95: open kinds (extra traits, felt feelings) only when the row carries any.
   const pullsOf = (row: typeof me, d: number) => {
-    const p = rowPulls(row, d);
+    const p = [...rowPulls(row, d), ...mindPulls(ctx.realm, row, d)];
     return p.length > 0 ? { pulls: p } : {};
   };
   const poor = r <= 2;

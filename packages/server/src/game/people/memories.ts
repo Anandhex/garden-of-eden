@@ -79,6 +79,24 @@ const VALENCE: Record<string, [number, number, number]> = {
   // Asking for help (N81): the one who answered or turned away is the doer, the asker the one it was done to.
   "plea-answered": [0, 1, 0],
   "plea-refused": [0, -1, 0],
+  // Inner life (N98)
+  strain: [-1, 0, 0],
+  habit: [-1, 0, 0],
+  "habit-beaten": [1, 0, 1],
+  madness: [-1, 0, -1],
+  "mad-act": [0, 0, 0],
+  friendship: [1, 1, 0],
+  "friendship-broken": [-1, -1, 0],
+  "moved-for-reason": [0, 0, 0],
+  oath: [0, 0, 0],
+  "oath-kept": [1, 1, 1],
+  "oath-broken": [-1, -1, -1],
+  "faith-changed": [0, 0, 0],
+  quarrel: [-1, -1, 0],
+  envy: [-1, 0, 0],
+  "secret-love": [1, 1, 0],
+  elopement: [1, 1, -1],
+  disowned: [0, -1, 0],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
@@ -101,6 +119,13 @@ const MARKS: Record<string, [Partial<Record<RowTrait, number>>, Partial<Record<R
   arson: [{ honesty: -0.02 }, { greed: 0.01, forgiveness: -0.03, temper: 0.02 }, { forgiveness: -0.01 }],
   apology: [{ pride: -0.01 }, { forgiveness: 0.01 }, {}],
   "raid-repelled": [{ bravery: 0.03 }, {}, {}],
+  // N98: who a life of the mind makes them.
+  quarrel: [{ temper: 0.01 }, { temper: 0.01, forgiveness: -0.01 }, {}],
+  "oath-kept": [{ honesty: 0.02, loyalty: 0.01 }, {}, {}],
+  "oath-broken": [{ honesty: -0.02, loyalty: -0.02 }, { forgiveness: -0.02 }, {}],
+  "friendship-broken": [{ loyalty: -0.02 }, { forgiveness: -0.03, loyalty: -0.01 }, {}],
+  envy: [{ greed: 0.01, ambition: 0.01 }, {}, {}],
+  madness: [{ bravery: -0.02 }, {}, {}],
   raid: [{}, { bravery: -0.02, loyalty: -0.01 }, {}],
 };
 /** A death that wasn't natural marks the family like a killing. */

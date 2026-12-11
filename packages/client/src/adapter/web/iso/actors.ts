@@ -70,6 +70,9 @@ export class IsoActor {
   /** N95: the mark of a felt feeling over the head (a small coloured gem), rebuilt when the feeling's kind changes. */
   private feelingKey = "";
   private feeling: THREE.Mesh | null = null;
+  /** N98: the inner life on the body (a red nose, a holy symbol, a broken oath's mark), rebuilt when `look.mind` or `look.kin` changes. */
+  private mindKey = "";
+  private mindMarks: THREE.Group | null = null;
   private mode: "person" | "beast" | "grave" | "plain" = "plain";
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
   private path: Array<{ x: number; z: number }> = [];
@@ -110,10 +113,11 @@ export class IsoActor {
   set(a: ActorData): void {
     this.data = a;
     if (a.facing && !this.walking) this.facing = a.facing;
-    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}`;
+    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}`;
     if (key !== this.look) {
       this.look = key;
       this.build(a);
+      this.mindKey = "";
     }
     const feelingKey = a.look.feeling ? `${a.look.feeling.kind}|${a.look.feeling.colour}` : "";
     if (feelingKey !== this.feelingKey) {
@@ -124,6 +128,11 @@ export class IsoActor {
     if (lifeKey !== this.lifeKey) {
       this.lifeKey = lifeKey;
       this.dressLife(a.look.life ?? []);
+    }
+    const mindKey = JSON.stringify([a.look.mind?.tags ?? [], Math.round((a.look.mind?.strain ?? 0) * 10), a.look.kin ?? null]);
+    if (mindKey !== this.mindKey) {
+      this.mindKey = mindKey;
+      this.dressMind(a.look.mind ?? null, a.look.kin ?? null);
     }
     this.pose(true);
   }
@@ -137,7 +146,8 @@ export class IsoActor {
     if (!art) warnMissing(a.look.sprite);
     this.material.color.set(0xffffff);
     if (kind === "person" && art) {
-      const b = bakePerson(atlas, [0xffffff, tint, HAIR[idHash(a.id) % HAIR.length]!, a.look.trim ? hexColor(a.look.trim) : PLAIN_TRIM]);
+      // N98 M1: the family's hair when the server gives a likeness, else a pick from the id.
+      const b = bakePerson(atlas, [0xffffff, tint, HAIR[(a.look.kin?.hair ?? idHash(a.id)) % HAIR.length]!, a.look.trim ? hexColor(a.look.trim) : PLAIN_TRIM]);
       if (b) {
         this.mode = "person";
         this.material.map = b.tex;
@@ -227,6 +237,49 @@ export class IsoActor {
       box(0.28, 0.04, 0.025, 0xd8b040, 0, 0.84);
     }
     this.life = g;
+    this.mesh.add(g);
+  }
+
+  /**
+   * N98: strain darkens the face and slumps the walk (the figure bent and a little shorter); a drinker's red nose; a drunk staggers at
+   * night and the mad sway (the pose reads `sway`); a holy symbol on a chain, a lapsed one's pale mark where it hung; a family's nose
+   * (M1, a small box at the face) and build (the figure a little broader or slighter).
+   */
+  private dressMind(m: { strain: number; tags: string[] } | null, kin: { hair: number; build: number; nose: number } | null): void {
+    if (this.mindMarks) {
+      this.mesh.remove(this.mindMarks);
+      this.mindMarks.traverse((c) => {
+        const x = c as THREE.Mesh;
+        x.geometry?.dispose();
+        (x.material as THREE.Material | undefined)?.dispose();
+      });
+      this.mindMarks = null;
+    }
+    const strain = m?.strain ?? 0;
+    const tags = m?.tags ?? [];
+    this.mesh.userData.slump = strain >= 0.4 ? 0.06 + 0.12 * (strain - 0.4) : 0;
+    this.mesh.userData.sway = tags.includes("drunk") ? 0.18 : tags.includes("raving") || tags.includes("holy_mad") ? 0.1 : 0;
+    this.mesh.userData.broad = kin ? 1 + kin.build * 0.06 : 1;
+    // A darker face tint under strain (the whole figure, gently).
+    const k = 1 - Math.min(0.35, strain * 0.4);
+    if (this.mode === "person") this.material.color.setRGB(k, k, k * 0.97);
+    const g = new THREE.Group();
+    const box = (w: number, h: number, d: number, color: number, x: number, y: number) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+      b.position.set(x, y, 0.035);
+      g.add(b);
+    };
+    if (kin && this.mode === "person") box(0.04 + kin.nose * 0.015, 0.05 + kin.nose * 0.015, 0.02, 0xc89a7a, 0, 1.08);
+    if (tags.includes("red_nose")) box(0.06, 0.05, 0.025, 0xc8302a, 0, 1.08);
+    if (tags.includes("holy_symbol")) {
+      box(0.02, 0.14, 0.02, 0xd8c070, 0, 0.88);
+      box(0.08, 0.02, 0.02, 0xd8c070, 0, 0.9);
+    }
+    if (tags.includes("lapsed")) box(0.05, 0.05, 0.02, 0xd8cfb8, 0, 0.88);
+    if (tags.includes("holy_mad")) box(0.3, 0.5, 0.02, 0xe8e4d8, 0, 0.55);
+    if (tags.includes("oathbreaker")) box(0.06, 0.06, 0.02, 0x3a2a2a, 0.12, 0.98);
+    if (g.children.length === 0) return;
+    this.mindMarks = g;
     this.mesh.add(g);
   }
 
@@ -341,8 +394,13 @@ export class IsoActor {
     this.mesh.position.set(p.x + lx, ground + bob, p.z + lz);
     this.mesh.rotation.y = this.ctx.yaw;
     // The old walk stooped (N93): the figure leans forward a little.
-    this.mesh.rotation.x = (this.mesh.userData.stoop as number | undefined) ?? 0;
+    // N98: strain slumps the walk; a drunk staggers and the mad sway, side to side.
+    this.mesh.rotation.x = ((this.mesh.userData.stoop as number | undefined) ?? 0) + ((this.mesh.userData.slump as number | undefined) ?? 0);
+    const sway = (this.mesh.userData.sway as number | undefined) ?? 0;
+    this.mesh.rotation.z = sway ? Math.sin(now / 260 + this.x) * sway : 0;
     this.mesh.scale.setScalar(size);
+    const broad = (this.mesh.userData.broad as number | undefined) ?? 1;
+    if (broad !== 1) this.mesh.scale.x = size * broad;
     this.shadow.position.set(p.x + lx, ground + 0.03, p.z + lz);
     this.shadow.scale.setScalar(size);
     this.pose();

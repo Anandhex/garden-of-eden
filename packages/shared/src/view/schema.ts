@@ -69,6 +69,10 @@ export const ActorSchema = z.object({
     life: z.array(z.string()).optional(),
     /** N95: the strongest lasting feeling, when it is felt: its kind (any the world knows, made ones too) and the colour of its mark over the head. */
     feeling: z.object({ kind: z.string(), colour: z.string() }).optional(),
+    /** Inner life (N98): strain 0..1 (a slumped walk, a darker face), tags (drunk, red_nose, mad, holy_mad, raving, holy_symbol, lapsed, oathbreaker) and the friend (an actor id) they walk with. */
+    mind: z.object({ strain: z.number(), tags: z.array(z.string()), with: z.string().optional() }).optional(),
+    /** Family likeness (N98 M1): hair (0..7), build (-1 slight .. 1 broad) and nose (0..2), shared down the family line. */
+    kin: z.object({ hair: z.number().int(), build: z.number(), nose: z.number().int() }).optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */

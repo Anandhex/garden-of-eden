@@ -211,6 +211,8 @@ export const config = {
     campaignSeason: (process.env.CAMPAIGN_SEASON ?? "on") !== "off",
     /** Land, money and class (N97, game/estates/): rent, taxes felt, loans, dowries, class, crown debt, coin, census, charters, hunting. ESTATES=off. */
     estates: (process.env.ESTATES ?? "on") !== "off",
+    /** Inner life (N98, game/mind/): strain, habits, madness, friends, moving for a reason, oaths, faith that moves, quarrels, envy, elopements, circles, family gifts. MIND=off. */
+    mind: (process.env.MIND ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

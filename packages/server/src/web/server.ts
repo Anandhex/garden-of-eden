@@ -101,6 +101,7 @@ import { type AreaId, areaOfPlace, currentPlan, describePlan, PLACE_NAMES, type 
 import { Scene, sceneTurn } from "../game/scene.js";
 import { folkLife } from "../game/lifecourse/view.js";
 import { folkPurse } from "../game/estates/view.js";
+import { folkMind } from "../game/mind/view.js";
 import { describeNpcAppearance, describePlayerAppearance } from "../npc/appearance.js";
 import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
@@ -2330,6 +2331,7 @@ const viewHost: ViewHost = {
   },
   lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[town.site()]?.species ?? "human", world.realm?.day ?? 0, town.site(), name),
   purseOf: (id, home) => folkPurse(world.realm, id, town.site(), home),
+  mindOf: (id, name, hour) => folkMind(world.realm, id, name, hour),
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {
     if (!world.realm) return null;

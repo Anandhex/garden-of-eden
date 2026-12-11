@@ -16,6 +16,7 @@ import { PLEA_KIND, SICK_KIND, type PleaData } from "../game/pleas/model.js";
 import { lifeOf } from "./life.js";
 import { localeLife } from "../game/lifecourse/view.js";
 import { localeEstates } from "../game/estates/view.js";
+import { localeMind } from "../game/mind/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
@@ -36,7 +37,8 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const lifecourse = localeLife(realm, s.id, realm.day);
   // Land, money and class (N97): collectors, bailiffs, the evicted, fences, the moneylender, the counting house, snares, signs.
   const estates = localeEstates(realm, s.id, realm.day);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}) };
+  const mind = localeMind(realm, s.id, realm.day, (id) => store?.people.get(id)?.name);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */
