@@ -28,6 +28,7 @@ import { exploreDay } from "../explore/day.js";
 import { newKingdomsDay } from "../kingdoms/day.js";
 import { legendsDay } from "../legends/day.js";
 import { livenessDay } from "../liveness/day.js";
+import { chronicleDay } from "../chronicle/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -93,4 +94,6 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   timed("society.liveness", () => livenessDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
   if (config.society.legends) timed("society.legends", () => legendsDay(realm, day, opts.store ? { store: opts.store } : {}));
+  // Reading the world (N92): heartbeats counted, the news kept for good, places sampled, the year reviewed. Reads; writes only its records.
+  timed("society.chronicle", () => chronicleDay(realm, day, opts.store));
 }

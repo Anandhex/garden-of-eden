@@ -8,6 +8,7 @@ import { peekLegends } from "../../game/legends/model.js";
 import type { Realm } from "../../game/realm/types.js";
 import { axesWords } from "../../game/repute/model.js";
 import { stories } from "../../game/stories/detect.js";
+import { playerDays, playerFollowed, playerYearPast } from "./chronicle.js";
 
 /**
  * The player's pages (N65 decision 1), built from what the player knows and nothing else: `player.known` (news with who told them and how
@@ -162,6 +163,13 @@ export function playerName(realm: Realm, p: PlayerState): Page | null {
 /** The whole journal: news, stories, deeds, songs and chronicle, people, places. */
 export function playerJournal(realm: Realm, store: WorldStore | undefined, p: PlayerState, day: number, perYear: number, names: (id: string) => string | undefined = () => undefined, feel?: (id: string) => string | null): Page[] {
   const out: Page[] = [playerNews(realm, store, p, day, names)];
+  // Reading the world (N92): the year past in their kingdom (A10), the chronicle of days as they know it (A1), the people they follow (A8).
+  const past = playerYearPast(realm, store, p, day, perYear);
+  if (past) out.push(past);
+  const days = playerDays(realm, store, p, day);
+  if (days) out.push(days);
+  const followed = playerFollowed(realm, p, day);
+  if (followed) out.push(followed);
   const st = playerStories(store, p);
   if (st) out.push(st);
   const deeds = playerDeeds(realm, store, p);
