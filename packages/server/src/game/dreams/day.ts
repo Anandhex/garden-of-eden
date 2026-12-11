@@ -236,7 +236,7 @@ export function personPower(r: PersonRow, day: number): number {
   return 3 + 4 * tr.bravery + fighter + (age > 50 ? -1 : 0);
 }
 
-function finish(realm: Realm, store: WorldStore, d: Dream, r: PersonRow, status: "won" | "failed" | "dead", outcome: string, day: number, witnesses: string[], importance: number): void {
+export function finish(realm: Realm, store: WorldStore, d: Dream, r: PersonRow, status: "won" | "failed" | "dead", outcome: string, day: number, witnesses: string[], importance: number): void {
   store.records.end(d.id, day, status, { outcome });
   recordLifeEvent(realm, store, { kind: status === "won" ? "dream-won" : "dream-failed", actor: r.id, ...(d.b ? { target: d.b } : {}), site: d.site ?? r.site, day, key: `dream:${r.id}:${status}:${day}`, details: outcome, importance, witnesses, why: d.data.why });
   tally(realm, `dreams_${status}`);
