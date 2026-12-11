@@ -17,6 +17,7 @@ import { RoadsView } from "./views/roads";
 import { SearchView } from "./views/search";
 import { SocietyView } from "./views/society";
 import { SteeringView } from "./views/steering";
+import { ChronicleView, FollowedView } from "./views/chronicle";
 import type { View } from "./views/types";
 
 const POLL_MS = 2000;
@@ -30,6 +31,11 @@ const views: Record<string, View> = {
   gossip: new GossipView(),
   society: new SocietyView(),
   stories: new SocietyView("stories"),
+  // Reading the world (N92): the chronicle, the followed feed, the stuck alarms and bounds card, the years in review.
+  chronicle: new ChronicleView(),
+  followed: new FollowedView(),
+  alarms: new SocietyView("alarms"),
+  years: new SocietyView("years"),
   steer: new SteeringView(),
   health: new HealthView(),
 };

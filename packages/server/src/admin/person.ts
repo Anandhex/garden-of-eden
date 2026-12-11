@@ -47,6 +47,7 @@ import { personSocietySections, placeSocietySections, societyCard } from "./soci
 import { classCounts, crowdDay, folkOf, townsperson } from "./folk.js";
 import { placeLifeRows } from "./lives.js";
 import { storiesCard } from "./stories.js";
+import { alarmsCard, chronicleCard, figureLifeOnOnePage, followedCard, lifeOnOnePage, placeHistory, yearsCard } from "./chronicle.js";
 import { playerCard } from "./player.js";
 import { careOf, careWords } from "../game/upkeep/model.js";
 import { worksPlaceRows } from "./works.js";
@@ -297,6 +298,7 @@ function figureCard(ctx: AdminContext, id: string): AdminCard | null {
     },
     // N25: a figure who rose from the townsfolk keeps their row (`figure.person`): their roots, their society record and ambitions.
     ...risenSections(ctx, f),
+    figureLifeOnOnePage(ctx, f.id),
   ];
   return { ref: `figure:${id}`, kind: f.role === "beast" ? "beast" : "figure", name: f.name, subtitle: `${titled(f)}, ${f.role}${home ? ` of ${home.name}` : ""}`, alive: f.alive, site: f.home, siteName: home?.name ?? null, doing: f.alive ? (f.deeds.at(-1) ?? "going about their life") : "dead", sections };
 }
@@ -426,7 +428,7 @@ function awayCard(ctx: AdminContext, row: PersonRow): AdminCard {
     site: row.site,
     siteName: place?.name ?? null,
     doing: j ? `${j.where} (${parseAway(row.away)?.purpose ?? "on a journey"})` : "away",
-    sections: [...(roadSection(ctx, row) ? [roadSection(ctx, row)!] : []), ...lifeSections(ctx, row), knowsSection(ctx, row), ...socialSections(ctx, row), ...choiceSections(ctx, row.id), ...personSocietySections(ctx, row)],
+    sections: [...(roadSection(ctx, row) ? [roadSection(ctx, row)!] : []), ...lifeSections(ctx, row), lifeOnOnePage(ctx, row), knowsSection(ctx, row), ...socialSections(ctx, row), ...choiceSections(ctx, row.id), ...personSocietySections(ctx, row)],
     ...(j ? { road: { journey: j.id, x: j.x, y: j.y, state: j.state } } : {}),
   };
 }
@@ -439,7 +441,7 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
   // Someone who has died is no longer on the map: their card is their life.
   if (gone) {
     const place = ctx.world().realm?.settlements[gone.site];
-    return { ref: `town:${id}`, kind: "townsperson", name: gone.name, subtitle: `${gone.cls} ${gone.job}${place ? ` of ${place.name}` : ""} (dead)`, alive: false, site: gone.site, siteName: place?.name ?? null, doing: "dead", sections: [...lifeSections(ctx, gone), ambitionSection(ctx, gone.id), memorySection(ctx, gone.id), ...personSocietySections(ctx, gone)], follow: { site: gone.site, id: "" } };
+    return { ref: `town:${id}`, kind: "townsperson", name: gone.name, subtitle: `${gone.cls} ${gone.job}${place ? ` of ${place.name}` : ""} (dead)`, alive: false, site: gone.site, siteName: place?.name ?? null, doing: "dead", sections: [...lifeSections(ctx, gone), lifeOnOnePage(ctx, gone), ambitionSection(ctx, gone.id), memorySection(ctx, gone.id), ...personSocietySections(ctx, gone)], follow: { site: gone.site, id: "" } };
   }
   // On a journey: out of their town's crowd, so the card is their road (unless they are visiting the town whose crowd they are in).
   if (row && row.away !== null && !ctx.town().whereNow(id)?.site) return awayCard(ctx, row);
@@ -489,6 +491,7 @@ function townspersonCard(ctx: AdminContext, id: string): AdminCard | null {
     },
     ...(row && row.away !== null && roadSection(ctx, row) ? [roadSection(ctx, row)!] : []),
     ...(row ? lifeSections(ctx, row) : []),
+    ...(row ? [lifeOnOnePage(ctx, row)] : []),
     ...(row ? [knowsSection(ctx, row)] : []),
     ...(row ? socialSections(ctx, row) : []),
     ...(row ? choiceSections(ctx, row.id) : []),
@@ -669,6 +672,7 @@ function placeCard(ctx: AdminContext, id: string): AdminCard | null {
     .slice(0, 12);
   const factions = Object.values(realm.factions).filter((f) => !f.dissolved && (f.seat === id || f.branches.includes(id)));
   const trips = awayAndVisiting(ctx, id);
+  const history = placeHistory(ctx, id);
   return {
     ref: `place:${id}`,
     kind: "place",
@@ -704,7 +708,10 @@ function placeCard(ctx: AdminContext, id: string): AdminCard | null {
       // Stages 4–5 (N70): its culture, faith, den, court and cells, residents of other peoples, levy.
       ...placeSocietySections(ctx, id),
       { title: "Lately", rows: events(ctx, { site: id, limit: 15 }).events.map((e): [string, string] => [`Day ${e.day}`, `${e.text}${e.why ? ` (why: ${e.why})` : ""}`]) },
+      // A place's history (N92 A3): founding, heads, its years of note; the charts are drawn under the sections.
+      ...history.sections,
     ],
+    ...(history.charts.length ? { charts: history.charts } : {}),
   };
 }
 
@@ -854,6 +861,15 @@ export function card(ctx: AdminContext, ref: string): AdminCard | null {
       return societyCard(ctx);
     case "stories":
       return storiesCard(ctx);
+    // Reading the world (N92): the chronicle (unfiltered; the route takes filters), the stuck alarms and bounds card, the years in review.
+    case "chronicle":
+      return chronicleCard(ctx);
+    case "alarms":
+      return alarmsCard(ctx);
+    case "years":
+      return yearsCard(ctx);
+    case "followed":
+      return followedCard(ctx, []);
   }
 }
 

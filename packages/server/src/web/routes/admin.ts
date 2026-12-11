@@ -19,6 +19,7 @@ import { chainBack, chainForward } from "../../game/stories/graph.js";
 import { livenessDays } from "../../game/stories/liveness.js";
 import { dramaLog } from "../../game/stories/drama.js";
 import { encodeMbWorld, exportWorld } from "../../store/exchange.js";
+import { causeTree, chronicleCard, followedCard } from "../../admin/chronicle.js";
 
 /**
  * The admin view's routes (N17). `GET /api/admin/*` only: nothing there writes, and any
@@ -164,6 +165,19 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       const ref = (q.get("ref") ?? "").replace(/^e:/, "");
       if (!ctx.store || !ref) return send(res, 404, { error: "No such event." });
       return send(res, 200, { ref, back: chainBack(ctx.store, ref), forward: chainForward(ctx.store, ref), stories: storiesWith(ctx.store, ref).map((x) => x.id) });
+    }
+    // N92: the chronicle with its filters (A1), the followed feed for the pinned refs (A8), an event's cause tree (A4).
+    case "chronicle": {
+      const f = { ...(q.get("kingdom") ? { kingdom: q.get("kingdom")! } : {}), ...(q.get("site") ? { site: q.get("site")! } : {}), ...(q.get("kind") ? { kind: q.get("kind")! } : {}) };
+      const days = num(q.get("days"));
+      const min = num(q.get("minImportance"));
+      return send(res, 200, chronicleCard(ctx, { ...f, ...(days !== undefined ? { days } : {}), ...(min !== undefined ? { minImportance: min } : {}) }));
+    }
+    case "followed":
+      return send(res, 200, followedCard(ctx, (q.get("refs") ?? "").split(",").filter(Boolean)));
+    case "causetree": {
+      const t = causeTree(ctx, q.get("ref") ?? "", Math.min(6, num(q.get("depth")) ?? 4));
+      return t ? send(res, 200, t) : send(res, 404, { error: "No such event." });
     }
     case "knowers": {
       const k = knowersOf(ctx, q.get("ref") ?? "");
