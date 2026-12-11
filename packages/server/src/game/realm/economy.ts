@@ -1,4 +1,5 @@
 import { broken } from "../../balance/break.js";
+import { taxTake } from "../estates/state.js";
 import { knob } from "../../catalog/tuning.js";
 import { gameShare, minedOut, oreYield, timberCost } from "../ecology/model.js";
 import { mineShut } from "../disaster/model.js";
@@ -189,7 +190,8 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
       }
     }
     // Coin: what its people earn comes in (as well as its keeper of the coffers gathers it, N69); the upkeep of its buildings and watch goes out.
-    mint(realm, `s:${s.id}`, income(realm, s, day) * cofferMod(realm, placeInst(s.id)), "the day's earnings", undefined, day);
+    // N97 G1: less where households hide goods from the collector, a farmer takes his cut or a tax revolt simmers.
+    mint(realm, `s:${s.id}`, income(realm, s, day) * cofferMod(realm, placeInst(s.id)) * taxTake(realm, s.id), "the day's earnings", undefined, day);
     sink(realm, `s:${s.id}`, upkeep(s), "upkeep", undefined, day);
     // Prosperity drifts toward its target, 2 points a day at most.
     const target = prosperityTarget(realm, s, day);

@@ -21,6 +21,7 @@ import { backgroundDaily, birthMultiplier, conceptionDaily, famineDaily, LIVES, 
 import { ageFrom, ageGapTooWide, canCourtAt, closeKin, inheritRowTraits, isBirthday } from "./rules.js";
 import { traitsOfRow } from "./traits.js";
 import { CHILD_POVERTY, LIFE, mayCourt } from "../lifecourse/state.js";
+import { dowryAllows } from "../estates/state.js";
 import { childbirthOdds, customName } from "../lifecourse/births.js";
 
 /**
@@ -235,7 +236,7 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     }
 
     // Looking for a match.
-    if (config.content.npcMarriage && !r.spouse && !r.expecting && canCourtAt(r.species, age) && d4 < seekingDaily() && mayCourt(realm, r.id, day)) seekers.push(r.id);
+    if (config.content.npcMarriage && !r.spouse && !r.expecting && canCourtAt(r.species, age) && d4 < seekingDaily() && mayCourt(realm, r.id, day) && dowryAllows(realm, r, day)) seekers.push(r.id);
   }
 
   // ---- 3. Matches ----

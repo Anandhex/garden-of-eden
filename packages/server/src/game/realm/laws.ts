@@ -39,6 +39,9 @@ const LABELS: Record<string, string> = {
   investiture: "The bishops",
   hoarding: "Hoarding",
   wage_cap: "Wages",
+  usury: "Lending",
+  debt_bondage: "Debt",
+  forest_law: "The woods",
 };
 
 /** A faith's name for the state-faith law, or "none". */

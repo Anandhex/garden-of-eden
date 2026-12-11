@@ -597,6 +597,109 @@
                         "benches"
                       ],
                       "additionalProperties": false
+                    },
+                    "estates": {
+                      "type": "object",
+                      "properties": {
+                        "rent": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "tax": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "farmed": {
+                          "type": "boolean"
+                        },
+                        "bailiff": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "evicted": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "enclosed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lender": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "counting": {
+                          "type": "object",
+                          "properties": {
+                            "fallen": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "fallen"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "clerk": {
+                          "type": "boolean"
+                        },
+                        "snares": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "hunt": {
+                          "type": "boolean"
+                        },
+                        "signs": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "funeral": {
+                          "type": "boolean"
+                        },
+                        "scandal": {
+                          "type": "boolean"
+                        },
+                        "charter": {
+                          "type": "string"
+                        },
+                        "revolt": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "rent",
+                        "tax",
+                        "bailiff",
+                        "evicted",
+                        "enclosed",
+                        "snares",
+                        "signs"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

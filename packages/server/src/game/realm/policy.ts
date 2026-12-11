@@ -150,6 +150,25 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ none: () => 1, lowered: () => 0 }),
     words: { none: "taxes as usual", lowered: "taxes are lowered" },
   },
+  // N97: lending at interest (the faith's law on usury), bondage for debt, and whose the woods are.
+  usury: {
+    values: ["banned", "capped", "free"],
+    default: "capped",
+    score: by({ banned: (r) => 0.15 + 0.6 * r.pious, capped: () => 0.45, free: (r) => 0.1 + 0.5 * r.greedy * (1 - r.pious) }),
+    words: { banned: "lending at interest is a sin and forbidden", capped: "interest is capped by law", free: "lenders ask what interest they like" },
+  },
+  debt_bondage: {
+    values: ["forbidden", "allowed"],
+    default: "forbidden",
+    score: by({ forbidden: (r, k) => 0.6 - 0.4 * unfree(k), allowed: (r, k) => 0.1 + 0.4 * r.harsh * unfree(k) + 0.2 * r.greedy }),
+    words: { forbidden: "no one is bound for a debt", allowed: "a debtor who cannot pay may be bound to work it off" },
+  },
+  forest_law: {
+    values: ["common", "royal"],
+    default: "common",
+    score: by({ common: (r) => 0.5 - 0.2 * r.proud, royal: (r) => 0.15 + 0.35 * r.proud + 0.2 * r.harsh }),
+    words: { common: "the woods are open to all", royal: "the woods are the lords' hunting grounds, and poachers are punished" },
+  },
   // N94: a law against hoarding after a bread riot, and wages capped when labour is short (both for a while).
   hoarding: {
     values: ["allowed", "forbidden"],
