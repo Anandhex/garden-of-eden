@@ -99,7 +99,7 @@ export class WorldStore {
   readonly records: RecordStore;
   /** What each person remembers of their own life (N80). */
   readonly book: MemoryBookStore;
-  /** The world's catalog: every kind of thing it knows (N92). */
+  /** The world's catalog: every kind of thing it knows (N95). */
   readonly defs: DefStore;
 
   constructor(file = ":memory:", embedder: Embedder = hashedEmbedder) {

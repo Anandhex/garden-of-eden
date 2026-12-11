@@ -20,7 +20,7 @@ export const CropSchema = z
   })
   .strict();
 
-/** Every crop of the catalog (N92: type "crops"), by id. */
+/** Every crop of the catalog (N95: type "crops"), by id. */
 export function loadCrops(): Record<string, CropDef> {
   return crops();
 }

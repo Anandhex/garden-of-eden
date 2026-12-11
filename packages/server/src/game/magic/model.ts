@@ -25,7 +25,7 @@ const SpellSchema = z.object({
 export type School = z.infer<typeof SchoolSchema>;
 export type Spell = z.infer<typeof SpellSchema>;
 
-// N92: the catalog's "magic" entries (schools, spells), parsed again only when the catalog changes.
+// N95: the catalog's "magic" entries (schools, spells), parsed again only when the catalog changes.
 const load = <T>(id: string, schema: z.ZodType<T>): T => schema.parse(catalogJson("magic", id));
 const SCHOOLS = memoCatalog((): School[] => load("schools", z.object({ schools: z.array(SchoolSchema) })).schools);
 const SPELLS = memoCatalog((): Spell[] => {

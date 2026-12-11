@@ -118,7 +118,7 @@ export const SituationSchema = z.object({
 });
 export type SituationDef = z.infer<typeof SituationSchema>;
 
-/** Every road situation of the catalog (N92: type "situations"), checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
+/** Every road situation of the catalog (N95: type "situations"), checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
 export function loadSituations(): SituationDef[] {
   return situations();
 }

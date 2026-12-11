@@ -60,7 +60,7 @@ export const KindSchema = z
   .strict();
 export type WildKind = z.infer<typeof KindSchema>;
 
-/** Every kind of the catalog (N92: type "wild/kinds"), by id (sorted by id, so the order never depends on the disk). */
+/** Every kind of the catalog (N95: type "wild/kinds"), by id (sorted by id, so the order never depends on the disk). */
 export function roster(): Record<string, WildKind> {
   return kinds();
 }

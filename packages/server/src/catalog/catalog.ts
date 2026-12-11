@@ -2,10 +2,10 @@ import type { DefRow, DefStore } from "../store/defStore.js";
 import { starterPack } from "./pack.js";
 
 /**
- * The living catalog (N92 step 1): every kind of thing the world knows (creatures, peoples, crops, road situations, incidents, games,
+ * The living catalog (N95 step 1): every kind of thing the world knows (creatures, peoples, crops, road situations, incidents, games,
  * templates, tenets, laws, magic, cultures, wild kinds, animal and plant species) as rows of the world's `defs` table, not as files the
  * code reads. A new world's catalog is seeded from the starting pack (catalog/pack.ts); from then on each world's catalog is its own: the
- * director and /admin will add, change and retire kinds while the game runs (N92 steps 4 and 7).
+ * director and /admin will add, change and retire kinds while the game runs (N95 steps 4 and 7).
  *
  * The game's systems read the catalog through `catalogEntries` and `catalogText`, and keep what they parse with `memoCatalog`, which
  * parses again when the catalog's version moves. Until a world's store is bound (`bindCatalog`), the catalog is the starting pack itself:
@@ -89,7 +89,7 @@ class Catalog {
 
   /**
    * Add a kind, or change one: written to the bound store with a line of history. The gate that checks what the director proposes (shape,
-   * budgets, a cause) comes before this (N92 step 4); this only stores.
+   * budgets, a cause) comes before this (N95 step 4); this only stores.
    */
   put(input: { type: string; id: string; data: unknown; origin: DefOrigin; parent?: string | null; cause?: string | null }, day: number, by: string, why: string): Def {
     const old = this.byType.get(input.type)?.get(input.id);

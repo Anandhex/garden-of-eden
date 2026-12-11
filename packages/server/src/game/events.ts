@@ -238,6 +238,12 @@ export const EVENT_KINDS = [
   "feast",
   "hardship",
   "founding-party",
+  // The living economy (N94): a merchant's run sold well, a caravan taken on the road, a merchant gone broke, a bread riot, a theft from need
+  "trade-run",
+  "caravan-raided",
+  "went-broke",
+  "bread-riot",
+  "need-theft",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

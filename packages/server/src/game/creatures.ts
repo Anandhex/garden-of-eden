@@ -175,7 +175,7 @@ export function parseCreature(raw: unknown, source = "creature file"): CreatureT
   return result.data as CreatureTemplate;
 }
 
-/** Every creature template of the catalog (N92: type "creatures"), by id: a fresh copy each call. */
+/** Every creature template of the catalog (N95: type "creatures"), by id: a fresh copy each call. */
 export function loadCreatureTemplates(): Record<string, CreatureTemplate> {
   return Object.fromEntries(
     catalogEntries("creatures").map(({ id, text }) => {

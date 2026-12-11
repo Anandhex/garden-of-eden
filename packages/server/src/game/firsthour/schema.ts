@@ -105,7 +105,7 @@ export const IncidentSchema = z.object({
 });
 export type IncidentDef = z.infer<typeof IncidentSchema>;
 
-/** Every incident of the catalog (N92: the world's `defs`, type "incidents"), checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
+/** Every incident of the catalog (N95: the world's `defs`, type "incidents"), checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
 export function loadIncidents(): IncidentDef[] {
   return incidents();
 }

@@ -9,6 +9,8 @@ import { peekTribes } from "../game/tribes/day.js";
 import { characterAt, characterWords, peekSeasons } from "../game/seasons/day.js";
 import { FEAST_NAMES, nextFeast, peekFeasts, pilgrimsOnRoad } from "../game/feasts/day.js";
 import { seasonOf } from "../game/weather.js";
+import { FOUNDING, foundingsMade, peekFounding } from "../game/founding/day.js";
+import { gangCounts, openWanted, type GangData, type WantedData } from "../game/gangs/day.js";
 
 /**
  * A world that runs itself (N82–N90) on the admin page: the Society card's sections, a person's rows and a place's rows. Read-only: only
@@ -144,6 +146,32 @@ export function livenessSections(ctx: AdminContext): AdminSection[] {
       ...(fs?.last ?? []).filter((f) => f.how !== "full" || f.came > 0 || f.champion).slice(-20).reverse().map((f): Row => [`${FEAST_NAMES[f.kind]} at ${place(f.site)}`, `day ${f.day}: ${f.how}${f.why ? ` (${f.why})` : ""}; ${f.came} came in${f.champion ? `; ${f.champion.name} won ${f.champion.game}` : ""}; ${f.met} met, ${f.quarrels} quarrels; cost ${f.cost}`, `place:${f.site}`]),
     ],
   });
+  // N83 founding parties
+  const fm = foundingsMade(realm);
+  const fs83 = peekFounding(realm);
+  out.push({
+    title: `Founding parties (N83): ${fm.length} founded`,
+    rows: [
+      ["This year", `${fs83?.count ?? 0} of ${FOUNDING.perYear}`],
+      ["Waiting to lead", String(open.filter((d) => d.data.kind === "found" && d.data.step === "leading").length)],
+      ...fm.slice().reverse().map((f): Row => [`${f.name}`, `day ${f.day}: ${f.leaderName} led ${f.went} out of ${place(f.from)} (${f.why})${realm.settlements[f.site]?.abandoned ? "; since given up" : `; now ${realm.settlements[f.site]?.population ?? 0} people`}`, `place:${f.site}`]),
+    ],
+  });
+
+  // N88 gangs and the hunted
+  const gc = gangCounts(store);
+  const gangs = store.records.open<GangData>("gang").sort((a, b) => b.data.heat - a.data.heat || (a.id < b.id ? -1 : 1));
+  const wanted = openWanted(store);
+  out.push({
+    title: `Gangs and the hunted (N88): ${gc.gangs} gangs, ${gc.wanted} wanted`,
+    rows: [
+      ["Gangs", `${gc.gangs} with ${gc.members} members`],
+      ["Wanted", `${gc.wanted} now, ${gc.taken} taken, ${gc.fled} runs from the watch`],
+      ...gangs.slice(0, 20).map((g): Row => [`${g.data.name} of ${place(g.site)}`, `led by ${nameOf(ctx, g.data.leader)}, ${g.data.members.length} strong, ${g.data.turf}; ${g.data.jobs} jobs, heat ${Math.round(g.data.heat * 100)}%, ${g.data.wins}/${g.data.fights} fights won${g.data.from ? `; ran here from ${place(g.data.from)}` : ""}`, refOf(ctx, g.data.leader)]),
+      ...wanted.slice(0, 20).map((w): Row => [`Wanted: ${w.data.name}`, `${w.data.price} copper; at ${place(w.data.at)}, ran ${w.data.fled} time${w.data.fled === 1 ? "" : "s"}; name known in ${w.data.knownAt.length} place${w.data.knownAt.length === 1 ? "" : "s"}`, refOf(ctx, w.data.who)]),
+    ],
+  });
+
   return out;
 }
 
@@ -157,6 +185,10 @@ export function livenessPersonRows(ctx: AdminContext, row: PersonRow): Row[] {
     rows.push(["Rival (N90)", `${nameOf(ctx, other)}: ${r.data.why}; heat ${Math.round(r.data.heat * 100)}%${r.data.acts.length ? `; last: ${r.data.acts.at(-1)!.what}` : ""}`, refOf(ctx, other)]);
   }
   const d = dreamOf(store, row.id);
+  const g = store.records.open<GangData>("gang").find((x) => x.data.members.includes(row.id));
+  if (g) rows.push(["Gang (N88)", `${g.data.name}${g.data.leader === row.id ? ", its leader" : ""}, ${g.data.turf} of ${ctx.world().realm?.settlements[g.site ?? ""]?.name ?? g.site}`]);
+  const w = store.records.get<WantedData>(`wanted:${row.id}`);
+  if (w && w.ended === null) rows.push(["Wanted (N88)", `${w.data.price} copper on their head; ran ${w.data.fled} time${w.data.fled === 1 ? "" : "s"}`]);
   if (d) rows.push(["Dream (N82)", `${d.data.kind === "found" ? DREAM_WORDS.found : `${DREAM_WORDS[d.data.kind]} ${d.data.targetName}`} (${d.data.why}); ${d.data.step}, since day ${d.since}`]);
   return rows;
 }
@@ -170,5 +202,9 @@ export function livenessPlaceRows(ctx: AdminContext, site: string): Row[] {
   if (rv.length) rows.push(["Rivalries (N90)", rv.map((r) => `${nameOf(ctx, r.a)} and ${nameOf(ctx, r.b)} (${Math.round(r.data.heat * 100)}%)`).join("; ")]);
   const dr = store.records.openAt<DreamData>("dream", site);
   if (dr.length) rows.push(["Dreamers (N82)", dr.map((d) => `${nameOf(ctx, d.a)} (${d.data.kind})`).join(", ")]);
+  const gs = store.records.openAt<GangData>("gang", site);
+  if (gs.length) rows.push(["Gangs (N88)", gs.map((g) => `${g.data.name} (${g.data.members.length}, ${g.data.turf})`).join("; ")]);
+  const s = ctx.world().realm?.settlements[site];
+  if (s?.founded?.by) rows.push(["Founded by a party (N83)", `${nameOf(ctx, s.founded.by)}, day ${s.founded.day}, ${s.founded.how}`, refOf(ctx, s.founded.by)]);
   return rows;
 }

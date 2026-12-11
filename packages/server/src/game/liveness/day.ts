@@ -9,6 +9,8 @@ import { reportsDay } from "../reports/day.js";
 import { tribesDay } from "../tribes/day.js";
 import { seasonsDay } from "../seasons/day.js";
 import { feastsDay } from "../feasts/day.js";
+import { foundingDay } from "../founding/day.js";
+import { gangsDay } from "../gangs/day.js";
 
 /**
  * A world that runs itself (N82–N90), the realm's day, run by society/day.ts after the wild, outbreaks, disasters and exploration and before
@@ -26,5 +28,8 @@ export function livenessDay(realm: Realm, day: number, opts: { store?: WorldStor
   if (!store) return;
   if (on.rivals) timed("liveness.rivals", () => rivalsDay(realm, store, day));
   if (on.dreams) timed("liveness.dreams", () => dreamsDay(realm, store, day));
+  // Dreamers whose party is ready found new places (N83); gangs, the watch and the hunted (N88).
+  if (on.founding && on.dreams && on.wild) timed("liveness.founding", () => foundingDay(realm, store, day));
+  if (on.gangs && on.underworld) timed("liveness.gangs", () => gangsDay(realm, store, day));
   if (on.inspire && on.legends) timed("liveness.inspire", () => inspireDay(realm, store, day));
 }

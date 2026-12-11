@@ -31,7 +31,7 @@ export const FactionSchema = z
   .strict();
 export type Faction = z.infer<typeof FactionSchema>;
 
-/** Every faction kind of the catalog (N92: type "factions/kinds"), by id (made again only when the catalog changes). */
+/** Every faction kind of the catalog (N95: type "factions/kinds"), by id (made again only when the catalog changes). */
 export function loadFactions(): Record<string, Faction> {
   return factionKinds();
 }

@@ -1,6 +1,7 @@
 import { moodLineHere } from "../game/mood/model.js";
 import { careLineHere } from "../game/upkeep/model.js";
 import { sicknessLineHere } from "../game/epidemic/model.js";
+import { tradeLineHere } from "../game/trade/talk.js";
 import { formatTime } from "../game/clock.js";
 import { describeFamily, FAMILY_TALK, familyPresent } from "../game/family.js";
 import { describeQuestsForNpc, findQuest, isQuestTalk } from "../game/quests.js";
@@ -200,6 +201,8 @@ function buildSituation(
     careLineHere(world),
     // A sickness in the place (N61): what folk say of it.
     sicknessLineHere(world),
+    // Prices in the market (N94): bread dear, a riot, a panic, the pay.
+    tradeLineHere(world),
     news.length > 0 ? `Recent news: ${news.join(" ")}` : null,
     ...lore,
     // Someone dead was named: what this NPC believes (N13.0). Only when the talk is about them.

@@ -59,7 +59,7 @@ function read<T>(file: string, schema: z.ZodType<T>): T[] {
   return r.data;
 }
 
-/** Every pool of the catalog (N92: type "templates/depth"), checked: unknown items and dilemma shapes fail here, not in play. */
+/** Every pool of the catalog (N95: type "templates/depth"), checked: unknown items and dilemma shapes fail here, not in play. */
 export function loadPools(): Pools {
   return POOLS();
 }

@@ -28,7 +28,7 @@ const DataSchema = z.object({
   franchise: z.record(z.string(), z.number()),
 });
 const DATA = memoCatalog(() => DataSchema.parse(catalogJson("rule", "forms")));
-/** The forms of rule (N92: catalog entry rule/forms). */
+/** The forms of rule (N95: catalog entry rule/forms). */
 export function formData(): z.infer<typeof DataSchema> {
   return DATA();
 }

@@ -1,6 +1,6 @@
-# N92: a living catalog in the database
+# N95: a living catalog in the database
 
-Asked by Anand on 2026-12-11; plan approved the same day (SQLite, new kinds go live within budgets with undo in /admin, the realm move starts a new world). The full plan, with the reasoning, is the Claude Doc "N92 plan: a living catalog in the database".
+Asked by Anand on 2026-12-11; plan approved the same day (SQLite, new kinds go live within budgets with undo in /admin, the realm move starts a new world). The full plan, with the reasoning, is the Claude Doc "N95 plan: a living catalog in the database".
 
 **The ask.** No world data in files or fixed constants. Everything (map, places, people, creatures, traits, emotions, catalogs, tuning) lives in the database, so the director can change it while the game runs and can invent kinds that never existed: new emotions, traits, creatures and beings, born from a person or from what happened in the world.
 

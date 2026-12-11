@@ -95,7 +95,7 @@ export function parseSpecies(entries: { animals: Entries; plants: Entries }): Sp
 
 const BOOK = memoCatalog((): SpeciesBook => parseSpecies({ animals: catalogEntries("species/animals"), plants: catalogEntries("species/plants") }));
 
-/** Every species of the catalog (N92: types "species/animals" and "species/plants"), parsed again only when the catalog changes. */
+/** Every species of the catalog (N95: types "species/animals" and "species/plants"), parsed again only when the catalog changes. */
 export function loadSpecies(): SpeciesBook {
   return BOOK();
 }

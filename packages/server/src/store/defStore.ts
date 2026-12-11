@@ -2,7 +2,7 @@ import type { DatabaseSync, StatementSync } from "node:sqlite";
 import { starterPack } from "../catalog/pack.js";
 
 /**
- * The world's catalog in the database (N92 step 1): `defs`, one row per kind of thing (creature, people, crop, situation...), and
+ * The world's catalog in the database (N95 step 1): `defs`, one row per kind of thing (creature, people, crop, situation...), and
  * `def_history`, one row per change to one, so any change can be undone. catalog/catalog.ts reads and writes it.
  */
 export interface DefRow {

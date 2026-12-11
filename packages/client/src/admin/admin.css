@@ -171,3 +171,11 @@ ul.list .muted { font-size: 13px; }
 .steer-fields textarea { grid-column: 1 / -1; min-height: 44px; }
 .steer-fields label:has(textarea) { grid-column: 1 / -1; }
 .small.bad { color: var(--bad); }
+
+/* Reading the world (N92): charts on a place's card, cause trees, the chronicle's filters, the heat toggle. */
+.charts { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+.chart { margin: 0; }
+.chart figcaption { font-size: 0.85rem; font-weight: 600; }
+ul.cause-tree { margin: 0.2rem 0 0.2rem 1rem; padding-left: 0.6rem; border-left: 1px dashed #bbb; list-style: none; font-size: 0.9rem; }
+.filters { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.heat-toggle { display: block; margin: 0.3rem 0; font-size: 0.9rem; }

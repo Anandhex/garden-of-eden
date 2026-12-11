@@ -1,3 +1,4 @@
+import { cartsOnRoads } from "../game/trade/view.js";
 import { TILES_PER_UNIT } from "@garden-of-eden/shared";
 import { CELL_TILES } from "../game/wild/cells.js";
 import type { AdminClock, AdminMapLayer, AdminOverview, ClassCounts } from "@garden-of-eden/shared";
@@ -11,6 +12,7 @@ import type { Party, Realm } from "../game/realm/types.js";
 import { describeRealm, realmView } from "../game/realm/view.js";
 import type { AdminContext } from "./context.js";
 import { classCounts } from "./folk.js";
+import { heatLayer } from "./chronicle.js";
 
 /** Settlements whose class counts are worked out per request: a capital's roster is thousands of people. */
 const CLASSES_PER_REQUEST = 3;
@@ -59,6 +61,8 @@ export function mapLayer(realm: Realm, minute = (realm.day - 1) * 1440): AdminMa
     const t = c.target ? realm.settlements[c.target] : undefined;
     return [{ id: a.id, name: `${a.id.split(":").slice(2).join(":")} (${a.side} in ${a.war})${t ? `, bound for ${t.name}` : ""}${c.siege ? `, besieging ${realm.settlements[c.siege.site]?.name ?? c.siege.site}` : ""}`, x: c.pos.x, y: c.pos.y, ...(t ? { target: { ...t.pos } } : {}), siege: !!c.siege }];
   });
+  // Loads on the roads (N94): carts, caravans, harvest hands, wrecks.
+  for (const c of cartsOnRoads(realm)) caravans.push({ from: c.from, to: c.to, x: c.x, y: c.y, kind: c.kind as (typeof caravans)[number]["kind"], size: c.size });
   return { packs, fronts, caravans, armies, missing: [] };
 }
 
@@ -89,7 +93,8 @@ export function overview(ctx: AdminContext): AdminOverview {
   return {
     clock,
     realm: realmView(realm, { sworn: ctx.store?.people.swornByFaction() }),
-    layer: mapLayer(realm, (world.day - 1) * 1440 + world.hour * 60 + (world.minute ?? 0)),
+    // Liveness by place (N92 A9): the map's heat layer.
+    layer: { ...mapLayer(realm, (world.day - 1) * 1440 + world.hour * 60 + (world.minute ?? 0)), heat: heatLayer(ctx) },
     totals: {
       kingdoms: Object.keys(realm.kingdoms).length,
       settlements: settlements.length,

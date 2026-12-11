@@ -18,7 +18,7 @@ const CRIMES = memoCatalog((): Record<string, CrimeDef> => {
   const raw = catalogJson("law", "crimes") as { crimes: unknown[] };
   return Object.fromEntries(raw.crimes.map((c) => CrimeSchema.parse(c)).map((c) => [c.id, c]));
 });
-/** The crimes the catalog knows (N92: entry law/crimes). */
+/** The crimes the catalog knows (N95: entry law/crimes). */
 export function crimes(): Record<string, CrimeDef> {
   return CRIMES();
 }

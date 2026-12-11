@@ -351,7 +351,7 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
       CREATE INDEX IF NOT EXISTS life_memories_who ON life_memories(who, day);
     `);
   },
-  // 22: N92's living catalog (store/defStore.ts, catalog/catalog.ts). `defs` every kind of thing the world knows (a creature, a people, a
+  // 22: N95's living catalog (store/defStore.ts, catalog/catalog.ts). `defs` every kind of thing the world knows (a creature, a people, a
   // crop, a road situation...), seeded from the starting pack (src/data) and changed as the world runs; `def_history` every change to one.
   // Neither is a table of the export or the hash yet: every world's catalog is the starting pack until the director can change it (step 4).
   (db) => {

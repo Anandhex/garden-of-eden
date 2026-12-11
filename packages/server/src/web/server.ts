@@ -208,7 +208,7 @@ const TALK_HOLD_MINUTES = 15;
 const llm = makeProvider();
 // The long-term store (SQLite): every event, summaries for recall by meaning, the director's log.
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
-// N92: the world's catalog (every kind of creature, people, crop...) is its database's `defs`, seeded from the starting pack.
+// N95: the world's catalog (every kind of creature, people, crop...) is its database's `defs`, seeded from the starting pack.
 bindCatalog(store.defs);
 const creatureTemplates = loadCreatureTemplates();
 let world: SavedWorld;

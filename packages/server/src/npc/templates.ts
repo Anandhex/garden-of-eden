@@ -103,7 +103,7 @@ export interface Where {
 }
 export const SOMEWHERE: Where = { place: "the village", kind: "village" };
 
-/** Every NPC template of the catalog (N92: type "templates"), checked: a fresh copy each call. Throws on the first bad one, naming it. */
+/** Every NPC template of the catalog (N95: type "templates"), checked: a fresh copy each call. Throws on the first bad one, naming it. */
 export function loadTemplates(): Record<string, NpcTemplate> {
   const out: Record<string, NpcTemplate> = {};
   for (const { id, text } of catalogEntries("templates")) {

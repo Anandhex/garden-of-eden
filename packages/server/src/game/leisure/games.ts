@@ -33,7 +33,7 @@ export const GameSchema = z.object({
 });
 export type GameDef = z.infer<typeof GameSchema>;
 
-/** Every game of the catalog (N92: type "games"), checked (`npm run check-npcs` runs this too). */
+/** Every game of the catalog (N95: type "games"), checked (`npm run check-npcs` runs this too). */
 export function loadGames(): GameDef[] {
   return games();
 }
