@@ -74,6 +74,27 @@ export const LocaleSchema = z.object({
       watch: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * A world that runs itself (N82–N90), for the view to draw: today's feast (bunting, and a maypole, sheaves or a bonfire by its kind),
+   * this season's character here, gangs working the place (daubed marks) and wanted names posted (a notice board), a panic at reports of
+   * a band, rivals and dreamers living here, the founder of a hamlet a party founded, a warlord's host bound here, a relic lying here,
+   * and pilgrims away from here on the road.
+   */
+  life: z
+    .object({
+      feast: z.object({ kind: z.string(), how: z.string(), champion: z.string().optional() }).optional(),
+      year: z.string().optional(),
+      gangs: z.number().int().optional(),
+      wanted: z.number().int().optional(),
+      panic: z.boolean().optional(),
+      rivals: z.number().int().optional(),
+      dreamers: z.number().int().optional(),
+      founder: z.string().optional(),
+      warlord: z.string().optional(),
+      relic: z.string().optional(),
+      pilgrims: z.number().int().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

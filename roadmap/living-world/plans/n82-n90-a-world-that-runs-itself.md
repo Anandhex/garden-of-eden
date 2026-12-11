@@ -109,3 +109,11 @@
 4. **N88, N83:** gangs and the hunted, parties that found new places.
 
 Then the roadmap rows, the plans README and /admin coverage. No local tests are run (the rule of 2026-12-10): each PR is merged and CI on main decides what to fix.
+
+## Built (2026-12-11)
+
+All nine are built and merged: part 1 (N90, N82, N89) PR 68; part 2 (N85, N84) PR 70; part 3 (N86, N87) PR 73; part 4 (N88, N83) PR 78; CI fixes PR 75; the view in the next PR. Each has a switch in `config.society` and a section on /admin.
+
+**In the 2.5D three.js view** (`client/src/adapter/web/iso/life.ts`, from `map.locale.life`): feast-day bunting with a maypole, sheaves or a bonfire; a notice board with a sheet per wanted name; red daubs where gangs work; braziers in a panic; a black banner outside a place a warlord's host is bound for; a cairn where a relic lies; a standing stone in a hamlet a party founded. The weather years already show through the shared weather.
+
+**Still to draw:** rivals and dreamers (in `life` as counts, best drawn as marks over people when people carry them), pilgrims on the road (a count per place now; a walking band on the road map would need them as travellers), a tribe's camps and moves on the world map, the champion of a feast's game (a wreath on them), a party walking out to found a place, a wanted leader running by road. Also not built: outcasts founding free places, and a bounty job on the N42 board for the wanted.
