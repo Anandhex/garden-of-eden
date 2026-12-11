@@ -115,7 +115,11 @@ const GAMES = ["wrestling", "the footrace", "the archery butts", "the tug of war
 export function feastsDay(realm: Realm, store: WorldStore | undefined, day: number): void {
   const st = feastsOf(realm);
   const kind = feastOn(day);
-  if (kind) for (const s of livedIn(realm)) if (s.population >= 20) feast(realm, store, st, s, kind, day);
+  // The last feast day's record for every place that kept it (one feast at a time, so the list is one per place).
+  if (kind) {
+    st.last = [];
+    for (const s of livedIn(realm)) if (s.population >= 20) feast(realm, store, st, s, kind, day);
+  }
   if (seasonOf(day) === "spring" && seasonDay(day, config.daysPerYear) === Math.ceil(seasonDays() / 2)) pilgrimsSetOut(realm, store, st, day);
   for (const p of st.pilgrims) if (p.back === day) pilgrimsHome(realm, store, p, day);
   st.pilgrims = st.pilgrims.filter((p) => day - p.back < 30);
@@ -134,7 +138,6 @@ function feast(realm: Realm, store: WorldStore | undefined, st: FeastsState, s: 
     if (store) withPeople(realm, store, s, kind, rec, day);
   }
   st.last.push(rec);
-  capList(st.last, FEASTS.kept * 3);
   tally(realm, `feasts_${rec.how}`);
   if (rec.how === "full" && (s.kind === "city" || s.kind === "capital")) realmNews(realm, day, s.id, "festival", `${s.name} kept ${FEAST_NAMES[kind]}${rec.came ? `, and ${rec.came} came in from round about` : ""}${rec.champion ? `; ${rec.champion.name} won ${rec.champion.game}` : ""}.`, 2, [s.name]);
 }

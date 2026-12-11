@@ -138,7 +138,7 @@ function cold(realm: Realm, store: WorldStore | undefined, s: Settlement, rec: S
       if (!c || c.region !== s.id || h.n < SEASONS_N86.herdMin) continue;
       const k = Math.max(1, Math.floor(h.n * SEASONS_N86.herdLoss));
       h.n -= k;
-      note(w, { day, ref: h.id, kind: h.kind, n: -k, how: "died in the hard winter", by: "the cold" });
+      note(w, { day, ref: h.id, kind: h.kind, n: -k, how: "died in the hard winter" });
       if (rec) rec.herdLost += k;
     }
   }

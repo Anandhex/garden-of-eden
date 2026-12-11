@@ -628,7 +628,10 @@ function routeBetween(from: { x: number; y: number }, to: { x: number; y: number
  * Turn a whole frame into what changed since `sent` (and remember it). A new map is sent whole. Actors that only
  * moved go as `move` entries, with a route round walls when they went more than a step.
  */
-export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: number) => boolean): { frame: Frame; whole: boolean; empty: boolean } {
+/** Bytes of actors sent whole in one frame, beyond the player and the people one talks to (the rest come next frame). */
+export const WHOLE_ACTOR_BYTES = 4500;
+
+export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: number) => boolean): { frame: Frame; whole: boolean; empty: boolean; held: number } {
   const whole = sent.map !== full.map.id;
   if (whole) sent.reset();
   sent.map = full.map.id;
@@ -638,13 +641,30 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const routes: NonNullable<Frame["actors"]["routes"]> = [];
   const seen = new Set<string>();
   let budget = 4000;
+  // Actors sent whole in one frame stay under a byte budget (a step into a busy street, a bell that turns a crowd):
+  // the player and the people one talks to always go, the rest past the budget wait for the next frame, which
+  // sends them because the client still has their old look.
+  let room = WHOLE_ACTOR_BYTES;
+  let held = 0;
   for (const a of full.actors.upsert) {
     seen.add(a.id);
     const { x, y, route: _r, ...rest } = a;
     const json = JSON.stringify(rest);
     const old = sent.actors.get(a.id);
-    if (!old || old.json !== json) upsert.push(a);
-    else if (old.x !== x || old.y !== y) {
+    if (!old || old.json !== json) {
+      const must = whole || a.kind === "player" || a.kind === "npc" || a.kind === "companion";
+      if (!must && room - json.length < 0) {
+        // Not this frame: an actor the client already has just moves; a new one comes in next frame.
+        if (old && (old.x !== x || old.y !== y)) {
+          move.push([a.id, x, y]);
+          sent.actors.set(a.id, { json: old.json, x, y });
+        }
+        held++;
+        continue;
+      }
+      room -= json.length + 16;
+      upsert.push(a);
+    } else if (old.x !== x || old.y !== y) {
       // NPCs and beasts get a route round walls; townsfolk and travellers move a tile or two and are drawn straight.
       const route = a.kind === "npc" || a.kind === "companion" || a.kind === "creature" ? routeBetween(old, a, solid, Math.min(800, budget)) : undefined;
       budget -= 200;
@@ -691,5 +711,5 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;
-  return { frame, whole, empty };
+  return { frame, whole, empty, held };
 }
