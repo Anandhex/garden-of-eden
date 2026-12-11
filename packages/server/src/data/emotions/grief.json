@@ -1,0 +1,14 @@
+{
+  "id": "grief",
+  "name": "grief",
+  "valence": -1,
+  "fade": {
+    "base": 0.1,
+    "forgiveness": 0.4
+  },
+  "mood": "sad",
+  "moodFrom": 0,
+  "how": "You're grieving",
+  "colour": "#5a6a9a",
+  "parts": {}
+}

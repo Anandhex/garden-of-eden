@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { EMOTION_KINDS } from "../emotions.js";
+import { isEmotionKind } from "../emotions.js";
+
+/** N95 step 3: any kind of emotion the world knows (the catalog's), not a fixed list. */
+const emotionKind = z.string().refine(isEmotionKind, { message: "not a kind of emotion this world knows" });
 import { MOODS } from "../types.js";
 import { TRAITS } from "../traits.js";
 
@@ -25,7 +28,7 @@ const words = z.array(z.string().min(1).max(40)).min(1).max(5);
 
 export const ChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("opinion"), about: z.string().min(1).max(60), axis: z.enum(OPINION_AXES), delta: z.number(), ...reasons }),
-  z.object({ kind: z.literal("emotion"), emotion: z.enum(EMOTION_KINDS), strength: z.number().min(0.1).max(3), about: z.string().min(1).max(100), ...reasons }),
+  z.object({ kind: z.literal("emotion"), emotion: emotionKind, strength: z.number().min(0.1).max(3), about: z.string().min(1).max(100), ...reasons }),
   z.object({ kind: z.literal("goal-add"), goal: z.enum(GOAL_KINDS), target: z.string().max(60).optional(), words: z.string().min(1).max(200), ...reasons }),
   z.object({ kind: z.literal("goal-drop"), goal: z.string().min(1).max(60), ...reasons }),
   z.object({ kind: z.literal("grudge"), against: z.string().min(1).max(60), ...reasons }),
@@ -61,7 +64,7 @@ export const ModelChangeSchema = z.object({
   about: z.string().optional(),
   axis: z.enum(OPINION_AXES).optional(),
   delta: z.number().optional(),
-  emotion: z.enum(EMOTION_KINDS).optional(),
+  emotion: emotionKind.optional(),
   strength: z.number().optional(),
   goal: z.string().optional(),
   target: z.string().optional(),

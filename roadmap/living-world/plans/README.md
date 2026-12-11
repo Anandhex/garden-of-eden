@@ -82,7 +82,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N79 | [A full and tracked wild](n79-a-full-and-tracked-wild.md) | N13.6, N28, N54, N55, N60, N61, N63 | planned 2026-12-10, waiting for go-ahead |
 | N82–N90 | [A world that runs itself](n82-n90-a-world-that-runs-itself.md): dreams, founding parties, reports, tribes and warlords, weather years, feasts and pilgrimages, gangs, legends that move people, rivalries | N47, N48, N63, N79, N80, N81 | built 2026-12-11 (PRs 68, 70, 73, 78; view in the 2.5D three.js view) |
 | N91 | [Places that build their defences and grow](n91-places-that-build-and-grow.md) | N13.2, N71, N73, N79 | built 2026-12-10 |
-| N95 | [A living catalog in the database](n95-a-living-catalog.md) | N18, N23, N12, N28 | approved 2026-12-11; steps 1–2 built |
+| N95 | [A living catalog in the database](n95-a-living-catalog.md) | N18, N23, N12, N28 | approved 2026-12-11; steps 1–3 built |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

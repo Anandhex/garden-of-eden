@@ -1,0 +1,14 @@
+{
+  "id": "resentment",
+  "name": "resentment",
+  "valence": -1,
+  "fade": {
+    "base": 0.1,
+    "forgiveness": 0.4
+  },
+  "mood": "annoyed",
+  "moodFrom": 0,
+  "how": "You still resent",
+  "colour": "#b04030",
+  "parts": {}
+}

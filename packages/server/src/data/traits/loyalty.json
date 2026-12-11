@@ -1,0 +1,9 @@
+{
+  "id": "loyalty",
+  "name": "loyalty",
+  "core": true,
+  "low": "fickle",
+  "high": "loyal",
+  "about": "How fast they stand by their own.",
+  "parts": {}
+}

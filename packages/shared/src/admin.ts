@@ -371,7 +371,8 @@ export interface AdminSteerRequest {
   days?: number;
   /** feel */
   mood?: (typeof ADMIN_STEER_MOODS)[number];
-  emotion?: (typeof ADMIN_STEER_EMOTIONS)[number];
+  /** One of ADMIN_STEER_EMOTIONS, or any other kind of emotion the world has come to know (N95). */
+  emotion?: string;
   /** feel: 0..1 (default 0.6). */
   strength?: number;
   /** regard: which feeling toward the player, and by how much (-50..50). */

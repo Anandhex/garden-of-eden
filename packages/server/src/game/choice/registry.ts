@@ -29,7 +29,7 @@ export function menuFor(ctx: ChoiceCtx, actions: readonly ActionDef[] = ACTIONS)
     if (def.who !== "both" && def.who !== (ctx.kind === "talker" ? "talker" : "townsfolk")) return;
     if (!allowed(def, ctx)) return;
     for (const o of def.available(ctx)) {
-      const s = withFaith(ctx, def.id, guarded(def, ctx, o, def.score(ctx, o)));
+      const s = withPulls(ctx, def.id, withFaith(ctx, def.id, guarded(def, ctx, o, def.score(ctx, o))));
       out.push({ ...o, ...s, at });
     }
   });
@@ -44,6 +44,20 @@ function withFaith(ctx: ChoiceCtx, action: string, s: Scored): Scored {
   if (parts.length === 0) return s;
   const add = parts.map(([t, v]) => [`faith: ${t}`, v * ctx.faith!.devotion] as [string, number]);
   return { score: s.score + add.reduce((a, [, v]) => a + v, 0), parts: [...s.parts, ...add] };
+}
+
+/**
+ * The open kinds a person carries weigh on what they do (N95 step 3): each trait or felt feeling's part for this action (its catalog
+ * entry's `parts`), times its strength, never more than ±0.6 in all. Nothing for a person who carries none.
+ */
+export function withPulls(ctx: ChoiceCtx, action: string, s: Scored): Scored {
+  if (!ctx.pulls?.length) return s;
+  const add = ctx.pulls.map((p) => [p.label, (p.parts[action] ?? 0) * p.amount] as [string, number]).filter(([, v]) => v !== 0);
+  if (add.length === 0) return s;
+  const total = add.reduce((a, [, v]) => a + v, 0);
+  const scale = Math.abs(total) > 0.6 ? 0.6 / Math.abs(total) : 1;
+  const parts = add.map(([l, v]) => [l, v * scale] as [string, number]);
+  return { score: s.score + total * scale, parts: [...s.parts, ...parts] };
 }
 
 /** Is this option what their schedule already had them doing? */

@@ -1,0 +1,9 @@
+{
+  "id": "forgiveness",
+  "name": "forgiveness",
+  "core": true,
+  "low": "grudging",
+  "high": "forgiving",
+  "about": "How soon they let a wrong go.",
+  "parts": {}
+}

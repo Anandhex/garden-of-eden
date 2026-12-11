@@ -1,0 +1,14 @@
+{
+  "id": "embarrassment",
+  "name": "embarrassment",
+  "valence": -1,
+  "fade": {
+    "base": 0.1,
+    "forgiveness": 0.4
+  },
+  "mood": "annoyed",
+  "moodFrom": 0,
+  "how": "You're still embarrassed about",
+  "colour": "#d08080",
+  "parts": {}
+}

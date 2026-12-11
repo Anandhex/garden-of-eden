@@ -112,6 +112,8 @@ import { OFFERED_SERVICES } from "../game/services.js";
 import { Town } from "../game/town.js";
 import { WorldStore } from "../game/db.js";
 import { bindCatalog } from "../catalog/catalog.js";
+import { emotionDef } from "../catalog/kinds.js";
+import { feelingsOfRow, ROW_FELT } from "../game/people/kinds.js";
 import { bindTuning, setTuning, type TuneRequest } from "../catalog/tuning.js";
 import { pickEmbedder } from "../game/embeddings.js";
 import { OllamaEmbedder } from "../llm/ollama.js";
@@ -2294,6 +2296,19 @@ const viewHost: ViewHost = {
   cultureStyle: () => (world.realm ? cultureAt(world.realm, town.site())?.template ?? null : null),
   locale: () => localeOf(world.realm, town.site(), store),
   townSpecies: () => world.realm?.settlements[town.site()]?.species ?? null,
+  // N95: the strongest felt feeling, for its mark over the head: a talker's lasting emotions, or a townsperson's row.
+  feelingOf: (id) => {
+    const a = agents[id];
+    if (a) {
+      const e = strongestEmotion(a.state);
+      const d = e ? emotionDef(e.kind) : undefined;
+      return d ? { kind: d.id, colour: d.colour } : null;
+    }
+    const row = town.store?.people.get(id);
+    const f = row ? feelingsOfRow(row, world.day)[0] : undefined;
+    const d = f && f.now >= ROW_FELT ? emotionDef(f.k) : undefined;
+    return d ? { kind: d.id, colour: d.colour } : null;
+  },
   lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[town.site()]?.species ?? "human", world.realm?.day ?? 0, town.site(), name),
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {
