@@ -61,7 +61,7 @@ export function mapLayer(realm: Realm, minute = (realm.day - 1) * 1440): AdminMa
     return [{ id: a.id, name: `${a.id.split(":").slice(2).join(":")} (${a.side} in ${a.war})${t ? `, bound for ${t.name}` : ""}${c.siege ? `, besieging ${realm.settlements[c.siege.site]?.name ?? c.siege.site}` : ""}`, x: c.pos.x, y: c.pos.y, ...(t ? { target: { ...t.pos } } : {}), siege: !!c.siege }];
   });
   // Loads on the roads (N94): carts, caravans, harvest hands, wrecks.
-  for (const c of cartsOnRoads(realm)) caravans.push({ from: c.from, to: c.to, x: c.x, y: c.y, kind: c.kind, size: c.size });
+  for (const c of cartsOnRoads(realm)) caravans.push({ from: c.from, to: c.to, x: c.x, y: c.y, kind: c.kind as (typeof caravans)[number]["kind"], size: c.size });
   return { packs, fronts, caravans, armies, missing: [] };
 }
 
