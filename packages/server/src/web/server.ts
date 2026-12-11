@@ -110,6 +110,7 @@ import { strongestEmotion } from "../npc/emotions.js";
 import { OFFERED_SERVICES } from "../game/services.js";
 import { Town } from "../game/town.js";
 import { WorldStore } from "../game/db.js";
+import { bindCatalog } from "../catalog/catalog.js";
 import { pickEmbedder } from "../game/embeddings.js";
 import { OllamaEmbedder } from "../llm/ollama.js";
 import { forage, playerCraft } from "../game/gathering.js";
@@ -204,10 +205,12 @@ const fallen: Record<string, Pos> = {};
 let lastTalk: { id: string; minute: number } | null = null;
 const TALK_HOLD_MINUTES = 15;
 
-const creatureTemplates = loadCreatureTemplates();
 const llm = makeProvider();
 // The long-term store (SQLite): every event, summaries for recall by meaning, the director's log.
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
+// N95: the world's catalog (every kind of creature, people, crop...) is its database's `defs`, seeded from the starting pack.
+bindCatalog(store.defs);
+const creatureTemplates = loadCreatureTemplates();
 let world: SavedWorld;
 let agents: Record<string, NpcAgent>;
 let town: Town;

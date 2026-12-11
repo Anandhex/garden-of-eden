@@ -155,7 +155,7 @@ describe("N13.2 prosperity, building and moving", () => {
     delete v.works;
     economyDay(r, 2, seededRng(3));
     expect(v.kind).toBe("village");
-    expect(v.works?.waiting).toBeDefined();
+    expect((v.works as { waiting?: unknown } | undefined)?.waiting).toBeDefined();
     v.buildings.market = 1;
     v.works = { fear: 0, palisade: 100, ring: 500 };
     economyDay(r, 2, seededRng(3));

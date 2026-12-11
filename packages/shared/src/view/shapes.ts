@@ -56,6 +56,25 @@ export const LocaleSchema = z.object({
     })
     .optional(),
   /**
+   * The place's market (N94): each good's price in copper and against its usual (1), its mill (water or wind, the lord's or not), how
+   * stacked the stalls are (0..1), carts coming in and going out (a wrecked one after a raid), the shop fronts boarded up (building
+   * indexes), a hand's wage a day, and a bread riot, a panic at the market, hoarding or more watchmen about.
+   */
+  trade: z
+    .object({
+      prices: z.array(z.object({ good: z.string(), price: z.number(), factor: z.number() })),
+      mill: z.object({ kind: z.enum(["water", "wind"]), lord: z.boolean() }).optional(),
+      stalls: z.number(),
+      carts: z.array(z.object({ dir: z.enum(["in", "out"]), good: z.string(), units: z.number(), guards: z.number(), kind: z.string(), wrecked: z.boolean().optional() })),
+      boarded: z.array(z.number()),
+      wage: z.number(),
+      riot: z.boolean().optional(),
+      panic: z.boolean().optional(),
+      hoard: z.boolean().optional(),
+      watch: z.boolean().optional(),
+    })
+    .optional(),
+  /**
    * What the place has built and is building (N95): its building sites (what, who for, how far along 0..1, the scaffolding stage 0..3, its
    * hands, why it is stopped), the works that stand (well, drain, bath, cistern, mill, tower, butts, manor, keep, hall, bell), a fouled
    * well, its houses' ruins, shacks outside the gate and fallen houses, its market (charter, market day today, a fair), the bell ringing,

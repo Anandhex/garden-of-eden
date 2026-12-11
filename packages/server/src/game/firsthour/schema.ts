@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 
 /**
  * The first hour's opening incidents (N39 decision 2): data in data/incidents/*.json, in the road situations' shape (actors, text,
@@ -105,15 +105,16 @@ export const IncidentSchema = z.object({
 });
 export type IncidentDef = z.infer<typeof IncidentSchema>;
 
-const DIR = new URL("../../data/incidents/", import.meta.url);
-let loaded: IncidentDef[] | null = null;
+/** Every incident of the catalog (N95: the world's `defs`, type "incidents"), checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
+export function loadIncidents(): IncidentDef[] {
+  return incidents();
+}
 
-/** Every incident file, checked (`npm run check-npcs` runs this too). Throws on the first bad one, naming it. */
-export function loadIncidents(dir: URL = DIR): IncidentDef[] {
-  if (loaded && dir === DIR) return loaded;
+const incidents = memoCatalog((): IncidentDef[] => {
   const out: IncidentDef[] = [];
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-    const r = IncidentSchema.safeParse(JSON.parse(readFileSync(new URL(f, dir), "utf8")));
+  for (const { id, text } of catalogEntries("incidents")) {
+    const f = `${id}.json`;
+    const r = IncidentSchema.safeParse(JSON.parse(text));
     if (!r.success) throw new Error(`${f} is invalid:\n${r.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n")}`);
     if (r.data.id !== f.replace(/\.json$/, "")) throw new Error(`${f}: the id is "${r.data.id}", which should be the file's name.`);
     const roles = new Set(r.data.actors);
@@ -126,6 +127,5 @@ export function loadIncidents(dir: URL = DIR): IncidentDef[] {
   }
   if (out.length === 0) throw new Error("There are no opening incidents (data/incidents/).");
   if (!out.some((d) => d.needs.length === 0 || d.needs.every((n) => n.kind === "stranger"))) throw new Error("No incident can always happen: one must need only a stranger (the fallback).");
-  if (dir === DIR) loaded = out;
   return out;
-}
+});

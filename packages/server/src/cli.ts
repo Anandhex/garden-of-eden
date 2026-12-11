@@ -74,6 +74,7 @@ import { quoteCommission } from "./game/commissions.js";
 import { Town } from "./game/town.js";
 import { maxSkipHours, passUntil, summaryLines, type WakeCondition } from "./game/time/pass.js";
 import { WorldStore } from "./game/db.js";
+import { bindCatalog } from "./catalog/catalog.js";
 import { pickEmbedder } from "./game/embeddings.js";
 import { OllamaEmbedder } from "./llm/ollama.js";
 import { forage, playerCraft } from "./game/gathering.js";
@@ -107,12 +108,14 @@ const personas: Record<string, NpcPersona> = {};
 const names = () => Object.fromEntries(Object.entries(personas).map(([id, p]) => [id, p.name]));
 
 // Death is permanent: a dead NPC can't be talked to again, in this run or any later one.
-const creatureTemplates = loadCreatureTemplates();
 // One writer at a time: the save file and the database go together (N18).
 acquireSaveLock(config.saveFile);
 const llm = makeProvider();
 // The long-term store (SQLite): every event, summaries for recall by meaning, the director's log.
 const store = new WorldStore(config.dbFile, await pickEmbedder(new OllamaEmbedder()));
+// N95: the world's catalog (every kind of creature, people, crop...) is its database's `defs`, seeded from the starting pack.
+bindCatalog(store.defs);
+const creatureTemplates = loadCreatureTemplates();
 // The world and its database come as a pair (N18); a new world starts from an empty database.
 let opened: ReturnType<typeof openWorld>;
 try {

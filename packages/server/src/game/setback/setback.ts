@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import type { PlayerState } from "../../npc/types.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
@@ -29,9 +29,9 @@ const SetbacksSchema = z.object({ by: z.record(z.string(), z.array(OutcomeSchema
 export type SetbackKind = z.infer<typeof OutcomeSchema>["kind"];
 export type BeatenBy = "gang" | "slavers" | "guards" | "beasts" | "nemesis" | "nature";
 
-let table: z.infer<typeof SetbacksSchema> | null = null;
+const table = memoCatalog(() => SetbacksSchema.parse(catalogJson("setbacks", "setbacks")));
 export function setbacks(): z.infer<typeof SetbacksSchema> {
-  return (table ??= SetbacksSchema.parse(JSON.parse(readFileSync(new URL("../../data/setbacks/setbacks.json", import.meta.url), "utf8"))));
+  return table();
 }
 
 export interface Defeat {

@@ -189,6 +189,124 @@
                       ],
                       "additionalProperties": false
                     },
+                    "trade": {
+                      "type": "object",
+                      "properties": {
+                        "prices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "good": {
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "number"
+                              },
+                              "factor": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "good",
+                              "price",
+                              "factor"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "mill": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "water",
+                                "wind"
+                              ]
+                            },
+                            "lord": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "lord"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "stalls": {
+                          "type": "number"
+                        },
+                        "carts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "dir": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "good": {
+                                "type": "string"
+                              },
+                              "units": {
+                                "type": "number"
+                              },
+                              "guards": {
+                                "type": "number"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "wrecked": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "dir",
+                              "good",
+                              "units",
+                              "guards",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "boarded": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "wage": {
+                          "type": "number"
+                        },
+                        "riot": {
+                          "type": "boolean"
+                        },
+                        "panic": {
+                          "type": "boolean"
+                        },
+                        "hoard": {
+                          "type": "boolean"
+                        },
+                        "watch": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "prices",
+                        "stalls",
+                        "carts",
+                        "boarded",
+                        "wage"
+                      ],
+                      "additionalProperties": false
+                    },
                     "built": {
                       "type": "object",
                       "properties": {

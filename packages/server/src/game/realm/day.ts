@@ -6,6 +6,7 @@ import { raidsDay, warsDay } from "./diplomacy.js";
 import { economyDay } from "./economy.js";
 import { careRealmDay } from "../upkeep/day.js";
 import { withBuildOpts, worksDay } from "../works/day.js";
+import { tradeDay } from "../trade/day.js";
 import { factionsDay } from "./factions.js";
 import { customaryDay } from "../roles/customary.js";
 import { proclaimDay } from "./laws.js";
@@ -56,6 +57,8 @@ export function realmDay(realm: Realm, day: number, only?: Rng, opts: RealmDayOp
     timed("realm.economy", () => withBuildOpts({ ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }, () => economyDay(realm, day, rng("economy"), opts.live)));
     // Ditches, palisades and stone walls dug and raised by need, by the place's own hands (N91).
     timed("realm.works", () => worksDay(realm, day, { ...(opts.store ? { store: opts.store } : {}), ...(opts.live ? { live: opts.live } : {}) }));
+    // The living economy (N94): markets, loads on the roads, merchants, wages, mills, shops.
+    timed("realm.trade", () => tradeDay(realm, day, opts.store ? { store: opts.store } : {}));
     // Streets kept or let go (N71), out of what the economy left in the coffers.
     timed("realm.care", () => careRealmDay(realm, day));
     // The people who run places and factions (N69): posts filled, the day's skimming, and on tax days wages and audits before the taxes.

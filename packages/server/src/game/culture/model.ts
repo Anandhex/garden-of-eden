@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import { seedFrom, unitFor, type Rng } from "../dice.js";
 import type { Realm } from "../realm/types.js";
 
@@ -33,9 +33,9 @@ const TemplateSchema = z.object({
 });
 export type Template = z.infer<typeof TemplateSchema>;
 
-let TEMPLATES: Template[] | null = null;
+const TEMPLATES = memoCatalog((): Template[] => z.object({ templates: z.array(TemplateSchema).min(4) }).parse(catalogJson("cultures", "templates")).templates);
 export function templates(): Template[] {
-  return (TEMPLATES ??= z.object({ templates: z.array(TemplateSchema).min(4) }).parse(JSON.parse(readFileSync(new URL("../../data/cultures/templates.json", import.meta.url), "utf8"))).templates);
+  return TEMPLATES();
 }
 
 export interface Culture {

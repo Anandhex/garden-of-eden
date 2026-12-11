@@ -106,3 +106,7 @@ run every day. The cost is about 8 ms a realm day without a store (a local run o
   - They are now paid by many builders and started with less coin in hand.
   - Forced labour costs prosperity.
   - N22 bounds were not run locally.
+
+Tests: `packages/server/tests/n95-works.test.ts`, not run locally under the project rule. Main's `n95.test.ts` belongs to the other "N95",
+the catalog in the database (#77). Its number clashes with this phase, so the orchestrator may want to renumber one of them. Mills: when
+N94's market has a mill at a place (`trade.mills`), N95 does not build a second one there.

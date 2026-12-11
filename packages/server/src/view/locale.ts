@@ -9,6 +9,7 @@ import { cultureAt } from "../game/culture/model.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { coverage } from "../game/works/model.js";
 import { builtView } from "../game/works/view.js";
+import { localeTrade } from "../game/trade/view.js";
 import type { WorldStore } from "../game/db.js";
 import { CALL_KIND, type CallData } from "../game/pleas/calls.js";
 import { PLEA_KIND, SICK_KIND, type PleaData } from "../game/pleas/model.js";
@@ -24,7 +25,9 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const defences = defencesOf(s);
   const built = builtView(realm, s);
   const help = store ? helpOf(store, s.id) : null;
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(built ? { built } : {}) };
+  // The market (N94): prices, mill, carts, boarded shops.
+  const trade = localeTrade(realm, s.id);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(built ? { built } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

@@ -5,6 +5,7 @@ import { outbreakAt } from "../epidemic/model.js";
 import { atWar } from "../realm/economy.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { BuildingId, Realm, Settlement } from "../realm/types.js";
+import { peekTrade } from "../trade/model.js";
 import { squalorOf } from "../upkeep/model.js";
 import { builtOf, castleOf, has, logBuilt, peekBuilt, type Builder, type Site, type Thing } from "./built.js";
 import { kindCost, sitesAt, startSite, type SiteOpts } from "./sites.js";
@@ -117,7 +118,8 @@ export function placeWorks(realm: Realm, s: Settlement, day: number, opts: SiteO
   // Archery butts on the green (W9).
   if (s.kind !== "hamlet" && lacks("butts") && tryKind("butts", "for the militia to practise", () => townsfolk(s))) return;
   // A mill by a family or the town.
-  if (s.kind !== "hamlet" && lacks("mill") && (s.buildings.farms ?? 0) >= 1 && s.terrain !== "marsh" && tryKind("mill", "to grind the place's grain", (c) => richFamily(realm, s, c * 0.5) ?? townBuilder(s))) return;
+  // A mill by a family or the town, where the market (N94) has none of its own.
+  if (s.kind !== "hamlet" && lacks("mill") && !peekTrade(realm)?.mills[s.id] && (s.buildings.farms ?? 0) >= 1 && s.terrain !== "marsh" && tryKind("mill", "to grind the place's grain", (c) => richFamily(realm, s, c * 0.5) ?? townBuilder(s))) return;
   if (!big) return;
   if (lacks("drain") && tryKind("drain", "to carry off the filth", () => townBuilder(s))) return;
   if (lacks("cistern") && tryKind("cistern", "against fire and drought", () => townBuilder(s))) return;

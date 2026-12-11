@@ -351,6 +351,18 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
       CREATE INDEX IF NOT EXISTS life_memories_who ON life_memories(who, day);
     `);
   },
+  // 22: N95's living catalog (store/defStore.ts, catalog/catalog.ts). `defs` every kind of thing the world knows (a creature, a people, a
+  // crop, a road situation...), seeded from the starting pack (src/data) and changed as the world runs; `def_history` every change to one.
+  // Neither is a table of the export or the hash yet: every world's catalog is the starting pack until the director can change it (step 4).
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS defs (type TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, origin TEXT NOT NULL, status TEXT NOT NULL,
+        parent TEXT, cause TEXT, born_day INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (type, id));
+      CREATE TABLE IF NOT EXISTS def_history (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, def_id TEXT NOT NULL, rev INTEGER NOT NULL,
+        day INTEGER NOT NULL, by TEXT NOT NULL, why TEXT NOT NULL, before TEXT, after TEXT NOT NULL, status TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS def_history_def ON def_history(type, def_id);
+    `);
+  },
 ];
 
 /** The version `applySchema` leaves a database at. */

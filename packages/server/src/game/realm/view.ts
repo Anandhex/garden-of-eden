@@ -8,6 +8,7 @@ import { membersOf, rankIn } from "./factions.js";
 import { REALM_H, REALM_W } from "./generate.js";
 import type { Realm, Settlement } from "./types.js";
 import { peekArmies } from "../war/armies.js";
+import { cartsOnRoads } from "../trade/view.js";
 import { campOfArmy } from "../war/campaign.js";
 
 /**
@@ -133,6 +134,8 @@ export function realmView(realm: Realm, opts: { here?: string; heard?: (newsId: 
     director: realm.director.slice(-10).reverse(),
     stats: realm.stats,
     armies: armiesSeen(realm, opts.here),
+    // Loads on the roads (N94).
+    carts: cartsOnRoads(realm),
   };
 }
 
