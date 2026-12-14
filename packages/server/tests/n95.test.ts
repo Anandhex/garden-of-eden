@@ -32,6 +32,8 @@ import { addMadeCreatures, blight, checkCreature, deriveCreature, formOf, putCre
 import { parseCreature, type CreatureTemplate } from "../src/game/creatures.js";
 import { speciesOf } from "../src/world/species.js";
 import { seedPack } from "../src/game/realm/beasts.js";
+import { diffFrame, madeKinds, SentFrame } from "../src/view/frame.js";
+import type { Frame } from "@garden-of-eden/shared/view";
 
 /** Every JSON file under src/data, as "type/id" → text. */
 function filesOnDisk(): Map<string, string> {
@@ -409,5 +411,42 @@ describe("N95 step 6: the realm lives in the database", () => {
       config.realm = was.realm;
       config.realmSeed = was.seed;
     }
+  });
+});
+
+describe("N95 step 7: what the world makes shows in the view", () => {
+  const frameWith = (made: ReturnType<typeof madeKinds>): Frame => ({
+    map: { id: "m", name: "M", kind: "place", w: 10, h: 10 },
+    box: { x0: 0, y0: 0, x1: 9, y1: 9 },
+    made,
+    actors: { upsert: [], remove: [] },
+    player: { id: "player", x: 1, y: 1 },
+    ambience: { light: 1, timeOfDay: "day", weather: "clear", season: "spring" },
+    prompt: null,
+    fight: null,
+    stepMs: 200,
+  });
+
+  it("the frame carries the newest made kinds, not the pack or the admin's edits, and sends them only when they change", () => {
+    const store = new WorldStore(":memory:");
+    bindCatalog(store.defs);
+    expect(madeKinds()).toEqual([]);
+    const wolf = JSON.parse(catalogText("creatures", "wolf")) as Record<string, unknown>;
+    catalog.put({ type: "creatures", id: "wolf", data: { ...wolf, name: "grey wolf" }, origin: "admin" }, 3, "test", "renamed");
+    catalog.put({ type: "creatures", id: "ash_wolf", data: { ...wolf, id: "ash_wolf", name: "ash-wolf" }, origin: "derived", parent: "creature:wolf", cause: "the burned wood" }, 9, "test", "born of fire");
+    const made = madeKinds();
+    expect(made).toEqual([{ type: "creatures", id: "ash_wolf", name: "ash-wolf", born: 9, cause: "the burned wood" }]);
+
+    const sent = new SentFrame();
+    const solid = () => false;
+    expect(diffFrame(sent, frameWith(made), solid).frame.made).toEqual(made);
+    const again = diffFrame(sent, frameWith(madeKinds()), solid);
+    expect(again.frame.made).toBeUndefined();
+    expect(again.empty).toBe(true);
+    catalog.retire("creatures", "ash_wolf", 10, "test", "gone");
+    const after = diffFrame(sent, frameWith(madeKinds()), solid);
+    expect(after.frame.made).toEqual([]);
+    expect(after.empty).toBe(false);
+    store.close();
   });
 });

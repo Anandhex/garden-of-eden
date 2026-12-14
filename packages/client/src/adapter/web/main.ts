@@ -33,6 +33,31 @@ class WebAdapter implements EngineAdapter {
     this.world.frame(changed, f);
     // What there is to hear (N29): only when the facts changed.
     if (f.sound) this.sound.setInput(f.sound);
+    if (f.made) this.madeKinds(f.made);
+  }
+
+  /** Made kinds already known (N95 step 7): the first list only fills this, later ones show a banner for each new kind. */
+  private knownKinds: Set<string> | null = null;
+
+  /** A short banner over the map for each kind the world made since the page last heard (a new feeling, trait or creature). */
+  private madeKinds(list: NonNullable<Frame["made"]>): void {
+    const first = this.knownKinds === null;
+    const known = (this.knownKinds ??= new Set());
+    for (const k of [...list].reverse()) {
+      const key = `${k.type}/${k.id}`;
+      if (known.has(key)) continue;
+      known.add(key);
+      if (first) continue;
+      const what = k.type === "creatures" ? "a new kind of creature" : k.type === "traits" ? "a new way of being" : "a new feeling";
+      const el = document.createElement("div");
+      el.className = "made-kind";
+      el.innerHTML = `<strong></strong><span></span>`;
+      el.querySelector("strong")!.textContent = `Something new in the world: ${k.name}, ${what}.`;
+      el.querySelector("span")!.textContent = k.cause;
+      $("map").append(el);
+      setTimeout(() => el.classList.add("gone"), 9000);
+      setTimeout(() => el.remove(), 10000);
+    }
   }
 
   /** The soundscape's player (N29). */
