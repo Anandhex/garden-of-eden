@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { bindTuning, knobList, setTuning, tune } from "../src/catalog/tuning.js";
 import { FIRE_YEARLY } from "../src/game/disaster/day.js";
-import { worldHash } from "../src/game/hash.js";
+import { canonical, worldHash } from "../src/game/hash.js";
 import { emotionDef, emotionDefs, traitDefs } from "../src/catalog/kinds.js";
 import { withPulls } from "../src/game/choice/registry.js";
 import { feel, feelingsOfRow, giveTrait, rowPulls } from "../src/game/people/kinds.js";
@@ -23,7 +25,7 @@ import { realmNews } from "../src/game/realm/log.js";
 import { seasonDays } from "../src/game/weather.js";
 import { TABLES } from "../src/store/schema.js";
 import { config } from "../src/config.js";
-import { newWorld } from "../src/game/save.js";
+import { loadWorld, newWorld, saveWorld } from "../src/game/save.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { always } from "./helpers.js";
 import { addMadeCreatures, blight, checkCreature, deriveCreature, formOf, putCreature } from "../src/game/invent/creatures.js";
@@ -369,6 +371,40 @@ describe("N95 step 5: new kinds of creature", () => {
       expect(rows.length).toBe(made.count);
       expect(rows.every((b) => b.species === made.species && b.id.startsWith(`b-${pack.id}-`))).toBe(true);
       expect(realm.news.some((n) => n.kind === "new_kind" && n.at === s.id)).toBe(true);
+    } finally {
+      config.realm = was.realm;
+      config.realmSeed = was.seed;
+    }
+  });
+});
+
+describe("N95 step 6: the realm lives in the database", () => {
+  it("saved with a database, the file keeps no realm; it loads back the same, and the next save writes only what changed", () => {
+    const was = { realm: config.realm, seed: config.realmSeed };
+    config.realm = true;
+    config.realmSeed = undefined;
+    try {
+      const dir = mkdtempSync(join(tmpdir(), "n95-realm-"));
+      const file = join(dir, "world.json");
+      const store = new WorldStore(join(dir, "world.db"));
+      const world = newWorld({}, loadCreatureTemplates(), always(0.5), 2);
+      saveWorld(file, world, store);
+      const text = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+      expect(text.realm).toBeUndefined();
+      expect(text.realmIn).toBe("db");
+      expect(Object.keys(store.readRealm()!.settlements as object).length).toBe(Object.keys(world.realm!.settlements).length);
+      // Without a database the realm stays in the file, as before; both load the same realm.
+      const plain = join(dir, "plain.json");
+      saveWorld(plain, { ...world, saveTick: undefined });
+      expect((JSON.parse(readFileSync(plain, "utf8")) as { realm?: unknown }).realm).toBeDefined();
+      const fromFile = loadWorld(plain, {}, loadCreatureTemplates());
+      const back = loadWorld(file, {}, loadCreatureTemplates(), store);
+      expect(canonical(back.realm)).toBe(canonical(fromFile.realm));
+      // One place changes: one row, not the realm.
+      const s = Object.values(world.realm!.settlements)[0]!;
+      s.treasury += 7;
+      expect(store.realmRows.write(world.realm!)).toBe(1);
+      store.close();
     } finally {
       config.realm = was.realm;
       config.realmSeed = was.seed;
