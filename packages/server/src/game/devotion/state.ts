@@ -75,6 +75,8 @@ export const DEV = {
   orderCoin: knob("devotion.order_coin", 400, [0, 1600], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
   orderGift: knob("devotion.order_gift", 150, [0, 600], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
   knights: knob("devotion.knights", 6, [0, 24], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
+  orderFound: knob("devotion.order_found", 0.01, [0, 1], "H11 orders of knights: Weekly chance a rich church founds an order at its holy seat."),
+  suppress: knob("devotion.suppress", 0.04, [0, 1], "H11 orders of knights: Weekly chance a crown that fears an order puts it down."),
   fearAt: knob("devotion.fear_at", 900, [0, 3600], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
   // ---- caps ----
   maxSaints: knob("devotion.max_saints", 400, [0, 1600], "caps: maxSaints", { int: true }),
@@ -191,6 +193,10 @@ export interface KnightOrder {
   founded: number;
   colour: number;
   escorts: number;
+  /** Its coin (outside the books once the church endowed it: sunk from the church), the fights it rode to, when a crown came to fear it. */
+  coin: number;
+  fought: number;
+  feared?: number;
   suppressed?: number;
 }
 
