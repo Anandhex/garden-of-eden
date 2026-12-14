@@ -39,7 +39,8 @@ export function preachersWeek(c: WeekCtx): void {
 
   // ---- Preachers here this week ----
   for (const p of Object.values(d.preachers)) {
-    if (p.fate || p.at !== s.id) continue;
+    // One moved here today by another place's week waits for this place's next week (the order of places in a day does not matter).
+    if (p.fate || p.at !== s.id || (p.arrived ?? -1) >= day) continue;
     const self = store.people.get(p.id);
     if (!self || self.death !== null) {
       end(c, p, "faded", `${p.name} is dead, and the following melts away`);
@@ -69,7 +70,10 @@ export function preachersWeek(c: WeekCtx): void {
     }
     // On down the road.
     const next = neighbours(realm, s.id).filter((n) => !n.fallen && !n.way).sort((a, b) => (a.id < b.id ? -1 : 1));
-    if (next.length) p.at = next[Math.floor(rng() * next.length)]!.id;
+    if (next.length) {
+      p.at = next[Math.floor(rng() * next.length)]!.id;
+      p.arrived = day;
+    }
   }
 }
 

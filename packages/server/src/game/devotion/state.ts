@@ -144,6 +144,8 @@ export interface Preacher {
   followers: string[];
   crowd: number;
   visits: number;
+  /** The day they came to `at`. */
+  arrived?: number;
   /** What it came to, and when. */
   fate?: "order" | "heresy" | "rising" | "faded";
   ended?: number;
