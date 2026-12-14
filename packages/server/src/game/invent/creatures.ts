@@ -194,7 +194,7 @@ export function blight(realm: Realm, store: WorldStore, s: Settlement, day: numb
   realm.packs[id] = { id, species: d.id, near: s.id, count: moved, cap: Math.max(4, Math.round(pack.cap / 2)), tier: String((d.creature as { tier: string }).tier) as never, alpha: null, bounty: 0, made: day };
   realm.cooldowns[key] = day + 96;
   tally(realm, "invent_creature_born", moved);
-  realmNews(realm, day, s.id, "new_kind", first ? `Something has changed in the woods by ${s.name}: ${moved} of the ${pack.species}s came back from ${pit.name} as ${d.name}s, a kind nobody has seen before.` : `More ${d.name}s by ${s.name}: ${moved} of the ${pack.species}s came back changed from ${pit.name}.`, first ? 6 : 4, [s.name, pit.name], { why: cause });
+  realmNews(realm, day, s.id, "new_kind", first ? `Something has changed in the woods by ${s.name}: ${moved} of the ${pack.species}s came back from ${pit.name} as ${d.name}s, a kind nobody has seen before.` : `More ${d.name}s by ${s.name}: ${moved} of the ${pack.species}s came back changed from ${pit.name}.`, first ? 4 : 3, [s.name, pit.name], { why: cause });
   if (first) {
     logPush(realm, { day, kind: "new_creature", target: d.id, reason: cause, ok: true });
     dayLog(realm, day).pushes.push({ kind: "new_creature", target: d.id, place: s.id, kingdom: s.kingdom ?? null, why: cause, ok: true });
