@@ -160,6 +160,8 @@ export interface Outlaw {
   road: string;
   near: string;
   since: number;
+  /** The day the camp came to `near` (a camp moved by another place's week waits for this place's next week). */
+  arrived: number;
   price: number;
   robbed: number;
   coin: number;
