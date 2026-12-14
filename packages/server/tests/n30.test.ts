@@ -128,20 +128,28 @@ describe("N30 step 3: the farming year", () => {
   });
 
   it("a storm on the harvest days gives a poor year, with news of it", () => {
-    const fair = generateRealm(2, 1);
-    const stormy = generateRealm(2, 1);
-    const id = Object.values(fair.settlements).find((s) => !s.way && s.kind === "village")!.id;
-    overrideWeather((d) => (seasonOf(d) === "autumn" ? "storm" : "clear"));
-    for (let d = 2; d <= 37; d++) realmDay(stormy, d, seededRng(d));
-    overrideWeather((d) => (seasonOf(d) === "autumn" ? "clear" : undefined));
-    for (let d = 2; d <= 37; d++) realmDay(fair, d, seededRng(d));
-    const a = fair.settlements[id]!.harvest!;
-    const b = stormy.settlements[id]!.harvest!;
-    expect(b.share!).toBeLessThan(a.share!);
-    expect(b.yield).toBe("poor");
-    // Any place's poor-harvest news: with every people placed (N54 Part B) a stormy autumn gives ~50 poor harvests on one day, and the
-    // 200-line news cap can drop this village's own line among them.
-    expect(stormy.news.some((n) => n.kind === "harvest" && n.text.includes("poor"))).toBe(true);
+    // The living economy (N94) is off here: a stormy autumn sets off bread riots and relief caravans realm-wide, whose
+    // weightier news can crowd every poor-harvest line out of the 200-line cap. This test is about the harvest.
+    const trade = config.society.trade;
+    config.society.trade = false;
+    try {
+      const fair = generateRealm(2, 1);
+      const stormy = generateRealm(2, 1);
+      const id = Object.values(fair.settlements).find((s) => !s.way && s.kind === "village")!.id;
+      overrideWeather((d) => (seasonOf(d) === "autumn" ? "storm" : "clear"));
+      for (let d = 2; d <= 37; d++) realmDay(stormy, d, seededRng(d));
+      overrideWeather((d) => (seasonOf(d) === "autumn" ? "clear" : undefined));
+      for (let d = 2; d <= 37; d++) realmDay(fair, d, seededRng(d));
+      const a = fair.settlements[id]!.harvest!;
+      const b = stormy.settlements[id]!.harvest!;
+      expect(b.share!).toBeLessThan(a.share!);
+      expect(b.yield).toBe("poor");
+      // Any place's poor-harvest news: with every people placed (N54 Part B) a stormy autumn gives ~50 poor harvests on one day, and the
+      // 200-line news cap can drop this village's own line among them.
+      expect(stormy.news.some((n) => n.kind === "harvest" && n.text.includes("poor"))).toBe(true);
+    } finally {
+      config.society.trade = trade;
+    }
   });
 
   it("the harvest is judged only on the first day of winter", () => {
@@ -156,22 +164,29 @@ describe("N30 step 3: the farming year", () => {
 
 describe("N30 step 4: prices follow the stores", () => {
   it("bread costs more on the last winter day than just after the harvest", () => {
-    const realm = generateRealm(1, 1);
-    const start = pickStartSite(realm, realm.seed);
-    overrideWeather(() => "clear");
-    const food = run(realm, DPY - 1, start);
-    const world = (day: number) => ({ day, recentEvents: [], realm, player: { site: start } }) as never;
-    const afterHarvest = food[37 - 1]!;
-    const lateWinter = food[DPY - 1]!;
-    realm.settlements[start]!.food = afterHarvest;
-    const cheap = priceFactor("bread loaf", world(37));
-    realm.settlements[start]!.food = lateWinter;
-    const dear = priceFactor("bread loaf", world(DPY));
-    expect(lateWinter).toBeLessThan(afterHarvest);
-    expect(dear).toBeGreaterThan(cheap);
-    expect(storesFactor(0)).toBe(2);
-    expect(storesFactor(50)).toBe(1);
-    expect(priceFactor("iron sword", world(DPY))).toBe(1);
+    // With the living economy on (N94) bread follows its market (tested in n94); this is the calendar's own stores factor.
+    const trade = config.society.trade;
+    config.society.trade = false;
+    try {
+      const realm = generateRealm(1, 1);
+      const start = pickStartSite(realm, realm.seed);
+      overrideWeather(() => "clear");
+      const food = run(realm, DPY - 1, start);
+      const world = (day: number) => ({ day, recentEvents: [], realm, player: { site: start } }) as never;
+      const afterHarvest = food[37 - 1]!;
+      const lateWinter = food[DPY - 1]!;
+      realm.settlements[start]!.food = afterHarvest;
+      const cheap = priceFactor("bread loaf", world(37));
+      realm.settlements[start]!.food = lateWinter;
+      const dear = priceFactor("bread loaf", world(DPY));
+      expect(lateWinter).toBeLessThan(afterHarvest);
+      expect(dear).toBeGreaterThan(cheap);
+      expect(storesFactor(0)).toBe(2);
+      expect(storesFactor(50)).toBe(1);
+      expect(priceFactor("iron sword", world(DPY))).toBe(1);
+    } finally {
+      config.society.trade = trade;
+    }
   });
 });
 

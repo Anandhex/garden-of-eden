@@ -57,7 +57,7 @@ export function lifecourseSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "d
     if (config.chatter) for (const rel of store.social.relsAbout(dead.id).filter((x) => x.affection >= LIFE.friendAffection).sort((a, b) => b.affection - a.affection || (a.a < b.a ? -1 : 1)).slice(0, 3)) add(here(rel.a), "friend");
     const blame = blameOf(d.record);
     for (const [m, kind] of mourners) {
-      const days = Math.round((LIFE.mournDays[kind] ?? 30) * (config.daysPerYear / 48));
+      const days = Math.max(1, Math.round((LIFE.mournDays[kind] ?? 30) * (config.daysPerYear / 360)));
       const entry: Mourning = { for: dead.name, forId: dead.id, kind, since: day, until: day + days, ...(kind === "spouse" ? { widowUntil: day + LIFE.widowYears * config.daysPerYear } : {}), ...(blame ? { blame } : {}) };
       const was = life.mourn[m.id];
       // A heavier loss keeps the longer mourning.

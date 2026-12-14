@@ -21,7 +21,7 @@ import { heartbeat } from "../chronicle/heartbeat.js";
 /** The numbers, stated over a year or a life, in one place. */
 export const LIFE = {
   // ---- P2 grief and mourning ----
-  /** Days of mourning by closeness: a spouse, a child, a parent, a brother or sister, a close friend. */
+  /** Days of mourning by closeness, in days of a 360-day year (scaled to config.daysPerYear): a spouse, a child, a parent, a brother or sister, a close friend. */
   mournDays: { spouse: 120, child: 100, parent: 80, sibling: 60, friend: 30 } as Record<string, number>,
   /** A widow or widower may not remarry for a year by custom (in days, a year). */
   widowYears: 1,

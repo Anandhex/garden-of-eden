@@ -110,7 +110,10 @@ describe("G9 forced labour", () => {
     s.treasury = 400;
     const x = startSite(realm, s, 2, { kind: "road", by: { ref: `s:${s.id}`, name: "the lord", kind: "lord" }, why: "test", cost: 600 }, {})!;
     expect(x).not.toBeNull();
-    s.treasury = 300;
+    // One week finishes it, so the week owes the whole 600: the town has the stone's share (360) but not the wages.
+    x.need = 1;
+    x.done = 0;
+    s.treasury = 400;
     const was = s.prosperity;
     siteWeek(realm, x, weekday(s.id, 14), {}, () => undefined);
     expect(x.corvee).toBe(true);
