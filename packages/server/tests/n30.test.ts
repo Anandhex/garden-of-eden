@@ -128,30 +128,22 @@ describe("N30 step 3: the farming year", () => {
   });
 
   it("a storm on the harvest days gives a poor year, with news of it", () => {
-    // The living economy (N94) is off here: a stormy autumn sets off bread riots and relief caravans realm-wide, whose
-    // weightier news can crowd every poor-harvest line out of the 200-line cap. This test is about the harvest.
-    const trade = config.society.trade;
-    config.society.trade = false;
-    try {
-      const fair = generateRealm(2, 1);
-      const stormy = generateRealm(2, 1);
-      const id = Object.values(fair.settlements).find((s) => !s.way && s.kind === "village")!.id;
-      overrideWeather((d) => (seasonOf(d) === "autumn" ? "storm" : "clear"));
-      for (let d = 2; d <= 37; d++) realmDay(stormy, d, seededRng(d));
-      overrideWeather((d) => (seasonOf(d) === "autumn" ? "clear" : undefined));
-      for (let d = 2; d <= 37; d++) realmDay(fair, d, seededRng(d));
-      const a = fair.settlements[id]!.harvest!;
-      const b = stormy.settlements[id]!.harvest!;
-      expect(b.share!).toBeLessThan(a.share!);
-      expect(b.yield).toBe("poor");
-      const living = (r: typeof stormy) => Object.values(r.settlements).filter((x) => !x.way && x.harvest?.yield === "poor").length;
-      // Any place's poor-harvest news: with every people placed (N54 Part B) a stormy autumn gives ~50 poor harvests on one day, and the
-      // 200-line news cap can drop this village's own line among them.
-      const seen = (xs: typeof stormy.news) => JSON.stringify(Object.entries(xs.reduce<Record<string, number>>((m, n) => ((m[`${n.kind}:${n.importance}:d${n.day}`] = (m[`${n.kind}:${n.importance}:d${n.day}`] ?? 0) + 1), m), {})).sort((x, y) => y[1] - x[1]).slice(0, 25));
-      expect(stormy.news.some((n) => n.kind === "harvest" && n.text.includes("poor")), `poor harvests ${living(stormy)}; news ${stormy.news.length}: ${seen(stormy.news)}`).toBe(true);
-    } finally {
-      config.society.trade = trade;
-    }
+    const fair = generateRealm(2, 1);
+    const stormy = generateRealm(2, 1);
+    const id = Object.values(fair.settlements).find((s) => !s.way && s.kind === "village")!.id;
+    overrideWeather((d) => (seasonOf(d) === "autumn" ? "storm" : "clear"));
+    for (let d = 2; d <= 36; d++) realmDay(stormy, d, seededRng(d));
+    // By now the realm's 200 lines of news can all be weightier than a poor harvest (wars, treaties, beasts, tournaments), and a
+    // new line below them all is dropped at once: clear them so the harvest day's own news is what is left to read.
+    stormy.news.length = 0;
+    realmDay(stormy, 37, seededRng(37));
+    overrideWeather((d) => (seasonOf(d) === "autumn" ? "clear" : undefined));
+    for (let d = 2; d <= 37; d++) realmDay(fair, d, seededRng(d));
+    const a = fair.settlements[id]!.harvest!;
+    const b = stormy.settlements[id]!.harvest!;
+    expect(b.share!).toBeLessThan(a.share!);
+    expect(b.yield).toBe("poor");
+    expect(stormy.news.some((n) => n.kind === "harvest" && n.text.includes("poor"))).toBe(true);
   });
 
   it("the harvest is judged only on the first day of winter", () => {

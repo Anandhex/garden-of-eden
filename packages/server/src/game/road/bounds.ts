@@ -66,8 +66,13 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
   // Nobody is on two journeys, and nobody is away on a journey that is over.
   const seen = new Map<string, string>();
   let twice = 0;
+  let example = "";
   for (const j of all) if (!j.closed) for (const t of j.party) {
-    if (seen.has(t.person) && seen.get(t.person) !== j.id) twice++;
+    if (seen.has(t.person) && seen.get(t.person) !== j.id) {
+      twice++;
+      const other = all.find((x) => x.id === seen.get(t.person));
+      example ||= ` (${t.person}: ${other?.kind ?? "?"} "${other?.purpose ?? ""}" and ${j.kind} "${j.purpose ?? ""}")`;
+    }
     seen.set(t.person, j.id);
   }
   let stuck = 0;
@@ -78,7 +83,7 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
     const j = all.find((x) => x.id === a.journey);
     if (!j || j.closed) stuck++;
   }
-  out.push({ name: "nobody-twice", ok: twice === 0, detail: `${twice} people on two journeys at once` });
+  out.push({ name: "nobody-twice", ok: twice === 0, detail: `${twice} people on two journeys at once${example}` });
   out.push({ name: "trips-return", ok: stuck === 0, detail: `${stuck} people away on a journey that is over` });
   const up = realm.stats["migrants_up"] ?? 0;
   const down = realm.stats["migrants_down"] ?? 0;
