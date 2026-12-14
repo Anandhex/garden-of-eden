@@ -54,7 +54,7 @@ export const SC = {
   // ---- W1 sieges ----
   mine: knob("statecraft.mine", 0.12, [0, 1], "W1 sieges: Weekly progress of the miners under a wall (against its strength); a breach at 1."),
   sally: knob("statecraft.sally", 0.2, [0, 1], "W1 sieges: Weekly chance the besieged sally out (hurting the camp's heart and stores)."),
-  hunger: knob("statecraft.hunger", 4, [0, 20], "W1 sieges: Stores a besieged place eats a week beyond what comes in (none does).", { int: true }),
+  ration: knob("statecraft.ration", 3, [0, 20], "W1 sieges: Stores a level of granary gives back each week of a siege (rationing: a town with a granary holds out longer).", { int: true }),
   // ---- W4 free companies ----
   company: knob("statecraft.company", 0.08, [0, 1], "W4 free companies: Weekly chance a captain raises a free company from a town's idle men in a time of war."),
   companyWage: knob("statecraft.company_wage", 12, [0, 60], "W4 free companies: Copper a week a crown pays a company (sunk: wages leave the books).", { int: true }),
