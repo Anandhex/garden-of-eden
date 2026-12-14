@@ -24,6 +24,7 @@ import { footprintWeek } from "./war/footprint.js";
 import { errantWeek } from "./war/errant.js";
 import { peaceWeek } from "./war/peace.js";
 import { desertersWeek } from "./war/deserters.js";
+import { gangsWeek } from "./war/gangs.js";
 import "./heartbeats.js";
 
 /**
@@ -87,4 +88,5 @@ export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, r
   errantWeek(c);
   peaceWeek(c);
   desertersWeek(c);
+  gangsWeek(c);
 }
