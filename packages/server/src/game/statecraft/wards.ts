@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { realmNews } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { ageOf } from "../liveness/common.js";
@@ -77,7 +78,7 @@ export function wardsWeek(c: ScCtx): void {
   c.store.people.update(child.id, { away: awayNote(child.id, "ward", day) });
   c.evt("ward-sent", child.id, `ward:${child.id}`, `${child.name} was sent to be fostered at the court of ${host.name}, a pledge of the peace`, 3, { why: `the treaty with ${host.name}` });
   realmNews(realm, day, s.id, "politics", `${child.name} of ${s.name} goes to the court of ${host.name} as a ward, a pledge between the crowns.`, 2, [child.name, host.name], { people: [child.id] });
-  const until = day + 2 * 360;
+  const until = day + 2 * config.daysPerYear;
   addTie(realm, k.id, host.id, SC.wardTie(), `a ward of ours at their court`, until);
   addTie(realm, host.id, k.id, SC.wardTie(), `a ward of theirs at our court`, until);
   count(realm, "wards");

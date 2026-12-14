@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { killPerson } from "../people/index.js";
 import { realmNews } from "../realm/log.js";
 import { sign } from "../realm/diplomacy.js";
@@ -41,7 +42,7 @@ export function envoysWeek(c: ScCtx): void {
     if (danger > 0.3 && scUnit(realm, "envoy-road", e.id) < SC.envoyKilled() * danger) {
       e.fate = "killed";
       e.day = day;
-      addTie(realm, from.id, host.id, -20, `our envoy ${e.name} was murdered on the road to their court`, day + 720);
+      addTie(realm, from.id, host.id, -20, `our envoy ${e.name} was murdered on the road to their court`, day + 2 * config.daysPerYear);
       realmNews(realm, day, s.id, "politics", `${from.name}'s envoy, ${e.name}, was murdered on the road to ${s.name}. ${from.name} holds ${host.name} to blame.`, 4, [e.name, from.name, host.name]);
       count(realm, "envoys-killed");
       note(realm, day, s.id, `${from.name}'s envoy ${e.name} killed on the road`);
@@ -54,22 +55,22 @@ export function envoysWeek(c: ScCtx): void {
     e.day = day;
     if (insult) {
       e.fate = "insulted";
-      addTie(realm, from.id, host.id, -6, `our envoy was insulted at their court`, day + 360);
+      addTie(realm, from.id, host.id, -6, `our envoy was insulted at their court`, day + config.daysPerYear);
       c.evt("envoy-insulted", ruler?.person ?? e.id, `envoy:${e.id}`, `${ruler?.name ?? `The court of ${host.name}`} sent ${from.name}'s envoy ${e.name} away with insults`, 3, { why: PURPOSE[e.purpose] });
       realmNews(realm, day, s.id, "politics", `${host.name} insulted ${from.name}'s envoy, ${e.name}, and sent them home empty-handed.`, 3, [host.name, from.name, e.name]);
       count(realm, "envoys-insulted");
       continue;
     }
     e.fate = "received";
-    addTie(realm, from.id, host.id, 3, `our envoy was well received`, day + 360);
-    addTie(realm, host.id, from.id, 3, `their envoy came with ${PURPOSE[e.purpose]}`, day + 360);
+    addTie(realm, from.id, host.id, 3, `our envoy was well received`, day + config.daysPerYear);
+    addTie(realm, host.id, from.id, 3, `their envoy came with ${PURPOSE[e.purpose]}`, day + config.daysPerYear);
     let signed = "";
     const yes = scUnit(realm, "envoy-yes", e.id) < 0.4 + Math.max(0, op) / 200;
     if (e.purpose === "marriage" && yes && op >= 0) {
-      sign(realm, "marriage_alliance", `k:${from.id}`, `k:${host.id}`, day, 360, `a match brought by ${e.name}`);
+      sign(realm, "marriage_alliance", `k:${from.id}`, `k:${host.id}`, day, 2 * config.daysPerYear, `a match brought by ${e.name}`);
       signed = ", and a match between the houses was agreed";
     } else if (e.purpose === "treaty" && yes) {
-      sign(realm, "non_aggression", `k:${from.id}`, `k:${host.id}`, day, 180, `terms brought by ${e.name}`);
+      sign(realm, "non_aggression", `k:${from.id}`, `k:${host.id}`, day, config.daysPerYear, `terms brought by ${e.name}`);
       signed = ", and the two crowns swore peace";
     }
     c.evt("envoy-received", ruler?.person ?? e.id, `envoy:${e.id}`, `${ruler?.name ?? `The court of ${host.name}`} received ${from.name}'s envoy ${e.name} in the hall with ${PURPOSE[e.purpose]}${signed}`, 2);

@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { addGrievance } from "../chatter/grievance.js";
 import { realmNews } from "../realm/log.js";
 import { balanceOf, transfer } from "../realm/ledger.js";
@@ -25,7 +26,7 @@ export function feudsRealmWeek(realm: Realm, day: number, away: ReadonlySet<stri
     const b = realm.settlements[f.b];
     const la = realm.figures[f.lordA];
     const lb = realm.figures[f.lordB];
-    if (!a || !b || !la?.alive || !lb?.alive || a.kingdom !== b.kingdom || day - f.since > 360) {
+    if (!a || !b || !la?.alive || !lb?.alive || a.kingdom !== b.kingdom || day - f.since > config.daysPerYear) {
       f.ended = day;
       f.how = "it died away";
       continue;

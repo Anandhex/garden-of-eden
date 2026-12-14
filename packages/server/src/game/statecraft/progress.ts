@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { realmNews } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { byIdOrder, type ScCtx } from "./ctx.js";
@@ -34,7 +35,7 @@ export function progressRealmWeek(realm: Realm, day: number): Set<string> {
       away.add(k.id);
       continue;
     }
-    if (!ruler?.alive || atWar || (p?.ended !== undefined && day - p.ended < 360)) continue;
+    if (!ruler?.alive || atWar || (p?.ended !== undefined && day - p.ended < config.daysPerYear)) continue;
     if (scUnit(realm, "progress", k.id, day) >= SC.progress()) continue;
     const cap = realm.settlements[k.capital];
     if (!cap) continue;

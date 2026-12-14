@@ -34,7 +34,7 @@ export const SC = {
   insult: knob("statecraft.insult", 0.15, [0, 1], "G10 envoys: Chance a proud or hostile host insults an envoy."),
   envoyKilled: knob("statecraft.envoy_killed", 0.08, [0, 1], "G10 envoys: Chance an envoy is killed on the road, by the road's danger (N100 R7)."),
   // ---- G11 elections and campaigns ----
-  campaignDays: knob("statecraft.campaign_days", 42, [7, 120], "G11 elections: Days before a council's vote that its candidates campaign.", { int: true }),
+  campaignDays: knob("statecraft.campaign_days", 14, [7, 120], "G11 elections: Days before a council's vote that its candidates campaign.", { int: true }),
   buyVote: knob("statecraft.buy_vote", 2, [0, 10], "G11 elections: Copper a candidate pays a household for its vote.", { int: true }),
   // ---- G12 lords' private feuds ----
   feud: knob("statecraft.feud", 0.03, [0, 1], "G12 lords' feuds: Weekly chance two neighbouring lords of one crown fall to feuding (more while the ruler is away on progress)."),
@@ -57,7 +57,7 @@ export const SC = {
   hunger: knob("statecraft.hunger", 4, [0, 20], "W1 sieges: Stores a besieged place eats a week beyond what comes in (none does).", { int: true }),
   // ---- W4 free companies ----
   company: knob("statecraft.company", 0.08, [0, 1], "W4 free companies: Weekly chance a captain raises a free company from a town's idle men in a time of war."),
-  companyWage: knob("statecraft.company_wage", 12, [0, 60], "W4 free companies: Copper a week a crown pays a company (sunk: wages leave the books)."),
+  companyWage: knob("statecraft.company_wage", 12, [0, 60], "W4 free companies: Copper a week a crown pays a company (sunk: wages leave the books).", { int: true }),
   companyPlunder: knob("statecraft.company_plunder", 0.5, [0, 1], "W4 free companies: Weekly chance an unpaid company plunders the place it is at."),
   // ---- W5 war's footprint ----
   scorch: knob("statecraft.scorch", 0.5, [0, 1], "W5 war's footprint: Weekly chance an enemy army camped by a place burns its fields."),
@@ -65,10 +65,10 @@ export const SC = {
   refugees: knob("statecraft.refugees", 0.3, [0, 1], "W5 war's footprint: Chance a household of a burned-out place flees to a safer one."),
   // ---- W6 knights errant ----
   errant: knob("statecraft.errant", 0.03, [0, 1], "W6 knights errant: Weekly chance a landless knight of a place takes to the road with a squire."),
-  errantWeeks: knob("statecraft.errant_weeks", 52, [4, 208], "W6 knights errant: Weeks a knight wanders before going home.", { int: true }),
+  errantWeeks: knob("statecraft.errant_weeks", 21, [4, 208], "W6 knights errant: Weeks a knight wanders before going home.", { int: true }),
   wed: knob("statecraft.wed", 0.05, [0, 1], "W6 knights errant: Chance a knight who wins at a tourney wins a rich marriage there."),
   // ---- W8 after the war ----
-  rebuildWeeks: knob("statecraft.rebuild_weeks", 8, [0, 52], "W8 after the war: Weeks a place the war touched spends rebuilding."),
+  rebuildWeeks: knob("statecraft.rebuild_weeks", 4, [0, 52], "W8 after the war: Weeks a place the war touched spends rebuilding.", { int: true }),
   peaceMarriage: knob("statecraft.peace_marriage", 0.35, [0, 1], "W8 after the war: Chance a peace between crowns is sealed with a marriage."),
   mixedYears: knob("statecraft.mixed_years", 20, [0, 60], "W8 after the war: Years a town that changed hands has mixed loyalties.", { int: true }),
   // ---- W10 deserters and scouts ----
@@ -94,8 +94,6 @@ export interface PlaceStatecraft {
   retainers?: { colour: number; to: string };
   /** G13: the ruler's court held here this week: petitions heard. */
   court?: { ruler: string; petitions: number };
-  /** G14: a new law cried in the square (shown a fortnight). */
-  cried?: { words: string; day: number };
   /** G15: the moot under the tree this week; the reeve the moot chose. */
   moot?: { crowd: number; settled: number; work: string };
   reeve?: { id: string; name: string; since: number };
@@ -277,6 +275,8 @@ export interface StatecraftState {
   knights: Record<string, Knight>;
   /** W8: wars whose peace has been seen to (marriage, rebuilding), by war id. */
   peace: Record<string, { day: number; marriage?: string }>;
+  /** G14: laws made after a famine, a fire or a plague, newest last (cried in the crown's squares a fortnight). */
+  edicts: Array<{ k: string; key: string; words: string; day: number; site: string }>;
   /** N78 ties this phase adds for a pair of crowns ("a>b"): words and a weight, till a day. */
   ties: Array<{ a: string; b: string; n: number; words: string; until: number }>;
   next: number;
@@ -300,6 +300,7 @@ export function statecraftPart(realm: Realm): StatecraftState {
   d.knights ??= {};
   d.peace ??= {};
   d.ties ??= [];
+  d.edicts ??= [];
   d.next ??= 1;
   d.counts ??= {};
   d.last ??= [];
