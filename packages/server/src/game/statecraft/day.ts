@@ -8,6 +8,7 @@ import { capMap } from "../estates/state.js";
 import { scCtx } from "./ctx.js";
 import { statecraftRealmWeek } from "./realm.js";
 import { SC, statecraftPart } from "./state.js";
+import { wardsWeek } from "./wards.js";
 import "./heartbeats.js";
 
 /**
@@ -43,4 +44,5 @@ export function statecraftDay(realm: Realm, store: WorldStore, day: number): voi
 export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, rows: PersonRow[], day: number): void {
   const c = scCtx(realm, store, s, rows, day);
   c.pl.week = day;
+  wardsWeek(c);
 }
