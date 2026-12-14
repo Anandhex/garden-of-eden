@@ -43,8 +43,8 @@ describe("trade bodies kept by custom", () => {
     // About one in five goes their own way.
     const ids = Array.from({ length: 2000 }, (_, i) => `p${i}`);
     const own = ids.filter((id) => ownWay(1, id)).length / ids.length;
-    expect(own).toBeGreaterThan(OWN_WAY - 0.05);
-    expect(own).toBeLessThan(OWN_WAY + 0.05);
+    expect(own).toBeGreaterThan(OWN_WAY() - 0.05);
+    expect(own).toBeLessThan(OWN_WAY() + 0.05);
   });
 
   it("each kingdom gets one body for each trade, with a hall in every town, and every founder is a tracked townsperson", () => {

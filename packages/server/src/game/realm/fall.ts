@@ -18,6 +18,7 @@ import type { Realm, Settlement } from "./types.js";
 import { distance } from "./generate.js";
 import { holdsAt } from "./abandon.js";
 import { forgetPacks } from "./packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Fallen places, lairs and strongholds (N26I). A place an attacker breaks doesn't just empty: it falls to whoever broke it.
@@ -29,15 +30,15 @@ import { forgetPacks } from "./packIndex.js";
  */
 
 /** How much stronger an attacker must be than what's left of a place to break it. */
-export const BREAK_RATIO = 4;
+export const BREAK_RATIO = knob("realm.break_ratio", 4, [0, 16], "Fallen places, lairs and strongholds (N26I). A place an attacker breaks doesn't just empty: it falls to whoever broke it. A pack makes it its lair and grows there, hunting the next places' herds; a gang makes it its stronghold, lives in...", { int: true });
 /** Fewer able fighters than this left, and a place is broken by any win. */
-export const BROKEN_BELOW = 4;
+export const BROKEN_BELOW = knob("realm.broken_below", 4, [0, 16], "Fewer able fighters than this left, and a place is broken by any win.", { int: true });
 /** How much more a lair feeds a pack (shelter, feral livestock, fields gone wild). */
-export const LAIR_CAP = 1.5;
+export const LAIR_CAP = knob("realm.lair_cap", 1.5, [0, 6], "How much more a lair feeds a pack (shelter, feral livestock, fields gone wild).");
 /** A stronghold's week: tribute, raids, recruits, captives. */
-export const STRONGHOLD_EVERY = 7;
+export const STRONGHOLD_EVERY = knob("realm.stronghold_every", 7, [0, 28], "A stronghold's week: tribute, raids, recruits, captives.", { int: true });
 /** A ruin nobody comes back to in this many days stays a ruin. */
-export const RUIN_YEARS_DAYS = 48;
+export const RUIN_YEARS_DAYS = knob("realm.ruin_years_days", 48, [0, 192], "A ruin nobody comes back to in this many days stays a ruin.", { int: true });
 
 export interface Captivity {
   by: string;
@@ -74,9 +75,9 @@ export function fallsDay(ctx: LifeCtx, day: number): string[] {
     const fighters = rows.length > 0 ? able(rows, day).length : Math.round(s.population * 0.3);
     const defence = settlementSide(realm, s).strength;
     const attack = f.to === "pack" ? (realm.packs[f.id] ? packSide(realm, realm.packs[f.id]!).strength : 0) : realm.factions[f.id] ? gangSide(realm, f.id).strength : 0;
-    if (fighters >= BROKEN_BELOW && attack < defence * BREAK_RATIO) continue;
+    if (fighters >= BROKEN_BELOW() && attack < defence * BREAK_RATIO()) continue;
     // Beasts break a hamlet; a village only when nobody is left to fight.
-    if (f.to === "pack" && s.kind !== "hamlet" && fighters >= BROKEN_BELOW) continue;
+    if (f.to === "pack" && s.kind !== "hamlet" && fighters >= BROKEN_BELOW()) continue;
     lines.push(...fallPlace(ctx, s, f.to, f.id, day, f.how));
   }
   return lines;
@@ -116,7 +117,7 @@ export function fallPlace(ctx: LifeCtx, s: Settlement, to: "pack" | "gang", id: 
     if (p) {
       p.near = s.id;
       forgetPacks(realm);
-      p.cap = Math.round(p.cap * LAIR_CAP);
+      p.cap = Math.round(p.cap * LAIR_CAP());
     }
     realmNews(realm, day, s.id, "fallen", `${s.name} has fallen to the ${p?.species ?? "beast"}s: its people have fled${refuge ? ` to ${refuge.name}` : ""}, and the ${p?.species ?? "beast"}s den in its ruins.`, 7, [s.name, ...(refuge ? [refuge.name] : [])]);
   } else {
@@ -161,8 +162,8 @@ export function fallenDay(ctx: LifeCtx, day: number): string[] {
     // From the day after it fell.
     if (s.fallen && day <= s.fallen.day) continue;
     if (s.fallen?.to === "pack") lairDay(ctx, s, day);
-    else if (s.fallen?.to === "gang" && (day - s.fallen.day) % STRONGHOLD_EVERY === 0) lines.push(...strongholdWeek(ctx, s, day));
-    if (s.ruinSince !== undefined && (day - s.ruinSince) % STRONGHOLD_EVERY === 3) resettle(ctx, s, day);
+    else if (s.fallen?.to === "gang" && (day - s.fallen.day) % STRONGHOLD_EVERY() === 0) lines.push(...strongholdWeek(ctx, s, day));
+    if (s.ruinSince !== undefined && (day - s.ruinSince) % STRONGHOLD_EVERY() === 3) resettle(ctx, s, day);
   }
   return lines;
 }
@@ -183,7 +184,7 @@ function lairDay(ctx: LifeCtx, s: Settlement, day: number): void {
   }
   tally(realm, "lair_days");
   // The answer (N26I decision 8): the places round about put up a bounty, and their hunters go after the lair.
-  if ((day - s.fallen!.day) % STRONGHOLD_EVERY !== 0) return;
+  if ((day - s.fallen!.day) % STRONGHOLD_EVERY() !== 0) return;
   const rng = streamFor(realm.seed, "lair", s.id, day);
   for (const id of s.roads) {
     const n = realm.settlements[id];
@@ -411,7 +412,7 @@ export function retake(ctx: LifeCtx, s: Settlement, day: number, why: string): v
 /** Those who fled a ruin may come back to it, if where they live now is poor or their kin are there; then it's a hamlet again. */
 function resettle(ctx: LifeCtx, s: Settlement, day: number): void {
   const { realm, store } = ctx;
-  if (day - s.ruinSince! > RUIN_YEARS_DAYS * 2) return;
+  if (day - s.ruinSince! > RUIN_YEARS_DAYS() * 2) return;
   const rng = streamFor(realm.seed, "resettle", s.id, day);
   // Who remembers it: rows whose origin is this place, living elsewhere now (an inn on the road has no roads: the nearest places).
   // Those who fled a fall all count; those who left a place given up only if they hoped to go back (people/migration.ts).

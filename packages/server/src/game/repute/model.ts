@@ -1,5 +1,6 @@
 import type { PlayerState } from "../../npc/types.js";
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Reputation by place, and the people who come looking for the player (N67), kept on the player (`player.repute`).
@@ -76,11 +77,11 @@ export interface ReputeState {
 }
 
 /** Deeds and trail kept (the oldest go). */
-export const DEEDS_MAX = 120;
-export const TRAIL_MAX = 40;
+export const DEEDS_MAX = knob("repute.deeds_max", 120, [0, 480], "Deeds and trail kept (the oldest go).", { int: true });
+export const TRAIL_MAX = knob("repute.trail_max", 40, [0, 160], "TRAIL_MAX in game/repute/model.ts", { int: true });
 /** Word of a deed: this much weaker each road away (a third or so of a place hears what a neighbour saw), out to `REACH` roads, arriving after `DAYS_PER_ROAD` days a road. */
-export const ECHO = 0.35;
-export const REACH = 3;
+export const ECHO = knob("repute.echo", 0.35, [0, 1], "Word of a deed: this much weaker each road away (a third or so of a place hears what a neighbour saw), out to `REACH` roads, arriving after `DAYS_PER_ROAD` days a road.");
+export const REACH = knob("repute.reach", 3, [0, 12], "REACH in game/repute/model.ts", { int: true });
 export const DAYS_PER_ROAD = 2;
 
 export const ZERO: Axes = { trust: 0, fear: 0, respect: 0, affection: 0 };
@@ -94,14 +95,14 @@ export function noteDeed(p: PlayerState, d: Deed): void {
   const r = reputeOf(p);
   if (r.deeds.some((x) => x.id === d.id)) return;
   r.deeds.push(d);
-  if (r.deeds.length > DEEDS_MAX) r.deeds.splice(0, r.deeds.length - DEEDS_MAX);
+  if (r.deeds.length > DEEDS_MAX()) r.deeds.splice(0, r.deeds.length - DEEDS_MAX());
 }
 
 /** How the people of a place see the player now (their worked-out view), or null if word of them hasn't reached it. */
 export const viewAt = (p: Pick<PlayerState, "repute">, site: string): (Axes & { day: number }) | null => p.repute?.view[site] ?? null;
 
 /** Roads between two places (breadth first), up to a limit; Infinity past it. */
-export function roadsBetween(realm: Realm, a: string, b: string, limit = REACH): number {
+export function roadsBetween(realm: Realm, a: string, b: string, limit = REACH()): number {
   if (a === b) return 0;
   let frontier = [a];
   const seen = new Set([a]);

@@ -1,3 +1,4 @@
+import { knob } from "../../catalog/tuning.js";
 /**
  * Cause links (N20 step 1). Every event may say what led to it: explicitly (`causedBy` on the event), or by scope, `withCause(ref, fn)`,
  * so that everything recorded inside inherits the cause without threading it through ten functions (a raid's deaths, loot and flight).
@@ -9,7 +10,7 @@
  * than the event it causes (a later day) is refused (a cycle from bad wiring), as is an event its own cause; at most `MAX_CAUSES` are kept.
  */
 
-export const MAX_CAUSES = 3;
+export const MAX_CAUSES = knob("stories.max_causes", 3, [0, 12], "Cause links (N20 step 1). Every event may say what led to it: explicitly (`causedBy` on the event), or by scope, `withCause(ref, fn)`, so that everything recorded inside inherits the cause without threading it through ten functions (a...", { int: true });
 
 const stack: string[][] = [];
 let refused = 0;
@@ -65,7 +66,7 @@ export function causesFor(id: string, explicit: readonly string[] | undefined): 
       continue;
     }
     out.push(c);
-    if (out.length >= MAX_CAUSES) break;
+    if (out.length >= MAX_CAUSES()) break;
   }
   return out.length > 0 ? out : undefined;
 }

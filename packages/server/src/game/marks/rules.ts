@@ -9,6 +9,7 @@ import { FAMINE } from "../realm/economy.js";
 import { orderAt } from "../unrest/hope.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Visible consequences (N31): marks laid over a place's map from what really happened there. Stored (`marks`): a house
@@ -24,7 +25,7 @@ export function repairDays(s: Pick<Settlement, "prosperity">): number {
 }
 
 /** Graves older than this many years, with nobody left to tend them, fade to unnamed mounds. */
-export const FADE_YEARS = 10;
+export const FADE_YEARS = knob("marks.fade_years", 10, [0, 40], "Graves older than this many years, with nobody left to tend them, fade to unnamed mounds.", { int: true });
 /** Graves to a row of the graveyard. */
 const ROW = 8;
 
@@ -120,7 +121,7 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
   }
   // Graves nobody tends any more fade to mounds without a name.
   if (day % 12 === 0) {
-    const old = day - FADE_YEARS * config.daysPerYear;
+    const old = day - FADE_YEARS() * config.daysPerYear;
     for (const g of marks.values()) if (g.kind === "grave" && g.since < old && !g.data) store.marks.update(site, g.id, { label: "an old grave, the name worn away", data: JSON.stringify({ faded: true }) });
   }
 }
@@ -137,8 +138,8 @@ export function marksToDraw(realm: Realm, store: WorldStore | null, site: string
   });
   // A famine: the market's stalls stand empty, more of them the hungrier the place.
   const market = m.zones.find((z) => z.id === "market") ?? m.zones.find((z) => z.id === "square");
-  if (market && s.food < FAMINE) {
-    const n = Math.max(1, Math.ceil(((FAMINE - s.food) / FAMINE) * 6));
+  if (market && s.food < FAMINE()) {
+    const n = Math.max(1, Math.ceil(((FAMINE() - s.food) / FAMINE()) * 6));
     for (let k = 0; k < n; k++) out.push({ id: `stall:${site}:${k}`, kind: "stall_empty", x: market.x0 + ((k * 2) % Math.max(1, market.x1 - market.x0 + 1)), y: market.y0 + Math.floor((k * 2) / Math.max(1, market.x1 - market.x0 + 1)), w: 1, h: 1, label: "an empty stall: nothing to sell" });
   }
   // Banners: each faction with a hall here on its building; the ruler's colours on the hall.
@@ -197,8 +198,8 @@ const toMark = (r: MarkRow): Mark => ({ id: r.id, kind: r.kind as Mark["kind"], 
  * Most named marks standing in a place (N31's `marks-bounded`), graves counted only while named: a floor of 600, and for a
  * big place ten years of its dead (graves stay named that long) at a hard year's rate of 50 in 1,000, half its people.
  */
-export const MARKS_CAP = 600;
-export const marksCap = (s: Pick<Settlement, "population">): number => Math.max(MARKS_CAP, Math.round(s.population / 2));
+export const MARKS_CAP = knob("marks.marks_cap", 600, [0, 2400], "Most named marks standing in a place (N31's `marks-bounded`), graves counted only while named: a floor of 600, and for a big place ten years of its dead (graves stay named that long) at a hard year's rate of 50 in 1,000, half its people.", { int: true });
+export const marksCap = (s: Pick<Settlement, "population">): number => Math.max(MARKS_CAP(), Math.round(s.population / 2));
 
 /** N31's bounds: `marks-bounded` and `ruins-repaired` (no burned house in a place that thrives now still stands burned after a season). */
 export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): Array<{ name: string; ok: boolean; detail: string }> {

@@ -1,5 +1,6 @@
 import { type Skill, skillLevel, type Skills } from "../npc/skills.js";
 import type { Traits } from "../npc/traits.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * MP abilities and combat styles (N8). A few moves per skill, costing MP, rolled in
@@ -39,7 +40,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 };
 
 /** HP a second wind heals: 8 plus the willpower modifier. */
-export const SECOND_WIND_HP = 8;
+export const SECOND_WIND_HP = knob("abilities.second_wind_hp", 8, [0, 32], "HP a second wind heals: 8 plus the willpower modifier.", { int: true });
 
 /** Abilities someone with these skills knows. */
 export function abilitiesFor(skills: Skills): Ability[] {
@@ -62,9 +63,9 @@ export function combatStyle(t: Pick<Traits, "bravery" | "temper">): CombatStyle 
 }
 
 /** Share of max HP at or below which a cowardly fighter begs. */
-export const COWARD_BEGS_AT = 0.5;
+export const COWARD_BEGS_AT = knob("abilities.coward_begs_at", 0.5, [0, 1], "Share of max HP at or below which a cowardly fighter begs.");
 /** Share of max HP at or below which a cautious fighter looks to their defence. */
-export const CAUTIOUS_DEFENDS_AT = 0.5;
+export const CAUTIOUS_DEFENDS_AT = knob("abilities.cautious_defends_at", 0.5, [0, 1], "Share of max HP at or below which a cautious fighter looks to their defence.");
 
 export type Move = { kind: "attack"; ability?: Ability } | { kind: "ability"; ability: Ability } | { kind: "heal" } | { kind: "beg" };
 
@@ -84,14 +85,14 @@ export function chooseMove(
   const bestAttack = find("heavy_blow") ?? find("quick_strike");
   if (style === "cowardly") {
     // A salve first if they have one; with nothing left, they beg.
-    if (hpShare <= COWARD_BEGS_AT && canHeal) return { kind: "heal" };
-    if (hpShare <= COWARD_BEGS_AT && !begged) return { kind: "beg" };
+    if (hpShare <= COWARD_BEGS_AT() && canHeal) return { kind: "heal" };
+    if (hpShare <= COWARD_BEGS_AT() && !begged) return { kind: "beg" };
     const trick = find("dirty_trick");
     if (trick) return { kind: "ability", ability: trick };
     return { kind: "attack" };
   }
   if (style === "cautious") {
-    if (hpShare <= CAUTIOUS_DEFENDS_AT) {
+    if (hpShare <= CAUTIOUS_DEFENDS_AT()) {
       if (canHeal) return { kind: "heal" };
       const wind = find("second_wind");
       if (wind) return { kind: "ability", ability: wind };

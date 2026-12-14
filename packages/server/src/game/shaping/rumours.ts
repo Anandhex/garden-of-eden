@@ -11,6 +11,7 @@ import { openPlayerCase } from "../law/player.js";
 import { recordLifeEvent } from "../people/events.js";
 import type { LifeCtx } from "../people/step.js";
 import { transfer } from "../realm/ledger.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Shaping what people believe (N52). A **planted rumour** is a fabrication: a record (kind "fabrication") of a claim about a subject that
@@ -21,9 +22,9 @@ import { transfer } from "../realm/ledger.js";
  */
 export const CLAIM_WEIGHT: Record<string, number> = { stole: 6, cheats: 4, affair: 5, plots: 7, heretic: 6, spy: 7, sick: 4, broke: 3, hoards: 6 };
 /** A place's watch looks into a crime claim once this share of its grown people believe it. */
-export const INVESTIGATE_SHARE = 0.25;
+export const INVESTIGATE_SHARE = knob("shaping.investigate_share", 0.25, [0, 1], "A place's watch looks into a crime claim once this share of its grown people believe it.");
 /** Each hop back up the trail is found with this chance (a friend of the teller may shield them). */
-export const HOP = 0.75;
+export const HOP = knob("shaping.hop", 0.75, [0, 1], "Each hop back up the trail is found with this chance (a friend of the teller may shield them).");
 
 export interface FabricationData {
   subject: string;
@@ -94,7 +95,7 @@ export function rumoursDay(ctx: LifeCtx, site: string, day: number, player?: Pla
     }
     // The watch looks into it.
     if (f.data.investigated || !["stole", "plots", "spy", "hoards", "cheats"].includes(f.data.claim)) continue;
-    if (who.length < Math.max(3, INVESTIGATE_SHARE * grown.length)) continue;
+    if (who.length < Math.max(3, INVESTIGATE_SHARE() * grown.length)) continue;
     const captain = grown.find((r) => r.job === "guard") ?? grown[0];
     if (!captain) continue;
     const found = walkTrail(ctx, f, who, day);
@@ -130,7 +131,7 @@ export function walkTrail(ctx: LifeCtx, f: Fabrication, from: string[], day: num
       return { origin: told, hops: hops + 1 };
     }
     if (viewOf(store, at, told, day).affection >= 40) return { origin: null, hops, shielded: at };
-    if (rng() > HOP) return { origin: null, hops };
+    if (rng() > HOP()) return { origin: null, hops };
     at = told;
     hops++;
   }

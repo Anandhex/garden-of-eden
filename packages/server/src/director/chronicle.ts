@@ -25,6 +25,7 @@ import {
   validateTraitShift,
   type ValidatorContext,
 } from "./validator.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The nightly chronicle (N12.3, N12.4, N12.5). At midnight (or after a /wait) code
@@ -36,16 +37,16 @@ import {
  * config.directorMaxPerNight proposals are accepted a night; news expires after
  * NEWS_DAYS. Runs only while the player isn't mid-conversation.
  */
-export const EVENTS_PER_NIGHT = 4;
+export const EVENTS_PER_NIGHT = knob("director.events_per_night", 4, [0, 16], "The nightly chronicle (N12.3, N12.4, N12.5). At midnight (or after a /wait) code picks the day's most important events and makes one small director call per event, with tools: add_lore, add_news, propose_quest, propose_trait_shift. Each...", { int: true });
 
 /** Events a night for a town of `talkers` (N72 decision 6): four, and one more for every eight talkers, at most twelve. */
-export const eventsPerNight = (talkers: number): number => Math.min(12, EVENTS_PER_NIGHT + Math.floor(talkers / 8));
+export const eventsPerNight = (talkers: number): number => Math.min(12, EVENTS_PER_NIGHT() + Math.floor(talkers / 8));
 /** Proposals accepted a night: three quarters of the events, and never fewer than the configured cap. */
 export const acceptsPerNight = (talkers: number): number => Math.max(config.directorMaxPerNight, Math.floor(eventsPerNight(talkers) * 0.75));
 /** Events below this importance aren't worth a chronicle entry. */
 export const CHRONICLE_IMPORTANCE = 5;
 /** Days news stays in everyone's ears. */
-export const NEWS_DAYS = 3;
+export const NEWS_DAYS = knob("director.news_days", 3, [0, 12], "Days news stays in everyone's ears.", { int: true });
 
 /** Kinds of events too ordinary for the chronicle. */
 const ORDINARY = new Set(["bought", "sold", "complimented", "gift", "commission", "service", "trade", "message", "rumour", "growth"]);
@@ -119,7 +120,7 @@ const tool = (name: string, description: string, schema: z.ZodType): ToolDef => 
 export function expireNews(world: WorldSnapshot): string[] {
   const gone: string[] = [];
   for (const [id, day] of Object.entries(world.newsDays ?? {})) {
-    if (world.day - day <= NEWS_DAYS) continue;
+    if (world.day - day <= NEWS_DAYS()) continue;
     world.recentEvents = world.recentEvents.filter((x) => x !== id);
     delete world.newsDays![id];
     gone.push(id);

@@ -66,7 +66,7 @@ describe("N64 allied free clusters", () => {
       realm.figures[s.leader!]!.renown = NEEDS.renown + 10;
     }
     a.population += 5;
-    const day = 10 + HELD_OUT + 7;
+    const day = 10 + HELD_OUT() + 7;
     const seatIds = candidates(realm, day).map((s) => s.id);
     expect(seatIds).toEqual([a.id]);
     const k = foundKingdom(realm, a, day);
@@ -105,10 +105,10 @@ describe("N64 a culture of its own", () => {
     expect(c.tongue.id).not.toBe(parent.tongue.id);
     expect(c.customs).toEqual(parent.customs);
     const start = distinctness(realm, k.id);
-    for (let y = 1; y <= GROW_YEARS + 2; y++) cultureYear(realm, day + y * year());
+    for (let y = 1; y <= GROW_YEARS() + 2; y++) cultureYear(realm, day + y * year());
     const g = kingdomsOf(realm).cultures![k.id]!;
-    expect(g.grown).toBe(GROW_YEARS);
-    expect(g.changes.length).toBeGreaterThanOrEqual(GROW_YEARS - 2);
+    expect(g.grown).toBe(GROW_YEARS());
+    expect(g.changes.length).toBeGreaterThanOrEqual(GROW_YEARS() - 2);
     expect(distinctness(realm, k.id)).toBeGreaterThan(start + 2);
     expect(JSON.parse(JSON.stringify(realm.society!.cultures))[`c:${k.id}`].festivals.summer[0]).toBe("Held-Out Day");
   });

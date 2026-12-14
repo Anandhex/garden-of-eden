@@ -2,6 +2,7 @@ import { config } from "../../config.js";
 import { speciesOf } from "../../world/species.js";
 import { dailyDeathChance } from "../life.js";
 import { dailyChance } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The numbers behind townsfolk lives (N25), in one place. Each came from running the realm for years
@@ -43,7 +44,7 @@ export const LIVES = {
 };
 
 /** At full squalor (N71), illness deaths rise by this share of the background rate. */
-export const SQUALOR_ILLNESS = 0.3;
+export const SQUALOR_ILLNESS = knob("people.squalor_illness", 0.3, [0, 1], "At full squalor (N71), illness deaths rise by this share of the background rate.");
 
 /** Hazard tables by age for one species and year length, built once. */
 interface Hazards {

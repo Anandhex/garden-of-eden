@@ -57,7 +57,7 @@ describe("N62 migration after a fire", () => {
         const d = fire(w.realm, st, s, day, 2, { store: w.store, live: w.live });
         if ((d.houses ?? 0) < 2) continue;
         const before = new Map((w.store.people.loadSite(s.id, "full") as PersonRow[]).map((r) => [r.id, r.site]));
-        fireMigrationDay(w.ctx, day + FIRE_LEAVE_AFTER, w.live, () => undefined);
+        fireMigrationDay(w.ctx, day + FIRE_LEAVE_AFTER(), w.live, () => undefined);
         if ((d.moved ?? []).length > 0) found = { d, before };
         break;
       }
@@ -66,9 +66,9 @@ describe("N62 migration after a fire", () => {
     const { d, before } = found!;
     // Done once: asking again changes nothing.
     const n = d.moved!.reduce((a, m) => a + m.ids.length, 0);
-    fireMigrationDay(w.ctx, d.day + FIRE_LEAVE_AFTER + 1, w.live, () => undefined);
+    fireMigrationDay(w.ctx, d.day + FIRE_LEAVE_AFTER() + 1, w.live, () => undefined);
     expect(d.moved!.reduce((a, m) => a + m.ids.length, 0)).toBe(n);
-    expect(d.migrated).toBe(d.day + FIRE_LEAVE_AFTER);
+    expect(d.migrated).toBe(d.day + FIRE_LEAVE_AFTER());
     // Every one is a row that lived in the burned place's burned homes, and is now away on the road or living in the place they went to.
     for (const m of d.moved!) {
       expect(w.realm.settlements[m.to]).toBeDefined();

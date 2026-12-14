@@ -15,6 +15,7 @@ import { guildAt } from "../thieves/guilds.js";
 import { seasonDays } from "../weather.js";
 import { forbiddenHere, giftCell, giftOf, isForbiddenSchool, magicOf, peekMagic, schoolById, type Coven, type Gift, type Rogue } from "./model.js";
 import { magicPlacesNear } from "./places.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Rogue mages and cults (N51 decision 7, "rogue mages and cults"). A **rogue** is one of a place's own gifted townsfolk who works a
@@ -31,18 +32,18 @@ import { magicPlacesNear } from "./places.js";
  * then the rogue is denounced (a sorcery case before the law, N48: hanged, which for a witch is burning) and the coven is out. A coven
  * ends when its rogue dies, leaves or is taken. Rogues and covens are few: at most ROGUES_PER_KINGDOM and one coven a crown.
  */
-export const ROGUE_CORRUPTION = 0.5;
-export const ROGUES_PER_KINGDOM = 2;
-export const COVENS_PER_KINGDOM = 1;
+export const ROGUE_CORRUPTION = knob("magic.rogue_corruption", 0.5, [0, 1], "Rogue mages and cults (N51 decision 7, \"rogue mages and cults\"). A **rogue** is one of a place's own gifted townsfolk who works a forbidden art (necromancy or blood magic) in secret. They come to it two ways: - **A forbidden book.**...");
+export const ROGUES_PER_KINGDOM = knob("magic.rogues_per_kingdom", 2, [0, 8], "ROGUES_PER_KINGDOM in game/magic/rogue.ts", { int: true });
+export const COVENS_PER_KINGDOM = knob("magic.covens_per_kingdom", 1, [0, 5], "COVENS_PER_KINGDOM in game/magic/rogue.ts", { int: true });
 /** A season's chance a would-be rogue comes by a book, where one can be had. */
-export const BOOK_CHANCE = 0.12;
+export const BOOK_CHANCE = knob("magic.book_chance", 0.12, [0, 1], "A season's chance a would-be rogue comes by a book, where one can be had.");
 /** A season's chance a rogue of rank 2 founds a coven, and how many a coven swears a season (up to COVEN_MOST). */
-export const COVEN_CHANCE = 0.5;
-export const COVEN_SWEARS = 2;
-export const COVEN_MOST = 8;
+export const COVEN_CHANCE = knob("magic.coven_chance", 0.5, [0, 1], "A season's chance a rogue of rank 2 founds a coven, and how many a coven swears a season (up to COVEN_MOST).");
+export const COVEN_SWEARS = knob("magic.coven_swears", 2, [0, 8], "COVEN_SWEARS in game/magic/rogue.ts", { int: true });
+export const COVEN_MOST = knob("magic.coven_most", 8, [0, 32], "COVEN_MOST in game/magic/rogue.ts", { int: true });
 /** A rite seen where the art is a crime: this much, and a little more for each member. */
-export const RITE_SEEN = 0.15;
-export const RITE_SEEN_EACH = 0.04;
+export const RITE_SEEN = knob("magic.rite_seen", 0.15, [0, 1], "A rite seen where the art is a crime: this much, and a little more for each member.");
+export const RITE_SEEN_EACH = knob("magic.rite_seen_each", 0.04, [0, 1], "RITE_SEEN_EACH in game/magic/rogue.ts");
 
 const COVEN_NAMES = ["the Pale Hand", "the Grey Circle", "the Hollow Lantern", "the Ninth Door", "the Red Thread", "the Quiet Barrow", "the Ashen Ring", "the Night Choir"];
 
@@ -99,13 +100,13 @@ export function rogueSiteDay(ctx: LifeCtx, site: string, rows: PersonRow[], day:
   for (const r of rows) {
     const g = giftOf(r);
     const art = forbiddenArt(g);
-    if (!g || !art || g.role === "rogue" || (g.corruption ?? 0) < ROGUE_CORRUPTION) continue;
+    if (!g || !art || g.role === "rogue" || (g.corruption ?? 0) < ROGUE_CORRUPTION()) continue;
     makeRogue(ctx, r, g, art.school, "corruption", day);
   }
 
   // ---- A forbidden book comes to someone ----
   const rogueHere = rows.some((r) => giftOf(r)?.role === "rogue");
-  if (!rogueHere && roguesIn(realm, k) < ROGUES_PER_KINGDOM && bookToBeHad(realm, site) && unitFor(realm.seed, "forbidden-book", site, day) < BOOK_CHANCE) {
+  if (!rogueHere && roguesIn(realm, k) < ROGUES_PER_KINGDOM() && bookToBeHad(realm, site) && unitFor(realm.seed, "forbidden-book", site, day) < BOOK_CHANCE()) {
     const who = rows
       .filter((r) => grownRow(r) && !r.figure && !r.persona && !r.away)
       .filter((r) => {
@@ -138,8 +139,8 @@ export function rogueSiteDay(ctx: LifeCtx, site: string, rows: PersonRow[], day:
   for (const r of rows.filter((x) => giftOf(x)?.role === "rogue" && !x.away && x.death === null).sort((a, b) => a.id.localeCompare(b.id))) {
     const art = forbiddenArt(giftOf(r));
     if (!art || art.rank < 2 || live(covens).some((c) => c.leader === r.id)) continue;
-    if (live(covens).filter((c) => kingdomOf(realm, c.site) === k).length >= COVENS_PER_KINGDOM) break;
-    if (unitFor(realm.seed, "coven", r.id, day) >= COVEN_CHANCE) continue;
+    if (live(covens).filter((c) => kingdomOf(realm, c.site) === k).length >= COVENS_PER_KINGDOM()) break;
+    if (unitFor(realm.seed, "coven", r.id, day) >= COVEN_CHANCE()) continue;
     const name = COVEN_NAMES.filter((n) => !covens.some((c) => c.name === n))[Math.floor(unitFor(realm.seed, "coven-name", r.id) * COVEN_NAMES.length) % Math.max(1, COVEN_NAMES.length - covens.length)] ?? `the Circle of ${r.name.split(" ")[0]}`;
     const c: Coven = { id: `coven:${r.id}:${day}`, name, site, leader: r.id, leaderName: r.name, school: art.school, members: [r.id], founded: day, rites: 0 };
     covens.push(c);
@@ -162,7 +163,7 @@ export function rogueSiteDay(ctx: LifeCtx, site: string, rows: PersonRow[], day:
       .filter((r) => !sworn.has(r.id) && grownRow(r) && !r.figure && !r.persona && !r.away && !(r.faction && realm.factions[r.faction]?.trade === "mages"))
       .filter((r) => outlookOf(r).mood <= -1 || (beliefOf(r)?.devotion ?? 0.5) < 0.25 || (giftOf(r)?.gift ?? 0) > 0)
       .sort((a, b) => unitFor(realm.seed, "coven-swear", a.id, day) - unitFor(realm.seed, "coven-swear", b.id, day));
-    for (const r of fit.slice(0, Math.max(0, Math.min(COVEN_SWEARS, COVEN_MOST - c.members.length)))) {
+    for (const r of fit.slice(0, Math.max(0, Math.min(COVEN_SWEARS(), COVEN_MOST() - c.members.length)))) {
       c.members.push(r.id);
       addSecret(store, { site, day, key: `${r.id}:${c.id}`, data: { what: "cult", about: r.id, others: [c.leader], text: `${r.name} is sworn to ${c.name}, a coven of ${schoolById(c.school)?.words ?? c.school}`, weight: 6 } });
       const g = giftOf(r);
@@ -177,7 +178,7 @@ export function rogueSiteDay(ctx: LifeCtx, site: string, rows: PersonRow[], day:
     if (lg) put(store, leader, { gift: giftCell({ ...lg, corruption: Math.min(1, (lg.corruption ?? 0) + 0.05) }) });
     if (art?.school === "necromancy" && art.rank >= 3) realmNews(realm, day, site, "omen", `Graves near ${s.name} were found open, and the earth turned.`, 4, [s.name], { why: `${c.name}'s rite` });
     if (!forbiddenHere(realm, site, c.school, day) || c.found !== undefined) continue;
-    if (unitFor(realm.seed, "rite-seen", c.id, day) >= RITE_SEEN + RITE_SEEN_EACH * c.members.length) continue;
+    if (unitFor(realm.seed, "rite-seen", c.id, day) >= RITE_SEEN() + RITE_SEEN_EACH() * c.members.length) continue;
     // Seen: the one who saw it denounces the rogue; the coven is out.
     const seer = rows.filter((r) => !sworn.has(r.id) && grownRow(r) && !r.away).sort((a, b) => (beliefOf(b)?.devotion ?? 0) - (beliefOf(a)?.devotion ?? 0) || a.id.localeCompare(b.id))[0];
     if (!seer) continue;

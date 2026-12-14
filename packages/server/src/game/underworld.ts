@@ -57,19 +57,19 @@ export const FENCE_HONESTY = knob("underworld.fence_honesty", 0.5, [0, 1], "Vill
 /** What bandits pay over the usual price for a weapon no honest smith will sell them. */
 export const BLACK_MARKET_MARKUP = knob("underworld.black_market_markup", 1.5, [1, 5], "What bandits pay over the usual price for a weapon no honest smith will sell them.");
 /** Armed bandits needed before they'll raid. */
-export const RAID_MIN = 3;
+export const RAID_MIN = knob("underworld.raid_min", 3, [0, 12], "Armed bandits needed before they'll raid.", { int: true });
 /** How much stronger than the defenders they have to feel. */
-export const RAID_RATIO = 1.2;
+export const RAID_RATIO = knob("underworld.raid_ratio", 1.2, [0, 4.8], "How much stronger than the defenders they have to feel.");
 /** Chance, on a night they're strong enough, that they go. */
 export const RAID_CHANCE = knob("underworld.raid_chance", 0.25, [0, 1], "Chance, on a night they're strong enough, that they go.");
 /** Most pieces a raid carries off. */
-export const RAID_LOOT_ITEMS = 3;
+export const RAID_LOOT_ITEMS = knob("underworld.raid_loot_items", 3, [0, 12], "Most pieces a raid carries off.", { int: true });
 /** Share of the shop's money a raid takes. */
-export const RAID_MONEY_SHARE = 0.25;
+export const RAID_MONEY_SHARE = knob("underworld.raid_money_share", 0.25, [0, 1], "Share of the shop's money a raid takes.");
 /** The hour raids and back-alley deals happen. */
-export const NIGHT_HOUR = 2;
+export const NIGHT_HOUR = knob("underworld.night_hour", 2, [0, 8], "The hour raids and back-alley deals happen.", { int: true });
 /** How many news items the village remembers (world.recentEvents). */
-export const NEWS_KEPT = 3;
+export const NEWS_KEPT = knob("underworld.news_kept", 3, [0, 12], "How many news items the village remembers (world.recentEvents).", { int: true });
 
 const alive = (v: VillageNpc) => v.state.outcome !== "dead";
 
@@ -277,7 +277,7 @@ function spreadNews(world: Pick<WorldSnapshot, "recentEvents"> & { lastRaidDay?:
   if (world.day !== undefined) world.lastRaidDay = world.day;
   if (!worldLore().byId.has(id)) return;
   world.recentEvents.push(id);
-  while (world.recentEvents.length > NEWS_KEPT) world.recentEvents.shift();
+  while (world.recentEvents.length > NEWS_KEPT()) world.recentEvents.shift();
 }
 
 /** What a raid would carry off from a shop: gear first, then the dearest goods. */
@@ -285,7 +285,7 @@ function pickSpoils(inventory: Record<ItemKey, number>): ItemKey[] {
   const copies = Object.entries(inventory).flatMap(([key, qty]) => Array<ItemKey>(Math.max(0, qty)).fill(key));
   return copies
     .sort((a, b) => Number(slotFor(b) !== null) - Number(slotFor(a) !== null) || (itemValue(b) ?? 0) - (itemValue(a) ?? 0))
-    .slice(0, RAID_LOOT_ITEMS);
+    .slice(0, RAID_LOOT_ITEMS());
 }
 
 export interface RaidResult {
@@ -309,7 +309,7 @@ export function considerRaid(
 ): { raid: RaidResult | null; log: string[] } {
   const none = { raid: null, log: [] };
   const gang = gangOf(templates, creatures).filter(({ t, c }) => t.raids && !c.outcome && !needsWeapon(t, c));
-  if (gang.length < RAID_MIN) return none;
+  if (gang.length < RAID_MIN()) return none;
   const shops = village.filter((v) => alive(v) && v.persona.storage && !v.state.inCombat);
   const worth = (v: VillageNpc) => Object.entries(v.state.inventory).reduce((sum, [k, q]) => sum + (itemValue(k) ?? 0) * q, 0) + v.state.money;
   const target = shops.sort((a, b) => worth(b) - worth(a))[0];
@@ -319,7 +319,7 @@ export function considerRaid(
   const bandits = gang.map(({ t, c }) => banditFighter(t, c));
   const village_ = defenders.map(villageFighter);
   const ratio = bandits.reduce((s, f) => s + power(f), 0) / Math.max(0.1, village_.reduce((s, f) => s + power(f), 0));
-  if (ratio < RAID_RATIO || rng() >= RAID_CHANCE()) return none;
+  if (ratio < RAID_RATIO() || rng() >= RAID_CHANCE()) return none;
   // The player is there (lodging at the inn, say): they're in it too (N8, raids in the player's sight).
   const player = world.player && world.player.hp > 1 && world.player.place === workplaceOf(target.persona) ? world.player : null;
   if (player) village_.push(playerFighter(player));
@@ -352,7 +352,7 @@ export function considerRaid(
         if (carrier) carrier.pack = { ...carrier.pack, [key]: (carrier.pack?.[key] ?? 0) + 1 };
       }
     });
-    const money = Math.floor(target.state.money * RAID_MONEY_SHARE);
+    const money = Math.floor(target.state.money * RAID_MONEY_SHARE());
     target.state.money -= money;
     raiders.forEach(({ c }, i) => (c.money = (c.money ?? 0) + Math.floor(money / raiders.length) + (i === 0 ? money % raiders.length : 0)));
     for (const { t, c } of raiders) {
@@ -431,10 +431,10 @@ export function passVillageNights(
   const start = absoluteHour(from);
   for (let h = 1; h <= hours; h++) {
     const abs = start + h;
-    if (abs % 24 !== NIGHT_HOUR) continue;
+    if (abs % 24 !== NIGHT_HOUR()) continue;
     const night: Pick<WorldSnapshot, "day" | "recentEvents" | "lastRaidDay"> & { player?: PlayerState; events?: WorldSnapshot["events"]; hour: number; location: string } = {
       day: Math.floor(abs / 24) + 1,
-      hour: NIGHT_HOUR,
+      hour: NIGHT_HOUR(),
       location: "town",
       recentEvents: world.recentEvents,
       ...(world.player ? { player: world.player } : {}),

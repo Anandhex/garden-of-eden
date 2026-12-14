@@ -159,7 +159,7 @@ describe("durability", () => {
 
 describe("burden", () => {
   it("gear takes a slot each; goods stack 20 to a slot", () => {
-    expect(STACK_SIZE).toBe(20);
+    expect(STACK_SIZE()).toBe(20);
     expect(slotsUsed({ "ale [G]": 20, "stew [G]": 21, "dagger [E]": 2 })).toBe(1 + 2 + 2);
   });
 

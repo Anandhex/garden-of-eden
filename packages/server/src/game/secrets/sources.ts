@@ -3,6 +3,7 @@ import { rankOf, temperOf } from "../chatter/person.js";
 import { unitFor } from "../dice.js";
 import type { LifeCtx } from "../people/step.js";
 import { addSecret, knowSecret, type SecretData } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Where secrets come from and how they are found (N46 steps 1–2). Systems that do hidden things make one: a crime nobody was seen to see
@@ -15,9 +16,9 @@ import { addSecret, knowSecret, type SecretData } from "./model.js";
  */
 export const CRIME_KINDS = ["theft", "attacked", "killed", "bribe", "crime", "trespass"] as const;
 /** The chance each person near an unseen crime saw it after all. */
-export const PERCEIVE = 0.05;
+export const PERCEIVE = knob("secrets.perceive", 0.05, [0, 1], "The chance each person near an unseen crime saw it after all.");
 /** Servants learn a household's secret about this often a day. */
-export const SERVANT_DAILY = 0.08;
+export const SERVANT_DAILY = knob("secrets.servant_daily", 0.08, [0, 1], "Servants learn a household's secret about this often a day.");
 
 /** Today's hidden crimes in a place become secrets, and the unseen witnesses roll to have seen them. Returns the secrets made. */
 export function crimeSecrets(ctx: LifeCtx, site: string, day: number): string[] {
@@ -41,7 +42,7 @@ export function crimeSecrets(ctx: LifeCtx, site: string, day: number): string[] 
       if (r.id === doer.id || r.id === victim?.id) continue;
       const near = r.home === doer.home || r.work === doer.work || (victim && (r.home === victim.home || r.work === victim.work));
       if (!near && unitFor(realm.seed, "far-see", e.id, r.id) >= 0.2) continue;
-      if (unitFor(realm.seed, "perceive", e.id, r.id) < PERCEIVE * (near ? 3 : 1)) knowSecret(ctx, r.id, sec.id, day, "saw");
+      if (unitFor(realm.seed, "perceive", e.id, r.id) < PERCEIVE() * (near ? 3 : 1)) knowSecret(ctx, r.id, sec.id, day, "saw");
     }
   }
   return out;
@@ -62,7 +63,7 @@ export function servantsLearn(ctx: LifeCtx, site: string, day: number): number {
     for (const r of byHome.get(about.home) ?? []) {
       if (r.id === about.id || r.job === "child" || (r.master_id !== about.id && r.cls !== "slave" && r.cls !== "serf")) continue;
       if (store.knowledge.has(r.id, `s:${s.id}`)) continue;
-      if (unitFor(realm.seed, "servant", s.id, r.id, day) < SERVANT_DAILY * (1 + (1 - temperOf(r).honesty) * 0.5) && knowSecret(ctx, r.id, s.id, day, "served")) n++;
+      if (unitFor(realm.seed, "servant", s.id, r.id, day) < SERVANT_DAILY() * (1 + (1 - temperOf(r).honesty) * 0.5) && knowSecret(ctx, r.id, s.id, day, "served")) n++;
     }
   }
   return n;

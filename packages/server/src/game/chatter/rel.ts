@@ -2,24 +2,25 @@ import { config } from "../../config.js";
 import type { RelRow } from "../../store/socialStore.js";
 import type { WorldStore } from "../db.js";
 import type { Axes } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Relationship rows for any two people (N37): `a`'s view of `b`. A row exists only for a pair who have interacted. Feelings fade by
  * themselves, slowly: halved every `HALF_LIFE_YEARS` years (`since` is the day a row was last changed), so a quarrel that is never
  * renewed is forgotten, and a row where every feeling is nearly gone and untouched for a year is dropped.
  */
-export const HALF_LIFE_YEARS = 2;
-export const AXIS_MAX = 100;
+export const HALF_LIFE_YEARS = knob("chatter.half_life_years", 2, [0, 8], "Relationship rows for any two people (N37): `a`'s view of `b`. A row exists only for a pair who have interacted. Feelings fade by themselves, slowly: halved every `HALF_LIFE_YEARS` years (`since` is the day a row was last changed), so a...", { int: true });
+export const AXIS_MAX = knob("chatter.axis_max", 100, [0, 400], "AXIS_MAX in game/chatter/rel.ts", { int: true });
 /** Most views one person keeps; a new one beyond this pushes out the weakest. */
-export const MAX_RELS = 50;
+export const MAX_RELS = knob("chatter.max_rels", 50, [0, 200], "Most views one person keeps; a new one beyond this pushes out the weakest.", { int: true });
 /** A row with every feeling below this, untouched for a year, is dropped. */
-export const NEGLIGIBLE = 3;
+export const NEGLIGIBLE = knob("chatter.negligible", 3, [0, 12], "A row with every feeling below this, untouched for a year, is dropped.", { int: true });
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** How much of a feeling is left `days` after it was last changed. */
-export const fadeAfter = (days: number): number => (days <= 0 ? 1 : Math.pow(0.5, days / (HALF_LIFE_YEARS * config.daysPerYear)));
+export const fadeAfter = (days: number): number => (days <= 0 ? 1 : Math.pow(0.5, days / (HALF_LIFE_YEARS() * config.daysPerYear)));
 
 /** What a row says on a day: its feelings after their fading. */
 export function feelings(row: RelRow | null, day: number): Axes {
@@ -37,13 +38,13 @@ export function adjustRel(store: Pick<WorldStore, "social">, a: string, b: strin
   const old = social.rel(a, b);
   const now = feelings(old, day);
   const next: Axes = {
-    trust: round1(clamp(now.trust + (delta.trust ?? 0), -AXIS_MAX, AXIS_MAX)),
-    affection: round1(clamp(now.affection + (delta.affection ?? 0), -AXIS_MAX, AXIS_MAX)),
-    respect: round1(clamp(now.respect + (delta.respect ?? 0), -AXIS_MAX, AXIS_MAX)),
-    fear: round1(clamp(now.fear + (delta.fear ?? 0), 0, AXIS_MAX)),
+    trust: round1(clamp(now.trust + (delta.trust ?? 0), -AXIS_MAX(), AXIS_MAX())),
+    affection: round1(clamp(now.affection + (delta.affection ?? 0), -AXIS_MAX(), AXIS_MAX())),
+    respect: round1(clamp(now.respect + (delta.respect ?? 0), -AXIS_MAX(), AXIS_MAX())),
+    fear: round1(clamp(now.fear + (delta.fear ?? 0), 0, AXIS_MAX())),
   };
   social.putRel({ a, b, ...next, since: Math.max(day, old?.since ?? day) });
-  if (!old && social.relCount(a) > MAX_RELS) {
+  if (!old && social.relCount(a) > MAX_RELS()) {
     const strength = (r: RelRow) => Math.abs(r.trust) + Math.abs(r.affection) + Math.abs(r.respect) + Math.abs(r.fear);
     const out = social.relsOf(a).filter((r) => r.b !== b).sort((x, y) => strength(x) - strength(y) || x.since - y.since || (x.b < y.b ? -1 : 1))[0];
     if (out) social.removeRel(a, out.b);
@@ -63,7 +64,7 @@ export function pruneRels(store: Pick<WorldStore, "social">, day: number, limit 
   let gone = 0;
   for (const r of site ? store.social.staleRelsAt(site, day - year, limit) : store.social.staleRels(day - year, limit)) {
     const v = feelings(r, day);
-    if (Math.max(Math.abs(v.trust), Math.abs(v.affection), Math.abs(v.respect), Math.abs(v.fear)) < NEGLIGIBLE) {
+    if (Math.max(Math.abs(v.trust), Math.abs(v.affection), Math.abs(v.respect), Math.abs(v.fear)) < NEGLIGIBLE()) {
       store.social.removeRel(r.a, r.b);
       gone++;
     }

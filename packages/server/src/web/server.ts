@@ -869,7 +869,7 @@ function snapshot(): Snapshot {
     realm: world.realm ? { day: world.realm.day, latest: world.realm.news.filter((n) => town.siteHere().newsSeen.includes(n.id)).at(-1)?.text ?? null, wars: ongoing(world.realm).length, feed: feedOf(world.realm) } : null,
     adventurer: {
       member: inGuild(p),
-      fee: GUILD_FEE,
+      fee: GUILD_FEE(),
       renown: p.renown ?? 0,
       rank: guildRank(p),
       dungeons: world.realm
@@ -1575,7 +1575,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     }
     case "train": {
       const skill = parseSkill(String(body.skill ?? ""));
-      const hours = Math.max(1, Math.min(MAX_SESSION_HOURS, Math.floor(Number(body.hours ?? DEFAULT_SESSION_HOURS))));
+      const hours = Math.max(1, Math.min(MAX_SESSION_HOURS(), Math.floor(Number(body.hours ?? DEFAULT_SESSION_HOURS))));
       if (!skill) return void emit({ t: "system", text: "Unknown skill." });
       const quote = quoteTraining(personas[id]!, agent.state, world, skill, hours);
       if (!quote.ok) return void emit({ t: "system", text: quote.message });
@@ -2326,7 +2326,7 @@ const viewHost: ViewHost = {
     }
     const row = town.store?.people.get(id);
     const f = row ? feelingsOfRow(row, world.day)[0] : undefined;
-    const d = f && f.now >= ROW_FELT ? emotionDef(f.k) : undefined;
+    const d = f && f.now >= ROW_FELT() ? emotionDef(f.k) : undefined;
     return d ? { kind: d.id, colour: d.colour } : null;
   },
   lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[town.site()]?.species ?? "human", world.realm?.day ?? 0, town.site(), name),
@@ -2342,7 +2342,7 @@ const viewHost: ViewHost = {
   quoteTraining: (id, skillName, hours) => {
     const skill = parseSkill(skillName);
     if (!personas[id] || !skill) return { ok: false, message: "Unknown NPC or skill.", hours: 0, money: world.player.money };
-    const quote = quoteTraining(personas[id]!, agents[id]!.state, world, skill, Math.max(1, Math.min(MAX_SESSION_HOURS, hours || DEFAULT_SESSION_HOURS)));
+    const quote = quoteTraining(personas[id]!, agents[id]!.state, world, skill, Math.max(1, Math.min(MAX_SESSION_HOURS(), hours || DEFAULT_SESSION_HOURS)));
     return { ok: quote.ok, message: quote.message, hours: quote.hours, money: world.player.money };
   },
   quoteCoach: (to) => {

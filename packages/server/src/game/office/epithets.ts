@@ -4,6 +4,7 @@ import { realmNews, tally } from "../realm/log.js";
 import type { Figure, Realm } from "../realm/types.js";
 import { TITLES, type TitleDef, type TitleId } from "../titles.js";
 import { effective, lastTwoYears, reputeOf } from "./repute.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Names earned by how one leads (N69 decision 10). Epithets are titles (`TITLES` entries of kind "repute") held in the same
@@ -19,7 +20,7 @@ export const REPUTE: TitleId[] = (Object.keys(TITLES) as TitleId[]).filter((id) 
 
 const year = () => config.daysPerYear;
 /** Buildings raised under a head in two years before they are the Builder (places build often: it takes a run of them). */
-export const BUILDER_WORKS = 6;
+export const BUILDER_WORKS = knob("office.builder_works", 6, [0, 24], "Buildings raised under a head in two years before they are the Builder (places build often: it takes a run of them).", { int: true });
 const has = (f: Figure, id: TitleId) => f.life.titles.some((t) => t.id === id);
 
 /** Give a figure an epithet once: news, renown ±5. Returns true if it was new. */
@@ -60,7 +61,7 @@ function holding(realm: Realm, f: Figure, day: number): Partial<Record<TitleId, 
     the_just: r.punished !== undefined && day - r.punished < 2 * year() && (f.support ?? 0) >= 0,
     the_generous: r.generous !== undefined && day - r.generous < 2 * year(),
     the_bold: ledWon >= 2,
-    the_builder: lastTwoYears(r.built, day).length >= BUILDER_WORKS,
+    the_builder: lastTwoYears(r.built, day).length >= BUILDER_WORKS(),
     the_cruel: lastTwoYears(r.weakRaids, day).length >= 3,
     the_coward: ledLost.filter((v) => v.routed).length >= 2,
     the_greedy: r.greedy !== undefined && day - r.greedy >= year(),

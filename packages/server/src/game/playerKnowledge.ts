@@ -1,4 +1,5 @@
 import type { KnownEntry, PlayerState } from "../npc/types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * What the player knows of the wider world (N24 step 1, built with N33): one map, `player.known`, from a ref to when and how they
@@ -8,7 +9,7 @@ import type { KnownEntry, PlayerState } from "../npc/types.js";
  * Refs are the ones gossip uses (game/gossip/refs.ts): `n:<realmNewsId>`, `d:<personId>` (a death), `e:<eventId>`.
  * The map is capped: the oldest entries go first.
  */
-export const KNOWN_MAX = 400;
+export const KNOWN_MAX = knob("player_knowledge.known_max", 400, [0, 1600], "What the player knows of the wider world (N24 step 1, built with N33): one map, `player.known`, from a ref to when and how they learned it. The player's feed, journal and map only ever show what is here (plans README section 3); a...", { int: true });
 
 export const playerKnows = (player: Pick<PlayerState, "known">, ref: string): boolean => !!player.known?.[ref];
 
@@ -28,7 +29,7 @@ export function playerLearns(player: Pick<PlayerState, "known">, ref: string, ho
   if (had && (had.accuracy ?? 1) >= accuracy) return false;
   known[ref] = { day: had?.day ?? day, how: had && had.how === "saw" ? "saw" : how, ...extra, accuracy, variant: extra.variant ?? 0 };
   const refs = Object.keys(known);
-  if (refs.length > KNOWN_MAX) for (const r of refs.sort((a, b) => known[a]!.day - known[b]!.day || (a < b ? -1 : 1)).slice(0, refs.length - KNOWN_MAX)) delete known[r];
+  if (refs.length > KNOWN_MAX()) for (const r of refs.sort((a, b) => known[a]!.day - known[b]!.day || (a < b ? -1 : 1)).slice(0, refs.length - KNOWN_MAX())) delete known[r];
   return true;
 }
 

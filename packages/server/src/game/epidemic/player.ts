@@ -5,6 +5,7 @@ import { realmNews, tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { seedOutbreak } from "./day.js";
 import { diseaseOf, gatesShut, outbreakAt, peekEpidemics, type Outbreak } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player and the epidemics (N61 step 5): they can catch a sickness in a sick place, carry it where they go, and nurse the sick.
@@ -26,16 +27,16 @@ export const EPIDEMIC_ILLNESS: Readonly<Record<string, IllnessId>> = { plague: "
 const isEpidemic = (id: string | undefined): boolean => !!id && Object.values(EPIDEMIC_ILLNESS).includes(id as IllnessId);
 
 /** A day among the people of a sick place counts as this many meetings with someone who may be sick; a day nursing as more. */
-export const DAY_CONTACTS = 2;
-export const NURSE_CONTACTS = 6;
+export const DAY_CONTACTS = knob("epidemic.day_contacts", 2, [0, 8], "A day among the people of a sick place counts as this many meetings with someone who may be sick; a day nursing as more.", { int: true });
+export const NURSE_CONTACTS = knob("epidemic.nurse_contacts", 6, [0, 24], "NURSE_CONTACTS in game/epidemic/player.ts", { int: true });
 /** Days the player is safe from a disease they came through. */
-export const IMMUNE_DAYS = 4 * 48;
+export const IMMUNE_DAYS = knob("epidemic.immune_days", 4 * 48, [0, 768], "Days the player is safe from a disease they came through.", { int: true });
 /** A sick player gives it to a clean place they spend a day in with this chance. */
-export const CARRY_CHANCE = 0.35;
+export const CARRY_CHANCE = knob("epidemic.carry_chance", 0.35, [0, 1], "A sick player gives it to a clean place they spend a day in with this chance.");
 /** Herbs that serve for nursing (one is used up a time). */
 export const NURSING_HERBS = ["wild herbs", "healing salve", "feverfew", "willow", "kingsroot", "sage", "elder"];
 /** Days the nursing lasts. */
-export const NURSE_DAYS = 2;
+export const NURSE_DAYS = knob("epidemic.nurse_days", 2, [0, 8], "Days the nursing lasts.", { int: true });
 
 interface PlayerSickness {
   /** Diseases come through, and the day they ended. */
@@ -50,7 +51,7 @@ export const peekSickness = (p: Pick<PlayerState, "society">): PlayerSickness | 
 
 const immuneTo = (p: PlayerState, disease: string, day: number): boolean => {
   const at = peekSickness(p)?.immune?.[disease];
-  return at !== undefined && day - at < IMMUNE_DAYS;
+  return at !== undefined && day - at < IMMUNE_DAYS();
 };
 
 /** The chance of catching it from an outbreak after so many contacts (a third of the sick are about and passing it on). */
@@ -86,7 +87,7 @@ export function playerEpidemicDay(realm: Realm, p: PlayerState, day: number): st
     // A place they spend the day in may catch it from them.
     if (site) {
       const here = (peekEpidemics(realm)?.outbreaks ?? []).some((o) => o.site === site && o.disease === disease && o.ended === undefined);
-      if (!here && !gatesShut(realm, site, day) && unitFor(realm.seed, "player-carry", site, day) < CARRY_CHANCE) {
+      if (!here && !gatesShut(realm, site, day) && unitFor(realm.seed, "player-carry", site, day) < CARRY_CHANCE()) {
         const o = seedOutbreak(realm, site, disease, day, { via: `${p.name}, who came here sick with it`, origin: site }, 1);
         if (o) {
           const st = sickOf(p);
@@ -107,7 +108,7 @@ export function playerEpidemicDay(realm: Realm, p: PlayerState, day: number): st
   const o = outbreakAt(realm, site);
   if (!o || o.share <= 0 || immuneTo(p, o.disease, day)) return out;
   const nursedToday = peekSickness(p)?.nursed?.[o.id] === day;
-  const contacts = nursedToday ? NURSE_CONTACTS : DAY_CONTACTS;
+  const contacts = nursedToday ? NURSE_CONTACTS() : DAY_CONTACTS();
   if (unitFor(realm.seed, "player-catch", o.id, day) < catchChance(o, contacts)) out.push(...playerCatches(realm, p, o, day));
   return out;
 }
@@ -134,7 +135,7 @@ export function nurse(realm: Realm, p: PlayerState, site: string, day: number): 
     if ((p.inventory[herb] ?? 0) <= 0) delete p.inventory[herb];
   }
   const herbs = !!herb || !!(o.nursed && o.nursed.until >= day && o.nursed.herbs);
-  o.nursed = { until: day + NURSE_DAYS - 1, herbs, by: "player" };
+  o.nursed = { until: day + NURSE_DAYS() - 1, herbs, by: "player" };
   const st = sickOf(p);
   const first = st.nursed?.[o.id] === undefined;
   (st.nursed ??= {})[o.id] = day;
@@ -147,7 +148,7 @@ export function nurse(realm: Realm, p: PlayerState, site: string, day: number): 
   }
   const lines = [`You spend the hours among the sick of ${s.name}: broth, clean linen, ${herb ? `and the ${herb} from your pack steeped for them` : "and what comfort you can give"}. Fewer will die of it these two days.`];
   // The risk is taken at once, not only at night: nursing puts you among the sick.
-  const caught = immuneTo(p, o.disease, day) || p.illness ? [] : unitFor(realm.seed, "player-nurse-catch", o.id, day) < catchChance(o, NURSE_CONTACTS) / 2 ? playerCatches(realm, p, o, day) : [];
+  const caught = immuneTo(p, o.disease, day) || p.illness ? [] : unitFor(realm.seed, "player-nurse-catch", o.id, day) < catchChance(o, NURSE_CONTACTS()) / 2 ? playerCatches(realm, p, o, day) : [];
   return { ok: true, lines: [...lines, ...caught] };
 }
 

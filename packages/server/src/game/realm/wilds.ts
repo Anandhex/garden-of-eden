@@ -28,6 +28,7 @@ import { playerGrade } from "../market/grades.js";
 import { packHunger } from "../ecology/model.js";
 import { noteAttack } from "../ecology/step.js";
 import { spillBand } from "../wild/raids.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Beasts and dungeons (N13.6), in code.
@@ -43,21 +44,21 @@ import { spillBand } from "../wild/raids.js";
  * XP and renown, or death. A cleared dungeon is quiet for a while, then
  * something moves in, sometimes worse. The player can delve the ones near where they are.
  */
-export const DANGER_SPILL = 85;
+export const DANGER_SPILL = knob("realm.danger_spill", 85, [0, 340], "Beasts and dungeons (N13.6), in code. Packs breed in spring and summer while the land can feed them, starve past what it can, and when they grow too many they come for the nearest settlement. Hunters thin them (more with a bounty up),...", { int: true });
 /** How much of a dungeon's danger a spill takes out with it. */
-export const SPILL_EMPTIES = 55;
+export const SPILL_EMPTIES = knob("realm.spill_empties", 55, [0, 220], "How much of a dungeon's danger a spill takes out with it.", { int: true });
 /** Chance a day adventurers try a dungeon in reach (more with a bounty). */
-export const DELVE_CHANCE = 0.12;
+export const DELVE_CHANCE = knob("realm.delve_chance", 0.12, [0, 1], "Chance a day adventurers try a dungeon in reach (more with a bounty).");
 /** The most ranks a dungeon may stand above someone for them to go in. */
-export const DELVE_REACH = 2;
+export const DELVE_REACH = knob("realm.delve_reach", 2, [0, 8], "The most ranks a dungeon may stand above someone for them to go in.", { int: true });
 /**
  * A full pack attacks the place it lives by: a yearly chance, taken a day at a time, and never twice within a rest of
  * BEAST_REST of a year. Attacks kill townsfolk, so how many a place suffers is stated over the year.
  */
-export const BEAST_ATTACK_YEARLY = 0.97;
+export const BEAST_ATTACK_YEARLY = knob("realm.beast_attack_yearly", 0.97, [0, 1], "A full pack attacks the place it lives by: a yearly chance, taken a day at a time, and never twice within a rest of BEAST_REST of a year. Attacks kill townsfolk, so how many a place suffers is stated over the year.");
 /** Packs are hungrier in winter (N30 decision 7): their attack chance is this much higher. */
-export const WINTER_HUNGER = 1.5;
-export const BEAST_REST = 5 / 12;
+export const WINTER_HUNGER = knob("realm.winter_hunger", 1.5, [0, 6], "Packs are hungrier in winter (N30 decision 7): their attack chance is this much higher.");
+export const BEAST_REST = knob("realm.beast_rest", 5 / 12, [0, 1], "BEAST_REST in game/realm/wilds.ts");
 
 const roundBy = (rng: Rng, n: number) => Math.floor(n) + (rng() < n - Math.floor(n) ? 1 : 0);
 
@@ -99,7 +100,7 @@ export function packsDay(realm: Realm, day: number, rng: Rng): void {
     if (!p.alpha && p.count >= 5 && rng() < 0.02) crownAlpha(realm, p, day, rng, "beating its rivals for the lead of the pack");
     // Too many, or hungry (the deer gone, N60): they come for the settlement's herds and people.
     const hunger = config.society.ecology ? packHunger(realm, p) : 0;
-    if ((p.count >= Math.ceil(p.cap * 0.8) || (hunger >= 0.5 && p.count >= 2)) && (p.lastAttack === undefined || day - p.lastAttack >= Math.round(BEAST_REST * config.daysPerYear * (1 - hunger / 2))) && rng() < dailyChance(BEAST_ATTACK_YEARLY) * (seasonOf(day) === "winter" ? WINTER_HUNGER : 1) * (1 + 2 * hunger)) {
+    if ((p.count >= Math.ceil(p.cap * 0.8) || (hunger >= 0.5 && p.count >= 2)) && (p.lastAttack === undefined || day - p.lastAttack >= Math.round(BEAST_REST() * config.daysPerYear * (1 - hunger / 2))) && rng() < dailyChance(BEAST_ATTACK_YEARLY()) * (seasonOf(day) === "winter" ? WINTER_HUNGER() : 1) * (1 + 2 * hunger)) {
       attackFrom(realm, p, day, rng);
       noteAttack(realm, p, hunger);
     }
@@ -153,8 +154,8 @@ export function dungeonsDay(realm: Realm, day: number, rng: Rng): void {
     }
     d.danger = Math.min(100, d.danger + 0.8 + d.depth * 0.3);
     d.treasure += 8 * d.depth;
-    if (d.danger >= DANGER_SPILL && rng() < 0.2) spill(realm, d, day, rng);
-    if (rng() < DELVE_CHANCE + (d.bounty > 0 ? 0.2 : 0)) {
+    if (d.danger >= DANGER_SPILL() && rng() < 0.2) spill(realm, d, day, rng);
+    if (rng() < DELVE_CHANCE() + (d.bounty > 0 ? 0.2 : 0)) {
       const party = partyFor(realm, d, rng);
       // They set out, and the delve is fought when they get there (N26 Part E); a party already at the mouth goes in at once.
       if (party.length > 0 && !sendExpedition(realm, d, party, day, rng)) delve(realm, d, party, day, rng);
@@ -176,7 +177,7 @@ function spill(realm: Realm, d: Dungeon, day: number, rng: Rng): void {
   casualty(realm, s, "beast", r.lost.defenders, `spill:${day}:${s.id}`, day);
   // What came out is out: the nest is near empty again. Taking off only a quarter of it let a dungeon nobody delved spill every few weeks,
   // and the hunters and watch of the place by it died defending it (N42's adventurer-deaths).
-  d.danger = Math.max(30, d.danger - SPILL_EMPTIES);
+  d.danger = Math.max(30, d.danger - SPILL_EMPTIES());
   // What lived through it stays out in the wild by the mouth, a band with rows (N79).
   if (r.lost.attackers < side.men) spillBand(realm, d, day);
   if (r.attackerWon) s.lastRaided = day;
@@ -223,7 +224,7 @@ function sendExpedition(realm: Realm, d: Dungeon, party: Figure[], day: number, 
 function partyFor(realm: Realm, d: Dungeon, rng: Rng): Figure[] {
   // Nobody goes into a place far above them (N42's adventurer-deaths).
   const pool = Object.values(realm.figures).filter(
-    (f) => f.alive && !f.talks && !f.away && f.role === "adventurer" && f.home && travelDays(realm, f.home, d.near) <= 2 && f.life.stage !== "venerable" && tierIndex(d.tier as Tier) - tierIndex(f.life.tier as Tier) <= DELVE_REACH,
+    (f) => f.alive && !f.talks && !f.away && f.role === "adventurer" && f.home && travelDays(realm, f.home, d.near) <= 2 && f.life.stage !== "venerable" && tierIndex(d.tier as Tier) - tierIndex(f.life.tier as Tier) <= DELVE_REACH(),
   );
   if (pool.length === 0) return [];
   pool.sort((a, b) => (b.faction === a.faction ? 0 : b.faction ? 1 : -1) || figurePower(b) - figurePower(a));
@@ -290,7 +291,7 @@ export function delve(realm: Realm, d: Dungeon, party: Figure[], day: number, rn
 // ---- The player (N13.6) ----
 
 /** Copper to join the adventurers' guild. */
-export const GUILD_FEE = 50;
+export const GUILD_FEE = knob("realm.guild_fee", 50, [0, 200], "---- The player (N13.6) ---- Copper to join the adventurers' guild.", { int: true });
 export const ADVENTURERS = "adventurers_guild";
 
 /** Where a dungeon's mouth is, in words (N15): up the road from the place it lies by. */
@@ -328,10 +329,10 @@ export function joinGuild(realm: Realm, player: PlayerState): { ok: boolean; mes
   // Put out for a crime (boardjobs/expel.ts): not until the year is up.
   const out = (player.grade as { expelled?: { until: number } } | undefined)?.expelled;
   if (out && out.until > realm.day) return { ok: false, message: `${g.name} won't have you back before day ${out.until}.` };
-  if (player.money < GUILD_FEE) return { ok: false, message: `Joining ${g.name} costs ${formatMoney(GUILD_FEE)}, and you're short.` };
-  transfer(realm, "player", `f:${g.id}`, GUILD_FEE, "guild fee", player);
+  if (player.money < GUILD_FEE()) return { ok: false, message: `Joining ${g.name} costs ${formatMoney(GUILD_FEE())}, and you're short.` };
+  transfer(realm, "player", `f:${g.id}`, GUILD_FEE(), "guild fee", player);
   (player.factions ??= []).push(ADVENTURERS);
-  return { ok: true, message: `You paid ${formatMoney(GUILD_FEE)} and joined ${g.name}. You can delve now: ${dungeonsInReach(realm, playerSite(player)).map((d) => d.name).join(", ") || "nothing in reach"}.` };
+  return { ok: true, message: `You paid ${formatMoney(GUILD_FEE())} and joined ${g.name}. You can delve now: ${dungeonsInReach(realm, playerSite(player)).map((d) => d.name).join(", ") || "nothing in reach"}.` };
 }
 
 export interface PlayerDelve {
@@ -359,7 +360,7 @@ export function playerPower(player: PlayerState, realm?: Realm | null): number {
  */
 export function playerDelve(realm: Realm, player: PlayerState, query: string, day: number, rng: Rng): PlayerDelve {
   const none = (message: string): PlayerDelve => ({ ok: false, lines: [message], hours: 0, money: 0, xp: 0 });
-  if (!inGuild(player)) return none(`Only members of the adventurers' guild go into the dungeons (join it for ${formatMoney(GUILD_FEE)}).`);
+  if (!inGuild(player)) return none(`Only members of the adventurers' guild go into the dungeons (join it for ${formatMoney(GUILD_FEE())}).`);
   const here = playerSite(player);
   const reach = dungeonsInReach(realm, here);
   const q = query.trim().toLowerCase();

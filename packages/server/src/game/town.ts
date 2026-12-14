@@ -915,7 +915,7 @@ export class Town {
         if (day > this.world.day) break;
         spreadSite(ctx, site, day, {
           hour: at % 24,
-          share: 1 - WATCHED_SHARE,
+          share: 1 - WATCHED_SHARE(),
           onTold: (e) => {
             // What the speaker says is their version, wrong or not.
             const row = this.store!.knowledge.get(e.speaker, e.ref);

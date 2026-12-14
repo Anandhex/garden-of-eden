@@ -22,6 +22,12 @@ export interface Knob {
 
 const knobs = new Map<string, Knob>();
 const set = new Map<string, number>();
+/** Each knob's value now, one cell per key, so a read is one field (hundreds of knobs are read in the day's loops). */
+const cells = new Map<string, { v: number }>();
+const refresh = (key: string): void => {
+  const c = cells.get(key);
+  if (c) c.v = set.get(key) ?? knobs.get(key)!.def;
+};
 let store: TuningStore | null = null;
 
 /** Declare a knob and get its reader. A key is declared once: a second declaration with another default is a mistake in the code. */
@@ -31,7 +37,10 @@ export function knob(key: string, def: number, range: [number, number], about: s
   if (old && old.def !== def) throw new Error(`knob "${key}" is declared twice, with defaults ${old.def} and ${def}`);
   if (!(range[0] <= def && def <= range[1])) throw new Error(`knob "${key}": its default ${def} is outside ${range[0]}..${range[1]}`);
   knobs.set(key, { key, area: key.slice(0, key.indexOf(".")), def, min: range[0], max: range[1], about, int: o.int ?? false });
-  return () => set.get(key) ?? def;
+  let cell = cells.get(key);
+  if (!cell) cells.set(key, (cell = { v: set.get(key) ?? def }));
+  const c = cell;
+  return () => c.v;
 }
 
 /** A knob's value now, by key (undefined: no such knob). */
@@ -45,6 +54,7 @@ export function bindTuning(s: TuningStore | null): void {
   store = s;
   set.clear();
   for (const r of s?.all() ?? []) set.set(r.key, r.value);
+  for (const key of cells.keys()) refresh(key);
 }
 
 /** Read again from `s` if it is the bound one (its world was replaced). */
@@ -67,6 +77,7 @@ export function setTuning(req: TuneRequest, day: number, by: string): { ok: bool
   const why = (req.why ?? "").trim().slice(0, 200) || "(no reason given)";
   if (req.value === null) {
     set.delete(k.key);
+    refresh(k.key);
     store?.set(k.key, null, before, { day, by, why });
     return { ok: true, message: `${k.key} is back to its default, ${k.def}.` };
   }
@@ -81,6 +92,7 @@ export function setTuning(req: TuneRequest, day: number, by: string): { ok: bool
     set.set(k.key, v);
     store?.set(k.key, v, before, { day, by, why });
   }
+  refresh(k.key);
   return { ok: true, message: `${k.key} is now ${v} (default ${k.def}).` };
 }
 

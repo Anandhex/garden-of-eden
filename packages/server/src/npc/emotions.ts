@@ -2,6 +2,7 @@ import { needsMood } from "../game/needs.js";
 import { emotionDef, emotionDefs } from "../catalog/kinds.js";
 import type { Traits } from "./traits.js";
 import type { Mood, NpcState } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Lasting emotions (N5.3): feelings that outlive one conversation. Events add them
@@ -29,9 +30,9 @@ export interface Emotion {
 }
 
 /** An emotion weaker than this is forgotten. */
-export const FADED = 0.1;
+export const FADED = knob("npc.faded", 0.1, [0, 1], "An emotion weaker than this is forgotten.");
 /** Strong enough to colour mood and get a situation line. */
-export const FELT = 0.3;
+export const FELT = knob("npc.felt", 0.3, [0, 1], "Strong enough to colour mood and get a situation line.");
 
 export const isNegative = (kind: EmotionKind) => (emotionDef(kind)?.valence ?? 0) < 0;
 
@@ -58,12 +59,12 @@ export function addEmotion(state: NpcState, kind: EmotionKind, strength: number,
 /** A night passes: every feeling fades by its daily share, and faded ones are dropped. */
 export function fadeEmotions(state: NpcState, t: Pick<Traits, "forgiveness">, nights = 1): void {
   for (const e of state.emotions) e.strength *= (1 - dailyFade(e.kind, t)) ** nights;
-  state.emotions = state.emotions.filter((e) => e.strength >= FADED);
+  state.emotions = state.emotions.filter((e) => e.strength >= FADED());
 }
 
 /** The strongest feeling, if it's strong enough to show. */
 export function strongestEmotion(state: Pick<NpcState, "emotions">): Emotion | null {
-  const felt = state.emotions.filter((e) => e.strength >= FELT).sort((a, b) => b.strength - a.strength);
+  const felt = state.emotions.filter((e) => e.strength >= FELT()).sort((a, b) => b.strength - a.strength);
   return felt[0] ?? null;
 }
 
@@ -85,7 +86,7 @@ export function emotionMood(state: Pick<NpcState, "emotions">): Mood | null {
 }
 
 /** Hours a mood lasts before it drifts back to the NPC's baseline. */
-export const MOOD_HOURS = 3;
+export const MOOD_HOURS = knob("npc.mood_hours", 3, [0, 12], "Hours a mood lasts before it drifts back to the NPC's baseline.", { int: true });
 
 /** The mood an NPC settles into when nothing's happening: from their feelings, then their needs. */
 export function baselineMood(state: Pick<NpcState, "emotions" | "needs" | "money">): Mood {

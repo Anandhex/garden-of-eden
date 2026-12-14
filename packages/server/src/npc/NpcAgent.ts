@@ -78,6 +78,7 @@ import { forgive } from "../director/revenge.js";
 import { npcNames } from "../world/names.js";
 import type { AbilityId } from "../game/abilities.js";
 import { clearStatuses } from "../game/status.js";
+import { knob } from "../catalog/tuning.js";
 
 /** The skill the player fights with now. */
 function equippedWeaponSkill(player: WorldSnapshot["player"]): Skill {
@@ -88,7 +89,7 @@ function equippedWeaponSkill(player: WorldSnapshot["player"]): Skill {
 
 /** The player asks what someone wants from life (N40). */
 export const WANT_TALK = /\b(what (do|would) you (want|wish|hope)|what are you (after|hoping|aiming)|your (ambition|dream|hopes?)|want (out of|from) life|what drives you|what's your goal)\b/i;
-export const REPAIR_MINUTES = 30;
+export const REPAIR_MINUTES = knob("npc.repair_minutes", 30, [0, 120], "REPAIR_MINUTES in npc/NpcAgent.ts", { int: true });
 
 /** Tools that make an offer whose terms the game sets or checks. */
 const OFFER_TOOLS = new Set(["offer_item", "offer_to_buy", "offer_training", "offer_job"]);
@@ -340,7 +341,7 @@ export class NpcAgent {
   private spentTimeTogether(world: WorldSnapshot): void {
     const key = `talk:${world.day}`;
     const times = this.state.triggerDay[key] ?? 0;
-    if (times < TALK_AFFECTION_PER_DAY && !this.state.inCombat && this.state.relationship >= 0) {
+    if (times < TALK_AFFECTION_PER_DAY() && !this.state.inCombat && this.state.relationship >= 0) {
       adjust(this.state, "affection", AFFECTION.talk);
       this.state.triggerDay[key] = times + 1;
     }
@@ -653,7 +654,7 @@ export class NpcAgent {
   private wonFight(world: WorldSnapshot, what: string, xp: number): string[] {
     const s = this.state;
     const ready = npcGainXp(this.persona, s, xp);
-    const nearDeath = s.hp <= statsOf(this.persona, s).maxHp * NEAR_DEATH_SHARE;
+    const nearDeath = s.hp <= statsOf(this.persona, s).maxHp * NEAR_DEATH_SHARE();
     const grew = npcOvercome(this.persona, s, { kind: "fight", rank: rankForLevel(world.player.level), nearDeath, what }, world.day);
     // Growth challenges (N9): a fight won, a fight stood through.
     const challenges = [...growthEvent(this.persona, s, { kind: "win_fight" }, world.day), ...growthEvent(this.persona, s, { kind: "survive_fight" }, world.day)];
@@ -913,7 +914,7 @@ export class NpcAgent {
     const result = repairForPlayer(which, this.context(world));
     onResult(result);
     if (!result.ok) return { text: "", actions: [], repair: result };
-    passMinutes(this.persona, this.state, world, REPAIR_MINUTES, this.rng, { talking: true });
+    passMinutes(this.persona, this.state, world, REPAIR_MINUTES(), this.rng, { talking: true });
     const turn = await this.runTurn(buildEventMessage(this.persona, this.state, world, `${result.message} Say a line as you hand it back.`, true), world, onText);
     return { ...turn, repair: result };
   }

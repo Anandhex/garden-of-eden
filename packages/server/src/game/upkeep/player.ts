@@ -6,6 +6,7 @@ import { realmNews, tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { careCost, headWill, PUBLIC_CARE } from "./day.js";
 import { careOf, careWords } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player and a place's streets (N71, the part the first cut left out). Three ways in:
@@ -19,10 +20,10 @@ import { careOf, careWords } from "./model.js";
  */
 
 /** Points of care a day of works can buy, at most, from one gift (the street gangs can only do so much at once). */
-export const GIFT_CAP = 20;
-export const PETITION_DAYS = 14;
-export const CLEAN_CARE = 1.2;
-export const CLEAN_WAGE = 3;
+export const GIFT_CAP = knob("upkeep.gift_cap", 20, [0, 80], "The player and a place's streets (N71, the part the first cut left out). Three ways in: - **Pay for the streets**: coin from the player's purse buys days of the place's works (`careCost` a day), each worth what the head's full spending...", { int: true });
+export const PETITION_DAYS = knob("upkeep.petition_days", 14, [0, 56], "PETITION_DAYS in game/upkeep/player.ts", { int: true });
+export const CLEAN_CARE = knob("upkeep.clean_care", 1.2, [0, 4.8], "CLEAN_CARE in game/upkeep/player.ts");
+export const CLEAN_WAGE = knob("upkeep.clean_wage", 3, [0, 12], "CLEAN_WAGE in game/upkeep/player.ts", { int: true });
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const season = (day: number) => Math.floor(day / Math.max(4, Math.round(config.daysPerYear / 4)));
@@ -35,7 +36,7 @@ export function payForStreets(realm: Realm, p: PlayerState, site: string, amount
   if (p.money < n) return { ok: false, lines: [`You have ${p.money} copper.`], points: 0 };
   const full = careCost(realm, s);
   const before = careOf(s);
-  const points = Math.min(GIFT_CAP, Math.round(((PUBLIC_CARE * n) / Math.max(1, full)) * 10) / 10);
+  const points = Math.min(GIFT_CAP(), Math.round(((PUBLIC_CARE() * n) / Math.max(1, full)) * 10) / 10);
   if (points <= 0) return { ok: false, lines: ["That wouldn't mend a gutter."], points: 0 };
   // The coin leaves with the player's purse: it goes on wages and stone (sunk), as the head's own spending does.
   sink(realm, "player", n, "the player paid for the streets", p, day);
@@ -64,8 +65,8 @@ export function petitionHead(realm: Realm, p: PlayerState, site: string, day: nu
     return { ok: false, lines: [`${head.name} hears you out, and says the coffers are for better things than gutters.`], points: 0 };
   }
   const full = careCost(realm, s);
-  const spent = sink(realm, `s:${site}`, Math.round(full * PETITION_DAYS), "street works on a petition", undefined, day);
-  const points = Math.round(((PUBLIC_CARE * spent) / Math.max(1, full)) * 10) / 10;
+  const spent = sink(realm, `s:${site}`, Math.round(full * PETITION_DAYS()), "street works on a petition", undefined, day);
+  const points = Math.round(((PUBLIC_CARE() * spent) / Math.max(1, full)) * 10) / 10;
   s.care = clamp(careOf(s) + points);
   addDeed(head, `mended ${s.name}'s streets on a petition`);
   realmNews(realm, day, site, "upkeep", `${head.name} set men to mend ${s.name}'s streets after a petition.`, 3, [head.name, s.name], { why: "asked to by a stranger" });
@@ -78,7 +79,7 @@ export function cleanStreets(realm: Realm, p: PlayerState, site: string, day: nu
   const cleaned = ((p.society ??= {}).cleaned ??= {}) as Record<string, number>;
   if (cleaned[site] === day) return { ok: false, lines: ["You've done a day's sweeping already."], points: 0 };
   cleaned[site] = day;
-  s.care = clamp(careOf(s) + CLEAN_CARE);
-  const paid = headWill(realm, s) >= 0.5 ? transfer(realm, `s:${site}`, "player", CLEAN_WAGE, "a day's street cleaning", p, day) : 0;
-  return { ok: true, lines: [`A day with a broom and a barrow in ${s.name}'s lanes.${paid > 0 ? ` The head's clerk pays you ${paid} copper.` : " Nobody pays you for it."}`], points: CLEAN_CARE };
+  s.care = clamp(careOf(s) + CLEAN_CARE());
+  const paid = headWill(realm, s) >= 0.5 ? transfer(realm, `s:${site}`, "player", CLEAN_WAGE(), "a day's street cleaning", p, day) : 0;
+  return { ok: true, lines: [`A day with a broom and a barrow in ${s.name}'s lanes.${paid > 0 ? ` The head's clerk pays you ${paid} copper.` : " Nobody pays you for it."}`], points: CLEAN_CARE() };
 }

@@ -1,6 +1,7 @@
 import type { PlayerState } from "../../npc/types.js";
 import { bookMove } from "../office/books.js";
 import type { Realm } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Coin is moved, never made (plans README section 24, N26F–N26J): every copper that changes hands in the realm goes
@@ -16,7 +17,7 @@ import type { Realm } from "./types.js";
 export type Holder = string;
 
 /** Ledger lines kept on the realm (the newest). */
-export const LEDGER_LINES = 200;
+export const LEDGER_LINES = knob("realm.ledger_lines", 200, [0, 800], "Ledger lines kept on the realm (the newest).", { int: true });
 
 export interface LedgerLine {
   day: number;
@@ -42,7 +43,7 @@ function write(realm: Realm, line: LedgerLine): void {
   bookMove(realm, line.from, line.to, line.amount, line.why, line.day);
   const book = bookOf(realm);
   book.lines.push(line);
-  if (book.lines.length > LEDGER_LINES) book.lines.splice(0, book.lines.length - LEDGER_LINES);
+  if (book.lines.length > LEDGER_LINES()) book.lines.splice(0, book.lines.length - LEDGER_LINES());
 }
 
 /** What a holder has. */

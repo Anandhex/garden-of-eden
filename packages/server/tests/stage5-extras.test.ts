@@ -108,7 +108,7 @@ describe("N58: freed serfs", () => {
     const freed = freeSerfsSiteDay(ctx, site, 5);
     expect(freed.length).toBeGreaterThan(0);
     expect(freed.length).toBeLessThan(serfs);
-    expect(Math.abs(freed.length / serfs - FREED_SHARE)).toBeLessThan(0.25);
+    expect(Math.abs(freed.length / serfs - FREED_SHARE())).toBeLessThan(0.25);
     for (const id of freed) expect(store.people.get(id)!.cls).toBe("commoner");
     expect(freeSerfsSiteDay(ctx, site, 6)).toHaveLength(0);
   });
@@ -158,7 +158,7 @@ describe("N59: bounties and the treaty clause", () => {
       store.records.end(run.id, 4, "sheltered", { ...run.data, refuge: f.capital });
     });
     let got = 0;
-    for (let d = 5; d < 5 + CLAUSE_EVERY * 4 && got === 0; d += CLAUSE_EVERY) got = runawayTreatiesDay(realm, d, store).length;
+    for (let d = 5; d < 5 + CLAUSE_EVERY() * 4 && got === 0; d += CLAUSE_EVERY()) got = runawayTreatiesDay(realm, d, store).length;
     expect(got).toBeGreaterThan(0);
     const t = realm.treaties.find((x) => x.clauses?.includes("return_runaways"))!;
     const fk = realm.kingdoms[(t.a === `k:${slaver.id}` ? t.b : t.a).slice(2)]!;

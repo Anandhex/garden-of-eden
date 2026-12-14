@@ -139,7 +139,7 @@ export interface Season {
 
 /** The place's conditions over `from..to`, averaged. Days no longer kept count as ordinary. */
 export function seasonOf(ctx: LifeCtx, site: string, from: number, to: number): Season {
-  const lo = Math.max(from, to - KEEP_DAYS + 1);
+  const lo = Math.max(from, to - KEEP_DAYS() + 1);
   const days = ctx.store.people.siteDays<SiteDay>(site, lo).filter((d) => d.day >= lo && d.day <= to);
   const n = Math.max(1, to - lo + 1);
   const sum = (f: (d: SiteDay) => number) => days.reduce((s, d) => s + f(d.data), 0) / n;
@@ -305,7 +305,7 @@ export function reviewDay(ctx: LifeCtx, step: SiteStep, day: number): number {
   // brings the look forward to the next night (yesterday's: today's are still being written by places whose day runs after this one).
   // Talkers too (their rows), beside the model's own reviews of them.
   timed("memory.month", () => {
-    const shocked = ctx.store.book.shockedOn(day - 1, SHOCK_MEMORY);
+    const shocked = ctx.store.book.shockedOn(day - 1, SHOCK_MEMORY());
     for (const row of people.loadSite(step.site, "full") as PersonRow[]) {
       if (row.death !== null) continue;
       if (monthDue(row.id, day, monthOffsetOf)) monthlyReview(ctx.store, row.id, day);

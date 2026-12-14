@@ -18,6 +18,7 @@ import { riseRow } from "./bands.js";
 import { defended, note, playerFactionOf, type PlayerFactionState } from "./player.js";
 import { moveRows } from "../people/migration.js";
 import { killPerson } from "../people/index.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The rest of N57: orders beyond a raid, splits, and how the realm treats a player's faction.
@@ -85,7 +86,7 @@ export function orderWar(ctx: LifeCtx, p: PlayerState, kingdomId: string, day: n
     store.people.update(r.id, { away: JSON.stringify({ journey: a.id, since: (day - 1) * 1440 + 8 * 60, purpose: "war", returns: true }) });
     store.careers.startJob(r.id, "soldier:soldier", r.site, day);
     store.records.put<SoldierData>({ id: `soldier:${r.id}:${a.war}`, kind: "soldier", site: r.site, a: r.id, b: a.id, since: day, status: "serving", ended: null, data: { army: a.id, war: a.war, home: r.site, rank: "soldier", joined: day, how: "mercenary", battles: 0, status: "serving", wage: WAGE.mercenary, paid: 0, owed: 0 } });
-    if (payer) signed += transfer(realm, payer, `f:${st.id}`, SIGNING, "a company's signing money", undefined, day);
+    if (payer) signed += transfer(realm, payer, `f:${st.id}`, SIGNING(), "a company's signing money", undefined, day);
     recordLifeEvent(realm, store, { kind: "levied", actor: r.id, site: r.site, day, details: `${r.name} marched to the war with ${realm.factions[st.id]?.name ?? "a company"}`, importance: 3 });
   }
   (a.hired ??= {})[st.seat] = (a.hired[st.seat] ?? 0) + went.length;
@@ -121,7 +122,7 @@ export function orderRumour(ctx: LifeCtx, p: PlayerState, site: string, day: num
 }
 
 /** How long a defend order holds: two paydays. */
-export const GUARD_DAYS = 8;
+export const GUARD_DAYS = knob("unrest.guard_days", 8, [0, 32], "How long a defend order holds: two paydays.", { int: true });
 
 /**
  * Defend (any faction): those loyal enough stand guard over the seat for GUARD_DAYS. A raid on the seat in that time (the lord's men on a
@@ -134,7 +135,7 @@ export function orderDefend(ctx: LifeCtx, p: PlayerState, day: number): { ok: bo
   if (st.guard && day <= st.guard.until) return { ok: false, lines: [`Your people already stand guard until day ${st.guard.until}.`], went: [] };
   const went = whoGoes(ctx, st, `defend:${st.seat}`, day).filter((r) => r.site === st.seat);
   if (went.length === 0) return { ok: false, lines: ["None of your people at the seat will stand guard."], went: [] };
-  st.guard = { by: went.map((r) => r.id), from: day, until: day + GUARD_DAYS };
+  st.guard = { by: went.map((r) => r.id), from: day, until: day + GUARD_DAYS() };
   const lines = [`${went.length} of your people stand guard over ${realm.settlements[st.seat]?.name ?? "the seat"} until day ${st.guard.until}.`];
   note(st, day, lines[0]!);
   return { ok: true, lines, went: went.map((r) => r.id) };

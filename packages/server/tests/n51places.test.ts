@@ -49,7 +49,7 @@ describe("N51 magical places", () => {
       const realm = generateRealm(seed, 1);
       const places = magicPlacesOf(realm);
       const ley = places.find((m) => m.kind === "ley")!;
-      expect(placeMagic(realm, ley.near!, "divination")).toBeGreaterThanOrEqual(LEY_BOOST);
+      expect(placeMagic(realm, ley.near!, "divination")).toBeGreaterThanOrEqual(LEY_BOOST());
       const cursed = places.find((m) => m.kind === "cursed");
       if (!cursed) continue;
       found = true;
@@ -179,7 +179,7 @@ describe("N51 enchanted items", () => {
     const figs = Object.values(realm.figures).filter((f) => f.alive).slice(0, 6);
     const ids = figs.map((f) => makeEnchanted(realm, store, "iron sword", "D", { holder: f.id, school: "fire", power: 3, by: f.id, byName: f.name, day: 1 })!);
     for (let i = 0; i < figs.length; i++) figs[i]!.items = [ids[i]!];
-    expect(enchantPower(realm, ids.map((id) => `iron sword [D] #${id}`))).toBe(ENCHANT_CAP);
+    expect(enchantPower(realm, ids.map((id) => `iron sword [D] #${id}`))).toBe(ENCHANT_CAP());
     expect(mageBonus(realm, figs.slice(0, 1))).toBeCloseTo(1.04);
     expect(mageBonus(realm, figs)).toBeCloseTo(1.15);
     expect(mageBonus(realm, [])).toBe(1);

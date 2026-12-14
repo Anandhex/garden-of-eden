@@ -47,23 +47,23 @@ export const MAX_LEVEL: Record<SettlementKind, number> = { hamlet: 1, village: 2
 export const BUILDING_WORDS: Record<BuildingId, string> = { farms: "new fields", market: "a market", walls: "walls", smithy: "a smithy", inn: "an inn", temple: "a temple", guildhall: "a guild hall", barracks: "barracks", mine: "a mine", granary: "a granary" };
 
 /** Days a raid keeps a place feeling unsafe. */
-export const UNSAFE_DAYS = 12;
+export const UNSAFE_DAYS = knob("realm.unsafe_days", 12, [0, 48], "Days a raid keeps a place feeling unsafe.", { int: true });
 /** Copper a working head brings in a day, before buildings and prosperity. */
-export const INCOME_PER_HEAD = 0.35;
+export const INCOME_PER_HEAD = knob("realm.income_per_head", 0.35, [0, 1], "Copper a working head brings in a day, before buildings and prosperity.");
 /** Yearly growth of a fed, safe place at prosperity 50 (a day's part each day), where people are a number. */
-export const GROWTH = 0.018;
+export const GROWTH = knob("realm.growth", 0.018, [0, 1], "Yearly growth of a fed, safe place at prosperity 50 (a day's part each day), where people are a number.");
 /**
  * How far a year of (food ratio − 1) moves a place's stores (0-100): with a winter ratio near 0.8 its stores fall about
  * 25 over the winter, whatever the length of the year. A level of granary gives back GRANARY_WINTER over a winter.
  */
-export const FOOD_SWING = 480;
-export const GRANARY_WINTER = 4.5;
+export const FOOD_SWING = knob("realm.food_swing", 480, [0, 1920], "How far a year of (food ratio − 1) moves a place's stores (0-100): with a winter ratio near 0.8 its stores fall about 25 over the winter, whatever the length of the year. A level of granary gives back GRANARY_WINTER over a winter.", { int: true });
+export const GRANARY_WINTER = knob("realm.granary_winter", 4.5, [0, 18], "GRANARY_WINTER in game/realm/economy.ts");
 /** Shares of a place's people (where they are a number) lost over a year of famine, or leaving a year of famine or raids, or drawn by a better place. */
-export const STARVING_SHARE = 0.18;
+export const STARVING_SHARE = knob("realm.starving_share", 0.18, [0, 1], "Shares of a place's people (where they are a number) lost over a year of famine, or leaving a year of famine or raids, or drawn by a better place.");
 export const FLEEING_SHARE = knob("economy.fleeing_share", 0.24, [0, 1], "Share of a place's people (where they are a number) leaving over a year of famine or raids.");
 export const BETTER_SHARE = knob("economy.better_share", 0.036, [0, 1], "Share of a place's people drawn over a year to a better place, per 15 points of prosperity it has over theirs.");
 /** Below this, people starve. */
-export const FAMINE = 12;
+export const FAMINE = knob("realm.famine", 12, [0, 48], "Below this, people starve.", { int: true });
 /** Share of what people eat that comes out of the granary (the rest is gardens, livestock, game and market): N26G. */
 export const FROM_STORES = 0.7;
 /** Food points (100 is a year's stores for everyone) eaten from the granary in a year, where the fields are kept (N26G). */
@@ -90,7 +90,7 @@ export function tradeTreaties(realm: Realm, s: Settlement, day: number): number 
 
 /** Copper a settlement earns in a day. */
 export function income(realm: Realm, s: Settlement, day: number): number {
-  const work = (0.4 + 0.25 * level(s, "market") + 0.2 * level(s, "mine") * oreYield(realm, s.id) * (mineShut(realm, s.id, day) ? 0 : 1) + 0.1 * level(s, "smithy") + 0.1 * level(s, "inn")) * INCOME_PER_HEAD;
+  const work = (0.4 + 0.25 * level(s, "market") + 0.2 * level(s, "mine") * oreYield(realm, s.id) * (mineShut(realm, s.id, day) ? 0 : 1) + 0.1 * level(s, "smithy") + 0.1 * level(s, "inn")) * INCOME_PER_HEAD();
   return Math.round(s.population * work * (s.prosperity / 50) * (1 + 0.15 * tradeTreaties(realm, s, day)) * (atWar(realm, s) ? 0.8 : 1));
 }
 
@@ -114,17 +114,17 @@ export function foodRatio(realm: Realm, s: Settlement, day: number): number {
 }
 
 /** Points of prosperity a place at full squalor loses (N71). */
-export const SQUALOR_PROSPERITY = 8;
+export const SQUALOR_PROSPERITY = knob("realm.squalor_prosperity", 8, [0, 32], "Points of prosperity a place at full squalor loses (N71).", { int: true });
 
 /** Where prosperity is heading: food, coin, safety, taxes, buildings and how well it is kept. */
 export function prosperityTarget(realm: Realm, s: Settlement, day: number): number {
   const perHead = s.population > 0 ? income(realm, s, day) / s.population : 0;
-  const unsafe = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS ? 15 : 0;
+  const unsafe = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS() ? 15 : 0;
   const war = atWar(realm, s) ? 10 : 0;
   // A place nobody runs (most of its posts empty, N69) drifts lower.
   const neglected = unrun(realm, s) ? 5 : 0;
   // Filthy streets drive trade and the better-off away (N71).
-  const squalid = SQUALOR_PROSPERITY * squalorOf(s);
+  const squalid = SQUALOR_PROSPERITY() * squalorOf(s);
   return Math.max(0, Math.min(100, 28 + s.food * 0.25 + Math.min(20, perHead * 15) - unsafe - war - neglected - squalid - s.taxRate * 40 + Math.min(15, sumLevels(s) * 1.5)));
 }
 
@@ -132,7 +132,7 @@ export function prosperityTarget(realm: Realm, s: Settlement, day: number): numb
 export function neededBuilding(realm: Realm, s: Settlement, day: number): { building: BuildingId; why: string } | null {
   const max = MAX_LEVEL[s.kind];
   const can = (b: BuildingId) => level(s, b) < max;
-  const raided = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS * 2;
+  const raided = s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS() * 2;
   const beasts = packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7);
   // With N91 on, walls are the works' to build (game/works/): a ditch and a palisade first, stone when the danger stays.
   if (!config.society.works && (raided || beasts || atWar(realm, s)) && can("walls")) return { building: "walls", why: raided ? "after the raid" : beasts ? "against the beasts" : "for the war" };
@@ -168,10 +168,10 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
     const base = baseFood(realm, s);
     const yieldNow = seasonYield(realm, s, day, atWar(realm, s));
     const ratio = base * yieldNow.now;
-    let delta = s.fields?.kept ? -perDay(EATEN_PER_YEAR) : (ratio - 1) * perDay(FOOD_SWING);
+    let delta = s.fields?.kept ? -perDay(EATEN_PER_YEAR) : (ratio - 1) * perDay(FOOD_SWING());
     // The autumn's harvest, against what fair weather would have brought (judged on the first day of winter).
-    if (!s.fields?.kept && seasonOf(day) === "autumn") noteHarvest(s, day, ratio * perDay(FOOD_SWING), base * yieldNow.ideal * perDay(FOOD_SWING));
-    if (seasonOf(day) === "winter") delta += (level(s, "granary") * GRANARY_WINTER) / seasonDays();
+    if (!s.fields?.kept && seasonOf(day) === "autumn") noteHarvest(s, day, ratio * perDay(FOOD_SWING()), base * yieldNow.ideal * perDay(FOOD_SWING()));
+    if (seasonOf(day) === "winter") delta += (level(s, "granary") * GRANARY_WINTER()) / seasonDays();
     s.food = clamp(s.food + delta);
     // Short of food, a place with coin buys it from its neighbours; one with bare coffers is sent grain by its lord's place, which owes
     // it that (a hamlet new-founded on a find, or a village with nothing left, otherwise starved for years: N22's food-band).
@@ -197,19 +197,19 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
     const target = prosperityTarget(realm, s, day);
     s.prosperity = clamp(s.prosperity + Math.max(-2, Math.min(2, (target - s.prosperity) * 0.2)));
     // How long it has been hungry, and its stores at the end of winter (N30's bounds).
-    if (s.food < FAMINE) s.hungrySince ??= day;
+    if (s.food < FAMINE()) s.hungrySince ??= day;
     else delete s.hungrySince;
     if (seasonOf(day) === "winter" && seasonOf(day + 1) !== "winter" && s.harvest) s.harvest.end = Math.round(s.food * 10) / 10;
     // People.
-    if (s.food < FAMINE) {
-      const lost = own ? 0 : roundBy(rng, s.population * perDay(STARVING_SHARE));
+    if (s.food < FAMINE()) {
+      const lost = own ? 0 : roundBy(rng, s.population * perDay(STARVING_SHARE()));
       s.population = Math.max(0, s.population - lost);
       if ((own ? rng() < 0.15 : lost > 0 && rng() < 0.15)) realmNews(realm, day, s.id, "famine", `Hunger in ${s.name}: people are going without bread.`, 4, [s.name]);
       tally(realm, "starved", lost);
     } else if (!own && s.food > 30 && s.prosperity > 35) {
       // Other peoples breed at their own pace (N54 B3): goblins fast, giants and elves slowly.
       const breed = s.species ? (peopleOf(s.species)?.economy?.breed ?? 1) : 1;
-      s.population += roundBy(rng, s.population * perDay(GROWTH) * (s.prosperity / 50) * breed);
+      s.population += roundBy(rng, s.population * perDay(GROWTH()) * (s.prosperity / 50) * breed);
     }
     build(realm, s, day);
     housesDay(realm, s, day);
@@ -221,15 +221,15 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
 const NONE: ReadonlySet<string> = new Set();
 
 /** People per house against what it holds, past which a place with coin builds more houses. */
-export const HOUSE_CROWDING = 1.25;
+export const HOUSE_CROWDING = knob("realm.house_crowding", 1.25, [0, 5], "People per house against what it holds, past which a place with coin builds more houses.");
 /** Copper a house costs, by size of place. */
-export const HOUSE_COST = 30;
+export const HOUSE_COST = knob("realm.house_cost", 30, [0, 120], "Copper a house costs, by size of place.", { int: true });
 
 /** A crowded place with coin builds houses (N25): the map gets them, appended, so nobody's home moves. */
 function housesDay(realm: Realm, s: Settlement, day: number): void {
-  if (crowding(s) < HOUSE_CROWDING) return;
+  if (crowding(s) < HOUSE_CROWDING()) return;
   const add = Math.max(1, Math.ceil(housesOf(s) * 0.06));
-  const cost = Math.round(add * HOUSE_COST * KIND_SCALE[s.kind]);
+  const cost = Math.round(add * HOUSE_COST() * KIND_SCALE[s.kind]);
   if (s.treasury < cost * 2) return;
   sink(realm, `s:${s.id}`, cost, "new houses", undefined, day);
   s.houses = housesOf(s) + add;
@@ -314,13 +314,13 @@ function migrate(realm: Realm, day: number, rng: Rng, live: ReadonlySet<string>)
   for (const s of Object.values(realm.settlements)) {
     // People who are rows move as households (game/people/migration.ts), between places that both have them.
     if (s.abandoned || s.population < 10 || live.has(s.id)) continue;
-    const fleeing0 = s.food < FAMINE || (s.lastRaided !== undefined && day - s.lastRaided <= 2);
+    const fleeing0 = s.food < FAMINE() || (s.lastRaided !== undefined && day - s.lastRaided <= 2);
     // A small place only empties out when it has to.
     if (!fleeing0 && s.population < 30) continue;
     const better = neighbours(realm, s.id)
       .filter((n) => !live.has(n.id) && n.prosperity - s.prosperity > 15 && n.food > 30)
       .sort((a, b) => b.prosperity - a.prosperity)[0];
-    const fleeing = s.food < FAMINE || (s.lastRaided !== undefined && day - s.lastRaided <= 2);
+    const fleeing = s.food < FAMINE() || (s.lastRaided !== undefined && day - s.lastRaided <= 2);
     if (!better && !fleeing) continue;
     const to = better ?? neighbours(realm, s.id).filter((n) => !live.has(n.id)).sort((a, b) => b.prosperity - a.prosperity)[0];
     if (!to) continue;

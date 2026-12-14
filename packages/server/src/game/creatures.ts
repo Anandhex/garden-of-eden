@@ -165,9 +165,9 @@ export interface Creature {
 export const DULLING: Record<Life["stage"], number> = { young: 0, adult: 0, elder: 1, venerable: 2 };
 
 /** XP for a successful hunt or raid. */
-export const HUNT_XP = 10;
+export const HUNT_XP = knob("creatures.hunt_xp", 10, [0, 40], "XP for a successful hunt or raid.", { int: true });
 /** Share of max HP lost to a failed hunt. */
-export const HUNT_INJURY_SHARE = 0.2;
+export const HUNT_INJURY_SHARE = knob("creatures.hunt_injury_share", 0.2, [0, 1], "Share of max HP lost to a failed hunt.");
 /** Chance a new year starts with a hard winter. */
 export const HARD_WINTER_CHANCE = knob("creatures.hard_winter_chance", 0.35, [0, 1], "Chance a new year starts with a hard winter.");
 /** Daily chance a thinned-out kind gets a young newcomer. */
@@ -276,7 +276,7 @@ export function creatureGainXp(t: CreatureTemplate, c: Creature, xp: number): st
  */
 function creatureWins(t: CreatureTemplate, c: Creature, world: WorldSnapshot, xp: number, what: string): string[] {
   const ready = creatureGainXp(t, c, xp);
-  const nearDeath = c.hp <= creatureStats(t, c).maxHp * NEAR_DEATH_SHARE;
+  const nearDeath = c.hp <= creatureStats(t, c).maxHp * NEAR_DEATH_SHARE();
   const challenge = { kind: "fight" as const, rank: rankForLevel(world.player.level), nearDeath, what };
   return [...(ready ? [ready] : []), ...overcome(c.name, c.life, creatureContext(t), challenge, world.day).log];
 }
@@ -294,7 +294,7 @@ export function goHunting(t: CreatureTemplate, c: Creature, day: number, rng: Rn
     const stats = creatureStats(t, c);
     const roll = check(rng, stats.attributes.agility, 10 + 2 * tierIndex(hunt.rank), skillLevel(t.skills, "hunting"));
     if (!roll.success) {
-      c.hp = Math.max(1, c.hp - Math.ceil(stats.maxHp * HUNT_INJURY_SHARE));
+      c.hp = Math.max(1, c.hp - Math.ceil(stats.maxHp * HUNT_INJURY_SHARE()));
       return [`${c.name} came back hurt from ${hunt.activity}.`];
     }
     // Raiders come back with coin, and blunter blades.
@@ -302,7 +302,7 @@ export function goHunting(t: CreatureTemplate, c: Creature, day: number, rng: Rn
     if (take > 0) c.money = (c.money ?? 0) + take;
     const broke = c.equipment ? wearGear(c, "weapon") : null;
     return [
-      ...creatureOvercomes(t, c, HUNT_XP, { kind: "hunt", rank: hunt.rank, what: hunt.activity }, day),
+      ...creatureOvercomes(t, c, HUNT_XP(), { kind: "hunt", rank: hunt.rank, what: hunt.activity }, day),
       ...(broke ? [`${c.name}'s ${broke}`] : []),
     ];
   }
@@ -367,7 +367,7 @@ export function rivalryDuel(t: CreatureTemplate, a: Creature, b: Creature, day: 
   }
   if (!winner || !loser) return [`${a.name} and ${b.name} fought to a standstill.`];
   const log = [`${winner.name} beat ${loser.name} in a fight for dominance.`];
-  const nearDeath = winner.hp <= creatureStats(t, winner).maxHp * NEAR_DEATH_SHARE;
+  const nearDeath = winner.hp <= creatureStats(t, winner).maxHp * NEAR_DEATH_SHARE();
   log.push(...creatureOvercomes(t, winner, XP.winFight, { kind: "fight", rank: loser.life.tier, nearDeath, what: `beating ${loser.name}` }, day));
   const ready = creatureGainXp(t, loser, XP.surviveFight);
   if (ready) log.push(ready);

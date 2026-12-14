@@ -286,9 +286,9 @@ export function checkProposal(raw: Pick<Proposal, "changes"> & { malformed?: num
           out.clipped.push({ kind: "trait", note: "dropped: two trait shifts a review" });
           continue;
         }
-        if (Math.abs(c.delta) > TRAIT_STEP) {
-          out.clipped.push({ kind: "trait", note: `${c.trait} ${c.delta} clipped to ±${TRAIT_STEP}` });
-          c = { ...c, delta: clamp(c.delta, -TRAIT_STEP, TRAIT_STEP) };
+        if (Math.abs(c.delta) > TRAIT_STEP()) {
+          out.clipped.push({ kind: "trait", note: `${c.trait} ${c.delta} clipped to ±${TRAIT_STEP()}` });
+          c = { ...c, delta: clamp(c.delta, -TRAIT_STEP(), TRAIT_STEP()) };
         }
         if (c.delta === 0) continue;
         break;

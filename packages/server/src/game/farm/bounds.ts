@@ -5,15 +5,16 @@ import type { Realm } from "../realm/types.js";
 import type { Bound } from "../road/bounds.js";
 import { pointsFor } from "./day.js";
 import { householdsAt, holderExists, plotsOf } from "./fields.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N26G's bounds, over each place whose fields are kept, for the last whole year (folded into `plot_years`):
  * `fields-feed` (its harvest is at least FEED_SHARE of what it eats from its stores in a year), `losses-band` (beasts,
  * weather, fire and theft take LOSSES of the tiles sown), `no-orphan-plots` (every plot's holder exists).
  */
-export const FEED_SHARE = 0.85;
+export const FEED_SHARE = knob("farm.feed_share", 0.85, [0, 1], "N26G's bounds, over each place whose fields are kept, for the last whole year (folded into `plot_years`): `fields-feed` (its harvest is at least FEED_SHARE of what it eats from its stores in a year), `losses-band` (beasts, weather, fire...");
 /** Smaller than this isn't "a normal place" for `fields-feed`: a hamlet of twenty lives or starves by a few plots and hands. */
-export const NORMAL_PLACE = 40;
+export const NORMAL_PLACE = knob("farm.normal_place", 40, [0, 160], "Smaller than this isn't \"a normal place\" for `fields-feed`: a hamlet of twenty lives or starves by a few plots and hands.", { int: true });
 export const LOSSES: [number, number] = [0.03, 0.3];
 
 export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): Bound[] {
@@ -29,10 +30,10 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
     if (year >= 0 && rows.length > 0) {
       const reaped = rows.reduce((a, r) => a + r.reaped, 0);
       const points = pointsFor(reaped, s.population);
-      if (points < EATEN_PER_YEAR * FEED_SHARE && s.population >= NORMAL_PLACE) feed.push(`${s.name} ${Math.round(points)}`);
+      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)}`);
       const lost = rows.reduce((a, r) => a + Object.values(JSON.parse(r.lost) as Record<string, number>).reduce((x, y) => x + y, 0), 0);
       const sown = [...size.keys()].filter((id) => store.farm.sowingOf(s.id, id, year)).reduce((a, id) => a + size.get(id)!, 0);
-      if (sown > 0 && s.population >= NORMAL_PLACE) losses.push(lost / sown);
+      if (sown > 0 && s.population >= NORMAL_PLACE()) losses.push(lost / sown);
     }
     const hh = householdsAt(store, s.id, day).all;
     // A lord who died today, after the place's field work, is handed back on its next field day: not an orphan yet.

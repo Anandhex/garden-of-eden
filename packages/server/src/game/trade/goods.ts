@@ -1,4 +1,5 @@
 import { parseItem } from "../items.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The goods of the living economy (N94 E1): about fifteen things every place keeps a stock and a price of. A good's price follows its stock
@@ -39,14 +40,14 @@ export const GOOD_DEFS: Record<Good, GoodDef> = {
 };
 
 /** Days of need a place likes to have in stock: at that stock a good is at its base price. */
-export const COVER = 20;
+export const COVER = knob("trade.cover", 20, [0, 80], "Days of need a place likes to have in stock: at that stock a good is at its base price.", { int: true });
 /** Grain units a head a point of stores (a store of 100 for 100 people is 500 sacks). */
-export const GRAIN_UNIT = 0.05;
+export const GRAIN_UNIT = knob("trade.grain_unit", 0.05, [0, 1], "Grain units a head a point of stores (a store of 100 for 100 people is 500 sacks).");
 /** The stores (0..100) at which grain is at its base price. */
-export const GRAIN_EVEN = 50;
+export const GRAIN_EVEN = knob("trade.grain_even", 50, [0, 200], "The stores (0..100) at which grain is at its base price.", { int: true });
 /** How far a price may move from its base, down and up. */
-export const PRICE_FLOOR = 0.5;
-export const PRICE_CEIL = 3;
+export const PRICE_FLOOR = knob("trade.price_floor", 0.5, [0, 1], "How far a price may move from its base, down and up.");
+export const PRICE_CEIL = knob("trade.price_ceil", 3, [0, 12], "PRICE_CEIL in game/trade/goods.ts", { int: true });
 
 /** The good a game item is priced as (an item's name, e.g. "bread loaf", "iron ore", "horseshoe"), or null for one the economy doesn't price. */
 export function goodOfItem(item: string): Good | null {

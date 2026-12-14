@@ -14,22 +14,22 @@ import { diseaseOf, epidemicsOf, type Outbreak } from "./model.js";
  * that set out from a sick place may carry it with them: epidemic/day.ts `carriersLeave`); where its people are a number a few go, and
  * may carry it. They go to the nearest clean neighbour of the same kind (rows to rows, numbers to numbers), and leave the poorer behind.
  */
-export const FLIGHT_AT = 0.01;
+export const FLIGHT_AT = knob("epidemic.flight_at", 0.01, [0, 1], "Flight from a sick town (N61): once a sickness is news and bad, the well-off leave before the gates shut. Where a place's people are rows the merchant households go (they have a house in the country or kin in the next town), walking out...");
 /** The share of a numbered place that flees on a day the rich go (the rich are few). */
 export const FLIGHT_SHARE = knob("epidemic.flight_share", 0.015, [0, 1], "The share of a numbered place that flees on a day the rich go (the rich are few).");
 /** The rich go on one day in this many while it is bad. */
-export const FLIGHT_EVERY = 3;
+export const FLIGHT_EVERY = knob("epidemic.flight_every", 3, [0, 12], "The rich go on one day in this many while it is bad.", { int: true });
 /** Merchants (and the households they head) are the well-off who can leave. */
 const RICH = new Set(["merchant"]);
 
 export function flightDay(realm: Realm, day: number, live: ReadonlySet<string>, store?: WorldStore): void {
   const st = epidemicsOf(realm);
   for (const o of st.outbreaks) {
-    if (o.ended !== undefined || o.known === undefined || o.quarantine !== undefined || o.share < FLIGHT_AT) continue;
+    if (o.ended !== undefined || o.known === undefined || o.quarantine !== undefined || o.share < FLIGHT_AT()) continue;
     if (diseaseOf(o.disease).endemic) continue;
     const s = realm.settlements[o.site];
     if (!s || s.abandoned || s.population < 30) continue;
-    if (unitFor(realm.seed, "flight", o.id, day) >= 1 / FLIGHT_EVERY) continue;
+    if (unitFor(realm.seed, "flight", o.id, day) >= 1 / FLIGHT_EVERY()) continue;
     const clean = (n: Settlement): boolean => !n.abandoned && !st.outbreaks.some((x) => x.site === n.id && x.ended === undefined);
     const rows = live.has(s.id) && !!store;
     const to = neighbours(realm, s.id)

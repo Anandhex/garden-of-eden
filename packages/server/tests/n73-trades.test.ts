@@ -138,7 +138,7 @@ describe("N73 step 6: thieves' streets", () => {
       expect(thieves.has(beatOf(look))).toBe(true);
       expect(postWords(realm, store, look)).toMatch(/watches the watch/);
     }
-    expect(LOOKOUT_COVER).toBeLessThan(1);
+    expect(LOOKOUT_COVER()).toBeLessThan(1);
     // Off the guild, off the street.
     const one = after.find((r) => beatOf(r))!;
     store.people.update(one.id, { faction: null });
@@ -209,6 +209,6 @@ describe("N73 step 6: gangs' lookouts", () => {
     expect(taken.length).toBeGreaterThan(0);
     expect(g.lookouts?.[start]).toBeGreaterThanOrEqual(day);
     expect(hiredAs(store, taken[0]!.id, day)).toMatch(/^lookout/);
-    expect(LOOKOUT_SPRING).toBeGreaterThan(0.3);
+    expect(LOOKOUT_SPRING()).toBeGreaterThan(0.3);
   });
 });

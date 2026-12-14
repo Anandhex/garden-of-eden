@@ -7,6 +7,7 @@ import { parseDeath } from "../people/death.js";
 import { playerLearns } from "../playerKnowledge.js";
 import type { Realm } from "../realm/types.js";
 import { journeyOf } from "../road/journeys.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Following people (N34): the player's own version of the admin's pin, bound by what the player knows. Following someone
@@ -27,7 +28,7 @@ export interface FollowEntry {
 }
 
 /** Most people followed at once. */
-export const MAX_FOLLOWS = 30;
+export const MAX_FOLLOWS = knob("follow.max_follows", 30, [0, 120], "Most people followed at once.", { int: true });
 
 export const followsOf = (p: PlayerState): Record<string, FollowEntry> => (p.follows ??= {});
 
@@ -35,7 +36,7 @@ export const followsOf = (p: PlayerState): Record<string, FollowEntry> => (p.fol
 export function follow(p: PlayerState, id: string, name: string, why: FollowWhy, day: number, at?: { site: string | null; how: string }): string {
   const f = followsOf(p);
   if (f[id]) return `You already keep track of ${name}.`;
-  if (Object.keys(f).length >= MAX_FOLLOWS) return "You can't keep track of anyone more.";
+  if (Object.keys(f).length >= MAX_FOLLOWS()) return "You can't keep track of anyone more.";
   f[id] = { name, since: day, why, heard: [], ...(at ? { lastKnown: { site: at.site, day, how: at.how, sure: 1 } } : {}) };
   return `You'll keep an ear out for news of ${name}.`;
 }

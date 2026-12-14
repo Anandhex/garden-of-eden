@@ -164,7 +164,7 @@ describe("natural death", () => {
     const life = createLife(human, 40, "E");
     const day = liveDay(life, { species: human, base: brena.stats }, 2, always);
     expect(day.died).toBe(false);
-    expect(life.xp).toBe(DAILY_XP);
+    expect(life.xp).toBe(DAILY_XP());
   });
 
   it("takes an NPC in their sleep, permanently", () => {
@@ -185,7 +185,7 @@ describe("natural death", () => {
     const world = createTestWorld();
     passTime(brena, state, world, 24 * 3, never);
     expect(state.outcome).toBeNull();
-    expect(state.life.xp).toBeGreaterThanOrEqual(3 * DAILY_XP);
+    expect(state.life.xp).toBeGreaterThanOrEqual(3 * DAILY_XP());
   });
 
   it("lowers HP to fit a frailer body", () => {

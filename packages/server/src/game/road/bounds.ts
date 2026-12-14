@@ -67,7 +67,8 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
   const seen = new Map<string, string>();
   let twice = 0;
   let example = "";
-  for (const j of all) if (!j.closed) for (const t of j.party) {
+  // A journey cut short (robbed, driven back: `ended`) is over for its people, as `activeOf` counts it, until the day closes it.
+  for (const j of all) if (!j.closed && !j.ended) for (const t of j.party) {
     if (seen.has(t.person) && seen.get(t.person) !== j.id) {
       twice++;
       const other = all.find((x) => x.id === seen.get(t.person));

@@ -118,12 +118,12 @@ describe("N63 guild adventurers and more kinds of find", () => {
         const id = `exD${n++}`;
         st.expeditions.push({ id, site: s.id, why: "adventurers", set: 1, back: 2 });
         comeBack(realm, st, id, 2);
-        if (Object.keys(realm.dungeons).length - before >= FOUND_DUNGEONS_MAX + 2) break outer;
+        if (Object.keys(realm.dungeons).length - before >= FOUND_DUNGEONS_MAX() + 2) break outer;
       }
     }
     const made = Object.values(realm.dungeons).filter((d) => d.found !== undefined);
     expect(made.length).toBeGreaterThan(0);
-    expect(made.length).toBeLessThanOrEqual(FOUND_DUNGEONS_MAX);
+    expect(made.length).toBeLessThanOrEqual(FOUND_DUNGEONS_MAX());
     const find = Object.values(st.finds).find((f) => f.kind === "dungeon")!;
     expect(realm.dungeons[find.dungeon!]!.near).toBe(find.near);
     expect(realm.news.some((x) => x.text.includes("the mouth of a dungeon"))).toBe(true);

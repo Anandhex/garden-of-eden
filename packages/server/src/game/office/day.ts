@@ -212,7 +212,7 @@ function diedOf(store: WorldStore, site: string, day: number, causes: readonly s
 function riseByRepute(realm: Realm, store: WorldStore, rows: readonly PersonRow[], day: number): void {
   const season = day % seasonDays() === 0;
   for (const r of rows) {
-    if (r.figure || (!r.epithet && !(season && Math.abs(r.renown ?? 0) >= RISE_FAME))) continue;
+    if (r.figure || (!r.epithet && !(season && Math.abs(r.renown ?? 0) >= RISE_FAME()))) continue;
     const why = r.epithet ? `folk call them ${(TITLES as Record<string, { name: string }>)[r.epithet]?.name ?? "by a name"}` : (r.renown ?? 0) > 0 ? "their name is well spoken of" : "their name is spoken with scorn";
     raiseRow(realm, store, r.id, day, why);
   }

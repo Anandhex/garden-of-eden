@@ -18,6 +18,7 @@ import { cultureAt, cultureName } from "../culture/model.js";
 import type { Realm, RealmFaction, Settlement, SettlementKind } from "./types.js";
 import { minedOut } from "../ecology/model.js";
 import { formHouseholds } from "../people/households.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The townsfolk (N16): every one of a place's people, not just its notables. A
@@ -40,7 +41,7 @@ export function parseTownsfolkId(id: string): { site: string; n: number } | null
 }
 
 /** Most townsfolk rolled for one place (a capital's population is about this). */
-export const MAX_TOWNSFOLK = 5000;
+export const MAX_TOWNSFOLK = knob("realm.max_townsfolk", 5000, [0, 20000], "Most townsfolk rolled for one place (a capital's population is about this).", { int: true });
 
 /**
  * The kingdom's laws on bondage, set when the realm is made (`Kingdom.laws`): one kingdom keeps serfs (bound to the
@@ -145,7 +146,7 @@ function shellOf(realm: Realm, site: string, map: { id: string }, day: number): 
   if (!s || s.abandoned) return null;
   const facs = factionsAt(realm, s);
   const notables = Object.values(realm.figures).filter((f) => f.alive && f.home === site && f.role !== "beast").length;
-  const count = Math.max(0, Math.min(MAX_TOWNSFOLK, s.population - notables));
+  const count = Math.max(0, Math.min(MAX_TOWNSFOLK(), s.population - notables));
   const lord = s.leader && realm.figures[s.leader]?.alive ? titled(realm.figures[s.leader]!) : null;
   const k = s.kingdom ? realm.kingdoms[s.kingdom] : undefined;
   const ruler = k?.ruler && realm.figures[k.ruler]?.alive ? titled(realm.figures[k.ruler]!) : null;

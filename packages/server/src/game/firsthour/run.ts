@@ -23,6 +23,7 @@ import { speciesOf } from "../../world/species.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { bindNeeds, townNow, type Bound } from "./needs.js";
 import { loadIncidents, type IncidentDef, type IncidentEffect, type Stage } from "./schema.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The first hour (N39): at a new game, code scans the start town for what is already brewing, picks one opening incident whose
@@ -33,11 +34,11 @@ import { loadIncidents, type IncidentDef, type IncidentEffect, type Stage } from
  */
 
 /** Game minutes after the start it breaks where it is staged (decision 4). */
-export const BREAKS_AT = 3;
+export const BREAKS_AT = knob("firsthour.breaks_at", 3, [0, 12], "The first hour (N39): at a new game, code scans the start town for what is already brewing, picks one opening incident whose needs hold, stages it to break a few minutes in where the player will see it, and lets the player choose. Every...", { int: true });
 /** Game minutes after the start it comes to the player wherever they are (decision 5): someone runs to them. */
-export const COMES_AT = 5;
+export const COMES_AT = knob("firsthour.comes_at", 5, [0, 20], "Game minutes after the start it comes to the player wherever they are (decision 5): someone runs to them.", { int: true });
 /** Bystanders who see it, besides the people in it. */
-export const BYSTANDERS = 6;
+export const BYSTANDERS = knob("firsthour.bystanders", 6, [0, 24], "Bystanders who see it, besides the people in it.", { int: true });
 
 export interface FirstHour {
   incident: string;
@@ -108,7 +109,7 @@ export function beginFirstHour(world: SavedWorld, store: WorldStore, site: strin
   const began = absoluteMinute(world);
   const staged = [`${def.actors.map((a) => names[a]).join(" and ")} at the ${def.stage.where} (why: first hour)`];
   if (def.stage.bring) staged.push(`brought forward: ${def.stage.bring} (why: first hour)`);
-  world.firstHour = { incident: def.id, site, day: world.day, roles: bound.roles, names, words: bound.words, refs: bound.refs, stage: def.stage.where, began, breaks: began + BREAKS_AT, comes: began + COMES_AT, staged, state: "waiting" };
+  world.firstHour = { incident: def.id, site, day: world.day, roles: bound.roles, names, words: bound.words, refs: bound.refs, stage: def.stage.where, began, breaks: began + BREAKS_AT(), comes: began + COMES_AT(), staged, state: "waiting" };
   return [def.stage.nudge];
 }
 
@@ -217,7 +218,7 @@ function bystanders(realm: Realm, store: WorldStore, fh: FirstHour, day: number)
   const rows = (store.people.loadSite(fh.site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive && !inIt.has(r.id) && ageFrom(r.born_day, day) >= speciesOf(r.species).adultAge).sort((a, b) => (a.id < b.id ? -1 : 1));
   const rng = streamFor(realm.seed, "first-hour", "bystanders", fh.site);
   const out: string[] = [];
-  for (let i = 0; i < Math.min(BYSTANDERS, rows.length); i++) {
+  for (let i = 0; i < Math.min(BYSTANDERS(), rows.length); i++) {
     const j = i + Math.floor(rng() * (rows.length - i));
     [rows[i], rows[j]] = [rows[j]!, rows[i]!];
     out.push(rows[i]!.id);

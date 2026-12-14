@@ -8,6 +8,7 @@ import { gradeIndex, gradeRecord, marketOf, saveGrade, type GradeRecord } from "
 import { reopen } from "../market/jobs.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Expulsion from the guild for crimes (N42's promise, waiting on N48): a member of the adventurers' guild sentenced for a serious crime
@@ -20,7 +21,7 @@ import type { Realm } from "../realm/types.js";
  * rough justice or N48's trials counts the same.
  */
 
-export const EXPEL_WEIGHT = 3;
+export const EXPEL_WEIGHT = knob("boardjobs.expel_weight", 3, [0, 12], "Expulsion from the guild for crimes (N42's promise, waiting on N48): a member of the adventurers' guild sentenced for a serious crime (one of weight EXPEL_WEIGHT or more: assault, breaking in, arson, murder and the like) is put out for...", { int: true });
 /** Days out: a year. */
 export const expelDays = (): number => config.daysPerYear;
 
@@ -73,7 +74,7 @@ function letGo(realm: Realm, store: WorldStore | undefined, ref: string, day: nu
 
 /** The guild hears that a townsperson was sentenced: if they are one of its own and the crime is serious, they are put out. */
 export function guildHearsOfRow(realm: Realm, store: WorldStore, given: PersonRow, crime: string, weight: number, place: string, day: number): boolean {
-  if (!config.market || weight < EXPEL_WEIGHT) return false;
+  if (!config.market || weight < EXPEL_WEIGHT()) return false;
   // As the row stands now (the caller's copy may be older than its grade).
   const row = store.people.get(given.id) ?? given;
   const fig = row.figure ? realm.figures[row.figure] : undefined;
@@ -91,7 +92,7 @@ export function guildHearsOfRow(realm: Realm, store: WorldStore, given: PersonRo
 
 /** The guild hears the player was sentenced: struck off for a year, a grade down, their board jobs given back. Returns lines. */
 export function guildHearsOfPlayer(realm: Realm, store: WorldStore | undefined, p: PlayerState, crime: string, weight: number, place: string, day: number, guild: string): string[] {
-  if (!config.market || weight < EXPEL_WEIGHT) return [];
+  if (!config.market || weight < EXPEL_WEIGHT()) return [];
   const member = (p.factions ?? []).includes(guild) || !!p.grade;
   if (!member) return [];
   const rec = gradeRecord(realm, "player", { player: p, day });

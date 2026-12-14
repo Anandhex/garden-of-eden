@@ -9,6 +9,7 @@ import type { Figure } from "../realm/types.js";
 import { killPerson } from "./index.js";
 import type { LifeCtx, SiteStep } from "./step.js";
 import { traitsOfRow } from "./traits.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Rising (N25, generalising N13.6): a young person of promise becomes a realm figure, and a figure who makes
@@ -17,7 +18,7 @@ import { traitsOfRow } from "./traits.js";
  * commons, or a parent who is a figure or already talks. The rest is luck, a few in a hundred.
  * Both links are kept: `people.figure`, `figure.person`. Their deaths are one death.
  */
-const LUCK = 0.01;
+const LUCK = knob("people.luck", 0.01, [0, 1], "Rising (N25, generalising N13.6): a young person of promise becomes a realm figure, and a figure who makes enough of a name becomes a talking NPC (game/town.ts `promoteRisers`, with their parents named in their file). Promise is their...");
 
 /** Those who came of age today may rise. Returns the figures made. */
 export function riseDay(ctx: LifeCtx, step: SiteStep, day: number): Figure[] {
@@ -34,7 +35,7 @@ export function riseDay(ctx: LifeCtx, step: SiteStep, day: number): Figure[] {
     const roll = rng();
     // A name already made, for good or ill (N69: fame, |renown|), counts like promise.
     const known = Math.abs(r.renown ?? 0) >= 10;
-    if (!((promise && notableHouse && roll < 0.35) || (known && roll < 0.2) || roll < LUCK)) continue;
+    if (!((promise && notableHouse && roll < 0.35) || (known && roll < 0.2) || roll < LUCK())) continue;
     const fig = makeFigure(
       realm,
       rng,

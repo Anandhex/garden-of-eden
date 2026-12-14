@@ -10,6 +10,7 @@ import { bestRank, guildTeacher, mageGuildAt, mageRank } from "./guild.js";
 import { healersAt } from "./hire.js";
 import { forbiddenHere, giftOf, schoolById, spellById, type Spell } from "./model.js";
 import { magicOfPlayer, teacherAt } from "./player.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player and the mages' guild, and mages for hire (N51). The gifted player may **join** a city's guild (a fee), be taught by its
@@ -17,12 +18,12 @@ import { magicOfPlayer, teacherAt } from "./player.js";
  * (tending the sick where there's a sickness, which nurses it; warding, lamps and copying otherwise), paid by their rank. Anyone may
  * **hire** a mage of the place (its hedge witch or a guild master) to work a healing spell on them.
  */
-export const JOIN_FEE = 100;
-export const TRIAL_FEE = 50;
+export const JOIN_FEE = knob("magic.join_fee", 100, [0, 400], "The player and the mages' guild, and mages for hire (N51). The gifted player may **join** a city's guild (a fee), be taught by its masters, sit its **trial** once a season for the next rank in a school they know, and take the guild's...", { int: true });
+export const TRIAL_FEE = knob("magic.trial_fee", 50, [0, 200], "TRIAL_FEE in game/magic/guildPlayer.ts", { int: true });
 /** What the guild pays a member for a day's work, a rank. */
-export const WORK_PAY = 12;
+export const WORK_PAY = knob("magic.work_pay", 12, [0, 48], "What the guild pays a member for a day's work, a rank.", { int: true });
 /** What a mage charges to work a spell for someone, a rank of the spell. */
-export const HIRE_FEE = 15;
+export const HIRE_FEE = knob("magic.hire_fee", 15, [0, 60], "What a mage charges to work a spell for someone, a rank of the spell.", { int: true });
 
 export interface PlayerGuild {
   guild?: string;
@@ -47,8 +48,8 @@ export function joinGuild(ctx: LifeCtx, p: PlayerState, site: string, day: numbe
   if (m.guild === g.id) return [`You're already of ${g.name}.`];
   if (m.gift <= 0) return [`${g.name}'s examiner holds your hands a long while. "Nothing. I'm sorry."`];
   if (forbiddenHere(ctx.realm, site, "healing", day) && forbiddenHere(ctx.realm, site, "fire", day)) return [`${g.name} keeps its doors shut to strangers while the law is what it is.`];
-  if (p.money < JOIN_FEE) return [`${g.name} asks ${JOIN_FEE} copper of those who join.`];
-  transfer(ctx.realm, "player", `f:${g.id}`, JOIN_FEE, `the player joined ${g.name}`, p, day);
+  if (p.money < JOIN_FEE()) return [`${g.name} asks ${JOIN_FEE()} copper of those who join.`];
+  transfer(ctx.realm, "player", `f:${g.id}`, JOIN_FEE(), `the player joined ${g.name}`, p, day);
   m.guild = g.id;
   m.joined = day;
   return [`You put your name in ${g.name}'s book. Its masters will teach you now, and it will find you work.`];
@@ -72,8 +73,8 @@ export function guildTrial(ctx: LifeCtx, p: PlayerState, site: string, school: s
   if (m.lastTrial !== undefined && day - m.lastTrial < seasonDays()) return { ok: false, lines: ["One trial a season: come back when the season turns."] };
   const o = trialOffer(ctx, p, site, school);
   if (!o) return { ok: false, lines: [`Nobody here can test you higher in ${schoolById(school)?.words ?? school}.`] };
-  if (p.money < TRIAL_FEE) return { ok: false, lines: [`The trial costs ${TRIAL_FEE} copper.`] };
-  transfer(ctx.realm, "player", `f:${g.id}`, TRIAL_FEE, `the player's trial at ${g.name}`, p, day);
+  if (p.money < TRIAL_FEE()) return { ok: false, lines: [`The trial costs ${TRIAL_FEE()} copper.`] };
+  transfer(ctx.realm, "player", `f:${g.id}`, TRIAL_FEE(), `the player's trial at ${g.name}`, p, day);
   m.lastTrial = day;
   const passed = rng() < 0.35 + 0.1 * m.gift - 0.05 * (o.rank - 1);
   if (!passed) return { ok: true, lines: [`${o.examiner.name} watches you work ${schoolById(school)?.words ?? school} until you falter. "Not yet. Next season."`] };
@@ -96,7 +97,7 @@ export function guildWork(ctx: LifeCtx, p: PlayerState, site: string, day: numbe
     what = "The guild sends you to tend the sick: a long day of fevers and bad air";
   } else what = ["The guild sends you to renew the wards on a merchant's strongroom", "The guild has you copying a grimoire in a cold room", "The guild sends you to light the lamps that never go out"][day % 3]!;
   m.lastWork = day;
-  const pay = WORK_PAY * rank;
+  const pay = WORK_PAY() * rank;
   const got = transfer(ctx.realm, `f:${g.id}`, "player", pay, `the player's work for ${g.name}`, p, day);
   return { ok: true, lines: [`${what}. ${got > 0 ? `${g.name} pays you ${got} copper.` : `${g.name} has no coin for you this time.`}`] };
 }
@@ -109,7 +110,7 @@ export function hireOffers(ctx: LifeCtx, site: string): Array<{ mage: PersonRow;
   for (const id of ["mend", "cure_fever"]) {
     const sp = spellById(id);
     const mage = sp ? mages.find((r) => (giftOf(r)?.schools[sp.school] ?? 0) >= sp.rank) : undefined;
-    if (sp && mage) out.push({ mage, spell: sp, fee: HIRE_FEE * sp.rank });
+    if (sp && mage) out.push({ mage, spell: sp, fee: HIRE_FEE() * sp.rank });
   }
   return out;
 }

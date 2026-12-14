@@ -16,6 +16,7 @@ import { roadDataOf } from "../road/generateRoads.js";
 import { departureOn, launch } from "../road/journeys.js";
 import { shortest } from "../road/paths.js";
 import { crimes, sentence, SENTENCE_WORDS, type Accused, type Sentence } from "./sentence.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Carrying out sentences (N26J steps 1–2): on the player, and on any person of the table, the same way. A fine goes to the
@@ -30,7 +31,7 @@ export const CRIME_EVENTS: Record<string, string> = { "theft-caught": "petty_the
 
 /** Hours a lock-up day, and the stocks, cost the player. */
 export const LOCKUP_HOURS_A_DAY = 24;
-export const STOCKS_HOURS = 10;
+export const STOCKS_HOURS = knob("law.stocks_hours", 10, [0, 40], "STOCKS_HOURS in game/law/justice.ts", { int: true });
 
 export interface PlayerSentence {
   sentence: Sentence;
@@ -58,7 +59,7 @@ export function sentencePlayer(realm: Realm, player: PlayerState, crime: string,
       lines.push(`You're locked up in ${where}'s cell for ${hours / 24} day${hours > 24 ? "s" : ""}.`);
       break;
     case "stocks":
-      hours = STOCKS_HOURS;
+      hours = STOCKS_HOURS();
       player.renown = Math.max(0, (player.renown ?? 0) - 2);
       lines.push(`You spend the day in the stocks in ${where}, and everyone who passes sees you there.`);
       break;

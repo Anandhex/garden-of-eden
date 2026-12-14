@@ -8,6 +8,7 @@ import { traitsOfRow } from "../people/traits.js";
 import type { NpcPersona } from "../../npc/types.js";
 import type { Rank } from "./careers.js";
 import { isTrade, TRADES, type AmbitionKind } from "./kinds.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Picking what someone wants from their life (N40), in code. Weights come from class, job, traits (ambition, greed, pride, bravery), family
@@ -49,7 +50,7 @@ export interface Picked {
 /** The class a council seat asks for in a place of this size: a village takes anyone free, a city its betters. */
 export const councilClass = (kind: string): number => (kind === "city" || kind === "capital" ? 5 : kind === "town" ? 3 : 2);
 /** How much a grievance must weigh to become what someone lives for. */
-export const REVENGE_AT = 0.6;
+export const REVENGE_AT = knob("ambition.revenge_at", 0.6, [0, 1], "How much a grievance must weigh to become what someone lives for.");
 
 /** The weight of every kind for this person. Kinds they cannot hold are left out. */
 export function weightsFor(row: PersonRow, env: PickEnv): Array<[AmbitionKind, number, string | null, number]> {
@@ -65,7 +66,7 @@ export function weightsFor(row: PersonRow, env: PickEnv): Array<[AmbitionKind, n
   const add = (kind: AmbitionKind, w: number, target: string | null = null, step = 0) => w > 0 && out.push([kind, Math.round(w * 1000) / 1000, target, step]);
 
   add("quiet_life", old ? 1.6 : 0.1 + 0.35 * (1 - t.ambition));
-  if (env.grudge && env.grudge.weight >= REVENGE_AT) add("revenge", (0.6 + env.grudge.weight) * (1 - temper.forgiveness) * (old ? 0.5 : 1), env.grudge.against);
+  if (env.grudge && env.grudge.weight >= REVENGE_AT()) add("revenge", (0.6 + env.grudge.weight) * (1 - temper.forgiveness) * (old ? 0.5 : 1), env.grudge.against);
   if (old) return out;
 
   if (bound) {

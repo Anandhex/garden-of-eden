@@ -312,7 +312,7 @@ describe("N30 bounds", () => {
 
 describe("N30: beasts hungrier in winter", () => {
   it("full packs fall on their places more often in winter than in summer (WINTER_HUNGER)", () => {
-    expect(WINTER_HUNGER).toBeGreaterThan(1);
+    expect(WINTER_HUNGER()).toBeGreaterThan(1);
     const attacks = (day: number) => {
       const realm = generateRealm(1, 1);
       const packs = Object.values(realm.packs).filter((p) => realm.settlements[p.near]);

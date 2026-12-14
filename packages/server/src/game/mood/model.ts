@@ -5,6 +5,7 @@ import { isTaxDay, WAR_TAX } from "../realm/politics.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { servicesHere } from "../faith/life.js";
 import { squalorOf } from "../upkeep/model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The mood of a place (N36): six numbers, 0..100, worked out in code each day from what happened there and how many
@@ -20,9 +21,9 @@ export type Mood = Record<MoodKind, number> & { causes?: Array<{ ref: string; mo
 /** Half-lives in days: grief lasts about a season, joy a few days. */
 const HALF_LIFE: Record<MoodKind, number> = { grief: 7, fear: 4, anger: 6, joy: 2, hope: 6, unease: 4 };
 /** The biggest push one shock can give. */
-export const SHOCK_CAP = 60;
+export const SHOCK_CAP = knob("mood.shock_cap", 60, [0, 240], "The biggest push one shock can give.", { int: true });
 /** A mood counts as the place's mood above this. */
-export const DOMINANT = 30;
+export const DOMINANT = knob("mood.dominant", 30, [0, 120], "A mood counts as the place's mood above this.", { int: true });
 
 export const calm = (): Mood => ({ grief: 0, fear: 0, anger: 0, joy: 0, hope: 0, unease: 0 });
 
@@ -39,7 +40,7 @@ export function baseline(s: Pick<Settlement, "prosperity" | "food" | "care">): M
 export function dominant(m: Partial<Mood> | undefined): MoodKind | null {
   if (!m) return null;
   let best: MoodKind | null = null;
-  for (const k of MOOD_KINDS) if ((m[k] ?? 0) > DOMINANT && (!best || (m[k] ?? 0) > (m[best] ?? 0))) best = k;
+  for (const k of MOOD_KINDS) if ((m[k] ?? 0) > DOMINANT() && (!best || (m[k] ?? 0) > (m[best] ?? 0))) best = k;
   return best;
 }
 
@@ -60,7 +61,7 @@ export interface Shock {
 export function shocksOf(realm: Realm, s: Settlement, day: number, yesterdayAtWar: boolean): Shock[] {
   const out: Shock[] = [];
   const pop = Math.max(10, s.population);
-  const cap = (n: number) => Math.min(SHOCK_CAP, Math.round(n));
+  const cap = (n: number) => Math.min(SHOCK_CAP(), Math.round(n));
   // The dead: each touches a family of about four.
   const dead = realm.casualties.filter((c) => c.site === s.id && c.day === day);
   for (const c of dead) {
@@ -84,8 +85,8 @@ export function shocksOf(realm: Realm, s: Settlement, day: number, yesterdayAtWa
     else out.push({ ref: `defeat:${w.id}`, mood: "anger", push: 15 }, { ref: `defeat:${w.id}`, mood: "grief", push: 10 });
   }
   // Tax day: a war levy on top of the usual share angers a place, and so does a heavy share.
-  if (isTaxDay(day) && s.liege && (s.taxRate > 0.25 || war)) out.push({ ref: `tax:${day}:${s.id}`, mood: "anger", push: (war ? Math.round(WAR_TAX * 250) : 0) + (s.taxRate > 0.25 ? Math.round((s.taxRate - 0.25) * 80) + 6 : 0) });
-  if (s.food < FAMINE) out.push({ ref: `famine:${s.id}`, mood: "unease", push: 6 }, ...(s.hungrySince !== undefined && day - s.hungrySince > 5 ? [{ ref: `famine:${s.id}`, mood: "anger" as const, push: 4 }] : []));
+  if (isTaxDay(day) && s.liege && (s.taxRate > 0.25 || war)) out.push({ ref: `tax:${day}:${s.id}`, mood: "anger", push: (war ? Math.round(WAR_TAX() * 250) : 0) + (s.taxRate > 0.25 ? Math.round((s.taxRate - 0.25) * 80) + 6 : 0) });
+  if (s.food < FAMINE()) out.push({ ref: `famine:${s.id}`, mood: "unease", push: 6 }, ...(s.hungrySince !== undefined && day - s.hungrySince > 5 ? [{ ref: `famine:${s.id}`, mood: "anger" as const, push: 4 }] : []));
   // The harvest, judged on the first day of winter (N30).
   const h = s.harvest;
   if (h?.yield && h.after !== undefined && day === firstOfWinter(day)) {
@@ -139,14 +140,14 @@ export function moodRealmDay(realm: Realm, day: number): void {
     // For the bounds: days each mood showed, and how long a mood has stood high without a fresh shock of its kind.
     const d = dominant(s.mood as Mood);
     if (d) realm.stats[`mood_${d}`] = (realm.stats[`mood_${d}`] ?? 0) + 1;
-    const high = MOOD_KINDS.find((k) => (s.mood as Mood)[k] >= PINNED);
+    const high = MOOD_KINDS.find((k) => (s.mood as Mood)[k] >= PINNED());
     if (!high || shocks.some((x) => x.mood === high)) delete s.moodHigh;
     else if (s.moodHigh?.kind !== high) s.moodHigh = { kind: high, since: day };
   }
 }
 
 /** A mood this high is "pinned" if it stays there more than a season with no fresh shock of its kind (`moods-move`). */
-export const PINNED = 70;
+export const PINNED = knob("mood.pinned", 70, [0, 280], "A mood this high is \"pinned\" if it stays there more than a season with no fresh shock of its kind (`moods-move`).", { int: true });
 
 /** N36's bound: `moods-move` (no place pinned in one mood above 70 for more than a season without fresh shocks; how often each showed). */
 export function checkMoodBounds(realm: Realm, day: number): Array<{ name: string; ok: boolean; detail: string }> {

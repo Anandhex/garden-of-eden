@@ -10,6 +10,7 @@ import { type GameEvent, knowsEvent, learnEvent } from "./events.js";
 import { townLearns } from "./reputation.js";
 import { hearRumour, retold } from "./rumours.js";
 import { heardNews } from "./deathNews.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Gossip (N4.3, N7): when NPCs share a place they pass on what they know, all in
@@ -32,7 +33,7 @@ export interface Gossiper {
 /** Memories at least this important are worth retelling. */
 export const GOSSIP_IMPORTANCE = 6;
 /** A retold memory loses this much importance. */
-export const RETELLING_LOSS = 2;
+export const RETELLING_LOSS = knob("gossip.retelling_loss", 2, [0, 8], "A retold memory loses this much importance.", { int: true });
 /** Extra trust and affection a listener loses on hearing the player hurt a friend of theirs. */
 export const FRIEND_HURT = { trust: -8, affection: -8, fear: 5 } as const;
 
@@ -68,7 +69,7 @@ export function gossipTogether(group: Gossiper[], day: number, rng: Rng, world?:
         if (m.event && listener.state.memories.some((x) => x.event === m.event)) continue;
         const who = firstName(speaker.persona);
         const text = m.text.replace(/\byou\b/g, who).replace(/\byour\b/g, `${who}'s`);
-        remember(listener.state, { id, day, text, importance: m.importance! - RETELLING_LOSS, valence: m.valence ?? 0, heardFrom: speaker.persona.name, ...(m.event ? { event: m.event } : {}) }, traitsOf(listener.persona, listener.state));
+        remember(listener.state, { id, day, text, importance: m.importance! - RETELLING_LOSS(), valence: m.valence ?? 0, heardFrom: speaker.persona.name, ...(m.event ? { event: m.event } : {}) }, traitsOf(listener.persona, listener.state));
         // What they hear colours how they see the player: more when they believe the teller, and most when it's about a friend.
         if ((m.valence ?? 0) < 0) {
           adjust(listener.state, "trust", Math.round(-3 * belief));
@@ -107,7 +108,7 @@ export function gossipTogether(group: Gossiper[], day: number, rng: Rng, world?:
       // over weeks of shared evenings, that's how two NPCs come to court (game/family.ts).
       if (rng() < chance / 2) {
         adjustRelation(listener.state, speaker.id, "affection", 1);
-        if (!isEnemy(listener.state, speaker.id) && relationTo(listener.state, speaker.id).trust < FAMILIAR_TRUST) adjustRelation(listener.state, speaker.id, "trust", 1);
+        if (!isEnemy(listener.state, speaker.id) && relationTo(listener.state, speaker.id).trust < FAMILIAR_TRUST()) adjustRelation(listener.state, speaker.id, "trust", 1);
       }
     }
   }
@@ -115,7 +116,7 @@ export function gossipTogether(group: Gossiper[], day: number, rng: Rng, world?:
 }
 
 /** Trust that time together alone can build; more takes deeds. */
-export const FAMILIAR_TRUST = 40;
+export const FAMILIAR_TRUST = knob("gossip.familiar_trust", 40, [0, 160], "Trust that time together alone can build; more takes deeds.", { int: true });
 
 /** How an event looks to someone who saw it: "they attacked Mara Ashford". */
 export function witnessedText(event: GameEvent, names: Record<string, string>): string | null {

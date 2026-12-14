@@ -11,6 +11,7 @@ import type { TitleId } from "../titles.js";
 import { TITLES } from "../titles.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { officeOf } from "./posts.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Rising by renown, good or bad (N69 decision 10). Besides coming of age (people/rising.ts), a townsperson becomes a realm figure when
@@ -18,7 +19,7 @@ import { officeOf } from "./posts.js";
  * village's (a town's treasurer is someone the realm knows of). The figure keeps the row's renown, office and epithet, and both links
  * (`people.figure`, `figure.person`), as risers have now. Called only in the place's own day (it changes the row).
  */
-export const RISE_FAME = 25;
+export const RISE_FAME = knob("office.rise_fame", 25, [0, 100], "Rising by renown, good or bad (N69 decision 10). Besides coming of age (people/rising.ts), a townsperson becomes a realm figure when their name is known (fame, |renown|, reaches `RISE_FAME`), when they earn an epithet, or when they are...", { int: true });
 
 /** The figure's role from their work and post. */
 function roleOf(row: Pick<PersonRow, "job">, post: string | undefined): Role {

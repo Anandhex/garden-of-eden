@@ -6,6 +6,7 @@ import { note } from "./journal.js";
 import type { Realm } from "./realm/types.js";
 import type { Rng } from "./dice.js";
 import { sentencePlayer } from "./law/justice.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Crimes (N7): attacking, killing, stealing or looting in a place. A crime only
@@ -35,7 +36,7 @@ export interface Crime {
 /** Fines in copper. Theft is twice the value taken, at least FINES.theft. */
 export const FINES: Record<CrimeKind, number> = { assault: 200, murder: 2000, theft: 100, looting: 500, trespass: 50 };
 /** A bounty this high and the guard will try to take the player by force. */
-export const ARREST_BOUNTY = 1000;
+export const ARREST_BOUNTY = knob("crime.arrest_bounty", 1000, [0, 4000], "A bounty this high and the guard will try to take the player by force.", { int: true });
 /** Hours in the cells per gold of fine, when the player surrenders instead of paying (at least 4, at most 48). */
 export const JAIL_HOURS_PER_GOLD = 2;
 
@@ -153,6 +154,6 @@ export function describeWanted(persona: Pick<NpcPersona, "guard">, player: Playe
   if (!isGuard(persona) || bountyOf(player) <= 0) return null;
   const crimes = openCrimes(player);
   const what = [...new Set(crimes.map((c) => `${c.kind} (${c.victimName})`))].join(", ");
-  const force = bountyOf(player) >= ARREST_BOUNTY ? " It's serious enough that you should arrest them, by force if you must." : "";
+  const force = bountyOf(player) >= ARREST_BOUNTY() ? " It's serious enough that you should arrest them, by force if you must." : "";
   return `${player.name} is wanted for ${what}. The fine is ${formatMoney(bountyOf(player))}: they can pay it or come quietly. You won't deal with them until they do.${force}`;
 }

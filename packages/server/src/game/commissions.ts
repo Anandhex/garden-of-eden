@@ -11,6 +11,7 @@ import { itemKey, itemLabel, parseItem } from "./items.js";
 import { note } from "./journal.js";
 import { formatMoney } from "./money.js";
 import { playerHasRoom } from "./gear.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Commissions (the part of N10 that promises need, N5.5). The player orders
@@ -37,7 +38,7 @@ export interface Commission {
 }
 
 /** Extra time (minutes) an NPC adds to the work time when naming a due time. */
-export const COMMISSION_SLACK = 60;
+export const COMMISSION_SLACK = knob("commissions.commission_slack", 60, [0, 240], "Extra time (minutes) an NPC adds to the work time when naming a due time.", { int: true });
 
 export interface CommissionQuote {
   ok: boolean;
@@ -63,7 +64,7 @@ export function quoteCommission(persona: NpcPersona, state: NpcState, world: Wor
   const deposit = Math.ceil(price / 2);
   if (world.player.money < deposit) return fail(`The deposit is ${formatMoney(deposit)}; you have ${formatMoney(world.player.money)}.`);
   // Rounded up to the hour: "ready by six".
-  const due = Math.ceil((absoluteMinute(world) + recipe.hours * 60 + COMMISSION_SLACK) / 60) * 60;
+  const due = Math.ceil((absoluteMinute(world) + recipe.hours * 60 + COMMISSION_SLACK()) / 60) * 60;
   return {
     ok: true,
     message: `${recipe.qty > 1 ? `${recipe.qty} ` : ""}${name} for ${formatMoney(price)}, ${formatMoney(deposit)} up front, ready by ${formatMinute(due, world.day)}`,
@@ -107,7 +108,7 @@ export function commissionMade(persona: NpcPersona, state: NpcState, output: str
 
 /** What the player still owes on collection: the balance, less the late discount. */
 export function balanceDue(order: Commission): number {
-  const off = order.late ? Math.round((order.price * LATE_DISCOUNT) / 100) : 0;
+  const off = order.late ? Math.round((order.price * LATE_DISCOUNT()) / 100) : 0;
   return Math.max(0, order.price - order.deposit - off);
 }
 
@@ -130,7 +131,7 @@ export function collectCommission(persona: NpcPersona, state: NpcState, world: W
   state.money += owed;
   player.inventory[order.output] = (player.inventory[order.output] ?? 0) + 1;
   state.commission = null;
-  const discount = order.late ? ` (${LATE_DISCOUNT}% off for the wait)` : "";
+  const discount = order.late ? ` (${LATE_DISCOUNT()}% off for the wait)` : "";
   return { ok: true, paid: owed, message: `${player.name} collected their ${itemLabel(order.output)} and paid the ${formatMoney(owed)} balance${discount}.` };
 }
 
@@ -149,7 +150,7 @@ export function describeCommission(state: NpcState, world: Pick<WorldSnapshot, "
   const order = state.commission;
   if (!order) return null;
   if (order.status === "ready") {
-    return `Their ${order.item} is ready for them to collect${order.late ? `. You finished it late: apologise, and take ${LATE_DISCOUNT}% off` : ""}.`;
+    return `Their ${order.item} is ready for them to collect${order.late ? `. You finished it late: apologise, and take ${LATE_DISCOUNT()}% off` : ""}.`;
   }
   const late = absoluteMinute(world) > order.due ? " You're already late with it." : "";
   return `You promised to make them ${/^[aeiou]/.test(order.item) ? "an" : "a"} ${order.item} by ${formatMinute(order.due, world.day)}${order.status === "making" ? " and you're working on it" : ", and haven't started"}.${late}`;

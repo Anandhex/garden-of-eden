@@ -312,7 +312,7 @@ describe("N75 step 2: councils and votes", () => {
     const voters = electSeats(realm, body, world.day, store, { silent: true });
     const people = Object.values(realm.settlements).filter((s) => s.kingdom === k.id).reduce((a, s) => a + s.population, 0);
     expect(voters).toBeGreaterThan(0);
-    expect(voters).toBeLessThanOrEqual(4 * SAMPLE + 400);
+    expect(voters).toBeLessThanOrEqual(4 * SAMPLE() + 400);
     expect(voters).toBeLessThan(people / 5);
     expect(sitting(realm, body.h).length).toBeGreaterThanOrEqual(3);
   });

@@ -90,6 +90,6 @@ export function applyInteraction(ctx: LifeCtx, it: Interaction, slot: string | n
       grievance = g?.weight ?? 0;
     }
   }
-  if (it.kind === "apologise") easeGrievances(store, it.b, it.a, AMENDS_SHARE, it.day);
+  if (it.kind === "apologise") easeGrievances(store, it.b, it.a, AMENDS_SHARE(), it.day);
   return { interaction: { ...it, ...(event ? { event } : {}) }, grievance };
 }

@@ -25,6 +25,7 @@ import { dayLog } from "./directorDay.js";
 import { faithPushes } from "../faith/life.js";
 import { packsNear } from "./packIndex.js";
 import { renewalCandidates } from "../wild/renew.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * An active director (N13.8). The nightly chronicle (N12) only reacts; this one
@@ -43,29 +44,29 @@ import { renewalCandidates } from "../wild/renew.js";
  */
 export const PEOPLE_PER_PUSH = Number(process.env.DIRECTOR_PEOPLE_PER_PUSH) > 0 ? Number(process.env.DIRECTOR_PEOPLE_PER_PUSH) : 1500;
 /** The old realm-wide count, kept as the floor a tiny realm still gets. */
-export const PUSHES_PER_DAY = 3;
+export const PUSHES_PER_DAY = knob("realm.pushes_per_day", 3, [0, 12], "The old realm-wide count, kept as the floor a tiny realm still gets.", { int: true });
 /**
  * Pushes that can start a fight (gangs, rebels, tribute, a sword sold to a war) keep realm-wide caps however big the realm: more pushes
  * must not mean more bloodshed (N56's lesson: a 4%-a-day grievance made every place rise and wars follow).
  */
 export const HEAVY: ReadonlySet<string> = new Set(["found_gang", "found_rebels", "tribute", "service", "muster", "rivalry", "bless", "denounce", "excommunicate", "seize", "mediate", "holy_war"]);
 /** Heavy pushes a kingdom gets a day (N72 decision 2). */
-export const HEAVY_PER_KINGDOM = 1;
-export const HEAVY_PER_DAY = 2;
+export const HEAVY_PER_KINGDOM = knob("realm.heavy_per_kingdom", 1, [0, 5], "Heavy pushes a kingdom gets a day (N72 decision 2).", { int: true });
+export const HEAVY_PER_DAY = knob("realm.heavy_per_day", 2, [0, 8], "HEAVY_PER_DAY in game/realm/director.ts", { int: true });
 /** Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`). */
-export const COOLDOWN_DAYS = 10;
+export const COOLDOWN_DAYS = knob("realm.cooldown_days", 10, [0, 40], "Days before the director pushes the same thing at the same place again (N72 decision 4: by kind; the rest take `COOLDOWN_DAYS`).", { int: true });
 export const COOLDOWNS: Record<string, number> = { hire_hands: 12, caravan: 4, bounty: 8, treaty: 15, festival: 24, open_branch: 20, muster: 16, rivalry: 20, alms: 8, mission: 12, bless: 24, denounce: 30, excommunicate: 96, seize: 96, mediate: 24, holy_war: 240, renew_game: 12, closed_season: 12, renew_kind: 12, new_seam: 12, plant_wood: 12 };
-const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS : (COOLDOWNS[kind] ?? COOLDOWN_DAYS));
+const cooldownOf = (kind: string) => (kind.startsWith("found_") ? 2 * COOLDOWN_DAYS() : (COOLDOWNS[kind] ?? COOLDOWN_DAYS()));
 /**
  * Most factions alive at once: past it, nobody founds a new one (splits still happen). N72: 36, was 24, which seed 1 sat at from its
  * first year, so no adventurers' or merchants' guild could be founded however great the need.
  */
 export const MAX_FACTIONS = 36;
 /** New outlaw bands (gangs, rebels) a day in the whole realm, at most; other foundings, one a day per kingdom. */
-export const FOUNDINGS_PER_DAY = 1;
+export const FOUNDINGS_PER_DAY = knob("realm.foundings_per_day", 1, [0, 5], "New outlaw bands (gangs, rebels) a day in the whole realm, at most; other foundings, one a day per kingdom.", { int: true });
 /** N72 decision 3: a place with no news of note for days is pushed first: +0.5 a day after two quiet days, up to +4. */
-export const QUIET_GRACE = 2;
-export const QUIET_MAX = 4;
+export const QUIET_GRACE = knob("realm.quiet_grace", 2, [0, 8], "N72 decision 3: a place with no news of note for days is pushed first: +0.5 a day after two quiet days, up to +4.", { int: true });
+export const QUIET_MAX = knob("realm.quiet_max", 4, [0, 16], "QUIET_MAX in game/realm/director.ts", { int: true });
 
 export interface Candidate {
   kind: string;
@@ -113,9 +114,9 @@ function founderFor(realm: Realm, s: Settlement, rng: Rng, day: number, pick: (f
 }
 
 /** Members a new adventurers' guild starts with besides its master (N72: was 2; N73's rosters fill it out over its first season). */
-export const GUILD_FOUNDERS = 5;
+export const GUILD_FOUNDERS = knob("realm.guild_founders", 5, [0, 20], "Members a new adventurers' guild starts with besides its master (N72: was 2; N73's rosters fill it out over its first season).", { int: true });
 /** Coin a hall costs a guild (as factionsDay's own openings). */
-const HALL_COST = 800;
+const HALL_COST = knob("realm.hall_cost", 800, [0, 3200], "Coin a hall costs a guild (as factionsDay's own openings).", { int: true });
 
 /** The nearest town or city to a place, by road (its guild hall or market serves it). */
 function nearestTown(realm: Realm, s: Settlement): Settlement | undefined {
@@ -135,15 +136,15 @@ function pushesOf(realm: Realm, s: Settlement, day: number, _rng: Rng, out: Cand
   // A guild opens a hall where its trade is wanted: adventurers near danger, merchants at a busy market.
   const danger = Object.values(realm.dungeons).some((d) => d.near === s.id && d.danger >= 50) || packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.6);
   for (const fac of Object.values(realm.factions).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (fac.dissolved !== undefined || fac.charter || fac.kind !== "guild" || fac.branches.includes(s.id) || fac.seat === s.id || fac.wealth < HALL_COST * 1.5) continue;
+    if (fac.dissolved !== undefined || fac.charter || fac.kind !== "guild" || fac.branches.includes(s.id) || fac.seat === s.id || fac.wealth < HALL_COST() * 1.5) continue;
     const wanted = fac.trade === "adventurers" ? danger : fac.trade === "merchants" ? (s.buildings.market ?? 0) >= 1 && s.prosperity > 50 : false;
     if (!wanted || within(realm, s.id, 1, (f) => f.trade === fac.trade)) continue;
     if (![fac.seat, ...fac.branches].some((b) => b && travelDays(realm, b, s.id) <= 2)) continue;
     out.push({ kind: "open_branch", target: s.id, reason: fac.trade === "adventurers" ? `${s.name} has monsters at its door and ${fac.name} has coin` : `${s.name}'s market is busy and ${fac.name} has coin`, score: 3 + (fac.trade === "adventurers" ? 1 : 0), run: () => {
-      if (fac.wealth < HALL_COST) return false;
+      if (fac.wealth < HALL_COST()) return false;
       fac.branches.push(s.id);
       s.buildings.guildhall = Math.max(1, s.buildings.guildhall ?? 0);
-      sink(realm, `f:${fac.id}`, HALL_COST, `a hall in ${s.name}`, undefined, day);
+      sink(realm, `f:${fac.id}`, HALL_COST(), `a hall in ${s.name}`, undefined, day);
       tally(realm, "branches");
       realmNews(realm, day, s.id, "faction", `${fac.name[0]!.toUpperCase()}${fac.name.slice(1)} has opened a hall in ${s.name}.`, 3, [fac.name, s.name]);
       return true;
@@ -214,7 +215,7 @@ export function quietDays(realm: Realm, site: string, day: number): number {
 }
 
 /** What a place's quiet adds to a push's score there. */
-export const quietBonus = (days: number): number => Math.min(QUIET_MAX, Math.max(0, (days - QUIET_GRACE) * 0.5));
+export const quietBonus = (days: number): number => Math.min(QUIET_MAX(), Math.max(0, (days - QUIET_GRACE()) * 0.5));
 
 /** What each settlement needs, as pushes code could make. */
 export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
@@ -257,7 +258,7 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
         if (!f) return false;
         f.role = "adventurer";
         foundFaction(realm, rng, { kind: "guild", trade: "adventurers", founder: f, seat: seat.id, creed: "the wilds made safe, for a price", why: `the beasts and the deep places near ${s.name} need dealing with` }, day);
-        for (let i = 0; i < GUILD_FOUNDERS; i++) {
+        for (let i = 0; i < GUILD_FOUNDERS(); i++) {
           const a = fromCrowd(realm, rng, { role: "adventurer", home: seat.id, tier: (["G", "F", "E"] as Tier[])[Math.floor(rng() * 3)]!, age: 18 + Math.floor(rng() * 15), faction: f.faction!, superior: f.id }, day, { site: seat.id, jobs: ["adventurer", "hunter", "sellsword", "guard"], why: `joined ${realm.factions[f.faction!]!.name}`, ref: `guild:${f.faction}:${i}` });
           if (a && !realm.factions[f.faction!]!.members.includes(a.id)) realm.factions[f.faction!]!.members.push(a.id);
         }
@@ -389,7 +390,7 @@ export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[]
   const left = new Map<string, number>();
   for (const { c } of pool) if (!left.has(c.kingdom ?? "")) left.set(c.kingdom ?? "", budgetOf(realm, c.kingdom ?? ""));
   const total = [...left.values()].reduce((a, b) => a + b, 0);
-  if (total < PUSHES_PER_DAY && left.size > 0) for (const k of [...left.keys()].sort()) left.set(k, left.get(k)! + Math.ceil((PUSHES_PER_DAY - total) / left.size));
+  if (total < PUSHES_PER_DAY() && left.size > 0) for (const k of [...left.keys()].sort()) left.set(k, left.get(k)! + Math.ceil((PUSHES_PER_DAY() - total) / left.size));
   let heavy = 0;
   const heavyBy = new Map<string, number>();
   let outlaws = 0;
@@ -401,9 +402,9 @@ export function directorDay(realm: Realm, day: number, rng: Rng): DirectorPush[]
     if ((left.get(k) ?? 0) <= 0) continue;
     if (touched.has(c.target) || (c.place && touched.has(`place:${c.place}`))) continue;
     const isHeavy = HEAVY.has(c.kind);
-    if (isHeavy && (heavy >= HEAVY_PER_DAY || (heavyBy.get(k) ?? 0) >= HEAVY_PER_KINGDOM)) continue;
+    if (isHeavy && (heavy >= HEAVY_PER_DAY() || (heavyBy.get(k) ?? 0) >= HEAVY_PER_KINGDOM())) continue;
     const outlaw = c.kind === "found_gang" || c.kind === "found_rebels";
-    if (outlaw && outlaws >= FOUNDINGS_PER_DAY) continue;
+    if (outlaw && outlaws >= FOUNDINGS_PER_DAY()) continue;
     if (c.kind.startsWith("found_") && !outlaw && (founded.has(k) || alive >= MAX_FACTIONS)) continue;
     touched.add(c.target);
     if (c.place) touched.add(`place:${c.place}`);

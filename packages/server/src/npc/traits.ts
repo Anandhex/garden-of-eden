@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { NpcPersona, NpcState } from "./types.js";
 import { driftedTraits } from "./growth.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Personality traits, each 0 to 1. Code turns them into rules (one function per
@@ -25,12 +26,12 @@ export const TraitsSchema = z
   .strict();
 export type Traits = Required<z.infer<typeof TraitsSchema>>;
 
-export const DEFAULT_TRAIT = 0.5;
+export const DEFAULT_TRAIT = knob("npc.default_trait", 0.5, [0, 1], "DEFAULT_TRAIT in npc/traits.ts");
 
 /** Fill in any trait the NPC file leaves out with the default. */
 export function resolveTraits(partial: z.infer<typeof TraitsSchema> | undefined): Traits {
   const out = {} as Traits;
-  for (const t of TRAITS) out[t] = partial?.[t] ?? DEFAULT_TRAIT;
+  for (const t of TRAITS) out[t] = partial?.[t] ?? DEFAULT_TRAIT();
   return out;
 }
 
@@ -101,7 +102,7 @@ export function replyTokenFactor(t: Pick<Traits, "sociability">): number {
 
 /** How long replies should be, for the system prompt. */
 export function replyLength(t: Pick<Traits, "sociability">): string {
-  return t.sociability >= HIGH ? "2-3 short sentences" : "1-2 short sentences";
+  return t.sociability >= HIGH() ? "2-3 short sentences" : "1-2 short sentences";
 }
 
 /** Trust a grudge recovers each in-game day (towards 0, never above): 4 for the grudge-holding, 20 for the forgiving. */
@@ -109,15 +110,15 @@ export function grudgeFadePerDay(t: Pick<Traits, "forgiveness">): number {
   return Math.round(4 + 16 * t.forgiveness);
 }
 
-const LOW = 0.35;
-const HIGH = 0.65;
+const LOW = knob("npc.low", 0.35, [0, 1], "LOW in npc/traits.ts");
+const HIGH = knob("npc.high", 0.65, [0, 1], "HIGH in npc/traits.ts");
 
 /** "quick-tempered, cowardly, dishonest": only the notable traits, as words. Empty if all are middling. */
 export function describeTraits(t: Traits): string {
   const words: string[] = [];
   const pick = (v: number, low: string, high: string) => {
-    if (v <= LOW) words.push(low);
-    else if (v >= HIGH) words.push(high);
+    if (v <= LOW()) words.push(low);
+    else if (v >= HIGH()) words.push(high);
   };
   pick(t.temper, "slow to anger", "quick-tempered");
   pick(t.bravery, "cowardly", "brave");

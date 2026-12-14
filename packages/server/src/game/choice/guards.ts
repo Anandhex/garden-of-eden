@@ -26,7 +26,7 @@ export function isProtected(id: string, protect: ReadonlySet<string>): boolean {
 
 /** Can a violent action be offered here at all: the flag, the cap on fights in this place today, one an hour. */
 export function mayFight(ctx: Pick<ChoiceCtx, "violence" | "fights">): boolean {
-  return ctx.violence && ctx.fights.place < MAX_FIGHTS_PER_PLACE_PER_DAY && ctx.fights.hour < MAX_FIGHTS_PER_HOUR;
+  return ctx.violence && ctx.fights.place < MAX_FIGHTS_PER_PLACE_PER_DAY() && ctx.fights.hour < MAX_FIGHTS_PER_HOUR();
 }
 
 /** The loop guard: the same non-habit action again and again costs more each time, and after MAX_RUN in a row it is not offered. */
@@ -34,7 +34,7 @@ export function loopPart(ctx: Pick<ChoiceCtx, "streak">, action: string): [strin
   const s = ctx.streak;
   return s && s.action === action && s.n > 0 ? [`again (${s.n} in a row)`, -W.loop * s.n] : null;
 }
-export const looping = (ctx: Pick<ChoiceCtx, "streak">, action: string): boolean => ctx.streak?.action === action && ctx.streak.n >= MAX_RUN;
+export const looping = (ctx: Pick<ChoiceCtx, "streak">, action: string): boolean => ctx.streak?.action === action && ctx.streak.n >= MAX_RUN();
 
 /** The violence setting as the config has it. */
 export const violenceOn = (): boolean => config.choice.violence;

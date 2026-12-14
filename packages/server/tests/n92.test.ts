@@ -78,12 +78,12 @@ describe("N92 A5 heartbeats and the stuck alarms", () => {
     const { realm, store } = world(2);
     registerHeartbeat({ key: "test-works", label: "Test works", phase: "N95", perYear: [1, 2], quietDays: 100 });
     heartbeatsDay(realm, store, 1);
-    for (let d = 2; d <= WINDOW + 3; d++) {
+    for (let d = 2; d <= WINDOW() + 3; d++) {
       heartbeat(realm, "test-works", 5);
       heartbeat(realm, "made-up", 1);
       heartbeatsDay(realm, store, d);
     }
-    const board = heartbeatBoard(realm, WINDOW + 3);
+    const board = heartbeatBoard(realm, WINDOW() + 3);
     expect(board.find((r) => r.key === "test-works")!.status).toBe("runaway");
     const made = board.find((r) => r.key === "made-up")!;
     expect(made.bounds).toBeNull();

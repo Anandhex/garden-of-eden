@@ -14,6 +14,7 @@ import type { WorldStore } from "./db.js";
 import { hearRumour } from "./rumours.js";
 import { liveNotes } from "../npc/steerNotes.js";
 import type { SavedWorld } from "./save.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The admin's hand on the NPCs (`POST /api/admin/steer`). The admin view watches; this is the one place it pushes people, other than
@@ -37,15 +38,15 @@ import type { SavedWorld } from "./save.js";
 export { describeSteer, isCalled, liveNotes, markRaised, steerOpening, steerOpeningEvent } from "../npc/steerNotes.js";
 
 /** Most characters of admin text that reach a prompt. */
-export const STEER_TEXT_MAX = 300;
+export const STEER_TEXT_MAX = knob("steer.steer_text_max", 300, [0, 1200], "Most characters of admin text that reach a prompt.", { int: true });
 export const STEER_DAYS = { whisper: 3, goal: 7, call: 1 } as const;
-export const STEER_MAX_DAYS = 30;
+export const STEER_MAX_DAYS = knob("steer.steer_max_days", 30, [0, 120], "STEER_MAX_DAYS in game/steer.ts", { int: true });
 /** Most standing notes on one NPC. */
-export const STEER_MAX_NOTES = 8;
+export const STEER_MAX_NOTES = knob("steer.steer_max_notes", 8, [0, 32], "Most standing notes on one NPC.", { int: true });
 /** How much a feud or a bond moves each side's feelings for the other. */
 export const FEUD_SHIFT = { affection: 30, trust: 20 } as const;
 /** How heavy a grievance an admin feud gives (0..1, N37). */
-export const FEUD_WEIGHT = 0.4;
+export const FEUD_WEIGHT = knob("steer.feud_weight", 0.4, [0, 1], "How heavy a grievance an admin feud gives (0..1, N37).");
 
 export interface SteerHost {
   world: SavedWorld;
@@ -61,7 +62,7 @@ export function cleanSteerText(text: unknown): string {
     .replace(/[<>]/g, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, STEER_TEXT_MAX);
+    .slice(0, STEER_TEXT_MAX());
 }
 
 const stripRef = (ref: string) => ref.trim().replace(/^(cast|town|townsperson):/, "");
@@ -118,8 +119,8 @@ export function steer(host: SteerHost, req: AdminSteerRequest): AdminSteerRespon
     case "goal":
     case "call": {
       if (!text) return fail("Say what it is.");
-      if (liveNotes(state, day).length >= STEER_MAX_NOTES) return fail(`${name} already carries ${STEER_MAX_NOTES} notes: clear one first.`);
-      const days = Math.round(num(req.days, 1, STEER_MAX_DAYS, STEER_DAYS[req.action]));
+      if (liveNotes(state, day).length >= STEER_MAX_NOTES()) return fail(`${name} already carries ${STEER_MAX_NOTES()} notes: clear one first.`);
+      const days = Math.round(num(req.days, 1, STEER_MAX_DAYS(), STEER_DAYS[req.action]));
       const note: AdminSteerNote = { id: nextId(), kind: req.action, text, day, until: day + days - 1, by, ...(why ? { why } : {}) };
       (state.steer ??= []).push(note);
       message =
@@ -192,7 +193,7 @@ export function steer(host: SteerHost, req: AdminSteerRequest): AdminSteerRespon
       const store = host.store;
       if (store?.people.get(persona.id) && store.people.get(other.persona.id)) {
         for (const [a, b] of pairs) adjustRel(store, a.persona.id, b.persona.id, { affection: sign * FEUD_SHIFT.affection, trust: sign * FEUD_SHIFT.trust }, day);
-        if (sign < 0) addGrievance(store, { who: persona.id, against: other.persona.id, cause: `admin:${req.action}:${day}`, weight: FEUD_WEIGHT, day });
+        if (sign < 0) addGrievance(store, { who: persona.id, against: other.persona.id, cause: `admin:${req.action}:${day}`, weight: FEUD_WEIGHT(), day });
       }
       people.push(`cast:${other.persona.id}`);
       message = req.action === "feud" ? `${name} and ${other.persona.name} have fallen out over ${reason}.` : `${name} and ${other.persona.name} have grown close over ${reason}.`;

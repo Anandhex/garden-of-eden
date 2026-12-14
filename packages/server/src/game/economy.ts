@@ -8,6 +8,7 @@ import { recordEvent } from "./events.js";
 import { ITEMS, itemKey, itemLabel, itemValue, parseItem } from "./items.js";
 import { formatMoney } from "./money.js";
 import { npcHasRoom } from "../npc/state.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * A small working economy (N10). Prices follow stock: the last copies of something
@@ -73,7 +74,7 @@ export interface Trader {
 }
 
 /** Markup travelling traders charge over an item's value. */
-export const TRADER_MARKUP = 1.2;
+export const TRADER_MARKUP = knob("economy.trader_markup", 1.2, [0, 4.8], "Markup travelling traders charge over an item's value.");
 /** Hours on market day the traders are about. */
 export const MARKET_HOURS = [8, 16] as const;
 
@@ -115,7 +116,7 @@ export function restock(members: Trader[], where: (m: Trader) => string | null, 
       if (name === "iron ore" && mineRoadClosed(world)) continue;
       const def = ITEMS[name];
       if (!def || rng() > 0.8) continue;
-      const each = Math.round(def.value * TRADER_MARKUP);
+      const each = Math.round(def.value * TRADER_MARKUP());
       const afford = Math.min(short, Math.floor((buyer.state.money - (buyer.persona.reserveMoney ?? 200)) / each));
       const key = itemKey(name);
       if (afford <= 0 || !npcHasRoom(buyer.persona, buyer.state, { [key]: afford })) continue;

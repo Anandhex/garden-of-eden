@@ -1,6 +1,7 @@
 import type { PlayerState } from "../../npc/types.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { Realm, Settlement } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player's own life (N66), kept on the player (`player.life`): the houses and workshops they own or rent (real buildings of a place's
@@ -95,7 +96,7 @@ export const lifeOf = (p: PlayerState): Life => (p.life ??= { holdings: [], next
 export const peekLife = (p: Pick<PlayerState, "life">): Life | undefined => p.life;
 
 /** Days kept on a business's ledger. */
-export const LEDGER_DAYS = 30;
+export const LEDGER_DAYS = knob("life.ledger_days", 30, [0, 120], "Days kept on a business's ledger.", { int: true });
 /** What a workshop can make, and the word for its goods. */
 export const TRADES: Record<string, { goods: string; price: number }> = {
   smith: { goods: "ironwork", price: 6 },
@@ -112,7 +113,7 @@ export const OTHER_KINDS: Record<Exclude<BusinessKind, "workshop">, { goods: str
 /** Raw stock bought at the place's market for each lot made: this share of its price (a farm's seed is its own). */
 export const INPUT_SHARE: Record<BusinessKind, number> = { workshop: 0.35, farm: 0.1, shop: 0.6 };
 /** Unsold lots kept: this many days of the place's demand. */
-export const STOCK_DAYS = 3;
+export const STOCK_DAYS = knob("life.stock_days", 3, [0, 12], "Unsold lots kept: this many days of the place's demand.", { int: true });
 export const kindOf = (bz: Pick<Business, "kind">): BusinessKind => bz.kind ?? "workshop";
 /** Every business the player runs. */
 export const businessesOf = (life: Pick<Life, "business" | "others"> | undefined): Business[] => (life ? [...(life.business ? [life.business] : []), ...(life.others ?? [])] : []);

@@ -62,7 +62,7 @@ export function chatterDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numb
 export function fadeDay(ctx: LifeCtx, site: string, day: number): number {
   let n = 0;
   for (const g of ctx.store.social.openAt(site)) {
-    if (weightOn(g, day) < FADED_BELOW) {
+    if (weightOn(g, day) < FADED_BELOW()) {
       ctx.store.social.settle(g.id, day);
       n++;
     }

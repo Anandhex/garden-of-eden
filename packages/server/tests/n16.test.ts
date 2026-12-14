@@ -79,7 +79,7 @@ describe("N16.2 the townsfolk", () => {
     const m = siteMap(s, "village", realm);
     const r = rosterFor(realm, s.id, m, 1)!;
     const notables = Object.values(realm.figures).filter((f) => f.alive && f.home === s.id && f.role !== "beast").length;
-    expect(r.people.length).toBe(Math.min(MAX_TOWNSFOLK, s.population - notables));
+    expect(r.people.length).toBe(Math.min(MAX_TOWNSFOLK(), s.population - notables));
     expect(r.people.length).toBeGreaterThan(1000);
     // Rolled again from scratch (a fresh realm from the same seed): the same people.
     const again = rosterFor(generateRealm(7), s.id, m, 1)!;

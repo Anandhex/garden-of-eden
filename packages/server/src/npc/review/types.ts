@@ -5,9 +5,10 @@ import { isEmotionKind } from "../emotions.js";
 const emotionKind = z.string().refine(isEmotionKind, { message: "not a kind of emotion this world knows" });
 import { MOODS } from "../types.js";
 import { TRAITS } from "../traits.js";
+import { knob } from "../../catalog/tuning.js";
 
 /** N80: the most one review moves a trait. */
-export const TRAIT_STEP = 0.05;
+export const TRAIT_STEP = knob("npc.trait_step", 0.05, [0, 1], "N80: the most one review moves a trait.");
 
 /**
  * Lives that change (N25b). A review is a proposal of small changes to what a person feels and wants, each of a

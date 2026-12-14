@@ -15,6 +15,7 @@ import { realmNews, tally } from "./log.js";
 import { plural } from "./names.js";
 import type { Figure, Pack, Realm } from "./types.js";
 import { packsNear } from "./packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The beasts and outlaws of a place, on its maps (N15, N25a). The realm keeps packs and gangs as numbers and
@@ -26,7 +27,7 @@ import { packsNear } from "./packIndex.js";
  */
 
 /** Most of a pack, or of a gang, about on the map at once. */
-export const MAX_ON_MAP = 5;
+export const MAX_ON_MAP = knob("realm.max_on_map", 5, [0, 20], "The beasts and outlaws of a place, on its maps (N15, N25a). The realm keeps packs and gangs as numbers and names (N13). When the player walks into a place's woods or a gang's camp, what the realm says is there turns up on the map: so...", { int: true });
 /** Where they roam on another place's locality maps (web/sites.ts). */
 export const BEAST_DEN = "deep_woods";
 export const GANG_DEN = "camp";
@@ -53,7 +54,7 @@ export function stockHaunts(realm: Realm, creatures: Record<string, Creature>, s
         .map((id) => realm.figures[id])
         .filter((f): f is Figure => !!f && f.alive && speciesOf(f.species).talks && !talking(f))
         .sort((a, b) => (b.id === gang.leader ? 1 : 0) - (a.id === gang.leader ? 1 : 0) || fame(b) - fame(a))
-        .slice(0, MAX_ON_MAP)
+        .slice(0, MAX_ON_MAP())
     : [];
   const wanted = new Set(members.map((f) => f.id));
   for (const [uid, c] of Object.entries(here)) if (!c.packId && c.den === GANG_DEN && (!c.figure || !wanted.has(c.figure))) delete here[uid];
@@ -87,7 +88,7 @@ export function beastCreature(realm: Realm, t: CreatureTemplate, b: BeastRow, ui
  * Put a pack's beasts on a map (the woods, a den, the road): up to `max`, never more than it has, the alpha among them,
  * each a row where the rows are kept (else nameless, by count, for a world with no database).
  */
-export function stockPack(realm: Realm, here: Record<string, Creature>, p: Pack, prefix: string, templates: Record<string, CreatureTemplate>, day: number, rng: Rng, beasts: BeastStore | undefined, den: string, max = MAX_ON_MAP): Creature[] {
+export function stockPack(realm: Realm, here: Record<string, Creature>, p: Pack, prefix: string, templates: Record<string, CreatureTemplate>, day: number, rng: Rng, beasts: BeastStore | undefined, den: string, max = MAX_ON_MAP()): Creature[] {
   const t = templates[p.species];
   if (!t) return [];
   const mine = Object.values(here).filter((c) => c.packId === p.id);

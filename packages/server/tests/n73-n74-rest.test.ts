@@ -97,7 +97,7 @@ describe("N73: meetings, discipline, hire_hands", () => {
     const site = fac.seat!;
     const [a, b] = rowsAt(store, site).filter((r) => r.job !== "child" && !r.figure);
     store.people.update(a!.id, { faction: fac.id, renown: -20 });
-    store.people.update(b!.id, { faction: fac.id, renown: PUT_OUT_AT - 1 });
+    store.people.update(b!.id, { faction: fac.id, renown: PUT_OUT_AT() - 1 });
     let day = 3;
     while (!postDay(realm, site, "discipline", day)) day++;
     disciplineDay(realm, store, site, day, rowsAt(store, site));

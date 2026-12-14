@@ -3,9 +3,10 @@ import { timed } from "../../metrics/timing.js";
 import type { LifeCtx, SiteStep } from "../people/step.js";
 import { seedDay } from "./seed.js";
 import { spreadSite } from "./spread.js";
+import { knob } from "../../catalog/tuning.js";
 
 /** The share of a day's talk that the day's step does in the place the player is watching; the rest is done by the hour (town.ts). */
-export const WATCHED_SHARE = 0.5;
+export const WATCHED_SHARE = knob("gossip.watched_share", 0.5, [0, 1], "The share of a day's talk that the day's step does in the place the player is watching; the rest is done by the hour (town.ts).");
 
 /**
  * A place's day of gossip (N33), after its people's day (people/world.ts calls this next to the other things a day brings). The
@@ -16,6 +17,6 @@ export function gossipDay(ctx: LifeCtx, step: SiteStep, day: number, opts: { hou
   if (!config.gossip) return;
   timed("gossip.day", () => {
     seedDay(ctx, step, day);
-    spreadSite(ctx, step.site, day, opts.hourly ? { share: WATCHED_SHARE } : {});
+    spreadSite(ctx, step.site, day, opts.hourly ? { share: WATCHED_SHARE() } : {});
   });
 }

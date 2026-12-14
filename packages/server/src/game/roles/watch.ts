@@ -62,7 +62,7 @@ export function beatNeeds(realm: Realm, store: Pick<WorldStore, "records">, site
   const s = realm.settlements[site];
   if (!s) return [];
   const den = denOf(store, site);
-  const filthy = careOf(s) < SQUALID;
+  const filthy = careOf(s) < SQUALID();
   const crackdown = policyAt(realm, site, "crackdown", day) === "on";
   // Mustered (N72): the troubled streets (the rough quarters, the gate) need more.
   const mustered = !!s.muster && s.muster.until >= day;

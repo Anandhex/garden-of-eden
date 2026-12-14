@@ -10,6 +10,7 @@ import { bountyOf, describeWanted, isGuard } from "../game/crime.js";
 import type { NpcPersona, NpcState, WorldSnapshot } from "./types.js";
 import { firstHourOpening } from "../game/firsthour/run.js";
 import { markRaised, steerOpening, steerOpeningEvent } from "./steerNotes.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * NPCs who start things (N6.3). Triggers in code decide when an NPC speaks first:
@@ -43,7 +44,7 @@ export const PRIORITY: Record<InitiativeTrigger, number> = {
 };
 
 /** Game minutes before the same trigger can fire again. Some fire once ever (their key says what for). */
-export const COOLDOWN_MINUTES = 12 * 60;
+export const COOLDOWN_MINUTES = knob("npc.cooldown_minutes", 12 * 60, [0, 2880], "Game minutes before the same trigger can fire again. Some fire once ever (their key says what for).", { int: true });
 
 export interface Opening {
   trigger: InitiativeTrigger;
@@ -59,7 +60,7 @@ export interface Opening {
 function ready(state: NpcState, key: string, now: number, once = false): boolean {
   const last = state.initiative[key];
   if (last === undefined) return true;
-  return !once && now - last >= COOLDOWN_MINUTES;
+  return !once && now - last >= COOLDOWN_MINUTES();
 }
 
 /**
@@ -89,7 +90,7 @@ export function openingsFor(persona: NpcPersona, state: NpcState, world: WorldSn
   }
   const order = state.commission;
   if (order?.status === "ready" && order.late) {
-    add({ trigger: "apology", key: `apology:${order.commitment}`, once: true, event: `You finished their ${order.item} late. Apologise before they say anything, and tell them you'll take ${LATE_DISCOUNT}% off.` });
+    add({ trigger: "apology", key: `apology:${order.commitment}`, once: true, event: `You finished their ${order.item} late. Apologise before they say anything, and tell them you'll take ${LATE_DISCOUNT()}% off.` });
   }
   const loan = openCommitments(player.commitments, persona.id).find((c) => c.kind === "repay_loan" && c.due - now <= 24 * 60);
   if (loan) {
@@ -112,7 +113,7 @@ export function openingsFor(persona: NpcPersona, state: NpcState, world: WorldSn
   } else if (fearOf(state, player) >= 50) {
     add({ trigger: "fear", key: "fear", event: `${player.name} just showed up, and they frighten you. Say something nervous.` });
   }
-  if (state.owedFavours.some((f) => !f.quest && world.day - f.day >= CALL_IN_AFTER_DAYS)) {
+  if (state.owedFavours.some((f) => !f.quest && world.day - f.day >= CALL_IN_AFTER_DAYS())) {
     add({ trigger: "favour", key: "favour", event: "favour" }); // the job is made when it fires (fireOpening)
   }
   const mine = player.quests.active.filter((q) => q.giverId === persona.id && (q.acceptedDay ?? world.day) < world.day);

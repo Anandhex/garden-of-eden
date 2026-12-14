@@ -14,6 +14,7 @@ import type { Figure, Realm, RealmFaction, Settlement } from "../realm/types.js"
 import { seasonDays } from "../weather.js";
 import { giftLevel } from "./day.js";
 import { giftCell, giftOf, lawOfSchool, magicOf, rollGift, type Gift } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Mages' guilds (N51 decision 4, "mage guilds as factions"). A city or capital of people (not another people's hold) gets a guild of
@@ -46,14 +47,14 @@ export function wantsMageGuild(realm: Realm, s: Settlement, day: number): boolea
 export const firstSchool = (seed: number, id: string): string => GUILD_SCHOOLS[Math.floor(unitFor(seed, "mage-school", id) * GUILD_SCHOOLS.length)]!;
 
 /** How often the realm looks for places that want a guild (days). */
-const FOUND_EVERY = 6;
+const FOUND_EVERY = knob("magic.found_every", 6, [0, 24], "How often the realm looks for places that want a guild (days).", { int: true });
 
 /**
  * The realm's day: a city with no mages' guild gets one, founded by its most gifted figure, or else one of its gifted townsfolk raised
  * for it. Where neither is at hand (a place whose people are a number has no townsfolk to raise), nobody founds one.
  */
 export function foundMageGuilds(realm: Realm, day: number): RealmFaction[] {
-  if (!config.society.magic || day % FOUND_EVERY !== 0) return [];
+  if (!config.society.magic || day % FOUND_EVERY() !== 0) return [];
   const st = magicOf(realm);
   const made: RealmFaction[] = [];
   for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {

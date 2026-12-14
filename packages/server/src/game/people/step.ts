@@ -6,7 +6,7 @@ import { speciesOf } from "../../world/species.js";
 import type { WorldStore } from "../db.js";
 import { streamFor, unitFor } from "../dice.js";
 /** The share of a battle's fallen soldiers who are missing, not known dead (N55). */
-export const MISSING_SHARE = 0.12;
+export const MISSING_SHARE = knob("people.missing_share", 0.12, [0, 1], "The share of a battle's fallen soldiers who are missing, not known dead (N55).");
 import type { GameEvent } from "../events.js";
 import { kingdomLaws } from "../realm/townsfolk.js";
 import type { Realm } from "../realm/types.js";
@@ -23,6 +23,7 @@ import { traitsOfRow } from "./traits.js";
 import { CHILD_POVERTY, LIFE, mayCourt } from "../lifecourse/state.js";
 import { dowryAllows } from "../estates/state.js";
 import { childbirthOdds, customName } from "../lifecourse/births.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * One place's people living one day (N25). The central rule: a day's step is a pure function of
@@ -133,7 +134,7 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     for (const id of pickCasualties(seed, living, order, day)) {
       const r = cur.get(id)!;
       // A soldier who falls may be missing, not dead (N55): found later, or home after the peace.
-      const missing = order.war && parseAway(r.away)?.purpose === "war" && unitFor(seed, "missing", r.id, order.event) < MISSING_SHARE;
+      const missing = order.war && parseAway(r.away)?.purpose === "war" && unitFor(seed, "missing", r.id, order.event) < MISSING_SHARE();
       die(r, { cause: missing ? "missing" : order.cause, event: order.event, ...(order.killer ? { killer: order.killer } : {}), note: missing ? `missing after ${order.event}` : `killed in ${order.event}`, ...(order.war ? { war: order.war, ...(order.side ? { side: order.side } : {}) } : {}) });
     }
   }
@@ -205,7 +206,7 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     const old = oldAgeDaily(r.species, age);
     const fam = famineDaily(sd.famine, r.cls, age, r.species);
     // Crowded houses and filthy lanes (N71) both breed sickness.
-    const crowd = (sd.crowding > LIVES.crowded ? bg * 0.25 : 0) + bg * SQUALOR_ILLNESS * (sd.squalor ?? 0);
+    const crowd = (sd.crowding > LIVES.crowded ? bg * 0.25 : 0) + bg * SQUALOR_ILLNESS() * (sd.squalor ?? 0);
     // An outbreak (N61): the sick among them die at the rate of the disease.
     const pest = sd.plague * (sd.plagueRate ?? 0.02);
     const total = 1 - (1 - bg) * (1 - old) * (1 - fam) * (1 - crowd) * (1 - pest);

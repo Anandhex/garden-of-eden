@@ -71,14 +71,14 @@ describe("N55: mercenaries and wages", () => {
     // Pay day: wages leave the capital for the soldiers' home places.
     const caps = peekArmies(realm).filter((x) => x.war === w.id).map((x) => realm.settlements[realm.kingdoms[x.party.slice(2)]!.capital]!);
     const before = caps.reduce((n, c) => n + c.treasury, 0);
-    const day = 4 * PAY_EVERY;
+    const day = 4 * PAY_EVERY();
     for (const s of sites) soldiersSiteDay(ctx, { site: s, deaths: [] }, day);
     expect(caps.reduce((n, c) => n + c.treasury, 0)).toBeLessThan(before);
     expect(totalCoin(realm)).toBe(coin0);
     // An empty treasury: the sellswords are owed, and after two pay days unpaid they walk off home.
     for (const c of caps) c.treasury = 0;
     const walked: string[] = [];
-    for (let d = day + PAY_EVERY; d <= day + 3 * PAY_EVERY; d += PAY_EVERY) for (const s of sites) walked.push(...soldiersSiteDay(ctx, { site: s, deaths: [] }, d).deserted);
+    for (let d = day + PAY_EVERY(); d <= day + 3 * PAY_EVERY(); d += PAY_EVERY()) for (const s of sites) walked.push(...soldiersSiteDay(ctx, { site: s, deaths: [] }, d).deserted);
     const merc = hired.filter((id) => store.records.get<SoldierData>(`soldier:${id}:${w.id}`)!.data.status === "serving");
     expect(walked.length).toBeGreaterThan(0);
     expect(merc).toHaveLength(0);

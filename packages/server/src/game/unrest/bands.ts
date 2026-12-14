@@ -79,9 +79,9 @@ export const CHECK_EVERY = 4;
 /** The join score a person needs to swear in. */
 export const JOIN_AT = knob("unrest.join_at", 0.45, [0, 1], "The join score a person needs to swear in.");
 /** A band needs this many sworn to found. */
-export const MIN_BAND = 3;
+export const MIN_BAND = knob("unrest.min_band", 3, [0, 12], "A band needs this many sworn to found.", { int: true });
 /** And this many to rise, and to have been sworn this many days (unless something breaks). */
-export const MIN_REVOLT = 4;
+export const MIN_REVOLT = knob("unrest.min_revolt", 4, [0, 16], "And this many to rise, and to have been sworn this many days (unless something breaks).", { int: true });
 export const RIPEN_DAYS = 2 * CHECK_EVERY;
 const SEASON = () => Math.max(4, Math.round(config.daysPerYear / 4));
 
@@ -192,7 +192,7 @@ export function foundBand(ctx: LifeCtx, site: string, o: Oppression, day: number
   const { realm, store } = ctx;
   const held = new Set([...store.records.openAt<CaseData>("case", site).map((c) => c.data.accused), ...store.records.open("jail", (j) => j.site === site).map((j) => j.a ?? "")]);
   const rows = o.aggrieved.map((id) => store.people.get(id)).filter(alive).filter((r) => r.site === site && !r.away && r.job !== "child" && !held.has(r.id));
-  if (rows.length < MIN_BAND) return null;
+  if (rows.length < MIN_BAND()) return null;
   // The leader: the boldest and most wronged, and the best known.
   const lead = byStanding(ctx, rows, o.against, day)[0]!;
   const joined: BandData["joined"] = { [lead.id]: { day, via: "founded it", parts: joinScore(ctx, lead, o.against, null, day, cond).parts } };
@@ -202,7 +202,7 @@ export function foundBand(ctx: LifeCtx, site: string, o: Oppression, day: number
     if (j.score >= JOIN_AT()) joined[r.id] = { day, via: `sworn in by ${lead.name}`, parts: j.parts };
   }
   const members = Object.keys(joined).sort();
-  if (members.length < MIN_BAND) return null;
+  if (members.length < MIN_BAND()) return null;
   const id = `band:${site}:${o.against}:${day}`;
   let creed = creedFor(ctx, o, rows);
   // At a kingdom's capital, against its ruler: the creed carries the form the band would set up (N77).
@@ -380,7 +380,7 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     }
   }
   // Threats: a note on the door, a burned hayrick.
-  if (!lying && d.members.length >= MIN_REVOLT && day - b.since >= 2 && rng() < 0.12) {
+  if (!lying && d.members.length >= MIN_REVOLT() && day - b.since >= 2 && rng() < 0.12) {
     d.threats++;
     const lead = store.people.get(d.leader)!;
     recordLifeEvent(realm, store, { kind: "menace", actor: lead.id, ...(d.as === "row" ? { target: d.target } : {}), site, day, details: `A threat was left for ${d.targetName}: "${d.creed}."`, importance: 3, key: `${b.id}:threat:${d.threats}`, why: d.creed });
@@ -389,20 +389,20 @@ function bandDay(ctx: LifeCtx, b: Band, day: number, cond: SiteDay | null, rng: 
     bandMark(realm, store, site, day, "notice", `a threat nailed up for ${d.targetName}: "${d.creed}"`, `${b.id}:threat:${d.threats}`);
   }
   // Ambush and sabotage (N56 step 3): the band strikes at the oppressor's men and goods before it dares a rising.
-  if (!lying && d.members.length >= MIN_REVOLT && day - b.since >= 2) {
+  if (!lying && d.members.length >= MIN_REVOLT() && day - b.since >= 2) {
     if (unitFor(realm.seed, "band-ambush", b.id, day) < AMBUSH_CHANCE()) ambush(ctx, b, rows, day);
     else if (unitFor(realm.seed, "band-sabotage", b.id, day) < SABOTAGE_CHANCE()) sabotage(ctx, b, day);
   }
   store.records.patch<BandData>(b.id, { a: d.leader, data: d });
   // The rising: strength against force, or something breaks.
-  if (d.members.length >= MIN_REVOLT && day - b.since >= 3) {
+  if (d.members.length >= MIN_REVOLT() && day - b.since >= 3) {
     const { strength } = strengthOf(ctx, b, day);
     const force = forceAgainst(ctx, b, rows, cond, day);
     const breaks = !!festivalOn(day) || heardOfRevolt(ctx, site, day, 6) || (cond?.mood?.anger ?? 0) >= 50;
     const ripe = day - b.since >= RIPEN_DAYS;
     // At a kingdom's capital against its ruler the bar is higher, and the kingdom must be open to a change (N77 step 3).
     const atCapital = d.as === "figure" ? capitalRuledBy(realm, site, d.target) : undefined;
-    const open = !atCapital || (mayRiseAtCapital(realm, atCapital, day) && strength >= force * RISING_BAR + 2 && ripe);
+    const open = !atCapital || (mayRiseAtCapital(realm, atCapital, day) && strength >= force * RISING_BAR() + 2 && ripe);
     if (open && ((ripe && strength >= force * 1.5 + 1) || (breaks && strength >= force))) {
       revolt(ctx, b, day, rng);
       return { joined, revolt: true };

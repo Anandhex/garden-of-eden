@@ -10,6 +10,7 @@ import { forbiddenHere, giftOf, magicAt, rollGift, schoolById, spellById, spells
 import { ENCHANT_WORDS, enchantItem, enchantmentOf, kindForSchool } from "./enchant.js";
 import { guildTeacher, mageGuildAt } from "./guild.js";
 import { seasonDays as seasonDaysOf } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player's magic (N51 step 7): a gift rolled at the start (low odds; or never), learned from a teacher (a hedge witch, for coin),
@@ -37,7 +38,7 @@ export function teacherAt(ctx: LifeCtx, site: string): PersonRow | null {
 }
 
 /** Repute with a people (N54 D3) they want before one of their wise ones teaches an outsider their own magic. */
-export const PEOPLE_TEACH_TRUST = 10;
+export const PEOPLE_TEACH_TRUST = knob("magic.people_teach_trust", 10, [0, 40], "Repute with a people (N54 D3) they want before one of their wise ones teaches an outsider their own magic.", { int: true });
 
 /** Why a teacher won't teach the player a school, or null: a guild teaches its own; a people's magic is taught by them, to friends. */
 export function wontTeach(ctx: LifeCtx, p: PlayerState, t: PersonRow, school: string): string | null {
@@ -50,7 +51,7 @@ export function wontTeach(ctx: LifeCtx, p: PlayerState, t: PersonRow, school: st
   if (sc?.people) {
     if (t.species !== sc.people) return `Only their own people teach ${sc.words}.`;
     const trust = ((p.society?.peoples ?? {}) as Record<string, number>)[sc.people] ?? 0;
-    if (trust < PEOPLE_TEACH_TRUST) return `${t.name} won't teach ${sc.words} to someone their people don't yet trust.`;
+    if (trust < PEOPLE_TEACH_TRUST()) return `${t.name} won't teach ${sc.words} to someone their people don't yet trust.`;
   }
   return null;
 }
@@ -120,8 +121,8 @@ export { spells };
 /** Forbidden books the player could read (N51 rogues): a grimoire of each forbidden school they carry. */
 export const BOOKS: Record<string, string> = { grimoire_necromancy: "necromancy", grimoire_blood: "blood" };
 /** What reading one does: a rank a season at most, and a mark on whoever reads it. */
-export const BOOK_CORRUPTION = 0.1;
-export const BOOK_STRIKES = 0.25;
+export const BOOK_CORRUPTION = knob("magic.book_corruption", 0.1, [0, 1], "What reading one does: a rank a season at most, and a mark on whoever reads it.");
+export const BOOK_STRIKES = knob("magic.book_strikes", 0.25, [0, 1], "BOOK_STRIKES in game/magic/player.ts");
 
 /** The forbidden books in the player's pack. */
 export const booksOf = (p: PlayerState): string[] => Object.keys(BOOKS).filter((k) => (p.inventory?.[k] ?? 0) > 0);
@@ -143,9 +144,9 @@ export function readBook(ctx: LifeCtx, p: PlayerState, book: string, site: strin
   if (rank >= Math.min(4, m.gift + 1)) return { ok: false, lines: ["There's nothing more in it that your gift can hold."] };
   m.readBook = day;
   m.schools[school] = rank + 1;
-  m.corruption = Math.min(1, Math.round(((m.corruption ?? 0) + BOOK_CORRUPTION) * 100) / 100);
+  m.corruption = Math.min(1, Math.round(((m.corruption ?? 0) + BOOK_CORRUPTION()) * 100) / 100);
   const lines = [`You read the ${words} book through the night. By dawn you know it to rank ${rank + 1}, and something of it knows you.`];
-  if (rng() < BOOK_STRIKES) {
+  if (rng() < BOOK_STRIKES()) {
     const hurt = Math.max(1, Math.round(p.maxHp * 0.15));
     p.hp = Math.max(1, p.hp - hurt);
     lines.push(`A page bites back: you wake on the floor, cold to the bone (−${hurt} HP).`);
@@ -159,7 +160,7 @@ export function readBook(ctx: LifeCtx, p: PlayerState, book: string, site: strin
 }
 
 /** What a hedge witch charges to bless something (N51 magical things). */
-export const BLESS_FEE = 80;
+export const BLESS_FEE = knob("magic.bless_fee", 80, [0, 320], "What a hedge witch charges to bless something (N51 magical things).", { int: true });
 
 /** What the teacher here could enchant for the player: their best school that enchants, and the slot it goes in. */
 export function witchEnchantOffer(ctx: LifeCtx, p: PlayerState, site: string): { teacher: PersonRow; school: string; rank: number; slot: "weapon" | "armor"; key: string } | null {
@@ -180,11 +181,11 @@ export function witchEnchantOffer(ctx: LifeCtx, p: PlayerState, site: string): {
 export function enchantByWitch(ctx: LifeCtx, p: PlayerState, site: string, day: number): string[] {
   const o = witchEnchantOffer(ctx, p, site);
   if (!o) return ["There's nobody here who could work anything into what you're wearing, or it's worked already."];
-  if (p.money < BLESS_FEE) return [`${o.teacher.name} wants ${BLESS_FEE} copper for it.`];
+  if (p.money < BLESS_FEE()) return [`${o.teacher.name} wants ${BLESS_FEE()} copper for it.`];
   const power = o.rank - 1 + (magicAt(ctx.realm, site, o.school) >= 1.3 ? 1 : 0);
   const k = enchantItem(ctx.realm, ctx.store, o.key, { holder: "player", holderName: p.name, school: o.school, power, by: o.teacher.id, byName: o.teacher.name, day, site });
   if (!k) return ["The working won't take."];
-  transfer(ctx.realm, "player", `s:${site}`, BLESS_FEE, `${o.teacher.name} enchanted the player's gear`, p, day);
+  transfer(ctx.realm, "player", `s:${site}`, BLESS_FEE(), `${o.teacher.name} enchanted the player's gear`, p, day);
   const n = p.inventory[o.key] ?? 0;
   if (n > 0 && k !== o.key) {
     p.inventory[o.key] = n - 1;

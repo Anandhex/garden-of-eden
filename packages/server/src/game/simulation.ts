@@ -33,6 +33,7 @@ import { remember } from "../npc/memory.js";
 import { setGrudge } from "../npc/relationship.js";
 import { addEmotion } from "../npc/emotions.js";
 import { chosenPlan } from "./choice/memory.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Time passing for an NPC. Each hour they follow their schedule (game/schedule.ts),
@@ -41,9 +42,9 @@ import { chosenPlan } from "./choice/memory.js";
  * a piece of stock to villagers. Everything is rolled in code.
  */
 /** Chance per idle working hour of starting to craft (if they can). */
-export const CRAFT_CHANCE = 0.5;
+export const CRAFT_CHANCE = knob("simulation.craft_chance", 0.5, [0, 1], "Time passing for an NPC. Each hour they follow their schedule (game/schedule.ts), and their needs tick. In a work hour, an idle NPC may start making something they have the materials for (a commission first), and is busy until it's...");
 /** Chance per idle working hour of selling one item to villagers. */
-export const VILLAGE_SALE_CHANCE = 0.25;
+export const VILLAGE_SALE_CHANCE = knob("simulation.village_sale_chance", 0.25, [0, 1], "Chance per idle working hour of selling one item to villagers.");
 
 /** What the NPC is busy with right now, or null if free to talk. */
 export function busyWith(state: NpcState, world: WorldSnapshot): string | null {
@@ -142,7 +143,7 @@ export function npcNewDay(persona: NpcPersona, state: NpcState, day: number, rng
   state.hp = Math.min(state.hp, statsOf(persona, state).maxHp);
   // Feelings and fear fade overnight; bad feelings at the NPC's forgiveness. So does revenge.
   fadeEmotions(state, traitsOf(persona, state));
-  adjust(state, "fear", -FEAR_FADE_PER_DAY);
+  adjust(state, "fear", -FEAR_FADE_PER_DAY());
   fadeRevenge(persona, state);
   // Injuries and illness heal a day at a time (N8.1); and a night is when fevers start.
   for (const healed of healOvernight(state)) log.push(`${persona.name} is over ${healed}.`);
@@ -200,7 +201,7 @@ function hourTick(persona: NpcPersona, state: NpcState, world: WorldSnapshot, rn
   if (!talking && !state.inCombat) {
     const settled = baselineMood(state);
     if (settled === state.mood) state.moodHours = 0;
-    else if (++state.moodHours >= MOOD_HOURS) {
+    else if (++state.moodHours >= MOOD_HOURS()) {
       state.mood = settled;
       state.moodHours = 0;
       state.provocations = 0;
@@ -216,7 +217,7 @@ function hourTick(persona: NpcPersona, state: NpcState, world: WorldSnapshot, rn
   // Ill: some hours they just can't work (N8.1).
   if (!canWorkIll(state, rng)) return log;
   // A slip at the forge: a burned hand (N8.1).
-  if (plan.place === "forge" && skillLevel(persona.skills, "smithing") > 0 && !talking && rng() < FORGE_ACCIDENT_CHANCE && injure(state, "burned_hand", world.day)) {
+  if (plan.place === "forge" && skillLevel(persona.skills, "smithing") > 0 && !talking && rng() < FORGE_ACCIDENT_CHANCE() && injure(state, "burned_hand", world.day)) {
     log.push(`${persona.name} burned a hand at the forge.`);
   }
   // The first hour of a working day: is it a good one? (game/signature.ts)
@@ -242,7 +243,7 @@ function hourTick(persona: NpcPersona, state: NpcState, world: WorldSnapshot, rn
 
   // Only what they have the materials for, and room to keep.
   const options = selling ? [] : tradeRecipes(persona).filter((r) => hasInputs(state.inventory, r) && fitsCraft(state.inventory, npcSlots(persona, state), r));
-  if (options.length > 0 && rng() < CRAFT_CHANCE) {
+  if (options.length > 0 && rng() < CRAFT_CHANCE()) {
     const recipe = options[Math.floor(rng() * options.length)]!;
     const job = startCraft(persona, state, recipe, now, rng);
     const special = applyMasterwork(persona, state, job, world.day);
@@ -253,7 +254,7 @@ function hourTick(persona: NpcPersona, state: NpcState, world: WorldSnapshot, rn
 
   // Villagers don't come to the bandit camp to shop.
   if (plan.place === "camp") return log;
-  if (rng() < (selling ? 0.9 : VILLAGE_SALE_CHANCE * saleChanceFactor(world))) {
+  if (rng() < (selling ? 0.9 : VILLAGE_SALE_CHANCE() * saleChanceFactor(world))) {
     const stock = Object.keys(state.inventory).filter(
       (k) => (state.inventory[k] ?? 0) > 0 && npcPrice(persona, k) !== undefined && !heldBack(persona, { relationship: -100, metBefore: false }, k),
     );
