@@ -10,6 +10,7 @@ import { sink } from "../realm/ledger.js";
 import { reachesAt, realmNews } from "../realm/log.js";
 import { decidePolicy, policyOf, rulerLean, setPolicy } from "../realm/policy.js";
 import type { Figure, Kingdom, Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Kingdoms react to unrest (N58). A kingdom's **unrest memory** is worked out, not stored: every rising, band found out, escape and
@@ -29,13 +30,13 @@ import type { Figure, Kingdom, Realm } from "../realm/types.js";
  */
 export const UNREST_KINDS: Record<string, number> = { revolt: 5, band: 2, escape: 1, liberation: 5 };
 /** A slave kingdom fears its slaves most: escapes and raids weigh this much more there (decision 1, N59's ripples). */
-export const SLAVE_FEAR = 1.6;
+export const SLAVE_FEAR = knob("unrest.slave_fear", 1.6, [0, 6.4], "A slave kingdom fears its slaves most: escapes and raids weigh this much more there (decision 1, N59's ripples).");
 /** The memory a kingdom must reach before the ruler acts. */
-export const UNREST_AT = 4;
+export const UNREST_AT = knob("unrest.unrest_at", 4, [0, 16], "The memory a kingdom must reach before the ruler acts.", { int: true });
 /** Days for a piece of news to weigh half as much. */
-export const UNREST_HALF_LIFE = 6;
+export const UNREST_HALF_LIFE = knob("unrest.unrest_half_life", 6, [0, 24], "Days for a piece of news to weigh half as much.", { int: true });
 /** The kingdoms check their unrest every few days, offset from the places' counts. */
-export const RESPOND_EVERY = 4;
+export const RESPOND_EVERY = knob("unrest.respond_every", 4, [0, 16], "The kingdoms check their unrest every few days, offset from the places' counts.", { int: true });
 
 export interface UnrestState {
   /** Temporary laws a response put in force, so their lapse can be told: kingdom → law → until. */
@@ -102,8 +103,8 @@ export function unrestOf(realm: Realm, kingdomId: string, day: number): Unrest {
     if (heard === null || heard > day) continue;
     const owner = n.at ? ownerOf(realm, n.at) : null;
     const dist = owner === kingdomId ? 1 : owner && near.has(owner) ? 0.5 : 0.2;
-    const fear = k.laws.slavery && (n.kind === "escape" || n.kind === "liberation") ? SLAVE_FEAR : 1;
-    const w = w0 * fear * dist * Math.pow(0.5, (day - n.day) / UNREST_HALF_LIFE);
+    const fear = k.laws.slavery && (n.kind === "escape" || n.kind === "liberation") ? SLAVE_FEAR() : 1;
+    const w = w0 * fear * dist * Math.pow(0.5, (day - n.day) / UNREST_HALF_LIFE());
     if (w >= 0.05) refs.push({ id: n.id, weight: Math.round(w * 100) / 100, text: n.text });
   }
   refs.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
@@ -114,11 +115,11 @@ export function unrestOf(realm: Realm, kingdomId: string, day: number): Unrest {
 export function kingdomsUnrestDay(realm: Realm, day: number, store?: WorldStore): void {
   if (!config.society.unrest) return;
   lapses(realm, day);
-  if (day % RESPOND_EVERY !== 2) return;
+  if (day % RESPOND_EVERY() !== 2) return;
   for (const k of Object.values(realm.kingdoms).sort((a, b) => a.id.localeCompare(b.id))) {
     if (k.fallen) continue;
     const u = unrestOf(realm, k.id, day);
-    if (u.score < UNREST_AT) continue;
+    if (u.score < UNREST_AT()) continue;
     respond(realm, k, u, day, store);
   }
 }
@@ -138,7 +139,7 @@ export function respond(realm: Realm, k: Kingdom, u: Unrest, day: number, store?
   const why = `${ruler ? ruler.name : "the crown"} heard of unrest (${u.refs.length} reports, the worst: ${top ? top.text.replace(/\.$/, "") : "none"})`;
   decidePolicy(realm, k.id, "unrest", day, `unrest:${day}`, pressures, why);
   const response = policyOf(realm, k.id, "unrest", day) as "repress" | "concede" | "ignore";
-  const until = day + Math.min(16, 8 + 2 * Math.floor(u.score / UNREST_AT));
+  const until = day + Math.min(16, 8 + 2 * Math.floor(u.score / UNREST_AT()));
   const st = unrestState(realm);
   const force = ((st.inForce ??= {})[k.id] ??= {});
   if (response === "repress") {
@@ -225,7 +226,7 @@ function fearWithoutAction(realm: Realm, k: Kingdom, day: number, why: string): 
 }
 
 /** How many guards a noble keeps. */
-export const PRIVATE_GUARDS = 3;
+export const PRIVATE_GUARDS = knob("unrest.private_guards", 3, [0, 12], "How many guards a noble keeps.", { int: true });
 /** Jobs a noble hires guards from, best first. */
 const GUARD_JOBS = ["sellsword", "hunter", "labourer", "porter", "farmer"] as const;
 
@@ -243,7 +244,7 @@ export function hireGuards(realm: Realm, n: Figure, day: number): string[] | nul
     const r = store.people.get(g.person);
     return !!r && r.death === null;
   });
-  const want = PRIVATE_GUARDS - living.length;
+  const want = PRIVATE_GUARDS() - living.length;
   if (want <= 0) return [];
   const taken = new Set([...Object.values(all).flat().map((g) => g.person), ...Object.values(realm.settlements).flatMap((s) => s.watch?.hired.map((h) => h.person) ?? [])]);
   if (n.person) taken.add(n.person);

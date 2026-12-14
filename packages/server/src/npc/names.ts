@@ -1,6 +1,7 @@
 import { config } from "../config.js";
 import { note } from "../game/journal.js";
 import type { NpcPersona, NpcState, PlayerState } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Learning the player's name (N4.3). The player has a name; each NPC knows it only
@@ -11,9 +12,9 @@ import type { NpcPersona, NpcState, PlayerState } from "./types.js";
  */
 
 /** Trust before an NPC uses the player's name rather than their word for a stranger. */
-export const NAME_TRUST = 20;
+export const NAME_TRUST = knob("npc.name_trust", 20, [0, 80], "Learning the player's name (N4.3). The player has a name; each NPC knows it only once told (detected in code from \"I'm ...\" or \"my name is ...\", or /introduce) or through gossip, as a rumour (game/gossip.ts). Until then the model never...", { int: true });
 /** Days away before a return visit counts as "back after a while". */
-export const RETURN_GAP_DAYS = 2;
+export const RETURN_GAP_DAYS = knob("npc.return_gap_days", 2, [0, 8], "Days away before a return visit counts as \"back after a while\".", { int: true });
 
 /** Capitalised words that follow "I'm" without being names. */
 const NOT_NAMES = new Set(
@@ -76,14 +77,14 @@ export function maskPlayerName(text: string, player: Pick<PlayerState, "name">, 
 export function describeWhoTheyAre(state: NpcState, day: number): string {
   const name = state.knownName;
   const last = state.lastMetDay;
-  const back = state.metBefore && last !== null && day - last >= RETURN_GAP_DAYS ? ` You last saw them ${day - last} days ago; greet them as someone you know.` : "";
+  const back = state.metBefore && last !== null && day - last >= RETURN_GAP_DAYS() ? ` You last saw them ${day - last} days ago; greet them as someone you know.` : "";
   if (!name) {
     if (state.metBefore) return `You've met them before but never learned their name.${back}`;
     // "A stranger you've never met" next to high trust confused the model (it stopped sharing secrets).
     return state.relationship > 10 ? "You don't know their name." : "They're a stranger you've never met; you don't know their name.";
   }
   const source = state.nameSource?.how === "rumour" ? `You've heard${state.nameSource.from ? ` from ${state.nameSource.from}` : ""} that their name is ${name}` : `They told you their name is ${name}`;
-  const use = state.relationship >= NAME_TRUST ? "Call them by name." : "You don't know them well enough to use it; call them your word for a stranger.";
+  const use = state.relationship >= NAME_TRUST() ? "Call them by name." : "You don't know them well enough to use it; call them your word for a stranger.";
   return `${source}. ${use}${back}`;
 }
 

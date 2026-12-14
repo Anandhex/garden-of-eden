@@ -8,6 +8,7 @@ import { currentPlan } from "../schedule.js";
 import { siteState, type SiteWorld } from "../site.js";
 import { reachesAt } from "./log.js";
 import type { Realm, RealmNews } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Realm news reaching a place (N13.8, N13.0, N24 2b). News travels at a traveller's pace
@@ -22,11 +23,11 @@ import type { Realm, RealmNews } from "./types.js";
  * Only the most important few arrive as lore each day (design rule 3); the rest stay in the realm's record
  * for the Realm tab.
  */
-export const DELIVER_PER_DAY = 4;
+export const DELIVER_PER_DAY = knob("realm.deliver_per_day", 4, [0, 16], "Realm news reaching a place (N13.8, N13.0, N24 2b). News travels at a traveller's pace (game/realm/generate.ts TRAVEL_PER_DAY), so a war three days away is three days old when it gets there, and every place has its own clock...", { int: true });
 /** News below this isn't worth carrying to a place. */
 export const DELIVER_IMPORTANCE = 4;
 /** Realm news kept as lore (the oldest go). */
-export const KEEP_LORE = 60;
+export const KEEP_LORE = knob("realm.keep_lore", 60, [0, 240], "Realm news kept as lore (the oldest go).", { int: true });
 /** News this important from away is retold by the model (when the director is on). */
 export const RETELL_IMPORTANCE = 7;
 
@@ -59,7 +60,7 @@ export function deliverNews(realm: Realm, world: WorldSnapshot & SiteWorld, site
   for (const n of due) if (n.importance < DELIVER_IMPORTANCE) state.newsSeen.push(n.id);
   const worth = due.filter((n) => n.importance >= DELIVER_IMPORTANCE).sort((a, b) => b.importance - a.importance);
   const lines: string[] = [];
-  const perDay = DELIVER_PER_DAY * Math.max(1, Math.min(5, world.day - (state.lastActive !== undefined ? Math.floor(state.lastActive / 24) : world.day) + 1));
+  const perDay = DELIVER_PER_DAY() * Math.max(1, Math.min(5, world.day - (state.lastActive !== undefined ? Math.floor(state.lastActive / 24) : world.day) + 1));
   for (const n of worth.slice(0, perDay)) {
     state.newsSeen.push(n.id);
     const id = realmNewsId(n);
@@ -79,8 +80,8 @@ export function deliverNews(realm: Realm, world: WorldSnapshot & SiteWorld, site
   }
   // Older realm news drops out of the lore after a while (it's still in the realm's record).
   const realmLore = (world.lore ?? []).filter((e) => e.id.startsWith("realm.rn"));
-  if (realmLore.length > KEEP_LORE) {
-    const gone = new Set(realmLore.slice(0, realmLore.length - KEEP_LORE).map((e) => e.id));
+  if (realmLore.length > KEEP_LORE()) {
+    const gone = new Set(realmLore.slice(0, realmLore.length - KEEP_LORE()).map((e) => e.id));
     world.lore = (world.lore ?? []).filter((e) => !gone.has(e.id));
     setDynamicLore(world.lore, world);
     for (const l of listeners) for (const id of gone) delete l.state.learned[id];

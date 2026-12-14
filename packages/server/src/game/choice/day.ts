@@ -320,7 +320,7 @@ export function choiceDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numbe
     const wanting: PersonRow[] = [];
     const rest: PersonRow[] = [];
     // N80: someone wronged lately (in their memory book: done to them or their kin) has something to decide too.
-    const wronged = store.book.wronged(day - WRONGED_DAYS, day);
+    const wronged = store.book.wronged(day - WRONGED_DAYS(), day);
     for (const r of everyone) {
       if (store.social.hasOpen(r.id) || wronged.has(r.id)) wanting.push(r);
       else if (dailyUnit(realm.seed, r.id, day) < CHOICE_DAY.sample) rest.push(r);

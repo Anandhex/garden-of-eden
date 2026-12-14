@@ -31,21 +31,21 @@ import { forgetPacks } from "../realm/packIndex.js";
  */
 const STOCK_BANDS: Record<string, "wolves" | "bears"> = { wolf: "wolves", bear: "bears" };
 /** How far (cells) a people's warbands range from the home that sent them. */
-export const SOURCE_REACH = 8;
+export const SOURCE_REACH = knob("wild.source_reach", 8, [0, 32], "How far (cells) a people's warbands range from the home that sent them.", { int: true });
 /** Warbands a home keeps out at most. */
-export const BANDS_PER_HOME = 5;
+export const BANDS_PER_HOME = knob("wild.bands_per_home", 5, [0, 20], "Warbands a home keeps out at most.", { int: true });
 /** Dens a people may dig in the wild (homes of its bands beyond its settlements). */
-export const DENS_PER_PEOPLE = 10;
+export const DENS_PER_PEOPLE = knob("wild.dens_per_people", 10, [0, 40], "Dens a people may dig in the wild (homes of its bands beyond its settlements).", { int: true });
 /** Dens each such people has in the wild when the bands are first placed. */
-export const START_DENS = 3;
+export const START_DENS = knob("wild.start_dens", 3, [0, 12], "Dens each such people has in the wild when the bands are first placed.", { int: true });
 /** Breeding: a band in season adds one young about this often a day per pair. */
 const BREED_DAILY = knob("wild.breed_daily", 0.012, [0, 1], "Breeding: a band in season adds one young about this often a day per pair.");
 /** A band's young or joiners stop at this many times its largest size; past twice it, it splits. */
-const CAP_TIMES = 1.5;
+const CAP_TIMES = knob("wild.cap_times", 1.5, [0, 6], "A band's young or joiners stop at this many times its largest size; past twice it, it splits.");
 /** Undead with nothing feeding them crumble: this share of a host a season. */
 export const CRUMBLE_SEASON = knob("wild.crumble_season", 0.25, [0, 1], "Undead with nothing feeding them crumble: this share of a host a season.");
 /** Bands at nothing are let go after this many days. */
-const LET_GO = 24;
+const LET_GO = knob("wild.let_go", 24, [0, 96], "Bands at nothing are let go after this many days.", { int: true });
 
 export interface Den {
   people: string;
@@ -76,7 +76,7 @@ const regionOf = (realm: Realm, id: string): Region | undefined => (id.startsWit
 export function newBand(realm: Realm, st: WildState, k: WildKind, c: Cell, count: number, day: number, extra: Partial<Pack> = {}): Pack {
   const b = bandsOf(st);
   const id = `band_${k.id}_${++b.next}`;
-  const cap = Math.max(count, Math.round(k.size[1] * CAP_TIMES));
+  const cap = Math.max(count, Math.round(k.size[1] * CAP_TIMES()));
   const p: Pack = { id, species: k.species!, near: "", count, cap, tier: k.tier, alpha: null, bounty: 0, cell: c.id, kind: k.id, made: day, ...extra };
   // Goblins follow a hobgoblin (the first row), and many warbands carry a shaman (the second, or the first where there's no chief).
   if (k.roles?.chief && count >= 3) p.chief = k.roles.chief;
@@ -120,12 +120,12 @@ export function makeBands(realm: Realm, st: WildState, day: number): void {
     const taken: Cell[] = homes.map((h) => h.cell);
     const far = (c: Cell) => taken.every((t) => Math.max(Math.abs(t.cx - c.cx), Math.abs(t.cy - c.cy)) >= 3);
     const ranked = homes
-      .flatMap((h) => cellsNear(st, h.cell, 2 * SOURCE_REACH))
+      .flatMap((h) => cellsNear(st, h.cell, 2 * SOURCE_REACH()))
       .filter((c) => c.owner === null && fitOf(k, c) > 0)
       .sort((a, b) => fitOf(k, b) * unitFor(realm.seed, "den-place", k.id, b.id) - fitOf(k, a) * unitFor(realm.seed, "den-place", k.id, a.id) || (a.id < b.id ? -1 : 1));
     let dug = 0;
     for (const c of ranked) {
-      if (dug >= START_DENS) break;
+      if (dug >= START_DENS()) break;
       if (!far(c) || bandsOf(st).dens[c.id]) continue;
       bandsOf(st).dens[c.id] = { people: k.source!, cell: c.id, since: day, band: "" };
       taken.push(c);
@@ -137,8 +137,8 @@ export function makeBands(realm: Realm, st: WildState, day: number): void {
     if (k.source) {
       // A people's warbands round its homes: thicker near, none past their reach.
       for (const h of homesOf(realm, st, k.source)) {
-        const near = cellsNear(st, h.cell, SOURCE_REACH).filter((c) => fitOf(k, c) > 0);
-        const want = Math.min(BANDS_PER_HOME, Math.max(1, Math.round(near.length * k.perCell)));
+        const near = cellsNear(st, h.cell, SOURCE_REACH()).filter((c) => fitOf(k, c) > 0);
+        const want = Math.min(BANDS_PER_HOME(), Math.max(1, Math.round(near.length * k.perCell)));
         const ranked = near.map((c) => ({ c, s: fitOf(k, c) * unitFor(realm.seed, "band-place", k.id, c.id) })).sort((a, b) => b.s - a.s || (a.c.id < b.c.id ? -1 : 1));
         for (const { c } of ranked.slice(0, want)) newBand(realm, st, k, c, sizeOf(realm, k, `${k.id}:${c.id}`), day, { home: h.cell.id });
       }
@@ -162,8 +162,8 @@ export function makeBands(realm: Realm, st: WildState, day: number): void {
 }
 
 /** The wild's wolves and bears range over 2×2 cells: one pack of wolves (or the bears) to a range, as a pack's country is wide. */
-export const RANGE = 2;
-export const rangeOf = (c: Pick<Cell, "cx" | "cy">): string => `${Math.floor(c.cx / RANGE)}:${Math.floor(c.cy / RANGE)}`;
+export const RANGE = knob("wild.range", 2, [0, 8], "The wild's wolves and bears range over 2×2 cells: one pack of wolves (or the bears) to a range, as a pack's country is wide.", { int: true });
+export const rangeOf = (c: Pick<Cell, "cx" | "cy">): string => `${Math.floor(c.cx / RANGE())}:${Math.floor(c.cy / RANGE())}`;
 
 let ranges: { st: WildState; map: Map<string, Cell[]> } | null = null;
 function rangesOf(st: WildState): Map<string, Cell[]> {
@@ -202,7 +202,7 @@ function syncStockBands(realm: Realm, st: WildState, rk: string, cells: readonly
         }
       }
       while (left > 0) {
-        const n = Math.min(left, Math.round(k.size[1] * CAP_TIMES));
+        const n = Math.min(left, Math.round(k.size[1] * CAP_TIMES()));
         // Its den in the cell of the range with most of its kind's stock.
         const home = [...cells].sort((a, b) => (regionOf(realm, b.region)?.stock[g] ?? 0) - (regionOf(realm, a.region)?.stock[g] ?? 0) || (a.id < b.id ? -1 : 1))[0]!;
         const p = newBand(realm, st, k, home, n, day, { range: rk });
@@ -257,7 +257,7 @@ export function bandsDay(realm: Realm, st: WildState, day: number): void {
     if (!k) continue;
     if (p.count <= 0) {
       p.emptied ??= day;
-      if (day - p.emptied >= LET_GO) letGo(realm, p);
+      if (day - p.emptied >= LET_GO()) letGo(realm, p);
       continue;
     }
     delete p.emptied;
@@ -325,7 +325,7 @@ function seasonOfBands(realm: Realm, st: WildState, day: number): void {
     const homes = homesOf(realm, st, k.source!);
     for (const h of homes) {
       const out = bandsList(realm).filter((p) => p.kind === k.id && p.home === h.cell.id && p.count > 0).length;
-      if (out >= BANDS_PER_HOME || unitFor(realm.seed, "send-band", k.id, h.cell.id, day) >= 0.5) continue;
+      if (out >= BANDS_PER_HOME() || unitFor(realm.seed, "send-band", k.id, h.cell.id, day) >= 0.5) continue;
       const to = cellsNear(st, h.cell, 2)
         .filter((c) => fitOf(k, c) > 0)
         .sort((a, b) => bandsIn(realm, a.id).length - bandsIn(realm, b.id).length || unitFor(realm.seed, "send-to", k.id, a.id, day) - unitFor(realm.seed, "send-to", k.id, b.id, day))[0];
@@ -336,7 +336,7 @@ function seasonOfBands(realm: Realm, st: WildState, day: number): void {
     }
     // A warband that has held a wild cell a year, far enough from its homes, digs a den there.
     const dens = Object.values(bs.dens).filter((d) => d.people === k.source).length;
-    if (dens >= DENS_PER_PEOPLE) continue;
+    if (dens >= DENS_PER_PEOPLE()) continue;
     const settler = bandsList(realm)
       .filter((p) => p.kind === k.id && p.count >= k.size[0] && day - (p.made ?? day) >= config.daysPerYear && st.cells[p.cell!]!.owner === null && !bs.dens[p.cell!] && homes.every((h) => Math.max(Math.abs(h.cell.cx - st.cells[p.cell!]!.cx), Math.abs(h.cell.cy - st.cells[p.cell!]!.cy)) >= 3))
       .sort((a, b) => (a.id < b.id ? -1 : 1))[0];

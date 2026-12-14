@@ -15,6 +15,7 @@ import { policyOf, rulerLean, setPolicy } from "../realm/policy.js";
 import type { Kingdom, Realm, Treaty } from "../realm/types.js";
 import type { RunawayData } from "./runaways.js";
 import { payForTier, runawayTier } from "../boardjobs/rank.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N59's last parts: the bounty on a runaway as a job anyone can take, the player hunting or helping runaways, and the treaty clause.
@@ -31,9 +32,9 @@ import { payForTier, runawayTier } from "../boardjobs/rank.js";
  */
 
 /** Every so many days a slave kingdom looks to its treaties. */
-export const CLAUSE_EVERY = 12;
+export const CLAUSE_EVERY = knob("unrest.clause_every", 12, [0, 48], "N59's last parts: the bounty on a runaway as a job anyone can take, the player hunting or helping runaways, and the treaty clause. - **Bounties.** Each runaway on the run has the master's bounty posted on the board of the place they ran...", { int: true });
 /** What a slave kingdom pays for the clause. */
-export const CLAUSE_PRICE = 60;
+export const CLAUSE_PRICE = knob("unrest.clause_price", 60, [0, 240], "What a slave kingdom pays for the clause.", { int: true });
 
 export const RUNAWAY_JOB = "runaway";
 
@@ -125,7 +126,7 @@ export function helpRunaway(ctx: LifeCtx, runId: string, site: string, day: numb
  * return its runaways, for a clause to send them back. Returns the treaties that gained it.
  */
 export function runawayTreatiesDay(realm: Realm, day: number, store?: WorldStore): Treaty[] {
-  if (day % CLAUSE_EVERY !== 5) return [];
+  if (day % CLAUSE_EVERY() !== 5) return [];
   // A slave kingdom asks only a neighbour that has lately sheltered its runaways (a real grievance, not a whim).
   const sheltered = new Set(
     (store?.records.list<RunawayData>("runaway", (x) => x.status === "sheltered" && day - (x.ended ?? day) <= config.daysPerYear) ?? []).map((x) => `${x.data.kingdom}>${x.data.refuge ? (realm.settlements[x.data.refuge]?.kingdom ?? "") : ""}`),
@@ -148,7 +149,7 @@ export function runawayTreatiesDay(realm: Realm, day: number, store?: WorldStore
       if (!sheltered.has(`${sk.id}>${fk.id}`)) continue;
       if (!agrees(realm, fk, sk, day)) continue;
       clauses.push("return_runaways");
-      if (realm.factions[sk.crown] && realm.factions[fk.crown]) transfer(realm, `f:${sk.crown}`, `f:${fk.crown}`, CLAUSE_PRICE, "for the runaways clause", undefined, day);
+      if (realm.factions[sk.crown] && realm.factions[fk.crown]) transfer(realm, `f:${sk.crown}`, `f:${fk.crown}`, CLAUSE_PRICE(), "for the runaways clause", undefined, day);
       setPolicy(realm, fk.id, key, "return", day, `a clause in its treaty with ${sk.name}`);
       realmNews(realm, day, fk.capital, "treaty", `${fk.name} has agreed in its treaty with ${sk.name} to send back runaway slaves.`, 5, [fk.name, sk.name], { why: `${sk.name} paid for it, and ${fk.name}'s ruler wanted the peace` });
       out.push(t);

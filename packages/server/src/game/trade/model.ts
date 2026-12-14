@@ -109,19 +109,19 @@ export const tradeOn = (): boolean => config.society.trade;
 
 /** What a place keeps of a good: its need a day, times its people, times `COVER` days (at least a little, for a tiny place). */
 export function targetOf(s: Pick<Settlement, "population">, g: Good): number {
-  return Math.max(1, GOOD_DEFS[g].need * Math.max(5, s.population) * COVER);
+  return Math.max(1, GOOD_DEFS[g].need * Math.max(5, s.population) * COVER());
 }
 
 /** Grain in units: the place's stores. */
-export const grainUnits = (s: Pick<Settlement, "food" | "population">): number => Math.max(0, s.food) * Math.max(5, s.population) * GRAIN_UNIT;
+export const grainUnits = (s: Pick<Settlement, "food" | "population">): number => Math.max(0, s.food) * Math.max(5, s.population) * GRAIN_UNIT();
 
 /** The price against its base that a stock makes, before the day's smoothing. */
 export function stockFactor(stock: number, target: number): number {
-  return Math.max(PRICE_FLOOR, Math.min(PRICE_CEIL, Math.sqrt(target / Math.max(stock, target * 0.05))));
+  return Math.max(PRICE_FLOOR(), Math.min(PRICE_CEIL(), Math.sqrt(target / Math.max(stock, target * 0.05))));
 }
 
 /** Grain's factor from the stores (50 is even; near empty it is three times dearer). */
-export const grainFactor = (food: number): number => Math.max(PRICE_FLOOR, Math.min(PRICE_CEIL, Math.sqrt(GRAIN_EVEN / Math.max(2.5, food))));
+export const grainFactor = (food: number): number => Math.max(PRICE_FLOOR(), Math.min(PRICE_CEIL(), Math.sqrt(GRAIN_EVEN() / Math.max(2.5, food))));
 
 /** A place's market, made on first use. */
 export function marketOf(realm: Realm, site: string): PlaceMarket {
@@ -164,7 +164,7 @@ export function addStock(realm: Realm, site: string, g: Good, units: number): vo
   const s = realm.settlements[site];
   if (!s || units <= 0) return;
   if (g === "grain") {
-    s.food = Math.max(0, Math.min(100, Math.round((s.food + units / (Math.max(5, s.population) * GRAIN_UNIT)) * 10) / 10));
+    s.food = Math.max(0, Math.min(100, Math.round((s.food + units / (Math.max(5, s.population) * GRAIN_UNIT())) * 10) / 10));
     return;
   }
   const m = marketOf(realm, site);
@@ -178,7 +178,7 @@ export function takeStock(realm: Realm, site: string, g: Good, units: number): n
   if (g === "grain") {
     const have = grainUnits(s);
     const n = Math.min(have, units);
-    s.food = Math.max(0, Math.round((s.food - n / (Math.max(5, s.population) * GRAIN_UNIT)) * 10) / 10);
+    s.food = Math.max(0, Math.round((s.food - n / (Math.max(5, s.population) * GRAIN_UNIT())) * 10) / 10);
     return n;
   }
   const m = marketOf(realm, site);

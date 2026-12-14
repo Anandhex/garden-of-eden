@@ -11,6 +11,7 @@ import type { FactsSheet } from "../depth/facts.js";
 import { secretFrom } from "../depth/fallback.js";
 import type { LifeGoal, NpcPersona, NpcState } from "../types.js";
 import type { Change, ReviewInput } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Applying a checked review (N25b step 5). Each kind of change maps onto what the game already has: relationship axes,
@@ -39,8 +40,8 @@ export interface ApplyCtx {
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /** What a person wants weighs a little less at every review; a want below this is forgotten. */
-export const GOAL_FADE = 0.08;
-export const GOAL_FADED = 0.15;
+export const GOAL_FADE = knob("npc.goal_fade", 0.08, [0, 1], "What a person wants weighs a little less at every review; a want below this is forgotten.");
+export const GOAL_FADED = knob("npc.goal_faded", 0.15, [0, 1], "GOAL_FADED in npc/review/apply.ts");
 
 /** The one thing most on their mind, as a situation line written to them (null if nothing is). */
 export function describeLifeGoals(state: Pick<NpcState, "lifeGoals">): string | null {
@@ -73,7 +74,7 @@ export function applyChanges(ctx: ApplyCtx, changes: readonly Change[], mood?: N
   const lines: AppliedLine[] = [];
   const traits = traitsOf(persona, state);
   // What they wanted before weighs a little less each time they think it over.
-  if (state.lifeGoals) state.lifeGoals = state.lifeGoals.map((g) => ({ ...g, strength: Math.round((g.strength - GOAL_FADE) * 100) / 100 })).filter((g) => g.strength >= GOAL_FADED);
+  if (state.lifeGoals) state.lifeGoals = state.lifeGoals.map((g) => ({ ...g, strength: Math.round((g.strength - GOAL_FADE()) * 100) / 100 })).filter((g) => g.strength >= GOAL_FADED());
   const line = (c: Change, text: string, event: EventKind) => lines.push({ kind: c.kind, text, why: c.why, event });
 
   for (const c of changes) {

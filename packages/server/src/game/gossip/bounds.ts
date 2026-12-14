@@ -19,7 +19,7 @@ export function checkGossipBounds(realm: Realm, store: Pick<WorldStore, "knowled
   const most = k.mostHeld();
   const total = k.total();
   const people = store.people.count();
-  const out: Bound[] = [{ name: "knowledge-bounded", ok: most <= KNOWLEDGE_CAP && total <= KNOWLEDGE_CAP * Math.max(1, people), detail: `most held by one person: ${most} (cap ${KNOWLEDGE_CAP}); ${total} rows for ${people} people` }];
+  const out: Bound[] = [{ name: "knowledge-bounded", ok: most <= KNOWLEDGE_CAP() && total <= KNOWLEDGE_CAP() * Math.max(1, people), detail: `most held by one person: ${most} (cap ${KNOWLEDGE_CAP()}); ${total} rows for ${people} people` }];
   const news = new Map(realm.news.map((n) => [n.id, n.day]));
   let early = 0;
   let checked = 0;

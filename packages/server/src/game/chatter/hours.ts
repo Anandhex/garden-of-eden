@@ -6,6 +6,7 @@ import type { LifeCtx } from "../people/step.js";
 import { applyInteraction } from "./apply.js";
 import { courtesyWithoutRows, pickFor } from "./day.js";
 import { HOSTILE, type Interaction } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The place the player is in (N37): the exchanges the player can see are the real ones. The server runs the same `CrowdSim.chats` the
@@ -35,12 +36,12 @@ const PLAIN = new Set<InteractionKind>(["greet", "bow", "share_news", "order", "
  * in each window of `WINDOW` buckets (90 game minutes) a pair has `SLOTS` buckets, picked from who they are, in which a notable exchange can
  * happen; in the others they are polite.
  */
-export const WINDOW = 30;
-export const SLOTS = 4;
+export const WINDOW = knob("chatter.window", 30, [0, 120], "Neighbours who stand together would otherwise quarrel every three minutes. Stateless, so a world loaded elsewhere gives the same hour: in each window of `WINDOW` buckets (90 game minutes) a pair has `SLOTS` buckets, picked from who they...", { int: true });
+export const SLOTS = knob("chatter.slots", 4, [0, 16], "SLOTS in game/chatter/hours.ts", { int: true });
 const mayQuarrel = (pair: string, k: number): boolean => {
-  const w = Math.floor(k / WINDOW);
-  const at = k % WINDOW;
-  for (let i = 0; i < SLOTS; i++) if (hashStr(`${pair}|${w}|${i}`) % WINDOW === at) return true;
+  const w = Math.floor(k / WINDOW());
+  const at = k % WINDOW();
+  for (let i = 0; i < SLOTS(); i++) if (hashStr(`${pair}|${w}|${i}`) % WINDOW() === at) return true;
   return false;
 };
 

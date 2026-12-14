@@ -18,6 +18,7 @@ import { actOnRevenge } from "../director/revenge.js";
 import type { Who } from "./spawning.js";
 import { failOverdueQuests } from "./quests.js";
 import { isGuard, reportCrimes } from "./crime.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The whole village living together (N6), an hour at a time. Each NPC's own hour
@@ -34,9 +35,9 @@ export interface VillageMember {
 /** What a supper is, in order of preference, from whoever keeps the place. */
 const MEALS = ["stew", "bread loaf"];
 /** Sociable NPCs (sociability at least this) have an ale with their evening. */
-export const DRINKER_SOCIABILITY = 0.6;
+export const DRINKER_SOCIABILITY = knob("village.drinker_sociability", 0.6, [0, 1], "Sociable NPCs (sociability at least this) have an ale with their evening.");
 /** Minutes an evening ale leaves them tipsy. */
-export const TIPSY_MINUTES = 120;
+export const TIPSY_MINUTES = knob("village.tipsy_minutes", 120, [0, 480], "Minutes an evening ale leaves them tipsy.", { int: true });
 
 const awakeAt = (m: VillageMember, world: WorldSnapshot) => {
   if (m.state.outcome === "dead" || m.state.outcome === "unconscious" || m.state.dormant) return null;
@@ -84,10 +85,10 @@ export function villageHour(members: VillageMember[], world: WorldSnapshot, rng:
       if (bought && host) log.push(`${m.persona.name} had ${parseItem(bought.item)?.name ?? itemLabel(bought.item)} at ${PLACE_NAMES[plan.place]} and paid ${host.persona.name} ${formatMoney(bought.price)}.`);
     }
     // An evening ale for the sociable.
-    if ((plan.activity === "eat" || plan.activity === "socialise") && plan.place !== "home" && traitsOf(m.persona, m.state).sociability >= DRINKER_SOCIABILITY && world.hour >= 18) {
+    if ((plan.activity === "eat" || plan.activity === "socialise") && plan.place !== "home" && traitsOf(m.persona, m.state).sociability >= DRINKER_SOCIABILITY() && world.hour >= 18) {
       const host = hostAt(members, plan.place, world, m);
       const bought = host ? buyFrom(m, host, ["ale"], world) : null;
-      if (bought) m.state.tipsyUntil = now + TIPSY_MINUTES;
+      if (bought) m.state.tipsyUntil = now + TIPSY_MINUTES();
     }
   }
   // Restocking (N10): materials bought from a neighbour at the same place, or a trader on market day.

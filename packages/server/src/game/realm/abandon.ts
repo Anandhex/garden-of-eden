@@ -5,6 +5,7 @@ import { realmNews, tally } from "./log.js";
 import type { Realm, Settlement } from "./types.js";
 import { streamFor } from "../dice.js";
 import { perDay, seasonDays } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What becomes of a place given up (economy's `growOrEmpty`): its last people move on, by household, to the nearest place that
@@ -16,29 +17,29 @@ import { perDay, seasonDays } from "../weather.js";
  */
 
 /** Below this many people a waystation inn is given up: one household keeps an inn going, where a hamlet needs eight. */
-export const WAY_HOLDS = 4;
+export const WAY_HOLDS = knob("realm.way_holds", 4, [0, 16], "What becomes of a place given up (economy's `growOrEmpty`): its last people move on, by household, to the nearest place that will have them (a waystation inn has no roads of its own, so its people go to the place it answers to, or the...", { int: true });
 /** Days after it is given up that the liege decides what to do with it. */
-export const DECIDE_AFTER = 6;
+export const DECIDE_AFTER = knob("realm.decide_after", 6, [0, 24], "Days after it is given up that the liege decides what to do with it.", { int: true });
 /** Chance a place given up keeps a squatter household: old folk who will not leave their hearths. */
-export const SQUAT_CHANCE = 0.3;
+export const SQUAT_CHANCE = knob("realm.squat_chance", 0.3, [0, 1], "Chance a place given up keeps a squatter household: old folk who will not leave their hearths.");
 /** Most people a squatter household may have. */
-export const SQUAT_MOST = 4;
+export const SQUAT_MOST = knob("realm.squat_most", 4, [0, 16], "Most people a squatter household may have.", { int: true });
 /** Share of squatter households that give up and leave over a year (taken a day at a time). */
-export const SQUAT_LEAVE = 0.6;
+export const SQUAT_LEAVE = knob("realm.squat_leave", 0.6, [0, 1], "Share of squatter households that give up and leave over a year (taken a day at a time).");
 /** What sending settlers costs the liege, in copper (tools, seed, a winter's bread), and what they take with them. */
-export const RESETTLE_COST = 300;
+export const RESETTLE_COST = knob("realm.resettle_cost", 300, [0, 1200], "What sending settlers costs the liege, in copper (tools, seed, a winter's bread), and what they take with them.", { int: true });
 /** A liege sends settlers only from a place with at least this many people. */
-export const RESETTLE_FROM = 40;
+export const RESETTLE_FROM = knob("realm.resettle_from", 40, [0, 160], "A liege sends settlers only from a place with at least this many people.", { int: true });
 /** How many settlers a liege sends: enough to hold a hamlet, or to keep an inn. */
 export const SETTLERS = { hamlet: [8, 12], way: [4, 6] } as const;
 /** How much more food a liege's fields give for each place's land it has taken in (two at most). */
-export const CLAIM_FOOD = 0.04;
+export const CLAIM_FOOD = knob("realm.claim_food", 0.04, [0, 1], "How much more food a liege's fields give for each place's land it has taken in (two at most).");
 
 export type LapseChoice = "resettle" | "claim" | "write-off";
 export const CHOICE_WORDS: Record<LapseChoice, string> = { resettle: "is sending settlers", claim: "has taken its fields", "write-off": "has written it off" };
 
 /** The smallest number of people a place holds before it is given up. */
-export const holdsAt = (s: Settlement): number => (s.way ? WAY_HOLDS : 8);
+export const holdsAt = (s: Settlement): number => (s.way ? WAY_HOLDS() : 8);
 
 /** Somewhere a place's people can go: not a ruin, a lair, a stronghold. */
 const open = (x: Settlement | undefined): x is Settlement => !!x && !x.abandoned && !x.fallen && !x.nomadic;
@@ -79,7 +80,7 @@ export const squattersOf = (s: Settlement): string[] => s.lapsed?.squatters ?? [
 
 /** How much more food the place's fields give for the land it has taken in (`CLAIM_FOOD` each, two at most). */
 export function claimedFood(s: Settlement): number {
-  return CLAIM_FOOD * Math.min(2, s.claims?.length ?? 0);
+  return CLAIM_FOOD() * Math.min(2, s.claims?.length ?? 0);
 }
 
 /** Hooks into the people's day (rows), so this file needn't know them. */
@@ -99,7 +100,7 @@ function settlersFrom(realm: Realm, s: Settlement, liege: Settlement, rows: Laps
   const near = [liege, ...neighbours(realm, s.id).filter((x) => !x.way)];
   if (s.liege) for (const x of Object.values(realm.settlements)) if (x.liege === liege.id && !x.way && !near.includes(x) && distance(realm, s.id, x.id) < distance(realm, s.id, liege.id)) near.push(x);
   return near
-    .filter((x) => open(x) && x.kingdom === liege.kingdom && peopleAt(rows, x) >= RESETTLE_FROM && x.food > 30)
+    .filter((x) => open(x) && x.kingdom === liege.kingdom && peopleAt(rows, x) >= RESETTLE_FROM() && x.food > 30)
     .sort((a, b) => peopleAt(rows, b) - peopleAt(rows, a) || (a.id < b.id ? -1 : 1))[0];
 }
 
@@ -110,7 +111,7 @@ export function chooseFate(realm: Realm, s: Settlement, rows: LapseRows): LapseC
   const liege = s.liege ? realm.settlements[s.liege] : undefined;
   if (!open(liege)) return "write-off";
   const from = settlersFrom(realm, s, liege, rows);
-  if (from && !atWar(realm, liege) && liege.treasury >= RESETTLE_COST * 2 && (s.way || liege.prosperity >= 40)) return "resettle";
+  if (from && !atWar(realm, liege) && liege.treasury >= RESETTLE_COST() * 2 && (s.way || liege.prosperity >= 40)) return "resettle";
   if (!s.way && (liege.roads.includes(s.id) || s.roads.includes(liege.id) || distance(realm, s.id, liege.id) < 6)) return "claim";
   return "write-off";
 }
@@ -133,13 +134,13 @@ export function lapsedDay(realm: Realm, day: number, rows: LapseRows): void {
     // Squatters give up, a few a year; with nobody grown left among them, the children are taken in.
     if (l.squatters?.length) {
       const to = refugeFor(realm, s, (x) => rows.living(x.id) !== null);
-      if (to && rng() < perDay(SQUAT_LEAVE)) {
+      if (to && rng() < perDay(SQUAT_LEAVE())) {
         rows.leave(s, to, day);
         l.squatters = [];
         realmNews(realm, day, s.id, "squatters", `The last folk who stayed on at ${s.name} have given up and gone to ${to.name}.`, 3, [s.name, to.name]);
       }
     }
-    if (!l.choice && day - l.day >= DECIDE_AFTER) {
+    if (!l.choice && day - l.day >= DECIDE_AFTER()) {
       const choice = chooseFate(realm, s, rows);
       l.choice = choice;
       const liege = s.liege ? realm.settlements[s.liege] : undefined;
@@ -159,7 +160,7 @@ export function lapsedDay(realm: Realm, day: number, rows: LapseRows): void {
     if (l.choice === "resettle" && l.due !== undefined && day >= l.due) {
       const liege = s.liege ? realm.settlements[s.liege] : undefined;
       const from = open(liege) ? settlersFrom(realm, s, liege, rows) : undefined;
-      if (!open(liege) || !from || liege.treasury < RESETTLE_COST) {
+      if (!open(liege) || !from || liege.treasury < RESETTLE_COST()) {
         // The money or the people ran out: written off after all.
         l.choice = "write-off";
         delete l.due;
@@ -174,7 +175,7 @@ export function lapsedDay(realm: Realm, day: number, rows: LapseRows): void {
       s.kind = "hamlet";
       delete s.ruinSince;
       s.founded = { day, from: from.id, ...(liege.leader ? { by: liege.leader } : {}), how: `settled again for ${liege.name}` };
-      transfer(realm, `s:${liege.id}`, `s:${s.id}`, RESETTLE_COST, `settlers for ${s.name}`, undefined, day);
+      transfer(realm, `s:${liege.id}`, `s:${s.id}`, RESETTLE_COST(), `settlers for ${s.name}`, undefined, day);
       const went = rows.send(from, s, want, day);
       delete s.lapsed;
       if (went === 0) {
@@ -195,7 +196,7 @@ export function lapsedDay(realm: Realm, day: number, rows: LapseRows): void {
 export const countRows: LapseRows = {
   living: () => null,
   send(from, to, n) {
-    const k = Math.min(n, Math.max(0, from.population - RESETTLE_FROM / 2));
+    const k = Math.min(n, Math.max(0, from.population - RESETTLE_FROM() / 2));
     from.population -= k;
     to.population += k;
     return k;

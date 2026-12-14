@@ -12,6 +12,7 @@ import { officeFor, placeInst, factionInst } from "./posts.js";
 import { addGlory, prestigeOf } from "./prestige.js";
 import { effective, noteDay, owedOf, reputeOf } from "./repute.js";
 import { challenge } from "./support.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Every venture can fail, and failure has a price (N69 decision 8). A venture is a raid, a war, a conquest, a guild takeover or a delve
@@ -168,7 +169,7 @@ export function sackedSurrendered(realm: Realm, f: Figure | undefined, place: st
  * one is folded into it and its leader's renown rises; failed: its leader (the guild's head) loses renown, its members pay less for a
  * season, and the two guilds are enemies. A season's chance for each pair.
  */
-export const TAKEOVER_CHANCE = 0.25;
+export const TAKEOVER_CHANCE = knob("office.takeover_chance", 0.25, [0, 1], "Guild takeovers (decision 8): a rich guild may buy or force out a weak one of the same trade that shares a place with it. Won: the weak one is folded into it and its leader's renown rises; failed: its leader (the guild's head) loses...");
 
 export function takeoversDay(realm: Realm, day: number): void {
   const active = Object.values(realm.factions).filter((f) => f.dissolved === undefined && !f.charter && (f.kind === "guild" || f.kind === "association") && f.leader).sort((a, b) => a.id.localeCompare(b.id));
@@ -178,7 +179,7 @@ export function takeoversDay(realm: Realm, day: number): void {
     const weak = active.find((o) => o.id !== big.id && o.dissolved === undefined && o.trade === big.trade && o.kind === big.kind && [o.seat, ...o.branches].some((b) => b && places.has(b)) && big.wealth > 2 * Math.max(100, o.wealth) && memberCount(realm, o) <= minMembers(realm, o) + 1);
     if (!weak) continue;
     const rng = streamFor(realm.seed, "takeover", big.id, weak.id, day);
-    if (rng() >= TAKEOVER_CHANCE) continue;
+    if (rng() >= TAKEOVER_CHANCE()) continue;
     const lead = realm.figures[big.leader!];
     const theirs = weak.leader ? realm.figures[weak.leader] : undefined;
     const odds = Math.min(0.85, 0.35 + 0.1 * Math.log2(big.wealth / Math.max(100, weak.wealth)) + ((lead ? effective(lead) : 0) - (theirs ? effective(theirs) : 0)) / 200);

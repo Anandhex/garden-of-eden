@@ -6,6 +6,7 @@ import { recordEvent } from "../game/events.js";
 import { factionOf } from "../game/factions.js";
 import type { SpawnRule, Who } from "../game/spawning.js";
 import { hearRumour } from "../game/rumours.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Revenge and grudges as goals (N12.2). Being attacked, robbed or humiliated gives
@@ -37,9 +38,9 @@ export interface NpcGoal {
 /** Strength by what was done. */
 export const REVENGE_STRENGTH = { attacked: 0.8, robbed: 0.6, humiliated: 0.4 } as const;
 /** Below this a goal is forgotten. */
-export const FADED = 0.15;
+export const FADED = knob("director.faded", 0.15, [0, 1], "Below this a goal is forgotten.");
 /** At least this strong and they act on it. */
-export const ACT_AT = 0.3;
+export const ACT_AT = knob("director.act_at", 0.3, [0, 1], "At least this strong and they act on it.");
 
 /** What they'd do about it, decided by who they are. */
 export function chooseRevenge(persona: NpcPersona, state?: NpcState): RevengePlan {
@@ -70,7 +71,7 @@ export function wantRevenge(persona: NpcPersona, state: NpcState, what: keyof ty
 export function fadeRevenge(persona: NpcPersona, state: NpcState): void {
   const t = traitsOf(persona, state);
   for (const g of state.goals) g.strength = Math.round((g.strength - (0.05 + 0.25 * t.forgiveness)) * 100) / 100;
-  state.goals = state.goals.filter((g) => g.strength >= FADED);
+  state.goals = state.goals.filter((g) => g.strength >= FADED());
 }
 
 /** Amends made: revenge is off. */
@@ -87,7 +88,7 @@ export interface RevengeAct {
 }
 
 /** Hours an ambush waits for the player. */
-export const AMBUSH_DAYS = 2;
+export const AMBUSH_DAYS = knob("director.ambush_days", 2, [0, 8], "Hours an ambush waits for the player.", { int: true });
 
 /**
  * Midnight: act on a revenge goal strong enough, once. Returns what they did, or null.
@@ -95,7 +96,7 @@ export const AMBUSH_DAYS = 2;
  */
 export function actOnRevenge(persona: NpcPersona, state: NpcState, world: WorldSnapshot, party?: Who[]): RevengeAct | null {
   if (state.outcome === "dead" || state.dormant) return null;
-  const goal = state.goals.find((g) => g.kind === "revenge" && g.acted === undefined && g.strength >= ACT_AT);
+  const goal = state.goals.find((g) => g.kind === "revenge" && g.acted === undefined && g.strength >= ACT_AT());
   if (!goal) return null;
   goal.acted = world.day;
   const t = traitsOf(persona, state);
@@ -107,7 +108,7 @@ export function actOnRevenge(persona: NpcPersona, state: NpcState, world: WorldS
       // They come themselves, with real people who'd go for them (N26F step 0b): kin, friends, or a gang they paid. Nobody is made up:
       // without a party (no people table, as in the bare CLI), it's a quarrel to have out face to face instead.
       if (party && party.length > 0) {
-        spawn = { id: `revenge_${persona.id}_${world.day}`, creature: "bandit", count: party.length, who: party, place: "road_ambush", hours: [6, 21], untilDay: world.day + AMBUSH_DAYS, ambush: true };
+        spawn = { id: `revenge_${persona.id}_${world.day}`, creature: "bandit", count: party.length, who: party, place: "road_ambush", hours: [6, 21], untilDay: world.day + AMBUSH_DAYS(), ambush: true };
         const helpers = party.filter((w) => w.person !== persona.id);
         log.push(`${persona.name} means to settle the score with you on the road${helpers.length ? `, with ${helpers.map((w) => w.name).join(" and ")}` : ""}.`);
       } else {
@@ -143,7 +144,7 @@ export function actOnRevenge(persona: NpcPersona, state: NpcState, world: WorldS
 
 /** For their situation: what they mean to do about the player, or null. */
 export function describeRevenge(state: NpcState): string | null {
-  const g = state.goals.find((x) => x.kind === "revenge" && x.strength >= ACT_AT);
+  const g = state.goals.find((x) => x.kind === "revenge" && x.strength >= ACT_AT());
   if (!g) return null;
   const how: Record<RevengePlan, string> = {
     ambush: "you've a mind to have your men teach them a lesson",

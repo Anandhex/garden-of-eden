@@ -37,6 +37,7 @@ import { urgentOf } from "../ambition/situations.js";
 import { emotionDef } from "../../catalog/kinds.js";
 import { FELT } from "../../npc/emotions.js";
 import { rowPulls, type KindPull } from "../people/kinds.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The hourly menu for talkers (N38). Each hour, ahead of it being lived, every talker in the player's place scores what they could do
@@ -62,7 +63,7 @@ export interface TalkerEnv {
   only?: readonly string[] | undefined;
 }
 
-const LOG_KEEP = 48;
+const LOG_KEEP = knob("choice.log_keep", 48, [0, 192], "LOG_KEEP in game/choice/talker.ts", { int: true });
 const logs = new WeakMap<NpcState, ChoiceLog[]>();
 
 /** The last choices a talker made (kept in memory, for the admin). */
@@ -70,7 +71,7 @@ export const choicesOf = (state: NpcState): readonly ChoiceLog[] => logs.get(sta
 function pushLog(state: NpcState, l: ChoiceLog): void {
   const list = logs.get(state) ?? [];
   list.push(l);
-  if (list.length > LOG_KEEP) list.shift();
+  if (list.length > LOG_KEEP()) list.shift();
   logs.set(state, list);
 }
 
@@ -420,7 +421,7 @@ export type { Part };
 function talkerPulls(state: NpcState, row: PersonRow | null | undefined, day: number): { pulls?: KindPull[] } {
   const out: KindPull[] = [];
   for (const e of state.emotions) {
-    if (e.strength < FELT) continue;
+    if (e.strength < FELT()) continue;
     const def = emotionDef(e.kind);
     if (def && Object.keys(def.parts).length > 0) out.push({ label: `feeling: ${def.name}`, amount: e.strength, parts: def.parts });
   }

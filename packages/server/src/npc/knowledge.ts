@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { NpcPersona } from "./types.js";
 import { TITLES } from "../game/titles.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * World lore: one source of truth for places, people, history and news. None of it is written by hand
@@ -20,7 +21,7 @@ export const CERTAINTY = ["certain", "rumour"] as const;
 export type Certainty = (typeof CERTAINTY)[number];
 
 /** Lore lines added to one turn at most (design rule 3). */
-export const MAX_LORE_LINES = 3;
+export const MAX_LORE_LINES = knob("npc.max_lore_lines", 3, [0, 12], "Lore lines added to one turn at most (design rule 3).", { int: true });
 
 export const LoreEntrySchema = z
   .object({
@@ -244,7 +245,7 @@ export function lookupLore(
   line: string,
   lore: Lore = worldLore(),
   skip: ReadonlySet<string> = new Set(),
-  max = MAX_LORE_LINES,
+  max = MAX_LORE_LINES(),
 ): LoreLookup {
   const lower = line.toLowerCase();
   const scored = lore.entries

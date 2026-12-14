@@ -14,6 +14,7 @@ import { bornCulture, cultureYear } from "./culture.js";
 import { leagueOf, leagueSeat, leaguesWeek } from "./league.js";
 import { unionsYear } from "./union.js";
 import { BIRTH_WORDS, kingdomsOf, OFFER_DAYS, standing, type Birth, type KingdomsState, type NewKingdom } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * New kingdoms (N64), the realm's day, run by society/day.ts:
@@ -31,11 +32,11 @@ import { BIRTH_WORDS, kingdomsOf, OFFER_DAYS, standing, type Birth, type Kingdom
  */
 
 /** Days a free place must have held out. */
-export const HELD_OUT = 60;
+export const HELD_OUT = knob("kingdoms.held_out", 60, [0, 240], "New kingdoms (N64), the realm's day, run by society/day.ts: 1. **The trigger** (weekly): a free place at the head of its own (no liege, no kingdom) that has held out 60 days with no war on it now, with a town's people, coin, defenders...", { int: true });
 /** What it needs: people (a town's), coin, defenders (in defence), and a head with this much renown. */
 export const NEEDS = { population: KIND_POPULATION.town, treasury: 1000, defenders: 60, renown: 30 };
 /** An old liege this weary of war lets it go. */
-export const WEARY = 60;
+export const WEARY = knob("kingdoms.weary", 60, [0, 240], "An old liege this weary of war lets it go.", { int: true });
 /** Years of peace and the opinion both ways for a merger back. */
 export const MERGE = { years: 2, opinion: 50 };
 
@@ -58,7 +59,7 @@ export function newKingdomsDay(realm: Realm, day: number): void {
         realmNews(realm, day, s.id, "politics", `${s.name} has held out long enough to be a kingdom, and its people look to the band that holds it for a crown.`, 6, [s.name]);
         continue;
       }
-      if (o.declined === undefined && day - o.day < OFFER_DAYS) continue;
+      if (o.declined === undefined && day - o.day < OFFER_DAYS()) continue;
     }
     if (!qualifies(realm, s, day)) continue;
     if (standing(realm) >= config.maxKingdoms) {
@@ -98,7 +99,7 @@ export function playerBandAt(realm: Realm, site: string): string | null {
 
 /** `anyHead`: the head need not have the renown (the player's own renown is weighed when they take the crown). */
 export function qualifies(realm: Realm, s: Settlement, day: number, o: { anyHead?: boolean } = {}): boolean {
-  if (s.kingdom !== null || s.liege !== null || s.freeSince === undefined || day - s.freeSince < HELD_OUT) return false;
+  if (s.kingdom !== null || s.liege !== null || s.freeSince === undefined || day - s.freeSince < HELD_OUT()) return false;
   if (s.abandoned || s.way || s.fallen || s.species || s.nomadic) return false;
   if (warOf(realm, `s:${s.id}`)) return false;
   const lead = s.leader ? realm.figures[s.leader] : undefined;
@@ -236,7 +237,7 @@ function answer(realm: Realm, nk: NewKingdom, a: NewKingdom["answers"][number], 
   if (!o || o.fallen || !seat) return void ((a.did = "ignored"), (a.day = day));
   if (o.id === nk.from) {
     // The old crown wants it back, unless worn out by war. Busy with another war, it waits (up to two months).
-    if (o.weariness >= WEARY) return settle(realm, a, "ignored", day, `${o.name} is too weary of war to fight for ${seat.name}, and lets ${k.name} be.`, seat.id);
+    if (o.weariness >= WEARY()) return settle(realm, a, "ignored", day, `${o.name} is too weary of war to fight for ${seat.name}, and lets ${k.name} be.`, seat.id);
     if (warOf(realm, `k:${o.id}`) || warOf(realm, `k:${nk.id}`)) {
       if (day - nk.day < 60) a.due = day + 7;
       else settle(realm, a, "ignored", day, `${o.name} has had no army to spare for ${seat.name}, and ${k.name} stands.`, seat.id);

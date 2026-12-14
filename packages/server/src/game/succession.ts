@@ -9,6 +9,7 @@ import { currentPlan } from "./schedule.js";
 import { note } from "./journal.js";
 import { formatMoney } from "./money.js";
 import { itemLabel } from "./items.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Death has consequences (N7) and the town goes on (N7.4).
@@ -32,9 +33,9 @@ export interface Member {
 }
 
 /** Share of the predecessor's stock and purse the successor inherits (the rest went to the funeral, debts, and looters). */
-export const INHERIT_SHARE = 0.75;
+export const INHERIT_SHARE = knob("succession.inherit_share", 0.75, [0, 1], "Share of the predecessor's stock and purse the successor inherits (the rest went to the funeral, debts, and looters).");
 /** A blood grudge lasts this many days: for all practical purposes, for good. */
-export const BLOOD_GRUDGE_DAYS = 10_000;
+export const BLOOD_GRUDGE_DAYS = knob("succession.blood_grudge_days", 10_000, [0, 40000], "A blood grudge lasts this many days: for all practical purposes, for good.", { int: true });
 
 export interface Ripple {
   log: string[];
@@ -109,14 +110,14 @@ export function takeOver(dead: Member, heir: Member, world: WorldSnapshot, kille
   s.dormant = false;
   const taken: string[] = [];
   for (const [key, qty] of Object.entries(dead.state.inventory)) {
-    const share = Math.floor(qty * INHERIT_SHARE);
+    const share = Math.floor(qty * INHERIT_SHARE());
     if (share <= 0) continue;
     dead.state.inventory[key] = qty - share;
     if (dead.state.inventory[key] === 0) delete dead.state.inventory[key];
     s.inventory[key] = (s.inventory[key] ?? 0) + share;
     taken.push(`${itemLabel(key)} x${share}`);
   }
-  const money = Math.floor(dead.state.money * INHERIT_SHARE);
+  const money = Math.floor(dead.state.money * INHERIT_SHARE());
   dead.state.money -= money;
   s.money += money;
   // Unfinished need quests carry over; written ones were the predecessor's own.
@@ -131,7 +132,7 @@ export function takeOver(dead: Member, heir: Member, world: WorldSnapshot, kille
     s.relationship = -60;
     s.affection = -60;
     s.fear = Math.max(s.fear, 30);
-    s.grudge = { reason: `they killed ${name}`, day: world.day, until: world.day + BLOOD_GRUDGE_DAYS, blood: true };
+    s.grudge = { reason: `they killed ${name}`, day: world.day, until: world.day + BLOOD_GRUDGE_DAYS(), blood: true };
     addEmotion(s, "resentment", 1, `them killing ${name}`, world.day, true);
   }
   recordEvent(world, { kind: "succession", actor: heir.id, target: dead.id, details: `${heir.persona.name} took over from ${name}`, importance: 6, witnesses: [], why: dead.persona.successor === heir.id ? `${name} named ${heir.persona.name} to follow them` : `${heir.persona.name} is ${name}'s eldest grown child` });

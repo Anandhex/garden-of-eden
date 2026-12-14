@@ -13,6 +13,7 @@ import { equippedWeapon, soak, wearGear } from "./gear.js";
 import { tierDamageBonus } from "./items.js";
 import { skillLevel } from "../npc/skills.js";
 import { npcSkills, statsOf } from "../npc/state.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Companions (N8.2): hire an NPC to come with you. They offer when trust or
@@ -33,15 +34,15 @@ export interface CompanionState {
   lastPaidDay: number;
 }
 
-export const START_LOYALTY = 50;
-export const LEAVE_LOYALTY = 15;
+export const START_LOYALTY = knob("party.start_loyalty", 50, [0, 200], "START_LOYALTY in game/party.ts", { int: true });
+export const LEAVE_LOYALTY = knob("party.leave_loyalty", 15, [0, 60], "LEAVE_LOYALTY in game/party.ts", { int: true });
 /** Days without pay before they walk off. */
-export const MAX_UNPAID_DAYS = 2;
-export const PAID_LOYALTY = 4;
-export const UNPAID_LOYALTY = -15;
-export const DANGER_LOYALTY = -6;
+export const MAX_UNPAID_DAYS = knob("party.max_unpaid_days", 2, [0, 8], "Days without pay before they walk off.", { int: true });
+export const PAID_LOYALTY = knob("party.paid_loyalty", 4, [0, 16], "PAID_LOYALTY in game/party.ts", { int: true });
+export const UNPAID_LOYALTY = knob("party.unpaid_loyalty", -15, [-60, 0], "UNPAID_LOYALTY in game/party.ts", { int: true });
+export const DANGER_LOYALTY = knob("party.danger_loyalty", -6, [-24, 0], "DANGER_LOYALTY in game/party.ts", { int: true });
 /** Trust or respect needed to be offered a hire, unless the NPC file says otherwise. */
-export const HIRE_TRUST = 30;
+export const HIRE_TRUST = knob("party.hire_trust", 30, [0, 120], "Trust or respect needed to be offered a hire, unless the NPC file says otherwise.", { int: true });
 
 /** Does the player's line sound like asking someone to come along? Gates offer_companionship. */
 export function isHireTalk(line: string): boolean {
@@ -69,8 +70,8 @@ export function quoteHire(persona: NpcPersona, state: NpcState, world: WorldSnap
   if (state.outcome || state.inCombat || state.dormant) return no(`${persona.name} is in no state for that.`);
   if (holdsGrudge(state, world.day)) return no(`${persona.name} won't go anywhere with you while they hold a grudge.`);
   if (isTooHurtToWork(persona, state)) return no(`${persona.name} is too badly hurt to come along.`);
-  const trustOk = state.relationship >= (persona.hire.minTrust ?? HIRE_TRUST);
-  const respectOk = respectOf(state, world.player) >= (persona.hire.minRespect ?? HIRE_TRUST);
+  const trustOk = state.relationship >= (persona.hire.minTrust ?? HIRE_TRUST());
+  const respectOk = respectOf(state, world.player) >= (persona.hire.minRespect ?? HIRE_TRUST());
   if (!trustOk && !respectOk) return no(`${persona.name} doesn't know you well enough to follow you anywhere.`);
   const wage = wageFor(persona, state);
   return { ok: true, wage, message: `${formatMoney(wage)} a day, paid each midnight` };
@@ -94,7 +95,7 @@ export function acceptHire(persona: NpcPersona, state: NpcState, world: WorldSna
   world.player.money -= offer.wage;
   state.money += offer.wage;
   payDebts(persona, state);
-  state.companion = { hiredDay: world.day, wage: offer.wage, loyalty: START_LOYALTY, unpaidDays: 0, lastPaidDay: world.day };
+  state.companion = { hiredDay: world.day, wage: offer.wage, loyalty: START_LOYALTY(), unpaidDays: 0, lastPaidDay: world.day };
   recordEvent(world, { kind: "hired", actor: "player", target: persona.id, details: formatMoney(offer.wage), importance: 4 });
   remember(state, { id: `hired-${world.day}`, day: world.day, text: `they hired you to come with them for ${formatMoney(offer.wage)} a day`, importance: 4, valence: 1 }, traitsOf(persona, state));
   return { ok: true, message: `${persona.name} will come with you for ${formatMoney(offer.wage)} a day. Paid the first day.` };
@@ -125,14 +126,14 @@ export function payWages(companions: Array<{ id: string; persona: NpcPersona; st
       payDebts(c.persona, c.state);
       comp.unpaidDays = 0;
       comp.lastPaidDay = world.day;
-      comp.loyalty = Math.min(100, comp.loyalty + PAID_LOYALTY + Math.round(2 * greed));
+      comp.loyalty = Math.min(100, comp.loyalty + PAID_LOYALTY() + Math.round(2 * greed));
       log.push(`You paid ${c.persona.name} ${formatMoney(comp.wage)}.`);
     } else {
       comp.unpaidDays += 1;
-      comp.loyalty = Math.max(0, comp.loyalty + UNPAID_LOYALTY - Math.round(10 * greed));
+      comp.loyalty = Math.max(0, comp.loyalty + UNPAID_LOYALTY() - Math.round(10 * greed));
       log.push(`You couldn't pay ${c.persona.name} (${formatMoney(comp.wage)} owed).`);
     }
-    if (comp.unpaidDays >= MAX_UNPAID_DAYS || comp.loyalty < LEAVE_LOYALTY) log.push(...leave(c.persona, c.state, world, comp.unpaidDays >= MAX_UNPAID_DAYS ? "unpaid" : "disloyal"));
+    if (comp.unpaidDays >= MAX_UNPAID_DAYS() || comp.loyalty < LEAVE_LOYALTY()) log.push(...leave(c.persona, c.state, world, comp.unpaidDays >= MAX_UNPAID_DAYS() ? "unpaid" : "disloyal"));
   }
   return log;
 }
@@ -161,8 +162,8 @@ export function leave(persona: NpcPersona, state: NpcState, world: WorldSnapshot
 export function endangered(persona: NpcPersona, state: NpcState, world: WorldSnapshot): string[] {
   const comp = state.companion;
   if (!comp) return [];
-  comp.loyalty = Math.max(0, comp.loyalty + Math.round(DANGER_LOYALTY * (1.5 - traitsOf(persona, state).bravery)));
-  return comp.loyalty < LEAVE_LOYALTY ? leave(persona, state, world, "danger") : [];
+  comp.loyalty = Math.max(0, comp.loyalty + Math.round(DANGER_LOYALTY() * (1.5 - traitsOf(persona, state).bravery)));
+  return comp.loyalty < LEAVE_LOYALTY() ? leave(persona, state, world, "danger") : [];
 }
 
 /** Good treatment (a gift, a quest done together): loyalty rises. */

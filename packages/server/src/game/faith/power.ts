@@ -7,6 +7,7 @@ import type { Figure, Kingdom, Realm } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 import { beliefOf, faithOfPlace } from "./model.js";
 import { devotionAround, figureDevotion, pietyOf } from "./piety.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Church power and the drift of piety (N76 steps 1–2, plans/n76-churches-with-power.md decisions 1–3).
@@ -183,10 +184,10 @@ export const pietyWords = (piety: number): string => (piety >= 0.65 ? "devout" :
 
 type SeasonStore = { people: { loadSite(site: string, mode: "full"): unknown[]; get(id: string): PersonRow | null | undefined } };
 
-const SAMPLE_PLACES = 5;
+const SAMPLE_PLACES = knob("faith.sample_places", 5, [0, 20], "SAMPLE_PLACES in game/faith/power.ts", { int: true });
 const SAMPLE_ROWS = 60;
 /** Days of peace that count as a long peace: two years. */
-const LONG_PEACE = 96;
+const LONG_PEACE = knob("faith.long_peace", 96, [0, 384], "Days of peace that count as a long peace: two years.", { int: true });
 
 /** What pushes a kingdom's piety this season: the drift each season and the words for it. */
 export function pietyPush(realm: Realm, k: Kingdom, day: number): { delta: number; drivers: string[] } {
@@ -199,7 +200,7 @@ export function pietyPush(realm: Realm, k: Kingdom, day: number): { delta: numbe
     delta += 0.012;
     drivers.push("war");
   }
-  const hungry = places.filter((s) => s.food < FAMINE).length;
+  const hungry = places.filter((s) => s.food < FAMINE()).length;
   if (places.length > 0 && hungry / places.length >= 0.2) {
     delta += 0.012;
     drivers.push("famine");
@@ -213,7 +214,7 @@ export function pietyPush(realm: Realm, k: Kingdom, day: number): { delta: numbe
     delta += 0.005;
     drivers.push("alms");
   }
-  if (!warring && wars.every((w) => (w.end ?? 0) < day - LONG_PEACE)) {
+  if (!warring && wars.every((w) => (w.end ?? 0) < day - LONG_PEACE())) {
     delta -= 0.008;
     drivers.push("peace");
   }
@@ -232,7 +233,7 @@ function sampleFlock(realm: Realm, k: Kingdom, day: number, store: SeasonStore |
     const pick = places
       .map((s) => ({ s, u: s.id === k.capital ? -1 : unitFor(realm.seed, "flock-sample", k.id, s.id, day) }))
       .sort((a, b) => a.u - b.u)
-      .slice(0, SAMPLE_PLACES)
+      .slice(0, SAMPLE_PLACES())
       .map((x) => x.s);
     const tally = new Map<string, { n: number; sum: number }>();
     let n = 0;

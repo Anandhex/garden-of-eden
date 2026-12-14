@@ -12,6 +12,7 @@ import { tally } from "./log.js";
 import type { Talking } from "./arrivals.js";
 import type { Realm } from "./types.js";
 import { packsNear } from "./packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A place's needs become work (N13.8, N25a decision 8): quests on the boards of the talkers who'd want them done,
@@ -72,7 +73,7 @@ const JOBS: Record<Need, NeedJob> = {
 };
 
 /** Days before the same need is posted again at a place. */
-export const NEED_COOLDOWN = 6;
+export const NEED_COOLDOWN = knob("realm.need_cooldown", 6, [0, 24], "Days before the same need is posted again at a place.", { int: true });
 
 /**
  * A place's needs, pushed onto the boards of its talkers: one realm job per giver at a time, one per need on
@@ -88,7 +89,7 @@ export function postNeedQuests(realm: Realm, world: WorldSnapshot & SiteWorld, s
     const job = JOBS[need];
     if ([...open].some((id) => id.startsWith(`rq_${need}_`))) continue;
     const last = state.needCooldowns[need];
-    if (last !== undefined && world.day - last < NEED_COOLDOWN) continue;
+    if (last !== undefined && world.day - last < NEED_COOLDOWN()) continue;
     const giver = folk
       .filter((m) => m.state.outcome !== "dead" && !m.state.dormant && !m.persona.minor && job.giver(m) && !m.state.questBoard.some((q) => q.id.startsWith("rq_")))
       .sort((a, b) => Number(isHead(b)) - Number(isHead(a)))[0];

@@ -10,6 +10,7 @@ import type { Realm, Settlement } from "./types.js";
 import { peekArmies } from "../war/armies.js";
 import { cartsOnRoads } from "../trade/view.js";
 import { campOfArmy } from "../war/campaign.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The realm in words (CLI: /realm, /factions) and as data for the browser's
@@ -140,7 +141,7 @@ export function realmView(realm: Realm, opts: { here?: string; heard?: (newsId: 
 }
 
 /** How far off an army in the field is seen or talked of (realm units). */
-export const ARMY_SEEN = 260;
+export const ARMY_SEEN = knob("realm.army_seen", 260, [0, 1040], "How far off an army in the field is seen or talked of (realm units).", { int: true });
 
 /** Armies the player can see or has word of (N55): those camped within sight of where they are, and their own kingdom's. */
 export function armiesSeen(realm: Realm, here: string | undefined): NonNullable<RealmView["armies"]> {
@@ -150,7 +151,7 @@ export function armiesSeen(realm: Realm, here: string | undefined): NonNullable<
     const c = campOfArmy(a);
     if (!c || a.status === "disbanded") return [];
     const own = a.party === `k:${at.kingdom ?? ""}` || a.party === `s:${at.id}`;
-    if (!own && Math.hypot(c.pos.x - at.pos.x, c.pos.y - at.pos.y) > ARMY_SEEN) return [];
+    if (!own && Math.hypot(c.pos.x - at.pos.x, c.pos.y - at.pos.y) > ARMY_SEEN()) return [];
     const who = a.party.startsWith("k:") ? (realm.kingdoms[a.party.slice(2)]?.name ?? a.party) : (realm.settlements[a.party.slice(2)]?.name ?? a.party);
     const t = c.target ? realm.settlements[c.target] : undefined;
     return [{ id: a.id, name: `the army of ${who}${c.siege ? `, besieging ${realm.settlements[c.siege.site]?.name ?? c.siege.site}` : t ? `, bound for ${t.name}` : `, mustering`}`, x: c.pos.x, y: c.pos.y, ...(t ? { target: { ...t.pos } } : {}), siege: !!c.siege }];

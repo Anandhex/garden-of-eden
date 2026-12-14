@@ -5,6 +5,7 @@ import { distance } from "../realm/generate.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Kingdom, Realm } from "../realm/types.js";
 import { kingdomsOf, peekKingdoms, type Birth } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A new kingdom's culture of its own (N64). A kingdom born in play starts from the ways of the crown it broke from (its customs, taboos,
@@ -13,7 +14,7 @@ import { kingdomsOf, peekKingdoms, type Birth } from "./model.js";
  * from a neighbour, an attitude shaped by how it was born, a taboo, a dish of its own place), so that after a few years it is no longer the old
  * kingdom's culture with a new name. Each change is news and is listed in the admin.
  */
-export const GROW_YEARS = 6;
+export const GROW_YEARS = knob("kingdoms.grow_years", 6, [0, 24], "A new kingdom's culture of its own (N64). A kingdom born in play starts from the ways of the crown it broke from (its customs, taboos, dishes and feasts) but has a tongue of its own: its own given names and families, written down as...", { int: true });
 
 const wordsOf = (s: string) => s.replace(/_/g, " ");
 
@@ -50,7 +51,7 @@ export function cultureYear(realm: Realm, day: number): void {
     const g = st.cultures[nk.id];
     const k = realm.kingdoms[nk.id];
     const c = (realm.society?.cultures as Record<string, Culture> | undefined)?.[`c:${nk.id}`];
-    if (!g || !k || k.fallen || nk.ended || !c || g.grown >= GROW_YEARS || day - g.born < (g.grown + 1) * config.daysPerYear) continue;
+    if (!g || !k || k.fallen || nk.ended || !c || g.grown >= GROW_YEARS() || day - g.born < (g.grown + 1) * config.daysPerYear) continue;
     const change = grow(realm, k, c, nk.how, g.grown, day);
     g.grown++;
     if (!change) continue;

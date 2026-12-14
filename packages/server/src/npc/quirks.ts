@@ -1,6 +1,7 @@
 import { isTooHurtToWork } from "../game/healing.js";
 import { currentPlan, inHours } from "../game/schedule.js";
 import type { NpcPersona, NpcState, Quirk, WorldSnapshot } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Quirks and tells (N4.2): a few habits per NPC, each a situation line shown only
@@ -9,7 +10,7 @@ import type { NpcPersona, NpcState, Quirk, WorldSnapshot } from "./types.js";
  * At most MAX_QUIRK_LINES a turn (design rule 3); topic quirks go first, since
  * they answer what the player just said.
  */
-export const MAX_QUIRK_LINES = 2;
+export const MAX_QUIRK_LINES = knob("npc.max_quirk_lines", 2, [0, 8], "Quirks and tells (N4.2): a few habits per NPC, each a situation line shown only when its condition holds. Conditions are a fixed set of checks in code (what they're doing, where, the topic, who's nearby, mood, the hour, being hurt). At...", { int: true });
 
 const mentions = (line: string, word: string) =>
   new RegExp(`\\b${word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(line.toLowerCase());
@@ -32,5 +33,5 @@ export function quirkHolds(persona: NpcPersona, quirk: Quirk, state: NpcState, w
 export function activeQuirks(persona: NpcPersona, state: NpcState, world: WorldSnapshot, playerLine?: string): string[] {
   const holding = (persona.quirks ?? []).filter((q) => quirkHolds(persona, q, state, world, playerLine));
   holding.sort((a, b) => Number(b.when.topic !== undefined) - Number(a.when.topic !== undefined));
-  return holding.slice(0, MAX_QUIRK_LINES).map((q) => q.line);
+  return holding.slice(0, MAX_QUIRK_LINES()).map((q) => q.line);
 }

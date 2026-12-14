@@ -14,6 +14,7 @@ import { policyAt } from "../realm/policy.js";
 import type { Party, Realm, War } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
 import type { Army, SoldierData, WarDeadData } from "./armies.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What a war costs and pays (N55, the parts the first cut left out). Every soldier is a real row of the people table, with an id, a home
@@ -35,20 +36,20 @@ import type { Army, SoldierData, WarDeadData } from "./armies.js";
 
 /** Copper a day by how they came. */
 export const WAGE: Record<SoldierData["how"], number> = { levy: 0, knight: 0, volunteer: 1, mercenary: 3 };
-export const PAY_EVERY = 4;
+export const PAY_EVERY = knob("war.pay_every", 4, [0, 16], "PAY_EVERY in game/war/pay.ts", { int: true });
 /** Copper down to a sellsword's household when they sign. */
-export const SIGNING = 10;
+export const SIGNING = knob("war.signing", 10, [0, 40], "Copper down to a sellsword's household when they sign.", { int: true });
 /** A crown hires sellswords only with this much in its capital's coffers; one for every so much of it. */
-export const HIRE_FROM = 300;
-export const HIRE_PER = 150;
-export const HIRE_MAX = 8;
+export const HIRE_FROM = knob("war.hire_from", 300, [0, 1200], "A crown hires sellswords only with this much in its capital's coffers; one for every so much of it.", { int: true });
+export const HIRE_PER = knob("war.hire_per", 150, [0, 600], "HIRE_PER in game/war/pay.ts", { int: true });
+export const HIRE_MAX = knob("war.hire_max", 8, [0, 32], "HIRE_MAX in game/war/pay.ts", { int: true });
 /** What one soldier carries off a won field, at most. */
-export const LOOT_EACH = 2;
+export const LOOT_EACH = knob("war.loot_each", 2, [0, 8], "What one soldier carries off a won field, at most.", { int: true });
 /** A pension: copper a season, for so many years. */
-export const PENSION = 4;
-export const PENSION_YEARS = 2;
+export const PENSION = knob("war.pension", 4, [0, 16], "A pension: copper a season, for so many years.", { int: true });
+export const PENSION_YEARS = knob("war.pension_years", 2, [0, 8], "PENSION_YEARS in game/war/pay.ts", { int: true });
 /** Camp fever: each soldier's daily chance is the camp's sickness times this. */
-export const FEVER = 0.01;
+export const FEVER = knob("war.fever", 0.01, [0, 1], "Camp fever: each soldier's daily chance is the camp's sickness times this.");
 
 const season = () => Math.max(4, Math.round(config.daysPerYear / 4));
 
@@ -68,8 +69,8 @@ export function hireMercenaries(realm: Realm, a: Army, w: War, day: number): voi
   if (!a.party.startsWith("k:")) return;
   const k = realm.kingdoms[a.party.slice(2)];
   const cap = k ? realm.settlements[k.capital] : undefined;
-  if (!k || !cap || cap.treasury < HIRE_FROM) return;
-  const n = Math.min(HIRE_MAX, Math.floor(cap.treasury / HIRE_PER));
+  if (!k || !cap || cap.treasury < HIRE_FROM()) return;
+  const n = Math.min(HIRE_MAX(), Math.floor(cap.treasury / HIRE_PER()));
   const parties = new Set([...w.attackers, ...w.defenders]);
   const inWar = (sid: string) => {
     const s = realm.settlements[sid]!;
@@ -110,7 +111,7 @@ export function mercenariesSiteDay(ctx: LifeCtx, site: string, armies: Army[], d
     for (const r of pool) {
       store.people.update(r.id, { away: JSON.stringify({ journey: a.id, since: (day - 1) * 1440 + 8 * 60, purpose: "war", returns: true }) });
       store.careers.startJob(r.id, "soldier:soldier", site, day);
-      const signed = payer ? transfer(realm, payer, `s:${site}`, SIGNING, "a sellsword's signing money", undefined, day) : 0;
+      const signed = payer ? transfer(realm, payer, `s:${site}`, SIGNING(), "a sellsword's signing money", undefined, day) : 0;
       store.records.put<SoldierData>({ id: `soldier:${r.id}:${a.war}`, kind: "soldier", site, a: r.id, b: a.id, since: day, status: "serving", ended: null, data: { army: a.id, war: a.war, home: site, rank: "soldier", joined: day, how: "mercenary", battles: 0, status: "serving", wage: WAGE.mercenary, paid: signed, owed: 0 } });
       const who = a.party.startsWith("k:") ? (realm.kingdoms[a.party.slice(2)]?.name ?? "a foreign crown") : "a foreign crown";
       recordLifeEvent(realm, store, { kind: "levied", actor: r.id, site, day, details: `${r.name} took ${who}'s coin and went to its war as a sellsword`, importance: 3, witnesses: rows.filter((x) => x.home === r.home && x.id !== r.id).map((x) => x.id).slice(0, 4) });
@@ -127,18 +128,18 @@ export function mercenariesSiteDay(ctx: LifeCtx, site: string, armies: Army[], d
  * an unpaid sellsword leaves the army.
  */
 export function payDay(ctx: LifeCtx, sol: Rec<SoldierData>, r: PersonRow, a: Army | undefined, day: number): "walked" | null {
-  if (day % PAY_EVERY !== 0) return null;
+  if (day % PAY_EVERY() !== 0) return null;
   const { realm, store } = ctx;
   const wage = sol.data.wage ?? WAGE[sol.data.how];
   if (wage <= 0 || !a) return null;
-  const due = wage * PAY_EVERY + (sol.data.owed ?? 0);
+  const due = wage * PAY_EVERY() + (sol.data.owed ?? 0);
   const payer = payerOf(realm, a.party);
   const paid = payer ? transfer(realm, payer, `s:${sol.site}`, due, "soldiers' wages sent home", undefined, day) : 0;
   const owed = due - paid;
   store.records.patch<SoldierData>(sol.id, { data: { paid: (sol.data.paid ?? 0) + paid, owed } });
   sol.data.owed = owed;
   if (owed <= 0) return null;
-  if (sol.data.how === "mercenary" && owed >= 2 * wage * PAY_EVERY) return "walked";
+  if (sol.data.how === "mercenary" && owed >= 2 * wage * PAY_EVERY()) return "walked";
   // A volunteer unpaid for the first time holds it against the crown that promised.
   if (sol.data.how === "volunteer" && owed === due && a.party.startsWith("k:")) {
     const ruler = realm.kingdoms[a.party.slice(2)]?.ruler;
@@ -154,14 +155,14 @@ export function lootField(ctx: LifeCtx, sol: Rec<SoldierData>, a: Army | undefin
   if (!field || !a || !sol.site) return 0;
   const own = a.party.startsWith("k:") ? field.kingdom === a.party.slice(2) : `s:${at}` === a.party;
   if (own || at === sol.site) return 0;
-  return transfer(realm, `s:${at}`, `s:${sol.site}`, LOOT_EACH, "loot from the field", undefined, day);
+  return transfer(realm, `s:${at}`, `s:${sol.site}`, LOOT_EACH(), "loot from the field", undefined, day);
 }
 
 /** Has this soldier's camp made them sick today (camp fever)? */
 export function campFever(realm: Realm, sol: Rec<SoldierData>, a: Army | undefined, day: number): boolean {
   const sick = a?.camp?.sick ?? 0;
   if (sick <= 0 || !sol.a) return false;
-  return unitFor(realm.seed, "camp-fever", sol.a, day) < sick * FEVER;
+  return unitFor(realm.seed, "camp-fever", sol.a, day) < sick * FEVER();
 }
 
 /** A soldier dead of camp fever: their row marked dead (with the war and side), the record ended, and their name on the roll. */
@@ -204,7 +205,7 @@ export function grantPension(ctx: LifeCtx, kin: PersonRow, deadId: string, deadN
   }
   const id = `pension:${deadId}`;
   if (store.records.has(id)) return false;
-  store.records.put<PensionData>({ id, kind: "pension", site, a: kin.id, b: deadId, since: day, status: "open", ended: null, data: { war: w.id, dead: deadId, name: deadName, payer, until: day + PENSION_YEARS * config.daysPerYear, paid: 0 } });
+  store.records.put<PensionData>({ id, kind: "pension", site, a: kin.id, b: deadId, since: day, status: "open", ended: null, data: { war: w.id, dead: deadId, name: deadName, payer, until: day + PENSION_YEARS() * config.daysPerYear, paid: 0 } });
   return true;
 }
 
@@ -219,7 +220,7 @@ export function pensionsSiteDay(ctx: LifeCtx, site: string, day: number): number
       store.records.end(p.id, day, kin && kin.death === null ? "ran out" : "kin died");
       continue;
     }
-    const n = transfer(realm, p.data.payer, `s:${site}`, PENSION, `a war pension for ${p.data.name}'s family`, undefined, day);
+    const n = transfer(realm, p.data.payer, `s:${site}`, PENSION(), `a war pension for ${p.data.name}'s family`, undefined, day);
     total += n;
     store.records.patch<PensionData>(p.id, { data: { paid: p.data.paid + n } });
   }

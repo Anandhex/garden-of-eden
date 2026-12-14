@@ -205,12 +205,12 @@ describe("N45 step 3: disputes", () => {
     expect(d.data.claim).toMatch(/better hand/);
     expect(w.store.recentEvents({ limit: 100 }).some((e) => e.kind === "dispute" && e.actor === younger.id)).toBe(true);
     // A few days on, the head of the place decides it.
-    for (let dd = day + 1; dd <= day + DISPUTE_DAYS; dd++) kinSiteDay(w.ctx, step(w.liege, dd), dd);
+    for (let dd = day + 1; dd <= day + DISPUTE_DAYS(); dd++) kinSiteDay(w.ctx, step(w.liege, dd), dd);
     const done = w.store.records.get<DisputeData>(d.id)!;
     expect(done.ended).not.toBeNull();
     const winner = done.data.winner!;
     const loser = winner === elder.id ? younger.id : elder.id;
-    expect(hateOn(w.store, loser, winner, day + DISPUTE_DAYS)).toBeGreaterThan(0.2);
+    expect(hateOn(w.store, loser, winner, day + DISPUTE_DAYS())).toBeGreaterThan(0.2);
     expect(w.store.people.get(winner)!.shop).toBe(smith.shop);
     expect(w.store.people.get(loser)!.shop).toBeNull();
   });
@@ -242,7 +242,7 @@ describe("N45 step 4: inherited grievances and feuds", () => {
     const passed = inheritGrudges(w.ctx, step(w.liege, day, { deaths: [{ id: elderA.id, name: elderA.name, persona: null, figure: null, record: { cause: "old-age", day, site: w.liege } as never }] }), day);
     expect(passed).toBeGreaterThan(0);
     // The families are at feud once someone looks.
-    while (day % FEUD_SCAN_DAYS !== 0) day++;
+    while (day % FEUD_SCAN_DAYS() !== 0) day++;
     feudsDay(w.ctx, step(w.liege, day), day);
     const feud = w.store.records.open<FeudData>("feud")[0]!;
     expect(feud).toBeDefined();

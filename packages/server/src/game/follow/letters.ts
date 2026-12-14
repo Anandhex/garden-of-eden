@@ -5,6 +5,7 @@ import { formatMoney } from "../money.js";
 import type { Realm } from "../realm/types.js";
 import { journeyOf, journeysOf } from "../road/journeys.js";
 import { followsOf, noticeFollowed } from "./follow.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Letters (N34 decision 4): written to someone at the place the writer believes them to be, and carried there by real
@@ -38,7 +39,7 @@ export interface Letter {
 export const lettersOf = (realm: Realm): Letter[] => ((realm as Realm & { letters?: Letter[] }).letters ??= []);
 
 /** Days a delivered or lost letter is kept in the realm. */
-const KEEP = 48;
+const KEEP = knob("follow.keep", 48, [0, 192], "Days a delivered or lost letter is kept in the realm.", { int: true });
 
 /** Write a letter: it waits at the writer's place for a traveller going its way. */
 export function writeLetter(realm: Realm, l: Omit<Letter, "id" | "at" | "legs">): Letter {
@@ -103,7 +104,7 @@ export function lettersDay(realm: Realm, data: RoadData, day: number): void {
     }
   }
   // Old letters are dropped.
-  (realm as Realm & { letters?: Letter[] }).letters = list.filter((l) => !((l.arrived !== undefined && day - l.arrived > KEEP && l.read !== undefined) || (l.lost && day - l.lost.day > KEEP)));
+  (realm as Realm & { letters?: Letter[] }).letters = list.filter((l) => !((l.arrived !== undefined && day - l.arrived > KEEP() && l.read !== undefined) || (l.lost && day - l.lost.day > KEEP())));
 }
 
 /** Letters for the player waiting where they are: given to them (a line each, and news of the followed writer). */

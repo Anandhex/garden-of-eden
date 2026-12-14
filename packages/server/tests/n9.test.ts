@@ -200,7 +200,7 @@ describe("N9 growth: skills, attributes, traits", () => {
     growthEvent(hale, s, { kind: "survive_fight" }, 1);
     expect(traitsOf(hale, s).bravery).toBeCloseTo(start + 0.05);
     for (let i = 0; i < 5; i++) growthEvent(hale, s, { kind: "survive_fight" }, 2);
-    expect(traitsOf(hale, s).bravery).toBeCloseTo(start + TRAIT_WEEK_CAP);
+    expect(traitsOf(hale, s).bravery).toBeCloseTo(start + TRAIT_WEEK_CAP());
     // A new week: it can move again, up to the lifetime cap.
     for (let d = 8; d < 400; d++) growthEvent(hale, s, { kind: "survive_fight" }, d);
     expect(traitsOf(hale, s).bravery).toBeCloseTo(start + TRAIT_LIFETIME_CAP);

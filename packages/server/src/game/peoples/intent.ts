@@ -6,6 +6,7 @@ import type { Kingdom, Realm, Settlement } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 import { peopleOf, stanceOf, type PeopleDef } from "../../world/species.js";
 import type { PeoplesState } from "./generate.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N54 Part C: relations and intentions for every people placed by Part B, from their data alone. (The first cut's goblins, orcs, dwarves,
@@ -38,7 +39,7 @@ const live = (s: Settlement | undefined): s is Settlement => !!s && !s.abandoned
  * herd every season, carrying off nothing each time, until it starved and a gang took what was left (N54's peoples-survive).
  */
 export const pickedClean = (x: Settlement, day: number): boolean => x.lastRaided !== undefined && day - x.lastRaided < 4 * seasonDays() && x.treasury < 500;
-const REACH = 150;
+const REACH = knob("peoples.reach", 150, [0, 600], "REACH in game/peoples/intent.ts", { int: true });
 
 /** The places of other peoples that Part B placed (not the first cut's), in id order. */
 export function placedHomes(realm: Realm, st: PeoplesState): Settlement[] {
@@ -58,7 +59,7 @@ export function alliancesDay(realm: Realm, st: PeoplesState, day: number): strin
     const p = peopleOf(s.species!)!;
     // A beast in their service: the nearest lone one of a kind they like, within reach.
     const near = beasts
-      .filter((b) => realm.figures[b.id]?.alive && st.lairs[b.id] && stanceOf(p.id, b.sp) >= 0 && stanceOf(b.sp, p.id) >= -20 && dist(st.lairs[b.id]!, s.pos) <= REACH)
+      .filter((b) => realm.figures[b.id]?.alive && st.lairs[b.id] && stanceOf(p.id, b.sp) >= 0 && stanceOf(b.sp, p.id) >= -20 && dist(st.lairs[b.id]!, s.pos) <= REACH())
       .sort((a, b) => dist(st.lairs[a.id]!, s.pos) - dist(st.lairs[b.id]!, s.pos) || a.id.localeCompare(b.id))[0];
     if (near && p.temperament.aggression >= 0.5 && treatiesBetween(realm, [`s:${s.id}`], [`p:${near.id}`], day, ["service"]).length === 0) {
       sign(realm, "service", `s:${s.id}`, `p:${near.id}`, day, year, `${s.name} feeds ${realm.figures[near.id]!.name}, and it fights for them`, 10);
@@ -68,7 +69,7 @@ export function alliancesDay(realm: Realm, st: PeoplesState, day: number): strin
     // A fearful people seeks a strong friend: the strongest crown within reach whose people like them.
     if (p.temperament.xenophobia < 0.6 && p.temperament.aggression < 0.6) {
       const friend = Object.values(realm.kingdoms)
-        .filter((k) => !k.fallen && k.species !== p.id && stanceOf(k.species ?? "human", p.id) >= 0 && realm.settlements[k.capital] && dist(realm.settlements[k.capital]!.pos, s.pos) <= REACH * 2.5)
+        .filter((k) => !k.fallen && k.species !== p.id && stanceOf(k.species ?? "human", p.id) >= 0 && realm.settlements[k.capital] && dist(realm.settlements[k.capital]!.pos, s.pos) <= REACH() * 2.5)
         .sort((a, b) => crownStrength(realm, b) - crownStrength(realm, a) || a.id.localeCompare(b.id))[0];
       if (friend && treatiesBetween(realm, [`s:${s.id}`], [`k:${friend.id}`], day, ["mutual_defense"]).length === 0 && (s.lastRaided !== undefined || unitFor(realm.seed, "seek-friend", s.id, day) < 0.3)) {
         sign(realm, "mutual_defense", `s:${s.id}`, `k:${friend.id}`, day, year, `${s.name} sought the protection of ${friend.name}`);
@@ -82,7 +83,7 @@ export function alliancesDay(realm: Realm, st: PeoplesState, day: number): strin
     const cap = realm.settlements[k.capital];
     if (!cap) continue;
     const steading = placedHomes(realm, st)
-      .filter((s) => s.species!.endsWith("_giant") && stanceOf(k.species!, s.species!) >= 20 && stanceOf(s.species!, k.species!) >= -10 && dist(s.pos, cap.pos) <= REACH * 4)
+      .filter((s) => s.species!.endsWith("_giant") && stanceOf(k.species!, s.species!) >= 20 && stanceOf(s.species!, k.species!) >= -10 && dist(s.pos, cap.pos) <= REACH() * 4)
       .sort((a, b) => dist(a.pos, cap.pos) - dist(b.pos, cap.pos) || a.id.localeCompare(b.id))[0];
     if (steading && treatiesBetween(realm, [`k:${k.id}`], [`s:${steading.id}`], day, ["service"]).length === 0) {
       sign(realm, "service", `s:${steading.id}`, `k:${k.id}`, day, year, `${k.name} pays ${steading.name} to fight for it`, 40);
@@ -133,7 +134,7 @@ export function intentionsDay(realm: Realm, st: PeoplesState, day: number): Inte
         rec.intent === "revenge"
           ? raidedBy(realm, s, day)
           : Object.values(realm.settlements)
-              .filter((x) => live(x) && x.species !== s.species && dist(x.pos, s.pos) <= REACH && !pickedClean(x, day) && stanceOf(p.id, x.species ?? "human") < 20 && treatiesBetween(realm, [`s:${s.id}`], [`s:${x.id}`, ...(x.kingdom ? [`k:${x.kingdom}` as const] : [])], day, ["non_aggression", "trade", "mutual_defense"]).length === 0)
+              .filter((x) => live(x) && x.species !== s.species && dist(x.pos, s.pos) <= REACH() && !pickedClean(x, day) && stanceOf(p.id, x.species ?? "human") < 20 && treatiesBetween(realm, [`s:${s.id}`], [`s:${x.id}`, ...(x.kingdom ? [`k:${x.kingdom}` as const] : [])], day, ["non_aggression", "trade", "mutual_defense"]).length === 0)
               .sort((a, b) => dist(a.pos, s.pos) - dist(b.pos, s.pos) || a.id.localeCompare(b.id))[0];
       if (target && !warOf(realm, `s:${s.id}`)) {
         rec.target = target.id;
@@ -150,7 +151,7 @@ export function intentionsDay(realm: Realm, st: PeoplesState, day: number): Inte
       } else rec.intent = "alone";
     } else if (rec.intent === "trade") {
       const partner = Object.values(realm.settlements)
-        .filter((x) => live(x) && x.id !== s.id && dist(x.pos, s.pos) <= REACH && stanceOf(p.id, x.species ?? "human") > -40 && stanceOf(x.species ?? "human", p.id) > -40)
+        .filter((x) => live(x) && x.id !== s.id && dist(x.pos, s.pos) <= REACH() && stanceOf(p.id, x.species ?? "human") > -40 && stanceOf(x.species ?? "human", p.id) > -40)
         .sort((a, b) => dist(a.pos, s.pos) - dist(b.pos, s.pos) || a.id.localeCompare(b.id))[0];
       if (partner) {
         rec.target = partner.id;
@@ -178,7 +179,7 @@ function raidedBy(realm: Realm, s: Settlement, day: number): Settlement | undefi
   const r = st?.raidedBy?.[s.id];
   if (!r || r.revenge || day - r.day > seasonDays() * 2) return undefined;
   const t = realm.settlements[r.by];
-  return live(t) && dist(t.pos, s.pos) <= REACH * 1.5 ? t : undefined;
+  return live(t) && dist(t.pos, s.pos) <= REACH() * 1.5 ? t : undefined;
 }
 
 /**

@@ -9,6 +9,7 @@ import type { Realm } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 import { bestRank, mageGuildAt } from "./guild.js";
 import { forbiddenHere, giftOf, magicOf, type Hire } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Mages for hire (N51: "hired for it"). Three ways:
@@ -23,13 +24,13 @@ import { forbiddenHere, giftOf, magicOf, type Hire } from "./model.js";
  */
 
 /** Days a hired healer tends the sick, and the days between one turn and the next. */
-export const TEND_DAYS = 3;
-const TEND_REST = 3;
+export const TEND_DAYS = knob("magic.tend_days", 3, [0, 12], "Mages for hire (N51: \"hired for it\"). Three ways: - **A place hires its healer.** Where a sickness has a place and someone there works healing to rank 2 (its hedge witch, a guild mage), the head pays them to tend the sick for a few...", { int: true });
+const TEND_REST = knob("magic.tend_rest", 3, [0, 12], "TEND_REST in game/magic/hire.ts", { int: true });
 /** What a place pays a guild healer for a turn of tending. */
-export const TEND_FEE = 20;
+export const TEND_FEE = knob("magic.tend_fee", 20, [0, 80], "What a place pays a guild healer for a turn of tending.", { int: true });
 /** What a crown pays a guild for each mage for a season of its war, and how many it hires. */
-export const WAR_WAGE = 60;
-export const WAR_MAGES = 2;
+export const WAR_WAGE = knob("magic.war_wage", 60, [0, 240], "What a crown pays a guild for each mage for a season of its war, and how many it hires.", { int: true });
+export const WAR_MAGES = knob("magic.war_mages", 2, [0, 8], "WAR_MAGES in game/magic/hire.ts", { int: true });
 
 /** Someone of a place who could be hired to heal: knows healing to rank 2, shows it, isn't hiding it, is about. */
 export function healersAt(rows: readonly PersonRow[]): PersonRow[] {
@@ -43,13 +44,13 @@ export function healerHiredDay(ctx: LifeCtx, site: string, rows: readonly Person
   const { realm, store } = ctx;
   const o = outbreakAt(realm, site);
   if (!o || forbiddenHere(realm, site, "healing", day)) return null;
-  if (o.nursed && o.nursed.until >= day - TEND_REST) return null;
+  if (o.nursed && o.nursed.until >= day - TEND_REST()) return null;
   const healer = healersAt(rows)[0];
   if (!healer) return null;
   const guild = healer.faction ? mageGuildAt(realm, site) : undefined;
   const isGuild = !!guild && guild.id === healer.faction;
-  if (isGuild) transfer(realm, `s:${site}`, `f:${guild!.id}`, TEND_FEE, `${healer.name} of ${guild!.name} hired to tend the sick`, undefined, day);
-  o.nursed = { until: day + TEND_DAYS - 1, herbs: false, by: healer.id };
+  if (isGuild) transfer(realm, `s:${site}`, `f:${guild!.id}`, TEND_FEE(), `${healer.name} of ${guild!.name} hired to tend the sick`, undefined, day);
+  o.nursed = { until: day + TEND_DAYS() - 1, herbs: false, by: healer.id };
   const name = realm.settlements[site]?.name ?? site;
   recordLifeEvent(realm, store, { kind: "mage-hired", actor: healer.id, site, day, key: `${o.id}:${day}`, details: `${name} hired ${healer.name}${isGuild ? ` of ${guild!.name}` : ", the hedge witch,"} to tend the sick`, importance: 3, why: `the sickness in ${name}` });
   return healer.id;
@@ -76,11 +77,11 @@ export function crownsHireMagesDay(realm: Realm, day: number): Hire[] {
         .sort((a, b) => b.wealth - a.wealth || a.id.localeCompare(b.id))[0];
       if (!guild?.seat || forbiddenHere(realm, guild.seat, "fire", day)) continue;
       const purse = `s:${k.capital}`;
-      if (balanceOf(realm, purse) < WAR_WAGE * WAR_MAGES * 2) continue;
+      if (balanceOf(realm, purse) < WAR_WAGE() * WAR_MAGES() * 2) continue;
       const taken = new Set(list.filter((h) => h.until >= day).flatMap((h) => h.rows));
-      const hands = crowdHands(realm, day, { site: guild.seat, n: WAR_MAGES, exclude: taken, ref: `war-mages:${w.id}:${party}`, only: (r) => r.faction === guild.id && giftOf(r)?.role === "guild" && bestRank(giftOf(r)) >= 1 && !giftOf(r)?.hidden });
+      const hands = crowdHands(realm, day, { site: guild.seat, n: WAR_MAGES(), exclude: taken, ref: `war-mages:${w.id}:${party}`, only: (r) => r.faction === guild.id && giftOf(r)?.role === "guild" && bestRank(giftOf(r)) >= 1 && !giftOf(r)?.hidden });
       if (!hands || hands.length === 0) continue;
-      const wage = WAR_WAGE * hands.length;
+      const wage = WAR_WAGE() * hands.length;
       transfer(realm, purse, `f:${guild.id}`, wage, `${k.name} hired ${hands.length} of ${guild.name} for the war`, undefined, day);
       const h: Hire = { party, war: w.id, guild: guild.id, rows: hands.map((r) => r.id), names: hands.map((r) => r.name), wage, day, until: day + seasonDays() - 1 };
       list.push(h);

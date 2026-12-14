@@ -1,5 +1,6 @@
 import { config } from "../../config.js";
 import type { Period, Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * An institution's books (N69 decision 3): every copper that moves through the realm's one coin path (game/realm/ledger.ts:
@@ -14,7 +15,7 @@ export const LINES = ["taxes_in", "tax_out", "trade", "upkeep", "wages", "build"
 export type BookLine = (typeof LINES)[number];
 
 /** Tax periods kept: two years of them at two a year, and two more. */
-export const KEEP_PERIODS = 6;
+export const KEEP_PERIODS = knob("office.keep_periods", 6, [0, 24], "Tax periods kept: two years of them at two a year, and two more.", { int: true });
 
 const taxDays = () => Math.max(1, Math.round(config.daysPerYear / 2));
 
@@ -50,7 +51,7 @@ export function book(realm: Realm, inst: string, line: BookLine, amount: number,
   if (!p || p.day < close) {
     p = { day: close, lines: {} };
     list.push(p);
-    if (list.length > KEEP_PERIODS) list.splice(0, list.length - KEEP_PERIODS);
+    if (list.length > KEEP_PERIODS()) list.splice(0, list.length - KEEP_PERIODS());
   }
   p.lines[line] = (p.lines[line] ?? 0) + amount;
 }

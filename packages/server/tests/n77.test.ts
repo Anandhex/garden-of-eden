@@ -446,7 +446,7 @@ describe("N77 step 3: revolutions, coups and the rest", () => {
     const ruler = realm.figures[k.ruler!]!;
     expect(capitalRuledBy(realm, k.capital, ruler.id)?.id).toBe(k.id);
     expect(capitalRuledBy(realm, k.capital, "nobody")).toBeUndefined();
-    expect(RISING_BAR).toBeGreaterThan(1.5);
+    expect(RISING_BAR()).toBeGreaterThan(1.5);
     // A secure crown (no pressure) is not risen against; a weak one is, unless it has just changed.
     ruler.legit = 90;
     expect(mayRiseAtCapital(realm, k, 10)).toBe(false);

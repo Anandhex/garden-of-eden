@@ -95,7 +95,7 @@ describe("N43 steps 2-7: a knight's family sword", () => {
     // The knight's last fight: a bandit chief kills him on the road and takes the sword.
     const chief = makeFigure(realm, seededRng(5), { role: "bandit chief", home: null, tier: "C", age: 35 }, 2);
     const named = itemDeed(realm, store, sword.id, { day: 2, who: knight.id, whoName: knight.name, what: "fought his last fight with it on the road", renown: 45, site: liege });
-    expect(named!.row.fame).toBeGreaterThanOrEqual(NAME_AT);
+    expect(named!.row.fame).toBeGreaterThanOrEqual(NAME_AT());
     expect(named!.named).toBe(true);
     const name = named!.row.name!;
     killPerson(realm, store, knight.id, { cause: "murder", day: 2, killer: chief.id, site: liege });

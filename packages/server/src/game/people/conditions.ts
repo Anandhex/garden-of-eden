@@ -8,6 +8,7 @@ import { hopeAt, orderAt } from "../unrest/hope.js";
 import { diseaseOf, nursedFactor, outbreakAt, plagueAt } from "../epidemic/model.js";
 import { squalorOf } from "../upkeep/model.js";
 import { packsNear } from "../realm/packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A place's conditions on a day (N25): the part of the realm's state the lives of its people depend on.
@@ -54,7 +55,7 @@ export interface SiteDay {
 }
 
 /** Days of conditions kept behind the day (the admin chart, a margin for catching up, and a review's look back), more for lazy places that are behind. */
-export const KEEP_DAYS = 60;
+export const KEEP_DAYS = knob("people.keep_days", 60, [0, 240], "Days of conditions kept behind the day (the admin chart, a margin for catching up, and a review's look back), more for lazy places that are behind.", { int: true });
 
 /** A place with nothing on record for a day (a place newly alive, or a day pruned): ordinary times. */
 export const NEUTRAL_DAY: SiteDay = { food: 50, prosperity: 50, famine: 0, crowding: 1, houses: 1, raided: false, atWar: false, besieged: false, beasts: false, plague: 0, casualties: [] };
@@ -78,10 +79,10 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     food: round(s.food),
     prosperity: round(s.prosperity),
     // A floor on the hunger of a famine, so a place just under the line still loses people.
-    famine: s.food < FAMINE ? round(0.35 + (0.65 * (FAMINE - s.food)) / FAMINE) : 0,
+    famine: s.food < FAMINE() ? round(0.35 + (0.65 * (FAMINE() - s.food)) / FAMINE()) : 0,
     crowding: round(crowding(s)),
     houses: housesOf(s),
-    raided: s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS,
+    raided: s.lastRaided !== undefined && day - s.lastRaided <= UNSAFE_DAYS(),
     atWar: war,
     besieged: war && recentlyRaided,
     beasts: packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7),

@@ -18,7 +18,7 @@ import { kingdomsOf, OFFER_DAYS, peekKingdoms, PLAYER_RENOWN, standing } from ".
 /** The offer standing at a place for the player, if any. */
 export function crownOffer(realm: Realm, site: string, day: number): { day: number; faction: string } | null {
   const o = peekKingdoms(realm)?.offers?.[site];
-  if (!o || o.declined !== undefined || day - o.day >= OFFER_DAYS) return null;
+  if (!o || o.declined !== undefined || day - o.day >= OFFER_DAYS()) return null;
   return o;
 }
 
@@ -27,7 +27,7 @@ export function crownRefusal(realm: Realm, p: PlayerState, site: string, day: nu
   if (!config.society.newKingdoms) return "There's no crown to be had.";
   if (!crownOffer(realm, site, day)) return "Nobody here is offering you a crown.";
   if (peekKingdoms(realm)?.player && !realm.kingdoms[peekKingdoms(realm)!.player!.k]?.fallen) return "You already wear a crown.";
-  if ((p.renown ?? 0) < PLAYER_RENOWN) return `The people would follow a name they know: you need renown ${PLAYER_RENOWN} (you have ${p.renown ?? 0}).`;
+  if ((p.renown ?? 0) < PLAYER_RENOWN()) return `The people would follow a name they know: you need renown ${PLAYER_RENOWN()} (you have ${p.renown ?? 0}).`;
   const s = realm.settlements[site];
   if (!s || !qualifies(realm, s, day, { anyHead: true })) return `${s?.name ?? "This place"} can't stand as a kingdom now (war, or too few people, coin or defenders).`;
   if (standing(realm) >= config.maxKingdoms) return "There is no room in the world for another crown: it must stay a free city.";

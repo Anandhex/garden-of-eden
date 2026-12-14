@@ -89,7 +89,7 @@ describe("N61 step 5: the player and the sickness", () => {
       expect(there.site).toBe(clean.id);
       expect(there.via).toContain(p.name);
     }
-    expect(CARRY_CHANCE).toBeGreaterThan(0);
+    expect(CARRY_CHANCE()).toBeGreaterThan(0);
     // Back among the sick: spared while immune.
     p.site = home;
     o.share = 0.5;
@@ -174,7 +174,7 @@ describe("N62: arson and floods", () => {
     if (around) expect(around.path).not.toEqual([road.a, road.b]);
     expect(realm.news.some((n) => n.at === s.id && /fords are under water/.test(n.text))).toBe(true);
     // Open again when it goes down.
-    expect(floodedRoads(realm, day + FLOOD_DAYS)).toEqual([]);
+    expect(floodedRoads(realm, day + FLOOD_DAYS())).toEqual([]);
   });
 });
 
@@ -220,10 +220,10 @@ describe("N63: the player's finds and hamlets breaking away", () => {
     h.leader = head.id;
     expect(breakawayPush(realm, h, 6 + 48)?.words.join(" ")).toMatch(/ambitious/);
     let day = 6 + 48;
-    while (day % BREAK_EVERY !== 0) day++;
-    for (; day < 6 + 48 * 10 && h.liege !== null; day += BREAK_EVERY) breakawaysDay(realm, day);
+    while (day % BREAK_EVERY() !== 0) day++;
+    for (; day < 6 + 48 * 10 && h.liege !== null; day += BREAK_EVERY()) breakawaysDay(realm, day);
     expect(h.liege).toBeNull();
-    expect(h.freeSince).toBe(day - BREAK_EVERY);
+    expect(h.freeSince).toBe(day - BREAK_EVERY());
     expect(kingdomsOf(realm).births[id]).toBe("settlers");
     expect(exploreOf(realm).breakaways!.find((b) => b.site === id)?.head).toBe(head.id);
     expect(realm.news.some((n) => n.at === id && /broken away/.test(n.text))).toBe(true);
@@ -246,7 +246,7 @@ describe("N64 step 6: the player as founder and ruler", () => {
     world.player.money = 100;
     const r = foundPlayerFaction({ realm, store }, world.player, { kind: "rebels", name: "The Free Band", creed: "no lord", seat: s.id }, 11);
     expect(r.ok).toBe(true);
-    let day = 10 + HELD_OUT;
+    let day = 10 + HELD_OUT();
     while (day % 7 !== 0) day++;
     return { ...g, s, day };
   }
@@ -293,7 +293,7 @@ describe("N64 step 6: the player as founder and ruler", () => {
     newKingdomsDay(realm, day);
     expect(s.kingdom).toBeNull();
     let d = day + 7;
-    for (; d <= day + OFFER_DAYS + 7 && s.kingdom === null; d += 7) newKingdomsDay(realm, d);
+    for (; d <= day + OFFER_DAYS() + 7 && s.kingdom === null; d += 7) newKingdomsDay(realm, d);
     expect(s.kingdom).not.toBeNull();
     expect(realm.kingdoms[s.kingdom!]!.ruler).toBe(s.leader);
     expect(kingdomsOf(realm).player).toBeUndefined();

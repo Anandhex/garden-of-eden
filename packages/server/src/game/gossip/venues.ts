@@ -68,8 +68,8 @@ export function venuesOf(ctx: LifeCtx, site: string, rows: PersonRow[], day: num
     if (!v) by.set(k, (v = { key: k, kind, members: [] }));
     v.members.push(id);
   };
-  const marketToday = (day + marketOffsetOf(site)) % MARKET_EVERY === 0;
-  const restToday = day % MARKET_EVERY === 0;
+  const marketToday = (day + marketOffsetOf(site)) % MARKET_EVERY() === 0;
+  const restToday = day % MARKET_EVERY() === 0;
   for (const r of rows) {
     if (r.away) continue;
     if (r.home !== null) add(`h:${r.home}`, "household", r.id);

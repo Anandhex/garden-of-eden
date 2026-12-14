@@ -1,6 +1,7 @@
 import { note } from "../game/journal.js";
 import { ITEM_TIERS, itemValue, parseItem, type ItemTier } from "../game/items.js";
 import type { NpcPersona, NpcState, Trigger, WorldSnapshot } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Fears and loves (N5.2): people, items, topics or places an NPC reacts to strongly.
@@ -10,9 +11,9 @@ import type { NpcPersona, NpcState, Trigger, WorldSnapshot } from "./types.js";
  */
 
 /** Trust and affection a loved thing's mention adds (once a day each). */
-export const LOVE_MENTION_TRUST = 2;
+export const LOVE_MENTION_TRUST = knob("npc.love_mention_trust", 2, [0, 8], "Fears and loves (N5.2): people, items, topics or places an NPC reacts to strongly. A mention (keyword lists, not the model) or a sighting shifts their mood and trust by amounts set here. A gift of something they love is worth more than...", { int: true });
 /** How much harder the morale roll is with something they fear in sight. */
-export const FEAR_MORALE_PENALTY = 3;
+export const FEAR_MORALE_PENALTY = knob("npc.fear_morale_penalty", 3, [0, 12], "How much harder the morale roll is with something they fear in sight.", { int: true });
 
 const mentions = (line: string, word: string) =>
   new RegExp(`\\b${word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(line.toLowerCase());
@@ -41,7 +42,7 @@ export function fearsInSight(persona: NpcPersona, world: WorldSnapshot): Trigger
 
 /** Extra morale difficulty in a fight from fears in sight. */
 export function fearMoralePenalty(persona: NpcPersona, world: WorldSnapshot): number {
-  return fearsInSight(persona, world).length > 0 ? FEAR_MORALE_PENALTY : 0;
+  return fearsInSight(persona, world).length > 0 ? FEAR_MORALE_PENALTY() : 0;
 }
 
 /**
@@ -74,8 +75,8 @@ export function reactToTriggers(
     if (!mood) mood = "happy";
     if (fresh(l)) {
       state.triggerDay[l.name] = world.day;
-      state.relationship = Math.min(100, state.relationship + LOVE_MENTION_TRUST);
-      state.affection = Math.min(100, state.affection + LOVE_MENTION_TRUST);
+      state.relationship = Math.min(100, state.relationship + LOVE_MENTION_TRUST());
+      state.affection = Math.min(100, state.affection + LOVE_MENTION_TRUST());
       note(world.player, { id: `love:${persona.id}:${l.name}`, day: world.day, npc: persona.id, kind: "love", text: `${persona.name} loves ${l.name}.` });
     }
   }
@@ -85,12 +86,12 @@ export function reactToTriggers(
 // ---- Gifts ----
 
 /** Copper of value per point of trust a gift buys. */
-export const COPPER_PER_TRUST = 25;
+export const COPPER_PER_TRUST = knob("npc.copper_per_trust", 25, [0, 100], "---- Gifts ---- Copper of value per point of trust a gift buys.", { int: true });
 /** Most trust one ordinary gift can buy. */
-export const MAX_GIFT_TRUST = 10;
+export const MAX_GIFT_TRUST = knob("npc.max_gift_trust", 10, [0, 40], "Most trust one ordinary gift can buy.", { int: true });
 /** A loved gift is worth this many times its value in trust, and at least LOVED_GIFT_MIN. */
-export const LOVED_GIFT_FACTOR = 3;
-export const LOVED_GIFT_MIN = 8;
+export const LOVED_GIFT_FACTOR = knob("npc.loved_gift_factor", 3, [0, 12], "A loved gift is worth this many times its value in trust, and at least LOVED_GIFT_MIN.", { int: true });
+export const LOVED_GIFT_MIN = knob("npc.loved_gift_min", 8, [0, 32], "LOVED_GIFT_MIN in npc/triggers.ts", { int: true });
 
 /** The love a gift item matches, if any. */
 export function lovedItem(persona: NpcPersona, item: string): Trigger | undefined {
@@ -104,8 +105,8 @@ export function lovedItem(persona: NpcPersona, item: string): Trigger | undefine
  */
 export function giftTrust(persona: NpcPersona, state: NpcState, gift: { item?: string; money?: number }, day: number): number {
   const value = gift.item ? (itemValue(gift.item) ?? 0) : (gift.money ?? 0);
-  const base = Math.max(1, Math.round(value / COPPER_PER_TRUST));
+  const base = Math.max(1, Math.round(value / COPPER_PER_TRUST()));
   const loved = gift.item ? lovedItem(persona, gift.item) : undefined;
-  const trust = loved ? Math.max(LOVED_GIFT_MIN, base * LOVED_GIFT_FACTOR) : Math.min(MAX_GIFT_TRUST, base);
+  const trust = loved ? Math.max(LOVED_GIFT_MIN(), base * LOVED_GIFT_FACTOR()) : Math.min(MAX_GIFT_TRUST(), base);
   return state.lastGiftReceivedDay === day ? Math.ceil(trust / 2) : trust;
 }

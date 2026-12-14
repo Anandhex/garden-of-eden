@@ -345,7 +345,7 @@ describe("N54 Part D: clever ones, dragon-slayers, and the player among the peop
     const fig = realm.figures[row.figure!]!;
     expect(fig.id).toBe(`fig-r-${id}`);
     expect(fig.species).toBe("goblin");
-    expect(fig.renown).toBeGreaterThanOrEqual(TALKER_RENOWN);
+    expect(fig.renown).toBeGreaterThanOrEqual(TALKER_RENOWN());
     expect(cleverRises(ctx, id!, 500)).toBeNull();
     const persona = personaFor(fig, loadTemplates(), 500, seededRng(1), [])!;
     expect(persona).not.toBeNull();
@@ -391,7 +391,7 @@ describe("N54 Part D: clever ones, dragon-slayers, and the player among the peop
     expect(peopleReputeOf(p).goblin).toBeLessThan(0);
     expect(peopleReputeOf(p).dwarf).toBeGreaterThan(0);
     for (let i = 0; i < 30; i++) befriendPeople(p, "lizardfolk");
-    expect(peopleReputeOf(p).lizardfolk).toBe(BEFRIEND_CAP);
+    expect(peopleReputeOf(p).lizardfolk).toBe(BEFRIEND_CAP());
   });
 });
 

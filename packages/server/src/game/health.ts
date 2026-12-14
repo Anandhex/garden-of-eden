@@ -4,6 +4,7 @@ import { skillLevel } from "../npc/skills.js";
 import type { QuestDef } from "../npc/types.js";
 import type { Rng } from "./dice.js";
 import { isCold } from "./weather.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Lasting injuries and illness (N8.1): harm that lasts days and changes what someone
@@ -96,9 +97,9 @@ export interface Sufferer {
 /** Daily chance of falling ill: higher in the cold. */
 export const ILLNESS_CHANCE = { warm: 0.01, cold: 0.04 } as const;
 /** Chance a blow that takes a quarter of max HP (or drops someone below a quarter) leaves an injury. */
-export const FIGHT_INJURY_CHANCE = 0.3;
+export const FIGHT_INJURY_CHANCE = knob("health.fight_injury_chance", 0.3, [0, 1], "Chance a blow that takes a quarter of max HP (or drops someone below a quarter) leaves an injury.");
 /** Chance a smith burns their hand in a working hour. */
-export const FORGE_ACCIDENT_CHANCE = 0.003;
+export const FORGE_ACCIDENT_CHANCE = knob("health.forge_accident_chance", 0.003, [0, 1], "Chance a smith burns their hand in a working hour.");
 
 export function injure(who: Sufferer, id: InjuryId, day: number): boolean {
   const list = (who.injuries ??= []);
@@ -182,7 +183,7 @@ export function cure(who: Sufferer, id: string): boolean {
 /** A hit landed: maybe a lasting injury. `share` is damage over max HP; `left` HP left over max. */
 export function maybeInjure(who: Sufferer, share: number, left: number, day: number, rng: Rng): InjuryId | null {
   if (share < 0.25 && left > 0.25) return null;
-  if (rng() >= FIGHT_INJURY_CHANCE) return null;
+  if (rng() >= FIGHT_INJURY_CHANCE()) return null;
   const pick: InjuryId[] = ["deep_cut", "bruised_ribs", "sprained_ankle", "broken_arm"];
   const id = pick[Math.floor(rng() * pick.length)]!;
   return injure(who, id, day) ? id : null;

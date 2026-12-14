@@ -6,9 +6,10 @@ import { recordLifeEvent } from "../people/events.js";
 import type { LifeCtx } from "../people/step.js";
 import { tally } from "../realm/log.js";
 import { unrestState } from "./memory.js";
+import { knob } from "../../catalog/tuning.js";
 
 /** The share of a place's serfs a manumission frees (by lot: the same ones whenever the place's day is worked out). */
-export const FREED_SHARE = 0.3;
+export const FREED_SHARE = knob("unrest.freed_share", 0.3, [0, 1], "The share of a place's serfs a manumission frees (by lot: the same ones whenever the place's day is worked out).");
 
 /**
  * Freed serfs (N58, a concession): when a crown with serfs gives way to unrest it frees a share of them (unrest/memory.ts sets the day).
@@ -28,7 +29,7 @@ export function freeSerfsSiteDay(ctx: LifeCtx, site: string, day: number): strin
   for (const r of (store.people.loadSite(site, "full") as PersonRow[]).sort((a, b) => a.id.localeCompare(b.id))) {
     // A revolution's council of the free (N77) frees the serfs and the slaves of the place, all of them; a crown's manumission a share of the serfs.
     const all = !!st!.manumitAll?.[k!];
-    if (all ? (r.cls !== "serf" && r.cls !== "slave") || r.death !== null : r.cls !== "serf" || r.death !== null || unitFor(realm.seed, "manumit", r.id, granted) >= FREED_SHARE) continue;
+    if (all ? (r.cls !== "serf" && r.cls !== "slave") || r.death !== null : r.cls !== "serf" || r.death !== null || unitFor(realm.seed, "manumit", r.id, granted) >= FREED_SHARE()) continue;
     store.people.update(r.id, { cls: "commoner" });
     if (s.leader && config.chatter) settleAll(store, r.id, s.leader, day);
     recordLifeEvent(realm, store, { kind: "manumission", actor: r.id, site, day, key: `${r.id}:freed:${granted}`, details: `${r.name} was freed from serfdom by the crown's grant`, importance: 3 });

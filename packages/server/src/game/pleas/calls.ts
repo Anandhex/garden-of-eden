@@ -136,7 +136,7 @@ export function callToArms(realm: Realm, store: WorldStore, p: Plea, lord: Figur
     .map((x) => x.s);
   const term = CALLS.march + CALLS.homeDays;
   const payer = `s:${seat.id}`;
-  const each = HAND_WAGE * term;
+  const each = HAND_WAGE() * term;
   const affords = Math.floor(balanceOf(realm, payer) / (each * CALLS.canPay));
   const want = Math.min(affords, Math.max(CALLS.minBand, pack.count + 2), CALLS.perPlace * near.length);
   if (want < 2 || near.length === 0) return null;

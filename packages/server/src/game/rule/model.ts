@@ -6,6 +6,7 @@ import { unitFor } from "../dice.js";
 import type { Figure, Kingdom, Realm, Rule, RuleForm } from "../realm/types.js";
 import { FRANCHISES, RULE_FORMS } from "../realm/types.js";
 import { config } from "../../config.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * How a kingdom is ruled (N75, plans/n75-who-rules-and-how.md decisions 1, 2 and 4). `Kingdom.rule` names the form (a hereditary crown, an
@@ -247,7 +248,7 @@ export const houseNameOf = (f: Figure): string => f.name.split(" ").at(-1) ?? f.
 export const styleOf = (form: RuleForm): string | undefined => formData().style[form];
 
 /** Reigns kept (the newest), for the bounds and the admin. */
-const REIGNS_KEPT = 600;
+const REIGNS_KEPT = knob("rule.reigns_kept", 600, [0, 2400], "Reigns kept (the newest), for the bounds and the admin.", { int: true });
 
 /**
  * Note that `f` now holds the throne of `k`, and how: the old reign is closed, the new one opened, and the head's style and house set. Their
@@ -263,7 +264,7 @@ export function noteReign(realm: Realm, k: Kingdom, f: Figure, how: string, day:
   if (open && open.who !== f.id) open.to = day;
   if (!open || open.who !== f.id) {
     rs.reigns.push({ k: k.id, who: f.id, how, from: day });
-    if (rs.reigns.length > REIGNS_KEPT) rs.reigns.splice(0, rs.reigns.length - REIGNS_KEPT);
+    if (rs.reigns.length > REIGNS_KEPT()) rs.reigns.splice(0, rs.reigns.length - REIGNS_KEPT());
   }
   // A new head is not yet crowned or refused (N76: the church answers on its own day).
   if (rule.head !== f.id) delete rule.crowned;

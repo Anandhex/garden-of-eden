@@ -12,6 +12,7 @@ import { packsNear } from "../realm/packIndex.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { propose, type InventKind } from "./gate.js";
 import { blight } from "./creatures.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The director invents (N95 step 4). Once a week for each place (on its own weekday, after it has been worked out to yesterday), the week's
@@ -27,9 +28,9 @@ import { blight } from "./creatures.js";
  */
 
 /** Days before a place is given the same kind again. */
-export const REFELT_DAYS = 28;
+export const REFELT_DAYS = knob("invent.refelt_days", 28, [0, 112], "The director invents (N95 step 4). Once a week for each place (on its own weekday, after it has been worked out to yesterday), the week's news there is read against a book of **recipes**: a plague, beasts savaging the flocks, raiders, a...", { int: true });
 /** News this important or more counts. */
-export const NEWS_FLOOR = 3;
+export const NEWS_FLOOR = knob("invent.news_floor", 3, [0, 12], "News this important or more counts.", { int: true });
 
 export interface Made {
   kind: InventKind;
@@ -232,7 +233,7 @@ export interface InventDayOptions {
 function weekNews(realm: Realm, day: number): Map<string, Realm["news"]> {
   const out = new Map<string, Realm["news"]>();
   for (const n of realm.news) {
-    if (!n.at || n.day <= day - 7 || n.day > day || n.importance < NEWS_FLOOR) continue;
+    if (!n.at || n.day <= day - 7 || n.day > day || n.importance < NEWS_FLOOR()) continue;
     if (!dueToday(n.at, day)) continue;
     (out.get(n.at) ?? out.set(n.at, []).get(n.at)!).push(n);
   }
@@ -257,7 +258,7 @@ export function inventDay(realm: Realm, day: number, opts: InventDayOptions = {}
       if ((realm.cooldowns[key] ?? 0) > day) continue;
       if (!known(m) && !invent(realm, s, m, mine, day)) continue;
       spread(realm, store, s, m, day);
-      realm.cooldowns[key] = day + REFELT_DAYS;
+      realm.cooldowns[key] = day + REFELT_DAYS();
     }
     // New kinds of creature (step 5): a pack by a deep, evil dungeon may change.
     blight(realm, store, s, day);

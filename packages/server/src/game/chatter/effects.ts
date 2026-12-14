@@ -1,5 +1,6 @@
 import type { EventKind } from "../events.js";
 import type { Axes, InteractionKind } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What each kind of exchange does (N37). `target` changes the target's view of the actor, `actor` the actor's view of the target
@@ -35,4 +36,4 @@ export const EFFECTS: Record<InteractionKind, Effect> = {
 };
 
 /** How much of the target's grievance against the actor an apology takes away. */
-export const AMENDS_SHARE = 0.7;
+export const AMENDS_SHARE = knob("chatter.amends_share", 0.7, [0, 1], "How much of the target's grievance against the actor an apology takes away.");

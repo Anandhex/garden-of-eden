@@ -7,6 +7,7 @@ import { figurePower } from "../realm/figures.js";
 import { gangSide } from "../realm/military.js";
 import type { Realm } from "../realm/types.js";
 import { gangMembers } from "../realm/who.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player taken (N26J step 3, decisions 5 and 6; a cut of N49's setbacks). When bandits beat the player, one chooser
@@ -40,9 +41,9 @@ export interface Chapter {
 }
 
 /** Days of labour before the chief lets a useful captive go. */
-export const LABOUR_DAYS = 6;
+export const LABOUR_DAYS = knob("law.labour_days", 6, [0, 24], "Days of labour before the chief lets a useful captive go.", { int: true });
 /** Days before a hero of their home place may come for them. */
-export const RESCUE_AFTER = 4;
+export const RESCUE_AFTER = knob("law.rescue_after", 4, [0, 16], "Days before a hero of their home place may come for them.", { int: true });
 
 /** The ransom asked for the player: more for the renowned. */
 export const ransomOf = (p: PlayerState): number => 100 + 10 * (p.renown ?? 0);
@@ -135,8 +136,8 @@ export function captiveAct(realm: Realm, p: PlayerState, op: Exit | "bribe", day
     }
     case "labour": {
       c.worked += 1;
-      if (c.worked >= LABOUR_DAYS) return free("worked off", ["The chief says you've earned your keep and sends you off with a kick."]);
-      return { ok: true, lines: [`A day of digging the palisade and hauling water (${c.worked} of ${LABOUR_DAYS}).`], free: false };
+      if (c.worked >= LABOUR_DAYS()) return free("worked off", ["The chief says you've earned your keep and sends you off with a kick."]);
+      return { ok: true, lines: [`A day of digging the palisade and hauling water (${c.worked} of ${LABOUR_DAYS()}).`], free: false };
     }
     case "join": {
       if (!g) return { ok: false, lines: ["There's nobody to join."], free: false };
@@ -151,7 +152,7 @@ export function captiveAct(realm: Realm, p: PlayerState, op: Exit | "bribe", day
 /** Each day held: a hero of the player's home place may come for them (a real figure, a real fight). */
 export function captiveDay(realm: Realm, p: PlayerState, day: number, rng: Rng): string[] {
   const c = p.chapter;
-  if (!c || c.kind !== "captive" || day - c.since < RESCUE_AFTER) return [];
+  if (!c || c.kind !== "captive" || day - c.since < RESCUE_AFTER()) return [];
   const hero = Object.values(realm.figures).filter((f) => f.alive && !f.talks && f.home === c.home && (f.role === "adventurer" || f.role === "captain" || f.role === "hunter")).sort((a, b) => b.renown - a.renown || (a.id < b.id ? -1 : 1))[0];
   if (!hero || rng() >= 0.25) return [];
   const g = realm.factions[c.holder];

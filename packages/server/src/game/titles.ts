@@ -2,6 +2,7 @@ import type { Attributes } from "../npc/stats.js";
 import type { PlayerState } from "../npc/types.js";
 import type { ItemTier } from "./items.js";
 import { QUEST_TIERS, rankForLevel } from "./levels.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Titles: names earned by deeds, never given by the model. Code awards them
@@ -54,11 +55,11 @@ export const TITLES = {
 export type TitleId = keyof typeof TITLES;
 
 /** Fights won before a being is a Veteran. */
-export const VETERAN_WINS = 5;
+export const VETERAN_WINS = knob("titles.veteran_wins", 5, [0, 20], "Fights won before a being is a Veteran.", { int: true });
 /** Quests finished before someone is Reliable. */
-export const RELIABLE_QUESTS = 5;
+export const RELIABLE_QUESTS = knob("titles.reliable_quests", 5, [0, 20], "Quests finished before someone is Reliable.", { int: true });
 /** Share of max HP at or below which a win counts as cheating death. */
-export const NEAR_DEATH_SHARE = 0.15;
+export const NEAR_DEATH_SHARE = knob("titles.near_death_share", 0.15, [0, 1], "Share of max HP at or below which a win counts as cheating death.");
 
 /** The title for reaching a rank, if it has one. */
 export function rankTitle(tier: ItemTier): TitleId | null {
@@ -97,16 +98,16 @@ export function playerWonFight(player: PlayerState, opponentRank: ItemTier, day:
   player.fightsWon = (player.fightsWon ?? 0) + 1;
   const gap = QUEST_TIERS.indexOf(opponentRank) - QUEST_TIERS.indexOf(rankForLevel(player.level));
   const earned = [
-    player.fightsWon >= VETERAN_WINS ? awardPlayerTitle(player, "veteran", day) : null,
+    player.fightsWon >= VETERAN_WINS() ? awardPlayerTitle(player, "veteran", day) : null,
     gap >= 2 ? awardPlayerTitle(player, "giant_slayer", day) : null,
-    player.hp > 0 && player.hp <= player.maxHp * NEAR_DEATH_SHARE ? awardPlayerTitle(player, "death_cheater", day) : null,
+    player.hp > 0 && player.hp <= player.maxHp * NEAR_DEATH_SHARE() ? awardPlayerTitle(player, "death_cheater", day) : null,
   ];
   return earned.filter((l): l is string => l !== null);
 }
 
 /** After quests are handed in or levels gained: Reliable, and the high-rank titles. */
 export function playerProgressTitles(player: PlayerState, day: number): string[] {
-  const earned = [player.quests.completed.length >= RELIABLE_QUESTS ? awardPlayerTitle(player, "reliable", day) : null];
+  const earned = [player.quests.completed.length >= RELIABLE_QUESTS() ? awardPlayerTitle(player, "reliable", day) : null];
   const rank = QUEST_TIERS.indexOf(rankForLevel(player.level));
   for (const tier of QUEST_TIERS.slice(0, rank + 1)) {
     const id = rankTitle(tier);

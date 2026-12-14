@@ -8,6 +8,7 @@ import { cellsNear } from "./bands.js";
 import { homeCell, type Cell } from "./cells.js";
 import { cellsOfRegion } from "./herds.js";
 import { note, peekWild, type WildState } from "./state.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Deposits and soil (N79 decisions 16–18): what the land holds under it, cell by cell, and the dirt of the fields.
@@ -209,17 +210,17 @@ export const forgetKnown = (st: WildState): void => {
 };
 
 /** Building with stone and clay from the place's own land costs as usual; with neither, they are bought in (up to a sixth more). */
-export const MATERIALS_BOUGHT = 1.15;
+export const MATERIALS_BOUGHT = knob("wild.materials_bought", 1.15, [0, 4.6], "Building with stone and clay from the place's own land costs as usual; with neither, they are bought in (up to a sixth more).");
 const BUILD_KINDS: readonly DepositKind[] = ["stone", "clay"];
 export function materialCost(realm: Realm, site: string): number {
   if (!config.society.wild) return 1;
   const st = peekWild(realm);
   if (!st || landStateOf(st).made === undefined) return 1;
-  return knownIn(st, site, BUILD_KINDS).length > 0 ? 1 : MATERIALS_BOUGHT;
+  return knownIn(st, site, BUILD_KINDS).length > 0 ? 1 : MATERIALS_BOUGHT();
 }
 
 /** Copper of building that a load of stone or clay goes into. */
-export const COPPER_A_LOAD = 25;
+export const COPPER_A_LOAD = knob("wild.copper_a_load", 25, [0, 100], "Copper of building that a load of stone or clay goes into.", { int: true });
 
 /** A place builds: the stone (in the hills) or clay (elsewhere) is dug from its own deposits, by the load. Returns loads dug. */
 export function digForBuilding(realm: Realm, s: Settlement, cost: number, what: string, day: number): number {
@@ -227,7 +228,7 @@ export function digForBuilding(realm: Realm, s: Settlement, cost: number, what: 
   const st = peekWild(realm);
   if (!st || landStateOf(st).made === undefined) return 0;
   const order: DepositKind[] = s.terrain === "hills" || s.terrain === "coast" ? ["stone", "clay"] : ["clay", "stone"];
-  let want = Math.max(1, Math.round(cost / COPPER_A_LOAD));
+  let want = Math.max(1, Math.round(cost / COPPER_A_LOAD()));
   let dug = 0;
   for (const k of order) {
     for (const d of knownIn(st, s.id, [k])) {
@@ -262,7 +263,7 @@ const SOIL_START: Record<Terrain, number> = { valley: 0.85, plains: 0.75, forest
 /** What a harvest of each crop takes from the soil (beans give back). */
 const SOIL_DRAW: Record<string, number> = { wheat: 0.06, rye: 0.04, barley: 0.05, oats: 0.04, beans: -0.03, turnips: 0.03, cabbages: 0.04, flax: 0.06, hay: 0.01, fruit: 0.01 };
 /** What a year of fallow, stubble grazing and the beasts' muck gives back. */
-export const SOIL_REST = 0.05;
+export const SOIL_REST = knob("wild.soil_rest", 0.05, [0, 1], "What a year of fallow, stubble grazing and the beasts' muck gives back.");
 
 /** A field's fertility now. */
 export function soilOf(realm: Realm, s: Settlement, plot: string): number {
@@ -292,6 +293,6 @@ export function restSoil(realm: Realm, st: WildState): void {
     const site = plot.split(":")[1] ?? "";
     const s = realm.settlements[site];
     const top = Math.min(1, (s ? (SOIL_START[s.terrain] ?? 0.7) : 0.7) + 0.1);
-    ls.soil[plot] = Math.round(Math.min(top, v + SOIL_REST) * 100) / 100;
+    ls.soil[plot] = Math.round(Math.min(top, v + SOIL_REST()) * 100) / 100;
   }
 }

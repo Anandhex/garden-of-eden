@@ -7,6 +7,7 @@ import { playerHasRoom } from "./gear.js";
 import { ITEM_TIERS, ITEMS, itemKey, itemLabel } from "./items.js";
 import { recordCraft, recordGather } from "./quests.js";
 import type { PlaceId } from "./schedule.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The player's own work (N9): gathering where things grow (/forage) and making
@@ -39,7 +40,7 @@ export const FINDS: Partial<Record<PlaceId, Find[]>> = {
 };
 
 /** Hours one go at gathering takes. */
-export const FORAGE_HOURS = 1;
+export const FORAGE_HOURS = knob("gathering.forage_hours", 1, [0, 5], "Hours one go at gathering takes.", { int: true });
 
 export interface WorkResult {
   ok: boolean;
@@ -71,7 +72,7 @@ export function forage(player: PlayerState, rng: Rng, day = 0): WorkResult {
     notes.push(...recordGather(player, f.item, place));
     got.push(itemLabel(key));
   }
-  return { ok: true, hours: FORAGE_HOURS, notes, message: got.length > 0 ? `You gather: ${got.join(", ")}.` : "You search for an hour and find nothing." };
+  return { ok: true, hours: FORAGE_HOURS(), notes, message: got.length > 0 ? `You gather: ${got.join(", ")}.` : "You search for an hour and find nothing." };
 }
 
 /** Where each craft needs to be done: a smith's work needs the forge, brewing and cooking the inn's kitchen. */

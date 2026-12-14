@@ -1,5 +1,6 @@
 import type { Traits } from "./traits.js";
 import type { NpcMemory, NpcState } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Memory (N5): facts an NPC witnessed, written by code. Each has an importance
@@ -10,16 +11,16 @@ import type { NpcMemory, NpcState } from "./types.js";
  */
 
 /** Memories shown to the model each turn (design rule 3). */
-export const RECALL_LINES = 3;
+export const RECALL_LINES = knob("npc.recall_lines", 3, [0, 12], "Memory (N5): facts an NPC witnessed, written by code. Each has an importance (1-10) that fades with time; bad memories fade at the NPC's forgiveness, so a grudge-holder keeps an insult for longer. The few that weigh most right now go...", { int: true });
 /** Below this weight a memory no longer comes to mind. */
-export const RECALL_THRESHOLD = 1;
+export const RECALL_THRESHOLD = knob("npc.recall_threshold", 1, [0, 5], "Below this weight a memory no longer comes to mind.", { int: true });
 /** Importance given to memories from before importance existed. */
 const DEFAULT_IMPORTANCE = 5;
 /** Most memories kept per NPC; the weakest go first. */
-export const MAX_MEMORIES = 40;
+export const MAX_MEMORIES = knob("npc.max_memories", 40, [0, 160], "Most memories kept per NPC; the weakest go first.", { int: true });
 
 /** Days for a good or neutral memory to fade to half. */
-const GOOD_HALF_LIFE = 10;
+const GOOD_HALF_LIFE = knob("npc.good_half_life", 10, [0, 40], "Days for a good or neutral memory to fade to half.", { int: true });
 
 /** Days for a bad memory to fade to half: 3 for the most forgiving, 12 for the most grudge-holding. */
 export function badHalfLife(t: Pick<Traits, "forgiveness">): number {
@@ -30,7 +31,7 @@ export function badHalfLife(t: Pick<Traits, "forgiveness">): number {
 export function memoryWeight(memory: NpcMemory, today: number, traits: Pick<Traits, "forgiveness">): number {
   const importance = memory.importance ?? DEFAULT_IMPORTANCE;
   const age = Math.max(0, today - memory.day);
-  const halfLife = (memory.valence ?? 0) < 0 ? badHalfLife(traits) : GOOD_HALF_LIFE;
+  const halfLife = (memory.valence ?? 0) < 0 ? badHalfLife(traits) : GOOD_HALF_LIFE();
   return importance * 0.5 ** (age / halfLife);
 }
 
@@ -42,7 +43,7 @@ export function remember(state: NpcState, memory: NpcMemory, traits?: Pick<Trait
   const at = state.memories.findIndex((m) => m.id === memory.id);
   if (at >= 0) state.memories.splice(at, 1);
   state.memories.push(memory);
-  if (state.memories.length > MAX_MEMORIES) {
+  if (state.memories.length > MAX_MEMORIES()) {
     const t = traits ?? { forgiveness: 0.5 };
     let weakest = 0;
     for (let i = 1; i < state.memories.length; i++) {
@@ -72,10 +73,10 @@ export function describeMemory(memory: NpcMemory, today: number): string {
 }
 
 /** The memories that come to mind today, strongest first. */
-export function recall(state: NpcState, today: number, traits: Pick<Traits, "forgiveness">, max = RECALL_LINES): NpcMemory[] {
+export function recall(state: NpcState, today: number, traits: Pick<Traits, "forgiveness">, max = RECALL_LINES()): NpcMemory[] {
   return state.memories
     .map((m, i) => ({ m, i, w: memoryWeight(m, today, traits) }))
-    .filter((x) => x.w >= RECALL_THRESHOLD)
+    .filter((x) => x.w >= RECALL_THRESHOLD())
     // Strongest first; between equals, the newer one.
     .sort((a, b) => b.w - a.w || b.i - a.i)
     .slice(0, max)

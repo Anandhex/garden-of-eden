@@ -55,7 +55,7 @@ describe("N55: officers' commands", () => {
     const day = Array.from({ length: 200 }, (_, i) => 20 + i).find((d) => seasonOf(d) !== "winter" && seasonOf(d + 1) !== "winter")!;
     campaignDay(realm, day, () => field);
     expect(c.order?.kind).toBe("press");
-    expect(c.pos.x - before).toBeGreaterThan(PACE * 1.2);
+    expect(c.pos.x - before).toBeGreaterThan(PACE() * 1.2);
     expect(c.supply).toBe(10.5);
     expect(realm.news.some((n) => n.kind === "war" && n.text.includes("Officer o1 orders") && n.text.includes("press on"))).toBe(true);
     // The same order stands for the week, then is thought over again.
@@ -99,7 +99,7 @@ describe("N55: officers' commands", () => {
       c.morale = 15;
       campaignDay(realm, 70 + i * 8, () => field);
     }
-    expect(c.retreats).toBeLessThanOrEqual(RETREATS_MAX);
+    expect(c.retreats).toBeLessThanOrEqual(RETREATS_MAX());
   });
 
   it("an army running out of food is ordered to forage", () => {
@@ -168,7 +168,7 @@ describe("N59: a liberation group takes a settlement", () => {
     const others = Object.values(realm.settlements)
       .filter((s) => s.id !== village.id && !s.way)
       .flatMap((s) => (store.people.loadSite(s.id, "full") as PersonRow[]).filter((r) => r.death === null && r.job !== "child"))
-      .slice(0, TAKE_MEMBERS + 4)
+      .slice(0, TAKE_MEMBERS() + 4)
       .map((r) => r.id);
     g.data.members = [g.data.leader, ...others];
     g.data.raids.push({ day: 9, at: village.id, won: true, freed: [] }, { day: 12, at: village.id, won: true, freed: [] });

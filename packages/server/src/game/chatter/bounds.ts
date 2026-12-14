@@ -68,6 +68,6 @@ export function checkChatterBounds(realm: Realm, store: Pick<WorldStore, "social
   out.push({ name: "revenge-bounded", ok: over === 0, detail: over === 0 ? `most revenge in one place this season: ${Math.max(0, ...bySite.values())}` : `over the cap in ${over} places, e.g. ${worst}` });
 
   const most = store.social.mostRels();
-  out.push({ name: "relationships-bounded", ok: most <= MAX_RELS, detail: `most views held by one person: ${most} (cap ${MAX_RELS}); ${store.social.relTotal()} rows` });
+  out.push({ name: "relationships-bounded", ok: most <= MAX_RELS(), detail: `most views held by one person: ${most} (cap ${MAX_RELS()}); ${store.social.relTotal()} rows` });
   return out;
 }

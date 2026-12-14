@@ -107,7 +107,7 @@ export function departHouseholds(ctx: LifeCtx, from: Settlement, to: Settlement,
   const ordered = homes.map((h) => ({ h, k: rng() - (wantsOut(h) ? 0.6 : 0) })).sort((a, b) => a.k - b.k || (a.h.key < b.h.key ? -1 : 1)).map((x) => x.h);
   const data = roadDataOf(realm);
   const way = shortest(data, from.id, to.id);
-  const kind = opts.everyone || from.food < FAMINE ? "refugees" : "migrants";
+  const kind = opts.everyone || from.food < FAMINE() ? "refugees" : "migrants";
   let moved = 0;
   for (const h of ordered) {
     if (!opts.everyone && moved >= count) break;
@@ -221,8 +221,8 @@ function leaveLapsed(ctx: LifeCtx, s: Settlement, to: Settlement, rng: Rng, day:
   const l = s.lapsed;
   if (l && l.squatters === undefined) {
     l.squatters = [];
-    const old = householdsOf(rows, day, true).filter((h) => h.members.length <= SQUAT_MOST && h.members.some((m) => ageFrom(m.born_day, day) >= 45));
-    if (!s.fallen && old.length > 0 && rng() < SQUAT_CHANCE) {
+    const old = householdsOf(rows, day, true).filter((h) => h.members.length <= SQUAT_MOST() && h.members.some((m) => ageFrom(m.born_day, day) >= 45));
+    if (!s.fallen && old.length > 0 && rng() < SQUAT_CHANCE()) {
       const h = old[Math.floor(rng() * old.length)]!;
       l.squatters = h.members.map((m) => m.id);
       tally(ctx.realm, "squatters", h.members.length);
@@ -297,12 +297,12 @@ export function migrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string
       continue;
     }
     if (people.livingCount(s.id) < 10) continue;
-    const fleeing = s.food < FAMINE || (s.lastRaided !== undefined && day - s.lastRaided <= 2);
+    const fleeing = s.food < FAMINE() || (s.lastRaided !== undefined && day - s.lastRaided <= 2);
     const packed = crowding(s) > LIVES.crowded;
     // A small place only empties out when it has to.
     if (!fleeing && !packed && s.population < 30) continue;
     const better = near.filter((n) => n.prosperity - s.prosperity > 15 && n.food > 30)[0];
-    const roomy = packed ? near.filter((n) => crowding(n) < crowding(s) * 0.8 && n.food > FAMINE)[0] : undefined;
+    const roomy = packed ? near.filter((n) => crowding(n) < crowding(s) * 0.8 && n.food > FAMINE())[0] : undefined;
     const to = better ?? roomy ?? (fleeing ? near[0] : undefined);
     if (!to) continue;
     let share = fleeing ? perDay(FLEEING_SHARE()) : better ? perDay(BETTER_SHARE()) * ((to.prosperity - s.prosperity) / 15) : 0;
@@ -323,11 +323,11 @@ export function migrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string
 }
 
 /** A place this empty has room: homes standing empty draw households from a more crowded neighbour. */
-export const ROOMY = 0.85;
+export const ROOMY = knob("people.roomy", 0.85, [0, 1], "A place this empty has room: homes standing empty draw households from a more crowded neighbour.");
 /** The neighbour must be at least this crowded to send anyone. */
-export const SENDS_AT = 1.05;
+export const SENDS_AT = knob("people.sends_at", 1.05, [0, 4.2], "The neighbour must be at least this crowded to send anyone.");
 /** Share of its empty homes' worth of people that a roomy place draws over a year (a day's part each day). */
-export const HOMESTEAD = 0.144;
+export const HOMESTEAD = knob("people.homestead", 0.144, [0, 1], "Share of its empty homes' worth of people that a roomy place draws over a year (a day's part each day).");
 
 /**
  * Settling the empty (N25): a village that has lost people still has its houses, and the next place along
@@ -340,15 +340,15 @@ function homestead(ctx: LifeCtx, day: number, live: ReadonlySet<string>, ensureC
   let total = 0;
   for (const to of sites) {
     if (to.abandoned || to.food < 35 || to.prosperity < 35) continue;
-    const gap = ROOMY - crowding(to);
+    const gap = ROOMY() - crowding(to);
     if (gap <= 0) continue;
     const from = neighbours(realm, to.id)
-      .filter((n) => live.has(n.id) && crowding(n) >= SENDS_AT && n.food > FAMINE && people.livingCount(n.id) > 40)
+      .filter((n) => live.has(n.id) && crowding(n) >= SENDS_AT() && n.food > FAMINE() && people.livingCount(n.id) > 40)
       .sort((a, b) => crowding(b) - crowding(a) || a.id.localeCompare(b.id))[0];
     if (!from) continue;
     const rng = streamFor(realm.seed, "settle", to.id, day);
     const capacity = (to.houses ?? 1) * PER_HOUSE[to.kind];
-    const want = roundBy(rng, perDay(HOMESTEAD) * capacity * (gap / ROOMY));
+    const want = roundBy(rng, perDay(HOMESTEAD()) * capacity * (gap / ROOMY()));
     if (want <= 0) continue;
     ensureCurrent(from.id, day - 1);
     ensureCurrent(to.id, day - 1);

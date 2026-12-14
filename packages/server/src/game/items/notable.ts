@@ -5,6 +5,7 @@ import { unitFor } from "../dice.js";
 import { learn } from "../gossip/knowledge.js";
 import { ITEM_TIERS, itemKey, notableIdOf, parseItem, type ItemTier } from "../items.js";
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Items with a history (N43). Most items stay plain stacks; a **notable** item is a stack of one with an id in its key
@@ -31,17 +32,17 @@ export interface HistoryEntry {
 }
 
 /** Fame at which an item earns a name, and a legend. */
-export const NAME_AT = 25;
+export const NAME_AT = knob("items.name_at", 25, [0, 100], "Fame at which an item earns a name, and a legend.", { int: true });
 export const LEGEND_AT = 55;
 /** History kept: the first, every deed, and the last twelve. */
-export const HISTORY_KEPT = 12;
+export const HISTORY_KEPT = knob("items.history_kept", 12, [0, 48], "History kept: the first, every deed, and the last twelve.", { int: true });
 
 export const notableRef = (id: string): string => `i:${id}`;
 export const historyOf = (r: Pick<NotableRow, "history">): HistoryEntry[] => JSON.parse(r.history) as HistoryEntry[];
 
 function keep(h: HistoryEntry[]): HistoryEntry[] {
-  if (h.length <= HISTORY_KEPT + 1) return h;
-  const last = new Set(h.slice(-HISTORY_KEPT));
+  if (h.length <= HISTORY_KEPT() + 1) return h;
+  const last = new Set(h.slice(-HISTORY_KEPT()));
   return h.filter((e, i) => i === 0 || last.has(e) || e.kind === "used" || e.kind === "named");
 }
 
@@ -121,7 +122,7 @@ export function itemDeed(realm: Realm, store: Pick<WorldStore, "notables">, id: 
   const fame = Math.min(100, r.fame + 4 + Math.max(0, d.renown) * 0.5);
   let row: NotableRow = { ...r, fame, history: JSON.stringify(keep(h)) };
   let named = false;
-  if (!row.name && fame >= NAME_AT) {
+  if (!row.name && fame >= NAME_AT()) {
     row = { ...row, name: templateName(row, d), named_by: "template" };
     const nh = historyOf(row);
     nh.push({ day: d.day, kind: "named", who: d.who, what: row.name! });

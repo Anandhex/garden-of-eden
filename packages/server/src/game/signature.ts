@@ -4,6 +4,7 @@ import { traitsOf } from "../npc/traits.js";
 import type { CraftJob, NpcPersona, NpcState } from "../npc/types.js";
 import { modifier, type Rng, rollDie } from "./dice.js";
 import { ITEM_TIERS, itemKey, itemLabel, parseItem } from "./items.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Signature moves (N6.1): one memorable, rule-based thing an NPC does reliably,
@@ -18,20 +19,20 @@ import { ITEM_TIERS, itemKey, itemLabel, parseItem } from "./items.js";
 export const SIGNATURE_TRIGGERS = ["good_work_day", "trusted_regular"] as const;
 export const SIGNATURE_EFFECTS = ["masterwork", "hidden_stock"] as const;
 
-export const GOOD_DAY_TARGET = 18;
+export const GOOD_DAY_TARGET = knob("signature.good_day_target", 18, [0, 72], "GOOD_DAY_TARGET in game/signature.ts", { int: true });
 /** Trust a trusted regular needs when the file doesn't say. */
-export const REGULAR_TRUST = 50;
+export const REGULAR_TRUST = knob("signature.regular_trust", 50, [0, 200], "Trust a trusted regular needs when the file doesn't say.", { int: true });
 
 /** Chance of a good work day for a luck score: P(d20 + modifier >= GOOD_DAY_TARGET). */
 export function goodDayChance(luck: number): number {
-  const need = GOOD_DAY_TARGET - modifier(luck);
+  const need = GOOD_DAY_TARGET() - modifier(luck);
   return Math.max(0, Math.min(20, 21 - need)) / 20;
 }
 
 /** Start of a working day: roll for a good day. Returns a log line if it is one. */
 export function rollWorkDay(persona: NpcPersona, state: NpcState, day: number, luck: number, rng: Rng): string | null {
   if (persona.signature?.trigger !== "good_work_day") return null;
-  if (rollDie(rng, 20) + modifier(luck) < GOOD_DAY_TARGET) return null;
+  if (rollDie(rng, 20) + modifier(luck) < GOOD_DAY_TARGET()) return null;
   state.goodDay = day;
   return `${persona.name} is having a good day at work.`;
 }
@@ -63,7 +64,7 @@ export function isHiddenStock(persona: NpcPersona, item: string): boolean {
 /** Does this NPC treat the player as a trusted regular (hidden stock comes out)? */
 export function isTrustedRegular(persona: NpcPersona, state: Pick<NpcState, "relationship" | "metBefore">): boolean {
   if (persona.signature?.trigger !== "trusted_regular") return false;
-  return state.metBefore && state.relationship >= (persona.signature.minTrust ?? REGULAR_TRUST);
+  return state.metBefore && state.relationship >= (persona.signature.minTrust ?? REGULAR_TRUST());
 }
 
 /** Is this item held back from this player right now? */

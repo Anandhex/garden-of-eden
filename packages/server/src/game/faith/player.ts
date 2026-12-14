@@ -9,6 +9,7 @@ import type { SavedWorld } from "../save.js";
 import { seasonDays } from "../weather.js";
 import { holyDay, serviceAt } from "./life.js";
 import { faithOf, peekFaith } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What the player does in a faith (N74, the player's side of the N38 faith actions): `pray` at the place's temple or shrine (any day, once
@@ -33,7 +34,7 @@ export interface PlayerFaith {
 type Done = { ok: boolean; lines: string[] };
 const no = (t: string): Done => ({ ok: false, lines: [t] });
 
-const GIFT = 1;
+const GIFT = knob("faith.gift", 1, [0, 5], "GIFT in game/faith/player.ts", { int: true });
 
 const standing = (realm: Realm): PlayerFaith => {
   const f = faithOf(realm);
@@ -81,7 +82,7 @@ export function playerAttend(h: FaithHost): Done {
   if (st.attended === at.day) return no("You have attended today's service already.");
   st.attended = at.day;
   const p = h.world.player;
-  const given = p.money >= GIFT ? transfer(at.realm, "player", `f:${at.faith}`, GIFT, `a copper at ${at.s.name}'s service`, p, at.day) : 0;
+  const given = p.money >= GIFT() ? transfer(at.realm, "player", `f:${at.faith}`, GIFT(), `a copper at ${at.s.name}'s service`, p, at.day) : 0;
   deepen(at.realm, at.faith, 0.03);
   const priest = priestOf(at.store, at.site);
   if (priest) adjustRel(at.store, priest.id, "player", { trust: 2, affection: 2 }, at.day);

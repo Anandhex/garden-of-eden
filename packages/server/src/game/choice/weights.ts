@@ -1,4 +1,5 @@
 import { seasonDays } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Every weight of the action menu, in one table (N38), so a balance pass changes numbers here and nowhere else. A score is a sum of
@@ -121,10 +122,10 @@ export const DAY_COOLDOWNS: Record<string, number> = {
 };
 
 /** Violent deeds a place may see in a day, and in the player's place per hour. */
-export const MAX_FIGHTS_PER_PLACE_PER_DAY = 2;
-export const MAX_FIGHTS_PER_HOUR = 1;
+export const MAX_FIGHTS_PER_PLACE_PER_DAY = knob("choice.max_fights_per_place_per_day", 2, [0, 8], "Violent deeds a place may see in a day, and in the player's place per hour.", { int: true });
+export const MAX_FIGHTS_PER_HOUR = knob("choice.max_fights_per_hour", 1, [0, 5], "MAX_FIGHTS_PER_HOUR in game/choice/weights.ts", { int: true });
 /** Picks of one non-habit action in a row after which a person stops (the loop guard). */
-export const MAX_RUN = 3;
+export const MAX_RUN = knob("choice.max_run", 3, [0, 12], "Picks of one non-habit action in a row after which a person stops (the loop guard).", { int: true });
 
 /** The softmax temperature from recklessness (0..1): a cautious person nearly always plays the top score, a reckless one often doesn't. */
 export const TEMPERATURE = { base: 0.05, spread: 0.5 } as const;

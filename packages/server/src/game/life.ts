@@ -4,6 +4,7 @@ import { minTier, type SpeciesDef } from "../world/species.js";
 import type { Rng } from "./dice.js";
 import { ITEM_TIERS, type ItemTier } from "./items.js";
 import { NEAR_DEATH_SHARE, rankTitle, type TitleId, TITLES, titleNames, VETERAN_WINS } from "./titles.js";
+import { knob } from "../catalog/tuning.js";
 
 export { NEAR_DEATH_SHARE };
 
@@ -79,7 +80,7 @@ export const STAGE_EFFECTS: Record<AgeStage, { attributes: Partial<Attributes>; 
 };
 
 /** XP everyone gains just for living through a day. */
-export const DAILY_XP = 2;
+export const DAILY_XP = knob("life.daily_xp", 2, [0, 8], "XP everyone gains just for living through a day.", { int: true });
 /** XP for common deeds. Code calls gainXp with these; the model never does. XP alone never raises a rank. */
 export const XP = {
   /** Per item tier step of the output, +1 (a [G] item gives 4, an [E] item 12). */
@@ -90,7 +91,7 @@ export const XP = {
   surviveFight: 10,
 } as const;
 /** Max HP gained per rank, as a share of authored max HP (at least 2). */
-export const TIER_HP_SHARE = 0.1;
+export const TIER_HP_SHARE = knob("life.tier_hp_share", 0.1, [0, 1], "Max HP gained per rank, as a share of authored max HP (at least 2).");
 
 /** XP needed to rise from `tier` to the next: 100 for G → F, 200 for F → E, ... */
 export function xpToNextTier(tier: Tier): number {
@@ -166,8 +167,8 @@ export function effectiveStats(base: NpcStats, life: Life): NpcStats {
 /** Rise one rank: more HP (and MP if they have any), and +1 to their two best attributes. */
 function rankUp(life: Life, base: NpcStats): void {
   life.tier = TIERS[tierIndex(life.tier) + 1]!;
-  life.growth.maxHp += Math.max(2, Math.round(base.maxHp * TIER_HP_SHARE));
-  if (base.maxMp > 0) life.growth.maxMp += Math.max(1, Math.round(base.maxMp * TIER_HP_SHARE));
+  life.growth.maxHp += Math.max(2, Math.round(base.maxHp * TIER_HP_SHARE()));
+  if (base.maxMp > 0) life.growth.maxMp += Math.max(1, Math.round(base.maxMp * TIER_HP_SHARE()));
   const current = (a: (typeof ATTRIBUTES)[number]) => base.attributes[a] + (life.growth.attributes[a] ?? 0);
   const best = ATTRIBUTES.filter((a) => current(a) < 20)
     .sort((a, b) => current(b) - current(a))
@@ -217,7 +218,7 @@ export function overcome(name: string, life: Life, ctx: LifeContext, challenge: 
   const gap = tierIndex(challenge.rank) - tierIndex(life.tier);
   if (challenge.kind === "fight") {
     life.fightsWon += 1;
-    if (life.fightsWon >= VETERAN_WINS && award(life, "veteran", day)) titles.push("veteran");
+    if (life.fightsWon >= VETERAN_WINS() && award(life, "veteran", day)) titles.push("veteran");
     if (gap >= 2 && award(life, "giant_slayer", day)) titles.push("giant_slayer");
     if (challenge.nearDeath && award(life, "death_cheater", day)) titles.push("death_cheater");
   }
@@ -267,7 +268,7 @@ export function liveDay(life: Life, ctx: LifeContext, day: number, rng: Rng): Da
   const stage = ageStage(ctx.species, age);
   const newStage = stage !== life.stage ? stage : null;
   life.stage = stage;
-  const ready = gainXp(life, ctx, DAILY_XP);
+  const ready = gainXp(life, ctx, DAILY_XP());
   const died = rng() < dailyDeathChance(ctx.species, age);
   return { age, newStage, ready, died };
 }

@@ -53,15 +53,20 @@ export class RealmStore {
     return n;
   }
 
-  /** The realm as written (null: none in this database). Its keyed parts are filled even when empty. */
+  /**
+   * The realm as written (null: none in this database). Its keyed parts are filled even when empty. Rows come back in the order they were
+   * first written (rowid): the realm's maps keep the order the game made them in, as they did in the save file, because the simulation walks
+   * them in that order (a replay on another machine must walk them alike).
+   */
   read(): Record<string, unknown> | null {
-    const rows = this.db.prepare("SELECT kind, id, data FROM realm_rows ORDER BY kind, id").all() as Array<{ kind: string; id: string; data: string }>;
+    const rows = this.db.prepare("SELECT kind, id, data FROM realm_rows ORDER BY rowid").all() as Array<{ kind: string; id: string; data: string }>;
     if (rows.length === 0) return null;
-    const out: Record<string, unknown> = Object.fromEntries(REALM_KEYED.map((k) => [k, {}]));
+    const out: Record<string, unknown> = {};
     for (const r of rows) {
       if (r.kind === REST) out[r.id] = JSON.parse(r.data);
-      else (out[r.kind] as Record<string, unknown>)[r.id] = JSON.parse(r.data);
+      else ((out[r.kind] ??= {}) as Record<string, unknown>)[r.id] = JSON.parse(r.data);
     }
+    for (const k of REALM_KEYED) out[k] ??= {};
     this.written = new Map(rows.map((r) => [`${r.kind}\u0000${r.id}`, r.data]));
     return out;
   }

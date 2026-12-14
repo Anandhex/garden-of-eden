@@ -7,6 +7,7 @@ import { sink } from "../realm/ledger.js";
 import { tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { ageOn } from "../realm/who.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Hired hands (N73 step 3). Work a guild or a trader needs but doesn't swear people for (carrying, hauling, guarding a caravan) is done
@@ -33,7 +34,7 @@ export interface HireData {
 const YEAR_DAYS = 48;
 
 /** Copper a hand earns a day. */
-export const HAND_WAGE = 2;
+export const HAND_WAGE = knob("roles.hand_wage", 2, [0, 8], "Copper a hand earns a day.", { int: true });
 
 /** Hands this employer took on before (their past hires, done), newest first. */
 export function pastHands(store: Pick<WorldStore, "records">, employer: string): string[] {
@@ -61,18 +62,18 @@ export function hire(realm: Realm, store: Pick<WorldStore, "records">, o: { empl
   let paidTo: number | undefined;
   const fac = o.inst?.startsWith("f:") ? realm.factions[o.inst.slice(2)] : undefined;
   const place = o.inst?.startsWith("s:") ? realm.settlements[o.inst.slice(2)] : undefined;
-  const owed = HAND_WAGE * taken.length * Math.max(1, o.days);
+  const owed = HAND_WAGE() * taken.length * Math.max(1, o.days);
   const payer = taken.length > 0 && ((fac && fac.dissolved === undefined) || place);
   if (payer && o.now) {
     const paid = sink(realm, o.inst! as `f:${string}`, owed, wagesWhy(taken.length), undefined, o.day);
-    if (paid < owed) paidTo = o.day + Math.floor(paid / (HAND_WAGE * taken.length));
+    if (paid < owed) paidTo = o.day + Math.floor(paid / (HAND_WAGE() * taken.length));
   } else if (payer) {
     // Hired in a place's own day: the wages are paid in the realm's next morning (`payHires`), in id order, so a place worked out later
     // (lazy) pays the same coin in the same order as one that ran daily.
     store.records.put<HirePay>({ id: `hirepay:${o.day}:${o.site}:${taken[0]!.id}`, kind: "hire-pay", site: o.site, a: null, b: o.employer.id, data: { inst: o.inst!, owed, hands: taken.map((r) => r.id) }, since: o.day, status: "open", ended: null });
   }
   for (const r of taken) {
-    store.records.put<HireData>({ id: `hire:${o.day}:${r.id}`, kind: "hire", site: o.site, a: r.id, b: o.employer.id, data: { role: o.role, inst: o.inst, wage: HAND_WAGE, until, why: o.why, employerName: o.employer.name, ...(paidTo !== undefined ? { paidTo } : {}) }, since: o.day, status: "open", ended: null });
+    store.records.put<HireData>({ id: `hire:${o.day}:${r.id}`, kind: "hire", site: o.site, a: r.id, b: o.employer.id, data: { role: o.role, inst: o.inst, wage: HAND_WAGE(), until, why: o.why, employerName: o.employer.name, ...(paidTo !== undefined ? { paidTo } : {}) }, since: o.day, status: "open", ended: null });
   }
   if (taken.length > 0) tally(realm, "hands_hired", taken.length);
   return taken;
@@ -101,7 +102,7 @@ export function payHires(realm: Realm, store: Pick<WorldStore, "records">, day: 
     const paid = sink(realm, p.data.inst as `f:${string}`, p.data.owed, wagesWhy(p.data.hands.length), undefined, day);
     n++;
     if (paid >= p.data.owed) continue;
-    const paidTo = p.since + Math.floor(paid / (HAND_WAGE * p.data.hands.length));
+    const paidTo = p.since + Math.floor(paid / (HAND_WAGE() * p.data.hands.length));
     for (const h of p.data.hands) if (store.records.has(`hire:${p.since}:${h}`)) store.records.patch<HireData>(`hire:${p.since}:${h}`, { data: { paidTo } });
   }
   return n;

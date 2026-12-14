@@ -17,6 +17,7 @@ import { denOf, guildAt, type DenData, type Rank } from "./guilds.js";
 import { squalorOf } from "../upkeep/model.js";
 import { beatNeeds, beatOf } from "../roles/watch.js";
 import { isLookout } from "../roles/thieves.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Crime at scale (N47 decisions 2, 4–6): a den's thefts in its place each day (a batch: how many from its members, the place's wealth, its
@@ -26,14 +27,14 @@ import { isLookout } from "../roles/thieves.js";
  * thefts pile up, the crown cracks down (a temporary `crackdown` law) and the watch arrests members.
  */
 /** How much of the watch's eye a lookout on the street leaves (N73 step 6). */
-export const LOOKOUT_COVER = 0.6;
+export const LOOKOUT_COVER = knob("thieves.lookout_cover", 0.6, [0, 1], "Crime at scale (N47 decisions 2, 4–6): a den's thefts in its place each day (a batch: how many from its members, the place's wealth, its guards and any crackdown), each a theft event against a real person (seen by the watch now and...");
 /** Thefts a member makes a year, before the watch. */
-export const THEFTS_A_YEAR = 4;
+export const THEFTS_A_YEAR = knob("thieves.thefts_a_year", 4, [0, 16], "Thefts a member makes a year, before the watch.", { int: true });
 /** A fence sells this share of what it's worth. */
-export const FENCE_SHARE = 0.4;
+export const FENCE_SHARE = knob("thieves.fence_share", 0.4, [0, 1], "A fence sells this share of what it's worth.");
 /** Thefts in a season that make a crown crack down, per thousand people. */
-export const CRACKDOWN_AT = 12;
-export const CRACKDOWN_DAYS = 12;
+export const CRACKDOWN_AT = knob("thieves.crackdown_at", 12, [0, 48], "Thefts in a season that make a crown crack down, per thousand people.", { int: true });
+export const CRACKDOWN_DAYS = knob("thieves.crackdown_days", 12, [0, 48], "CRACKDOWN_DAYS in game/thieves/crime.ts", { int: true });
 
 const rankOfRow = (r: Pick<PersonRow, "cls">) => CLASS_RANK[r.cls as SocialClass] ?? 2;
 
@@ -94,14 +95,14 @@ export function crimeDay(ctx: LifeCtx, site: string, day: number): { thefts: num
     const rank = den.data.ranks[m.id] ?? "footpad";
     if (rank === "fence") continue;
     if (isLookout(realm, m) && beatOf(m)) continue;
-    if (rng() >= perDay(THEFTS_A_YEAR) * (crack ? 0.5 : 1) * (1 + squalor)) continue;
+    if (rng() >= perDay(THEFTS_A_YEAR()) * (crack ? 0.5 : 1) * (1 + squalor)) continue;
     // A mark: the better off, more often.
     const v = victims[Math.floor(rng() * victims.length)]!;
     const take = Math.round((5 + 8 * rankOfRow(v)) * prosperity * (rank === "master thief" ? 2 : 1));
     const pick = streets.length ? streets[Math.floor(where() * streets.length)]! : null;
     const street = streets.find((x) => x.d.id === beatOf(m)) ?? pick;
     const kept = street ? onBeat(street.d.id) : guards;
-    const cover = (street ? (kept.length === 0 ? 0.35 : Math.min(1.5, 0.6 + kept.length / street.need)) : 1) * (street && lookouts.has(street.d.id) ? LOOKOUT_COVER : 1);
+    const cover = (street ? (kept.length === 0 ? 0.35 : Math.min(1.5, 0.6 + kept.length / street.need)) : 1) * (street && lookouts.has(street.d.id) ? LOOKOUT_COVER() : 1);
     const seen = rng() < Math.min(0.8, watch * cover);
     const pool = kept.length ? kept : guards;
     const guard = pool[Math.floor(rng() * Math.max(1, pool.length))];
@@ -120,7 +121,7 @@ export function crimeDay(ctx: LifeCtx, site: string, day: number): { thefts: num
   let coin = den.data.coin;
   let fenced = den.data.fenced;
   if (fence && stash >= 30 && day % 3 === 0) {
-    const got = Math.round(stash * FENCE_SHARE * (crack ? 0.7 : 1));
+    const got = Math.round(stash * FENCE_SHARE() * (crack ? 0.7 : 1));
     mint(realm, `f:${guild.id}`, got, `stolen goods fenced in ${realm.settlements[site]?.name}`, undefined, day);
     recordLifeEvent(realm, store, { kind: "fenced", actor: fence.id, site, day, key: `${den.id}:fence`, details: `${fence.name} sold ${stash} copper's worth of stolen goods for ${got}`, importance: 2, why: `the fence of ${guild.name}` });
     coin += got;
@@ -176,8 +177,8 @@ export function crackdownsDay(realm: Realm, store: LifeCtx["store"] | undefined,
   }
   for (const [k, c] of [...counts].sort((a, b) => a[0].localeCompare(b[0]))) {
     const per = (c.thefts / Math.max(1, c.pop)) * 1000;
-    if (per < CRACKDOWN_AT) continue;
-    const ch = setPolicy(realm, k, "crackdown", "on", day, `${c.thefts} thefts in its towns this season`, day + CRACKDOWN_DAYS);
+    if (per < CRACKDOWN_AT()) continue;
+    const ch = setPolicy(realm, k, "crackdown", "on", day, `${c.thefts} thefts in its towns this season`, day + CRACKDOWN_DAYS());
     if (ch) realm.stats.crackdowns = (realm.stats.crackdowns ?? 0) + 1;
   }
 }

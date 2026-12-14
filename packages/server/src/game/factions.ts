@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { catalogEntries, memoCatalog } from "../catalog/catalog.js";
 import type { NpcPersona, PlayerState } from "../npc/types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Factions (N7.3): groups with their own standing towards the player, by kind, from data files
@@ -123,14 +124,14 @@ export function memberDiscount(persona: Pick<NpcPersona, "id" | "faction">, play
 }
 
 /** Standing low enough that members are wary: a price markup and a cold line. */
-export const WARY_STANDING = -15;
+export const WARY_STANDING = knob("factions.wary_standing", -15, [-60, 0], "Standing low enough that members are wary: a price markup and a cold line.", { int: true });
 
 /** Percent markup a member of a faction the player has crossed charges them. */
 export function factionMarkup(persona: Pick<NpcPersona, "id" | "faction">, player: Pick<PlayerState, "standing">): number {
   const f = factionOf({ persona });
   if (!f) return 0;
   const s = standingWith(player, f.id);
-  return s <= WARY_STANDING ? Math.min(30, Math.round(-s / 2)) : 0;
+  return s <= WARY_STANDING() ? Math.min(30, Math.round(-s / 2)) : 0;
 }
 
 export interface JoinResult {
@@ -165,7 +166,7 @@ export function describeFactionView(persona: Pick<NpcPersona, "id" | "faction">,
   if (!f) return null;
   const s = standingWith(player, f.id);
   if (isMember(player, f.id)) return `${player.name} is ${rankWith(player, f)}, one of your own. Treat them as such.`;
-  if (s <= WARY_STANDING) return `As one of ${f.name}, you're wary of ${player.name}: to your lot they're ${rankWith(player, f)}.`;
+  if (s <= WARY_STANDING()) return `As one of ${f.name}, you're wary of ${player.name}: to your lot they're ${rankWith(player, f)}.`;
   if (s >= 20) return `As one of ${f.name}, you think well of ${player.name}: ${rankWith(player, f)}.`;
   return null;
 }

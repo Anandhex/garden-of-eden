@@ -4,6 +4,7 @@ import type { SpawnRule, Who } from "../spawning.js";
 import { siteState, type SiteWorld } from "../site.js";
 import type { NpcPersona, NpcState, WorldSnapshot } from "../../npc/types.js";
 import type { Arrival, Realm } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What the realm sends to a place's own map (N13.5, N25a decision 8): raiders by night, beasts out of the woods,
@@ -13,9 +14,9 @@ import type { Arrival, Realm } from "./types.js";
  */
 
 /** Most arrivals kept waiting for one place. */
-export const MAX_QUEUED = 8;
+export const MAX_QUEUED = knob("realm.max_queued", 8, [0, 32], "What the realm sends to a place's own map (N13.5, N25a decision 8): raiders by night, beasts out of the woods, refugees on the road, a grain caravan at the inn. The realm queues them for the place they are aimed at, whichever place that...", { int: true });
 /** Days a done or missed arrival is kept. */
-export const KEEP_DAYS = 14;
+export const KEEP_DAYS = knob("realm.keep_days", 14, [0, 56], "Days a done or missed arrival is kept.", { int: true });
 
 export interface Talking {
   id: string;
@@ -27,13 +28,13 @@ export interface Talking {
 export function sendArrival(realm: Realm, site: string, a: Omit<Arrival, "done">): void {
   const queue = ((realm.arrivals ??= {})[site] ??= []);
   queue.push({ ...a });
-  if (queue.length > MAX_QUEUED) queue.splice(0, queue.length - MAX_QUEUED);
+  if (queue.length > MAX_QUEUED()) queue.splice(0, queue.length - MAX_QUEUED());
 }
 
 /** Forget what is long past, and places with nothing waiting. */
 export function pruneArrivals(realm: Realm, day: number): void {
   for (const [site, queue] of Object.entries(realm.arrivals ?? {})) {
-    const keep = queue.filter((a) => day - a.day <= KEEP_DAYS);
+    const keep = queue.filter((a) => day - a.day <= KEEP_DAYS());
     if (keep.length === 0) delete realm.arrivals[site];
     else realm.arrivals[site] = keep;
   }

@@ -13,15 +13,35 @@ export class TuningView implements View {
   private readonly head = el("div", { className: "panel" });
   private readonly body = el("div");
   private readonly said = el("p", { className: "muted" });
+  private readonly filter = el("input", { type: "search", placeholder: "Find a knob (key or words)" });
   private lastKey = "";
 
   constructor() {
     this.head.append(
       el("h3", { textContent: "Tuning" }),
       el("p", { className: "muted", textContent: "The numbers the world plays by, kept in its database. A changed knob is marked; Default puts it back. Each change is journaled with its reason." }),
+      this.filter,
       this.said,
     );
+    this.filter.style.width = "24em";
+    this.filter.addEventListener("input", () => this.applyFilter());
     this.el.append(this.head, this.body);
+  }
+
+  /** Hundreds of knobs (N95 step 8): areas fold, and the box shows only the knobs whose key or text has every word typed. */
+  private applyFilter(): void {
+    const words = this.filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    for (const area of this.body.querySelectorAll<HTMLDetailsElement>("details")) {
+      let shown = 0;
+      for (const li of area.querySelectorAll<HTMLElement>("li")) {
+        const hit = words.every((w) => (li.dataset.find ?? "").includes(w));
+        li.hidden = !hit;
+        if (hit) shown++;
+      }
+      area.hidden = shown === 0;
+      if (words.length) area.open = true;
+      else area.open = area.dataset.changed === "1";
+    }
   }
 
   async refresh(_clock: AdminClock): Promise<void> {
@@ -42,17 +62,21 @@ export class TuningView implements View {
     const areas = new Map<string, AdminKnob[]>();
     for (const k of t.knobs) areas.set(k.area, [...(areas.get(k.area) ?? []), k]);
     for (const [area, list] of areas) {
-      const panel = el("div", { className: "panel" });
-      panel.append(el("h3", { textContent: area }));
+      const panel = el("details", { className: "panel" });
+      const changed = list.filter((k) => k.changed).length;
+      panel.dataset.changed = changed ? "1" : "";
+      panel.append(el("summary", { textContent: `${area} (${list.length}${changed ? `, ${changed} changed` : ""})` }));
       const ul = el("ul", { className: "list" });
       for (const k of list) ul.append(this.row(k));
       panel.append(ul);
       this.body.append(panel);
     }
+    this.applyFilter();
   }
 
   private row(k: AdminKnob): HTMLElement {
     const li = el("li");
+    li.dataset.find = `${k.key} ${k.about}`.toLowerCase();
     const input = el("input", { type: "number", value: String(k.value), step: k.int ? "1" : "any", min: String(k.min), max: String(k.max) });
     input.style.width = "7em";
     const why = el("input", { type: "text", placeholder: "why" });

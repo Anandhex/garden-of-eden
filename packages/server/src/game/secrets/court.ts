@@ -7,6 +7,7 @@ import { realmNews } from "../realm/log.js";
 import { decidePolicy, setPolicy } from "../realm/policy.js";
 import type { Figure, Kingdom, Realm } from "../realm/types.js";
 import { dailyChance, seasonDays } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Courts' secrets (N46 steps 4–5): war plans, spies who learn them, and plots against a throne. All realm-level, kept in
@@ -81,10 +82,10 @@ export function courtOf(realm: Realm): CourtState {
 /** What the admin view reads without making the state (no `??=`: reading must not change the world's hash). */
 export const peekCourt = (realm: Realm): CourtState | undefined => realm.society?.court as CourtState | undefined;
 
-const PLANS_A_YEAR = 0.8;
-const SPY_CAUGHT_A_YEAR = 0.12;
-const PLOT_FOUND_DAILY = 0.015;
-const PLOT_STRIKES_AT = 4;
+const PLANS_A_YEAR = knob("secrets.plans_a_year", 0.8, [0, 1], "PLANS_A_YEAR in game/secrets/court.ts");
+const SPY_CAUGHT_A_YEAR = knob("secrets.spy_caught_a_year", 0.12, [0, 1], "SPY_CAUGHT_A_YEAR in game/secrets/court.ts");
+const PLOT_FOUND_DAILY = knob("secrets.plot_found_daily", 0.015, [0, 1], "PLOT_FOUND_DAILY in game/secrets/court.ts");
+const PLOT_STRIKES_AT = knob("secrets.plot_strikes_at", 4, [0, 16], "PLOT_STRIKES_AT in game/secrets/court.ts", { int: true });
 
 const living = (realm: Realm, id: string | null | undefined): Figure | undefined => (id && realm.figures[id]?.alive ? realm.figures[id] : undefined);
 
@@ -118,7 +119,7 @@ function plansDay(realm: Realm, c: CourtState, ks: Kingdom[], day: number): void
     const ruler = living(realm, k.ruler);
     if (!ruler || ruler.ambition < 0.5) continue;
     const foe = ks.filter((t) => t.id !== k.id && (k.opinion[t.id] ?? 0) <= -40).sort((a, b) => (k.opinion[a.id] ?? 0) - (k.opinion[b.id] ?? 0))[0];
-    if (!foe || unitFor(realm.seed, "war-plan", k.id, day) >= dailyChance(PLANS_A_YEAR)) continue;
+    if (!foe || unitFor(realm.seed, "war-plan", k.id, day) >= dailyChance(PLANS_A_YEAR())) continue;
     c.plans.push({ id: `wp${c.next++}`, k: k.id, against: foe.id, since: day, ready: day + seasonDays(), known: [] });
   }
 }
@@ -147,7 +148,7 @@ function spiesDay(realm: Realm, c: CourtState, ks: Kingdom[], day: number): void
     const f = living(realm, s.person);
     if (!f || s.caught) continue;
     // Caught, now and then: hanged as a spy, and the courts' feelings sour.
-    if (unitFor(realm.seed, "spy-caught", s.person, day) < dailyChance(SPY_CAUGHT_A_YEAR) * (1.3 - s.skill)) {
+    if (unitFor(realm.seed, "spy-caught", s.person, day) < dailyChance(SPY_CAUGHT_A_YEAR()) * (1.3 - s.skill)) {
       s.caught = day;
       killFigure(realm, f, day, "hanged as a spy", { cause: "execution" } as never);
       shiftOpinion(realm, s.in, s.for, -25);
@@ -247,7 +248,7 @@ function plotsDay(realm: Realm, c: CourtState, ks: Kingdom[], day: number): void
       }
     }
     // Found out: each conspirator is a mouth that might talk; the ruler's spies and servants listen.
-    if (unitFor(realm.seed, "plot-found", p.id, day) < PLOT_FOUND_DAILY * p.conspirators.length) {
+    if (unitFor(realm.seed, "plot-found", p.id, day) < PLOT_FOUND_DAILY() * p.conspirators.length) {
       p.end = { day, how: "found", why: `the plot of ${claimant.name} was found out` };
       for (const id of p.conspirators) {
         const f = realm.figures[id];
@@ -257,7 +258,7 @@ function plotsDay(realm: Realm, c: CourtState, ks: Kingdom[], day: number): void
       continue;
     }
     // The attempt.
-    if (p.strength >= PLOT_STRIKES_AT) {
+    if (p.strength >= PLOT_STRIKES_AT()) {
       const guard = 1.5 + ruler.bravery + (realm.settlements[k.capital]?.buildings.barracks ?? 0) * 0.5;
       const hit = p.strength / (p.strength + guard);
       if (unitFor(realm.seed, "plot-strike", p.id) < hit) {

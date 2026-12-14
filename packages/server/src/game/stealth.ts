@@ -14,6 +14,7 @@ import { itemLabel, itemValue, resolveItem } from "./items.js";
 import { standingForDeed, STANDING } from "./factions.js";
 import { witnessesLearn } from "./reputation.js";
 import { setMood } from "../npc/actions.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Theft and stealth (N7.5). /steal takes something from an NPC's stock, /sneak
@@ -28,7 +29,7 @@ import { setMood } from "../npc/actions.js";
 /** Modifiers to the target, by what the victim is doing. */
 export const STEAL_MODS = { busy: -4, asleep: -8, faceToFace: 4, sneaking: -3, perWitness: 2 } as const;
 /** Minutes a successful /sneak keeps the player unseen at a place. */
-export const SNEAK_MINUTES = 60;
+export const SNEAK_MINUTES = knob("stealth.sneak_minutes", 60, [0, 240], "Minutes a successful /sneak keeps the player unseen at a place.", { int: true });
 
 export interface StealContext {
   persona: NpcPersona;
@@ -114,7 +115,7 @@ export function sneak(world: WorldSnapshot, watchers: Array<{ persona: NpcPerson
   const r = check(rng, player.attributes.agility, target, skillLevel(player.skills, "sneak"));
   const roll = describeRoll(r);
   if (r.success) {
-    player.sneaking = { place: player.place ?? "square", until: absoluteMinute(world) + SNEAK_MINUTES };
+    player.sneaking = { place: player.place ?? "square", until: absoluteMinute(world) + SNEAK_MINUTES() };
     return { ok: true, success: true, roll, message: `You keep to the shadows; nobody here notices you (${roll}).` };
   }
   player.sneaking = null;
