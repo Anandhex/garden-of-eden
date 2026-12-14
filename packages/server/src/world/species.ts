@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { catalogEntries } from "../catalog/catalog.js";
+import { catalogEntries, memoCatalog } from "../catalog/catalog.js";
 import { ITEM_TIERS, type ItemTier } from "../game/items.js";
 
 /**
@@ -124,8 +124,37 @@ export const SPECIES: Record<string, SpeciesDef> = Object.fromEntries(
 );
 export const SPECIES_IDS = Object.keys(SPECIES);
 
+const asSpecies = (p: PeopleDef): SpeciesDef => ({ name: p.name, talks: p.mind !== "beast", adultAge: p.body.adultAge, elderAge: p.body.elderAge, maxAge: p.body.maxAge, maxTier: p.body.maxTier, learnRate: p.body.learnRate });
+
+/**
+ * Peoples the world made while it ran (N95 step 5: a new kind of creature is a people of the catalog and a creature template), by id.
+ * The starting peoples stay in SPECIES, read once; these are read again whenever the catalog changes.
+ */
+const MADE = memoCatalog((): Map<string, SpeciesDef> => {
+  const out = new Map<string, SpeciesDef>();
+  for (const { id, text } of catalogEntries("peoples")) {
+    if (BY_ID.has(id)) continue;
+    const r = PeopleSchema.safeParse(JSON.parse(text));
+    if (r.success) out.set(r.data.id, asSpecies(r.data));
+  }
+  return out;
+});
+
+/** A species the world knows: one of the starting peoples or one it made. */
+export const isSpecies = (id: string): boolean => id in SPECIES || MADE().has(id);
+
+/** A people's whole entry, starting or made (undefined: none). */
+export function peopleDefOf(id: string): PeopleDef | undefined {
+  const base = BY_ID.get(id);
+  if (base) return base;
+  const e = catalogEntries("peoples").find((x) => x.id === id);
+  if (!e) return undefined;
+  const r = PeopleSchema.safeParse(JSON.parse(e.text));
+  return r.success ? r.data : undefined;
+}
+
 export function speciesOf(id: string | undefined): SpeciesDef {
-  const def = SPECIES[id ?? "human"];
+  const def = SPECIES[id ?? "human"] ?? MADE().get(id ?? "human");
   if (!def) throw new Error(`Unknown species "${id}". Known: ${SPECIES_IDS.join(", ")}.`);
   return def;
 }

@@ -11,6 +11,7 @@ import { plural } from "../realm/names.js";
 import { packsNear } from "../realm/packIndex.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { propose, type InventKind } from "./gate.js";
+import { blight } from "./creatures.js";
 
 /**
  * The director invents (N95 step 4). Once a week for each place (on its own weekday, after it has been worked out to yesterday), the week's
@@ -244,10 +245,9 @@ export function inventDay(realm: Realm, day: number, opts: InventDayOptions = {}
   // This world's own catalog, even where one process runs several worlds (tests): what it reads and makes is its own.
   useCatalog(store.defs);
   const news = weekNews(realm, day);
-  if (news.size === 0) return;
   for (const s of livedIn(realm)) {
-    const items = news.get(s.id);
-    if (!items) continue;
+    if (!dueToday(s.id, day)) continue;
+    const items = news.get(s.id) ?? [];
     for (const r of RECIPES) {
       const mine = items.filter(r.counts);
       if (mine.length < r.min) continue;
@@ -259,6 +259,8 @@ export function inventDay(realm: Realm, day: number, opts: InventDayOptions = {}
       spread(realm, store, s, m, day);
       realm.cooldowns[key] = day + REFELT_DAYS;
     }
+    // New kinds of creature (step 5): a pack by a deep, evil dungeon may change.
+    blight(realm, store, s, day);
   }
 }
 

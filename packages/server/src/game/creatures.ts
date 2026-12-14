@@ -6,7 +6,8 @@ import { QUEST_TIERS } from "./levels.js";
 import { WEAPON_SKILLS, skillLevel, SkillsSchema, type Skills } from "../npc/skills.js";
 import { NpcStatsSchema, type NpcStats } from "../npc/stats.js";
 import type { WorldSnapshot } from "../npc/types.js";
-import { SPECIES_IDS, speciesOf } from "../world/species.js";
+import { isSpecies, speciesOf } from "../world/species.js";
+import { FormSchema } from "@garden-of-eden/shared/view";
 import { absoluteHour } from "./clock.js";
 import { attack, check, modifier, type Rng } from "./dice.js";
 import { regenPerHour, isSleepingHour } from "./healing.js";
@@ -60,7 +61,8 @@ export const CreatureSchema = z
     id: z.string().min(1),
     /** "wolf": individuals are named "wolf 1", "wolf 2", ... */
     name: z.string().min(1),
-    species: z.enum(SPECIES_IDS as [string, ...string[]]),
+    // N95 step 5: any people the world knows, made ones too.
+    species: z.string().refine(isSpecies, { message: "not a people the world knows" }),
     /** Rank a new one spawns at. */
     tier: z.enum(QUEST_TIERS),
     /** Each spawn rolls its own potential in this range: some never grow past their starting rank. */
@@ -98,6 +100,10 @@ export const CreatureSchema = z
      * (in spring and summer) of a litter of young. Rolled at midnight (game/realm/rise.ts).
      */
     breeding: z.object({ chance: unit, litter: z.tuple([z.number().int().min(1), z.number().int().min(1)]), cap: z.number().int().min(2) }).strict().optional(),
+    /** N95 step 5: how its body is drawn (a body plan, the art it starts from, a tint, a size, features). Absent: drawn by its id. */
+    look: FormSchema.optional(),
+    /** Where a made kind was made (the director's budgets count by kingdom and season). */
+    from: z.object({ kingdom: z.string().nullable(), place: z.string().nullable() }).strict().optional(),
   })
   .strict()
   .superRefine((c, ctx) => {

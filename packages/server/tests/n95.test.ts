@@ -26,6 +26,10 @@ import { config } from "../src/config.js";
 import { newWorld } from "../src/game/save.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { always } from "./helpers.js";
+import { addMadeCreatures, blight, checkCreature, deriveCreature, formOf, putCreature } from "../src/game/invent/creatures.js";
+import { parseCreature, type CreatureTemplate } from "../src/game/creatures.js";
+import { speciesOf } from "../src/world/species.js";
+import { seedPack } from "../src/game/realm/beasts.js";
 
 /** Every JSON file under src/data, as "type/id" → text. */
 function filesOnDisk(): Map<string, string> {
@@ -308,6 +312,63 @@ describe("N95 step 4: the director invents", () => {
       const n = realm.news.length;
       inventDay(realm, day, { store });
       expect(realm.news.length).toBe(n);
+    } finally {
+      config.realm = was.realm;
+      config.realmSeed = was.seed;
+    }
+  });
+});
+
+describe("N95 step 5: new kinds of creature", () => {
+  it("a thorn-wolf is derived from the wolf: a rank up, its own people and look, and it passes the gate once", () => {
+    const store = new WorldStore(":memory:");
+    bindCatalog(store.defs);
+    const d = deriveCreature("wolf", "forest")!;
+    expect(d.id).toBe("thorn_wolf");
+    expect(d.name).toBe("thorn-wolf");
+    expect((d.creature as { tier: string }).tier).toBe("E");
+    expect(checkCreature(d, "wolf", "", 10, null, { budget: true }).ok).toBe(false);
+    expect(checkCreature(d, "wolf", "a deep barrow by the woods", 10, null, { budget: true }).ok).toBe(true);
+    putCreature(d, "wolf", "a deep barrow by the woods", 10, { kingdom: null, place: null });
+    expect(catalog.any("creatures", "thorn_wolf")?.origin).toBe("derived");
+    expect(catalog.any("creatures", "thorn_wolf")?.parent).toBe("creature:wolf");
+    expect(speciesOf("thorn_wolf").adultAge).toBe(speciesOf("wolf").adultAge);
+    const t = parseCreature(JSON.parse(catalogText("creatures", "thorn_wolf")));
+    expect(t.stats.maxHp).toBeGreaterThan(parseCreature(JSON.parse(catalogText("creatures", "wolf"))).stats.maxHp);
+    expect(formOf("thorn_wolf")?.base).toBe("wolf");
+    expect(formOf("thorn_wolf")?.features).toContain("thorns");
+    const templates: Record<string, CreatureTemplate> = {};
+    addMadeCreatures(templates);
+    expect(templates.thorn_wolf?.species).toBe("thorn_wolf");
+    // Made once: the same kind again is refused.
+    expect(checkCreature(d, "wolf", "a deep barrow by the woods", 11, null, { budget: true }).ok).toBe(false);
+  });
+
+  it("by a deep, evil dungeon part of a pack changes: the same tracked beasts, in a new pack of the new kind", () => {
+    const was = { realm: config.realm, seed: config.realmSeed };
+    config.realm = true;
+    config.realmSeed = undefined;
+    try {
+      const store = new WorldStore(":memory:");
+      bindCatalog(store.defs);
+      const world = newWorld({}, loadCreatureTemplates(), always(0.5), 1);
+      const realm = world.realm!;
+      const pack = Object.values(realm.packs).find((p) => p.count >= 3 && realm.settlements[p.near] && ["wolf", "bear", "boar", "spider"].includes(p.species))!;
+      expect(pack).toBeDefined();
+      const s = realm.settlements[pack.near]!;
+      realm.dungeons.test_pit = { id: "test_pit", name: "the Black Barrow", near: s.id, pos: { x: s.pos.x, y: s.pos.y - 30 }, tier: "D", depth: 3, danger: 95, treasure: 0, bounty: 0, delves: 0 } as never;
+      seedPack(store.beasts, realm, pack, world.day);
+      const before = pack.count;
+      let day = world.day + 1;
+      while (!blight(realm, store, s, day) && day < world.day + 200) day++;
+      const made = Object.values(realm.packs).find((p) => p.near === s.id && p.species !== pack.species && p.made === day)!;
+      expect(made).toBeDefined();
+      expect(catalog.any("creatures", made.species)?.parent).toBe(`creature:${pack.species}`);
+      expect(pack.count + made.count).toBe(before);
+      const rows = store.beasts.living(made.id);
+      expect(rows.length).toBe(made.count);
+      expect(rows.every((b) => b.species === made.species && b.id.startsWith(`b-${pack.id}-`))).toBe(true);
+      expect(realm.news.some((n) => n.kind === "new_kind" && n.at === s.id)).toBe(true);
     } finally {
       config.realm = was.realm;
       config.realmSeed = was.seed;

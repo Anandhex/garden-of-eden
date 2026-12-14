@@ -73,6 +73,9 @@ export class IsoActor {
   /** N98: the inner life on the body (a red nose, a holy symbol, a broken oath's mark), rebuilt when `look.mind` or `look.kin` changes. */
   private mindKey = "";
   private mindMarks: THREE.Group | null = null;
+  /** N95 step 5: a made creature's features (horns, thorns, eyes, a glow, wings, frost, bones), rebuilt when `look.form` changes. */
+  private formKey = "";
+  private formMarks: THREE.Group | null = null;
   private mode: "person" | "beast" | "grave" | "plain" = "plain";
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
   private path: Array<{ x: number; z: number }> = [];
@@ -124,6 +127,11 @@ export class IsoActor {
       this.feelingKey = feelingKey;
       this.markFeeling(a.look.feeling ?? null);
     }
+    const formKey = a.look.form ? JSON.stringify(a.look.form) : "";
+    if (formKey !== this.formKey) {
+      this.formKey = formKey;
+      this.dressForm(a.look.form ?? null);
+    }
     const lifeKey = (a.look.life ?? []).join(",");
     if (lifeKey !== this.lifeKey) {
       this.lifeKey = lifeKey;
@@ -160,6 +168,8 @@ export class IsoActor {
       const f = atlas.frame(frames[0]!)!;
       this.material.map = sheetMaterial(atlas, f.sheet).map;
       if (a.look.sprite === "creature/beast") this.material.color.set(tint);
+      // N95 step 5: a made kind drawn from another's art takes its tint halfway, so a thorn-wolf is a wolf gone green.
+      else if (a.look.form?.tint) this.material.color.set(0xffffff).lerp(new THREE.Color(a.look.form.tint), 0.5);
       this.strip = null;
       this.setPlane(f.w, f.h, f.foot);
     } else {
@@ -190,6 +200,59 @@ export class IsoActor {
     gem.userData.feeling = f.kind;
     this.feeling = gem;
     this.mesh.add(gem);
+  }
+
+  /**
+   * N95 step 5: what makes a made creature its own kind, as small shapes on its figure (children of the plane, so they turn and scale
+   * with it): horns on the brow, thorns down the back, eyes that shine in the dark, a glow about it, wings, frost at its feet, bones.
+   */
+  private dressForm(form: { features: readonly string[]; glow?: string | undefined; tint?: string | undefined } | null): void {
+    if (this.formMarks) {
+      this.mesh.remove(this.formMarks);
+      this.formMarks.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          (o.material as THREE.Material).dispose();
+        }
+      });
+      this.formMarks = null;
+    }
+    if (!form || form.features.length === 0) return;
+    const g = new THREE.Group();
+    const glow = new THREE.Color(form.glow ?? "#ffd070");
+    const bone = new THREE.MeshLambertMaterial({ color: 0xe8e0c8 });
+    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z = 0.02, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat.clone());
+      m.position.set(x, y, z);
+      m.rotation.z = rz;
+      g.add(m);
+    };
+    for (const f of form.features) {
+      if (f === "horns") {
+        add(new THREE.ConeGeometry(0.03, 0.14, 6), bone, 0.22, 0.62, 0.02, -0.4);
+        add(new THREE.ConeGeometry(0.03, 0.14, 6), bone, 0.3, 0.62, 0.02, -0.4);
+      } else if (f === "thorns") {
+        const green = new THREE.MeshLambertMaterial({ color: new THREE.Color(form.tint ?? "#4a6a2a").multiplyScalar(0.7) });
+        for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.025, 0.1, 5), green, -0.2 + i * 0.09, 0.52 + (i % 2) * 0.02);
+      } else if (f === "eyes") {
+        const eye = new THREE.MeshBasicMaterial({ color: glow });
+        add(new THREE.SphereGeometry(0.02, 6, 6), eye, 0.28, 0.45, 0.05);
+        add(new THREE.SphereGeometry(0.02, 6, 6), eye, 0.33, 0.45, 0.05);
+      } else if (f === "glow") {
+        add(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.18, depthWrite: false }), 0.05, 0.3, -0.03);
+      } else if (f === "frost") {
+        add(new THREE.RingGeometry(0.2, 0.36, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }), 0.05, 0.02);
+      } else if (f === "wings") {
+        const skin = new THREE.MeshBasicMaterial({ color: new THREE.Color(form.tint ?? "#604050").multiplyScalar(0.8), side: THREE.DoubleSide });
+        const wing = () => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.35, 0.3, 0), new THREE.Vector3(-0.1, 0.05, 0)]);
+        add(wing(), skin, 0, 0.5, -0.02);
+        add(wing(), skin, 0.08, 0.5, 0.03, 0.3);
+      } else if (f === "bones") {
+        for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 5), bone, -0.1 + i * 0.1, 0.35, 0.05, Math.PI / 2);
+      }
+    }
+    this.formMarks = g;
+    this.mesh.add(g);
   }
 
   /**
@@ -450,6 +513,7 @@ export class IsoActor {
 
   destroy(): void {
     this.dressLife([]);
+    this.dressForm(null);
     this.markFeeling(null);
     this.ctx.scene.remove(this.mesh, this.shadow);
     this.geometry?.dispose();

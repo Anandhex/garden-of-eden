@@ -70,7 +70,8 @@ export function madeCounts(day: number, kingdom: string | null): { alive: number
   let alive = 0;
   let season = 0;
   let mine = 0;
-  for (const type of Object.values(INVENT_TYPES)) {
+  // A new creature counts once (its creature entry; its people goes with it).
+  for (const type of [...Object.values(INVENT_TYPES), "creatures"]) {
     for (const d of catalog.all(type)) {
       if (!MADE.has(d.origin)) continue;
       if (d.status === "active") alive++;
