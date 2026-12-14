@@ -274,7 +274,7 @@ function invent(realm: Realm, s: Settlement, m: Made, items: Realm["news"], day:
     return false;
   }
   tally(realm, `invent_${m.kind}`);
-  realmNews(realm, day, s.id, "new_kind", m.first, 6, [s.name], { why: cause });
+  realmNews(realm, day, s.id, "new_kind", m.first, 4, [s.name], { why: cause });
   logPush(realm, { day, kind: action, target: m.data.id, reason: cause, ok: true });
   dayLog(realm, day).pushes.push({ kind: action, target: m.data.id, place: s.id, kingdom: s.kingdom ?? null, why: cause, ok: true });
   return true;

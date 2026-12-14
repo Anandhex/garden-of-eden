@@ -10,17 +10,10 @@ import { absoluteHour } from "./clock.js";
  * to bed, a broke one works late), and so do storms and festivals. All in code:
  * no model calls in the simulation.
  */
-export const ACTIVITIES = ["work", "eat", "socialise", "sleep", "travel"] as const;
-export type Activity = (typeof ACTIVITIES)[number];
-
-/**
- * Places in and around any settlement. "home" is each NPC's own home: nobody else is there.
- * The first five are in the village; the rest are out in its localities (N15): the
- * road out, the camp of a gang off it, the mouth of a dungeon at its end and the woods
- * to the east. Each locality is its own map (web/sites.ts).
- */
-export const PLACES = ["forge", "inn", "square", "gate", "camp", "home", "road", "woods", "mine"] as const;
-export type PlaceId = (typeof PLACES)[number];
+// The kinds of activity and the places live in game/places.ts, a module that imports nothing, so a schema can read them while this
+// module (which reaches most of the game) is still loading (npc/personaSchema.ts reached it through an import cycle).
+export { ACTIVITIES, PLACES, type Activity, type PlaceId } from "./places.js";
+import { PLACES, type Activity, type PlaceId } from "./places.js";
 
 /** The areas around a settlement (N15): the village itself, and its localities. */
 export const AREAS = ["village", "road", "camp", "woods", "mine"] as const;
