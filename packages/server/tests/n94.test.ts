@@ -200,7 +200,8 @@ describe("N94 E9 shops keep books", () => {
     for (const [i, r] of smiths.entries()) store.people.update(r.id, { shop: i });
     marketOf(realm, s.id).price.iron = GOOD_DEFS.iron.base * 3;
     s.population = 5;
-    for (let w = 0; w < 30; w++) shopsWeek(realm, store, s, rows(s.id), 100 + w * 7);
+    // Boarded fronts come down after a season, so look as soon as one is boarded.
+    for (let w = 0; w < 30 && !(tradeOf(realm).boarded[s.id] ?? []).length; w++) shopsWeek(realm, store, s, rows(s.id), 100 + w * 7);
     expect((tradeOf(realm).boarded[s.id] ?? []).length).toBeGreaterThan(0);
   });
 });

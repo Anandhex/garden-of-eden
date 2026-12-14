@@ -118,11 +118,14 @@ describe("N97 P8 rising and falling, F7 family firms", () => {
     const { realm, store, site, rows, s } = world(3);
     estatesWeek(realm, store, s, rows(), 7);
     const e = estatesPart(realm);
-    const serf = rows().find((r) => r.cls === "serf" && r.home !== null && r.job !== "child");
+    // A serf household: one headed by a serf (a serf servant in a free master's house is not one).
+    const all = rows();
+    const serf = all.find((r) => r.cls === "serf" && r.home !== null && r.job !== "child" && all.every((x) => x.home !== r.home || x.cls === "serf" || x.cls === "slave" || x.job === "child"));
     if (serf) {
       const p = e.purses[`hh:${site}:${serf.home}`];
       if (p) {
-        p.coin = EST.freedom + 50;
+        // Well above the price, so the week's rent, tax and bread still leave enough.
+        p.coin = EST.freedom * 4;
         p.debt = 0;
         estatesWeek(realm, store, s, rows(), 14);
         expect(Object.values(e.ranks).some((r) => r.from === "serf" && r.to === "commoner")).toBe(true);

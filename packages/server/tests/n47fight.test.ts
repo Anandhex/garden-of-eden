@@ -59,7 +59,7 @@ describe("N47: the player fights a thieves' guild", () => {
     const den = denOf(w.store, w.city)!;
     expect(den.ended).toBe(day);
     expect(p.standing![g.id]).toBe(-100);
-    expect(w.store.recentEvents({ limit: 500 }).some((e) => e.kind === "den-broken" && e.site === w.city)).toBe(true);
+    expect(w.store.recentEvents({ limit: 500, minImportance: 6 }).some((e) => e.kind === "den-broken" && e.site === w.city)).toBe(true);
     expect(denBrokenRecently(w.realm, w.city, day + 30)).toBe(true);
     // Its seat broken with no branch left, the guild is finished; nobody founds another there this year.
     if (g.seat === w.city || g.dissolved !== undefined) {

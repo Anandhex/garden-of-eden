@@ -1,3 +1,4 @@
+import { parseAway } from "../../store/peopleStore.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
 import { addGrievance } from "../chatter/grievance.js";
@@ -55,7 +56,8 @@ export function seasonWeek(realm: Realm, store: WorldStore, site: string, rows: 
     }
     store.records.end(sol.id, day, "discharged", { status: "discharged", harvest: true });
     store.careers.endJob(r.id, `soldier:${sol.data.rank}`, day);
-    store.people.update(r.id, { away: null });
+    // Away with the army comes to an end; one already on the road (a journey of their own) is left to arrive.
+    if (parseAway(r.away)?.purpose === "war") store.people.update(r.id, { away: null });
     ((owed[army.id] ??= {})[site] = (owed[army.id]![site] ?? 0) + 1);
     recordLifeEvent(realm, store, { kind: "home-for-harvest", actor: r.id, site, day, key: `harvest:${r.id}:${army.war}:${day}`, details: `${r.name} walked home from the levy to bring the harvest in`, importance: 2 });
     count(realm, "levies-home-for-harvest");

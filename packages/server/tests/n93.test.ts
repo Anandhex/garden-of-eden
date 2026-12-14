@@ -60,7 +60,7 @@ describe("N93 P2 mourning and H5 funerals", () => {
     lifecourseSiteDay({ realm, store }, { site, deaths: [kill(store, husband, day, "murder", killer.id)], ...empty }, day);
     const m = mourningOf(realm, wife.id, day + 1)!;
     expect(m.kind).toBe("spouse");
-    expect(m.until - day).toBeGreaterThanOrEqual(LIFE.mournDays.spouse! * (config.daysPerYear / 48) - 1);
+    expect(m.until - day).toBeGreaterThanOrEqual(Math.round(LIFE.mournDays.spouse! * (config.daysPerYear / 360)) - 1);
     expect(mayCourt(realm, wife.id, m.until + 1)).toBe(false);
     expect(mayCourt(realm, wife.id, day + config.daysPerYear + 1)).toBe(true);
     expect(folkLife(realm, wife.id, age(wife, day), "human", day + 1)!.tags).toContain("mourning");

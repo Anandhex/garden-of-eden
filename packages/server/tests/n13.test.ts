@@ -557,7 +557,9 @@ describe("N13 closing the gaps", () => {
     declareWar(w.realm!, [`k:${b!.id}`], [`k:${home(w.realm!).kingdom!}` === `k:${a!.id}` ? `k:${a!.id}` : `k:${home(w.realm!).kingdom!}`], w.day, "testing");
     town.passHours(24);
     expect(w.atWar).toBe(true);
-    expect(priceFactor("iron sword", w)).toBeCloseTo(1.25);
+    // The war's part: the market's own drift in the price of blades (N94) is taken out by the same day's price at peace.
+    const peace = Object.defineProperty(Object.create(w), "atWar", { value: false }) as typeof w;
+    expect(priceFactor("iron sword", w) / priceFactor("iron sword", peace)).toBeCloseTo(1.25);
     // Food also follows the place's stores (N30): take that out to see the war's part.
     const { storesFactor, storesHere } = await import("../src/game/events-calendar.js");
     expect(priceFactor("bread loaf", w) / storesFactor(storesHere(w) ?? 50)).toBeCloseTo(1.15);

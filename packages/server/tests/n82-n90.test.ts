@@ -306,6 +306,8 @@ describe("N83 parties that found new places", () => {
     store.records.patch<DreamData>(d.id, { data: { step: "leading" } });
     let day = 3;
     while (!dueToday(site, day)) day++;
+    // The place's people have lived up to yesterday (a place's step reads only rows that are current).
+    store.people.setSeq(site, { stepped: day - 1 });
     const before = Object.keys(realm.settlements).length;
     withCrowd(realm, store, new Set([site]), day, () => foundingDay(realm, store, day));
     const made = peekFounding(realm)!.made;
@@ -332,7 +334,12 @@ describe("N88 gangs and the hunted", () => {
     for (const r of crew) store.people.update(r.id, { faction: guild });
     let day = 2;
     while (!dueToday(site, day)) day++;
-    gangsAt(realm, store, s, day);
+    // The place's people have lived up to yesterday, each week (a place's step reads only rows that are current).
+    const week = (d: number) => {
+      store.people.setSeq(site, { stepped: d - 1 });
+      gangsAt(realm, store, s, d);
+    };
+    week(day);
     const g = gangsAtPlace(store, site)[0]!;
     expect(g).toBeTruthy();
     expect(g.data.members.length).toBeGreaterThanOrEqual(3);
@@ -341,7 +348,7 @@ describe("N88 gangs and the hunted", () => {
     // Hot: the watch names the leader.
     store.records.patch<GangData>(g.id, { data: { heat: 0.9 } });
     day += 7;
-    gangsAt(realm, store, s, day);
+    week(day);
     const w = store.records.get<WantedData>(`wanted:${store.records.get<GangData>(g.id)!.data.leader}`)!;
     expect(w).toBeTruthy();
     expect(w.data.price).toBeGreaterThanOrEqual(20);
@@ -351,7 +358,7 @@ describe("N88 gangs and the hunted", () => {
       const now = store.records.get<WantedData>(w.id)!;
       if (now.ended !== null || now.data.fled > 0) break;
       day += 7;
-      gangsAt(realm, store, s, day);
+      week(day);
     }
     const end = store.records.get<WantedData>(w.id)!;
     expect(end.ended !== null || end.data.fled > 0).toBe(true);

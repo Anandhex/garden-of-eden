@@ -128,7 +128,7 @@ function leaveRelics(realm: Realm, store: WorldStore, st: InspireState, legends:
     const [base, word] = RELIC_BASES[Math.floor(unitFor(realm.seed, "relic-base", l.id) * RELIC_BASES.length)]!;
     const name = `the ${word} of ${l.title.replace(/^the /i, "")}`;
     const row = makeNotable(realm, store, { base, tier: "B", holder: `site:${site}`, day, site, how: "lost", name, fame: 30, ref: l.id });
-    store.notables.put({ ...row, lost: JSON.stringify({ day, where: site, how: `lost in ${l.title}` }) });
+    store.notables.put({ ...row, named_by: "legend", lost: JSON.stringify({ day, where: site, how: `lost in ${l.title}` }) });
     st.relics.push({ id: `rl${l.id}`, item: row.id, name, legend: l.id, legendTitle: l.title, site, placeName: l.facts.placeName ?? realm.settlements[site]?.name ?? site, lostHow: l.title, danger: 20 + Math.min(60, l.facts.dead), made: day });
     tally(realm, "relics");
   }
