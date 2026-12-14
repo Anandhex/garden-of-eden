@@ -1,6 +1,7 @@
 import { newId } from "./ids.js";
 import type { DirectorPush, Realm, RealmNews } from "./types.js";
 import { causesFor } from "../stories/cause.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The day a place first heard a piece of news, or null while it has not (N26 Part E): where it happened it is known at once;
@@ -21,9 +22,9 @@ export function hear(realm: Realm, site: string, newsId: string, day: number, fr
 }
 
 /** Realm news kept (oldest go first). */
-export const MAX_NEWS = 200;
+export const MAX_NEWS = knob("realm.max_news", 200, [0, 800], "Realm news kept (oldest go first).", { int: true });
 /** Director decisions kept. */
-export const MAX_PUSHES = 80;
+export const MAX_PUSHES = knob("realm.max_pushes", 80, [0, 320], "Director decisions kept.", { int: true });
 
 /**
  * Something happened in the realm: a line of news, dated, with where it happened,
@@ -48,7 +49,7 @@ export function realmNews(realm: Realm, day: number, at: string | null, kind: st
     ...(extra.why ? { why: extra.why } : {}),
     ...(causedBy ? { causedBy } : {}),
   });
-  if (realm.news.length > MAX_NEWS) {
+  if (realm.news.length > MAX_NEWS()) {
     // Drop the least important delivered (or old) one first.
     let drop = 0;
     for (let i = 1; i < realm.news.length; i++) if (realm.news[i]!.importance < realm.news[drop]!.importance) drop = i;
@@ -84,5 +85,5 @@ export function tally(realm: Realm, key: string, n = 1): void {
 /** The director's decision log. */
 export function logPush(realm: Realm, push: DirectorPush): void {
   realm.director.push(push);
-  if (realm.director.length > MAX_PUSHES) realm.director.shift();
+  if (realm.director.length > MAX_PUSHES()) realm.director.shift();
 }

@@ -8,6 +8,7 @@ import type { Realm, RealmFaction } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 import { CHARTERED, memberCount, minMembers, TRADE_MINIMUM } from "./members.js";
 import { addGlory } from "./prestige.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Guilds need people (N69 decision 5). A guild, association, order or cult is founded as a **charter**: it has no income and no
@@ -66,11 +67,11 @@ export function charterDay(realm: Realm, fac: RealmFaction, day: number): "chart
 }
 
 /** Years a place waits after a charter of a trade failed there before anyone tries again: those who would not pledge have not changed. */
-export const RETRY_YEARS = 2;
+export const RETRY_YEARS = knob("office.retry_years", 2, [0, 8], "Years a place waits after a charter of a trade failed there before anyone tries again: those who would not pledge have not changed.", { int: true });
 
 /** Did a charter of this trade fail in this place lately? (A failed charter is dissolved with its charter still on it.) */
 export function charterFailedLately(realm: Realm, seat: string, trade: string, day: number): boolean {
-  return Object.values(realm.factions).some((f) => f.seat === seat && f.trade === trade && f.charter && f.dissolved !== undefined && day - f.dissolved < RETRY_YEARS * config.daysPerYear);
+  return Object.values(realm.factions).some((f) => f.seat === seat && f.trade === trade && f.charter && f.dissolved !== undefined && day - f.dissolved < RETRY_YEARS() * config.daysPerYear);
 }
 
 /** A chartered guild-like faction under its minimum: noted the day it fell under, folded after a season. Returns the faction it folded into, "dissolved", or null. */

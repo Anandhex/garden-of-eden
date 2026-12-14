@@ -16,6 +16,7 @@ import type { SavedWorld } from "../save.js";
 import { storesFactor } from "../events-calendar.js";
 import type { Settlement } from "../realm/types.js";
 import { askingWage, businessesOf, emptyHouses, HIREABLE, housePrice, INPUT_SHARE, kindOf, landPrice, LEDGER_DAYS, lifeOf, OTHER_KINDS, peekLife, placeName, rentOf, shopPrice, STOCK_DAYS, TRADES, workshopPrice, type Business, type Employee, type Holding, type Role } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player's own life in play (N66 steps 1–4 and 6): buying or renting a house, setting up a workshop, hiring townsfolk to run it, the
@@ -45,7 +46,7 @@ const COURT_STEP = { affection: 4, trust: 2 } as const;
 /** A day's output per hand, by skill (0..5), before the market takes what it can. */
 const PER_HAND = (skill: number) => 1 + skill;
 /** The head's share of a business's takings on its tax day (every 7 days). */
-const TAX_SHARE = 0.1;
+const TAX_SHARE = knob("life.tax_share", 0.1, [0, 1], "The head's share of a business's takings on its tax day (every 7 days).");
 
 const grownRows = (store: WorldStore, site: string, day: number) => (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && day - r.born_day >= 16 * 48);
 const trustAt = (p: PlayerState, site: string) => p.repute?.view[site]?.trust ?? p.repute?.at[site]?.trust ?? 0;
@@ -214,7 +215,7 @@ export function lifeAct(h: LifeHost, op: string, args: Record<string, unknown> =
       st.triggerDay["court"] = day;
       adjust(st, "affection", COURT_STEP.affection);
       adjust(st, "trust", COURT_STEP.trust);
-      return res([st.affection >= COURT_AFFECTION && st.relationship >= COURT_TRUST ? `You walk out with ${a.persona.name}. They'd say yes, if you asked.` : `You walk out with ${a.persona.name}, and they seem glad of it.`]);
+      return res([st.affection >= COURT_AFFECTION() && st.relationship >= COURT_TRUST() ? `You walk out with ${a.persona.name}. They'd say yes, if you asked.` : `You walk out with ${a.persona.name}, and they seem glad of it.`]);
     }
     case "wed": {
       const id = String(args.npc ?? "");
@@ -233,7 +234,7 @@ export function lifeAct(h: LifeHost, op: string, args: Record<string, unknown> =
       if (row.spouse || spouseOf(h.world, id)) return res([`${a.persona.name} is already married.`], false);
       const mine = spouseOf(h.world, PLAYER);
       if (mine) return res(["You're already married."], false);
-      if (a.state.affection < COURT_AFFECTION || a.state.relationship < COURT_TRUST) return res([`${a.persona.name} isn't ready for that. (Court them first.)`], false);
+      if (a.state.affection < COURT_AFFECTION() || a.state.relationship < COURT_TRUST()) return res([`${a.persona.name} isn't ready for that. (Court them first.)`], false);
       return res([wed(h.world, members, PLAYER, id)]);
     }
     case "bequeath": {
@@ -360,7 +361,7 @@ export function businessDay(realm: Realm, store: WorldStore, p: PlayerState, bz:
   // The market takes what a place of its size and fortune wants; the rest waits on the shelf (and past a few days' worth, spoils).
   bz.stock = (bz.stock ?? 0) + made;
   const sold = Math.min(bz.stock, g.demand);
-  bz.stock = Math.min(bz.stock - sold, g.demand * STOCK_DAYS);
+  bz.stock = Math.min(bz.stock - sold, g.demand * STOCK_DAYS());
   let takings = sold * g.price;
   // A farm's grain feeds the place (N30's stores).
   if (kindOf(bz) === "farm" && sold > 0) s.food = Math.min(100, s.food + sold * 0.05);
@@ -402,10 +403,10 @@ export function businessDay(realm: Realm, store: WorldStore, p: PlayerState, bz:
   let tax = 0;
   if ((day - bz.since) % 7 === 6) {
     const week = bz.ledger.filter((l) => day - l.day < 7).reduce((a, l) => a + l.takings, 0) + takings;
-    tax = transfer(realm, "player", `s:${bz.site}`, Math.floor(week * TAX_SHARE), "a business's tax", p, day);
+    tax = transfer(realm, "player", `s:${bz.site}`, Math.floor(week * TAX_SHARE()), "a business's tax", p, day);
   }
   bz.ledger.push({ day, made, sold, takings, wages, tax, short, away, inputs, stock: bz.stock });
-  if (bz.ledger.length > LEDGER_DAYS) bz.ledger.splice(0, bz.ledger.length - LEDGER_DAYS);
+  if (bz.ledger.length > LEDGER_DAYS()) bz.ledger.splice(0, bz.ledger.length - LEDGER_DAYS());
   bz.totals.takings += takings;
   bz.totals.wages += wages;
   bz.totals.tax += tax;
@@ -533,7 +534,7 @@ export function lifeRows(h: LifeHost, npcIds: readonly string[] = []): SocietyRo
       const row = store.people.get(id);
       if (row && (row.spouse || row.death !== null || row.job === "child")) continue;
       if (spouseOf(h.world, id)) continue;
-      const ready = a.state.affection >= COURT_AFFECTION && a.state.relationship >= COURT_TRUST;
+      const ready = a.state.affection >= COURT_AFFECTION() && a.state.relationship >= COURT_TRUST();
       rows.push({ text: `${a.persona.name} ${ready ? "would have you, if you asked" : "is free"}.`, actions: [btn(`court:${id}`, "Walk out with them", "court", { args: { npc: id }, enabled: a.state.triggerDay["court"] !== day }), ...(ready ? [btn(`wed:${id}`, "Ask them to marry you", "wed", { args: { npc: id } })] : [])] });
       if (rows.length > 40) break;
     }

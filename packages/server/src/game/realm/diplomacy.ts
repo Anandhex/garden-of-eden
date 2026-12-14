@@ -21,6 +21,7 @@ import { aimOfCreed, seize } from "../rule/change.js";
 import { brokeOath } from "../office/epithets.js";
 import { memberCount } from "../office/members.js";
 import { callerOf, captainOf, conquered, factionOfParty, sackedSurrendered, ventureOutcome } from "../office/ventures.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Treaties, raids and wars (N13.5), in code.
@@ -39,21 +40,21 @@ import { callerOf, captainOf, conquered, factionOfParty, sackedSurrendered, vent
  */
 
 /** Days between battles in a war. */
-export const BATTLE_EVERY = 3;
+export const BATTLE_EVERY = knob("realm.battle_every", 3, [0, 12], "Treaties, raids and wars (N13.5), in code. Treaties bind any two parties: a kingdom, a settlement, a faction or a person (\"k:\", \"s:\", \"f:\", \"p:\"). Non-aggression and mutual defence stop raids and wars between them; mutual defence brings...", { int: true });
 /** Score at which a war is won. */
-export const WAR_WON = 70;
+export const WAR_WON = knob("realm.war_won", 70, [0, 280], "Score at which a war is won.", { int: true });
 /** Score at which the attackers take the settlement they're fighting over. */
-export const CAPTURE_SCORE = 35;
+export const CAPTURE_SCORE = knob("realm.capture_score", 35, [0, 140], "Score at which the attackers take the settlement they're fighting over.", { int: true });
 /** Daily chance a kingdom that hates a weaker neighbour declares war. */
-export const WAR_CHANCE = 0.026;
+export const WAR_CHANCE = knob("realm.war_chance", 0.026, [0, 1], "Daily chance a kingdom that hates a weaker neighbour declares war.");
 /** Daily chance a crown moves against rebels or a place that broke away. */
-export const REBEL_WAR_CHANCE = 0.05;
+export const REBEL_WAR_CHANCE = knob("realm.rebel_war_chance", 0.05, [0, 1], "Daily chance a crown moves against rebels or a place that broke away.");
 /**
  * Yearly chance a hard-pressed settlement raids a neighbour, and a gang goes raiding. Raids kill townsfolk, so how many a
  * year a place suffers is stated over the year (wars stay a daily story: a war is told in days, not in years).
  */
-export const RAID_YEARLY = 0.39;
-export const GANG_RAID_YEARLY = 0.72;
+export const RAID_YEARLY = knob("realm.raid_yearly", 0.39, [0, 1], "Yearly chance a hard-pressed settlement raids a neighbour, and a gang goes raiding. Raids kill townsfolk, so how many a year a place suffers is stated over the year (wars stay a daily story: a war is told in days, not in years).");
+export const GANG_RAID_YEARLY = knob("realm.gang_raid_yearly", 0.72, [0, 1], "GANG_RAID_YEARLY in game/realm/diplomacy.ts");
 
 /** The parties a settlement counts as: itself, its kingdom, and its liege chain. */
 export function partiesOf(realm: Realm, s: Settlement): Party[] {
@@ -226,14 +227,14 @@ export function raidsDay(realm: Realm, day: number, rng: Rng): void {
     if (s.abandoned || s.kind === "capital" || s.population < 20) continue;
     const lead = s.leader ? realm.figures[s.leader] : undefined;
     const pressed = s.food < 25 || s.prosperity < 30 || (lead !== undefined && lead.greed > 0.8 && lead.bravery > 0.5);
-    if (!pressed || rng() >= dailyChance(RAID_YEARLY)) continue;
+    if (!pressed || rng() >= dailyChance(RAID_YEARLY())) continue;
     const side = settlementSide(realm, s, { defending: false });
     const target = raidTarget(realm, partiesOf(realm, s), s.id, side.strength, day);
     if (!target) continue;
     raid(realm, side, `s:${s.id}`, target, day, rng, s.food < 25 ? "they were starving" : lead && lead.greed > 0.8 ? `${lead.name} wanted their coin` : "hard times");
   }
   for (const g of Object.values(realm.factions)) {
-    if (g.dissolved || g.kind !== "gang" || !g.seat || rng() >= dailyChance(GANG_RAID_YEARLY)) continue;
+    if (g.dissolved || g.kind !== "gang" || !g.seat || rng() >= dailyChance(GANG_RAID_YEARLY())) continue;
     const side = gangSide(realm, g.id);
     // A band needs its minimum to raid (N69): three.
     if (side.fighters.length === 0 || memberCount(realm, g) < 3) continue;
@@ -344,10 +345,10 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
       w.score = Math.min(100, w.score + 25);
       realmNews(realm, day, starved.id, "siege", `${starved.name}, starved, opened its gates to ${realm.kingdoms[w.attackers[0]!.slice(2)]?.name ?? "the besiegers"}.`, 8, [starved.name], { why: "its stores ran out under the siege" });
       capture(realm, starved, w.attackers[0]!.slice(2), day);
-      if (w.score >= WAR_WON) endWar(realm, w, day, "attackers", "they starved out the enemy's walls");
+      if (w.score >= WAR_WON()) endWar(realm, w, day, "attackers", "they starved out the enemy's walls");
       continue;
     }
-    if ((day - w.start) % BATTLE_EVERY !== 0 || day === w.start) continue;
+    if ((day - w.start) % BATTLE_EVERY() !== 0 || day === w.start) continue;
     // The attackers' army must reach the field first (N55 step 2).
     if (!attackerReady(realm, w)) {
       // An army that never reaches the field (it can't march there, or was never raised) doesn't keep a war going for ever: past the
@@ -383,11 +384,11 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
     sendArrival(realm, at.id, { day, kind: "war_levy", count: r.lost.defenders, by: attack.name });
     realmNews(realm, day, at.id, "battle", `The battle of ${at.name}: ${r.attackerWon ? `${attack.name} won` : `${at.name} held`}; ${r.lost.attackers + r.lost.defenders} fell${r.dead.length > 0 ? `, ${r.dead.map((f) => f.name).join(" and ")} among them` : ""}.`, 7, [at.name, attack.name, ...r.dead.map((f) => f.name)]);
     // Taken: it changes hands.
-    if (r.attackerWon && w.score >= CAPTURE_SCORE && at.kind !== "capital" && w.attackers[0]!.startsWith("k:")) capture(realm, at, w.attackers[0]!.slice(2), day);
+    if (r.attackerWon && w.score >= CAPTURE_SCORE() && at.kind !== "capital" && w.attackers[0]!.startsWith("k:")) capture(realm, at, w.attackers[0]!.slice(2), day);
     const weary = w.attackers.concat(w.defenders).filter((p) => p.startsWith("k:")).every((p) => realm.kingdoms[p.slice(2)]!.weariness >= 60);
     if (broken("no-peace")) continue;
-    if (w.score >= WAR_WON) endWar(realm, w, day, "attackers", "they won the field");
-    else if (w.score <= -WAR_WON) endWar(realm, w, day, "defenders", "they threw the attackers back");
+    if (w.score >= WAR_WON()) endWar(realm, w, day, "attackers", "they won the field");
+    else if (w.score <= -WAR_WON()) endWar(realm, w, day, "defenders", "they threw the attackers back");
     else if (weary || (day - w.start > 45 && !broken("no-war-fatigue"))) endWar(realm, w, day, Math.abs(w.score) < 20 ? "none" : w.score > 0 ? "attackers" : "defenders", "both sides were worn out");
   }
   // Rebels whose leader is gone, or with nobody left, give up.
@@ -437,7 +438,7 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
       if (!hate || (sworn && !(bold && ruler!.loyalty < 0.3))) continue;
       const mine = armyOf(realm, `k:${a.id}`, day).strength;
       const theirs = armyOf(realm, `k:${b.id}`, day).strength;
-      if (mine < theirs * (bold ? 0.9 : 1.15) || rng() >= WAR_CHANCE) continue;
+      if (mine < theirs * (bold ? 0.9 : 1.15) || rng() >= WAR_CHANCE()) continue;
       // A council kingdom (or a crown under a charter, N77) goes to war only if its council votes for it (N75 step 2).
       const vote = warVote(realm, a, b, day);
       if (!vote.ok) continue;
@@ -451,13 +452,13 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     const crown = seat?.kingdom ? realm.kingdoms[seat.kingdom] : undefined;
     // A liberation group (N59) fights the slave kingdom it ran from, not the crown that shelters it.
     const against = (realm.society as { liberators?: Record<string, string> } | undefined)?.liberators?.[f.id];
-    if (!crown || (against !== undefined && against !== crown.id) || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE) continue;
+    if (!crown || (against !== undefined && against !== crown.id) || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE()) continue;
     declareWar(realm, [`k:${crown.id}`], [`f:${f.id}`], day, `${crown.name} moves to crush ${f.name}`);
   }
   for (const s of Object.values(realm.settlements)) {
     if (s.freeSince === undefined || s.kingdom !== null || warOf(realm, `s:${s.id}`) || s.abandoned) continue;
     const was = Object.values(realm.kingdoms).find((k) => (k.opinion[`free:${s.id}`] ?? 0) < 0);
-    if (!was || warOf(realm, `k:${was.id}`) || rng() >= REBEL_WAR_CHANCE) continue;
+    if (!was || warOf(realm, `k:${was.id}`) || rng() >= REBEL_WAR_CHANCE()) continue;
     declareWar(realm, [`k:${was.id}`], [`s:${s.id}`], day, `${was.name} wants ${s.name} back`);
   }
 }

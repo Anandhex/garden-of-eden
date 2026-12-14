@@ -5,6 +5,7 @@ import { traitsOf } from "../npc/traits.js";
 import type { NpcPersona, NpcState } from "../npc/types.js";
 import { FRESH_NEEDS } from "./needs.js";
 import { parseItem } from "./items.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * A place's people after the player was away (N25a decision 3): the same day they would have lived, worked out
@@ -21,13 +22,13 @@ export interface Folk {
 }
 
 /** Most days of rest and healing that count (a year away heals no more than a month). */
-const MAX_DAYS = 30;
+const MAX_DAYS = knob("catchup.max_days", 30, [0, 120], "Most days of rest and healing that count (a year away heals no more than a month).", { int: true });
 
 /** Bring one person up to date after `days` days (whole). */
 export function catchUpOne(m: Folk, days: number): void {
   const { state, persona } = m;
   if (days <= 0 || state.outcome === "dead" || state.dormant) return;
-  const n = Math.min(days, MAX_DAYS);
+  const n = Math.min(days, MAX_DAYS());
   state.needs = { ...FRESH_NEEDS };
   state.inCombat = false;
   state.job = null;

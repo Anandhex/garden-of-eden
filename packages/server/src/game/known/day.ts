@@ -52,7 +52,7 @@ export function pricesAt(realm: Realm, site: string, day: number): Record<string
   return out;
 }
 
-const foodWords = (f: number) => (f < FAMINE ? "famine" : f < 35 ? "short" : f < 75 ? "enough" : "plenty");
+const foodWords = (f: number) => (f < FAMINE() ? "famine" : f < 35 ? "short" : f < 75 ? "enough" : "plenty");
 const fortuneWords = (p: number) => (p >= 65 ? "thriving" : p >= 35 ? "getting by" : "poor");
 
 /** What the player sees of a place, now. */

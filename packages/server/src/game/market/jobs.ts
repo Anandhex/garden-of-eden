@@ -1,5 +1,6 @@
 import type { WorldStore } from "../db.js";
 import type { JobRow, JobStatus } from "../../store/jobStore.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The market's records (N42 decisions 1-3): a job is one row, posted at a board, open to the player and every NPC alike. Whoever claims it
@@ -7,9 +8,9 @@ import type { JobRow, JobStatus } from "../../store/jobStore.js";
  * board (with a shorter deadline) while what it was for is still there.
  */
 
-export const DEADLINE = 12;
+export const DEADLINE = knob("market.deadline", 12, [0, 48], "The market's records (N42 decisions 1-3): a job is one row, posted at a board, open to the player and every NPC alike. Whoever claims it first holds it until it is done, failed, given up or past its deadline; a job failed, given up or...", { int: true });
 /** A re-posted job's deadline is shorter. */
-export const REPOST_DEADLINE = 8;
+export const REPOST_DEADLINE = knob("market.repost_deadline", 8, [0, 32], "A re-posted job's deadline is shorter.", { int: true });
 
 export interface Posting {
   id: string;
@@ -30,7 +31,7 @@ export interface Posting {
 export function post(store: Pick<WorldStore, "jobs">, p: Posting): JobRow {
   const had = store.jobs.job(p.id);
   if (had) return had;
-  const row: JobRow = { id: p.id, site: p.site, board: p.board ?? `board:${p.site}`, kind: p.kind, giver: p.giver ?? null, title: p.title, target: p.target ?? null, tier: p.tier, reward: Math.max(0, Math.round(p.reward)), posted: p.day, deadline: p.day + (p.deadline ?? DEADLINE), holder: null, claimed_day: null, status: "open", result: null, ref: p.ref ?? null };
+  const row: JobRow = { id: p.id, site: p.site, board: p.board ?? `board:${p.site}`, kind: p.kind, giver: p.giver ?? null, title: p.title, target: p.target ?? null, tier: p.tier, reward: Math.max(0, Math.round(p.reward)), posted: p.day, deadline: p.day + (p.deadline ?? DEADLINE()), holder: null, claimed_day: null, status: "open", result: null, ref: p.ref ?? null };
   store.jobs.putJob(row);
   return row;
 }
@@ -65,7 +66,7 @@ export function reopen(store: Pick<WorldStore, "jobs">, id: string, day: number,
     store.jobs.putJob({ ...j, status, result: JSON.stringify({ ...r, past, how, day }) });
     return;
   }
-  store.jobs.putJob({ ...j, holder: null, claimed_day: null, status: "open", deadline: day + REPOST_DEADLINE, result: JSON.stringify({ past }) });
+  store.jobs.putJob({ ...j, holder: null, claimed_day: null, status: "open", deadline: day + REPOST_DEADLINE(), result: JSON.stringify({ past }) });
 }
 
 /** The jobs on a place's boards (open and held), newest first. */

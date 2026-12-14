@@ -47,11 +47,11 @@ export function harvestDay(realm: Realm, store: WorldStore, site: string, day: n
     for (const farmer of sworn(fac, rows, ["farmer"]).sort((a, b) => (a.id < b.id ? -1 : 1))) {
       if (hiring.has(farmer.id) || unitFor(realm.seed, "harvest-hire", farmer.id, day) >= HARVEST.chance) continue;
       const n = big ? 2 : 1;
-      if (left < HAND_WAGE * HARVEST.days * n) break;
+      if (left < HAND_WAGE() * HARVEST.days * n) break;
       const pool = rows.filter((r) => HAND_JOBS.has(r.job) && r.death === null && !r.away && !r.captive && r.persona === null && !r.faction && !busy.has(r.id) && ageOn(r, day) >= 14 && ageOn(r, day) <= 60);
       const taken = hire(realm, store, { employer: farmer, inst: `f:${fac.id}`, role: "harvest hand", pool, n, days: HARVEST.days, day, why: `the harvest, for ${fac.name}`, rng: streamFor(realm.seed, "harvest-hands", farmer.id, day), site });
       for (const t of taken) busy.add(t.id);
-      left -= HAND_WAGE * HARVEST.days * taken.length;
+      left -= HAND_WAGE() * HARVEST.days * taken.length;
       out.push(...taken);
     }
   }

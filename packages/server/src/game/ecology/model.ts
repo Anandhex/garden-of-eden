@@ -2,6 +2,7 @@ import { tileOf } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
 import { packsNear } from "../realm/packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Ecology (N60): every place's land keeps stocks of game, predators, fish, timber and herbs, and its mine a deposit of ore. Kept in
@@ -171,14 +172,14 @@ export function gameShare(realm: Realm, site: string): number {
  * them (0); prey near nothing starves them (1). (At a half, the deer round a busy town were short enough in the first days of a world to
  * send packs at the herds everywhere, and the raids emptied hamlets.) Bears live on plants too, so they're never more than half as hungry.
  */
-export const HUNGRY_BELOW = 0.25;
+export const HUNGRY_BELOW = knob("ecology.hungry_below", 0.25, [0, 1], "How hungry a pack is (0..1): its predators against the prey there is for them. Prey at a quarter of the land's capacity or better feeds them (0); prey near nothing starves them (1). (At a half, the deer round a busy town were short...");
 export function packHunger(realm: Realm, p: Pack): number {
   const g = PACK_GROUP[p.species];
   const r = regionAt(realm, p.near);
   if (!g || !r) return 0;
   if (g === "boar" || g === "foxes") return 0;
   const prey = r.cap.deer > 0 ? r.stock.deer / r.cap.deer : 1;
-  const h = Math.max(0, Math.min(1, 1 - prey / HUNGRY_BELOW));
+  const h = Math.max(0, Math.min(1, 1 - prey / HUNGRY_BELOW()));
   return g === "bears" ? h / 2 : h;
 }
 
@@ -202,7 +203,7 @@ export function timberCost(realm: Realm, site: string): number {
 }
 
 /** How far a place's land reaches (tiles): past it the country is wild (no one's catchment), kept as coarse cells. About a day's walk on the road map. */
-export const CATCHMENT = 1800;
+export const CATCHMENT = knob("ecology.catchment", 1800, [0, 7200], "How far a place's land reaches (tiles): past it the country is wild (no one's catchment), kept as coarse cells. About a day's walk on the road map.", { int: true });
 /** A wild region is a block of this many chunks a side (a chunk is 64 tiles). */
 export const WILD_CELL = 32;
 const wildKey = (cx: number, cy: number): string => `wild:${cx}:${cy}`;
@@ -216,7 +217,7 @@ export function regionIdAt(realm: Realm, x: number, y: number): string {
   const near = nearestPlace(realm, x, y);
   if (near) {
     const s = realm.settlements[near]!;
-    if (Math.hypot(tileOf(s.pos.x) - x, tileOf(s.pos.y) - y) <= CATCHMENT) return near;
+    if (Math.hypot(tileOf(s.pos.x) - x, tileOf(s.pos.y) - y) <= CATCHMENT()) return near;
   }
   return wildKey(cellOf(x), cellOf(y));
 }

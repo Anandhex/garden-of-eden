@@ -1,5 +1,6 @@
 import type { NpcPersona, NpcState } from "../npc/types.js";
 import { formatMoney } from "./money.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * NPC debts. Whenever an NPC earns money (a sale, a lesson), they put everything
@@ -8,7 +9,7 @@ import { formatMoney } from "./money.js";
  * The model only learns about a debt through reveal_secret (see debtStatus).
  */
 /** Copper an NPC keeps back before paying debts, unless their file says otherwise (2 gold). */
-export const DEFAULT_RESERVE = 200;
+export const DEFAULT_RESERVE = knob("debts.default_reserve", 200, [0, 800], "NPC debts. Whenever an NPC earns money (a sale, a lesson), they put everything above their reserve toward what they owe. This happens in code and is never shown to the model: debts are usually secrets, and small models leak them. The...", { int: true });
 
 export interface DebtPayment {
   debtId: string;
@@ -19,7 +20,7 @@ export interface DebtPayment {
 
 /** Pay down debts with money above the NPC's reserve. Mutates `state`. */
 export function payDebts(persona: NpcPersona, state: NpcState): DebtPayment[] {
-  const reserve = persona.reserveMoney ?? DEFAULT_RESERVE;
+  const reserve = persona.reserveMoney ?? DEFAULT_RESERVE();
   const payments: DebtPayment[] = [];
   for (const debt of persona.debts ?? []) {
     const owed = state.debts[debt.id] ?? 0;

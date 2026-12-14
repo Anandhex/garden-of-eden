@@ -82,7 +82,7 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     journeys: realm.journeys.length,
     office: officeSample(realm, day),
     splits: realm.stats.splits ?? 0,
-    care: { mean: mean(places.map((s) => careOf(s))), filthy: places.filter((s) => careOf(s) < FILTHY).length },
+    care: { mean: mean(places.map((s) => careOf(s))), filthy: places.filter((s) => careOf(s) < FILTHY()).length },
     director: directorSample(realm, day),
   };
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { WorldSnapshot } from "../npc/types.js";
 import { causesFor } from "./stories/cause.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The event log (N5, N12.1): everything meaningful that happens, written by code,
@@ -366,7 +367,7 @@ export function parseEvents(raw: unknown[] | undefined): GameEvent[] {
 }
 
 /** Most events kept in a save. Past this, the least important (then oldest) go. (The database keeps them all: game/db.ts.) */
-export const MAX_EVENTS = 300;
+export const MAX_EVENTS = knob("events.max_events", 300, [0, 1200], "Most events kept in a save. Past this, the least important (then oldest) go. (The database keeps them all: game/db.ts.)", { int: true });
 
 /** Listeners told of every new event (the long-term archive in game/db.ts). */
 const listeners: Array<(e: GameEvent) => void> = [];
@@ -407,7 +408,7 @@ export function recordEvent(
   };
   const log = (world.events ??= []);
   log.push(full);
-  if (log.length > MAX_EVENTS) {
+  if (log.length > MAX_EVENTS()) {
     // Drop the least important event, oldest first among equals.
     let drop = 0;
     for (let i = 1; i < log.length; i++) if (log[i]!.importance < log[drop]!.importance) drop = i;

@@ -128,10 +128,10 @@ describe("N33 step 0: what the player knows (N24 step 1)", () => {
 
   it("the record is capped: the oldest go first", () => {
     const p = player();
-    for (let i = 0; i < KNOWN_MAX + 20; i++) playerLearns(p, `n:rn${i}`, "news", i + 1);
-    expect(Object.keys(p.known!).length).toBe(KNOWN_MAX);
+    for (let i = 0; i < KNOWN_MAX() + 20; i++) playerLearns(p, `n:rn${i}`, "news", i + 1);
+    expect(Object.keys(p.known!).length).toBe(KNOWN_MAX());
     expect(playerKnows(p, "n:rn0")).toBe(false);
-    expect(playerKnows(p, `n:rn${KNOWN_MAX + 19}`)).toBe(true);
+    expect(playerKnows(p, `n:rn${KNOWN_MAX() + 19}`)).toBe(true);
   });
 });
 
@@ -192,7 +192,7 @@ describe("N33 step 1: the record and the renderer", () => {
     const refs = w.realm.news.slice(-30).map((n) => newsRef(n.id));
     for (const r of refs) learn(w.ctx, who, r, { day: 5, source: "saw", accuracy: 1 });
     const held = w.store.knowledge.rowsOf(who);
-    expect(held.length).toBe(KNOWLEDGE_CAP);
+    expect(held.length).toBe(KNOWLEDGE_CAP());
     const worth = (r: string) => tellable(w.ctx, { ref: r, learned_day: 5 }, 5);
     const kept = new Set(held.map((r) => r.ref));
     const lost = refs.filter((r) => !kept.has(r));
@@ -226,7 +226,7 @@ describe("N33 step 2: venues and the daily spread", () => {
     // It gets less accurate as it is retold, and at least once is told wrong.
     expect(later.some((r) => r.accuracy < 1)).toBe(true);
     // No more than the cap.
-    expect(Math.max(...later.map((r) => w.store.knowledge.countOf(r.who)))).toBeLessThanOrEqual(KNOWLEDGE_CAP);
+    expect(Math.max(...later.map((r) => w.store.knowledge.countOf(r.who)))).toBeLessThanOrEqual(KNOWLEDGE_CAP());
   });
 
   it("the same seed gives the same gossip: the world hashes the same", () => {

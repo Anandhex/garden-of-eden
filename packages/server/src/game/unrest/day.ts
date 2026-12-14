@@ -11,6 +11,7 @@ import { freeSerfsSiteDay } from "./freed.js";
 import { kingdomsUnrestDay } from "./memory.js";
 import { playerFactionsDay } from "./player.js";
 import { escapesSiteDay, runawaysRealmDay } from "./runaways.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Stage 5's unrest (N56–N59), hooked into the day by society/day.ts.
@@ -41,14 +42,14 @@ export function unrestRealmDay(realm: Realm, day: number, store?: WorldStore, li
  * Counted every ORDER_EVERY days for the days between. Light and few: they feed the anger of those already wronged rather than making a
  * town of the newly aggrieved (a daily 4% made every place under a curfew rise within a season, and the realm burned).
  */
-export const ORDER_EVERY = 4;
-export const CURFEW_WRONG = 0.02;
-export const CRACKDOWN_WRONG = 0.02;
+export const ORDER_EVERY = knob("unrest.order_every", 4, [0, 16], "A curfew night kept in, a door kicked in by the watch: grievances against the head who enforces it (N58 decision 3, N56 counts them). Counted every ORDER_EVERY days for the days between. Light and few: they feed the anger of those...", { int: true });
+export const CURFEW_WRONG = knob("unrest.curfew_wrong", 0.02, [0, 1], "CURFEW_WRONG in game/unrest/day.ts");
+export const CRACKDOWN_WRONG = knob("unrest.crackdown_wrong", 0.02, [0, 1], "CRACKDOWN_WRONG in game/unrest/day.ts");
 
 export function orderGrievances(ctx: LifeCtx, site: string, day: number): number {
   const { realm, store } = ctx;
   const cond = store.people.siteDay<SiteDay>(site, day);
-  if (!config.chatter || day % ORDER_EVERY !== 3 || (!cond?.curfew && !cond?.crackdown)) return 0;
+  if (!config.chatter || day % ORDER_EVERY() !== 3 || (!cond?.curfew && !cond?.crackdown)) return 0;
   const head = realm.settlements[site]?.leader;
   if (!head) return 0;
   const k = realm.settlements[site]?.kingdom;
@@ -57,9 +58,9 @@ export function orderGrievances(ctx: LifeCtx, site: string, day: number): number
   for (const r of store.people.loadSite(site, "full") as PersonRow[]) {
     if (r.death !== null || r.away || r.job === "child" || r.job === "guard" || ["noble", "royal", "gentry"].includes(r.cls)) continue;
     const u = unitFor(realm.seed, "order-wrong", r.id, day);
-    if (cond.curfew && u < CURFEW_WRONG) {
+    if (cond.curfew && u < CURFEW_WRONG()) {
       if (addGrievance(store, { who: r.id, against: head, cause: `curfew:${site}:${day}`, weight: 0.15, day })) n++;
-    } else if (cond.crackdown && u < CURFEW_WRONG + CRACKDOWN_WRONG) {
+    } else if (cond.crackdown && u < CURFEW_WRONG() + CRACKDOWN_WRONG()) {
       // Under a crackdown where slavery is the law, slaves are driven longer (N58's longer hours): that wrong is their master's.
       if (r.cls === "slave" && r.master_id && slavery) {
         if (addGrievance(store, { who: r.id, against: r.master_id, cause: `hours:${site}:${day}`, weight: 0.2, day })) n++;

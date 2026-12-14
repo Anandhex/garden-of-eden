@@ -72,11 +72,11 @@ describe("N60 rest: regions of chunks", () => {
     const id = Object.values(realm.settlements).find((s) => !s.abandoned && !s.nomadic)!.id;
     const p = at(realm, id);
     expect(regionIdAt(realm, p.x + 10, p.y)).toBe(id);
-    const far = regionIdAt(realm, p.x + CATCHMENT * 40, p.y + CATCHMENT * 40);
+    const far = regionIdAt(realm, p.x + CATCHMENT() * 40, p.y + CATCHMENT() * 40);
     expect(far.startsWith("wild:")).toBe(true);
     // The same cell for neighbouring points, a different one a cell away.
-    expect(regionIdAt(realm, p.x + CATCHMENT * 40 + 5, p.y + CATCHMENT * 40)).toBe(far);
-    expect(regionIdAt(realm, p.x + CATCHMENT * 40 + 32 * 64 * 2, p.y + CATCHMENT * 40)).not.toBe(far);
+    expect(regionIdAt(realm, p.x + CATCHMENT() * 40 + 5, p.y + CATCHMENT() * 40)).toBe(far);
+    expect(regionIdAt(realm, p.x + CATCHMENT() * 40 + 32 * 64 * 2, p.y + CATCHMENT() * 40)).not.toBe(far);
   });
 
   it("a wild cell is made when the player first draws on it, drawn down, regrown, and left alone otherwise", () => {
@@ -85,8 +85,8 @@ describe("N60 rest: regions of chunks", () => {
     const eco = ecologyOf(realm);
     const id = Object.values(realm.settlements).find((s) => !s.abandoned && !s.nomadic)!.id;
     const p = at(realm, id);
-    const x = p.x + CATCHMENT * 40;
-    const y = p.y + CATCHMENT * 40;
+    const x = p.x + CATCHMENT() * 40;
+    const y = p.y + CATCHMENT() * 40;
     expect(regionAtPoint(realm, x, y)).toBeUndefined();
     expect(playerTake(realm, x, y, "deer", 1)).toBeNull(); // no terrain, nothing made
     const share = playerTake(realm, x, y, "deer", 5, "forest")!;
@@ -201,7 +201,7 @@ describe("N60 rest: determinism", () => {
       ecologyDay(realm, 2);
       const id = Object.values(realm.settlements).find((s) => !s.abandoned && !s.nomadic)!.id;
       const p = at(realm, id);
-      playerTake(realm, p.x + CATCHMENT * 40, p.y + CATCHMENT * 40, "deer", 2, "hills");
+      playerTake(realm, p.x + CATCHMENT() * 40, p.y + CATCHMENT() * 40, "deer", 2, "hills");
       for (let d = 3; d < 40; d++) ecologyDay(realm, d);
       return JSON.stringify(ecologyOf(realm));
     };

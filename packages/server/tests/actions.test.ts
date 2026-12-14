@@ -78,12 +78,12 @@ describe("toolsFor", () => {
     expect(toolNames(freshCtx({ inventory: {} }))).not.toContain("offer_item");
   });
 
-  it(`hides reveal_secret at trust ${SECRET_TRUST} and below`, () => {
-    expect(toolNames(freshCtx({ relationship: SECRET_TRUST }))).not.toContain("reveal_secret");
+  it(`hides reveal_secret at trust ${SECRET_TRUST()} and below`, () => {
+    expect(toolNames(freshCtx({ relationship: SECRET_TRUST() }))).not.toContain("reveal_secret");
   });
 
   it("offers reveal_secret above the trust threshold, with hints but not the secret text", () => {
-    const tool = toolsFor(freshCtx({ relationship: SECRET_TRUST + 1 })).find((t) => t.name === "reveal_secret")!;
+    const tool = toolsFor(freshCtx({ relationship: SECRET_TRUST() + 1 })).find((t) => t.name === "reveal_secret")!;
     expect(tool.description).toContain("vault_key");
     expect(tool.description).toContain("a key you forged");
     expect(tool.description).not.toMatch(/mayor|vault was robbed/);

@@ -16,6 +16,7 @@ import { peopleOf, stanceOf } from "../../world/species.js";
 import { generatePeoples, peoplesOf, type PeoplesState } from "./generate.js";
 import { alliancesDay, hatredsDay, intentionsDay, noteRaid, pickedClean } from "./intent.js";
 import { siteMap } from "../../web/sites.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The peoples' realm day (N54 Parts B–D): the centaur herd moves to the season's grazing; the goblins raid toward the start town's mine
@@ -23,7 +24,7 @@ import { siteMap } from "../../web/sites.js";
  * crown for help (accepted where the crown likes the dwarves or hates the orcs); the dragon wakes every few seasons, burns a hamlet near its
  * peaks, and demands tribute that the hamlet's head pays (a `tribute` treaty to the dragon). Every choice has its reason in the news.
  */
-const DRAGON_EVERY = 3;
+const DRAGON_EVERY = knob("peoples.dragon_every", 3, [0, 12], "The peoples' realm day (N54 Parts B–D): the centaur herd moves to the season's grazing; the goblins raid toward the start town's mine road, the ogre fighting for them; an old hatred becomes a war between the orc kingdom and the dwarf...", { int: true });
 const nearest = (realm: Realm, at: { x: number; y: number }, ok: (s: Settlement) => boolean): Settlement | undefined =>
   Object.values(realm.settlements).filter(ok).sort((a, b) => Math.hypot(a.pos.x - at.x, a.pos.y - at.y) - Math.hypot(b.pos.x - at.x, b.pos.y - at.y) || a.id.localeCompare(b.id))[0];
 
@@ -77,7 +78,7 @@ export function peoplesRealmDay(realm: Realm, day: number): void {
   // ---- The dragon wakes ----
   const dragon = st.dragon ? realm.figures[st.dragon] : undefined;
   const lair = dragon ? st.lairs[dragon.id] : undefined;
-  if (dragon?.alive && lair && day % seasonDays() === 9 && day - (st.burned[dragon.id] ?? -999) >= DRAGON_EVERY * seasonDays()) dragonWakes(realm, st, dragon.id, lair, day, rng);
+  if (dragon?.alive && lair && day % seasonDays() === 9 && day - (st.burned[dragon.id] ?? -999) >= DRAGON_EVERY() * seasonDays()) dragonWakes(realm, st, dragon.id, lair, day, rng);
   // ---- Part C: every other people's alliances (each year), intentions (each season) and old hatreds (each year) ----
   const year = 4 * seasonDays();
   if (st.placed) {
@@ -90,7 +91,7 @@ export function peoplesRealmDay(realm: Realm, day: number): void {
     const d = realm.figures[id];
     const l = st.lairs[id];
     if (!d?.alive || !l || day % seasonDays() !== (9 + 3 * (i + 1)) % seasonDays()) return;
-    if (day - (st.burned[id] ?? -999) < (DRAGON_EVERY + 1) * seasonDays()) return;
+    if (day - (st.burned[id] ?? -999) < (DRAGON_EVERY() + 1) * seasonDays()) return;
     dragonWakes(realm, st, id, l, day, seededRng(Math.floor(unitFor(realm.seed, "dragon-day", id, day) * 2 ** 31)));
   });
 }
@@ -240,7 +241,7 @@ export function cleverRises(ctx: LifeCtx, id: string, day: number): string | nul
   const figId = `fig-r-${id}`;
   if (realm.figures[figId]) return figId;
   const rng = seededRng(Math.floor(unitFor(realm.seed, "clever-rises", id) * 2 ** 31));
-  const fig = makeFigure(realm, rng, { role: "commoner", home: r.site, tier: "E", age: Math.floor((day - r.born_day) / config.daysPerYear), gender: r.gender === "female" ? "female" : "male", name: r.name, species: r.species, renown: TALKER_RENOWN, wealth: 0, rose: `person:${id}` }, day, figId);
+  const fig = makeFigure(realm, rng, { role: "commoner", home: r.site, tier: "E", age: Math.floor((day - r.born_day) / config.daysPerYear), gender: r.gender === "female" ? "female" : "male", name: r.name, species: r.species, renown: TALKER_RENOWN(), wealth: 0, rose: `person:${id}` }, day, figId);
   fig.person = id;
   // No place name in the deed: deeds become lore, and lore names only names the realm's talk already knows (n12's invented-name check).
   addDeed(fig, "came to live among folk not of their own kind");

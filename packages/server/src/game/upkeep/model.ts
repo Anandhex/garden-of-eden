@@ -1,4 +1,5 @@
 import type { Settlement } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Upkeep and neglect (N71): how well a place is kept, one number on the settlement (`care`, 0..100): swept streets, mended
@@ -16,26 +17,26 @@ import type { Settlement } from "../realm/types.js";
  */
 
 /** Where every place starts: worn in places, but nobody's ashamed of it. */
-export const CARE_START = 65;
+export const CARE_START = knob("upkeep.care_start", 65, [0, 260], "Upkeep and neglect (N71): how well a place is kept, one number on the settlement (`care`, 0..100): swept streets, mended roofs, clear drains, lit lanes. Whoever runs the place spends on it from the treasury (a greedy head less), its...", { int: true });
 /** Under this a place is dirty: squalor rises from 0 here to 1 at 0. */
-export const SQUALID = 50;
+export const SQUALID = knob("upkeep.squalid", 50, [0, 200], "Under this a place is dirty: squalor rises from 0 here to 1 at 0.", { int: true });
 /** Under this it is filthy, and that is news. */
-export const FILTHY = 30;
+export const FILTHY = knob("upkeep.filthy", 30, [0, 120], "Under this it is filthy, and that is news.", { int: true });
 
 /** How well the place is kept, 0..100. */
-export const careOf = (s: Pick<Settlement, "care">): number => s.care ?? CARE_START;
+export const careOf = (s: Pick<Settlement, "care">): number => s.care ?? CARE_START();
 
 /** How dirty a place is, 0 (kept) to 1 (filthy and falling down). */
 export function squalorOf(s: Pick<Settlement, "care">): number {
   const c = careOf(s);
-  return c >= SQUALID ? 0 : Math.min(1, (SQUALID - c) / SQUALID);
+  return c >= SQUALID() ? 0 : Math.min(1, (SQUALID() - c) / SQUALID());
 }
 
 /** In words, for the admin, the talkers and the news. */
 export function careWords(c: number): string {
   if (c >= 80) return "well kept";
-  if (c >= SQUALID) return "worn but kept";
-  if (c >= FILTHY) return "dirty and going to ruin";
+  if (c >= SQUALID()) return "worn but kept";
+  if (c >= FILTHY()) return "dirty and going to ruin";
   return "filthy, its lanes heaped with refuse";
 }
 
@@ -49,8 +50,8 @@ export function careLineHere(world: object): string | null {
 /** A line for a place's talkers (plans README §26): only when the place has gone dirty (a kept place goes without saying). */
 export function careLine(s: Pick<Settlement, "name" | "care">): string | null {
   const c = careOf(s);
-  if (c >= SQUALID) return null;
-  return c >= FILTHY
+  if (c >= SQUALID()) return null;
+  return c >= FILTHY()
     ? `${s.name}'s streets have gone dirty and its roofs leak: nobody pays to keep them, and there's more thieving in the lanes.`
     : `${s.name} is filthy: refuse heaped in the lanes, drains choked, houses falling in, and robbery after dark.`;
 }

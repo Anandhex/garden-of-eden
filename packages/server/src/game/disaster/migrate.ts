@@ -10,6 +10,7 @@ import { neighbours } from "../realm/generate.js";
 import { crowding } from "../realm/houses.js";
 import { realmNews, tally } from "../realm/log.js";
 import { peekDisasters } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Migration after a fire (N62): the free households whose home burned are a few days later looked at one by one. Each, by the day's dice,
@@ -18,10 +19,10 @@ import { peekDisasters } from "./model.js";
  * room. They go the way every household does (`departHouseholds`: a journey on the road, a house in a district their class puts them in),
  * and the disaster's record keeps who went and whether kin took them in. Serfs and slaves are bound and stay; captives are held.
  */
-export const FIRE_LEAVE = 0.4;
+export const FIRE_LEAVE = knob("disaster.fire_leave", 0.4, [0, 1], "Migration after a fire (N62): the free households whose home burned are a few days later looked at one by one. Each, by the day's dice, either stays (with neighbours, in the half-burned street, waiting for the rebuilding) or goes: to...");
 /** The households are looked at this many days after the fire (the first days they sleep where they can), and never later than the window. */
-export const FIRE_LEAVE_AFTER = 2;
-export const FIRE_LEAVE_WINDOW = 4;
+export const FIRE_LEAVE_AFTER = knob("disaster.fire_leave_after", 2, [0, 8], "The households are looked at this many days after the fire (the first days they sleep where they can), and never later than the window.", { int: true });
+export const FIRE_LEAVE_WINDOW = knob("disaster.fire_leave_window", 4, [0, 16], "FIRE_LEAVE_WINDOW in game/disaster/migrate.ts", { int: true });
 
 export function fireMigrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string>, ensureCurrent: Catcher): number {
   const { realm, store } = ctx;
@@ -30,8 +31,8 @@ export function fireMigrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<st
   let total = 0;
   for (const d of st.list) {
     if (d.kind !== "fire" || d.migrated !== undefined || !d.burned || (d.houses ?? 0) < 1) continue;
-    if (day - d.day < FIRE_LEAVE_AFTER) continue;
-    if (day - d.day > FIRE_LEAVE_WINDOW || !live.has(d.site)) {
+    if (day - d.day < FIRE_LEAVE_AFTER()) continue;
+    if (day - d.day > FIRE_LEAVE_WINDOW() || !live.has(d.site)) {
       d.migrated = day;
       continue;
     }
@@ -41,13 +42,13 @@ export function fireMigrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<st
     const burned = new Set(d.burned);
     const rows = (store.people.loadSite(s.id, "full") as PersonRow[]).filter((r) => r.death === null && r.away === null && !r.captive && r.home !== null && burned.has(r.home));
     if (rows.length === 0) continue;
-    const near = neighbours(realm, s.id).filter((n) => live.has(n.id) && !n.abandoned && n.food > FAMINE);
+    const near = neighbours(realm, s.id).filter((n) => live.has(n.id) && !n.abandoned && n.food > FAMINE());
     if (near.length === 0) continue;
     const nearIds = new Set(near.map((n) => n.id));
     // Who goes where: per household, by the dice; to kin where some live near, else the roomiest well-off neighbour.
     const byTo = new Map<string, { kin: boolean; ids: string[] }>();
     for (const h of householdsOf(rows, day, false)) {
-      if (unitFor(realm.seed, "fire-leave", d.id, h.key) >= FIRE_LEAVE) continue;
+      if (unitFor(realm.seed, "fire-leave", d.id, h.key) >= FIRE_LEAVE()) continue;
       const kinAt = kinPlace(ctx, h.members, nearIds, day);
       const to = kinAt ?? [...near].sort((a, b) => crowding(a) - crowding(b) || b.prosperity - a.prosperity || (a.id < b.id ? -1 : 1))[0]!.id;
       const g = byTo.get(to) ?? { kin: kinAt !== null, ids: [] };

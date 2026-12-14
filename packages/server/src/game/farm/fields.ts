@@ -7,6 +7,7 @@ import { ageOn } from "../realm/who.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { config } from "../../config.js";
 import { lazySites } from "../people/live.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A place's plots and who holds and works them (N26G decisions 1, 2 and 5). The layout is the shared one; the number of
@@ -17,8 +18,8 @@ import { lazySites } from "../people/live.js";
  */
 
 /** Every tenth plot is the lord's demesne; one in twenty-five is the temple's glebe. */
-const DEMESNE_EVERY = 10;
-const GLEBE_AT = 25;
+const DEMESNE_EVERY = knob("farm.demesne_every", 10, [0, 40], "A place's plots and who holds and works them (N26G decisions 1, 2 and 5). The layout is the shared one; the number of plots only grows (cleared land stays cleared): more as the people grow and the farms rise. Holders by class: a free...", { int: true });
+const GLEBE_AT = knob("farm.glebe_at", 25, [0, 100], "GLEBE_AT in game/farm/fields.ts", { int: true });
 
 export const householdOf = (r: Pick<PersonRow, "site" | "home">): string | null => (r.home === null ? null : `hh:${r.site}:${r.home}`);
 
@@ -66,8 +67,8 @@ export function householdsAt(store: WorldStore, site: string, day: number): { al
 /** Who holds plot `i` when the land is first given out. */
 function firstHolder(s: Settlement, p: Plot, i: number, farming: string[]): string {
   if (p.kind === "paddock" || p.kind === "meadow") return "commons";
-  if (i % DEMESNE_EVERY === 0 && s.leader) return `lord:${s.leader}`;
-  if (i % GLEBE_AT === 5 && (s.buildings.temple ?? 0) > 0) return `temple:${s.id}`;
+  if (i % DEMESNE_EVERY() === 0 && s.leader) return `lord:${s.leader}`;
+  if (i % GLEBE_AT() === 5 && (s.buildings.temple ?? 0) > 0) return `temple:${s.id}`;
   if (farming.length === 0) return s.leader ? `lord:${s.leader}` : "commons";
   return farming[(seedOf(`${p.id}|holder`) >>> 0) % farming.length]!;
 }

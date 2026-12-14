@@ -102,7 +102,7 @@ describe("training", () => {
   it("caps session length", () => {
     const { state, world } = setup();
     world.player.money = 10000;
-    expect(train(persona, state, world, "smithing", 100).hoursSpent).toBe(MAX_SESSION_HOURS);
+    expect(train(persona, state, world, "smithing", 100).hoursSpent).toBe(MAX_SESSION_HOURS());
   });
 
   it("refuses when angry, disliked, or fighting - and no time passes", () => {

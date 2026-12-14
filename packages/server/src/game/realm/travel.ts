@@ -18,6 +18,7 @@ import type { Realm } from "./types.js";
 import { packSide, playerPower } from "./wilds.js";
 import { gangMembers } from "./who.js";
 import { packsNear } from "./packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Travel (N14): the player walks the realm's roads. Where they are is
@@ -28,7 +29,7 @@ import { packsNear } from "./packIndex.js";
  */
 
 /** Most encounters on one trip. */
-export const MAX_ENCOUNTERS = 2;
+export const MAX_ENCOUNTERS = knob("realm.max_encounters", 2, [0, 8], "Travel (N14): the player walks the realm's roads. Where they are is `player.site` (a settlement id). A trip follows the shortest road route; it takes the hours the distance takes, and the caller lets the world live them. On the way, a...", { int: true });
 
 /** Where the player is: a settlement id (every player has one). */
 export const siteOf = (player: Pick<PlayerState, "site">): string => {
@@ -109,7 +110,7 @@ export function dangersOn(realm: Realm, r: Route): string[] {
 }
 
 /** A gang's chance to spring on a traveller near a place where its lookouts watch the road (0.3 otherwise). */
-export const LOOKOUT_SPRING = 0.45;
+export const LOOKOUT_SPRING = knob("realm.lookout_spring", 0.45, [0, 1], "A gang's chance to spring on a traveller near a place where its lookouts watch the road (0.3 otherwise).");
 
 export function gangsNear(realm: Realm, id: string) {
   const near = new Set([id, ...(realm.settlements[id]?.roads ?? [])]);
@@ -151,7 +152,7 @@ export function setOut(realm: Realm, player: PlayerState, to: string, day: numbe
   const lines = [`You set out for ${dest.name} by way of ${r.path.slice(1, -1).map((id) => realm.settlements[id]!.name).join(", ") || "the open road"}: about ${describeHours(r.hours)} on the road.`];
   let met = 0;
   for (const id of r.path.slice(1)) {
-    if (met >= MAX_ENCOUNTERS) break;
+    if (met >= MAX_ENCOUNTERS()) break;
     const foe = encounterAt(realm, id, rng);
     if (!foe) continue;
     met += 1;
@@ -169,7 +170,7 @@ export function packFoe(realm: Realm, p: Realm["packs"][string]): Foe {
 }
 
 /** Most of a gang out on the road at once. */
-export const GANG_ON_ROAD = 4;
+export const GANG_ON_ROAD = knob("realm.gang_on_road", 4, [0, 16], "Most of a gang out on the road at once.", { int: true });
 
 /**
  * The gang as a foe on the road (N26: met at its ambush): the members who are out, by name (N26F step 0b), never a
@@ -178,7 +179,7 @@ export const GANG_ON_ROAD = 4;
 export function gangFoe(realm: Realm, g: Realm["factions"][string], rng: Rng = () => 0.5): Foe | null {
   const about = gangMembers(realm, g.id);
   if (about.length === 0) return null;
-  const n = Math.min(about.length, 2 + Math.floor(rng() * (GANG_ON_ROAD - 1)));
+  const n = Math.min(about.length, 2 + Math.floor(rng() * (GANG_ON_ROAD() - 1)));
   const out = about.slice(about.length > n ? 1 : 0).slice(0, n); // the chief stays at the camp unless they're all there is
   return { name: `${out.map((f) => f.name).slice(0, 2).join(" and ")}${out.length > 2 ? " and their friends" : ""} of ${g.name}`, power: out.reduce((a, f) => a + figurePower(f), 0) + out.length * 3, tier: "E", kind: "gang", id: g.id, who: out.map((f) => f.id) };
 }
@@ -211,7 +212,7 @@ function encounterAt(realm: Realm, id: string, rng: Rng): Foe | null {
   }
   for (const g of gangsNear(realm, id)) {
     // A gang with lookouts at the place (N73 step 6) knows who is on the road.
-    if (rng() >= ((g.lookouts?.[id] ?? -1) >= realm.day ? LOOKOUT_SPRING : 0.3)) continue;
+    if (rng() >= ((g.lookouts?.[id] ?? -1) >= realm.day ? LOOKOUT_SPRING() : 0.3)) continue;
     const foe = gangFoe(realm, g, rng);
     if (foe) return foe;
   }

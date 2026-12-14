@@ -12,6 +12,7 @@ import { policyAt } from "../realm/policy.js";
 import { addSecret, knowSecret, type SecretData } from "../secrets/model.js";
 import { dailyChance } from "../weather.js";
 import { siteMap } from "../../web/sites.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Affairs and separation (N45 decision 6). A married person cold to their spouse, warm to someone else, and not over-honest may begin an
@@ -22,11 +23,11 @@ import { siteMap } from "../../web/sites.js";
  * the row and the spouse as `claimed_father`: another secret.
  */
 /** How often an unhappy, willing married person begins an affair, a year. */
-export const AFFAIRS_A_YEAR = 0.06;
+export const AFFAIRS_A_YEAR = knob("kin.affairs_a_year", 0.06, [0, 1], "Affairs and separation (N45 decision 6). A married person cold to their spouse, warm to someone else, and not over-honest may begin an affair: a **secret** (N46) the two of them know. Each day it may be seen (by someone of either...");
 /** How likely an affair is seen on a day. */
-export const SEEN_DAILY = 0.04;
+export const SEEN_DAILY = knob("kin.seen_daily", 0.04, [0, 1], "How likely an affair is seen on a day.");
 /** How likely a witness tells it (a loose tongue: low honesty to keep a secret is not the point; sociability is). */
-export const TELLS = 0.6;
+export const TELLS = knob("kin.tells", 0.6, [0, 1], "How likely a witness tells it (a loose tongue: low honesty to keep a secret is not the point; sociability is).");
 
 export interface AffairData extends SecretData {
   what: "affair";
@@ -83,7 +84,7 @@ export function affairsDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births">
     const t = temperOf(r);
     const cold = marriageWarmth(ctx, r, r.spouse, day);
     if (cold > 0) continue;
-    const p = dailyChance(AFFAIRS_A_YEAR) * (1.4 - t.honesty) * (1 + Math.min(1, -cold / 40));
+    const p = dailyChance(AFFAIRS_A_YEAR()) * (1.4 - t.honesty) * (1 + Math.min(1, -cold / 40));
     if (unitFor(realm.seed, "affair", r.id, day) >= p) continue;
     // Whom: someone they are warm to, of the other sex, grown, not kin, not their spouse; else nobody.
     const lover = rows
@@ -110,13 +111,13 @@ export function affairsDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births">
       continue;
     }
     // Seen: by someone of either household (not the spouse: they would know at once), who now knows the secret.
-    if (!s.data.told && unitFor(realm.seed, "affair-seen", s.id, day) < SEEN_DAILY) {
+    if (!s.data.told && unitFor(realm.seed, "affair-seen", s.id, day) < SEEN_DAILY()) {
       const near = rows.filter((x) => x.id !== a.id && x.id !== lover.id && x.id !== spouse.id && x.job !== "child" && (x.home === a.home || x.home === lover.home || x.work === a.work));
       const witness = near[Math.floor(unitFor(realm.seed, "affair-witness", s.id, day) * near.length)];
       if (witness) {
         knowSecret(ctx, witness.id, s.id, day, "saw");
         // A loose tongue tells it: now it is gossip.
-        if (unitFor(realm.seed, "affair-tell", s.id, day) < TELLS * (1.2 - temperOf(witness).honesty * 0.4)) {
+        if (unitFor(realm.seed, "affair-tell", s.id, day) < TELLS() * (1.2 - temperOf(witness).honesty * 0.4)) {
           const e = recordLifeEvent(realm, store, { kind: "affair", actor: a.id, target: lover.id, site, day, key: s.id, details: `${a.name} and ${lover.name} were seen together, though ${a.name} is married to ${spouse.name}`, importance: 5, why: `${witness.name} saw them and told it`, witnesses: [witness.id] });
           learn(ctx, witness.id, eventRef(e.id), { day, source: "saw", accuracy: 1 });
           store.records.patch<AffairData>(s.id, { status: "told", data: { told: e.id, exposed: { day, event: e.id, by: witness.id } } });

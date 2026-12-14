@@ -5,6 +5,7 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
 import { makeFigure, type NewFigure } from "./figures.js";
 import type { Figure, Realm } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Someone steps out of the crowd (plans README section 21, user rule 2026-12-01: every NPC has an id and is tracked). Where a
@@ -47,11 +48,11 @@ export const crowdStore = (): WorldStore | null => source?.store ?? null;
 /** A place whose people are rows today. */
 export const rowsAt = (site: string | null | undefined): boolean => !!source && !!site && source.live.has(site);
 
-const GROWN = 16;
+const GROWN = knob("realm.grown", 16, [0, 64], "GROWN in game/realm/crowd.ts", { int: true });
 
 /** Who of a place could step forward: alive, at home, grown, not yet a figure or a talking NPC, best fits first. */
 function pool(store: WorldStore, site: string, day: number, jobs: readonly string[]): PersonRow[] {
-  const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.figure && !r.persona && r.job !== "child" && (day - r.born_day) / config.daysPerYear >= GROWN);
+  const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.figure && !r.persona && r.job !== "child" && (day - r.born_day) / config.daysPerYear >= GROWN());
   const fit = (r: PersonRow) => (jobs.includes(r.job) ? 2 - jobs.indexOf(r.job) / Math.max(1, jobs.length) : 0);
   return rows.sort((a, b) => fit(b) - fit(a) || (a.id < b.id ? -1 : 1));
 }
@@ -141,7 +142,7 @@ export function crowdHands(realm: Realm, day: number, h: Hands): PersonRow[] | n
 
 /** `crowdHands` on rows already at hand (a place's own day, where they're current): the same pick. */
 export function handsFrom(rows: readonly PersonRow[], seed: number, day: number, h: Hands): PersonRow[] {
-  const grown = rows.filter((r) => r.site === h.site && r.death === null && !r.away && !r.figure && !r.persona && r.job !== "child" && (day - r.born_day) / config.daysPerYear >= GROWN);
+  const grown = rows.filter((r) => r.site === h.site && r.death === null && !r.away && !r.figure && !r.persona && r.job !== "child" && (day - r.born_day) / config.daysPerYear >= GROWN());
   const jobs = h.jobs ?? [];
   const fit = (r: PersonRow) => (jobs.includes(r.job) ? 2 - jobs.indexOf(r.job) / Math.max(1, jobs.length) : 0);
   return pickHands(grown.sort((a, b) => fit(b) - fit(a) || (a.id < b.id ? -1 : 1)), seed, day, h);

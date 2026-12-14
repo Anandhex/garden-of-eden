@@ -4,6 +4,7 @@ import { seedOutbreak } from "../epidemic/day.js";
 import { peekEpidemics } from "../epidemic/model.js";
 import type { Realm } from "../realm/types.js";
 import type { Army } from "./armies.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Camp fever and the realm's epidemics (N55 with N61). The camp's sickness (`camp.sick`, war/campaign.ts) used to stay in the camp: it
@@ -20,12 +21,12 @@ import type { Army } from "./armies.js";
  * so the outbreaks that come after keep their ids and their dice.
  */
 /** The camp's sickness past which it may pass the fever to the place it sits at, and the daily chance per point of sickness. */
-export const GIVE_AT = 0.2;
-export const GIVE_DAILY = 0.06;
+export const GIVE_AT = knob("war.give_at", 0.2, [0, 1], "Camp fever and the realm's epidemics (N55 with N61). The camp's sickness (`camp.sick`, war/campaign.ts) used to stay in the camp: it killed soldiers and went nowhere. Now it is part of N61's outbreaks, both ways: - **A sick place...");
+export const GIVE_DAILY = knob("war.give_daily", 0.06, [0, 1], "GIVE_DAILY in game/war/fever.ts");
 /** How much of a place's sickness the camp takes in each day. */
-export const CATCH = 0.5;
+export const CATCH = knob("war.catch", 0.5, [0, 1], "How much of a place's sickness the camp takes in each day.");
 /** The camp's sickness under which the soldiers go home clean. */
-export const HOME_AT = 0.1;
+export const HOME_AT = knob("war.home_at", 0.1, [0, 1], "The camp's sickness under which the soldiers go home clean.");
 /** The disease a camp spreads: the camp fever (N61's `camp_fever`), which flares where the camp brings it and dies down within weeks. */
 export const CAMP_DISEASE = "camp_fever";
 
@@ -42,10 +43,10 @@ export function campFeverRealmDay(realm: Realm, armies: readonly Army[], day: nu
     const s = at ? realm.settlements[at] : undefined;
     if (!s || s.abandoned) continue;
     const there = open.filter((o) => o.site === s.id).reduce((m, o) => Math.max(m, o.share), 0);
-    if (there > 0) c.sick = Math.round(Math.min(0.5, (c.sick ?? 0) + there * CATCH) * 1000) / 1000;
+    if (there > 0) c.sick = Math.round(Math.min(0.5, (c.sick ?? 0) + there * CATCH()) * 1000) / 1000;
     const sick = c.sick ?? 0;
-    if (sick < GIVE_AT || open.some((o) => o.site === s.id && o.disease === CAMP_DISEASE)) continue;
-    if (unitFor(realm.seed, "camp-gives", a.id, day) >= sick * GIVE_DAILY) continue;
+    if (sick < GIVE_AT() || open.some((o) => o.site === s.id && o.disease === CAMP_DISEASE)) continue;
+    if (unitFor(realm.seed, "camp-gives", a.id, day) >= sick * GIVE_DAILY()) continue;
     const o = seedOutbreak(realm, s.id, CAMP_DISEASE, day, { via: `the fever in the camp of ${armyName(realm, a)} at ${s.name}`, id: `ob:${a.id}:${s.id}:${day}` }, 2 + Math.round(sick * 20));
     if (o) o.camp = a.id;
   }
@@ -55,7 +56,7 @@ export function campFeverRealmDay(realm: Realm, armies: readonly Army[], day: nu
 export function feverGoesHome(realm: Realm, a: Army, day: number): string[] {
   if (!on()) return [];
   const sick = a.camp?.sick ?? 0;
-  if (sick < HOME_AT) return [];
+  if (sick < HOME_AT()) return [];
   const sent = new Map<string, number>();
   for (const [site, n] of [...Object.entries(a.raised), ...Object.entries(a.hired ?? {})]) if (n > 0) sent.set(site, (sent.get(site) ?? 0) + n);
   const out: string[] = [];

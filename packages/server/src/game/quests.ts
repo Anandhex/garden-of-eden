@@ -23,6 +23,7 @@ import { growthEvent } from "../npc/growth.js";
 import { treatWell } from "./party.js";
 import { npcName } from "../world/names.js";
 import { townLearns } from "./reputation.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Quests. An NPC's quests come from three places: written ones in their file
@@ -40,7 +41,7 @@ import { townLearns } from "./reputation.js";
  * the quest and costs trust and respect.
  */
 
-const DEFAULT_QUEST_TRUST = 5;
+const DEFAULT_QUEST_TRUST = knob("quests.default_quest_trust", 5, [0, 20], "Quests. An NPC's quests come from three places: written ones in their file (persona.quests), ones made from their needs (state.questBoard, e.g. \"short of iron ore\", or a cure while they're hurt), and ones the world director proposed...", { int: true });
 /** Trust and respect a failed quest costs with the giver. */
 export const FAILED_QUEST = { trust: -10, respect: -5 } as const;
 
@@ -486,7 +487,7 @@ export function turnInQuests(persona: NpcPersona, state: NpcState, world: WorldS
     player.money += paid;
     const xp = questXp(quest);
     levelsGained += playerGainXp(player, xp);
-    state.relationship = Math.min(100, state.relationship + (quest.reward.trust ?? DEFAULT_QUEST_TRUST));
+    state.relationship = Math.min(100, state.relationship + (quest.reward.trust ?? DEFAULT_QUEST_TRUST()));
     // Help earns respect and affection, settles a grudge, and leaves them grateful (N5).
     adjust(state, "respect", questRespect(quest.tier));
     adjust(state, "affection", AFFECTION.quest);

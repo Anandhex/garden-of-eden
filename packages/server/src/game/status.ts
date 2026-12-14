@@ -1,4 +1,5 @@
 import { type Rng, rollDie } from "./dice.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Status effects (N8): bleeding, stunned, weakened, and a raised guard. Each lasts
@@ -22,7 +23,7 @@ export interface HasStatuses {
 }
 
 /** Damage and to-hit lost while weakened. */
-export const WEAKENED_PENALTY = 2;
+export const WEAKENED_PENALTY = knob("status.weakened_penalty", 2, [0, 8], "Damage and to-hit lost while weakened.", { int: true });
 
 /** Add (or refresh) a status: the longer duration and the stronger power win. */
 export function applyStatus(holder: HasStatuses, kind: StatusKind, turns: number, power?: number): void {

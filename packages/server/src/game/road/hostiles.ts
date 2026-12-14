@@ -85,7 +85,7 @@ export function stockTerritory(town: Town, t: Territory, rng: Rng): Creature[] {
   if (t.kind === "pack") {
     const p = realm.packs[t.owner];
     if (!p) return [];
-    made = stockPack(realm, here, p, `road-${t.owner}`, town.templates, day, rng, town.store?.beasts, "road", Math.min(MAX_ON_MAP, room));
+    made = stockPack(realm, here, p, `road-${t.owner}`, town.templates, day, rng, town.store?.beasts, "road", Math.min(MAX_ON_MAP(), room));
   } else {
     const g = realm.factions[t.owner];
     const tpl = town.templates.bandit;

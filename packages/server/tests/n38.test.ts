@@ -235,7 +235,7 @@ describe("N38 step 4: guardrails", () => {
       last = habit ? "" : o.action;
       longest = Math.max(longest, run);
     }
-    expect(longest).toBeLessThanOrEqual(MAX_RUN);
+    expect(longest).toBeLessThanOrEqual(MAX_RUN());
   });
 
   it("violent actions are not offered unless the setting is on; with it on, protected people are never their target", () => {

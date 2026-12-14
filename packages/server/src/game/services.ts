@@ -3,6 +3,7 @@ import type { NpcPersona, NpcState, WorldSnapshot } from "../npc/types.js";
 import { recordEvent } from "./events.js";
 import { isTooHurtToWork } from "./healing.js";
 import { formatMoney } from "./money.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Services (N6.2): some NPCs sell what they do, not just goods. Prices are in the
@@ -16,9 +17,9 @@ export type ServiceKind = (typeof SERVICE_KINDS)[number];
 export const OFFERED_SERVICES: readonly ServiceKind[] = ["heal", "lodging"];
 
 /** HP a paid healing restores. */
-export const HEAL_SERVICE_HP = 30;
+export const HEAL_SERVICE_HP = knob("services.heal_service_hp", 30, [0, 120], "HP a paid healing restores.", { int: true });
 /** The hour a lodger wakes. */
-export const WAKE_HOUR = 6;
+export const WAKE_HOUR = knob("services.wake_hour", 6, [0, 24], "The hour a lodger wakes.", { int: true });
 
 /** Does the player's line sound like asking for a service? Gates offer_service. */
 export function isServiceTalk(line: string): boolean {
@@ -27,7 +28,7 @@ export function isServiceTalk(line: string): boolean {
 
 /** Hours of sleep in a rented room: until WAKE_HOUR, at least 1. */
 export function lodgingHours(hour: number): number {
-  const h = (WAKE_HOUR - hour + 24) % 24;
+  const h = (WAKE_HOUR() - hour + 24) % 24;
   return h === 0 ? 24 : h;
 }
 
@@ -48,7 +49,7 @@ export function quoteService(persona: NpcPersona, state: NpcState, world: WorldS
   const player = world.player;
   if (kind === "heal" && player.hp >= player.maxHp) return fail("You're not hurt.");
   if (player.money < def.price) return fail(`That costs ${formatMoney(def.price)}; you have ${formatMoney(player.money)}.`);
-  const what = kind === "heal" ? `tend their wounds (up to ${HEAL_SERVICE_HP} HP)` : `a room for the night, until ${WAKE_HOUR}:00`;
+  const what = kind === "heal" ? `tend their wounds (up to ${HEAL_SERVICE_HP()} HP)` : `a room for the night, until ${WAKE_HOUR()}:00`;
   return { ok: true, price: def.price, message: `${what} for ${formatMoney(def.price)}` };
 }
 
@@ -82,14 +83,14 @@ export function acceptService(persona: NpcPersona, state: NpcState, world: World
   state.money += price;
   recordEvent(world, { kind: "service", actor: persona.id, target: "player", details: offer.kind, importance: 2 });
   if (offer.kind === "heal") {
-    const healed = Math.min(HEAL_SERVICE_HP, player.maxHp - player.hp);
+    const healed = Math.min(HEAL_SERVICE_HP(), player.maxHp - player.hp);
     player.hp += healed;
     return { ok: true, kind: "heal", healed, message: `${player.name} paid you ${formatMoney(price)} and you tended their wounds: +${healed} HP (${player.hp}/${player.maxHp}).` };
   }
   // A night's sleep in a proper bed: they wake fully healed.
   const sleepHours = lodgingHours(world.hour);
   player.hp = player.maxHp;
-  return { ok: true, kind: "lodging", sleepHours, message: `${player.name} paid you ${formatMoney(price)} for a room. They'll sleep ${sleepHours} hours and wake at ${WAKE_HOUR}:00, rested and healed.` };
+  return { ok: true, kind: "lodging", sleepHours, message: `${player.name} paid you ${formatMoney(price)} for a room. They'll sleep ${sleepHours} hours and wake at ${WAKE_HOUR()}:00, rested and healed.` };
 }
 
 /** The services an NPC sells through offer_service, with prices: "a room for the night (8 silver)". */

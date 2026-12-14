@@ -3,6 +3,7 @@ import type { WorldStore } from "../db.js";
 import { ITEM_TIERS, type ItemTier } from "../items.js";
 import { tierIndex, type Tier } from "../life.js";
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Adventurer grades for everyone (N42 decision 6): one tier F…SSS (the item tiers), held by the player, by realm adventurers and by any
@@ -13,9 +14,9 @@ import type { Realm } from "../realm/types.js";
 
 export const GRADES = ITEM_TIERS.slice(1) as readonly ItemTier[]; // F … SSS
 /** Jobs done at or above one's grade for the next. */
-export const PROMOTE_AFTER = 3;
+export const PROMOTE_AFTER = knob("market.promote_after", 3, [0, 12], "Jobs done at or above one's grade for the next.", { int: true });
 /** Failures in a row that cost a grade. */
-export const DEMOTE_AFTER = 3;
+export const DEMOTE_AFTER = knob("market.demote_after", 3, [0, 12], "Failures in a row that cost a grade.", { int: true });
 /** From this grade up, promotion needs a trial. */
 export const TRIAL_FROM: ItemTier = "B";
 
@@ -132,7 +133,7 @@ export function recordJob(rec: GradeRecord, tier: string, ok: boolean, day: numb
   if (!ok) {
     rec.total.failed++;
     rec.fail++;
-    if (rec.fail >= DEMOTE_AFTER && gradeIndex(rec.g) > 1) {
+    if (rec.fail >= DEMOTE_AFTER() && gradeIndex(rec.g) > 1) {
       rec.g = ITEM_TIERS[gradeIndex(rec.g) - 1]!;
       rec.fail = 0;
       rec.done = 0;
@@ -154,7 +155,7 @@ export function recordJob(rec: GradeRecord, tier: string, ok: boolean, day: numb
     return { from, to: rec.g, how: "trial" };
   }
   if (gradeIndex(tier) >= gradeIndex(rec.g)) rec.done++;
-  if (rec.done >= PROMOTE_AFTER && next !== rec.g && !rec.trial) {
+  if (rec.done >= PROMOTE_AFTER() && next !== rec.g && !rec.trial) {
     if (gradeIndex(next) >= gradeIndex(TRIAL_FROM)) {
       rec.trial = next;
       return { from, to: rec.g, how: "trial-set" };

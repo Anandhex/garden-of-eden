@@ -12,6 +12,7 @@ import { SETTLEMENT_KINDS, type Figure, type Realm, type Settlement } from "./ty
 import { legitOf } from "../rule/legitimacy.js";
 import { ensureRule, noteReign } from "../rule/model.js";
 import { succeedAtCapital } from "../rule/succession.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Hierarchy and taxes (N13.3). Every settlement has a head (elder, village head,
@@ -29,7 +30,7 @@ import { succeedAtCapital } from "../rule/succession.js";
  */
 export const TAX_DAYS = Math.max(1, Math.round(config.daysPerYear / 2));
 /** Extra share the crown asks while at war. */
-export const WAR_TAX = 0.06;
+export const WAR_TAX = knob("realm.war_tax", 0.06, [0, 1], "Extra share the crown asks while at war.");
 
 /** Hand over coin nobody carried (no clerk to send, or a road that doesn't join): the day after it was taken. */
 export function settleTransit(realm: Realm, day: number): void {
@@ -61,7 +62,7 @@ export function taxDay(realm: Realm, day: number, rng: Rng): void {
   for (const s of places) {
     const liege = realm.settlements[s.liege!];
     if (!liege || liege.abandoned) continue;
-    const war = s.kingdom && warOf(realm, `k:${s.kingdom}`) ? WAR_TAX : 0;
+    const war = s.kingdom && warOf(realm, `k:${s.kingdom}`) ? WAR_TAX() : 0;
     if (!willPay(realm, s)) {
       // A place with nothing to give is let off for the year: its lord's men raided a village too poor to pay every tax day, burned the
       // fields it would have paid from, and carried off nothing (N26G's fields-feed, N22's food-band). A head who won't pay is another matter.
@@ -182,7 +183,7 @@ export function courtSeats(s: Settlement): Array<"noble" | "captain"> {
 }
 
 /** A day's chance an empty court seat is filled: a story-day thing, not a yearly one (about four days). */
-const COURT_FILL_CHANCE = 0.25;
+const COURT_FILL_CHANCE = knob("realm.court_fill_chance", 0.25, [0, 1], "A day's chance an empty court seat is filled: a story-day thing, not a yearly one (about four days).");
 /** Who may be made captain: those who already bear arms. */
 const CAPTAIN_FROM: Figure["role"][] = ["guard", "adventurer", "hunter"];
 
@@ -206,7 +207,7 @@ export function courtDay(realm: Realm, day: number, rng: Rng): void {
     const here = byHome.get(s.id) ?? [];
     for (const role of courtSeats(s)) {
       if (here.some((f) => f.role === role && f.faction === crown.id)) continue;
-      if (rng() >= COURT_FILL_CHANCE) continue;
+      if (rng() >= COURT_FILL_CHANCE()) continue;
       const free = here.filter((f) => !f.faction && !f.talks && f.life.stage !== "young" && f.id !== s.leader);
       const nobleBorn = (f: Figure) => (f.parents ?? []).some((p) => ["noble", "ruler", "lord"].includes(realm.figures[p]?.role ?? ""));
       const pool = free.filter((f) => (role === "noble" ? nobleBorn(f) : CAPTAIN_FROM.includes(f.role))).sort((a, b) => standing(b) - standing(a));
@@ -227,7 +228,7 @@ export function courtDay(realm: Realm, day: number, rng: Rng): void {
 }
 
 /** A day's chance that a village or hamlet with no hunter left raises one from its own people (about once a season). */
-export const HUNTER_RISES = 1 / 12;
+export const HUNTER_RISES = knob("realm.hunter_rises", 1 / 12, [0, 1], "A day's chance that a village or hamlet with no hunter left raises one from its own people (about once a season).");
 
 /**
  * Someone always takes up the bow: a village or hamlet whose hunters are all dead (fallen defending it, lost in a nest they went to
@@ -238,7 +239,7 @@ export function huntersDay(realm: Realm, day: number): void {
   const hunting = new Set(Object.values(realm.figures).filter((f) => f.alive && f.role === "hunter" && f.home).map((f) => f.home!));
   for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
     if (s.abandoned || s.fallen || s.way || s.species || (s.kind !== "hamlet" && s.kind !== "village") || s.population < 15 || hunting.has(s.id)) continue;
-    if (unitFor(realm.seed, "hunter-rises", s.id, day) >= HUNTER_RISES) continue;
+    if (unitFor(realm.seed, "hunter-rises", s.id, day) >= HUNTER_RISES()) continue;
     const rng = streamFor(realm.seed, "hunter", s.id, day);
     const why = `took up the bow for ${s.name}`;
     const f = fromCrowd(realm, rng, { role: "hunter", home: s.id, tier: rng() < 0.5 ? "G" : "F", age: 18 + Math.floor(rng() * 15) }, day, { site: s.id, jobs: ["hunter", "labourer", "farmer", "carter", "miner"], why, ref: `hunter:${s.id}` });

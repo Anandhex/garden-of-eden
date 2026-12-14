@@ -12,6 +12,7 @@ import { outlookOf } from "../people/outlook.js";
 import type { LifeCtx } from "../people/step.js";
 import { killPerson } from "../people/index.js";
 import { addSecret, knowSecret, type DemandData, type SecretData } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What follows using a secret (N46 decisions 5–6). The menu's `blackmail` and `expose` (and the player's same deeds) leave events naming the
@@ -24,9 +25,9 @@ import { addSecret, knowSecret, type DemandData, type SecretData } from "./model
  * - makes an **exposure** public: the secret is out, and its consequences follow by kind (an affair's spouse hears it through gossip, N45;
  *   a crime is a case before the law, N48; a spy is taken).
  */
-export const DEMAND_EVERY = 12;
+export const DEMAND_EVERY = knob("secrets.demand_every", 12, [0, 48], "What follows using a secret (N46 decisions 5–6). The menu's `blackmail` and `expose` (and the player's same deeds) leave events naming the secret; the place's day then: - opens a **demand** for a blackmail (a payment every DEMAND_EVERY...", { int: true });
 /** A demand paid this many times is weighed again (the payer's patience wears out). */
-export const PATIENCE = 3;
+export const PATIENCE = knob("secrets.patience", 3, [0, 12], "A demand paid this many times is weighed again (the payer's patience wears out).", { int: true });
 
 export type Answer = NonNullable<DemandData["answer"]>;
 
@@ -69,7 +70,7 @@ export function useDay(ctx: LifeCtx, site: string, day: number): { demands: numb
     const knower = e.actor === "player" ? null : store.people.get(e.actor);
     if (!subject || subject.death !== null) continue;
     const amount = 10 * Math.max(1, rankOf(subject));
-    store.records.put<DemandData>({ id, kind: "demand", site, a: e.actor, b: subject.id, since: day, status: "open", ended: null, data: { secret: sec.id, by: e.actor, of: subject.id, amount, every: DEMAND_EVERY, paid: 0 } });
+    store.records.put<DemandData>({ id, kind: "demand", site, a: e.actor, b: subject.id, since: day, status: "open", ended: null, data: { secret: sec.id, by: e.actor, of: subject.id, amount, every: DEMAND_EVERY(), paid: 0 } });
     out.demands++;
     if (knower) out.silenced += answer(ctx, id, subject, knower, day) === "silence" ? 1 : 0;
   }
@@ -82,7 +83,7 @@ export function useDay(ctx: LifeCtx, site: string, day: number): { demands: numb
       store.records.end(d.id, day, "lapsed");
       continue;
     }
-    if (d.data.paid >= PATIENCE) {
+    if (d.data.paid >= PATIENCE()) {
       addGrievance(store, { who: subject.id, against: knower.id, cause: `e:${d.id}`, weight: 0.4, day });
       if (answer(ctx, d.id, subject, knower, day, `again${d.data.paid}`) === "silence") out.silenced++;
     } else store.records.patch<DemandData>(d.id, { data: { paid: d.data.paid + 1, last: day } });

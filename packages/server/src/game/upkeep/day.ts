@@ -24,11 +24,11 @@ import { careOf, FILTHY, squalorOf, SQUALID } from "./model.js";
  */
 
 /** Copper a day, before the size of the place (`KIND_SCALE`), that keeps a place's streets, drains and roofs in full repair. */
-export const CARE_COST = 3;
+export const CARE_COST = knob("upkeep.care_cost", 3, [0, 12], "N71's day: the realm's step keeps or wears every place (`careRealmDay`, after the economy, so it spends what is left once the buildings and the watch are paid), and a place's own day (`upkeepSiteDay`, rows only) has its back lanes...", { int: true });
 /** Points of care a day that full spending buys (less as the head spends less). */
-export const PUBLIC_CARE = 0.6;
+export const PUBLIC_CARE = knob("upkeep.public_care", 0.6, [0, 1], "Points of care a day that full spending buys (less as the head spends less).");
 /** Points a day its own people keep up at prosperity 50 (sweeping their doorsteps, patching their roofs), more when doing well. */
-export const RESIDENT_CARE = 0.25;
+export const RESIDENT_CARE = knob("upkeep.resident_care", 0.25, [0, 1], "Points a day its own people keep up at prosperity 50 (sweeping their doorsteps, patching their roofs), more when doing well.");
 /**
  * How much harder its people work at it as it goes dirty (times `RESIDENT_CARE` at full squalor): neighbours clear the drain that floods
  * their own doorsteps and carry off the heap at the end of the lane. Labour, not coin, so a poor place does it too. A greedy head who
@@ -37,18 +37,18 @@ export const RESIDENT_CARE = 0.25;
  */
 export const RALLY: Record<Settlement["kind"], number> = { hamlet: 3, village: 3, town: 1.2, city: 1.2, capital: 1.2 };
 /** Under this much food a place's head keeps back enough coin to buy grain (`FOOD_RESERVE` coppers a head) before paying for streets. */
-export const FOOD_FIRST = 45;
-export const FOOD_RESERVE = 4;
+export const FOOD_FIRST = knob("upkeep.food_first", 45, [0, 180], "Under this much food a place's head keeps back enough coin to buy grain (`FOOD_RESERVE` coppers a head) before paying for streets.", { int: true });
+export const FOOD_RESERVE = knob("upkeep.food_reserve", 4, [0, 16], "FOOD_RESERVE in game/upkeep/day.ts", { int: true });
 /** Points a day an uncrowded place wears in a mild season. */
 export const WEAR = knob("upkeep.wear", 0.6, [0, 10], "Points a day an uncrowded place wears in a mild season.");
 /** A raid tramples, burns and loots: points lost on the day. */
 export const RAID_WEAR = knob("upkeep.raid_wear", 6, [0, 50], "A raid tramples, burns and loots: points lost on the day.");
 /** Twice a year, the well-off residents of a place that has gone dirty pay for a street or a drain. */
-export const DONATE_EVERY = 24;
+export const DONATE_EVERY = knob("upkeep.donate_every", 24, [0, 96], "Twice a year, the well-off residents of a place that has gone dirty pay for a street or a drain.", { int: true });
 /** Under this, a donor steps in: they keep a place from the worst, not from going dirty. */
-export const DONATE_BELOW = 45;
+export const DONATE_BELOW = knob("upkeep.donate_below", 45, [0, 180], "Under this, a donor steps in: they keep a place from the worst, not from going dirty.", { int: true });
 /** The most a gift pays for, in days of the place's full works. */
-export const DONATE_DAYS = 8;
+export const DONATE_DAYS = knob("upkeep.donate_days", 8, [0, 32], "The most a gift pays for, in days of the place's full works.", { int: true });
 
 /** Points worn on a day: more crowded, more worn; more in winter; a raid; war. */
 export function wearOf(realm: Realm, s: Settlement, day: number): number {
@@ -68,14 +68,14 @@ export function headWill(realm: Realm, s: Settlement): number {
 }
 
 /** Copper a day the place's works would cost in full (a good steward or clerk spends less for the same: N69's `worksMod`). */
-export const careCost = (realm: Realm, s: Settlement): number => CARE_COST * KIND_SCALE[s.kind] * worksMod(realm, s);
+export const careCost = (realm: Realm, s: Settlement): number => CARE_COST() * KIND_SCALE[s.kind] * worksMod(realm, s);
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
 /** One day of upkeep for every place. */
 export function careRealmDay(realm: Realm, day: number): void {
   if (!config.society.upkeep) return;
-  const donors = day % DONATE_EVERY === 5 ? donorsByHome(realm) : null;
+  const donors = day % DONATE_EVERY() === 5 ? donorsByHome(realm) : null;
   for (const s of Object.values(realm.settlements)) {
     if (s.abandoned || s.way || s.fallen) continue;
     const before = careOf(s);
@@ -85,13 +85,13 @@ export function careRealmDay(realm: Realm, day: number): void {
     // people's number, and new farms cost more than a season of street money). Spending every copper above a small reserve on the
     // streets left hungry places, other peoples' above all, unable ever to buy grain or build a farm (N22's food-band).
     const want = before >= 98 ? 0 : Math.round(full * headWill(realm, s));
-    const spare = Math.max(0, s.treasury - Math.round(s.population * (s.food < FOOD_FIRST ? FOOD_RESERVE : 0.5)));
+    const spare = Math.max(0, s.treasury - Math.round(s.population * (s.food < FOOD_FIRST() ? FOOD_RESERVE() : 0.5)));
     const spent = want > 0 && spare > 0 ? sink(realm, `s:${s.id}`, Math.min(want, spare), "street upkeep", undefined, day) : 0;
-    const publicCare = full > 0 ? PUBLIC_CARE * Math.min(1, spent / full) : 0;
-    const ownCare = RESIDENT_CARE * (Math.max(0.3, Math.min(1.5, s.prosperity / 50)) + RALLY[s.kind] * squalorOf(s));
+    const publicCare = full > 0 ? PUBLIC_CARE() * Math.min(1, spent / full) : 0;
+    const ownCare = RESIDENT_CARE() * (Math.max(0.3, Math.min(1.5, s.prosperity / 50)) + RALLY[s.kind] * squalorOf(s));
     let care = clamp(before + publicCare + ownCare - wearOf(realm, s, day));
     // A resident with coin and a conscience pays for a street or a drain.
-    if (donors && care < DONATE_BELOW) care = clamp(care + donate(realm, s, donors.get(s.id) ?? [], full, day));
+    if (donors && care < DONATE_BELOW()) care = clamp(care + donate(realm, s, donors.get(s.id) ?? [], full, day));
     s.care = Math.round(care * 100) / 100;
     news(realm, s, day, spent, want);
   }
@@ -113,23 +113,23 @@ function donorsByHome(realm: Realm): Map<string, Figure[]> {
 function donate(realm: Realm, s: Settlement, candidates: Figure[], full: number, day: number): number {
   const d = candidates.filter((f) => f.id !== s.leader).sort((a, b) => b.wealth * (1 - b.greed) - a.wealth * (1 - a.greed) || a.id.localeCompare(b.id))[0];
   if (!d || full <= 0) return 0;
-  const gift = sink(realm, `p:${d.id}`, Math.min(Math.round(d.wealth * 0.1), Math.round(full * DONATE_DAYS)), `paid to mend the streets of ${s.name}`, undefined, day);
+  const gift = sink(realm, `p:${d.id}`, Math.min(Math.round(d.wealth * 0.1), Math.round(full * DONATE_DAYS())), `paid to mend the streets of ${s.name}`, undefined, day);
   if (gift <= 0) return 0;
   addRenown(d, 1);
   addDeed(d, `paid to mend the streets of ${s.name}`);
   realmNews(realm, day, s.id, "building", `${d.name} paid ${gift} copper to mend the streets of ${s.name}.`, 1, [d.name, s.name], { why: "the place was going to ruin and the coffers did not mend it" });
-  return (gift / full) * PUBLIC_CARE;
+  return (gift / full) * PUBLIC_CARE();
 }
 
 /** Falling filthy is news, and so is a place that cleans itself up again. */
 function news(realm: Realm, s: Settlement, day: number, spent: number, want: number): void {
   const care = careOf(s);
-  if (care < FILTHY && s.careLow === undefined) {
+  if (care < FILTHY() && s.careLow === undefined) {
     s.careLow = day;
     const head = s.leader ? realm.figures[s.leader] : undefined;
     const why = head?.alive && head.greed > 0.7 ? `${head.name} keeps the coin and spends none on the streets` : spent < want ? "the coffers are bare" : "too many people for the streets to bear";
     realmNews(realm, day, s.id, "neglect", `The streets of ${s.name} have gone to filth: refuse in the lanes, drains choked, and thieves after dark.`, 2, [s.name], { why, ...(head?.alive ? { people: [head.id] } : {}) });
-  } else if (care >= SQUALID && s.careLow !== undefined) {
+  } else if (care >= SQUALID() && s.careLow !== undefined) {
     delete s.careLow;
     realmNews(realm, day, s.id, "building", `${s.name} has cleaned and mended its streets.`, 1, [s.name]);
   }
@@ -138,13 +138,13 @@ function news(realm: Realm, s: Settlement, day: number, spent: number, want: num
 // ---- A place's own day: robbery in the lanes, and the neglect held against the head ----
 
 /** Robberies a desperate, not over-honest neighbour makes a year in a place at full squalor. */
-export const ROBBERIES_A_YEAR = 3;
+export const ROBBERIES_A_YEAR = knob("upkeep.robberies_a_year", 3, [0, 12], "---- A place's own day: robbery in the lanes, and the neglect held against the head ---- Robberies a desperate, not over-honest neighbour makes a year in a place at full squalor.", { int: true });
 /** Most robberies a place has in a day. */
-export const MAX_ROBBERIES = 3;
+export const MAX_ROBBERIES = knob("upkeep.max_robberies", 3, [0, 12], "Most robberies a place has in a day.", { int: true });
 /** Robbery begins under this care: a little dirt doesn't make thieves. */
-export const ROBBERY_BELOW = 40;
+export const ROBBERY_BELOW = knob("upkeep.robbery_below", 40, [0, 160], "Robbery begins under this care: a little dirt doesn't make thieves.", { int: true });
 /** Every so many days, the chance per grown commoner, at full squalor, of holding the neglect against the head (N56 counts these). */
-export const NEGLECT_EVERY = 4;
+export const NEGLECT_EVERY = knob("upkeep.neglect_every", 4, [0, 16], "Every so many days, the chance per grown commoner, at full squalor, of holding the neglect against the head (N56 counts these).", { int: true });
 export const NEGLECT_WRONG = knob("upkeep.neglect_wrong", 0.02, [0, 1], "Every few days, the chance per grown commoner, at full squalor, of holding the neglect against the head.");
 
 const rankOf = (r: Pick<PersonRow, "cls">) => CLASS_RANK[r.cls as SocialClass] ?? 2;
@@ -159,8 +159,8 @@ export function upkeepSiteDay(ctx: LifeCtx, site: string, day: number): { robbed
   if (!s || s.abandoned || s.fallen) return out;
   const squalor = squalorOf(s);
   if (squalor <= 0) return out;
-  const robbing = careOf(s) < ROBBERY_BELOW;
-  const grieving = config.chatter && day % NEGLECT_EVERY === 1 && !!s.leader && !!realm.figures[s.leader]?.alive;
+  const robbing = careOf(s) < ROBBERY_BELOW();
+  const grieving = config.chatter && day % NEGLECT_EVERY() === 1 && !!s.leader && !!realm.figures[s.leader]?.alive;
   if (!robbing && !grieving) return out;
   const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && r.job !== "child" && !r.captive);
   if (robbing) robberies(ctx, s, rows, squalor, day, out);
@@ -181,9 +181,9 @@ function robberies(ctx: LifeCtx, s: Settlement, rows: PersonRow[], squalor: numb
   const victims = rows.filter((r) => r.job !== "guard" && rankOf(r) >= 2);
   if (victims.length === 0) return;
   const watch = Math.min(0.5, (guards.length / Math.max(1, rows.length)) * 8);
-  const chance = perDay(ROBBERIES_A_YEAR) * squalor;
+  const chance = perDay(ROBBERIES_A_YEAR()) * squalor;
   for (const r of rows) {
-    if (out.robbed + out.caught >= MAX_ROBBERIES) break;
+    if (out.robbed + out.caught >= MAX_ROBBERIES()) break;
     if (!LOW.has(r.cls) || r.faction || r.job === "guard") continue;
     if (unitFor(realm.seed, "rob", r.id, day) >= chance) continue;
     if (temperOf(r).honesty >= 0.4) continue;

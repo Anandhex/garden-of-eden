@@ -5,18 +5,19 @@ import { recordLifeEvent } from "../people/events.js";
 import { tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { siteMap } from "../../web/sites.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Moving district on rising or falling (N26H decision 4): someone whose class no longer fits the quarter they live in (a
  * merchant ruined, a servant whose master died, a commoner raised to the gentry) moves, with their household, to the
  * emptiest house in the district their class puts them in, when there is one. Run every REHOUSE_EVERY days for a place.
  */
-export const REHOUSE_EVERY = 6;
+export const REHOUSE_EVERY = knob("town.rehouse_every", 6, [0, 24], "Moving district on rising or falling (N26H decision 4): someone whose class no longer fits the quarter they live in (a merchant ruined, a servant whose master died, a commoner raised to the gentry) moves, with their household, to the...", { int: true });
 const CLOSED = new Set(["d:noble", "d:palace", "d:castle"]);
 
 export function rehouse(realm: Realm, store: WorldStore, site: string, day: number): number {
   const s = realm.settlements[site];
-  if (!s || s.way || day % REHOUSE_EVERY !== 0) return 0;
+  if (!s || s.way || day % REHOUSE_EVERY() !== 0) return 0;
   const map = siteMap(s, "village", realm);
   const dlist = map.districts.map((r) => r.district);
   if (dlist.length === 0) return 0;

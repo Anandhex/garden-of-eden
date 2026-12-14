@@ -9,6 +9,7 @@ import { outbreakAt } from "../epidemic/model.js";
 import { closedSeason } from "../wild/renew.js";
 import type { WorldStore } from "../db.js";
 import { capacityOf, ecologyOf, fillGroups, peekEcology, regionIdAt, GROUPS, hasLand, newDeposit, newRegion, newWildRegion, PACK_GROUP, packsOf, type Deposit, type EcologyState, type Group, type Region } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The ecology's day (N60), for the whole realm: run by society/day.ts after the beasts' day. For each place's land:
@@ -55,7 +56,7 @@ export const SHARE = { hunter: 0.02, fisher: 0.015, herbalist: 0.005 };
 /** Townsfolk live less off the land than villagers: a city's people buy their meat, fish and fuel from away. */
 export const OFF_THE_LAND: Record<string, number> = { hamlet: 1, village: 1, town: 0.4, city: 0.15, capital: 0.15 };
 /** A mine's deposit below this share of its find sends prospectors out (plan decision 7). */
-export const PROSPECT_AT = 0.25;
+export const PROSPECT_AT = knob("ecology.prospect_at", 0.25, [0, 1], "A mine's deposit below this share of its find sends prospectors out (plan decision 7).");
 
 export interface EcoCtx {
   day: number;
@@ -243,7 +244,7 @@ function mineDay(realm: Realm, eco: EcologyState, s: Settlement, day: number, op
   if (d.ore <= 0 && d.closed !== undefined && !d.movedOn) minersMoveOn(realm, s, d, opts);
   if (lv <= 0 || d.ore <= 0) return;
   d.ore = Math.max(0, d.ore - lv * TAKE.oreByLevel);
-  if (d.ore < d.start * PROSPECT_AT && d.prospecting === undefined) sendProspectors(realm, eco, s, d, day);
+  if (d.ore < d.start * PROSPECT_AT() && d.prospecting === undefined) sendProspectors(realm, eco, s, d, day);
   if (d.ore <= 0) {
     d.closed = day;
     tally(realm, "mines_worked_out");
@@ -277,7 +278,7 @@ export function regionWords(r: Region): string {
 }
 
 /** Within this many tiles a closed mine's miners will walk to dig somewhere else (about a day and a half's walk). */
-export const MINERS_RANGE = 3200;
+export const MINERS_RANGE = knob("ecology.miners_range", 3200, [0, 12800], "Within this many tiles a closed mine's miners will walk to dig somewhere else (about a day and a half's walk).", { int: true });
 
 /**
  * The miners of a mine that has run out move on, once: named miners (figures; and people rows where the place's people are rows) go to
@@ -290,7 +291,7 @@ export function minersMoveOn(realm: Realm, s: Settlement, d: Deposit, opts: Ecol
   const dests = Object.values(realm.settlements)
     .filter((o) => o.id !== s.id && !o.abandoned && !o.nomadic && (o.buildings.mine ?? 0) > 0 && (peekEcology(realm)?.deposits[o.id]?.ore ?? 1) > 0)
     .map((o) => ({ o, d: Math.hypot(tileOf(o.pos.x) - tileOf(s.pos.x), tileOf(o.pos.y) - tileOf(s.pos.y)) }))
-    .filter((x) => x.d <= MINERS_RANGE)
+    .filter((x) => x.d <= MINERS_RANGE())
     .sort((a, b) => a.d - b.d || (a.o.id < b.o.id ? -1 : 1));
   const dest = dests[0]?.o;
   const goes = (id: string) => dest !== undefined && unitFor(realm.seed, "miner-moves", id, day0) < 0.5;

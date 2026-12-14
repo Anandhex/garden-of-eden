@@ -4,6 +4,7 @@ import type { NpcState, PlayerState } from "../npc/types.js";
 import type { GameEvent, EventKind } from "./events.js";
 import { DEEDS_MAX, reputeOf, ZERO } from "./repute/model.js";
 import { TITLES } from "./titles.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Reputation (N7): how the town sees the player, one score per axis, built from
@@ -40,7 +41,7 @@ export const IMPACT: Partial<Record<EventKind, Partial<Reputation>>> = {
 };
 
 /** Share of an event's weight added per NPC who learns of it. */
-export const LEARNER_SHARE = 0.5;
+export const LEARNER_SHARE = knob("reputation.learner_share", 0.5, [0, 1], "Share of an event's weight added per NPC who learns of it.");
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -58,14 +59,14 @@ export function townLearns(player: PlayerState, event: Pick<GameEvent, "actor" |
     moveAxes((r.at[site] ??= { ...ZERO }), impact, scale);
     if (event.id && !r.deeds.some((d) => d.id === event.id)) {
       r.deeds.push({ id: event.id, kind: event.kind, site, day: event.day ?? 0, ...(event.target ? { target: event.target } : {}) });
-      if (r.deeds.length > DEEDS_MAX) r.deeds.splice(0, r.deeds.length - DEEDS_MAX);
+      if (r.deeds.length > DEEDS_MAX()) r.deeds.splice(0, r.deeds.length - DEEDS_MAX());
     }
   }
 }
 
 function moveAxes(rep: Reputation, impact: Partial<Reputation>, scale: number): void {
   for (const [axis, v] of Object.entries(impact) as Array<[keyof Reputation, number]>) {
-    rep[axis] = axis === "fear" ? clamp(rep[axis] + v * LEARNER_SHARE * scale, 0, 100) : clamp(rep[axis] + v * LEARNER_SHARE * scale, -100, 100);
+    rep[axis] = axis === "fear" ? clamp(rep[axis] + v * LEARNER_SHARE() * scale, 0, 100) : clamp(rep[axis] + v * LEARNER_SHARE() * scale, -100, 100);
     rep[axis] = Math.round(rep[axis] * 10) / 10;
   }
 }

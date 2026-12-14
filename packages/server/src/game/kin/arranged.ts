@@ -9,6 +9,7 @@ import { ageFrom, ageGapTooWide, canCourtAt, closeKin } from "../people/rules.js
 import type { LifeCtx, SiteStep } from "../people/step.js";
 import { policyAt } from "../realm/policy.js";
 import { familyOf, feudBetween } from "./feuds.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Arranged marriages (N45 decision 7). Where the kingdom's `marriage_by` law is `family`, a parent who wants a good match for a grown child
@@ -16,7 +17,7 @@ import { familyOf, feudBetween } from "./feuds.js";
  * or land in the household, and (a classic) being of a family at feud with theirs, which ends the feud. The child's own feelings still count:
  * an unwilling match cools them to the parent, and an unhappy marriage is where affairs begin (affairs.ts).
  */
-export const MATCH_EVERY = 4;
+export const MATCH_EVERY = knob("kin.match_every", 4, [0, 16], "Arranged marriages (N45 decision 7). Where the kingdom's `marriage_by` law is `family`, a parent who wants a good match for a grown child (N40's `good_match` ambition) looks for one every MATCH_EVERY days: unmarried, of an age, not kin,...", { int: true });
 
 /** How a household stands: rank, and a shop or land of its own. */
 function worth(ctx: LifeCtx, r: PersonRow): number {
@@ -27,7 +28,7 @@ function worth(ctx: LifeCtx, r: PersonRow): number {
 export function arrangeDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "marriages">, day: number): Array<[string, string]> {
   const { realm, store } = ctx;
   const site = step.site;
-  if (day % MATCH_EVERY !== 0 || policyAt(realm, site, "marriage_by", day) !== "family") return [];
+  if (day % MATCH_EVERY() !== 0 || policyAt(realm, site, "marriage_by", day) !== "family") return [];
   const rows = (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const parentsOf = (id: string) => {

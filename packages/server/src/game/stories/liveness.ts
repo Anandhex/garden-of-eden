@@ -2,6 +2,7 @@ import type { WorldStore } from "../db.js";
 import type { GameEvent } from "../events.js";
 import type { Realm } from "../realm/types.js";
 import type { KnownEntry } from "../../npc/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Liveness metrics (N20 step 5): how alive a day was, from the events table. Stored in `metrics_daily`; the long simulation prints their
@@ -23,7 +24,7 @@ export interface Liveness {
   events: number;
 }
 
-export const NAMED_RENOWN = 25;
+export const NAMED_RENOWN = knob("stories.named_renown", 25, [0, 100], "NAMED_RENOWN in game/stories/liveness.ts", { int: true });
 
 export function livenessFor(
   realm: Pick<Realm, "figures">,
@@ -34,7 +35,7 @@ export function livenessFor(
 ): Liveness {
   const evs = dayEvents ?? store.eventsOfDay(day);
   const pairs = new Set(evs.map((e) => `${e.actor}\u0000${e.kind}`));
-  const named = evs.filter((e) => [e.actor, e.target].some((p) => (realm.figures[p]?.renown ?? 0) >= NAMED_RENOWN)).length;
+  const named = evs.filter((e) => [e.actor, e.target].some((p) => (realm.figures[p]?.renown ?? 0) >= NAMED_RENOWN())).length;
   const grew = Number((store.sql("SELECT COUNT(*) AS n FROM stories WHERE last_day = ? AND json_array_length(json_extract(data, '$.refs')) > 3").get(day) as { n: number }).n);
   const learned = Object.values(player?.known ?? {}).filter((k) => k.day === day).length;
   const saw = evs.filter((e) => e.actor === "player" || e.target === "player" || e.knownBy?.includes("player")).length;

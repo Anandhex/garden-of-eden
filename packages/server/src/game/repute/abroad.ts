@@ -8,6 +8,7 @@ import { IMPACT } from "../reputation.js";
 import { shortest } from "../road/paths.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { axesWords, reputeOf, ZERO, type Axes, type Deed, type ReputeState, type Seeker } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N67's rest: how factions and crowns see the player (decision 3), bounties that travel as N42 jobs (decision 4), the road a seeker walks
@@ -16,12 +17,12 @@ import { axesWords, reputeOf, ZERO, type Axes, type Deed, type ReputeState, type
  */
 
 /** A deed against a faction's own: the faction sees it this much more strongly than the place (it was one of theirs). */
-export const FACTION_WEIGHT = 1.5;
+export const FACTION_WEIGHT = knob("repute.faction_weight", 1.5, [0, 6], "N67's rest: how factions and crowns see the player (decision 3), bounties that travel as N42 jobs (decision 4), the road a seeker walks (decision 2), and the other reasons someone comes looking: a warning, an offer, a debt, a job...");
 /** A crown sees what was done in its lands at this share of the place's own view. */
-export const CROWN_SHARE = 0.4;
+export const CROWN_SHARE = knob("repute.crown_share", 0.4, [0, 1], "A crown sees what was done in its lands at this share of the place's own view.");
 /** A bounty is set where the player's name for honesty has sunk this low (at or past the gate's line). */
-export const BOUNTY_TRUST = -25;
-export const BOUNTY_DAYS = 30;
+export const BOUNTY_TRUST = knob("repute.bounty_trust", -25, [-100, 0], "A bounty is set where the player's name for honesty has sunk this low (at or past the gate's line).", { int: true });
+export const BOUNTY_DAYS = knob("repute.bounty_days", 30, [0, 120], "BOUNTY_DAYS in game/repute/abroad.ts", { int: true });
 
 const add = (a: Axes, b: Partial<Axes>, k: number): Axes => ({ trust: a.trust + (b.trust ?? 0) * k, fear: a.fear + (b.fear ?? 0) * k, respect: a.respect + (b.respect ?? 0) * k, affection: a.affection + (b.affection ?? 0) * k });
 const round = (a: Axes): Axes => ({ trust: Math.round(a.trust * 10) / 10, fear: Math.round(a.fear * 10) / 10, respect: Math.round(a.respect * 10) / 10, affection: Math.round(a.affection * 10) / 10 });
@@ -43,9 +44,9 @@ export function countDeeds(realm: Realm, store: WorldStore | undefined, p: Playe
     const impact = IMPACT[d.kind as keyof typeof IMPACT];
     if (!impact) continue;
     const f = factionOfTarget(realm, store, d.target);
-    if (f) (r.factions ??= {})[f] = round(add(r.factions?.[f] ?? { ...ZERO }, impact, FACTION_WEIGHT));
+    if (f) (r.factions ??= {})[f] = round(add(r.factions?.[f] ?? { ...ZERO }, impact, FACTION_WEIGHT()));
     const k = d.site ? realm.settlements[d.site]?.kingdom : null;
-    if (k) (r.kingdoms ??= {})[k] = round(add(r.kingdoms?.[k] ?? { ...ZERO }, impact, CROWN_SHARE));
+    if (k) (r.kingdoms ??= {})[k] = round(add(r.kingdoms?.[k] ?? { ...ZERO }, impact, CROWN_SHARE()));
   }
   r.counted = [...counted].slice(-200);
 }
@@ -66,12 +67,12 @@ export function bountiesDay(realm: Realm, store: WorldStore | undefined, p: Play
     const s = realm.settlements[site];
     if (!s) continue;
     const b = all[site];
-    if (b && b.cleared === undefined && own.trust > BOUNTY_TRUST) {
+    if (b && b.cleared === undefined && own.trust > BOUNTY_TRUST()) {
       b.cleared = day;
       if (store) for (const id of b.jobs) if (store.jobs.job(id)?.status === "open") reopen(store, id, day, "expired", "the bounty was lifted", false);
       continue;
     }
-    if (own.trust > BOUNTY_TRUST || (b && b.cleared === undefined)) continue;
+    if (own.trust > BOUNTY_TRUST() || (b && b.cleared === undefined)) continue;
     const reward = Math.max(20, Math.min(200, Math.floor(s.treasury * 0.03)));
     all[site] = { day, reward, jobs: [] };
     out.push(`${s.name} has set a price on your head: ${reward} copper.`);
@@ -85,7 +86,7 @@ export function bountiesDay(realm: Realm, store: WorldStore | undefined, p: Play
     for (const x of boards.sort((a, z) => a.id.localeCompare(z.id))) {
       const id = `bounty:player:${site}:${x.id}`;
       if (b.jobs.includes(id)) continue;
-      post(store, { id, site: x.id, kind: "bounty", giver: `s:${site}`, title: `Wanted by ${s.name}: ${p.name}`, target: "player", tier: "D", reward: b.reward, day, deadline: BOUNTY_DAYS });
+      post(store, { id, site: x.id, kind: "bounty", giver: `s:${site}`, title: `Wanted by ${s.name}: ${p.name}`, target: "player", tier: "D", reward: b.reward, day, deadline: BOUNTY_DAYS() });
       b.jobs.push(id);
     }
   }

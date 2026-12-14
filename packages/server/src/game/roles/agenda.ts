@@ -13,6 +13,7 @@ import { gradeIndex, gradeRecord, marketOf } from "../market/grades.js";
 import { minMembers, memberCount } from "../office/members.js";
 import { post } from "../market/jobs.js";
 import { guildHands } from "./adventurers.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Every head has an agenda (N73 step 5). Each day the head of a guild or an association picks one thing to do, scored in code from the
@@ -29,8 +30,8 @@ export type AgendaKind = "lead" | "recruit" | "books" | "meet";
 
 const LEAD_TRADES = new Set(["adventurers", "hunters"]);
 const PARTY_JOBS = (kind: string) => kind === "cull" || kind === "delve" || PARTY_KINDS.has(kind);
-const LOW = 200;
-const FULL = 2000;
+const LOW = knob("roles.low", 200, [0, 800], "LOW in game/roles/agenda.ts", { int: true });
+const FULL = knob("roles.full", 2000, [0, 8000], "FULL in game/roles/agenda.ts", { int: true });
 
 interface Option {
   kind: AgendaKind;
@@ -116,15 +117,15 @@ function optionsOf(realm: Realm, store: WorldStore, f: RealmFaction, head: Figur
   out.push({
     kind: "books",
     parts: [
-      ["the coffer", f.wealth < LOW && dues < 0.1 ? 0.55 : f.wealth > FULL && dues > 0.03 ? 0.35 : 0.05],
+      ["the coffer", f.wealth < LOW() && dues < 0.1 ? 0.55 : f.wealth > FULL() && dues > 0.03 ? 0.35 : 0.05],
       ["a careful hand", 0.1 * (1 - head.greed)],
     ],
     act: () => {
-      if (f.wealth < LOW && dues < 0.1) {
+      if (f.wealth < LOW() && dues < 0.1) {
         f.dues = Math.round((dues + 0.01) * 100) / 100;
         return { text: `${head.name} raised ${f.name}'s dues to ${Math.round(f.dues * 100)}%: the coffer was nearly bare` };
       }
-      if (f.wealth > FULL && dues > 0.03) {
+      if (f.wealth > FULL() && dues > 0.03) {
         f.dues = Math.round((dues - 0.01) * 100) / 100;
         return { text: `${head.name} eased ${f.name}'s dues to ${Math.round(f.dues * 100)}%: the coffer was full` };
       }

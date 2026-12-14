@@ -220,7 +220,7 @@ describe("Every NPC tracked: the realm's day makes nobody up", () => {
       expect(side.men).toBe(0);
       const members = g.members.map((m) => realm.figures[m]!).filter((f) => f && f.alive && !f.talks);
       expect(side.fighters.map((f) => f.id).sort()).toEqual(members.map((f) => f.id).sort());
-      expect(side.strength).toBeCloseTo(members.reduce((a, f) => a + GANG_BODY + figurePower(f), 0), 6);
+      expect(side.strength).toBeCloseTo(members.reduce((a, f) => a + GANG_BODY() + figurePower(f), 0), 6);
     }
   });
 
@@ -308,7 +308,7 @@ describe("Every NPC tracked: the realm's day makes nobody up", () => {
     const noble = Object.values(realm.figures).filter((f) => f.alive && (f.role === "noble" || f.role === "lord") && f.home && store.people.count(f.home) > 50).sort((a, b) => a.id.localeCompare(b.id))[0]!;
     expect(noble).toBeDefined();
     const names = withCrowd(realm, store, live, 2, () => hireGuards(realm, noble, 2))!;
-    expect(names).toHaveLength(PRIVATE_GUARDS);
+    expect(names).toHaveLength(PRIVATE_GUARDS());
     const ids = privateGuardsOf(realm, noble.id, 2);
     expect(ids.map((id) => store.people.get(id)!.name)).toEqual(names);
     for (const id of ids) expect(store.people.get(id)!.site).toBe(noble.home);

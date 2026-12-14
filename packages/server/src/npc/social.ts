@@ -1,4 +1,5 @@
 import type { NpcPersona, NpcState } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The social web (N7): how NPCs feel about each other, on the same four axes they
@@ -35,10 +36,10 @@ export function adjustRelation(state: Pick<NpcState, "npcRelations">, other: str
 }
 
 /** Friends: affection and trust both well up. Their news counts for more, and harm to them is felt. */
-export const FRIEND_AFFECTION = 30;
+export const FRIEND_AFFECTION = knob("npc.friend_affection", 30, [0, 120], "Friends: affection and trust both well up. Their news counts for more, and harm to them is felt.", { int: true });
 export function isFriend(state: Pick<NpcState, "npcRelations">, other: string): boolean {
   const r = relationTo(state, other);
-  return r.affection >= FRIEND_AFFECTION && r.trust >= 0;
+  return r.affection >= FRIEND_AFFECTION() && r.trust >= 0;
 }
 
 /** Enemies: they believe the worst of each other, and are glad of the other's misfortune. */
@@ -60,7 +61,7 @@ export function credence(listener: Pick<NpcState, "npcRelations">, speaker: stri
 export function describeRelation(r: RelationAxes): string | null {
   const parts: string[] = [];
   if (r.affection >= 60) parts.push("a dear friend");
-  else if (r.affection >= FRIEND_AFFECTION) parts.push("a friend");
+  else if (r.affection >= FRIEND_AFFECTION()) parts.push("a friend");
   else if (r.affection <= -30) parts.push("someone you dislike");
   if (r.fear >= 40) parts.push("someone you're afraid of");
   else if (r.fear >= 20) parts.push("someone you're wary of");

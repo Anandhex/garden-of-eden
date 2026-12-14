@@ -11,6 +11,7 @@ import { fromCrowd } from "./crowd.js";
 import { beastFromPack } from "./beasts.js";
 import type { Figure, Realm, Settlement } from "./types.js";
 import { peopleOf } from "../../world/species.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Fighting in the realm (N13.5), in code: a side is its militia (a share of the
@@ -21,9 +22,9 @@ import { peopleOf } from "../../world/species.js";
  */
 
 /** Share of a settlement's people who fight for it. */
-export const MILITIA_SHARE = 0.08;
+export const MILITIA_SHARE = knob("realm.militia_share", 0.08, [0, 1], "Fighting in the realm (N13.5), in code: a side is its militia (a share of the people), its walls and barracks, and its named fighters. A fight is one roll weighted by strength; both sides lose people, figures can die, the winners earn...");
 /** Chance per fight that a nameless fighter on the winning side earns a name. */
-export const HERO_CHANCE = 0.25;
+export const HERO_CHANCE = knob("realm.hero_chance", 0.25, [0, 1], "Chance per fight that a nameless fighter on the winning side earns a name.");
 
 export interface Side {
   name: string;
@@ -53,7 +54,7 @@ export function fightersOf(realm: Realm, s: Settlement): Figure[] {
 /** How strong a settlement is in defence: men, walls, barracks and its fighters. */
 export function settlementSide(realm: Realm, s: Settlement, { defending = true } = {}): Side {
   // A militia that practised at the butts fights better (N96 W9).
-  const men = Math.round(s.population * MILITIA_SHARE * (1 + 0.25 * (s.buildings.barracks ?? 0)) * drillMod(s));
+  const men = Math.round(s.population * MILITIA_SHARE() * (1 + 0.25 * (s.buildings.barracks ?? 0)) * drillMod(s));
   const fighters = fightersOf(realm, s);
   // Stone walls, and a ditch and palisade dug by need (N91), by their state and how far they reach round the place.
   // A manor or keep, a watchtower, a beacon's warning (N96 B7, W7).
@@ -73,11 +74,11 @@ export function settlementSide(realm: Realm, s: Settlement, { defending = true }
 export function gangSide(realm: Realm, factionId: string): Side {
   const f = realm.factions[factionId]!;
   const fighters = f.members.map((m) => realm.figures[m]!).filter((x) => x && x.alive && !x.talks);
-  return { name: f.name, strength: fighters.reduce((a, x) => a + GANG_BODY + figurePower(x), 0), fighters, men: 0, home: null, species: "human", rank: "F" };
+  return { name: f.name, strength: fighters.reduce((a, x) => a + GANG_BODY() + figurePower(x), 0), fighters, men: 0, home: null, species: "human", rank: "F" };
 }
 
 /** What a gang member's body adds to the fight, besides their skill (as one of a place's militia does). */
-export const GANG_BODY = 1.6;
+export const GANG_BODY = knob("realm.gang_body", 1.6, [0, 6.4], "What a gang member's body adds to the fight, besides their skill (as one of a place's militia does).");
 
 export interface FightResult {
   attackerWon: boolean;
@@ -136,7 +137,7 @@ export function fight(realm: Realm, a: Side, d: Side, day: number, rng: Rng, wha
   // Somebody of the rank and file did something worth a name (N13.7): one of the place's people (or the pack's beasts), by row
   // where they are rows (realm/crowd.ts). Nobody is made up for it.
   let hero: Figure | null = null;
-  if (win.men > 0 && rng() < HERO_CHANCE) {
+  if (win.men > 0 && rng() < HERO_CHANCE()) {
     const tier = win.rank === "G" ? "F" : win.rank;
     if (win.species === "human") {
       const home = win.home;

@@ -16,7 +16,7 @@ export function reliefPilgrims(ctx: TripCtx): number {
   const faiths = peekFaith(realm)?.faiths ?? {};
   let sent = 0;
   for (const s of sendersOf(ctx)) {
-    if (s.food >= FAMINE || activeOf(realm, "pilgrims") >= TRIPS.pilgrims.cap) continue;
+    if (s.food >= FAMINE() || activeOf(realm, "pilgrims") >= TRIPS.pilgrims.cap) continue;
     const faith = faithOfPlace(realm, s.id);
     if (!faith || !holyDay(realm, faith, day)) continue;
     const rng = tripRng(ctx, s.id, "relief-pilgrims");

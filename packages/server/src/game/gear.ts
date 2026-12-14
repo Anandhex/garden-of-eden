@@ -14,6 +14,7 @@ import {
   weaponFor,
 } from "./items.js";
 import { QUEST_TIER_MIN_LEVEL, rankForLevel } from "./levels.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Gear and burden, with the same rules for the player and for NPCs.
@@ -46,9 +47,9 @@ export interface Holder {
 }
 
 /** Goods of one kind that fit in a pack slot. Gear never stacks. */
-export const STACK_SIZE = 20;
+export const STACK_SIZE = knob("gear.stack_size", 20, [0, 80], "Goods of one kind that fit in a pack slot. Gear never stacks.", { int: true });
 /** A repair costs this share of the value lost to wear. */
-export const REPAIR_SHARE = 0.5;
+export const REPAIR_SHARE = knob("gear.repair_share", 0.5, [0, 1], "A repair costs this share of the value lost to wear.");
 
 /** Pack slots for a strength: 10, plus 2 per point of strength modifier (STR 8: 8, STR 12: 12, STR 16: 16). At least 4. */
 export function carrySlots(strength: number): number {
@@ -60,7 +61,7 @@ export function slotsUsed(inventory: Record<ItemKey, number>): number {
   let slots = 0;
   for (const [key, qty] of Object.entries(inventory)) {
     if (qty <= 0) continue;
-    slots += isGear(key) ? qty : Math.ceil(qty / STACK_SIZE);
+    slots += isGear(key) ? qty : Math.ceil(qty / STACK_SIZE());
   }
   return slots;
 }
@@ -218,7 +219,7 @@ export function repairedKey(key: ItemKey): ItemKey {
 /** What a smith charges to mend a piece: REPAIR_SHARE of the value it lost. 0 if it isn't worn. */
 export function repairCost(key: ItemKey): number {
   const lost = (itemValue(repairedKey(key)) ?? 0) - (itemValue(key) ?? 0);
-  return lost > 0 ? Math.max(1, Math.ceil(lost * REPAIR_SHARE)) : 0;
+  return lost > 0 ? Math.max(1, Math.ceil(lost * REPAIR_SHARE())) : 0;
 }
 
 /** Mend everything they have equipped (smith NPCs do this for themselves). Returns what was mended. */

@@ -7,6 +7,7 @@ import { temperOf } from "../chatter/person.js";
 import { foundFaction } from "../realm/factions.js";
 import type { Realm, RealmFaction, Settlement } from "../realm/types.js";
 import type { LifeCtx } from "../people/step.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Thieves' guilds (N47 decision 1). A guild is a realm faction of kind `guild`, trade `thieves`, founded in each city and capital (and
@@ -36,12 +37,12 @@ export interface DenData {
 export type Den = Rec<DenData>;
 
 /** How long a place stays free of a guild after the player breaks its den (game/thieves/fight.ts). */
-export const BROKEN_DAYS = 360;
+export const BROKEN_DAYS = knob("thieves.broken_days", 360, [0, 1440], "How long a place stays free of a guild after the player breaks its den (game/thieves/fight.ts).", { int: true });
 /** Places whose den was broken, and when. */
 export const brokenDensOf = (realm: Realm): Record<string, number> => ((realm.society ??= {}).brokenDens ??= {}) as Record<string, number>;
 export const denBrokenRecently = (realm: Realm, site: string, day: number): boolean => {
   const at = (realm.society?.brokenDens as Record<string, number> | undefined)?.[site];
-  return at !== undefined && day - at < BROKEN_DAYS;
+  return at !== undefined && day - at < BROKEN_DAYS();
 };
 
 /** Places a guild works: cities and capitals, and towns big enough. */
@@ -95,7 +96,7 @@ export function denDay(ctx: LifeCtx, site: string, day: number): Den | undefined
   }
   if (den.ended !== null) {
     // A den broken long ago, and a guild at work here again: a new cellar.
-    if (den.data.guild === guild.id || day - den.ended < BROKEN_DAYS) return undefined;
+    if (den.data.guild === guild.id || day - den.ended < BROKEN_DAYS()) return undefined;
     den = { id: den.id, kind: "den", site, a: guild.id, b: null, since: day, status: "open", ended: null, data: { guild: guild.id, stash: 0, coin: 0, ranks: {}, heat: 0, thefts: 0, fenced: 0, arrests: 0 } };
     store.records.put(den);
   }

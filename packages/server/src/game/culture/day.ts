@@ -9,6 +9,7 @@ import { realmNews } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 import { cultureAt, cultureById, tongueDistance, writeCultures, type Culture } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Cultures over time and the player among them (N53 decisions 5–7).
@@ -20,8 +21,8 @@ import { cultureAt, cultureById, tongueDistance, writeCultures, type Culture } f
  * - **Customs and taboos:** breaking a taboo where people see it offends them all (feelings toward the player and their name there);
  *   keeping a custom earns a little respect.
  */
-export const MIX_STEP = 0.03;
-export const MIX_ADOPT = 0.3;
+export const MIX_STEP = knob("culture.mix_step", 0.03, [0, 1], "Cultures over time and the player among them (N53 decisions 5–7). - **Mixing:** a place on many roads (three or more) leans each season toward the cultures of the places it trades with; once another culture's share passes MIX_ADOPT it...");
+export const MIX_ADOPT = knob("culture.mix_adopt", 0.3, [0, 1], "MIX_ADOPT in game/culture/day.ts");
 
 export interface Mix {
   base: string;
@@ -43,8 +44,8 @@ export function cultureRealmDay(realm: Realm, day: number): void {
       const theirs = cultureAt(realm, n!.id);
       if (!theirs || theirs.id === mine.id) continue;
       const before = m.mix[theirs.id] ?? 0;
-      m.mix[theirs.id] = Math.min(0.5, Math.round((before + MIX_STEP) * 100) / 100);
-      if (before < MIX_ADOPT && m.mix[theirs.id]! >= MIX_ADOPT) {
+      m.mix[theirs.id] = Math.min(0.5, Math.round((before + MIX_STEP()) * 100) / 100);
+      if (before < MIX_ADOPT() && m.mix[theirs.id]! >= MIX_ADOPT()) {
         const custom = theirs.customs.find((c) => !mine.customs.includes(c) && !m.adopted.includes(c));
         if (custom) {
           m.adopted.push(custom);

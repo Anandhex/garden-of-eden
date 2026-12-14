@@ -4,6 +4,7 @@ import { rankOf } from "../chatter/person.js";
 import type { LifeCtx } from "../people/step.js";
 import type { Figure, Realm } from "../realm/types.js";
 import type { SiteDay } from "../people/conditions.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Oppression is counted, not declared (N56 decision 1). For each person with open grievances held by people of a place, the sum of the
@@ -70,7 +71,7 @@ export function grievanceTotals(ctx: LifeCtx, site: string, day: number): Oppres
 }
 
 /** How heavy a grievance's weight must be on average among the aggrieved (decision 2's `k × 0.5`). */
-export const WEIGHT_PER_AGGRIEVED = 0.4;
+export const WEIGHT_PER_AGGRIEVED = knob("unrest.weight_per_aggrieved", 0.4, [0, 1], "How heavy a grievance's weight must be on average among the aggrieved (decision 2's `k × 0.5`).");
 
 /**
  * The threshold for a band (decision 2): `aggrieved ≥ max(4, 3% of the place)` and the weight at least `0.4 × aggrieved`. The place's
@@ -81,7 +82,7 @@ export function threshold(population: number, cond: Pick<SiteDay, "mood"> | null
   const fear = (cond?.mood?.fear ?? 0) / 100;
   const scale = (1 - 0.25 * anger + 0.4 * fear) * (heardOfRevolt ? 0.8 : 1);
   const aggrieved = Math.max(3, Math.round(Math.max(4, 0.03 * population) * scale));
-  return { aggrieved, sum: (n: number) => n * WEIGHT_PER_AGGRIEVED * scale };
+  return { aggrieved, sum: (n: number) => n * WEIGHT_PER_AGGRIEVED() * scale };
 }
 
 export function overThreshold(o: Oppression, population: number, cond: Pick<SiteDay, "mood"> | null, heardOfRevolt = false): boolean {

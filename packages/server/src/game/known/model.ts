@@ -1,4 +1,5 @@
 import type { PlayerState } from "../../npc/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What the player knows of places and people (N65): one record per place they have been to or heard of, and per person they have met or
@@ -65,9 +66,9 @@ export interface PersonNote {
 }
 
 /** People kept (the oldest-heard go first past it); places are few enough to keep them all. */
-export const PEOPLE_MAX = 300;
+export const PEOPLE_MAX = knob("known.people_max", 300, [0, 1200], "People kept (the oldest-heard go first past it); places are few enough to keep them all.", { int: true });
 /** News refs kept per place. */
-export const PLACE_NEWS = 6;
+export const PLACE_NEWS = knob("known.place_news", 6, [0, 24], "News refs kept per place.", { int: true });
 
 export const placesOf = (p: PlayerState): Record<string, PlaceNote> => (p.places ??= {});
 export const peopleOf = (p: PlayerState): Record<string, PersonNote> => (p.people ??= {});
@@ -106,7 +107,7 @@ export function placeNews(p: PlayerState, site: string, ref: string): void {
   const list = (n.news ??= []);
   if (list.includes(ref)) return;
   list.push(ref);
-  if (list.length > PLACE_NEWS) list.splice(0, list.length - PLACE_NEWS);
+  if (list.length > PLACE_NEWS()) list.splice(0, list.length - PLACE_NEWS());
 }
 
 /** The player hears of a person, or of where they are. A later, or surer, word moves their last known place. */
@@ -116,9 +117,9 @@ export function hearOfPerson(p: PlayerState, id: string, name: string, day: numb
   if (met && n.met === undefined) n.met = day;
   if (at && (!n.last || n.last.day < day || (n.last.day === day && n.last.sure <= at.sure))) n.last = { site: at.site, day, how: at.how, sure: at.sure, ...(at.dead ? { dead: true } : {}) };
   const ids = Object.keys(people);
-  if (ids.length > PEOPLE_MAX) {
+  if (ids.length > PEOPLE_MAX()) {
     const drop = ids.filter((x) => x !== id).sort((a, b) => (people[a]!.last?.day ?? people[a]!.heard) - (people[b]!.last?.day ?? people[b]!.heard) || (a < b ? -1 : 1));
-    for (const x of drop.slice(0, ids.length - PEOPLE_MAX)) delete people[x];
+    for (const x of drop.slice(0, ids.length - PEOPLE_MAX())) delete people[x];
   }
 }
 

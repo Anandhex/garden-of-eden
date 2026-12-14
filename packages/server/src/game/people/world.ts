@@ -234,7 +234,7 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
     for (const id of sites) if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
     // Conditions older than this are no longer needed by any place.
     const behind = Math.min(day, ...[...live].map((id) => store.people.seq(id).stepped));
-    store.people.pruneSiteDays(Math.min(day - KEEP_DAYS, behind));
+    store.people.pruneSiteDays(Math.min(day - KEEP_DAYS(), behind));
   });
   // Stories, how alive the day was, and (when on) the drama manager's one nudge for the player's place (N20).
   const here = opts.player?.site ?? [...watched][0];

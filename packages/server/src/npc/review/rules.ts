@@ -1,5 +1,6 @@
 import { FRIEND_AFFECTION } from "../social.js";
 import type { Axes, Change, Proposal, ReviewInput } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Code's review (N25b step 2): the same kinds of change the model proposes, from the same input, by fixed rules, with
@@ -10,13 +11,13 @@ import type { Axes, Change, Proposal, ReviewInput } from "./types.js";
  */
 
 /** Share of the gap to what close people think that a review closes: opinions spread through a town this way. */
-export const PULL = 0.3;
+export const PULL = knob("npc.pull", 0.3, [0, 1], "Code's review (N25b step 2): the same kinds of change the model proposes, from the same input, by fixed rules, with no words of its own beyond plain sentences built from the input. It is what everyone who doesn't talk gets, what a...");
 /** The least gap that pulls. */
-export const PULL_FROM = 6;
+export const PULL_FROM = knob("npc.pull_from", 6, [0, 24], "The least gap that pulls.", { int: true });
 /** The most one review's pull moves one axis. */
-export const PULL_MAX = 5;
+export const PULL_MAX = knob("npc.pull_max", 5, [0, 20], "The most one review's pull moves one axis.", { int: true });
 /** Days a grudge against the player lasts before code lets it go (anyone more forgiving drops it sooner through `grudgeDays`). */
-export const LET_GO_AFTER = 20;
+export const LET_GO_AFTER = knob("npc.let_go_after", 20, [0, 80], "Days a grudge against the player lasts before code lets it go (anyone more forgiving drops it sooner through `grudgeDays`).", { int: true });
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const first = (name: string) => name.split(" ")[0]!;
@@ -59,7 +60,7 @@ export function ruleProposal(input: ReviewInput): Proposal {
   const subjects = new Set(input.opinions.map((o) => o.about));
   const name = first(input.who.name);
   const kin = new Set(input.people.filter((p) => /spouse|wife|husband|mother|father|parent|child|son|daughter|brother|sister|sibling/i.test(p.tie)).map((p) => `p:${p.id}`));
-  const close = (ref: string | undefined) => ref === "self" || (ref !== undefined && (kin.has(ref) || input.people.some((p) => `p:${p.id}` === ref && p.myView.affection >= FRIEND_AFFECTION)));
+  const close = (ref: string | undefined) => ref === "self" || (ref !== undefined && (kin.has(ref) || input.people.some((p) => `p:${p.id}` === ref && p.myView.affection >= FRIEND_AFFECTION())));
 
   // 1. Deeds they know of: what was done to them and theirs moves how they see whoever did it (the two axes it moves most).
   for (const n of input.news) {
@@ -129,7 +130,7 @@ export function ruleProposal(input: ReviewInput): Proposal {
 
   // 5. Time wears grudges down.
   at("time");
-  if (input.who.grudge && (input.who.grudgeAge ?? 0) >= LET_GO_AFTER && !input.news.some((n) => n.by === "player" && n.tone === -1)) {
+  if (input.who.grudge && (input.who.grudgeAge ?? 0) >= LET_GO_AFTER() && !input.news.some((n) => n.by === "player" && n.tone === -1)) {
     add({ kind: "forgive", against: "player", because: ["self"], why: `${name} has carried it long enough` });
   }
 
@@ -143,8 +144,8 @@ export function ruleProposal(input: ReviewInput): Proposal {
     for (const axis of ["trust", "affection", "respect"] as const) {
       const avg = views.reduce((s, { p, v }) => s + v.axes[axis] * p.credence, 0) / weight;
       const gap = avg - o.axes[axis];
-      if (Math.abs(gap) < PULL_FROM) continue;
-      const delta = clip(gap * PULL, PULL_MAX);
+      if (Math.abs(gap) < PULL_FROM()) continue;
+      const delta = clip(gap * PULL(), PULL_MAX());
       if (delta !== 0) add({ kind: "opinion", about: o.about, axis, delta, because: views.slice(0, 3).map(({ p }) => p.ref), why: `${views.length === 1 ? views[0]!.p.name : "the people close to them"} ${gap > 0 ? "think better" : "think worse"} of ${o.label}`.slice(0, 220) });
     }
   }

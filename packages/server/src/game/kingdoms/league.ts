@@ -4,6 +4,7 @@ import { travelDays } from "../realm/generate.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { kingdomsOf, peekKingdoms, type League } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Allied free places (N64): free places (no kingdom, no liege) that sit within a day's walk of each other and have held out a fortnight
@@ -14,9 +15,9 @@ import { kingdomsOf, peekKingdoms, type League } from "./model.js";
  */
 
 /** Days a free place must have held out before it will bind itself to its neighbours. */
-export const LEAGUE_AFTER = 14;
+export const LEAGUE_AFTER = knob("kingdoms.league_after", 14, [0, 56], "Allied free places (N64): free places (no kingdom, no liege) that sit within a day's walk of each other and have held out a fortnight swear mutual defence and band into a **league**. A league is not under one seat, but it stands...", { int: true });
 /** Years a league's pact runs before it must be sworn again. */
-export const PACT_YEARS = 2;
+export const PACT_YEARS = knob("kingdoms.pact_years", 2, [0, 8], "Years a league's pact runs before it must be sworn again.", { int: true });
 
 /** Free places that stand on their own: no crown, no liege, no war on them, and living. */
 export function standsFree(realm: Realm, s: Settlement, day: number, after = 0): boolean {
@@ -56,7 +57,7 @@ export function leaguesWeek(realm: Realm, day: number): void {
     }
   }
   const free = Object.values(realm.settlements)
-    .filter((s) => standsFree(realm, s, day, LEAGUE_AFTER))
+    .filter((s) => standsFree(realm, s, day, LEAGUE_AFTER()))
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   if (free.length < 2) return;
   // Places within a day's walk of each other, joined into groups.
@@ -94,6 +95,6 @@ export function leaguesWeek(realm: Realm, day: number): void {
   // The pacts: each member with the neighbours of its league within a day's walk (renewed while it lasts).
   for (const l of leagues) {
     if (l.ended) continue;
-    for (const a of l.members) for (const b of near.get(a) ?? []) if (a < b && l.members.includes(b)) sign(realm, "mutual_defense", `s:${a}`, `s:${b}`, day, PACT_YEARS * config.daysPerYear, `free places of ${l.name}`);
+    for (const a of l.members) for (const b of near.get(a) ?? []) if (a < b && l.members.includes(b)) sign(realm, "mutual_defense", `s:${a}`, `s:${b}`, day, PACT_YEARS() * config.daysPerYear, `free places of ${l.name}`);
   }
 }

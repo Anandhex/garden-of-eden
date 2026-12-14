@@ -136,9 +136,9 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   const den = denOf(store, site);
   if (den) rows.push(["Den", `${g?.name ?? den.data.guild}: ${Object.keys(den.data.ranks).length} members, stash ${den.data.stash}, coin ${den.data.coin}, heat ${Math.round(den.data.heat * 100)}%, ${den.data.thefts} thefts, ${den.data.fenced} fenced, ${den.data.arrests} arrests${den.ended !== null ? ` (gone, day ${den.ended})` : ""}${(den.data.found ?? []).includes("player") ? "; the player knows it" : ""}`]);
   const broken = (realm.society?.brokenDens as Record<string, number> | undefined)?.[site];
-  if (broken !== undefined) rows.push(["Den broken (N47)", `by the player on day ${broken}; no guild here before day ${broken + BROKEN_DAYS}`]);
+  if (broken !== undefined) rows.push(["Den broken (N47)", `by the player on day ${broken}; no guild here before day ${broken + BROKEN_DAYS()}`]);
   // N51 magical places: ley stones and cursed ruins near the place, and what they do to magic here.
-  for (const m of magicPlacesNear(realm, site)) rows.push([m.kind === "ley" ? "Ley stones (N51)" : "Cursed ruin (N51)", `${m.id}: ${m.kind === "ley" ? `every school ${Math.round(LEY_BOOST * 100)}% stronger near` : "necromancy, blood and illusion stronger, healing and growth weaker"}`]);
+  for (const m of magicPlacesNear(realm, site)) rows.push([m.kind === "ley" ? "Ley stones (N51)" : "Cursed ruin (N51)", `${m.id}: ${m.kind === "ley" ? `every school ${Math.round(LEY_BOOST() * 100)}% stronger near` : "necromancy, blood and illusion stronger, healing and growth weaker"}`]);
   for (const c of store.records.list<CaseData>("case", (x) => x.site === site).slice(-15).reverse()) rows.push(["Case", `${nameOf(ctx, c.data.accused)} for ${crimeWords(c.data.crime)}${c.data.false ? " (made up)" : ""}${(c.data as { planted?: boolean }).planted ? " (framed)" : ""}, day ${c.since}: ${c.status}`, refOf(ctx, c.data.accused)]);
   for (const j of store.records.open<{ until: number; why: string }>("jail", (x) => x.site === site && x.data.until > day)) rows.push(["In the cell", `${nameOf(ctx, j.a)} for ${j.data.why}, until day ${j.data.until}`, refOf(ctx, j.a)]);
   const residents = (peoplesOf(realm)?.residents ?? []).filter((x) => x.site === site);
@@ -300,7 +300,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
       rows: [
         ...nks.born.map((b): Row => [realm.kingdoms[b.id]?.name ?? b.id, `day ${b.day} at ${placeName(b.seat)}, from ${b.from ? (realm.kingdoms[b.from]?.name ?? b.from) : "no crown"}, born of ${BIRTH_WORDS[b.how]}; ${b.answers.map((x) => `${realm.kingdoms[x.k]?.name ?? x.k} ${x.did ?? "deciding"}`).join(", ")}${b.ended ? `; ${b.ended.how} on day ${b.ended.day}` : ""}`, `place:${b.seat}`]),
         ...Object.entries(nks.waiting).map(([site, since]): Row => [placeName(site), `a free city since day ${since}: the realm is at its cap of kingdoms`, `place:${site}`]),
-        ...Object.entries(nks.offers ?? {}).map(([site, o]): Row => [placeName(site), `crown offered to the player's band day ${o.day}${o.declined !== undefined ? `, refused day ${o.declined}` : day - o.day >= OFFER_DAYS ? ", lapsed" : ", waiting"}`, `place:${site}`]),
+        ...Object.entries(nks.offers ?? {}).map(([site, o]): Row => [placeName(site), `crown offered to the player's band day ${o.day}${o.declined !== undefined ? `, refused day ${o.declined}` : day - o.day >= OFFER_DAYS() ? ", lapsed" : ", waiting"}`, `place:${site}`]),
         ...(nks.leagues ?? []).map((l): Row => [l.name, `since day ${l.since}: ${l.members.map((m) => placeName(m)).join(", ") || "no one left"}${l.ended ? `; ended day ${l.ended.day} (${l.ended.how === "kingdom" ? `became ${realm.kingdoms[l.ended.kingdom ?? ""]?.name ?? "a kingdom"}` : "dissolved"})` : ""}`, `place:${l.members[0] ?? ""}`]),
         ...Object.entries(nks.cultures ?? {}).map(([k, g]): Row => [`The ways of ${realm.kingdoms[k]?.name ?? k}`, `born day ${g.born}, ${g.grown} years grown, ${distinctness(realm, k)} things unlike the old crown's${g.changes.length > 0 ? `: ${g.changes.join("; ")}` : ""}`]),
         ...(nks.unions ?? []).map((u): Row => [`${realm.kingdoms[u.joined]?.name ?? u.joined} joined ${realm.kingdoms[u.kept]?.name ?? u.kept}`, `by the marriage ${u.marriage}, day ${u.day}`]),
@@ -315,7 +315,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   // N71: how well each place is kept (its `care`), the most neglected first; squalor feeds N61's outbreaks.
   const kept = Object.values(realm.settlements).filter((x) => !x.abandoned).sort((a, b) => careOf(a) - careOf(b));
   sections.push({
-    title: `Upkeep (N71): ${kept.filter((x) => careOf(x) < SQUALID).length} squalid, ${kept.filter((x) => careOf(x) < FILTHY).length} filthy`,
+    title: `Upkeep (N71): ${kept.filter((x) => careOf(x) < SQUALID()).length} squalid, ${kept.filter((x) => careOf(x) < FILTHY()).length} filthy`,
     rows: [
       ...kept.slice(0, 20).map((x): Row => [x.name, `${Math.round(careOf(x))}: ${careWords(careOf(x))}${x.careLow !== undefined ? `, filthy since day ${x.careLow}` : ""}`, `place:${x.id}`]),
       // The player's part (upkeep/player.ts): what they paid for each place's streets.

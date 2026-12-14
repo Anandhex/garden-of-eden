@@ -53,7 +53,7 @@ describe("N71: a place is kept by what its head and people put in", () => {
       hold(generous);
       careRealmDay(realm, d);
     }
-    expect(careOf(greedy)).toBeLessThan(FILTHY);
+    expect(careOf(greedy)).toBeLessThan(FILTHY());
     expect(careOf(generous)).toBeGreaterThan(80);
     expect(greedy.careLow).toBeDefined();
     const news = realm.news.find((n) => n.kind === "neglect" && n.at === greedy.id);
@@ -84,7 +84,7 @@ describe("N71: a place is kept by what its head and people put in", () => {
     donor.wealth = 2000;
     donor.greed = 0.1;
     const renown = donor.renown;
-    const day = DONATE_EVERY + 5;
+    const day = DONATE_EVERY() + 5;
     careRealmDay(realm, day);
     expect(donor.wealth).toBeLessThan(2000);
     expect(donor.deeds.at(-1)).toContain(`streets of ${town.name}`);
@@ -103,7 +103,7 @@ describe("N71: a place is kept by what its head and people put in", () => {
     expect(conditionsOf(realm, town, day).squalor).toBeUndefined();
     town.care = 0;
     expect(squalorOf(town)).toBe(1);
-    expect(kept - prosperityTarget(realm, town, day)).toBeCloseTo(Math.min(kept, SQUALOR_PROSPERITY), 5);
+    expect(kept - prosperityTarget(realm, town, day)).toBeCloseTo(Math.min(kept, SQUALOR_PROSPERITY()), 5);
     expect(baseline(town).unease).toBe(calm + 20);
     expect(conditionsOf(realm, town, day).squalor).toBe(1);
   });
@@ -136,7 +136,7 @@ describe("N71: a place is kept by what its head and people put in", () => {
     for (const e of thefts) expect(ids.has(String(e.actor))).toBe(true);
     // A kept place has none of it.
     const kept = lived(realm).find((s) => s.id !== place.id && store.people.count(s.id) > 100)!;
-    kept.care = CARE_START;
+    kept.care = CARE_START();
     for (let d = 1; d <= 12; d++) expect(upkeepSiteDay(ctx, kept.id, d)).toEqual({ robbed: 0, caught: 0, aggrieved: 0 });
   }, 120_000);
 

@@ -94,12 +94,12 @@ export function familyOf(world: Pick<WorldSnapshot, "family">): FamilyState {
 }
 
 /** Courting needs both to like (affection) and trust each other at least this much. */
-export const COURT_AFFECTION = 50;
-export const COURT_TRUST = 20;
+export const COURT_AFFECTION = knob("family.court_affection", 50, [0, 200], "Courting needs both to like (affection) and trust each other at least this much.", { int: true });
+export const COURT_TRUST = knob("family.court_trust", 20, [0, 80], "COURT_TRUST in game/family.ts", { int: true });
 /** Below this affection either way, a courtship is over. */
-export const COURT_ENDS_BELOW = 35;
+export const COURT_ENDS_BELOW = knob("family.court_ends_below", 35, [0, 140], "Below this affection either way, a courtship is over.", { int: true });
 /** How much closer a courting pair grows each night. */
-export const COURT_WARMTH = 3;
+export const COURT_WARMTH = knob("family.court_warmth", 3, [0, 12], "How much closer a courting pair grows each night.", { int: true });
 /** The player, wherever an NPC id could go (a spouse, a parent). */
 export const PLAYER = "player";
 
@@ -152,7 +152,7 @@ export function canCourt(a: Kin, b: Kin, world: WorldSnapshot, members: Kin[]): 
 function drawn(a: Kin, b: Kin): boolean {
   const ab = relationTo(a.state, b.id);
   const ba = relationTo(b.state, a.id);
-  return ab.affection >= COURT_AFFECTION && ba.affection >= COURT_AFFECTION && ab.trust >= COURT_TRUST && ba.trust >= COURT_TRUST;
+  return ab.affection >= COURT_AFFECTION() && ba.affection >= COURT_AFFECTION() && ab.trust >= COURT_TRUST() && ba.trust >= COURT_TRUST();
 }
 
 // ---- News ----
@@ -262,7 +262,7 @@ function stockOf(members: Kin[], player: PlayerState, id: string): ParentStock |
 
 /** A parent's skill (apprentice, tier 2, or better) passes on as a talent with this chance per tier: 40% at 2, 60% at 3, 100% at 5. */
 export const TALENT_CHANCE_PER_TIER = knob("family.talent_chance_per_tier", 0.2, [0, 1], "Chance per tier that a parent's skill passes on to a child as a talent.");
-export const MAX_TALENTS = 3;
+export const MAX_TALENTS = knob("family.max_talents", 3, [0, 12], "MAX_TALENTS in game/family.ts", { int: true });
 
 export interface Inheritance {
   attributes: Attributes;
@@ -303,7 +303,7 @@ export function inherit(a: ParentStock, b: ParentStock, rng: Rng): Inheritance {
   const inherited: Partial<Record<Skill, number>> = {};
   for (const c of candidates) {
     const roll = rng();
-    if (talents.length >= MAX_TALENTS || roll >= c.level * TALENT_CHANCE_PER_TIER()) continue;
+    if (talents.length >= MAX_TALENTS() || roll >= c.level * TALENT_CHANCE_PER_TIER()) continue;
     talents.push(c.skill);
     inherited[c.skill] = Math.max(1, Math.floor(c.level / 2));
   }
@@ -472,14 +472,14 @@ export function familyNight(members: Kin[], world: WorldSnapshot, rng: Rng, temp
   for (const c of [...fam.courting]) {
     const a = byId(c.a);
     const b = byId(c.b);
-    if (!a || !b || !canCourt(a, b, world, members) || relationTo(a.state, b.id).affection < COURT_ENDS_BELOW || relationTo(b.state, a.id).affection < COURT_ENDS_BELOW) {
+    if (!a || !b || !canCourt(a, b, world, members) || relationTo(a.state, b.id).affection < COURT_ENDS_BELOW() || relationTo(b.state, a.id).affection < COURT_ENDS_BELOW()) {
       fam.courting = fam.courting.filter((x) => x !== c);
       if (a && b && alive(a) && alive(b)) out.log.push(`${a.persona.name} and ${b.persona.name} are no longer walking out together.`);
       continue;
     }
     c.nights += 1;
-    adjustRelation(a.state, b.id, "affection", COURT_WARMTH);
-    adjustRelation(b.state, a.id, "affection", COURT_WARMTH);
+    adjustRelation(a.state, b.id, "affection", COURT_WARMTH());
+    adjustRelation(b.state, a.id, "affection", COURT_WARMTH());
     if (c.nights >= config.family.courtshipNights) out.log.push(wed(world, members, a.id, b.id));
   }
 

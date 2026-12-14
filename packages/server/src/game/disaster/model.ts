@@ -1,4 +1,5 @@
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Disasters (N62): fires, floods, droughts and mine collapses, kept in `realm.society.disasters`. The day's step is game/disaster/day.ts;
@@ -58,7 +59,7 @@ export function disastersOf(realm: Realm): DisasterState {
 export const peekDisasters = (realm: Realm): DisasterState | undefined => realm.society?.disasters as DisasterState | undefined;
 
 /** A drought year's harvest, as a share of an ordinary one. */
-export const DROUGHT_YIELD = 0.6;
+export const DROUGHT_YIELD = knob("disaster.drought_yield", 0.6, [0, 1], "A drought year's harvest, as a share of an ordinary one.");
 
 /** A place in drought this year (its harvest cut, its land carrying less, fires likelier). */
 export function inDrought(realm: Realm, site: string, year: number): boolean {

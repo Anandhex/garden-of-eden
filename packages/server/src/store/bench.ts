@@ -9,7 +9,7 @@ import type { Realm } from "../game/realm/types.js";
  */
 export function bigRealm(people: number, seed = 1): Realm {
   const realm = generateRealm(seed, 1);
-  const folk = () => Object.values(realm.settlements).reduce((a, s) => a + Math.min(MAX_TOWNSFOLK, s.population), 0);
+  const folk = () => Object.values(realm.settlements).reduce((a, s) => a + Math.min(MAX_TOWNSFOLK(), s.population), 0);
   for (let round = 0; round < 8 && folk() < people; round++) {
     const factor = Math.min(4, (people / folk()) * 1.06);
     for (const s of Object.values(realm.settlements)) s.population = Math.round(s.population * factor);

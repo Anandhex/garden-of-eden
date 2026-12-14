@@ -284,7 +284,7 @@ describe("N15.6 the beasts and outlaws of a place", () => {
     const templates = loadCreatureTemplates();
     stockHaunts(realm, creatures, p.near, templates, 1, always(0.5));
     const beasts = Object.values(creatures);
-    expect(beasts).toHaveLength(MAX_ON_MAP);
+    expect(beasts).toHaveLength(MAX_ON_MAP());
     for (const c of beasts) {
       expect(c.template).toBe(p.species);
       expect(c.packId).toBe(p.id);
@@ -376,7 +376,7 @@ describe("N15.6 the beasts and outlaws of a place", () => {
     const p = Object.values(realm.packs).find((x) => x.near !== town.site() && x.count > 0)!;
     town.arriveAt(p.near);
     const here = town.creaturesHere();
-    expect(Object.values(here).filter((c) => c.packId === p.id)).toHaveLength(Math.min(p.count, MAX_ON_MAP));
+    expect(Object.values(here).filter((c) => c.packId === p.id)).toHaveLength(Math.min(p.count, MAX_ON_MAP()));
     const dir = mkdtempSync(join(tmpdir(), "n15-"));
     saveWorld(join(dir, "world.json"), town.world);
     const back = loadWorld(join(dir, "world.json"), allPersonas(), loadCreatureTemplates());
@@ -392,7 +392,7 @@ describe("N15.6 the beasts and outlaws of a place", () => {
     const town = makeTown();
     const realm = town.world.realm!;
     const player = town.world.player;
-    player.money = GUILD_FEE;
+    player.money = GUILD_FEE();
     joinGuild(realm, player);
     const d = Object.values(realm.dungeons).find((x) => x.near !== town.site())!;
     d.danger = 5;

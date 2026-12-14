@@ -91,7 +91,7 @@ describe("N55: ransoms", () => {
     const home = realm.settlements[start]!;
     const payer = pr.data.knight || ["lieutenant", "captain"].includes(pr.data.rank) ? realm.settlements[realm.kingdoms[mine]!.capital]! : home;
     payer.treasury = 0;
-    const first = 4 + RANSOM_EVERY;
+    const first = 4 + RANSOM_EVERY();
     expect(soldiersSiteDay(ctx, { site: start, deaths: [] }, first).ransomed).not.toContain(caught);
     expect(store.records.get(pr.id)!.status).toBe("held");
     // With coin, the next try buys them back.
@@ -99,7 +99,7 @@ describe("N55: ransoms", () => {
     const coin0 = totalCoin(realm);
     const captorCap = realm.settlements[realm.kingdoms[foe]!.capital]!;
     const before = captorCap.treasury;
-    const out = soldiersSiteDay(ctx, { site: start, deaths: [] }, first + RANSOM_EVERY);
+    const out = soldiersSiteDay(ctx, { site: start, deaths: [] }, first + RANSOM_EVERY());
     expect(out.ransomed).toContain(caught);
     expect(store.records.get(pr.id)!.status).toBe("ransomed");
     expect(store.people.get(caught!)!.away).toBeNull();

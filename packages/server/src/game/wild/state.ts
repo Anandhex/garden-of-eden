@@ -1,6 +1,7 @@
 import type { Realm } from "../realm/types.js";
 import type { Cell } from "./cells.js";
 import type { WaterKind } from "./roster.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The wild's records (N79), kept in `realm.society.wild`: the land cells, and what lives, grows and lies in them. Made on the
@@ -55,7 +56,7 @@ export interface WildEvent {
   by?: string;
 }
 
-export const EVENTS_KEPT = 400;
+export const EVENTS_KEPT = knob("wild.events_kept", 400, [0, 1600], "EVENTS_KEPT in game/wild/state.ts", { int: true });
 
 export const peekWild = (realm: Realm): WildState | undefined => realm.society?.wild as WildState | undefined;
 
@@ -66,5 +67,5 @@ export function nextId(st: WildState, prefix: string): string {
 
 export function note(st: WildState, e: WildEvent): void {
   st.events.push(e);
-  if (st.events.length > EVENTS_KEPT) st.events.splice(0, st.events.length - EVENTS_KEPT);
+  if (st.events.length > EVENTS_KEPT()) st.events.splice(0, st.events.length - EVENTS_KEPT());
 }

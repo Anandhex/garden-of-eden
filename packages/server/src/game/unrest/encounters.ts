@@ -9,6 +9,7 @@ import { tally } from "../realm/log.js";
 import { bandsAt, type Band, type BandData } from "./bands.js";
 import { orderAt } from "./hope.js";
 import { playerFactionOf } from "./player.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Unrest as the player meets it (N58 "how guards treat the player; rebels may approach the player"), once a day where the player is:
@@ -30,11 +31,11 @@ export interface PlayerUnrest {
 }
 
 /** The chance a day of the watch stopping the player under a crackdown, and under a curfew alone. */
-export const STOP_CRACKDOWN = 0.25;
-export const STOP_CURFEW = 0.1;
+export const STOP_CRACKDOWN = knob("unrest.stop_crackdown", 0.25, [0, 1], "The chance a day of the watch stopping the player under a crackdown, and under a curfew alone.");
+export const STOP_CURFEW = knob("unrest.stop_curfew", 0.1, [0, 1], "STOP_CURFEW in game/unrest/encounters.ts");
 /** The renown at which a band thinks the player worth asking. */
-export const ASK_RENOWN = 15;
-export const ASK_CHANCE = 0.35;
+export const ASK_RENOWN = knob("unrest.ask_renown", 15, [0, 60], "The renown at which a band thinks the player worth asking.", { int: true });
+export const ASK_CHANCE = knob("unrest.ask_chance", 0.35, [0, 1], "ASK_CHANCE in game/unrest/encounters.ts");
 
 /** What the panel reads, without making anything. */
 export const peekPlayerUnrest = (p: Pick<PlayerState, "society">): PlayerUnrest => (p.society?.unrest ?? {}) as PlayerUnrest;
@@ -67,7 +68,7 @@ export function stopPlayer(ctx: LifeCtx, p: PlayerState, site: string, day: numb
   if (pu.stopped?.some((x) => x.day === day)) return null;
   const sworn = bandsAt(ctx, site).some((b) => b.data.members.includes("player"));
   const wanted = !!playerFactionOf(realm, p)?.bounty;
-  const chance = (order.crackdown ? STOP_CRACKDOWN : STOP_CURFEW) * (sworn || wanted ? 2 : 1);
+  const chance = (order.crackdown ? STOP_CRACKDOWN() : STOP_CURFEW()) * (sworn || wanted ? 2 : 1);
   if (unitFor(realm.seed, "watch-stop", site, day) >= chance) return null;
   const guards = guardsAt(ctx, site);
   if (guards.length === 0) return null;
@@ -93,12 +94,12 @@ export function soundOut(ctx: LifeCtx, p: PlayerState, b: Band, day: number): st
   const v = viewOf(store, lead.id, "player", day);
   const reasons = [
     pf && (pf.kind === "rebels" || pf.kind === "liberation") ? "you lead a band of your own" : "",
-    (p.renown ?? 0) >= ASK_RENOWN ? "your name is known" : "",
+    (p.renown ?? 0) >= ASK_RENOWN() ? "your name is known" : "",
     v.trust + v.affection >= 40 ? `${lead.name} likes you` : "",
     hateOn(store, d.target, "player", day) >= 0.2 ? `${d.targetName} has no love for you` : "",
     pu.stopped?.some((x) => x.site === b.site && day - x.day <= 2) ? "they saw the watch shake you down" : "",
   ].filter(Boolean);
-  if (reasons.length === 0 || unitFor(realm.seed, "band-ask", b.id, day) >= ASK_CHANCE) return null;
+  if (reasons.length === 0 || unitFor(realm.seed, "band-ask", b.id, day) >= ASK_CHANCE()) return null;
   (pu.approached ??= {})[b.id] = { day, by: lead.id, site: b.site! };
   tally(realm, "player_sounded_out");
   return `${lead.name} draws you aside: ${d.members.length} of them here are sworn against ${d.targetName}. "${d.creed}." They ask if you'll stand with them (${reasons.join("; ")}).`;

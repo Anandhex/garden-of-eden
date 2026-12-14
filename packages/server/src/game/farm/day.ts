@@ -19,6 +19,7 @@ import { noteHarvest } from "../realm/harvest.js";
 import { ensurePlots, householdsAt, plotsOf, workersOf } from "./fields.js";
 import { harvestHands } from "../roles/harvest.js";
 import { drawSoil, soilYield } from "../wild/deposits.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A day in the fields (N26G decisions 5–8), for one place whose people are rows. Each plot's holder works it: its people
@@ -30,7 +31,7 @@ import { drawSoil, soilYield } from "../wild/deposits.js";
  */
 
 /** A healthy tile's yield is scaled so that a place's land feeds it in a normal year (`fields-feed`): measured 2026-10-24, 1.0 gave ~123 points a year on plains against 70 eaten; 0.68 gives ~84. */
-export const YIELD_SCALE = 0.68;
+export const YIELD_SCALE = knob("farm.yield_scale", 0.68, [0, 1], "A day in the fields (N26G decisions 5–8), for one place whose people are rows. Each plot's holder works it: its people sow in the crop's window (late with too few hands), weed it once it's up, and reap it when it's ripe (or it rots...");
 
 const CONTIGUOUS = (plot: Plot, start: number, n: number): number[] => {
   const out: number[] = [];
@@ -140,9 +141,9 @@ export function fieldsDay(realm: Realm, store: WorldStore, site: string, day: nu
       // Hill and marsh land is scarcer (fewer plots a head); what there is is worked harder.
       const land = 0.5 / (PER_HEAD[s.terrain] ?? 0.4);
       // A drought year (N62) withers what stands.
-      const dry = inDrought(realm, site, yearNo(day)) ? DROUGHT_YIELD : 1;
+      const dry = inDrought(realm, site, yearNo(day)) ? DROUGHT_YIELD() : 1;
       // Tired soil yields less; each harvest tires it by its crop (N79).
-      const units = healthy * def.yield * care * like * land * YIELD_SCALE * dry * soilYield(realm, s, p.id);
+      const units = healthy * def.yield * care * like * land * YIELD_SCALE() * dry * soilYield(realm, s, p.id);
       drawSoil(realm, s, p.id, sowing.crop);
       record(c, p, "harvest", [], by(), Math.round(units * 10) / 10);
       reaped += units;
@@ -208,7 +209,7 @@ function damage(c: Ctx, p: Plot, row: PlotRow, sown: number, eatenBy: string[], 
   // The day after a raid, the plots by the road burn.
   if (c.s.lastRaided !== undefined && c.day - c.s.lastRaided <= 1 && p.ring === 0 && r() < 0.15) record(c, p, "fire", [], "raiders");
   // The hungry strip a ripe plot by night: a theft, with a witness if anyone was about.
-  if (c.s.food < FAMINE && d >= 10 && r() < 0.01) {
+  if (c.s.food < FAMINE() && d >= 10 && r() < 0.01) {
     const hungry = c.everyone.filter((x) => (x.cls === "commoner" || x.cls === "serf" || x.cls === "slave") && x.job !== "child");
     const thief = hungry[Math.floor(r() * hungry.length)];
     if (thief) {
@@ -289,7 +290,7 @@ export function playerReaps(realm: Realm, store: WorldStore, site: string, plotI
   const healthy = [...stages].filter((x) => x === STAGE.ripe).length;
   if (healthy === 0) return ["It isn't ripe yet."];
   const land = 0.5 / (PER_HEAD[s.terrain] ?? 0.4);
-  const units = Math.round(healthy * def.yield * (events.some((e) => e.kind === "weed") ? 1 : 0.8) * land * YIELD_SCALE * soilYield(realm, s, plotId) * 10) / 10;
+  const units = Math.round(healthy * def.yield * (events.some((e) => e.kind === "weed") ? 1 : 0.8) * land * YIELD_SCALE() * soilYield(realm, s, plotId) * 10) / 10;
   store.farm.record(site, { plot: p.id, day, kind: "harvest", tiles: [], by: "player", amount: units });
   drawSoil(realm, s, p.id, sowing.crop);
   s.food = Math.min(100, s.food + pointsFor(units, s.population));

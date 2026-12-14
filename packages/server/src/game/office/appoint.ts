@@ -15,6 +15,7 @@ import { memberCount } from "./members.js";
 import { addRowRenown } from "./repute.js";
 import { adventurersGuild, recordOf, recordQualifies } from "../ambition/record.js";
 import { placeEvent, raiseRow } from "./rising.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Who gets a post (N69 decision 2). When a post is empty (a new institution, a death, a dismissal, a resignation) the head appoints:
@@ -302,7 +303,7 @@ export interface FillOpts {
 }
 
 /** How fit a named figure must be to take a post a living place's townsfolk could hold, on the realm's day. */
-export const FIGURE_FIRST_FIT = 0.5;
+export const FIGURE_FIRST_FIT = knob("office.figure_first_fit", 0.5, [0, 1], "How fit a named figure must be to take a post a living place's townsfolk could hold, on the realm's day.");
 
 /**
  * The realm's day: fill the empty posts of every place whose people are a count (and the factions seated there) with its figures, or one of
@@ -312,13 +313,13 @@ export const FIGURE_FIRST_FIT = 0.5;
 export function appointDay(realm: Realm, day: number, store?: WorldStore, live: ReadonlySet<string> = NO_SITES): Office[] {
   const out: Office[] = [];
   for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
-    out.push(...fillPosts(realm, placeInst(s.id), day, store, live.has(s.id) ? { rows: false, crowd: false, minFit: FIGURE_FIRST_FIT } : { rows: false, crowd: true }));
+    out.push(...fillPosts(realm, placeInst(s.id), day, store, live.has(s.id) ? { rows: false, crowd: false, minFit: FIGURE_FIRST_FIT() } : { rows: false, crowd: true }));
   }
   for (const f of Object.values(realm.factions).sort((a, b) => a.id.localeCompare(b.id))) {
     if (f.dissolved !== undefined) continue;
     const rowsMay = !!f.seat && live.has(f.seat) && f.kind !== "gang";
     // Seated where nobody is lived day by day, a faction with townsfolk members has one of them, nameless, in a post no figure takes (as such a place does).
-    out.push(...fillPosts(realm, factionInst(f.id), day, store, rowsMay ? { rows: false, crowd: false, minFit: FIGURE_FIRST_FIT } : { rows: false, crowd: f.kind !== "gang" && (f.rows ?? 0) > 0 }));
+    out.push(...fillPosts(realm, factionInst(f.id), day, store, rowsMay ? { rows: false, crowd: false, minFit: FIGURE_FIRST_FIT() } : { rows: false, crowd: f.kind !== "gang" && (f.rows ?? 0) > 0 }));
   }
   return out;
 }

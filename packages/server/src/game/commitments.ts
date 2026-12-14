@@ -7,6 +7,7 @@ import { remember } from "../npc/memory.js";
 import { adjust } from "../npc/relationship.js";
 import { traitsOf } from "../npc/traits.js";
 import type { NpcPersona, NpcState, PlayerState, WorldSnapshot } from "../npc/types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Promises and commitments (N5.5). Created by game actions only (a commission is due,
@@ -36,12 +37,12 @@ export interface Commitment {
 }
 
 /** Hours before the due time that a promise counts as "due soon" (a situation line). */
-export const DUE_SOON_HOURS = 6;
+export const DUE_SOON_HOURS = knob("commitments.due_soon_hours", 6, [0, 24], "Hours before the due time that a promise counts as \"due soon\" (a situation line).", { int: true });
 /** Trust and respect for a kept promise; trust lost for a broken one. */
 export const KEPT = { trust: 5, respect: 3 } as const;
-export const BROKEN_TRUST = 15;
+export const BROKEN_TRUST = knob("commitments.broken_trust", 15, [0, 60], "BROKEN_TRUST in game/commitments.ts", { int: true });
 /** Discount (percent) an NPC gives when their own promise ran late. */
-export const LATE_DISCOUNT = 20;
+export const LATE_DISCOUNT = knob("commitments.late_discount", 20, [0, 80], "Discount (percent) an NPC gives when their own promise ran late.", { int: true });
 
 let counter = 0;
 
@@ -71,7 +72,7 @@ export function settlePlayerPromise(persona: NpcPersona, state: NpcState, c: Com
     adjust(state, "respect", KEPT.respect);
     remember(state, { id: `kept-${c.id}`, day: world.day, text: `they kept their word: ${c.what}, on time`, importance: 4, valence: 1 }, traitsOf(persona, state));
   } else {
-    adjust(state, "trust", -Math.round(BROKEN_TRUST / 2)); // late is better than never
+    adjust(state, "trust", -Math.round(BROKEN_TRUST() / 2)); // late is better than never
   }
   recordEvent(world, { kind: onTime ? "promise-kept" : "promise-broken", actor: "player", target: persona.id, details: c.what, importance: onTime ? 4 : 5 });
   note(world.player, { id: `promise:${c.id}`, day: world.day, npc: persona.id, kind: "promise", text: `You ${onTime ? "kept" : "were late with"} your promise to ${persona.name}: ${c.what}.` });
@@ -88,7 +89,7 @@ export function checkPlayerPromises(persona: NpcPersona, state: NpcState, player
   for (const c of openCommitments(player.commitments, persona.id)) {
     if (now <= c.due) continue;
     c.status = "broken";
-    adjust(state, "trust", -BROKEN_TRUST);
+    adjust(state, "trust", -BROKEN_TRUST());
     adjust(state, "respect", -5);
     remember(state, { id: `broken-${c.id}`, day: world.day, text: `they broke their word: ${c.what} was due and never came`, importance: 7, valence: -1 }, traitsOf(persona, state));
     addEmotion(state, "resentment", 0.5, `them breaking their word (${c.what})`, world.day, true);
@@ -118,7 +119,7 @@ export function settleNpcPromise(persona: NpcPersona, state: NpcState, c: Commit
 /** The situation line for promises due soon or overdue between the NPC and the player. Null if none. */
 export function describeDue(persona: NpcPersona, state: NpcState, player: PlayerState, world: Pick<WorldSnapshot, "day" | "hour" | "minute">): string | null {
   const now = absoluteMinute(world);
-  const soon = (c: Commitment) => c.due - now <= DUE_SOON_HOURS * 60;
+  const soon = (c: Commitment) => c.due - now <= DUE_SOON_HOURS() * 60;
   const when = (c: Commitment) => (c.due < now ? "and it's overdue" : `by ${formatMinute(c.due, world.day)}`);
   // Commissions have their own line (game/commissions.ts).
   const mine = openCommitments(state.commitments, "player").filter((c) => c.kind !== "commission" && soon(c))[0];

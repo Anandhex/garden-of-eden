@@ -12,6 +12,7 @@ import { realmNews, tally } from "./log.js";
 import { install } from "./politics.js";
 import { TIE_SOURCES, townsToRetake } from "./ties.js";
 import type { Figure, Kingdom, Realm, War } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Ties between crowns, steps 2 and 3 (N78): royal marriages and the claims they leave, and the causes a war can have beyond hate.
@@ -57,18 +58,18 @@ const data = (realm: Realm): CrownsData => {
 export const peekCrowns = (realm: Realm): CrownsData | undefined => realm.society?.crowns as CrownsData | undefined;
 
 /** Weights tuned against the realm-only war count (wars-bounded: within 20% of 10.4 a decade). */
-export const MARRY_CHANCE = 0.5;
-export const CHILD_CHANCE = 0.3;
-export const CLAIM_CHANCE = 0.02;
-export const RESTORE_CHANCE = 0.03;
-export const BORDER_CHANCE = 0.004;
-export const REVOLUTION_CHANCE = 0.025;
+export const MARRY_CHANCE = knob("realm.marry_chance", 0.5, [0, 1], "Weights tuned against the realm-only war count (wars-bounded: within 20% of 10.4 a decade).");
+export const CHILD_CHANCE = knob("realm.child_chance", 0.3, [0, 1], "CHILD_CHANCE in game/realm/crowns.ts");
+export const CLAIM_CHANCE = knob("realm.claim_chance", 0.02, [0, 1], "CLAIM_CHANCE in game/realm/crowns.ts");
+export const RESTORE_CHANCE = knob("realm.restore_chance", 0.03, [0, 1], "RESTORE_CHANCE in game/realm/crowns.ts");
+export const BORDER_CHANCE = knob("realm.border_chance", 0.004, [0, 1], "BORDER_CHANCE in game/realm/crowns.ts");
+export const REVOLUTION_CHANCE = knob("realm.revolution_chance", 0.025, [0, 1], "REVOLUTION_CHANCE in game/realm/crowns.ts");
 /** A claim this strong (0..100) is worth a war. */
-export const STRONG_CLAIM = 45;
+export const STRONG_CLAIM = knob("realm.strong_claim", 45, [0, 180], "A claim this strong (0..100) is worth a war.", { int: true });
 /** A ruler under this legitimacy is open to a claim (N75's challenge line). */
-export const WEAK_RULER = 40;
+export const WEAK_RULER = knob("realm.weak_ruler", 40, [0, 160], "A ruler under this legitimacy is open to a claim (N75's challenge line).", { int: true });
 /** A crown overthrown within this many years is a revolution to answer. */
-export const REVOLUTION_YEARS = 10;
+export const REVOLUTION_YEARS = knob("realm.revolution_years", 10, [0, 40], "A crown overthrown within this many years is a revolution to answer.", { int: true });
 
 // A throne won by a claim: weaker than an heir's, firmer than a usurper's; a restored king better still.
 LEGIT_BASE.claim ??= 40;
@@ -97,7 +98,7 @@ TIE_SOURCES.push((realm, a, b) => {
   if (marriageBetween(realm, a, b)) out.push({ words: "a royal marriage between their houses", n: 20 });
   // A claim one ruler holds on the other's throne weighs on the pair.
   const ruler = realm.kingdoms[a]?.ruler;
-  if (ruler && claimsOn(realm, b).some((c) => c.who === ruler && c.strength >= STRONG_CLAIM)) out.push({ words: `${realm.kingdoms[a]!.name}'s ruler has a claim on the throne of ${realm.kingdoms[b]!.name}`, n: -20 });
+  if (ruler && claimsOn(realm, b).some((c) => c.who === ruler && c.strength >= STRONG_CLAIM())) out.push({ words: `${realm.kingdoms[a]!.name}'s ruler has a claim on the throne of ${realm.kingdoms[b]!.name}`, n: -20 });
   return out;
 });
 
@@ -107,7 +108,7 @@ function wantsAlly(realm: Realm, k: Kingdom, ruler: Figure, day: number): { why:
   if (w && (w.side === "attackers" ? w.war.score <= -15 : w.war.score >= 15)) return { why: "a war going badly" };
   const foe = standing(realm).find((c) => c.id !== k.id && (k.opinion[c.id] ?? 0) <= -20);
   if (foe) return { why: `an enemy in common, ${foe.name}`, enemy: foe.id };
-  if ((ruler.legit ?? legitOf(realm, k, ruler, day)) < WEAK_RULER) return { why: "a throne held uneasily" };
+  if ((ruler.legit ?? legitOf(realm, k, ruler, day)) < WEAK_RULER()) return { why: "a throne held uneasily" };
   return null;
 }
 
@@ -157,7 +158,7 @@ function marriagesSeason(realm: Realm, day: number): void {
   for (const a of ks) {
     const ruler = rulerOf(realm, a);
     if (!ruler || !hasHouse(realm, a) || live.filter((m) => m.ka === a.id || m.kb === a.id).length >= 2) continue;
-    if (unitFor(realm.seed, "marry", a.id, day) >= MARRY_CHANCE) continue;
+    if (unitFor(realm.seed, "marry", a.id, day) >= MARRY_CHANCE()) continue;
     const want = wantsAlly(realm, a, ruler, day);
     if (!want) continue;
     const friends = ks.filter((b) => {
@@ -213,7 +214,7 @@ function childrenOfMatches(realm: Realm, day: number): void {
     const kb = realm.kingdoms[m.kb];
     if (!ka || !kb || ka.fallen || kb.fallen) continue;
     const kids = Object.values(realm.figures).filter((f) => f.alive && f.parents?.includes(fa.id) && f.parents?.includes(fb.id));
-    if (day % config.daysPerYear === 0 && day - m.day >= config.daysPerYear && kids.length < 2 && !rowsAt(ka.capital) && unitFor(realm.seed, "match-child", m.id, day) < CHILD_CHANCE) {
+    if (day % config.daysPerYear === 0 && day - m.day >= config.daysPerYear && kids.length < 2 && !rowsAt(ka.capital) && unitFor(realm.seed, "match-child", m.id, day) < CHILD_CHANCE()) {
       const rng = streamFor(realm.seed, "match-child", m.id, day);
       const child = fromCrowd(realm, rng, { role: "noble", home: ka.capital, tier: "G", age: Math.floor(rng() * 3), species: fa.species, parents: [fa.id, fb.id], renown: 0 }, day, { site: ka.capital, why: `was born to ${fa.name} and ${fb.name}`, ref: `match-child:${m.id}:${day}` });
       if (child) {
@@ -224,8 +225,8 @@ function childrenOfMatches(realm: Realm, day: number): void {
     }
     // Their children have a claim on both thrones (the one of the house they were born to is the way of succession's).
     for (const c of kids) {
-      addClaim(realm, c, kb, STRONG_CLAIM, day, `is a child of ${fa.name} and ${fb.name}, of the house of ${kb.name}`);
-      addClaim(realm, c, ka, STRONG_CLAIM, day, `is a child of ${fa.name} and ${fb.name}, of the house of ${ka.name}`);
+      addClaim(realm, c, kb, STRONG_CLAIM(), day, `is a child of ${fa.name} and ${fb.name}, of the house of ${kb.name}`);
+      addClaim(realm, c, ka, STRONG_CLAIM(), day, `is a child of ${fa.name} and ${fb.name}, of the house of ${ka.name}`);
     }
   }
 }
@@ -273,16 +274,16 @@ export function claimWarFor(realm: Realm, kingdomId: string, day: number): WarCa
   if (!k || k.fallen || !rs) return null;
   let best: { c: WarCause; s: number } | null = null;
   for (const claim of rs.claims) {
-    if (claim.k === k.id || claim.strength < STRONG_CLAIM) continue;
+    if (claim.k === k.id || claim.strength < STRONG_CLAIM()) continue;
     const f = realm.figures[claim.who];
     const b = realm.kingdoms[claim.k];
     const r = b ? rulerOf(realm, b) : undefined;
     if (!f?.alive || !b || b.fallen || !r || r.id === f.id || !atCourt(realm, f, k) || f.talks) continue;
     const restore = onceHead(realm, f, b.id);
-    if (!restore && (r.legit ?? legitOf(realm, b, r, day)) >= WEAK_RULER) continue;
+    if (!restore && (r.legit ?? legitOf(realm, b, r, day)) >= WEAK_RULER()) continue;
     const c: WarCause = restore
-      ? { against: b.id, kind: "restoration", chance: RESTORE_CHANCE, text: `${k.name} would put ${f.name} back on the throne of ${b.name}`, aim: { kind: "restoration", claimant: f.id, kingdom: b.id } }
-      : { against: b.id, kind: "claim", chance: CLAIM_CHANCE, text: `${k.name} backs the claim of ${f.name} on the throne of ${b.name}, where ${r.name} sits uneasily`, aim: { kind: "claim", claimant: f.id, kingdom: b.id } };
+      ? { against: b.id, kind: "restoration", chance: RESTORE_CHANCE(), text: `${k.name} would put ${f.name} back on the throne of ${b.name}`, aim: { kind: "restoration", claimant: f.id, kingdom: b.id } }
+      : { against: b.id, kind: "claim", chance: CLAIM_CHANCE(), text: `${k.name} backs the claim of ${f.name} on the throne of ${b.name}, where ${r.name} sits uneasily`, aim: { kind: "claim", claimant: f.id, kingdom: b.id } };
     if (!best || claim.strength > best.s) best = { c, s: claim.strength };
   }
   return best?.c ?? null;
@@ -293,7 +294,7 @@ function borderWarFor(realm: Realm, k: Kingdom, day: number): WarCause | null {
   const l = townsToRetake(realm, k.id, day).sort((x, y) => y.day - x.day || x.town.localeCompare(y.town))[0];
   const s = l ? realm.settlements[l.town] : undefined;
   if (!l || !s) return null;
-  return { against: l.to, kind: "border", chance: BORDER_CHANCE, text: `${k.name} wants ${s.name} back, taken from it by ${realm.kingdoms[l.to]?.name ?? l.to}`, aim: { kind: "border", town: s.id, kingdom: l.to } };
+  return { against: l.to, kind: "border", chance: BORDER_CHANCE(), text: `${k.name} wants ${s.name} back, taken from it by ${realm.kingdoms[l.to]?.name ?? l.to}`, aim: { kind: "border", town: s.id, kingdom: l.to } };
 }
 
 /** A kingdom that overthrew its king lately, when the deposed king is of the crown's house. */
@@ -304,13 +305,13 @@ function revolutionWarFor(realm: Realm, k: Kingdom, day: number): WarCause | nul
   for (const b of standing(realm)) {
     if (b.id === k.id) continue;
     const now = [...reigns].reverse().find((r) => r.k === b.id && r.to === undefined);
-    if (!now || (now.how !== "usurper" && now.how !== "revolution") || day - now.from > REVOLUTION_YEARS * config.daysPerYear) continue;
+    if (!now || (now.how !== "usurper" && now.how !== "revolution") || day - now.from > REVOLUTION_YEARS() * config.daysPerYear) continue;
     const before = [...reigns].reverse().find((r) => r.k === b.id && r.to === now.from);
     const old = before ? realm.figures[before.who] : undefined;
     if (!old?.alive || old.id === now.who) continue;
     const kin = (old.house !== undefined && old.house === houseOf(ruler)) || ruler.parents?.includes(old.id) || old.parents?.includes(ruler.id) || liveMarriages(realm).some((m) => (m.a === ruler.id && m.b === old.id) || (m.b === ruler.id && m.a === old.id));
     if (!kin) continue;
-    return { against: b.id, kind: "revolution", chance: REVOLUTION_CHANCE, text: `${k.name} will not see ${old.name}, of its own royal house, left without the throne of ${b.name}`, aim: { kind: "revolution", claimant: old.id, kingdom: b.id } };
+    return { against: b.id, kind: "revolution", chance: REVOLUTION_CHANCE(), text: `${k.name} will not see ${old.name}, of its own royal house, left without the throne of ${b.name}`, aim: { kind: "revolution", claimant: old.id, kingdom: b.id } };
   }
   return null;
 }

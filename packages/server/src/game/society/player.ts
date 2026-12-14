@@ -56,6 +56,7 @@ import { cleanStreets, petitionHead, payForStreets } from "../upkeep/player.js";
 import { careOf, careWords } from "../upkeep/model.js";
 import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
 import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Society in play (N70): every player action of N46–N55 behind one `society` action (`act` with `op` and its arguments), offered only
@@ -89,9 +90,9 @@ export interface SocietyResult {
 /** Ops that cost coin or freedom: offered, then confirmed (design rule 4). */
 const COSTLY = new Set(["backclaim", "fundrising", "bribejudge", "blackmail", "buy", "learn", "voice", "frame", "enlist", "ransom", "inform", "fightden", "enchant", "dragonbuyoff", "dragonplead", "paystreets", "burn", "takecrown", "declarewar", "joinmages", "trial", "hiremage", "readbook"]);
 /** How often a place's court sits (every so many days, from a day of its own). */
-export const COURT_EVERY = 6;
+export const COURT_EVERY = knob("society.court_every", 6, [0, 24], "How often a place's court sits (every so many days, from a day of its own).", { int: true });
 /** Court days a player may stay away from their case before it's heard without them. */
-export const MISSED_COURT_DAYS = 2;
+export const MISSED_COURT_DAYS = knob("society.missed_court_days", 2, [0, 8], "Court days a player may stay away from their case before it's heard without them.", { int: true });
 /** Taboos a person can simply do (the rest are broken by doing the thing: eating, killing). */
 const DEEDS: Record<string, string> = { whistling_at_night: "Whistle", whistling_aboard: "Whistle", spilling_salt: "Spill the salt", spilling_milk: "Spill the milk", stepping_on_threshold: "Step on the threshold", speaking_ill_of_the_dead: "Speak ill of the dead" };
 /** What eating a thing breaks: horse meat, gull. */
@@ -107,10 +108,10 @@ const p_ = (h: SocietyHost) => h.world.player;
 const ctxOf = (h: SocietyHost): LifeCtx | null => (h.world.realm && h.store ? { realm: h.world.realm, store: h.store } : null);
 
 /** The day a place's court sits. */
-export const courtDayAt = (seed: number, site: string, day: number): boolean => (day + Math.floor(unitFor(seed, "court-day", site) * COURT_EVERY)) % COURT_EVERY === 0;
+export const courtDayAt = (seed: number, site: string, day: number): boolean => (day + Math.floor(unitFor(seed, "court-day", site) * COURT_EVERY())) % COURT_EVERY() === 0;
 /** The next court day at a place, from a day (inclusive). */
 export function nextCourtDay(seed: number, site: string, from: number): number {
-  for (let d = from; d < from + COURT_EVERY; d++) if (courtDayAt(seed, site, d)) return d;
+  for (let d = from; d < from + COURT_EVERY(); d++) if (courtDayAt(seed, site, d)) return d;
   return from;
 }
 
@@ -215,11 +216,11 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     }
     case "joinmages": {
       const g = mageGuildAt(realm, h.site());
-      return g ? `Pay ${formatMoney(JOIN_FEE)} to join ${g.name}? Its masters teach their own, and it hires its members out.` : null;
+      return g ? `Pay ${formatMoney(JOIN_FEE())} to join ${g.name}? Its masters teach their own, and it hires its members out.` : null;
     }
     case "trial": {
       const o = trialOffer(ctxOf(h)!, p, h.site(), String(a.school ?? ""));
-      return o ? `Pay ${formatMoney(TRIAL_FEE)} to sit the trial for ${mageRank(o.rank)} in ${schoolById(String(a.school))?.words ?? a.school}, before ${o.examiner.name}? Fail, and the fee is gone; you may try again next season.` : null;
+      return o ? `Pay ${formatMoney(TRIAL_FEE())} to sit the trial for ${mageRank(o.rank)} in ${schoolById(String(a.school))?.words ?? a.school}, before ${o.examiner.name}? Fail, and the fee is gone; you may try again next season.` : null;
     }
     case "hiremage": {
       const o = hireOffers(ctxOf(h)!, h.site()).find((x) => x.spell.id === a.spell);
@@ -231,7 +232,7 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     }
     case "enchant": {
       const o = witchEnchantOffer(ctxOf(h)!, p, h.site());
-      return o ? `Pay ${o.teacher.name} ${formatMoney(BLESS_FEE)} to work ${schoolById(o.school)?.words ?? o.school} into your ${o.slot === "weapon" ? "weapon" : "armour"}?` : null;
+      return o ? `Pay ${o.teacher.name} ${formatMoney(BLESS_FEE())} to work ${schoolById(o.school)?.words ?? o.school} into your ${o.slot === "weapon" ? "weapon" : "armour"}?` : null;
     }
     case "dragonbuyoff": {
       const b = dragonTributeAt(realm, h.site(), h.world.day);
@@ -246,7 +247,7 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
       return n > 0 ? `Pay ${formatMoney(n)} for the streets here to be mended?` : null;
     }
     case "backclaim": {
-      const n = Math.max(BACK_PER, Math.floor(Number(a.amount) || BACK_PER * 5));
+      const n = Math.max(BACK_PER(), Math.floor(Number(a.amount) || BACK_PER() * 5));
       const c = claimsOn(realm, realm.settlements[h.site()]?.kingdom ?? "").find((x) => x.who === a.who);
       const f = c ? realm.figures[c.who] : undefined;
       return f ? `Put ${formatMoney(n)} behind ${f.name}'s claim on the throne? The crown's friends will hear whose coin it was.` : null;
@@ -254,7 +255,7 @@ function priceOf(h: SocietyHost, op: string, a: Record<string, unknown>): string
     case "fundrising": {
       const b = h.store?.records.get<BandData>(String(a.band ?? ""));
       const n = Math.floor(Number(a.amount) || 0);
-      return b && b.ended === null && n >= FUND_MIN ? `Put ${formatMoney(n)} behind the band sworn against ${b.data.targetName}? If it is found out, the watch will want to know whose coin it was.` : null;
+      return b && b.ended === null && n >= FUND_MIN() ? `Put ${formatMoney(n)} behind the band sworn against ${b.data.targetName}? If it is found out, the watch will want to know whose coin it was.` : null;
     }
   }
   return null;
@@ -711,7 +712,7 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       return res(r.lines, r.ok, r.ok ? 1 : undefined);
     }
     case "backclaim": {
-      const r = backClaimant(realm, p, site, String(args.who ?? ""), Number(args.amount) || BACK_PER * 5, day);
+      const r = backClaimant(realm, p, site, String(args.who ?? ""), Number(args.amount) || BACK_PER() * 5, day);
       return res(r.lines, r.ok, r.ok ? 1 : undefined);
     }
     case "fundrising": {
@@ -805,7 +806,7 @@ export function societyPlayerDay(h: SocietyHost, day: number): string[] {
       continue;
     }
     const absent = here !== c.site;
-    if (absent && (c.data.missed ?? 0) + 1 < MISSED_COURT_DAYS) {
+    if (absent && (c.data.missed ?? 0) + 1 < MISSED_COURT_DAYS()) {
       store.records.patch(id, { data: { missed: (c.data.missed ?? 0) + 1 } });
       continue;
     }
@@ -1090,7 +1091,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
           actions: [...teach.slice(0, 6).map((s) => {
             const no = wontTeach(ctx, p, t, s.school);
             return btn(`learn:${s.id}`, `Learn ${s.name} (${formatMoney(20 * s.rank)})`, "learn", { args: { spell: s.id }, enabled: !held && !no && p.money >= 20 * s.rank && m.gift > 0 && s.rank <= m.gift + 1, why: no ?? (m.gift <= 0 ? "You'd need the gift: they'll tell you if you have it" : s.rank > m.gift + 1 ? "Beyond your gift" : p.money < 20 * s.rank ? "Not enough coin" : `${schoolById(s.school)?.words ?? s.school}, rank ${s.rank}`) });
-          }), ...(bless ? [btn("enchant", `Have your ${bless.slot === "weapon" ? "weapon" : "armour"} enchanted (${formatMoney(BLESS_FEE)})`, "enchant", { enabled: !held && p.money >= BLESS_FEE, why: `${schoolById(bless.school)?.words ?? bless.school}: it ${bless.slot === "weapon" ? "bites deeper" : "turns blows"} in a fight` })] : [])],
+          }), ...(bless ? [btn("enchant", `Have your ${bless.slot === "weapon" ? "weapon" : "armour"} enchanted (${formatMoney(BLESS_FEE())})`, "enchant", { enabled: !held && p.money >= BLESS_FEE(), why: `${schoolById(bless.school)?.words ?? bless.school}: it ${bless.slot === "weapon" ? "bites deeper" : "turns blows"} in a fight` })] : [])],
         });
       }
     }
@@ -1105,10 +1106,10 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
           text: `${g.name} has its hall here${g.charter ? " (still gathering its charter)" : ""}.${member ? ` You are of it: a ${mageRank(Math.max(1, bestRank(m)))}.` : ""}`,
           actions: member
             ? [
-                ...trials.slice(0, 4).map(({ sc, o }) => btn(`trial:${sc}`, `Sit the trial for ${mageRank(o!.rank)} in ${schoolById(sc)?.words ?? sc} (${formatMoney(TRIAL_FEE)})`, "trial", { args: { school: sc }, enabled: !held && p.money >= TRIAL_FEE && (m.lastTrial === undefined || day - m.lastTrial >= seasonDays()), why: m.lastTrial !== undefined && day - m.lastTrial < seasonDays() ? "One trial a season" : `Before ${o!.examiner.name}` })),
-                btn("guildwork", `Take the guild's work (${formatMoney(WORK_PAY * Math.max(1, bestRank(m)))})`, "guildwork", { enabled: !held && m.lastWork !== day, why: m.lastWork === day ? "Done for today" : "Eight hours, hired out where the guild is wanted" }),
+                ...trials.slice(0, 4).map(({ sc, o }) => btn(`trial:${sc}`, `Sit the trial for ${mageRank(o!.rank)} in ${schoolById(sc)?.words ?? sc} (${formatMoney(TRIAL_FEE())})`, "trial", { args: { school: sc }, enabled: !held && p.money >= TRIAL_FEE() && (m.lastTrial === undefined || day - m.lastTrial >= seasonDays()), why: m.lastTrial !== undefined && day - m.lastTrial < seasonDays() ? "One trial a season" : `Before ${o!.examiner.name}` })),
+                btn("guildwork", `Take the guild's work (${formatMoney(WORK_PAY() * Math.max(1, bestRank(m)))})`, "guildwork", { enabled: !held && m.lastWork !== day, why: m.lastWork === day ? "Done for today" : "Eight hours, hired out where the guild is wanted" }),
               ]
-            : [btn("joinmages", `Join (${formatMoney(JOIN_FEE)})`, "joinmages", { enabled: !held && p.money >= JOIN_FEE && m.gift > 0, why: m.gift <= 0 ? "They take only the gifted" : `Its masters teach their own, and it finds them work` })],
+            : [btn("joinmages", `Join (${formatMoney(JOIN_FEE())})`, "joinmages", { enabled: !held && p.money >= JOIN_FEE() && m.gift > 0, why: m.gift <= 0 ? "They take only the gifted" : `Its masters teach their own, and it finds them work` })],
         });
       }
       const hires = hireOffers(ctx, site);
@@ -1187,7 +1188,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         const claims = claimsOn(realm, hereKing.id).slice(0, 3);
         for (const c of claims) {
           const f = realm.figures[c.who];
-          if (f) place.push({ text: `${f.name} has a claim on the throne of ${hereKing.name} (${c.strength}): ${c.why}.`, actions: [btn(`backclaim:${f.id}`, `Back ${f.name}'s claim (${formatMoney(BACK_PER * 5)})`, "backclaim", { args: { who: f.id, amount: BACK_PER * 5 }, enabled: !held && p.money >= BACK_PER * 5, why: "A hundred copper makes the claim stronger; the crown's friends will hear whose coin it was", danger: true })] });
+          if (f) place.push({ text: `${f.name} has a claim on the throne of ${hereKing.name} (${c.strength}): ${c.why}.`, actions: [btn(`backclaim:${f.id}`, `Back ${f.name}'s claim (${formatMoney(BACK_PER() * 5)})`, "backclaim", { args: { who: f.id, amount: BACK_PER() * 5 }, enabled: !held && p.money >= BACK_PER() * 5, why: "A hundred copper makes the claim stronger; the crown's friends will hear whose coin it was", danger: true })] });
         }
       }
     }
@@ -1197,7 +1198,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
       const rep = peopleReputeOf(p);
       place.push({
         text: `Living here among the people: ${residents.length} of other kinds (${kinds.map((k) => `${k.replace(/_/g, " ")}${rep[k] ? `, who think ${rep[k]! > 0 ? "well" : "ill"} of you (${rep[k]})` : ""}`).join("; ")}).`,
-        actions: kinds.map((k) => btn(`befriend:${k}`, `Spend an hour with the ${k.replace(/_/g, " ")}s`, "befriend", { args: { species: k }, enabled: !held && (rep[k] ?? 0) < BEFRIEND_CAP, why: (rep[k] ?? 0) >= BEFRIEND_CAP ? "They already count you a friend" : "Their people will hear of it" })),
+        actions: kinds.map((k) => btn(`befriend:${k}`, `Spend an hour with the ${k.replace(/_/g, " ")}s`, "befriend", { args: { species: k }, enabled: !held && (rep[k] ?? 0) < BEFRIEND_CAP(), why: (rep[k] ?? 0) >= BEFRIEND_CAP() ? "They already count you a friend" : "Their people will hear of it" })),
       });
     }
     if (place.length > 0) sections.push({ title: `Among the people of ${name}`, rows: place });

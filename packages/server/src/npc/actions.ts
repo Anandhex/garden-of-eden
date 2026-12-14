@@ -75,6 +75,7 @@ import { wantRevenge } from "../director/revenge.js";
 import { growthEvent, playerUsesSkill, skillTrial, addSkillXp } from "./growth.js";
 import { rankForLevel } from "../game/levels.js";
 import { tierIndex } from "../game/life.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * NPC actions are model *proposals*. The game validates and applies them,
@@ -152,7 +153,7 @@ const TRUST_FROM_MOOD: Record<Mood, number> = {
   afraid: -5,
   sad: 0,
 };
-const TRUST_FROM_PURCHASE = 5;
+const TRUST_FROM_PURCHASE = knob("npc.trust_from_purchase", 5, [0, 20], "TRUST_FROM_PURCHASE in npc/actions.ts", { int: true });
 const HOSTILE: readonly Mood[] = ["annoyed", "angry"];
 
 export const changeMoodArgs = z.object({ mood: z.enum(MOODS) });
@@ -244,9 +245,9 @@ export function discountFor(state: NpcState, persona?: Pick<NpcPersona, "id" | "
 }
 
 /** Percent a wary NPC adds to their prices: distrust (N7: they've heard what you did), and their faction's grudge (N7.3). */
-export const DISTRUST_MARKUP_AT = -10;
+export const DISTRUST_MARKUP_AT = knob("npc.distrust_markup_at", -10, [-40, 0], "Percent a wary NPC adds to their prices: distrust (N7: they've heard what you did), and their faction's grudge (N7.3).", { int: true });
 export function priceMarkup(persona: Pick<NpcPersona, "id" | "faction">, state: NpcState, player?: Pick<PlayerState, "standing">): number {
-  const distrust = state.relationship <= DISTRUST_MARKUP_AT ? Math.min(30, Math.round(-state.relationship / 2)) : 0;
+  const distrust = state.relationship <= DISTRUST_MARKUP_AT() ? Math.min(30, Math.round(-state.relationship / 2)) : 0;
   // Both count: wary of you themselves, and as one of a faction you've crossed. At most 40%.
   return Math.min(40, distrust + (player ? factionMarkup(persona, player) : 0));
 }
@@ -260,9 +261,9 @@ export function minPrice(persona: NpcPersona, state: NpcState, item: string, wor
 }
 
 /** Each tier of the NPC's haggling skill shrinks discounts the player wins by this much. */
-export const HAGGLE_DAMPING_PER_TIER = 0.1;
+export const HAGGLE_DAMPING_PER_TIER = knob("npc.haggle_damping_per_tier", 0.1, [0, 1], "Each tier of the NPC's haggling skill shrinks discounts the player wins by this much.");
 /** Failed haggles allowed before the NPC refuses to budge (until the next sale). */
-export const MAX_FAILED_HAGGLES = 3;
+export const MAX_FAILED_HAGGLES = knob("npc.max_failed_haggles", 3, [0, 12], "Failed haggles allowed before the NPC refuses to budge (until the next sale).", { int: true });
 
 /**
  * Give the player a discount, shrunk by the NPC's haggling skill
@@ -270,7 +271,7 @@ export const MAX_FAILED_HAGGLES = 3;
  * Returns the discount now in effect.
  */
 export function grantDiscount(persona: NpcPersona, state: NpcState, pct: number): number {
-  const kept = 1 - HAGGLE_DAMPING_PER_TIER * skillLevel(npcSkills(persona, state), "haggling");
+  const kept = 1 - HAGGLE_DAMPING_PER_TIER() * skillLevel(npcSkills(persona, state), "haggling");
   state.discountPct = Math.max(state.discountPct, Math.round(pct * Math.max(0, kept)));
   // Pending deals improve right away: the NPC's offer gets cheaper, their buy offer higher.
   const offer = state.pendingOffer;
@@ -287,10 +288,10 @@ export function grantDiscount(persona: NpcPersona, state: NpcState, pct: number)
 }
 
 /** NPCs start buying at this share of an item's value. */
-export const BUY_SHARE = 0.5;
+export const BUY_SHARE = knob("npc.buy_share", 0.5, [0, 1], "NPCs start buying at this share of an item's value.");
 /** How much a fully greedy NPC knocks off what it pays a stranger. */
-const GREED_BUY_CUT = 0.4;
-const TRUST_FROM_SELLING = 2;
+const GREED_BUY_CUT = knob("npc.greed_buy_cut", 0.4, [0, 1], "How much a fully greedy NPC knocks off what it pays a stranger.");
+const TRUST_FROM_SELLING = knob("npc.trust_from_selling", 2, [0, 8], "TRUST_FROM_SELLING in npc/actions.ts", { int: true });
 
 /**
  * Most the NPC will pay the player for one `item`, or undefined if they don't buy it.
@@ -302,11 +303,11 @@ export function maxBuyPrice(persona: NpcPersona, state: NpcState, item: string, 
   const value = itemValue(item);
   if (!parsed || value === undefined || !persona.buys.includes(parsed.name)) return undefined;
   const trustShare = Math.max(0, Math.min(100, state.relationship)) / 100;
-  const greedCut = 1 - GREED_BUY_CUT * effectiveGreed(persona, state) * (1 - trustShare);
+  const greedCut = 1 - GREED_BUY_CUT() * effectiveGreed(persona, state) * (1 - trustShare);
   const demand = world ? priceFactor(parsed.name, world) : 1;
   const wary = 1 - priceMarkup(persona, state) / 100;
   // The tiny nudge keeps float error (25 * 0.64 = 15.999...) from losing a copper.
-  return Math.max(1, Math.floor(value * BUY_SHARE * greedCut * demand * wary * (1 + discountFor(state) / 100) + 1e-9));
+  return Math.max(1, Math.floor(value * BUY_SHARE() * greedCut * demand * wary * (1 + discountFor(state) / 100) + 1e-9));
 }
 
 /** The NPC's weapon from the item list (fists if it isn't a known weapon). */
@@ -351,7 +352,7 @@ function tradeBlock(ctx: ActionContext): string | null {
 
 /** A guard may take a wanted player by force once the bounty is high enough (game/crime.ts). */
 export function mayArrest(ctx: Pick<ActionContext, "persona" | "world">): boolean {
-  return isGuard(ctx.persona) && bountyOf(ctx.world.player) >= ARREST_BOUNTY;
+  return isGuard(ctx.persona) && bountyOf(ctx.world.player) >= ARREST_BOUNTY();
 }
 
 const changeMoodTool: ToolDef = {
@@ -486,7 +487,7 @@ export function toolsFor(ctx: ActionContext): ToolDef[] {
       description:
         "ALWAYS call this before talking about any of your secrets. You do NOT know the details until you call it, so never make them up. " +
         // "You trust this person enough to share" matters: without it one called the tool 0/5 at trust 80.
-        `${state.relationship > SECRET_TRUST ? "You trust this person enough to share. " : ""}Secrets: ${topics}.${pressure}`,
+        `${state.relationship > SECRET_TRUST() ? "You trust this person enough to share. " : ""}Secrets: ${topics}.${pressure}`,
       parameters: z.toJSONSchema(z.object({ secret: z.enum(secrets.map((s) => s.id) as [string, ...string[]]) })),
     });
   }
@@ -856,7 +857,7 @@ export function acceptOffer({ persona, state, world }: ActionContext): ActionRes
   state.inventory[item] -= 1;
   if (state.inventory[item] === 0) delete state.inventory[item];
   player.inventory[item] = (player.inventory[item] ?? 0) + 1;
-  adjustTrust(state, TRUST_FROM_PURCHASE);
+  adjustTrust(state, TRUST_FROM_PURCHASE());
   state.discountPct = 0; // a discount is good for one sale
   state.failedHaggles = 0;
   payDebts(persona, state); // quietly, never told to the model
@@ -894,7 +895,7 @@ export function acceptPurchase({ persona, state, world }: ActionContext): Action
   player.inventory[item] -= 1;
   if (player.inventory[item] === 0) delete player.inventory[item];
   state.inventory[item] = (state.inventory[item] ?? 0) + 1;
-  adjustTrust(state, TRUST_FROM_SELLING);
+  adjustTrust(state, TRUST_FROM_SELLING());
   state.discountPct = 0; // a won haggle is good for one deal
   state.failedHaggles = 0;
   recordEvent(world, { kind: "sold", actor: "player", target: persona.id, details: item, importance: 2 });
@@ -1008,7 +1009,7 @@ export function socialCheck(kind: SocialKind, attempt: string, ctx: ActionContex
     adjust(state, "respect", -5);
     recordEvent(world, { kind: "threatened", actor: "player", target: persona.id, details: attempt, importance: 5 });
     remember(state, { id: `threatened-${world.day}`, day: world.day, text: `they threatened you, and it worked`, importance: 5, valence: -1 }, traitsOf(persona, state));
-    if (fearOf(state, player) < FEAR_FOR_DISCOUNT) {
+    if (fearOf(state, player) < FEAR_FOR_DISCOUNT()) {
       return { ok: true, success: true, message: `${said}. It worked (${roll}): you're shaken, and you'll answer them straight, but not scared enough to cut your prices.` };
     }
     const pct = grantDiscount(persona, state, 30);
@@ -1028,7 +1029,7 @@ export interface AttackOptions {
 }
 
 /** Hours a subdued NPC stays out cold. */
-export const UNCONSCIOUS_HOURS = 4;
+export const UNCONSCIOUS_HOURS = knob("npc.unconscious_hours", 4, [0, 16], "Hours a subdued NPC stays out cold.", { int: true });
 
 /** Roll an ability's status on whoever it lands on. Returns a line, or "". */
 function inflict(ability: Ability | undefined, target: { statuses?: StatusEffectList; hp: number }, name: string, rng: Rng): string {
@@ -1054,7 +1055,7 @@ export function npcAttack(ctx: ActionContext, opts: AttackOptions = {}): ActionR
   state.pendingTraining = null;
   state.pendingQuest = null;
   const weapon = npcWeapon(state);
-  const weak = hasStatus(state, "weakened") ? WEAKENED_PENALTY : 0;
+  const weak = hasStatus(state, "weakened") ? WEAKENED_PENALTY() : 0;
   const ability = opts.ability;
   const hit = attack(
     rng,
@@ -1153,7 +1154,7 @@ export function useAbility(
     return { ok: true, message: `${self.name} raise${you ? "" : "s"} a guard.` };
   }
   if (ability.id === "second_wind") {
-    const healed = Math.min(self.maxHp - self.who.hp, SECOND_WIND_HP + modifier(self.willpower));
+    const healed = Math.min(self.maxHp - self.who.hp, SECOND_WIND_HP() + modifier(self.willpower));
     self.who.hp += Math.max(0, healed);
     return { ok: true, message: `${self.name} catch${you ? "" : "es"} a second wind and heal${you ? "" : "s"} ${Math.max(0, healed)} HP.` };
   }
@@ -1234,7 +1235,7 @@ export function playerAttack(ctx: ActionContext, opts: AttackOptions = {}): Acti
   if (tick.skip) return { ok: true, damage: 0, message: `${before}${player.name} is stunned and can't strike. You're in a fight.` };
   if (ability) player.mp = (player.mp ?? 0) - ability.mp;
 
-  const weak = hasStatus(player, "weakened") ? WEAKENED_PENALTY : 0;
+  const weak = hasStatus(player, "weakened") ? WEAKENED_PENALTY() : 0;
   const hit = attack(
     rng,
     { strength: player.attributes.strength, weaponSkill: skillLevel(player.skills, weapon.skill) + (ability?.toHit ?? 0) - weak },
@@ -1271,7 +1272,7 @@ export function playerAttack(ctx: ActionContext, opts: AttackOptions = {}): Acti
     if (opts.subdue) {
       // Knocked out, not killed: they come round later, and remember it.
       state.outcome = "unconscious";
-      state.unconsciousUntil = absoluteMinute(world) + UNCONSCIOUS_HOURS * 60;
+      state.unconsciousUntil = absoluteMinute(world) + UNCONSCIOUS_HOURS() * 60;
       const e = recordEvent(world, { kind: "subdued", actor: "player", target: persona.id, details: weapon.name, importance: 8 });
       remember(state, { id: `subdued-${world.day}`, day: world.day, text: "they beat you senseless", importance: 8, valence: -1, event: e.id }, traitsOf(persona, state));
       townLearns(player, e);
@@ -1353,7 +1354,7 @@ export function haggle(attempt: string, ctx: ActionContext): ActionResult & { su
   const { persona, state, world, rng } = ctx;
   const player = world.player;
   if (state.inCombat) return { ok: false, success: false, message: "Nobody haggles in the middle of a fight." };
-  if (state.failedHaggles >= MAX_FAILED_HAGGLES) {
+  if (state.failedHaggles >= MAX_FAILED_HAGGLES()) {
     return { ok: false, success: false, message: `${persona.name} won't budge on price any more.` };
   }
 
@@ -1380,7 +1381,7 @@ export function haggle(attempt: string, ctx: ActionContext): ActionResult & { su
   }
 
   state.failedHaggles += 1;
-  const left = MAX_FAILED_HAGGLES - state.failedHaggles;
+  const left = MAX_FAILED_HAGGLES() - state.failedHaggles;
   if (left === 0) setMood(state, "annoyed");
   const note = left === 0 ? " You're done haggling with them; the price is final." : "";
   return { ok: true, success: false, message: `${said}. You held your price (${roll}).${note}` };

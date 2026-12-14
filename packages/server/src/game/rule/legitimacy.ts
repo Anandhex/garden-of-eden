@@ -7,6 +7,7 @@ import type { Figure, Kingdom, Realm } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 
 import { claimsOn, ruleOf } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Legitimacy (N75 decision 5, step 3): how firmly a ruler holds the throne, 0..100, `Figure.legit`, recomputed each season for the head of every
@@ -27,17 +28,17 @@ export const LEGIT_BASE: Record<string, number> = { heir: 70, elected: 70, counc
 export const LEGIT_PARTS: Array<(realm: Realm, k: Kingdom, f: Figure, day: number) => number> = [];
 
 /** Under this, pretenders may rise. */
-export const PRETENDER_BELOW = 50;
+export const PRETENDER_BELOW = knob("rule.pretender_below", 50, [0, 200], "Under this, pretenders may rise.", { int: true });
 /** Under this, the court's nobles think less of the ruler. */
-export const NOBLES_BELOW = 30;
+export const NOBLES_BELOW = knob("rule.nobles_below", 30, [0, 120], "Under this, the court's nobles think less of the ruler.", { int: true });
 /** A challenge at a capital needs legitimacy under this (and support at or under the challenge line). */
-export const CHALLENGE_BELOW = 40;
+export const CHALLENGE_BELOW = knob("rule.challenge_below", 40, [0, 160], "A challenge at a capital needs legitimacy under this (and support at or under the challenge line).", { int: true });
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /** The chance a pretender rises against a ruler of this legitimacy, for the season's roll: nothing at 50 or over, 10% just under, 90% at none. */
 export function pretenderChance(legit: number): number {
-  return legit >= PRETENDER_BELOW ? 0 : Math.min(0.9, 0.1 + (PRETENDER_BELOW - legit) / 62.5);
+  return legit >= PRETENDER_BELOW() ? 0 : Math.min(0.9, 0.1 + (PRETENDER_BELOW() - legit) / 62.5);
 }
 
 /** A head's legitimacy now, from how they came to the throne to what has happened since. */

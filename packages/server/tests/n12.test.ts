@@ -170,7 +170,7 @@ describe("N12.3 the nightly chronicle", () => {
   it("news expires after a few days", () => {
     const world = createTestWorld();
     pushNews(world, "news.bandit_raid");
-    world.day += NEWS_DAYS;
+    world.day += NEWS_DAYS();
     expect(expireNews(world)).toEqual([]);
     world.day += 1;
     expect(expireNews(world)).toEqual(["news.bandit_raid"]);

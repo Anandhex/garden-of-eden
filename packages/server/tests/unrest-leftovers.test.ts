@@ -223,7 +223,7 @@ describe("N57: defend the seat, and a liberation group frees slaves on the playe
       const r = store.people.get(id)!;
       expect(r.cls).toBe("commoner");
       expect(r.master_id).toBeNull();
-      expect(st.members[id]!.loyalty).toBeGreaterThan(START_LOYALTY);
+      expect(st.members[id]!.loyalty).toBeGreaterThan(START_LOYALTY());
     }
     expect(realm.news.some((n) => n.kind === "liberation" && n.at === site)).toBe(true);
     // Once a night.

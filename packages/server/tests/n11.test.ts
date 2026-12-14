@@ -424,7 +424,7 @@ describe("N11.3 children", () => {
     const s2 = createNpcState(gifted);
     addSkillXp(base, s1, "foraging", 10);
     addSkillXp(gifted, s2, "foraging", 10);
-    expect(s2.growth.skillXp.foraging).toBe(10 * TALENT_XP);
+    expect(s2.growth.skillXp.foraging).toBe(10 * TALENT_XP());
     expect(s1.growth.skillXp.foraging).toBe(10);
   });
 

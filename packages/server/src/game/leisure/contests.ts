@@ -44,7 +44,7 @@ export function contestOn(realm: Realm, site: string, day: number): boolean {
   if (!s || s.abandoned || s.fallen || s.way || s.kind === "hamlet") return false;
   if (leisureOf(realm).events.some((e) => e.kind === "contest_day" && e.site === site && e.day === day)) return true;
   if (festivalOn(day)) return true;
-  const market = (day + marketOffsetOf(site)) % MARKET_EVERY === 0;
+  const market = (day + marketOffsetOf(site)) % MARKET_EVERY() === 0;
   return market && s.kind !== "village" && unitFor(realm.seed, "contest-market", site, day) < CONTEST.market;
 }
 

@@ -25,6 +25,7 @@ import { SEEK } from "../repute/day.js";
 import { ECHO } from "../repute/model.js";
 import { checkCrownBounds } from "../faith/crown.js";
 import { checkRuleBounds } from "../rule/bounds.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The balance bounds of Stages 4–7 (N45–N68), checked at the end of a long run (`npm run sim:years`): each names its phase. When one fails,
@@ -38,10 +39,10 @@ export interface SocietyBound {
 }
 
 /** Wars in a decade, the mean of realm-only seeds 1-5 before the ties (N78): seeds 1-5 gave 8, 4, 13, 7 and 20 (mean 10.4); with the ties 8, 4, 16, 7 and 20 (+6%). The check allows +20% and one war. */
-const BASELINE_WARS = 10.4;
+const BASELINE_WARS = knob("society.baseline_wars", 10.4, [0, 41.6], "Wars in a decade, the mean of realm-only seeds 1-5 before the ties (N78): seeds 1-5 gave 8, 4, 13, 7 and 20 (mean 10.4); with the ties 8, 4, 16, 7 and 20 (+6%). The check allows +20% and one war.");
 /** The world is a game of chance and one seed is one history: realm-only seeds ran from 4 to 20 wars a decade before the ties, so a single
  * seed is judged against the most war-torn of them (20), +20% and one war; the mean over the nightly's ten seeds is the number to watch. */
-const BASELINE_WARS_MOST = 20;
+const BASELINE_WARS_MOST = knob("society.baseline_wars_most", 20, [0, 80], "The world is a game of chance and one seed is one history: realm-only seeds ran from 4 to 20 wars a decade before the ties, so a single seed is judged against the most war-torn of them (20), +20% and one war; the mean over the nightly's...", { int: true });
 
 export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBound[] {
   const day = realm.day;
@@ -293,7 +294,7 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const retake = realm.stats.wars_retake ?? 0;
     const wars = (realm.stats.wars ?? 0) - retake;
     const perDecade = wars / Math.max(0.1, years / 10);
-    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS})${retake ? `; ${retake} more to take back towns runaways seized` : ""}` });
+    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST() * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS()})${retake ? `; ${retake} more to take back towns runaways seized` : ""}` });
     const succ = realm.wars.filter((w) => w.end === undefined && w.aim && w.aim.kind !== "border").length;
     out.push({ name: "succession-wars-rare", phase: "N78", ok: succ <= 1, detail: `${succ} wars of succession going now` });
   }
@@ -334,7 +335,7 @@ export function checkPlayerWorldBounds(realm: Realm, p: PlayerState): SocietyBou
     const most = Math.max(0, ...byWeek.values());
     out.push({ name: "visitors-bounded", phase: "N67", ok: most <= SEEK.perWeek, detail: `${r.seekers.length} seekers; at most ${most} in a week (cap ${SEEK.perWeek})` });
     // Word of a deed is never stronger away than where it was done: a place with no deeds of its own sees at most half of every place's own view.
-    const cap = Object.values(r.at).reduce((a, x) => a + Math.abs(x.trust) + Math.abs(x.fear), 0) * ECHO + 0.5;
+    const cap = Object.values(r.at).reduce((a, x) => a + Math.abs(x.trust) + Math.abs(x.fear), 0) * ECHO() + 0.5;
     const worst = Object.entries(r.view).find(([site, v]) => !r.at[site] && Math.abs(v.trust) + Math.abs(v.fear) > cap);
     out.push({ name: "reputation-local", phase: "N67", ok: !worst, detail: worst ? `${realm.settlements[worst[0]]?.name} thinks more of the player's deeds than where they were done` : `${Object.keys(r.view).length} places with word of the player; none stronger than where the deeds were done` });
   }

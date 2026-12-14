@@ -43,7 +43,7 @@ describe("debts", () => {
   });
 
   it("reserve defaults to 2 gold", () => {
-    expect(DEFAULT_RESERVE).toBe(200);
+    expect(DEFAULT_RESERVE()).toBe(200);
   });
 
   it("are paid down when the NPC sells something", () => {

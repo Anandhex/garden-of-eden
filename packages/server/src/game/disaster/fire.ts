@@ -2,6 +2,7 @@ import { siteMap } from "../../web/sites.js";
 import type { Building } from "../../web/map.js";
 import { streamFor } from "../dice.js";
 import type { Realm, Settlement } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A fire on a place's real map (N62 decision 2): its buildings are a graph by distance; the fire starts in one and each hour spreads to
@@ -27,11 +28,11 @@ export function gap(a: Pick<Building, "x" | "y" | "w" | "h">, b: Pick<Building, 
 }
 
 /** Sparks carry this many tiles at most. */
-export const REACH = 6;
+export const REACH = knob("disaster.reach", 6, [0, 24], "Sparks carry this many tiles at most.", { int: true });
 /** An hour's chance to catch from a burning neighbour that touches it, on an ordinary day. */
-export const CATCH = 0.5;
+export const CATCH = knob("disaster.catch", 0.5, [0, 1], "An hour's chance to catch from a burning neighbour that touches it, on an ordinary day.");
 /** Hours a building burns before it is a shell. */
-export const BURN_HOURS = 3;
+export const BURN_HOURS = knob("disaster.burn_hours", 3, [0, 12], "Hours a building burns before it is a shell.", { int: true });
 
 export interface FireConditions {
   /** 1 on an ordinary day; more when it hasn't rained, in a drought, in a storm's wind. */
@@ -61,7 +62,7 @@ export function spreadFire(realm: Realm, s: Settlement, day: number, cond: FireC
   const bs = m.buildings;
   const rng = streamFor(realm.seed, "fire", s.id, day);
   const near: number[][] = bs.map(() => []);
-  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (gap(bs[i]!, bs[j]!) <= REACH) {
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (gap(bs[i]!, bs[j]!) <= REACH()) {
     near[i]!.push(j);
     near[j]!.push(i);
   }
@@ -79,14 +80,14 @@ export function spreadFire(realm: Realm, s: Settlement, day: number, cond: FireC
       for (const j of near[i]!) {
         if (lit.has(j) || done.has(j)) continue;
         const g = gap(bs[i]!, bs[j]!);
-        if (rng() < (CATCH * cond.dry * material(bs[j]!)) / (1 + g * g / 4)) lit.set(j, 0);
+        if (rng() < (CATCH() * cond.dry * material(bs[j]!)) / (1 + g * g / 4)) lit.set(j, 0);
       }
       if (rng() < douse) {
         lit.delete(i);
         if (h >= 1) done.add(i);
         continue;
       }
-      if (h + 1 >= BURN_HOURS) {
+      if (h + 1 >= BURN_HOURS()) {
         lit.delete(i);
         done.add(i);
       } else lit.set(i, h + 1);

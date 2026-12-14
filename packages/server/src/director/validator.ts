@@ -10,6 +10,7 @@ import { ITEMS, itemValue, itemKey } from "../game/items.js";
 import { compareTiers, type QuestTier } from "../game/levels.js";
 import type { CreatureTemplate } from "../game/creatures.js";
 import { TIERS, tierIndex } from "../game/life.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The director's validator (N12): the director model *proposes*, code *decides*.
@@ -29,12 +30,12 @@ export interface DirectorLogEntry {
 }
 
 /** Most entries kept in the save; the database keeps every one. */
-export const DIRECTOR_LOG_KEPT = 50;
+export const DIRECTOR_LOG_KEPT = knob("director.director_log_kept", 50, [0, 200], "Most entries kept in the save; the database keeps every one.", { int: true });
 
 export function logDecision(world: { directorLog?: DirectorLogEntry[] }, entry: DirectorLogEntry, sink?: (e: DirectorLogEntry) => void): void {
   const log = (world.directorLog ??= []);
   log.push(entry);
-  while (log.length > DIRECTOR_LOG_KEPT) log.shift();
+  while (log.length > DIRECTOR_LOG_KEPT()) log.shift();
   sink?.(entry);
 }
 
@@ -74,7 +75,7 @@ export function similarity(a: string, b: string): number {
 }
 
 /** Above this similarity a new entry is a near-duplicate of a recent one. */
-export const DUPLICATE_SIMILARITY = 0.5;
+export const DUPLICATE_SIMILARITY = knob("director.duplicate_similarity", 0.5, [0, 1], "Above this similarity a new entry is a near-duplicate of a recent one.");
 
 export interface ValidatorContext {
   world: WorldSnapshot;
@@ -91,7 +92,7 @@ function inventedNames(ctx: ValidatorContext, text: string): string[] {
 
 function nearDuplicate(ctx: ValidatorContext, text: string): string | null {
   const recent = [...(ctx.world.lore ?? []).slice(-30), ...worldLore().entries.filter((e) => e.kind === "news")];
-  const hit = recent.find((e) => similarity(e.text, text) >= DUPLICATE_SIMILARITY);
+  const hit = recent.find((e) => similarity(e.text, text) >= DUPLICATE_SIMILARITY());
   return hit ? hit.id : null;
 }
 

@@ -8,6 +8,7 @@ import { eventRef } from "../gossip/refs.js";
 import { recordLifeEvent } from "../people/events.js";
 import type { LifeCtx } from "../people/step.js";
 import { lawAt } from "./estate.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Disputes between heirs (N45 decision 4): when the law and the family disagree. A child passed over by the law who wanted the thing (their
@@ -16,9 +17,9 @@ import { lawAt } from "./estate.js";
  * standing and skill, and how the head feels about each: N48's court takes over where there is one), or the two settle (one buys the other
  * out) when they still like each other. The loser holds a large grievance against the winner, and the family's split is news in the place.
  */
-export const DISPUTE_DAYS = 3;
+export const DISPUTE_DAYS = knob("kin.dispute_days", 3, [0, 12], "Disputes between heirs (N45 decision 4): when the law and the family disagree. A child passed over by the law who wanted the thing (their ambition was the shop, and they are the better at the trade), a favourite passed over by a will, a...", { int: true });
 /** A loser's grudge against the winner. */
-export const LOSER_GRUDGE = 0.9;
+export const LOSER_GRUDGE = knob("kin.loser_grudge", 0.9, [0, 1], "A loser's grudge against the winner.");
 
 export interface DisputeData {
   of: string;
@@ -106,7 +107,7 @@ export function disputesDay(ctx: LifeCtx, site: string, day: number, moveShop: (
   const { realm, store } = ctx;
   const out: Dispute[] = [];
   for (const d of store.records.openAt<DisputeData>("dispute", site, (x) => !x.data.figures)) {
-    if (day - d.since < DISPUTE_DAYS) continue;
+    if (day - d.since < DISPUTE_DAYS()) continue;
     const [aId, bId] = d.data.claimants as [string, string];
     const a = store.people.get(aId);
     const b = store.people.get(bId);
@@ -130,7 +131,7 @@ export function disputesDay(ctx: LifeCtx, site: string, day: number, moveShop: (
     }
     const loser = winner.id === a.id ? b : a;
     if (winner.id !== d.data.lawful) moveShop(a, winner, d);
-    addGrievance(store, { who: loser.id, against: winner.id, cause: `dispute:${d.id}`, weight: how.startsWith("settled") ? 0.3 : LOSER_GRUDGE, day });
+    addGrievance(store, { who: loser.id, against: winner.id, cause: `dispute:${d.id}`, weight: how.startsWith("settled") ? 0.3 : LOSER_GRUDGE(), day });
     const e = recordLifeEvent(realm, store, {
       kind: "dispute",
       actor: winner.id,

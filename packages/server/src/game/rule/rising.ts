@@ -4,6 +4,7 @@ import type { Kingdom, Realm } from "../realm/types.js";
 import { churchHead, claimantOf, creedOfAim, mayChange, type Aim } from "./change.js";
 import { pressureOf } from "./pressure.js";
 import { ruleStateOf } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Risings at a capital (N77 step 3, decision 2 "Revolution"): the N56 bands may now rise against the ruler of a kingdom at its capital, with a
@@ -11,9 +12,9 @@ import { ruleStateOf } from "./model.js";
  * the people angry, and the sworn and the sympathisers must outnumber the capital's guards and garrison by more than anywhere (`RISING_BAR`
  * where a place's bar is 1.5). The band's creed carries the form it would set up (`aim`), which rule/change.ts applies on a win.
  */
-export const RISING_BAR = 2.5;
+export const RISING_BAR = knob("rule.rising_bar", 2.5, [0, 10], "Risings at a capital (N77 step 3, decision 2 \"Revolution\"): the N56 bands may now rise against the ruler of a kingdom at its capital, with a higher bar than anywhere else: the kingdom is not just changed (two years' immunity, one change...");
 /** Weakness and anger together (the crown's and the people's pressures) a kingdom needs before its capital may rise. */
-export const RISING_PRESSURE = 40;
+export const RISING_PRESSURE = knob("rule.rising_pressure", 40, [0, 160], "Weakness and anger together (the crown's and the people's pressures) a kingdom needs before its capital may rise.", { int: true });
 
 /** The kingdom a band's target rules, if the place is its capital and the target is its ruler. */
 export function capitalRuledBy(realm: Realm, site: string, target: string): Kingdom | undefined {
@@ -25,7 +26,7 @@ export function capitalRuledBy(realm: Realm, site: string, target: string): King
 export function mayRiseAtCapital(realm: Realm, k: Kingdom, day: number): boolean {
   if (!mayChange(realm, k, day)) return false;
   const p = pressureOf(realm, k, day);
-  return p.crown + p.people >= RISING_PRESSURE;
+  return p.crown + p.people >= RISING_PRESSURE();
 }
 
 /**

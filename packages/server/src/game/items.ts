@@ -1,4 +1,5 @@
 import type { WeaponSkill } from "../npc/skills.js";
+import { knob } from "../catalog/tuning.js";
 
 /** Item tiers, worst to best. */
 export const ITEM_TIERS = ["G", "F", "E", "D", "C", "B", "A", "S", "SS", "SSS"] as const;
@@ -187,7 +188,7 @@ export interface ParsedItem {
 }
 
 /** Each tier above an item's base multiplies its value (and NPC prices) by this; each tier below divides. */
-export const TIER_VALUE_STEP = 1.5;
+export const TIER_VALUE_STEP = knob("items.tier_value_step", 1.5, [0, 6], "Each tier above an item's base multiplies its value (and NPC prices) by this; each tier below divides.");
 
 /** Most durability a piece of gear has at `tier`: the base amount, scaled like value. Undefined if it isn't gear. */
 export function maxDurability(def: ItemDef, tier: ItemTier): number | undefined {
@@ -262,7 +263,7 @@ export function resolveItem(inventory: Record<ItemKey, number>, keyOrName: strin
 
 /** How much a tier is worth relative to an item's base tier: 1.5x per step up. */
 export function tierMultiplier(tier: ItemTier, baseTier: ItemTier): number {
-  return TIER_VALUE_STEP ** (ITEM_TIERS.indexOf(tier) - ITEM_TIERS.indexOf(baseTier));
+  return TIER_VALUE_STEP() ** (ITEM_TIERS.indexOf(tier) - ITEM_TIERS.indexOf(baseTier));
 }
 
 /** Value of one copy in copper, e.g. iron sword [B] = 400 * 1.5^2 = 900 (9 gold). Worn gear is worth less (wearFactor). */

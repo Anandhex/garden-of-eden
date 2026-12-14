@@ -8,6 +8,7 @@ import type { Realm } from "../realm/types.js";
 import { post } from "../market/jobs.js";
 import { bountiesDay, countDeeds, hunterFor, otherSenders, setWalking, walkDay } from "./abroad.js";
 import { axesWords, DAYS_PER_ROAD, ECHO, REACH, reputeOf, roadsBetween, TRAIL_MAX, ZERO, type Axes, type Deed, type ReputeState, type Seeker } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player's name abroad, a day at a time (N67 steps 1–4):
@@ -23,7 +24,7 @@ import { axesWords, DAYS_PER_ROAD, ECHO, REACH, reputeOf, roadsBetween, TRAIL_MA
  */
 export const SEEK = { active: 3, perWeek: 2, tries: 3, reward: 25 } as const;
 /** A place whose own view of the player's honesty is this low turns them away at the gate. */
-export const GATE_TRUST = -25;
+export const GATE_TRUST = knob("repute.gate_trust", -25, [-100, 0], "A place whose own view of the player's honesty is this low turns them away at the gate.", { int: true });
 
 export interface ReputeHost {
   realm: Realm;
@@ -41,7 +42,7 @@ export function walkTrail(r: ReputeState, site: string | null, day: number): voi
   const last = r.trail.at(-1);
   if (last?.site === site) return;
   r.trail.push({ site, day });
-  if (r.trail.length > TRAIL_MAX) r.trail.splice(0, r.trail.length - TRAIL_MAX);
+  if (r.trail.length > TRAIL_MAX()) r.trail.splice(0, r.trail.length - TRAIL_MAX());
 }
 
 const add = (a: Axes, b: Axes, k: number): Axes => ({ trust: a.trust + b.trust * k, fear: a.fear + b.fear * k, respect: a.respect + b.respect * k, affection: a.affection + b.affection * k });
@@ -63,11 +64,11 @@ export function workViews(realm: Realm, p: PlayerState, day: number): void {
     let v: Axes | null = r.at[site] ? { ...r.at[site]! } : null;
     for (const o of sources) {
       if (o === site) continue;
-      const roads = roadsBetween(realm, o, site, REACH);
+      const roads = roadsBetween(realm, o, site, REACH());
       if (!Number.isFinite(roads)) continue;
       const share = arrived(r.deeds, o, roads, day);
       if (share <= 0) continue;
-      v = add(v ?? { ...ZERO }, r.at[o]!, Math.pow(ECHO, roads) * share);
+      v = add(v ?? { ...ZERO }, r.at[o]!, Math.pow(ECHO(), roads) * share);
     }
     if (v) view[site] = { ...round(v), day };
   }
@@ -84,7 +85,7 @@ export function gateRefusal(realm: Realm, store: WorldStore | undefined, p: Play
   if (until !== undefined && day < until) return `The guards at the gate of ${name} turn you away: you're banished until day ${until}.`;
   if (!config.society.repute) return null;
   const own = p.repute?.at[site];
-  if (own && own.trust <= GATE_TRUST) return `The guards at the gate of ${name} know your face, and after what you did here they won't let you in.`;
+  if (own && own.trust <= GATE_TRUST()) return `The guards at the gate of ${name} know your face, and after what you did here they won't let you in.`;
   // Wanted in this crown's lands (N67 decision 4): the bounty is on this place's board.
   const wanted = Object.entries(p.repute?.bounties ?? {}).find(([, b]) => b.cleared === undefined && b.jobs.some((j) => j.endsWith(`:${site}`)));
   if (wanted) return `The guards at the gate of ${name} have your likeness from ${realm.settlements[wanted[0]]?.name ?? "elsewhere"}: there's a price on your head here, and they won't let you in.`;

@@ -149,7 +149,7 @@ describe("the black market", () => {
 
 describe("raids", () => {
   it("need enough armed bandits", () => {
-    const creatures = gang(RAID_MIN - 1);
+    const creatures = gang(RAID_MIN() - 1);
     const world = createTestWorld();
     expect(considerRaid(templates, creatures, villageOf(["brena", brena], ["hale", hale]), world, () => 0).raid).toBeNull();
   });

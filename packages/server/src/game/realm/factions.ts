@@ -16,6 +16,7 @@ import { addFaction, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { factionName, splinterName } from "./names.js";
 import type { Figure, FactionKind, GuildTrade, Realm, RealmFaction, Role } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Factions, guilds and splits (N13.4). Crowns, guilds and associations, gangs,
@@ -27,9 +28,9 @@ import type { Figure, FactionKind, GuildTrade, Realm, RealmFaction, Role } from 
  */
 
 /** Chance a day an ambitious, disloyal, strong lieutenant breaks away. */
-export const SPLIT_CHANCE = 0.05;
+export const SPLIT_CHANCE = knob("realm.split_chance", 0.05, [0, 1], "Factions, guilds and splits (N13.4). Crowns, guilds and associations, gangs, rebels, cults and orders, each with a leader, members, a seat and branches. In code, a day at a time: they earn, recruit people who suit them, open branches,...");
 /** Most branches a guild keeps. */
-export const MAX_BRANCHES = 7;
+export const MAX_BRANCHES = knob("realm.max_branches", 7, [0, 28], "Most branches a guild keeps.", { int: true });
 
 const active = (realm: Realm) => Object.values(realm.factions).filter((f) => !f.dissolved);
 
@@ -196,7 +197,7 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
     fac.prestige = prestigeOf(realm, fac);
     if (day % seasonDays() === 0) fadeGlory(fac);
     // A rich guild opens a hall in a neighbouring place.
-    if ((fac.kind === "guild" || fac.kind === "association") && !fac.charter && fac.wealth > 1500 && fac.branches.length < MAX_BRANCHES && rng() < 0.1) {
+    if ((fac.kind === "guild" || fac.kind === "association") && !fac.charter && fac.wealth > 1500 && fac.branches.length < MAX_BRANCHES() && rng() < 0.1) {
       const options = fac.branches.flatMap((b) => neighbours(realm, b)).filter((s) => !fac.branches.includes(s.id) && s.kind !== "hamlet");
       const at = options[Math.floor(rng() * options.length)];
       if (at) {
@@ -218,7 +219,7 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
 const settled = (fac: RealmFaction, day: number): boolean => !fac.parent || day - fac.founded >= 2 * config.daysPerYear;
 
 /** The most factions of one kind (and trade) a place holds before its malcontents stop breaking away and fight it out inside. */
-export const SPLIT_ROOM = 2;
+export const SPLIT_ROOM = knob("realm.split_room", 2, [0, 8], "The most factions of one kind (and trade) a place holds before its malcontents stop breaking away and fight it out inside.", { int: true });
 
 /**
  * Whether a faction can split now: it is settled, and its seat doesn't already hold `SPLIT_ROOM` of its kind and trade. One realm's church order
@@ -227,7 +228,7 @@ export const SPLIT_ROOM = 2;
 export function roomToSplit(realm: Realm, fac: RealmFaction, day: number): boolean {
   if (!settled(fac, day)) return false;
   const kind: FactionKind = fac.kind === "crown" ? "rebels" : fac.kind;
-  return Object.values(realm.factions).filter((x) => x.dissolved === undefined && x.kind === kind && x.seat === fac.seat && x.trade === fac.trade).length < SPLIT_ROOM;
+  return Object.values(realm.factions).filter((x) => x.dissolved === undefined && x.kind === kind && x.seat === fac.seat && x.trade === fac.trade).length < SPLIT_ROOM();
 }
 
 /** The best member leads; a close, ambitious rival may break away with followers. */
@@ -252,7 +253,7 @@ function succeed(realm: Realm, fac: RealmFaction, ms: Figure[], day: number, rng
  * An ambitious, disloyal lieutenant strong enough may break away. After a defeat (N69: `shaken`) the loyalty bar is 0.1 higher, so
  * one is likelier to; `chance` overrides the day's chance (a defeat runs the check at once).
  */
-export function maybeSplit(realm: Realm, fac: RealmFaction, day: number, rng: Rng, chance = SPLIT_CHANCE): RealmFaction | null {
+export function maybeSplit(realm: Realm, fac: RealmFaction, day: number, rng: Rng, chance = SPLIT_CHANCE()): RealmFaction | null {
   if (fac.members.length < 3 || !fac.leader || !roomToSplit(realm, fac, day)) return null;
   const leader = realm.figures[fac.leader];
   if (!leader?.alive) return null;
