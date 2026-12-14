@@ -210,6 +210,8 @@ export interface Progress {
   until: number;
   since: number;
   colour: number;
+  /** The towns where court has been held on this progress. */
+  held: string[];
   ended?: number;
 }
 

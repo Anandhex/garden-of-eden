@@ -3,13 +3,14 @@ import { TIE_SOURCES } from "../realm/ties.js";
 import { config } from "../../config.js";
 import { peekStatecraft } from "./state.js";
 import { feudsRealmWeek } from "./feuds.js";
+import { progressRealmWeek } from "./progress.js";
 
 /**
  * Politics and war (N101), the realm's week (day % 7 === 0): reads only the realm (kingdoms, figures, wars, armies, treaties) and moves the
  * phase's travellers on. What they do at a place waits for that place's own week.
  */
 export function statecraftRealmWeek(realm: Realm, day: number): void {
-  const away = new Set<string>();
+  const away = progressRealmWeek(realm, day);
   feudsRealmWeek(realm, day, away);
 }
 
