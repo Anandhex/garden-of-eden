@@ -12,6 +12,7 @@ import { wardsWeek } from "./wards.js";
 import { plotsWeek } from "./plots.js";
 import { customWeek } from "./custom.js";
 import { envoysWeek } from "./envoys.js";
+import { electionsWeek } from "./elections.js";
 import "./heartbeats.js";
 
 /**
@@ -47,8 +48,19 @@ export function statecraftDay(realm: Realm, store: WorldStore, day: number): voi
 export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, rows: PersonRow[], day: number): void {
   const c = scCtx(realm, store, s, rows, day);
   c.pl.week = day;
+  // This week's sights start afresh (what lasts longer carries its own day: burned barns, a law cried, rebuilding).
+  delete c.pl.speech;
+  c.pl.colours = [];
+  delete c.pl.retainers;
+  delete c.pl.court;
+  delete c.pl.moot;
+  delete c.pl.likeness;
+  delete c.pl.deserters;
+  delete c.pl.gang;
+  delete c.pl.returned;
   wardsWeek(c);
   plotsWeek(c);
   customWeek(c);
   envoysWeek(c);
+  electionsWeek(c);
 }
