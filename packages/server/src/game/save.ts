@@ -69,8 +69,11 @@ import { registerTalker, type Talker } from "./talkers.js";
  *    the realm's `society` (spies, faiths, armies, uprisings, outbreaks, disasters, expeditions) and the player's record, tongues, gift and
  *    secrets. Every new field is optional: a v16 save loads as it is (its kingdoms write their laws down on the next day); the database
  *    gains schema 18 (`records`, and `will`, `claimed_father`, `faith`, `gift` on people) by migration.
+ * 18: N95 step 6, the realm in the database. Saved with a database, the file leaves the realm out (`realmIn: "db"`) and the database's
+ *    `realm_rows` hold it, written in the same commit as the people and the tick. A v17 save still carries its realm and loads as it is;
+ *    its next save moves the realm into the database. Saved without a database (tests, tools), the realm stays in the file.
  */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 /** The oldest save this build can still read (older ones are set aside: N18's clean break). */
 export const MIN_SAVE_VERSION = 14;
 
@@ -119,6 +122,8 @@ export const SaveSchema = z.object({
   directorLog: z.array(z.record(z.string(), z.unknown())).optional(),
   family: FamilySchema.optional(),
   realm: z.unknown().optional(),
+  /** N95 step 6: the realm is in the database's `realm_rows`, not in this file. */
+  realmIn: z.literal("db").optional(),
   roadLater: z.array(z.record(z.string(), z.unknown())).optional(),
   deathNotes: z.record(z.string(), z.unknown()).optional(),
   firstHour: z.record(z.string(), z.unknown()).optional(),
@@ -195,10 +200,12 @@ export function newWorld(
 
 /** What the database can do for a save: commit its pending changes at a tick, say which tick it holds, start over. */
 export interface SaveStore {
-  /** Write the pending changes and `meta.save_tick = tick` in one transaction. */
-  commit(tick: number): void;
+  /** Write the pending changes, the realm (when it keeps it) and `meta.save_tick = tick` in one transaction. */
+  commit(tick: number, realm?: object): void;
   /** The tick the last commit stored, or null for a database nothing was committed to. */
   savedTick(): number | null;
+  /** N95 step 6: the realm as the last commit wrote it (null: none). Absent: a store that doesn't keep the realm. */
+  readRealm?(): Record<string, unknown> | null;
   /** Forget the old world. */
   reset(): void;
 }
@@ -228,9 +235,15 @@ export function saveWorld(file: string, world: SavedWorld, store?: SaveStore): v
   // "Today in town" is the player's place's own state, which is in `sites`; the working copies are not saved twice.
   const out: Record<string, unknown> = { ...world, version: SAVE_VERSION, saveTick: tick };
   for (const key of BOUND_FIELDS) delete out[key];
+  // N95 step 6: with a database that keeps the realm, the realm is its rows there, written in the same commit.
+  const realmInDb = !!store?.readRealm && !!world.realm;
+  if (realmInDb) {
+    delete out.realm;
+    out.realmIn = "db";
+  }
   const text = `${JSON.stringify(out)}\n`;
   if (store) {
-    store.commit(tick);
+    store.commit(tick, realmInDb ? world.realm : undefined);
     saveHooks.afterDbCommit?.();
   }
   const tmp = `${file}.tmp`;
@@ -278,6 +291,11 @@ export function loadWorldWithNotice(file: string, personas: Record<string, NpcPe
   if (store && parsed.saveTick !== undefined) {
     const dbTick = store.savedTick();
     if (dbTick !== parsed.saveTick) throw new SaveMismatchError(parsed.saveTick, dbTick);
+  }
+  if (parsed.realmIn === "db") {
+    const realm = store?.readRealm?.() ?? null;
+    if (!realm) throw new Error(`${file} keeps its realm in the database, and ${store ? "the database has none" : "no database was given"}.`);
+    parsed.realm = realm;
   }
   return { world: upgradeSave(parsed, personas, creatureTemplates), notice: null };
 }

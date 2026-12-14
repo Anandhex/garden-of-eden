@@ -22,6 +22,7 @@ import { GoodsStore } from "../store/goodsStore.js";
 import { CareerStore } from "../store/careerStore.js";
 import { PeopleStore } from "../store/peopleStore.js";
 import { DefStore, OWN } from "../store/defStore.js";
+import { RealmStore } from "../store/realmStore.js";
 import { TuningStore } from "../store/tuningStore.js";
 import { reloadTuningIf } from "../catalog/tuning.js";
 import { catalog } from "../catalog/catalog.js";
@@ -105,6 +106,8 @@ export class WorldStore {
   readonly defs: DefStore;
   /** The knobs this world has set away from the code's defaults (N95 step 2). */
   readonly tuning: TuningStore;
+  /** N95 step 6: the realm's rows (the save file keeps the clock, the player and the seed). */
+  readonly realmRows: RealmStore;
 
   constructor(file = ":memory:", embedder: Embedder = hashedEmbedder) {
     if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
@@ -127,6 +130,7 @@ export class WorldStore {
     this.defs = new DefStore(this.db);
     this.defs.seed();
     this.tuning = new TuningStore(this.db);
+    this.realmRows = new RealmStore(this.db);
   }
 
   close(): void {
@@ -147,7 +151,8 @@ export class WorldStore {
     this.goods.dropCache();
     this.records.dropCache();
     this.book.dropCache();
-    this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start; DELETE FROM defs; DELETE FROM def_history; DELETE FROM tuning; DELETE FROM tuning_history;");
+    this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start; DELETE FROM defs; DELETE FROM def_history; DELETE FROM tuning; DELETE FROM tuning_history; DELETE FROM realm_rows;");
+    this.realmRows.clear();
     this.defs.seed();
     catalog.reloadIf(this.defs);
     reloadTuningIf(this.tuning);
@@ -156,8 +161,17 @@ export class WorldStore {
   // ---- The save's commit point (N18) ----
 
   /** Write the pending people and `meta.save_tick = tick` in one transaction. The save file follows (game/save.ts). */
-  commit(tick: number): void {
-    timed("flush", () => this.people.flush(tick));
+  commit(tick: number, realm?: object): void {
+    // The realm's rows go in the same transaction as the people and the tick: one moment (N95 step 6).
+    this.people.transaction(() => {
+      if (realm) timed("realm.write", () => this.realmRows.write(realm));
+      timed("flush", () => this.people.flush(tick));
+    });
+  }
+
+  /** The realm as the last commit wrote it (null: none here). */
+  readRealm(): Record<string, unknown> | null {
+    return this.realmRows.read();
   }
 
   /** The tick the last commit stored, or null. */
