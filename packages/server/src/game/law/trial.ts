@@ -48,6 +48,8 @@ export interface CaseData {
   record?: string;
   text?: string;
   weight?: number;
+  /** A serious case held for the judge's circuit (N100 G3): not tried before this day (set to the day the court sits). */
+  assize?: number;
 }
 export type Case = Rec<CaseData>;
 
@@ -158,6 +160,8 @@ export function trialsDay(ctx: LifeCtx, site: string, day: number, sentence: (ro
     store.records.put<CaseData>({ id, kind: "case", site, a: e.actor, b: e.target, since: day, status: "open", ended: null, data: { crime: "theft", accused: e.target, accuser: e.actor, witnesses: [e.actor], event: e.id, false: true } });
   }
   for (const c of store.records.openAt<CaseData>("case", site, (x) => x.data.accused !== "player")) {
+    // Waiting in gaol for the judge's circuit (N100 G3).
+    if ((c.data.assize ?? 0) > day) continue;
     const accused = store.people.get(c.data.accused);
     if (!accused || accused.death !== null) {
       store.records.end(c.id, day, "lapsed");
