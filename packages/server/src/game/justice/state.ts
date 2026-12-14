@@ -41,7 +41,7 @@ export const JUS = {
   caught: knob("justice.caught", 0.08, [0, 1], "C6 swindlers: Weekly chance a sly soul of a place takes to the road as a quack or a cheat; the coin each mark loses; the chance they are caught."),
   swindleWeeks: knob("justice.swindle_weeks", 26, [0, 104], "C6 swindlers: Weeks a swindler works the road before going home.", { int: true }),
   // ---- C7 kidnap and ransom ----
-  take: knob("justice.take", 0.3, [0, 1], "C7 kidnap: Chance a band that raided a place this week carries off a captive; the ransom asked; weeks before the captive is lost."),
+  take: knob("justice.take", 0.15, [0, 1], "C7 kidnap: Chance a band that raided a place this week carries off a captive; the ransom asked; weeks before the captive is lost."),
   ransom: knob("justice.ransom", 30, [0, 240], "C7 kidnap: Chance a band that raided a place this week carries off a captive; the ransom asked; weeks before the captive is lost.", { int: true }),
   lostAfter: knob("justice.lost_after", 8, [0, 32], "C7 kidnap: Chance a band that raided a place this week carries off a captive; the ransom asked; weeks before the captive is lost.", { int: true }),
   rescue: knob("justice.rescue", 0.25, [0, 1], "C7 kidnap: A rescue party's weekly chance to free a captive (more with more guards and hunters)."),
