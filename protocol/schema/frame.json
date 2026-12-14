@@ -969,6 +969,335 @@
                 "pardons"
               ],
               "additionalProperties": false
+            },
+            "justice": {
+              "type": "object",
+              "properties": {
+                "thugs": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "smashed": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "gutted": {
+                  "type": "boolean"
+                },
+                "gaol": {
+                  "type": "object",
+                  "properties": {
+                    "prisoners": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "grate": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "hungry": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "escaped": {
+                      "type": "boolean"
+                    },
+                    "waiting": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "prisoners",
+                    "grate",
+                    "hungry",
+                    "waiting"
+                  ],
+                  "additionalProperties": false
+                },
+                "stall": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "string"
+                    },
+                    "from": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "from"
+                  ],
+                  "additionalProperties": false
+                },
+                "watch": {
+                  "type": "object",
+                  "properties": {
+                    "pocketing": {
+                      "type": "boolean"
+                    },
+                    "crooked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "pocketing",
+                    "crooked"
+                  ],
+                  "additionalProperties": false
+                },
+                "swindler": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "paint": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "crowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "paint",
+                    "crowd"
+                  ],
+                  "additionalProperties": false
+                },
+                "notes": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "captives": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "punished": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "jeers": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "jeers"
+                  ],
+                  "additionalProperties": false
+                },
+                "gallows": {
+                  "type": "boolean"
+                },
+                "blood": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                },
+                "informer": {
+                  "type": "object",
+                  "properties": {
+                    "side": {
+                      "type": "string"
+                    },
+                    "unmasked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "side"
+                  ],
+                  "additionalProperties": false
+                },
+                "black": {
+                  "type": "object",
+                  "properties": {
+                    "goods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "lots": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    }
+                  },
+                  "required": [
+                    "goods",
+                    "lots"
+                  ],
+                  "additionalProperties": false
+                },
+                "strike": {
+                  "type": "object",
+                  "properties": {
+                    "lots": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "colour": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "lots",
+                    "colour",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "fined": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "court": {
+                  "type": "object",
+                  "properties": {
+                    "judge": {
+                      "type": "string"
+                    },
+                    "crowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "arriving": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "judge",
+                    "crowd",
+                    "arriving"
+                  ],
+                  "additionalProperties": false
+                },
+                "outlaws": {
+                  "type": "object",
+                  "properties": {
+                    "n": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "hero": {
+                      "type": "boolean"
+                    },
+                    "wanted": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "price": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "price"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "n",
+                    "hero",
+                    "wanted"
+                  ],
+                  "additionalProperties": false
+                },
+                "road": {
+                  "type": "object",
+                  "properties": {
+                    "danger": {
+                      "type": "number"
+                    },
+                    "patrol": {
+                      "type": "boolean"
+                    },
+                    "gibbet": {
+                      "type": "boolean"
+                    },
+                    "empty": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "danger",
+                    "patrol",
+                    "gibbet",
+                    "empty"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "thugs",
+                "smashed",
+                "notes",
+                "captives",
+                "fined"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

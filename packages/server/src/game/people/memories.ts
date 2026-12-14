@@ -119,6 +119,30 @@ const VALENCE: Record<string, [number, number, number]> = {
   defrocked: [-1, 0, -1],
   "minority-fled": [-1, 0, -1],
   "knight-order": [0, 0, 1],
+  // Crime and justice (N100)
+  protection: [0, -1, -1],
+  "shop-smashed": [0, -1, -1],
+  "went-to-watch": [0, 0, 1],
+  "gaol-hunger": [-1, -1, -1],
+  "stolen-seen": [0, 0, 0],
+  "watch-bought": [0, 0, -1],
+  swindle: [0, -1, -1],
+  "captive-taken": [0, -1, -1],
+  "ransom-paid": [0, 0, 0],
+  "captive-rescued": [0, 1, 1],
+  "captive-lost": [0, -1, -1],
+  pilloried: [0, -1, 0],
+  "blood-money": [0, 0, 1],
+  informer: [0, 0, 0],
+  "informer-unmasked": [0, -1, -1],
+  "black-trade": [0, 0, 0],
+  strike: [0, 0, 0],
+  "guild-fine": [0, -1, -1],
+  assize: [0, 0, 0],
+  outlawed: [0, -1, -1],
+  "outlaw-robbery": [0, -1, -1],
+  "outlaw-pardoned": [1, 0, 1],
+  "road-patrol": [0, 0, 0],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
@@ -152,6 +176,11 @@ const MARKS: Record<string, [Partial<Record<RowTrait, number>>, Partial<Record<R
   scapegoat: [{ forgiveness: -0.02 }, { bravery: -0.02 }, {}],
   lynching: [{ forgiveness: -0.03, temper: 0.02 }, {}, { forgiveness: -0.01 }],
   defrocked: [{ honesty: -0.01, pride: -0.02 }, {}, {}],
+  // N100: what crime and justice make of them.
+  "watch-bought": [{ honesty: -0.02, greed: 0.01 }, {}, {}],
+  "captive-taken": [{ bravery: -0.02 }, {}, {}],
+  "informer-unmasked": [{}, { loyalty: -0.02, forgiveness: -0.02 }, {}],
+  outlawed: [{ loyalty: -0.02 }, {}, {}],
   raid: [{}, { bravery: -0.02, loyalty: -0.01 }, {}],
 };
 /** A death that wasn't natural marks the family like a killing. */

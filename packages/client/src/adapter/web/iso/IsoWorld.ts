@@ -30,6 +30,7 @@ import { IsoLifecourse } from "./lifecourse";
 import { IsoMind } from "./mind";
 import { IsoEstates } from "./estates";
 import { IsoDevotion } from "./devotion";
+import { IsoJustice } from "./justice";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -58,6 +59,7 @@ export class IsoWorld implements WorldView {
   private mind!: IsoMind;
   private estates!: IsoEstates;
   private devotion!: IsoDevotion;
+  private justice!: IsoJustice;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -135,6 +137,7 @@ export class IsoWorld implements WorldView {
     this.mind = new IsoMind(this.ctx);
     this.estates = new IsoEstates(this.ctx);
     this.devotion = new IsoDevotion(this.ctx);
+    this.justice = new IsoJustice(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -281,6 +284,9 @@ export class IsoWorld implements WorldView {
     this.estates.draw(this.core.frame.map?.locale?.estates, m.buildings);
     // Faith lived (N99): shrine, religious house, mob, preacher, deathbeds, fasts, holy place, bishop, quarter, knights.
     this.devotion.draw(this.core.frame.map?.locale?.devotion, m.buildings);
+    // Crime and justice (N100): thugs, smashed windows, the gaol, a stolen heirloom, the bought watch, a quack's cart, ransom notes, the
+    // stocks and gallows, blood money, an informer, back-door trade, a strike, the judge, outlaws, the roads.
+    this.justice.draw(this.core.frame.map?.locale?.justice, m.buildings, m.ambience.light < 0.3);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);
