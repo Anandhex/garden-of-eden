@@ -10,6 +10,7 @@ import { statecraftRealmWeek } from "./realm.js";
 import { SC, statecraftPart } from "./state.js";
 import { wardsWeek } from "./wards.js";
 import { plotsWeek } from "./plots.js";
+import { customWeek } from "./custom.js";
 import "./heartbeats.js";
 
 /**
@@ -47,4 +48,5 @@ export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, r
   c.pl.week = day;
   wardsWeek(c);
   plotsWeek(c);
+  customWeek(c);
 }

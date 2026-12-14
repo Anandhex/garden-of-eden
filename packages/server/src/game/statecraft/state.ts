@@ -83,7 +83,7 @@ export const SC = {
 /** A place's politics and war as it shows this week (the locale's `statecraft`). */
 export interface PlaceStatecraft {
   week: number;
-  /** G7: how far crown law has reached here (0..1); a law forced on it lately and what it cost. */
+  /** G7: how far crown law has reached here (0..1; -1 till first looked at); a law forced on it lately. */
   crown: number;
   defied?: { law: string; day: number };
   /** G11: a candidate's speech in the square this week, and the households wearing colours. */
@@ -307,7 +307,7 @@ export function statecraftPart(realm: Realm): StatecraftState {
 export const peekStatecraft = (realm: Realm | null | undefined): StatecraftState | undefined => (realm ? peekPart<StatecraftState>(realm, KEY) : undefined);
 
 export function placeSc(realm: Realm, site: string): PlaceStatecraft {
-  return (statecraftPart(realm).places[site] ??= { week: 0, crown: 0.5, colours: [], burned: [] });
+  return (statecraftPart(realm).places[site] ??= { week: 0, crown: -1, colours: [], burned: [] });
 }
 
 export function count(realm: Realm, key: string, n = 1): void {
