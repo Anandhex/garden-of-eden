@@ -9,7 +9,7 @@ import { NpcStatsSchema } from "./stats.js";
 import { TraitsSchema } from "./traits.js";
 import { badScopes, CERTAINTY } from "./knowledge.js";
 import { MOODS, type NpcPersona } from "./types.js";
-import { ACTIVITIES, PLACES } from "../game/schedule.js";
+import { ACTIVITIES, PLACES } from "../game/places.js";
 import { SIGNATURE_EFFECTS, SIGNATURE_TRIGGERS } from "../game/signature.js";
 import { SERVICE_KINDS } from "../game/services.js";
 import { ITEM_TIERS } from "../game/items.js";
