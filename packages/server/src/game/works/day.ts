@@ -49,7 +49,7 @@ function materials(realm: Realm, s: Settlement, kind: WorkKind): number {
 /** Wages for the crew over the work (the ditch is dug as a levy, unpaid). */
 function wagesFor(kind: WorkKind, crew: number, need: number): number {
   if (kind === "ditch" || kind === "mend_ditch") return 0;
-  return HAND_WAGE * crew * Math.ceil(need / Math.max(1, crew));
+  return HAND_WAGE() * crew * Math.ceil(need / Math.max(1, crew));
 }
 
 export function worksDay(realm: Realm, day: number, opts: WorksDayOptions = {}): void {
@@ -187,7 +187,7 @@ function start(realm: Realm, s: Settlement, w: Works, fearWhy: string | null, da
     const employer = { id: lead?.id ?? `s:${s.id}`, name: lead?.name ?? `the folk of ${s.name}` } as PersonRow;
     const paid = !(kind === "ditch" || kind === "mend_ditch");
     hire(realm, opts.store, { employer, inst: paid ? `s:${s.id}` : null, role: WORK_ROLE[kind], pool: rows, n: rows.length, days: Math.ceil(need / rows.length) + 1, day, why: `${WORK_WORDS[kind]} ${s.name}`, rng: streamFor(realm.seed, "works-hire", s.id, day), site: s.id, now: true });
-    if (paid) paidWages = HAND_WAGE * rows.length * (Math.ceil(need / rows.length) + 1);
+    if (paid) paidWages = HAND_WAGE() * rows.length * (Math.ceil(need / rows.length) + 1);
   } else if (wages > 0) {
     // Hands that are a number are paid all the same.
     paidWages = sink(realm, `s:${s.id}`, wagesFor(kind, count, need), `wages for ${WORK_ROLE[kind]}s`, undefined, day);

@@ -9,6 +9,7 @@ import { recordEvent } from "./events.js";
 import { itemLabel, parseItem, resolveItem } from "./items.js";
 import { note } from "./journal.js";
 import { formatMoney } from "./money.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Favours (N5.1): things the player can ask for outside the shop and quests. Code
@@ -28,9 +29,9 @@ export interface OwedFavour {
 }
 
 /** Days a loan runs before it's due. */
-export const LOAN_DAYS = 3;
+export const LOAN_DAYS = knob("favours.loan_days", 3, [0, 12], "Days a loan runs before it's due.", { int: true });
 /** Days before an NPC calls in a favour. */
-export const CALL_IN_AFTER_DAYS = 1;
+export const CALL_IN_AFTER_DAYS = knob("favours.call_in_after_days", 1, [0, 5], "Days before an NPC calls in a favour.", { int: true });
 
 /** Does the player's line sound like asking a favour? Gates offer_favour. */
 export function isFavourTalk(line: string): boolean {
@@ -74,7 +75,7 @@ export function quoteFavour(persona: NpcPersona, state: NpcState, world: WorldSn
       if ((player.commitments ?? []).some((c) => c.status === "open" && c.kind === "repay_loan" && c.toWhom === persona.id)) return no("They haven't paid back the last loan.");
       const amount = loanAmount(persona, state);
       if (amount === 0) return no("You've no money to spare.");
-      const due = absoluteMinute(world) + LOAN_DAYS * 1440;
+      const due = absoluteMinute(world) + LOAN_DAYS() * 1440;
       return { ok: true, amount, due, message: `lend them ${formatMoney(amount)}, to be paid back by ${formatMinute(due, world.day)}` };
     }
     case "vouch":
@@ -172,7 +173,7 @@ function askInReturn(persona: NpcPersona, state: NpcState): { item: string; qty:
  * hasn't been asked for yet becomes a small job on their quest board. Returns the job, or null.
  */
 export function callInFavour(persona: NpcPersona, state: NpcState, day: number): QuestDef | null {
-  const owed = state.owedFavours.find((f) => !f.quest && day - f.day >= CALL_IN_AFTER_DAYS);
+  const owed = state.owedFavours.find((f) => !f.quest && day - f.day >= CALL_IN_AFTER_DAYS());
   if (!owed) return null;
   const ask = askInReturn(persona, state);
   const quest: QuestDef = {

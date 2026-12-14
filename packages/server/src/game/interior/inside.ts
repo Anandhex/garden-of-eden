@@ -83,7 +83,7 @@ export function householdOf(c: InsideCtx, building: number): Household & { membe
   const kind = b?.kind ?? "house";
   const cls = head?.cls ?? (kind === "palace" ? "royal" : kind === "castle" || kind === "manor" || kind === "hall" ? "noble" : kind === "temple" ? "clergy" : "commoner");
   // Better years bring better things; hungry ones bare shelves (N32 decision 3: never the layout).
-  const fortune = (s.prosperity >= 70 ? 1 : 0) - (s.prosperity < 30 || s.food < FAMINE ? 1 : 0);
+  const fortune = (s.prosperity >= 70 ? 1 : 0) - (s.prosperity < 30 || s.food < FAMINE() ? 1 : 0);
   const wealth = Math.max(0, Math.min(3, (CLASS_WEALTH[cls] ?? 1) + fortune));
   const leader = s.leader ? c.realm.figures[s.leader] : undefined;
   const owner = head ? { id: head.id, name: head.name } : leader && ["hall", "manor", "palace", "castle"].includes(kind) ? { id: figureTalkerId(leader.id), name: leader.name } : null;

@@ -18,6 +18,7 @@ import { forbiddenHere, giftCell, giftOf, lawOfSchool, magicAt, magicOf, peekMag
 import { foundMageGuilds, guildSiteDay, guildTeacher, mageGuildAt } from "./guild.js";
 import { crownsHireMagesDay, healerHiredDay } from "./hire.js";
 import { pruneRogues, rogueSiteDay } from "./rogue.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Magic in a place's day (N51): gifts show in childhood (odd things happen; the household and neighbours know); a village's first gifted
@@ -25,7 +26,7 @@ import { pruneRogues, rogueSiteDay } from "./rogue.js";
  * learn a rank a season; where a school is burned, the zealous denounce those known to work it (a sorcery case before the law), and a
  * witch condemned is burned.
  */
-const SHOWS_A_YEAR = 0.5;
+const SHOWS_A_YEAR = knob("magic.shows_a_year", 0.5, [0, 1], "Magic in a place's day (N51): gifts show in childhood (odd things happen; the household and neighbours know); a village's first gifted grown person is its hedge witch; a witch takes a gifted child as an apprentice (unless the law makes...");
 
 /** A person's gift: their cell if they have one, else what they were born with (rolled from their id, and a parent's gift). */
 export function giftLevel(ctx: LifeCtx, r: PersonRow): number {
@@ -50,7 +51,7 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
   for (const r of rows) {
     if (r.job !== "child" || giftOf(r)?.shown !== undefined) continue;
     const g = giftLevel(ctx, r);
-    if (g <= 0 || unitFor(realm.seed, "gift-shows", r.id, day) >= perDay(SHOWS_A_YEAR * g)) continue;
+    if (g <= 0 || unitFor(realm.seed, "gift-shows", r.id, day) >= perDay(SHOWS_A_YEAR() * g)) continue;
     set(r, { ...(giftOf(r) ?? { gift: g, schools: {} }), gift: g, shown: day });
     const household = rows.filter((x) => x.id !== r.id && (x.home === r.home || x.id === r.mother || x.id === r.father)).map((x) => x.id);
     const neighbours = rows.filter((x) => x.home !== r.home && x.job !== "child").slice(0, 2).map((x) => x.id);
@@ -179,7 +180,7 @@ export function magicRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
 }
 
 /** A mage works one enchantment a year at most; the realm holds at most this many a crown (N51 bound: magic stays rare). */
-export const ENCHANTED_PER_KINGDOM = 4;
+export const ENCHANTED_PER_KINGDOM = knob("magic.enchanted_per_kingdom", 4, [0, 16], "A mage works one enchantment a year at most; the realm holds at most this many a crown (N51 bound: magic stays rare).", { int: true });
 
 /**
  * Mages enchant (N51 magical things): once a year, on a day of their own, a court wizard wards a shield for their ruler and a battle mage
@@ -197,7 +198,7 @@ export function mageEnchantsDay(realm: Realm, store: Pick<WorldStore, "notables"
     if (!mage?.alive || !m.kingdom || realm.kingdoms[m.kingdom]?.fallen) continue;
     if ((day + Math.floor(unitFor(realm.seed, "enchant-day", id) * year)) % year !== 0) continue;
     const inKingdom = Object.values(ench).filter((e) => st.mages[e.by]?.kingdom === m.kingdom).length;
-    if (inKingdom >= ENCHANTED_PER_KINGDOM) continue;
+    if (inKingdom >= ENCHANTED_PER_KINGDOM()) continue;
     const school = m.role === "court" ? "warding" : "fire";
     const forWho = m.role === "court" ? realm.figures[realm.kingdoms[m.kingdom]!.ruler ?? ""] : mage;
     if (!forWho?.alive) continue;

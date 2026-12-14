@@ -306,7 +306,7 @@ describe("N5.5 promises and commitments", () => {
     expect(llm.lastUser()).toContain("Apologise");
     expect(await npc.speakFirst(world)).toBeNull(); // once, not on every turn
     const owed = balanceDue(npc.state.commission!);
-    expect(owed).toBe(Math.max(0, 400 - 200 - (400 * LATE_DISCOUNT) / 100));
+    expect(owed).toBe(Math.max(0, 400 - 200 - (400 * LATE_DISCOUNT()) / 100));
     const got = await npc.collect(world);
     expect(got.collect.ok).toBe(true);
     expect(Object.keys(world.player.inventory).some((k) => k.startsWith("iron sword"))).toBe(true);

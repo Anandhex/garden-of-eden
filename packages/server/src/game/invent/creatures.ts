@@ -10,6 +10,7 @@ import { packsNear } from "../realm/packIndex.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { PeopleSchema } from "../../world/species.js";
 import { madeCounts, MAX_MADE, nameLikeness, NAME_CLONE, PER_KINGDOM_SEASON, PER_SEASON } from "./gate.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * New kinds of creature (N95 step 5). A creature the world makes is two kinds of its catalog: a people (`peoples/<id>`: its body, ages,
@@ -26,10 +27,10 @@ import { madeCounts, MAX_MADE, nameLikeness, NAME_CLONE, PER_KINGDOM_SEASON, PER
  * budgets; plus the creature's own: at most one rank above its parent.
  */
 
-export const BLIGHT_DANGER = 80;
-export const BLIGHT_CHANCE = 0.3;
+export const BLIGHT_DANGER = knob("invent.blight_danger", 80, [0, 320], "New kinds of creature (N95 step 5). A creature the world makes is two kinds of its catalog: a people (`peoples/<id>`: its body, ages, temper, so it lives and breeds like any beast) and a creature template (`creatures/<id>`: its fight,...", { int: true });
+export const BLIGHT_CHANCE = knob("invent.blight_chance", 0.3, [0, 1], "BLIGHT_CHANCE in game/invent/creatures.ts");
 /** Most beasts that change at once; the parent pack keeps at least one. */
-export const BLIGHT_TAKES = 3;
+export const BLIGHT_TAKES = knob("invent.blight_takes", 3, [0, 12], "Most beasts that change at once; the parent pack keeps at least one.", { int: true });
 
 const PREFIX: Record<string, { word: string; tint: string; glow?: string; features: Form["features"] }> = {
   forest: { word: "thorn", tint: "#5a7a3a", features: ["thorns"] },
@@ -126,7 +127,7 @@ export function checkCreature(d: DerivedCreature, parentId: string, cause: strin
   if (catalog.any("creatures", d.id) || catalog.any("peoples", d.id)) return { ok: false, why: `${d.id} is already a kind of the world` };
   for (const x of catalog.all("creatures")) {
     const other = (JSON.parse(x.text) as { name?: string }).name ?? x.id;
-    if (nameLikeness(d.name, other) >= NAME_CLONE) return { ok: false, why: `"${d.name}" is the same as "${other}"` };
+    if (nameLikeness(d.name, other) >= NAME_CLONE()) return { ok: false, why: `"${d.name}" is the same as "${other}"` };
   }
   const people = PeopleSchema.safeParse(d.people);
   if (!people.success) return { ok: false, why: `its people is not sound: ${people.error.issues[0]?.path.join(".")} ${people.error.issues[0]?.message}` };
@@ -157,7 +158,7 @@ export function putCreature(d: DerivedCreature, parentId: string, cause: string,
  */
 export function blight(realm: Realm, store: WorldStore, s: Settlement, day: number): boolean {
   const pit = Object.values(realm.dungeons)
-    .filter((d) => d.near === s.id && d.danger >= BLIGHT_DANGER)
+    .filter((d) => d.near === s.id && d.danger >= BLIGHT_DANGER())
     .sort((a, b) => b.danger - a.danger || (a.id < b.id ? -1 : 1))[0];
   if (!pit) return false;
   const pack = packsNear(realm, s.id)
@@ -167,7 +168,7 @@ export function blight(realm: Realm, store: WorldStore, s: Settlement, day: numb
   const key = `blight:${s.id}`;
   if ((realm.cooldowns[key] ?? 0) > day) return false;
   const rng = streamFor(realm.seed, "liveness", "blight", s.id, day);
-  if (rng() >= BLIGHT_CHANCE) return false;
+  if (rng() >= BLIGHT_CHANCE()) return false;
   const d = deriveCreature(pack.species, s.terrain);
   if (!d) return false;
   const cause = `${pit.name} near ${s.name} is deep and full of evil (danger ${pit.danger}), and the ${pack.species} pack in its woods drank of it`;
@@ -183,7 +184,7 @@ export function blight(realm: Realm, store: WorldStore, s: Settlement, day: numb
     first = true;
   }
   // The changed: the pack's own grown rows, moved to a new pack of the new kind at the same place (ids, ages and mothers kept).
-  const n = Math.min(BLIGHT_TAKES, pack.count - 1);
+  const n = Math.min(BLIGHT_TAKES(), pack.count - 1);
   const id = `pack_${d.id}_${s.id}`;
   if (realm.packs[id] && realm.packs[id]!.count > 0) return false;
   const rows = store.beasts.living(pack.id).filter((b) => !(pack.alpha && b.figure === pack.alpha)).slice(0, n);

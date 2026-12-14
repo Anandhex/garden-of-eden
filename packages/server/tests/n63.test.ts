@@ -34,7 +34,7 @@ function oreFound(realm: Realm, day: number): { s: Settlement; f: Find } {
   for (const s of firstPlaces(realm).filter((x) => x.kind === "village" || x.kind === "town")) {
     s.buildings.mine = Math.max(1, s.buildings.mine ?? 0);
     const d = (ecologyOf(realm).deposits[s.id] ??= newDeposit(realm, s));
-    d.ore = Math.floor(d.start * PROSPECT_AT) - 1;
+    d.ore = Math.floor(d.start * PROSPECT_AT()) - 1;
     d.prospecting = day;
     st.expeditions.push({ id: `ex${st.next++}`, site: s.id, why: "prospectors", set: day, back: day + 3 });
     const f = comeBack(realm, st, st.expeditions.at(-1)!.id, day + 3);
@@ -50,7 +50,7 @@ describe("N63 step 1: trips", () => {
     s.buildings.mine = Math.max(1, s.buildings.mine ?? 0);
     ecologyDay(realm, 2);
     const d = ecologyOf(realm).deposits[s.id]!;
-    d.ore = Math.ceil(d.start * PROSPECT_AT) + (s.buildings.mine ?? 1) * 2;
+    d.ore = Math.ceil(d.start * PROSPECT_AT()) + (s.buildings.mine ?? 1) * 2;
     for (let day = 3; day <= 8; day++) {
       ecologyDay(realm, day);
       exploreDay(realm, day);
@@ -73,7 +73,7 @@ describe("N63 step 2: finds and claims", () => {
     expect(f.claimedBy).toBe(s.id);
     const d = ecologyOf(realm).deposits[s.id]!;
     expect(d.prospecting).toBeUndefined();
-    expect(d.ore).toBeGreaterThan(d.start * PROSPECT_AT * 0.5);
+    expect(d.ore).toBeGreaterThan(d.start * PROSPECT_AT() * 0.5);
     expect(realm.news.some((n) => n.at === s.id && /found iron ore/.test(n.text))).toBe(true);
     expect(realm.news.some((n) => n.at === s.id && /has claimed the iron ore/.test(n.text))).toBe(true);
     // A place with plenty of its own ore doesn't claim another's.

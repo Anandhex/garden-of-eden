@@ -16,6 +16,7 @@ import { recruiterSkill } from "./posts.js";
 import { CUSTOM_TRADES, hallCap, hasRoster, holdersAt, roleFor } from "../roles/rosters.js";
 import { joiningRenown } from "./prestige.js";
 import { addRowRenown, reputeOf } from "./repute.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Recruiting is a drive, not a lottery (N69 decision 5). Each day a faction makes some tries (a year's worth spread over the days:
@@ -29,20 +30,20 @@ import { addRowRenown, reputeOf } from "./repute.js";
  */
 
 /** Tries a year, before the recruiter's skill and need. */
-export const DRIVES_PER_YEAR = 6;
+export const DRIVES_PER_YEAR = knob("office.drives_per_year", 6, [0, 24], "Recruiting is a drive, not a lottery (N69 decision 5). Each day a faction makes some tries (a year's worth spread over the days: more with a skilled recruiter, twice as many while chartering, more when rich or short of members); each...", { int: true });
 /** Copper a figure member pays a tax period at the usual dues (5%). */
-export const FIGURE_DUES = 20;
+export const FIGURE_DUES = knob("office.figure_dues", 20, [0, 80], "Copper a figure member pays a tax period at the usual dues (5%).", { int: true });
 /** Copper a townsperson member brings in a day at the usual dues. */
-export const ROW_DUES = 0.6;
+export const ROW_DUES = knob("office.row_dues", 0.6, [0, 1], "Copper a townsperson member brings in a day at the usual dues.");
 
 /** How often a year a trade's own body asks each townsperson of its trade who is not sworn (customary.ts). */
-export const CUSTOM_ASKED_YEARLY = 1.5;
+export const CUSTOM_ASKED_YEARLY = knob("office.custom_asked_yearly", 1.5, [0, 6], "How often a year a trade's own body asks each townsperson of its trade who is not sworn (customary.ts).");
 /** What the custom of the trade adds to an unsworn townsperson's will to join its own body: working outside it costs custom and help. */
-export const CUSTOM_PULL = 0.2;
+export const CUSTOM_PULL = knob("office.custom_pull", 0.2, [0, 1], "What the custom of the trade adds to an unsworn townsperson's will to join its own body: working outside it costs custom and help.");
 /** The share of townsfolk who go their own way and keep out of their trade's body unless its drive wins them (2026-12-10). */
-export const OWN_WAY = 0.2;
+export const OWN_WAY = knob("office.own_way", 0.2, [0, 1], "The share of townsfolk who go their own way and keep out of their trade's body unless its drive wins them (2026-12-10).");
 /** Does this townsperson go their own way (fixed for life, by their id)? */
-export const ownWay = (seed: number, id: string): boolean => unitFor(seed, "own-way", id) < OWN_WAY;
+export const ownWay = (seed: number, id: string): boolean => unitFor(seed, "own-way", id) < OWN_WAY();
 const isCustom = (snap: { kind: FactionKind; trade?: GuildTrade | undefined }): boolean => (snap.kind === "guild" || snap.kind === "association") && !!snap.trade && CUSTOM_TRADES.has(snap.trade);
 
 /** Townsfolk jobs that suit each trade and kind. */
@@ -118,7 +119,7 @@ function leaderRegard(realm: Realm, store: WorldStore | undefined, who: string, 
 
 /** How many tries today, by the faction's own stream. */
 function triesToday(realm: Realm, fac: RealmFaction, rng: Rng, day: number): number {
-  const perYear = (DRIVES_PER_YEAR + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0) + ((fac.drive ?? -1) >= day ? HEAD_DRIVE : 0);
+  const perYear = (DRIVES_PER_YEAR() + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0) + ((fac.drive ?? -1) >= day ? HEAD_DRIVE() : 0);
   const x = perDay(perYear);
   return Math.floor(x) + (rng() < x - Math.floor(x) ? 1 : 0);
 }
@@ -164,7 +165,7 @@ export interface FactionDay {
 
 /** The factions that recruit in a place (seated or with a branch there), as they stand now. */
 /** Tries a year more while the head is out recruiting themselves (N73 step 5). */
-export const HEAD_DRIVE = 12;
+export const HEAD_DRIVE = knob("office.head_drive", 12, [0, 48], "The factions that recruit in a place (seated or with a branch there), as they stand now. Tries a year more while the head is out recruiting themselves (N73 step 5).", { int: true });
 
 export function factionDays(realm: Realm, site: string, day = realm.day): Record<string, FactionDay> | undefined {
   const out: Record<string, FactionDay> = {};
@@ -176,7 +177,7 @@ export function factionDays(realm: Realm, site: string, day = realm.day): Record
       ...(fac.trade ? { trade: fac.trade } : {}),
       offer: Math.round(offer(realm, fac) * 1000) / 1000,
       need: needy(realm, fac) ? 0.3 : 0,
-      perYear: (DRIVES_PER_YEAR + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0) + ((fac.drive ?? -1) >= day ? HEAD_DRIVE : 0),
+      perYear: (DRIVES_PER_YEAR() + 8 * recruiterSkill(realm, fac)) * (fac.charter ? 2 : 1) + (fac.wealth > 1500 ? 4 : 0) + (needy(realm, fac) ? 4 : 0) + ((fac.drive ?? -1) >= day ? HEAD_DRIVE() : 0),
       prestige: fac.prestige ?? 0,
       leader: lead ? (lead.person ?? lead.id) : null,
     };
@@ -212,7 +213,7 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
   // The place's factions as they were that day, read once (each read parses the day's conditions).
   const facsToday = store.people.siteDay<{ factions?: Record<string, FactionDay> }>(site, day)?.factions;
   if (custom) {
-    const c = pool.length * perDay(CUSTOM_ASKED_YEARLY);
+    const c = pool.length * perDay(CUSTOM_ASKED_YEARLY());
     tries += Math.floor(c) + (rng() < c - Math.floor(c) ? 1 : 0);
   }
   for (let t = 0; t < tries && pool.length > 0; t++) {
@@ -223,7 +224,7 @@ export function recruitRows(realm: Realm, facId: string, snap: FactionDay, site:
     const traits = traitsOfRow(r);
     const rel = snap.leader ? store.social.rel(r.id, snap.leader) : null;
     const regard = rel ? (feelings(rel, day).trust + feelings(rel, day).respect - feelings(rel, day).fear / 2) / 250 : 0;
-    const score = snap.offer + 0.3 + 0.2 * traits.ambition + 0.3 * regard + (custom && !r.faction ? CUSTOM_PULL : 0) - (cur ? cur.offer + 0.2 + 0.3 * traits.loyalty : r.faction ? 0.2 + 0.3 * traits.loyalty : 0);
+    const score = snap.offer + 0.3 + 0.2 * traits.ambition + 0.3 * regard + (custom && !r.faction ? CUSTOM_PULL() : 0) - (cur ? cur.offer + 0.2 + 0.3 * traits.loyalty : r.faction ? 0.2 + 0.3 * traits.loyalty : 0);
     if (score + 0.3 * rng() <= 0.6) continue;
     // The faction's count follows on the realm's next day (`countRows`): a place's day changes its rows, not the realm's numbers.
     if (!open(r.job)) continue;
@@ -246,7 +247,7 @@ export function rowDues(fac: RealmFaction, cofferMod: number): number {
   // A faith's flock gives a quarter of a guild's dues day to day; the rest it tithes on its holy days where services are kept (N74,
   // game/faith/life.ts), so believers don't pay twice.
   const flock = fac.kind === "order" || fac.kind === "cult" ? 0.25 : 1;
-  return Math.round(((fac.rows ?? 0) * ROW_DUES * share * flock + halls) * cofferMod);
+  return Math.round(((fac.rows ?? 0) * ROW_DUES() * share * flock + halls) * cofferMod);
 }
 
 /**
@@ -255,7 +256,7 @@ export function rowDues(fac: RealmFaction, cofferMod: number): number {
  */
 export function figureDues(realm: Realm, fac: RealmFaction, day: number): Figure[] {
   if (fac.charter || fac.kind === "crown" || fac.kind === "gang" || fac.kind === "rebels") return [];
-  const due = Math.round(FIGURE_DUES * ((fac.dues ?? 0.05) / 0.05) * (fac.shaken !== undefined && day < fac.shaken ? 0.6 : 1));
+  const due = Math.round(FIGURE_DUES() * ((fac.dues ?? 0.05) / 0.05) * (fac.shaken !== undefined && day < fac.shaken ? 0.6 : 1));
   const out: Figure[] = [];
   for (const id of [...fac.members]) {
     const f = realm.figures[id];

@@ -5,6 +5,7 @@ import type { TurnResult, WorldSnapshot } from "../npc/types.js";
 import type { Rng } from "./dice.js";
 import { itemsForSale } from "../npc/actions.js";
 import { parseItem } from "./items.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Group scenes (N6.5): the player talks with several NPCs at one place. The player
@@ -16,13 +17,13 @@ import { parseItem } from "./items.js";
  */
 
 /** Lines of what others just said, shown to each NPC (design rule 3). */
-export const SCENE_LINES = 3;
+export const SCENE_LINES = knob("scene.scene_lines", 3, [0, 12], "Group scenes (N6.5): the player talks with several NPCs at one place. The player addresses one (by name, or /to), and code decides whether another joins in: at most one interjection per player turn, chosen by whether the topic touches...", { int: true });
 /** Player turns an NPC waits after chiming in before they can again. */
-export const INTERJECT_COOLDOWN_TURNS = 2;
+export const INTERJECT_COOLDOWN_TURNS = knob("scene.interject_cooldown_turns", 2, [0, 8], "Player turns an NPC waits after chiming in before they can again.", { int: true });
 /** Trust a vouch from a trusted NPC in the scene adds, once a day per voucher. */
-export const SCENE_VOUCH_TRUST = 3;
+export const SCENE_VOUCH_TRUST = knob("scene.scene_vouch_trust", 3, [0, 12], "Trust a vouch from a trusted NPC in the scene adds, once a day per voucher.", { int: true });
 /** A voucher needs to trust the player at least this much. */
-export const VOUCH_TRUST = 50;
+export const VOUCH_TRUST = knob("scene.vouch_trust", 50, [0, 200], "A voucher needs to trust the player at least this much.", { int: true });
 
 const clip = (s: string, n = 140) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -44,7 +45,7 @@ export class Scene {
   linesFor(name: string): string[] {
     return this.log
       .filter((l) => l.speaker !== name)
-      .slice(-SCENE_LINES)
+      .slice(-SCENE_LINES())
       .map((l) => `${l.speaker} said: "${clip(l.text)}"`);
   }
 }
@@ -85,7 +86,7 @@ export function interjectChance(agent: NpcAgent, line: string): number {
 export function chooseInterjector(scene: Scene, present: NpcAgent[], addressed: NpcAgent, line: string, world: WorldSnapshot, rng: Rng): NpcAgent | null {
   const candidates = present
     .filter((a) => a !== addressed && !a.isDead && !a.state.inCombat && !a.state.outcome && !a.busyWith(world))
-    .filter((a) => scene.turn - (scene.lastInterjection[a.persona.id] ?? -Infinity) > INTERJECT_COOLDOWN_TURNS)
+    .filter((a) => scene.turn - (scene.lastInterjection[a.persona.id] ?? -Infinity) > INTERJECT_COOLDOWN_TURNS())
     .map((a) => ({ a, chance: interjectChance(a, line) }))
     .sort((x, y) => y.chance - x.chance);
   const best = candidates[0];
@@ -136,9 +137,9 @@ export async function sceneTurn(
     scene.record(other.persona.name, r.text);
     interjection = { id: other.persona.id, result: r };
     // A trusted NPC speaking up for the player lifts the other's trust a little, once a day.
-    if (other.state.relationship >= VOUCH_TRUST && addressed.state.vouchedDay[other.persona.id] !== world.day) {
+    if (other.state.relationship >= VOUCH_TRUST() && addressed.state.vouchedDay[other.persona.id] !== world.day) {
       addressed.state.vouchedDay[other.persona.id] = world.day;
-      adjust(addressed.state, "trust", SCENE_VOUCH_TRUST);
+      adjust(addressed.state, "trust", SCENE_VOUCH_TRUST());
       vouched = other.persona.name;
     }
   }

@@ -12,6 +12,7 @@ import { policyAt } from "./realm/policy.js";
 import { herbDemand } from "./epidemic/model.js";
 import { goodOfItem } from "./trade/goods.js";
 import { peekTrade, priceFactorAt } from "./trade/model.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Town events (N6.4): a market every seventh day (on a day of the week that is each place's own, N25a), a
@@ -22,15 +23,15 @@ export const TOWN_EVENTS = ["market", "festival", "raid"] as const;
 export type TownEvent = (typeof TOWN_EVENTS)[number];
 
 /** A market comes to the square every this many days. */
-export const MARKET_EVERY = 7;
+export const MARKET_EVERY = knob("events_calendar.market_every", 7, [0, 28], "A market comes to the square every this many days.", { int: true });
 /** Days a raid keeps the town shaken (the raid day and the day after). */
-export const RAID_DAYS = 2;
+export const RAID_DAYS = knob("events_calendar.raid_days", 2, [0, 8], "Days a raid keeps the town shaken (the raid day and the day after).", { int: true });
 
 /** The town the world is about (game/site.ts gives a saved world its place's `marketOffset`): a market day of the week of its own. */
 type Calendar = Pick<WorldSnapshot, "day" | "recentEvents" | "lastRaidDay"> & { marketOffset?: number };
 
 /** The offset of a place's market day, from its id: not every place has its market on the same day. */
-export const marketOffsetOf = (site: string): number => seedFrom(`market:${site}`) % MARKET_EVERY;
+export const marketOffsetOf = (site: string): number => seedFrom(`market:${site}`) % MARKET_EVERY();
 
 /** The four festivals of the year (N30 decision 8), one on the second day of each season. */
 export const FESTIVALS = { spring: "planting", summer: "midsummer", autumn: "harvest home", winter: "midwinter" } as const;
@@ -46,10 +47,10 @@ export function festivalOn(day: number): Festival | null {
 /** What's on in town today. */
 export function townEventsOn(world: Calendar): TownEvent[] {
   const events: TownEvent[] = [];
-  if ((world.day + (world.marketOffset ?? 0)) % MARKET_EVERY === 0) events.push("market");
+  if ((world.day + (world.marketOffset ?? 0)) % MARKET_EVERY() === 0) events.push("market");
   // The festivals: one a season (N30).
   if (festivalOn(world.day)) events.push("festival");
-  if (world.lastRaidDay !== undefined && world.day - world.lastRaidDay < RAID_DAYS && world.day >= world.lastRaidDay) events.push("raid");
+  if (world.lastRaidDay !== undefined && world.day - world.lastRaidDay < RAID_DAYS() && world.day >= world.lastRaidDay) events.push("raid");
   return events;
 }
 

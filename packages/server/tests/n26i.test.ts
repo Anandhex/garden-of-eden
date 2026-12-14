@@ -106,7 +106,7 @@ describe("N26I steps 2–5: lairs, strongholds and captives", () => {
     const c = captivityOf(w.store.people.get(child.id)!)!;
     w.store.people.update(child.id, { captive: JSON.stringify({ ...c, use: "ransom", worth: 3, home: home.id }) });
     home.treasury = 100_000;
-    for (let d = 3; d <= 2 + STRONGHOLD_EVERY * 3; d++) fallenDay(w.ctx, d);
+    for (let d = 3; d <= 2 + STRONGHOLD_EVERY() * 3; d++) fallenDay(w.ctx, d);
     const after = w.store.people.get(child.id)!;
     expect(after.captive).toBeNull();
     expect(after.site).toBe(home.id);

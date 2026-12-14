@@ -50,8 +50,8 @@ describe("N34 step 1: following", () => {
     expect(follow(p, friend.id, friend.name, "friend", 1, { site: home, how: "you saw them there" })).toContain("keep an ear out");
     expect(followsOf(p)[friend.id]?.lastKnown?.site).toBe(home);
     expect(follow(p, friend.id, friend.name, "friend", 1)).toContain("already");
-    for (let k = 0; k < MAX_FOLLOWS + 2; k++) follow(p, `x${k}`, `X${k}`, "chosen", 1);
-    expect(Object.keys(followsOf(p)).length).toBe(MAX_FOLLOWS);
+    for (let k = 0; k < MAX_FOLLOWS() + 2; k++) follow(p, `x${k}`, `X${k}`, "chosen", 1);
+    expect(Object.keys(followsOf(p)).length).toBe(MAX_FOLLOWS());
     expect(unfollow(p, friend.id)).toContain("stop");
   });
 });

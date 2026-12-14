@@ -16,6 +16,7 @@ import { realmNews, tally } from "./log.js";
 import { figureTalkerId } from "./notables.js";
 import { beastName, epithet, personName } from "./names.js";
 import type { Figure, Realm } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Rising from the crowd (N13.6, N13.7), on the map of the place the player is in.
@@ -31,9 +32,9 @@ import type { Figure, Realm } from "./types.js";
  */
 
 /** Fights won that earn a creature a name. */
-export const NAMED_AFTER_WINS = 3;
+export const NAMED_AFTER_WINS = knob("realm.named_after_wins", 3, [0, 12], "Rising from the crowd (N13.6, N13.7), on the map of the place the player is in. - Creatures breed: two grown ones and room (the template's `breeding`) make young. - The villagers on the map are the place's commoners from the realm...", { int: true });
 /** Renown at which a person of a place is worth talking to. */
-export const TALKER_RENOWN = 30;
+export const TALKER_RENOWN = knob("realm.talker_renown", 30, [0, 120], "Renown at which a person of a place is worth talking to.", { int: true });
 
 /** Kinds whose individuals stand for a place's commoners. */
 const CROWD = new Set(["villager"]);
@@ -91,10 +92,10 @@ export function syncCrowd(realm: Realm, creatures: Record<string, Creature>, day
     const f = c.figure ? realm.figures[c.figure] : undefined;
     if (!f || !f.alive) continue;
     const rose = tierIndex(c.life.tier as Tier) > tierIndex(f.life.tier as Tier);
-    const won = c.life.fightsWon >= NAMED_AFTER_WINS;
+    const won = c.life.fightsWon >= NAMED_AFTER_WINS();
     f.life = structuredClone(c.life) as Figure["life"];
     if ((rose || won) && f.role !== "beast" && !f.deeds.some((d) => d.startsWith("made a name"))) {
-      addRenown(f, TALKER_RENOWN);
+      addRenown(f, TALKER_RENOWN());
       addDeed(f, `made a name for themselves in ${place}`);
       tally(realm, "named");
       realmNews(realm, day, site, "risen", `${f.name}, a ${f.role} of ${place}, has made a name: rank ${c.life.tier}, ${c.life.fightsWon} fights won.`, 5, [f.name]);
@@ -119,7 +120,7 @@ export function nameRisers(realm: Realm, templates: Record<string, CreatureTempl
     const t = templates[c.template];
     if (!t || c.outcome) continue;
     const rose = tierIndex(c.life.tier as Tier) > tierIndex(t.tier as Tier);
-    const won = c.life.fightsWon >= NAMED_AFTER_WINS;
+    const won = c.life.fightsWon >= NAMED_AFTER_WINS();
     // Already a figure (a commoner of the place): syncCrowd keeps them, and notices when they rise. A pack's beast rises by its row.
     if (c.figure || c.beast) continue;
     if (!rose && !won) continue;
@@ -168,7 +169,7 @@ export function readyToTalk(realm: Realm, creatures: Record<string, Creature>, s
     // Someone who lives in the place, or a gang member on its map; a person who grew up as a townsperson (N25) can talk wherever they live.
     const local = f.home === site || !!f.person || (!!f.faction && realm.factions[f.faction]?.kind === "gang" && onMap);
     // Fame, not approval (N69): the infamous talk too; one who holds an epithet and lives here is worth talking to whatever their name.
-    const known = fame(f) >= TALKER_RENOWN || (f.home === site && epithetOf(f) !== null);
+    const known = fame(f) >= TALKER_RENOWN() || (f.home === site && epithetOf(f) !== null);
     // A runaway who leads a liberation group (N59) is worth talking to for that alone, wherever their camp is.
     if (leadsLiberation(realm, f)) return true;
     return local && known && (onMap || COMMONER_ROLES.has(f.role) || epithetOf(f) !== null) && tierIndex(f.life.tier as Tier) >= 1;

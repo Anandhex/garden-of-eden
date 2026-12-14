@@ -1,4 +1,5 @@
 import { ITEM_TIERS, type ItemTier } from "./items.js";
+import { knob } from "../catalog/tuning.js";
 
 /** Quests use the same G → SSS tiers as items. */
 export type QuestTier = ItemTier;
@@ -32,17 +33,17 @@ export function gainXp(player: { level: number; xp: number }, xp: number): numbe
 }
 
 /** Attribute points the player gets per level (spent with /raise: npc/growth.ts). */
-export const POINTS_PER_LEVEL = 1;
+export const POINTS_PER_LEVEL = knob("levels.points_per_level", 1, [0, 5], "Attribute points the player gets per level (spent with /raise: npc/growth.ts).", { int: true });
 
 /** The player gains XP: levels as above, plus an attribute point for each level gained. */
 export function playerGainXp(player: { level: number; xp: number; attributePoints?: number }, xp: number): number {
   const gained = gainXp(player, xp);
-  if (gained > 0) player.attributePoints = (player.attributePoints ?? 0) + gained * POINTS_PER_LEVEL;
+  if (gained > 0) player.attributePoints = (player.attributePoints ?? 0) + gained * POINTS_PER_LEVEL();
   return gained;
 }
 
 /** Beating a creature is worth this share of a quest of its rank. */
-export const KILL_XP_SHARE = 0.4;
+export const KILL_XP_SHARE = knob("levels.kill_xp_share", 0.4, [0, 1], "Beating a creature is worth this share of a quest of its rank.");
 
 /**
  * Player XP for beating a creature of `rank`: KILL_XP_SHARE of that rank's quest XP,
@@ -50,7 +51,7 @@ export const KILL_XP_SHARE = 0.4;
  */
 export function creatureXp(rank: QuestTier, level: number, routed = false): number {
   const below = Math.max(0, QUEST_TIERS.indexOf(rankForLevel(level)) - QUEST_TIERS.indexOf(rank));
-  const xp = QUEST_TIER_XP[rank] * KILL_XP_SHARE * 0.5 ** below * (routed ? 0.5 : 1);
+  const xp = QUEST_TIER_XP[rank] * KILL_XP_SHARE() * 0.5 ** below * (routed ? 0.5 : 1);
   return Math.max(1, Math.round(xp));
 }
 

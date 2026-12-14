@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { bindTuning, knobList, setTuning, tune } from "../src/catalog/tuning.js";
-import { FIRE_YEARLY } from "../src/game/disaster/day.js";
+import { FIRE_YEARLY, FLOOD_DAYS } from "../src/game/disaster/day.js";
+import { RAID_YEARLY } from "../src/game/realm/diplomacy.js";
 import { canonical, worldHash } from "../src/game/hash.js";
 import { emotionDef, emotionDefs, traitDefs } from "../src/catalog/kinds.js";
 import { withPulls } from "../src/game/choice/registry.js";
@@ -447,6 +448,28 @@ describe("N95 step 7: what the world makes shows in the view", () => {
     const after = diffFrame(sent, frameWith(madeKinds()), solid);
     expect(after.frame.made).toEqual([]);
     expect(after.empty).toBe(false);
+    store.close();
+  });
+});
+
+describe("N95 step 8: the simulation's numbers are knobs", () => {
+  it("the swept constants are knobs with their old values, in range, and change live", () => {
+    expect(FLOOD_DAYS()).toBe(3);
+    expect(RAID_YEARLY()).toBe(0.39);
+    const all = knobList();
+    expect(all.length).toBeGreaterThan(300);
+    expect(new Set(all.map((k) => k.key)).size).toBe(all.length);
+    for (const k of all) {
+      expect(k.min <= k.def && k.def <= k.max, k.key).toBe(true);
+      if (k.int) expect(Number.isInteger(k.def), k.key).toBe(true);
+    }
+    const store = new WorldStore(":memory:");
+    bindTuning(store.tuning);
+    expect(setTuning({ key: "disaster.flood_days", value: 5, why: "wetter years" }, 4, "test").ok).toBe(true);
+    expect(FLOOD_DAYS()).toBe(5);
+    expect(tune("disaster.flood_days")).toBe(5);
+    bindTuning(null);
+    expect(FLOOD_DAYS()).toBe(3);
     store.close();
   });
 });

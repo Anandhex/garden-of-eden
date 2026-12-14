@@ -13,6 +13,7 @@ import { policyAt } from "../realm/policy.js";
 import type { Realm } from "../realm/types.js";
 import { secretsKnownBy } from "../secrets/model.js";
 import { crimes, judgeOf, temperOf } from "./sentence.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Trials (N48 decisions 2–5, 7). A crime the authorities know of is a **case** (a record of kind "case"): seen by the watch or a witness
@@ -27,7 +28,7 @@ import { crimes, judgeOf, temperOf } from "./sentence.js";
  * Guilty sends it to the sentence (game/law/sentence.ts, by the law book); not guilty clears them, and an accusation found false is
  * slander: the accuser is tried for it. A clerk's record of the parts is what the hearing says (the `hearing` words, with no model).
  */
-export const GUILTY_AT = 0.35;
+export const GUILTY_AT = knob("law.guilty_at", 0.35, [0, 1], "Trials (N48 decisions 2–5, 7). A crime the authorities know of is a **case** (a record of kind \"case\"): seen by the watch or a witness (N26J's justice day), exposed (N46), a false accusation (the menu's `accuse`). A trial weighs the...");
 
 export interface CaseData {
   crime: string;
@@ -101,7 +102,7 @@ export function verdictOf(ctx: LifeCtx, c: { id: string; crime: string; accused:
   if (c.bribe && judge) parts.push([`coin in ${judge.name}'s purse`, -2]);
   parts.push(["the edge", (unitFor(realm.seed, "trial", c.id) - 0.5) * 0.1]);
   const guilt = parts.reduce((a, [, v]) => a + v, 0);
-  return { guilty: guilt >= GUILTY_AT, dropped: false, parts, judge: judge?.id ?? null, guilt };
+  return { guilty: guilt >= GUILTY_AT(), dropped: false, parts, judge: judge?.id ?? null, guilt };
 }
 
 /** The clerk's record of a trial: the parts in plain words (the hearing's words when there's no model). */

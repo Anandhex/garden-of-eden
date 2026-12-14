@@ -129,11 +129,11 @@ export function planHour(
   // A baby's whole day is at home (game/family.ts): no festival, work or meal takes them out.
   if (schedule.every((b) => b.place === "home")) return { activity: block.activity, place: "home" };
   // A hired companion goes where the player goes, except to eat and sleep (N8.2).
-  if (state.companion && block.activity !== "sleep" && state.needs.energy > EXHAUSTED && state.needs.hunger < STARVING) {
+  if (state.companion && block.activity !== "sleep" && state.needs.energy > EXHAUSTED() && state.needs.hunger < STARVING()) {
     return { activity: "travel", place: world.player?.place ?? block.place, why: "with you" };
   }
-  if (state.needs.energy <= EXHAUSTED && block.activity !== "sleep") return { activity: "sleep", place: "home", why: "exhausted" };
-  if (state.needs.hunger >= STARVING && block.activity !== "sleep" && block.activity !== "eat") {
+  if (state.needs.energy <= EXHAUSTED() && block.activity !== "sleep") return { activity: "sleep", place: "home", why: "exhausted" };
+  if (state.needs.hunger >= STARVING() && block.activity !== "sleep" && block.activity !== "eat") {
     const eatsOut = schedule.find((b) => b.activity === "eat" && b.place !== "home");
     return { activity: "eat", place: eatsOut?.place ?? "home", why: "starving" };
   }

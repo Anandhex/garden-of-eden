@@ -215,7 +215,7 @@ describe("N8.2 companions", () => {
     payWages(members, world);
     expect(s.companion).not.toBeNull();
     const out = payWages(members, world);
-    expect(MAX_UNPAID_DAYS).toBe(2);
+    expect(MAX_UNPAID_DAYS()).toBe(2);
     expect(s.companion).toBeNull();
     expect(out.join(" ")).toMatch(/walks off/);
   });

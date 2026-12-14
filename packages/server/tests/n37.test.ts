@@ -134,9 +134,9 @@ describe("N37 step 1: relationships for everyone", () => {
     const rows = grown(w, w.start);
     const me = rows[0]!;
     const others = rows.slice(1, 60);
-    expect(others.length).toBeGreaterThan(MAX_RELS);
+    expect(others.length).toBeGreaterThan(MAX_RELS());
     others.forEach((o, i) => adjustRel(w.store, me.id, o.id, { affection: 5 + i }, 3));
-    expect(w.store.social.relCount(me.id)).toBe(MAX_RELS);
+    expect(w.store.social.relCount(me.id)).toBe(MAX_RELS());
     // The strongest feelings are the ones kept.
     expect(w.store.social.rel(me.id, others.at(-1)!.id)).not.toBeNull();
     expect(w.store.social.rel(me.id, others[0]!.id)).toBeNull();

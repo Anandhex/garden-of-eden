@@ -42,10 +42,10 @@ export const FIRE_YEARLY = knob("disaster.fire_yearly", 0.05, [0, 1], "A place's
 export const FLOOD_YEARLY = knob("disaster.flood_yearly", 0.08, [0, 1], "A low wet place's yearly chance of a flood, taken on stormy spring days.");
 export const COLLAPSE_YEARLY = knob("disaster.collapse_yearly", 0.03, [0, 1], "A mine's yearly chance of falling in, per level of mine, raised as the seam is worked out.");
 /** Wet days (rain, storm or snow) in spring and summer under this share of the half year: a drought. */
-export const DROUGHT_WET = 0.18;
+export const DROUGHT_WET = knob("disaster.drought_wet", 0.18, [0, 1], "Wet days (rain, storm or snow) in spring and summer under this share of the half year: a drought.");
 /** Each day trapped, a trapped miner's chance of dying (air, injuries); after this many days nobody is left alive down there. */
 export const TRAPPED_DEATH = knob("disaster.trapped_death", 0.12, [0, 1], "Each day trapped, a trapped miner's chance of dying.");
-export const TRAPPED_DAYS = 6;
+export const TRAPPED_DAYS = knob("disaster.trapped_days", 6, [0, 24], "TRAPPED_DAYS in game/disaster/day.ts", { int: true });
 
 const DENSE: Record<string, number> = { hamlet: 0.4, village: 0.7, town: 1.1, city: 1.4, capital: 1.5 };
 
@@ -161,7 +161,7 @@ function judgeDrought(realm: Realm, st: DisasterState, s: Settlement, day: numbe
   const half = Math.round(config.daysPerYear / 2);
   let w = 0;
   for (let d = day - half; d < day; d++) if (wet(weatherAtSite(realm, s.id, d))) w++;
-  if (w / half >= DROUGHT_WET) return false;
+  if (w / half >= DROUGHT_WET()) return false;
   st.droughts[s.id] = year;
   st.list.push({ id: `ds${st.next++}`, kind: "drought", site: s.id, day, cause: `${w} wet days in the spring and summer`, dead: 0, ended: day + Math.round(config.daysPerYear / 4) });
   tally(realm, "droughts");
@@ -184,7 +184,7 @@ export function flood(realm: Realm, st: DisasterState, s: Settlement, day: numbe
   const lost = Math.min(s.food, 6 + Math.round(unitFor(realm.seed, "flood-food", s.id, day) * 8));
   s.food -= lost;
   const dead = Math.floor(s.population * 0.004 * unitFor(realm.seed, "flood-dead", s.id, day));
-  const d: Disaster = { id: `ds${st.next++}`, kind: "flood", site: s.id, day, cause: s.terrain === "coast" ? "a storm tide" : "the spring melt and the storms", food: lost, dead, ended: day + FLOOD_DAYS };
+  const d: Disaster = { id: `ds${st.next++}`, kind: "flood", site: s.id, day, cause: s.terrain === "coast" ? "a storm tide" : "the spring melt and the storms", food: lost, dead, ended: day + FLOOD_DAYS() };
   const roads = floodRoadsOf(realm, s);
   if (roads.length > 0) d.roads = roads;
   st.list.push(d);
@@ -192,12 +192,12 @@ export function flood(realm: Realm, st: DisasterState, s: Settlement, day: numbe
   if (roads.length > 0) tally(realm, "roads_flooded", roads.length);
   if (dead > 0) die(realm, s, dead, `flood:${day}:${s.id}`, day, opts);
   const shut = roads.map((id) => realm.settlements[roadOther(id, s.id)]?.name).filter((x): x is string => !!x);
-  realmNews(realm, day, s.id, "disaster", `Flood at ${s.name}: ${d.cause} put the low streets under water; stores are spoiled${dead > 0 ? ` and ${dead} drowned` : ""}.${shut.length > 0 ? ` The fords are under water: the road${shut.length > 1 ? "s" : ""} to ${shut.join(" and ")} ${shut.length > 1 ? "are" : "is"} closed for ${FLOOD_DAYS} days.` : ""}`, 4, [s.name, ...shut.slice(0, 3)], { why: d.cause });
+  realmNews(realm, day, s.id, "disaster", `Flood at ${s.name}: ${d.cause} put the low streets under water; stores are spoiled${dead > 0 ? ` and ${dead} drowned` : ""}.${shut.length > 0 ? ` The fords are under water: the road${shut.length > 1 ? "s" : ""} to ${shut.join(" and ")} ${shut.length > 1 ? "are" : "is"} closed for ${FLOOD_DAYS()} days.` : ""}`, 4, [s.name, ...shut.slice(0, 3)], { why: d.cause });
   if (dead > 0 || lost >= 10) aftermath(realm, s, d, day);
 }
 
 /** Days a flood lasts (the low streets under water, the fords impassable). */
-export const FLOOD_DAYS = 3;
+export const FLOOD_DAYS = knob("disaster.flood_days", 3, [0, 12], "Days a flood lasts (the low streets under water, the fords impassable).", { int: true });
 
 /** The roads out of a place that a flood closes: those that cross a river at a ford or by a ferry (a bridge stands). */
 export function floodRoadsOf(realm: Realm, s: Settlement): string[] {
@@ -266,7 +266,7 @@ function trappedDay(realm: Realm, d: Disaster, day: number, opts: DisasterDayOpt
   if (day <= d.day) return;
   const s = realm.settlements[d.site];
   const u = (k: string, i = 0) => unitFor(realm.seed, "trapped-day", d.id, k, day, i);
-  const late = day - d.day >= TRAPPED_DAYS;
+  const late = day - d.day >= TRAPPED_DAYS();
   if (d.trapped) {
     const still = d.trapped.filter((id) => !d.rescued!.includes(id) && !d.lost!.includes(id));
     still.forEach((id, i) => {

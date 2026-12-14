@@ -1,6 +1,7 @@
 import { note } from "./journal.js";
 import { playerLearns } from "./playerKnowledge.js";
 import type { NpcPersona, NpcState, PlayerState } from "../npc/types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Rumours about NPCs (N7.1): what folk say about someone before you meet them,
@@ -47,9 +48,9 @@ export interface HeardRumour {
 }
 
 /** Accuracy lost each time a rumour is passed on. */
-export const RETELL_LOSS = 0.2;
+export const RETELL_LOSS = knob("rumours.retell_loss", 0.2, [0, 1], "Accuracy lost each time a rumour is passed on.");
 /** Below this accuracy a rumour is too garbled to pass on. */
-export const MIN_ACCURACY = 0.3;
+export const MIN_ACCURACY = knob("rumours.min_accuracy", 0.3, [0, 1], "Below this accuracy a rumour is too garbled to pass on.");
 
 export const rumourKey = (about: string, fact: string) => `${about}.${fact}`;
 
@@ -77,8 +78,8 @@ export function hearRumour(state: NpcState, rumour: Omit<HeardRumour, "toldPlaye
 
 /** A rumour as the teller passes it on: less reliable, or null if it's too garbled to bother with. */
 export function retold(r: HeardRumour, teller: string, day: number): Omit<HeardRumour, "toldPlayer"> | null {
-  const accuracy = Math.round((r.accuracy - RETELL_LOSS) * 100) / 100;
-  if (accuracy < MIN_ACCURACY) return null;
+  const accuracy = Math.round((r.accuracy - RETELL_LOSS()) * 100) / 100;
+  if (accuracy < MIN_ACCURACY()) return null;
   return { about: r.about, fact: r.fact, text: r.text, truth: r.truth, accuracy, heardFrom: teller, day };
 }
 
@@ -96,7 +97,7 @@ const nameWords = (name: string) => name.toLowerCase().split(/\s+/).filter((w) =
  */
 export function rumourToShare(state: NpcState, line: string, names: Record<string, string>, askedForGossip: boolean): HeardRumour | null {
   const candidates = Object.values(state.rumours)
-    .filter((r) => r.about !== "player" && r.accuracy >= MIN_ACCURACY)
+    .filter((r) => r.about !== "player" && r.accuracy >= MIN_ACCURACY())
     .filter((r) => askedForGossip || mentions(line, nameWords(names[r.about] ?? r.about)))
     .sort((a, b) => Number(a.toldPlayer ?? false) - Number(b.toldPlayer ?? false) || b.accuracy - a.accuracy);
   return candidates[0] ?? null;
@@ -144,7 +145,7 @@ export function confrontRumour(persona: NpcPersona, line: string, player: Player
 
 /** A rumour about the player that this NPC believes: a line for their situation, or null. */
 export function describePlayerRumours(state: NpcState): string | null {
-  const about = Object.values(state.rumours).filter((r) => r.about === "player" && r.accuracy >= MIN_ACCURACY);
+  const about = Object.values(state.rumours).filter((r) => r.about === "player" && r.accuracy >= MIN_ACCURACY());
   if (about.length === 0) return null;
   const best = about.sort((a, b) => b.accuracy - a.accuracy)[0]!;
   return `You've heard${best.heardFrom ? ` from ${best.heardFrom}` : ""} that ${best.text}.`;

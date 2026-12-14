@@ -3,6 +3,7 @@ import type { Realm } from "../realm/types.js";
 import { seasonDays } from "../weather.js";
 import { bodiesOf, sitting } from "./council.js";
 import { peekRuleState, ruleOf } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N75's bounds, on the realm as it stands (`npm run sim:years` runs them through the society bounds): each names what it keeps the sim from.
@@ -17,7 +18,7 @@ export interface RuleBound {
 }
 
 /** The days a vote may be late (a week). */
-export const VOTE_SLACK = 7;
+export const VOTE_SLACK = knob("rule.vote_slack", 7, [0, 28], "The days a vote may be late (a week).", { int: true });
 
 /** Each day: how long a standing kingdom's capital has been outside it, and how long it has had no head (the longest of each is kept). */
 export function watchDay(realm: Realm, day: number): void {
@@ -61,8 +62,8 @@ export function checkRuleBounds(realm: Realm): RuleBound[] {
   const lengths = rs.reigns.map((r) => ((r.to ?? day) - r.from) / year);
   const m = median(lengths);
   out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 3 && m <= 40), detail: `${rs.reigns.length} reigns, median ${m.toFixed(1)} years${years < 10 ? " (not judged under ten years)" : ""}` });
-  const late = rs.votes.filter((v) => Math.abs(v.held - v.due) > VOTE_SLACK);
-  const overdue = bodiesOf(realm).filter((b) => b.h.nextVote !== undefined && day - b.h.nextVote > VOTE_SLACK);
+  const late = rs.votes.filter((v) => Math.abs(v.held - v.due) > VOTE_SLACK());
+  const overdue = bodiesOf(realm).filter((b) => b.h.nextVote !== undefined && day - b.h.nextVote > VOTE_SLACK());
   out.push({ name: "elections-held", phase: "N75", ok: late.length === 0 && overdue.length === 0, detail: `${rs.votes.length} votes held, ${late.length} more than a week off the day, ${overdue.length} overdue now` });
   const taken = realm.stats.thrones_taken ?? 0;
   const perDecade = ks.length > 0 ? taken / ks.length / (years / 10) : 0;

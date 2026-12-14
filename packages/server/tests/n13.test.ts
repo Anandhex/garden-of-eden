@@ -367,7 +367,7 @@ describe("N13.6 beasts and dungeons", () => {
     const player = town.world.player;
     player.site = site;
     expect(playerDelve(r, player, "", 1, always(0.01)).ok).toBe(false);
-    player.money = GUILD_FEE + 10;
+    player.money = GUILD_FEE() + 10;
     expect(joinGuild(r, player).ok).toBe(true);
     expect(player.money).toBe(10);
     expect(dungeonsInReach(r, site).map((d) => d.id)).toContain(dungeon.id);
@@ -436,7 +436,7 @@ describe("N13.7 rising from the crowd", () => {
     villager.life.tier = "E";
     nameRisers(realm, town.templates, town.creaturesHere(), town.world.day, seededRng(1), site);
     const f = realm.figures[villager.figure!]!;
-    expect(f.renown).toBeGreaterThanOrEqual(TALKER_RENOWN);
+    expect(f.renown).toBeGreaterThanOrEqual(TALKER_RENOWN());
     const ready = readyToTalk(realm, town.creaturesHere(), site);
     expect(ready.map((x) => x.id)).toContain(f.id);
     const persona = personaFor(f, loadTemplates(), town.world.day, seededRng(2), town.ids);

@@ -20,7 +20,7 @@ export function marketTrips(ctx: TripCtx): void {
     const dest = pick1?.[0];
     // They set out so as to get there on its market day.
     const walk = pick1 ? Math.ceil(pick1[1] / (DAY_TILES * 0.85)) : 0;
-    if (!dest || (day + walk + marketOffsetOf(dest)) % MARKET_EVERY !== 0) continue;
+    if (!dest || (day + walk + marketOffsetOf(dest)) % MARKET_EVERY() !== 0) continue;
     const rng = tripRng(ctx, s.id, "market");
     const sellers = athome(ctx, s.id).filter((r) => SELLERS.has(r.job));
     if (sellers.length === 0) continue;

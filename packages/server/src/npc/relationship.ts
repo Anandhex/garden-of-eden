@@ -4,6 +4,7 @@ import { rankForLevel } from "../game/levels.js";
 import { formatMoney } from "../game/money.js";
 import type { Traits } from "./traits.js";
 import type { NpcPersona, NpcState, PlayerState } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Relationships (N5, N5.6): four axes instead of one, each used by different rules.
@@ -42,7 +43,7 @@ export function respectOf(state: Pick<NpcState, "respect" | "life">, player: Pic
 }
 
 /** Fear needed before a won intimidation gets a discount. */
-export const FEAR_FOR_DISCOUNT = 20;
+export const FEAR_FOR_DISCOUNT = knob("npc.fear_for_discount", 20, [0, 80], "Fear needed before a won intimidation gets a discount.", { int: true });
 
 /** Fear a won intimidation adds: 40 for the most cowardly, 10 for the bravest. */
 export function intimidationFear(t: Pick<Traits, "bravery">): number {
@@ -64,7 +65,7 @@ export function questRespect(tier: Tier): number {
 }
 
 /** Each night fear fades by this much. */
-export const FEAR_FADE_PER_DAY = 5;
+export const FEAR_FADE_PER_DAY = knob("npc.fear_fade_per_day", 5, [0, 20], "Each night fear fades by this much.", { int: true });
 
 // ---- Grudges ----
 
@@ -124,7 +125,7 @@ export function friendDiscount(state: Pick<NpcState, "affection" | "relationship
 /** Affection each kind of shared moment adds. */
 export const AFFECTION = { talk: 1, gift: 2, lovedGift: 8, quest: 5, insult: -5, betrayal: -15, attack: -30 } as const;
 /** Talking adds affection at most this many times a day (time spent together). */
-export const TALK_AFFECTION_PER_DAY = 3;
+export const TALK_AFFECTION_PER_DAY = knob("npc.talk_affection_per_day", 3, [0, 12], "Talking adds affection at most this many times a day (time spent together).", { int: true });
 
 export const ROMANCE_STAGES = ["none", "interested", "courting", "partners"] as const;
 

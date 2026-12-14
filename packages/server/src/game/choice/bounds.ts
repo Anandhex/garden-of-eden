@@ -49,7 +49,7 @@ export function checkChoiceBounds(sample: ChoiceSample): Bound[] {
       }
     }
   }
-  out.push({ name: "no-loops", ok: longest <= MAX_RUN, detail: `longest run of one non-habit action: ${longest}${loopy ? ` by ${loopy}` : ""} (cap ${MAX_RUN})` });
+  out.push({ name: "no-loops", ok: longest <= MAX_RUN(), detail: `longest run of one non-habit action: ${longest}${loopy ? ` by ${loopy}` : ""} (cap ${MAX_RUN()})` });
 
   const workHours = sample.logs.filter((l) => l.options.some((o) => o.parts.some(([label]) => label.startsWith("habit: work"))));
   const worked = workHours.filter((l) => picked(l).action === "work").length;
@@ -61,7 +61,7 @@ export function checkChoiceBounds(sample: ChoiceSample): Bound[] {
     const key = `${v.site}|${Math.floor(v.day / season)}`;
     perPlaceSeason.set(key, (perPlaceSeason.get(key) ?? 0) + 1);
   }
-  const cap = Math.max(1, Math.floor(0.1 * MAX_FIGHTS_PER_PLACE_PER_DAY * season));
+  const cap = Math.max(1, Math.floor(0.1 * MAX_FIGHTS_PER_PLACE_PER_DAY() * season));
   const worst = Math.max(0, ...perPlaceSeason.values());
   out.push({ name: "violence-rare", ok: config.choice.violence ? worst <= cap : sample.violent.length === 0, detail: `${sample.violent.length} violent deeds; most in one place in a season: ${worst} (cap ${config.choice.violence ? cap : 0})` });
 

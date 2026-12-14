@@ -260,8 +260,8 @@ describe("haggling", () => {
 
   it("each failure makes the next harder, and she stops after three", () => {
     const c = ctx({}, rolls(face(5, 20)));
-    for (let i = 0; i < MAX_FAILED_HAGGLES; i++) expect(haggle("Please?", c).success).toBe(false);
-    expect(c.state.failedHaggles).toBe(MAX_FAILED_HAGGLES);
+    for (let i = 0; i < MAX_FAILED_HAGGLES(); i++) expect(haggle("Please?", c).success).toBe(false);
+    expect(c.state.failedHaggles).toBe(MAX_FAILED_HAGGLES());
     expect(c.state.mood).toBe("annoyed");
     expect(haggle("Pretty please?", c).ok).toBe(false);
   });

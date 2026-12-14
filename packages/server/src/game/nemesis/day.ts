@@ -48,11 +48,11 @@ export function chooseNemesis(h: NemesisHost, day: number): Nemesis | null {
   if (!realm || !store) return null;
   const s = nemesesOf(realm);
   const live = s.list.filter(alive);
-  if (live.length >= MAX_NEMESES) return null;
+  if (live.length >= MAX_NEMESES()) return null;
   const ranked = Object.keys(s.meetings)
     .filter((who) => !s.list.some((n) => n.who === who))
     .map((who) => ({ f: realm.figures[who], grudge: hateOn(store, who, "player", day) }))
-    .filter((x): x is { f: Figure; grudge: number } => !!x.f?.alive && x.grudge >= LEAST_GRUDGE)
+    .filter((x): x is { f: Figure; grudge: number } => !!x.f?.alive && x.grudge >= LEAST_GRUDGE())
     .map((x) => ({ ...x, score: candidateScore(x.f, x.grudge) }))
     .sort((a, b) => b.score - a.score || a.f.id.localeCompare(b.f.id));
   const top = ranked[0];

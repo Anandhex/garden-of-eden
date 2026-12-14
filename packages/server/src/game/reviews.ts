@@ -19,6 +19,7 @@ import { cycleDue } from "./people/outlook.js";
 import { townHits } from "./people/outlook.js";
 import type { SiteStep } from "./people/step.js";
 import type { SavedWorld } from "./save.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Lives that change, for the people who talk (N25b steps 3, 5 and 6). Everyone who talks is reviewed every few days and the
@@ -38,7 +39,7 @@ import type { SavedWorld } from "./save.js";
 /** The queue is "quiet" (the model has room for reviews of people away) below this estimated wait, ms. */
 export const QUIET_WAIT_MS = 30_000;
 /** Most reviews of people away from the player in one day. */
-export const AWAY_PER_DAY = 6;
+export const AWAY_PER_DAY = knob("reviews.away_per_day", 6, [0, 24], "Most reviews of people away from the player in one day.", { int: true });
 
 export interface Agentish {
   state: NpcState;
@@ -101,7 +102,7 @@ export class LifeReviews {
     this.queue(due);
     if (this.h.background.estimatedWait() < QUIET_WAIT_MS) {
       if (this.awayToday.day !== day) this.awayToday = { day, n: 0 };
-      const room = Math.max(0, AWAY_PER_DAY - this.awayToday.n);
+      const room = Math.max(0, AWAY_PER_DAY() - this.awayToday.n);
       this.awayToday.n += Math.min(room, away.length);
       this.queue(away.slice(0, room));
     }
@@ -175,7 +176,7 @@ export class LifeReviews {
         for (const p of fig.parents ?? []) family.add(p);
         for (const kid of figures) if (kid.parents?.includes(fig.id)) family.add(kid.id);
       }
-      for (const [other, r] of Object.entries(this.h.agents[id]?.state.npcRelations ?? {})) if (r.affection >= FRIEND_AFFECTION && r.trust >= 0) friends.add(other);
+      for (const [other, r] of Object.entries(this.h.agents[id]?.state.npcRelations ?? {})) if (r.affection >= FRIEND_AFFECTION() && r.trust >= 0) friends.add(other);
       if (row?.master_id) friends.add(row.master_id);
       of.set(id, { ids, site: t.site, kingdom: world.realm?.settlements[t.site]?.kingdom ?? null, family, friends });
       for (const r of [...ids, ...family, ...friends]) {

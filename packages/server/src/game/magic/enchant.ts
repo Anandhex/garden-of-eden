@@ -3,6 +3,7 @@ import { notableIdOf } from "../items.js";
 import { historyOf, makeNotable, keyOf, becomeNotable, HISTORY_KEPT } from "../items/notable.js";
 import type { Realm } from "../realm/types.js";
 import { magicOf, peekMagic, schoolById } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Enchanted items (N51 "magical things", N43): an item a mage has worked a school into. Every enchanted item is notable (N43 decision 3):
@@ -30,8 +31,8 @@ export interface Enchantment {
 }
 
 /** Power an enchantment adds a rank; the most one bearer gains. */
-export const ENCHANT_POWER = 2;
-export const ENCHANT_CAP = 6;
+export const ENCHANT_POWER = knob("magic.enchant_power", 2, [0, 8], "Power an enchantment adds a rank; the most one bearer gains.", { int: true });
+export const ENCHANT_CAP = knob("magic.enchant_cap", 6, [0, 24], "ENCHANT_CAP in game/magic/enchant.ts", { int: true });
 
 export function kindForSchool(school: string): EnchantKind | null {
   if (["fire", "air", "earth", "water", "elemental", "draconic"].includes(school)) return "keen";
@@ -65,7 +66,7 @@ export function enchantItem(
   const power = Math.max(1, Math.min(3, Math.round(o.power)));
   const h = historyOf(row);
   h.push({ day: o.day, kind: "enchanted", who: o.by, name: o.byName, what: `${ENCHANT_WORDS[kind]} with ${schoolById(o.school)?.words ?? o.school} (${power})`, ...(o.site ? { site: o.site } : {}) });
-  store.notables.put({ ...row, fame: Math.min(100, row.fame + 6 + 4 * power), history: JSON.stringify(h.length > HISTORY_KEPT + 4 ? [h[0]!, ...h.slice(-HISTORY_KEPT)] : h) });
+  store.notables.put({ ...row, fame: Math.min(100, row.fame + 6 + 4 * power), history: JSON.stringify(h.length > HISTORY_KEPT() + 4 ? [h[0]!, ...h.slice(-HISTORY_KEPT())] : h) });
   enchantedOf(realm)[id] = { kind, school: o.school, power, by: o.by, byName: o.byName, day: o.day, ...(o.site ? { site: o.site } : {}) };
   return k;
 }
@@ -85,9 +86,9 @@ export function enchantPower(realm: Realm | null | undefined, keys: Iterable<str
   for (const k of keys) {
     const id = k ? notableIdOf(k) : undefined;
     const e = id ? all[id] : undefined;
-    if (e) n += ENCHANT_POWER * e.power;
+    if (e) n += ENCHANT_POWER() * e.power;
   }
-  return Math.min(ENCHANT_CAP, n);
+  return Math.min(ENCHANT_CAP(), n);
 }
 
 /** Does a figure carry something enchanted (for the battle-mage bonus)? */

@@ -40,7 +40,7 @@ function heldOut(realm: Realm, want: (k: Kingdom) => boolean, how: Birth): { s: 
   s.buildings.walls = Math.max(1, s.buildings.walls ?? 0);
   realm.figures[s.leader!]!.renown = Math.max(realm.figures[s.leader!]!.renown, NEEDS.renown + 10);
   // The first day of the weekly check after it has held out.
-  let day = 10 + HELD_OUT;
+  let day = 10 + HELD_OUT();
   while (day % 7 !== 0) day++;
   return { s, old, day };
 }
@@ -50,7 +50,7 @@ describe("N64 step 1: the trigger and the cap", () => {
     const realm = generateRealm(1, 1);
     const { s, day } = heldOut(realm, () => true, "breakaway");
     // Not before it has held out.
-    expect(candidates(realm, 10 + HELD_OUT - 1).map((x) => x.id)).not.toContain(s.id);
+    expect(candidates(realm, 10 + HELD_OUT() - 1).map((x) => x.id)).not.toContain(s.id);
     expect(candidates(realm, day).map((x) => x.id)).toContain(s.id);
     const before = standing(realm);
     config.maxKingdoms = before;

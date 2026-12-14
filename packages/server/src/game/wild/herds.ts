@@ -8,6 +8,7 @@ import { neighbours, type Cell } from "./cells.js";
 import { fitOf } from "./fit.js";
 import { kindsList, type WildKind } from "./roster.js";
 import { nextId, note, type Herd, type Water, type WildEvent, type WildState } from "./state.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Herds and waters (N79 decisions 2 and 9). N60 keeps each region's stocks as numbers and steps them by its tuned equations;
@@ -23,13 +24,13 @@ import { nextId, note, type Herd, type Water, type WildEvent, type WildState } f
  */
 export const HERD_GROUPS = ["deer", "small_game", "boar", "foxes"] as const satisfies readonly Group[];
 /** A wild cell carries this share of what a place's land of its terrain does (a cell is about two fifths of a catchment). */
-export const WILD_CELL_CAP = 0.6;
+export const WILD_CELL_CAP = knob("wild.wild_cell_cap", 0.6, [0, 1], "A wild cell carries this share of what a place's land of its terrain does (a cell is about two fifths of a catchment).");
 /** Herds of a kind in one cell, at most, when they are first counted. */
-const HERDS_PER_CELL = 2;
+const HERDS_PER_CELL = knob("wild.herds_per_cell", 2, [0, 8], "Herds of a kind in one cell, at most, when they are first counted.", { int: true });
 /** How much of the water's fish each kind of water holds. */
 const WATER_WEIGHT: Record<Water["kind"], number> = { river: 1.5, stream: 0.6, lake: 1.2, marsh: 0.8, coast: 3 };
 /** Owed takes kept at most this many head (older ones fade into the herds' ordinary losses). */
-const OWED_MAX = 3;
+const OWED_MAX = knob("wild.owed_max", 3, [0, 12], "Owed takes kept at most this many head (older ones fade into the herds' ordinary losses).", { int: true });
 
 const regionOf = (realm: Realm, id: string): Region | undefined => {
   const eco = peekEcology(realm);
@@ -112,7 +113,7 @@ export function ensureWildRegions(realm: Realm, st: WildState): void {
   const wild = (eco.wild ??= {});
   for (const c of Object.values(st.cells)) {
     if (!c.region.startsWith("wild:") || wild[c.region]) continue;
-    const r = newWildRegion(realm, c.cx, c.cy, c.terrain, WILD_CELL_CAP);
+    const r = newWildRegion(realm, c.cx, c.cy, c.terrain, WILD_CELL_CAP());
     // Land no one hunts has settled near the model's balance (prey near half the land's capacity, predators near their carrying
     // number), so its first years don't swing from a glut of deer to a crash.
     for (const g of ["deer", "boar", "small_game"] as const) r.stock[g] = Math.round(r.cap[g] * (0.45 + 0.15 * unitFor(realm.seed, "wild-start", c.region, g)) * 10) / 10;
@@ -136,7 +137,7 @@ export function makeHerds(realm: Realm, st: WildState, day: number): void {
       slots.forEach((s, i) => {
         const a = shares[i]!;
         if (a <= 0) return;
-        const nh = Math.max(1, Math.min(HERDS_PER_CELL, Math.round(a / s.k.size[1])));
+        const nh = Math.max(1, Math.min(HERDS_PER_CELL(), Math.round(a / s.k.size[1])));
         const each = shareOut(a, Array.from({ length: nh }, () => 1));
         for (const n of each) if (n > 0) addHerd(st, { id: nextId(st, "h"), kind: s.k.id, cell: s.c.id, n }, g, region);
       });
@@ -222,7 +223,7 @@ function owe(st: WildState, region: string, notes: readonly TakeNote[]): void {
     const o = ((st.owed[region] ??= {})[t.g] ??= {});
     const key = `${t.why}|${t.by ?? ""}`;
     // Wood and herbs are taken by the load every day: their stands and patches keep a bigger tally (wild/plants.ts).
-    o[key] = Math.min(t.g === "timber" || t.g === "herbs" ? OWED_MAX * 100 : OWED_MAX, Math.round(((o[key] ?? 0) + t.n) * 1000) / 1000);
+    o[key] = Math.min(t.g === "timber" || t.g === "herbs" ? OWED_MAX() * 100 : OWED_MAX(), Math.round(((o[key] ?? 0) + t.n) * 1000) / 1000);
   }
 }
 
@@ -277,7 +278,7 @@ export function clearNotes(realm: Realm, st: WildState): void {
  * week (by a hash of its id), so its herds, stands and bands catch up with its stocks then; a place's land, and wild land someone took
  * from, is stepped every day.
  */
-export const WILD_EVERY = 7;
+export const WILD_EVERY = knob("wild.wild_every", 7, [0, 28], "The far wild is counted a week at a time (N79 decision 22): a wild region nobody took from today is stepped on its own day of the week (by a hash of its id), so its herds, stands and bands catch up with its stocks then; a place's land,...", { int: true });
 const offsets = new Map<string, number>();
 export function dueToday(region: string, day: number, busy: boolean): boolean {
   if (busy || !region.startsWith("wild:")) return true;
@@ -287,7 +288,7 @@ export function dueToday(region: string, day: number, busy: boolean): boolean {
     for (let i = 0; i < region.length; i++) o = (o * 31 + region.charCodeAt(i)) % 9973;
     offsets.set(region, o);
   }
-  return (o + day) % WILD_EVERY === 0;
+  return (o + day) % WILD_EVERY() === 0;
 }
 
 /** One day: every region's herds and waters counted to its stocks, with every loss given its cause. */

@@ -15,6 +15,7 @@ import { grantCharter, stepFranchise } from "./order.js";
 import { pressureOf } from "./pressure.js";
 import { formLine } from "./order.js";
 import { franchiseWords } from "./words.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The player's part in how the realm is ruled (N77 step 4, decision 5). Each is an op of the `society` action (society/player.ts) and a
@@ -29,9 +30,9 @@ import { franchiseWords } from "./words.js";
  * - **a coup, for a post-holder:** a captain of the crown's army whom a plot sounds out may join it or refuse and put it down;
  * - the player's own crown **in its court panel**: its form, and a charter or a widening or narrowing of the franchise by decree.
  */
-export const PETITION_BASE = 6;
-export const BACK_PER = 20;
-export const FUND_MIN = 50;
+export const PETITION_BASE = knob("rule.petition_base", 6, [0, 24], "The player's part in how the realm is ruled (N77 step 4, decision 5). Each is an op of the `society` action (society/player.ts) and a function here, taking the realm and the player's state: - **petition** for a charter: a crown without...", { int: true });
+export const BACK_PER = knob("rule.back_per", 20, [0, 80], "BACK_PER in game/rule/player.ts", { int: true });
+export const FUND_MIN = knob("rule.fund_min", 50, [0, 200], "FUND_MIN in game/rule/player.ts", { int: true });
 const NEED = { nobles: 5, guilds: 3, freeholders: 2, all_free: 2 } as const;
 
 /** The player's standing as a voter by their name and company: a noble's at renown 50, a burgher's at 10 or in a guild, else a free person's. */
@@ -57,7 +58,7 @@ export function petitionCharter(realm: Realm, p: PlayerState, site: string, day:
   if (refused !== undefined && day - refused < 2 * seasonDays()) return { ok: false, lines: [`The crown refused a charter not long ago; nobody will sign again yet.`] };
   const list = (rs.petitions ??= {})[k.id] ?? (rs.petitions[k.id] = []);
   if (list.some((x) => x.who === "player" && day - x.day < seasonDays())) return { ok: false, lines: ["You've put your name to one this season already."] };
-  const weight = PETITION_BASE + Math.min(14, Math.floor((p.renown ?? 0) / 6)) + (p.society?.guild ? 4 : 0);
+  const weight = PETITION_BASE() + Math.min(14, Math.floor((p.renown ?? 0) / 6)) + (p.society?.guild ? 4 : 0);
   list.push({ who: "player", day, weight });
   if (list.length > 12) list.splice(0, list.length - 12);
   tally(realm, "player_petitions");
@@ -159,11 +160,11 @@ export function backClaimant(realm: Realm, p: PlayerState, site: string, who: st
   const c = claimsOn(realm, k.id).find((x) => x.who === who || realm.figures[x.who]?.name.toLowerCase() === who.toLowerCase());
   const f = c ? realm.figures[c.who] : undefined;
   if (!c || !f) return { ok: false, lines: [`Nobody with a claim on the throne of ${k.name} by that name.`] };
-  const pay = Math.max(BACK_PER, Math.floor(amount));
+  const pay = Math.max(BACK_PER(), Math.floor(amount));
   if (p.money < pay) return { ok: false, lines: [`You haven't ${pay} copper to put behind ${f.name}.`] };
   const moved = transfer(realm, "player", `p:${f.id}`, pay, `the player backed ${f.name}'s claim`, p, day);
   if (moved <= 0) return { ok: false, lines: ["The coin would not go."] };
-  const gain = Math.min(15, Math.floor(moved / BACK_PER));
+  const gain = Math.min(15, Math.floor(moved / BACK_PER()));
   addClaim(realm, f, k, c.strength + gain, day, c.why);
   tally(realm, "player_backed_claims");
   return { ok: true, lines: [`You put ${moved} copper behind ${f.name}'s claim on the throne of ${k.name}: it stands at ${Math.min(100, c.strength + gain)} now. Those who dislike the crown will hear whose coin it was.`] };
@@ -173,7 +174,7 @@ export function backClaimant(realm: Realm, p: PlayerState, site: string, who: st
 export function fundRevolution(realm: Realm, store: WorldStore, p: PlayerState, band: Rec<BandData>, amount: number, day: number): { ok: boolean; lines: string[] } {
   if (band.ended !== null || !band.site) return { ok: false, lines: ["That band is no more."] };
   const pay = Math.floor(amount);
-  if (pay < FUND_MIN) return { ok: false, lines: [`It would take at least ${FUND_MIN} copper to arm anyone.`] };
+  if (pay < FUND_MIN()) return { ok: false, lines: [`It would take at least ${FUND_MIN()} copper to arm anyone.`] };
   if (p.money < pay) return { ok: false, lines: [`You haven't ${pay} copper.`] };
   const moved = transfer(realm, "player", `s:${band.site}`, pay, `the player armed the band at ${band.site}`, p, day);
   if (moved <= 0) return { ok: false, lines: ["The coin would not go."] };

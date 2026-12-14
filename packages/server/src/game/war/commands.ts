@@ -7,6 +7,7 @@ import { traitsOfRow } from "../people/traits.js";
 import type { LifeCtx } from "../people/step.js";
 import type { Army, SoldierData } from "./armies.js";
 import type { Camp } from "./campaign.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N55 officers' commands. An army's named officers (its serving sergeants, lieutenants and captains, as many as three, the highest first) are
@@ -34,9 +35,9 @@ export interface Order {
   why: string;
 }
 /** Orders an army has been given, newest last, kept short. */
-export const ORDER_LOG = 8;
+export const ORDER_LOG = knob("war.order_log", 8, [0, 32], "Orders an army has been given, newest last, kept short.", { int: true });
 /** How many times an army may be ordered back before its officers hold the field. */
-export const RETREATS_MAX = 2;
+export const RETREATS_MAX = knob("war.retreats_max", 2, [0, 8], "How many times an army may be ordered back before its officers hold the field.", { int: true });
 const WORDS: Record<OrderKind, string> = { march: "march on", press: "press on", hold: "hold", forage: "forage", retreat: "fall back" };
 export const orderWords = (k: OrderKind) => WORDS[k];
 
@@ -89,7 +90,7 @@ export function commandDay(realm: Realm, a: Army, c: Camp, day: number, name: st
   const sick = (c.sick ?? 0) >= 0.2;
   let kind: OrderKind;
   let why: string;
-  if (beaten && cmdr.bravery < 0.5 && (c.retreats ?? 0) < RETREATS_MAX && !c.siege) {
+  if (beaten && cmdr.bravery < 0.5 && (c.retreats ?? 0) < RETREATS_MAX() && !c.siege) {
     kind = "retreat";
     why = `the men are beaten and ${cmdr.name} will not throw them away`;
   } else if (hungry && (cmdr.greed > 0.35 || roll < 0.6)) {
@@ -110,7 +111,7 @@ export function commandDay(realm: Realm, a: Army, c: Camp, day: number, name: st
   c.order = o;
   if (kind === "retreat") c.retreats = (c.retreats ?? 0) + 1;
   (c.orders ??= []).push(o);
-  if (c.orders.length > ORDER_LOG) c.orders.splice(0, c.orders.length - ORDER_LOG);
+  if (c.orders.length > ORDER_LOG()) c.orders.splice(0, c.orders.length - ORDER_LOG());
   if (changed) realmNews(realm, day, c.target, "war", `${cmdr.rank[0]!.toUpperCase()}${cmdr.rank.slice(1)} ${cmdr.name} orders the army of ${name} to ${WORDS[kind]}.`, 4, [cmdr.name], { why });
   return o;
 }

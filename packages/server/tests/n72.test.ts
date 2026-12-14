@@ -39,7 +39,7 @@ describe("N72: budgets grow with the people", () => {
       const done = directorDay(r, d, seededRng(d));
       all += done.length;
       expect(done.length).toBeLessThanOrEqual(Math.max(3, budget) + Object.keys(r.kingdoms).length + 1);
-      expect(done.filter((p) => HEAVY.has(p.kind)).length).toBeLessThanOrEqual(HEAVY_PER_DAY);
+      expect(done.filter((p) => HEAVY.has(p.kind)).length).toBeLessThanOrEqual(HEAVY_PER_DAY());
       expect(done.filter((p) => p.kind === "found_gang" || p.kind === "found_rebels").filter((p) => p.ok).length).toBeLessThanOrEqual(1);
       const places = done.map((p) => p.target);
       expect(new Set(places).size).toBe(places.length);
@@ -75,7 +75,7 @@ describe("N72: the adventurers' guild", () => {
     expect(c!.run()).toBe(true);
     const g = Object.values(r.factions).find((f) => f.trade === "adventurers" && f.dissolved === undefined && f.seat === seat.id)!;
     expect(g).toBeDefined();
-    expect(g.members.length).toBeGreaterThanOrEqual(1 + Math.min(3, GUILD_FOUNDERS));
+    expect(g.members.length).toBeGreaterThanOrEqual(1 + Math.min(3, GUILD_FOUNDERS()));
   });
 
   it("a guild with coin opens a hall where its trade is wanted", () => {
@@ -118,7 +118,7 @@ describe("N72 step 3: heavy pushes, muster and rivalry", () => {
         const k = r.settlements[p.target]?.kingdom ?? r.settlements[r.factions[p.target.split("~")[0]!]?.seat ?? ""]?.kingdom ?? p.target;
         byKingdom.set(k, (byKingdom.get(k) ?? 0) + 1);
       }
-      expect(done.length).toBeLessThanOrEqual(HEAVY_PER_DAY);
+      expect(done.length).toBeLessThanOrEqual(HEAVY_PER_DAY());
     }
   });
 

@@ -9,6 +9,7 @@ import { npcName } from "../../world/names.js";
 import type { SavedWorld } from "../../game/save.js";
 import type { NpcPersona, NpcState } from "../types.js";
 import type { Axes, ReviewInput } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * What a person is given for a review (N25b step 1): only what they know. Their events are the ones they witnessed or
@@ -24,9 +25,9 @@ export interface InputCtx {
 }
 
 /** The most items of each kind in one input. */
-export const MAX_NEWS = 8;
-export const MAX_PEOPLE = 6;
-export const MAX_RECALLED = 4;
+export const MAX_NEWS = knob("npc.max_news", 8, [0, 32], "The most items of each kind in one input.", { int: true });
+export const MAX_PEOPLE = knob("npc.max_people", 6, [0, 24], "MAX_PEOPLE in npc/review/inputs.ts", { int: true });
+export const MAX_RECALLED = knob("npc.max_recalled", 4, [0, 16], "MAX_RECALLED in npc/review/inputs.ts", { int: true });
 const NEWSWORTHY = new Set(["attacked", "killed", "subdued", "threatened", "theft", "theft-caught", "looted", "crime", "lied-to", "lie-found-out", "promise-broken", "promise-kept", "gift", "quest-done", "amends", "favour", "raid", "raid-repelled", "insulted", "complimented", "death", "marriage", "birth", "migration", "coming-of-age", "succession", "revenge"]);
 const HARM = new Set(["attacked", "killed", "subdued", "threatened", "theft", "theft-caught", "looted", "crime", "lied-to", "lie-found-out", "promise-broken", "raid", "insulted", "death", "revenge"]);
 const GOOD = new Set(["gift", "quest-done", "amends", "favour", "raid-repelled", "complimented", "promise-kept", "marriage", "birth"]);
@@ -78,7 +79,7 @@ export async function reviewInput(ctx: InputCtx, id: string, opts: { shock?: { r
   // ---- Memories by meaning ----
   const query = [...input.news.map((n) => n.text), opts.shock?.text ?? ""].filter(Boolean).join(". ").slice(0, 400);
   if (ctx.store && query) {
-    for (const r of await ctx.store.recall(id, query, MAX_RECALLED)) {
+    for (const r of await ctx.store.recall(id, query, MAX_RECALLED())) {
       if (input.news.some((n) => n.text === r.text) || r.text.length === 0) continue;
       input.recalled.push({ ref: `m:${r.id}`, day: r.day, text: r.text.slice(0, 200) });
     }
@@ -88,7 +89,7 @@ export async function reviewInput(ctx: InputCtx, id: string, opts: { shock?: { r
 
 /** The same without the recall: all of it a plain read, so a review by code's rules is done in one go (no waiting, nothing left half done). */
 /** N80: memories from their memory book a review is given. */
-export const BOOK_LINES = 5;
+export const BOOK_LINES = knob("npc.book_lines", 5, [0, 20], "The same without the recall: all of it a plain read, so a review by code's rules is done in one go (no waiting, nothing left half done). N80: memories from their memory book a review is given.", { int: true });
 
 export function reviewInputNow(ctx: InputCtx, id: string, opts: { shock?: { ref: string; text: string; impact: number } } = {}): ReviewInput {
   const { world } = ctx;
@@ -108,8 +109,8 @@ export function reviewInputNow(ctx: InputCtx, id: string, opts: { shock?: { ref:
   const strongest = Object.entries(state.npcRelations)
     .filter(([other]) => ctx.personas[other] && !kin.some((k) => k.id === other) && ctx.states[other]?.outcome !== "dead")
     .sort((a, b) => Math.abs(b[1].trust) + Math.abs(b[1].affection) - (Math.abs(a[1].trust) + Math.abs(a[1].affection)))
-    .map(([other, r]) => ({ id: other, tie: r.affection >= FRIEND_AFFECTION ? "friend" : r.affection <= -30 || r.trust <= -40 ? "rival" : "acquaintance" }));
-  const closeIds = [...kin, ...strongest].slice(0, MAX_PEOPLE);
+    .map(([other, r]) => ({ id: other, tie: r.affection >= FRIEND_AFFECTION() ? "friend" : r.affection <= -30 || r.trust <= -40 ? "rival" : "acquaintance" }));
+  const closeIds = [...kin, ...strongest].slice(0, MAX_PEOPLE());
 
   // ---- What they know of since last time ----
   const seen = new Set(state.review?.seen ?? []);
@@ -124,7 +125,7 @@ export function reviewInputNow(ctx: InputCtx, id: string, opts: { shock?: { ref:
   const closeSubjects = new Set(["self", ...closeIds.map((c) => `p:${c.id}`)]);
   const news = known
     .sort((a, b) => b.importance - a.importance || b.day - a.day)
-    .slice(0, MAX_NEWS)
+    .slice(0, MAX_NEWS())
     .map((e: GameEvent) => {
       const by = subjectOf(e.actor);
       const to = subjectOf(e.target);
@@ -134,7 +135,7 @@ export function reviewInputNow(ctx: InputCtx, id: string, opts: { shock?: { ref:
     });
 
   // N80: what they remember of their own life (the memory book, when they have a row): its strongest, as refs "b:<n>".
-  const recalled: ReviewInput["recalled"] = ctx.store?.book ? ctx.store.book.strongest(id, day, BOOK_LINES).map((m, n) => ({ ref: `b:${n + 1}`, text: m.text, day: m.day })) : [];
+  const recalled: ReviewInput["recalled"] = ctx.store?.book ? ctx.store.book.strongest(id, day, BOOK_LINES()).map((m, n) => ({ ref: `b:${n + 1}`, text: m.text, day: m.day })) : [];
 
   // ---- Subjects in play: who and what they have views about ----
   const subjects: Array<{ about: string; label: string }> = [];

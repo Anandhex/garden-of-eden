@@ -14,6 +14,7 @@ import { policyAt } from "../realm/policy.js";
 import type { Realm } from "../realm/types.js";
 import { playerPower } from "../realm/wilds.js";
 import { brokenDensOf, denOf, guildAt, RANKS, type DenData, type Rank } from "./guilds.js";
+import { knob } from "../../catalog/tuning.js";
 export { BROKEN_DAYS, denBrokenRecently } from "./guilds.js";
 
 /**
@@ -27,7 +28,7 @@ export { BROKEN_DAYS, denBrokenRecently } from "./guilds.js";
  */
 export const RANK_POWER: Record<Rank, number> = { footpad: 3, cutpurse: 4, fence: 4, "master thief": 7, guildmaster: 9 };
 /** What the place's head pays for a den broken (at most what the treasury holds). */
-export const DEN_BOUNTY = 60;
+export const DEN_BOUNTY = knob("thieves.den_bounty", 60, [0, 240], "What the place's head pays for a den broken (at most what the treasury holds).", { int: true });
 
 export interface DenFight {
   ok: boolean;
@@ -112,7 +113,7 @@ export function fightDen(ctx: LifeCtx, p: PlayerState, site: string, day: number
       if (g.branches.length > 0) g.seat = [...g.branches].sort()[0]!;
       else g.dissolved = day;
     }
-    const bounty = transfer(realm, `s:${site}`, "player", DEN_BOUNTY, `a bounty for breaking ${g.name}'s den`, p, day);
+    const bounty = transfer(realm, `s:${site}`, "player", DEN_BOUNTY(), `a bounty for breaking ${g.name}'s den`, p, day);
     p.standing = { ...(p.standing ?? {}), [g.id]: -100 };
     p.factions = (p.factions ?? []).filter((f) => f !== g.id);
     if (p.society?.guild && (p.society.guild as { id: string }).id === g.id) delete p.society.guild;

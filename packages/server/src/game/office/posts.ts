@@ -1,4 +1,5 @@
 import type { FactionKind, Office, Realm, RealmFaction, Settlement, SettlementKind } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Offices are data (N69 decision 1). Every place and every faction is run by people in posts: the head (the place's or faction's
@@ -49,16 +50,16 @@ export const FACTION_POSTS: Record<FactionKind, PostDef[]> = {
 /** How big a place is, for wages: the most a place's wages scale to (a capital's); a place pays by the square root of its people (treasury.ts). */
 export const WAGE_SCALE: Record<SettlementKind, number> = { hamlet: 0.5, village: 1, town: 2.5, city: 5, capital: 7 };
 /** A head's wage a tax period, before scale. */
-export const HEAD_WAGE = 30;
+export const HEAD_WAGE = knob("office.head_wage", 30, [0, 120], "A head's wage a tax period, before scale.", { int: true });
 /** Most masters a guild keeps (one per four members). */
-export const MAX_MASTERS = 4;
+export const MAX_MASTERS = knob("office.max_masters", 4, [0, 16], "Most masters a guild keeps (one per four members).", { int: true });
 
 const GUILDLIKE: ReadonlySet<FactionKind> = new Set(["guild", "association"]);
 
 /** The posts of a faction with `members` members: no more than it has members besides its head (a band of two has a lieutenant, no more). */
 export function factionPosts(kind: FactionKind, members: number): PostDef[] {
   const out = [...FACTION_POSTS[kind]];
-  if (GUILDLIKE.has(kind)) for (let k = 1; k <= Math.min(MAX_MASTERS, Math.floor(members / 4)); k++) out.push(post(`master:${k}`, "master", "master", 6, 1));
+  if (GUILDLIKE.has(kind)) for (let k = 1; k <= Math.min(MAX_MASTERS(), Math.floor(members / 4)); k++) out.push(post(`master:${k}`, "master", "master", 6, 1));
   return out.slice(0, Math.max(0, members - 1));
 }
 

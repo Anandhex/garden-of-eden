@@ -8,6 +8,7 @@ import { npcGainXp } from "../npc/state.js";
 import { grownSkills } from "../npc/growth.js";
 import { formatMoney } from "./money.js";
 import { holdsGrudge, RESPECT_FOR_TIER, respectOf } from "../npc/relationship.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Training: the player learns a skill from an NPC, one hour at a time.
@@ -24,13 +25,13 @@ import { holdsGrudge, RESPECT_FOR_TIER, respectOf } from "../npc/relationship.js
  */
 export const HOURS_PER_TIER = 4;
 export const DEFAULT_SESSION_HOURS = 2;
-export const MAX_SESSION_HOURS = 8;
+export const MAX_SESSION_HOURS = knob("training.max_session_hours", 8, [0, 32], "MAX_SESSION_HOURS in game/training.ts", { int: true });
 /** Copper per hour per tier being taught: 5 silver/h toward novice ... 2 gold 5 silver/h toward master. */
-export const FEE_PER_TIER = 50;
+export const FEE_PER_TIER = knob("training.fee_per_tier", 50, [0, 200], "Copper per hour per tier being taught: 5 silver/h toward novice ... 2 gold 5 silver/h toward master.", { int: true });
 /** Trust needed before the NPC will teach each tier (index = tier). */
 export const TRUST_FOR_TIER = [0, 0, 0, 20, 40, 60] as const;
 /** Trust gained per session: time spent together. */
-const TRUST_PER_SESSION = 2;
+const TRUST_PER_SESSION = knob("training.trust_per_session", 2, [0, 8], "Trust gained per session: time spent together.", { int: true });
 
 /** Hours of training needed to go from `level` to `level + 1`. */
 export function hoursToNextLevel(level: number): number {
@@ -68,7 +69,7 @@ export function teachCap(state: NpcState, player: WorldSnapshot["player"]): numb
 export function feePerHour(persona: NpcPersona, state: NpcState, tier: number): number {
   const trustShare = Math.max(0, Math.min(100, state.relationship)) / 100;
   const markup = 1 + effectiveGreed(persona, state) * (1 - trustShare);
-  return Math.ceil(FEE_PER_TIER * tier * markup);
+  return Math.ceil(FEE_PER_TIER() * tier * markup);
 }
 
 const label = (skill: Skill) => skill.replace("_", "-");
@@ -167,7 +168,7 @@ export function quoteTraining(
     return fail(`${persona.name} won't teach you ${TIERS[start + 1]} ${label(skill)} yet. ${why}`);
   }
 
-  hours = Math.max(1, Math.min(MAX_SESSION_HOURS, Math.floor(hours)));
+  hours = Math.max(1, Math.min(MAX_SESSION_HOURS(), Math.floor(hours)));
   let level = start;
   let progress = progress0;
   let spent = 0;
@@ -234,7 +235,7 @@ export function train(
   if (quote.endLevel > 0) player.skills[skill] = quote.endLevel;
   player.skillProgress[skill] = quote.endProgress;
   advanceTime(world, quote.hours);
-  state.relationship = Math.min(100, state.relationship + TRUST_PER_SESSION);
+  state.relationship = Math.min(100, state.relationship + TRUST_PER_SESSION());
   // Teachers learn too (but teaching is no challenge: it can't raise their rank).
   const ready = npcGainXp(persona, state, XP.teachPerHour * quote.hours);
 

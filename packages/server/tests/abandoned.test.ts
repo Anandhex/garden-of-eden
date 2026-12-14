@@ -77,7 +77,7 @@ describe("places given up", () => {
       const picked = inns(realm).filter((s) => living(store, s.id).length > 6).slice(0, 3);
       for (const w of picked) {
         const rows = living(store, w.id).sort((a, b) => a.born_day - b.born_day);
-        for (const r of rows.slice(0, rows.length - (WAY_HOLDS - 1))) store.people.update(r.id, { death: JSON.stringify({ cause: "fever", day: 1, site: w.id }) });
+        for (const r of rows.slice(0, rows.length - (WAY_HOLDS() - 1))) store.people.update(r.id, { death: JSON.stringify({ cause: "fever", day: 1, site: w.id }) });
         w.population = store.people.livingCount(w.id);
       }
       advanceWorld(realm, store, 14, { live });
@@ -109,7 +109,7 @@ describe("places given up", () => {
     const hamlet = Object.values(realm.settlements).find((s) => s.kind === "hamlet" && !s.way && s.liege && realm.settlements[s.liege]!.roads.includes(s.id))!;
     const liege = realm.settlements[hamlet.liege!]!;
     realm.wars = [];
-    liege.treasury = RESETTLE_COST * 10;
+    liege.treasury = RESETTLE_COST() * 10;
     liege.prosperity = 60;
     liege.food = 60;
     liege.population = Math.max(liege.population, 200);
@@ -131,7 +131,7 @@ describe("places given up", () => {
       // Six hamlets lose most of their people.
       const low = Object.values(realm.settlements).filter((s) => s.kind === "hamlet" && !s.way && s.liege).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, 6);
       for (const s of low) s.population = 3;
-      advanceWorld(realm, store, realm.day + DECIDE_AFTER + seasonDays() + 4, { live: new Set() });
+      advanceWorld(realm, store, realm.day + DECIDE_AFTER() + seasonDays() + 4, { live: new Set() });
       for (const s of low) {
         // Overrun by beasts or a gang is another story (N26I): not given up.
         if (s.fallen) {
@@ -191,7 +191,7 @@ describe("places given up", () => {
     const hamlet = Object.values(realm.settlements).find((s) => s.kind === "hamlet" && !s.way && s.liege && realm.settlements[s.liege]!.roads.includes(s.id))!;
     const liege = realm.settlements[hamlet.liege!]!;
     realm.wars = [];
-    liege.treasury = RESETTLE_COST * 10;
+    liege.treasury = RESETTLE_COST() * 10;
     liege.prosperity = 60;
     liege.food = 60;
     liege.population = Math.max(liege.population, 200);
@@ -199,9 +199,9 @@ describe("places given up", () => {
     hamlet.abandoned = true;
     hamlet.population = 0;
     onAbandoned(realm, hamlet, liege, day);
-    lapsedDay(realm, day + DECIDE_AFTER, countRows);
+    lapsedDay(realm, day + DECIDE_AFTER(), countRows);
     expect(hamlet.lapsed?.choice).toBe("resettle");
-    lapsedDay(realm, day + DECIDE_AFTER + seasonDays(), countRows);
+    lapsedDay(realm, day + DECIDE_AFTER() + seasonDays(), countRows);
     expect(hamlet.abandoned).toBe(false);
     expect(hamlet.population).toBeGreaterThanOrEqual(8);
     expect(hamlet.population).toBeLessThanOrEqual(12);

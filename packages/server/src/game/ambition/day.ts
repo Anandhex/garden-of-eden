@@ -50,8 +50,9 @@ import { pickAmbition, type PickEnv } from "./pick.js";
 import { SHOCK_MEMORY } from "../people/memories.js";
 
 /** N80: the chance a shock makes someone want something else from their life. */
-export const SHOCK_REPICK = 0.4;
+export const SHOCK_REPICK = knob("ambition.shock_repick", 0.4, [0, 1], "N80: the chance a shock makes someone want something else from their life.");
 import { decideSeat, lossWeight, mayStand, seatIdOf, seatsOf, type Contest, type Seat } from "./seats.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A place's careers for a day (N40), after its people's day, reviews, chatter, gossip and choices. In this order:
@@ -217,7 +218,7 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
 
       // ---- 4. Each person ----
       // N80: who had a life-changing blow yesterday (one query for the day, not one a person).
-      const shocked = store.book.shockedOn(day - 1, SHOCK_MEMORY);
+      const shocked = store.book.shockedOn(day - 1, SHOCK_MEMORY());
       for (const id of ids) {
         const r0 = rows.get(id)!;
         if (!grown(r0)) continue;
@@ -235,7 +236,7 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
           continue;
         }
         // N80: a blow that changes a life (a spouse or child lost, a home burned, being carried off) may change what they want from it.
-        if (!amb.urgent && shocked.has(id) && roll(r, "shock-repick") < SHOCK_REPICK) {
+        if (!amb.urgent && shocked.has(id) && roll(r, "shock-repick") < SHOCK_REPICK()) {
           repick(r, amb, amb.kind as AmbitionKind);
           continue;
         }

@@ -2,6 +2,7 @@ import { countItem } from "../game/crafting.js";
 import { note } from "../game/journal.js";
 import { lieChance, traitsOf } from "./traits.js";
 import type { BreakCondition, NpcPersona, NpcSecret, NpcState, PlayerState } from "./types.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Layered secrets (N4.1). A secret can have a cover story: the NPC tells the cover
@@ -15,7 +16,7 @@ import type { BreakCondition, NpcPersona, NpcSecret, NpcState, PlayerState } fro
  */
 
 /** Trust needed before reveal_secret is offered (and accepted) without pressure. */
-export const SECRET_TRUST = 50;
+export const SECRET_TRUST = knob("npc.secret_trust", 50, [0, 200], "Layered secrets (N4.1). A secret can have a cover story: the NPC tells the cover first, and the truth only comes out under pressure. Code decides which they tell: - no cover: as before (trust above SECRET_TRUST, and a dishonest NPC may...", { int: true });
 
 /** The fact a revealed secret gives the player: "odo.tomas_cellar". */
 export const factId = (npcId: string, secretId: string) => `${npcId}.${secretId}`;
@@ -40,13 +41,13 @@ export function isBroken(secret: NpcSecret, state: NpcState, player: PlayerState
 export function usesCover(persona: NpcPersona, secret: NpcSecret, state: NpcState, player: PlayerState, day: number): boolean {
   if (!secret.cover || isBroken(secret, state, player, day)) return false;
   const honest = lieChance(traitsOf(persona, state)) === 0;
-  return !honest || state.relationship <= SECRET_TRUST;
+  return !honest || state.relationship <= SECRET_TRUST();
 }
 
 /** Secrets the NPC could be brought to talk about now: trusted enough, or caught out. */
 export function reachableSecrets(persona: NpcPersona, state: NpcState, player: PlayerState, day: number): NpcSecret[] {
   return persona.secrets.filter(
-    (s) => !state.revealedSecrets.includes(s.id) && (state.relationship > SECRET_TRUST || isBroken(s, state, player, day)),
+    (s) => !state.revealedSecrets.includes(s.id) && (state.relationship > SECRET_TRUST() || isBroken(s, state, player, day)),
   );
 }
 
@@ -74,7 +75,7 @@ export function describeSecretPressure(persona: NpcPersona, state: NpcState, pla
     if (state.revealedSecrets.includes(secret.id) || !touchesSecret(secret, line)) continue;
     // A secret they'd tell: a nudge to use the tool (the model tended to make up its own story instead).
     if (!secret.cover) {
-      if (state.relationship > SECRET_TRUST) lines.push(`They're asking about ${secret.about}. You trust them enough to tell: call reveal_secret first.`);
+      if (state.relationship > SECRET_TRUST()) lines.push(`They're asking about ${secret.about}. You trust them enough to tell: call reveal_secret first.`);
       continue;
     }
     const broke = breaker(secret, state, player, day);

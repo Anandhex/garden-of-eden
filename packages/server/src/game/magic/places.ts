@@ -2,6 +2,7 @@ import type { RoadData } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Magical places (N51 decision 5): where magic is strong and where it is wrong. They are the old places the land already has (N26F's
@@ -24,16 +25,16 @@ export interface MagicPlace {
 }
 
 /** Share of ruins that are cursed. */
-export const CURSED_SHARE = 0.34;
+export const CURSED_SHARE = knob("magic.cursed_share", 0.34, [0, 1], "Share of ruins that are cursed.");
 /** What a near place adds to a school's strength (magicAt is 0.5..2). */
-export const LEY_BOOST = 0.3;
-export const CURSE_BOOST = 0.5;
-export const CURSE_DRAIN = 0.3;
+export const LEY_BOOST = knob("magic.ley_boost", 0.3, [0, 1], "What a near place adds to a school's strength (magicAt is 0.5..2).");
+export const CURSE_BOOST = knob("magic.curse_boost", 0.5, [0, 1], "CURSE_BOOST in game/magic/places.ts");
+export const CURSE_DRAIN = knob("magic.curse_drain", 0.3, [0, 1], "CURSE_DRAIN in game/magic/places.ts");
 /** Schools a curse feeds, and schools it starves. */
 const FED_BY_CURSE = new Set(["necromancy", "blood", "illusion"]);
 const STARVED_BY_CURSE = new Set(["healing", "growth"]);
 
-export const isCursed = (seed: number, placeId: string): boolean => unitFor(seed, "cursed", placeId) < CURSED_SHARE;
+export const isCursed = (seed: number, placeId: string): boolean => unitFor(seed, "cursed", placeId) < CURSED_SHARE();
 /** Stones off the road (a wild place, N27) are wild magic; stones by the road are a ley stone. */
 export const isWildStone = (placeId: string): boolean => placeId.startsWith("w:");
 
@@ -65,7 +66,7 @@ export const magicPlacesNear = (realm: Realm, site: string): MagicPlace[] => mag
 export function placeMagic(realm: Realm, site: string, school: string): number {
   const near = magicPlacesNear(realm, site);
   const leys = near.filter((m) => m.kind === "ley").length;
-  const ley = leys === 0 ? 0 : leys === 1 ? LEY_BOOST : LEY_BOOST * 1.5;
+  const ley = leys === 0 ? 0 : leys === 1 ? LEY_BOOST() : LEY_BOOST() * 1.5;
   const cursed = near.some((m) => m.kind === "cursed");
-  return ley + (cursed && FED_BY_CURSE.has(school) ? CURSE_BOOST : 0) - (cursed && STARVED_BY_CURSE.has(school) ? CURSE_DRAIN : 0);
+  return ley + (cursed && FED_BY_CURSE.has(school) ? CURSE_BOOST() : 0) - (cursed && STARVED_BY_CURSE.has(school) ? CURSE_DRAIN() : 0);
 }

@@ -53,7 +53,7 @@ function within2(realm: Realm, s: Settlement): Settlement[] {
 
 /** What a place can spare of a good, in units. */
 function spare(realm: Realm, s: Settlement, g: Good): number {
-  if (g === "grain") return Math.max(0, (s.food - (GRAIN_EVEN + 15)) * Math.max(5, s.population) * GRAIN_UNIT);
+  if (g === "grain") return Math.max(0, (s.food - (GRAIN_EVEN() + 15)) * Math.max(5, s.population) * GRAIN_UNIT());
   return Math.max(0, stockOf(realm, s.id, g) - targetOf(s, g));
 }
 
@@ -83,7 +83,7 @@ export function bestTrip(realm: Realm, s: Settlement, purse: number, day: number
       const danger = roadDanger(realm, [s.id, d.id]).level;
       const per = (there * 0.95 - here - MERCHANT.carry * GOOD_DEFS[g].base * days) * (1 - 0.3 * danger);
       if (per <= 0) continue;
-      const cap = g === "grain" ? Math.max(0, (GRAIN_EVEN - d.food) * Math.max(5, d.population) * GRAIN_UNIT) : targetOf(d, g) * MERCHANT.load;
+      const cap = g === "grain" ? Math.max(0, (GRAIN_EVEN() - d.food) * Math.max(5, d.population) * GRAIN_UNIT()) : targetOf(d, g) * MERCHANT.load;
       const units = Math.floor(Math.min(have, cap, (purse * MERCHANT.stake) / Math.max(0.01, here)));
       if (units < 1) continue;
       const gain = per * units;

@@ -17,6 +17,7 @@ import { oppresses } from "./totals.js";
 import { factionSeason, guardSeat } from "./orders.js";
 import { transfer } from "../realm/ledger.js";
 import { config } from "../../config.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Player-led factions (N57). The player founds a faction (a rebel band, a liberation group, a mercenary company, a merchant house) and
@@ -34,12 +35,12 @@ export type PlayerKind = (typeof PLAYER_KINDS)[number];
 const AS_KIND: Record<PlayerKind, FactionKind> = { rebels: "rebels", liberation: "rebels", company: "association", trading_house: "guild" };
 const COST: Record<PlayerKind, number> = { rebels: 20, liberation: 20, company: 150, trading_house: 300 };
 
-export const JOIN_FACTION_AT = 0.5;
-export const START_LOYALTY = 50;
-export const LEAVE_LOYALTY = 15;
-export const BETRAY_LOYALTY = 35;
+export const JOIN_FACTION_AT = knob("unrest.join_faction_at", 0.5, [0, 1], "JOIN_FACTION_AT in game/unrest/player.ts");
+export const START_LOYALTY = knob("unrest.start_loyalty", 50, [0, 200], "START_LOYALTY in game/unrest/player.ts", { int: true });
+export const LEAVE_LOYALTY = knob("unrest.leave_loyalty", 15, [0, 60], "LEAVE_LOYALTY in game/unrest/player.ts", { int: true });
+export const BETRAY_LOYALTY = knob("unrest.betray_loyalty", 35, [0, 140], "BETRAY_LOYALTY in game/unrest/player.ts", { int: true });
 /** Wages fall due every so many days. */
-export const PAY_EVERY = 4;
+export const PAY_EVERY = knob("unrest.pay_every", 4, [0, 16], "Wages fall due every so many days.", { int: true });
 export const RANKS = ["member", "lieutenant", "quartermaster"] as const;
 
 export interface PMember {
@@ -106,7 +107,7 @@ export function foundPlayerFaction(ctx: LifeCtx, p: PlayerState, o: { kind: Play
     fac.stances[other.id] = s;
     other.stances[id] = s;
   }
-  stateOf(realm)[id] = { id, kind: o.kind, seat: seat.id, members: {}, owed: 0, nextPay: day + PAY_EVERY, victories: 0, defeats: 0, stores: 0, log: [] };
+  stateOf(realm)[id] = { id, kind: o.kind, seat: seat.id, members: {}, owed: 0, nextPay: day + PAY_EVERY(), victories: 0, defeats: 0, stores: 0, log: [] };
   (p.society ??= {}).faction = id;
   tally(realm, "player_factions");
   // A rebel band is founded in secret; anything else is news.
@@ -148,8 +149,8 @@ export function askToJoin(ctx: LifeCtx, p: PlayerState, row: PersonRow, wage: nu
   const { score, parts } = joinFactionScore(ctx, st, row, wage, day);
   const fac = realm.factions[st.id]!;
   const why = parts.filter(([, v]) => Math.abs(v) >= 0.1).map(([k]) => k).join(", ");
-  if (score >= JOIN_FACTION_AT) {
-    st.members[row.id] = { joined: day, wage, loyalty: Math.round(Math.min(90, START_LOYALTY + 30 * (score - JOIN_FACTION_AT))), rank: "member", why: parts };
+  if (score >= JOIN_FACTION_AT()) {
+    st.members[row.id] = { joined: day, wage, loyalty: Math.round(Math.min(90, START_LOYALTY() + 30 * (score - JOIN_FACTION_AT()))), rank: "member", why: parts };
     fac.rows = Object.keys(st.members).length;
     note(st, day, `${row.name} joined (${why})`);
     recordLifeEvent(realm, store, { kind: "recruited", actor: row.id, site: row.site, day, details: `${row.name} joined ${fac.name}.`, importance: 2, key: `${st.id}:${row.id}`, why });
@@ -278,20 +279,20 @@ export function playerFactionsDay(realm: Realm, store: WorldStore, day: number):
     const rows = membersHere(ctx, st);
     for (const id of Object.keys(st.members)) if (!rows.some((r) => r.id === id)) delete st.members[id];
     if (day >= st.nextPay) {
-      st.owed += rows.reduce((a, r) => a + st.members[r.id]!.wage * PAY_EVERY, 0);
-      st.nextPay = day + PAY_EVERY;
+      st.owed += rows.reduce((a, r) => a + st.members[r.id]!.wage * PAY_EVERY(), 0);
+      st.nextPay = day + PAY_EVERY();
       if (st.owed > 0) st.unpaidSince ??= day;
     }
     const unpaid = st.unpaidSince !== undefined ? day - st.unpaidSince : 0;
     for (const r of rows) {
       const m = st.members[r.id]!;
-      if (unpaid > 0) m.loyalty = Math.max(0, m.loyalty - (unpaid > PAY_EVERY ? 3 : 1));
+      if (unpaid > 0) m.loyalty = Math.max(0, m.loyalty - (unpaid > PAY_EVERY() ? 3 : 1));
       if (st.bounty) m.loyalty = Math.max(0, m.loyalty - (traitsOfRow(r).bravery < 0.4 ? 1 : 0));
     }
     // Desertion.
     for (const r of rows) {
       const m = st.members[r.id]!;
-      if (m.loyalty >= LEAVE_LOYALTY || m.rank !== "member") continue;
+      if (m.loyalty >= LEAVE_LOYALTY() || m.rank !== "member") continue;
       delete st.members[r.id];
       note(st, day, `${r.name} deserted${unpaid > 0 ? ` (unpaid for ${unpaid} days)` : ""}`);
     }
@@ -304,10 +305,10 @@ export function playerFactionsDay(realm: Realm, store: WorldStore, day: number):
     // Betrayal: a lieutenant with low loyalty, ambition and greed, and an opportunity.
     for (const r of rows) {
       const m = st.members[r.id];
-      if (!m || m.rank === "member" || m.loyalty >= BETRAY_LOYALTY) continue;
+      if (!m || m.rank === "member" || m.loyalty >= BETRAY_LOYALTY()) continue;
       const t = traitsOfRow(r);
       if (t.ambition < 0.55) continue;
-      const opportunity = (st.bounty ? 1 : 0) + (unpaid >= 2 * PAY_EVERY ? 1 : 0);
+      const opportunity = (st.bounty ? 1 : 0) + (unpaid >= 2 * PAY_EVERY() ? 1 : 0);
       if (opportunity === 0) continue;
       const parts: Array<[string, number]> = [["loyalty", m.loyalty], ["ambition", Math.round(t.ambition * 100) / 100], ["greed", Math.round(t.greed * 100) / 100]];
       if (unpaid > 0) parts.push([`unpaid wages for ${unpaid} days`, unpaid]);

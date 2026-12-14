@@ -5,6 +5,7 @@ import { CREDENCE, hoursOf, LISTENERS, openAt, sociability, venuesOf, type Venue
 import { interestIn, learn, retell, tellable, tellables } from "./knowledge.js";
 import { placeOfRef } from "./refs.js";
 import type { PersonRow } from "../../store/peopleStore.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Gossip among a place's people (N33). For each venue, everyone who knows something (and feels like talking) tells it to a few others
@@ -17,11 +18,11 @@ import type { PersonRow } from "../../store/peopleStore.js";
  * half by the hour as the player watches.
  * Every roll comes from a stream named by place, day, venue and hour, in a fixed order, so working it out later gives the same result.
  */
-export const ACQUAINTANCES = 60;
+export const ACQUAINTANCES = knob("gossip.acquaintances", 60, [0, 240], "Gossip among a place's people (N33). For each venue, everyone who knows something (and feels like talking) tells it to a few others of the venue: the most worth-telling thing the listener does not already have, a little less accurate...", { int: true });
 /** Most people who tell something in one venue in one day (an hour of it: its share). */
 export const SPEAKERS_PER_VENUE: Record<VenueKind, number> = { household: 2, work: 4, inn: 24, market: 24, temple: 24 };
 /** How much a listener cares for news of another place. */
-export const FAR_CARE = 0.35;
+export const FAR_CARE = knob("gossip.far_care", 0.35, [0, 1], "How much a listener cares for news of another place.");
 
 export interface SpreadResult {
   told: number;
@@ -35,7 +36,7 @@ export function spreadSite(ctx: LifeCtx, site: string, day: number, opts: { hour
   const knowers = store.knowledge.knowers();
   if (rows.length < 2 || !rows.some((r) => knowers.has(r.id))) return out;
   // How many people one person can know by name and care about.
-  const familiar = Math.min(1, ACQUAINTANCES / rows.length);
+  const familiar = Math.min(1, ACQUAINTANCES() / rows.length);
   store.knowledge.transaction(() => {
     for (const venue of venuesOf(ctx, site, rows, day)) {
       if (opts.hour !== undefined && !openAt(venue.kind, opts.hour)) continue;
@@ -92,7 +93,7 @@ export function tellOne(ctx: LifeCtx, speaker: string, listener: string, items: 
     // A listener may shrug off a small matter (a stranger's news is always worth hearing).
     // Someone else's death matters to those who knew them, which in a big town is few: people know about as many as they can keep in mind.
     // News of somewhere else is only so interesting to people who will never go there.
-    const care = item.ref.startsWith("d:") ? familiar : item.ref.startsWith("n:") && placeOfRef(ctx, item.ref) !== site ? FAR_CARE : 1;
+    const care = item.ref.startsWith("d:") ? familiar : item.ref.startsWith("n:") && placeOfRef(ctx, item.ref) !== site ? FAR_CARE() : 1;
     if (!eager && rng() >= interestIn(tellable(ctx, item, day)) * care) continue;
     const version = retell(ctx, item, listener, day, credence, rng, speaker);
     if (!version) continue;

@@ -20,6 +20,7 @@ import { lawsAgainstFaith } from "./life.js";
 import { beliefCell, beliefOf, churchOfKingdom, faithFactions, faithOfPlace, isGreatChurch, peekFaith, tenetById, tenets } from "./model.js";
 import { pietyOf } from "./piety.js";
 import { addPowerMod, dropPowerMods, powerEntry, refreshPower, statePower, syncFigureFaith } from "./power.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Churches with power over crowns (N76 steps 3-5, plans/n76-churches-with-power.md decisions 6-8).
@@ -97,16 +98,16 @@ const year = () => config.daysPerYear;
 /** Quarrels end within two years. */
 export const QUARREL_DAYS = 2 * config.daysPerYear;
 /** Power a church needs to cast out a crown. */
-export const EXCOMMUNICATE_AT = 60;
+export const EXCOMMUNICATE_AT = knob("faith.excommunicate_at", 60, [0, 240], "Power a church needs to cast out a crown.", { int: true });
 /** Power under which a church can be robbed. */
-export const SEIZE_BELOW = 40;
+export const SEIZE_BELOW = knob("faith.seize_below", 40, [0, 160], "Power under which a church can be robbed.", { int: true });
 /** Power a church needs in two crowns to call a holy war. */
-export const HOLY_WAR_AT = 70;
+export const HOLY_WAR_AT = knob("faith.holy_war_at", 70, [0, 280], "Power a church needs in two crowns to call a holy war.", { int: true });
 /**
  * Power a great church needs in a second crown for the call to carry beyond one: the plan asked for 70 in two, but the realm spreads its
  * piety so a church spanning two crowns is rarely high in both (a realm-only run of seeds 1-5 over 20 years saw it never), so it is a hold at all.
  */
-export const HOLY_WAR_ALLY_AT = 25;
+export const HOLY_WAR_ALLY_AT = knob("faith.holy_war_ally_at", 25, [0, 100], "Power a great church needs in a second crown for the call to carry beyond one: the plan asked for 70 in two, but the realm spreads its piety so a church spanning two crowns is rarely high in both (a realm-only run of seeds 1-5 over 20...", { int: true });
 
 /** The state church of a kingdom (a living faction), or null: none, or its faith has gone. */
 export function stateChurch(realm: Realm, k: Kingdom, day = realm.day): RealmFaction | null {
@@ -264,8 +265,8 @@ export function groundsFor(realm: Realm, k: Kingdom, day: number): { church: Rea
   const cs = crownOf(realm);
   const seizure = cs.quarrels.find((q) => q.kind === "seizure" && q.k === k.id && q.ruler === ruler.id && !q.answered && q.ended === undefined && q.faith === church.id);
   const power = statePower(realm, k.id, day);
-  if (seizure) return power >= EXCOMMUNICATE_AT || seizure.power >= EXCOMMUNICATE_AT ? { church, ruler, why: `${ruler.name} seized the goods of ${church.name}`, seizure } : null;
-  if (power < EXCOMMUNICATE_AT) return null;
+  if (seizure) return power >= EXCOMMUNICATE_AT() || seizure.power >= EXCOMMUNICATE_AT() ? { church, ruler, why: `${ruler.name} seized the goods of ${church.name}`, seizure } : null;
+  if (power < EXCOMMUNICATE_AT()) return null;
   if (offencesOf(realm, k, ruler, day) - (cs.counted[`${k.id}:${ruler.id}`] ?? 0) >= 3) return { church, ruler, why: `${ruler.name} has been rebuked and has not listened` };
   return null;
 }
@@ -405,7 +406,7 @@ export function crownPushes(realm: Realm, k: Kingdom, church: RealmFaction, day:
   } });
   // Seize the church's goods.
   const lastSeizure = crownOf(realm).quarrels.filter((q) => q.kind === "seizure" && q.k === k.id).at(-1);
-  if (ruler.greed >= 0.55 && power < SEIZE_BELOW && church.wealth >= 100 && (crownInDebt(realm, k) || atWar(realm, realm.settlements[k.capital]!)) && (!lastSeizure || day - lastSeizure.since >= QUARREL_DAYS) && !excommunicated(realm, k.id)) {
+  if (ruler.greed >= 0.55 && power < SEIZE_BELOW() && church.wealth >= 100 && (crownInDebt(realm, k) || atWar(realm, realm.settlements[k.capital]!)) && (!lastSeizure || day - lastSeizure.since >= QUARREL_DAYS) && !excommunicated(realm, k.id)) {
     out.push({ ...base, kind: "seize", target: k.id, reason: `${ruler.name} is greedy and short of coin, and ${church.name} is too weak in ${k.name} to stop them`, score: 3 + ruler.greed, run: () => {
       const taken = transfer(realm, `f:${church.id}`, `f:${k.crown}`, Math.floor(church.wealth * 0.6), `the goods of ${church.name} seized by ${ruler.name}`, undefined, day);
       if (taken < 40) return false;
@@ -456,10 +457,10 @@ export function greatPowers(realm: Realm, church: RealmFaction, day: number): Ar
 }
 
 function holyWarPush(realm: Realm, k: Kingdom, church: RealmFaction, ruler: Figure, power: number, day: number, out: Candidate[]): void {
-  if (day % 4 !== 0 || power < HOLY_WAR_AT || !isGreatChurch(realm, church.id) || !holyWarAllowed(realm, day) || warOf(realm, `k:${k.id}`)) return;
+  if (day % 4 !== 0 || power < HOLY_WAR_AT() || !isGreatChurch(realm, church.id) || !holyWarAllowed(realm, day) || warOf(realm, `k:${k.id}`)) return;
   const all = greatPowers(realm, church, day);
-  const strong = all.filter((x) => x.power >= HOLY_WAR_AT);
-  if (strong.length < 1 || all.filter((x) => x.k.id !== k.id && x.power >= HOLY_WAR_ALLY_AT).length < 1) return;
+  const strong = all.filter((x) => x.power >= HOLY_WAR_AT());
+  if (strong.length < 1 || all.filter((x) => x.k.id !== k.id && x.power >= HOLY_WAR_ALLY_AT()).length < 1) return;
   // It is called from the strongest crown of the church that keeps it as its state faith.
   const best = [...strong].filter((x) => policyOf(realm, x.k.id, "state_faith", day) === church.id).sort((a, b) => b.power - a.power || a.k.id.localeCompare(b.k.id))[0];
   if (!best || best.k.id !== k.id) return;
@@ -511,7 +512,7 @@ export function callHolyWar(realm: Realm, church: RealmFaction, caller: Kingdom,
 // ---- Scandal and schism (step 5) ----
 
 /** A church's coffer is far richer than a church of its flock should be. */
-export const RICH = 500;
+export const RICH = knob("faith.rich", 500, [0, 2000], "---- Scandal and schism (step 5) ---- A church's coffer is far richer than a church of its flock should be.", { int: true });
 
 const CRIMES = ["skimming the tithes", "selling pardons", "keeping the poor box for themselves", "taking a bribe to bless a bad marriage"];
 
@@ -540,7 +541,7 @@ export function scandalYear(realm: Realm, day: number, store?: Pick<WorldStore, 
   const cs = crownOf(realm);
   for (const church of faithFactions(realm).filter((f) => f.kind === "order")) {
     const n = cs.scandal[church.id] ?? 0;
-    if (church.wealth >= RICH && unitFor(realm.seed, "priest-crime", church.id, day) < 0.4) {
+    if (church.wealth >= RICH() && unitFor(realm.seed, "priest-crime", church.id, day) < 0.4) {
       const p = priestsOf(realm, church)[Math.floor(unitFor(realm.seed, "priest-who", church.id, day) * 7) % Math.max(1, priestsOf(realm, church).length)];
       if (p) {
         const crime = CRIMES[Math.floor(unitFor(realm.seed, "priest-what", church.id, day) * CRIMES.length)]!;
@@ -560,7 +561,7 @@ function trySchism(realm: Realm, church: RealmFaction, day: number, store?: Pick
   const st = peekFaith(realm)!;
   const cs = crownOf(realm);
   const fa = st.faiths[church.id]!;
-  if ((cs.scandal[church.id] ?? 0) < 2 || church.wealth < RICH) return;
+  if ((cs.scandal[church.id] ?? 0) < 2 || church.wealth < RICH()) return;
   if (cs.schisms.some((s) => s.from === church.id && day - s.day < 5 * year()) || cs.schisms.filter((s) => day - s.day < 20 * year()).length >= 3) return;
   // High power: in some kingdom it stands in, as a great church or as a state faith.
   const high = liveKingdoms(realm).some((k) => churchOfKingdom(realm, k)?.id === church.id && (powerEntry(realm, k.id, day)?.faith === church.id ? powerEntry(realm, k.id, day)!.power : 0) >= 55);

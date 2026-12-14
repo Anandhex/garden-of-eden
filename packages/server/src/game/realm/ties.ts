@@ -3,6 +3,7 @@ import { cultureOfKingdom } from "../culture/model.js";
 import { seasonDays } from "../weather.js";
 import { policyOf, rulerLean } from "./policy.js";
 import type { Realm } from "./types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Ties between crowns (N78 step 1): why a kingdom feels as it does about another. Standing ties are the lasting reasons (a shared or rival
@@ -25,10 +26,10 @@ export interface Ties {
 }
 
 /** Weights tuned against the realm-only war count (N78: seeds 1-5, 10 years; persecution -25 and grudge -15 raised wars by 70%). */
-export const PERSECUTION = 15;
-export const GRUDGE = 10;
+export const PERSECUTION = knob("realm.persecution", 15, [0, 60], "Weights tuned against the realm-only war count (N78: seeds 1-5, 10 years; persecution -25 and grudge -15 raised wars by 70%).", { int: true });
+export const GRUDGE = knob("realm.grudge", 10, [0, 40], "GRUDGE in game/realm/ties.ts", { int: true });
 /** A town taken from the other within this many days weighs on the pair (a generation). */
-export const GRUDGE_DAYS = 960;
+export const GRUDGE_DAYS = knob("realm.grudge_days", 960, [0, 3840], "A town taken from the other within this many days weighs on the pair (a generation).", { int: true });
 /** Later steps (marriages, claims) add their own parts for a pair. */
 export const TIE_SOURCES: Array<(realm: Realm, a: string, b: string, day: number) => TiePart[]> = [];
 
@@ -63,7 +64,7 @@ export function noteCapture(realm: Realm, taker: string, loser: string | null, d
 
 /** Towns `kingdom` lost within a generation that are still held by who took them (a border war's aim). */
 export function townsToRetake(realm: Realm, kingdom: string, day: number): Array<{ town: string; from: string; to: string; day: number }> {
-  return (peekTies(realm)?.lost ?? []).filter((l) => l.from === kingdom && day - l.day <= GRUDGE_DAYS && realm.settlements[l.town]?.kingdom === l.to && realm.settlements[l.town]?.kind !== "capital" && !realm.kingdoms[l.to]?.fallen);
+  return (peekTies(realm)?.lost ?? []).filter((l) => l.from === kingdom && day - l.day <= GRUDGE_DAYS() && realm.settlements[l.town]?.kingdom === l.to && realm.settlements[l.town]?.kind !== "capital" && !realm.kingdoms[l.to]?.fallen);
 }
 
 /** The state faith of a kingdom, or null ("none" is no faith). */
@@ -83,8 +84,8 @@ export function standingTies(realm: Realm, a: string, b: string, day: number): T
   if (fa && fb) parts.push(fa === fb ? { words: "the same faith", n: 15 } : { words: "rival faiths", n: -10 });
   // Either crown hunting the other's faith is a wound on both sides.
   const hunts = (x: string, fx: string | null, fy: string | null) => fx !== null && fy !== null && fx !== fy && policyOf(realm, x, "heresy", day) === "persecute";
-  if (hunts(a, fa, fb)) parts.push({ words: `${ka.name} hunts the faith of ${kb.name}`, n: -PERSECUTION });
-  else if (hunts(b, fb, fa)) parts.push({ words: `${kb.name} hunts the faith of ${ka.name}`, n: -PERSECUTION });
+  if (hunts(a, fa, fb)) parts.push({ words: `${ka.name} hunts the faith of ${kb.name}`, n: -PERSECUTION() });
+  else if (hunts(b, fb, fa)) parts.push({ words: `${kb.name} hunts the faith of ${ka.name}`, n: -PERSECUTION() });
   const fam = (id: string) => cultureOfKingdom(realm, id)?.tongue.family;
   if (fam(a) && fam(a) === fam(b)) parts.push({ words: "kin in tongue and custom", n: 5 });
   const sa = ka.species ?? "human";
@@ -95,7 +96,7 @@ export function standingTies(realm: Realm, a: string, b: string, day: number): T
   }
   const caps = peekTies(realm)?.captures;
   const taken = Math.max(caps?.[`${a}>${b}`] ?? -Infinity, caps?.[`${b}>${a}`] ?? -Infinity);
-  if (day - taken <= GRUDGE_DAYS) parts.push({ words: "a town taken within a generation", n: -GRUDGE });
+  if (day - taken <= GRUDGE_DAYS()) parts.push({ words: "a town taken within a generation", n: -GRUDGE() });
   const form = (id: string) => (realm.kingdoms[id] as { rule?: { form?: string } } | undefined)?.rule?.form;
   if (form(a) === "council" && form(b) === "council") parts.push({ words: "both ruled by councils", n: 10 });
   if (ka.ruler && rulerLean(realm, ka).proud > 0.65) parts.push({ words: "a proud ruler", n: -5 });

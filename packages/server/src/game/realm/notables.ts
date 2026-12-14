@@ -15,6 +15,7 @@ import { rankIn } from "./factions.js";
 import { knowsFor } from "./lore.js";
 import type { Figure, Realm, Role, Settlement } from "./types.js";
 import { CLASS_ATTITUDE, figureClass } from "./townsfolk.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The notable people of a place (N14, N25a): its head and its best-known residents are talking NPCs, made the same
@@ -26,7 +27,7 @@ import { CLASS_ATTITUDE, figureClass } from "./townsfolk.js";
  */
 
 /** Most talking NPCs made for one place. */
-export const MAX_NOTABLES = 8;
+export const MAX_NOTABLES = knob("realm.max_notables", 8, [0, 32], "The notable people of a place (N14, N25a): its head and its best-known residents are talking NPCs, made the same way for every place from a template by their role (smith, innkeeper, merchant, guard, farmer or bandit), with their own...", { int: true });
 
 /** Persona id for a figure. */
 export const figureTalkerId = (figureId: string) => `f_${figureId.replace(/[^a-z0-9]/g, "_")}`;
@@ -86,7 +87,7 @@ export function notablesOf(realm: Realm, site: string): Figure[] {
   if (!s) return [];
   const folk = Object.values(realm.figures).filter((f) => f.alive && !f.talks && f.home === site && f.role !== "beast" && speciesOf(f.species).talks);
   folk.sort((a, b) => (b.id === s.leader ? 1 : 0) - (a.id === s.leader ? 1 : 0) || fame(b) - fame(a));
-  return folk.slice(0, MAX_NOTABLES);
+  return folk.slice(0, MAX_NOTABLES());
 }
 
 const HEAD_ROLES = new Set<Role>(["ruler", "lord", "mayor", "village head", "elder"]);

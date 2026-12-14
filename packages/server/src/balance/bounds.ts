@@ -328,7 +328,7 @@ export const BOUNDS: LongBound[] = [
       const shares: number[] = [];
       for (let i = 0; i + season <= late.length; i += season) shares.push(new Set(late.slice(i, i + season).flatMap((s) => s.director!.pushed)).size / places);
       const worst = Math.min(...shares);
-      return { ok: year >= DIRECTOR_YEAR && worst >= DIRECTOR_SEASON && heavy <= HEAVY_PER_DAY && heavyK <= HEAVY_PER_KINGDOM, detail: `${pct(year)} of places pushed in the last year, ${pct(worst)} in the quietest season; heavy at most ${heavy} a day, ${heavyK} in a kingdom` };
+      return { ok: year >= DIRECTOR_YEAR && worst >= DIRECTOR_SEASON && heavy <= HEAVY_PER_DAY() && heavyK <= HEAVY_PER_KINGDOM(), detail: `${pct(year)} of places pushed in the last year, ${pct(worst)} in the quietest season; heavy at most ${heavy} a day, ${heavyK} in a kingdom` };
     },
   },
 ];

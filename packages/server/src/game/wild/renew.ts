@@ -14,6 +14,7 @@ import { cellsOfRegion } from "./herds.js";
 import { plantsOf, dropPlantIndex } from "./plants.js";
 import { kindsList } from "./roster.js";
 import { note, peekWild, type WildState } from "./state.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * When the world runs low, the director renews it (N79 decision 24, asked for by the user 2026-12-10). The director watches the wild's
@@ -33,10 +34,10 @@ import { note, peekWild, type WildState } from "./state.js";
  * Renewals are rare: a season's cooldown for each kind in each kingdom, and what they add is counted (`wild_renewed_*` stats) so the
  * bounds can check it stays a small part of the wild's own growth.
  */
-export const LOW = 0.3;
-export const DOOM = 0.1;
+export const LOW = knob("wild.low", 0.3, [0, 1], "When the world runs low, the director renews it (N79 decision 24, asked for by the user 2026-12-10). The director watches the wild's totals beside its other crises, and when one is low it may spend a push on renewal; when one is near...");
+export const DOOM = knob("wild.doom", 0.1, [0, 1], "DOOM in game/wild/renew.ts");
 /** A roster kind is low below this share of its start. */
-export const KIND_LOW = 0.25;
+export const KIND_LOW = knob("wild.kind_low", 0.25, [0, 1], "A roster kind is low below this share of its start.");
 export const RENEW_COOLDOWN = 12;
 export const RENEW_KINDS = ["renew_game", "closed_season", "renew_kind", "new_seam", "plant_wood"] as const;
 
@@ -90,7 +91,7 @@ export function renewalCandidates(realm: Realm, day: number): Candidate[] {
   const wildRegions = Object.values(eco.wild ?? {});
   const capital = Object.values(realm.kingdoms).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
   const realmKingdom = capital?.id ?? "";
-  const scoreOf = (share: number) => (share < DOOM ? 20 : share < LOW ? 4 + (LOW - share) * 10 : 0);
+  const scoreOf = (share: number) => (share < DOOM() ? 20 : share < LOW() ? 4 + (LOW() - share) * 10 : 0);
   // Game and fish across the realm.
   for (const [what, groups] of [["game", GAME], ["fish", ["fish"]]] as const) {
     const sh = shareOf(all, groups);
@@ -104,7 +105,7 @@ export function renewalCandidates(realm: Realm, day: number): Candidate[] {
     if (regions.length === 0) continue;
     // A closed season where the kingdom's own land is hunted out.
     const game = shareOf(regions, GAME);
-    if (game < LOW && !closedSeason(realm, k.id)) out.push({ kind: "closed_season", target: k.id, place: k.capital, kingdom: k.id, reason: `the game of ${k.name} is down to ${Math.round(game * 100)}%`, score: scoreOf(game), run: () => closeSeason(realm, st, k.id, day) });
+    if (game < LOW() && !closedSeason(realm, k.id)) out.push({ kind: "closed_season", target: k.id, place: k.capital, kingdom: k.id, reason: `the game of ${k.name} is down to ${Math.round(game * 100)}%`, score: scoreOf(game), run: () => closeSeason(realm, st, k.id, day) });
     // Stone and clay for building.
     const known = places.reduce((n, s) => n + knownIn(st, s.id, ["stone", "clay"]).length, 0);
     if (known < 2) out.push({ kind: "new_seam", target: k.id, place: k.capital, kingdom: k.id, reason: `${k.name} has ${known} known pits of stone or clay left`, score: known === 0 ? 20 : 4, run: () => newSeam(realm, st, k.id, places, day) });
@@ -113,9 +114,9 @@ export function renewalCandidates(realm: Realm, day: number): Candidate[] {
       const r = eco.regions[s.id];
       if (!r) continue;
       const wood = r.cap.timber > 0 ? r.stock.timber / r.cap.timber : 1;
-      if (wood < LOW) out.push({ kind: "plant_wood", target: `wood:${s.id}`, place: s.id, kingdom: k.id, reason: `${s.name}'s woods are down to ${Math.round(wood * 100)}%`, score: scoreOf(wood), run: () => plant(realm, st, s, "wood", day) });
+      if (wood < LOW()) out.push({ kind: "plant_wood", target: `wood:${s.id}`, place: s.id, kingdom: k.id, reason: `${s.name}'s woods are down to ${Math.round(wood * 100)}%`, score: scoreOf(wood), run: () => plant(realm, st, s, "wood", day) });
       const herbs = r.cap.herbs > 0 ? r.stock.herbs / r.cap.herbs : 1;
-      if (herbs < LOW && outbreakAt(realm, s.id)) out.push({ kind: "plant_wood", target: `herbs:${s.id}`, place: s.id, kingdom: k.id, reason: `the herbs round ${s.name} were stripped in its sickness`, score: scoreOf(herbs) + 2, run: () => plant(realm, st, s, "herbs", day) });
+      if (herbs < LOW() && outbreakAt(realm, s.id)) out.push({ kind: "plant_wood", target: `herbs:${s.id}`, place: s.id, kingdom: k.id, reason: `the herbs round ${s.name} were stripped in its sickness`, score: scoreOf(herbs) + 2, run: () => plant(realm, st, s, "herbs", day) });
     }
   }
   // A beast or mystical kind near its end.
@@ -127,7 +128,7 @@ export function renewalCandidates(realm: Realm, day: number): Candidate[] {
       if (start < 2) continue;
       const have = now[kind.id]?.members ?? 0;
       const bands = now[kind.id]?.bands ?? 0;
-      if (have >= start * KIND_LOW && bands > 1) continue;
+      if (have >= start * KIND_LOW() && bands > 1) continue;
       out.push({ kind: "renew_kind", target: kind.id, place: capital?.capital ?? null, kingdom: realmKingdom, reason: `the ${kind.plural} are down to ${have} of the ${start} there were`, score: bands <= 1 ? 20 : 4, run: () => renewKind(realm, st, kind.id, day) });
     }
   }

@@ -37,7 +37,7 @@ export function payInKind(realm: Realm, from: Settlement, to: Settlement, copper
   if (!SMALL.has(from.kind)) return transfer(realm, `s:${from.id}`, `s:${to.id}`, copper, why, undefined, day);
   const price = Math.max(0.5, priceOf(realm, from.id, "grain"));
   // Never more than a tenth of what the stores hold.
-  const units = takeStock(realm, from.id, "grain", Math.min(copper / price, from.food * Math.max(5, from.population) * GRAIN_UNIT * 0.1));
+  const units = takeStock(realm, from.id, "grain", Math.min(copper / price, from.food * Math.max(5, from.population) * GRAIN_UNIT() * 0.1));
   if (units <= 0) return 0;
   const ship = recordShipment(realm, { kind: "pay", good: "grain", units, from: from.id, to: to.id, owner: `s:${from.id}` }, day);
   if (!ship) return 0;

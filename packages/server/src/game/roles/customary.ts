@@ -6,6 +6,7 @@ import { realmNews, tally } from "../realm/log.js";
 import type { GuildTrade, Realm, RealmFaction, Role, Settlement } from "../realm/types.js";
 import { perDay, seasonDays } from "../weather.js";
 import { CUSTOM_TRADES } from "./rosters.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Trade bodies kept by custom (the user's ask of 2026-12-10: most working townsfolk should belong to a merchant company, a guild or some
@@ -22,7 +23,7 @@ import { CUSTOM_TRADES } from "./rosters.js";
  */
 
 /** A missing hall's rate a year of being set up (`perDay`: most within a few days, as if the trades had always kept them). */
-export const CUSTOM_HALLS_YEARLY = 12;
+export const CUSTOM_HALLS_YEARLY = knob("roles.custom_halls_yearly", 12, [0, 48], "Trade bodies kept by custom (the user's ask of 2026-12-10: most working townsfolk should belong to a merchant company, a guild or some association). Before this a trade had a body only where the director founded one for a need...", { int: true });
 /** The fewest people a place has before it keeps a hall of a trade (a village keeps only the farmers'). */
 export const CUSTOM_HALL_FROM = { big: 150, village: 60 } as const;
 
@@ -62,7 +63,7 @@ function bodyOf(realm: Realm, kingdom: string, trade: GuildTrade): RealmFaction 
 }
 
 export function customaryDay(realm: Realm, day: number): void {
-  const chance = perDay(CUSTOM_HALLS_YEARLY);
+  const chance = perDay(CUSTOM_HALLS_YEARLY());
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (!s.kingdom || !rowsAt(s.id)) continue;
     for (const trade of [...CUSTOM_TRADES].sort()) {

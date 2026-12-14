@@ -82,7 +82,7 @@ describe("N55 step 2: marching, camps and supply", () => {
     expect(c.supply).toBe(0);
     expect(c.morale).toBeLessThan(m0);
     expect(sideMod(realm, w, "attackers")).toBeLessThan(good);
-    expect(c.supply).toBeLessThanOrEqual(SUPPLY_MAX);
+    expect(c.supply).toBeLessThanOrEqual(SUPPLY_MAX());
   });
 });
 
@@ -94,7 +94,7 @@ describe("N55 step 2: sieges", () => {
     const c = campOfArmy(a)!;
     const field = front(realm, w, 6)!;
     field.buildings.walls = 2;
-    field.food = STARVED + 5;
+    field.food = STARVED() + 5;
     c.pos = { ...field.pos };
     c.arrived = true;
     campaignDay(realm, 6, () => field);
@@ -103,8 +103,8 @@ describe("N55 step 2: sieges", () => {
     expect(realm.news.some((n) => n.kind === "siege" && n.at === field.id)).toBe(true);
     expect(starvedOut(realm, w)).toBeNull();
     let d = 7;
-    while (field.food >= STARVED && d < 20) campaignDay(realm, d++, () => field);
-    expect(field.food).toBeLessThan(STARVED);
+    while (field.food >= STARVED() && d < 20) campaignDay(realm, d++, () => field);
+    expect(field.food).toBeLessThan(STARVED());
     expect(starvedOut(realm, w)?.id).toBe(field.id);
   });
 

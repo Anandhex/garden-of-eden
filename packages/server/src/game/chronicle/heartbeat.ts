@@ -2,6 +2,7 @@ import { config } from "../../config.js";
 import type { WorldStore } from "../db.js";
 import { capList, peekPart, societyPart } from "../liveness/common.js";
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Heartbeats (N92 A5 and A11): each system says it is alive by something it already writes. A beat is read from what is there (event kinds
@@ -75,7 +76,7 @@ for (const d of [
   registerHeartbeat(d);
 
 /** Days kept in the window (a quarter of a year at 48 days). */
-export const WINDOW = 12;
+export const WINDOW = knob("chronicle.window", 12, [0, 48], "Days kept in the window (a quarter of a year at 48 days).", { int: true });
 /** Years kept. */
 export const YEARS_KEPT = 12;
 
@@ -163,7 +164,7 @@ export function heartbeatsDay(realm: Realm, store: Pick<WorldStore, "sql"> | und
     }
     const w = (st.window[key] ??= []);
     w.push(n);
-    capList(w, WINDOW);
+    capList(w, WINDOW());
   }
   const ys = Object.keys(st.years).map(Number).sort((a, b) => a - b);
   for (const y of ys.slice(0, Math.max(0, ys.length - YEARS_KEPT))) delete st.years[String(y)];
@@ -215,7 +216,7 @@ export function heartbeatBoard(realm: Realm, day: number): BeatRow[] {
     else if (def?.on && !def.on()) Object.assign(row, { status: "off", why: "its system is switched off" });
     else if (def?.optional && moved === undefined) Object.assign(row, { status: "waiting", why: "no system feeds it yet" });
     else if (def && (quietFor === null ? counted : quietFor) > def.quietDays) Object.assign(row, { status: "quiet", why: quietFor === null ? `never beat in ${counted} days counted (expected within ${def.quietDays})` : `nothing for ${quietFor} days (expected within ${def.quietDays})` });
-    else if (bounds && w.length >= WINDOW && windowYear > bounds[1] * 2) Object.assign(row, { status: "runaway", why: `${inWindow} in the last ${w.length} days, ${windowYear} a year at that pace, over twice the most expected (${bounds[1]})` });
+    else if (bounds && w.length >= WINDOW() && windowYear > bounds[1] * 2) Object.assign(row, { status: "runaway", why: `${inWindow} in the last ${w.length} days, ${windowYear} a year at that pace, over twice the most expected (${bounds[1]})` });
     else if (bounds && thisYear > bounds[1] * 1.5) Object.assign(row, { status: "runaway", why: `${thisYear} already this year, over half again the most expected (${bounds[1]})` });
     else if (bounds && lastYear !== null && lastYear > bounds[1]) Object.assign(row, { status: "high", why: `${lastYear} last year, above ${bounds[1]}` });
     else if (bounds && lastYear !== null && lastYear < bounds[0]) Object.assign(row, { status: "low", why: `${lastYear} last year, below ${bounds[0]}` });

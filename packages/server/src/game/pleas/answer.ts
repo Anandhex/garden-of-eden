@@ -19,6 +19,7 @@ import { hallsFromNeed } from "./halls.js";
 import { peekExplore } from "../explore/model.js";
 import { kindOf } from "../wild/roster.js";
 import { CELL_TILES, cellDistance } from "../wild/cells.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * The realm's morning of answers (N81): every plea asked yesterday is answered, in id order, by the one it was put to.
@@ -342,7 +343,7 @@ function raidedPleas(realm: Realm, store: Store, day: number): void {
 }
 
 /** How far (in wild cells) an expedition sees round its place. */
-export const SEEN_REACH = 3;
+export const SEEN_REACH = knob("pleas.seen_reach", 3, [0, 12], "How far (in wild cells) an expedition sees round its place.", { int: true });
 
 /**
  * Seen and reported (N81 step 3): an expedition home since yesterday tells the head of its place what it came on: the lair of a band that
@@ -378,7 +379,7 @@ function reportsDay(realm: Realm, store: Store, day: number): void {
         const [cx, cy] = p.cell!.split(":").map(Number) as [number, number];
         return { p, d: cellDistance({ cx, cy }, s.pos) };
       })
-      .filter((x) => x.d <= SEEN_REACH * CELL_TILES)
+      .filter((x) => x.d <= SEEN_REACH() * CELL_TILES)
       .sort((a, b) => a.d - b.d || a.p.id.localeCompare(b.p.id))[0];
     if (near) {
       const k = kindOf(near.p.kind ?? "");

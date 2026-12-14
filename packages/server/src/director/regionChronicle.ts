@@ -8,6 +8,7 @@ import { residents } from "../game/realm/figures.js";
 import { realmNews, tally } from "../game/realm/log.js";
 import type { Figure, Realm, RealmNews, Settlement } from "../game/realm/types.js";
 import { dayLog } from "../game/realm/directorDay.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * The chronicle per kingdom (N72 step 4). Once a night, one cheap call for each kingdom (`region-chronicle`, §19), over that kingdom's
@@ -17,11 +18,11 @@ import { dayLog } from "../game/realm/directorDay.js";
  * `propose_trait_shift` (a named figure of the kingdom grows a little braver, greedier...). Code chose what it sees; the model only
  * words and proposes; the validators here decide. Each kingdom gets at most `PER_KINGDOM` accepted a night.
  */
-export const PER_KINGDOM = 3;
+export const PER_KINGDOM = knob("director.per_kingdom", 3, [0, 12], "The chronicle per kingdom (N72 step 4). Once a night, one cheap call for each kingdom (`region-chronicle`, §19), over that kingdom's realm news of the day (the top few by importance, with their causes). Its tools are aimed at places:...", { int: true });
 /** News of the day a kingdom's call reads. */
-export const NEWS_READ = 8;
+export const NEWS_READ = knob("director.news_read", 8, [0, 32], "News of the day a kingdom's call reads.", { int: true });
 /** News below this isn't worth a call. */
-export const LEAST = 3;
+export const LEAST = knob("director.least", 3, [0, 12], "News below this isn't worth a call.", { int: true });
 const TRAITS = ["bravery", "greed", "ambition", "loyalty"] as const;
 const SHIFT = 0.03;
 
@@ -61,9 +62,9 @@ const placesOf = (realm: Realm, k: string): Settlement[] => Object.values(realm.
 export function regionNews(realm: Realm, k: string, day: number): RealmNews[] {
   const here = new Set(placesOf(realm, k).map((s) => s.id));
   return realm.news
-    .filter((n) => n.day === day && n.at !== null && here.has(n.at) && n.importance >= LEAST && n.kind !== "chronicle" && n.kind !== "history")
+    .filter((n) => n.day === day && n.at !== null && here.has(n.at) && n.importance >= LEAST() && n.kind !== "chronicle" && n.kind !== "history")
     .sort((a, b) => b.importance - a.importance || a.id.localeCompare(b.id))
-    .slice(0, NEWS_READ);
+    .slice(0, NEWS_READ());
 }
 
 /** Capitalised words that aren't the first of a sentence and aren't names the model was given. */
@@ -146,7 +147,7 @@ async function oneKingdom(ctx: RegionContext, k: string, day: number, out: Regio
   let accepted = 0;
   const shifted = new Set<string>();
   for (const call of calls.slice(0, 5)) {
-    if (accepted >= PER_KINGDOM) break;
+    if (accepted >= PER_KINGDOM()) break;
     const decide = (ok: boolean, reason: string, text = "") => {
       ctx.sink?.({ kingdom: k, kind: call.name, ok, reason, proposal: JSON.stringify(call.arguments) });
       dayLog(realm, day).chronicled.push({ kingdom: k, kind: call.name, ok, why: ok ? text : reason });

@@ -14,6 +14,7 @@ import { officesOf, placeInst, factionInst } from "./posts.js";
 import { effective, fame, oweRenown, reputeOf } from "./repute.js";
 import { seasonDays } from "../weather.js";
 import { CHALLENGE_BELOW, NOBLES_BELOW } from "../rule/legitimacy.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Support: followers make (and unmake) a leader (N69 decision 9). A leader's renown has two parts: their deeds (`renown`, kept) and
@@ -28,9 +29,9 @@ import { CHALLENGE_BELOW, NOBLES_BELOW } from "../rule/legitimacy.js";
  * them, a guild's masters vote their master out, a gang or an order splits; at a capital, a pretender raises rebels. Followers get some
  * back: each year under a leader of effective renown +10 or more they gain 1; under one of −10 or less they lose 1.
  */
-export const SAMPLE = 50;
+export const SAMPLE = knob("office.sample", 50, [0, 200], "Support: followers make (and unmake) a leader (N69 decision 9). A leader's renown has two parts: their deeds (`renown`, kept) and `support` (−20..20, recomputed each season): what their followers think of them. Followers are the...", { int: true });
 /** Support at or under which a season brings a challenge. */
-export const CHALLENGE_AT = -10;
+export const CHALLENGE_AT = knob("office.challenge_at", -10, [-40, 0], "Support at or under which a season brings a challenge.", { int: true });
 
 const clamp1 = (n: number) => Math.max(-1, Math.min(1, n));
 const ref = (f: Figure) => f.person ?? f.id;
@@ -39,7 +40,7 @@ const ref = (f: Figure) => f.person ?? f.id;
 export function figureRegard(realm: Realm, store: WorldStore | undefined, follower: Figure, leader: Figure, day: number): number {
   let r = (follower.loyalty - 0.5) * 1.2;
   // A head of state whose hold on the throne is weak (N75 step 3, under 30 legitimacy) is thought the less of by the court's nobles.
-  if (leader.legit !== undefined && leader.legit < NOBLES_BELOW && (follower.role === "noble" || follower.role === "lord")) r -= (NOBLES_BELOW - leader.legit) / 60;
+  if (leader.legit !== undefined && leader.legit < NOBLES_BELOW() && (follower.role === "noble" || follower.role === "lord")) r -= (NOBLES_BELOW() - leader.legit) / 60;
   if (store) {
     const rel = store.social.rel(ref(follower), ref(leader));
     if (rel) {
@@ -75,11 +76,11 @@ interface Voice {
 export function sampleRows(realm: Realm, store: WorldStore, site: string, inst: string, day: number, faction?: string, keep?: (r: PersonRow) => boolean): PersonRow[] {
   if (store.people.count(site) === 0) return [];
   const all = (store.people.loadSite(site, "coarse") as PersonRow[]).filter((r) => r.job !== "child" && (faction === undefined || r.faction === faction) && (!keep || keep(r)));
-  if (all.length <= SAMPLE) return all.map((c) => store.people.get(c.id)!).filter(Boolean);
+  if (all.length <= SAMPLE()) return all.map((c) => store.people.get(c.id)!).filter(Boolean);
   const rng = streamFor(realm.seed, "support", inst, day);
   const pool = [...all];
   const out: PersonRow[] = [];
-  while (out.length < SAMPLE && pool.length > 0) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]!);
+  while (out.length < SAMPLE() && pool.length > 0) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]!);
   return out.map((c) => store.people.get(c.id)!).filter(Boolean);
 }
 
@@ -144,7 +145,7 @@ export function supportDay(realm: Realm, day: number, store?: WorldStore): Figur
       else delete r.greedy;
       r.was = home.prosperity;
     }
-    if (support <= CHALLENGE_AT) {
+    if (support <= CHALLENGE_AT()) {
       r.low ??= day;
       if (day - r.low >= seasonDays() && challenge(realm, f, day, store, `a season of their people's scorn`)) challenged.push(f);
     } else delete r.low;
@@ -186,7 +187,7 @@ export function challenge(realm: Realm, f: Figure, day: number, store: WorldStor
     // A kingdom's capital (by id: other peoples' capitals are made as towns): a challenge there needs the ruler's legitimacy under 40 as well as
     // their people's scorn (N75 step 3), so a firmly seated ruler is not put out by a bad season.
     const seat = Object.values(realm.kingdoms).some((k) => !k.fallen && k.capital === s.id) || s.kind === "capital";
-    if (seat && (f.legit ?? 50) >= CHALLENGE_BELOW) return false;
+    if (seat && (f.legit ?? 50) >= CHALLENGE_BELOW()) return false;
     tally(realm, "challenges");
     if (seat) {
       foundFaction(realm, streamFor(realm.seed, "challenge", f.id, day), { kind: "rebels", founder: rival, seat: s.id, creed: `${rival.name} for the crown`, why: `${rival.name} would no longer bow to ${f.name}: ${why}` }, day);

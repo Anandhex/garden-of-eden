@@ -113,7 +113,7 @@ describe("lore in the situation block", () => {
     const b = situation("brena", "Heard any news lately?");
     expect(b).toContain("raiding the mine road for two weeks");
     const found = lookupLore(personas.pell!, "Any news or gossip about the mayor, Tomas, bandits and the captain?");
-    expect(found.known.length + found.unknown.length).toBeLessThanOrEqual(MAX_LORE_LINES);
+    expect(found.known.length + found.unknown.length).toBeLessThanOrEqual(MAX_LORE_LINES());
   });
 
   it("small talk adds no lore lines", () => {

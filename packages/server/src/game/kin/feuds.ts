@@ -9,6 +9,7 @@ import { eventRef } from "../gossip/refs.js";
 import { recordLifeEvent } from "../people/events.js";
 import { surnameOf, type LifeCtx, type SiteStep } from "../people/step.js";
 import { perDay } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Feuds (N45 decision 5). Grudges pass down: when someone dies, or when a child of theirs comes of age, part of the parent's open grievances
@@ -18,20 +19,20 @@ import { perDay } from "../weather.js";
  * day, does a wrong to the other family (an affront that leaves a fresh grievance). It ends by a marriage between the families, by one line
  * dying out, or by fading (no grievance left).
  */
-export const INHERIT_SHARE = 0.6;
-export const AGAINST_DEAD_SHARE = 0.3;
-export const PASS_AT = 0.4;
+export const INHERIT_SHARE = knob("kin.inherit_share", 0.6, [0, 1], "Feuds (N45 decision 5). Grudges pass down: when someone dies, or when a child of theirs comes of age, part of the parent's open grievances of weight ≥ 0.4 pass to their grown children (weight × INHERIT_SHARE), and a grudge against the...");
+export const AGAINST_DEAD_SHARE = knob("kin.against_dead_share", 0.3, [0, 1], "AGAINST_DEAD_SHARE in game/kin/feuds.ts");
+export const PASS_AT = knob("kin.pass_at", 0.4, [0, 1], "PASS_AT in game/kin/feuds.ts");
 /** A feud flares about this often a year of its own accord. */
-export const FLARES_A_YEAR = 1.5;
+export const FLARES_A_YEAR = knob("kin.flares_a_year", 1.5, [0, 6], "A feud flares about this often a year of its own accord.");
 /** How often the families of a place are looked at for new feuds (days). */
-export const FEUD_SCAN_DAYS = 6;
+export const FEUD_SCAN_DAYS = knob("kin.feud_scan_days", 6, [0, 24], "How often the families of a place are looked at for new feuds (days).", { int: true });
 /**
  * How many of a family must hold grudges against the other for a feud: two, or this share of the family if more. In a village a family
  * is a household or two, and two angry cousins are the family; in a capital a surname line is a hundred people, and two of them quarrelling
  * with two of another line is a quarrel, not a feud (N22's feuds-bounded: 14 feuds open at once in a capital of 2,500).
  */
-export const FEUD_SHARE = 0.05;
-const feudNeeds = (size: number): number => Math.max(2, Math.ceil(size * FEUD_SHARE));
+export const FEUD_SHARE = knob("kin.feud_share", 0.05, [0, 1], "How many of a family must hold grudges against the other for a feud: two, or this share of the family if more. In a village a family is a household or two, and two angry cousins are the family; in a capital a surname line is a hundred...");
+const feudNeeds = (size: number): number => Math.max(2, Math.ceil(size * FEUD_SHARE()));
 
 export interface FeudData {
   /** The two families: `<site>:<surname>`. */
@@ -54,13 +55,13 @@ export function inheritGrudges(ctx: LifeCtx, step: Pick<SiteStep, "deaths" | "gr
   for (const d of step.deaths) {
     for (const g of store.social.openOf(d.id)) {
       const w = weightOn(g, day);
-      if (w < PASS_AT || g.against === "player") continue;
-      for (const c of grownKids(d.id)) if (c.id !== g.against && addGrievance(store, { who: c.id, against: g.against, cause: `inherited:${g.cause_ref}`, weight: w * INHERIT_SHARE, day })) passed++;
+      if (w < PASS_AT() || g.against === "player") continue;
+      for (const c of grownKids(d.id)) if (c.id !== g.against && addGrievance(store, { who: c.id, against: g.against, cause: `inherited:${g.cause_ref}`, weight: w * INHERIT_SHARE(), day })) passed++;
     }
     for (const g of store.social.openAgainst(d.id)) {
       const w = weightOn(g, day);
-      if (w < PASS_AT || g.who === "player") continue;
-      for (const c of grownKids(d.id)) if (c.id !== g.who && addGrievance(store, { who: g.who, against: c.id, cause: `inherited:${g.cause_ref}`, weight: w * AGAINST_DEAD_SHARE, day })) passed++;
+      if (w < PASS_AT() || g.who === "player") continue;
+      for (const c of grownKids(d.id)) if (c.id !== g.who && addGrievance(store, { who: g.who, against: c.id, cause: `inherited:${g.cause_ref}`, weight: w * AGAINST_DEAD_SHARE(), day })) passed++;
     }
   }
   for (const id of step.grownUp) {
@@ -70,8 +71,8 @@ export function inheritGrudges(ctx: LifeCtx, step: Pick<SiteStep, "deaths" | "gr
       if (!p) continue;
       for (const g of store.social.openOf(p)) {
         const w = weightOn(g, day);
-        if (w < PASS_AT || g.against === id || g.against === "player") continue;
-        if (addGrievance(store, { who: id, against: g.against, cause: `inherited:${g.cause_ref}`, weight: w * INHERIT_SHARE * 0.8, day })) passed++;
+        if (w < PASS_AT() || g.against === id || g.against === "player") continue;
+        if (addGrievance(store, { who: id, against: g.against, cause: `inherited:${g.cause_ref}`, weight: w * INHERIT_SHARE() * 0.8, day })) passed++;
       }
     }
   }
@@ -105,7 +106,7 @@ export function feudsDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "grownUp" |
   const famOf = new Map(rows.map((r) => [r.id, familyOf(r)]));
 
   // ---- New feuds ----
-  if (day % FEUD_SCAN_DAYS === 0) {
+  if (day % FEUD_SCAN_DAYS() === 0) {
     // For each person, the families they hold something against (weight ≥ 0.2), and who.
     const holds = new Map<string, Map<string, Set<string>>>();
     for (const r of rows) {
@@ -162,7 +163,7 @@ export function feudsDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "grownUp" |
     }
     // A flare: one just come of age with a temper, or the feud's own year.
     const young = step.grownUp.map((id) => rows.find((r) => r.id === id)).find((r): r is PersonRow => !!r && (famOf.get(r.id) === fa || famOf.get(r.id) === fb) && temperOf(r).temper >= 0.45);
-    const due = unitFor(realm.seed, "flare", f.id, day) < perDay(FLARES_A_YEAR);
+    const due = unitFor(realm.seed, "flare", f.id, day) < perDay(FLARES_A_YEAR());
     if (!young && !due) continue;
     const doer = young ?? pickHot(A.concat(B), (r) => store.social.openOf(r.id).length);
     if (!doer) continue;

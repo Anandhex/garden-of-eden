@@ -4,6 +4,7 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import { memoryWeightOn, type LifeMemoryRow } from "../../store/memoryBookStore.js";
 import { fullTraitsOf, nudgeTraits, type RowTrait } from "./drift.js";
 import { addGrievance } from "../chatter/grievance.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Writing the memory book (N80 part 2). Every event the database keeps (`WorldStore.archiveEvent`) is remembered by the people it
@@ -14,9 +15,9 @@ import { addGrievance } from "../chatter/grievance.js";
  */
 
 /** Events below this importance are not worth a memory to those who only saw them. */
-export const SAW_MIN = 3;
+export const SAW_MIN = knob("people.saw_min", 3, [0, 12], "Writing the memory book (N80 part 2). Every event the database keeps (`WorldStore.archiveEvent`) is remembered by the people it happened to: the one who did it, the one it was done to, a few who saw it, and, for the things that mark a...", { int: true });
 /** The most witnesses who remember an event. */
-export const WITNESSES = 4;
+export const WITNESSES = knob("people.witnesses", 4, [0, 16], "The most witnesses who remember an event.", { int: true });
 
 /** How a kind of event feels to each side: [doer, done-to, witness]. */
 const VALENCE: Record<string, [number, number, number]> = {
@@ -134,7 +135,7 @@ const VIOLENT_DEATH = /\((?!old-age|illness)[a-z-]+\)|killed|slain|murder|battle
 type Store = Pick<WorldStore, "people" | "book" | "social">;
 
 /** How heavy a grudge against whoever killed or hurt their family is. */
-export const KIN_GRUDGE = 0.35;
+export const KIN_GRUDGE = knob("people.kin_grudge", 0.35, [0, 1], "How heavy a grudge against whoever killed or hurt their family is.");
 
 function kinOf(store: Store, r: PersonRow): string[] {
   const out = new Set<string>();
@@ -168,9 +169,9 @@ export function rememberLifeEvent(store: Store, e: GameEvent): void {
   if (alive(actor) && !dies && keep(store, { ...base, id: `${actor.id}|${ref}`, who: actor.id, about: target?.id ?? null, importance: imp, valence: v[0], source: "did" }) && marks) nudgeTraits(store.people, actor.id, marks[0]);
   if (alive(target) && keep(store, { ...base, id: `${target.id}|${ref}`, who: target.id, about: actor?.id ?? null, importance: Math.min(10, imp + 1), valence: v[1], source: "done-to" }) && marks) nudgeTraits(store.people, target.id, marks[1]);
 
-  if (imp >= SAW_MIN) {
+  if (imp >= SAW_MIN()) {
     const involved = new Set([e.actor, e.target]);
-    for (const w of (e.witnesses ?? []).filter((x) => !involved.has(x)).slice(0, WITNESSES)) {
+    for (const w of (e.witnesses ?? []).filter((x) => !involved.has(x)).slice(0, WITNESSES())) {
       const r = store.people.get(w);
       if (alive(r)) keep(store, { ...base, id: `${r.id}|${ref}`, who: r.id, about: target?.id ?? actor?.id ?? null, importance: imp - 1, valence: v[2], source: "saw" });
     }
@@ -193,7 +194,7 @@ export function rememberLifeEvent(store: Store, e: GameEvent): void {
         nudgeTraits(store.people, k, MARKS.killed![2]);
         // N80 part B: whoever did it to their family is someone they now hold it against (a killer named on a death, the doer otherwise).
         const doer = dies ? e.target : e.actor;
-        if (doer && doer !== k && doer !== s.id && store.people.get(doer)) addGrievance(store, { who: k, against: doer, cause: ref, weight: KIN_GRUDGE, day: e.day });
+        if (doer && doer !== k && doer !== s.id && store.people.get(doer)) addGrievance(store, { who: k, against: doer, cause: ref, weight: KIN_GRUDGE(), day: e.day });
       }
       else if (marks) nudgeTraits(store.people, k, marks[2]);
     }
@@ -203,11 +204,11 @@ export function rememberLifeEvent(store: Store, e: GameEvent): void {
 // ---- Family memory (N80 part D) ----
 
 /** How many of a parent's memories a child is told: their strongest. */
-export const TOLD_TO_CHILD = 3;
+export const TOLD_TO_CHILD = knob("people.told_to_child", 3, [0, 12], "---- Family memory (N80 part D) ---- How many of a parent's memories a child is told: their strongest.", { int: true });
 /** What a told memory weighs against the parent's own. */
-export const TOLD_SHARE = 0.6;
+export const TOLD_SHARE = knob("people.told_share", 0.6, [0, 1], "What a told memory weighs against the parent's own.");
 /** A parent's memory must weigh at least this (after fading) to be worth telling. */
-export const TOLD_MIN = 3;
+export const TOLD_MIN = knob("people.told_min", 3, [0, 12], "A parent's memory must weigh at least this (after fading) to be worth telling.", { int: true });
 
 /**
  * Memories handed down: when someone dies, their grown children keep the strongest of what they remembered; when a child comes of age,
@@ -219,13 +220,13 @@ export function inheritMemories(store: Pick<WorldStore, "people" | "book">, step
   const tell = (parent: PersonRow, child: PersonRow) => {
     const word = parent.gender === "female" ? "mother" : "father";
     let told = 0;
-    for (const m of store.book.strongest(parent.id, day, TOLD_TO_CHILD + 3, day)) {
-      if (told >= TOLD_TO_CHILD) break;
+    for (const m of store.book.strongest(parent.id, day, TOLD_TO_CHILD() + 3, day)) {
+      if (told >= TOLD_TO_CHILD()) break;
       // Not what they remembered of the child, not what was told to them in turn, and only what still weighs.
-      if (m.about === child.id || m.source === "inherited" || memoryWeightOn(m, day) < TOLD_MIN) continue;
+      if (m.about === child.id || m.source === "inherited" || memoryWeightOn(m, day) < TOLD_MIN()) continue;
       const id = `${child.id}|told:${m.ref ?? m.id}`;
       if (store.book.has(id) || store.book.has(`${child.id}|${m.ref}`)) continue;
-      store.book.add({ id, who: child.id, day, kind: m.kind, about: m.about, ref: m.ref, text: `your ${word} told you: ${m.text}`, importance: Math.round(m.importance * TOLD_SHARE * 100) / 100, valence: m.valence, source: "inherited" });
+      store.book.add({ id, who: child.id, day, kind: m.kind, about: m.about, ref: m.ref, text: `your ${word} told you: ${m.text}`, importance: Math.round(m.importance * TOLD_SHARE() * 100) / 100, valence: m.valence, source: "inherited" });
       told++;
       passed++;
     }
@@ -249,11 +250,11 @@ export function inheritMemories(store: Pick<WorldStore, "people" | "book">, step
 // ---- For the model ----
 
 /** How many of their own life's memories a talker is told each turn. */
-export const PROMPT_MEMORIES = 3;
+export const PROMPT_MEMORIES = knob("people.prompt_memories", 3, [0, 12], "---- For the model ---- How many of their own life's memories a talker is told each turn.", { int: true });
 
 /** "From your own life you remember: ..." for a talker with a row: their strongest memories now, or null. */
 export function lifeMemoryLine(store: Pick<WorldStore, "book">, id: string, day: number): string | null {
-  const ms = store.book.strongest(id, day, PROMPT_MEMORIES).filter((m) => memoryWeightOn(m, day) >= 1);
+  const ms = store.book.strongest(id, day, PROMPT_MEMORIES()).filter((m) => memoryWeightOn(m, day) >= 1);
   if (ms.length === 0) return null;
   const ago = (d: number) => (day - d <= 0 ? "today" : day - d === 1 ? "yesterday" : day - d < 14 ? `${day - d} days ago` : day - d < 60 ? "some weeks ago" : "long ago");
   return `From your own life you remember: ${ms.map((m) => `${ago(m.day)}, ${m.text}.`).join(" ")}`;
@@ -262,10 +263,10 @@ export function lifeMemoryLine(store: Pick<WorldStore, "book">, id: string, day:
 // ---- Memories in the choice menu (N80 part B) ----
 
 /** Days back a wrong still makes someone one of the day's choosers. */
-export const WRONGED_DAYS = 30;
+export const WRONGED_DAYS = knob("people.wronged_days", 30, [0, 120], "---- Memories in the choice menu (N80 part B) ---- Days back a wrong still makes someone one of the day's choosers.", { int: true });
 /** What a memory's weight (0..10) adds to hate or warmth toward the person it is about. */
-export const MEMORY_HATE = 0.08;
-export const MEMORY_WARMTH = 0.05;
+export const MEMORY_HATE = knob("people.memory_hate", 0.08, [0, 1], "What a memory's weight (0..10) adds to hate or warmth toward the person it is about.");
+export const MEMORY_WARMTH = knob("people.memory_warmth", 0.05, [0, 1], "MEMORY_WARMTH in game/people/memories.ts");
 
 /**
  * How a person's memories make them feel toward the people they are about, for the choice menu: hate from what those people did to them
@@ -278,15 +279,15 @@ export function memoryFeelings(store: Pick<WorldStore, "book">, who: string, day
     const w = memoryWeightOn(m, day);
     if (w < 1) continue;
     const f = out.get(m.about) ?? { hate: 0, warmth: 0 };
-    if (m.valence < 0 && (m.source === "done-to" || m.source === "kin" || m.source === "inherited")) f.hate = Math.min(1, f.hate + w * MEMORY_HATE);
-    else if (m.valence > 0) f.warmth = Math.min(1, f.warmth + w * MEMORY_WARMTH);
+    if (m.valence < 0 && (m.source === "done-to" || m.source === "kin" || m.source === "inherited")) f.hate = Math.min(1, f.hate + w * MEMORY_HATE());
+    else if (m.valence > 0) f.warmth = Math.min(1, f.warmth + w * MEMORY_WARMTH());
     out.set(m.about, f);
   }
   return out;
 }
 
 /** A memory heavy enough to be a turn in a life: a spouse or child lost, a home burned, being carried off. */
-export const SHOCK_MEMORY = 7;
+export const SHOCK_MEMORY = knob("people.shock_memory", 7, [0, 28], "A memory heavy enough to be a turn in a life: a spouse or child lost, a home burned, being carried off.", { int: true });
 
 
 // ---- The monthly review of a life (N80 part 3) ----
@@ -294,7 +295,7 @@ export const SHOCK_MEMORY = 7;
 /** Days between a person's monthly looks back over their memory book (spread by a seeded offset); a shock brings one forward, to the next night. */
 export const MONTH_DAYS = 30;
 /** Memories kept as they are after a monthly review; the rest older than a month are folded into the month's chapter. */
-export const KEEP_LOOSE = 16;
+export const KEEP_LOOSE = knob("people.keep_loose", 16, [0, 64], "Memories kept as they are after a monthly review; the rest older than a month are folded into the month's chapter.", { int: true });
 
 export const monthDue = (id: string, day: number, offsetOf: (id: string) => number): boolean => (day + offsetOf(id)) % MONTH_DAYS === 0;
 
@@ -345,7 +346,7 @@ export function monthlyReview(store: Pick<WorldStore, "people" | "book">, who: s
 
   if (!shock) {
     // Fold what is older than a month and not among the strongest into the month's chapter.
-    const strong = new Set(store.book.strongest(who, day, KEEP_LOOSE, day).map((m) => m.id));
+    const strong = new Set(store.book.strongest(who, day, KEEP_LOOSE(), day).map((m) => m.id));
     const old = all.filter((m) => m.kind !== "chapter" && m.day < day - MONTH_DAYS && !strong.has(m.id));
     if (old.length >= 3) {
       const top = [...old].sort((a, b) => b.importance - a.importance || (a.id < b.id ? -1 : 1));

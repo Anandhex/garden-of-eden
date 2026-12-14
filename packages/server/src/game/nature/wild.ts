@@ -17,6 +17,7 @@ import { groundAt, landOf } from "../road/ground.js";
 import { needsOf } from "../road/needs.js";
 import { statePois } from "../road/wildPlaces.js";
 import { lightAnimals, loadSpecies, plantSpecs, type AnimalDef, type PlantDef } from "./species.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Fauna and flora for the player (N28): the light animals and plants near them (shared/nature/place.ts, with the species
@@ -57,7 +58,7 @@ function ctxAt(realm: Realm, x: number, y: number, day: number): NatureCtx {
 }
 
 /** Under this share of what the land carries, a stock is gone for the player's purposes: nothing to hunt, catch or gather there. */
-const BARE = 0.08;
+const BARE = knob("nature.bare", 0.08, [0, 1], "Under this share of what the land carries, a stock is gone for the player's purposes: nothing to hunt, catch or gather there.");
 
 /** The share of a stock left on the land where the player stands (1 where the ecology isn't running). */
 function landShare(town: Town, g: Group): number {
@@ -78,7 +79,7 @@ export function drawFromLand(town: Town, g: Group, n = 1): void {
 }
 
 /** How far a predator's lair hushes the small birds and beasts round it. */
-const HUSH = 260;
+const HUSH = knob("nature.hush", 260, [0, 1040], "How far a predator's lair hushes the small birds and beasts round it.", { int: true });
 
 /**
  * The animal groups within `radius` tiles of the player now: placed by the shared formula, less any taken today, those
@@ -107,7 +108,7 @@ export function animalsNear(town: Town, radius = 60): AnimalGroup[] {
       const def = defs[g.species]!;
       // Fewer drawn where the land's game is short (N60): the same groups every time for the same stock (a hash of the group).
       if (unitFor(realm.seed, "eco-draw", g.id) >= abundanceAt(realm, g.x, g.y, def)) continue;
-      if (def.small && lairs.some((l) => Math.abs(l.x - g.x) < HUSH && Math.abs(l.y - g.y) < HUSH && Math.hypot(l.x - g.x, l.y - g.y) < HUSH)) continue;
+      if (def.small && lairs.some((l) => Math.abs(l.x - g.x) < HUSH() && Math.abs(l.y - g.y) < HUSH() && Math.hypot(l.x - g.x, l.y - g.y) < HUSH())) continue;
       const fled = fleeFrom(g, def, road);
       if (Math.hypot(fled.x - road.x, fled.y - road.y) <= radius) out.push(fled);
     }
@@ -245,7 +246,7 @@ export function huntAnimal(town: Town, id: string): { creature?: Creature; lines
   }
   if (!def.hunt) return { lines: [...lines, `You can't hunt ${def.plural}.`] };
   const grp = GROUP_OF_SPECIES[def.id];
-  if (grp && landShare(town, grp) < BARE) return { lines: [...lines, `You search for ${def.plural} all morning: this country has been hunted bare.`] };
+  if (grp && landShare(town, grp) < BARE()) return { lines: [...lines, `You search for ${def.plural} all morning: this country has been hunted bare.`] };
   town.walkMinutes(40);
   const r = check(rng, p.attributes.agility, def.hunt.difficulty, skillLevel(p.skills, "hunting") + (hasPet(p, "dog") ? 2 : 0));
   if (!r.success) return { lines: [...lines, `You stalk the ${def.plural} for the best part of an hour; they're away before you're close.`] };
@@ -288,7 +289,7 @@ export function fish(town: Town): string[] {
   const rng = streamFor(town.world.seed, "fish", road.x, road.y, day, minute);
   town.walkMinutes(30);
   if (total <= 0) return ["Half an hour with a line in, and not a bite: nothing lives in this water."];
-  if (landShare(town, "fish") < BARE) return ["Half an hour with a line in, and not a bite: this water has been fished out."];
+  if (landShare(town, "fish") < BARE()) return ["Half an hour with a line in, and not a bite: this water has been fished out."];
   let r = rng() * total;
   let i = 0;
   for (; i < fishes.length - 1; i++) {
@@ -316,7 +317,7 @@ export function gatherPlant(town: Town, id: string): string[] {
   if (!patch) return ["That is out of reach."];
   if (!patch.ready) return [`The ${patch.name} here is picked over, or not ready.`];
   const def = book().plants[patch.species]!;
-  if (landShare(town, "herbs") < BARE) return [`The ${patch.name} here has been gathered bare.`];
+  if (landShare(town, "herbs") < BARE()) return [`The ${patch.name} here has been gathered bare.`];
   const day = town.world.day;
   const rng = streamFor(town.world.seed, "gather", patch.id, day);
   natureOf(p).gathered[patch.id] = day;
@@ -396,10 +397,10 @@ export function useWildItem(town: Town, item: string, how: "eaten" | "brewed" | 
 }
 
 /** A herbalist looks over what the player has gathered: anything mistaken is put right, and its species known well. Costs a few coppers. */
-export const IDENTIFY_FEE = 5;
+export const IDENTIFY_FEE = knob("nature.identify_fee", 5, [0, 20], "A herbalist looks over what the player has gathered: anything mistaken is put right, and its species known well. Costs a few coppers.", { int: true });
 export function showToHerbalist(p: PlayerState, herbalist: string): string[] {
-  if (p.money < IDENTIFY_FEE) return [`${herbalist} wants ${formatMoney(IDENTIFY_FEE)} to look over your gatherings.`];
-  p.money -= IDENTIFY_FEE;
+  if (p.money < IDENTIFY_FEE()) return [`${herbalist} wants ${formatMoney(IDENTIFY_FEE())} to look over your gatherings.`];
+  p.money -= IDENTIFY_FEE();
   const mis = natureOf(p).mislabelled;
   const lines: string[] = [];
   for (const [believed, truths] of Object.entries(mis)) {
@@ -434,7 +435,7 @@ export interface Sign {
   text: string;
 }
 
-const TRAIL = 4;
+const TRAIL = knob("nature.trail", 4, [0, 16], "TRAIL in game/nature/wild.ts", { int: true });
 
 /** Where a group's trail starts: well back along its morning's way. */
 function trailStart(g: AnimalGroup): { x: number; y: number } {
@@ -445,7 +446,7 @@ function trailStart(g: AnimalGroup): { x: number; y: number } {
 
 export function signOf(g: AnimalGroup, def: AnimalDef, step: number): Sign {
   const s = trailStart(g);
-  const k = step / TRAIL;
+  const k = step / TRAIL();
   return { id: `sg:${g.id}:${step}`, group: g.id, species: g.species, step, x: Math.round(s.x + (g.x - s.x) * k), y: Math.round(s.y + (g.y - s.y) * k), text: def.signs[step % Math.max(1, def.signs.length)] ?? "tracks" };
 }
 
@@ -458,7 +459,7 @@ export function signsNear(town: Town, radius = 8): Sign[] {
   for (const g of animalsNear(town, 160)) {
     const def = book().animals[g.species]!;
     if (def.small || def.signs.length === 0 || def.class === "bird") continue;
-    for (let step = 0; step < TRAIL; step++) {
+    for (let step = 0; step < TRAIL(); step++) {
       const s = signOf(g, def, step);
       if (Math.hypot(s.x - road.x, s.y - road.y) > radius) continue;
       const rng = streamFor(town.world.seed, "sign", s.id, town.world.day);
@@ -484,7 +485,7 @@ export function track(town: Town, signId: string): string[] {
   const step = Number(stepS);
   const here = signOf(g, def, step);
   if (Math.hypot(here.x - road.x, here.y - road.y) > 10) return ["You're not near that sign."];
-  const next = step + 1 < TRAIL ? signOf(g, def, step + 1) : null;
+  const next = step + 1 < TRAIL() ? signOf(g, def, step + 1) : null;
   const to = next ?? g;
   const dx = to.x - here.x;
   const dy = to.y - here.y;
@@ -614,7 +615,7 @@ export function fisherHaul(realm: Realm, site: string, person: string, day: numb
 // ---------- bounds ----------
 
 /** Most copper's worth a herbalist brings home on an average day (N28's `herbalist-income`). */
-export const HERBALIST_DAY_MAX = 120;
+export const HERBALIST_DAY_MAX = knob("nature.herbalist_day_max", 120, [0, 480], "---------- bounds ---------- Most copper's worth a herbalist brings home on an average day (N28's `herbalist-income`).", { int: true });
 
 /**
  * N28's bounds: `wildlife-not-empty` (a sample of each country has animals in every season) and `herbalist-income` (what
@@ -639,7 +640,7 @@ export function checkNatureBounds(realm: Realm): Array<{ name: string; ok: boole
   const top = values.length ? Math.max(...values) : 0;
   return [
     { name: "wildlife-not-empty", ok: empty.length === 0, detail: empty.length === 0 ? "animals in every country in every season" : `empty: ${empty.join(", ")}` },
-    { name: "herbalist-income", ok: top <= HERBALIST_DAY_MAX, detail: `a herbalist brings home at most ${Math.round(top)} copper's worth a day on average` },
+    { name: "herbalist-income", ok: top <= HERBALIST_DAY_MAX(), detail: `a herbalist brings home at most ${Math.round(top)} copper's worth a day on average` },
   ];
 }
 

@@ -74,7 +74,7 @@ export function tryPlayer(ctx: LifeCtx, p: PlayerState, caseId: string, day: num
   else parts.push([`${p.name}'s own word`, -0.5 * wordWeight(realm, place, "commoner", day)]);
   parts.push(["the edge", (unitFor(realm.seed, "trial", caseId) - 0.5) * 0.1]);
   const guilt = parts.reduce((a, [, v]) => a + v, 0);
-  const verdict: Verdict = { guilty: guilt >= GUILTY_AT, dropped: false, parts, judge: judgeOf(realm, place)?.id ?? null, guilt };
+  const verdict: Verdict = { guilty: guilt >= GUILTY_AT(), dropped: false, parts, judge: judgeOf(realm, place)?.id ?? null, guilt };
   store.records.end(caseId, day, verdict.guilty ? "guilty" : "not guilty", { verdict: verdict.guilty ? "guilty" : "not guilty", parts, record: clerksRecord(p.name, c.data.crime, verdict) });
   recordLifeEvent(realm, store, { kind: "trial", actor: "player", site: place, day, key: caseId, details: `${p.name} was tried for ${crimes()[c.data.crime]?.words ?? c.data.crime} and found ${verdict.guilty ? "guilty" : "not guilty"}`, importance: 4, why: clerksRecord(p.name, c.data.crime, verdict) });
   if (!verdict.guilty) return { verdict };

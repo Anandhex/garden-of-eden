@@ -31,12 +31,12 @@ import { contactFactor, diseaseOf, nursedFactor, epidemicsOf, squalorOf, type Di
 /** A place's yearly chance of a new outbreak, before what raises it. */
 export const START_YEARLY = knob("epidemic.start_yearly", 0.02, [0, 1], "A place's yearly chance of a new outbreak, before what raises it.");
 /** Share sick past which the head may shut the gates, and the dead that make it news. */
-export const SHUT_AT = 0.02;
-export const NEWS_DEAD = 3;
+export const SHUT_AT = knob("epidemic.shut_at", 0.02, [0, 1], "Share sick past which the head may shut the gates, and the dead that make it news.");
+export const NEWS_DEAD = knob("epidemic.news_dead", 3, [0, 12], "NEWS_DEAD in game/epidemic/day.ts", { int: true });
 /** Contact left behind shut gates: the sick kept in, doors marked, markets closed. */
 export const QUARANTINE = knob("epidemic.quarantine", 0.15, [0, 1], "Contact left behind shut gates: the sick kept in, doors marked, markets closed.");
 /** The road's travellers a day between two places, per head of the smaller (at least half a traveller). */
-export const TRAFFIC_PER_HEAD = 1 / 300;
+export const TRAFFIC_PER_HEAD = knob("epidemic.traffic_per_head", 1 / 300, [0, 1], "The road's travellers a day between two places, per head of the smaller (at least half a traveller).");
 
 export interface EpidemicDayOptions {
   /** Places whose people are rows (their deaths are the life step's). */
@@ -136,14 +136,14 @@ const r3 = (n: number) => Math.round(Math.max(0, n) * 1000) / 1000;
 function respond(realm: Realm, s: Settlement, o: Outbreak, day: number): void {
   const d = diseaseOf(o.disease);
   // An endemic fever is the place's own: no gates shut, nobody blamed, and news only when it kills a good many.
-  const newsAt = d.endemic ? NEWS_DEAD * 4 : NEWS_DEAD;
+  const newsAt = d.endemic ? NEWS_DEAD() * 4 : NEWS_DEAD();
   if (o.known === undefined && o.dead >= newsAt) {
     o.known = day;
     realmNews(realm, day, s.id, "sickness", `${cap(d.name)} is in ${s.name}: ${Math.round(o.dead)} dead of it already, and the sick marked with ${d.marks}.`, o.dead >= 20 ? 6 : 5, [s.name], { why: o.via ?? "a sickness" });
   }
   if (o.known === undefined || d.endemic) return;
   // The head shuts the gates: more readily in a big walled place, and the worse it is.
-  if (o.quarantine === undefined && o.share >= SHUT_AT) {
+  if (o.quarantine === undefined && o.share >= SHUT_AT()) {
     const walls = (s.buildings.walls ?? 0) > 0 ? 0.15 : 0;
     const big = s.kind === "hamlet" ? 0 : s.kind === "village" ? 0.1 : 0.25;
     if (unitFor(realm.seed, "shut", o.id, day) < 0.15 + walls + big + o.share * 3) {
@@ -170,7 +170,7 @@ function roadSpread(realm: Realm, st: EpidemicState, s: Settlement, o: Outbreak,
     const t = realm.settlements[to];
     if (!t || t.abandoned || t.population <= 0 || (live.has(s.id) && live.has(to))) continue;
     if (st.outbreaks.some((x) => x.site === to && x.ended === undefined && (x.quarantine !== undefined || x.disease === o.disease))) continue;
-    const traffic = Math.max(0.5, Math.min(s.population, t.population) * TRAFFIC_PER_HEAD) * (atWar(realm, t) ? 0.7 : 1);
+    const traffic = Math.max(0.5, Math.min(s.population, t.population) * TRAFFIC_PER_HEAD()) * (atWar(realm, t) ? 0.7 : 1);
     // Only the sick still on their feet travel: a third of them.
     const chance = 1 - (1 - o.share / 3) ** traffic;
     if (unitFor(realm.seed, "carry", o.id, to, day) < chance) seedOutbreak(realm, to, o.disease, day, { via: `travellers on the road from ${s.name}`, origin: o.origin, from: o.id }, 1);
@@ -227,7 +227,7 @@ function starts(realm: Realm, st: EpidemicState, day: number): void {
     // Rats in the granaries of a crowded town in summer.
     if (big && season === "summer" && pick(diseaseOf("plague"), START_YEARLY() * 2 * crowd * dirt, `rats in the granaries of ${s.name}`)) continue;
     // A famine weakens people: the plague follows hunger.
-    if (s.food < FAMINE && pick(diseaseOf("plague"), START_YEARLY() * 3 * dirt, `the hunger in ${s.name}`)) continue;
+    if (s.food < FAMINE() && pick(diseaseOf("plague"), START_YEARLY() * 3 * dirt, `the hunger in ${s.name}`)) continue;
     // The flux in a besieged or warring place (foul water, the camps).
     if (atWar(realm, s) && s.lastRaided !== undefined && day - s.lastRaided <= 3 && pick(diseaseOf("flux"), START_YEARLY() * 8 * dirt, `the siege of ${s.name}`)) continue;
     // The pox among the crowds of a big place.

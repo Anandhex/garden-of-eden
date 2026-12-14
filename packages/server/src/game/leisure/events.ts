@@ -25,6 +25,7 @@ import { dailyChance, seasonOf } from "../weather.js";
 import { gameById, resolveGame, type Played } from "./games.js";
 import { rowEntrant } from "./people.js";
 import { heraldOf, pruneRetinue, retinueOf, squireOf, type Retinue } from "./retinue.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Fairs and tournaments (N41 steps 3-4), the realm's leisure: announced as news that travels, and gathering people from places a journey
@@ -87,7 +88,7 @@ export interface LeisureState {
 }
 
 export { retinueOf };
-export const LOG_KEPT = 60;
+export const LOG_KEPT = knob("leisure.log_kept", 60, [0, 240], "LOG_KEPT in game/leisure/events.ts", { int: true });
 
 export function leisureOf(realm: Realm): LeisureState {
   const l = (realm.leisure ??= { events: [], log: [], done: {} }) as LeisureState;
@@ -100,7 +101,7 @@ export function leisureOf(realm: Realm): LeisureState {
 export function logResult(realm: Realm, r: LeisureResult): void {
   const l = leisureOf(realm);
   l.log.push(r);
-  if (l.log.length > LOG_KEPT) l.log.splice(0, l.log.length - LOG_KEPT);
+  if (l.log.length > LOG_KEPT()) l.log.splice(0, l.log.length - LOG_KEPT());
 }
 
 export const TOURNEY = {

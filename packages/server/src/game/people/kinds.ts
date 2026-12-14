@@ -3,6 +3,7 @@ import type { PeopleStore, PersonRow } from "../../store/peopleStore.js";
 import { fullTraitsOf } from "./drift.js";
 import type { RowFeeling } from "./rules.js";
 import { traitsOfRow } from "./traits.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Open traits and feelings on townsfolk (N95 step 3). A townsperson's row can carry traits beyond the core ones (`more`) and lasting
@@ -12,12 +13,12 @@ import { traitsOfRow } from "./traits.js";
  */
 
 /** Below this a feeling is gone; from FELT it colours choices and shows over a head. The same bars as a talker's (npc/emotions.ts). */
-export const ROW_FADED = 0.1;
-export const ROW_FELT = 0.3;
+export const ROW_FADED = knob("people.row_faded", 0.1, [0, 1], "Open traits and feelings on townsfolk (N95 step 3). A townsperson's row can carry traits beyond the core ones (`more`) and lasting feelings (`feel`), each a kind of the world's catalog (catalog/kinds.ts), so a kind the world makes while...");
+export const ROW_FELT = knob("people.row_felt", 0.3, [0, 1], "ROW_FELT in game/people/kinds.ts");
 /** Most feelings a row keeps (the weakest go first). */
-export const ROW_FEELINGS_MAX = 6;
+export const ROW_FEELINGS_MAX = knob("people.row_feelings_max", 6, [0, 24], "Most feelings a row keeps (the weakest go first).", { int: true });
 /** Most traits beyond the core ones a person carries. */
-export const MORE_TRAITS_MAX = 4;
+export const MORE_TRAITS_MAX = knob("people.more_traits_max", 4, [0, 16], "Most traits beyond the core ones a person carries.", { int: true });
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -37,7 +38,7 @@ export function feelingsOfRow(row: Pick<PersonRow, "id" | "cls" | "traits">, day
   return t.feel
     .map((f) => ({ ...f, now: strengthOn(f, day, forgiveness) }))
     // A kind the world has retired is let go (N95 step 4).
-    .filter((f) => f.now >= ROW_FADED && emotionDef(f.k) !== undefined)
+    .filter((f) => f.now >= ROW_FADED() && emotionDef(f.k) !== undefined)
     .sort((a, b) => b.now - a.now || (a.k < b.k ? -1 : 1));
 }
 
@@ -59,14 +60,14 @@ export function feel(people: Pick<PeopleStore, "get" | "update">, id: string, ki
   const t = fullTraitsOf(row);
   const text = about.slice(0, 100);
   const now = (f: RowFeeling) => strengthOn(f, day, t.forgiveness);
-  const kept = (t.feel ?? []).filter((f) => now(f) >= ROW_FADED).map((f) => ({ ...f }));
+  const kept = (t.feel ?? []).filter((f) => now(f) >= ROW_FADED()).map((f) => ({ ...f }));
   const same = kept.find((f) => f.k === kind && f.about === text);
   if (same) {
     same.s = round3(Math.min(1, now(same) + strength));
     same.since = day;
   } else kept.push({ k: kind, s: round3(Math.min(1, strength)), about: text, since: day });
   kept.sort((a, b) => now(b) - now(a) || (a.k < b.k ? -1 : 1));
-  t.feel = kept.slice(0, ROW_FEELINGS_MAX);
+  t.feel = kept.slice(0, ROW_FEELINGS_MAX());
   people.update(id, { traits: JSON.stringify(t) });
   return true;
 }
@@ -79,7 +80,7 @@ export function giveTrait(people: Pick<PeopleStore, "get" | "update">, id: strin
   if (!row || row.death !== null) return false;
   const t = fullTraitsOf(row);
   const more = { ...(t.more ?? {}) };
-  if (!(trait in more) && Object.keys(more).length >= MORE_TRAITS_MAX) return false;
+  if (!(trait in more) && Object.keys(more).length >= MORE_TRAITS_MAX()) return false;
   more[trait] = round3(Math.max(0, Math.min(1, value)));
   t.more = more;
   people.update(id, { traits: JSON.stringify(t) });
@@ -102,7 +103,7 @@ export function rowPulls(row: Pick<PersonRow, "id" | "cls" | "traits">, day: num
   }
   for (const f of feelingsOfRow(row, day)) {
     // Only what was felt before today: a place's day reads nothing another place's day wrote today (N25.9, lazy vs daily).
-    if (f.now < ROW_FELT || f.since >= day) continue;
+    if (f.now < ROW_FELT() || f.since >= day) continue;
     const def = emotionDef(f.k);
     if (def && Object.keys(def.parts).length > 0) out.push({ label: `feeling: ${def.name}`, amount: f.now, parts: def.parts });
   }

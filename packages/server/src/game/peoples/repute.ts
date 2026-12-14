@@ -1,12 +1,13 @@
 import type { PlayerState } from "../../npc/types.js";
 import { PEOPLES, stanceOf } from "../../world/species.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Reputation by people (N54 D3): beside a place's and a faction's view of the player, each people has one, -100..100, kept on the player
  * (`society.peoples`). A deed against one of a people lowers it with all of them; peoples who hate that people (a stance of -60 or worse)
  * think better of the player for it. Time spent among them raises it a little, never past a friend's mark that way.
  */
-export const BEFRIEND_CAP = 30;
+export const BEFRIEND_CAP = knob("peoples.befriend_cap", 30, [0, 120], "Reputation by people (N54 D3): beside a place's and a faction's view of the player, each people has one, -100..100, kept on the player (`society.peoples`). A deed against one of a people lowers it with all of them; peoples who hate that...", { int: true });
 
 export function peopleReputeOf(p: PlayerState): Record<string, number> {
   return ((p.society ??= {}).peoples ??= {}) as Record<string, number>;
@@ -42,6 +43,6 @@ export function deedAgainstPeople(p: PlayerState, species: string, killed: boole
 /** An hour among residents of a people: a little goodwill, up to a friend's mark. */
 export function befriendPeople(p: PlayerState, species: string): number {
   const now = peopleReputeOf(p)[species] ?? 0;
-  if (now >= BEFRIEND_CAP) return now;
-  return shiftPeopleRepute(p, species, Math.min(3, BEFRIEND_CAP - now));
+  if (now >= BEFRIEND_CAP()) return now;
+  return shiftPeopleRepute(p, species, Math.min(3, BEFRIEND_CAP() - now));
 }

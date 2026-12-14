@@ -5,6 +5,7 @@ import { tally } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import { postDay } from "./posts.js";
 import { hasRoster } from "./rosters.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Guild discipline (N73 step 7). Once a week a guild with a roster looks over the townsfolk it has sworn at a hall in this place: a member
@@ -12,16 +13,16 @@ import { hasRoster } from "./rosters.js";
  * put out, back to the streets, their name a little lower for it. A thieves' guild keeps no such rule. Rows hold no purse, so there is no
  * fine: the warning is the first step and the expulsion the second (adventurers sentenced for crimes are put out by game/boardjobs/expel.ts).
  */
-export const WARN_AT = -15;
-export const PUT_OUT_AT = -30;
+export const WARN_AT = knob("roles.warn_at", -15, [-60, 0], "Guild discipline (N73 step 7). Once a week a guild with a roster looks over the townsfolk it has sworn at a hall in this place: a member whose name has gone bad (renown at `WARN_AT` or below: crimes and scandals are what make it) is...", { int: true });
+export const PUT_OUT_AT = knob("roles.put_out_at", -30, [-120, 0], "PUT_OUT_AT in game/roles/discipline.ts", { int: true });
 
 export function disciplineDay(realm: Realm, store: WorldStore, site: string, day: number, rows: readonly PersonRow[]): void {
   if (!postDay(realm, site, "discipline", day)) return;
   for (const r of rows) {
-    if (!r.faction || r.death !== null || (r.renown ?? 0) > WARN_AT) continue;
+    if (!r.faction || r.death !== null || (r.renown ?? 0) > WARN_AT()) continue;
     const fac = realm.factions[r.faction];
     if (!fac || fac.dissolved !== undefined || fac.trade === "thieves" || !hasRoster(fac)) continue;
-    const out = (r.renown ?? 0) <= PUT_OUT_AT;
+    const out = (r.renown ?? 0) <= PUT_OUT_AT();
     if (out) {
       store.people.update(r.id, { faction: null, renown: Math.max(-100, (r.renown ?? 0) - 3) });
       r.faction = null;

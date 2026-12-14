@@ -4,6 +4,7 @@ import type { PlayerState } from "../../npc/types.js";
 import { parseItem } from "../items.js";
 import type { Realm } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A nemesis (N44): the record of one person who has a grudge against the player and survived them. Every meeting is kept (where, when,
@@ -75,9 +76,9 @@ export function nemesesOf(realm: Realm): NemesisState {
 }
 
 /** The most nemeses at once (decision 1: the threshold and the cap keep it special). */
-export const MAX_NEMESES = 2;
+export const MAX_NEMESES = knob("nemesis.max_nemeses", 2, [0, 8], "The most nemeses at once (decision 1: the threshold and the cap keep it special).", { int: true });
 /** The least grudge for a candidate. */
-export const LEAST_GRUDGE = 0.5;
+export const LEAST_GRUDGE = knob("nemesis.least_grudge", 0.5, [0, 1], "The least grudge for a candidate.");
 /** At most one strike a season (the strikes-rare bound). */
 export const strikeEvery = (): number => Math.max(1, Math.floor(config.daysPerYear / 4));
 

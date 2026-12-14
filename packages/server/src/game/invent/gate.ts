@@ -25,9 +25,9 @@ export const PER_KINGDOM_SEASON = knob("invent.per_kingdom_season", 1, [0, 10], 
 export const MAX_MADE = knob("invent.max_made", 40, [0, 400], "Most kinds the director has made that are alive (not retired) at once.", { int: true });
 export const PART_MAX = knob("invent.part_max", 0.4, [0, 1], "The most a made kind may add to or take from one choice, at full strength.");
 /** Names this alike (share of words) are the same kind. */
-export const NAME_CLONE = 0.75;
+export const NAME_CLONE = knob("invent.name_clone", 0.75, [0, 1], "Names this alike (share of words) are the same kind.");
 /** Names this alike with the same effects are the same kind too. */
-export const SHAPE_CLONE = 0.5;
+export const SHAPE_CLONE = knob("invent.shape_clone", 0.5, [0, 1], "Names this alike with the same effects are the same kind too.");
 
 export interface Proposal {
   kind: InventKind;
@@ -116,8 +116,8 @@ export function check(p: Proposal, day: number, o: { budget: boolean; editing?: 
     for (const d of catalog.all(type)) {
       const other = JSON.parse(d.text) as { name?: string; parts?: Record<string, number> };
       const like = nameLikeness(data.name, other.name ?? d.id);
-      if (like >= NAME_CLONE) return { ok: false, why: `"${data.name}" is the same as "${other.name ?? d.id}", a kind the world has` };
-      if (like >= SHAPE_CLONE && sameParts(data.parts, other.parts ?? {})) return { ok: false, why: `"${data.name}" does what "${other.name ?? d.id}" does under a like name` };
+      if (like >= NAME_CLONE()) return { ok: false, why: `"${data.name}" is the same as "${other.name ?? d.id}", a kind the world has` };
+      if (like >= SHAPE_CLONE() && sameParts(data.parts, other.parts ?? {})) return { ok: false, why: `"${data.name}" does what "${other.name ?? d.id}" does under a like name` };
     }
   }
   if (o.budget && !o.editing) {

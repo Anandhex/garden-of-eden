@@ -39,7 +39,7 @@ import { revealDeposit } from "../wild/deposits.js";
  */
 export const HUNTERS_YEARLY = knob("explore.hunters_yearly", 0.5, [0, 10], "A place's yearly chance of its hunters looking round the country.");
 /** The fewest people a place without a named hunter has before its hunters go looking round (2026-12-10: was 80, leaving out most hamlets). */
-export const HUNTERS_FROM = 40;
+export const HUNTERS_FROM = knob("explore.hunters_from", 40, [0, 160], "The fewest people a place without a named hunter has before its hunters go looking round (2026-12-10: was 80, leaving out most hamlets).", { int: true });
 /** Chance a trip finds something, by who went. */
 export const FIND_CHANCE = { prospectors: 0.75, hunters: 0.35, adventurers: 0.5, venturers: 0.45 } as const;
 /**
@@ -50,16 +50,16 @@ export const ADVENTURERS_YEARLY = knob("explore.adventurers_yearly", 1.5, [0, 10
 /** Parties of venturers a merchants' hall sends out a year for new goods to trade: salt, timber, ore, fishing water (2026-12-10). */
 export const VENTURERS_YEARLY = knob("explore.venturers_yearly", 1, [0, 10], "Parties of venturers a merchants' hall sends out a year for new goods to trade.");
 /** Most dungeon mouths found in play (the realm starts with about nine). */
-export const FOUND_DUNGEONS_MAX = 6;
+export const FOUND_DUNGEONS_MAX = knob("explore.found_dungeons_max", 6, [0, 24], "Most dungeon mouths found in play (the realm starts with about nine).", { int: true });
 /** What a worked patch of herbs or good fishing water gives its place each week, and the most it lifts the place to. */
 export const WORKED_WEEKLY = { fish: { food: 0.8, to: 80 }, herb: { prosperity: 0.25, to: 70 } } as const;
 /** Copper a road costs per unit of the realm map, and the days of work per unit. */
-export const ROAD_COST_PER_UNIT = 25;
+export const ROAD_COST_PER_UNIT = knob("explore.road_cost_per_unit", 25, [0, 100], "Copper a road costs per unit of the realm map, and the days of work per unit.", { int: true });
 export const ROAD_DAYS_PER_UNIT = 0.3;
 /** A place must have this many people, and food, to send settlers. */
 export const SETTLERS_FROM = { population: 60, food: 35 };
 /** People who go to found a hamlet (whole households, where the people are rows). */
-export const SETTLER_PEOPLE = 15;
+export const SETTLER_PEOPLE = knob("explore.settler_people", 15, [0, 60], "People who go to found a hamlet (whole households, where the people are rows).", { int: true });
 
 export interface ExploreDayOptions {
   store?: WorldStore;
@@ -105,7 +105,7 @@ function setOut(realm: Realm, st: ExploreState, day: number): void {
       .filter((f) => (f.role === "hunter" || f.role === "adventurer") && !f.away && !f.talks)
       .sort((a, b) => (a.id < b.id ? -1 : 1))
       .slice(0, 3);
-    if (party.length === 0 && s.population < HUNTERS_FROM) continue;
+    if (party.length === 0 && s.population < HUNTERS_FROM()) continue;
     setOff(realm, st, { id: `ex${st.next++}`, site: s.id, why: "hunters", set: day, back: day + 2 + Math.floor(unitFor(realm.seed, "ex-days", s.id, day) * 3), ...(party.length > 0 ? { by: party.map((f) => f.id) } : {}) });
   }
 }
@@ -175,7 +175,7 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
         : e.why === "venturers"
           ? { ...base, salt: (base.salt ?? 0) * 2, timber: (base.timber ?? 0) + 1, ore: (base.ore ?? 0) + 1, herb: 0, dungeon: 0 }
           : { ...base, dungeon: 0 };
-  if (Object.values(realm.dungeons).filter((d) => d.found !== undefined).length >= FOUND_DUNGEONS_MAX) w.dungeon = 0;
+  if (Object.values(realm.dungeons).filter((d) => d.found !== undefined).length >= FOUND_DUNGEONS_MAX()) w.dungeon = 0;
   const total = Object.values(w).reduce((a, x) => a + (x ?? 0), 0);
   let pick = u("kind") * total;
   let kind: FindKind = "ruin";
@@ -295,7 +295,7 @@ function startRoad(realm: Realm, f: Find, day: number): void {
   const s = realm.settlements[f.claimedBy!];
   if (!s || s.abandoned) return;
   const units = Math.hypot(f.pos.x - s.pos.x, f.pos.y - s.pos.y);
-  const cost = Math.round(units * ROAD_COST_PER_UNIT);
+  const cost = Math.round(units * ROAD_COST_PER_UNIT());
   if (s.treasury < cost * 1.2) return;
   sink(realm, `s:${s.id}`, cost, `the road to the ${FIND_WORDS[f.kind]}`, undefined, day);
   f.road = { from: s.id, start: day, days: Math.max(4, Math.ceil(units * ROAD_DAYS_PER_UNIT)), cost };
@@ -339,11 +339,11 @@ export function found(realm: Realm, f: Find, day: number, opts: ExploreDayOption
   // The settlers: households who walk out along the new road (rows), or a number taken from the parent's.
   const rows = opts.store && opts.store.people.count(parent.id) > 0;
   if (rows) {
-    const went = departHouseholds({ realm, store: opts.store! }, parent, h, SETTLER_PEOPLE, rng, day);
+    const went = departHouseholds({ realm, store: opts.store! }, parent, h, SETTLER_PEOPLE(), rng, day);
     tally(realm, "settlers", went);
   } else {
     // Enough to hold the place: under eight it is given up as soon as its first season is out (economy's growOrEmpty).
-    const n = Math.min(SETTLER_PEOPLE, Math.max(10, Math.round(parent.population * 0.08)));
+    const n = Math.min(SETTLER_PEOPLE(), Math.max(10, Math.round(parent.population * 0.08)));
     parent.population -= n;
     h.population = n;
     tally(realm, "settlers", n);
@@ -390,10 +390,10 @@ export function playerFind(realm: Realm, o: { poi: string; kind: string; x: numb
 // ---------- Hamlets breaking away (N63 decision 6 → N64) ----------
 
 /** How often a hamlet founded in play weighs its liege, and how old it must be first. */
-export const BREAK_EVERY = 12;
-export const BREAK_AFTER = 48;
+export const BREAK_EVERY = knob("explore.break_every", 12, [0, 48], "---------- Hamlets breaking away (N63 decision 6 → N64) ---------- How often a hamlet founded in play weighs its liege, and how old it must be first.", { int: true });
+export const BREAK_AFTER = knob("explore.break_after", 48, [0, 192], "BREAK_AFTER in game/explore/day.ts", { int: true });
 /** Its chance at a weighing, before what pushes it. */
-export const BREAK_BASE = 0.04;
+export const BREAK_BASE = knob("explore.break_base", 0.04, [0, 1], "Its chance at a weighing, before what pushes it.");
 
 /**
  * A hamlet founded in play (it has `founded`) may break away from the place that founded it, once it is a year old and has a head of its
@@ -402,12 +402,12 @@ export const BREAK_BASE = 0.04;
  * may come for it, and it is free: if it holds out, N64 may make it a kingdom (`noteBirth`: "settlers").
  */
 export function breakawaysDay(realm: Realm, day: number): void {
-  if (day % BREAK_EVERY !== 0) return;
+  if (day % BREAK_EVERY() !== 0) return;
   const st = exploreOf(realm);
   for (const s of Object.values(realm.settlements).sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const why = breakawayPush(realm, s, day);
     if (!why) continue;
-    if (unitFor(realm.seed, "hamlet-break", s.id, day) >= Math.min(0.6, BREAK_BASE * why.weight)) continue;
+    if (unitFor(realm.seed, "hamlet-break", s.id, day) >= Math.min(0.6, BREAK_BASE() * why.weight)) continue;
     const head = realm.figures[s.leader!]!;
     const from = s.liege!;
     breakAway(realm, s, day, streamFor(realm.seed, "hamlet-break", s.id, day));
@@ -420,7 +420,7 @@ export function breakawaysDay(realm: Realm, day: number): void {
 /** Why a hamlet founded in play would break away now (and how strongly), or null when it won't. Exported for the admin and tests. */
 export function breakawayPush(realm: Realm, s: Settlement, day: number): { weight: number; words: string[] } | null {
   if (!s.founded || s.abandoned || s.way || s.liege === null || s.liege !== s.founded.from || s.freeSince !== undefined) return null;
-  if (day - s.founded.day < BREAK_AFTER) return null;
+  if (day - s.founded.day < BREAK_AFTER()) return null;
   const head = s.leader ? realm.figures[s.leader] : undefined;
   if (!head?.alive) return null;
   const parent = realm.settlements[s.liege];

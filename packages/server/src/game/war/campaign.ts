@@ -4,6 +4,7 @@ import type { Party, Realm, Settlement, War } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
 import { peekArmies, type Army } from "./armies.js";
 import { commandDay, type Order } from "./commands.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * N55 steps 2 and 6: armies on the map. An army musters at its party's seat, then **marches** toward the war's front at an army's pace,
@@ -15,13 +16,13 @@ import { commandDay, type Order } from "./commands.js";
  *
  * All on `realm.society.armies` (each army's `camp`), from the realm's own numbers: no dice, so a seed gives the same campaign.
  */
-export const PACE = 45;
+export const PACE = knob("war.pace", 45, [0, 180], "N55 steps 2 and 6: armies on the map. An army musters at its party's seat, then **marches** toward the war's front at an army's pace, camping each night where it stopped; it **eats** a day's supply and draws more from its own places it...", { int: true });
 /** Days of food an army can carry. */
-export const SUPPLY_MAX = 12;
+export const SUPPLY_MAX = knob("war.supply_max", 12, [0, 48], "Days of food an army can carry.", { int: true });
 /** An army that hasn't reached the front after this many days of marching is taken to be there (a war never stalls on a long road). */
-export const MARCH_LIMIT = 18;
+export const MARCH_LIMIT = knob("war.march_limit", 18, [0, 72], "An army that hasn't reached the front after this many days of marching is taken to be there (a war never stalls on a long road).", { int: true });
 /** A besieged place's stores, below which it gives in. */
-export const STARVED = 12;
+export const STARVED = knob("war.starved", 12, [0, 48], "A besieged place's stores, below which it gives in.", { int: true });
 
 export interface Camp {
   pos: { x: number; y: number };
@@ -74,7 +75,7 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
     if (!w || w.end !== undefined) continue;
     const home = musterOf(realm, a.party);
     if (!home) continue;
-    const c = ((a as Army & { camp?: Camp }).camp ??= { pos: { ...home.pos }, muster: home.id, target: null, supply: SUPPLY_MAX, morale: 70, marchDays: 0, arrived: false });
+    const c = ((a as Army & { camp?: Camp }).camp ??= { pos: { ...home.pos }, muster: home.id, target: null, supply: SUPPLY_MAX(), morale: 70, marchDays: 0, arrived: false });
     if (a.status === "mustering") {
       c.last = `mustering at ${home.name}`;
       continue;
@@ -85,7 +86,7 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
     // ---- Fall back: the army is ordered back toward its muster, and no longer at the field ----
     if (ord?.kind === "retreat") {
       const d = dist(c.pos, home.pos);
-      const step = PACE * (winter ? 0.6 : 1);
+      const step = PACE() * (winter ? 0.6 : 1);
       c.pos = d <= step ? { ...home.pos } : { x: Math.round(c.pos.x + ((home.pos.x - c.pos.x) * step) / d), y: Math.round(c.pos.y + ((home.pos.y - c.pos.y) * step) / d) };
       c.arrived = false;
       c.marchDays = 0;
@@ -95,8 +96,8 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
     // ---- March ----
     else if (field && !c.arrived) {
       const d = dist(c.pos, field.pos);
-      const step = PACE * (winter ? 0.6 : 1) * (ord?.kind === "press" ? 1.3 : 1);
-      if (d <= step || c.marchDays >= MARCH_LIMIT) {
+      const step = PACE() * (winter ? 0.6 : 1) * (ord?.kind === "press" ? 1.3 : 1);
+      if (d <= step || c.marchDays >= MARCH_LIMIT()) {
         c.pos = { ...field.pos };
         c.arrived = true;
         realmNews(realm, day, field.id, "war", `The army of ${partyName(realm, a.party)} has reached ${field.name}${a.side === "attackers" ? " and made camp before it" : " to hold it"}.`, 5, [field.name], { why: `${c.marchDays} days on the march` });
@@ -113,12 +114,12 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
       .sort((x, y) => dist(x.pos, c.pos) - dist(y.pos, c.pos) || x.id.localeCompare(y.id));
     const own = near.find((s) => isOwn(realm, a.party, s) && s.food > 35);
     const enemy = near.find((s) => !isOwn(realm, a.party, s) && s.food > 20 && [...w.attackers, ...w.defenders].some((p) => p !== a.party && isOwn(realm, p, s)) && !(a.side === "attackers" ? w.attackers : w.defenders).some((p) => isOwn(realm, p, s)));
-    if (c.supply < SUPPLY_MAX && own) {
-      const take = Math.min(SUPPLY_MAX - c.supply, 3);
+    if (c.supply < SUPPLY_MAX() && own) {
+      const take = Math.min(SUPPLY_MAX() - c.supply, 3);
       own.food = Math.max(0, own.food - take * 0.8);
       c.supply += take;
       c.last = `${c.last ?? "camped"}; drew stores from ${own.name}`;
-    } else if (c.supply < SUPPLY_MAX && enemy && (!winter || ord?.kind === "forage")) {
+    } else if (c.supply < SUPPLY_MAX() && enemy && (!winter || ord?.kind === "forage")) {
       // Ordered to forage, the camp strips the country harder, in any season.
       const hard = ord?.kind === "forage";
       enemy.food = Math.max(0, enemy.food - (hard ? 5 : 3));
@@ -179,7 +180,7 @@ export function starvedOut(realm: Realm, w: War): Settlement | null {
   for (const a of peekArmies(realm).filter((x) => x.war === w.id && x.side === "attackers" && x.status !== "disbanded")) {
     const c = campOf(a);
     const s = c?.siege ? realm.settlements[c.siege.site] : undefined;
-    if (s && s.food < STARVED) return s;
+    if (s && s.food < STARVED()) return s;
   }
   return null;
 }

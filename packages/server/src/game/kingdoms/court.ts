@@ -7,6 +7,7 @@ import type { Kingdom, Party, Realm, War } from "../realm/types.js";
 import { warVote } from "../rule/council.js";
 import { kingdomsOf } from "./model.js";
 import { playerKingdom } from "./player.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * War and peace from the player's court panel (N64). The ruler of a kingdom of their own (kingdoms/player.ts) can **declare war** on a
@@ -16,8 +17,8 @@ import { playerKingdom } from "./player.js";
  * enemy: one that is losing, or worn out, or on warm terms, takes it; one that is winning takes it only on its own terms, which is to be
  * the winner (the usual tribute); asking again waits `ASK_AGAIN` days.
  */
-export const FRESH_PEACE = 60;
-export const ASK_AGAIN = 14;
+export const FRESH_PEACE = knob("kingdoms.fresh_peace", 60, [0, 240], "War and peace from the player's court panel (N64). The ruler of a kingdom of their own (kingdoms/player.ts) can **declare war** on a standing kingdom and **sue for peace** in a war they are in; the realm's own wars, peace and tribute...", { int: true });
+export const ASK_AGAIN = knob("kingdoms.ask_again", 14, [0, 56], "ASK_AGAIN in game/kingdoms/court.ts", { int: true });
 
 const courtOf = (realm: Realm) => (kingdomsOf(realm).court ??= { declared: 0, peaces: 0, asked: {} });
 
@@ -40,7 +41,7 @@ export function warRefusal(realm: Realm, targetId: string, day: number): string 
   const bound = treatiesBetween(realm, [`k:${k.id}`], [`k:${t.id}`], day, ["mutual_defense", "marriage_alliance"])[0];
   if (bound) return `${k.name} is sworn to ${t.name} (${bound.kind === "marriage_alliance" ? "a marriage alliance" : "mutual defence"}).`;
   const last = realm.wars.filter((w) => w.end !== undefined && [...w.attackers, ...w.defenders].includes(`k:${k.id}`) && [...w.attackers, ...w.defenders].includes(`k:${t.id}`)).sort((a, b) => b.end! - a.end!)[0];
-  if (last && day - last.end! < FRESH_PEACE) return `The peace with ${t.name} is only ${day - last.end!} days old.`;
+  if (last && day - last.end! < FRESH_PEACE()) return `The peace with ${t.name} is only ${day - last.end!} days old.`;
   return null;
 }
 
@@ -81,7 +82,7 @@ export function suePeace(realm: Realm, p: PlayerState, day: number): { ok: boole
   const k = playerKingdom(realm);
   if (!pw || !k) return { ok: false, lines: [k ? `${k.name} is not at war.` : "You rule no kingdom."] };
   const asked = courtOf(realm).asked;
-  if (asked[pw.war.id] !== undefined && day - asked[pw.war.id]! < ASK_AGAIN) return { ok: false, lines: [`You asked for peace ${day - asked[pw.war.id]!} days ago. Wait for the envoys to be forgotten.`] };
+  if (asked[pw.war.id] !== undefined && day - asked[pw.war.id]! < ASK_AGAIN()) return { ok: false, lines: [`You asked for peace ${day - asked[pw.war.id]!} days ago. Wait for the envoys to be forgotten.`] };
   const a = peaceAnswer(realm, day)!;
   asked[pw.war.id] = day;
   if (a.answer === "no") return { ok: false, lines: [a.why] };

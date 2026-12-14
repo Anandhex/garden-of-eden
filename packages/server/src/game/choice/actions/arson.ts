@@ -2,6 +2,7 @@ import { scored } from "../score.js";
 import type { ActionDef, ChoiceCtx, Option } from "../types.js";
 import { W } from "../weights.js";
 import { goTo } from "./basic.js";
+import { knob } from "../../../catalog/tuning.js";
 
 /**
  * `burn` (N62 with N38): a desperate or vengeful townsperson sets fire to the home of someone they hold a hard grudge against. Rare by
@@ -10,7 +11,7 @@ import { goTo } from "./basic.js";
  * a cooldown of a season and a half, and the violence cap's share of the place's fights. The fire is the realm's own (`arson` in
  * game/disaster/day.ts): it spreads, kills, leaves marks, and if anyone saw it is an arson case before the law.
  */
-export const BURN_HATE = 0.6;
+export const BURN_HATE = knob("choice.burn_hate", 0.6, [0, 1], "`burn` (N62 with N38): a desperate or vengeful townsperson sets fire to the home of someone they hold a hard grudge against. Rare by construction: only townsfolk, only with the violence setting and fires on, only against someone they...");
 
 const other = (ctx: ChoiceCtx, o: Option) => ctx.present.find((p) => p.id === o.target)!;
 
@@ -22,7 +23,7 @@ export const burn: ActionDef = {
   grain: "day",
   who: "townsfolk",
   violent: true,
-  available: (ctx) => (ctx.fires ? ctx.present.filter((p) => p.hate >= BURN_HATE && !p.protected).slice(0, 2).map((p) => ({ action: "burn", target: p.id, place: p.place })) : []),
+  available: (ctx) => (ctx.fires ? ctx.present.filter((p) => p.hate >= BURN_HATE() && !p.protected).slice(0, 2).map((p) => ({ action: "burn", target: p.id, place: p.place })) : []),
   score: (ctx, o) => {
     const them = other(ctx, o);
     return scored(

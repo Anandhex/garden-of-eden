@@ -10,6 +10,7 @@ import { crowdStore } from "./crowd.js";
 import { beastName, plural } from "./names.js";
 import type { Figure, Pack, Realm } from "./types.js";
 import { forgetPacks } from "./packIndex.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Pack beasts as rows (N26F decision 14). The realm's pack rules (wilds.ts) still work in numbers, a day at a time and
@@ -25,13 +26,13 @@ import { forgetPacks } from "./packIndex.js";
  */
 
 /** Fights won that earn a beast a name. */
-export const BEAST_NAMED_AFTER_WINS = 3;
+export const BEAST_NAMED_AFTER_WINS = knob("realm.beast_named_after_wins", 3, [0, 12], "Pack beasts as rows (N26F decision 14). The realm's pack rules (wilds.ts) still work in numbers, a day at a time and without the database, but every change they make is written to the pack's log with its cause (`bear`, `lose`,...", { int: true });
 /** Fights with people lived through that earn a beast a name. */
-export const BEAST_NAMED_AFTER_SURVIVING = 2;
+export const BEAST_NAMED_AFTER_SURVIVING = knob("realm.beast_named_after_surviving", 2, [0, 8], "Fights with people lived through that earn a beast a name.", { int: true });
 /** Share of its kind's greatest age past which an old beast is known by name. */
-export const BEAST_GREAT_AGE = 0.8;
+export const BEAST_GREAT_AGE = knob("realm.beast_great_age", 0.8, [0, 1], "Share of its kind's greatest age past which an old beast is known by name.");
 /** How much of its hurt a beast mends each day. */
-export const BEAST_MENDS = 0.25;
+export const BEAST_MENDS = knob("realm.beast_mends", 0.25, [0, 1], "How much of its hurt a beast mends each day.");
 
 // ---- The log the realm writes ----
 
@@ -170,7 +171,7 @@ export function syncBeasts(realm: Realm, store: BeastStore, day: number): string
     for (const b of living) {
       if (!b.wounds.startsWith('{"hp":1,')) {
         const w = woundsOf(b);
-        if (w.hp < 1) store.update(b.id, { wounds: JSON.stringify({ ...w, hp: Math.min(1, w.hp + BEAST_MENDS) }) });
+        if (w.hp < 1) store.update(b.id, { wounds: JSON.stringify({ ...w, hp: Math.min(1, w.hp + BEAST_MENDS()) }) });
       }
       if (!b.figure) out.push(...maybeRise(realm, store, p, b.id, day, rng));
     }
@@ -202,12 +203,12 @@ export function remember(realm: Realm, store: BeastStore, p: Pack, b: BeastRow, 
 /** Why a beast would be named now, or null. */
 function riseReason(b: BeastRow, day: number): string | null {
   // Most beasts have no kills, wins or fights behind them: only their age can name them (no JSON read for those).
-  if (b.kills === "[]" && b.wins < BEAST_NAMED_AFTER_WINS && b.wounds.startsWith('{"hp":1,"scars":[],"survived":0')) return ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE ? "lived to a great age" : null;
+  if (b.kills === "[]" && b.wins < BEAST_NAMED_AFTER_WINS() && b.wounds.startsWith('{"hp":1,"scars":[],"survived":0')) return ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE() ? "lived to a great age" : null;
   const kills = killsOf(b);
   if (kills.length > 0) return `the ${speciesOf(b.species).name.replace(/^an? /, "")} that took ${kills[0]!.name}`;
-  if (b.wins >= BEAST_NAMED_AFTER_WINS) return `won ${b.wins} fights`;
-  if (woundsOf(b).survived >= BEAST_NAMED_AFTER_SURVIVING) return `lived through ${woundsOf(b).survived} fights with hunters`;
-  if (ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE) return "lived to a great age";
+  if (b.wins >= BEAST_NAMED_AFTER_WINS()) return `won ${b.wins} fights`;
+  if (woundsOf(b).survived >= BEAST_NAMED_AFTER_SURVIVING()) return `lived through ${woundsOf(b).survived} fights with hunters`;
+  if (ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE()) return "lived to a great age";
   return null;
 }
 
@@ -217,9 +218,9 @@ function epithetOf(b: BeastRow, day: number): string {
   if (w.scars.some((s) => /eye/.test(s))) return "the One-Eyed";
   if (w.scars.some((s) => /ear/.test(s))) return "Notch-ear";
   if (killsOf(b).length > 0) return "the Man-Taker";
-  if (ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE) return "the Old";
+  if (ageOfRow(b, day) >= speciesOf(b.species).maxAge * BEAST_GREAT_AGE()) return "the Old";
   if (w.scars.length > 0) return "the Scarred";
-  return b.wins >= BEAST_NAMED_AFTER_WINS ? "the Fierce" : "the Wary";
+  return b.wins >= BEAST_NAMED_AFTER_WINS() ? "the Fierce" : "the Wary";
 }
 
 /** Name a beast if its life has earned it (once). Returns news lines. */

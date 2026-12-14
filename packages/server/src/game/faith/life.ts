@@ -14,6 +14,7 @@ import type { Candidate } from "../realm/director.js";
 import { ageOn } from "../realm/who.js";
 import { beliefCell, beliefOf, faithFactions, faithOfPlace, peekFaith } from "./model.js";
 import { seasonDays } from "../weather.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Faith that does things (N74 steps 3–5).
@@ -49,9 +50,9 @@ export function servicesHere(realm: Realm, s: Settlement, day: number): boolean 
 }
 
 /** Copper a fully devout attendant tithes a holy day. */
-export const TITHE = 0.6;
+export const TITHE = knob("faith.tithe", 0.6, [0, 1], "Copper a fully devout attendant tithes a holy day.");
 /** Share of the tithes that keeps the priest and the temple. */
-export const KEEP = 0.35;
+export const KEEP = knob("faith.keep", 0.35, [0, 1], "Share of the tithes that keeps the priest and the temple.");
 
 /**
  * A place's holy day (its own day): the devout attend, tithe and, in hunger, pray. Returns how many attended and the tithe. Deterministic
@@ -68,15 +69,15 @@ export function serviceDay(realm: Realm, store: { people: { loadSite(site: strin
   });
   if (flock.length === 0) return { attended: 0, tithe: 0 };
   const sum = flock.reduce((t, r) => t + (beliefOf(r)?.devotion ?? 0), 0);
-  const tithe = Math.round(sum * TITHE);
+  const tithe = Math.round(sum * TITHE());
   if (tithe > 0) {
     // Given, not made (§24; N75 step 0, A5): the flock's tithe comes out of what their place earns (rows keep no purse of their own
     // yet), and a place with nothing to spare gives what it has.
     const given = transfer(realm, `s:${s.id}`, `f:${faith}`, tithe, `tithes at ${s.name}`, undefined, day);
-    if (given > 0) sink(realm, `f:${faith}`, Math.round(given * KEEP), `the priest's keep and the temple at ${s.name}`, undefined, day);
+    if (given > 0) sink(realm, `f:${faith}`, Math.round(given * KEEP()), `the priest's keep and the temple at ${s.name}`, undefined, day);
   }
   // Prayers in hunger: answered by alms within the season, or not.
-  if (s.food < FAMINE) {
+  if (s.food < FAMINE()) {
     const answered = s.alms !== undefined && day - s.alms <= seasonDays();
     for (const r of flock) {
       const b = beliefOf(r)!;
@@ -100,10 +101,10 @@ export function faithPushes(realm: Realm, s: Settlement, day: number, out: Candi
   const faith = mine ? realm.factions[mine] : undefined;
   // Alms: a hungry place, its faith with coin, a neighbour with grain.
   // (Alms are famine relief too: the `no-famine-relief` break switch turns them off with the rest, N22.)
-  if (faith && faith.dissolved === undefined && s.food < FAMINE && faith.wealth >= 120 && !(s.alms !== undefined && day - s.alms < 8) && !broken("no-famine-relief")) {
+  if (faith && faith.dissolved === undefined && s.food < FAMINE() && faith.wealth >= 120 && !(s.alms !== undefined && day - s.alms < 8) && !broken("no-famine-relief")) {
     const giver = neighbours(realm, s.id).filter((n) => n.food > 55 && !n.abandoned).sort((a, b) => b.food - a.food || a.id.localeCompare(b.id))[0];
     if (giver) {
-      out.push({ kind: "alms", target: s.id, reason: `${s.name} is hungry and ${holyName(faith)} has coin for grain`, score: 5 + (FAMINE - s.food) / 10, run: () => {
+      out.push({ kind: "alms", target: s.id, reason: `${s.name} is hungry and ${holyName(faith)} has coin for grain`, score: 5 + (FAMINE() - s.food) / 10, run: () => {
         const cost = Math.max(30, Math.min(Math.floor(faith.wealth * 0.3), Math.round(s.population * 1)));
         const paid = transfer(realm, `f:${faith.id}`, `s:${giver.id}`, cost, `grain for the hungry of ${s.name}`, undefined, day);
         if (paid < 30) return false;

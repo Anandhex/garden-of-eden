@@ -30,7 +30,7 @@ export function wageOf(realm: Realm, inst: string, postId: string | "head"): num
   // A place pays by how many it has to run (a hamlet's elder is paid in eggs; a capital's chancellor is not); a faction by its size.
   const s = realm.settlements[id];
   const scale = inst.startsWith("s:") ? Math.max(0.3, Math.min(WAGE_SCALE.capital, Math.sqrt((s?.population ?? 0) / 100))) : 1 + memberCount(realm, realm.factions[id] ?? { members: [], rows: 0 }) / 20;
-  const base = postId === "head" ? HEAD_WAGE : (postDef(realm, inst, postId)?.wage ?? 0);
+  const base = postId === "head" ? HEAD_WAGE() : (postDef(realm, inst, postId)?.wage ?? 0);
   return Math.round(base * scale);
 }
 

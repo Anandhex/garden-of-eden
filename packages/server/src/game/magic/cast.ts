@@ -6,6 +6,7 @@ import { learn } from "../gossip/knowledge.js";
 import type { LifeCtx } from "../people/step.js";
 import { forbiddenHere, giftCell, giftOf, isForbiddenSchool, magicAt, magicOf, peekMagic, spellById, type Spell } from "./model.js";
 import { forbiddenArt, makeRogue, ROGUE_CORRUPTION, sorceryCase } from "./rogue.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Casting (N51 decision 3): a spell's cost (MP, reagents, time), its risk, and its effect through the systems that already exist (HP and
@@ -97,7 +98,7 @@ export function cast(ctx: LifeCtx | null, c: Caster, spellId: string, target: Ta
 }
 
 /** The casts kept for the admin page. */
-const CASTS_KEPT = 30;
+const CASTS_KEPT = knob("magic.casts_kept", 30, [0, 120], "The casts kept for the admin page.", { int: true });
 
 /**
  * A townsperson casts (N51 decision 7, through N38's `cast`): their strength from their gift (6 + 4 a level), the reagents their spells
@@ -123,13 +124,13 @@ export function npcCast(ctx: LifeCtx, r: PersonRow, spellId: string, day: number
   }
   store.people.update(r.id, { gift: giftCell(next) });
   const art = forbiddenArt(next);
-  if (art && next.role !== "rogue" && (next.corruption ?? 0) >= ROGUE_CORRUPTION) makeRogue(ctx, { ...r, gift: giftCell(next) }, next, art.school, "corruption", day);
+  if (art && next.role !== "rogue" && (next.corruption ?? 0) >= ROGUE_CORRUPTION()) makeRogue(ctx, { ...r, gift: giftCell(next) }, next, art.school, "corruption", day);
   if (res.ok && (sp.effect.kind === "heal" || sp.effect.kind === "cure")) {
     const o = outbreakAt(realm, r.site);
     if (o && (!o.nursed || o.nursed.until < day)) o.nursed = { until: day, herbs: false, by: r.id };
   }
   const log = (magicOf(realm).casts ??= []);
   log.push({ who: r.id, name: r.name, spell: sp.id, site: r.site, day, ok: res.ok, ...(target ? { target } : {}), ...(seen ? { seen } : {}) });
-  if (log.length > CASTS_KEPT) log.splice(0, log.length - CASTS_KEPT);
+  if (log.length > CASTS_KEPT()) log.splice(0, log.length - CASTS_KEPT());
   return { ok: res.ok, misfire: res.misfire, seen };
 }

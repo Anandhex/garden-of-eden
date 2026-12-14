@@ -3,6 +3,7 @@ import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import { SKILLS, type Skill } from "../../npc/skills.js";
 import { ATTRIBUTES, type Attribute } from "../../npc/stats.js";
 import { modifier, rollDie, type Rng } from "../dice.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Games and contests as data (N41 decision 1): data/games/*.json says who plays where, how many, for what stakes, what wins (a skill,
@@ -98,11 +99,11 @@ function roll(rng: Rng, dice: GameDef["resolve"]["dice"]): number {
 }
 
 /** How hard a cheat is to spot: their sleight roll. */
-const CHEAT_DC = 12;
+const CHEAT_DC = knob("leisure.cheat_dc", 12, [0, 48], "How hard a cheat is to spot: their sleight roll.", { int: true });
 /** What a cheat that works adds to a round. */
-const CHEAT_GAIN = 5;
+const CHEAT_GAIN = knob("leisure.cheat_gain", 5, [0, 20], "What a cheat that works adds to a round.", { int: true });
 /** How much a player at the table must beat a cheat's roll by to notice (they're watching their own hand). */
-const TABLE_MARGIN = 4;
+const TABLE_MARGIN = knob("leisure.table_margin", 4, [0, 16], "How much a player at the table must beat a cheat's roll by to notice (they're watching their own hand).", { int: true });
 
 /**
  * Play a game (decision 2). Each round every entrant rolls the game's dice plus their attribute's modifier and twice their skill; a
@@ -123,10 +124,10 @@ export function resolveGame(game: GameDef, entrants: Entrant[], rng: Rng, watche
       let s = roll(rng, r.dice) + modifier(attr(e, r.attribute)) + 2 * skill(e, r.skill);
       if (cheatRound[e.id] === round && r.cheat) {
         const sleight = rollDie(rng, 20) + modifier(attr(e, r.cheat.attribute)) + 2 * skill(e, r.cheat.skill);
-        if (sleight >= CHEAT_DC) s += CHEAT_GAIN;
+        if (sleight >= CHEAT_DC()) s += CHEAT_GAIN();
         // Those who watch for it (the inn's people, a sharp-eyed onlooker) see it against the cheat's roll; the others at the table,
         // minding their own hands, only if they beat it by a margin.
-        const eyes: Array<Watcher & { margin: number }> = [...watchers.map((w) => ({ ...w, margin: 0 })), ...entrants.filter((x) => x.id !== e.id).map((x) => ({ id: x.id, perception: attr(x, "perception"), gambling: skill(x, "gambling"), margin: TABLE_MARGIN }))];
+        const eyes: Array<Watcher & { margin: number }> = [...watchers.map((w) => ({ ...w, margin: 0 })), ...entrants.filter((x) => x.id !== e.id).map((x) => ({ id: x.id, perception: attr(x, "perception"), gambling: skill(x, "gambling"), margin: TABLE_MARGIN() }))];
         const by = eyes.find((w) => rollDie(rng, 20) + modifier(w.perception) + 2 * w.gambling > sleight + w.margin);
         out.cheats.push({ who: e.id, caught: !!by, ...(by ? { by: by.id } : {}), round });
         if (by) {

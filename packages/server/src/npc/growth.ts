@@ -8,6 +8,7 @@ const TRAIT_NAMES = ["temper", "bravery", "honesty", "generosity", "sociability"
 import type { NpcPersona, NpcState, PlayerState } from "./types.js";
 import { hoursToNextLevel } from "../game/training.js";
 import { tierIndex, type Tier } from "../game/life.js";
+import { knob } from "../catalog/tuning.js";
 
 /**
  * Growth (N9, N12.5): skills, attributes and traits change only by overcoming
@@ -61,12 +62,12 @@ export function upgradeGrowth(saved: Partial<GrowthState> | undefined): GrowthSt
 
 // ---- Caps ----
 
-export const TRAIT_STEP_CAP = 0.05;
-export const TRAIT_WEEK_CAP = 0.1;
+export const TRAIT_STEP_CAP = knob("npc.trait_step_cap", 0.05, [0, 1], "---- Caps ----");
+export const TRAIT_WEEK_CAP = knob("npc.trait_week_cap", 0.1, [0, 1], "TRAIT_WEEK_CAP in npc/growth.ts");
 export const TRAIT_LIFETIME_CAP = 0.2;
 /** Attribute milestones allowed: 2, plus one per rank above G. */
 export const milestoneCap = (rank: Tier) => 2 + tierIndex(rank);
-export const ATTRIBUTE_MAX = 20;
+export const ATTRIBUTE_MAX = knob("npc.attribute_max", 20, [0, 80], "ATTRIBUTE_MAX in npc/growth.ts", { int: true });
 
 /** XP a skill needs to be ready for its next tier: 20 for novice, up to 100 for master. */
 export function skillXpNeeded(level: number): number {
@@ -129,7 +130,7 @@ export function driftedTraits(base: Traits, growth: Pick<GrowthState, "traits"> 
 // ---- NPC skill XP and trials ----
 
 /** XP multiplier for a skill that runs in the family (persona.talents, game/family.ts). */
-export const TALENT_XP = 1.5;
+export const TALENT_XP = knob("npc.talent_xp", 1.5, [0, 6], "---- NPC skill XP and trials ---- XP multiplier for a skill that runs in the family (persona.talents, game/family.ts).");
 
 /**
  * Practice: XP toward the skill's next tier, up to what it needs. A talent (a gift
@@ -138,7 +139,7 @@ export const TALENT_XP = 1.5;
 export function addSkillXp(persona: NpcPersona, state: NpcState, skill: Skill, xp: number): string | null {
   const level = skillLevel(grownSkills(persona.skills, state.growth), skill);
   if (level >= 5 || xp <= 0) return null;
-  if (persona.talents?.includes(skill)) xp *= TALENT_XP;
+  if (persona.talents?.includes(skill)) xp *= TALENT_XP();
   const need = skillXpNeeded(level);
   const before = state.growth.skillXp[skill] ?? 0;
   const after = Math.min(need, before + xp);
@@ -174,7 +175,7 @@ export function attributeMilestone(persona: NpcPersona, state: NpcState, attribu
   const used = Object.values(state.growth.attributes).reduce((s, n) => s + (n ?? 0), 0);
   if (used >= milestoneCap(state.life.tier)) return null;
   const now = persona.stats.attributes[attribute] + (state.growth.attributes[attribute] ?? 0);
-  if (now >= ATTRIBUTE_MAX) return null;
+  if (now >= ATTRIBUTE_MAX()) return null;
   state.growth.attributes[attribute] = (state.growth.attributes[attribute] ?? 0) + 1;
   state.growth.news.push({ day, text: `you've grown ${attribute === "strength" ? "stronger" : `in ${attribute}`}` });
   return `${persona.name}'s ${attribute} rose to ${now + 1}.`;
@@ -194,8 +195,8 @@ function weekDrift(state: NpcState, trait: Trait, day: number): number {
 export function driftTrait(persona: NpcPersona, state: NpcState, trait: Trait, delta: number, reason: string, day: number, event?: string): number {
   const authored = persona.traits?.[trait] ?? 0.5;
   const current = authored + (state.growth.traits[trait] ?? 0);
-  let step = clamp(delta, -TRAIT_STEP_CAP, TRAIT_STEP_CAP);
-  const weekLeft = TRAIT_WEEK_CAP - weekDrift(state, trait, day);
+  let step = clamp(delta, -TRAIT_STEP_CAP(), TRAIT_STEP_CAP());
+  const weekLeft = TRAIT_WEEK_CAP() - weekDrift(state, trait, day);
   step = clamp(step, -Math.max(0, weekLeft), Math.max(0, weekLeft));
   const lifetime = (state.growth.traits[trait] ?? 0) + step;
   step = clamp(lifetime, -TRAIT_LIFETIME_CAP, TRAIT_LIFETIME_CAP) - (state.growth.traits[trait] ?? 0);
@@ -296,7 +297,7 @@ export function raiseAttribute(player: PlayerState, attribute: string): { ok: bo
   const a = ATTRIBUTES.find((x) => x === attribute.toLowerCase() || x.startsWith(attribute.toLowerCase().slice(0, 3)));
   if (!a) return { ok: false, message: `Raise what? ${ATTRIBUTES.join(", ")}.` };
   if ((player.attributePoints ?? 0) <= 0) return { ok: false, message: "You have no points to spend. You get one each level." };
-  if (player.attributes[a] >= ATTRIBUTE_MAX) return { ok: false, message: `Your ${a} is already ${ATTRIBUTE_MAX}.` };
+  if (player.attributes[a] >= ATTRIBUTE_MAX()) return { ok: false, message: `Your ${a} is already ${ATTRIBUTE_MAX()}.` };
   player.attributePoints = (player.attributePoints ?? 0) - 1;
   player.attributes[a] += 1;
   if (a === "endurance") {

@@ -4,6 +4,7 @@ import type { Realm, Settlement } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
 import { GOOD_DEFS, GOODS, type Good } from "./goods.js";
 import { grainFactor, marketOf, stockFactor, targetOf, tradeOf, type PlaceMarket } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Each place's market a day (N94 E1, E17), with arithmetic only: what it makes of each good (by its land, buildings and size), what its
@@ -12,7 +13,7 @@ import { grainFactor, marketOf, stockFactor, targetOf, tradeOf, type PlaceMarket
  */
 const lvl = (s: Settlement, b: keyof Settlement["buildings"]): number => s.buildings[b] ?? 0;
 /** The share of the gap between a good's stock and the place's need closed a day by pedlars and the countryside's small trade. */
-export const PEDLARS = 0.05;
+export const PEDLARS = knob("trade.pedlars", 0.05, [0, 1], "The share of the gap between a good's stock and the place's need closed a day by pedlars and the countryside's small trade.");
 const SMALL: ReadonlySet<string> = new Set(["hamlet", "village"]);
 
 /** What a place makes of a good a day, as a share of its own need (1: just enough). Chained goods are made in `chains`. */
@@ -96,7 +97,7 @@ export function marketDay(realm: Realm, s: Settlement, day: number, atWar: boole
     if (g === "grain") continue;
     const target = targetOf(s, g === "flour" ? "bread" : g);
     // Pedlars and the small trade of the countryside (not drawn as loads) bring a twentieth of the gap a day, either way.
-    m.stock[g] = (m.stock[g] ?? 0) + (target - (m.stock[g] ?? 0)) * PEDLARS;
+    m.stock[g] = (m.stock[g] ?? 0) + (target - (m.stock[g] ?? 0)) * PEDLARS();
     // Too much of a good is sold away or spoils.
     if ((m.stock[g] ?? 0) > target * 4) m.stock[g] = target * 4;
     m.stock[g] = Math.round((m.stock[g] ?? 0) * 100) / 100;

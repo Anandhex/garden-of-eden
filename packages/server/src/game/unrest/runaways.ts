@@ -23,6 +23,7 @@ import { addDeed, addRenown } from "../realm/figures.js";
 import { guardActs, type RunawayLaw } from "./border.js";
 import { declareWar, warOf } from "../realm/diplomacy.js";
 import { clauseBroken, postRunawayBounties, runawayTreatiesDay } from "./bounty.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Runaways and liberation (N59).
@@ -69,7 +70,7 @@ export interface LiberationData {
 export type Liberation = Rec<LiberationData>;
 
 /** A slave's chance of running on an ordinary day, before what they hold against their master and the place's hope. */
-export const ESCAPE_BASE = 0.0015;
+export const ESCAPE_BASE = knob("unrest.escape_base", 0.0015, [0, 1], "A slave's chance of running on an ordinary day, before what they hold against their master and the place's hope.");
 
 const alive = (r: PersonRow | null | undefined): r is PersonRow => !!r && r.death === null;
 
@@ -87,7 +88,7 @@ export function escapeChance(ctx: LifeCtx, r: PersonRow, day: number, cond: Pick
   if (fest > 1) parts.push(["festival: no one watching", fest]);
   if (cond?.crackdown) parts.push(["crackdown", 0.3]);
   if (cond?.curfew) parts.push(["curfew", 0.6]);
-  const p = parts.reduce((a, [, v]) => a * v, ESCAPE_BASE);
+  const p = parts.reduce((a, [, v]) => a * v, ESCAPE_BASE());
   return { p: Math.min(0.5, p), parts };
 }
 
@@ -101,7 +102,7 @@ export function escapesSiteDay(ctx: LifeCtx, site: string, day: number): string[
   const out: string[] = [];
   // The most anyone here could have today (the worst grievance, the boldest): most slaves are passed over on the roll alone,
   // without reading what they hold against their master. Same outcome, far fewer reads.
-  const most = Math.min(0.5, ESCAPE_BASE * 7 * 1.4 * 1.01 * Math.max(0, 1 + 2 * (cond?.hope ?? 0)) * (festivalOn(day) ? 3 : 1) * (cond?.crackdown ? 0.3 : 1) * (cond?.curfew ? 0.6 : 1));
+  const most = Math.min(0.5, ESCAPE_BASE() * 7 * 1.4 * 1.01 * Math.max(0, 1 + 2 * (cond?.hope ?? 0)) * (festivalOn(day) ? 3 : 1) * (cond?.crackdown ? 0.3 : 1) * (cond?.curfew ? 0.6 : 1));
   for (const r of store.people.loadSite(site, "full") as PersonRow[]) {
     if (r.cls !== "slave" || r.death !== null || r.away || r.captive || r.job === "child") continue;
     const u = unitFor(realm.seed, "escape", r.id, day);
@@ -371,8 +372,8 @@ export function raidDay(ctx: LifeCtx, g: Liberation, day: number, live?: Readonl
 }
 
 /** Members and won raids a group needs before it tries to hold a place. */
-export const TAKE_MEMBERS = 10;
-export const TAKE_WINS = 2;
+export const TAKE_MEMBERS = knob("unrest.take_members", 10, [0, 40], "Members and won raids a group needs before it tries to hold a place.", { int: true });
+export const TAKE_WINS = knob("unrest.take_wins", 2, [0, 8], "TAKE_WINS in game/unrest/runaways.ts", { int: true });
 
 /**
  * A liberation group taking a settlement (N59). Strong enough (ten or more, two raids won, at least twice the watch's number) and with no
@@ -393,7 +394,7 @@ export function takeSettlement(ctx: LifeCtx, g: Liberation, s: Settlement, slave
   const fac = realm.factions[d.faction];
   const crown = realm.kingdoms[d.against];
   if (!fac || fac.dissolved !== undefined || !crown || crown.fallen) return false;
-  if (d.members.length < TAKE_MEMBERS || d.raids.filter((r) => r.won).length < TAKE_WINS) return false;
+  if (d.members.length < TAKE_MEMBERS() || d.raids.filter((r) => r.won).length < TAKE_WINS()) return false;
   if (s.kingdom !== d.against || (s.kind !== "hamlet" && s.kind !== "village") || s.id === crown.capital || s.freeSince !== undefined) return false;
   const guards = (store.people.loadSite(s.id, "full") as PersonRow[]).filter((x) => x.death === null && x.job === "guard" && !x.away).length;
   if (d.members.length < guards * 2) return false;

@@ -3,15 +3,16 @@ import type { GrievanceRow } from "../../store/socialStore.js";
 import type { WorldStore } from "../db.js";
 import { unit } from "../gossip/venues.js";
 import { seedFrom } from "../dice.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * Grievances (N37): one per wrong. A wronged person's weight fades by the day at their own pace (the forgiving let go within a few
  * weeks, the unforgiving carry it for more than a year); it is settled by amends, by revenge carried out, by
  * the other's death, or when it has faded to nothing. The sum of what a person holds open against someone is how much they hate them.
  */
-export const FADED_BELOW = 0.03;
+export const FADED_BELOW = knob("chatter.faded_below", 0.03, [0, 1], "Grievances (N37): one per wrong. A wronged person's weight fades by the day at their own pace (the forgiving let go within a few weeks, the unforgiving carry it for more than a year); it is settled by amends, by revenge carried out, by...");
 /** Open grievances one person keeps against one other; a further wrong deepens the lightest. */
-export const MAX_OPEN_PER_PAIR = 6;
+export const MAX_OPEN_PER_PAIR = knob("chatter.max_open_per_pair", 6, [0, 24], "Open grievances one person keeps against one other; a further wrong deepens the lightest.", { int: true });
 
 export const forgivenessOf = (id: string): number => unit(`${id}:forgive`);
 
@@ -39,7 +40,7 @@ export function addGrievance(store: Pick<WorldStore, "social">, g: { who: string
   const weight = Math.max(0, Math.min(1, Math.round(g.weight * 100) / 100));
   if (weight <= 0) return null;
   const open = store.social.openBetween(g.who, g.against);
-  if (open.length >= MAX_OPEN_PER_PAIR) {
+  if (open.length >= MAX_OPEN_PER_PAIR()) {
     const lightest = [...open].sort((a, b) => weightOn(a, g.day) - weightOn(b, g.day) || a.id - b.id)[0]!;
     store.social.setWeight(lightest.id, Math.min(1, Math.round((weightOn(lightest, g.day) + weight) * 100) / 100), g.day);
     return store.social.grievance(lightest.id);
@@ -54,7 +55,7 @@ export function easeGrievances(store: Pick<WorldStore, "social">, who: string, a
     const now = weightOn(g, day);
     const left = now * (1 - share);
     taken += now - left;
-    if (left < FADED_BELOW) store.social.settle(g.id, day);
+    if (left < FADED_BELOW()) store.social.settle(g.id, day);
     else store.social.setWeight(g.id, Math.round(left * 100) / 100, day);
   }
   return taken;

@@ -156,7 +156,7 @@ describe("N60 step 5: deposits and prospectors", () => {
     expect(d).toBeTruthy();
     expect(oreYield(realm, site)).toBe(1);
     // Years of digging later, the ore is nearly down to the prospecting mark.
-    d.ore = Math.ceil(d.start * PROSPECT_AT) + (s.buildings.mine ?? 1) * 2;
+    d.ore = Math.ceil(d.start * PROSPECT_AT()) + (s.buildings.mine ?? 1) * 2;
     for (let day = 3; day <= 8; day++) ecologyDay(realm, day);
     expect(d.prospecting).toBeDefined();
     expect(ecologyOf(realm).prospects.map((p) => p.site)).toContain(site);

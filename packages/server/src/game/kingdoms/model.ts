@@ -1,4 +1,5 @@
 import type { Realm } from "../realm/types.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * New kingdoms (N64), kept in `realm.society.kingdoms`: how each free place came to be free (so a kingdom born of it takes laws from its
@@ -75,9 +76,9 @@ export interface KingdomsState {
 }
 
 /** Days the crown waits on the player's answer. */
-export const OFFER_DAYS = 14;
+export const OFFER_DAYS = knob("kingdoms.offer_days", 14, [0, 56], "Days the crown waits on the player's answer.", { int: true });
 /** The player's renown to take a crown (the same as a head's). */
-export const PLAYER_RENOWN = 30;
+export const PLAYER_RENOWN = knob("kingdoms.player_renown", 30, [0, 120], "The player's renown to take a crown (the same as a head's).", { int: true });
 
 export function kingdomsOf(realm: Realm): KingdomsState {
   const soc = (realm.society ??= {});

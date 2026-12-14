@@ -147,7 +147,7 @@ describe("N39 steps 3-4: picking, staging, and drawing the player in", () => {
       const { town, world } = newGame(seed);
       expect(town.incident()).toBeNull();
       const lines: string[] = [];
-      for (let m = 0; m < COMES_AT && !town.incident(); m++) lines.push(...town.walkMinutes(1));
+      for (let m = 0; m < COMES_AT() && !town.incident(); m++) lines.push(...town.walkMinutes(1));
       const view = town.incident();
       expect(view, `seed ${seed}`).not.toBeNull();
       expect(view!.choices.length).toBeGreaterThanOrEqual(2);
@@ -158,7 +158,7 @@ describe("N39 steps 3-4: picking, staging, and drawing the player in", () => {
     // At the stage it breaks at minute three.
     const { town, world } = newGame(1);
     world.player.place = world.firstHour!.stage;
-    for (let m = 0; m < BREAKS_AT; m++) town.walkMinutes(1);
+    for (let m = 0; m < BREAKS_AT(); m++) town.walkMinutes(1);
     expect(town.incident()).not.toBeNull();
     town.close();
   });
@@ -169,7 +169,7 @@ describe("N39 step 5: consequences show", () => {
     for (const seed of [1, 2, 3]) {
       const runs = [0, 1].map((k) => {
         const g = newGame(seed);
-        for (let m = 0; m < COMES_AT && !g.town.incident(); m++) g.town.walkMinutes(1);
+        for (let m = 0; m < COMES_AT() && !g.town.incident(); m++) g.town.walkMinutes(1);
         const view = g.town.incident()!;
         const choice = view.choices.filter((c) => !c.hint)[k === 0 ? 0 : view.choices.filter((c) => !c.hint).length - 1]!;
         const r = g.town.chooseIncident(choice.id);
@@ -204,7 +204,7 @@ describe("N39 step 5: consequences show", () => {
     const { tmpdir } = await import("node:os");
     const { saveWorld, loadWorld } = await import("../src/game/save.js");
     const g = newGame(2);
-    for (let m = 0; m < COMES_AT && !g.town.incident(); m++) g.town.walkMinutes(1);
+    for (let m = 0; m < COMES_AT() && !g.town.incident(); m++) g.town.walkMinutes(1);
     const file = join(mkdtempSync(join(tmpdir(), "n39-")), "world.json");
     saveWorld(file, g.world);
     const back = loadWorld(file, {});

@@ -19,6 +19,7 @@ import { faithLawsSeason, serviceDay } from "./life.js";
 import { bornDevotion, faithSeason, syncFigureFaith } from "./power.js";
 import { bornPiety, figureDevotion } from "./piety.js";
 import { beliefCell, beliefOf, churchOfKingdom, ensureFaiths, faithFactions, faithOf, faithOfPlace, peekFaith, tenetById, type Reading } from "./model.js";
+import { knob } from "../../catalog/tuning.js";
 
 /**
  * A place's faith on a day (N50): everyone is given the faith of their place (a share of a cult's seat to the cult), a newborn their
@@ -27,8 +28,8 @@ import { beliefCell, beliefOf, churchOfKingdom, ensureFaiths, faithFactions, fai
  * the faithful of other creeds (a heresy case before the law, N48), the cult's shrine is burned, and those who keep the faith keep it in
  * secret (N46).
  */
-const PREACH_DAILY = 0.05;
-const DENOUNCE_DAILY = 0.04;
+const PREACH_DAILY = knob("faith.preach_daily", 0.05, [0, 1], "A place's faith on a day (N50): everyone is given the faith of their place (a share of a cult's seat to the cult), a newborn their mother's; preachers (priests and the devout) convert a listener now and then, the more readily where the...");
+const DENOUNCE_DAILY = knob("faith.denounce_daily", 0.04, [0, 1], "DENOUNCE_DAILY in game/faith/day.ts");
 
 /** Is a person's lot the kind a tenet's preachers speak to? */
 function listens(r: PersonRow, who: string, mood: Record<string, number> | undefined): boolean {
@@ -89,7 +90,7 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
     const f = st.faiths[b.faith];
     if (!f) continue;
     const hunted = persecutes && state !== "none" && state !== b.faith;
-    if (unitFor(realm.seed, "preach", p.id, day) >= PREACH_DAILY * (hunted ? 0.4 : 1)) continue;
+    if (unitFor(realm.seed, "preach", p.id, day) >= PREACH_DAILY() * (hunted ? 0.4 : 1)) continue;
     const pool = now.filter((r) => r.id !== p.id && r.job !== "child" && beliefOf(r)?.faith !== b.faith);
     if (pool.length === 0) continue;
     const r = pool[Math.floor(unitFor(realm.seed, "listener", p.id, day) * pool.length)]!;
@@ -116,7 +117,7 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
       const sec = addSecret(store, { site, day, key: `${h.id}:${beliefOf(h)!.faith}`, data: { what: "cult", about: h.id, text: `${h.name} keeps the forbidden faith of ${realm.factions[beliefOf(h)!.faith]?.name ?? "a cult"}`, weight: 6 } });
       knowSecret(ctx, h.id, sec.id, day, "did");
       const z = zealots[Math.floor(unitFor(realm.seed, "zealot", h.id, day) * zealots.length)];
-      if (!z || unitFor(realm.seed, "denounce", h.id, day) >= DENOUNCE_DAILY) continue;
+      if (!z || unitFor(realm.seed, "denounce", h.id, day) >= DENOUNCE_DAILY()) continue;
       const id = `case:heresy:${h.id}:${day}`;
       store.records.put({ id, kind: "case", site, a: z.id, b: h.id, since: day, status: "open", ended: null, data: { crime: "heresy", accused: h.id, accuser: z.id, witnesses: [z.id] } });
       recordLifeEvent(realm, store, { kind: "persecution", actor: z.id, target: h.id, site, day, key: id, details: `${z.name} denounced ${h.name} for heresy`, importance: 4, why: "the crown hunts heresy" });
@@ -149,7 +150,7 @@ export function seerOf(realm: Realm, k: string): { id: string; name: string } | 
   return f ? { id: f.id, name: f.name } : { id: `seer:${k}`, name: `the court seer of ${realm.kingdoms[k]?.name ?? "the kingdom"}` };
 }
 
-const OMENS_A_YEAR = 2;
+const OMENS_A_YEAR = knob("faith.omens_a_year", 2, [0, 8], "OMENS_A_YEAR in game/faith/day.ts", { int: true });
 
 export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore, "people" | "social">): void {
   if (!config.society.belief) return;
@@ -180,7 +181,7 @@ export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
   // N76: the season's sample of each flock, piety, church power and the rulers' faith (before the season's rebukes).
   if (day % seasonDays() === 1 || !realm.society?.flockSamples) faithSeason(realm, day, store);
   // ---- Omens ----
-  if (unitFor(realm.seed, "omen", day) < perDay(OMENS_A_YEAR)) {
+  if (unitFor(realm.seed, "omen", day) < perDay(OMENS_A_YEAR())) {
     const kinds = ["a comet in the west", "an eclipse of the sun", "a two-headed calf", "crows flying south in spring", "a bleeding statue"];
     const kind = kinds[Math.floor(unitFor(realm.seed, "omen-kind", day) * kinds.length)]!;
     const places = Object.values(realm.settlements).filter((s) => !s.way && !s.abandoned).sort((a, b) => a.id.localeCompare(b.id));
@@ -193,7 +194,7 @@ export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
   // ---- Blame: a hungry place's ruler looks for whom to blame: a cult with a foothold there ----
   if (day % 6 === 0) {
     for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
-      if (!s.kingdom || s.food >= FAMINE || s.way) continue;
+      if (!s.kingdom || s.food >= FAMINE() || s.way) continue;
       const cult = faithFactions(realm).find((f) => f.kind === "cult" && (f.seat === s.id || f.branches.includes(s.id)));
       if (!cult || policyAt(realm, s.id, "heresy", day) === "persecute") continue;
       const blamed = `${cult.name} blamed for the hunger in ${s.name}`;
