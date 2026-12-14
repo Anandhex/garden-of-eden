@@ -11,6 +11,7 @@ import { SC, statecraftPart } from "./state.js";
 import { wardsWeek } from "./wards.js";
 import { plotsWeek } from "./plots.js";
 import { customWeek } from "./custom.js";
+import { envoysWeek } from "./envoys.js";
 import "./heartbeats.js";
 
 /**
@@ -49,4 +50,5 @@ export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, r
   wardsWeek(c);
   plotsWeek(c);
   customWeek(c);
+  envoysWeek(c);
 }
