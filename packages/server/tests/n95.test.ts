@@ -403,6 +403,8 @@ describe("N95 step 6: the realm lives in the database", () => {
       const fromFile = loadWorld(plain, {}, loadCreatureTemplates());
       const back = loadWorld(file, {}, loadCreatureTemplates(), store);
       expect(canonical(back.realm)).toBe(canonical(fromFile.realm));
+      // The maps come back in the order the game made them (the simulation walks them in it, so a replay must too).
+      for (const k of ["settlements", "figures", "kingdoms", "dungeons", "packs"] as const) expect(Object.keys(back.realm![k]), k).toEqual(Object.keys(fromFile.realm![k]));
       // One place changes: one row, not the realm.
       const s = Object.values(world.realm!.settlements)[0]!;
       s.treasury += 7;
