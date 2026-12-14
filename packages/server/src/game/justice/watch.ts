@@ -40,6 +40,8 @@ export function watchWeek(c: WeekCtx): void {
     cool += 0.02;
     recordBribe(realm, store, { guard: g.id, briber: gang.data.leader, site: s.id, day, amount: got, witnesses: [], what: `look away from ${gang.data.name}` });
     c.evt("watch-bought", g.id, `watch-bought:${g.id}:${Math.floor(day / 28)}`, `${g.name} of the watch of ${s.name} takes ${gang.data.name}'s coin`, 2, { target: gang.data.leader, why: "greed" });
+    // One paid man a week is enough to look away (and keeps N22's bribe count modest).
+    break;
   }
   if (pl.pocketed > 0) count(realm, "watch-bribes");
   // A crooked captain keeps the den safe.
