@@ -329,6 +329,33 @@ export const EVENT_KINDS = [
   "defrocked",
   "minority-fled",
   "knight-order",
+  // Crime and justice (N100): a shop made to pay or smashed for refusing, a shopkeeper who went to the watch; a prisoner fed or left
+  // hungry; stolen goods on a far stall and known again; a watchman bought; a swindler's trick; a captive taken, ransomed, rescued or
+  // lost; a crowd at the stocks or gallows; blood money paid; an informer and one unmasked; a black market; a strike and an outsider
+  // fined; a judge's court; an outlaw and a pardon; a patrol on the road.
+  "protection",
+  "shop-smashed",
+  "went-to-watch",
+  "gaol-hunger",
+  "stolen-seen",
+  "watch-bought",
+  "swindle",
+  "captive-taken",
+  "ransom-paid",
+  "captive-rescued",
+  "captive-lost",
+  "pilloried",
+  "blood-money",
+  "informer",
+  "informer-unmasked",
+  "black-trade",
+  "strike",
+  "guild-fine",
+  "assize",
+  "outlawed",
+  "outlaw-robbery",
+  "outlaw-pardoned",
+  "road-patrol",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

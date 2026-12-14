@@ -215,6 +215,8 @@ export const config = {
     mind: (process.env.MIND ?? "on") !== "off",
     /** Faith lived (N99, game/devotion/): saints and relics, religious houses, scapegoats, preachers, the afterlife, fasts, sacred places, clergy careers, minorities, orders of knights. DEVOTION=off. */
     devotion: (process.env.DEVOTION ?? "on") !== "off",
+    /** Crime and justice (N100, game/justice/): rackets, gaols, stolen goods, a bought watch, swindlers, kidnap, public punishment, blood money, informers, black markets, strikes, travelling courts, outlaws, road safety. JUSTICE=off. */
+    justice: (process.env.JUSTICE ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",
