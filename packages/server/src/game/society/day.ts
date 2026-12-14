@@ -35,6 +35,7 @@ import { estatesDay } from "../estates/day.js";
 import { mindDay } from "../mind/day.js";
 import { devotionDay } from "../devotion/day.js";
 import { crimeJusticeDay } from "../justice/day.js";
+import { statecraftDay } from "../statecraft/day.js";
 import { inventDay } from "../invent/day.js";
 import { config } from "../../config.js";
 
@@ -112,6 +113,9 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   // Crime and justice (N100): the judges' circuits, then each place's week of rackets, gaol, the watch, informers, stolen goods, swindlers,
   // captives, the punished, blood money, black markets, strikes, outlaws and the roads.
   if (opts.store && config.society.justice) timed("society.justice", () => crimeJusticeDay(realm, opts.store!, day));
+  // Politics and war (N101): the realm's week of envoys, progresses, plots, feuds, companies and knights on the move, then each place's week
+  // of wards, custom, campaigns, moots, sieges, the war's footprint, deserters, prisoners at work and the peace.
+  if (opts.store && config.society.statecraft) timed("society.statecraft", () => statecraftDay(realm, opts.store!, day));
   // The director makes new kinds of feeling and trait from the week's news, and the places that lived it take them on (N95 step 4).
   if (opts.store && config.society.invent) timed("society.invent", () => inventDay(realm, day, { store: opts.store! }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).

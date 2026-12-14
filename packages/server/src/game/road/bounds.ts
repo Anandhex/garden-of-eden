@@ -80,8 +80,9 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
   if (people) for (const r of people.awayRows()) {
     const a = parseAway(r.away)!;
     // A soldier is away with their army (N55), which is not a journey of the road: the war's own bounds keep them.
-    // An outlaw in the woods (N100 G8) is away from home, not on a journey: justice's own state keeps them.
-    if (a.purpose === "war" || a.purpose === "runaway" || a.purpose === "outlaw") continue;
+    // An outlaw in the woods (N100 G8) is away from home, not on a journey: justice's own state keeps them. A ward at a foreign court and a
+    // knight errant (N101 G5, W6) are kept by statecraft's own state.
+    if (a.purpose === "war" || a.purpose === "runaway" || a.purpose === "outlaw" || a.purpose === "ward" || a.purpose === "errant") continue;
     const j = all.find((x) => x.id === a.journey);
     if (!j || j.closed) stuck++;
   }
