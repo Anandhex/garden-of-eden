@@ -151,6 +151,10 @@ export const MarkSchema = z.object({ id: z.string(), kind: z.enum(MARK_KINDS), x
 export type Mark = z.infer<typeof MarkSchema>;
 export const ChatterSchema = z.object({ a: z.string(), b: z.string(), lines: z.tuple([z.string(), z.string()]), hot: z.boolean(), bow: z.boolean() });
 
+/** A kind the world made (N95): its type (emotions, traits, creatures), id, name, the day it appeared and why. */
+export const MadeKindSchema = z.object({ type: z.string(), id: z.string(), name: z.string(), born: z.number(), cause: z.string() });
+export type MadeKind = z.infer<typeof MadeKindSchema>;
+
 export const FrameSchema = z.object({
   map: z.object({
     id: z.string(),
@@ -180,6 +184,11 @@ export const FrameSchema = z.object({
   sound: ScapeInputSchema.optional(),
   /** The place's marks (N31), whole, when they change. */
   marks: z.array(MarkSchema).optional(),
+  /**
+   * N95 step 7: the newest kinds the world made while it ran (feelings, traits, creatures the director or the world invented), whole,
+   * when they change. The adapter shows a banner for one it has not seen before.
+   */
+  made: z.array(MadeKindSchema).optional(),
   /**
    * `upsert`: actors new or changed in more than their place (whole). `move`: actors that only moved, as compact
    * `[id, x, y]` (a busy town moves hundreds a minute). `routes`: the tiles to walk through for some of the movers.

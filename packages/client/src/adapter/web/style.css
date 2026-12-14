@@ -26,6 +26,10 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; pa
 @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 #map { width: 100%; aspect-ratio: 26 / 18; border: 1px solid var(--line); border-radius: 8px; background: #2d4a2b; overflow: hidden; position: relative; }
 #map canvas { display: block; }
+#map .made-kind { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); max-width: 80%; background: rgba(30, 24, 40, 0.92); color: #f1e6ff; border: 1px solid #9b7fd1; border-radius: 8px; padding: 8px 14px; font-size: 14px; z-index: 5; pointer-events: none; transition: opacity 0.9s; }
+#map .made-kind span { display: block; color: #c9b8e8; font-size: 12px; margin-top: 2px; }
+#map .made-kind span:empty { display: none; }
+#map .made-kind.gone { opacity: 0; }
 #map .loading { color: var(--muted); text-align: center; margin-top: 30%; }
 .hint { color: var(--muted); font-size: 13px; margin: 8px 0; }
 kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 12px; }

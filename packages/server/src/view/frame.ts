@@ -21,11 +21,12 @@ import {
   type CrowdPos,
   type Snapshot,
 } from "@garden-of-eden/shared";
-import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
+import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
 import { groundAt } from "../game/road/ground.js";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 import { formOf } from "../game/invent/creatures.js";
+import { catalog } from "../catalog/catalog.js";
 import { TRADES } from "../game/ambition/kinds.js";
 import { npcGender } from "../world/names.js";
 
@@ -598,6 +599,7 @@ export function buildFrame(f: FrameInput): Frame {
     lights,
     signs,
     ...(s.road || s.inside ? {} : { marks: host.marks?.() ?? [] }),
+    made: madeKinds(),
     actors: { upsert: actors, remove: [] },
     player: { id: "player", x: s.position.x, y: s.position.y },
     ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, ...(s.time.snow ? { snow: true } : {}) },
@@ -608,6 +610,29 @@ export function buildFrame(f: FrameInput): Frame {
     // Quick walking (N26 Part C2): the adapter animates a step in the time the server takes over it.
     stepMs: Math.round(STEP_MS / (s.road?.quiet ?? 1)),
   };
+}
+
+/** Types of made kinds the view tells of (N95 step 7). */
+const MADE_TYPES = new Set(["emotions", "traits", "creatures"]);
+/** How many of the newest made kinds a frame carries. */
+const MADE_SHOWN = 8;
+
+/** N95 step 7: the newest kinds the world made while it ran (not the admin's edits, not retired ones), newest first. */
+export function madeKinds(): MadeKind[] {
+  const out: MadeKind[] = [];
+  for (const d of catalog.own()) {
+    if (d.status !== "active" || !MADE_TYPES.has(d.type) || (d.origin !== "director" && d.origin !== "derived")) continue;
+    let name = d.id.replace(/_/g, " ");
+    try {
+      const n = (JSON.parse(d.text) as { name?: unknown }).name;
+      if (typeof n === "string" && n) name = n;
+    } catch {
+      // a kind whose text is not JSON keeps its id as a name
+    }
+    out.push({ type: d.type, id: d.id, name, born: d.born, cause: d.cause ?? "" });
+  }
+  out.sort((a, b) => b.born - a.born || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return out.slice(0, MADE_SHOWN);
 }
 
 /**
@@ -646,6 +671,7 @@ export class SentFrame {
   signs = "";
   marks = "";
   sound = "";
+  made = "";
   rest = "";
 
   reset(): void {
@@ -654,7 +680,7 @@ export class SentFrame {
     this.actors.clear();
     this.buildings.clear();
     this.lights.clear();
-    this.signs = this.marks = this.sound = this.rest = "";
+    this.signs = this.marks = this.sound = this.made = this.rest = "";
   }
 }
 
@@ -745,11 +771,14 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const marks = JSON.stringify(full.marks ?? []);
   if (marks === sent.marks && !whole) delete frame.marks;
   sent.marks = marks;
+  const made = JSON.stringify(full.made ?? []);
+  if (made === sent.made && !whole) delete frame.made;
+  sent.made = made;
   if (!frame.patches?.length) delete frame.patches;
   if (!frame.chatter?.length) delete frame.chatter;
   if (!frame.gossip?.length) delete frame.gossip;
   const rest = JSON.stringify([full.box, full.player, full.ambience, full.prompt, full.fight, full.map]);
-  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.marks && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
+  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;
