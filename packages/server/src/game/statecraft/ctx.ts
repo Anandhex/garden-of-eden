@@ -45,4 +45,4 @@ export const byIdOrder = (a: { id: string }, b: { id: string }): number => (a.id
 export const highBorn = (r: Pick<PersonRow, "cls">): boolean => r.cls === "royal" || r.cls === "noble" || r.cls === "gentry";
 
 /** The away note for a row living away from home in this phase's state (a ward at a foreign court, an envoy, a knight on the road). */
-export const awayNote = (id: string, purpose: "ward" | "errant" | "envoy", day: number): string => JSON.stringify({ journey: `${purpose}:${id}`, since: day, purpose, returns: true });
+export const awayNote = (id: string, purpose: "ward" | "errant" | "envoy" | "company", day: number): string => JSON.stringify({ journey: `${purpose}:${id}`, since: day, purpose, returns: true });

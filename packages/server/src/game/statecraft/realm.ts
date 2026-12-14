@@ -4,6 +4,7 @@ import { config } from "../../config.js";
 import { peekStatecraft } from "./state.js";
 import { feudsRealmWeek } from "./feuds.js";
 import { progressRealmWeek } from "./progress.js";
+import { companiesRealmWeek } from "./war/companies.js";
 
 /**
  * Politics and war (N101), the realm's week (day % 7 === 0): reads only the realm (kingdoms, figures, wars, armies, treaties) and moves the
@@ -12,6 +13,7 @@ import { progressRealmWeek } from "./progress.js";
 export function statecraftRealmWeek(realm: Realm, day: number): void {
   const away = progressRealmWeek(realm, day);
   feudsRealmWeek(realm, day, away);
+  companiesRealmWeek(realm, day);
 }
 
 // N78 ties: the wards, envoys and sealed peaces of this phase warm or cool a pair of crowns (small parts, and they lapse).
