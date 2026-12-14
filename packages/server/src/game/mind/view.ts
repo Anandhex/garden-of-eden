@@ -3,6 +3,7 @@ import { config } from "../../config.js";
 import { seedFrom } from "../dice.js";
 import type { Realm } from "../realm/types.js";
 import { friendsOf, MIND, peekMind, strongestHabit } from "./state.js";
+import { trueLine } from "../statecraft/bastards.js";
 
 /**
  * Inner life (N98) as it is seen. Read-only: only peeks at the realm.
@@ -20,8 +21,9 @@ export interface FolkMind {
 }
 
 /** Family likeness (M1): hashed from the family name (the father's line) with a touch of the person's own. */
-export function likeness(id: string, name: string): FolkMind["kin"] {
-  const fam = name.split(" ")[1] ?? id;
+export function likeness(id: string, name: string, trueFather?: string): FolkMind["kin"] {
+  // A child of an affair takes after their true father's line (N101 F4), whatever name they bear.
+  const fam = (trueFather ?? name).split(" ")[1] ?? id;
   const h = seedFrom(`kin:${fam}`);
   const own = seedFrom(`own:${id}`);
   // One in four takes after the other side (their own hair).
@@ -33,7 +35,7 @@ const night = (hour: number) => hour >= 20 || hour < 4;
 export function folkMind(realm: Realm | null | undefined, id: string, name: string, hour: number): FolkMind | null {
   if (!config.society.mind || !realm) return null;
   const m = peekMind(realm);
-  const kin = likeness(id, name);
+  const kin = likeness(id, name, trueLine(realm, id));
   const i = m?.people[id];
   const tags: string[] = [];
   const words: string[] = [];

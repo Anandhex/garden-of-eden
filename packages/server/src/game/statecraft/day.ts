@@ -17,6 +17,7 @@ import { feudsWeek } from "./feuds.js";
 import { progressWeek } from "./progress.js";
 import { edictsWeek } from "./edicts.js";
 import { mootsWeek } from "./moots.js";
+import { bastardsWeek } from "./bastards.js";
 import "./heartbeats.js";
 
 /**
@@ -45,6 +46,8 @@ export function statecraftDay(realm: Realm, store: WorldStore, day: number): voi
     capMap(st.knights, n, ended);
     capMap(st.sieges, 200, (x) => x.terms?.day ?? x.since + 100000);
     st.ties = st.ties.filter((t) => t.until > day);
+    const lines = Object.keys(st.lines);
+    if (lines.length > SC.maxKept() * 2) for (const id of lines.sort().slice(0, lines.length - SC.maxKept() * 2)) delete st.lines[id];
   }
 }
 
@@ -71,4 +74,5 @@ export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, r
   progressWeek(c);
   edictsWeek(c);
   mootsWeek(c);
+  bastardsWeek(c);
 }

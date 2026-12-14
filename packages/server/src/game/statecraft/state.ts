@@ -275,6 +275,8 @@ export interface StatecraftState {
   knights: Record<string, Knight>;
   /** W8: wars whose peace has been seen to (marriage, rebuilding), by war id. */
   peace: Record<string, { day: number; marriage?: string }>;
+  /** F4: a child of an affair's true father (row id → the father's name), for N98's likeness. */
+  lines: Record<string, string>;
   /** G14: laws made after a famine, a fire or a plague, newest last (cried in the crown's squares a fortnight). */
   edicts: Array<{ k: string; key: string; words: string; day: number; site: string }>;
   /** N78 ties this phase adds for a pair of crowns ("a>b"): words and a weight, till a day. */
@@ -301,6 +303,7 @@ export function statecraftPart(realm: Realm): StatecraftState {
   d.peace ??= {};
   d.ties ??= [];
   d.edicts ??= [];
+  d.lines ??= {};
   d.next ??= 1;
   d.counts ??= {};
   d.last ??= [];
