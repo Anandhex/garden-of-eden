@@ -32,10 +32,10 @@ export function huntsWeek(c: WeekCtx): void {
     (inDrought(realm, s.id, yearNo(day)) ? 0.15 : 0) +
     (sd.raided || sd.beasts ? 0.15 : 0) +
     (fear >= 60 ? 0.1 : 0);
-  c.pl.luck = r2(clamp(c.pl.luck * DEV.luckKeep + signs * 0.5));
+  c.pl.luck = r2(clamp(c.pl.luck * DEV.luckKeep() + signs * 0.5));
   const last = d.hunts[s.id];
-  if (last && day - last.day < DEV.huntRest * 7) return;
-  if (c.pl.luck < DEV.blame || fear < 50 || devUnit(realm, "hunt", s.id, day) >= DEV.hunt) return;
+  if (last && day - last.day < DEV.huntRest() * 7) return;
+  if (c.pl.luck < DEV.blame() || fear < 50 || devUnit(realm, "hunt", s.id, day) >= DEV.hunt()) return;
 
   // Whom to blame.
   const persecutes = policyAt(realm, s.id, "heresy", day) === "persecute";

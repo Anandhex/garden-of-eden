@@ -22,14 +22,14 @@ export function housesWeek(c: WeekCtx): void {
   const church = c.faith ? realm.factions[c.faith] : undefined;
   // ---- Founding ----
   if (!h) {
-    if (!church || !c.faith || (s.buildings.temple ?? 0) <= 0 || c.rows.length < DEV.minPeople || church.wealth < DEV.foundCoin) return;
-    if (devUnit(realm, "found-house", s.id, day) >= DEV.found) return;
+    if (!church || !c.faith || (s.buildings.temple ?? 0) <= 0 || c.rows.length < DEV.minPeople() || church.wealth < DEV.foundCoin()) return;
+    if (devUnit(realm, "found-house", s.id, day) >= DEV.found()) return;
     const kind = devUnit(realm, "house-kind", s.id) < 0.6 ? "monastery" : "convent";
     const saint = saintsAt(realm, s.id)[0];
     const deity = peekFaith(realm)?.faiths[c.faith]?.deity ?? "the gods";
     const word = kind === "monastery" ? "Abbey" : "Priory";
     const name = `${saint ? `${saint.name}'s ${word}` : `the ${word} of ${deity}`} by ${s.name}`;
-    sink(realm, `f:${church.id}`, Math.round(DEV.foundCoin / 2), `building ${name}`, undefined, day);
+    sink(realm, `f:${church.id}`, Math.round(DEV.foundCoin() / 2), `building ${name}`, undefined, day);
     h = d.houses[s.id] = { site: s.id, name, faith: c.faith, kind, founded: day, members: [], took: [], coin: 0, land: 2, books: 0, pupils: 0, sick: 0 };
     const founder = c.adults.find((r) => r.job === "priest") ?? c.adults.filter((r) => c.devotionOf(r) >= 0.8)[0];
     if (founder) {
@@ -66,7 +66,7 @@ export function housesWeek(c: WeekCtx): void {
     return c.devotionOf(r) >= 0.92 && age < 40 ? "vocation" : null;
   };
   for (const r of c.rows) {
-    if (n >= DEV.takeIn || h.members.length >= DEV.maxMembers) break;
+    if (n >= DEV.takeIn() || h.members.length >= DEV.maxMembers()) break;
     if ((h.kind === "convent") !== (r.gender === "female") && ageOf(r, day) >= 14) continue;
     const why = want(r);
     if (!why) continue;
@@ -85,9 +85,9 @@ export function housesWeek(c: WeekCtx): void {
   // ---- Its work: brewing and the land, books, teaching, the sick ----
   const hands = h.members.length;
   if (hands > 0 && realm.factions[h.faith]) {
-    const made = mint(realm, `f:${h.faith}`, Math.round(hands * DEV.brew + h.land * 0.3), `the ale and fields of ${h.name}`, undefined, day);
+    const made = mint(realm, `f:${h.faith}`, Math.round(hands * DEV.brew() + h.land * 0.3), `the ale and fields of ${h.name}`, undefined, day);
     h.coin += made;
-    addStock(realm, s.id, "ale", DEV.ale * Math.min(3, Math.ceil(hands / 4)));
+    addStock(realm, s.id, "ale", DEV.ale() * Math.min(3, Math.ceil(hands / 4)));
   }
   if (hands >= 4 && day % 28 < 7) h.books++;
   h.pupils = Math.min(hands * 2, c.rows.filter((r) => ageOf(r, day) >= 7 && ageOf(r, day) < 13).length >> 2);
@@ -111,7 +111,7 @@ export function housesWeek(c: WeekCtx): void {
     count(realm, "house-envied");
   }
   // ---- Plundered in a raid ----
-  if (c.sd.raided && (h.plundered ?? 0) < day - 60 && devUnit(realm, "plunder", s.id, day) < DEV.plunder) {
+  if (c.sd.raided && (h.plundered ?? 0) < day - 60 && devUnit(realm, "plunder", s.id, day) < DEV.plunder()) {
     const took = sink(realm, `f:${h.faith}`, Math.round(h.coin / 2), `${h.name} plundered by raiders`, undefined, day);
     h.coin -= took;
     h.books = Math.max(0, h.books - 2);

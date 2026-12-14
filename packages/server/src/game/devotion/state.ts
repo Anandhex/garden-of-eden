@@ -1,3 +1,4 @@
+import { knob } from "../../catalog/tuning.js";
 import { config } from "../../config.js";
 import { streamFor, unitFor, type Rng } from "../dice.js";
 import { heartbeat } from "../chronicle/heartbeat.js";
@@ -18,84 +19,67 @@ import { seasonDay } from "@garden-of-eden/shared";
  * person's own faith and its creed. The week reads the dead of the days before today and its own people.
  */
 
+/** The numbers of N99, each a tuning knob (N95 step 8): read them by calling, `DEV.cure()`. */
 export const DEV = {
   // ---- H1 saints and relics ----
-  /** Devotion a dead person needs to be thought holy, and the chance a martyr, a healer or a holy old one is venerated. */
-  holy: 0.8,
-  martyr: 0.5,
-  healer: 0.2,
-  elder: 0.06,
-  /** Weekly chance a cure is credited to a saint at its shrine, and coin a pilgrim leaves on the saint's day (minted into the church). */
-  cure: 0.12,
-  offering: 1,
-  /** Weekly chance a rich shrine's relics are stolen (to a place nearby), and a pedlar sells fake relics in a place of the faith. */
-  theft: 0.01,
-  richShrine: 60,
-  fake: 0.015,
+  holy: knob("devotion.holy", 0.8, [0, 1], "H1 saints and relics: Devotion a dead person needs to be thought holy, and the chance a martyr, a healer or a holy old one is venerated."),
+  martyr: knob("devotion.martyr", 0.5, [0, 1], "H1 saints and relics: Devotion a dead person needs to be thought holy, and the chance a martyr, a healer or a holy old one is venerated."),
+  healer: knob("devotion.healer", 0.2, [0, 1], "H1 saints and relics: Devotion a dead person needs to be thought holy, and the chance a martyr, a healer or a holy old one is venerated."),
+  elder: knob("devotion.elder", 0.06, [0, 1], "H1 saints and relics: Devotion a dead person needs to be thought holy, and the chance a martyr, a healer or a holy old one is venerated."),
+  cure: knob("devotion.cure", 0.12, [0, 1], "H1 saints and relics: Weekly chance a cure is credited to a saint at its shrine, and coin a pilgrim leaves on the saint's day (minted into the church)."),
+  offering: knob("devotion.offering", 1, [0, 4], "H1 saints and relics: Weekly chance a cure is credited to a saint at its shrine, and coin a pilgrim leaves on the saint's day (minted into the church).", { int: true }),
+  theft: knob("devotion.theft", 0.01, [0, 1], "H1 saints and relics: Weekly chance a rich shrine's relics are stolen (to a place nearby), and a pedlar sells fake relics in a place of the faith."),
+  richShrine: knob("devotion.rich_shrine", 60, [0, 240], "H1 saints and relics: Weekly chance a rich shrine's relics are stolen (to a place nearby), and a pedlar sells fake relics in a place of the faith.", { int: true }),
+  fake: knob("devotion.fake", 0.015, [0, 1], "H1 saints and relics: Weekly chance a rich shrine's relics are stolen (to a place nearby), and a pedlar sells fake relics in a place of the faith."),
   // ---- H2 religious houses ----
-  /** Weekly chance a place with a temple founds a house (its church rich enough), and the church's coin it needs. */
-  found: 0.004,
-  foundCoin: 150,
-  minPeople: 60,
-  /** Most taken in a week (younger sons, orphans, widows), and a house's size. */
-  takeIn: 2,
-  maxMembers: 24,
-  /** What a house makes a week from its brewing and land (sold out of the books, minted into its church), and ale put on the market. */
-  brew: 0.6,
-  ale: 2,
-  /** Chance a raid plunders a house, and the share of its coin that goes. */
-  plunder: 0.3,
+  found: knob("devotion.found", 0.004, [0, 1], "H2 religious houses: Weekly chance a place with a temple founds a house (its church rich enough), and the church's coin it needs."),
+  foundCoin: knob("devotion.found_coin", 150, [0, 600], "H2 religious houses: Weekly chance a place with a temple founds a house (its church rich enough), and the church's coin it needs.", { int: true }),
+  minPeople: knob("devotion.min_people", 60, [0, 240], "H2 religious houses: Weekly chance a place with a temple founds a house (its church rich enough), and the church's coin it needs.", { int: true }),
+  takeIn: knob("devotion.take_in", 2, [0, 8], "H2 religious houses: Most taken in a week (younger sons, orphans, widows), and a house's size.", { int: true }),
+  maxMembers: knob("devotion.max_members", 24, [0, 96], "H2 religious houses: Most taken in a week (younger sons, orphans, widows), and a house's size.", { int: true }),
+  brew: knob("devotion.brew", 0.6, [0, 1], "H2 religious houses: What a house makes a week from its brewing and land (sold out of the books, minted into its church), and ale put on the market."),
+  ale: knob("devotion.ale", 2, [0, 8], "H2 religious houses: What a house makes a week from its brewing and land (sold out of the books, minted into its church), and ale put on the market.", { int: true }),
+  plunder: knob("devotion.plunder", 0.3, [0, 1], "H2 religious houses: Chance a raid plunders a house, and the share of its coin that goes."),
   // ---- H3 scapegoats ----
-  /** A week's bad luck is kept by this, and a hunt starts above `blame` with the place's fear high. */
-  luckKeep: 0.8,
-  blame: 0.6,
-  hunt: 0.25,
-  /** Weeks a place rests between hunts; the mob and the mark show this long. */
-  huntRest: 26,
-  markWeeks: 8,
+  luckKeep: knob("devotion.luck_keep", 0.8, [0, 1], "H3 scapegoats: A week's bad luck is kept by this, and a hunt starts above `blame` with the place's fear high."),
+  blame: knob("devotion.blame", 0.6, [0, 1], "H3 scapegoats: A week's bad luck is kept by this, and a hunt starts above `blame` with the place's fear high."),
+  hunt: knob("devotion.hunt", 0.25, [0, 1], "H3 scapegoats: A week's bad luck is kept by this, and a hunt starts above `blame` with the place's fear high."),
+  huntRest: knob("devotion.hunt_rest", 26, [0, 104], "H3 scapegoats: Weeks a place rests between hunts; the mob and the mark show this long.", { int: true }),
+  markWeeks: knob("devotion.mark_weeks", 8, [0, 32], "H3 scapegoats: Weeks a place rests between hunts; the mob and the mark show this long.", { int: true }),
   // ---- H4 preachers ----
-  /** Weekly chance a preacher rises from the people in hard times; weeks they wander; followers at which the movement turns. */
-  rise: 0.02,
-  wander: 30,
-  turnAt: 30,
+  rise: knob("devotion.rise", 0.02, [0, 1], "H4 preachers: Weekly chance a preacher rises from the people in hard times; weeks they wander; followers at which the movement turns."),
+  wander: knob("devotion.wander", 30, [0, 120], "H4 preachers: Weekly chance a preacher rises from the people in hard times; weeks they wander; followers at which the movement turns.", { int: true }),
+  turnAt: knob("devotion.turn_at", 30, [0, 120], "H4 preachers: Weekly chance a preacher rises from the people in hard times; weeks they wander; followers at which the movement turns.", { int: true }),
   // ---- H6 the afterlife ----
-  /** Share of a dying devout's household purse left to the church, and a pardon's price. */
-  deathbed: 0.1,
-  pardon: 4,
-  /** Pardons sold in a place in a week before it is resented. */
-  resentAt: 4,
+  deathbed: knob("devotion.deathbed", 0.1, [0, 1], "H6 the afterlife: Share of a dying devout's household purse left to the church, and a pardon's price."),
+  pardon: knob("devotion.pardon", 4, [0, 16], "H6 the afterlife: Share of a dying devout's household purse left to the church, and a pardon's price.", { int: true }),
+  resentAt: knob("devotion.resent_at", 4, [0, 16], "H6 the afterlife: Pardons sold in a place in a week before it is resented.", { int: true }),
   // ---- H7 fasts ----
-  /** Meat and ale not eaten in a fasting week, per hundred people; salt fish bought. */
-  meatCut: 0.6,
-  aleCut: 1.2,
-  fish: 0.4,
-  /** Weekly chance an undevout glutton or drinker is caught breaking the fast. */
-  broken: 0.25,
+  meatCut: knob("devotion.meat_cut", 0.6, [0, 1], "H7 fasts: Meat and ale not eaten in a fasting week, per hundred people; salt fish bought."),
+  aleCut: knob("devotion.ale_cut", 1.2, [0, 4.8], "H7 fasts: Meat and ale not eaten in a fasting week, per hundred people; salt fish bought."),
+  fish: knob("devotion.fish", 0.4, [0, 1], "H7 fasts: Meat and ale not eaten in a fasting week, per hundred people; salt fish bought."),
+  broken: knob("devotion.broken", 0.25, [0, 1], "H7 fasts: Weekly chance an undevout glutton or drinker is caught breaking the fast."),
   // ---- H8 sacred places ----
-  /** Weekly chance a banned site is desecrated by zealots; weeks the fear lasts. */
-  desecrate: 0.02,
-  fearWeeks: 12,
+  desecrate: knob("devotion.desecrate", 0.02, [0, 1], "H8 sacred places: Weekly chance a banned site is desecrated by zealots; weeks the fear lasts."),
+  fearWeeks: knob("devotion.fear_weeks", 12, [0, 48], "H8 sacred places: Weekly chance a banned site is desecrated by zealots; weeks the fear lasts.", { int: true }),
   // ---- H9 clergy ----
-  /** Weekly chance a priest's vice is found out; and a priest rises a rank. */
-  caught: 0.02,
-  rise9: 0.02,
+  caught: knob("devotion.caught", 0.02, [0, 1], "H9 clergy: Weekly chance a priest's vice is found out; and a priest rises a rank."),
+  rise9: knob("devotion.rise9", 0.02, [0, 1], "H9 clergy: Weekly chance a priest's vice is found out; and a priest rises a rank."),
   // ---- H10 minorities ----
-  /** Believers of another faith a place needs for a quarter (and a share), its own temple, a week's tax, and the weekly chance of flight. */
-  quarterAt: 6,
-  quarterShare: 0.06,
-  templeAt: 15,
-  tax: 1,
-  flee: 0.2,
+  quarterAt: knob("devotion.quarter_at", 6, [0, 24], "H10 minorities: Believers of another faith a place needs for a quarter (and a share), its own temple, a week's tax, and the weekly chance of flight.", { int: true }),
+  quarterShare: knob("devotion.quarter_share", 0.06, [0, 1], "H10 minorities: Believers of another faith a place needs for a quarter (and a share), its own temple, a week's tax, and the weekly chance of flight."),
+  templeAt: knob("devotion.temple_at", 15, [0, 60], "H10 minorities: Believers of another faith a place needs for a quarter (and a share), its own temple, a week's tax, and the weekly chance of flight.", { int: true }),
+  tax: knob("devotion.tax", 1, [0, 4], "H10 minorities: Believers of another faith a place needs for a quarter (and a share), its own temple, a week's tax, and the weekly chance of flight.", { int: true }),
+  flee: knob("devotion.flee", 0.2, [0, 1], "H10 minorities: Believers of another faith a place needs for a quarter (and a share), its own temple, a week's tax, and the weekly chance of flight."),
   // ---- H11 orders of knights ----
-  /** Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it. */
-  orderCoin: 400,
-  orderGift: 150,
-  knights: 6,
-  fearAt: 900,
+  orderCoin: knob("devotion.order_coin", 400, [0, 1600], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
+  orderGift: knob("devotion.order_gift", 150, [0, 600], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
+  knights: knob("devotion.knights", 6, [0, 24], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
+  fearAt: knob("devotion.fear_at", 900, [0, 3600], "H11 orders of knights: Church coin to found an order, and what it gives; knights at the founding; a year's gifts from the devout; when a crown fears it.", { int: true }),
   // ---- caps ----
-  maxSaints: 400,
-  maxPeople: 6000,
-} as const;
+  maxSaints: knob("devotion.max_saints", 400, [0, 1600], "caps: maxSaints", { int: true }),
+  maxPeople: knob("devotion.max_people", 6000, [0, 24000], "caps: maxPeople", { int: true }),
+};
 
 export type SaintKind = "martyr" | "healer" | "holy";
 

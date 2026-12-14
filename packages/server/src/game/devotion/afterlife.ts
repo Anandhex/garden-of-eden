@@ -38,7 +38,7 @@ export function afterlifeWeek(c: WeekCtx): void {
     if (r.home !== null && c.pl.deathbeds.length < 3) c.pl.deathbeds.push(r.home);
     const p = c.purseOf(r);
     if (!p || p.coin < 6) continue;
-    const share = DEV.deathbed * (strictFaith(realm, b.faith) ? 1.5 : 1) * b.devotion;
+    const share = DEV.deathbed() * (strictFaith(realm, b.faith) ? 1.5 : 1) * b.devotion;
     const gift = Math.min(p.coin, Math.round(p.coin * share));
     if (gift <= 0) continue;
     p.coin -= gift;
@@ -54,7 +54,7 @@ export function afterlifeWeek(c: WeekCtx): void {
 
   // ---- Confession and pardons ----
   const church = c.faith ? realm.factions[c.faith] : undefined;
-  const sells = !!church && (creedOf(realm, c.faith).some((t) => t === "prosperity" || t === "obedience") || church.wealth >= RICH);
+  const sells = !!church && (creedOf(realm, c.faith).some((t) => t === "prosperity" || t === "obedience") || church.wealth >= RICH());
   for (const r of c.adults) {
     const f = c.faithOf(r);
     if (!f) continue;
@@ -64,16 +64,16 @@ export function afterlifeWeek(c: WeekCtx): void {
     if (strictFaith(realm, f) && dev >= 0.5) c.pl.confessed++;
     if (sells && f === c.faith && dev >= 0.4 && c.pl.pardons < 8) {
       const p = c.purseOf(r);
-      if (!p || p.coin < DEV.pardon * 3 || devUnit(realm, "pardon", r.id, day) >= 0.25 + 0.3 * dev) continue;
-      p.coin -= DEV.pardon;
-      mint(realm, `f:${church!.id}`, DEV.pardon, `pardons sold in ${s.name}`, undefined, day);
+      if (!p || p.coin < DEV.pardon() * 3 || devUnit(realm, "pardon", r.id, day) >= 0.25 + 0.3 * dev) continue;
+      p.coin -= DEV.pardon();
+      mint(realm, `f:${church!.id}`, DEV.pardon(), `pardons sold in ${s.name}`, undefined, day);
       c.pl.pardons++;
       count(realm, "pardons");
-      if (c.pl.pardons === 1) c.evt("indulgence", r.id, `pardon:${r.id}:${day}`, `${r.name} bought a pardon from ${church!.name} for ${DEV.pardon} copper`, 1);
+      if (c.pl.pardons === 1) c.evt("indulgence", r.id, `pardon:${r.id}:${day}`, `${r.name} bought a pardon from ${church!.name} for ${DEV.pardon()} copper`, 1);
     }
   }
   if (c.pl.confessed > 0) count(realm, "confessions", c.pl.confessed);
-  if (church && c.pl.pardons >= DEV.resentAt) {
+  if (church && c.pl.pardons >= DEV.resentAt()) {
     const cs = faithCrown(realm);
     cs.scandal[church.id] = (cs.scandal[church.id] ?? 0) + 0.25;
     count(realm, "pardons-resented");
@@ -96,16 +96,16 @@ export function fastsWeek(c: WeekCtx): void {
   const share = keepers.length / Math.max(1, c.rows.length);
   const week = (g: "meat" | "ale") => GOOD_DEFS[g].need * 7 * c.rows.length;
   if (config.society.trade) {
-    addStock(realm, s.id, "meat", Math.round(week("meat") * DEV.meatCut * share * 100) / 100);
+    addStock(realm, s.id, "meat", Math.round(week("meat") * DEV.meatCut() * share * 100) / 100);
     addStock(realm, s.id, "ale", Math.round(week("ale") * 0.5 * share * 100) / 100);
-    takeStock(realm, s.id, "salt", Math.round(week("meat") * DEV.fish * share * 100) / 100);
+    takeStock(realm, s.id, "salt", Math.round(week("meat") * DEV.fish() * share * 100) / 100);
   }
   count(realm, "fast-weeks");
   const drink = peekMind(realm)?.people ?? {};
   const sinners = keepers
     .filter((r) => r.job !== "child" && c.devotionOf(r) < 0.4 && (temperOf(r).greed > 0.65 || (drink[r.id]?.habits?.drink ?? 0) >= 0.4))
     .sort((a, b) => (a.id < b.id ? -1 : 1));
-  const who = sinners.find((r) => devUnit(realm, "fast-broken", r.id, day) < DEV.broken);
+  const who = sinners.find((r) => devUnit(realm, "fast-broken", r.id, day) < DEV.broken());
   if (!who) return;
   const devout = c.adults.filter((r: PersonRow) => r.id !== who.id && c.devotionOf(r) >= 0.75 && r.home !== null && who.home !== null && Math.abs(r.home - who.home) <= 3)[0];
   c.pl.fastBroken = firstName(who.name);

@@ -23,7 +23,7 @@ export function preachersWeek(c: WeekCtx): void {
 
   // ---- A preacher rises here ----
   const active = Object.values(d.preachers).filter((p) => !p.fate);
-  if (hard && !active.some((p) => p.home === s.id) && active.length < 6 && devUnit(realm, "preacher-rise", s.id, day) < DEV.rise) {
+  if (hard && !active.some((p) => p.home === s.id) && active.length < 6 && devUnit(realm, "preacher-rise", s.id, day) < DEV.rise()) {
     const who = c.adults
       .filter((r) => !r.figure && r.job !== "priest" && r.job !== "acolyte" && r.cls !== "clergy" && r.cls !== "noble" && r.cls !== "royal" && c.devotionOf(r) >= 0.85 && !d.preachers[r.id])
       .sort((a, b) => c.devotionOf(b) - c.devotionOf(a) || (a.id < b.id ? -1 : 1))[0];
@@ -63,7 +63,7 @@ export function preachersWeek(c: WeekCtx): void {
     p.crowd = Math.min(40, hereFollow + Math.round(listeners.length * 0.1) + p.visits);
     count(realm, "sermons");
     const weeks = (day - p.since) / 7;
-    if (p.followers.length >= DEV.turnAt || weeks >= DEV.wander) {
+    if (p.followers.length >= DEV.turnAt() || weeks >= DEV.wander()) {
       turn(c, p, hereFollow);
       continue;
     }

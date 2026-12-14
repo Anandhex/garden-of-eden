@@ -26,10 +26,10 @@ export function saintsWeekStep(c: WeekCtx): void {
     const rec = parseDeath(r.death);
     if (!rec || rec.day >= day || d.saints[r.id]) continue;
     const b = beliefOf(r);
-    if (!b || b.devotion < DEV.holy || !st?.faiths[b.faith]) continue;
+    if (!b || b.devotion < DEV.holy() || !st?.faiths[b.faith]) continue;
     const kind = holyKind(r, rec.cause, rec.note, day);
     if (!kind) continue;
-    const chance = kind === "martyr" ? DEV.martyr : kind === "healer" ? DEV.healer : DEV.elder;
+    const chance = kind === "martyr" ? DEV.martyr() : kind === "healer" ? DEV.healer() : DEV.elder();
     if (devUnit(realm, "venerate", r.id) >= chance) continue;
     const fac = realm.factions[b.faith];
     // The church makes them a saint where its faith is the place's (a martyr always may); otherwise the folk keep a local cult.
@@ -48,7 +48,7 @@ export function saintsWeekStep(c: WeekCtx): void {
   for (const saint of Object.values(d.saints)) {
     if (saint.shrine !== s.id) continue;
     // A cure credited by chance: a sick or hurt devout of the faith.
-    if (devUnit(realm, "cure", saint.id, day) < DEV.cure * (c.sd.plague > 0 ? 2 : 1)) {
+    if (devUnit(realm, "cure", saint.id, day) < DEV.cure() * (c.sd.plague > 0 ? 2 : 1)) {
       const sick = c.adults.filter((x) => c.faithOf(x) === saint.faith && c.devotionOf(x) >= 0.5);
       const who = sick[Math.floor(devUnit(realm, "cured", saint.id, day) * sick.length)];
       if (who) {
@@ -65,13 +65,13 @@ export function saintsWeekStep(c: WeekCtx): void {
       const came = Math.round(here * 0.6) + near;
       saint.pilgrims += came;
       c.pl.saintDay = came;
-      const coin = Math.round(came * DEV.offering);
+      const coin = Math.round(came * DEV.offering());
       if (coin > 0 && realm.factions[saint.faith]) saint.offerings += mint(realm, `f:${saint.faith}`, coin, `offerings at the shrine of ${saint.name} in ${s.name}`, undefined, day);
       count(realm, "saints-days");
       if (came >= 30 && devUnit(realm, "saint-news", saint.id, day) < 0.3) realmNews(realm, day, s.id, "faith", `${came} pilgrims came to ${s.name} for the day of ${saint.name}.`, 2, [s.name]);
     }
     // A rich shrine's relics stolen to a place nearby (one of the same faith that wants a saint of its own).
-    if (saint.offerings >= DEV.richShrine && !saint.stolen && devUnit(realm, "theft", saint.id, day) < DEV.theft) {
+    if (saint.offerings >= DEV.richShrine() && !saint.stolen && devUnit(realm, "theft", saint.id, day) < DEV.theft()) {
       const to = neighbours(realm, s.id).filter((n) => !n.fallen && !n.way && (n.buildings.temple ?? 0) > 0).sort((a, b) => (a.id < b.id ? -1 : 1))[0];
       if (to) {
         saint.stolen = { day, from: s.id };
@@ -86,7 +86,7 @@ export function saintsWeekStep(c: WeekCtx): void {
 
   // ---- Fake relics (C6): a pedlar sells false bones of a saint of the faith to a devout here, and is gone ----
   const known = Object.values(d.saints).filter((x) => x.faith === c.faith && x.shrine !== s.id && x.canonised);
-  if (known.length > 0 && devUnit(realm, "fake", s.id, day) < DEV.fake) {
+  if (known.length > 0 && devUnit(realm, "fake", s.id, day) < DEV.fake()) {
     const saint = known[Math.floor(devUnit(realm, "fake-which", s.id, day) * known.length)]!;
     const buyer = c.adults.filter((x) => c.devotionOf(x) >= 0.7 && (c.purseOf(x)?.coin ?? 0) >= 10)[0];
     if (buyer) {
