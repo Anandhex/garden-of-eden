@@ -16,6 +16,7 @@ import { electionsWeek } from "./elections.js";
 import { feudsWeek } from "./feuds.js";
 import { progressWeek } from "./progress.js";
 import { edictsWeek } from "./edicts.js";
+import { mootsWeek } from "./moots.js";
 import "./heartbeats.js";
 
 /**
@@ -69,4 +70,5 @@ export function statecraftWeek(realm: Realm, store: WorldStore, s: Settlement, r
   feudsWeek(c);
   progressWeek(c);
   edictsWeek(c);
+  mootsWeek(c);
 }
