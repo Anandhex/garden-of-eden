@@ -144,9 +144,11 @@ describe("N30 step 3: the farming year", () => {
       const b = stormy.settlements[id]!.harvest!;
       expect(b.share!).toBeLessThan(a.share!);
       expect(b.yield).toBe("poor");
+      const living = (r: typeof stormy) => Object.values(r.settlements).filter((x) => !x.way && x.harvest?.yield === "poor").length;
       // Any place's poor-harvest news: with every people placed (N54 Part B) a stormy autumn gives ~50 poor harvests on one day, and the
       // 200-line news cap can drop this village's own line among them.
-      expect(stormy.news.some((n) => n.kind === "harvest" && n.text.includes("poor"))).toBe(true);
+      const seen = (xs: typeof stormy.news) => JSON.stringify(Object.entries(xs.reduce<Record<string, number>>((m, n) => ((m[`${n.kind}:${n.importance}:d${n.day}`] = (m[`${n.kind}:${n.importance}:d${n.day}`] ?? 0) + 1), m), {})).sort((x, y) => y[1] - x[1]).slice(0, 25));
+      expect(stormy.news.some((n) => n.kind === "harvest" && n.text.includes("poor")), `poor harvests ${living(stormy)}; news ${stormy.news.length}: ${seen(stormy.news)}`).toBe(true);
     } finally {
       config.society.trade = trade;
     }
