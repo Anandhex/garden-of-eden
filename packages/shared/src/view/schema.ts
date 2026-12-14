@@ -41,6 +41,25 @@ export type Intent = z.infer<typeof IntentSchema>;
 
 // ---------- the frame: what to draw ----------
 
+/**
+ * N95 step 5: how a creature's body is put together, for kinds the world makes while it runs: a body plan, the art it is drawn from, a
+ * tint, a size and a few features the adapter adds (horns, a glow, eyes in the dark, thorns, wings, frost, bones). A never-seen kind still
+ * draws as something sensible.
+ */
+export const BODY_PLANS = ["four_legged", "crawler", "winged", "serpent", "person", "spirit"] as const;
+export const FORM_BASES = ["wolf", "bear", "boar", "spider", "horse", "beast"] as const;
+export const FORM_FEATURES = ["horns", "glow", "eyes", "thorns", "wings", "frost", "bones"] as const;
+export const FormSchema = z.object({
+  body: z.enum(BODY_PLANS),
+  base: z.enum(FORM_BASES),
+  tint: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+  size: z.number().min(0.5).max(3),
+  features: z.array(z.enum(FORM_FEATURES)).max(4),
+  /** The colour of its glow, eyes or frost (absent: the adapter's own). */
+  glow: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+});
+export type Form = z.infer<typeof FormSchema>;
+
 export const ActorSchema = z.object({
   id: z.string(),
   kind: z.enum(["player", "npc", "folk", "traveller", "creature", "companion"]),
@@ -67,6 +86,8 @@ export const ActorSchema = z.object({
     culture: z.string().optional(),
     /** What a life has left on the body (N93): mourning, crutch, eye_patch, one_hand, blind, scar, stoop, stick, veteran, ragged; fine_coat (N97 G4). */
     life: z.array(z.string()).optional(),
+    /** N95 step 5: a creature's made body (a kind the world made, or any with a `look`): drawn from `base` art, scaled, with features. */
+    form: FormSchema.optional(),
     /** N95: the strongest lasting feeling, when it is felt: its kind (any the world knows, made ones too) and the colour of its mark over the head. */
     feeling: z.object({ kind: z.string(), colour: z.string() }).optional(),
     /** Inner life (N98): strain 0..1 (a slumped walk, a darker face), tags (drunk, red_nose, mad, holy_mad, raving, holy_symbol, lapsed, oathbreaker) and the friend (an actor id) they walk with. */

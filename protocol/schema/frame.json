@@ -1342,6 +1342,60 @@
                       "type": "string"
                     }
                   },
+                  "form": {
+                    "type": "object",
+                    "properties": {
+                      "body": {
+                        "type": "string",
+                        "enum": [
+                          "four_legged",
+                          "crawler",
+                          "winged",
+                          "serpent",
+                          "person",
+                          "spirit"
+                        ]
+                      },
+                      "base": {
+                        "type": "string",
+                        "enum": [
+                          "wolf",
+                          "bear",
+                          "boar",
+                          "spider",
+                          "horse",
+                          "beast"
+                        ]
+                      },
+                      "tint": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "size": {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 3
+                      },
+                      "features": {
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/__schema1"
+                        }
+                      },
+                      "glow": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      }
+                    },
+                    "required": [
+                      "body",
+                      "base",
+                      "size",
+                      "features"
+                    ],
+                    "additionalProperties": false
+                  },
                   "feeling": {
                     "type": "object",
                     "properties": {
@@ -1723,6 +1777,18 @@
         "y"
       ],
       "additionalProperties": false
+    },
+    "__schema1": {
+      "type": "string",
+      "enum": [
+        "horns",
+        "glow",
+        "eyes",
+        "thorns",
+        "wings",
+        "frost",
+        "bones"
+      ]
     }
   }
 }

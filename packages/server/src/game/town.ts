@@ -1,4 +1,5 @@
 import { lifeMemoryLine } from "./people/memories.js";
+import { addMadeCreatures } from "./invent/creatures.js";
 import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/letters.js";
 import { heardCallback, offerCallback, tellCallbacks } from "./stories/callbacks.js";
 import { learnAt } from "./realm/feed.js";
@@ -566,6 +567,8 @@ export class Town {
   stockHaunts(): void {
     const realm = this.world.realm;
     if (!realm) return;
+    // N95 step 5: kinds of creature the world made since are met too.
+    addMadeCreatures(this.templates);
     stockHaunts(realm, this.creaturesHere(), this.site(), this.templates, this.world.day, this.rngFor("haunts", this.site(), this.world.day), (f) => !!f.talks && !!this.personas[f.talks], this.store?.beasts);
   }
 
@@ -1559,6 +1562,7 @@ export class Town {
 
   /** Creatures due now turn up, ended groups move on. `keep`: creatures in a fight. */
   respawn(keep: string[] = []): string[] {
+    addMadeCreatures(this.templates);
     return applySpawnRules(this.rules(), this.templates, this.creaturesHere(), this.siteHere().spawns, this.world, this.rngFor("spawn"), new Set(keep), stillThere(this.world.realm, this.store?.people, this.store?.beasts), (t, w, uid) => this.beastFor(t, w, uid));
   }
 

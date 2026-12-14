@@ -1382,6 +1382,60 @@
                               "type": "string"
                             }
                           },
+                          "form": {
+                            "type": "object",
+                            "properties": {
+                              "body": {
+                                "type": "string",
+                                "enum": [
+                                  "four_legged",
+                                  "crawler",
+                                  "winged",
+                                  "serpent",
+                                  "person",
+                                  "spirit"
+                                ]
+                              },
+                              "base": {
+                                "type": "string",
+                                "enum": [
+                                  "wolf",
+                                  "bear",
+                                  "boar",
+                                  "spider",
+                                  "horse",
+                                  "beast"
+                                ]
+                              },
+                              "tint": {
+                                "type": "string",
+                                "pattern": "^#[0-9a-f]{6}$"
+                              },
+                              "size": {
+                                "type": "number",
+                                "minimum": 0.5,
+                                "maximum": 3
+                              },
+                              "features": {
+                                "maxItems": 4,
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/$defs/__schema1"
+                                }
+                              },
+                              "glow": {
+                                "type": "string",
+                                "pattern": "^#[0-9a-f]{6}$"
+                              }
+                            },
+                            "required": [
+                              "body",
+                              "base",
+                              "size",
+                              "features"
+                            ],
+                            "additionalProperties": false
+                          },
                           "feeling": {
                             "type": "object",
                             "properties": {
@@ -1890,7 +1944,7 @@
                 "actions": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema1"
+                    "$ref": "#/$defs/__schema2"
                   }
                 },
                 "time": {
@@ -1972,7 +2026,7 @@
                 "lines": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema2"
+                    "$ref": "#/$defs/__schema3"
                   }
                 }
               },
@@ -2048,7 +2102,7 @@
                           "actions": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/$defs/__schema1"
+                              "$ref": "#/$defs/__schema2"
                             }
                           }
                         },
@@ -2062,7 +2116,7 @@
                     "quick": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema1"
+                        "$ref": "#/$defs/__schema2"
                       }
                     },
                     "modes": {
@@ -2091,7 +2145,7 @@
                     "tools": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema1"
+                        "$ref": "#/$defs/__schema2"
                       }
                     }
                   },
@@ -2128,7 +2182,7 @@
                       "sections": {
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/__schema3"
+                          "$ref": "#/$defs/__schema4"
                         }
                       }
                     },
@@ -2176,7 +2230,7 @@
                 "actions": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema1"
+                    "$ref": "#/$defs/__schema2"
                   }
                 }
               },
@@ -2218,13 +2272,13 @@
                     "sections": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema3"
+                        "$ref": "#/$defs/__schema4"
                       }
                     },
                     "actions": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema1"
+                        "$ref": "#/$defs/__schema2"
                       }
                     }
                   },
@@ -2293,7 +2347,7 @@
         "lines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema2"
+            "$ref": "#/$defs/__schema3"
           }
         }
       },
@@ -2397,6 +2451,18 @@
       "additionalProperties": false
     },
     "__schema1": {
+      "type": "string",
+      "enum": [
+        "horns",
+        "glow",
+        "eyes",
+        "thorns",
+        "wings",
+        "frost",
+        "bones"
+      ]
+    },
+    "__schema2": {
       "type": "object",
       "properties": {
         "id": {
@@ -2848,7 +2914,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema2": {
+    "__schema3": {
       "type": "object",
       "properties": {
         "id": {
@@ -2870,7 +2936,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema3": {
+    "__schema4": {
       "type": "object",
       "properties": {
         "title": {
@@ -2893,7 +2959,7 @@
               "actions": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema1"
+                  "$ref": "#/$defs/__schema2"
                 }
               }
             },
