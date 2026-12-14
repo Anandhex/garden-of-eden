@@ -377,6 +377,12 @@ const MIGRATIONS: Array<(db: DatabaseSync) => void> = [
         why TEXT NOT NULL, before REAL, after REAL);
     `);
   },
+  // 24: N95 step 6, the realm in the database (store/realmStore.ts): its kingdoms, settlements, figures, factions, dungeons and packs one
+  // row each, every other part one row (kind "_"). Storage of what the save holds, not a state table: the world hash and the export read
+  // the realm itself, so it is in neither TABLES nor the hash.
+  (db) => {
+    db.exec(`CREATE TABLE IF NOT EXISTS realm_rows (kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, id));`);
+  },
 ];
 
 /** The version `applySchema` leaves a database at. */

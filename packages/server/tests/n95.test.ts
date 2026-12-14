@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { bindTuning, knobList, setTuning, tune } from "../src/catalog/tuning.js";
 import { FIRE_YEARLY } from "../src/game/disaster/day.js";
-import { worldHash } from "../src/game/hash.js";
+import { canonical, worldHash } from "../src/game/hash.js";
 import { emotionDef, emotionDefs, traitDefs } from "../src/catalog/kinds.js";
 import { withPulls } from "../src/game/choice/registry.js";
 import { feel, feelingsOfRow, giveTrait, rowPulls } from "../src/game/people/kinds.js";
@@ -23,13 +25,15 @@ import { realmNews } from "../src/game/realm/log.js";
 import { seasonDays } from "../src/game/weather.js";
 import { TABLES } from "../src/store/schema.js";
 import { config } from "../src/config.js";
-import { newWorld } from "../src/game/save.js";
+import { loadWorld, newWorld, saveWorld } from "../src/game/save.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { always } from "./helpers.js";
 import { addMadeCreatures, blight, checkCreature, deriveCreature, formOf, putCreature } from "../src/game/invent/creatures.js";
 import { parseCreature, type CreatureTemplate } from "../src/game/creatures.js";
 import { speciesOf } from "../src/world/species.js";
 import { seedPack } from "../src/game/realm/beasts.js";
+import { diffFrame, madeKinds, SentFrame } from "../src/view/frame.js";
+import type { Frame } from "@garden-of-eden/shared/view";
 
 /** Every JSON file under src/data, as "type/id" → text. */
 function filesOnDisk(): Map<string, string> {
@@ -373,5 +377,76 @@ describe("N95 step 5: new kinds of creature", () => {
       config.realm = was.realm;
       config.realmSeed = was.seed;
     }
+  });
+});
+
+describe("N95 step 6: the realm lives in the database", () => {
+  it("saved with a database, the file keeps no realm; it loads back the same, and the next save writes only what changed", () => {
+    const was = { realm: config.realm, seed: config.realmSeed };
+    config.realm = true;
+    config.realmSeed = undefined;
+    try {
+      const dir = mkdtempSync(join(tmpdir(), "n95-realm-"));
+      const file = join(dir, "world.json");
+      const store = new WorldStore(join(dir, "world.db"));
+      const world = newWorld({}, loadCreatureTemplates(), always(0.5), 2);
+      saveWorld(file, world, store);
+      const text = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+      expect(text.realm).toBeUndefined();
+      expect(text.realmIn).toBe("db");
+      expect(Object.keys(store.readRealm()!.settlements as object).length).toBe(Object.keys(world.realm!.settlements).length);
+      // Without a database the realm stays in the file, as before; both load the same realm.
+      const plain = join(dir, "plain.json");
+      saveWorld(plain, { ...world, saveTick: undefined });
+      expect((JSON.parse(readFileSync(plain, "utf8")) as { realm?: unknown }).realm).toBeDefined();
+      const fromFile = loadWorld(plain, {}, loadCreatureTemplates());
+      const back = loadWorld(file, {}, loadCreatureTemplates(), store);
+      expect(canonical(back.realm)).toBe(canonical(fromFile.realm));
+      // One place changes: one row, not the realm.
+      const s = Object.values(world.realm!.settlements)[0]!;
+      s.treasury += 7;
+      expect(store.realmRows.write(world.realm!)).toBe(1);
+      store.close();
+    } finally {
+      config.realm = was.realm;
+      config.realmSeed = was.seed;
+    }
+  });
+});
+
+describe("N95 step 7: what the world makes shows in the view", () => {
+  const frameWith = (made: ReturnType<typeof madeKinds>): Frame => ({
+    map: { id: "m", name: "M", kind: "place", w: 10, h: 10 },
+    box: { x0: 0, y0: 0, x1: 9, y1: 9 },
+    made,
+    actors: { upsert: [], remove: [] },
+    player: { id: "player", x: 1, y: 1 },
+    ambience: { light: 1, timeOfDay: "day", weather: "clear", season: "spring" },
+    prompt: null,
+    fight: null,
+    stepMs: 200,
+  });
+
+  it("the frame carries the newest made kinds, not the pack or the admin's edits, and sends them only when they change", () => {
+    const store = new WorldStore(":memory:");
+    bindCatalog(store.defs);
+    expect(madeKinds()).toEqual([]);
+    const wolf = JSON.parse(catalogText("creatures", "wolf")) as Record<string, unknown>;
+    catalog.put({ type: "creatures", id: "wolf", data: { ...wolf, name: "grey wolf" }, origin: "admin" }, 3, "test", "renamed");
+    catalog.put({ type: "creatures", id: "ash_wolf", data: { ...wolf, id: "ash_wolf", name: "ash-wolf" }, origin: "derived", parent: "creature:wolf", cause: "the burned wood" }, 9, "test", "born of fire");
+    const made = madeKinds();
+    expect(made).toEqual([{ type: "creatures", id: "ash_wolf", name: "ash-wolf", born: 9, cause: "the burned wood" }]);
+
+    const sent = new SentFrame();
+    const solid = () => false;
+    expect(diffFrame(sent, frameWith(made), solid).frame.made).toEqual(made);
+    const again = diffFrame(sent, frameWith(madeKinds()), solid);
+    expect(again.frame.made).toBeUndefined();
+    expect(again.empty).toBe(true);
+    catalog.retire("creatures", "ash_wolf", 10, "test", "gone");
+    const after = diffFrame(sent, frameWith(madeKinds()), solid);
+    expect(after.frame.made).toEqual([]);
+    expect(after.empty).toBe(false);
+    store.close();
   });
 });
