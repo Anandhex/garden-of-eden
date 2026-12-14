@@ -275,6 +275,8 @@ export interface StatecraftState {
   knights: Record<string, Knight>;
   /** W8: wars whose peace has been seen to (marriage, rebuilding), by war id. */
   peace: Record<string, { day: number; marriage?: string }>;
+  /** W10: armies whose scouts have gone ahead (or not), by army id: the day. */
+  scouted: Record<string, number>;
   /** F4: a child of an affair's true father (row id → the father's name), for N98's likeness. */
   lines: Record<string, string>;
   /** G14: laws made after a famine, a fire or a plague, newest last (cried in the crown's squares a fortnight). */
@@ -304,6 +306,7 @@ export function statecraftPart(realm: Realm): StatecraftState {
   d.ties ??= [];
   d.edicts ??= [];
   d.lines ??= {};
+  d.scouted ??= {};
   d.next ??= 1;
   d.counts ??= {};
   d.last ??= [];
