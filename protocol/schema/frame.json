@@ -751,6 +751,224 @@
                 "drunks"
               ],
               "additionalProperties": false
+            },
+            "devotion": {
+              "type": "object",
+              "properties": {
+                "shrine": {
+                  "type": "object",
+                  "properties": {
+                    "saint": {
+                      "type": "string"
+                    },
+                    "candles": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "crowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "stolen": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "saint",
+                    "candles",
+                    "crowd"
+                  ],
+                  "additionalProperties": false
+                },
+                "house": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "monastery",
+                        "convent"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "robed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name",
+                    "robed"
+                  ],
+                  "additionalProperties": false
+                },
+                "hunt": {
+                  "type": "object",
+                  "properties": {
+                    "mark": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "mob": {
+                      "type": "boolean"
+                    },
+                    "as": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mob",
+                    "as"
+                  ],
+                  "additionalProperties": false
+                },
+                "preacher": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "crowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "crowd"
+                  ],
+                  "additionalProperties": false
+                },
+                "deathbeds": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "confession": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pardons": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "fast": {
+                  "type": "boolean"
+                },
+                "fastBroken": {
+                  "type": "string"
+                },
+                "sacred": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "spring",
+                        "stones",
+                        "grove"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "ribbons": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "banned": {
+                      "type": "boolean"
+                    },
+                    "desecrated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name",
+                    "ribbons"
+                  ],
+                  "additionalProperties": false
+                },
+                "bishop": {
+                  "type": "boolean"
+                },
+                "stripped": {
+                  "type": "string"
+                },
+                "quarter": {
+                  "type": "object",
+                  "properties": {
+                    "homes": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "temple": {
+                      "type": "boolean"
+                    },
+                    "treat": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "homes",
+                    "temple",
+                    "treat"
+                  ],
+                  "additionalProperties": false
+                },
+                "knights": {
+                  "type": "object",
+                  "properties": {
+                    "n": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "colour": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "castle": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "n",
+                    "colour",
+                    "castle"
+                  ],
+                  "additionalProperties": false
+                },
+                "dread": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "deathbeds",
+                "confession",
+                "pardons"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

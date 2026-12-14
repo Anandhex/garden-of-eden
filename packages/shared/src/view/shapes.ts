@@ -176,6 +176,32 @@ export const LocaleSchema = z.object({
       drunks: z.number().int(),
     })
     .optional(),
+  /**
+   * Faith lived (N99): a saint's shrine with candles and the saint's-day crowd (or the empty niche of stolen relics, H1); the walled
+   * religious house outside the place with robed figures (H2); the mob with torches and the mark daubed on a door (H3); a preacher's cart
+   * and crowd (H4); priests at the doors of the dying, a line at the confessional, pardons sold (H6); fish stalls busy and butchers shut in a
+   * fast, and a fast broken (H7); ribbons at the holy spring, grove or stones, banned or desecrated (H8); the bishop's palace and a priest
+   * stripped of the robes (H9); a minority's quarter with its own temple (H10); knights in an order's colours on the roads (H11).
+   */
+  devotion: z
+    .object({
+      shrine: z.object({ saint: z.string(), candles: z.number().int(), crowd: z.number().int(), stolen: z.boolean().optional() }).optional(),
+      house: z.object({ kind: z.enum(["monastery", "convent"]), name: z.string(), robed: z.number().int() }).optional(),
+      hunt: z.object({ mark: z.number().int().optional(), mob: z.boolean(), as: z.string() }).optional(),
+      preacher: z.object({ name: z.string(), crowd: z.number().int() }).optional(),
+      deathbeds: z.array(z.number().int()),
+      confession: z.number().int(),
+      pardons: z.number().int(),
+      fast: z.boolean().optional(),
+      fastBroken: z.string().optional(),
+      sacred: z.object({ kind: z.enum(["spring", "stones", "grove"]), name: z.string(), ribbons: z.number().int(), banned: z.boolean().optional(), desecrated: z.boolean().optional() }).optional(),
+      bishop: z.boolean().optional(),
+      stripped: z.string().optional(),
+      quarter: z.object({ homes: z.array(z.number().int()), temple: z.boolean(), treat: z.string() }).optional(),
+      knights: z.object({ n: z.number().int(), colour: z.number().int(), castle: z.boolean() }).optional(),
+      dread: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 
