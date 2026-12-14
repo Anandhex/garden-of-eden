@@ -97,6 +97,27 @@ const VALENCE: Record<string, [number, number, number]> = {
   "secret-love": [1, 1, 0],
   elopement: [1, 1, -1],
   disowned: [0, -1, 0],
+  // Faith lived (N99)
+  venerated: [0, 0, 1],
+  canonised: [0, 0, 1],
+  miracle: [1, 0, 1],
+  "relics-stolen": [0, 0, -1],
+  "fake-relics": [0, -1, 0],
+  "house-founded": [0, 0, 1],
+  "took-vows": [0, 0, 0],
+  "house-plundered": [0, -1, -1],
+  scapegoat: [0, -1, -1],
+  lynching: [0, -1, -1],
+  preacher: [0, 0, 1],
+  revival: [0, 0, 0],
+  "deathbed-gift": [0, 0, 0],
+  indulgence: [0, 0, 0],
+  "fast-broken": [-1, 0, -1],
+  desecration: [0, 0, -1],
+  "clergy-rise": [1, 0, 0],
+  defrocked: [-1, 0, -1],
+  "minority-fled": [-1, 0, -1],
+  "knight-order": [0, 0, 1],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
@@ -126,6 +147,10 @@ const MARKS: Record<string, [Partial<Record<RowTrait, number>>, Partial<Record<R
   "friendship-broken": [{ loyalty: -0.02 }, { forgiveness: -0.03, loyalty: -0.01 }, {}],
   envy: [{ greed: 0.01, ambition: 0.01 }, {}, {}],
   madness: [{ bravery: -0.02 }, {}, {}],
+  // N99: what a lived faith makes of them.
+  scapegoat: [{ forgiveness: -0.02 }, { bravery: -0.02 }, {}],
+  lynching: [{ forgiveness: -0.03, temper: 0.02 }, {}, { forgiveness: -0.01 }],
+  defrocked: [{ honesty: -0.01, pride: -0.02 }, {}, {}],
   raid: [{}, { bravery: -0.02, loyalty: -0.01 }, {}],
 };
 /** A death that wasn't natural marks the family like a killing. */

@@ -304,6 +304,30 @@ export const EVENT_KINDS = [
   "secret-love",
   "elopement",
   "disowned",
+  // Faith lived (N99): a holy dead venerated and made a saint, a cure at the shrine, relics stolen or faked; a religious house founded,
+  // vows taken, a house plundered; a place's scapegoat and a lynching; a preacher risen and a revival's end; a deathbed gift, a pardon
+  // bought, a fast broken; an offering at, or the desecration of, a holy place; a priest raised or stripped; a minority fleeing; an order
+  // of knights founded or put down.
+  "venerated",
+  "canonised",
+  "miracle",
+  "relics-stolen",
+  "fake-relics",
+  "house-founded",
+  "took-vows",
+  "house-plundered",
+  "scapegoat",
+  "lynching",
+  "preacher",
+  "revival",
+  "deathbed-gift",
+  "indulgence",
+  "fast-broken",
+  "desecration",
+  "clergy-rise",
+  "defrocked",
+  "minority-fled",
+  "knight-order",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
