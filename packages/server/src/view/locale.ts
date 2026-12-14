@@ -18,6 +18,7 @@ import { localeLife } from "../game/lifecourse/view.js";
 import { localeEstates } from "../game/estates/view.js";
 import { localeMind } from "../game/mind/view.js";
 import { localeDevotion } from "../game/devotion/view.js";
+import { localeJustice } from "../game/justice/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
@@ -41,7 +42,10 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const mind = localeMind(realm, s.id, realm.day, (id) => store?.people.get(id)?.name);
   // Faith lived (N99): shrine, religious house, mob, preacher, deathbeds, fasts, holy place, bishop, quarter, knights.
   const devotion = localeDevotion(realm, s.id, realm.day);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}) };
+  // Crime and justice (N100): thugs and smashed windows, the gaol, a stolen heirloom, the bought watch, a quack's cart, ransom notes, the
+  // stocks and the gallows, blood money, an informer, back-door trade, a strike, the judge's court, outlaws, the roads.
+  const justice = localeJustice(realm, s.id, realm.day, store);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

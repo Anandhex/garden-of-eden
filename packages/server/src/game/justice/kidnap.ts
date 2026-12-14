@@ -37,7 +37,7 @@ function takeOne(c: WeekCtx): void {
   const asked = JUS.ransom() * rank;
   const cap: Captivity = { by: band.id, since: day, worth: rank, use: "ransom", home: s.id, ransom: { asked, sent: 0 } };
   store.people.update(r.id, { captive: JSON.stringify(cap) });
-  justicePart(realm).captives[r.id] = { id: r.id, name: r.name, home: s.id, band: band.id, bandName, since: day, asked };
+  justicePart(realm).captives[r.id] = { id: r.id, name: r.name, home: s.id, ...(r.home !== null ? { homeNo: r.home } : {}), band: band.id, bandName, since: day, asked };
   c.evt("captive-taken", r.id, `captive:${r.id}:${day}`, `${r.name} was carried off from ${s.name} by ${bandName}, and a note came asking ${asked} copper`, 5, { why: "taken in the raid" });
   realmNews(realm, day, s.id, "crime", `${bandName} carried off ${r.name} of ${s.name} and ask ${asked} copper for them.`, 3, [s.name, r.name], { people: [r.id] });
   count(realm, "captives-taken");

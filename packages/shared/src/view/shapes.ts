@@ -202,6 +202,38 @@ export const LocaleSchema = z.object({
       dread: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * Crime and justice (N100): thugs at the shops' doors (lots) and smashed windows, a shop gutted (C2); the gaol with a light per prisoner
+   * and families at the grate (homes), one gone hungry or broken out (C3); a stolen heirloom on a stall (C4); a watchman pocketing coin
+   * (C5); a swindler's painted cart and crowd (C6); ransom notes at families' doors (homes) and captives at the band's camp (C7); the
+   * punished in the stocks, at the whipping post or the gallows, jeered or pitied, and the gallows on the hill (C8); blood money handed
+   * over (C9); an informer whispering in an alley (C10); trading at the back doors at night (lots, C11); shut workshops (lots) and a guild's
+   * banners, outsiders fined (E11); the judge's procession and court (G3); the outlaws' camp and wanted notices (G8); a patrol, a gibbet
+   * and an empty road (R7).
+   */
+  justice: z
+    .object({
+      thugs: z.array(z.number().int()),
+      smashed: z.array(z.number().int()),
+      gutted: z.boolean().optional(),
+      gaol: z.object({ prisoners: z.number().int(), grate: z.array(z.number().int()), hungry: z.number().int(), escaped: z.boolean().optional(), waiting: z.number().int() }).optional(),
+      stall: z.object({ item: z.string(), from: z.string() }).optional(),
+      watch: z.object({ pocketing: z.boolean(), crooked: z.boolean() }).optional(),
+      swindler: z.object({ kind: z.string(), paint: z.number().int(), crowd: z.number().int() }).optional(),
+      notes: z.array(z.number().int()),
+      captives: z.number().int(),
+      punished: z.object({ kind: z.string(), jeers: z.boolean() }).optional(),
+      gallows: z.boolean().optional(),
+      blood: z.object({ amount: z.number().int() }).optional(),
+      informer: z.object({ side: z.string(), unmasked: z.boolean().optional() }).optional(),
+      black: z.object({ goods: z.array(z.string()), lots: z.array(z.number().int()) }).optional(),
+      strike: z.object({ lots: z.array(z.number().int()), colour: z.number().int(), name: z.string() }).optional(),
+      fined: z.number().int(),
+      court: z.object({ judge: z.string(), crowd: z.number().int(), arriving: z.boolean() }).optional(),
+      outlaws: z.object({ n: z.number().int(), hero: z.boolean(), wanted: z.array(z.object({ name: z.string(), price: z.number().int() })) }).optional(),
+      road: z.object({ danger: z.number(), patrol: z.boolean(), gibbet: z.boolean(), empty: z.boolean() }).optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

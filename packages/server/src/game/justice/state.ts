@@ -144,6 +144,8 @@ export interface Captive {
   id: string;
   name: string;
   home: string;
+  /** Their family's house (the ransom note at its door). */
+  homeNo?: number;
   band: string;
   bandName: string;
   since: number;
