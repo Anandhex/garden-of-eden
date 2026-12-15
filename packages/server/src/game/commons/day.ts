@@ -11,6 +11,7 @@ import { COM, commonsPart } from "./state.js";
 import { quartersWeek } from "./quarters.js";
 import { characterWeek } from "./character.js";
 import { fashionWeek } from "./fashion.js";
+import { inKindWeek } from "./inkind.js";
 import "./heartbeats.js";
 
 /**
@@ -37,5 +38,6 @@ export function commonsWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   quartersWeek(c);
   characterWeek(c);
   fashionWeek(c);
+  inKindWeek(c);
   c.pl.week = day;
 }

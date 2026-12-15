@@ -18,6 +18,8 @@ import { bynameOf, characterWeek, claimsOf } from "../src/game/commons/character
 import { addStock } from "../src/game/trade/model.js";
 import { fashionRealmWeek, fashionWeek, wornBy } from "../src/game/commons/fashion.js";
 import { setPolicy } from "../src/game/realm/policy.js";
+import { inKindWeek } from "../src/game/commons/inkind.js";
+import { tradeOf } from "../src/game/trade/model.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -179,5 +181,14 @@ describe("N104 E15 luxury and fashion", () => {
     expect(pl.fashion!.commons).toBe(true);
     expect(fined).toBe(true);
     expect(w.s.treasury).toBeGreaterThan(tr);
+  });
+});
+
+describe("N104 E20 pay in kind (built in N94, shown here)", () => {
+  it("a week a load of grain leaves as payment shows a farmer paying with a sack", () => {
+    const w = world(1);
+    tradeOf(w.realm).ships.push({ id: "shipx", kind: "pay", good: "grain", units: 3, from: w.site, to: neighbourOf(w) ?? w.site, path: [w.site], depart: 14, arrive: 16, owner: `s:${w.site}`, guards: [], paid: 0, status: "road" });
+    inKindWeek(ctx(w, 14));
+    expect(placeCo(w.realm, w.site).inKind).toBe(14);
   });
 });
