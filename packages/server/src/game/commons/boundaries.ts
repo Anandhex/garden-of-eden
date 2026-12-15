@@ -1,6 +1,7 @@
 import { peekEstates } from "../estates/state.js";
 import { realmNews } from "../realm/log.js";
-import type { Settlement } from "../realm/types.js";
+import type { Realm, Settlement } from "../realm/types.js";
+import { peekTrade } from "../trade/model.js";
 import { ageOf } from "../liveness/common.js";
 import { byIdOrder, neighbours, type CoCtx } from "./ctx.js";
 import { clamp, COM, coUnit, count, note, standingOf, type Quarrel } from "./state.js";
@@ -18,13 +19,13 @@ const OVER: Record<Quarrel, string> = { pasture: "the pasture between them", woo
 export function boundariesWeek(c: CoCtx): void {
   const { realm, s, day, pl } = c;
   if (!SMALL.has(s.kind)) return;
-  const ns = neighbours(realm, s).filter((n) => SMALL.has(n.kind) || (n.buildings.mill ?? 0) > 0);
+  const ns = neighbours(realm, s).filter((n) => SMALL.has(n.kind) || waterMill(realm, n.id));
   if (ns.length === 0) return;
   const fences = peekEstates(realm)?.places[s.id]?.enclosed ?? 0;
   const n = ns[Math.floor(coUnit(realm, "quarrel-who", s.id, day) * ns.length)]!;
   const bitter = Math.max(0, -standingOf(realm, s.id, n.id));
   if (coUnit(realm, "quarrel", s.id, day) >= COM.quarrel() * (1 + bitter * 2 + Math.min(2, fences) * 0.5)) return;
-  const upstream = (n.buildings.mill ?? 0) > 0 && coUnit(realm, "upstream", [s.id, n.id].sort().join("|")) < 0.5;
+  const upstream = waterMill(realm, n.id) && coUnit(realm, "upstream", [s.id, n.id].sort().join("|")) < 0.5;
   const over: Quarrel = upstream ? "mill" : (["pasture", "woods", "stream"] as const)[Math.floor(coUnit(realm, "quarrel-over", s.id, day) * 3)]!;
   const judge = sameLord(s, n) && coUnit(realm, "judged", s.id, day) < COM.judged();
   const won = coUnit(realm, "quarrel-won", s.id, day) < 0.5 + (s.prosperity - n.prosperity) / 200;
@@ -45,3 +46,6 @@ export function boundariesWeek(c: CoCtx): void {
 }
 
 const sameLord = (a: Settlement, b: Settlement): boolean => (!!a.liege && a.liege === b.liege) || (!!a.kingdom && a.kingdom === b.kingdom) || a.liege === b.id || b.liege === a.id;
+
+/** A water mill at a place (N94 E17). */
+const waterMill = (realm: Realm, site: string): boolean => peekTrade(realm)?.mills[site]?.kind === "water";
