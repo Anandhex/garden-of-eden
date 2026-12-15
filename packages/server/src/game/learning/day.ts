@@ -20,6 +20,7 @@ import { crazesWeek } from "./crazes.js";
 import { tonguesWeek } from "./tongues.js";
 import { childhoodWeek } from "./childhood.js";
 import { apprenticesWeek } from "./apprentices.js";
+import { lettersWeek } from "./letters.js";
 import "./heartbeats.js";
 
 /**
@@ -56,4 +57,5 @@ export function learningWeek(realm: Realm, store: WorldStore, s: Settlement, row
   tonguesWeek(c);
   childhoodWeek(c);
   apprenticesWeek(c);
+  lettersWeek(c);
 }

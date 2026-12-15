@@ -228,6 +228,9 @@ const VALENCE: Record<string, [number, number, number]> = {
   "journeyman": [1, 0, 0],
   "masterpiece": [1, 1, 1],
   "masterpiece-failed": [-1, -1, 0],
+  "letter-written": [0, 0, 0],
+  "letter-opened": [0, -1, -1],
+  "letter-read-aloud": [1, 1, 1],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */

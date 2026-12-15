@@ -167,6 +167,8 @@ export interface Apprenticeship {
 export interface LearningState {
   places: Record<string, PlaceLearning>;
   apprentices: Record<string, Apprenticeship>;
+  /** R6: letters opened on the way (ids, newest last), by whom. */
+  opened: Array<{ id: string; by: string; day: number }>;
   counts: Record<string, number>;
   last: Array<{ day: number; site: string; text: string }>;
 }
@@ -177,6 +179,7 @@ export function learningPart(realm: Realm): LearningState {
   const d = societyPart<Partial<LearningState>>(realm, KEY, () => ({}));
   d.places ??= {};
   d.apprentices ??= {};
+  d.opened ??= [];
   d.counts ??= {};
   d.last ??= [];
   return d as LearningState;
