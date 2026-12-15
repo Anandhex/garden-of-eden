@@ -31,6 +31,7 @@ import { IsoMind } from "./mind";
 import { IsoEstates } from "./estates";
 import { IsoDevotion } from "./devotion";
 import { IsoJustice } from "./justice";
+import { IsoStatecraft } from "./statecraft";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -60,6 +61,7 @@ export class IsoWorld implements WorldView {
   private estates!: IsoEstates;
   private devotion!: IsoDevotion;
   private justice!: IsoJustice;
+  private statecraft!: IsoStatecraft;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -138,6 +140,7 @@ export class IsoWorld implements WorldView {
     this.estates = new IsoEstates(this.ctx);
     this.devotion = new IsoDevotion(this.ctx);
     this.justice = new IsoJustice(this.ctx);
+    this.statecraft = new IsoStatecraft(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -287,6 +290,9 @@ export class IsoWorld implements WorldView {
     // Crime and justice (N100): thugs, smashed windows, the gaol, a stolen heirloom, the bought watch, a quack's cart, ransom notes, the
     // stocks and gallows, blood money, an informer, back-door trade, a strike, the judge, outlaws, the roads.
     this.justice.draw(this.core.frame.map?.locale?.justice, m.buildings, m.ambience.light < 0.3);
+    // Politics and war (N101): wards, whispers, custom, envoys, speeches and colours, burned barns, the progress, the crier, the moot, a
+    // likeness, the siege, a free company, burned fields and refugees, knights, rebuilding and the memorial, deserters, chain gangs.
+    this.statecraft.draw(this.core.frame.map?.locale?.statecraft, m.buildings, m.ambience.light < 0.3);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);
