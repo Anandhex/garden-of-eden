@@ -1,0 +1,101 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { WorldStore } from "../src/game/db.js";
+import { generateRealm } from "../src/game/realm/generate.js";
+import { materialisePeople } from "../src/store/materialise.js";
+import type { PersonRow } from "../src/store/peopleStore.js";
+import { setTuning } from "../src/catalog/tuning.js";
+import { config } from "../src/config.js";
+import { EVENT_KINDS } from "../src/game/events.js";
+import { estatesPart } from "../src/game/estates/state.js";
+import { siteMap } from "../src/web/sites.js";
+import { cultureAt } from "../src/game/culture/model.js";
+import { coCtx } from "../src/game/commons/ctx.js";
+import { commonsPart, placeCo } from "../src/game/commons/state.js";
+import { quartersWeek } from "../src/game/commons/quarters.js";
+import { commonsDay } from "../src/game/commons/day.js";
+
+/**
+ * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
+ * people as rows, one part of a place's week (or the realm's week) at a time; people are found by what they are, never by name. Rolls that
+ * are rare by design are forced by their tuning knobs.
+ */
+vi.setConfig({ testTimeout: 120_000 });
+
+const changed: string[] = [];
+const knob = (k: string, v: number) => {
+  changed.push(k);
+  expect(setTuning({ key: `commons.${k}`, value: v }, 0, "test").ok).toBe(true);
+};
+afterEach(() => {
+  for (const k of changed.splice(0)) setTuning({ key: `commons.${k}`, value: null }, 0, "test");
+});
+
+type R = ReturnType<typeof generateRealm>;
+function world(seed = 1, pick?: (realm: R, store: WorldStore, id: string) => boolean, min = 60) {
+  const realm = generateRealm(seed, 1);
+  const store = new WorldStore(":memory:");
+  materialisePeople(realm, store.people, 1);
+  const site = Object.keys(realm.settlements)
+    .sort()
+    .find((id) => store.people.count(id) >= min && !realm.settlements[id]!.way && (!pick || pick(realm, store, id)))!;
+  expect(site).toBeDefined();
+  const rowsAt = (at: string) => (store.people.loadSite(at, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive);
+  return { realm, store, site, rowsAt, s: realm.settlements[site]! };
+}
+type W = ReturnType<typeof world>;
+const ctx = (w: W, day: number, at = w.site) => coCtx(w.realm, w.store, w.realm.settlements[at]!, w.rowsAt(at), day);
+const kinds = (w: W, kind: string) => w.store.recentEvents({ limit: 5000 }).filter((e) => e.kind === kind);
+const purses = (w: W, coin: number, at = w.site, only?: (lot: number) => boolean) => {
+  const e = estatesPart(w.realm);
+  for (const r of w.rowsAt(at)) if (r.home !== null && (!only || only(r.home))) e.purses[`hh:${at}:${r.home}`] = { coin, debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0, week: 0 };
+};
+const total = (w: W, at = w.site) => Object.entries(estatesPart(w.realm).purses).filter(([k]) => k.startsWith(`hh:${at}:`)).reduce((n, [, p]) => n + p.coin, 0);
+const roaded = (r: R, _s: WorldStore, id: string) => r.settlements[id]!.roads.some((x) => !!r.settlements[x] && !r.settlements[x]!.way && !r.settlements[x]!.abandoned);
+const neighbourOf = (w: W) => w.s.roads.find((x) => !!w.realm.settlements[x] && !w.realm.settlements[x]!.way && !w.realm.settlements[x]!.abandoned)!;
+void total;
+void roaded;
+void neighbourOf;
+
+describe("N104 events and switch", () => {
+  it("every event kind it writes is known, and the switch turns the phase off", () => {
+    for (const k of ["quarter-turned", "ruin-retaken", "byname-earned", "fashion-taken", "neighbours-jeered", "boundary-fight", "town-game", "refugees-turned-away", "embargo", "visit-kin", "street-brawl", "servant-hired", "childhood-fever", "lean-diet"]) expect(EVENT_KINDS).toContain(k);
+    const w = world(1);
+    config.society.commons = false;
+    try {
+      commonsDay(w.realm, w.store, 14);
+      expect(w.realm.society?.commons).toBeUndefined();
+    } finally {
+      config.society.commons = true;
+    }
+  });
+});
+
+describe("N104 B4 quarters that change", () => {
+  it("a street of rich households turns rich, one of poor ones poor, and newcomers from another people make a foreign quarter", () => {
+    const w = world(1, (r, s, id) => ["town", "city", "capital"].includes(r.settlements[id]!.kind), 80);
+    const map = siteMap(w.s, "village", w.realm);
+    const rows = w.rowsAt(w.site);
+    const lots = [...new Set(rows.map((r) => r.home).filter((h): h is number => h !== null))];
+    const districts = [...new Set(lots.map((l) => map.buildings[l]?.district).filter((d): d is string => !!d))].sort();
+    expect(districts.length).toBeGreaterThanOrEqual(2);
+    const richD = districts[0]!;
+    const poorD = districts[1]!;
+    purses(w, 50);
+    purses(w, 1000, w.site, (l) => map.buildings[l]?.district === richD);
+    purses(w, 1, w.site, (l) => map.buildings[l]?.district === poorD);
+    placeCo(w.realm, w.site).week = 7;
+    quartersWeek(ctx(w, 14));
+    const q = placeCo(w.realm, w.site).quarters;
+    expect(q.some((x) => x.district === richD && x.kind === "rich")).toBe(true);
+    expect(q.some((x) => x.district === poorD && x.kind === "poor")).toBe(true);
+    expect(kinds(w, "quarter-turned").length).toBeGreaterThan(0);
+    // Newcomers from a place of another people fill the poor street: it becomes a foreign quarter.
+    const other = Object.values(w.realm.settlements).find((x) => cultureAt(w.realm, x.id)?.id !== cultureAt(w.realm, w.site)?.id)!;
+    expect(other).toBeDefined();
+    for (const r of rows) if (r.home !== null && map.buildings[r.home]?.district === poorD) w.store.people.update(r.id, { origin: JSON.stringify({ site: other.id, day: 1, why: "left" }) });
+    knob("foreign", 0.2);
+    quartersWeek(ctx(w, 21));
+    expect(placeCo(w.realm, w.site).quarters.some((x) => x.district === poorD && x.kind === "foreign")).toBe(true);
+    expect(commonsPart(w.realm).counts["quarter-foreign"]).toBe(1);
+  });
+});

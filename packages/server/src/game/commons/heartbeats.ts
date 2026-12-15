@@ -1,0 +1,6 @@
+import { config } from "../../config.js";
+import { registerHeartbeat } from "../chronicle/heartbeat.js";
+
+/** Neighbours, streets and daily life's heartbeats (N104) for the N92 board: read from the events it writes; `count()` in state.ts also beats `commons`. */
+const on = () => config.society.commons;
+registerHeartbeat({ key: "commons-quarters", label: "Streets turned rich, poor, foreign or to a trade (N104 B4)", phase: "N104", events: ["quarter-turned"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });

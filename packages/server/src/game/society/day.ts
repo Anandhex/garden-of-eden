@@ -38,6 +38,7 @@ import { crimeJusticeDay } from "../justice/day.js";
 import { statecraftDay } from "../statecraft/day.js";
 import { husbandryDay } from "../husbandry/day.js";
 import { learningDay } from "../learning/day.js";
+import { commonsDay } from "../commons/day.js";
 import { inventDay } from "../invent/day.js";
 import { config } from "../../config.js";
 
@@ -124,6 +125,9 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   // Knowledge and the wider world (N103): know-how and crazes carried along the roads, then each place's week of schools, books, ways,
   // secrets, customs, great days, patrons, healers, crazes, tongues, children, apprentices, boats, letters, the world known and notices.
   if (opts.store && config.society.learning) timed("society.learning", () => learningDay(realm, opts.store!, day));
+  // Neighbours, streets and daily life (N104): the neighbours' standing, fashions, embargoes and ruins, then each place's week of quarters,
+  // its name, quarrels, games, refugees, visits, the streets, servants, sickness come through and what is on the table.
+  if (opts.store && config.society.commons) timed("society.commons", () => commonsDay(realm, opts.store!, day));
   // The director makes new kinds of feeling and trait from the week's news, and the places that lived it take them on (N95 step 4).
   if (opts.store && config.society.invent) timed("society.invent", () => inventDay(realm, day, { store: opts.store! }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
