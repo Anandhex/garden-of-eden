@@ -1930,6 +1930,335 @@
                         "plantings"
                       ],
                       "additionalProperties": false
+                    },
+                    "learning": {
+                      "type": "object",
+                      "properties": {
+                        "school": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "church",
+                                "guild",
+                                "house"
+                              ]
+                            },
+                            "pupils": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "pupils"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "readers": {
+                          "type": "number"
+                        },
+                        "reading": {
+                          "type": "boolean"
+                        },
+                        "library": {
+                          "type": "object",
+                          "properties": {
+                            "books": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "copyists": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "burned": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "books",
+                            "copyists",
+                            "burned"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "ways": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "newWay": {
+                          "type": "object",
+                          "properties": {
+                            "way": {
+                              "type": "string"
+                            },
+                            "scorned": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "way",
+                            "scorned"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        },
+                        "slipped": {
+                          "type": "object",
+                          "properties": {
+                            "caught": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "caught"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "dress": {
+                          "type": "string"
+                        },
+                        "drift": {
+                          "type": "number"
+                        },
+                        "remembering": {
+                          "type": "boolean"
+                        },
+                        "works": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "statue",
+                                  "wall",
+                                  "song",
+                                  "book"
+                                ]
+                              },
+                              "byName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "byName"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "healer": {
+                          "type": "object",
+                          "properties": {
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "herbs",
+                                "prayer",
+                                "surgery",
+                                "quackery"
+                              ]
+                            },
+                            "skill": {
+                              "type": "number"
+                            },
+                            "queue": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "method",
+                            "skill",
+                            "queue"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "craze": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "black": {
+                          "type": "object",
+                          "properties": {
+                            "stayed": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "stayed"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "interpreter": {
+                          "type": "object",
+                          "properties": {
+                            "n": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "lacking": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "n",
+                            "lacking"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "kids": {
+                          "type": "object",
+                          "properties": {
+                            "play": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "water": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "geese": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "school": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "apprenticed": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "play",
+                            "water",
+                            "geese",
+                            "school",
+                            "apprenticed"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "bench": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "masterpiece": {
+                          "type": "object",
+                          "properties": {
+                            "passed": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "passed"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "boats": {
+                          "type": "object",
+                          "properties": {
+                            "fishing": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "trade": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "ferry": {
+                              "type": "boolean"
+                            },
+                            "quay": {
+                              "type": "boolean"
+                            },
+                            "sunk": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "fishing",
+                            "trade",
+                            "ferry",
+                            "quay",
+                            "sunk"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "rider": {
+                          "type": "boolean"
+                        },
+                        "readAloud": {
+                          "type": "boolean"
+                        },
+                        "mapmaker": {
+                          "type": "object",
+                          "properties": {
+                            "places": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "places"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "notices": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "crier": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "readers",
+                        "ways",
+                        "drift",
+                        "works",
+                        "bench",
+                        "notices"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

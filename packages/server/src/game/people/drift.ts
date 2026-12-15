@@ -24,7 +24,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** A row's whole temperament, as it stands: stored where it has been moved, else worked out. */
-export function fullTraitsOf(row: Pick<PersonRow, "id" | "cls" | "traits">): Required<Omit<RowTraits, "drift" | "more" | "feel">> & Pick<RowTraits, "more" | "feel"> & { drift: Record<string, number> } {
+export function fullTraitsOf(row: Pick<PersonRow, "id" | "cls" | "traits">): Required<Omit<RowTraits, "drift" | "more" | "feel" | "letters" | "tongues">> & Pick<RowTraits, "more" | "feel" | "letters" | "tongues"> & { drift: Record<string, number> } {
   const t = traitsOfRow(row);
   const born = bornTemper(row);
   return {
@@ -41,6 +41,9 @@ export function fullTraitsOf(row: Pick<PersonRow, "id" | "cls" | "traits">): Req
     // N95: kept as they are (written back whole when a trait moves).
     ...(t.more ? { more: { ...t.more } } : {}),
     ...(t.feel ? { feel: t.feel.map((f) => ({ ...f })) } : {}),
+    // N103: reading and tongues, kept as they are.
+    ...(t.letters !== undefined ? { letters: t.letters } : {}),
+    ...(t.tongues ? { tongues: [...t.tongues] } : {}),
   };
 }
 
