@@ -13,6 +13,7 @@ import { coCtx } from "../src/game/commons/ctx.js";
 import { commonsPart, placeCo } from "../src/game/commons/state.js";
 import { quartersWeek } from "../src/game/commons/quarters.js";
 import { commonsDay } from "../src/game/commons/day.js";
+import { ruinNear, ruinsRealmWeek } from "../src/game/commons/ruins.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -53,8 +54,6 @@ const total = (w: W, at = w.site) => Object.entries(estatesPart(w.realm).purses)
 const roaded = (r: R, _s: WorldStore, id: string) => r.settlements[id]!.roads.some((x) => !!r.settlements[x] && !r.settlements[x]!.way && !r.settlements[x]!.abandoned);
 const neighbourOf = (w: W) => w.s.roads.find((x) => !!w.realm.settlements[x] && !w.realm.settlements[x]!.way && !w.realm.settlements[x]!.abandoned)!;
 void total;
-void roaded;
-void neighbourOf;
 
 describe("N104 events and switch", () => {
   it("every event kind it writes is known, and the switch turns the phase off", () => {
@@ -97,5 +96,34 @@ describe("N104 B4 quarters that change", () => {
     quartersWeek(ctx(w, 21));
     expect(placeCo(w.realm, w.site).quarters.some((x) => x.district === poorD && x.kind === "foreign")).toBe(true);
     expect(commonsPart(w.realm).counts["quarter-foreign"]).toBe(1);
+  });
+});
+
+describe("N104 B8 ruins that come back", () => {
+  it("a place given up becomes a beasts' den, a neighbour carts its stones away and another searches it", () => {
+    const w = world(1, roaded);
+    const n = neighbourOf(w);
+    const ruin = w.realm.settlements[n]!;
+    ruin.abandoned = true;
+    ruin.lapsed = { day: 1, liege: null, choice: "write-off" };
+    knob("retake", 1);
+    knob("cart", 1);
+    knob("search", 0);
+    const before = w.s.prosperity;
+    ruinsRealmWeek(w.realm, w.store, 14);
+    const pl = placeCo(w.realm, n);
+    expect(pl.ruin?.state).toBe("beasts");
+    expect(pl.ruin!.stones).toBeGreaterThan(0);
+    knob("search", 1);
+    ruinsRealmWeek(w.realm, w.store, 21);
+    expect(commonsPart(w.realm).counts["stones-carted"]).toBeGreaterThanOrEqual(1);
+    expect(Object.values(commonsPart(w.realm).places).some((p) => p.carted?.from === n)).toBe(true);
+    if (placeCo(w.realm, w.site).carted) expect(w.s.prosperity).toBeGreaterThan(before - 1);
+    // Squatters in it: smoke from their fire, and it can be searched.
+    ruin.lapsed.squatters = ["x"];
+    ruinsRealmWeek(w.realm, w.store, 28);
+    expect(pl.ruin?.state).toBe("squatters");
+    expect(pl.ruin?.found).toBeDefined();
+    expect(ruinNear(w.realm, w.site)?.state).toBe("squatters");
   });
 });
