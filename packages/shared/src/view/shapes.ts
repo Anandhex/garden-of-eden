@@ -234,6 +234,44 @@ export const LocaleSchema = z.object({
       road: z.object({ danger: z.number(), patrol: z.boolean(), gibbet: z.boolean(), empty: z.boolean() }).optional(),
     })
     .optional(),
+  /**
+   * Politics and war (N101): a young ward in home colours at a foreign court, a hostage (G5); whispers in the hall, a courtier fled by night
+   * or a sudden death (G6); elders who will not have the crown's law (G7); envoys riding with banners, a reception in the hall (G10); a
+   * candidate's speech and households in colours (lots, G11); burned barns (lots) and retainers riding (G12); the royal procession and its
+   * court (G13); the crier with a new law (G14); villagers under the moot tree (G15); a child with their true father's hair (F4); the siege
+   * camp with engines, smoke, mines and a breach, the starving within (W1); a free company's banner and camp, barred gates (W4); burned
+   * fields and a refugee column (W5); a knight and squire, tents at a tourney (W6); rebuilding, prisoners home, the memorial stone, mixed
+   * loyalties (W8); deserters on a back road (W10); a chained gang under guard (W11).
+   */
+  statecraft: z
+    .object({
+      wards: z.array(z.object({ name: z.string(), colour: z.number().int(), hostage: z.boolean() })).optional(),
+      whispers: z.object({ fled: z.boolean(), death: z.boolean() }).optional(),
+      custom: z.object({ crown: z.number(), defied: z.boolean() }).optional(),
+      envoys: z.object({ riding: z.array(z.object({ colour: z.number().int(), out: z.boolean() })), received: z.object({ colour: z.number().int() }).optional() }).optional(),
+      speech: z.object({ colour: z.number().int(), crowd: z.number().int(), name: z.string() }).optional(),
+      colours: z.array(z.object({ lot: z.number().int(), colour: z.number().int() })),
+      burned: z.array(z.number().int()),
+      retainers: z.object({ colour: z.number().int() }).optional(),
+      procession: z.object({ colour: z.number().int(), court: z.boolean(), ruler: z.string() }).optional(),
+      cried: z.object({ words: z.string() }).optional(),
+      moot: z.object({ crowd: z.number().int() }).optional(),
+      likeness: z.object({ hair: z.number().int(), owned: z.boolean() }).optional(),
+      siege: z.object({ mines: z.number(), breach: z.boolean(), weeks: z.number().int(), starving: z.boolean(), sallied: z.boolean() }).optional(),
+      company: z.object({ name: z.string(), colour: z.number().int(), men: z.number().int(), plunder: z.boolean() }).optional(),
+      barred: z.boolean().optional(),
+      scorched: z.boolean().optional(),
+      refugees: z.number().int().optional(),
+      knights: z.number().int().optional(),
+      tourney: z.boolean().optional(),
+      rebuild: z.boolean().optional(),
+      returned: z.number().int().optional(),
+      memorial: z.boolean().optional(),
+      mixed: z.boolean().optional(),
+      deserters: z.number().int().optional(),
+      gang: z.number().int().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 
