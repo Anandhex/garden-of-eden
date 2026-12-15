@@ -20,6 +20,9 @@ import { fashionRealmWeek, fashionWeek, wornBy } from "../src/game/commons/fashi
 import { setPolicy } from "../src/game/realm/policy.js";
 import { inKindWeek } from "../src/game/commons/inkind.js";
 import { tradeOf } from "../src/game/trade/model.js";
+import { fairWeek, neighboursRealmWeek } from "../src/game/commons/neighbours.js";
+import { pairKey, standingOf, neighbourPrice } from "../src/game/commons/state.js";
+import { feastOn } from "../src/game/feasts/day.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -190,5 +193,33 @@ describe("N104 E20 pay in kind (built in N94, shown here)", () => {
     tradeOf(w.realm).ships.push({ id: "shipx", kind: "pay", good: "grain", units: 3, from: w.site, to: neighbourOf(w) ?? w.site, path: [w.site], depart: 14, arrive: 16, owner: `s:${w.site}`, guards: [], paid: 0, status: "road" });
     inKindWeek(ctx(w, 14));
     expect(placeCo(w.realm, w.site).inKind).toBe(14);
+  });
+});
+
+describe("N104 V1 neighbours with a history", () => {
+  it("a pair's standing rests by what joins them, old fights sour it, a fair jeers a bitter neighbour, and prices follow it", () => {
+    const w = world(1, roaded);
+    const n = neighbourOf(w);
+    neighboursRealmWeek(w.realm, 14);
+    const p = commonsPart(w.realm).pairs[pairKey(w.site, n)]!;
+    expect(p).toBeDefined();
+    const was = p.standing;
+    // A boundary fight and a brawl this week: the standing sours.
+    placeCo(w.realm, w.site).nudge[n] = -0.5;
+    neighboursRealmWeek(w.realm, 21);
+    expect(standingOf(w.realm, w.site, n)).toBeLessThan(was);
+    expect(placeCo(w.realm, w.site).nudge[n]).toBeUndefined();
+    expect(neighbourPrice(w.realm, w.site, n)).toBeGreaterThan(1 - 0.05 * was - 1e-9);
+    // A bitter neighbour is jeered at the fair.
+    p.standing = -0.8;
+    let d = 22;
+    while (!Array.from({ length: 7 }, (_, k) => feastOn(d + k)).some((f) => f !== null)) d++;
+    fairWeek(ctx(w, d));
+    const fair = placeCo(w.realm, w.site).fair;
+    expect(fair).toBeDefined();
+    if (fair!.with === n) {
+      expect(fair!.friendly).toBe(false);
+      expect(kinds(w, "neighbours-jeered").length).toBe(1);
+    }
   });
 });

@@ -1,4 +1,5 @@
 import type { WorldStore } from "../db.js";
+import { neighbourPrice, standingOf } from "../commons/state.js";
 import { streamFor } from "../dice.js";
 import { recordLifeEvent } from "../people/events.js";
 import { travelDays } from "../realm/generate.js";
@@ -156,7 +157,8 @@ function arrived(realm: Realm, store: WorldStore | undefined, x: Shipment, day: 
   }
   if (x.kind === "pay") return;
   // A merchant's load is sold in the market it came to, by the place's buyers, out of its coffers (coin moves, never made).
-  const worth = Math.round(x.units * priceOf(realm, x.to, x.good) * 0.95);
+  // Between neighbours, their standing moves the price a little (N104 V1).
+  const worth = Math.round(x.units * priceOf(realm, x.to, x.good) * 0.95 * neighbourPrice(realm, x.from, x.to));
   const got = transfer(realm, `s:${to.id}`, x.owner, Math.min(worth, Math.round(to.treasury * 0.3)), `goods sold: ${GOOD_DEFS[x.good].word}`, undefined, day);
   tally(realm, "trade_loads_in");
   const book = x.merchant ? tradeOf(realm).merchants[x.merchant] : undefined;
@@ -184,7 +186,11 @@ export function sendRelief(realm: Realm, s: Settlement, payer: Settlement, cost:
     const drop = units / (Math.max(5, g.population) * 0.05);
     return g.food - drop >= 40;
   };
-  const near = s.roads.map((id) => realm.settlements[id]).filter((g): g is Settlement => !!g && spare(g)).sort((a, b) => b.food - a.food || (a.id < b.id ? -1 : 1));
+  // A friendly neighbour is asked first, a bitter one last (N104 V1: a standing of 1 is worth 30 points of stores; -0.5 or worse won't help).
+  const near = s.roads
+    .map((id) => realm.settlements[id])
+    .filter((g): g is Settlement => !!g && spare(g) && standingOf(realm, g.id, s.id) > -0.5)
+    .sort((a, b) => b.food + 30 * standingOf(realm, b.id, s.id) - (a.food + 30 * standingOf(realm, a.id, s.id)) || (a.id < b.id ? -1 : 1));
   const giver = payer !== s && spare(payer) ? payer : near[0];
   if (!giver) return false;
   const ship = recordShipment(realm, { kind: "relief", good: "grain", units: 0.0001, from: giver.id, to: s.id, owner: `s:${payer.id}`, paid: cost }, day);

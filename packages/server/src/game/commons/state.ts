@@ -202,6 +202,9 @@ export const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : 
 /** How two neighbouring places stand (V1), -1 (bitter) .. 1 (friendly); 0 when nothing is known. */
 export const standingOf = (realm: Realm, a: string, b: string): number => peekCommons(realm)?.pairs[pairKey(a, b)]?.standing ?? 0;
 
+/** The price a load fetches from a neighbour, by their standing (V1): a friend pays a little less, a bitter neighbour more. */
+export const neighbourPrice = (realm: Realm, from: string, to: string): number => 1 - 0.05 * standingOf(realm, from, to);
+
 export function count(realm: Realm, key: string, n = 1): void {
   const c = commonsPart(realm).counts;
   c[key] = (c[key] ?? 0) + n;
