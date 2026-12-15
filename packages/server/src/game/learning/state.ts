@@ -142,7 +142,7 @@ export interface PlaceLearning {
   letters: number;
   /** R8: places its people know of (ids), its mapmaker and their map. */
   known: string[];
-  mapmaker?: { id: string; name: string; places: number; wrong?: string };
+  mapmaker?: { id: string; name: string; places: number; hh?: string; wrong?: string };
   /** R9: notices on the board (newest last), the day the crier last cried, people who heard it read. */
   notices: Array<{ text: string; kind: "law" | "wanted" | "feast" | "tax" | "news"; day: number }>;
   cried?: number;
