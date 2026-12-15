@@ -220,6 +220,7 @@ const VALENCE: Record<string, [number, number, number]> = {
   "patron-work": [1, 1, 0],
   "healer-sought": [1, 1, 1],
   "quack-harm": [0, -1, -1],
+  "craze": [1, 1, 1],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */

@@ -11,3 +11,4 @@ registerHeartbeat({ key: "learning-customs", label: "Neighbours mocked (N103 K5)
 registerHeartbeat({ key: "learning-remembrance", label: "Days of remembrance (N103 K6)", phase: "N103", events: ["remembrance"], perYear: [0, 800], perPeople: true, quietDays: 730, on });
 registerHeartbeat({ key: "learning-patrons", label: "Patrons and their art (N103 K7)", phase: "N103", events: ["patron-work"], perYear: [0, 200], perPeople: true, quietDays: 2920, on });
 registerHeartbeat({ key: "learning-healers", label: "Healers sought, quacks (N103 K8)", phase: "N103", events: ["healer-sought", "quack-harm"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });
+registerHeartbeat({ key: "learning-crazes", label: "Crazes born and carried (N103 K9)", phase: "N103", events: ["craze"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });
