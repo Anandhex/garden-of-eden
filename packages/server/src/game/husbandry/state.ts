@@ -101,6 +101,8 @@ export interface PlaceHusbandry {
   door?: { n: number; kind: string; took: string; day: number };
   /** X10: the week's weather days, as lived (rain, snow, heat). */
   weather?: { rain: number; snow: number; hot: number };
+  /** X10: the year the children last went sledding (once a winter). */
+  sled?: number;
   /** X11: the night's danger (0..1) and the gates closing at dusk. */
   danger: number;
   gates?: boolean;
