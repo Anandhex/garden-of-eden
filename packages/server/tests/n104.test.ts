@@ -24,6 +24,7 @@ import { fairWeek, neighboursRealmWeek } from "../src/game/commons/neighbours.js
 import { pairKey, standingOf, neighbourPrice } from "../src/game/commons/state.js";
 import { feastOn } from "../src/game/feasts/day.js";
 import { boundariesWeek } from "../src/game/commons/boundaries.js";
+import { gamesWeek } from "../src/game/commons/games.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -242,5 +243,26 @@ describe("N104 V2 boundary and water quarrels", () => {
     boundariesWeek(ctx(w, 21));
     const q2 = placeCo(w.realm, w.site).quarrel!;
     if (q2.day === 21 && q2.how === "judged") expect(kinds(w, "boundary-quarrel").length).toBe(1);
+  });
+});
+
+describe("N104 V3 town against town", () => {
+  it("at Midsummer a place plays its neighbour: a winner, maybe bruises, never a death, and the standing moves", () => {
+    const w = world(1, roaded);
+    let d = 8;
+    while (!Array.from({ length: 7 }, (_, k) => feastOn(d + k)).some((f) => f === "midsummer")) d++;
+    knob("game", 1);
+    knob("hurt", 1);
+    const before = w.rowsAt(w.site).length;
+    gamesWeek(ctx(w, d));
+    const g = placeCo(w.realm, w.site).game!;
+    expect(g).toBeDefined();
+    expect(g.hurt).toBeGreaterThan(0);
+    expect(placeCo(w.realm, w.site).nudge[g.with]).toBeLessThan(0);
+    expect(kinds(w, "town-game").length).toBe(1);
+    expect(w.rowsAt(w.site).length).toBe(before);
+    // Once a year only.
+    gamesWeek(ctx(w, d + 1));
+    expect(kinds(w, "town-game").length).toBe(1);
   });
 });

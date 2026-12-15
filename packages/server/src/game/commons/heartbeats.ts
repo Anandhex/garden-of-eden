@@ -9,3 +9,4 @@ registerHeartbeat({ key: "commons-bynames", label: "Places that earned a byname 
 registerHeartbeat({ key: "commons-fashion", label: "Fashions taken up, sumptuary fines (N104 E15)", phase: "N104", events: ["fashion-taken", "sumptuary-fined"], perYear: [0, 400], perPeople: true, quietDays: 2920, on });
 registerHeartbeat({ key: "commons-neighbours", label: "Neighbours greeted or jeered at the fair (N104 V1)", phase: "N104", events: ["neighbours-greeted", "neighbours-jeered"], perYear: [0, 600], perPeople: true, quietDays: 730, on });
 registerHeartbeat({ key: "commons-boundaries", label: "Boundary and water quarrels, judged or fought (N104 V2)", phase: "N104", events: ["boundary-quarrel", "boundary-fight"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });
+registerHeartbeat({ key: "commons-games", label: "Town against town at football and the rope (N104 V3)", phase: "N104", events: ["town-game"], perYear: [0, 300], perPeople: true, quietDays: 730, on });

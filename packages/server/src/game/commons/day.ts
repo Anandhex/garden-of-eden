@@ -14,6 +14,7 @@ import { fashionWeek } from "./fashion.js";
 import { inKindWeek } from "./inkind.js";
 import { fairWeek } from "./neighbours.js";
 import { boundariesWeek } from "./boundaries.js";
+import { gamesWeek } from "./games.js";
 import "./heartbeats.js";
 
 /**
@@ -43,5 +44,6 @@ export function commonsWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   inKindWeek(c);
   fairWeek(c);
   boundariesWeek(c);
+  gamesWeek(c);
   c.pl.week = day;
 }

@@ -48,4 +48,4 @@ export function boundariesWeek(c: CoCtx): void {
 const sameLord = (a: Settlement, b: Settlement): boolean => (!!a.liege && a.liege === b.liege) || (!!a.kingdom && a.kingdom === b.kingdom) || a.liege === b.id || b.liege === a.id;
 
 /** A water mill at a place (N94 E17). */
-const waterMill = (realm: Realm, site: string): boolean => peekTrade(realm)?.mills[site]?.kind === "water";
+const waterMill = (realm: Realm, site: string): boolean => peekTrade(realm)?.mills?.[site]?.kind === "water";
