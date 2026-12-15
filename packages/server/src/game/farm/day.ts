@@ -20,6 +20,7 @@ import { ensurePlots, householdsAt, plotsOf, workersOf } from "./fields.js";
 import { harvestHands } from "../roles/harvest.js";
 import { drawSoil, soilYield } from "../wild/deposits.js";
 import { knob } from "../../catalog/tuning.js";
+import { forcedPlot } from "../husbandry/fallow.js";
 
 /**
  * A day in the fields (N26G decisions 5–8), for one place whose people are rows. Each plot's holder works it: its people
@@ -65,7 +66,8 @@ interface Ctx {
 /** Each plot's crop this year, its sowing, and its tiles now. */
 function standing(c: Ctx, p: Plot) {
   const crops = loadCrops();
-  const crop = cropFor(p.kind, p.field, c.year, c.s.terrain, seedOf(p.id) >>> 0);
+  // N102 X4: a lord who forces the land has the fallow field sown too (the next course's crop).
+  const crop = cropFor(p.kind, p.field, c.year, c.s.terrain, seedOf(p.id) >>> 0) ?? (forcedPlot(c.realm, c.s.id, c.year, p) ? cropFor(p.kind, p.field + 1, c.year, c.s.terrain, seedOf(p.id) >>> 0) : null);
   const def = crop ? crops[crop] : undefined;
   const sowing = def ? c.store.farm.sowingOf(c.s.id, p.id, c.year) : undefined;
   return { crop, def, sowing };

@@ -272,6 +272,38 @@ export const LocaleSchema = z.object({
       gang: z.number().int().optional(),
     })
     .optional(),
+  /**
+   * Land and animals (N102): dead cattle and a carcass fire for a murrain, rats at the granary, a blighted crop (X1); oxen at the plough (home
+   * lots), horses in a paddock, dogs at their gates and cats on the step (lots, X2); stumps and new fields at the forest edge, scrub on
+   * abandoned fields, a flood (X3); fallow strips with sheep (X4); snow lying longer in a cold decade (X6); tracks circling the traps, a bold
+   * band (X7); the mine head busy, failing or abandoned, a boom's tents, bad air (X8); wolves at the edge in the snow (X9); crowds at the
+   * tavern in rain, at the river in heat, sledding in snow (X10); gates closing at dusk and the night's danger (X11); young trees growing
+   * into an orchard, vines, a hedge, or burned (home lots, X12).
+   */
+  husbandry: z
+    .object({
+      pest: z.object({ kind: z.string(), dead: z.number().int(), burning: z.boolean() }).optional(),
+      cattle: z.number().int(),
+      oxen: z.array(z.number().int()),
+      horses: z.number().int(),
+      dogs: z.array(z.number().int()),
+      cats: z.array(z.number().int()),
+      stumps: z.boolean().optional(),
+      newFields: z.number().int(),
+      scrub: z.number(),
+      flooded: z.boolean().optional(),
+      fallow: z.object({ share: z.number(), strips: z.number().int(), forced: z.boolean() }).optional(),
+      snow: z.boolean().optional(),
+      climate: z.enum(["cold", "warm"]).optional(),
+      wary: z.number().int().optional(),
+      bold: z.boolean().optional(),
+      mine: z.object({ state: z.enum(["working", "failing", "out"]), boom: z.boolean(), badAir: z.boolean() }).optional(),
+      door: z.object({ n: z.number().int(), kind: z.string() }).optional(),
+      crowds: z.object({ tavern: z.number().int(), river: z.number().int(), sled: z.number().int() }).optional(),
+      night: z.object({ gates: z.boolean(), danger: z.number() }).optional(),
+      plantings: z.array(z.object({ kind: z.enum(["orchard", "vineyard", "hedge"]), lot: z.number().int(), grown: z.number(), burned: z.boolean() })),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

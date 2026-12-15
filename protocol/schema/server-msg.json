@@ -1685,6 +1685,251 @@
                         "burned"
                       ],
                       "additionalProperties": false
+                    },
+                    "husbandry": {
+                      "type": "object",
+                      "properties": {
+                        "pest": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string"
+                            },
+                            "dead": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "burning": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "dead",
+                            "burning"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "cattle": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "oxen": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "horses": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "dogs": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "cats": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "stumps": {
+                          "type": "boolean"
+                        },
+                        "newFields": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "scrub": {
+                          "type": "number"
+                        },
+                        "flooded": {
+                          "type": "boolean"
+                        },
+                        "fallow": {
+                          "type": "object",
+                          "properties": {
+                            "share": {
+                              "type": "number"
+                            },
+                            "strips": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "forced": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "share",
+                            "strips",
+                            "forced"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "snow": {
+                          "type": "boolean"
+                        },
+                        "climate": {
+                          "type": "string",
+                          "enum": [
+                            "cold",
+                            "warm"
+                          ]
+                        },
+                        "wary": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bold": {
+                          "type": "boolean"
+                        },
+                        "mine": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "working",
+                                "failing",
+                                "out"
+                              ]
+                            },
+                            "boom": {
+                              "type": "boolean"
+                            },
+                            "badAir": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "boom",
+                            "badAir"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "door": {
+                          "type": "object",
+                          "properties": {
+                            "n": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "kind": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "n",
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "crowds": {
+                          "type": "object",
+                          "properties": {
+                            "tavern": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "river": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "sled": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "tavern",
+                            "river",
+                            "sled"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "night": {
+                          "type": "object",
+                          "properties": {
+                            "gates": {
+                              "type": "boolean"
+                            },
+                            "danger": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "gates",
+                            "danger"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "plantings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "orchard",
+                                  "vineyard",
+                                  "hedge"
+                                ]
+                              },
+                              "lot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "grown": {
+                                "type": "number"
+                              },
+                              "burned": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "lot",
+                              "grown",
+                              "burned"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "cattle",
+                        "oxen",
+                        "horses",
+                        "dogs",
+                        "cats",
+                        "newFields",
+                        "scrub",
+                        "plantings"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
