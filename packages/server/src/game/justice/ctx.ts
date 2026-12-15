@@ -35,7 +35,8 @@ export function weekCtx(realm: Realm, store: WorldStore, s: Settlement, rows: Pe
     byId: new Map(rows.map((r) => [r.id, r])),
     day,
     sd: store.people.siteDay<SiteDay>(s.id, day - 1) ?? NEUTRAL_DAY,
-    pl: placeJus(realm, s.id),
+    // The place's week is today's from here on (so what it shows reads as this week, also where a test runs one step alone).
+    pl: Object.assign(placeJus(realm, s.id), { week: day }),
     purseOf: (r) => (r.home === null ? undefined : purses[`hh:${s.id}:${r.home}`]),
     evt: (kind, actor, key, details, importance, o = {}) =>
       void recordLifeEvent(realm, store, { kind, actor, site: s.id, day, key, details, importance, ...(o.target ? { target: o.target } : {}), ...(o.witnesses ? { witnesses: o.witnesses } : {}), ...(o.why ? { why: o.why } : {}) }),
