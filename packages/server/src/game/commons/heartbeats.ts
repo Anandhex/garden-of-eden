@@ -5,3 +5,4 @@ import { registerHeartbeat } from "../chronicle/heartbeat.js";
 const on = () => config.society.commons;
 registerHeartbeat({ key: "commons-quarters", label: "Streets turned rich, poor, foreign or to a trade (N104 B4)", phase: "N104", events: ["quarter-turned"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });
 registerHeartbeat({ key: "commons-ruins", label: "Ruins retaken, stones carted, ruins searched (N104 B8)", phase: "N104", events: ["ruin-retaken", "stones-carted", "ruin-searched"], perYear: [0, 200], perPeople: true, quietDays: 7300, on });
+registerHeartbeat({ key: "commons-bynames", label: "Places that earned a byname (N104 B9)", phase: "N104", events: ["byname-earned"], perYear: [0, 100], perPeople: true, quietDays: 7300, on });

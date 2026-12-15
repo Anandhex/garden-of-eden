@@ -14,6 +14,8 @@ import { commonsPart, placeCo } from "../src/game/commons/state.js";
 import { quartersWeek } from "../src/game/commons/quarters.js";
 import { commonsDay } from "../src/game/commons/day.js";
 import { ruinNear, ruinsRealmWeek } from "../src/game/commons/ruins.js";
+import { bynameOf, characterWeek, claimsOf } from "../src/game/commons/character.js";
+import { addStock } from "../src/game/trade/model.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -125,5 +127,19 @@ describe("N104 B8 ruins that come back", () => {
     expect(pl.ruin?.state).toBe("squatters");
     expect(pl.ruin?.found).toBeDefined();
     expect(ruinNear(w.realm, w.site)?.state).toBe("squatters");
+  });
+});
+
+describe("N104 B9 a place's character", () => {
+  it("a market full of horses for weeks makes the place known for them, on its map label", () => {
+    const w = world(1);
+    addStock(w.realm, w.site, "horses", 5000);
+    expect(claimsOf(w.realm, w.site)[0]?.by).toBe("the Horses");
+    knob("byname_after", 2);
+    characterWeek(ctx(w, 14));
+    expect(bynameOf(w.realm, w.site)).toBeNull();
+    characterWeek(ctx(w, 21));
+    expect(bynameOf(w.realm, w.site)).toBe(`${w.s.name} of the Horses`);
+    expect(kinds(w, "byname-earned").length).toBe(1);
   });
 });

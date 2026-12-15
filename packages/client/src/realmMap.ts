@@ -81,11 +81,12 @@ export function drawRealmMap(r: RealmView, o: RealmMapOptions = {}): SVGSVGEleme
     g.append(svg("circle", { cx: x.x, cy: x.y, r: RADIUS[x.kind] ?? 6, fill: k?.color ?? "#888" }));
     if (x.kind === "capital" || x.kind === "city" || x.kind === "town" || x.here || x.id === o.selected) {
       const label = svg("text", { x: x.x, y: x.y - (RADIUS[x.kind] ?? 6) - 4, "text-anchor": "middle" });
-      label.textContent = x.name;
+      // A place known for something (N104 B9) is labelled by it: "Oakmere of the Horses".
+      label.textContent = x.byname ?? x.name;
       g.append(label);
     }
     const t = svg("title", {});
-    t.textContent = x.known === "heard" ? `${x.name} (heard of, never visited)` : `${x.name}, ${x.kind} of ${k?.name ?? "no crown"}: ${x.population} people, prosperity ${x.prosperity}`;
+    t.textContent = x.known === "heard" ? `${x.byname ?? x.name} (heard of, never visited)` : `${x.byname ?? x.name}, ${x.kind} of ${k?.name ?? "no crown"}: ${x.population} people, prosperity ${x.prosperity}`;
     g.append(t);
     const pick = () => o.onPick?.(x.id);
     g.addEventListener("click", pick);
