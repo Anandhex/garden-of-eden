@@ -137,6 +137,8 @@ export interface Planting {
   by: string;
   planted: number;
   bears: number;
+  /** It has borne its first fruit (told once). */
+  bore?: boolean;
   burned?: number;
 }
 

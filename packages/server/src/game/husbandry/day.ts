@@ -18,6 +18,7 @@ import { minesWeek } from "./mines.js";
 import { winterWeek } from "./winter.js";
 import { weatherLifeWeek } from "./weatherlife.js";
 import { nightWeek } from "./night.js";
+import { orchardsWeek } from "./orchards.js";
 import "./heartbeats.js";
 
 /**
@@ -59,4 +60,5 @@ export function husbandryWeek(realm: Realm, store: WorldStore, s: Settlement, ro
   winterWeek(c);
   weatherLifeWeek(c);
   nightWeek(c);
+  orchardsWeek(c);
 }
