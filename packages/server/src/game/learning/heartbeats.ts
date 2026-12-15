@@ -19,3 +19,4 @@ registerHeartbeat({ key: "learning-apprentices", label: "Journeymen and masterpi
 registerHeartbeat({ key: "learning-letters", label: "Letters written, opened and read aloud (N103 R6)", phase: "N103", events: ["letter-written", "letter-opened", "letter-read-aloud"], perYear: [0, 800], perPeople: true, quietDays: 1460, on });
 registerHeartbeat({ key: "learning-maps", label: "Mapmakers set up (N103 R8)", phase: "N103", events: ["map-drawn"], perYear: [0, 100], perPeople: true, quietDays: 7300, on });
 registerHeartbeat({ key: "learning-notices", label: "Notices cried and read out (N103 R9)", phase: "N103", events: ["notice-cried", "notice-read"], perYear: [0, 1500], perPeople: true, quietDays: 365, on });
+registerHeartbeat({ key: "learning-boats", label: "Boats sunk and robbed (N103 R5)", phase: "N103", events: ["boat-sunk", "boat-robbed"], perYear: [0, 200], perPeople: true, quietDays: 2920, on });

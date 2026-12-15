@@ -234,6 +234,8 @@ const VALENCE: Record<string, [number, number, number]> = {
   "map-drawn": [1, 0, 0],
   "notice-cried": [0, 0, 0],
   "notice-read": [0, 0, 0],
+  "boat-sunk": [-1, -1, -1],
+  "boat-robbed": [-1, -1, -1],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
