@@ -202,7 +202,8 @@ describe("N17.3 the event stream shows a war, a death and a director push with t
   it("news carries the figures in it, found when it was written", () => {
     const realm = town.world.realm!;
     const f = Object.values(realm.figures).find((x) => x.alive)!;
-    realmNews(realm, realm.day, START(), "test", `${f.name} did something.`, 5);
+    // Weightiest, so the realm's full news (200 lines) keeps it.
+    realmNews(realm, realm.day, START(), "test", `${f.name} did something.`, 10);
     const n = realm.news.at(-1)!;
     expect(n.people).toContain(f.id);
     const row = events(ctx, { kind: "test" }).events[0]!;

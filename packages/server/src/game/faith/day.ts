@@ -112,7 +112,10 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
   if (persecutes && state && state !== "none") {
     const heretics = now.filter((r) => r.job !== "child" && beliefOf(r) && beliefOf(r)!.faith !== state);
     const zealots = now.filter((r) => beliefOf(r)?.faith === state && (beliefOf(r)?.devotion ?? 0) >= 0.7);
+    // One standing before the law already (a case waiting for the judge's assize, N100 G3) is not denounced again each day.
+    const accused = new Set(store.records.openAt<{ crime?: string; accused?: string }>("case", site, (c) => c.data.crime === "heresy").map((c) => c.data.accused));
     for (const h of heretics) {
+      if (accused.has(h.id)) continue;
       // They keep it secret now.
       const sec = addSecret(store, { site, day, key: `${h.id}:${beliefOf(h)!.faith}`, data: { what: "cult", about: h.id, text: `${h.name} keeps the forbidden faith of ${realm.factions[beliefOf(h)!.faith]?.name ?? "a cult"}`, weight: 6 } });
       knowSecret(ctx, h.id, sec.id, day, "did");

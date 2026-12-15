@@ -42,6 +42,9 @@ const LABELS: Record<string, string> = {
   usury: "Lending",
   debt_bondage: "Debt",
   forest_law: "The woods",
+  granary_law: "Granaries",
+  stone_roofs: "Roofs",
+  quarantine_law: "Quarantine",
 };
 
 /** A faith's name for the state-faith law, or "none". */
