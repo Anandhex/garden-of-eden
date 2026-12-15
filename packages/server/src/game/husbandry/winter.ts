@@ -48,7 +48,8 @@ export function winterWeek(c: HuCtx): void {
   // Someone out in the dark is bitten: those a named beast holds a grudge against first.
   if (huUnit(realm, "bite", s.id, day) < HU.bite()) {
     const grudge = new Set(beastMind(realm, p.id)?.grudge ?? []);
-    const out = c.adults.filter((r) => ["herder", "guard", "hunter", "farmer", "labourer"].includes(r.job)).sort(byIdOrder);
+    const outside = c.adults.filter((r) => ["herder", "guard", "hunter", "farmer", "labourer"].includes(r.job)).sort(byIdOrder);
+    const out = outside.length > 0 ? outside : c.adults.slice().sort(byIdOrder);
     const victim = c.adults.find((r) => grudge.has(r.id)) ?? out[Math.floor(huUnit(realm, "bite-who", s.id, day) * out.length)];
     if (victim) {
       c.evt("beast-bite", victim.id, `bite:${victim.id}:${day}`, `${victim.name} was bitten by ${name} out in the dark${grudge.has(victim.id) ? ", the beast that has hated them since they killed its own" : ""}, and lived`, 3, { why: grudge.has(victim.id) ? "an old grudge" : "a hard winter" });
