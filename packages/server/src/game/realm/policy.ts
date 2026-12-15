@@ -129,6 +129,25 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ off: () => 1, on: () => 0 }),
     words: { off: "the watch keeps its usual round", on: "the watch is cracking down" },
   },
+  // ---- N101 G14: laws born of a disaster (statecraft/edicts.ts): no ruler makes them unasked; a famine, a fire or a plague pushes them ----
+  granary_law: {
+    values: ["none", "kept"],
+    default: "none",
+    score: by({ none: () => 1, kept: () => 0 }),
+    words: { none: "no granary is kept by law", kept: "every town keeps a granary against a lean year" },
+  },
+  stone_roofs: {
+    values: ["thatch", "stone"],
+    default: "thatch",
+    score: by({ thatch: () => 1, stone: () => 0 }),
+    words: { thatch: "roofs may be thatched", stone: "new roofs must be slate or tile, and no thatch in the towns" },
+  },
+  quarantine_law: {
+    values: ["none", "gates"],
+    default: "none",
+    score: by({ none: () => 1, gates: () => 0 }),
+    words: { none: "a sick town decides its own gates", gates: "a town with plague must shut its gates" },
+  },
   // ---- N76 step 4: crown and church ----
   // What the crown takes from the clergy's coffer, and who names the bishops.
   clergy_tax: {

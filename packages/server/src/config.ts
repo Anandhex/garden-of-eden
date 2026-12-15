@@ -217,6 +217,8 @@ export const config = {
     devotion: (process.env.DEVOTION ?? "on") !== "off",
     /** Crime and justice (N100, game/justice/): rackets, gaols, stolen goods, a bought watch, swindlers, kidnap, public punishment, blood money, informers, black markets, strikes, travelling courts, outlaws, road safety. JUSTICE=off. */
     justice: (process.env.JUSTICE ?? "on") !== "off",
+    /** Politics and war (N101, game/statecraft/): wards, court plots, custom against crown law, envoys, campaigns, lords' feuds, the ruler's progress, laws from events, moots, children of affairs, sieges that take time, free companies, war's footprint, knights errant, after the war, deserters and scouts, prisoners at work. STATECRAFT=off. */
+    statecraft: (process.env.STATECRAFT ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

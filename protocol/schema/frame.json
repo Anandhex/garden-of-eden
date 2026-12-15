@@ -1298,6 +1298,353 @@
                 "fined"
               ],
               "additionalProperties": false
+            },
+            "statecraft": {
+              "type": "object",
+              "properties": {
+                "wards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "colour": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "hostage": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "colour",
+                      "hostage"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "whispers": {
+                  "type": "object",
+                  "properties": {
+                    "fled": {
+                      "type": "boolean"
+                    },
+                    "death": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "fled",
+                    "death"
+                  ],
+                  "additionalProperties": false
+                },
+                "custom": {
+                  "type": "object",
+                  "properties": {
+                    "crown": {
+                      "type": "number"
+                    },
+                    "defied": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "crown",
+                    "defied"
+                  ],
+                  "additionalProperties": false
+                },
+                "envoys": {
+                  "type": "object",
+                  "properties": {
+                    "riding": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "colour": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "out": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "colour",
+                          "out"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "received": {
+                      "type": "object",
+                      "properties": {
+                        "colour": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "colour"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "riding"
+                  ],
+                  "additionalProperties": false
+                },
+                "speech": {
+                  "type": "object",
+                  "properties": {
+                    "colour": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "crowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "colour",
+                    "crowd",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "colours": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "lot": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "colour": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "lot",
+                      "colour"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "burned": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "retainers": {
+                  "type": "object",
+                  "properties": {
+                    "colour": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "colour"
+                  ],
+                  "additionalProperties": false
+                },
+                "procession": {
+                  "type": "object",
+                  "properties": {
+                    "colour": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "court": {
+                      "type": "boolean"
+                    },
+                    "ruler": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "colour",
+                    "court",
+                    "ruler"
+                  ],
+                  "additionalProperties": false
+                },
+                "cried": {
+                  "type": "object",
+                  "properties": {
+                    "words": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "words"
+                  ],
+                  "additionalProperties": false
+                },
+                "moot": {
+                  "type": "object",
+                  "properties": {
+                    "crowd": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "crowd"
+                  ],
+                  "additionalProperties": false
+                },
+                "likeness": {
+                  "type": "object",
+                  "properties": {
+                    "hair": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "owned": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "hair",
+                    "owned"
+                  ],
+                  "additionalProperties": false
+                },
+                "siege": {
+                  "type": "object",
+                  "properties": {
+                    "mines": {
+                      "type": "number"
+                    },
+                    "breach": {
+                      "type": "boolean"
+                    },
+                    "weeks": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "starving": {
+                      "type": "boolean"
+                    },
+                    "sallied": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "mines",
+                    "breach",
+                    "weeks",
+                    "starving",
+                    "sallied"
+                  ],
+                  "additionalProperties": false
+                },
+                "company": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "colour": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "men": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "plunder": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "colour",
+                    "men",
+                    "plunder"
+                  ],
+                  "additionalProperties": false
+                },
+                "barred": {
+                  "type": "boolean"
+                },
+                "scorched": {
+                  "type": "boolean"
+                },
+                "refugees": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "knights": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "tourney": {
+                  "type": "boolean"
+                },
+                "rebuild": {
+                  "type": "boolean"
+                },
+                "returned": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "memorial": {
+                  "type": "boolean"
+                },
+                "mixed": {
+                  "type": "boolean"
+                },
+                "deserters": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "gang": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "colours",
+                "burned"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

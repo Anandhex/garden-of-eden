@@ -19,11 +19,12 @@ import { localeEstates } from "../game/estates/view.js";
 import { localeMind } from "../game/mind/view.js";
 import { localeDevotion } from "../game/devotion/view.js";
 import { localeJustice } from "../game/justice/view.js";
+import { localeStatecraft } from "../game/statecraft/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
 /** The locale of a settlement, or null when the realm doesn't have it. */
-export function localeOf(realm: Realm | null | undefined, site: string | null | undefined, store?: Pick<WorldStore, "records" | "people">): Locale | null {
+export function localeOf(realm: Realm | null | undefined, site: string | null | undefined, store?: Pick<WorldStore, "records" | "people" | "marks">): Locale | null {
   const s = realm && site ? realm.settlements[site] : undefined;
   if (!realm || !s) return null;
   const wealth = Math.round(Math.max(0, Math.min(1, s.prosperity / 100)) * 100) / 100;
@@ -45,7 +46,10 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   // Crime and justice (N100): thugs and smashed windows, the gaol, a stolen heirloom, the bought watch, a quack's cart, ransom notes, the
   // stocks and the gallows, blood money, an informer, back-door trade, a strike, the judge's court, outlaws, the roads.
   const justice = localeJustice(realm, s.id, realm.day, store);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}) };
+  // Politics and war (N101): wards, whispers at court, custom, envoys, campaigns, feuds, the progress, laws cried, moots, a likeness, the
+  // siege, a free company, burned fields and refugees, knights, rebuilding and the memorial, deserters, chain gangs.
+  const statecraft = localeStatecraft(realm, s.id, realm.day, store);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */
