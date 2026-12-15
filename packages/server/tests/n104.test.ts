@@ -16,6 +16,8 @@ import { commonsDay } from "../src/game/commons/day.js";
 import { ruinNear, ruinsRealmWeek } from "../src/game/commons/ruins.js";
 import { bynameOf, characterWeek, claimsOf } from "../src/game/commons/character.js";
 import { addStock } from "../src/game/trade/model.js";
+import { fashionRealmWeek, fashionWeek, wornBy } from "../src/game/commons/fashion.js";
+import { setPolicy } from "../src/game/realm/policy.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -141,5 +143,41 @@ describe("N104 B9 a place's character", () => {
     characterWeek(ctx(w, 21));
     expect(bynameOf(w.realm, w.site)).toBe(`${w.s.name} of the Horses`);
     expect(kinds(w, "byname-earned").length).toBe(1);
+  });
+});
+
+describe("N104 E15 luxury and fashion", () => {
+  it("a fashion starts at court, goes down the road, the rich buy silk, the commons copy it and a sumptuary law fines them", () => {
+    const w = world(1, (r, s, id) => roaded(r, s, id) && !!r.settlements[id]!.kingdom);
+    const k = w.realm.kingdoms[w.s.kingdom!]!;
+    knob("fashion", 1);
+    knob("fashion_spread", 1);
+    fashionRealmWeek(w.realm, 14);
+    const cap = placeCo(w.realm, k.capital);
+    expect(cap.fashion).toBeDefined();
+    expect(commonsPart(w.realm).fashions[k.id]!.cut).toBe(cap.fashion!.cut);
+    // Carried to the place (from a neighbour that has it) and taken up on its week.
+    const n = neighbourOf(w);
+    placeCo(w.realm, n).fashion = { colour: "#7a1f3d", cut: "tall hennin", since: 1, commons: false };
+    delete placeCo(w.realm, w.site).fashion;
+    fashionRealmWeek(w.realm, 21);
+    expect(placeCo(w.realm, w.site).caughtFashion?.from).toBeDefined();
+    purses(w, 500);
+    fashionWeek(ctx(w, 22));
+    const pl = placeCo(w.realm, w.site);
+    expect(pl.fashion?.cut).toBeDefined();
+    expect(wornBy(w.realm, w.site, "noble")?.cut).toBe(pl.fashion!.cut);
+    expect(wornBy(w.realm, w.site, "commoner")).toBeNull();
+    // Months later the commons copy it; under a sumptuary law one is fined (minted into the coffers).
+    setPolicy(w.realm, w.s.kingdom!, "sumptuary", "enforced", 30, "test");
+    const tr = w.s.treasury;
+    let fined = false;
+    for (let d = 22 + 63; d < 22 + 63 + 7 * 40 && !fined; d += 7) {
+      fashionWeek(ctx(w, d));
+      fined = kinds(w, "sumptuary-fined").length > 0;
+    }
+    expect(pl.fashion!.commons).toBe(true);
+    expect(fined).toBe(true);
+    expect(w.s.treasury).toBeGreaterThan(tr);
   });
 });

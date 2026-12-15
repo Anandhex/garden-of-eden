@@ -10,6 +10,7 @@ import { commonsRealmWeek } from "./realm.js";
 import { COM, commonsPart } from "./state.js";
 import { quartersWeek } from "./quarters.js";
 import { characterWeek } from "./character.js";
+import { fashionWeek } from "./fashion.js";
 import "./heartbeats.js";
 
 /**
@@ -35,5 +36,6 @@ export function commonsWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   const c = coCtx(realm, store, s, rows, day);
   quartersWeek(c);
   characterWeek(c);
+  fashionWeek(c);
   c.pl.week = day;
 }
