@@ -39,7 +39,7 @@ export function plotsWeek(c: ScCtx): void {
     if (!target) return;
     const aim: CourtPlot["aim"] = target.id === regentFig?.id ? "regency" : "favour";
     const u = scUnit(realm, "plot-method", plotter.id, day);
-    const method: CourtPlot["method"] = target.id === k.ruler ? "letter" : u < 0.4 ? "poison" : u < 0.7 ? "hunt" : "letter";
+    const method: CourtPlot["method"] = target.id === k.ruler || aim === "regency" ? "letter" : u < 0.4 ? "poison" : u < 0.7 ? "hunt" : "letter";
     const p: CourtPlot = { id: nextId(realm, "plot"), k: k.id, plotter: plotter.id, plotterName: plotter.name, target: target.id, targetName: target.name, aim, method, since: day, strength: 1 };
     const sec = addSecret(store, { site: s.id, day, key: p.id, data: { what: "plot", about: plotter.person ?? plotter.id, others: [target.person ?? target.id], text: `${plotter.name} plots against ${target.name} by ${METHODS[method]}`, weight: 8 } });
     p.secret = sec.id;
