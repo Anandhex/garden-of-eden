@@ -9,3 +9,4 @@ registerHeartbeat({ key: "learning-ways", label: "Know-how found, taken up and s
 registerHeartbeat({ key: "learning-secrets", label: "Guild secrets caught and carried off (N103 K4)", phase: "N103", events: ["secret-caught", "secret-stolen"], perYear: [0, 100], perPeople: true, quietDays: 4380, on });
 registerHeartbeat({ key: "learning-customs", label: "Neighbours mocked (N103 K5)", phase: "N103", events: ["ways-mocked"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });
 registerHeartbeat({ key: "learning-remembrance", label: "Days of remembrance (N103 K6)", phase: "N103", events: ["remembrance"], perYear: [0, 800], perPeople: true, quietDays: 730, on });
+registerHeartbeat({ key: "learning-patrons", label: "Patrons and their art (N103 K7)", phase: "N103", events: ["patron-work"], perYear: [0, 200], perPeople: true, quietDays: 2920, on });

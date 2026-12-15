@@ -217,6 +217,7 @@ const VALENCE: Record<string, [number, number, number]> = {
   "secret-stolen": [0, -1, -1],
   "ways-mocked": [0, 0, 0],
   "remembrance": [0, 0, 0],
+  "patron-work": [1, 1, 0],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
