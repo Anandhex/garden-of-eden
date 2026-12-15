@@ -4,3 +4,4 @@ import { registerHeartbeat } from "../chronicle/heartbeat.js";
 /** Knowledge and the wider world's heartbeats (N103) for the N92 board: read from the events it writes; `count()` in state.ts also beats `learning`. */
 const on = () => config.society.learning;
 registerHeartbeat({ key: "learning-schools", label: "Schools (N103 K1)", phase: "N103", events: ["left-school"], perYear: [0, 600], perPeople: true, quietDays: 730, on });
+registerHeartbeat({ key: "learning-books", label: "Books copied, sold and burned (N103 K2)", phase: "N103", events: ["book-copied", "book-bought", "books-burned"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });

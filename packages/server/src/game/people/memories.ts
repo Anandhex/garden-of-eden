@@ -207,6 +207,9 @@ const VALENCE: Record<string, [number, number, number]> = {
   "orchard-bore": [1, 1, 1],
   "orchard-burned": [-1, -1, -1],
   "left-school": [1, 1, 1],
+  "book-copied": [1, 1, 1],
+  "book-bought": [1, 0, 0],
+  "books-burned": [0, -1, -1],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */

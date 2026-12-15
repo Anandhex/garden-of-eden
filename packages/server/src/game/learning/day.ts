@@ -9,6 +9,7 @@ import { leCtx } from "./ctx.js";
 import { learningRealmWeek } from "./realm.js";
 import { LEARN, learningPart } from "./state.js";
 import { schoolsWeek } from "./schools.js";
+import { booksWeek } from "./books.js";
 import "./heartbeats.js";
 
 /**
@@ -34,4 +35,5 @@ export function learningWeek(realm: Realm, store: WorldStore, s: Settlement, row
   const c = leCtx(realm, store, s, rows, day);
   c.pl.week = day;
   schoolsWeek(c);
+  booksWeek(c);
 }
