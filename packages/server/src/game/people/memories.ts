@@ -222,6 +222,8 @@ const VALENCE: Record<string, [number, number, number]> = {
   "quack-harm": [0, -1, -1],
   "craze": [1, 1, 1],
   "tongue-learned": [1, 0, 0],
+  "childhood-friends": [1, 1, 1],
+  "childhood-enemies": [-1, -1, 0],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
