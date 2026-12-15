@@ -221,6 +221,8 @@ export const config = {
     statecraft: (process.env.STATECRAFT ?? "on") !== "off",
     /** Land and animals (N102, game/husbandry/): animal plagues and pests, household beasts, clearing and regrowth, fallow, the decade's climate, beasts that learn, mines found and worked out, hungry beasts in winter, weather in daily life, the dangerous night, orchards. HUSBANDRY=off. */
     husbandry: (process.env.HUSBANDRY ?? "on") !== "off",
+    /** Knowledge and the wider world (N103, game/learning/): reading and schools, books and libraries, know-how that spreads, guild secrets, customs that drift, days of remembrance, patrons, healers, crazes, unlucky days, tongues, childhood, apprentices and masterpieces, boats, letters, what places know of the world, criers and notices. LEARNING=off. */
+    learning: (process.env.LEARNING ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

@@ -89,6 +89,10 @@ export interface RowTraits {
   more?: Record<string, number>;
   /** N95: lasting feelings, kinds of the catalog's emotions, faded on read from the day they were set (game/people/kinds.ts). */
   feel?: RowFeeling[];
+  /** N103 K1: how well they read, 0 (not at all) .. 2 (read and write), once schooling has set it (game/people/traits.ts `lettersOf`). */
+  letters?: number;
+  /** N103 K11: the tongues they have learned beyond their own (culture ids). */
+  tongues?: string[];
 }
 
 /** A townsperson's feeling as stored: its kind, strength when set, what it is about, the day it was set. */

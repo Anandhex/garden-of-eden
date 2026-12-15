@@ -426,6 +426,8 @@ export const EVENT_KINDS = [
   "planted",
   "orchard-bore",
   "orchard-burned",
+  // Knowledge and the wider world (N103).
+  "left-school",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

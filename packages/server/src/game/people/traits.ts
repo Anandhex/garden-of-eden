@@ -34,3 +34,25 @@ function workOut(row: Pick<PersonRow, "id" | "cls" | "traits">): RowTraits {
   const bump = luck > 0.97 ? 3 : luck > 0.88 ? 2 : luck > 0.7 ? 1 : 0;
   return { ambition: unit(), loyalty: unit(), greed: unit(), bravery: unit(), potential: ITEM_TIERS[Math.min(ITEM_TIERS.length - 1, base + bump)]! };
 }
+
+/**
+ * N103 K1 reading, a skill of its own: 0 (cannot read), 1 (reads a little: a notice, a name), 2 (reads and writes). Stored on the row once
+ * schooling sets it; before then worked out from the id and class, the same every time: most of the high-born and clergy read, a merchant
+ * often, a craftsman now and then, a labourer seldom.
+ */
+export const LETTERS_BY_CLASS: Record<string, number> = { royal: 0.8, noble: 0.7, clergy: 0.9, gentry: 0.5, merchant: 0.45, artisan: 0.15, commoner: 0.05, serf: 0.02, slave: 0.01 };
+export function lettersOf(row: Pick<PersonRow, "id" | "cls" | "traits">): number {
+  if (row.traits && row.traits.includes('"letters"')) {
+    const t = traitsOfRow(row);
+    if (t.letters !== undefined) return t.letters;
+  }
+  const share = LETTERS_BY_CLASS[row.cls] ?? 0.03;
+  const u = seeded(hashStr(`${row.id}:letters`))();
+  return u < share * 0.7 ? 2 : u < share ? 1 : 0;
+}
+
+/** N103 K11: the tongues a person has learned beyond their own (culture ids). */
+export function tonguesOf(row: Pick<PersonRow, "id" | "cls" | "traits">): string[] {
+  if (!row.traits || !row.traits.includes('"tongues"')) return [];
+  return traitsOfRow(row).tongues ?? [];
+}
