@@ -26,7 +26,7 @@ export function noticesWeek(c: LeCtx): void {
   const jus = peekJustice(realm);
   for (const o of jus ? outlawsNear(jus, s.id).slice(0, 2) : []) add(`Wanted: ${o.name}, ${o.price} copper for their head`, "wanted");
   const feast = nextFeast(day);
-  if (feast && feast.day - day <= 7 && feast.day >= day) add(`${FEAST_NAMES[feast.kind]} is kept on the ${feast.day - day <= 1 ? "morrow" : `${feast.day - day}th day`}: all are bidden`, "feast");
+  if (feast && feast.day - day <= 7 && feast.day >= day) add(`${FEAST_NAMES[feast.kind]} is kept ${feast.day - day <= 1 ? "on the morrow" : `in ${feast.day - day} days`}: all are bidden`, "feast");
   for (const n of realm.news.filter((x) => x.at === s.id && x.importance >= 4 && x.day < day && x.day >= day - 7).slice(-1)) add(n.text, "news");
   if (fresh.length === 0) return;
   pl.notices = [...pl.notices, ...fresh].slice(-5);
