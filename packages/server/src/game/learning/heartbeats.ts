@@ -15,3 +15,4 @@ registerHeartbeat({ key: "learning-crazes", label: "Crazes born and carried (N10
 registerHeartbeat({ key: "learning-omens", label: "Journeys put off for the black day (N103 K10)", phase: "N103", stats: ["omen_stayed"], perYear: [0, 2000], perPeople: true, quietDays: 365, on });
 registerHeartbeat({ key: "learning-tongues", label: "Tongues learned (N103 K11)", phase: "N103", events: ["tongue-learned"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });
 registerHeartbeat({ key: "learning-childhood", label: "Childhood friends and enemies (N103 F8)", phase: "N103", events: ["childhood-friends", "childhood-enemies"], perYear: [0, 800], perPeople: true, quietDays: 1460, on });
+registerHeartbeat({ key: "learning-apprentices", label: "Journeymen and masterpieces (N103 E8)", phase: "N103", events: ["journeyman", "masterpiece", "masterpiece-failed", "apprentice-beaten"], perYear: [0, 600], perPeople: true, quietDays: 1460, on });
