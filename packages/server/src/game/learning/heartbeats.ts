@@ -7,3 +7,4 @@ registerHeartbeat({ key: "learning-schools", label: "Schools (N103 K1)", phase: 
 registerHeartbeat({ key: "learning-books", label: "Books copied, sold and burned (N103 K2)", phase: "N103", events: ["book-copied", "book-bought", "books-burned"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });
 registerHeartbeat({ key: "learning-ways", label: "Know-how found, taken up and scorned (N103 K3)", phase: "N103", events: ["new-way", "way-taken-up", "way-scorned"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });
 registerHeartbeat({ key: "learning-secrets", label: "Guild secrets caught and carried off (N103 K4)", phase: "N103", events: ["secret-caught", "secret-stolen"], perYear: [0, 100], perPeople: true, quietDays: 4380, on });
+registerHeartbeat({ key: "learning-customs", label: "Neighbours mocked (N103 K5)", phase: "N103", events: ["ways-mocked"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });
