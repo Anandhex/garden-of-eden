@@ -213,6 +213,8 @@ const VALENCE: Record<string, [number, number, number]> = {
   "new-way": [1, 1, 1],
   "way-taken-up": [1, 0, 0],
   "way-scorned": [0, 0, 0],
+  "secret-caught": [-1, -1, -1],
+  "secret-stolen": [0, -1, -1],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */

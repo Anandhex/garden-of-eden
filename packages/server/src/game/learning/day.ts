@@ -11,6 +11,7 @@ import { LEARN, learningPart } from "./state.js";
 import { schoolsWeek } from "./schools.js";
 import { booksWeek } from "./books.js";
 import { waysWeek } from "./ways.js";
+import { secretsWeek } from "./secrets.js";
 import "./heartbeats.js";
 
 /**
@@ -38,4 +39,5 @@ export function learningWeek(realm: Realm, store: WorldStore, s: Settlement, row
   schoolsWeek(c);
   booksWeek(c);
   waysWeek(c);
+  secretsWeek(c);
 }
