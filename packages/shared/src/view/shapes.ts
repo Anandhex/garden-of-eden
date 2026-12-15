@@ -304,6 +304,43 @@ export const LocaleSchema = z.object({
       plantings: z.array(z.object({ kind: z.enum(["orchard", "vineyard", "hedge"]), lot: z.number().int(), grown: z.number(), burned: z.boolean() })),
     })
     .optional(),
+  /**
+   * Knowledge and the wider world (N103): the schoolroom with children at benches and a reader reading a notice aloud (K1); the library's
+   * chained books and copyists (K2); new ways in a field or shop (K3); a locked workshop and an apprentice slipping out (K4); the place's
+   * dress colour (K5); candles at the memorial (K6); a patron's statue, painted wall or bard (K7); a healer's sign, queue and herb beds
+   * (K8); the craze at the fair (K9); folk who stay home on the black day (K10); an interpreter beside a foreign trader (K11); children at
+   * play and chores (F8); apprentices at the bench and a masterpiece (E8); boats, a quay and a ferry (R5); a rider and a letter read aloud
+   * (R6); the mapmaker's stall (R8); the crier and the notice board (R9).
+   */
+  learning: z
+    .object({
+      school: z.object({ kind: z.enum(["church", "guild", "house"]), pupils: z.number().int() }).optional(),
+      readers: z.number(),
+      reading: z.boolean().optional(),
+      library: z.object({ books: z.number().int(), copyists: z.number().int(), burned: z.boolean() }).optional(),
+      ways: z.array(z.string()),
+      newWay: z.object({ way: z.string(), scorned: z.boolean() }).optional(),
+      locked: z.boolean().optional(),
+      slipped: z.object({ caught: z.boolean() }).optional(),
+      dress: z.string().optional(),
+      drift: z.number(),
+      remembering: z.boolean().optional(),
+      works: z.array(z.object({ kind: z.enum(["statue", "wall", "song", "book"]), byName: z.string() })),
+      healer: z.object({ method: z.enum(["herbs", "prayer", "surgery", "quackery"]), skill: z.number(), queue: z.number().int() }).optional(),
+      craze: z.object({ name: z.string(), kind: z.string() }).optional(),
+      black: z.object({ stayed: z.number().int() }).optional(),
+      interpreter: z.object({ n: z.number().int(), lacking: z.boolean() }).optional(),
+      kids: z.object({ play: z.number().int(), water: z.number().int(), geese: z.number().int(), school: z.number().int(), apprenticed: z.number().int() }).optional(),
+      bench: z.number().int(),
+      masterpiece: z.object({ passed: z.boolean() }).optional(),
+      boats: z.object({ fishing: z.number().int(), trade: z.number().int(), ferry: z.boolean(), quay: z.boolean(), sunk: z.boolean() }).optional(),
+      rider: z.boolean().optional(),
+      readAloud: z.boolean().optional(),
+      mapmaker: z.object({ places: z.number().int() }).optional(),
+      notices: z.number().int(),
+      crier: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

@@ -6,6 +6,7 @@ import { devotionTalkLines } from "../../game/devotion/view.js";
 import { justiceTalkLines } from "../../game/justice/view.js";
 import { statecraftTalkLines } from "../../game/statecraft/view.js";
 import { husbandryTalkLines } from "../../game/husbandry/view.js";
+import { learningTalkLines } from "../../game/learning/view.js";
 import { parseDeath } from "../../game/people/death.js";
 import { atWar } from "../../game/realm/economy.js";
 import { rankIn } from "../../game/realm/factions.js";
@@ -244,7 +245,7 @@ export function factsFor(ctx: FactsCtx, persona: NpcPersona): FactsSheet {
     neighbours,
     history,
     // A whole life (N93): mourning, wounds, a byname, the war, being fostered, the family's name, age.
-    feelings: [...(row?.outlook ? feelingsOf(outlookOf(row), head && head.id !== f?.id ? titled(head) : undefined) : []), ...lifeTalkLines(realm, row, ctx.day), ...estatesTalkLines(realm, row, ctx.day), ...mindTalkLines(realm, row, ctx.day), ...devotionTalkLines(realm, row, ctx.day), ...justiceTalkLines(realm, row, ctx.day), ...statecraftTalkLines(realm, row, ctx.day), ...husbandryTalkLines(realm, row, ctx.day)],
+    feelings: [...(row?.outlook ? feelingsOf(outlookOf(row), head && head.id !== f?.id ? titled(head) : undefined) : []), ...lifeTalkLines(realm, row, ctx.day), ...estatesTalkLines(realm, row, ctx.day), ...mindTalkLines(realm, row, ctx.day), ...devotionTalkLines(realm, row, ctx.day), ...justiceTalkLines(realm, row, ctx.day), ...statecraftTalkLines(realm, row, ctx.day), ...husbandryTalkLines(realm, row, ctx.day), ...learningTalkLines(realm, row, ctx.day)],
   };
   const secrets = secretCandidates(base, persona, row, f, ctx);
   const names = new Set<string>([persona.name, base.siteName, ...(base.kingdom ? [base.kingdom] : []), ...(base.lord ? [base.lord] : []), ...(base.master ? [base.master] : []), ...(base.faction ? [base.faction.name] : []), ...base.family.map((r) => r.name), ...neighbours.map((n) => n.name), ...secrets.flatMap((c) => [c.subject, c.creditor].filter(Boolean) as string[])]);

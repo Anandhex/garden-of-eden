@@ -21,6 +21,7 @@ import { localeDevotion } from "../game/devotion/view.js";
 import { localeJustice } from "../game/justice/view.js";
 import { localeStatecraft } from "../game/statecraft/view.js";
 import { localeHusbandry } from "../game/husbandry/view.js";
+import { localeLearning } from "../game/learning/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
@@ -53,7 +54,8 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   // Land and animals (N102): murrain and rats, household beasts, stumps and scrub, fallow strips, late snow, wary tracks, the mine head,
   // wolves in the snow, crowds by the weather, gates at dusk, young orchards.
   const husbandry = localeHusbandry(realm, s.id, realm.day);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}), ...(husbandry ? { husbandry } : {}) };
+  const learning = localeLearning(realm, s.id, realm.day);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}), ...(husbandry ? { husbandry } : {}), ...(learning ? { learning } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */
