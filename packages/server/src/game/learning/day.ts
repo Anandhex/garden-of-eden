@@ -15,6 +15,7 @@ import { secretsWeek } from "./secrets.js";
 import { customsWeek } from "./customs.js";
 import { remembranceWeek } from "./remembrance.js";
 import { patronsWeek } from "./patrons.js";
+import { healersWeek } from "./healers.js";
 import "./heartbeats.js";
 
 /**
@@ -46,4 +47,5 @@ export function learningWeek(realm: Realm, store: WorldStore, s: Settlement, row
   customsWeek(c);
   remembranceWeek(c);
   patronsWeek(c);
+  healersWeek(c);
 }
