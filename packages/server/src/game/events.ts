@@ -442,6 +442,7 @@ export const EVENT_KINDS = [
   "healer-sought",
   "quack-harm",
   "craze",
+  "tongue-learned",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
