@@ -33,6 +33,7 @@ import { IsoDevotion } from "./devotion";
 import { IsoJustice } from "./justice";
 import { IsoStatecraft } from "./statecraft";
 import { IsoHusbandry } from "./husbandry";
+import { IsoLearning } from "./learning";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -64,6 +65,7 @@ export class IsoWorld implements WorldView {
   private justice!: IsoJustice;
   private statecraft!: IsoStatecraft;
   private husbandry!: IsoHusbandry;
+  private learning!: IsoLearning;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -144,6 +146,7 @@ export class IsoWorld implements WorldView {
     this.justice = new IsoJustice(this.ctx);
     this.statecraft = new IsoStatecraft(this.ctx);
     this.husbandry = new IsoHusbandry(this.ctx);
+    this.learning = new IsoLearning(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -299,6 +302,10 @@ export class IsoWorld implements WorldView {
     // Land and animals (N102): cattle and a murrain's dead, rats, oxen and horses, dogs and cats, stumps and scrub, fallow and sheep, late
     // snow, wary tracks, the mine head, wolves in the snow, crowds by the weather, gates at dusk, young orchards.
     this.husbandry.draw(this.core.frame.map?.locale?.husbandry, m.buildings, m.ambience.light < 0.3, m.ambience.season === "winter" || !!m.ambience.snow);
+    // Knowledge and the wider world (N103): the school and the reader, the library, new ways, the locked workshop, dress colours, the
+    // memorial candles, patrons' works, the healer's queue, the craze, the black day, the interpreter, children, apprentices, boats, the
+    // rider, the mapmaker, the crier and the notice board.
+    this.learning.draw(this.core.frame.map?.locale?.learning, m.buildings, m.ambience.light < 0.3);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);
