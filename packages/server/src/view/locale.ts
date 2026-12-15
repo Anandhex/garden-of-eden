@@ -20,6 +20,7 @@ import { localeMind } from "../game/mind/view.js";
 import { localeDevotion } from "../game/devotion/view.js";
 import { localeJustice } from "../game/justice/view.js";
 import { localeStatecraft } from "../game/statecraft/view.js";
+import { localeHusbandry } from "../game/husbandry/view.js";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 
@@ -49,7 +50,10 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   // Politics and war (N101): wards, whispers at court, custom, envoys, campaigns, feuds, the progress, laws cried, moots, a likeness, the
   // siege, a free company, burned fields and refugees, knights, rebuilding and the memorial, deserters, chain gangs.
   const statecraft = localeStatecraft(realm, s.id, realm.day, store);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}) };
+  // Land and animals (N102): murrain and rats, household beasts, stumps and scrub, fallow strips, late snow, wary tracks, the mine head,
+  // wolves in the snow, crowds by the weather, gates at dusk, young orchards.
+  const husbandry = localeHusbandry(realm, s.id, realm.day);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}), ...(husbandry ? { husbandry } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */
