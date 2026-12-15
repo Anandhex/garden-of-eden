@@ -219,6 +219,8 @@ export const config = {
     justice: (process.env.JUSTICE ?? "on") !== "off",
     /** Politics and war (N101, game/statecraft/): wards, court plots, custom against crown law, envoys, campaigns, lords' feuds, the ruler's progress, laws from events, moots, children of affairs, sieges that take time, free companies, war's footprint, knights errant, after the war, deserters and scouts, prisoners at work. STATECRAFT=off. */
     statecraft: (process.env.STATECRAFT ?? "on") !== "off",
+    /** Land and animals (N102, game/husbandry/): animal plagues and pests, household beasts, clearing and regrowth, fallow, the decade's climate, beasts that learn, mines found and worked out, hungry beasts in winter, weather in daily life, the dangerous night, orchards. HUSBANDRY=off. */
+    husbandry: (process.env.HUSBANDRY ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

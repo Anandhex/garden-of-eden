@@ -1,0 +1,8 @@
+import { config } from "../../config.js";
+import { registerHeartbeat } from "../chronicle/heartbeat.js";
+
+/** Land and animals' heartbeats (N102) for the N92 board: read from the events it writes; `count()` in state.ts also beats `husbandry`. */
+const on = () => config.society.husbandry;
+registerHeartbeat({ key: "husbandry-pests", label: "Animal plagues and pests (N102 X1)", phase: "N102", events: ["murrain", "granary-rats", "crop-blight"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });
+registerHeartbeat({ key: "husbandry-beasts", label: "Household beasts (N102 X2)", phase: "N102", events: ["ox-died", "foal-born", "horse-sold", "horse-stolen", "horse-to-war"], perYear: [0, 800], perPeople: true, quietDays: 730, on });
+registerHeartbeat({ key: "husbandry-land", label: "Clearing, regrowth and fallow (N102 X3, X4)", phase: "N102", events: ["forest-cleared", "flooded", "scrub-returned", "land-forced"], perYear: [0, 600], perPeople: true, quietDays: 1460, on });

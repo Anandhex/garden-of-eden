@@ -399,6 +399,33 @@ export const EVENT_KINDS = [
   "rebuilt",
   "scouted",
   "chain-gang",
+  // Land and animals (N102): a murrain, rats in the granary, blight or locusts; an ox dead, a foal, a horse sold, stolen or taken for the
+  // war; forest cleared, a flood, fields gone back to the woods; the land forced; a beast grown wary or bold; a new vein, bad air in the
+  // mine; wolves at the door, a bite; sledding, a full tavern; a fright in the night; trees planted, an orchard bearing, one burned.
+  "murrain",
+  "granary-rats",
+  "crop-blight",
+  "ox-died",
+  "foal-born",
+  "horse-sold",
+  "horse-stolen",
+  "horse-to-war",
+  "forest-cleared",
+  "flooded",
+  "scrub-returned",
+  "land-forced",
+  "beast-wary",
+  "beast-bold",
+  "vein-found",
+  "bad-air",
+  "wolves-at-door",
+  "beast-bite",
+  "sledding",
+  "tavern-rain",
+  "night-scare",
+  "planted",
+  "orchard-bore",
+  "orchard-burned",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

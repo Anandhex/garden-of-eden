@@ -36,6 +36,7 @@ import { mindDay } from "../mind/day.js";
 import { devotionDay } from "../devotion/day.js";
 import { crimeJusticeDay } from "../justice/day.js";
 import { statecraftDay } from "../statecraft/day.js";
+import { husbandryDay } from "../husbandry/day.js";
 import { inventDay } from "../invent/day.js";
 import { config } from "../../config.js";
 
@@ -116,6 +117,9 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   // Politics and war (N101): the realm's week of envoys, progresses, plots, feuds, companies and knights on the move, then each place's week
   // of wards, custom, campaigns, moots, sieges, the war's footprint, deserters, prisoners at work and the peace.
   if (opts.store && config.society.statecraft) timed("society.statecraft", () => statecraftDay(realm, opts.store!, day));
+  // Land and animals (N102): the decade's climate and plagues carried along the roads, then each place's week of cattle, pests, household
+  // beasts, clearing, fallow, wary beasts, mines, hungry winters, the weather lived, the night and orchards.
+  if (opts.store && config.society.husbandry) timed("society.husbandry", () => husbandryDay(realm, opts.store!, day));
   // The director makes new kinds of feeling and trait from the week's news, and the places that lived it take them on (N95 step 4).
   if (opts.store && config.society.invent) timed("society.invent", () => inventDay(realm, day, { store: opts.store! }));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
