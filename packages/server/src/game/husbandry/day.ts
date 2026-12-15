@@ -40,7 +40,7 @@ export function husbandryDay(realm: Realm, store: WorldStore, day: number): void
     const n = HU.maxKept();
     capMap(st.animals, n, (a) => a.died ?? a.born + 1000000);
     capMap(st.plantings, n, (p) => p.burned ?? p.planted + 1000000);
-    for (const [id, b] of Object.entries(st.beasts)) if (!realm.packs[id]) delete st.beasts[id];
+    for (const id of Object.keys(st.beasts)) if (!realm.packs[id]) delete st.beasts[id];
   }
 }
 

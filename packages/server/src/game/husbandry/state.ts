@@ -20,11 +20,11 @@ import type { Realm } from "../realm/types.js";
 /** The numbers of N102, each a tuning knob: read them by calling, `HU.murrain()`. */
 export const HU = {
   // ---- X1 animal plagues and pests ----
-  murrain: knob("husbandry.murrain", 0.004, [0, 1], "X1 plagues: Weekly chance a murrain breaks out among a place's cattle by itself (more catch it from a neighbour along the road)."),
-  rats: knob("husbandry.rats", 0.006, [0, 1], "X1 plagues: Weekly chance rats get into a full granary (cats keep them down)."),
-  blight: knob("husbandry.blight", 0.004, [0, 1], "X1 plagues: Weekly chance blight or locusts take a standing crop in summer and autumn (more after wet weeks)."),
+  murrain: knob("husbandry.murrain", 0.01, [0, 1], "X1 plagues: Weekly chance a murrain breaks out among a place's cattle by itself (more catch it from a neighbour along the road)."),
+  rats: knob("husbandry.rats", 0.015, [0, 1], "X1 plagues: Weekly chance rats get into a full granary (cats keep them down)."),
+  blight: knob("husbandry.blight", 0.01, [0, 1], "X1 plagues: Weekly chance blight or locusts take a standing crop in summer and autumn (more after wet weeks)."),
   spread: knob("husbandry.spread", 0.25, [0, 1], "X1 plagues: Weekly chance a plague or pest at a place is carried along a road to a neighbour."),
-  pestWeeks: knob("husbandry.pest_weeks", 4, [1, 26], "X1 plagues: Weeks a murrain, rats or blight runs at a place.", { int: true }),
+  pestWeeks: knob("husbandry.pest_weeks", 2, [1, 26], "X1 plagues: Weeks a murrain, rats or blight runs at a place.", { int: true }),
   pestFood: knob("husbandry.pest_food", 1.5, [0, 10], "X1 plagues: Stores a place loses a week to rats or blight (a murrain takes cattle, and a little food)."),
   // ---- X2 domestic animals ----
   oxYears: knob("husbandry.ox_years", 12, [4, 25], "X2 domestic animals: Years an ox works before it dies of age.", { int: true }),
@@ -42,8 +42,8 @@ export const HU = {
   // ---- X4 tired soil and fallow ----
   fallow: knob("husbandry.fallow", 0.33, [0, 0.6], "X4 fallow: Share of a place's fields left fallow a year when its lord keeps the old course (the three fields)."),
   forced: knob("husbandry.forced", 0.08, [0, 0.6], "X4 fallow: Share left fallow when a greedy lord forces the land."),
-  restWeek: knob("husbandry.rest_week", 0.002, [0, 0.05], "X4 fallow: Soil a fallow field gets back a week (grazing sheep and their muck)."),
-  drainWeek: knob("husbandry.drain_week", 0.0015, [0, 0.05], "X4 fallow: Extra soil a forced field loses a week."),
+  restWeek: knob("husbandry.rest_week", 0.006, [0, 0.05], "X4 fallow: Soil a fallow field gets back a week (grazing sheep and their muck)."),
+  drainWeek: knob("husbandry.drain_week", 0.004, [0, 0.05], "X4 fallow: Extra soil a forced field loses a week."),
   poorYears: knob("husbandry.poor_years", 5, [1, 20], "X4 fallow: Years of forcing after which the land gives a poor decade.", { int: true }),
   // ---- X6 long climate swings ----
   swing: knob("husbandry.swing", 0.6, [0, 1], "X6 climate: How far a decade may lean warm or cold (0: every decade ordinary)."),
@@ -54,7 +54,7 @@ export const HU = {
   // ---- X8 mines ----
   strike: knob("husbandry.strike", 0.04, [0, 1], "X8 mines: Weekly chance a place's prospectors find a new vein once its mine runs low or is worked out."),
   badAir: knob("husbandry.bad_air", 0.03, [0, 1], "X8 mines: Weekly chance bad air in the mine lays a miner low."),
-  boomWeeks: knob("husbandry.boom_weeks", 26, [1, 104], "X8 mines: Weeks a new strike keeps a boom (tents of newcomers by the mine).", { int: true }),
+  boomWeeks: knob("husbandry.boom_weeks", 14, [1, 104], "X8 mines: Weeks a new strike keeps a boom (tents of newcomers by the mine).", { int: true }),
   // ---- X9 hungry beasts at the door ----
   door: knob("husbandry.door", 0.25, [0, 1], "X9 hungry beasts: Weekly chance, in a hard winter, that hungry wolves or a band come to the edge of a place."),
   bite: knob("husbandry.bite", 0.08, [0, 1], "X9 hungry beasts: Chance such a night ends with someone bitten (hurt, never killed)."),
