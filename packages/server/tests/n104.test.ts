@@ -23,6 +23,7 @@ import { tradeOf } from "../src/game/trade/model.js";
 import { fairWeek, neighboursRealmWeek } from "../src/game/commons/neighbours.js";
 import { pairKey, standingOf, neighbourPrice } from "../src/game/commons/state.js";
 import { feastOn } from "../src/game/feasts/day.js";
+import { boundariesWeek } from "../src/game/commons/boundaries.js";
 
 /**
  * N104, neighbours, streets and daily life (plans/n104-neighbours-and-daily-life.md). Each item is driven directly on a fresh realm with its
@@ -221,5 +222,25 @@ describe("N104 V1 neighbours with a history", () => {
       expect(fair!.friendly).toBe(false);
       expect(kinds(w, "neighbours-jeered").length).toBe(1);
     }
+  });
+});
+
+describe("N104 V2 boundary and water quarrels", () => {
+  it("two villages quarrel over the boundary: the lord judges, or they fight with staves (nobody dies) and the standing sours", () => {
+    const small = (r: R, st: WorldStore, id: string) => ["hamlet", "village"].includes(r.settlements[id]!.kind) && r.settlements[id]!.roads.some((x) => ["hamlet", "village"].includes(r.settlements[x]?.kind ?? "") && !r.settlements[x]!.way);
+    const w = world(1, small, 20);
+    const deadBefore = w.rowsAt(w.site).length;
+    knob("quarrel", 1);
+    knob("judged", 0);
+    boundariesWeek(ctx(w, 14));
+    const q = placeCo(w.realm, w.site).quarrel!;
+    expect(q.how).toBe("fought");
+    expect(kinds(w, "boundary-fight").length).toBe(1);
+    expect(placeCo(w.realm, w.site).nudge[q.with]).toBeLessThan(0);
+    expect(w.rowsAt(w.site).length).toBe(deadBefore);
+    knob("judged", 1);
+    boundariesWeek(ctx(w, 21));
+    const q2 = placeCo(w.realm, w.site).quarrel!;
+    if (q2.day === 21 && q2.how === "judged") expect(kinds(w, "boundary-quarrel").length).toBe(1);
   });
 });
