@@ -431,6 +431,9 @@ export const EVENT_KINDS = [
   "book-copied",
   "book-bought",
   "books-burned",
+  "new-way",
+  "way-taken-up",
+  "way-scorned",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

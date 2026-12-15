@@ -5,3 +5,4 @@ import { registerHeartbeat } from "../chronicle/heartbeat.js";
 const on = () => config.society.learning;
 registerHeartbeat({ key: "learning-schools", label: "Schools (N103 K1)", phase: "N103", events: ["left-school"], perYear: [0, 600], perPeople: true, quietDays: 730, on });
 registerHeartbeat({ key: "learning-books", label: "Books copied, sold and burned (N103 K2)", phase: "N103", events: ["book-copied", "book-bought", "books-burned"], perYear: [0, 400], perPeople: true, quietDays: 1460, on });
+registerHeartbeat({ key: "learning-ways", label: "Know-how found, taken up and scorned (N103 K3)", phase: "N103", events: ["new-way", "way-taken-up", "way-scorned"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });

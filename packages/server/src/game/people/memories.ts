@@ -210,6 +210,9 @@ const VALENCE: Record<string, [number, number, number]> = {
   "book-copied": [1, 1, 1],
   "book-bought": [1, 0, 0],
   "books-burned": [0, -1, -1],
+  "new-way": [1, 1, 1],
+  "way-taken-up": [1, 0, 0],
+  "way-scorned": [0, 0, 0],
 };
 
 /** Kinds that reach the family of those involved, and how heavy for them. */
