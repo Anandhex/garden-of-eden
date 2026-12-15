@@ -54,9 +54,6 @@ export const LEARN = {
   craze: knob("learning.craze", 0.08, [0, 1], "K9 crazes: Chance a new game, song or dance becomes the craze at a feast or fair."),
   crazeWeeks: knob("learning.craze_weeks", 20, [1, 200], "K9 crazes: Weeks a craze lasts before it fades.", { int: true }),
   crazeSpread: knob("learning.craze_spread", 0.15, [0, 1], "K9 crazes: Weekly chance a craze is carried to a neighbour along a road."),
-  // ---- K10 unlucky days ----
-  blackEvery: knob("learning.black_every", 24, [2, 96], "K10 unlucky days: Days between a culture's black days (each culture has its own).", { int: true }),
-  refuse: knob("learning.refuse", 0.6, [0, 1], "K10 unlucky days: Chance a party will not set out on its culture's black day."),
   // ---- K11 tongues ----
   learnTongue: knob("learning.learn_tongue", 0.04, [0, 1], "K11 tongues: Weekly chance a trader, priest or envoy learns a neighbouring people's tongue."),
   noTongue: knob("learning.no_tongue", 0.04, [0, 1], "K11 tongues: Prosperity a place loses a week for each neighbour of another tongue it has no interpreter for (trade is slow)."),

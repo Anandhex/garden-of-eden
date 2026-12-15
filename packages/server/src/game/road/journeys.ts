@@ -3,6 +3,7 @@ import type { PeopleStore } from "../../store/peopleStore.js";
 import type { Realm } from "../realm/types.js";
 import { pathAround } from "./snow.js";
 import { gatesShut } from "../epidemic/model.js";
+import { staysForOmen } from "../learning/luck.js";
 
 /**
  * The journeys (N26 decision 6, Part E). They are kept in the realm (`realm.journeys`): a few hundred at most, each a
@@ -62,6 +63,8 @@ export function launch(realm: Realm, data: RoadData, o: Launch, people?: PeopleS
   // A place with its gates shut against a sickness (N61): nobody sets out from it, and nobody is let in.
   const out = Math.floor(o.depart / 1440) + 1;
   if (gatesShut(realm, o.path[0]!, out) || gatesShut(realm, o.path[o.turn?.index ?? o.path.length - 1]!, out)) return null;
+  // Its culture's black day (N103 K10): ordinary folk mostly will not set out.
+  if (staysForOmen(realm, o.kind, o.path[0]!, o.party[0]!.person, out)) return null;
   // A high road snowed in on the day they set out (N30): they go round by another road, or wait for the thaw.
   const around = pathAround(realm, data, o.path, roads, Math.floor(o.depart / 1440) + 1, o.turn?.index);
   if (!around) return null;
