@@ -50,14 +50,16 @@ export function preachersWeek(c: WeekCtx): void {
     const following = new Set(p.followers);
     const rng = devDice(realm, "preach", p.id, day);
     let won = 0;
-    const listeners = c.adults.filter((r) => r.id !== p.id && !following.has(r.id) && c.devotionOf(r) >= 0.35);
+    // A preacher stirs those of their own faith (or none); turning a whole place to another faith is N50's slow conversion, not a sermon's
+    // (converts in a kingdom that hunts heresy would each be denounced and keep a secret: N22's persecution and secrets bounds).
+    const listeners = c.adults.filter((r) => r.id !== p.id && !following.has(r.id) && c.devotionOf(r) >= 0.35 && (!p.faith || !c.faithOf(r) || c.faithOf(r) === p.faith));
     for (const r of listeners) {
       if (won >= 6) break;
       if (rng() >= 0.06 + 0.15 * need + (sd.famine > 0.3 ? 0.08 : 0)) continue;
       p.followers.push(r.id);
       won++;
       const b = beliefOf(r);
-      if (b) store.people.update(r.id, { faith: beliefCell(p.faith ?? b.faith, b.devotion + 0.05) });
+      if (b) store.people.update(r.id, { faith: beliefCell(b.faith, b.devotion + 0.05) });
     }
     if (p.followers.length > 60) p.followers.splice(0, p.followers.length - 60);
     const hereFollow = p.followers.filter((id) => c.byId.has(id)).length;

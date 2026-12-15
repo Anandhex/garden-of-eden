@@ -41,7 +41,8 @@ export function weekCtx(realm: Realm, store: WorldStore, s: Settlement, rows: Pe
     day,
     sd: store.people.siteDay<SiteDay>(s.id, day - 1) ?? NEUTRAL_DAY,
     faith: faithOfPlace(realm, s.id),
-    pl: placeDev(realm, s.id),
+    // The place's week is today's from here on (so what it shows reads as this week, also where a test runs one step alone).
+    pl: Object.assign(placeDev(realm, s.id), { week: day }),
     purseOf: (r) => (r.home === null ? undefined : purses[`hh:${s.id}:${r.home}`]),
     devotionOf: (r) => beliefOf(r)?.devotion ?? 0,
     faithOf: (r) => beliefOf(r)?.faith ?? null,
