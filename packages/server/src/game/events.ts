@@ -453,6 +453,8 @@ export const EVENT_KINDS = [
   "letter-opened",
   "letter-read-aloud",
   "map-drawn",
+  "notice-cried",
+  "notice-read",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
