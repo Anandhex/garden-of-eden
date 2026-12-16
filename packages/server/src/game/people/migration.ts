@@ -5,6 +5,7 @@ import type { PersonRow } from "../../store/peopleStore.js";
 import { speciesOf } from "../../world/species.js";
 import { streamFor, type Rng } from "../dice.js";
 import { FAMINE } from "../realm/economy.js";
+import { campAt, gateShut, refugeesIn } from "../commons/refugees.js";
 import { distance, neighbours } from "../realm/generate.js";
 import { crowding, PER_HOUSE } from "../realm/houses.js";
 import { realmNews, tally } from "../realm/log.js";
@@ -208,6 +209,8 @@ export function arriveHouseholds(ctx: LifeCtx, j: Journey, day: number, ensureCu
   // A place given up or overrun is worse than anywhere still standing, whatever its last harvest and trade were (its numbers are stale).
   else tally(realm, from.abandoned || from.fallen || to.prosperity + to.food >= from.prosperity + from.food ? "migrants_up" : "migrants_down", rows.length);
   if (rows.length >= 3) sendArrival(realm, to.id, { day, kind: "refugees", count: Math.min(4, Math.ceil(rows.length / 3)), by: from.name });
+  // Taken in through an open gate (N104 V4).
+  if (j.kind === "refugees") refugeesIn(realm, to.id, from.id, rows.length, day);
   return rows.length;
 }
 
@@ -303,12 +306,22 @@ export function migrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string
     if (!fleeing && !packed && s.population < 30) continue;
     const better = near.filter((n) => n.prosperity - s.prosperity > 15 && n.food > 30)[0];
     const roomy = packed ? near.filter((n) => crowding(n) < crowding(s) * 0.8 && n.food > FAMINE())[0] : undefined;
-    const to = better ?? roomy ?? (fleeing ? near[0] : undefined);
+    let to = better ?? roomy ?? (fleeing ? near[0] : undefined);
     if (!to) continue;
     let share = fleeing ? perDay(FLEEING_SHARE()) : better ? perDay(BETTER_SHARE()) * ((to.prosperity - s.prosperity) / 15) : 0;
     if (packed) share = Math.max(share, perDay(PACKED_SHARE()));
     const moving = Math.min(people.livingCount(s.id) - 5, roundBy(rng, people.livingCount(s.id) * share));
     if (moving <= 0) continue;
+    // A gate shut to refugees (N104 V4): those fleeing go to a neighbour whose gate is open, or, with none, camp outside the walls and stay.
+    if (fleeing && gateShut(realm, to.id)) {
+      const from = to;
+      const alt = near.find((n) => n.id !== from.id && !gateShut(realm, n.id) && n.food > FAMINE());
+      if (!alt) {
+        campAt(realm, from.id, s.id, moving, day);
+        continue;
+      }
+      to = alt;
+    }
     ensureCurrent(s.id, day - 1);
     ensureCurrent(to.id, day - 1);
     const moved = departHouseholds(ctx, s, to, moving, rng, day);
