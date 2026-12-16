@@ -57,10 +57,10 @@ export const COM = {
   brawl: knob("commons.brawl", 0.03, [0, 1], "D6 streets: Weekly chance of a brawl outside the tavern (more when neighbours are bitter)."),
   lost: knob("commons.lost", 0.03, [0, 1], "D6 streets: Weekly chance a child is lost in a busy town's streets (found by evening)."),
   // ---- D7 servants ----
-  hire: knob("commons.hire", 0.08, [0, 1], "D7 servants: Weekly chance a rich household short of servants takes one from a poor family."),
+  hire: knob("commons.hire", 0.03, [0, 1], "D7 servants: Weekly chance a rich household short of servants takes one from a poor family."),
   wage: knob("commons.wage", 3, [0, 50], "D7 servants: Copper a servant's family is paid a week (purse to purse).", { int: true }),
   steal: knob("commons.steal", 0.01, [0, 1], "D7 servants: Weekly chance a servant of a cruel master steals from the house."),
-  servantsMax: knob("commons.servants_max", 3, [0, 12], "D7 servants: Most servants a rich household keeps.", { int: true }),
+  servantsMax: knob("commons.servants_max", 2, [0, 12], "D7 servants: Most servants a rich household keeps.", { int: true }),
   // ---- M3 immunity ----
   wane: knob("commons.wane", 0.004, [0, 0.1], "M3 immunity: Share of a place's immunity lost a week as survivors die and children are born."),
   fever: knob("commons.fever", 0.03, [0, 1], "M3 immunity: Weekly share of young children down with a common fever (more in towns; laid low, never killed)."),
