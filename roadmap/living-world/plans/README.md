@@ -83,6 +83,18 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N82–N90 | [A world that runs itself](n82-n90-a-world-that-runs-itself.md): dreams, founding parties, reports, tribes and warlords, weather years, feasts and pilgrimages, gangs, legends that move people, rivalries | N47, N48, N63, N79, N80, N81 | built 2026-12-11 (PRs 68, 70, 73, 78; view in the 2.5D three.js view) |
 | N91 | [Places that build their defences and grow](n91-places-that-build-and-grow.md) | N13.2, N71, N73, N79 | built 2026-12-10 |
 | N95 | [A living catalog in the database](n95-a-living-catalog.md) | N18, N23, N12, N28 | approved 2026-12-11; built (steps 1–8) |
+| N92 | [Reading the world](n92-reading-the-world.md): chronicle, alarms, heartbeats | N25, N68 | built 2026-12-11 (PR 76) |
+| N93 | [A whole life](n93-a-whole-life.md) | N80, N55 | built 2026-12-11 (PR 82) |
+| N94 | [Goods that travel](n94-goods-that-travel.md) | N13, N26 | built 2026-12-11 (PR 79) |
+| N96 | [Everything is built by someone](n96-everything-is-built-by-someone.md) | N71, N91 | built 2026-12-11 (PR 81) |
+| N97 | [Land, money and class](n97-land-money-and-class.md) | N94 | built 2026-12-12 (PR 86) |
+| N98 | [Inner life](n98-inner-life.md) | N80 | built 2026-12-12 (PR 88) |
+| N99 | [Faith lived](n99-faith-lived.md) | N50, N74, N76 | built 2026-12-14 (PR 95) |
+| N100 | [Crime and justice](n100-crime-and-justice.md) | N47, N48, N88 | built 2026-12-14 (PR 96) |
+| N101 | [Politics and war](n101-politics-and-war.md) | N55, N75, N78 | built 2026-12-15 (PR 98) |
+| N102 | [Land and animals](n102-land-and-animals.md) | N60, N79 | built 2026-12-15 (PR 99) |
+| N103 | [Knowledge and the wider world](n103-knowledge.md) | N53, N73 | built 2026-12-15 (PR 100) |
+| N104 | [Neighbours, streets and daily life](n104-neighbours-and-daily-life.md) | N62, N94, N97 | built 2026-12-16 (PR 103) |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 
