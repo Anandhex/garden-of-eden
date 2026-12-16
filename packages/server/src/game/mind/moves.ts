@@ -135,7 +135,7 @@ export function mindMoves(realm: Realm, store: WorldStore, s: Settlement, rows: 
       : open >= 2 ? ["to get away from a feud and the shame of it", best]
       : i?.cope === "run" ? ["to get away from it all", best]
       : r.job === "labourer" && wageAt(realm, richest.id) >= wageAt(realm, s.id) * MIND.wageGap ? [`for better pay in ${richest.name}`, richest]
-      : outlookOf(r).goal?.kind === "move" ? [`for a better life in ${best.name}`, best]
+      : outlookOf(r).goal?.kind === "move" && best.prosperity + best.food > s.prosperity + s.food ? [`for a better life in ${best.name}`, best]
       : null;
     if (!reason || mrng() > MIND.moveChance) continue;
     const house = rows.filter((x) => x.home === r.home && !x.figure).map((x) => x.id);
