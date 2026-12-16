@@ -308,9 +308,13 @@ describe("N33 step 4: news enters with people", () => {
     noRoads();
     quiet.moves = true;
     const belief = config.society.belief;
+    const mind = config.society.mind;
     config.society.belief = false;
+    // People who move house for a reason of their own (N98 mind) are movers too.
+    config.society.mind = false;
     onTestFinished(() => {
       config.society.belief = belief;
+      config.society.mind = mind;
     });
     let w = world(2);
     advanceWorld(w.realm, w.store, dies, { live: w.live });
@@ -329,6 +333,7 @@ describe("N33 step 4: news enters with people", () => {
     quiet.moves = false;
 
     config.society.belief = belief;
+    config.society.mind = mind;
     // With them it does, and every row there came from a person who had it before: a traveller of another place, or someone in the liege town who had it from one.
     for (const key of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[key]!.cap = trips[key]!;
     (FAIR as { perPlace: number }).perPlace = fairGoers;

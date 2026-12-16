@@ -68,10 +68,16 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const rate = affairs.length / years / Math.max(1, living);
   out.push({ name: "affairs-rare", phase: "N45", ok: rate < 0.02, detail: `${affairs.length} affairs in ${years.toFixed(1)} years among ~${living} people (${(rate * 1000).toFixed(2)} per thousand a year)` });
 
+  // The commonest of some kinds, for a bound's detail: "120 cult, 40 affair".
+  const topOf = (xs: string[]): string => {
+    const m = new Map<string, number>();
+    for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${n} ${k}`).join(", ");
+  };
   // ---- N46 ----
   const secrets = store.records.list("secret");
   const openSecrets = secrets.filter((x) => x.ended === null);
-  out.push({ name: "secrets-bounded", phase: "N46", ok: openSecrets.length <= Math.max(50, living * 0.05), detail: `${openSecrets.length} secrets kept among ~${living} people` });
+  out.push({ name: "secrets-bounded", phase: "N46", ok: openSecrets.length <= Math.max(50, living * 0.05), detail: `${openSecrets.length} secrets kept among ~${living} people (${topOf(openSecrets.map((x) => String((x.data as { what?: string }).what ?? "?")))})` });
   const demands = store.records.list("demand");
   out.push({ name: "blackmail-rare", phase: "N46", ok: demands.length / years <= Math.max(10, living * 0.004), detail: `${demands.length} demands in ${years.toFixed(1)} years` });
   const court = peekCourt(realm);
@@ -90,7 +96,7 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const convicted = strong.filter((c) => c.data.verdict === "guilty");
   out.push({ name: "justice-not-random", phase: "N48", ok: strong.length < 5 || convicted.length / strong.length >= 0.6, detail: `${convicted.length} of ${strong.length} strong cases convicted` });
   const hanged = realm.stats.sentence_hanging ?? 0;
-  out.push({ name: "executions-bounded", phase: "N48", ok: hanged / years / ks <= 6, detail: `${hanged} hangings in ${years.toFixed(1)} years` });
+  out.push({ name: "executions-bounded", phase: "N48", ok: hanged / years / ks <= 6, detail: `${hanged} hangings in ${years.toFixed(1)} years (${hanged / years / ks > 6 ? topOf(store.recentEvents({ limit: 20000, minImportance: 6 }).filter((e) => e.kind === "sentence" && / was hanged for /.test(e.details)).map((e) => e.details.split(" was hanged for ")[1]!)) : ""})` });
   // ---- N50 ----
   const faith = peekFaith(realm);
   const facs = faithFactions(realm);
@@ -137,7 +143,7 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const crowns = Math.max(1, Object.values(realm.kingdoms).filter((k) => !k.fallen).length);
   out.push({ name: "rogues-rare", phase: "N51", ok: roguesLive <= 2 * crowns + 2 && covensLive.length <= crowns && covensLive.every((c) => c.members.length <= 8), detail: `${roguesLive} rogue mages at large and ${covensLive.length} covens (${covensLive.reduce((a, c) => a + c.members.length, 0)} sworn) across ${crowns} crowns; ${(st51?.casts ?? []).length} recent casts chosen` });
   const hunts = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "sorcery").length;
-  out.push({ name: "witch-hunts-rare", phase: "N51", ok: hunts / years <= Math.max(6, living * 0.002), detail: `${hunts} sorcery cases in ${years.toFixed(1)} years` });
+  out.push({ name: "witch-hunts-rare", phase: "N51", ok: hunts / years <= Math.max(6, living * 0.002), detail: `${hunts} sorcery cases in ${years.toFixed(1)} years (${topOf(store.records.list<{ accuser?: string }>("case", (c) => (c.data as { crime?: string }).crime === "sorcery").map((c) => (c.id.split(":").length > 3 ? "hunt" : "a school burned or a rogue")))})` });
   out.push({ name: "assassinations-rare", phase: "N46", ok: struck.length / ks / years <= 0.34, detail: `${struck.length} rulers murdered in ${years.toFixed(1)} years across ${ks} kingdoms` });
 
   // ---- N52 (bounds added by N70) ----
