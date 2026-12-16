@@ -14,6 +14,7 @@ import { seasonDays } from "../weather.js";
 import { GOOD_DEFS, GOODS, GRAIN_EVEN, GRAIN_UNIT, type Good } from "./goods.js";
 import { priceOf, stockOf, takeStock, targetOf, tradeLog, tradeOf, type MerchantBook } from "./model.js";
 import { loadWords, recordShipment, roadDanger } from "./ship.js";
+import { embargoOn } from "../commons/embargoes.js";
 
 /**
  * Merchants who chase the gap (N94 E3) with guarded caravans (R3). Each week, on its own weekday, a place with a merchants' hall (PR 51's
@@ -81,7 +82,10 @@ export function bestTrip(realm: Realm, s: Settlement, purse: number, day: number
       const days = Math.max(1, travelDays(realm, s.id, d.id));
       const there = priceOf(realm, d.id, g);
       const danger = roadDanger(realm, [s.id, d.id]).level;
-      const per = (there * 0.95 - here - MERCHANT.carry * GOOD_DEFS[g].base * days) * (1 - 0.3 * danger);
+      // A crown's ban or toll on the good from this place's crown (N104 V5): banned goods stay home, a toll takes a fifth at the border.
+      const embargo = embargoOn(realm, s.id, d.id, g);
+      if (embargo === "ban") continue;
+      const per = (there * (embargo === "tax" ? 0.75 : 0.95) - here - MERCHANT.carry * GOOD_DEFS[g].base * days) * (1 - 0.3 * danger);
       if (per <= 0) continue;
       const cap = g === "grain" ? Math.max(0, (GRAIN_EVEN() - d.food) * Math.max(5, d.population) * GRAIN_UNIT()) : targetOf(d, g) * MERCHANT.load;
       const units = Math.floor(Math.min(have, cap, (purse * MERCHANT.stake) / Math.max(0.01, here)));

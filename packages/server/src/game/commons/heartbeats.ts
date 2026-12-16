@@ -11,3 +11,4 @@ registerHeartbeat({ key: "commons-neighbours", label: "Neighbours greeted or jee
 registerHeartbeat({ key: "commons-boundaries", label: "Boundary and water quarrels, judged or fought (N104 V2)", phase: "N104", events: ["boundary-quarrel", "boundary-fight"], perYear: [0, 300], perPeople: true, quietDays: 2920, on });
 registerHeartbeat({ key: "commons-games", label: "Town against town at football and the rope (N104 V3)", phase: "N104", events: ["town-game"], perYear: [0, 300], perPeople: true, quietDays: 730, on });
 registerHeartbeat({ key: "commons-gates", label: "Gates opened or shut to refugees (N104 V4)", phase: "N104", events: ["refugees-welcomed", "refugees-turned-away"], perYear: [0, 200], perPeople: true, quietDays: 7300, on });
+registerHeartbeat({ key: "commons-embargoes", label: "Ban notices at the border, goods smuggled across (N104 V5)", phase: "N104", events: ["embargo", "embargo-smuggled"], perYear: [0, 200], perPeople: true, quietDays: 14600, on });
