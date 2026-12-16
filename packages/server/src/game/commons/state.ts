@@ -53,6 +53,7 @@ export const COM = {
   smuggle: knob("commons.smuggle", 0.3, [0, 1], "V5 embargoes: Weekly chance smugglers run some of the piled goods across (more with a thieves' den)."),
   // ---- D4 visits ----
   visit: knob("commons.visit", 0.6, [0, 1], "D4 visits: Chance kin from elsewhere come to a wedding, a birth or a sickbed."),
+  visitShare: knob("commons.visit_share", 0.5, [0, 1], "D4 visits: The share of the kin trip cap that guests may fill (ordinary kin trips first)."),
   // ---- D6 street life ----
   brawl: knob("commons.brawl", 0.03, [0, 1], "D6 streets: Weekly chance of a brawl outside the tavern (more when neighbours are bitter)."),
   lost: knob("commons.lost", 0.03, [0, 1], "D6 streets: Weekly chance a child is lost in a busy town's streets (found by evening)."),

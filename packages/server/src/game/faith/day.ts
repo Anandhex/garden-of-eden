@@ -113,14 +113,19 @@ export function faithSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births
     const heretics = now.filter((r) => r.job !== "child" && beliefOf(r) && beliefOf(r)!.faith !== state);
     const zealots = now.filter((r) => beliefOf(r)?.faith === state && (beliefOf(r)?.devotion ?? 0) >= 0.7);
     // One standing before the law already (a case waiting for the judge's assize, N100 G3) is not denounced again each day.
-    const accused = new Set(store.records.openAt<{ crime?: string; accused?: string }>("case", site, (c) => c.data.crime === "heresy").map((c) => c.data.accused));
+    const open = store.records.openAt<{ crime?: string; accused?: string }>("case", site, (c) => c.data.crime === "heresy");
+    const accused = new Set(open.map((c) => c.data.accused));
+    // A hunt takes one at a time: while a denunciation made this week waits on the judge, the zealots wait to see it end.
+    let waiting = open.some((c) => c.since > day - 7);
     for (const h of heretics) {
       if (accused.has(h.id)) continue;
-      // They keep it secret now.
+      // The lukewarm go along with the crown's church outwardly and keep nothing worth hiding; the devout keep it secret now.
+      if ((beliefOf(h)?.devotion ?? 0) < 0.5) continue;
       const sec = addSecret(store, { site, day, key: `${h.id}:${beliefOf(h)!.faith}`, data: { what: "cult", about: h.id, text: `${h.name} keeps the forbidden faith of ${realm.factions[beliefOf(h)!.faith]?.name ?? "a cult"}`, weight: 6 } });
       knowSecret(ctx, h.id, sec.id, day, "did");
       const z = zealots[Math.floor(unitFor(realm.seed, "zealot", h.id, day) * zealots.length)];
-      if (!z || unitFor(realm.seed, "denounce", h.id, day) >= DENOUNCE_DAILY()) continue;
+      if (waiting || !z || unitFor(realm.seed, "denounce", h.id, day) >= DENOUNCE_DAILY()) continue;
+      waiting = true;
       const id = `case:heresy:${h.id}:${day}`;
       store.records.put({ id, kind: "case", site, a: z.id, b: h.id, since: day, status: "open", ended: null, data: { crime: "heresy", accused: h.id, accuser: z.id, witnesses: [z.id] } });
       recordLifeEvent(realm, store, { kind: "persecution", actor: z.id, target: h.id, site, day, key: id, details: `${z.name} denounced ${h.name} for heresy`, importance: 4, why: "the crown hunts heresy" });

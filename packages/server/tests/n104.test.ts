@@ -86,7 +86,13 @@ describe("N104 B4 quarters that change", () => {
     const map = siteMap(w.s, "village", w.realm);
     const rows = w.rowsAt(w.site);
     const lots = [...new Set(rows.map((r) => r.home).filter((h): h is number => h !== null))];
-    const districts = [...new Set(lots.map((l) => map.buildings[l]?.district).filter((d): d is string => !!d))].sort();
+    // Streets with two homes or more, fewest homes first: the rich street must be a small share of the place, or its coin is the place's average.
+    const homesIn = new Map<string, number>();
+    for (const l of lots) {
+      const d = map.buildings[l]?.district;
+      if (d) homesIn.set(d, (homesIn.get(d) ?? 0) + 1);
+    }
+    const districts = [...homesIn.entries()].filter(([, n]) => n >= 2).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([d]) => d);
     expect(districts.length).toBeGreaterThanOrEqual(2);
     const richD = districts[0]!;
     const poorD = districts[1]!;
