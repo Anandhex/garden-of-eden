@@ -410,7 +410,12 @@ describe("N103 R5 rivers and boats", () => {
 describe("N103 the realm's day", () => {
   it("runs each place on its weekday without error", () => {
     const w = world(1);
-    for (let d = 7; d <= 21; d++) learningDay(w.realm, w.store, d);
+    // Each place's people have lived up to yesterday (a place's week reads only rows that are current).
+    const sites = Object.keys(w.realm.settlements).filter((id) => w.store.people.count(id) > 0);
+    for (let d = 7; d <= 21; d++) {
+      for (const id of sites) w.store.people.setSeq(id, { stepped: d - 1 });
+      learningDay(w.realm, w.store, d);
+    }
     expect(Object.keys(learningPart(w.realm).places).length).toBeGreaterThan(0);
   });
 });

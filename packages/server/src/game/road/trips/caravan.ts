@@ -7,7 +7,7 @@ import { unknownRoadIds } from "../../explore/roads.js";
 import { shunnedRoads } from "../../justice/roads.js";
 import { hire } from "../../roles/hire.js";
 import { travelDays } from "../../realm/generate.js";
-import { activeOf, athome, departureOn, go, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
+import { activeOf, athome, departureOn, go, sameWay, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
 
 const GOODS: Array<[string, [number, number]]> = [["turnips", [20, 50]], ["bread loaf", [15, 40]], ["eggs", [20, 60]], ["wool", [8, 24]], ["ale", [8, 20]], ["horseshoe", [6, 18]], ["iron ore", [6, 16]]];
 
@@ -24,8 +24,10 @@ export function caravanTrips(ctx: TripCtx): void {
     const merchants = folk.filter((r) => r.job === "merchant" || r.job === "stallholder");
     if (merchants.length === 0) continue;
     const to = nearby(data, s, rng, (id) => realm.settlements[id]!.kind !== "hamlet" && !realm.settlements[id]!.abandoned, REACH_DAYS.caravan);
-    const out = to ? shortest(data, s.id, to, shunnedRoads(realm, unknownRoadIds(realm, data, s.id, day))) : null;
-    if (!to || !out) continue;
+    // A deadly road on the way (N100 R7) keeps the caravan home rather than sending it the long way round.
+    const known = unknownRoadIds(realm, data, s.id, day);
+    const out = to ? shortest(data, s.id, to, known) : null;
+    if (!to || !out || !sameWay(out, shortest(data, s.id, to, shunnedRoads(realm, known)))) continue;
     const merchant = take(rng, merchants, 1)[0]!;
     // N73: the merchant hires the hands for the trip (their guild pays, if they are sworn to one): porters and labourers to carry, and
     // guards (off their beat) or sellswords to keep the road. Hands who worked for them before are asked first.
