@@ -206,6 +206,8 @@ export function arriveHouseholds(ctx: LifeCtx, j: Journey, day: number, ensureCu
   if (to.founded?.from === from.id) tally(realm, "settlers_arrived", rows.length);
   // Burned-out households (N62) went because of a fire, not for a better place: the migration bound doesn't judge them.
   else if (j.purpose.startsWith("burned out")) tally(realm, "fire_migrants_arrived", rows.length);
+  // Nor those who left for a reason of their own (N98): fleeing debts or a feud, getting away from it all, or eloping go where they can, not where it is better.
+  else if (/^eloping |to escape their debts|away from a feud|away from it all/.test(j.purpose)) tally(realm, "reason_migrants_arrived", rows.length);
   // A place given up or overrun is worse than anywhere still standing, whatever its last harvest and trade were (its numbers are stale).
   else tally(realm, from.abandoned || from.fallen || to.prosperity + to.food >= from.prosperity + from.food ? "migrants_up" : "migrants_down", rows.length);
   if (rows.length >= 3) sendArrival(realm, to.id, { day, kind: "refugees", count: Math.min(4, Math.ceil(rows.length / 3)), by: from.name });
