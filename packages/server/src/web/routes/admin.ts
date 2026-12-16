@@ -22,6 +22,7 @@ import { livenessDays } from "../../game/stories/liveness.js";
 import { dramaLog } from "../../game/stories/drama.js";
 import { encodeMbWorld, exportWorld } from "../../store/exchange.js";
 import { causeTree, chronicleCard, followedCard } from "../../admin/chronicle.js";
+import { seedsView } from "../../admin/seeds.js";
 
 /**
  * The admin view's routes (N17). `GET /api/admin/*` only: nothing there writes, and any
@@ -144,6 +145,9 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       return send(res, 200, overview(ctx));
     case "clock":
       return send(res, 200, clockOf(ctx));
+    // N104 A7: the yearly numbers of the last sim:years for each seed.
+    case "seeds":
+      return send(res, 200, seedsView());
     case "health":
       return send(res, 200, health(ctx));
     case "events":

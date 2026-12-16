@@ -105,6 +105,28 @@ export interface AdminOverview {
   history?: AdminRealmYear[];
 }
 
+/** N104 A7: the yearly numbers of the last `npm run sim:years` for each seed (read from saves/balance-report.json; no run in the server). */
+export interface AdminSeeds {
+  /** Where the report was read from, or null when there is none yet. */
+  file: string | null;
+  years: number;
+  live: string;
+  seeds: Array<{ seed: number; hash: string; failed: string[]; yearly: AdminSeedYear[] }>;
+}
+export interface AdminSeedYear {
+  day: number;
+  population: number;
+  food: number;
+  prosperity: number;
+  wars: number;
+  factions: number;
+  abandoned: number;
+  fallen: number;
+  coin: number;
+  journeys: number;
+  starving: number;
+}
+
 /** One year of the realm map (N104 A6). */
 export interface AdminRealmYear {
   day: number;

@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BOUNDS } from "../src/balance/bounds.js";
+import { config } from "../src/config.js";
 import { runYears } from "../src/balance/run.js";
 import { livenessAverages, livenessDays } from "../src/game/stories/liveness.js";
 
@@ -49,7 +50,11 @@ for (const seed of seeds) {
     console.log(`  ${b.ok ? "ok  " : "FAIL"} ${b.id.padEnd(24)} ${b.phase.padEnd(7)} ${b.detail}`);
     if (!b.ok) failed++;
   }
-  report.push({ seed, days: r.days, ms: Math.round(r.ms), hash: r.hash, last, liveness: alive, bounds });
+  // N104 A7: the numbers at each year's end, for the admin's seeds-side-by-side charts.
+  const yearly = r.series
+    .filter((x, i) => i === 0 || Math.floor((x.day - 1) / config.daysPerYear) !== Math.floor((r.series[i - 1]!.day - 1) / config.daysPerYear) || i === r.series.length - 1)
+    .map((x) => ({ day: x.day, population: x.population, food: Math.round(x.food.mean), prosperity: Math.round(x.prosperity.mean), wars: x.wars, factions: x.factions, abandoned: x.abandoned, fallen: x.fallen, coin: x.coin.total, journeys: x.journeys, starving: x.starving.length }));
+  report.push({ seed, days: r.days, ms: Math.round(r.ms), hash: r.hash, last, liveness: alive, bounds, yearly });
 }
 const out = join(dirname(fileURLToPath(import.meta.url)), "../../../saves/balance-report.json");
 mkdirSync(dirname(out), { recursive: true });

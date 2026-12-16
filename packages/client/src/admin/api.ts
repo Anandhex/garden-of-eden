@@ -8,6 +8,7 @@ import type {
   AdminEventsPage,
   AdminGossip,
   AdminHealth,
+  AdminSeeds,
   AdminKnowers,
   AdminOverview,
   AdminNewsChain,
@@ -50,6 +51,8 @@ export const api = {
   clock: () => get<AdminClock>("clock"),
   overview: () => get<AdminOverview>("overview"),
   health: () => get<AdminHealth>("health"),
+  /** N104 A7: seeds side by side. */
+  seeds: () => get<AdminSeeds>("seeds"),
   events: (q: AdminEventQuery = {}) => get<AdminEventsPage>(`events${params({ ...q })}`),
   event: (ref: string) => get<AdminEvent>(`event${params({ ref })}`),
   search: (q: string, o: { kind?: string; site?: string } = {}) => get<AdminSearchResult>(`search${params({ q, ...o })}`),
