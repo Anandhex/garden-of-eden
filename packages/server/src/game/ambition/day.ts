@@ -248,9 +248,15 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
 
       // ---- 5. Seats falling free ----
       const members = memberCounts();
+      // Who holds what, read once and again only after a contest fills a seat (each seat asked for the realm's seat holders, and each
+      // candidate's seats, every day: a fifth of the ambitions' day).
+      let holders = careers.seatHolders(site);
+      let heldBy = new Map<string, string[]>();
+      const heldOf = (who: string) => heldBy.get(who) ?? heldBy.set(who, seatsHeld(who)).get(who)!;
+      const grownRows = ids.map((id) => rows.get(id)!).filter((r) => grown(r));
       for (const seat of seatsOf(realm, site, place.guilds, members)) {
         const job = JOBS.seat(seat.id);
-        if (careers.seatHolders(site).has(job)) continue;
+        if (holders.has(job)) continue;
         const hist = careers.lastHeld(job);
         // A seat falling vacant today is an opening: those who want it want it more.
         if (hist.left === day) for (const id of ids) {
@@ -258,9 +264,11 @@ export function ambitionDay(ctx: LifeCtx, step: Pick<SiteStep, "site"> & Partial
           if (a && seatWanted(seat, a)) careers.setAmbition({ ...a, strength: a.strength + LIVING.opening });
         }
         if (hist.left !== null && day - hist.left < CAREER.vacancyDays) continue;
-        const cands = ids.map((id) => rows.get(id)!).filter((r) => grown(r) && mayStand(seat, r, careers.ambitionOf(r.id), seatsHeld(r.id), day, s.kind, true, recordFor));
+        const cands = grownRows.map((r) => rows.get(r.id)!).filter((r) => grown(r) && mayStand(seat, r, careers.ambitionOf(r.id), heldOf(r.id), day, s.kind, true, recordFor));
         if (cands.length === 0) continue;
         contest(seat, cands);
+        holders = careers.seatHolders(site);
+        heldBy = new Map();
       }
 
       // ---- 6. Masters take apprentices ----

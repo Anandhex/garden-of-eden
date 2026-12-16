@@ -269,8 +269,11 @@ export function advanceWorld(realm: Realm, store: LifeCtx["store"], toDay: numbe
   for (let d = realm.day + 1; d <= toDay; d++) {
     // The world as it stands at the start of the day, for replay (N23): every few days when SNAPSHOT_EVERY is set.
     if (snapshotDue(d)) takeSnapshot(realm, store as WorldStore, d);
-    realmDay(realm, d, undefined, { live, store });
-    out.push(lifeDay(ctx, d, { ...opts, live }));
+    // One transaction a day: the day's many small writes (events, memories, grievances, knowledge) commit once, not one by one.
+    store.people.transaction(() => {
+      realmDay(realm, d, undefined, { live, store });
+      out.push(lifeDay(ctx, d, { ...opts, live }));
+    });
   }
   if (opts.settleLazy) for (const id of [...live].sort()) if (realm.settlements[id]) settle(ctx, id, toDay);
   return out;
