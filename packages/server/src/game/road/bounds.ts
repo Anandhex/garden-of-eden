@@ -42,9 +42,16 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
     for (const r of j.roads) perRoad.set(r.id, (perRoad.get(r.id) ?? new Set()).add(key));
   }
   const busiest = Math.max(0, ...[...perRoad.values()].map((x) => x.size));
+  // What fills the busiest road, by kind (named when it is past the line, to see who clogs it).
+  const whatOn = (n: number): string => {
+    const road = [...perRoad.entries()].find(([, x]) => x.size === n)?.[0];
+    const kinds = new Map<string, number>();
+    for (const j of active) if (j.roads.some((r) => r.id === road)) kinds.set(j.kind, (kinds.get(j.kind) ?? 0) + 1);
+    return `${road}: ${[...kinds.entries()].sort((a, b) => b[1] - a[1]).map(([k, c]) => `${c} ${k}`).join(", ")}`;
+  };
   const out: Bound[] = [
     { name: "roads-not-empty", ok: all.length < MAX_JOURNEYS && (day < 8 || active.length >= 3), detail: `${active.length} on the road now, ${all.length} kept` },
-    { name: "roads-not-clogged", ok: busiest <= 40, detail: `busiest road has ${busiest} journeys on it` },
+    { name: "roads-not-clogged", ok: busiest <= 40, detail: `busiest road has ${busiest} journeys on it${busiest > 40 ? ` (${whatOn(busiest)})` : ""}` },
   ];
   // Great news (a ruler's death, a war) reaches the kingdom, by couriers; weighty news reaches the neighbours, by travellers.
   const hears = (site: string, id: string) => !!realm.heard[site]?.[id];
