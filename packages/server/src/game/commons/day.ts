@@ -20,6 +20,7 @@ import { pileWeek } from "./embargoes.js";
 import { occasionsWeek } from "./visits.js";
 import { streetsWeek } from "./streets.js";
 import { servantsWeek } from "./servants.js";
+import { immunityWeek } from "./immunity.js";
 import "./heartbeats.js";
 
 /**
@@ -55,5 +56,6 @@ export function commonsWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   occasionsWeek(c);
   streetsWeek(c);
   servantsWeek(c);
+  immunityWeek(c);
   c.pl.week = day;
 }

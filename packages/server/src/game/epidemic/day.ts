@@ -1,4 +1,5 @@
 import type { Journey } from "@garden-of-eden/shared";
+import { immuneShare } from "../commons/immunity.js";
 import { knob } from "../../catalog/tuning.js";
 import { config } from "../../config.js";
 import { unitFor } from "../dice.js";
@@ -83,8 +84,9 @@ export function seedOutbreak(realm: Realm, site: string, disease: string, day: n
   // Those who had it here lately are spared a second round for a while: a place that just came through it isn't struck again at once.
   if (st.outbreaks.some((o) => o.site === site && o.disease === disease && o.ended !== undefined && day - o.ended < 48)) return null;
   const n = s.population;
+  // Those who came through it before are safe from it (N104 M3): the place's survivors' share, waning.
   // An id may be given (an army's camp fever names its own), so the realm's running count, and every outbreak's dice after it, stay as they were.
-  const o: Outbreak = { id: how.id ?? `ob${st.next++}`, disease, site, since: day, origin: how.origin ?? site, ...(how.from ? { from: how.from } : {}), via: how.via, share: 0, dead: 0, S: n - exposed, E: exposed, I: 0, R: 0, peak: 0 };
+  const o: Outbreak = { id: how.id ?? `ob${st.next++}`, disease, site, since: day, origin: how.origin ?? site, ...(how.from ? { from: how.from } : {}), via: how.via, share: 0, dead: 0, S: r3((n - exposed) * (1 - immuneShare(realm, site, disease))), E: exposed, I: 0, R: 0, peak: 0 };
   st.outbreaks.push(o);
   tally(realm, how.from ? "outbreaks_spread" : "outbreaks_started");
   return o;
