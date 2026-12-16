@@ -101,6 +101,18 @@ export interface AdminOverview {
   classesPending: number;
   /** `describeRealm`: the lines `npm run sim:realm` prints. */
   summary: string[];
+  /** N104 A6: the realm map year by year (each place's crown and people, lost or overrun; wars; places sick), for the map's time slider. */
+  history?: AdminRealmYear[];
+}
+
+/** One year of the realm map (N104 A6). */
+export interface AdminRealmYear {
+  day: number;
+  year: number;
+  places: Array<{ id: string; k: string | null; pop: number; lost?: 1; fallen?: 1 }>;
+  wars: Array<[string, string]>;
+  plagues: string[];
+  roads: number;
 }
 
 export interface AdminTiming {

@@ -68,7 +68,7 @@ export const COM = {
   lean: knob("commons.lean", 0.03, [0, 1], "M4 diet: Prosperity a place loses a week when its poor live on thin pottage (weak at work)."),
   // ---- caps ----
   maxServants: knob("commons.max_kept", 3000, [0, 20000], "caps: servants kept in the realm's books.", { int: true }),
-  history: knob("commons.history", 80, [0, 400], "A6: years of the realm map kept for the admin's time slider.", { int: true }),
+  history: knob("commons.history", 40, [0, 400], "A6: years of the realm map kept for the admin's time slider.", { int: true }),
 };
 
 export type QuarterKind = "rich" | "poor" | "foreign" | "trade";
