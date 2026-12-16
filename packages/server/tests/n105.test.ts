@@ -74,7 +74,8 @@ describe("N105 homes", () => {
   it("are built of their land: hill homes of stone under slate when the household can afford it, wattle when it can't", () => {
     const w = world(1);
     const hills = { ...w.s, terrain: "hills" as const };
-    const rich = buildHome(w.realm, hills, 0.8, 0.5);
+    // Well off but not rich enough for brick, which an imperial or river family would build in.
+    const rich = buildHome(w.realm, hills, 0.6, 0.5);
     expect(rich.mat[0]).toBe("timber");
     expect(rich.mat[1]).toBe("stone");
     expect(rich.mat[2]).toBe("slate");
@@ -136,6 +137,8 @@ describe("N105 fuel, light and the forge", () => {
     setTuning({ key: "supply.cut", value: null }, 0, "test");
     const autumn = dayIn("autumn", winter + 1);
     pl.wood = 0;
+    // Nothing burned this week, so what the cutters bring in stays on the pile.
+    knob("hearth", 0);
     fuelWeek(ctx(w, autumn), new Set());
     expect(pl.wood).toBeGreaterThan(0);
   });
@@ -183,7 +186,11 @@ describe("N105 fodder", () => {
 describe("N105 the day and the view", () => {
   it("runs each place on its weekday, and the locale shows woodpiles, hay and worn homes", () => {
     const w = world(1);
-    for (let d = 7; d < 21; d++) needsDay(w.realm, w.store, d);
+    for (let d = 7; d < 21; d++) {
+      // A place is worked out only once it has been stepped to yesterday (liveness/common.ts homeRows).
+      for (const id of Object.keys(w.realm.settlements)) w.store.people.setSeq(id, { stepped: d - 1 });
+      needsDay(w.realm, w.store, d);
+    }
     const pl = needsPart(w.realm).places[w.site];
     expect(pl).toBeDefined();
     expect(Object.keys(pl!.homes).length).toBeGreaterThan(0);
