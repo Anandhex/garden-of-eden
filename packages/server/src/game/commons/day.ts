@@ -18,6 +18,7 @@ import { gamesWeek } from "./games.js";
 import { gateWeek } from "./refugees.js";
 import { pileWeek } from "./embargoes.js";
 import { occasionsWeek } from "./visits.js";
+import { streetsWeek } from "./streets.js";
 import "./heartbeats.js";
 
 /**
@@ -51,5 +52,6 @@ export function commonsWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   gateWeek(c);
   pileWeek(c);
   occasionsWeek(c);
+  streetsWeek(c);
   c.pl.week = day;
 }

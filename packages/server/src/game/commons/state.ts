@@ -54,7 +54,7 @@ export const COM = {
   // ---- D4 visits ----
   visit: knob("commons.visit", 0.6, [0, 1], "D4 visits: Chance kin from elsewhere come to a wedding, a birth or a sickbed."),
   // ---- D6 street life ----
-  brawl: knob("commons.brawl", 0.05, [0, 1], "D6 streets: Weekly chance of a brawl outside the tavern (more when neighbours are bitter)."),
+  brawl: knob("commons.brawl", 0.03, [0, 1], "D6 streets: Weekly chance of a brawl outside the tavern (more when neighbours are bitter)."),
   lost: knob("commons.lost", 0.03, [0, 1], "D6 streets: Weekly chance a child is lost in a busy town's streets (found by evening)."),
   // ---- D7 servants ----
   hire: knob("commons.hire", 0.08, [0, 1], "D7 servants: Weekly chance a rich household short of servants takes one from a poor family."),
