@@ -52,7 +52,7 @@ export const COM = {
   pile: knob("commons.pile", 2, [0, 50], "V5 embargoes: Units of goods that pile up a week at a border place under a ban."),
   smuggle: knob("commons.smuggle", 0.3, [0, 1], "V5 embargoes: Weekly chance smugglers run some of the piled goods across (more with a thieves' den)."),
   // ---- D4 visits ----
-  visit: knob("commons.visit", 0.15, [0, 1], "D4 visits: Weekly chance a household with kin elsewhere sends someone to a wedding, a birth or a sickbed."),
+  visit: knob("commons.visit", 0.6, [0, 1], "D4 visits: Chance kin from elsewhere come to a wedding, a birth or a sickbed."),
   // ---- D6 street life ----
   brawl: knob("commons.brawl", 0.05, [0, 1], "D6 streets: Weekly chance of a brawl outside the tavern (more when neighbours are bitter)."),
   lost: knob("commons.lost", 0.03, [0, 1], "D6 streets: Weekly chance a child is lost in a busy town's streets (found by evening)."),
@@ -107,8 +107,9 @@ export interface PlaceCommons {
   /** V5: goods piling at the border under a ban (the good, units, the crown that banned them, since), smuggled across (day). */
   pile?: { good: string; units: number; by: string; since: number };
   smuggled?: number;
-  /** D4: guests sent out to kin this week (why), the last few. */
-  visits: Array<{ who: string; name: string; to: string; why: "wedding" | "birth" | "sickbed" | "visit"; day: number }>;
+  /** D4: what would bring kin this week (a wedding, a birth, a sickbed: whose), and the guests who set out for here (from where, why). */
+  occasions?: Array<{ who: string; name: string; why: "wedding" | "birth" | "sickbed"; day: number; sent?: boolean }>;
+  visits: Array<{ who: string; name: string; from: string; why: "wedding" | "birth" | "sickbed"; day: number }>;
   /** D6: the streets this week: performers, hawkers, a procession, a brawl (day), a lost child (day, found). */
   street?: { performers: number; hawkers: number; procession: boolean };
   brawl?: { day: number; a: string; b: string };
