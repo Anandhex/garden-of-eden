@@ -316,7 +316,16 @@ describe("N33 step 4: news enters with people", () => {
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     let k = killAt(w, w.start, dies, notable(w));
     advanceWorld(w.realm, w.store, dies + 14, { live: w.live });
-    expect(holdersAt(w, k.ref, w.liege)).toEqual([]);
+    // If it got there anyway, say who carried it: the holder and their teller as rows (home, away), and any journey either was on.
+    const leaked = holdersAt(w, k.ref, w.liege).map((h) => {
+      const row = (id: string) => {
+        const r = w.store.people.get(id);
+        return r ? { id, site: r.site, away: r.away, job: r.job, origin: r.origin } : id;
+      };
+      const on = journeysOf(w.realm).filter((j) => j.party.some((t) => t.person === h.who || t.person === h.source)).map((j) => ({ kind: j.kind, path: j.path, purpose: j.purpose }));
+      return { holder: row(h.who), teller: row(h.source ?? ""), day: h.learned_day, on };
+    });
+    expect(leaked, JSON.stringify(leaked)).toEqual([]);
     quiet.moves = false;
 
     config.society.belief = belief;
