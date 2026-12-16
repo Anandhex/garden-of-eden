@@ -209,7 +209,12 @@ export function arriveHouseholds(ctx: LifeCtx, j: Journey, day: number, ensureCu
   // Nor those who left for a reason of their own (N98): fleeing debts or a feud, getting away from it all, or eloping go where they can, not where it is better.
   else if (/^eloping |to escape their debts|away from a feud|away from it all/.test(j.purpose)) tally(realm, "reason_migrants_arrived", rows.length);
   // A place given up or overrun is worse than anywhere still standing, whatever its last harvest and trade were (its numbers are stale).
-  else tally(realm, from.abandoned || from.fallen || to.prosperity + to.food >= from.prosperity + from.food ? "migrants_up" : "migrants_down", rows.length);
+  else {
+    const up = from.abandoned || from.fallen || to.prosperity + to.food >= from.prosperity + from.food;
+    tally(realm, up ? "migrants_up" : "migrants_down", rows.length);
+    // Why those who went to a worse place went (the bound names it): the journey's kind and the first words of its purpose, names left out.
+    if (!up) tally(realm, `migrants_down:${j.kind}:${j.purpose.split(" ").filter((w) => !/^[A-Z]/.test(w)).slice(0, 4).join(" ").replace(/[^a-z ]/gi, "")}`, rows.length);
+  }
   if (rows.length >= 3) sendArrival(realm, to.id, { day, kind: "refugees", count: Math.min(4, Math.ceil(rows.length / 3)), by: from.name });
   // Taken in through an open gate (N104 V4).
   if (j.kind === "refugees") refugeesIn(realm, to.id, from.id, rows.length, day);
