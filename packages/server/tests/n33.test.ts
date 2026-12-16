@@ -327,7 +327,9 @@ describe("N33 step 4: news enters with people", () => {
         return r ? { id, site: r.site, away: r.away, job: r.job, origin: r.origin } : id;
       };
       const on = journeysOf(w.realm).filter((j) => j.party.some((t) => t.person === h.who || t.person === h.source)).map((j) => ({ kind: j.kind, path: j.path, purpose: j.purpose }));
-      return { holder: row(h.who), teller: row(h.source ?? ""), day: h.learned_day, on };
+      // What each did lately (who went where): the newest few of their life events.
+      const lately = (id: string) => w.store.eventsAbout(id, 8).filter((e) => e.day >= dies - 2).map((e) => `${e.day} ${e.kind} @${e.site}: ${e.details}`);
+      return { holder: row(h.who), teller: row(h.source ?? ""), day: h.learned_day, on, holderDid: lately(h.who), tellerDid: lately(h.source ?? "") };
     });
     expect(leaked, JSON.stringify(leaked)).toEqual([]);
     quiet.moves = false;
