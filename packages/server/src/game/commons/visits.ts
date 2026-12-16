@@ -52,7 +52,8 @@ export function occasionTrips(ctx: TripCtx): void {
     if (!s || s.abandoned || !pl.occasions) continue;
     for (const o of pl.occasions) {
       if (o.sent || day <= o.day || day - o.day > 7) continue;
-      if (activeOf(realm, "kin") >= TRIPS.kin.cap) return;
+      // Guests take at most half the kin trips the roads carry, so the roads by a town full of weddings don't clog (N26 bound).
+      if (activeOf(realm, "kin") >= TRIPS.kin.cap * COM.visitShare()) return;
       o.sent = true;
       if (coUnit(realm, "visit", o.who, o.why, o.day) >= COM.visit()) continue;
       const row = store.people.get(o.who);
@@ -74,6 +75,8 @@ export function occasionTrips(ctx: TripCtx): void {
       pl.visits.push({ who: guest.id, name: guest.name, from: realm.settlements[guest.site]?.name ?? "away", why: o.why, day });
       if (pl.visits.length > 5) pl.visits.splice(0, pl.visits.length - 5);
       count(realm, "visits");
+      // One household's guest a week from each place: the other occasions this week make do with the kin at home.
+      for (const x of pl.occasions) x.sent = true;
       note(realm, day, id, `${guest.name} is coming from ${realm.settlements[guest.site]?.name ?? "away"} ${WHY[o.why](o.name)}`);
       recordLifeEvent(realm, store, { kind: "visit-kin", actor: guest.id, target: o.who, site: guest.site, day, key: `visit:${o.who}:${o.why}:${o.day}`, details: `${guest.name} set out for ${s.name} ${WHY[o.why](o.name)}`, importance: 1 });
     }
