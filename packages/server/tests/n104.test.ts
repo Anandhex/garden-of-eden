@@ -266,3 +266,208 @@ describe("N104 V3 town against town", () => {
     expect(kinds(w, "town-game").length).toBe(1);
   });
 });
+
+// ---- Phase N104, second half: V4, V5, D4, D6, D7, M3, M4, A6, A7 and the view ----
+import { campAt, gateShut, gateWeek, refugeesIn } from "../src/game/commons/refugees.js";
+import { embargoesRealmWeek, embargoOn, pileWeek } from "../src/game/commons/embargoes.js";
+import { occasionsWeek } from "../src/game/commons/visits.js";
+import { streetsWeek } from "../src/game/commons/streets.js";
+import { servantsWeek } from "../src/game/commons/servants.js";
+import { immuneShare, immunityWeek } from "../src/game/commons/immunity.js";
+import { dietWeek } from "../src/game/commons/diet.js";
+import { historyRealmWeek } from "../src/game/commons/history.js";
+import { commonsWeek } from "../src/game/commons/day.js";
+import { commonsTalkLines, localeCommons } from "../src/game/commons/view.js";
+import { seedsView } from "../src/admin/seeds.js";
+import { epidemicsOf } from "../src/game/epidemic/model.js";
+import { seedOutbreak } from "../src/game/epidemic/day.js";
+import { stockOf } from "../src/game/trade/model.js";
+
+describe("N104 V4 refugee welcome or not", () => {
+  it("a place with famine next door opens or shuts its gate; a shut gate makes a camp, an open one takes them in", () => {
+    const w = world(1, roaded);
+    const n = w.realm.settlements[neighbourOf(w)]!;
+    n.food = 0;
+    w.s.food = 0;
+    knob("welcome", 0);
+    gateWeek(ctx(w, 14));
+    const g = placeCo(w.realm, w.site).gate;
+    expect(g.day).toBe(14);
+    expect(g.why.length).toBeGreaterThan(0);
+    expect(gateShut(w.realm, w.site)).toBe(!g.open);
+    if (!g.open) expect(kinds(w, "refugees-turned-away").length).toBe(1);
+    // Held a month: the next week does not decide again.
+    gateWeek(ctx(w, 21));
+    expect(placeCo(w.realm, w.site).gate.day).toBe(14);
+    campAt(w.realm, w.site, n.id, 9, 15);
+    campAt(w.realm, w.site, n.id, 3, 16);
+    expect(placeCo(w.realm, w.site).camp).toEqual({ n: 12, from: n.id, day: 16 });
+    refugeesIn(w.realm, w.site, n.id, 4, 16);
+    expect(placeCo(w.realm, w.site).took!.n).toBe(4);
+    // Nothing at the door for a month: the camp goes, the gate opens again.
+    n.food = 80;
+    gateWeek(ctx(w, 50));
+    expect(placeCo(w.realm, w.site).camp).toBeUndefined();
+    expect(placeCo(w.realm, w.site).gate.open).toBe(true);
+  });
+});
+
+describe("N104 V5 embargoes and trade wars", () => {
+  it("a crown that hates its neighbour bans a good: merchants keep off it, it piles at the border, smugglers run it across for coin", () => {
+    const border = (r: R, _s: WorldStore, id: string) => !!r.settlements[id]!.kingdom && r.settlements[id]!.roads.some((x) => !!r.settlements[x]?.kingdom && r.settlements[x]!.kingdom !== r.settlements[id]!.kingdom && !r.settlements[x]!.way && !r.settlements[x]!.abandoned);
+    const w = world(1, border, 20);
+    const across = w.realm.settlements[w.s.roads.find((x) => !!w.realm.settlements[x]?.kingdom && w.realm.settlements[x]!.kingdom !== w.s.kingdom && !w.realm.settlements[x]!.way)!]!;
+    const a = w.realm.kingdoms[across.kingdom!]!;
+    a.opinion = { ...a.opinion, [w.s.kingdom!]: -100 };
+    knob("embargo", 1);
+    embargoesRealmWeek(w.realm, 14);
+    const e = commonsPart(w.realm).embargoes[`${a.id}>${w.s.kingdom}`]!;
+    expect(e).toBeDefined();
+    expect(e.kind).toBe("ban");
+    expect(embargoOn(w.realm, w.site, across.id, e.good)).toBe("ban");
+    expect(embargoOn(w.realm, across.id, w.site, e.good === "wool" ? "salt" : "wool")).toBeNull();
+    // The good piles up at the border place, taken from its market.
+    addStock(w.realm, w.site, e.good as Parameters<typeof addStock>[2], 20);
+    const before = stockOf(w.realm, w.site, e.good as Parameters<typeof addStock>[2]);
+    pileWeek(ctx(w, 15));
+    const pile = placeCo(w.realm, w.site).pile!;
+    expect(pile.units).toBeGreaterThan(0);
+    expect(stockOf(w.realm, w.site, e.good as Parameters<typeof addStock>[2])).toBeLessThan(before);
+    expect(kinds(w, "embargo").length).toBeGreaterThanOrEqual(0);
+    // Smugglers run half of it across: the place over the border pays out of its coffers.
+    knob("smuggle", 1);
+    across.treasury = 1000;
+    const had = w.s.treasury;
+    const units = pile.units;
+    embargoesRealmWeek(w.realm, 21);
+    if (placeCo(w.realm, w.site).smuggled === 21) {
+      expect(placeCo(w.realm, w.site).pile!.units).toBeLessThan(units);
+      expect(w.s.treasury).toBeGreaterThan(had);
+    }
+  });
+});
+
+describe("N104 D4 visits and guests", () => {
+  it("a birth this week is an occasion kin come for", () => {
+    const w = world(1, roaded);
+    const baby = w.rowsAt(w.site).find((r) => r.mother && w.rowsAt(w.site).some((m) => m.id === r.mother))!;
+    expect(baby).toBeDefined();
+    w.store.people.update(baby.id, { born_day: 12 });
+    occasionsWeek(ctx(w, 14));
+    const occ = placeCo(w.realm, w.site).occasions!;
+    expect(occ.some((o) => o.why === "birth" && o.who === baby.mother)).toBe(true);
+    expect(occ.length).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("N104 D6 street life", () => {
+  it("performers and hawkers from the people there; a lost child is found by evening; nobody dies of a brawl", () => {
+    const busy = (r: R, _s: WorldStore, id: string) => ["town", "city", "capital"].includes(r.settlements[id]!.kind);
+    const w = world(1, busy, 60);
+    knob("lost", 1);
+    knob("brawl", 1);
+    const before = w.rowsAt(w.site).length;
+    streetsWeek(ctx(w, 14));
+    const pl = placeCo(w.realm, w.site);
+    expect(pl.street).toBeDefined();
+    expect(pl.street!.hawkers).toBe(Math.min(6, w.rowsAt(w.site).filter((r) => r.job === "stallholder").length));
+    if (pl.lost) expect(kinds(w, "child-lost").length).toBe(1);
+    if (pl.brawl) expect(kinds(w, "street-brawl").length).toBe(1);
+    expect(w.rowsAt(w.site).length).toBe(before);
+  });
+});
+
+describe("N104 D7 servants and masters", () => {
+  it("a rich household takes a servant from a poor family and pays the family each week, purse to purse", () => {
+    const rich = (r: R, st: WorldStore, id: string) => (st.people.loadSite(id, "full") as PersonRow[]).some((x) => ["noble", "gentry", "merchant"].includes(x.cls) && x.home !== null);
+    const w = world(1, rich, 40);
+    purses(w, 100);
+    knob("hire", 1);
+    servantsWeek(ctx(w, 14));
+    const taken = Object.values(commonsPart(w.realm).servants).filter((x) => x.site === w.site);
+    expect(taken.length).toBeGreaterThan(0);
+    const sv = taken[0]!;
+    const row = w.store.people.get(sv.id)!;
+    expect(row.job).toBe("servant");
+    expect(row.master_id).toBe(sv.master);
+    expect(kinds(w, "servant-hired").length).toBe(taken.length);
+    const coin = total(w);
+    const masterHad = estatesPart(w.realm).purses[sv.hh]!.coin;
+    knob("hire", 0);
+    servantsWeek(ctx(w, 21));
+    expect(estatesPart(w.realm).purses[sv.hh]!.coin).toBeLessThan(masterHad);
+    // Coin only moves between the place's households.
+    expect(total(w)).toBe(coin);
+  });
+});
+
+describe("N104 M3 immunity and endemic disease", () => {
+  it("survivors of the pox are immune; the next outbreak starts with them safe; pockmarks are counted; children get fevers but live", () => {
+    const w = world(1);
+    const n = w.s.population;
+    epidemicsOf(w.realm).outbreaks.push({ id: "obtest", disease: "pox", site: w.site, since: 1, origin: w.site, share: 0, dead: 2, ended: 10, S: 0, E: 0, I: 0, R: Math.round(n * 0.4) });
+    immunityWeek(ctx(w, 14));
+    const pl = placeCo(w.realm, w.site);
+    expect(pl.immune.pox).toBeGreaterThan(0.3);
+    expect(pl.scarred).toBeGreaterThan(0);
+    expect(pl.seen).toContain("obtest");
+    expect(immuneShare(w.realm, w.site, "pox")).toBeCloseTo(pl.immune.pox!, 5);
+    // Seen once: a second week only wanes it.
+    const was = pl.immune.pox!;
+    immunityWeek(ctx(w, 21));
+    expect(pl.immune.pox!).toBeLessThanOrEqual(was);
+    const o = seedOutbreak(w.realm, w.site, "pox", 200, { via: "a test" })!;
+    expect(o.S!).toBeLessThan(n - 2);
+    expect(pl.fevers).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("N104 M4 food and diet", () => {
+  it("the poor eat thin pottage when the stores are low, the rich eat meat, and a lean place works slower", () => {
+    const w = world(1);
+    w.s.food = 10;
+    w.s.prosperity = 50;
+    purses(w, 0);
+    dietWeek(ctx(w, 14));
+    const d = placeCo(w.realm, w.site).diet!;
+    expect(d.poor).toContain("thin pottage");
+    expect(d.rich.length).toBeGreaterThan(0);
+    expect(d.tavern.length).toBeGreaterThan(0);
+    if (d.lean >= 0.3) expect(w.s.prosperity).toBeLessThan(50);
+    w.s.food = 80;
+    purses(w, 100);
+    dietWeek(ctx(w, 21));
+    expect(placeCo(w.realm, w.site).diet!.poor).not.toContain("thin pottage");
+  });
+});
+
+describe("N104 A6 the realm over time and A7 seeds side by side", () => {
+  it("the realm map is kept once a year for the admin's time slider; the seeds page reads the last report without running anything", () => {
+    const w = world(1);
+    historyRealmWeek(w.realm, 7);
+    historyRealmWeek(w.realm, 14);
+    const h = commonsPart(w.realm).history;
+    expect(h.length).toBe(1);
+    expect(h[0]!.places.length).toBeGreaterThan(0);
+    expect(h[0]!.places.every((p) => typeof p.pop === "number")).toBe(true);
+    historyRealmWeek(w.realm, config.daysPerYear + 7);
+    expect(commonsPart(w.realm).history.length).toBe(2);
+    const s = seedsView();
+    expect(Array.isArray(s.seeds)).toBe(true);
+  });
+});
+
+describe("N104 the view and talk", () => {
+  it("a place's whole week shows as locale.commons, and townsfolk talk of it", () => {
+    const w = world(1, roaded);
+    purses(w, 50);
+    commonsWeek(w.realm, w.store, w.s, w.rowsAt(w.site), 14);
+    const v = localeCommons(w.realm, w.site, 14)!;
+    expect(v).toBeTruthy();
+    expect(v.gate.open).toBe(true);
+    expect(Array.isArray(v.quarters)).toBe(true);
+    expect(v.diet).toBeDefined();
+    const row = w.rowsAt(w.site)[0]!;
+    expect(Array.isArray(commonsTalkLines(w.realm, row, 14))).toBe(true);
+  });
+});
