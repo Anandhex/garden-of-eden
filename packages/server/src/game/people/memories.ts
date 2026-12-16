@@ -546,7 +546,7 @@ export function monthlyReview(store: Pick<WorldStore, "people" | "book">, who: s
         valence: bad > good ? -1 : good > bad ? 1 : 0,
         source: "chapter",
       });
-      store.book.forget(old.map((m) => m.id));
+      store.book.forget(old.map((m) => m.id), who);
       out.folded = old.length;
     }
   }

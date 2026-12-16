@@ -36,6 +36,8 @@ export class RecordStore {
    * realm (and parsing each) for each place grew with the realm's past, to a sixth of a whole-realm day by its third year.
    */
   private byKindSite: Map<string, Set<string>> | null = null;
+  /** Ids by kind and their `b` side (an employer's hires: reading every hire of the realm for each hiring grew with its past). */
+  private byKindB: Map<string, Set<string>> | null = null;
   /** Go up with every change to a kind (and every drop of what is held), so a caller can keep something it worked out from them. */
   private epoch = 0;
   private versions = new Map<string, number>();
@@ -58,6 +60,7 @@ export class RecordStore {
     this.rows = null;
     this.byKind = null;
     this.byKindSite = null;
+    this.byKindB = null;
     this.epoch++;
   }
 
@@ -66,6 +69,7 @@ export class RecordStore {
       this.rows = new Map((this.sql("SELECT * FROM records ORDER BY id").all() as unknown as RecordRow[]).map((r) => [r.id, { ...r }]));
       this.byKind = new Map();
       this.byKindSite = new Map();
+      this.byKindB = new Map();
       for (const r of this.rows.values()) this.index(r);
     }
     return this.rows;
@@ -79,11 +83,18 @@ export class RecordStore {
     let at = this.byKindSite!.get(k);
     if (!at) this.byKindSite!.set(k, (at = new Set()));
     at.add(r.id);
+    if (r.b !== null) {
+      const kb = siteKey(r.kind, `b:${r.b}`);
+      let bs = this.byKindB!.get(kb);
+      if (!bs) this.byKindB!.set(kb, (bs = new Set()));
+      bs.add(r.id);
+    }
   }
 
   private unindex(r: RecordRow): void {
     this.byKind!.get(r.kind)?.delete(r.id);
     this.byKindSite!.get(siteKey(r.kind, r.site))?.delete(r.id);
+    if (r.b !== null) this.byKindB!.get(siteKey(r.kind, `b:${r.b}`))?.delete(r.id);
   }
 
   get<T = Record<string, unknown>>(id: string): Rec<T> | undefined {
@@ -105,6 +116,12 @@ export class RecordStore {
   listAt<T = Record<string, unknown>>(kind: string, site: string, filter?: (r: Rec<T>) => boolean): Array<Rec<T>> {
     const rows = this.all();
     return this.listOf(rows, [...(this.byKindSite!.get(siteKey(kind, site)) ?? [])], filter);
+  }
+
+  /** Every record of a kind whose `b` side is `b`, in id order, optionally filtered (what `list` with `r.b === b` gives). */
+  listForB<T = Record<string, unknown>>(kind: string, b: string, filter?: (r: Rec<T>) => boolean): Array<Rec<T>> {
+    const rows = this.all();
+    return this.listOf(rows, [...(this.byKindB!.get(siteKey(kind, `b:${b}`)) ?? [])], filter);
   }
 
   /** Records of a kind at a place still open. */

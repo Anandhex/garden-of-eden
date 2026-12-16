@@ -10,15 +10,15 @@ import { parseRowTraits, type RowTraits } from "./rules.js";
  * out from their id and class, the same every time, until they pass them on.
  */
 /** Traits worked out before, by the row's id, class and traits text: a copy is handed out, the same numbers. */
-const known = new Map<string, RowTraits>();
+const known = new Map<string, { cls: string; traits: string | null; t: RowTraits }>();
 
 export function traitsOfRow(row: Pick<PersonRow, "id" | "cls" | "traits">): RowTraits {
-  const key = `${row.id}:${row.cls}:${row.traits ?? ""}`;
-  const hit = known.get(key);
-  if (hit) return { ...hit };
+  // Kept by id, with the class and traits text they were worked out from (a long key string built for every call cost more than the work).
+  const hit = known.get(row.id);
+  if (hit && hit.cls === row.cls && hit.traits === (row.traits ?? null)) return { ...hit.t };
   const t = workOut(row);
-  if (known.size > 100_000) known.clear();
-  known.set(key, t);
+  if (!hit && known.size > 200_000) known.clear();
+  known.set(row.id, { cls: row.cls, traits: row.traits ?? null, t });
   return { ...t };
 }
 

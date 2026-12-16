@@ -39,7 +39,7 @@ export const HAND_WAGE = knob("roles.hand_wage", 2, [0, 8], "Copper a hand earns
 /** Hands this employer took on before (their past hires, done), newest first. */
 export function pastHands(store: Pick<WorldStore, "records">, employer: string): string[] {
   return store.records
-    .list<HireData>("hire", (h) => h.b === employer && h.status === "done")
+    .listForB<HireData>("hire", employer, (h) => h.status === "done")
     .sort((x, y) => y.since - x.since)
     .map((h) => h.a!)
     .filter((x, i, xs) => xs.indexOf(x) === i);

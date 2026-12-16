@@ -41,6 +41,9 @@ export class MemoryBookStore {
 
   constructor(private readonly db: DatabaseSync) {}
 
+  /** A person's memories as read last, until one of theirs is written or forgotten (the choice day and the look back read them daily). */
+  private readonly byWho = new Map<string, LifeMemoryRow[]>();
+
   private sql(text: string): StatementSync {
     let st = this.statements.get(text);
     if (!st) this.statements.set(text, (st = this.db.prepare(text)));
@@ -49,6 +52,7 @@ export class MemoryBookStore {
 
   /** Keep a memory (the same id again replaces it). Past the cap, the weakest goes. */
   add(m: LifeMemoryRow): void {
+    this.byWho.delete(m.who);
     this.sql(
       `INSERT INTO life_memories (id, who, day, kind, about, ref, text, importance, valence, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET day = excluded.day, kind = excluded.kind, text = excluded.text, importance = MAX(importance, excluded.importance), valence = excluded.valence, source = excluded.source`,
@@ -61,11 +65,19 @@ export class MemoryBookStore {
       .sort((a, b) => a.w - b.w || (a.id < b.id ? -1 : 1))
       .slice(0, n - MEMORY_CAP);
     for (const x of weakest) this.sql("DELETE FROM life_memories WHERE id = ?").run(x.id);
+    this.byWho.delete(m.who);
   }
 
   /** Everything a person remembers, oldest first. */
   of(who: string): LifeMemoryRow[] {
-    return this.sql("SELECT * FROM life_memories WHERE who = ? ORDER BY day, id").all(who) as unknown as LifeMemoryRow[];
+    let rows = this.byWho.get(who);
+    if (!rows) {
+      if (this.byWho.size > 50_000) this.byWho.clear();
+      rows = this.sql("SELECT * FROM life_memories WHERE who = ? ORDER BY day, id").all(who) as unknown as LifeMemoryRow[];
+      this.byWho.set(who, rows);
+    }
+    // A copy of the list (its rows are not to be changed): the caller may sort or cut it.
+    return rows.slice();
   }
 
   /** What weighs on them most today, strongest first. With `before`, only memories made before that day (what a place's day may read). */
@@ -79,8 +91,13 @@ export class MemoryBookStore {
   }
 
   /** Forget some memories (folded into a chapter). */
-  forget(ids: readonly string[]): void {
+  forget(ids: readonly string[], who?: string): void {
     for (const id of ids) this.sql("DELETE FROM life_memories WHERE id = ?").run(id);
+    // Whose they were, when the caller says; else every list held is let go.
+    if (ids.length > 0) {
+      if (who !== undefined) this.byWho.delete(who);
+      else this.byWho.clear();
+    }
   }
 
   /**
@@ -113,6 +130,7 @@ export class MemoryBookStore {
   /** Forget the day-level answers (a reset, a snapshot restored, an import). */
   dropCache(): void {
     this.answers.clear();
+    this.byWho.clear();
   }
 
   has(id: string): boolean {
