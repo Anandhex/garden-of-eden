@@ -1,14 +1,14 @@
 /**
  * A place's market (N94) in the 2.5D view, in simple geometry like defences.ts: its mill (a stone tower with four sails, or a wheel at the
  * water side), crates and sacks stacked by the market as full as its stalls are, carts at the edge of the place coming in or going out
- * (guards beside a caravan, a cart on its side after a raid), and planks nailed across the fronts of shops that closed.
+ * (a cart on its side after a raid), and planks nailed across the fronts of shops that closed.
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Trade = NonNullable<NonNullable<Frame["map"]["locale"]>["trade"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
 
@@ -78,7 +78,7 @@ export class IsoTrade {
       const sack = i % 3 === 2;
       add(sack ? new THREE.SphereGeometry(0.3, 6, 4) : new THREE.BoxGeometry(0.55, 0.45, 0.55), mat(sack ? 0xcdb98a : 0x8b6a43), cx - 2 + (i % 5) * 0.65, cy + 1.5 + Math.floor(i / 5) * 0.65, sack ? 0.25 : 0.23 + (i % 2) * 0.45);
     }
-    // Carts at the edge: in from the west, out to the east; a guard post beside each guarded one; a wreck on its side.
+    // Carts at the edge: in from the west, out to the east; a wreck on its side.
     t.carts.slice(0, 6).forEach((c, i) => {
       const x = c.dir === "in" ? x0 - 3 : x1 + 3;
       const y = cy - 3 + i * 2;
@@ -86,7 +86,6 @@ export class IsoTrade {
       if (c.wrecked) body.rotation.x = 1.2;
       for (const dx of [-0.5, 0.5]) add(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 10).rotateX(Math.PI / 2), mat(0x3b2a1c), x + dx, y + 0.5, 0.35);
       if (!c.wrecked) add(new THREE.BoxGeometry(1.2, 0.4, 0.7), mat(c.kind === "relief" || c.good === "grain" ? 0xd8c690 : 0x9c8462), x, y, 1.05);
-      for (let g = 0; g < Math.min(3, c.guards); g++) add(new THREE.CylinderGeometry(0.15, 0.2, 1.2, 6), mat(0x55606e), x - 1 + g * 0.6, y - 0.9, 0.6);
     });
     // Boarded shop fronts: two planks crossed in front of the building.
     for (const i of t.boarded) {

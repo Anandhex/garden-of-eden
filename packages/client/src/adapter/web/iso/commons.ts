@@ -16,7 +16,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Commons = NonNullable<NonNullable<Frame["map"]["locale"]>["commons"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
 const FOLK = [0x6a5e50, 0x5a6a7a, 0x7a5a4a, 0x4a5a3a, 0x8a7a5a, 0x5a4a6a];
@@ -62,11 +62,6 @@ export class IsoCommons {
       post(x, y, h);
       box(x + 0.25, y, 0.5, 0.32, 0.03, color, h - 0.4);
     };
-    const figure = (x: number, y: number, coat: number, h = 0.9, head = 0xd8b898) => {
-      put(new THREE.CylinderGeometry(0.11, 0.16, h, 6), coat, x, y, h / 2);
-      put(new THREE.SphereGeometry(0.11, 6, 5), head, x, y, h + 0.1);
-    };
-    const child = (x: number, y: number, coat: number) => figure(x, y, coat, 0.55);
     const bundle = (x: number, y: number) => box(x - 0.15, y, 0.22, 0.22, 0.22, SACK, 0.6);
     const tent = (x: number, y: number, color = CANVAS) => put(new THREE.ConeGeometry(0.6, 1, 4), color, x, y, 0.5);
     const cart = (x: number, y: number, load: number) => {
@@ -135,17 +130,13 @@ export class IsoCommons {
     // ---- E15 the court's colour and cut on the rich (and later the commons) ----
     if (fashion !== null) {
       for (let k = 0; k < 3; k++) {
-        figure(hall.x - 0.8 + k * 0.6, hall.y + 0.8, fashion);
         if (co.fashion!.cut === "tall hennin") put(new THREE.ConeGeometry(0.08, 0.5, 6), fashion, hall.x - 0.8 + k * 0.6, hall.y + 0.8, 1.3);
       }
-      if (co.fashion!.commons) for (let k = 0; k < 3; k++) figure(market.x - 1 + k * 0.5, market.y + 1.4, fashion);
     }
 
     // ---- E20 a farmer paying with a sack of grain ----
     if (co.inKind) {
-      figure(hall.x + 1.2, hall.y + 1.6, 0x6a5a3a);
       box(hall.x + 1.5, hall.y + 1.6, 0.3, 0.35, 0.3, SACK, 0.4);
-      figure(hall.x + 1.9, hall.y + 1.6, 0x3a3a5a);
     }
 
     // ---- V1 neighbours at the fair: greeted (green) or jeered (red) ----
@@ -154,8 +145,6 @@ export class IsoCommons {
       const fy = market.y - 1.5;
       flag(fx, fy, co.fair.friendly ? 0x3a8a3a : 0xa02a2a);
       for (let k = 0; k < 3; k++) {
-        figure(fx - 1 + k * 0.4, fy + 0.6, FOLK[k]!);
-        figure(fx - 1 + k * 0.4, fy + (co.fair.friendly ? 1.1 : 1.6), FOLK[k + 3]!);
       }
     }
 
@@ -165,8 +154,6 @@ export class IsoCommons {
       for (let k = 0; k < 4; k++) box(bx, y0 + k * 1.5, 0.3, 0.5, 0.3, 0xb0aaa0);
       if (co.quarrel.how === "fought")
         for (let k = 0; k < 3; k++) {
-          figure(bx - 0.7, y0 + 1 + k * 0.6, FOLK[k]!);
-          figure(bx + 0.7, y0 + 1 + k * 0.6, FOLK[k + 2]!);
           box(bx - 0.45, y0 + 1 + k * 0.6, 0.05, 1.2, 0.05, WOOD, 0.3);
           box(bx + 0.45, y0 + 1 + k * 0.6, 0.05, 1.2, 0.05, WOOD, 0.3);
         }
@@ -178,12 +165,9 @@ export class IsoCommons {
       const gy = y1 + 4;
       if (co.game.kind === "football") {
         put(new THREE.SphereGeometry(0.2, 8, 6), 0xe8e0d0, gx, gy, 0.2);
-        for (let k = 0; k < 10; k++) figure(gx + Math.cos(k * 0.63) * (0.8 + (k % 3) * 0.4), gy + Math.sin(k * 0.63) * (0.6 + (k % 2) * 0.4), FOLK[k % FOLK.length]!);
       } else {
         box(gx, gy, 5, 0.06, 0.06, 0xb09060, 0.6);
         for (let k = 0; k < 4; k++) {
-          figure(gx - 2.3 + k * 0.4, gy, FOLK[k]!);
-          figure(gx + 1.1 + k * 0.4, gy, FOLK[k + 2]!);
         }
       }
     }
@@ -197,7 +181,6 @@ export class IsoCommons {
     }
     if (co.took)
       for (let k = 0; k < Math.min(5, co.took); k++) {
-        figure(gate.x - 0.8 + k * 0.4, gate.y - 1, FOLK[k % FOLK.length]!);
         bundle(gate.x - 0.8 + k * 0.4, gate.y - 1);
       }
 
@@ -210,7 +193,6 @@ export class IsoCommons {
       post(px - 0.8, py, 1.5);
       box(px - 0.8, py + 0.06, 0.4, 0.5, 0.02, 0xe8e0c8, 0.9);
       if (co.smuggled && night) {
-        figure(px - 1.6, py + 1, 0x2a2a2a);
         box(px - 1.8, py + 1, 0.3, 0.35, 0.3, SACK, 0.6);
       }
     }
@@ -220,7 +202,6 @@ export class IsoCommons {
     if (co.guests > 0 && house) {
       const d = door(house);
       for (let k = 0; k < Math.min(3, co.guests); k++) {
-        figure(d.x + 0.5 + k * 0.4, d.y + 0.6, FOLK[(k + 1) % FOLK.length]!);
         bundle(d.x + 0.5 + k * 0.4, d.y + 0.6);
       }
       cart(d.x + 2, d.y + 1, SACK);
@@ -231,37 +212,28 @@ export class IsoCommons {
       for (let k = 0; k < co.street.performers; k++) {
         const jx = mid.x + 0.8 + k * 0.9;
         const jy = mid.y + 1.2;
-        figure(jx, jy, [0xa02a2a, 0xc8a040, 0x2a6a2a][k % 3]!);
         for (let b = 0; b < 3; b++) put(new THREE.SphereGeometry(0.06, 6, 5), [0xe84a4a, 0xe8c84a, 0x4a8ae8][b]!, jx + (b - 1) * 0.15, jy, 1.3 + (b % 2) * 0.2);
       }
       for (let k = 0; k < Math.min(4, co.street.hawkers); k++) {
-        figure(market.x - 1.5 + k * 0.8, market.y + 0.6, FOLK[k % FOLK.length]!);
         box(market.x - 1.5 + k * 0.8, market.y + 0.85, 0.4, 0.05, 0.25, WOOD, 0.6);
       }
       if (co.street.procession) {
-        for (let k = 0; k < 6; k++) figure(mid.x - 3 + k * 0.6, mid.y - 1.8, k === 0 ? 0xe8e0d0 : FOLK[k % FOLK.length]!);
         flag(mid.x - 3.3, mid.y - 1.8, 0xc8a040, 2);
       }
     }
     if (co.brawl) {
-      figure(inn.x + 0.6, inn.y + 0.6, 0x7a5a4a);
-      figure(inn.x + 0.9, inn.y + 0.7, 0x5a6a7a);
-      for (let k = 0; k < 4; k++) figure(inn.x + 0.75 + Math.cos(k * 1.6) * 1.1, inn.y + 0.65 + Math.sin(k * 1.6) * 0.8, FOLK[k]!);
     }
-    if (co.lost) child(mid.x + 3, mid.y - 2.5, 0x8a7a5a);
 
     // ---- D7 servants carrying water to a rich house ----
     if (co.servants > 0) {
       const rich = co.quarters.find((q) => q.kind === "rich")?.homes.map((id) => byId.get(id)).find((b) => !!b) ?? buildings.find((b) => ["manor", "hall", "castle", "palace"].includes(b.kind ?? ""));
       const d = rich ? door(rich) : hall;
       for (let k = 0; k < Math.min(4, co.servants); k++) {
-        figure(d.x - 0.6 - k * 0.6, d.y + 0.9, 0x5a5048);
         put(new THREE.CylinderGeometry(0.1, 0.08, 0.18, 8), WOOD, d.x - 0.45 - k * 0.6, d.y + 0.9, 0.35);
       }
     }
 
     // ---- M3 pockmarked survivors; a child abed with a fever ----
-    for (let k = 0; k < Math.min(3, Math.ceil(co.scarred / 10)); k++) figure(market.x + 0.5 + k * 0.5, market.y - 1, FOLK[(k + 2) % FOLK.length]!, 0.9, 0xb08070);
     if (co.fevers > 0 && house) {
       const d = door(house);
       box(d.x - 1, d.y + 0.4, 0.9, 0.3, 0.5, 0xe8e0d0);

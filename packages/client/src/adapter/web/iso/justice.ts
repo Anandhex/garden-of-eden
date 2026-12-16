@@ -13,15 +13,13 @@
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
+import { beast } from "./beasts";
 import type { IsoCtx } from "./ctx";
 
 type Justice = NonNullable<NonNullable<Frame["map"]["locale"]>["justice"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
-const FOLK = [0x6a5e50, 0x5a6a7a, 0x7a5a4a, 0x4a5a3a, 0x8a7a5a, 0x5a4a6a];
-const THUG = 0x2a2a2e;
-const WATCH = 0x3a4a6a;
 const PAINT = [0xc83a2a, 0x2a6ac8, 0xe8b020, 0x2a9a4a, 0x9a2ac8, 0xe86a20];
 const BANNER = [0xb8202a, 0x1a3a8a, 0x1a6a2a, 0xc8a020, 0x7a2a8a, 0x2a7a7a];
 
@@ -54,10 +52,6 @@ export class IsoJustice {
       return m;
     };
     const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
-    const figure = (x: number, y: number, coat: number, h = 0.9) => {
-      put(new THREE.CylinderGeometry(0.11, 0.16, h, 6), coat, x, y, h / 2);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, x, y, h + 0.1);
-    };
     const post = (x: number, y: number, h: number, color = 0x5a4030) => put(new THREE.BoxGeometry(0.14, h, 0.14), color, x, y, h / 2);
     const tree = (x: number, y: number) => {
       put(new THREE.CylinderGeometry(0.1, 0.14, 0.9, 5), 0x5a4030, x, y, 0.45);
@@ -84,13 +78,6 @@ export class IsoJustice {
     const hall = at("hall") ?? { x: mid.x - 2, y: mid.y };
 
     // ---- C2 the racket: thugs at the shops' doors, smashed windows ----
-    jus.thugs.forEach((lot, k) => {
-      const b = byId.get(lot);
-      if (!b) return;
-      const d = door(b);
-      figure(d.x - 0.3, d.y + 0.5, THUG, 1.0);
-      if (k < 2) figure(d.x + 0.35, d.y + 0.6, THUG, 1.0);
-    });
     for (const lot of jus.smashed) {
       const b = byId.get(lot);
       if (!b) continue;
@@ -117,7 +104,6 @@ export class IsoJustice {
       // The grate at street level, with families and their baskets.
       put(new THREE.BoxGeometry(0.6, 0.3, 0.03), 0x2a2a2a, gx + 0.7, gy + 0.81, 0.2);
       jus.gaol.grate.forEach((_, k) => {
-        figure(gx + 0.4 + k * 0.45, gy + 1.4, FOLK[k % FOLK.length]!);
         put(new THREE.CylinderGeometry(0.12, 0.09, 0.14, 6), 0x9a7a4a, gx + 0.55 + k * 0.45, gy + 1.3, 0.45);
       });
       if (jus.gaol.escaped) put(new THREE.BoxGeometry(0.4, 0.04, 0.4), 0x6a5a48, gx - 1.4, gy + 0.6, 0.02);
@@ -131,18 +117,15 @@ export class IsoJustice {
       for (const [dx, dy] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]] as const) post(sx + dx, sy + dy, 0.7);
       put(new THREE.BoxGeometry(0.4, 0.06, 0.12), 0xd8b040, sx, sy, 0.78, 0x403000);
       put(new THREE.SphereGeometry(0.07, 6, 5), 0xc02040, sx + 0.25, sy, 0.8);
-      figure(sx, sy - 0.7, 0x4a3a2a);
     }
 
     // ---- C5 a watchman pocketing coin, back to the den ----
     if (jus.watch?.pocketing || jus.watch?.crooked) {
       const wx = mid.x + 3;
       const wy = mid.y - 1.5;
-      figure(wx, wy, WATCH);
       put(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 4), 0x6a5a48, wx + 0.25, wy, 0.75);
       if (jus.watch.pocketing) {
         put(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), 0xe8c040, wx - 0.2, wy - 0.1, 0.6, 0x403000);
-        figure(wx - 0.6, wy - 0.3, THUG);
       }
     }
 
@@ -156,11 +139,6 @@ export class IsoJustice {
       for (const dx of [-0.6, 0.6]) {
         const w = put(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 10), 0x5a4030, cx + dx, cy + 0.5, 0.3);
         w.rotation.x = Math.PI / 2;
-      }
-      figure(cx, cy - 0.7, 0x7a2a6a, 1.0);
-      for (let k = 0; k < jus.swindler.crowd; k++) {
-        const a = (k / Math.max(1, jus.swindler.crowd)) * Math.PI + 0.2;
-        figure(cx + Math.cos(a) * 1.8, cy - 0.6 - Math.sin(a) * 1.4, FOLK[k % FOLK.length]!);
       }
     }
 
@@ -180,10 +158,8 @@ export class IsoJustice {
       put(new THREE.SphereGeometry(0.2, 6, 5), 0xff6a20, bx, by + 1, 0.15, 0xff4000);
       post(bx - 1.2, by + 0.6, 1.2);
       for (let k = 0; k < Math.min(4, jus.captives); k++) {
-        figure(bx - 1.2 + (k % 2) * 0.4, by + 0.9 + Math.floor(k / 2) * 0.35, 0x8a8070, 0.75);
         put(new THREE.BoxGeometry(0.4, 0.02, 0.02), 0xb89a6a, bx - 1.0 + (k % 2) * 0.4, by + 0.8, 0.5);
       }
-      figure(bx + 0.7, by + 1.4, THUG, 1.0);
     }
 
     // ---- C8 the stocks, the whipping post, the gallows on the hill ----
@@ -194,14 +170,8 @@ export class IsoJustice {
         put(new THREE.BoxGeometry(1.2, 0.18, 0.2), 0x6a4a30, px, py, 0.7);
         post(px - 0.5, py, 0.8);
         post(px + 0.5, py, 0.8);
-        figure(px, py - 0.35, 0x8a8070, 0.55);
       } else if (jus.punished.kind === "flogging") {
         post(px, py, 1.6);
-        figure(px, py + 0.25, 0xd8b898, 0.9);
-      }
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI + 0.3;
-        figure(px + Math.cos(a) * 2, py + 1 + Math.sin(a) * 1.2, FOLK[k % FOLK.length]!);
       }
       if (jus.punished.jeers) for (let k = 0; k < 4; k++) put(new THREE.SphereGeometry(0.06, 5, 4), 0x6a5a20, px - 0.3 + k * 0.2, py - 0.2, 0.7 + (k % 2) * 0.15);
     }
@@ -218,10 +188,7 @@ export class IsoJustice {
     if (jus.blood) {
       const bx = hall.x + 1.5;
       const by = hall.y + 2;
-      figure(bx - 0.4, by, 0x5a4a3a);
-      figure(bx + 0.4, by, 0x3a3a3a);
       put(new THREE.SphereGeometry(0.1, 6, 5), 0xa08040, bx, by, 0.8);
-      for (let k = 0; k < 3; k++) figure(bx - 0.8 + k * 0.8, by + 1.1, 0x8a8a8a);
     }
 
     // ---- C10 an informer whispering in an alley ----
@@ -229,8 +196,6 @@ export class IsoJustice {
       const ix = x0 + 1.2;
       const iy = mid.y + 1.5;
       put(new THREE.BoxGeometry(0.2, 1.8, 2.4), 0x6a6458, ix - 0.6, iy, 0.9);
-      figure(ix, iy, jus.informer.side === "gang" ? WATCH : 0x4a4a4a, 0.85);
-      figure(ix + 0.35, iy + 0.1, jus.informer.side === "gang" ? THUG : WATCH);
       if (jus.informer.unmasked) put(new THREE.BoxGeometry(0.5, 0.15, 0.25), 0x4a4a4a, ix + 1.2, iy + 0.6, 0.08);
     }
 
@@ -243,8 +208,6 @@ export class IsoJustice {
         const by = b.y - 0.4;
         put(new THREE.SphereGeometry(0.08, 6, 5), 0xffc060, bx, by, 1.2, night ? 0xc08020 : 0x402000);
         put(new THREE.CylinderGeometry(0.18, 0.2, 0.4, 6), 0xb89a6a, bx + 0.3, by - 0.2, 0.2);
-        figure(bx - 0.3, by - 0.3, 0x2a2a2a);
-        if (k === 0) figure(bx + 0.1, by - 0.7, FOLK[2]!);
       });
     }
 
@@ -261,7 +224,6 @@ export class IsoJustice {
       for (let k = 0; k < 6; k++) {
         const gx = hall.x - 1.5 + (k % 3) * 0.8;
         const gy = hall.y + 1.4 + Math.floor(k / 3) * 0.8;
-        figure(gx, gy, FOLK[(k + 1) % FOLK.length]!);
         if (k % 3 === 0) {
           put(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 4), 0x6a5a48, gx + 0.2, gy, 1.2);
           put(new THREE.BoxGeometry(0.02, 0.5, 0.4), colour, gx + 0.2, gy + 0.2, 1.75);
@@ -274,16 +236,11 @@ export class IsoJustice {
       if (jus.court.arriving) {
         const rx = x1 + 1.5;
         const ry = mid.y + 2;
-        put(new THREE.BoxGeometry(0.9, 0.55, 0.35), 0x3a2a1a, rx, ry, 0.6);
-        put(new THREE.CylinderGeometry(0.15, 0.2, 0.6, 6), 0xa01818, rx, ry, 1.15);
-        put(new THREE.SphereGeometry(0.12, 6, 5), 0xd8b898, rx, ry, 1.55);
-        for (let k = 0; k < 4; k++) figure(rx + 1 + (k % 2) * 0.5, ry - 0.5 + Math.floor(k / 2) * 0.9, WATCH);
+        beast(this.ctx, this.group, rx, ry, "horse", 1.1, 0x3a2a1a);
       } else {
         const cx = hall.x;
         const cy = hall.y + 2.5;
         put(new THREE.BoxGeometry(2, 0.5, 0.7), 0x6a4a30, cx, cy, 0.25);
-        figure(cx, cy - 0.5, 0xa01818, 1.0);
-        for (let k = 0; k < Math.min(20, jus.court.crowd); k++) figure(cx - 2.5 + (k % 7) * 0.8, cy + 1.2 + Math.floor(k / 7) * 0.7, FOLK[k % FOLK.length]!);
       }
     }
 
@@ -294,7 +251,6 @@ export class IsoJustice {
       for (let k = 0; k < 5; k++) tree(ox - 2.5 + (k % 3) * 2.2, oy - 2 + Math.floor(k / 3) * 3.5);
       put(new THREE.ConeGeometry(0.7, 1.0, 5), 0x4a5a3a, ox, oy, 0.5);
       put(new THREE.SphereGeometry(0.16, 6, 5), 0xff6a20, ox + 1, oy + 0.6, 0.12, 0xff4000);
-      for (let k = 0; k < jus.outlaws.n; k++) figure(ox + 0.6 + (k % 3) * 0.5, oy + 1.2 + Math.floor(k / 3) * 0.5, jus.outlaws.hero ? 0x2a6a2a : 0x3a4a2a);
       notice(market.x + 3.2, market.y - 1);
     }
 
@@ -305,9 +261,7 @@ export class IsoJustice {
       if (jus.road.patrol) {
         for (let k = 0; k < 3; k++) {
           const x = rx - k * 1.1;
-          put(new THREE.BoxGeometry(0.9, 0.55, 0.35), 0x5a4a3a, x, ry, 0.6);
-          put(new THREE.CylinderGeometry(0.14, 0.18, 0.6, 6), WATCH, x, ry, 1.15);
-          put(new THREE.SphereGeometry(0.12, 6, 5), 0xa8a8b0, x, ry, 1.55);
+          beast(this.ctx, this.group, x, ry, "horse", 1.1, 0x5a4a3a);
         }
       }
       if (jus.road.gibbet) {

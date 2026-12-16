@@ -584,6 +584,9 @@ export function buildFrame(f: FrameInput): Frame {
     prompt = { text: `E: talk to ${near.talker.name}`, target: near.talker.id, x: near.talker.x, y: near.talker.y, tone: "talk" };
   }
 
+  // ---- the place's whole plan: every building, so what is laid out round the town does not follow the view ----
+  const plan: NonNullable<Frame["plan"]> = s.road || s.inside ? [] : s.map.buildings.map((b, i) => ({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", door: doorOf(s.map.tiles, b) }));
+
   // ---- the place's locale (G8 locality): how its land, wealth and size change how its buildings are built ----
   const locale = s.road || s.inside ? null : host.locale?.() ?? null;
 
@@ -598,6 +601,7 @@ export function buildFrame(f: FrameInput): Frame {
     buildings,
     lights,
     signs,
+    plan,
     ...(s.road || s.inside ? {} : { marks: host.marks?.() ?? [] }),
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
@@ -669,6 +673,7 @@ export class SentFrame {
   buildings = new Map<number, string>();
   lights = new Map<string, string>();
   signs = "";
+  plan = "";
   marks = "";
   sound = "";
   made = "";
@@ -680,7 +685,7 @@ export class SentFrame {
     this.actors.clear();
     this.buildings.clear();
     this.lights.clear();
-    this.signs = this.marks = this.sound = this.made = this.rest = "";
+    this.signs = this.plan = this.marks = this.sound = this.made = this.rest = "";
   }
 }
 
@@ -765,6 +770,9 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const signs = JSON.stringify(full.signs ?? []);
   if (signs === sent.signs && !whole) delete frame.signs;
   sent.signs = signs;
+  const plan = JSON.stringify(full.plan ?? []);
+  if (plan === sent.plan && !whole) delete frame.plan;
+  sent.plan = plan;
   const sound = JSON.stringify(full.sound ?? null);
   if (sound === sent.sound && !whole) delete frame.sound;
   sent.sound = sound;
@@ -778,7 +786,7 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   if (!frame.chatter?.length) delete frame.chatter;
   if (!frame.gossip?.length) delete frame.gossip;
   const rest = JSON.stringify([full.box, full.player, full.ambience, full.prompt, full.fight, full.map]);
-  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
+  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;

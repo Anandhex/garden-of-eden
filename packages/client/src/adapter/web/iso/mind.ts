@@ -11,10 +11,9 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Mind = NonNullable<NonNullable<Frame["map"]["locale"]>["mind"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
-const FOLK = [0x6a5e50, 0x5a6a7a, 0x7a5a4a, 0x4a5a3a, 0x8a7a5a, 0x5a4a6a];
 
 export class IsoMind {
   private group = new THREE.Group();
@@ -45,7 +44,6 @@ export class IsoMind {
       this.group.add(m);
       return m;
     };
-    const figure = (x: number, y: number, k: number) => put(new THREE.CylinderGeometry(0.11, 0.15, 0.9, 6), FOLK[k % FOLK.length]!, x, y, 0.45);
     const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const b of buildings) {
@@ -67,11 +65,6 @@ export class IsoMind {
       const cy = spot.y + 1;
       if (c.kind === "regulars") put(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 10), 0x6a4a2a, cx, cy, 0.6);
       if (c.kind === "bench") put(new THREE.BoxGeometry(1.6, 0.08, 0.3), 0x7a5a3a, cx, cy, 0.35);
-      for (let k = 0; k < c.faces; k++) {
-        const a = (k / c.faces) * Math.PI * 2;
-        if (c.kind === "bench") figure(cx - 0.6 + k * 0.3, cy - 0.1, k);
-        else figure(cx + Math.cos(a) * 0.8, cy + Math.sin(a) * 0.8, k);
-      }
     }
     // ---- D1 a quarrel at the fence between two houses ----
     if (mind.quarrel && mind.quarrel.homes.length === 2) {
@@ -85,8 +78,6 @@ export class IsoMind {
         put(new THREE.BoxGeometry(1.6, 0.06, 0.06), 0x7a5a3a, fx, fy, 0.5);
         put(new THREE.BoxGeometry(1.6, 0.06, 0.06), 0x7a5a3a, fx, fy, 0.3);
         for (const dx of [-0.7, 0, 0.7]) put(new THREE.BoxGeometry(0.07, 0.7, 0.07), 0x6a4a2a, fx + dx, fy, 0.35);
-        figure(fx - 0.4, fy - 0.45, 0);
-        figure(fx + 0.4, fy + 0.45, 2);
         put(new THREE.BoxGeometry(0.18, 0.12, 0.02), 0xc8302a, fx, fy, 1.3);
       }
     }
@@ -105,27 +96,5 @@ export class IsoMind {
       put(new THREE.BoxGeometry(0.6, 0.4, 0.02), 0xf2efe6, d.x + 1.3, d.y + 0.6, 1.9);
     }
     // ---- P4 the mad in the square, and how the place takes them ----
-    for (let k = 0; k < mind.mad; k++) {
-      const mx = mid.x + 1 + k * 2.5;
-      const my = mid.y + 1;
-      put(new THREE.CylinderGeometry(0.1, 0.15, 0.95, 6), 0xe8e4d8, mx, my, 0.48);
-      const ring = mind.madSeen === "fear" ? 2.4 : 1.1;
-      const n = mind.madSeen === "fear" ? 3 : 5;
-      for (let j = 0; j < n; j++) {
-        const a = (j / n) * Math.PI * 2 + k;
-        figure(mx + Math.cos(a) * ring, my + Math.sin(a) * ring, j + 1);
-      }
-    }
-    if (!dark) return;
-    // ---- D3 lovers meeting at night at the edge of the place ----
-    for (let k = 0; k < mind.trysts; k++) {
-      const lx = x1 + 1.5 + k * 2;
-      const ly = y0 + 2 + k * 3;
-      figure(lx, ly, 3);
-      figure(lx + 0.3, ly, 5);
-    }
-    // ---- P3 drunks about the inn after dark ----
-    const inn = at("inn");
-    if (inn) for (let k = 0; k < mind.drunks; k++) put(new THREE.CylinderGeometry(0.11, 0.15, 0.9, 6), 0x7a5a4a, inn.x - 1 + (k % 3) * 0.9, inn.y + 1.6 + Math.floor(k / 3) * 0.8, 0.4).rotation.z = k % 2 ? 0.25 : -0.2;
   }
 }

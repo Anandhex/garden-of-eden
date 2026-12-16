@@ -28,6 +28,8 @@ export class Mirror {
   buildings: NonNullable<Frame["buildings"]> = [];
   lights: NonNullable<Frame["lights"]> = [];
   signs: NonNullable<Frame["signs"]> = [];
+  /** The place's whole plan (every building), for what is laid out round the town; the buildings above are only those in view. */
+  plan: NonNullable<Frame["plan"]> = [];
   /** The place's marks (N31): burned houses, scaffolding, graves, banners, empty stalls. */
   marks: NonNullable<Frame["marks"]> = [];
   player = { id: "player" as const, x: 0, y: 0 };
@@ -47,6 +49,7 @@ export class Mirror {
       this.buildings = [];
       this.lights = [];
       this.signs = [];
+      this.plan = [];
     }
     this.map = f.map;
     this.box = f.box;
@@ -78,6 +81,7 @@ export class Mirror {
       if (f.lights) this.lights = f.lights;
     }
     if (f.signs) this.signs = f.signs;
+    if (f.plan) this.plan = f.plan;
     if (f.marks) this.marks = f.marks;
     this.player = f.player;
     this.ambience = f.ambience;

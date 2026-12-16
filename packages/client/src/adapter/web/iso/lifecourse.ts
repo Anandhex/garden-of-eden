@@ -9,7 +9,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Life = NonNullable<NonNullable<Frame["map"]["locale"]>["lifecourse"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
 
@@ -61,13 +61,11 @@ export class IsoLifecourse {
       if (!b) continue;
       const d = door(b);
       put(new THREE.BoxGeometry(0.9, 0.08, 0.3), 0x7a5a3a, d.x + 0.8, d.y + 0.2, 0.35);
-      put(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 6), 0x5a5048, d.x + 0.8, d.y + 0.2, 0.7);
     }
     const temple = buildings.find((b) => b.kind === "temple");
     if (life.almshouse && temple) {
       const d = door(temple);
       put(new THREE.CylinderGeometry(0.25, 0.2, 0.35, 10), 0x2a2420, d.x - 1, d.y + 0.4, 0.18);
-      for (let k = 0; k < life.almshouse.queue; k++) put(new THREE.CylinderGeometry(0.11, 0.15, 0.9, 6), 0x6a5e50, d.x - 1 + (k + 1) * 0.45, d.y + 0.9, 0.45);
     }
     // The middle of the place: the council's tree, and the street children about it.
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
