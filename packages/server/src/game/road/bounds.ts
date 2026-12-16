@@ -36,8 +36,8 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
     // from a middling capital to a thriving one, three households a day on a ten-day road, filled a road past the line with no crowd on it.)
     const key = GATHERINGS.has(j.kind)
       ? `${j.kind}>${j.turn?.site ?? j.path.at(-1)}`
-      : j.kind === "migrants"
-        ? `migrants>${j.path[0]}>${j.path.at(-1)}>${Math.floor(j.depart / 1440)}`
+      : j.kind === "migrants" || j.kind === "refugees"
+        ? `${j.kind}>${j.path[0]}>${j.path.at(-1)}>${Math.floor(j.depart / 1440)}`
         : j.id;
     for (const r of j.roads) perRoad.set(r.id, (perRoad.get(r.id) ?? new Set()).add(key));
   }
