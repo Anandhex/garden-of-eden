@@ -78,6 +78,26 @@ Plank-by-plank tracking can be added for small things (piers, carts, boats) if w
 **People and bodies** (already partly done)
 - Food (done: grain, bread, meat), ale and water, warmth (new: firewood), clothes (new), rest and care when sick (N61, N93).
 
+## More that makes it real (added 2026-12-16)
+
+- **Nothing is wasted: by-products and waste.** Slaughter gives meat, hides (to tanners, then leather), tallow (candles, axle grease),
+  bones and horn. Ash from hearths makes lye and soap; dung and night soil go back on the fields (better harvests) or are dried as fuel
+  where wood is scarce. Waste that nobody carts away piles up in middens and cesspits, fouls wells and feeds rats (N61, N71 care).
+- **Spoilage and keeping.** Food and fodder go off: grain gets damp and rats, meat rots in days, hay moulders if stored wet. Keeping
+  needs salt, smoke, drying, cool cellars and sound granary roofs, so salt and the salt road matter. Autumn is for slaughter and salting.
+- **Salvage and reuse.** Old timber, stone and iron are reused: a fallen house is stripped for beams, a ruin for stone (N104 ruins
+  already lose stones), old nails melted down, worn clothes cut into rags and then paper or tinder.
+- **Seasons decide supply.** No fresh greens in winter, no hay after a wet summer, a frozen river stops the water mill and the boats,
+  a dry summer slows it; mud roads in spring slow every cart (N96 roads, N86 weather).
+- **Hours and daylight.** People have only so many hours. Work is shorter in winter daylight, and lamp oil buys longer evenings for
+  those who can pay. Fetching water and wood eats the poor's day; a well or a woodpile nearby gives time back.
+- **Pests and decay.** Woodworm and rot in timber, moth in wool and cloth, rust on iron, mice in grain; cats, tar, oil and dry stores fight
+  them.
+- **Quality and fraud.** Goods come good, middling or poor (a master's tools last longer), and short weights and watered ale are cheats the
+  market reeve (N100) catches or doesn't.
+- **Distance has a cost.** Every load takes a beast, a cart, a carter and days; heavy cheap things (stone, firewood, hay) are used near
+  where they are found, so places far from woods burn peat or dung and build in clay or stone.
+
 ## How it fits together
 
 - **New goods** in N94 (through the N95 catalog, so they can grow): firewood, charcoal, oil, tallow, wax, hay, oats, pitch, rope,
