@@ -4,6 +4,7 @@ import type { Realm } from "../game/realm/types.js";
 import { HEAVY } from "../game/realm/director.js";
 import { officeSample, type OfficeSample } from "../game/office/bounds.js";
 import { careOf, FILTHY } from "../game/upkeep/model.js";
+import { peekNeeds } from "../game/supply/state.js";
 
 /**
  * One day of the world, in numbers (N22 decision 2): the runner takes one a day, and the bounds read the series. Later
@@ -36,6 +37,8 @@ export interface Sample {
   splits?: number;
   /** How well places are kept (N71): the mean care, and places filthy (under the line) today. */
   care?: { mean: number; filthy: number };
+  /** Homes (N105): how many are counted, how many have a part fallen in, and their mean soundness (0..100). */
+  homes?: { count: number; fallen: number; mean: number };
   /** The director's morning (N72): places pushed today, and the heavy pushes made (realm-wide, and most in one kingdom). */
   director?: { pushed: string[]; heavy: number; heavyKingdom: number };
 }
@@ -84,6 +87,7 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     splits: realm.stats.splits ?? 0,
     care: { mean: mean(places.map((s) => careOf(s))), filthy: places.filter((s) => careOf(s) < FILTHY()).length },
     director: directorSample(realm, day),
+    ...homesSample(realm),
   };
 }
 
@@ -100,4 +104,11 @@ function directorSample(realm: Realm, day: number): NonNullable<Sample["director
   const by = new Map<string, number>();
   for (const p of heavy) by.set(p.kingdom ?? "", (by.get(p.kingdom ?? "") ?? 0) + 1);
   return { pushed: [...pushed], heavy: heavy.length, heavyKingdom: Math.max(0, ...by.values()) };
+}
+
+/** Homes counted by N105, those with a part fallen in, and their mean soundness; nothing before its first week. */
+function homesSample(realm: Realm): { homes?: { count: number; fallen: number; mean: number } } {
+  const homes = Object.values(peekNeeds(realm)?.places ?? {}).flatMap((p) => Object.values(p.homes));
+  if (homes.length === 0) return {};
+  return { homes: { count: homes.length, fallen: homes.filter((h) => h.fell !== undefined).length, mean: Math.round(homes.reduce((a, h) => a + (h.c[0]! + h.c[1]! + h.c[2]!) / 3, 0) / homes.length) } };
 }

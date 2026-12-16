@@ -199,14 +199,16 @@ export function doorOf(tiles: string[][], b: { x: number; y: number; w: number; 
  * day, or while the smith is in after dark). Facts of the simulation, so the server sends them; the glow is the
  * adapter's.
  */
-export function buildingLights(i: number, template: string, b: { x: number; y: number; w: number; h: number; door: { x: number; y: number } | null }, st: { lit: boolean; dark: boolean; occupied: boolean }): NonNullable<Frame["lights"]> {
+export function buildingLights(i: number, template: string, b: { x: number; y: number; w: number; h: number; door: { x: number; y: number } | null }, st: { lit: boolean; dark: boolean; occupied: boolean; noOil?: boolean; forgeCold?: boolean }): NonNullable<Frame["lights"]> {
   const t = templateById(template);
   if (!t) return [];
   const d = dress(t, b);
   const on = (kind: string): boolean => {
-    if (kind === "lamp" || kind === "torch") return st.dark;
+    // N105: a lamp burns oil or tallow and goes dark without it; a forge without charcoal stands cold.
+    if (kind === "lamp") return st.dark && !st.noOil;
+    if (kind === "torch") return st.dark;
     if (kind === "fire") return template === "camp" || st.occupied;
-    if (kind === "forge") return st.lit || !st.dark;
+    if (kind === "forge") return !st.forgeCold && (st.lit || !st.dark);
     return st.lit;
   };
   const out: NonNullable<Frame["lights"]> = d.windows.map((w, k) => ({ id: `win:${i}:${k}`, x: w.x, y: w.y, kind: "window" as const, on: st.lit }));
@@ -443,13 +445,16 @@ export function buildFrame(f: FrameInput): Frame {
     const shops = new Map<number, string>();
     for (const p of sim?.roster.people ?? []) if (p.shop !== undefined && !shops.has(p.shop)) shops.set(p.shop, `${p.name.split(" ")[0]}'s ${TRADES[p.job]?.shop ?? "shop"}`);
     const style = host.cultureStyle?.() ?? undefined;
+    // N105: the lamps are out for want of oil, the forge cold for want of charcoal; and each home's wear for its hover tip.
+    const needs = host.needsHere?.() ?? null;
     s.map.buildings.forEach((b, i) => {
       if (b.x + b.w < box.x0 || b.x > box.x1 || b.y + b.h < box.y0 || b.y > box.y1) return;
       const who = inside.get(i) ?? [];
       const sign = shops.get(i);
       const what = sign ?? (b.name || (b.kind === "house" ? "A house" : (b.kind ?? "A building")));
       const names = sim ? who.slice(0, 6).map((k) => sim.roster.people[k]!.name.split(" ")[0]) : [];
-      const tip = sim ? `${what}: ${who.length === 0 ? "nobody inside" : `${who.length} inside (${names.join(", ")}${who.length > 6 ? ", …" : ""})`}` : what;
+      const worn = needs?.homeTip(i);
+      const tip = `${sim ? `${what}: ${who.length === 0 ? "nobody inside" : `${who.length} inside (${names.join(", ")}${who.length > 6 ? ", …" : ""})`}` : what}${worn ? `. ${worn[0]!.toUpperCase()}${worn.slice(1)}` : ""}`;
       // A window is lit after dark while someone is at home (G6: a fact, so the server says it).
       const lit = light < 0.6 && who.length > 0;
       const door = doorOf(s.map.tiles, b);
@@ -457,7 +462,7 @@ export function buildFrame(f: FrameInput): Frame {
       // Smoke from the chimney while someone is in with a fire lit: the cold months, or after dark (N31).
       const smoke = who.length > 0 && (light < 0.6 || s.time.season === "winter" || s.time.season === "autumn");
       buildings.push({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", color: paint(b.color, i, b.kind), lit, label: sign ?? (b.name && b.name !== "Gate" ? b.name : ""), tip, template, door, ...(smoke ? { smoke: true } : {}), ...(style ? { style } : {}) });
-      lights.push(...buildingLights(i, template, { ...b, door }, { lit, dark: light < 0.6, occupied: who.length > 0 }));
+      lights.push(...buildingLights(i, template, { ...b, door }, { lit, dark: light < 0.6, occupied: who.length > 0, ...(needs?.noOil ? { noOil: true } : {}), ...(needs?.forgeCold ? { forgeCold: true } : {}) }));
     });
     for (const e of s.map.exits) {
       const arrow = e.x === 0 ? "◀" : e.x === s.map.w - 1 ? "▶" : e.y === 0 ? "▲" : "▼";

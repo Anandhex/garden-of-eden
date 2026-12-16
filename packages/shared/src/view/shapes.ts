@@ -377,6 +377,22 @@ export const LocaleSchema = z.object({
       diet: z.object({ poor: z.string(), rich: z.string(), tavern: z.string(), lean: z.number(), fast: z.boolean() }).optional(),
     })
     .optional(),
+  /**
+   * Everything needs something (N105): woodpiles by the doors (home lots, 0..3), hay ricks in the fields (0..4), homes worn, failing or fallen
+   * in by part (0 sound .. 3 fallen) with what the roof is (thatch, shingle, slate, tile) and a ladder where a mend is under way; the street
+   * lamps out for want of oil, cold hearths in winter, a cold forge, hungry beasts.
+   */
+  needs: z
+    .object({
+      woodpiles: z.array(z.object({ lot: z.number().int(), size: z.number().int() })),
+      hay: z.number().int(),
+      dark: z.boolean().optional(),
+      cold: z.boolean().optional(),
+      forgeCold: z.boolean().optional(),
+      hungry: z.boolean().optional(),
+      homes: z.array(z.object({ lot: z.number().int(), frame: z.number().int(), walls: z.number().int(), roof: z.number().int(), roofOf: z.string(), mending: z.boolean().optional() })),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

@@ -15,6 +15,8 @@ import { enter, householdOf, interiorAt, lockedNow, peopleInside, search, stepIn
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
 import { localeOf } from "../view/locale.js";
+import { homeTip, lampsDark } from "../game/supply/view.js";
+import { peekNeeds } from "../game/supply/state.js";
 import { marksToDraw } from "../game/marks/rules.js";
 import { animalsNear, huntAnimal, natureView, showToHerbalist, tameStray, useWildItem } from "../game/nature/wild.js";
 import { loadSpecies } from "../game/nature/species.js";
@@ -2315,6 +2317,13 @@ const viewHost: ViewHost = {
   buildLook: () => (world.realm ? buildLookOf(world.realm, town.site()) : null),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, town.site())?.template ?? null : null),
   locale: () => localeOf(world.realm, town.site(), store),
+  needsHere: () => {
+    const realm = world.realm;
+    const site = town.site();
+    if (!realm || !config.society.supply) return null;
+    const pl = peekNeeds(realm)?.places[site];
+    return { noOil: lampsDark(realm, site), forgeCold: !!pl && !pl.forge, homeTip: (lot) => homeTip(realm, site, lot) };
+  },
   townSpecies: () => world.realm?.settlements[town.site()]?.species ?? null,
   // N95: the strongest felt feeling, for its mark over the head: a talker's lasting emotions, or a townsperson's row.
   feelingOf: (id) => {

@@ -1,0 +1,123 @@
+import { knob } from "../../catalog/tuning.js";
+import { heartbeat } from "../chronicle/heartbeat.js";
+import { unitFor } from "../dice.js";
+import { capList, peekPart, societyPart } from "../liveness/common.js";
+import type { Realm } from "../realm/types.js";
+
+/**
+ * Everything needs something (N105): the state, kept in `realm.society.supply` (an optional part, so no save bump).
+ *
+ * A place's stores of what its things use up (firewood, charcoal, lamp oil and tallow, hay and oats), how well last week went (hearths
+ * warm, lamps lit, beasts fed, the forge hot), and each home's parts (frame, walls, roof): what each is made of, how much of it, and how
+ * sound it is (0..100).
+ *
+ * Determinism (N25.9): a place's week runs on its own weekday (liveness `dueToday`), once it has been worked out to yesterday, and writes
+ * only its own entry, its own settlement and the purses of its own households.
+ */
+
+/** The numbers of N105, each a tuning knob: read them by calling, `NE.hearth()`. */
+export const NE = {
+  // ---- fuel and warmth ----
+  hearth: knob("supply.hearth", 2, [0, 10], "Fuel: loads of firewood a household burns a week in the depth of winter (cooking all year is a fifth of it)."),
+  cut: knob("supply.cut", 1.2, [0, 10], "Fuel: loads of firewood a grown worker cuts and carries a week, in well-wooded country (fewer as the woods thin)."),
+  cutters: knob("supply.cutters", 0.12, [0, 1], "Fuel: share of a place's grown people who go out for wood each week (more as the woodpiles run low before winter)."),
+  woodpile: knob("supply.woodpile", 14, [0, 60], "Fuel: weeks of winter burning a place tries to stack before the cold comes.", { int: true }),
+  coldCare: knob("supply.cold_care", 0.6, [0, 5], "Fuel: care (N71) a place loses a week at full cold (no household warm); N71's care feeds its unease (N36) and sickness (N61)."),
+  // ---- light ----
+  lampOil: knob("supply.lamp_oil", 0.25, [0, 3], "Light: jars of oil (or blocks of tallow) a street lamp burns a week."),
+  oilMake: knob("supply.oil_make", 0.06, [0, 1], "Light: jars of oil a week a coast or warm-land place makes a head (fish oil, olives); others render tallow instead."),
+  tallowHead: knob("supply.tallow_head", 0.4, [0, 5], "Light: blocks of tallow rendered a week for each head of cattle, in autumn's slaughter (a little all year from the butcher)."),
+  darkCare: knob("supply.dark_care", 0.4, [0, 5], "Light: care (N71) lost a week when the lamps are out (dark lanes: N100 thieves, N71 robbery)."),
+  // ---- the forge ----
+  charcoal: knob("supply.charcoal", 2, [0, 20], "Forge: sacks of charcoal a smithy burns a week (a burner makes 1 sack from 3 loads of wood)."),
+  coldForge: knob("supply.cold_forge", 0.5, [0, 5], "Forge: tools not made in a week a forge stands cold (taken from the market's stock: N94)."),
+  // ---- fodder ----
+  horseFeed: knob("supply.horse_feed", 1, [0, 5], "Fodder: bundles of hay and oats a horse eats a week (an ox the same; a head of cattle a third, only in winter)."),
+  hayMake: knob("supply.hay_make", 3, [0, 20], "Fodder: bundles of hay a farming hand cuts and stacks a week in summer (half in a wet week)."),
+  hungry: knob("supply.hungry", 0.015, [0, 1], "Fodder: weekly chance a horse or ox with nothing to eat dies (less as it gets some; a head of cattle is lost from the byre the same way)."),
+  // ---- homes ----
+  wear: knob("supply.wear", 0.5, [0, 10], "Homes: points a sound timber part loses a week in mild weather (thatch twice, stone a fifth; rain, snow and salt air more)."),
+  mendBelow: knob("supply.mend_below", 55, [0, 100], "Homes: a part under this is mended, if its household can pay and the stuff is to be had.", { int: true }),
+  mendCost: knob("supply.mend_cost", 6, [0, 60], "Homes: copper a mend costs before the stuff (to the craftsman's household).", { int: true }),
+  leak: knob("supply.leak", 30, [0, 100], "Homes: a roof under this leaks (the household is cold and wet: its hearth burns more and it grumbles).", { int: true }),
+  fall: knob("supply.fall", 8, [0, 100], "Homes: a part under this falls in (a roof, a wall, the frame); the household rebuilds when it can.", { int: true }),
+  rebuild: knob("supply.rebuild", 40, [0, 400], "Homes: copper a household needs to put a fallen part back (plus the stuff).", { int: true }),
+};
+
+/** What a part is made of. Codes kept short: one letter a part in the store. */
+export const MATERIALS = ["timber", "wattle", "stone", "brick", "thatch", "shingle", "slate", "tile"] as const;
+export type Material = (typeof MATERIALS)[number];
+export const PARTS = ["frame", "walls", "roof"] as const;
+export type Part = (typeof PARTS)[number];
+
+/** A home's three parts: what each is made of, how much of it (planks, courses, bundles), and how sound it is (0..100). */
+export interface Home {
+  mat: [Material, Material, Material];
+  /** Counted stuff in each part: beams in the frame, boards or courses in the walls, bundles, shingles or slates on the roof. */
+  n: [number, number, number];
+  c: [number, number, number];
+  /** The day a part fell in (the household lives in what is left until it rebuilds), by part index. */
+  fell?: number;
+  fellPart?: number;
+  /** The last mend: day and what. */
+  mended?: { day: number; part: number };
+}
+
+export interface PlaceNeeds {
+  week: number;
+  /** Stores: loads of firewood, sacks of charcoal, jars of oil, blocks of tallow, bundles of hay (oats counted in it). */
+  wood: number;
+  charcoal: number;
+  oil: number;
+  tallow: number;
+  hay: number;
+  /** Last week, 0..1: households warm, lamps lit, beasts fed; the forge hot. */
+  warm: number;
+  lit: number;
+  fed: number;
+  forge: boolean;
+  /** Homes by lot. */
+  homes: Record<string, Home>;
+  /** Why the week went short (for news once, not every week): the season's first cold, dark, hungry week. */
+  short?: { cold?: number; dark?: number; hungry?: number; forge?: number };
+}
+
+export interface NeedsState {
+  places: Record<string, PlaceNeeds>;
+  counts: Record<string, number>;
+  last: Array<{ day: number; site: string; text: string }>;
+}
+
+export const KEY = "supply";
+
+export function needsPart(realm: Realm): NeedsState {
+  const d = societyPart<Partial<NeedsState>>(realm, KEY, () => ({}));
+  d.places ??= {};
+  d.counts ??= {};
+  d.last ??= [];
+  return d as NeedsState;
+}
+
+export const peekNeeds = (realm: Realm | null | undefined): NeedsState | undefined => (realm ? peekPart<NeedsState>(realm, KEY) : undefined);
+
+export function placeNeeds(realm: Realm, site: string): PlaceNeeds {
+  return (needsPart(realm).places[site] ??= { week: 0, wood: 0, charcoal: 0, oil: 0, tallow: 0, hay: 0, warm: 1, lit: 1, fed: 1, forge: true, homes: {} });
+}
+
+export function count(realm: Realm, key: string, n = 1): void {
+  const c = needsPart(realm).counts;
+  c[key] = (c[key] ?? 0) + n;
+  heartbeat(realm, "supply", n);
+}
+
+export function note(realm: Realm, day: number, site: string, text: string): void {
+  const l = needsPart(realm).last;
+  l.push({ day, site, text });
+  capList(l, 60);
+}
+
+export const neUnit = (realm: Pick<Realm, "seed">, ...keys: Array<string | number>): number => unitFor(realm.seed, "needs105", ...keys);
+
+export const clamp = (x: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, x));
+export const r1 = (x: number): number => Math.round(x * 10) / 10;
+export const r2 = (x: number): number => Math.round(x * 100) / 100;

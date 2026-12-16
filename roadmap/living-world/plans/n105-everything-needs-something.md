@@ -1,4 +1,4 @@
-# N105: everything needs something (plan)
+# N105: everything needs something (plan; first cut built 2026-12-16)
 
 Anand, 2026-12-16: buildings, piers, ships and carts should be made of counted stuff that takes damage and wears; and, more widely,
 "lamps require oil, walls require planks or wood or stone, horses require grain ... please think better". The rule this plan builds:
@@ -140,7 +140,7 @@ On the real buildings and things, never as extra drawn people:
 6. Tools, weapons, armour and clothes wearing.
 7. Drawing everything in the 2.5D view, the admin page, and nightly bounds.
 
-Switch: `NEEDS=off` (`config.society.needs`), with sub-switches per area. Nightly bounds: average condition between 35 and 90 in
+Switch: `SUPPLY=off` (`config.society.supply`), with sub-switches per area. Nightly bounds: average condition between 35 and 90 in
 thriving places; fuel and fodder shortages happen but end; collapses and animal deaths from hunger stay rare outside famine and war.
 
 ## Cost

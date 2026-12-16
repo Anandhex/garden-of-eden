@@ -35,6 +35,7 @@ import { IsoStatecraft } from "./statecraft";
 import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
 import { IsoCommons } from "./commons";
+import { IsoNeeds } from "./needs";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -68,6 +69,7 @@ export class IsoWorld implements WorldView {
   private husbandry!: IsoHusbandry;
   private learning!: IsoLearning;
   private commons!: IsoCommons;
+  private needs!: IsoNeeds;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -150,6 +152,7 @@ export class IsoWorld implements WorldView {
     this.husbandry = new IsoHusbandry(this.ctx);
     this.learning = new IsoLearning(this.ctx);
     this.commons = new IsoCommons(this.ctx);
+    this.needs = new IsoNeeds(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -315,6 +318,8 @@ export class IsoWorld implements WorldView {
     // place's sign, fashion, pay in kind, neighbours at the fair, boundary staves, a town game, the gate and a refugee camp, goods at the
     // border, guests, jugglers and hawkers and a brawl, servants, pockmarks and fevers, and what is on the table.
     this.commons.draw(this.core.frame.map?.locale?.commons, plan, m.ambience.light < 0.3);
+    // Everything needs something (N105): woodpiles, hay ricks, patched and holed roofs, fallen homes, ladders at a mend.
+    this.needs.draw(this.core.frame.map?.locale?.needs, plan, this.buildings.roofs);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);

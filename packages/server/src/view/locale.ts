@@ -21,6 +21,7 @@ import { localeDevotion } from "../game/devotion/view.js";
 import { localeJustice } from "../game/justice/view.js";
 import { localeStatecraft } from "../game/statecraft/view.js";
 import { localeHusbandry } from "../game/husbandry/view.js";
+import { localeNeeds } from "../game/supply/view.js";
 import { localeLearning } from "../game/learning/view.js";
 import { localeCommons } from "../game/commons/view.js";
 
@@ -57,7 +58,9 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const husbandry = localeHusbandry(realm, s.id, realm.day);
   const learning = localeLearning(realm, s.id, realm.day);
   const commons = localeCommons(realm, s.id, realm.day);
-  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}), ...(husbandry ? { husbandry } : {}), ...(learning ? { learning } : {}), ...(commons ? { commons } : {}) };
+  // Everything needs something (N105): woodpiles, hay ricks, worn and fallen homes, dark lamps, a cold forge, hungry beasts.
+  const needs = localeNeeds(realm, s.id, realm.day);
+  return { culture: c?.template ?? "", terrain: s.terrain, wealth, size: s.kind, ...(c ? { colours: c.colours } : {}), ...(defences ? { defences } : {}), ...(help ? { help } : {}), ...(trade ? { trade } : {}), ...(life ? { life } : {}), ...(built ? { built } : {}), ...(lifecourse ? { lifecourse } : {}), ...(estates ? { estates } : {}), ...(mind ? { mind } : {}), ...(devotion ? { devotion } : {}), ...(justice ? { justice } : {}), ...(statecraft ? { statecraft } : {}), ...(husbandry ? { husbandry } : {}), ...(learning ? { learning } : {}), ...(commons ? { commons } : {}), ...(needs ? { needs } : {}) };
 }
 
 /** What stands round the place (N91), for the view to draw: ditch, palisade, stone, how far they reach, and the work going on. */

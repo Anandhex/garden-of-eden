@@ -2603,6 +2603,99 @@
                         "fevers"
                       ],
                       "additionalProperties": false
+                    },
+                    "needs": {
+                      "type": "object",
+                      "properties": {
+                        "woodpiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "size": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "lot",
+                              "size"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "hay": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "dark": {
+                          "type": "boolean"
+                        },
+                        "cold": {
+                          "type": "boolean"
+                        },
+                        "forgeCold": {
+                          "type": "boolean"
+                        },
+                        "hungry": {
+                          "type": "boolean"
+                        },
+                        "homes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "frame": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "walls": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "roof": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "roofOf": {
+                                "type": "string"
+                              },
+                              "mending": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "lot",
+                              "frame",
+                              "walls",
+                              "roof",
+                              "roofOf"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "woodpiles",
+                        "hay",
+                        "homes"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
