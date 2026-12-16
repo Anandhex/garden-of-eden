@@ -221,6 +221,12 @@ describe("N25.7 moving as households", () => {
   });
 });
 
+/**
+ * A whole-realm day's budget, in ms (times PERF_SLACK). Was 250 when the realm held its first systems; reset to 550 on 2026-12-16
+ * (Anand) once N92–N104 had added a dozen more and two rounds of speed-ups had cut what could be cut without changing the world.
+ */
+const DAY_BUDGET_MS = 550;
+
 describe("N25.5 the whole realm is within budget and in balance", () => {
   it("lives a year for every place, with sound bounds", () => {
     const realm = generateRealm(1, 1);
@@ -232,7 +238,7 @@ describe("N25.5 the whole realm is within budget and in balance", () => {
     const ms = (performance.now() - t0) / (config.daysPerYear * 3);
     // Over budget, say where the time went (total ms by name, the biggest first; names nest).
     const spent = Object.entries(timingTotals()).sort((a, b) => b[1] - a[1]).slice(0, 30);
-    expect(ms, spent.map(([k, v]) => `${k} ${v}`).join(", ")).toBeLessThan(250 * Number(process.env.PERF_SLACK ?? 1));
+    expect(ms, spent.map(([k, v]) => `${k} ${v}`).join(", ")).toBeLessThan(DAY_BUDGET_MS * Number(process.env.PERF_SLACK ?? 1));
     const stats = lifeStats(store, realm.day);
     expect(stats.pyramid.children).toBeGreaterThan(0.1);
     expect(stats.pyramid.children).toBeLessThan(0.55);
@@ -250,7 +256,7 @@ describe("N25.5 the whole realm is within budget and in balance", () => {
     for (const b of checkLifeBounds(realm, store)) expect(b.ok, `${b.name}: ${b.detail}`).toBe(true);
     expect(lineageOf(store.people, store.people.get(townsfolkId(home(realm), 0))!).children).toBeDefined();
     // The speed budget above is the test of speed: the timeout gives it room (three years at the budget, plus rolling the world).
-  }, 60_000 + config.daysPerYear * 3 * 250 * Number(process.env.PERF_SLACK ?? 1));
+  }, 60_000 + config.daysPerYear * 3 * DAY_BUDGET_MS * Number(process.env.PERF_SLACK ?? 1));
 });
 
 describe("N25.8 rising", () => {
@@ -346,6 +352,6 @@ describe("N25 the admin person card", () => {
     expect(d.alive).toBe(false);
     const life = d.sections.find((s) => s.title === "Life") as { rows: Array<[string, string, string?]> };
     expect(life.rows.some((r) => r[0] === "Died")).toBe(true);
-    // Sixty days of a whole realm living: room for each at the people's budget (N25's 250 ms a day, by PERF_SLACK).
-  }, 60_000 + 60 * 250 * Number(process.env.PERF_SLACK ?? 1));
+    // Sixty days of a whole realm living: room for each at the people's budget (N25's DAY_BUDGET_MS a day, by PERF_SLACK).
+  }, 60_000 + 60 * DAY_BUDGET_MS * Number(process.env.PERF_SLACK ?? 1));
 });
