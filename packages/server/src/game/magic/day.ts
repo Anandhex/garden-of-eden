@@ -107,7 +107,10 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
   if ((day + Math.floor(unitFor(realm.seed, "rogue-day", site) * seasonDays())) % seasonDays() === 0) out.rogues = rogueSiteDay(ctx, site, (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away), day);
 
   // ---- Witch hunts: where a school is burned, those known to work it are denounced ----
+  // One at a time: while a witch of the place waits on the judge, the next is not named (the place watches that one burn first).
+  let hunting = store.records.openAt<{ crime?: string }>("case", site, (c) => c.data.crime === "sorcery").length > 0;
   for (const r of rows) {
+    if (hunting) break;
     const g = giftOf(r);
     if (!g || g.hidden || g.shown === undefined || r.job === "child") continue;
     const burned = Object.keys(g.schools).find((sc) => lawOfSchool(realm, site, sc, day) === "burned");
@@ -117,6 +120,7 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
     store.records.put({ id: `case:sorcery:${r.id}`, kind: "case", site, a: zealot.id, b: r.id, since: day, status: "open", ended: null, data: { crime: "sorcery", accused: r.id, accuser: zealot.id, witnesses: [zealot.id, ...rows.filter((x) => x.home === r.home && x.id !== r.id && x.job !== "child").slice(0, 3).map((x) => x.id)] } });
     recordLifeEvent(realm, store, { kind: "witch-hunt", actor: zealot.id, target: r.id, site, day, key: `${r.id}:denounced`, details: `${zealot.name} denounced ${r.name} as a witch`, importance: 5, why: `${burned} magic is burned here` });
     out.hunted.push(r.id);
+    hunting = true;
   }
   // A witch condemned to hang is burned.
   for (const e of store.eventsAt(site, day, ["sentence"])) {
