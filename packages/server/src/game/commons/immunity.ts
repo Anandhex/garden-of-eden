@@ -13,7 +13,7 @@ const BUSY = new Set(["town", "city", "capital"]);
  * are born. A new outbreak of the same disease starts with that share already safe (epidemic/day.ts `seedOutbreak` asks `immuneShare`),
  * so a place that lived through the pox is spared the worst the next time. The pox leaves its mark: the scarred are counted for the view.
  * Young children catch the common fevers every year (more in towns, which carry fevers the countryside lacks: the ague is N61's): laid low
- * a few days, never killed here. Shown: pockmarked survivors in the streets, and a child abed with a fever.
+ * a few days, never killed here; a lean diet (M4) lays more of them low. Shown: pockmarked survivors in the streets, and a child abed with a fever.
  */
 export function immunityWeek(c: CoCtx): void {
   const { realm, s, day, pl } = c;
@@ -37,7 +37,7 @@ export function immunityWeek(c: CoCtx): void {
   pl.scarred = Math.round((pl.immune.pox ?? 0) * c.adults.length);
   // The common fevers of childhood.
   const small = c.children.filter((r) => ageOf(r, day) <= 6).sort(byIdOrder);
-  pl.fevers = Math.round(small.length * COM.fever() * (BUSY.has(s.kind) ? 2 : 1) + (coUnit(realm, "fevers", s.id, day) - 0.5));
+  pl.fevers = Math.round(small.length * COM.fever() * (BUSY.has(s.kind) ? 2 : 1) * (1 + (pl.diet?.lean ?? 0)) + (coUnit(realm, "fevers", s.id, day) - 0.5));
   if (pl.fevers < 0) pl.fevers = 0;
   if (pl.fevers > 0 && coUnit(realm, "fever-told", s.id, day) < 0.15) {
     const ch = small[Math.floor(coUnit(realm, "fever-who", s.id, day) * small.length)];
