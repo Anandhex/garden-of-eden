@@ -319,7 +319,14 @@ describe("N33 step 4: news enters with people", () => {
     let w = world(2);
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     let k = killAt(w, w.start, dies, notable(w));
-    advanceWorld(w.realm, w.store, dies + 14, { live: w.live });
+    // Day by day, who was on what journey and who lived where, so a leak can be traced to the day it happened.
+    const seen = new Map<number, { on: Array<{ kind: string; path: string[]; party: string[] }>; at: Map<string, string> }>();
+    for (let d = dies + 1; d <= dies + 14; d++) {
+      advanceWorld(w.realm, w.store, d, { live: w.live });
+      const at = new Map<string, string>();
+      for (const site of [w.start, w.liege]) for (const r of w.store.people.loadSite(site, "full") as PersonRow[]) at.set(r.id, `${site}${r.away ? " (away)" : ""}`);
+      seen.set(d, { on: journeysOf(w.realm).map((j) => ({ kind: j.kind, path: j.path, party: j.party.map((t) => t.person) })), at });
+    }
     // If it got there anyway, say who carried it: the holder and their teller as rows (home, away), and any journey either was on.
     const leaked = holdersAt(w, k.ref, w.liege).map((h) => {
       const row = (id: string) => {
@@ -329,7 +336,9 @@ describe("N33 step 4: news enters with people", () => {
       const on = journeysOf(w.realm).filter((j) => j.party.some((t) => t.person === h.who || t.person === h.source)).map((j) => ({ kind: j.kind, path: j.path, purpose: j.purpose }));
       // What each did lately (who went where): the newest few of their life events.
       const lately = (id: string) => w.store.eventsAbout(id, 8).filter((e) => e.day >= dies - 2).map((e) => `${e.day} ${e.kind} @${e.site}: ${e.details}`);
-      return { holder: row(h.who), teller: row(h.source ?? ""), day: h.learned_day, on, holderDid: lately(h.who), tellerDid: lately(h.source ?? "") };
+      const then = seen.get(h.learned_day);
+      const thenOn = (then?.on ?? []).filter((j) => j.party.includes(h.who) || j.party.includes(h.source ?? "")).map((j) => ({ kind: j.kind, path: j.path }));
+      return { holder: row(h.who), teller: row(h.source ?? ""), day: h.learned_day, on, holderDid: lately(h.who), tellerDid: lately(h.source ?? ""), thenOn, holderWas: then?.at.get(h.who) ?? "neither town", tellerWas: then?.at.get(h.source ?? "") ?? "neither town" };
     });
     expect(leaked, JSON.stringify(leaked)).toEqual([]);
     quiet.moves = false;
