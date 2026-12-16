@@ -38,6 +38,13 @@ export class SocialStore {
   private holding: Set<string> | null = null;
   /** Everyone with an open grievance (kept up to date), so the daily rules skip the lookup for the many who have none. */
   private aggrieved: Set<string> | null = null;
+  /**
+   * The open grievances, held in memory by id, by who holds them and by whom they are against (kept up to date by every write here). The
+   * daily rules ask each person's open grievances many times a day: one query each was a tenth of a whole-realm day.
+   */
+  private openRows: Map<number, GrievanceRow> | null = null;
+  private openByWho = new Map<string, Set<number>>();
+  private openByAgainst = new Map<string, Set<number>>();
 
   constructor(private readonly db: DatabaseSync, private readonly people: PeopleStore) {}
 
@@ -51,6 +58,32 @@ export class SocialStore {
   dropCache(): void {
     this.holding = null;
     this.aggrieved = null;
+    this.openRows = null;
+    this.openByWho.clear();
+    this.openByAgainst.clear();
+  }
+
+  private opens(): Map<number, GrievanceRow> {
+    if (!this.openRows) {
+      this.openRows = new Map();
+      this.openByWho.clear();
+      this.openByAgainst.clear();
+      for (const r of this.sql("SELECT id, who, against, cause_ref, weight, since, settled FROM grievances WHERE settled IS NULL").all() as unknown as GrievanceRow[]) this.holdOpen({ ...r });
+    }
+    return this.openRows;
+  }
+
+  private holdOpen(r: GrievanceRow): void {
+    this.openRows!.set(r.id, r);
+    (this.openByWho.get(r.who) ?? this.openByWho.set(r.who, new Set()).get(r.who)!).add(r.id);
+    (this.openByAgainst.get(r.against) ?? this.openByAgainst.set(r.against, new Set()).get(r.against)!).add(r.id);
+  }
+
+  /** Open grievances by ids, oldest first (by since, then id), as copies. */
+  private openList(ids: Set<number> | undefined): GrievanceRow[] {
+    if (!ids || ids.size === 0) return [];
+    const rows = this.opens();
+    return [...ids].map((id) => ({ ...rows.get(id)! })).sort((a, b) => a.since - b.since || a.id - b.id);
   }
 
   transaction<T>(fn: () => T): T {
@@ -133,6 +166,7 @@ export class SocialStore {
     const row: GrievanceRow = { ...g, id, settled: null };
     this.sql("INSERT INTO grievances (id, who, against, cause_ref, weight, since, settled) VALUES (?, ?, ?, ?, ?, ?, NULL)").run(row.id, row.who, row.against, row.cause_ref, row.weight, row.since);
     this.aggrieved?.add(row.who);
+    if (this.openRows) this.holdOpen({ ...row });
     return row;
   }
 
@@ -147,17 +181,19 @@ export class SocialStore {
 
   /** What `who` holds open against `against`. */
   openBetween(who: string, against: string): GrievanceRow[] {
-    return this.sql("SELECT id, who, against, cause_ref, weight, since, settled FROM grievances WHERE who = ? AND against = ? AND settled IS NULL ORDER BY since, id").all(who, against) as unknown as GrievanceRow[];
+    return this.openOf(who).filter((g) => g.against === against);
   }
 
   /** Every open grievance `who` holds. */
   openOf(who: string): GrievanceRow[] {
-    return this.sql("SELECT id, who, against, cause_ref, weight, since, settled FROM grievances WHERE who = ? AND settled IS NULL ORDER BY since, id").all(who) as unknown as GrievanceRow[];
+    this.opens();
+    return this.openList(this.openByWho.get(who));
   }
 
   /** Every open grievance held against `against` (by anyone). */
   openAgainst(against: string): GrievanceRow[] {
-    return this.sql("SELECT id, who, against, cause_ref, weight, since, settled FROM grievances WHERE against = ? AND settled IS NULL ORDER BY since, id").all(against) as unknown as GrievanceRow[];
+    this.opens();
+    return this.openList(this.openByAgainst.get(against));
   }
 
   /** The open grievances of the living people of a place, in id order (the place's day reads them all at once). */
@@ -169,12 +205,21 @@ export class SocialStore {
 
   setWeight(id: number, weight: number, since: number): void {
     this.sql("UPDATE grievances SET weight = ?, since = ? WHERE id = ?").run(weight, since, id);
+    const held = this.openRows?.get(id);
+    if (held) {
+      held.weight = weight;
+      held.since = since;
+    }
   }
 
   settle(id: number, day: number): void {
     const g = this.grievance(id);
     if (!g || g.settled !== null) return;
     this.sql("UPDATE grievances SET settled = ? WHERE id = ? AND settled IS NULL").run(day, id);
+    if (this.openRows?.delete(id)) {
+      this.openByWho.get(g.who)?.delete(id);
+      this.openByAgainst.get(g.against)?.delete(id);
+    }
     if (this.aggrieved && this.openOf(g.who).length === 0) this.aggrieved.delete(g.who);
   }
 

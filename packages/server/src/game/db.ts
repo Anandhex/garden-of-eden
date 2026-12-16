@@ -151,6 +151,7 @@ export class WorldStore {
     this.goods.dropCache();
     this.records.dropCache();
     this.book.dropCache();
+    this.atCache.clear();
     this.db.exec("DELETE FROM records; DELETE FROM event_causes; DELETE FROM stories; DELETE FROM metrics_daily; DELETE FROM drama_log; DELETE FROM callbacks; DELETE FROM life_memories; DELETE FROM snapshots; DELETE FROM notable_items; DELETE FROM jobs; DELETE FROM parties; DELETE FROM household_goods; DELETE FROM marks; DELETE FROM plots; DELETE FROM sowings; DELETE FROM field_events; DELETE FROM plot_years; DELETE FROM beasts; DELETE FROM events; DELETE FROM memories; DELETE FROM director_log; DELETE FROM relationships; DELETE FROM knowledge; DELETE FROM grievances; DELETE FROM ambitions; DELETE FROM jobs_held; DELETE FROM site_days; DELETE FROM site_seq; DELETE FROM model_calls; DELETE FROM meta; DELETE FROM inputs; DELETE FROM journal_start; DELETE FROM defs; DELETE FROM def_history; DELETE FROM tuning; DELETE FROM tuning_history; DELETE FROM realm_rows;");
     this.realmRows.clear();
     this.defs.seed();
@@ -262,7 +263,9 @@ export class WorldStore {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET known_by = excluded.known_by`,
     );
-    this.archive.run(e.id, e.day, e.hour, e.kind, e.actor, e.target, e.details, e.importance, e.place ?? null, JSON.stringify(e.witnesses ?? []), JSON.stringify(e.knownBy ?? []), e.why ?? null, e.causedBy ? JSON.stringify(e.causedBy) : null, e.site ?? null, e.kingdom ?? null, seqOf(e.id));
+    const row = { id: e.id, day: e.day, hour: e.hour, kind: e.kind, actor: e.actor, target: e.target, details: e.details, importance: e.importance, place: e.place ?? null, witnesses: JSON.stringify(e.witnesses ?? []), known_by: JSON.stringify(e.knownBy ?? []), why: e.why ?? null, caused_by: e.causedBy ? JSON.stringify(e.causedBy) : null, site: e.site ?? null, kingdom: e.kingdom ?? null, seq: seqOf(e.id) };
+    this.archive.run(row.id, row.day, row.hour, row.kind, row.actor, row.target, row.details, row.importance, row.place, row.witnesses, row.known_by, row.why, row.caused_by, row.site, row.kingdom, row.seq);
+    this.holdAt(row, again);
     // N20: each cause a row, so walking forward (what did this cause?) is one indexed query. Never an event its own cause.
     if (e.causedBy?.length) {
       this.causeRow ??= this.db.prepare("INSERT OR IGNORE INTO event_causes (ref, cause) VALUES (?, ?)");
@@ -324,8 +327,32 @@ export class WorldStore {
 
   /** A place's events of some kinds on a day, whole (N26J: the crimes seen there that day). */
   eventsAt(site: string, day: number, kinds: readonly string[]): GameEvent[] {
-    const rows = this.sql(`SELECT * FROM events WHERE site = ? AND day = ? AND kind IN (${kinds.map(() => "?").join(", ")}) ORDER BY hour, seq, rowid`).all(site, day, ...kinds) as Array<Record<string, unknown>>;
-    return rows.map(rowToEvent);
+    const key = `${site}|${day}`;
+    let rows = this.atCache.get(key);
+    if (!rows) {
+      if (this.atCache.size > 4000) this.atCache.clear();
+      rows = this.sql("SELECT * FROM events WHERE site = ? AND day = ? ORDER BY rowid").all(site, day) as Array<Record<string, unknown>>;
+      this.atCache.set(key, rows);
+    }
+    const want = new Set(kinds);
+    const hit: Array<[Record<string, unknown>, number]> = [];
+    rows.forEach((r, i) => { if (want.has(String(r.kind))) hit.push([r, i]); });
+    // As SQL's ORDER BY hour, seq, rowid (a missing seq first); rows are held in rowid order.
+    hit.sort(([a, i], [b, j]) => Number(a.hour) - Number(b.hour) || seqRank(a.seq) - seqRank(b.seq) || i - j);
+    return hit.map(([r]) => rowToEvent(r));
+  }
+
+  /** eventsAt's rows, a place and day at a time, as archived (kept in step by archiveEvent; cleared by reset). */
+  private readonly atCache = new Map<string, Array<Record<string, unknown>>>();
+
+  private holdAt(row: Record<string, unknown> & { id: string; site: string | null; day: number; known_by: string }, again: boolean): void {
+    if (row.site === null) return;
+    const rows = this.atCache.get(`${row.site}|${row.day}`);
+    if (!rows) return;
+    if (!again) { rows.push(row); return; }
+    // ON CONFLICT: only known_by changes.
+    const held = rows.find((r) => r.id === row.id);
+    if (held) held.known_by = row.known_by;
   }
 
   /** The deeds townsfolk chose to do on a day in a place (N38): who did what to whom, in the order they were made. */
@@ -454,6 +481,11 @@ export class WorldStore {
 function seqOf(id: string): number | null {
   const m = /-(\d+)$/.exec(id);
   return m ? Number(m[1]) : null;
+}
+
+/** SQLite sorts a missing seq before any number. */
+function seqRank(v: unknown): number {
+  return v === null || v === undefined ? -Infinity : Number(v);
 }
 
 function rowToEvent(r: Record<string, unknown>): GameEvent {

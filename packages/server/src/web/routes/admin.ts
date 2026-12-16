@@ -47,6 +47,15 @@ function send(res: ServerResponse, status: number, body: unknown): true {
   return true;
 }
 
+/**
+ * 405, once the request's body is read: answering before it is read and closing can reset the connection under the client while it is
+ * still sending (CI saw `fetch failed: ECONNRESET` on a POST to a read-only path).
+ */
+async function refuse(req: IncomingMessage, res: ServerResponse, body: unknown): Promise<true> {
+  if (!req.readableEnded) await new Promise<void>((done) => req.on("end", done).on("error", () => done()).resume());
+  return send(res, 405, body);
+}
+
 /** Refuse a request for the admin page from another machine. */
 export function refuseAdmin(res: ServerResponse): true {
   return send(res, 403, { error: "The admin view is only for this machine. (ADMIN=on lifts that.)" });
@@ -93,7 +102,7 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
   const q = url.searchParams;
 
   if (route === "time") {
-    if (req.method !== "POST") return send(res, 405, { error: "Use POST for the time controls." });
+    if (req.method !== "POST") return refuse(req, res, { error: "Use POST for the time controls." });
     try {
       const body = await readJson(req);
       const action = String(body.action ?? "") as AdminTimeRequest["action"];
@@ -104,7 +113,7 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
   }
   // Steering NPCs (game/steer.ts) and the master's morning on demand (game/master.ts).
   if (route === "steer") {
-    if (req.method !== "POST") return send(res, 405, { error: "Use POST to steer." });
+    if (req.method !== "POST") return refuse(req, res, { error: "Use POST to steer." });
     try {
       const body = (await readJson(req)) as unknown as AdminSteerRequest;
       if (!ADMIN_STEER_ACTIONS.includes(body.action)) return send(res, 400, { error: "Unknown steering action." });
@@ -116,7 +125,7 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
   }
   // N95 step 2: set a knob (catalog/tuning.ts).
   if (route === "tune") {
-    if (req.method !== "POST") return send(res, 405, { error: "Use POST to set a knob." });
+    if (req.method !== "POST") return refuse(req, res, { error: "Use POST to set a knob." });
     try {
       const body = (await readJson(req)) as unknown as AdminTuneRequest;
       const value = body.value === null || body.value === undefined ? null : Number(body.value);
@@ -128,7 +137,7 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
   }
   // N95 step 4: make, change, retire or undo a feeling or trait (game/invent/admin.ts).
   if (route === "def") {
-    if (req.method !== "POST") return send(res, 405, { error: "Use POST to change the catalog." });
+    if (req.method !== "POST") return refuse(req, res, { error: "Use POST to change the catalog." });
     try {
       const body = (await readJson(req)) as unknown as AdminDefRequest;
       if (!ADMIN_DEF_ACTIONS.includes(body.action)) return send(res, 400, { error: "Unknown catalog action." });
@@ -138,7 +147,7 @@ export async function handleAdmin(req: IncomingMessage, res: ServerResponse, ctx
       return send(res, 400, { error: (err as Error).message });
     }
   }
-  if (req.method !== "GET") return send(res, 405, { error: "The admin view is read-only: GET only (but the clock, steering, tuning and the catalog)." });
+  if (req.method !== "GET") return refuse(req, res, { error: "The admin view is read-only: GET only (but the clock, steering, tuning and the catalog)." });
 
   switch (route) {
     case "overview":
