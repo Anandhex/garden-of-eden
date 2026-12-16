@@ -24,6 +24,7 @@ import { justicePlaceRows, justiceSections } from "./justice.js";
 import { statecraftPlaceRows, statecraftSections } from "./statecraft.js";
 import { husbandryPlaceRows, husbandrySections } from "./husbandry.js";
 import { learningPlaceRows, learningSections } from "./learning.js";
+import { commonsPlaceRows, commonsSections } from "./commons.js";
 import { worksSections } from "./works.js";
 import { buildSections } from "./build.js";
 import { tradePlaceRows, tradeSections } from "./trade.js";
@@ -182,6 +183,7 @@ export function placeSocietySections(ctx: AdminContext, site: string): AdminSect
   rows.push(...statecraftPlaceRows(ctx, site));
   rows.push(...husbandryPlaceRows(ctx, site));
   rows.push(...learningPlaceRows(ctx, site));
+  rows.push(...commonsPlaceRows(ctx, site));
   return [{ title: "Society (N45–N68)", rows: rows.length > 0 ? rows : [["Nothing", "no culture, faith, den, case, resident, levy, unrest or change to the land on record"]] }];
 }
 
@@ -426,6 +428,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push(...statecraftSections(ctx));
   sections.push(...husbandrySections(ctx));
   sections.push(...learningSections(ctx));
+  sections.push(...commonsSections(ctx));
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));
     const war = causes.filter(([k]) => k.startsWith("war:"));
