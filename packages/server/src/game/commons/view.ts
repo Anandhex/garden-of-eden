@@ -26,7 +26,7 @@ const FRESH = 14;
  * - A townsperson's talk lines (npc/depth/facts.ts).
  */
 export interface LocaleCommons {
-  quarters: Array<{ district: string; kind: QuarterKind; trade?: string }>;
+  quarters: Array<{ district: string; kind: QuarterKind; homes: number[]; trade?: string }>;
   ruin?: { name: string; state: RuinState; stones: number; banner?: string };
   carted?: boolean;
   known?: { by: string; kind: string };
@@ -64,7 +64,7 @@ export function localeCommons(realm: Realm | null | undefined, site: string | nu
   const ns = (s?.roads ?? []).map((id) => realm.settlements[id]).filter((n) => !!n && !n.abandoned && !n.fallen && !n.way);
   const most = ns.sort((a, b) => Math.abs(standingOf(realm, site, b!.id)) - Math.abs(standingOf(realm, site, a!.id)) || (a!.id < b!.id ? -1 : 1))[0];
   return {
-    quarters: pl.quarters.map((q) => ({ district: q.district, kind: q.kind, ...(q.trade ? { trade: q.trade } : {}) })),
+    quarters: pl.quarters.map((q) => ({ district: q.district, kind: q.kind, homes: q.homes.slice(0, 12), ...(q.trade ? { trade: q.trade } : {}) })),
     ...(ruin ? { ruin: { name: ruin.name, state: ruin.state, stones: ruin.stones, ...(ruin.banner ? { banner: ruin.banner } : {}) } } : {}),
     ...(pl.carted && fresh(pl.carted.day) ? { carted: true } : {}),
     ...(pl.known ? { known: { by: pl.known.by, kind: pl.known.kind } } : {}),

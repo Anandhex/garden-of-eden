@@ -350,7 +350,7 @@ export const LocaleSchema = z.object({
    */
   commons: z
     .object({
-      quarters: z.array(z.object({ district: z.string(), kind: z.enum(["rich", "poor", "foreign", "trade"]), trade: z.string().optional() })),
+      quarters: z.array(z.object({ district: z.string(), kind: z.enum(["rich", "poor", "foreign", "trade"]), homes: z.array(z.number().int()), trade: z.string().optional() })),
       ruin: z.object({ name: z.string(), state: z.enum(["empty", "squatters", "beasts", "bandits", "settlers"]), stones: z.number().int(), banner: z.string().optional() }).optional(),
       carted: z.boolean().optional(),
       known: z.object({ by: z.string(), kind: z.string() }).optional(),
