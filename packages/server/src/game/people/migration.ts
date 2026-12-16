@@ -315,7 +315,9 @@ export function migrationDay(ctx: LifeCtx, day: number, live: ReadonlySet<string
     // A gate shut to refugees (N104 V4): those fleeing go to a neighbour whose gate is open, or, with none, camp outside the walls and stay.
     if (fleeing && gateShut(realm, to.id)) {
       const from = to;
-      const alt = near.find((n) => n.id !== from.id && !gateShut(realm, n.id) && n.food > FAMINE());
+      // Only somewhere better than staying: a place no better than home, they camp at the shut gate instead (a fallen or abandoned home is worse than anywhere).
+      const better = (n: Settlement) => s.abandoned || s.fallen || n.prosperity + n.food >= s.prosperity + s.food;
+      const alt = near.find((n) => n.id !== from.id && !gateShut(realm, n.id) && n.food > FAMINE() && better(n));
       if (!alt) {
         campAt(realm, from.id, s.id, moving, day);
         continue;
