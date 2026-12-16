@@ -97,7 +97,7 @@ export function checkRoadBounds(realm: Realm, people?: PeopleStore, day = realm.
   out.push({ name: "trips-return", ok: stuck === 0, detail: `${stuck} people away on a journey that is over` });
   const up = realm.stats["migrants_up"] ?? 0;
   const down = realm.stats["migrants_down"] ?? 0;
-  out.push({ name: "migration-follows-need", ok: up + down < 20 || up >= down, detail: `${up} arrivals went to a better place, ${down} to a worse` });
+  out.push({ name: "migration-follows-need", ok: up + down < 20 || up >= down, detail: `${up} arrivals went to a better place, ${down} to a worse${up < down ? ` (${Object.entries(realm.stats).filter(([k]) => k.startsWith("migrants_down:")).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${n} ${k.slice(14)}`).join("; ")})` : ""}` });
   return out;
 }
 
