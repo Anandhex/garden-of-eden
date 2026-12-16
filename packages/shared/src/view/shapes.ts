@@ -341,6 +341,42 @@ export const LocaleSchema = z.object({
       crier: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * Neighbours, streets and daily life (N104): streets turned rich, poor, foreign or to a trade (B4); the ruin along the road and stones
+   * carted (B8); the sign of what the place is known for (B9); the fashion on the rich and the commons (E15); a farmer paying with a sack
+   * (E20); friendly or bitter neighbours (V1); boundary stones and staves (V2); a ball chased between villages (V3); the gate and a refugee
+   * camp (V4); goods piling at the border and the ban notice (V5); guests with bundles (D4); jugglers, hawkers, a procession, a brawl, a
+   * lost child (D6); servants at a rich house (D7); pockmarked survivors and a child with fever (M3); what is on the tables (M4).
+   */
+  commons: z
+    .object({
+      quarters: z.array(z.object({ district: z.string(), kind: z.enum(["rich", "poor", "foreign", "trade"]), homes: z.array(z.number().int()), trade: z.string().optional() })),
+      ruin: z.object({ name: z.string(), state: z.enum(["empty", "squatters", "beasts", "bandits", "settlers"]), stones: z.number().int(), banner: z.string().optional() }).optional(),
+      carted: z.boolean().optional(),
+      known: z.object({ by: z.string(), kind: z.string() }).optional(),
+      fashion: z.object({ colour: z.string(), cut: z.string(), commons: z.boolean() }).optional(),
+      inKind: z.boolean().optional(),
+      neighbour: z.object({ name: z.string(), standing: z.number() }).optional(),
+      fair: z.object({ friendly: z.boolean() }).optional(),
+      quarrel: z.object({ over: z.enum(["pasture", "woods", "stream", "mill"]), how: z.enum(["judged", "fought"]), hurt: z.number().int() }).optional(),
+      game: z.object({ kind: z.enum(["football", "tug"]), won: z.boolean() }).optional(),
+      gate: z.object({ open: z.boolean(), why: z.string() }),
+      camp: z.number().int().optional(),
+      took: z.number().int().optional(),
+      pile: z.object({ good: z.string(), units: z.number(), by: z.string() }).optional(),
+      smuggled: z.boolean().optional(),
+      guests: z.number().int(),
+      street: z.object({ performers: z.number().int(), hawkers: z.number().int(), procession: z.boolean(), cry: z.string().optional() }).optional(),
+      brawl: z.boolean().optional(),
+      lost: z.boolean().optional(),
+      servants: z.number().int(),
+      cruel: z.number().int(),
+      stole: z.boolean().optional(),
+      scarred: z.number().int(),
+      fevers: z.number().int(),
+      diet: z.object({ poor: z.string(), rich: z.string(), tavern: z.string(), lean: z.number(), fast: z.boolean() }).optional(),
+    })
+    .optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

@@ -11,6 +11,7 @@ import { caravanTrips } from "./trips/caravan.js";
 import type { TripCtx } from "./trips/common.js";
 import { courierTrips } from "./trips/couriers.js";
 import { kinTrips } from "./trips/kin.js";
+import { occasionTrips } from "../commons/visits.js";
 import { marketTrips } from "./trips/market.js";
 import { officialsTrips } from "./trips/officials.js";
 import { patrolTrips } from "./trips/patrol.js";
@@ -69,6 +70,8 @@ export function roadTrips(ctx: LifeCtx, day: number, live: ReadonlySet<string>, 
     marketTrips(tc);
     caravanTrips(tc);
     kinTrips(tc);
+    // Kin come for a wedding, a birth or a sickbed (N104 D4).
+    occasionTrips(tc);
     workTrips(tc);
     pilgrimageTrips(tc);
     festivalPilgrims(tc);

@@ -101,6 +101,40 @@ export interface AdminOverview {
   classesPending: number;
   /** `describeRealm`: the lines `npm run sim:realm` prints. */
   summary: string[];
+  /** N104 A6: the realm map year by year (each place's crown and people, lost or overrun; wars; places sick), for the map's time slider. */
+  history?: AdminRealmYear[];
+}
+
+/** N104 A7: the yearly numbers of the last `npm run sim:years` for each seed (read from saves/balance-report.json; no run in the server). */
+export interface AdminSeeds {
+  /** Where the report was read from, or null when there is none yet. */
+  file: string | null;
+  years: number;
+  live: string;
+  seeds: Array<{ seed: number; hash: string; failed: string[]; yearly: AdminSeedYear[] }>;
+}
+export interface AdminSeedYear {
+  day: number;
+  population: number;
+  food: number;
+  prosperity: number;
+  wars: number;
+  factions: number;
+  abandoned: number;
+  fallen: number;
+  coin: number;
+  journeys: number;
+  starving: number;
+}
+
+/** One year of the realm map (N104 A6). */
+export interface AdminRealmYear {
+  day: number;
+  year: number;
+  places: Array<{ id: string; k: string | null; pop: number; lost?: 1; fallen?: 1 }>;
+  wars: Array<[string, string]>;
+  plagues: string[];
+  roads: number;
 }
 
 export interface AdminTiming {

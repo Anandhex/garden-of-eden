@@ -2219,6 +2219,341 @@
                 "notices"
               ],
               "additionalProperties": false
+            },
+            "commons": {
+              "type": "object",
+              "properties": {
+                "quarters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "district": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "rich",
+                          "poor",
+                          "foreign",
+                          "trade"
+                        ]
+                      },
+                      "trade": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "district",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ruin": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "empty",
+                        "squatters",
+                        "beasts",
+                        "bandits",
+                        "settlers"
+                      ]
+                    },
+                    "stones": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "banner": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "state",
+                    "stones"
+                  ],
+                  "additionalProperties": false
+                },
+                "carted": {
+                  "type": "boolean"
+                },
+                "known": {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "fashion": {
+                  "type": "object",
+                  "properties": {
+                    "colour": {
+                      "type": "string"
+                    },
+                    "cut": {
+                      "type": "string"
+                    },
+                    "commons": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "colour",
+                    "cut",
+                    "commons"
+                  ],
+                  "additionalProperties": false
+                },
+                "inKind": {
+                  "type": "boolean"
+                },
+                "neighbour": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "standing": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "standing"
+                  ],
+                  "additionalProperties": false
+                },
+                "fair": {
+                  "type": "object",
+                  "properties": {
+                    "friendly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "friendly"
+                  ],
+                  "additionalProperties": false
+                },
+                "quarrel": {
+                  "type": "object",
+                  "properties": {
+                    "over": {
+                      "type": "string",
+                      "enum": [
+                        "pasture",
+                        "woods",
+                        "stream",
+                        "mill"
+                      ]
+                    },
+                    "how": {
+                      "type": "string",
+                      "enum": [
+                        "judged",
+                        "fought"
+                      ]
+                    },
+                    "hurt": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "over",
+                    "how",
+                    "hurt"
+                  ],
+                  "additionalProperties": false
+                },
+                "game": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "football",
+                        "tug"
+                      ]
+                    },
+                    "won": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "won"
+                  ],
+                  "additionalProperties": false
+                },
+                "gate": {
+                  "type": "object",
+                  "properties": {
+                    "open": {
+                      "type": "boolean"
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "open",
+                    "why"
+                  ],
+                  "additionalProperties": false
+                },
+                "camp": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "took": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pile": {
+                  "type": "object",
+                  "properties": {
+                    "good": {
+                      "type": "string"
+                    },
+                    "units": {
+                      "type": "number"
+                    },
+                    "by": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "good",
+                    "units",
+                    "by"
+                  ],
+                  "additionalProperties": false
+                },
+                "smuggled": {
+                  "type": "boolean"
+                },
+                "guests": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "street": {
+                  "type": "object",
+                  "properties": {
+                    "performers": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "hawkers": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "procession": {
+                      "type": "boolean"
+                    },
+                    "cry": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "performers",
+                    "hawkers",
+                    "procession"
+                  ],
+                  "additionalProperties": false
+                },
+                "brawl": {
+                  "type": "boolean"
+                },
+                "lost": {
+                  "type": "boolean"
+                },
+                "servants": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "cruel": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "stole": {
+                  "type": "boolean"
+                },
+                "scarred": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "fevers": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "diet": {
+                  "type": "object",
+                  "properties": {
+                    "poor": {
+                      "type": "string"
+                    },
+                    "rich": {
+                      "type": "string"
+                    },
+                    "tavern": {
+                      "type": "string"
+                    },
+                    "lean": {
+                      "type": "number"
+                    },
+                    "fast": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "poor",
+                    "rich",
+                    "tavern",
+                    "lean",
+                    "fast"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "quarters",
+                "gate",
+                "guests",
+                "servants",
+                "cruel",
+                "scarred",
+                "fevers"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [

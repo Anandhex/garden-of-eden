@@ -1,4 +1,5 @@
 import { cartsOnRoads } from "../game/trade/view.js";
+import { peekCommons } from "../game/commons/state.js";
 import { TILES_PER_UNIT } from "@garden-of-eden/shared";
 import { CELL_TILES } from "../game/wild/cells.js";
 import type { AdminClock, AdminMapLayer, AdminOverview, ClassCounts } from "@garden-of-eden/shared";
@@ -108,5 +109,7 @@ export function overview(ctx: AdminContext): AdminOverview {
     classes,
     classesPending: pending,
     summary: describeRealm(realm),
+    // N104 A6: the realm map year by year, for the admin map's time slider.
+    ...(peekCommons(realm)?.history.length ? { history: peekCommons(realm)!.history } : {}),
   };
 }

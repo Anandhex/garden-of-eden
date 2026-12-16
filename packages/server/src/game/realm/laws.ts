@@ -45,6 +45,7 @@ const LABELS: Record<string, string> = {
   granary_law: "Granaries",
   stone_roofs: "Roofs",
   quarantine_law: "Quarantine",
+  sumptuary: "Dress",
 };
 
 /** A faith's name for the state-faith law, or "none". */

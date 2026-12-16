@@ -223,6 +223,8 @@ export const config = {
     husbandry: (process.env.HUSBANDRY ?? "on") !== "off",
     /** Knowledge and the wider world (N103, game/learning/): reading and schools, books and libraries, know-how that spreads, guild secrets, customs that drift, days of remembrance, patrons, healers, crazes, unlucky days, tongues, childhood, apprentices and masterpieces, boats, letters, what places know of the world, criers and notices. LEARNING=off. */
     learning: (process.env.LEARNING ?? "on") !== "off",
+    /** Neighbours, streets and daily life (N104, game/commons/): quarters that change, ruins retaken, a place's character, fashion, neighbours' standing, boundary quarrels, town games, refugees at the gate, embargoes, visits, street life, servants, immunity and diet. COMMONS=off. */
+    commons: (process.env.COMMONS ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

@@ -1,4 +1,5 @@
 import type { RealmView } from "@garden-of-eden/shared";
+import { bynameOf } from "../commons/character.js";
 import { formatMoney } from "../money.js";
 import { fame } from "../office/repute.js";
 import { ongoing, partyName } from "./diplomacy.js";
@@ -104,6 +105,7 @@ export function realmView(realm: Realm, opts: { here?: string; heard?: (newsId: 
       arrears: s.arrears,
       taxRate: s.taxRate,
       ...(s.founded ? { founded: true } : {}),
+      ...(bynameOf(realm, s.id) ? { byname: bynameOf(realm, s.id)! } : {}),
     })),
     factions: Object.values(realm.factions)
       .filter((f) => !f.dissolved)

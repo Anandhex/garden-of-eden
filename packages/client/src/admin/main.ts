@@ -20,6 +20,7 @@ import { SteeringView } from "./views/steering";
 import { TuningView } from "./views/tuning";
 import { CatalogView } from "./views/catalog";
 import { ChronicleView, FollowedView } from "./views/chronicle";
+import { SeedsView } from "./views/seeds";
 import type { View } from "./views/types";
 
 const POLL_MS = 2000;
@@ -38,6 +39,8 @@ const views: Record<string, View> = {
   followed: new FollowedView(),
   alarms: new SocietyView("alarms"),
   years: new SocietyView("years"),
+  // N104 A7: seeds side by side (the last sim:years, charted).
+  seeds: new SeedsView(),
   steer: new SteeringView(),
   tuning: new TuningView(),
   catalog: new CatalogView(),

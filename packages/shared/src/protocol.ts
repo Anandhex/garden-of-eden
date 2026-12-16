@@ -216,6 +216,8 @@ export interface RealmView {
     taxRate: number;
     /** Founded in play (N63): the player's map shows it only once they have heard of it. */
     founded?: boolean;
+    /** What it is known for (N104 B9): "Oakmere of the Horses", for the map label. */
+    byname?: string;
     /** On the player's map (N65): been there, or only heard of it (then the numbers are blank). Absent on the admin's map. */
     known?: "visited" | "heard";
     /** On the player's map: the day what it shows of this place (crown, war, numbers) was last seen or heard. */

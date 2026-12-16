@@ -34,6 +34,7 @@ import { IsoJustice } from "./justice";
 import { IsoStatecraft } from "./statecraft";
 import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
+import { IsoCommons } from "./commons";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -66,6 +67,7 @@ export class IsoWorld implements WorldView {
   private statecraft!: IsoStatecraft;
   private husbandry!: IsoHusbandry;
   private learning!: IsoLearning;
+  private commons!: IsoCommons;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -147,6 +149,7 @@ export class IsoWorld implements WorldView {
     this.statecraft = new IsoStatecraft(this.ctx);
     this.husbandry = new IsoHusbandry(this.ctx);
     this.learning = new IsoLearning(this.ctx);
+    this.commons = new IsoCommons(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -306,6 +309,10 @@ export class IsoWorld implements WorldView {
     // memorial candles, patrons' works, the healer's queue, the craze, the black day, the interpreter, children, apprentices, boats, the
     // rider, the mapmaker, the crier and the notice board.
     this.learning.draw(this.core.frame.map?.locale?.learning, m.buildings, m.ambience.light < 0.3);
+    // Neighbours, streets and daily life (N104): streets turned rich or poor, a foreign quarter, a trade street, the ruin and its stones, the
+    // place's sign, fashion, pay in kind, neighbours at the fair, boundary staves, a town game, the gate and a refugee camp, goods at the
+    // border, guests, jugglers and hawkers and a brawl, servants, pockmarks and fevers, and what is on the table.
+    this.commons.draw(this.core.frame.map?.locale?.commons, m.buildings, m.ambience.light < 0.3);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);

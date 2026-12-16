@@ -1,4 +1,4 @@
-import type { AdminClock, AdminOverview } from "@garden-of-eden/shared";
+import type { AdminClock, AdminOverview, AdminRealmYear, RealmView } from "@garden-of-eden/shared";
 import { coins, el, emptyP } from "../../dom";
 import { drawRealmMap, realmLegend } from "../../realmMap";
 import { api } from "../api";
@@ -18,6 +18,8 @@ export class OverviewView implements View {
   private busy = false;
   /** The liveness heat layer (N92 A9), on or off. */
   private heat = false;
+  /** N104 A6: the year of the realm's history shown on the map (an index into `history`), or null for now. */
+  private year: number | null = null;
 
   constructor() {
     pins.onChange(() => void this.loadMarkers().then(() => this.draw()));
@@ -68,16 +70,31 @@ export class OverviewView implements View {
       this.el.append(emptyP("This world has no realm (REALM=off)."));
       return;
     }
-    const r = o.realm;
+    const history = o.history ?? [];
+    const past = this.year !== null && history[this.year] ? history[this.year]! : null;
+    const r = past ? pastRealm(o.realm, past) : o.realm;
     const left = el("div", { className: "col" });
     const pinnedPlaces = new Set(pins.list().filter((p) => p.startsWith("place:")).map((p) => p.slice(6)));
+    // N104 A6: a time slider over the realm's years (borders, places founded and lost, wars and plagues as they were).
+    if (history.length > 0) {
+      const box = el("label", { className: "time-slider" });
+      const range = el("input", { type: "range", min: "0", max: String(history.length), step: "1", value: String(this.year ?? history.length) });
+      const words = past ? `Year ${past.year}: ${past.places.filter((p) => !p.lost && !p.fallen).length} places, ${past.places.reduce((n, p) => n + p.pop, 0).toLocaleString()} people, ${past.wars.length} wars, ${past.plagues.length} places sick, ${past.roads} roads` : `Now (day ${o.realm.day}); drag back through ${history.length} years`;
+      range.addEventListener("input", () => {
+        const v = Number(range.value);
+        this.year = v >= history.length ? null : v;
+        this.draw();
+      });
+      box.append(document.createTextNode("The realm over time "), range, el("span", { textContent: ` ${words}` }));
+      left.append(box);
+    }
     left.append(
       drawRealmMap(r, {
         selected: this.selected,
-        layer: o.layer,
+        layer: past ? { packs: [], fronts: [], caravans: [], missing: [] } : o.layer,
         pinned: pinnedPlaces,
-        markers: this.markers,
-        heat: this.heat,
+        markers: past ? past.plagues.map((id) => r.settlements.find((x) => x.id === id)).filter((x): x is RealmView["settlements"][number] => !!x).map((x) => ({ x: x.x, y: x.y, label: `sickness in ${x.name}` })) : this.markers,
+        heat: past ? false : this.heat,
         onPick: (id) => {
           this.selected = id;
           this.draw();
@@ -185,4 +202,21 @@ export class OverviewView implements View {
     if (o.classesPending > 0) table.append(el("caption", { className: "muted", textContent: `Counting people by class… ${o.classesPending} places to go.` }));
     return table;
   }
+}
+
+/** The realm map as it was in a year of its history (N104 A6): crowns, people, places lost or overrun, places not yet founded left out, the wars then. */
+function pastRealm(now: RealmView, y: AdminRealmYear): RealmView {
+  const at = new Map(y.places.map((p) => [p.id, p]));
+  const warring = new Set(y.wars.flat());
+  return {
+    ...now,
+    day: y.day,
+    settlements: now.settlements
+      .filter((s) => at.has(s.id))
+      .map((s) => {
+        const p = at.get(s.id)!;
+        return { ...s, kingdom: p.k, population: p.pop, abandoned: !!p.lost || !!p.fallen, atWar: !!p.k && warring.has(p.k), raided: !!p.fallen, here: false };
+      }),
+    wars: y.wars.map(([a, b]) => ({ attackers: [`k:${a}`], defenders: [`k:${b}`], cause: "", start: y.day, score: 0, battles: 0, end: null, outcome: null })),
+  };
 }

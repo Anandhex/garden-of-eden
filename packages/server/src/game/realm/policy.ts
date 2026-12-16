@@ -129,6 +129,13 @@ export const POLICY_KEYS: Record<string, PolicyDef> = {
     score: by({ off: () => 1, on: () => 0 }),
     words: { off: "the watch keeps its usual round", on: "the watch is cracking down" },
   },
+  // ---- N104 E15: a sumptuary law, when commoners take up the court's fashions and a proud ruler minds (commons/fashion.ts) ----
+  sumptuary: {
+    values: ["none", "enforced"],
+    default: "none",
+    score: by({ none: () => 1, enforced: () => 0 }),
+    words: { none: "anyone may dress as they can afford", enforced: "silk, furs and the court's colours are for the high-born alone" },
+  },
   // ---- N101 G14: laws born of a disaster (statecraft/edicts.ts): no ruler makes them unasked; a famine, a fire or a plague pushes them ----
   granary_law: {
     values: ["none", "kept"],
