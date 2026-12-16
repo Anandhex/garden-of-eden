@@ -94,7 +94,10 @@ export function seedPack(store: BeastStore, realm: Realm, p: Pack, day: number):
 
 /** The next row id of a pack, never reused. */
 function nextId(store: BeastStore, p: Pack): string {
-  return `b-${p.id}-${store.ofPack(p.id).length + 1}`;
+  // Past any id already taken: rows that left this pack for another (a new kind made of them, N95) keep their old ids.
+  let n = store.ofPack(p.id).length + 1;
+  while (store.get(`b-${p.id}-${n}`)) n++;
+  return `b-${p.id}-${n}`;
 }
 
 /** Kill a beast's row (and its figure, if it had risen). */

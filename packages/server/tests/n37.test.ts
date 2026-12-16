@@ -309,10 +309,12 @@ describe("N37 step 3: an exchange becomes real", () => {
 
   it("with chatter off nothing is written", () => {
     config.chatter = false;
-    // Feuds (N45) and the underworld (N47) write grievances and feelings of their own (inherited grudges, a guild's grievance): off too.
-    const was = { feuds: config.society.feuds, underworld: config.society.underworld };
-    config.society.feuds = false;
-    config.society.underworld = false;
+    // Feuds (N45) and the underworld (N47) write grievances and feelings of their own (inherited grudges, a guild's grievance): off too,
+    // and so do the liveness phases that make friends, playmates, rivals and wrongs (N98–N103).
+    const keys = ["feuds", "underworld", "mind", "devotion", "justice", "statecraft", "husbandry", "learning", "commons"] as const;
+    const soc = config.society as unknown as Record<string, boolean>;
+    const was = Object.fromEntries(keys.map((k) => [k, soc[k]]));
+    for (const k of keys) if (k in soc) soc[k] = false;
     onTestFinished(() => {
       Object.assign(config.society, was);
     });

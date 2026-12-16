@@ -4,7 +4,7 @@ import { unknownRoadIds } from "../../explore/roads.js";
 import { shunnedRoads } from "../../justice/roads.js";
 import { DAY_TILES, placesWithin, roundPath, shortest } from "../paths.js";
 import { REACH_DAYS, TRIPS } from "./config.js";
-import { activeOf, athome, departureOn, go, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
+import { activeOf, athome, departureOn, go, sameWay, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
 
 /** Farmers and craftspeople of the villages and hamlets who walk to the market of the liege town on its market day, and come home. */
 const SELLERS = new Set(["farmer", "stallholder", "weaver", "potter", "baker", "cobbler", "tailor"]);
@@ -26,8 +26,10 @@ export function marketTrips(ctx: TripCtx): void {
     const sellers = athome(ctx, s.id).filter((r) => SELLERS.has(r.job));
     if (sellers.length === 0) continue;
     const n = Math.min(TRIPS.market.party, Math.max(1, Math.round(sellers.length / 8)));
-    const out = shortest(data, s.id, dest, shunnedRoads(realm, unknownRoadIds(realm, data, s.id, day)));
-    if (!out) continue;
+    // A deadly road on the way (N100 R7) keeps them home rather than sending them the long way round (a crowd on the one road left).
+    const known = unknownRoadIds(realm, data, s.id, day);
+    const out = shortest(data, s.id, dest, known);
+    if (!out || !sameWay(out, shortest(data, s.id, dest, shunnedRoads(realm, known)))) continue;
     const { path, index } = roundPath(out);
     go(ctx, { kind: "market", party: take(rng, sellers, n).map(traveller), path, turn: { index, stay: 360 }, depart: departureOn(day, rng()), pace: WALK_PACE * 0.9, purpose: `going to market in ${realm.settlements[dest]!.name}` });
   }

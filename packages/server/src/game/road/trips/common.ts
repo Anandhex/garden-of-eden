@@ -55,3 +55,6 @@ import { launch, departureOn, type Launch } from "../journeys.js";
 /** Set a journey going: its people go away. */
 export const go = (ctx: TripCtx, o: Launch): Journey | null => launch(ctx.realm, ctx.data, o, ctx.store.people);
 export { departureOn };
+
+/** Two ways through the same places (a way that had to go round is not the same). */
+export const sameWay = (a: readonly string[] | null, b: readonly string[] | null): boolean => !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
