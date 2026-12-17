@@ -2,7 +2,8 @@
  * Everything needs something (N105) in the 2.5D view, on the town's own homes (never as drawn people): a woodpile by each door, stacked
  * high in autumn and gone in a hard winter; hay ricks by the fields; patches of new thatch or shingle on a worn roof and dark holes in a
  * failing one; a fallen-in home's broken beams and rubble; a ladder against a home being mended this week. The homes' weathered colour is
- * buildings.ts's, the street lamps going dark the lights', from the server's frame.
+ * buildings.ts's, the street lamps going dark the lights', from the server's frame. Carts with a wheel gone stand at the edge of the
+ * place; the pier's missing planks and boats drawn up on the shore are learning.ts's, at its quay.
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
@@ -17,6 +18,8 @@ const LOG_END = 0xb08a5a;
 const HAY = 0xc8a850;
 const HOLE = 0x1a1612;
 const RUBBLE = 0x7a7068;
+const CART = 0x6a4e30;
+const WHEEL = 0x3b2a1c;
 /** A fresh patch on a roof, by what the roof is. */
 const PATCH: Record<string, number> = { thatch: 0xd8c070, shingle: 0xa07850, slate: 0x5a6068, tile: 0xb86a48 };
 
@@ -95,6 +98,28 @@ export class IsoNeeds {
         top.position.set(x - o.x, this.ctx.height.at(x, y) + 1.2, y - o.y);
         top.castShadow = true;
         this.group.add(top);
+      }
+    }
+
+    // ---- carts with a wheel gone, stood idle at the edge of the place (the place's own carts, second cut) ----
+    const broken = (n.carts ?? []).filter((c) => c.broken).length;
+    if (broken > 0) {
+      let x0 = Infinity, y1 = -Infinity;
+      for (const b of buildings) {
+        x0 = Math.min(x0, b.x);
+        y1 = Math.max(y1, b.y + b.h);
+      }
+      for (let k = 0; k < Math.min(3, broken); k++) {
+        const x = x0 - 2.2;
+        const y = y1 - 1 - k * 2.2;
+        // The bed tipped down on the side with no wheel; the good wheel on, the broken one flat on the ground beside it.
+        box(x, y, 1.6, 0.45, 0.9, CART, 0.25).rotation.x = 0.25;
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 10).rotateX(Math.PI / 2), mat(WHEEL));
+        wheel.position.set(x - o.x, this.ctx.height.at(x, y) + 0.35, y - 0.5 - o.y);
+        this.group.add(wheel);
+        const flat = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 10), mat(WHEEL));
+        flat.position.set(x + 0.9 - o.x, this.ctx.height.at(x + 0.9, y + 0.8) + 0.05, y + 0.8 - o.y);
+        this.group.add(flat);
       }
     }
 

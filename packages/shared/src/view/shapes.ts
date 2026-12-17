@@ -333,7 +333,7 @@ export const LocaleSchema = z.object({
       kids: z.object({ play: z.number().int(), water: z.number().int(), geese: z.number().int(), school: z.number().int(), apprenticed: z.number().int() }).optional(),
       bench: z.number().int(),
       masterpiece: z.object({ passed: z.boolean() }).optional(),
-      boats: z.object({ fishing: z.number().int(), trade: z.number().int(), ferry: z.boolean(), quay: z.boolean(), sunk: z.boolean() }).optional(),
+      boats: z.object({ fishing: z.number().int(), trade: z.number().int(), ferry: z.boolean(), quay: z.boolean(), sunk: z.boolean(), laid: z.number().int().optional(), idle: z.number().int().optional() }).optional(),
       rider: z.boolean().optional(),
       readAloud: z.boolean().optional(),
       mapmaker: z.object({ places: z.number().int() }).optional(),
@@ -380,7 +380,8 @@ export const LocaleSchema = z.object({
   /**
    * Everything needs something (N105): woodpiles by the doors (home lots, 0..3), hay ricks in the fields (0..4), homes worn, failing or fallen
    * in by part (0 sound .. 3 fallen) with what the roof is (thatch, shingle, slate, tile) and a ladder where a mend is under way; the street
-   * lamps out for want of oil, cold hearths in winter, a cold forge, hungry beasts.
+   * lamps out for want of oil, cold hearths in winter, a cold forge, hungry beasts; the pier's deck and piles (planks gone, down), carts
+   * worn or with a wheel off, and the share of households in rags.
    */
   needs: z
     .object({
@@ -391,6 +392,9 @@ export const LocaleSchema = z.object({
       forgeCold: z.boolean().optional(),
       hungry: z.boolean().optional(),
       homes: z.array(z.object({ lot: z.number().int(), frame: z.number().int(), walls: z.number().int(), roof: z.number().int(), roofOf: z.string(), mending: z.boolean().optional() })),
+      pier: z.object({ deck: z.number().int(), piles: z.number().int(), down: z.boolean().optional() }).optional(),
+      carts: z.array(z.object({ band: z.number().int(), broken: z.boolean().optional() })).optional(),
+      ragged: z.number().int().optional(),
     })
     .optional(),
 });

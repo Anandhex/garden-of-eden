@@ -1,4 +1,5 @@
 import { roadDataOf } from "../road/generateRoads.js";
+import { boatsLaidUp, pierDown } from "../supply/things.js";
 import { bridgedCrossings } from "../works/built.js";
 import { peekJustice } from "../justice/state.js";
 import { outlawsNear } from "../justice/outlaws.js";
@@ -54,13 +55,22 @@ export function boatsWeek(c: LeCtx): void {
   const fishing = Math.max(0, Math.min(6, Math.ceil(fishers / 2) + (s.terrain === "coast" ? 1 : 0) + (fishers === 0 && c.adults.length >= 20 ? 1 : 0)) - lost);
   const trade = Math.max(0, (big ? 1 + ((s.buildings.market ?? 0) > 0 ? 1 : 0) : 0) - (pl.robbed !== undefined && day - pl.robbed < 14 ? 1 : 0));
   const ferry = riverPlaces(realm, day).ferry.has(s.id);
-  pl.boats = { fishing, trade, ferry, quay: big || s.terrain === "coast" };
+  // N105: boats holed and drawn up on the shore don't go out; trading boats can't land while the pier is down.
+  let f = fishing;
+  let t = trade;
+  const laid = Math.min(f + t, boatsLaidUp(realm, s.id));
+  const fromFishing = Math.min(f, laid);
+  f -= fromFishing;
+  t -= Math.min(t, laid - fromFishing);
+  const idle = pierDown(realm, s.id) ? t : 0;
+  t -= idle;
+  pl.boats = { fishing: f, trade: t, ferry, quay: big || s.terrain === "coast", ...(laid > 0 ? { laid } : {}), ...(idle > 0 ? { idle } : {}) };
   // ---- What they bring in ----
-  if (fishing > 0) s.food = clamp(s.food + Math.min(1.2, fishing * LEARN.fishFood()), 0, 100);
-  if (trade > 0) s.prosperity = clamp(s.prosperity + trade * LEARN.boatTrade(), 0, 100);
+  if (f > 0) s.food = clamp(s.food + Math.min(1.2, f * LEARN.fishFood()), 0, 100);
+  if (t > 0) s.prosperity = clamp(s.prosperity + t * LEARN.boatTrade(), 0, 100);
   // ---- A storm this week: a boat lost ----
   const stormy = Array.from({ length: 7 }, (_, k) => weatherAtSite(realm, s.id, day - 7 + k)).some((w) => w === "storm");
-  if (stormy && fishing + trade > 0 && leUnit(realm, "sink", s.id, day) < LEARN.sink()) {
+  if (stormy && f + t > 0 && leUnit(realm, "sink", s.id, day) < LEARN.sink()) {
     pl.sunk = day;
     const crew = c.adults.filter((r) => r.job === "fisher" || r.job === "boatman" || r.job === "merchant").sort(byIdOrder)[0];
     if (crew) c.evt("boat-sunk", crew.id, `sunk:${s.id}:${day}`, `${crew.name}'s boat went down in the storm off ${s.name}; they swam ashore with nothing`, 3, { why: "a storm" });
@@ -71,7 +81,7 @@ export function boatsWeek(c: LeCtx): void {
   // ---- River pirates ----
   const jus = peekJustice(realm);
   const outlaws = jus ? outlawsNear(jus, s.id).length : 0;
-  if (trade > 0 && leUnit(realm, "pirates", s.id, day) < LEARN.pirates() * (outlaws > 0 ? 3 : 1)) {
+  if (t > 0 && leUnit(realm, "pirates", s.id, day) < LEARN.pirates() * (outlaws > 0 ? 3 : 1)) {
     pl.robbed = day;
     s.prosperity = clamp(s.prosperity - 1, 0, 100);
     const owner = c.adults.filter((r) => r.job === "merchant").sort(byIdOrder)[0] ?? c.adults.slice().sort(byIdOrder)[0];

@@ -42,10 +42,18 @@ export const NE = {
   leak: knob("supply.leak", 30, [0, 100], "Homes: a roof under this leaks (the household is cold and wet: its hearth burns more and it grumbles).", { int: true }),
   fall: knob("supply.fall", 8, [0, 100], "Homes: a part under this falls in (a roof, a wall, the frame); the household rebuilds when it can.", { int: true }),
   rebuild: knob("supply.rebuild", 40, [0, 400], "Homes: copper a household needs to put a fallen part back (plus the stuff).", { int: true }),
+  // ---- the market (second cut) ----
+  thingWear: knob("supply.thing_wear", 1, [0, 10], "Things: how fast piers, boats and carts wear against a home's part of the same stuff (salt water, mud and use)."),
+  stormHit: knob("supply.storm_hit", 12, [0, 100], "Things: points a storm week knocks off a pier's deck and each boat's hull (planks torn out, a hull stove in).", { int: true }),
+  kitWear: knob("supply.kit_wear", 0.8, [0, 10], "Kit: points a household's tools and clothes lose a week (tools faster with a working trade, clothes faster in winter); under 35 they are replaced from the market."),
+  mould: knob("supply.mould", 0.012, [0, 0.2], "Keeping: share of the hay that moulders for each wet day in the week."),
+  rot: knob("supply.rot", 0.04, [0, 1], "Keeping: points of a place's stores (N94 grain) that go off for each wet day in the week, less with salt to keep them and more under leaking roofs."),
+  saltWeek: knob("supply.salt_week", 0.5, [0, 10], "Keeping: blocks of salt a hundred people use a week to salt and keep their meat and stores."),
+  buyShare: knob("supply.buy_share", 0.15, [0, 1], "Market: most of its coin a household (or the town's treasury) spends in a week on wood, hay, oil, tallow or charcoal it is short of."),
 };
 
 /** What a part is made of. Codes kept short: one letter a part in the store. */
-export const MATERIALS = ["timber", "wattle", "stone", "brick", "thatch", "shingle", "slate", "tile"] as const;
+export const MATERIALS = ["timber", "wattle", "stone", "brick", "thatch", "shingle", "slate", "tile", "cloth", "iron"] as const;
 export type Material = (typeof MATERIALS)[number];
 export const PARTS = ["frame", "walls", "roof"] as const;
 export type Part = (typeof PARTS)[number];
@@ -60,6 +68,23 @@ export interface Home {
   fell?: number;
   fellPart?: number;
   /** The last mend: day and what. */
+  mended?: { day: number; part: number };
+  /** The household's tools and clothes, 0..100 (second cut). */
+  kit?: [number, number];
+}
+
+/** Things a place owns and works with, beyond its homes (second cut): its pier, its boats and its carts. */
+export type ThingKind = "pier" | "boat" | "cart";
+
+/** A thing's parts like a home's: what each is made of, how much of it, and how sound it is (0..100); broken when a part gives way. */
+export interface Thing {
+  kind: ThingKind;
+  mat: Material[];
+  n: number[];
+  c: number[];
+  /** The day a part gave way (a pier's deck, a boat's hull, a cart's wheel), and which; it is out of use until put back. */
+  broken?: number;
+  brokenPart?: number;
   mended?: { day: number; part: number };
 }
 
@@ -78,6 +103,10 @@ export interface PlaceNeeds {
   forge: boolean;
   /** Homes by lot. */
   homes: Record<string, Home>;
+  /** The pier ("pier"), boats ("boat0", ...) and carts ("cart0", ...). */
+  things?: Record<string, Thing>;
+  /** Bundles of hay the beasts ate last week (what the place buys and keeps against). */
+  hayWeek?: number;
   /** Why the week went short (for news once, not every week): the season's first cold, dark, hungry week. */
   short?: { cold?: number; dark?: number; hungry?: number; forge?: number };
 }

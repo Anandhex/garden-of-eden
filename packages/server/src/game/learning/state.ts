@@ -133,7 +133,8 @@ export interface PlaceLearning {
   bench: number;
   masterpiece?: { name: string; day: number; passed: boolean };
   /** R5: boats on the water (fishing, trading), a ferry, one lost in a storm or robbed (day). */
-  boats?: { fishing: number; trade: number; ferry: boolean; quay: boolean };
+  /** N105: `laid` boats holed and drawn up on the shore, `idle` trading boats that can't land while the pier is down. */
+  boats?: { fishing: number; trade: number; ferry: boolean; quay: boolean; laid?: number; idle?: number };
   sunk?: number;
   robbed?: number;
   /** R6: a lord's rider in (day), a letter read aloud (day), letters written. */

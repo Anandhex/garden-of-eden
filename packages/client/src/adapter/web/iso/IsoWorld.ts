@@ -313,7 +313,7 @@ export class IsoWorld implements WorldView {
     // Knowledge and the wider world (N103): the school and the reader, the library, new ways, the locked workshop, dress colours, the
     // memorial candles, patrons' works, the healer's queue, the craze, the black day, the interpreter, children, apprentices, boats, the
     // rider, the mapmaker, the crier and the notice board.
-    this.learning.draw(this.core.frame.map?.locale?.learning, plan, m.ambience.light < 0.3);
+    this.learning.draw(this.core.frame.map?.locale?.learning, plan, m.ambience.light < 0.3, this.core.frame.map?.locale?.needs?.pier);
     // Neighbours, streets and daily life (N104): streets turned rich or poor, a foreign quarter, a trade street, the ruin and its stones, the
     // place's sign, fashion, pay in kind, neighbours at the fair, boundary staves, a town game, the gate and a refugee camp, goods at the
     // border, guests, jugglers and hawkers and a brawl, servants, pockmarks and fevers, and what is on the table.
