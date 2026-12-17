@@ -6,8 +6,11 @@ import type { Realm } from "../realm/types.js";
 import { fodderWeek, fuelWeek, homesWeek, needsCtx, shortWeek } from "./week.js";
 import { armsWeek, booksWeek, muckWeek } from "./extras.js";
 import { kitWeek, spoilWeek } from "./kit.js";
-import { marketWeek } from "./market.js";
+import { extrasMarketWeek, marketWeek } from "./market.js";
 import { thingsWeek } from "./things.js";
+import { hidesWeek, soapWeek } from "./byproducts.js";
+import { pestsWeek } from "./pests.js";
+import { fraudWeek } from "./quality.js";
 import "./heartbeats.js";
 
 /**
@@ -27,13 +30,18 @@ export function needsDay(realm: Realm, store: WorldStore, day: number): void {
       const leaking = homesWeek(c);
       thingsWeek(c);
       fuelWeek(c, leaking);
-      fodderWeek(c);
+      const starved = fodderWeek(c);
+      hidesWeek(c, starved);
+      soapWeek(c);
       kitWeek(c);
+      pestsWeek(c);
       spoilWeek(c, leaking);
       armsWeek(c);
       booksWeek(c, leaking);
       muckWeek(c);
       marketWeek(c);
+      extrasMarketWeek(c);
+      fraudWeek(c);
       shortWeek(c);
     });
   }

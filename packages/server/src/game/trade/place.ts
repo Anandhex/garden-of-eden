@@ -59,7 +59,7 @@ export const SHOP_GOODS: Record<string, { input: Good; output: Good }> = {
   baker: { input: "flour", output: "bread" },
   weaver: { input: "wool", output: "cloth" },
   carpenter: { input: "timber", output: "timber" },
-  cobbler: { input: "meat", output: "cloth" },
+  cobbler: { input: "leather", output: "leather" },
   tailor: { input: "cloth", output: "cloth" },
   potter: { input: "stone", output: "stone" },
 };

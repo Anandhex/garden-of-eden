@@ -2,6 +2,7 @@ import { config } from "../../config.js";
 import type { Realm } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
 import { kitShares, kitWords } from "./kit.js";
+import { qualityWords } from "./quality.js";
 import { band, homeWords, LAMPS } from "./model.js";
 import { NE, peekNeeds } from "./state.js";
 
@@ -30,6 +31,19 @@ export interface LocaleNeeds {
   carts?: Array<{ band: number; broken?: boolean }>;
   /** Share of households in rags (0..100). */
   ragged?: number;
+  /** Fourth cut. Hides on stretching frames (0..4) and tan pits in use (0..3), at the edge of the place by the water. */
+  tannery?: { frames: number; pits: number };
+  /** Homes with washing out on the line (where people can wash), an ash heap by the soap kettle, the share going barefoot (0..100). */
+  washing?: number[];
+  ash?: boolean;
+  barefoot?: number;
+  /** Homes with tarred timbers, and homes with woodworm (sawdust at the foot of the walls); mice by the stores (0..3). */
+  tarred?: number[];
+  worm?: number[];
+  mice?: number;
+  /** Masters' shops (gilt signs) and shops shut for fraud (boards and the town's notice), by building. */
+  masters?: number[];
+  shut?: number[];
 }
 
 export function localeNeeds(realm: Realm | null | undefined, site: string | null | undefined, day: number): LocaleNeeds | null {
@@ -64,6 +78,31 @@ export function localeNeeds(realm: Realm | null | undefined, site: string | null
   if (carts.length) out.carts = carts.map(([, t]) => ({ band: Math.max(...t.c.map(band)), ...(t.broken !== undefined ? { broken: true } : {}) }));
   const { ragged } = kitShares(pl.homes);
   if (ragged > 0) out.ragged = ragged;
+  // Fourth cut: by-products, pests, quality and fraud.
+  const inPits = (pl.pits ?? []).reduce((a, p) => a + p.n, 0);
+  if (inPits > 0 || (pl.hides ?? 0) >= 1) out.tannery = { frames: Math.min(4, Math.ceil((pl.hides ?? 0) / 3) + (inPits > 0 ? 1 : 0)), pits: Math.min(3, Math.ceil(inPits / 6)) };
+  const lots = homes.map(([lot]) => Number(lot));
+  // Washing out at a share of the homes, as many as can wash (every third home at most, picked by lot).
+  const washed = pl.washed ?? 1;
+  if (washed > 0.2 && seasonOf(day) !== "winter") {
+    const w = lots.filter((lot) => ((lot * 2654435761) >>> 0) % 100 < washed * 33).slice(0, 12);
+    if (w.length) out.washing = w;
+  }
+  if ((pl.ash ?? 0) >= 4) out.ash = true;
+  const shoes = homes.filter(([, h]) => h.shoes !== undefined);
+  if (shoes.length) {
+    const bare = Math.round((shoes.filter(([, h]) => h.shoes! < 15).length / shoes.length) * 100);
+    if (bare > 0) out.barefoot = bare;
+  }
+  const tarred = homes.filter(([, h]) => h.tarred !== undefined && day - h.tarred < 364).map(([lot]) => Number(lot)).slice(0, 40);
+  if (tarred.length) out.tarred = tarred;
+  const worm = homes.filter(([, h]) => h.worm).map(([lot]) => Number(lot)).slice(0, 40);
+  if (worm.length) out.worm = worm;
+  const mice = Math.min(3, Math.floor((pl.mice ?? 0) * 4));
+  if (mice > 0) out.mice = mice;
+  if (pl.masters?.length) out.masters = pl.masters;
+  const shut = (pl.caught ?? []).filter((x) => x.shop !== null && day - x.day < 28).map((x) => x.shop!);
+  if (shut.length) out.shut = [...new Set(shut)];
   return out;
 }
 
@@ -79,6 +118,6 @@ export function homeTip(realm: Realm | null | undefined, site: string | null | u
   if (!config.society.supply || !realm || !site) return null;
   const h = peekNeeds(realm)?.places[site]?.homes[String(lot)];
   if (!h) return null;
-  const words = [homeWords(h), kitWords(h)].filter((x) => x !== null).join("; ");
+  const words = [homeWords(h), kitWords(h), qualityWords(h), h.worm ? "woodworm in the timbers" : null, h.shoes !== undefined && h.shoes < 15 ? "they go barefoot" : null].filter((x) => x !== null).join("; ");
   return words ? `${h.mat[1]} walls, ${h.mat[2]} roof: ${words}` : null;
 }

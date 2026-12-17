@@ -7,7 +7,7 @@ import { knob } from "../../catalog/tuning.js";
  * good harvest makes bread cheap. Grain is the place's own stores (`settlement.food`, 0..100): its stock is worked out from them, never kept
  * twice. Flour is the step between grain and bread (E17); wool goes into cloth and iron into tools and weapons.
  */
-export const GOODS = ["grain", "flour", "bread", "meat", "ale", "wool", "cloth", "timber", "stone", "iron", "tools", "weapons", "salt", "herbs", "horses", "luxuries", "firewood", "charcoal", "oil", "tallow", "hay"] as const;
+export const GOODS = ["grain", "flour", "bread", "meat", "ale", "wool", "cloth", "timber", "stone", "iron", "tools", "weapons", "salt", "herbs", "horses", "luxuries", "firewood", "charcoal", "oil", "tallow", "hay", "hides", "leather", "soap"] as const;
 export type Good = (typeof GOODS)[number];
 
 /**
@@ -15,7 +15,7 @@ export type Good = (typeof GOODS)[number];
  * uses them from its stores, then buys what it lacks from this market and sells what it has spare. The market's daily per-head making and
  * using passes them by, so nothing is counted twice. Pedlars, prices and merchants treat them like any other good.
  */
-export const SUPPLY_GOODS: ReadonlySet<Good> = new Set<Good>(["firewood", "charcoal", "oil", "tallow", "hay"]);
+export const SUPPLY_GOODS: ReadonlySet<Good> = new Set<Good>(["firewood", "charcoal", "oil", "tallow", "hay", "hides", "leather", "soap"]);
 
 export interface GoodDef {
   /** Copper for one unit when stock is what the place needs. */
@@ -49,6 +49,9 @@ export const GOOD_DEFS: Record<Good, GoodDef> = {
   oil: { base: 4, need: 0.002, word: "lamp oil", unit: "jar" },
   tallow: { base: 3, need: 0.002, word: "tallow", unit: "block" },
   hay: { base: 1, need: 0.02, word: "hay", unit: "bundle" },
+  hides: { base: 4, need: 0.001, word: "hides", unit: "hide" },
+  leather: { base: 10, need: 0.0015, word: "leather", unit: "hide" },
+  soap: { base: 2, need: 0.005, word: "soap", unit: "cake" },
 };
 
 /** Days of need a place likes to have in stock: at that stock a good is at its base price. */
@@ -77,6 +80,9 @@ export function goodOfItem(item: string): Good | null {
   if (name.includes("ore") || name.includes("iron") || name.includes("ingot")) return "iron";
   if (name.includes("horseshoe") || name.includes("nail") || name.includes("tool") || name.includes("hammer") || name.includes("pick") || name.includes("sickle") || name.includes("shovel")) return "tools";
   if (name.includes("salt")) return "salt";
+  if (name.includes("soap") || name.includes("lye")) return "soap";
+  if (name.includes("rawhide") || name.includes("pelt") || name === "hide" || name.endsWith(" hide")) return "hides";
+  if (name.includes("leather") || name.includes("boot") || name.includes("shoe") || name.includes("harness") || name.includes("saddle")) return "leather";
   if (name.includes("herb") || name.includes("salve") || name.includes("potion") || name.includes("poultice") || name.includes("remedy")) return "herbs";
   if (name.includes("firewood") || name.includes("kindling")) return "firewood";
   if (name.includes("charcoal")) return "charcoal";

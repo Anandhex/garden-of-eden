@@ -1,4 +1,4 @@
-# N105: everything needs something (plan; first cut built 2026-12-16, second and third cuts 2026-12-17)
+# N105: everything needs something (plan; first cut built 2026-12-16, second, third and fourth cuts 2026-12-17)
 
 Anand, 2026-12-16: buildings, piers, ships and carts should be made of counted stuff that takes damage and wears; and, more widely,
 "lamps require oil, walls require planks or wood or stone, horses require grain ... please think better". The rule this plan builds:
@@ -147,3 +147,18 @@ thriving places; fuel and fodder shortages happen but end; collapses and animal 
 
 Things are worked per place on its weekday (as N96), stored compactly, and lazy places settle by days passed when they wake (as N80).
 Lights and fires are settled per place, not per lamp per tick. Target under 4 ms a realm day, inside the N25.5 day budget.
+
+## Fourth cut (built 2026-12-17)
+
+- Hides and leather (game/supply/byproducts.ts): hides from the slaughter and from starved beasts go into the tan pits and come out as
+  leather after `supply.tan_weeks` (twice as long where the woods are thin); leather re-soles households' shoes; barefoot winters cost care.
+  New N94 goods `hides`, `leather`, `soap` (households buy and sell them, extrasMarketWeek); the cobbler's shop now works leather.
+- Ash and soap (byproducts.ts): hearth ash plus spare tallow boil soap; households and washerwomen wash; unwashed places lose care; spare ash
+  goes on the fields as potash.
+- Quality and fraud (quality.ts): tools and clothes are poor, middling or good by the maker's N40 skill and wear at that rate; dishonest
+  sellers give short weight, water the ale, chalk the flour or pass poor work off as good; the watch catches them (more with sharp arms),
+  they pay back, are fined to the town, face a case, and the shop shows shut.
+- Pests (pests.ts): woodworm in timber until tarred (pine tar from the charcoal burning), moth in clothes without herbs, rust on tools
+  without oil, mice in the stores unless there are cats.
+- Shown (client iso/needs.ts): tan pits and hides on frames, the ash heap and soap kettle, washing on lines, tarred timbers and sawdust at
+  wall feet, mice by the stores, masters' gilt signs, boarded shops with the town's notice. Hover tips name quality, worm and bare feet.

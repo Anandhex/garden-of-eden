@@ -57,6 +57,10 @@ function laidBy(realm: Realm, s: Settlement, pl: PlaceNeeds, households: number)
   pl.charcoal = (s.buildings.smithy ?? 0) > 0 ? NE.charcoal() * 4 : 0;
   pl.oil = LAMPS[s.kind] * NE.lampOil() * 8;
   pl.tallow = LAMPS[s.kind] * NE.lampOil() * 8;
+  // Fourth cut: leather in hand for re-soling, a few weeks of soap, ash in the barrel.
+  pl.leather = r1(households * 0.3);
+  pl.soap = r1(households * NE.soapUse() * 3);
+  pl.ash = households;
 }
 
 export function needsCtx(realm: Realm, store: WorldStore, s: Settlement, rows: PersonRow[], day: number): NeedsCtx {
@@ -147,6 +151,8 @@ export function fuelWeek(c: NeedsCtx, leaking: Set<number>): void {
   const burned = Math.min(pl.wood, need);
   pl.wood -= burned;
   pl.warm = need > 0 ? r2(burned / need) : 1;
+  pl.burned = r1(burned);
+  pl.coaled = 0;
   pl.wood = Math.min(pl.wood, Math.max(10, target * 1.5));
   // The forge: a smithy burns charcoal, burned from wood the hearths can spare (three loads a sack).
   if ((s.buildings.smithy ?? 0) > 0) {
@@ -155,6 +161,7 @@ export function fuelWeek(c: NeedsCtx, leaking: Set<number>): void {
     const burn = Math.min(Math.max(0, want * 2 - pl.charcoal), spare / 3);
     pl.wood -= burn * 3;
     pl.charcoal += burn;
+    pl.coaled = r1(burn);
     const used = Math.min(pl.charcoal, want);
     pl.charcoal -= used;
     pl.forge = used >= want * 0.6;
@@ -186,7 +193,7 @@ export function fuelWeek(c: NeedsCtx, leaking: Set<number>): void {
 // ---------------------------------------------------------------- fodder
 
 /** Hay cut and stacked in summer; horses, oxen and (in winter) the cattle eat; underfed beasts die. */
-export function fodderWeek(c: NeedsCtx): void {
+export function fodderWeek(c: NeedsCtx): number {
   const { realm, s, day, pl } = c;
   const season = seasonOf(day);
   if (season === "summer" || (season === "autumn" && pl.hay < 1)) {
@@ -204,13 +211,15 @@ export function fodderWeek(c: NeedsCtx): void {
   pl.hay -= eaten;
   pl.fed = need > 0 ? r2(eaten / need) : 1;
   pl.hay = r1(Math.min(pl.hay, Math.max(20, (beasts.length + cattle / 3) * NE.horseFeed() * 30)));
-  if (pl.fed >= 0.6) return;
+  if (pl.fed >= 0.6) return 0;
+  let starved = 0;
   // Underfed: a beast may die of it, the poorest-fed first (by id, so a lived and a caught-up place agree).
   const chance = NE.hungry() * (1 - pl.fed);
   for (const a of beasts) {
     if (neUnit(realm, "starve", a.id, day) >= chance) continue;
     a.died = day;
     a.how = "starved for want of hay";
+    starved++;
     count(realm, "beast-starved");
     const owner = c.households.find((h) => h.key === a.hh);
     if (owner) evt(c, "beast-starved", owner.head.id, `starve:${a.id}`, `${owner.head.name}'s ${a.kind} ${a.name} starved for want of hay`, 2, "the hay ran out");
@@ -218,7 +227,9 @@ export function fodderWeek(c: NeedsCtx): void {
   if (hu && cattle > 0 && neUnit(realm, "starve-cattle", s.id, day) < chance) {
     hu.cattle = cattle - 1;
     count(realm, "cattle-starved");
+    starved++;
   }
+  return starved;
 }
 
 // ---------------------------------------------------------------- homes
