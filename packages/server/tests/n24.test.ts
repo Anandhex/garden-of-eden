@@ -15,7 +15,7 @@ import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import type { Realm } from "../src/game/realm/types.js";
 import { makeWorldTown, pickTestPlaces } from "./helpers.js";
-import { worldAt } from "./worlds.js";
+import { around, worldAt } from "./worlds.js";
 
 const dist = (realm: Realm, a: string, b: string) => Math.hypot(realm.settlements[a]!.pos.x - realm.settlements[b]!.pos.x, realm.settlements[a]!.pos.y - realm.settlements[b]!.pos.y);
 
@@ -78,13 +78,14 @@ describe("N24: the player's feed reads only what they know", () => {
   });
 
   it("every place has its own clock: known where it happened that day, elsewhere only when a traveller brings it, never predicted", () => {
-    const { realm, store } = worldAt(2, 1);
+    // From seed 2's fixed world at day 10; the start town and the places two roads around it live.
+    const { realm, store } = worldAt(2, 10);
     const home = pickStartSite(realm, 2);
-    const live = liveSites(realm, home);
-    advanceWorld(realm, store, 3, { live });
-    realmNews(realm, 3, home, "death", `The head of ${realm.settlements[home]!.name} is dead.`, 8, [realm.settlements[home]!.name]);
+    const live = around(realm, [home], 2);
+    const day = realm.day;
+    realmNews(realm, day, home, "death", `The head of ${realm.settlements[home]!.name} is dead.`, 8, [realm.settlements[home]!.name]);
     const n = realm.news.at(-1)!;
-    expect(reachesAt(realm, n, home)).toBe(3);
+    expect(reachesAt(realm, n, home)).toBe(day);
     const others = Object.values(realm.settlements).filter((s) => !s.way && !s.abandoned && s.id !== home);
     // Nobody else knows it on the day, and nothing gives them a day in advance.
     for (const s of others) expect(reachesAt(realm, n, s.id)).toBeNull();
@@ -92,7 +93,7 @@ describe("N24: the player's feed reads only what they know", () => {
     advanceWorld(realm, store, 30, { live });
     const heard = others.filter((s) => reachesAt(realm, n, s.id) !== null);
     expect(heard.length).toBeGreaterThan(0);
-    for (const s of heard) expect(reachesAt(realm, n, s.id)!).toBeGreaterThan(3);
+    for (const s of heard) expect(reachesAt(realm, n, s.id)!).toBeGreaterThan(day);
     // On the whole, nearer places heard it before farther ones did.
     const byDist = heard.sort((a, b) => dist(realm, a.id, home) - dist(realm, b.id, home));
     const half = Math.max(1, Math.floor(byDist.length / 2));

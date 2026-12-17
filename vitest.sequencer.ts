@@ -13,7 +13,8 @@ const FAST_LANES = 3;
 
 function timings(root: string): Record<string, number> {
   try {
-    return JSON.parse(readFileSync(join(root, "test-timings.json"), "utf8")) as Record<string, number>;
+    const file = process.env.LONG === "1" ? "test-timings.long.json" : "test-timings.json";
+    return JSON.parse(readFileSync(join(root, file), "utf8")) as Record<string, number>;
   } catch {
     return {};
   }

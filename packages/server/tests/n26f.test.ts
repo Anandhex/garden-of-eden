@@ -181,9 +181,9 @@ describe("N26F step 1: territories", () => {
   });
 
   it("off the screen, a party robbed by a gang was robbed on that gang's road", () => {
-    // From seed 1's fixed world at day 10 (tests/worlds.ts), on to day 30.
+    // From seed 1's fixed world at day 10 (tests/worlds.ts), on to day 20 (30 nightly).
     const { realm, store, live } = worldAt(1, 10);
-    advanceWorld(realm, store, 30, { live });
+    advanceWorld(realm, store, LONG ? 30 : 20, { live });
     const data = roadDataOf(realm);
     const ts = territoriesNow(realm, data);
     const robbed = journeysOf(realm).filter((j) => j.ended?.why.startsWith("robbed by"));

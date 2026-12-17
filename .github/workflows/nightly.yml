@@ -11,11 +11,12 @@ on:
 jobs:
   balance:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        seeds: ["1,2", "3,4", "5,6", "7,8", "9,10"]
+        # One seed a job: each takes about 50 minutes, so ten side by side end in about 50, not 100 with two a job.
+        seeds: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,7 +51,9 @@ jobs:
           npm run test:worlds -- 1 & one=$!
           npm run test:worlds -- 2 & two=$!
           wait $one && wait $two
-      - run: npx vitest run --shard=${{ matrix.shard }}/8 --reporter=default --reporter=json --outputFile.json=test-report.json
+      # Only the test files that change with LONG (they import tests/long.js): every other file runs the same on every push to main, so
+      # running it again here proves nothing. Shards filled by test-timings.long.json.
+      - run: npx vitest run $(grep -l 'from "./long.js"' packages/server/tests/*.test.ts) --shard=${{ matrix.shard }}/8 --reporter=default --reporter=json --outputFile.json=test-report.json
         env:
           LONG: "1"
       - if: always()
