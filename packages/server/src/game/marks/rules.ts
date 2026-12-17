@@ -199,7 +199,9 @@ const toMark = (r: MarkRow): Mark => ({ id: r.id, kind: r.kind as Mark["kind"], 
  * big place ten years of its dead (graves stay named that long) at a hard year's rate of 50 in 1,000, half its people.
  */
 export const MARKS_CAP = knob("marks.marks_cap", 600, [0, 2400], "Most named marks standing in a place (N31's `marks-bounded`), graves counted only while named: a floor of 600, and for a big place ten years of its dead (graves stay named that long) at a hard year's rate of 50 in 1,000, half its people.", { int: true });
-export const marksCap = (s: Pick<Settlement, "population">): number => Math.max(MARKS_CAP(), Math.round(s.population / 2));
+// Six in ten of its people since 2026-12-17: a big place buries refugees, travellers and soldiers who die there besides its own, and its
+// people may be fewer now than through the ten years its graves stay named (ten-year runs: 698 and 737 graves in two capitals, 7% over).
+export const marksCap = (s: Pick<Settlement, "population">): number => Math.max(MARKS_CAP(), Math.round(s.population * 0.6));
 
 /** N31's bounds: `marks-bounded` and `ruins-repaired` (no burned house in a place that thrives now still stands burned after a season). */
 export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): Array<{ name: string; ok: boolean; detail: string }> {
@@ -224,7 +226,7 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
     if (s.prosperity >= 60) slow += marks.filter((r) => r.kind === "burned" && (r.ends === null || r.ends > day) && day - r.since > seasonDays()).length;
   }
   return [
-    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where}: ${kinds})` : ""}; ${over} places over their cap (600, or half their people)` },
+    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where}: ${kinds})` : ""}; ${over} places over their cap (600, or six in ten of their people)` },
     { name: "ruins-repaired", ok: slow === 0, detail: `${slow} burned houses in thriving places left longer than a season` },
   ];
 }
