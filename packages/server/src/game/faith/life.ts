@@ -108,7 +108,8 @@ export function churchGivesSeason(realm: Realm, day: number): number {
     const keep = Math.max(CHURCH_FLOOR(), (f.rows ?? 0) * CHURCH_KEEP());
     // Half, not three quarters (2026-12-17): a church's coffer is part of its weight with the crown (faith/power.ts), and giving most of
     // it away left every church's coffer much alike (one seed's church power spread 29 of the 30 N76 asks for).
-    const spare = Math.floor((f.wealth - keep) * 0.5);
+    // Nor more than half again its keep: a small faith with rich dues sat at its keep and a season's tithes (one seed: past N74's line).
+    const spare = Math.floor(Math.max((f.wealth - keep) * 0.5, f.wealth - 1.5 * keep));
     if (spare < 100) continue;
     const places = Object.values(realm.settlements)
       .filter((s) => !s.abandoned && !s.fallen && !s.way && faithOfPlace(realm, s.id) === f.id)
