@@ -59,13 +59,14 @@ export const GANG_RAID_YEARLY = knob("realm.gang_raid_yearly", 0.72, [0, 1], "GA
 
 /** The parties a settlement counts as: itself, its kingdom, and its liege chain. */
 /**
- * Has a crown rested half a year since its last war? It marches on its own rebels, breakaways and lost towns only then (ten-year runs,
- * 2026-12-17: one crown fought 17 breakaways, 10 retakings and 5 crushings one after another, at most 42 days of peace running in ten years).
+ * Has a crown rested a year since its last war? It marches on its own rebels, breakaways and lost towns, or answers a call for help, only
+ * then (ten-year runs, 2026-12-17: one crown fought 17 breakaways, 10 retakings and 5 crushings one after another, at most 42 days of peace
+ * running in ten years; with half a year's rest another still had at most 40).
  */
 export function crownRested(realm: Realm, k: string, day: number): boolean {
   let last = -Infinity;
   for (const w of realm.wars) if (w.end !== undefined && w.end > last && (w.attackers.includes(`k:${k}`) || w.defenders.includes(`k:${k}`))) last = w.end;
-  return day - last >= config.daysPerYear / 2;
+  return day - last >= config.daysPerYear;
 }
 
 export function partiesOf(realm: Realm, s: Settlement): Party[] {

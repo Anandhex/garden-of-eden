@@ -399,5 +399,13 @@ function warCauses(realm: Realm): string {
     const kind = kinds.find(([re]) => re.test(w.cause))?.[1] ?? (w.aim ? `casus belli: ${w.aim.kind}` : "casus belli");
     m.set(kind, (m.get(kind) ?? 0) + 1);
   }
-  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ") || "none";
+  const byKind = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ") || "none";
+  // The crown longest at war, and its wars in order (war-not-permanent names only the crown and its longest peace).
+  const days = new Map<string, number>();
+  for (const w of realm.wars) for (const p of [...w.attackers, ...w.defenders]) if (p.startsWith("k:")) days.set(p, (days.get(p) ?? 0) + ((w.end ?? realm.day) - w.start));
+  const most = [...days.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!most) return byKind;
+  const its = realm.wars.filter((w) => [...w.attackers, ...w.defenders].includes(most[0])).sort((a, b) => a.start - b.start);
+  const kind = (w: (typeof realm.wars)[number]) => kinds.find(([re]) => re.test(w.cause))?.[1] ?? (w.aim ? `casus belli: ${w.aim.kind}` : "casus belli");
+  return `${byKind}; ${most[0].slice(2)} longest at war (${most[1]} days): ${its.slice(-14).map((w) => `${w.start}-${w.end ?? "now"} ${kind(w)}${w.attackers.includes(most[0]) ? "" : " (def)"}`).join(", ")}`;
 }
