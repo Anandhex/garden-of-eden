@@ -16,6 +16,7 @@ import { newWorld } from "../src/game/save.js";
 import { decodeMbWorld, encodeMbWorld, exportWorld } from "../src/store/exchange.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 const was = { snapshotEvery: config.snapshotEvery, realm: config.realm };
 afterEach(() => Object.assign(config, was));
@@ -23,9 +24,7 @@ afterEach(() => Object.assign(config, was));
 function run(days: number) {
   config.realm = true;
   config.snapshotEvery = 5;
-  const realm = generateRealm(3, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(3, 1);
   const live = liveSites(realm, pickStartSite(realm, 3));
   advanceWorld(realm, store, days, { live });
   return { realm, store, live };

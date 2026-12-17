@@ -13,6 +13,7 @@ import { decidePolicy, policyOf, policyRealmDay, setPolicy } from "../src/game/r
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N50: belief. Faiths with tenets, everyone's faith and devotion, tenets weighing on choices, a cult that spreads by missionaries and is
@@ -28,9 +29,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1, days = 2) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   const live = new Set([start, liege]);
   const ctx: LifeCtx = { realm, store };
@@ -74,9 +73,7 @@ describe("N50 step 2: tenets in scoring", () => {
 
 describe("N50 step 3: spreading", () => {
   it("a cult spreads from one town to the next: a missionary wins converts there, who preach in turn", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     ensureFaiths(realm, 1);
     const cult = faithFactions(realm).find((f) => f.kind === "cult")!;
     const seat = cult.seat!;

@@ -30,6 +30,7 @@ import { nightDanger, nightWeek } from "../src/game/husbandry/night.js";
 import { orchardsWeek, plantingsAt } from "../src/game/husbandry/orchards.js";
 import { husbandryDay } from "../src/game/husbandry/day.js";
 import { husbandryTalkLines, localeHusbandry } from "../src/game/husbandry/view.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N102, land and animals (plans/n102-land-and-animals.md). Each item is driven directly on a fresh realm with its people as rows, one part of
@@ -49,9 +50,7 @@ afterEach(() => {
 
 type R = ReturnType<typeof generateRealm>;
 function world(seed = 1, pick?: (realm: R, store: WorldStore, id: string) => boolean, min = 60) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= min && !realm.settlements[id]!.way && (!pick || pick(realm, store, id)))!;

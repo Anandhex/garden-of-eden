@@ -14,6 +14,7 @@ import { guardActs, guardFor, runawayTalk } from "../src/game/unrest/border.js";
 import { escape, foundLiberation, TAKE_MEMBERS, takeSettlement, type LiberationData } from "../src/game/unrest/runaways.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * The leftovers of N55 (officers' commands) and N59 (a liberation group taking a settlement; border guards and talk following the runaway
@@ -151,9 +152,7 @@ function setting(realm: Realm, store: WorldStore) {
 
 describe("N59: a liberation group takes a settlement", () => {
   it("a strong group with raids won frees a village and holds it; the crown goes to war for it; a weak group does not", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const { slaver, village, rows } = setting(realm, store);
     const slave = rows.find((r) => r.cls === "slave" && r.job !== "child" && r.death === null)!;
@@ -194,9 +193,7 @@ describe("N59: a liberation group takes a settlement", () => {
 
 describe("N59: border guards and talk follow the runaway policy", () => {
   it("a named guard of the border place stops, waves through or ignores a runaway by the crown's law, as an event", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const { free, village, rows } = setting(realm, store);
     const refuge = Object.values(realm.settlements).find((s) => s.kingdom === free[0]!.id && !s.way && (store.people.loadSite(s.id, "full") as PersonRow[]).some((r) => r.job === "guard" && r.death === null))!;

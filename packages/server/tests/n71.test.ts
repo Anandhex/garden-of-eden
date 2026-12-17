@@ -12,6 +12,7 @@ import { careRealmDay, DONATE_EVERY, upkeepSiteDay } from "../src/game/upkeep/da
 import { careLine, careOf, CARE_START, FILTHY, squalorOf } from "../src/game/upkeep/model.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N71: upkeep and neglect. A greedy head lets a town rot while a generous one keeps theirs; a rich resident pays to mend the streets;
@@ -109,9 +110,7 @@ describe("N71: a place is kept by what its head and people put in", () => {
   });
 
   it("a filthy place has robberies in its lanes, and its people hold the neglect against its head", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const place = lived(realm).find((s) => (s.kind === "town" || s.kind === "village") && s.leader && realm.figures[s.leader]?.alive && store.people.count(s.id) > 100)!;
     expect(place).toBeDefined();

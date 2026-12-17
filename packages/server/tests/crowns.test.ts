@@ -8,6 +8,7 @@ import { courtDay, courtSeats } from "../src/game/realm/politics.js";
 import type { Realm } from "../src/game/realm/types.js";
 import { realmView } from "../src/game/realm/view.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /** Living crown members of a kingdom with this role at this place. */
 const seated = (realm: Realm, site: string, role: string): number => {
@@ -58,9 +59,7 @@ describe("crowns keep their courts", () => {
   });
 
   it("a crown's size counts the townsfolk sworn to it, not only its named members", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const sworn = store.people.swornByFaction();
     const view = realmView(realm, { sworn });
     for (const k of Object.values(realm.kingdoms)) {

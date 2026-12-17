@@ -396,13 +396,16 @@ describe("N17.8 time controls move the clock, as the player waiting would, and a
   });
 
   it("fast-forward is capped at 30 days a call, and refused without controls", async () => {
-    const day = town.world.day;
-    const r = await timeControl(ctx, { action: "fast", days: 500 });
+    // The clock is counted, not run: what is checked is the cap and that each day goes through the same advance (a day of the real world is
+    // checked by "step-day" above). Thirty days of everyone's lives cost minutes and proved nothing more.
+    let hours = 0;
+    const counted = { ...ctx, time: { ...ctx.time!, advance: async (h: number) => ((hours += h), []) } };
+    const r = await timeControl(counted, { action: "fast", days: 500 });
     expect(r.advanced).toBe(30);
-    expect(town.world.day - day).toBe(30);
+    expect(hours).toBe(30 * 24);
+    expect((await timeControl(counted, { action: "fast", days: 3 })).advanced).toBe(3);
     expect((await timeControl({ ...ctx, time: undefined }, { action: "step-hour" })).ok).toBe(false);
-    // 30 days now include everyone's lives (N25), so allow for a loaded machine.
-  }, 600_000);
+  });
 
   it("works over HTTP, and a bad action is refused", async () => {
     const http = await listen();

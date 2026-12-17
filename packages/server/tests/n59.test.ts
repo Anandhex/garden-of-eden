@@ -13,6 +13,7 @@ import { escape, escapeChance, foundLiberation, raidDay, refugeFor, type Liberat
 import { unrestState } from "../src/game/unrest/memory.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N59: runaways and liberation. A mistreated slave escapes during a festival, is sheltered by a free kingdom whose relations with the
@@ -51,9 +52,7 @@ describe("N59: runaways and liberation", () => {
   it("a mistreated slave escapes at a festival, is sheltered, founds a liberation group that frees others, and the slave kingdom cracks down", () => {
     // The story is a runaway's, not a war's: a levy that marches the chosen slave off to an army (N55) is another test's (2026-12-10).
     config.society.armies = false;
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const { slaver, free, village } = setting(realm, store);
     const fest = Array.from({ length: config.daysPerYear }, (_, i) => i + 1).find((d) => d > 4 && festivalOn(d))!;
@@ -122,9 +121,7 @@ describe("N59: runaways and liberation", () => {
   });
 
   it("a free kingdom that returns runaways hands one back for coin, and its commoners resent it", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const { slaver, free, village } = setting(realm, store);
     const refuge = refugeFor(realm, village, 1)!;

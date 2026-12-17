@@ -13,6 +13,7 @@ import { hateOn } from "../src/game/chatter/grievance.js";
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { copyWorld, worldAt } from "./worlds.js";
 
 /**
  * N47: the underworld. Thieves' guilds in the cities with dens and members who are the place's own people, thefts and fencing, a black
@@ -29,9 +30,8 @@ beforeEach(() => {
 
 /** A city and the places around it, living. */
 function world(seed = 1, days = 30) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  // From the fixed world as rolled (tests/worlds.ts); only the city and its neighbours live.
+  const { realm, store } = worldAt(seed, 1);
   const city = Object.values(realm.settlements).filter((s) => wantsGuild(s)).sort((a, b) => b.population - a.population)[0]!;
   const live = new Set([city.id, ...city.roads.filter((r) => !realm.settlements[r]!.way)]);
   const ctx: LifeCtx = { realm, store };
@@ -39,12 +39,20 @@ function world(seed = 1, days = 30) {
   return { realm, store, live, ctx, city: city.id };
 }
 type W = ReturnType<typeof world>;
+
+/** The city lived for 40 days, once for the tests that need a guild that has had time to work: each gets its own copy. */
+let month: W | undefined;
+function aMonthOn(): W {
+  month ??= world(1, 40);
+  const { realm, store } = copyWorld(month.realm, month.store);
+  return { ...month, realm, store, ctx: { realm, store } };
+}
 const living = (w: W, site: string) => (w.store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);
 
 describe("N47 steps 1–2: guilds that steal and fence", () => {
   let w: W;
   it("a city has a thieves' guild with a den and members who are its own people; over a month it steals and fences", () => {
-    w = world(1, 40);
+    w = aMonthOn();
     const guild = guildAt(w.realm, w.city)!;
     expect(guild).toBeDefined();
     expect(guild.trade).toBe("thieves");
@@ -127,7 +135,7 @@ describe("N47 step 5: corruption", () => {
 
 describe("N47 step 6: crackdowns", () => {
   it("a crackdown jails some of the guild", () => {
-    const w = world(1, 30);
+    const w = aMonthOn();
     const guild = guildAt(w.realm, w.city)!;
     const before = living(w, w.city).filter((r) => r.faction === guild.id).length;
     setPolicy(w.realm, w.realm.settlements[w.city]!.kingdom!, "crackdown", "on", w.realm.day + 1, "thefts", w.realm.day + 40);

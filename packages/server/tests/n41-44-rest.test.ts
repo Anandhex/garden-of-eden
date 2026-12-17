@@ -20,6 +20,7 @@ import { newWorld } from "../src/game/save.js";
 import { Town } from "../src/game/town.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { FakeProvider, pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * The leftovers of N41 (heralds, squires), N42 (poached jobs, givers' trust lists), N43 (pasts of dungeons and ruins), N44 (a nemesis
@@ -40,9 +41,7 @@ beforeEach(() => {
 });
 
 function slice(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store, ...pickTestPlaces(realm) };
 }
 

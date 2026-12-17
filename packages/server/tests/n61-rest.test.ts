@@ -13,6 +13,7 @@ import { playerCases } from "../src/game/law/player.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import type { Realm } from "../src/game/realm/types.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /** N61, the rest: the talking cast falling ill, herb prices, quarantine as a crime, flight of the rich, far-off starts, the endemic ague. */
 vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
@@ -109,9 +110,7 @@ describe("N61 rest: breaking quarantine", () => {
 
 describe("N61 rest: flight of the rich", () => {
   it("merchants leave a sick, known place with rows for a clean neighbour", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const cap = capitalOf(realm);
     const near = cap.roads.map((r) => realm.settlements[r]!).filter((s) => !s.abandoned && s.population > 0);
     const live = new Set([cap.id, ...near.map((s) => s.id)]);

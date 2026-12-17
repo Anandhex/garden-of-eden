@@ -16,8 +16,8 @@ import { totalCoin } from "../src/game/realm/ledger.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import type { Realm } from "../src/game/realm/types.js";
 import { seasonDays } from "../src/game/weather.js";
-import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { around, worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
@@ -25,13 +25,11 @@ beforeEach(() => {
   config.planning = false;
 });
 
+/** The world of `seed` as rolled (a fixed world, tests/worlds.ts: copied, not rolled again). */
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store, live } = worldAt(seed, 1);
   syncBeasts(realm, store.beasts, 1);
-  const start = pickStartSite(realm, realm.seed);
-  return { realm, store, live: liveSites(realm, start, "all") };
+  return { realm, store, live };
 }
 
 const inns = (realm: Realm) => Object.values(realm.settlements).filter((s) => s.way && !s.abandoned).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -80,7 +78,8 @@ describe("places given up", () => {
         for (const r of rows.slice(0, rows.length - (WAY_HOLDS() - 1))) store.people.update(r.id, { death: JSON.stringify({ cause: "fever", day: 1, site: w.id }) });
         w.population = store.people.livingCount(w.id);
       }
-      advanceWorld(realm, store, 14, { live });
+      // Only the inns and the places around them live: the rest of the realm has no part in it.
+      advanceWorld(realm, store, 14, { live: around(realm, picked.map((w) => w.id), 2) });
       for (const w of picked) {
         if (!w.abandoned) continue;
         given++;
@@ -172,7 +171,8 @@ describe("places given up", () => {
         v.liege = null;
         v.ruinSince = realm.day;
       }
-      advanceWorld(realm, store, realm.day + 40, { live });
+      // The villages and the places two roads around them live (where their people are taken in, and go from to rebuild).
+      advanceWorld(realm, store, realm.day + 40, { live: around(realm, picked.map((v) => v.id), 2) });
       for (const v of picked) {
         const left = store.dumpTable("people").filter((r) => r.death === null && r.origin && (JSON.parse(String(r.origin)) as { site: string; why: string }).site === v.id);
         all += left.length;

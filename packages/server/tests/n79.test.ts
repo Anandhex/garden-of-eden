@@ -18,7 +18,7 @@ import { depositCounts, landStateOf } from "../src/game/wild/deposits.js";
 import { patchesIn, plantCounts, plantsOf, standsIn } from "../src/game/wild/plants.js";
 import { closedSeason, renewalCandidates } from "../src/game/wild/renew.js";
 import type { Realm } from "../src/game/realm/types.js";
-import { longOnly } from "./long.js";
+import { longOnly, LONG } from "./long.js";
 
 /**
  * N79: a full and tracked wild. Range tests across seeds: the land is cut into cells over the whole map, every kind on the roster
@@ -32,7 +32,8 @@ beforeEach(() => {
   config.society.wild = true;
 });
 
-const SEEDS = [1, 2, 3, 4, 5];
+// Three seeds on every push, five nightly.
+const SEEDS = LONG ? [1, 2, 3, 4, 5] : [1, 2, 3];
 
 describe("N79 step 1: land cells and the roster", () => {
   it("the roster's files all load and point at real peoples, fight templates and items", () => {

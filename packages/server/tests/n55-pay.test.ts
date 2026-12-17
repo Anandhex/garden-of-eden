@@ -15,6 +15,7 @@ import { campaignDay, campOfArmy } from "../src/game/war/campaign.js";
 import { PAY_EVERY, type PensionData } from "../src/game/war/pay.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N55's last parts (war/pay.ts): sellswords hired from places outside the war, wages sent home through the ledger, loot, pensions, camp
@@ -28,9 +29,7 @@ beforeEach(() => {
 });
 
 function setup(seed = 1): { realm: Realm; store: WorldStore; ctx: LifeCtx; start: string; mine: string; w: War } {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const ctx: LifeCtx = { realm, store };
   const start = pickStartSite(realm, realm.seed);
   const mine = realm.settlements[start]!.kingdom!;

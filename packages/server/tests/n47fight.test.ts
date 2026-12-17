@@ -10,6 +10,7 @@ import { denBrokenRecently, denOf, foundGuilds, guildAt, wantsGuild, type DenDat
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N47: the player fights a thieves' guild. Every fighter is a tracked person: the den's members (rows with ranks) and, in a crackdown,
@@ -25,9 +26,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1, days = 20) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const city = Object.values(realm.settlements).filter((s) => wantsGuild(s)).sort((a, b) => b.population - a.population)[0]!;
   const live = new Set([city.id, ...city.roads.filter((r) => !realm.settlements[r]!.way)]);
   advanceWorld(realm, store, days, { live });

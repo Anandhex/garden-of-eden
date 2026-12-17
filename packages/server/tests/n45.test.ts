@@ -27,6 +27,7 @@ import { materialisePeople } from "../src/store/materialise.js";
 import { SCHEMA_VERSION, TABLES } from "../src/store/schema.js";
 import { pickTestPlaces } from "./helpers.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N45: family feuds and inheritance. Kingdom laws (the policy mechanism every later law uses), estates by law, disputes between heirs,
@@ -44,9 +45,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   const live = new Set([start, liege]);
   const ctx: LifeCtx = { realm, store };

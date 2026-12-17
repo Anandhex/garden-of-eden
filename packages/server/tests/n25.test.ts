@@ -25,6 +25,7 @@ import { siteMap } from "../src/web/sites.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { ageFrom, courtingAgeOf } from "../src/game/people/rules.js";
 import { streamFor } from "../src/game/dice.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
@@ -35,9 +36,7 @@ beforeEach(() => {
 const home = (realm: { seed: number } & Parameters<typeof pickStartSite>[0]) => pickStartSite(realm, realm.seed);
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const live = liveSites(realm, home(realm), "slice");
   return { realm, store, live };
 }
@@ -231,9 +230,7 @@ const DAY_BUDGET_MS = 550;
 
 describe("N25.5 the whole realm is within budget and in balance", () => {
   longOnly(it)("lives a year for every place, with sound bounds", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     resetTimings();
     const t0 = performance.now();
     advanceWorld(realm, store, 1 + config.daysPerYear * 3);
@@ -339,8 +336,11 @@ describe("N25 the admin person card", () => {
     config.realmSeed = 1;
     const store = new WorldStore(":memory:");
     const town = makeTown({ rng: null, store });
-    for (let i = 0; i < 60; i++) town.passHours(24);
+    // Families are there from the first day (N80); a death is planted, not waited for (it used to take sixty days of a whole realm).
+    town.passHours(24);
     const ctx = { world: () => town.world, town: () => town, store, queueLength: () => 0, time: undefined } as never;
+    const grown = (store.dumpTable("people") as unknown as PersonRow[]).filter((r) => r.death === null && !r.mother && r.persona === null).sort((a, b) => (a.id < b.id ? -1 : 1));
+    store.people.update(grown[0]!.id, { death: JSON.stringify({ cause: "illness", day: town.world.day, site: grown[0]!.site }) });
     const rows = store.dumpTable("people") as unknown as PersonRow[];
     const child = rows.find((r) => r.mother && r.death === null)!;
     const c = card(ctx, `town:${child.id}`)!;
@@ -354,6 +354,5 @@ describe("N25 the admin person card", () => {
     expect(d.alive).toBe(false);
     const life = d.sections.find((s) => s.title === "Life") as { rows: Array<[string, string, string?]> };
     expect(life.rows.some((r) => r[0] === "Died")).toBe(true);
-    // Sixty days of a whole realm living: room for each at the people's budget (N25's DAY_BUDGET_MS a day, by PERF_SLACK).
-  }, 60_000 + 60 * DAY_BUDGET_MS * Number(process.env.PERF_SLACK ?? 1));
+  });
 });

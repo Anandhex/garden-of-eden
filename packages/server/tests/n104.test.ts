@@ -44,9 +44,7 @@ afterEach(() => {
 
 type R = ReturnType<typeof generateRealm>;
 function world(seed = 1, pick?: (realm: R, store: WorldStore, id: string) => boolean, min = 60) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= min && !realm.settlements[id]!.way && (!pick || pick(realm, store, id)))!;
@@ -288,6 +286,7 @@ import { seedsView } from "../src/admin/seeds.js";
 import { epidemicsOf } from "../src/game/epidemic/model.js";
 import { seedOutbreak } from "../src/game/epidemic/day.js";
 import { stockOf } from "../src/game/trade/model.js";
+import { worldAt } from "./worlds.js";
 
 describe("N104 V4 refugee welcome or not", () => {
   it("a place with famine next door opens or shuts its gate; a shut gate makes a camp, an open one takes them in", () => {

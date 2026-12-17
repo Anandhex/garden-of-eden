@@ -35,6 +35,7 @@ import { devotionPart } from "../src/game/devotion/state.js";
 import { peekLegends, legendsOf } from "../src/game/legends/model.js";
 import { feastOn } from "../src/game/feasts/day.js";
 import { dayOfYear } from "../src/game/weather.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N103, knowledge and the wider world (plans/n103-knowledge.md). Each item is driven directly on a fresh realm with its people as rows, one
@@ -54,9 +55,7 @@ afterEach(() => {
 
 type R = ReturnType<typeof generateRealm>;
 function world(seed = 1, pick?: (realm: R, store: WorldStore, id: string) => boolean, min = 60) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= min && !realm.settlements[id]!.way && (!pick || pick(realm, store, id)))!;

@@ -11,11 +11,10 @@ import { LIVES } from "../src/game/people/rates.js";
 import { config } from "../src/config.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { worldAt } from "./worlds.js";
 
 function rolled(seed = 1): PersonRow[] {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return Object.keys(realm.settlements).flatMap((id) => store.people.loadSite(id, "full") as PersonRow[]);
 }
 

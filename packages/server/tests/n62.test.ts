@@ -13,6 +13,7 @@ import { seasonDays, yearNo } from "../src/game/weather.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import type { PlayerState } from "../src/npc/types.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N62: disasters. A fire in a crowded town spreads more than one in a hamlet, the burned houses show and are rebuilt, a drought hits
@@ -93,9 +94,7 @@ describe("N62 step 4: drought", () => {
 
 describe("N62 step 5: mine collapse and rescue", () => {
   it("traps named miners; the player can dig some out; the rest are lost if not reached in time; the mine is shut meanwhile", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     // A place with miners among its people.
     const s = Object.values(realm.settlements)
       .filter((x) => (x.buildings.mine ?? 0) > 0 && !x.abandoned && !x.way && (store.people.loadSite(x.id, "full") as PersonRow[]).filter((r) => r.job === "miner" && r.death === null).length >= 3)

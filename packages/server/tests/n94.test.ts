@@ -19,6 +19,7 @@ import { tradeLine } from "../src/game/trade/talk.js";
 import { cartsOnRoads, localeTrade } from "../src/game/trade/view.js";
 import { tradeDay } from "../src/game/trade/day.js";
 import { config } from "../src/config.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N94, goods that travel (plans/n94-goods-that-travel.md). Each item driven directly on a fresh realm; people are found by what they are.
@@ -26,9 +27,7 @@ import { config } from "../src/config.js";
 vi.setConfig({ testTimeout: 120_000 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const places = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.way).sort((a, b) => (a.id < b.id ? -1 : 1));
   const pair = (): [Settlement, Settlement] => {
     for (const a of places) for (const id of a.roads) if (realm.settlements[id] && !realm.settlements[id]!.abandoned && !realm.settlements[id]!.way) return [a, realm.settlements[id]!];

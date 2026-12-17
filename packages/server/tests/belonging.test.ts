@@ -13,6 +13,7 @@ import { belongingShare, expeditionsPerYear } from "../src/game/society/belongin
 import { materialisePeople } from "../src/store/materialise.js";
 import { peekExplore } from "../src/game/explore/model.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * The user's ask of 2026-12-10: few explorers went out to find new places, and most commoners belonged to no merchant company, guild,
@@ -49,9 +50,7 @@ describe("trade bodies kept by custom", () => {
   });
 
   it("each kingdom gets one body for each trade, with a hall in every town, and every founder is a tracked townsperson", () => {
-    const realm = generateRealm(2, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(2, 1);
     const live = liveSites(realm, pickStartSite(realm, realm.seed), "all");
     for (let d = 2; d <= 2 + 2 * config.daysPerYear; d++) withCrowd(realm, store, live, d, () => customaryDay(realm, d));
     const custom = Object.values(realm.factions).filter((f) => f.custom && f.dissolved === undefined);

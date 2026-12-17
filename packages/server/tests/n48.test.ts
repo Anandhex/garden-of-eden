@@ -17,6 +17,7 @@ import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N48: law and trials. Each kingdom's law book (policies), trials that weigh witnesses by class, sentences by the book, pardons, jail and
@@ -33,9 +34,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   const live = new Set([start, liege]);
   const ctx: LifeCtx = { realm, store };

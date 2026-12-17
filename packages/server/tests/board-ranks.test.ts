@@ -19,6 +19,7 @@ import { guildHands } from "../src/game/roles/adventurers.js";
 import { withCrowd } from "../src/game/realm/crowd.js";
 import { setPolicy } from "../src/game/realm/policy.js";
 import { ADVENTURERS } from "../src/game/realm/wilds.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * Board jobs are ranked by how hard they are (boardjobs/rank.ts), pay at least their rank's least, and every place's board carries
@@ -36,9 +37,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1): { realm: Realm; store: WorldStore; ctx: LifeCtx } {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store, ctx: { realm, store } };
 }
 

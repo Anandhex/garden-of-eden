@@ -16,6 +16,7 @@ import { Town } from "../src/game/town.js";
 import { initiativeFor } from "../src/npc/initiative.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { FakeProvider, pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N42: a shared quest market and adventurer grades. Every job is one record on a board, open to the player and every NPC alike; NPC
@@ -37,9 +38,7 @@ beforeEach(() => {
 });
 
 function slice(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   return { realm, store, start, liege };
 }

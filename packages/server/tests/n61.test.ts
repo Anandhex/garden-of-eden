@@ -12,6 +12,7 @@ import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { journeysOf, launch } from "../src/game/road/journeys.js";
 import { shortest } from "../src/game/road/paths.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N61: epidemics. A plague that starts in a capital reaches another place only after a carrier arrives, kills people at a rate that
@@ -58,9 +59,7 @@ describe("N61 step 1: the counts", () => {
 
 describe("N61 step 2: real people", () => {
   it("the dead of an outbreak are rows of the place, dead of the disease named", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const cap = capitalOf(realm);
     const live = new Set([cap.id]);
     advanceWorld(realm, store, 2, { live });

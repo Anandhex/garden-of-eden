@@ -201,9 +201,7 @@ describe("N54 Part C: relations and intentions", () => {
   });
 
   it("a clever goblin lives in the liege town's outer quarter because its kingdom tolerates goblins, while the slave kingdom keeps orcs only as slaves", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const st = generatePeoples(realm, 1)!;
     policyRealmDay(realm, 1);
@@ -233,6 +231,7 @@ describe("N54 Part C: relations and intentions", () => {
 });
 
 import { siteMap } from "../src/web/sites.js";
+import { worldAt } from "./worlds.js";
 describe("N54 Part C, for every people placed by habitat", () => {
   it("alliances of convenience: a lone beast taken into service, giants hired by a crown, the weak under a strong friend (C1)", () => {
     const realm = generateRealm(1, 1);
@@ -285,9 +284,7 @@ describe("N54 Part C, for every people placed by habitat", () => {
   });
 
   it("other peoples come to live in human places where the law lets them, named in their own words (C3)", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const st = generatePeoples(realm, 1)!;
     policyRealmDay(realm, 1);
@@ -324,9 +321,7 @@ describe("N54 Part C, for every people placed by habitat", () => {
 
 describe("N54 Part D: clever ones, dragon-slayers, and the player among the peoples", () => {
   it("a clever goblin among people is a figure worth talking to, and talks as a goblin with a goblin's view (D1)", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const st = generatePeoples(realm, 1)!;
     policyRealmDay(realm, 1);

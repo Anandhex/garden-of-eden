@@ -29,9 +29,7 @@ beforeEach(() => {
 const templates = loadCreatureTemplates();
 
 function realmWorld(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   syncBeasts(realm, store.beasts, 1);
   return { realm, store };
 }
@@ -183,9 +181,9 @@ describe("N26F step 1: territories", () => {
   });
 
   it("off the screen, a party robbed by a gang was robbed on that gang's road", () => {
-    const { realm, store } = realmWorld(1);
-    const live = liveSites(realm, pickStartSite(realm, realm.seed), "all");
-    for (let d = 2; d <= 30; d++) advanceWorld(realm, store, d, { live });
+    // From seed 1's fixed world at day 10 (tests/worlds.ts), on to day 30.
+    const { realm, store, live } = worldAt(1, 10);
+    advanceWorld(realm, store, 30, { live });
     const data = roadDataOf(realm);
     const ts = territoriesNow(realm, data);
     const robbed = journeysOf(realm).filter((j) => j.ended?.why.startsWith("robbed by"));
@@ -527,6 +525,7 @@ import { rollSegment, STRETCH } from "../src/game/road/situations.js";
 import { signsNear } from "../src/game/road/signs.js";
 import { checkN26fBounds, roadBeatsBound } from "../src/game/road/bounds.js";
 import { pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 describe("N26F step 6: situations every stretch, and signs", () => {
   it("a stretch whose actors can't be found gets a situation that needs nobody, not nothing", () => {
@@ -570,9 +569,7 @@ describe("N26F step 6: situations every stretch, and signs", () => {
 describe("N26F step 7: the road's bounds", () => {
   it("a day's walk from the start town toward its liege has 5 to 10 things to see or do, spaced through it", () => {
     for (const seed of [1, 2, 3]) {
-      const realm = generateRealm(seed, 1);
-      const store = new WorldStore(":memory:");
-      materialisePeople(realm, store.people, 1);
+      const { realm, store } = worldAt(seed, 1);
       const { start, liege } = pickTestPlaces(realm);
       const b = roadBeatsBound(realm, start, liege, [2, 5, 9], store.people);
       expect(b.ok, `seed ${seed}: ${b.detail}`).toBe(true);

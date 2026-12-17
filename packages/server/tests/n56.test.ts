@@ -14,6 +14,7 @@ import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { worldHash } from "../src/game/hash.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N56: grievances and uprisings. A noble who abuses several commoners is targeted by a band they founded, which recruits through
@@ -55,9 +56,7 @@ function abuse(ctx: LifeCtx, noble: PersonRow, victims: PersonRow[], day: number
 
 describe("N56: a noble who abuses the commons is brought down by them", () => {
   it("counts the grievances, founds a band, recruits by word of mouth, rises, and the outcome is news across the realm", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const [a, b] = villagesWithNobles(realm, store);
     expect(a && b).toBeTruthy();
@@ -135,9 +134,7 @@ describe("N56: a noble who abuses the commons is brought down by them", () => {
 
   longOnly(it)("the same seed rises the same way twice (bands, risings and runaways leave the same world)", () => {
     const run = () => {
-      const realm = generateRealm(1, 1);
-      const store = new WorldStore(":memory:");
-      materialisePeople(realm, store.people, 1);
+      const { realm, store } = worldAt(1, 1);
       const ctx: LifeCtx = { realm, store };
       const [a] = villagesWithNobles(realm, store);
       const slaver = Object.values(realm.kingdoms).find((k) => k.laws.slavery)!;
@@ -155,9 +152,7 @@ describe("N56: a noble who abuses the commons is brought down by them", () => {
   });
 
   it("a quarrel between equals is not oppression", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const [v] = villagesWithNobles(realm, store);
     const [bully, ...rest] = v!.victims;

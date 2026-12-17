@@ -296,6 +296,7 @@ describe("N38 step 4: guardrails", () => {
 import { talkerCtx } from "../src/game/choice/talker.js";
 import { planHour } from "../src/game/schedule.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 function talkerCtxFor(members: VillageMember[]) {
   const e = env(members, 1);
   const plans = new Map(members.map((m) => [m.id, planHour(m.persona, m.state, { ...e.world, day: 3, hour: 10 })]));
@@ -304,10 +305,9 @@ function talkerCtxFor(members: VillageMember[]) {
 
 // ---------- townsfolk, a day at a time ----------
 
-function realmWorld(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+/** The world of `seed` once `day` is lived, from the fixed worlds (tests/worlds.ts). */
+function realmWorld(seed = 1, day = 1) {
+  const { realm, store } = worldAt(seed, day);
   const live = liveSites(realm, pickStartSite(realm, realm.seed), "all");
   const ctx: LifeCtx = { realm, store };
   return { realm, store, live, ctx, ...pickTestPlaces(realm) };
@@ -402,10 +402,10 @@ describe("N38 step 6: townsfolk at coarse grain", () => {
 
   it("a day of choices for a place is cheap", () => {
     config.choice.mode = "all";
-    const w = realmWorld(1);
-    advanceWorld(w.realm, w.store, 20, { live: w.live });
+    // A lived-in place: the fixed world at day 10.
+    const w = realmWorld(1, 10);
     const times: number[] = [];
-    for (let d = 21; d < 26; d++) {
+    for (let d = 11; d < 16; d++) {
       const t0 = performance.now();
       choiceDay(w.ctx, { site: w.start }, d);
       times.push(performance.now() - t0);

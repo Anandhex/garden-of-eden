@@ -23,6 +23,7 @@ import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
@@ -32,9 +33,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   syncBeasts(realm, store.beasts, 1);
   const start = pickStartSite(realm, realm.seed);
   const live = liveSites(realm, start, "slice");

@@ -18,6 +18,7 @@ import type { PersonRow } from "../src/store/peopleStore.js";
 import { districtAt } from "../src/web/districtLayout.js";
 import { siteMap, type SiteMap } from "../src/web/sites.js";
 import { pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 180_000 });
 beforeEach(() => {
@@ -96,9 +97,7 @@ describe("N26H step 2: buildings to scale", () => {
 
 describe("N26H steps 3–5: homes, access and the ways in", () => {
   const world = () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     return { realm, store, ...pickTestPlaces(realm, pickStartSite(realm, realm.seed)) };
   };
 

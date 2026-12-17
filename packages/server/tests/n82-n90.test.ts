@@ -26,6 +26,7 @@ import { feastOn, feastsDay, peekFeasts } from "../src/game/feasts/day.js";
 import { withCrowd } from "../src/game/realm/crowd.js";
 import { foundingDay, peekFounding, pickCell } from "../src/game/founding/day.js";
 import { gangsAt, gangsAtPlace, type GangData, type WantedData } from "../src/game/gangs/day.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N82–N90, a world that runs itself (plans/n82-n90-a-world-that-runs-itself.md). Each part is driven directly on a fresh realm with its
@@ -34,9 +35,7 @@ import { gangsAt, gangsAtPlace, type GangData, type WantedData } from "../src/ga
 vi.setConfig({ testTimeout: 120_000 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= 120)!;
@@ -288,9 +287,7 @@ describe("N87 feasts and pilgrimages", () => {
 
 describe("N83 parties that found new places", () => {
   it("a dreamer whose party is ready leads their household out and founds a hamlet they head", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     // The wild is made on the realm's first days.
     advanceRealm(realm, 2);
     const site = Object.keys(realm.settlements)

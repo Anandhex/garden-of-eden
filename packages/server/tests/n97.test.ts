@@ -11,6 +11,7 @@ import { estatesDay } from "../src/game/estates/day.js";
 import { estatesTalkLines, folkPurse, localeEstates } from "../src/game/estates/view.js";
 import { policyDef, policyOf, setPolicy } from "../src/game/realm/policy.js";
 import { totalCoin, unaccounted, bookOf } from "../src/game/realm/ledger.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N97, land, money and class (plans/n97-land-money-and-class.md). Each part is driven directly on a fresh realm with its people as rows;
@@ -19,9 +20,7 @@ import { totalCoin, unaccounted, bookOf } from "../src/game/realm/ledger.js";
 vi.setConfig({ testTimeout: 120_000 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= 120)!;

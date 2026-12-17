@@ -13,6 +13,7 @@ import { playerPower } from "../src/game/realm/wilds.js";
 import { seasonDays } from "../src/game/weather.js";
 import type { PlayerState } from "../src/npc/types.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N51 magical places and things: ley stones and cursed ruins from the land's own old places, which change how strong magic is near them;
@@ -138,9 +139,7 @@ describe("N51 magical places", () => {
 describe("N51 enchanted items", () => {
   it("court wizards and battle mages enchant a thing a year for real figures; the realm's share stays small, and the same seed makes the same items", () => {
     const run = () => {
-      const realm = generateRealm(1, 1);
-      const store = new WorldStore(":memory:");
-      materialisePeople(realm, store.people, 1);
+      const { realm, store } = worldAt(1, 1);
       // Appoint the court wizards and battle mages.
       magicRealmDay(realm, 0);
       const st = magicOf(realm);
