@@ -11,7 +11,7 @@ import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
 import { streamFor } from "../src/game/dice.js";
 import { recordEvent } from "../src/game/events.js";
-import { worldHash } from "../src/game/hash.js";
+import { worldHash, worldHashParts } from "../src/game/hash.js";
 import { liveSites } from "../src/game/people/live.js";
 import { BLANK_OUTLOOK, cycleDue, feelingsOf, OUTLOOK, outlookOf, review, reviewDay, seasonOf, townHits } from "../src/game/people/outlook.js";
 import { advanceWorld } from "../src/game/people/world.js";
@@ -719,12 +719,26 @@ describe("N25b determinism", () => {
       const town = new Town({ personas: {}, creatureTemplates: templates, world: newWorld({}, templates, always(0.5), 5), llm: new FakeProvider(), store });
       for (let d = 0; d < days(30, 12); d++) town.passHours(24);
       await town.reviews.idle();
-      return { hash: worldHash(town.world, store), reviews: store.reviewCount(), states: JSON.stringify(Object.values(town.agents).map((a) => [a.state.relationship, a.state.review, a.state.lifeGoals])) };
+      return { hash: worldHash(town.world, store), reviews: store.reviewCount(), states: JSON.stringify(Object.values(town.agents).map((a) => [a.state.relationship, a.state.review, a.state.lifeGoals])), parts: worldHashParts(town.world, store), dump: (t: string) => store.dumpTable(t as never) };
     };
     const a = await run();
     const b = await run();
     expect(a.reviews).toBeGreaterThan(0);
-    expect(b).toEqual(a);
+    // Where they differ first, by part of the save and table, so a failure says where to look.
+    const differ = Object.keys({ ...a.parts, ...b.parts }).filter((k) => a.parts[k] !== b.parts[k]);
+    const first = differ.slice(0, 6).map((k) => {
+      if (k.startsWith("table:")) {
+        const ra = a.dump(k.slice(6)).map((r) => JSON.stringify(r));
+        const rb = b.dump(k.slice(6)).map((r) => JSON.stringify(r));
+        const i = ra.findIndex((r, n) => r !== rb[n]);
+        return `${k} (${ra.length} vs ${rb.length} rows) first at ${i}: ${String(ra[i]).slice(0, 300)} | ${String(rb[i]).slice(0, 300)}`;
+      }
+      return k;
+    });
+    expect(first).toEqual([]);
+    const { parts: _pa, dump: _da, ...sa } = a;
+    const { parts: _pb, dump: _db, ...sb } = b;
+    expect(sb).toEqual(sa);
   });
 });
 
