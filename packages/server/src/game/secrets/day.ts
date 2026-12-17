@@ -62,7 +62,8 @@ function staleSecret(ctx: LifeCtx, sec: { id: string; since: number; data: Secre
       return !ctx.store.knowledge.holders(secretRef(sec.id)).some((k) => !own.has(k.who) && (k.who === "player" || ctx.store.people.get(k.who)?.death === null));
     }
     case "affair":
-      return !!sec.data.ended && age > 2 * year;
+      // Over two years after it ended; or, still going, an open secret after three (half the street has guessed; nobody pays to hush it).
+      return (!!sec.data.ended && age > 2 * year) || age > 3 * year;
     case "debt":
     case "bribe":
     case "gift":
