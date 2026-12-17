@@ -410,7 +410,10 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
       // there whatever their ties (ties-explain-opinion, 2026-12-17: opinion 100, ties -6).
       const rest = realm.kingdoms[o] && !k.fallen && !realm.kingdoms[o]!.fallen ? restingOpinion(realm, k.id, o, day) : 0;
       const at = k.opinion[o]!;
-      k.opinion[o] = Math.max(-100, Math.min(100, at + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
+      // Far from the ties it comes back faster, a fiftieth of the gap a day: a peace, a marriage or a shared foe lifts it at a stroke, and at
+      // the old fixed speed a few such strokes held it for most of a decade (2026-12-17: opinion 96 against ties 15 after ten years).
+      const gap = Math.abs(rest - at);
+      k.opinion[o] = Math.max(-100, Math.min(100, at + (at < rest ? Math.min(Math.max(0.3, gap / 50), rest - at) : at > rest ? -Math.min(Math.max(0.2, gap / 50), at - rest) : 0)));
     }
   }
   declareWars(realm, day, rng);
