@@ -152,8 +152,12 @@ export const BOUNDS: LongBound[] = [
       const wild = new Set(["gang", "rebels", "cult"]);
       const worst = Math.max(0, ...late.flatMap((s) => Object.entries(s.factionsByKind).filter(([k]) => wild.has(k)).map(([, n]) => n / Math.max(1, s.factions))));
       const peak = late.find((s) => s.factions === hi);
+      // The sample where a wild kind was biggest, to tell gangs from rebels from cults and when.
+      const share = (s: (typeof late)[number]) => Math.max(0, ...Object.entries(s.factionsByKind).filter(([k]) => wild.has(k)).map(([, n]) => n / Math.max(1, s.factions)));
+      const worstAt = late.find((s) => share(s) === worst);
+      const worstKinds = worstAt && worst > 0.5 ? `; at its worst (day ${worstAt.day}): ${Object.entries(worstAt.factionsByKind).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ")}` : "";
       const kinds = peak ? Object.entries(peak.factionsByKind).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ") : "";
-      return { ok: lo >= 3 && hi <= FACTION_CEILING && worst <= 0.5, detail: `${lo}..${hi} factions (cap ${FACTION_CEILING}); the biggest kind is ${pct(worst)}${kinds ? `; at the most (day ${peak!.day}): ${kinds}` : ""}` };
+      return { ok: lo >= 3 && hi <= FACTION_CEILING && worst <= 0.5, detail: `${lo}..${hi} factions (cap ${FACTION_CEILING}); the biggest kind is ${pct(worst)}${kinds ? `; at the most (day ${peak!.day}): ${kinds}` : ""}${worstKinds}` };
     },
   },
   {
