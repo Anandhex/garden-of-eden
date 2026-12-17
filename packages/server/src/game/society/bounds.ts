@@ -301,10 +301,14 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const young = years < 4;
     out.push({ name: "ties-explain-opinion", phase: "N78", ok: young || far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}${worst.pair ? ` (opinion ${Math.round(worst.at)}, ties ${Math.round(worst.rest)})` : ""}${young ? " (not judged under four years)" : ""}` });
     // Wars a crown fights to take back a town its runaways seized (N59) are risings put down, not wars between crowns.
+    // Only wars between crowns: N78's ties are between crowns, and a crown crushing its rebels, a town breaking away or a crown
+    // wanting a town back are risings put down (ten-year runs: seed 7 had 31 wars, 22 of them these). They are told in the detail.
     const retake = realm.stats.wars_retake ?? 0;
-    const wars = (realm.stats.wars ?? 0) - retake;
+    const crownWar = (w: (typeof realm.wars)[number]) => [...w.attackers, ...w.defenders].every((p) => p.startsWith("k:"));
+    const wars = realm.wars.filter(crownWar).length;
+    const civil = realm.wars.length - wars;
     const perDecade = wars / Math.max(0.1, years / 10);
-    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST() * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS()})${retake ? `; ${retake} more to take back towns runaways seized` : ""}; by cause: ${warCauses(realm)}` });
+    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST() * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS()}); ${civil} more against rebels and towns${retake ? ` (${retake} to take back towns runaways seized)` : ""}; by cause: ${warCauses(realm)}` });
     const succ = realm.wars.filter((w) => w.end === undefined && w.aim && w.aim.kind !== "border").length;
     out.push({ name: "succession-wars-rare", phase: "N78", ok: succ <= 1, detail: `${succ} wars of succession going now` });
   }

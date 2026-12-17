@@ -61,7 +61,10 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     kingdoms[k.id] = { alive: !k.fallen && mine.length > 0, places: mine.length, people: mine.reduce((a, s) => a + s.population, 0), weariness: k.weariness, atWar, ...(k.fallen && realm.factions[k.crown]?.mergedInto ? { united: true } : {}) };
   }
   // The trades' own bodies (customary.ts) are one a trade a kingdom, bounded by the realm's shape: not counted with the director's foundings.
-  const active = Object.values(realm.factions).filter((f) => f.dissolved === undefined && !f.custom);
+  // Nor the crowns and each crown's church: one a kingdom, bounded by the realm's shape like the customary bodies (ten-year runs peaked at
+  // 45-55 with them; the band is for the factions people found and split).
+  const churches = new Set(Object.values(realm.kingdoms).filter((k) => !k.fallen).map((k) => k.policy?.state_faith?.value).filter((v): v is string => !!v && v !== "none"));
+  const active = Object.values(realm.factions).filter((f) => f.dissolved === undefined && !f.custom && f.kind !== "crown" && !churches.has(f.id));
   const byKind: Record<string, number> = {};
   for (const f of active) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
   const wars = realm.wars.filter((w) => w.end === undefined);

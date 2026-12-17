@@ -297,7 +297,7 @@ export const BOUNDS: LongBound[] = [
       const last = late.at(-1)?.office;
       if (!last) return { ok: true, detail: "no samples" };
       const low = last.below30 / Math.max(1, last.figures);
-      return { ok: last.renownMean >= -10 && last.renownMean <= 25 && low < 0.15, detail: `mean ${last.renownMean.toFixed(1)}, ${pct(low)} at −30 or below` };
+      return { ok: last.renownMean >= -10 && last.renownMean <= 25 && low < 0.15, detail: `mean ${last.renownMean.toFixed(1)}, ${pct(low)} at −30 or below${last.renownShape ? ` (${last.renownShape})` : ""}` };
     },
   },
   {
