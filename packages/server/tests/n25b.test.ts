@@ -629,8 +629,8 @@ describe("N25b townsfolk change by code's rules", () => {
       // Nor answering another people's call for help: a war is felt the day it's declared, before peace can be made. Once crowns'
       // opinions came back to their ties faster (2026-12-17), the elves asked it against the orcs on day 20. It neither likes nor hates
       // the other peoples enough to say yes (10 and -20, peoples/intent.ts).
-      const crown = w.realm.kingdoms[k]!;
-      for (const o of Object.values(w.realm.kingdoms)) if (o.species && crown.opinion[o.id] !== undefined) crown.opinion[o.id] = Math.max(-19, Math.min(9, crown.opinion[o.id]!));
+      const crown = k ? w.realm.kingdoms[k] : undefined;
+      if (crown) for (const o of Object.values(w.realm.kingdoms)) if (o.species && crown.opinion[o.id] !== undefined) crown.opinion[o.id] = Math.max(-19, Math.min(9, crown.opinion[o.id]!));
     };
     const run = (w: typeof a, famine: boolean) => {
       for (let d = 2; d <= 24; d++) {
