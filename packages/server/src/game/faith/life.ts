@@ -97,8 +97,8 @@ export const CHURCH_FLOOR = knob("faith.church_floor", 3000, [0, 12000], "The le
 
 /**
  * A church gives what it holds above its keep, once a season (N74's `tithes-band`): before this a faith's coffer only spent on alms in
- * famine and the odd mission, so dues and tithes piled up for ten years (seeds 1-10 ended with faiths holding 37,000-225,000 copper). Three
- * quarters of what is over goes back to the places that keep its faith, through the books, the hungry and the neglected first (bread, and
+ * famine and the odd mission, so dues and tithes piled up for ten years (seeds 1-10 ended with faiths holding 37,000-225,000 copper). Half of
+ * what is over goes back to the places that keep its faith, through the books, the hungry and the neglected first (bread, and
  * coin for the streets the head can now pay for); a faith with no place of its own spends it on its houses and its poor.
  */
 export function churchGivesSeason(realm: Realm, day: number): number {
@@ -106,7 +106,9 @@ export function churchGivesSeason(realm: Realm, day: number): number {
   let given = 0;
   for (const f of faithFactions(realm)) {
     const keep = Math.max(CHURCH_FLOOR(), (f.rows ?? 0) * CHURCH_KEEP());
-    const spare = Math.floor((f.wealth - keep) * 0.75);
+    // Half, not three quarters (2026-12-17): a church's coffer is part of its weight with the crown (faith/power.ts), and giving most of
+    // it away left every church's coffer much alike (one seed's church power spread 29 of the 30 N76 asks for).
+    const spare = Math.floor((f.wealth - keep) * 0.5);
     if (spare < 100) continue;
     const places = Object.values(realm.settlements)
       .filter((s) => !s.abandoned && !s.fallen && !s.way && faithOfPlace(realm, s.id) === f.id)
