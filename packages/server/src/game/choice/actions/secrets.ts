@@ -27,7 +27,9 @@ export const blackmail: ActionDef = {
       [`${t.name} has more to lose`, Math.max(0, t.rank - ctx.rank) * 0.12],
       [`grudge vs ${t.name}`, Math.min(1.5, t.hate) * 0.3],
       ...nerve(ctx, t, 0.6),
-      ["it's a dangerous game", -0.9],
+      // -1.15 since 2026-12-17 (was -0.9): with each secret used once, ten-year runs still had 120-150 demands a year among ~25,000
+      // people, half again N46's bound; most who know something ugly about a neighbour keep it to themselves.
+      ["it's a dangerous game", -1.15],
     );
   },
   apply: (ctx, o, why, host) => {
