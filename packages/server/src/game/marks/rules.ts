@@ -121,8 +121,11 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
   }
   // Graves nobody tends any more fade to mounds without a name.
   if (day % 12 === 0) {
+    // A wooden board lasts half as long as a tomb's stone: common graves lose their names after half the years (2026-12-17: a
+    // ten-year run left 1,474 named graves in one city).
     const old = day - FADE_YEARS() * config.daysPerYear;
-    for (const g of marks.values()) if (g.kind === "grave" && g.since < old && !g.data) store.marks.update(site, g.id, { label: "an old grave, the name worn away", data: JSON.stringify({ faded: true }) });
+    const board = day - Math.ceil(FADE_YEARS() / 2) * config.daysPerYear;
+    for (const g of marks.values()) if (g.kind === "grave" && g.since < (g.label?.startsWith("the tomb of ") ? old : board) && !g.data) store.marks.update(site, g.id, { label: "an old grave, the name worn away", data: JSON.stringify({ faded: true }) });
   }
 }
 
@@ -210,6 +213,7 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
   let over = 0;
   let slow = 0;
   let kinds = "";
+  let people = 0;
   for (const s of Object.values(realm.settlements)) {
     if (s.way) continue;
     const marks = [...store.marks.of(s.id).values()];
@@ -217,6 +221,7 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
     if (named > most) {
       most = named;
       where = s.name;
+      people = s.population;
       const byKind = new Map<string, number>();
       for (const r of marks) if ((r.ends === null || r.ends > day) && !(r.kind === "grave" && r.data)) byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1);
       kinds = [...byKind.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${n} ${k}`).join(", ");
@@ -226,7 +231,7 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
     if (s.prosperity >= 60) slow += marks.filter((r) => r.kind === "burned" && (r.ends === null || r.ends > day) && day - r.since > seasonDays()).length;
   }
   return [
-    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where}: ${kinds})` : ""}; ${over} places over their cap (600, or six in ten of their people)` },
+    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where}, ${people} people: ${kinds})` : ""}; ${over} places over their cap (600, or six in ten of their people)` },
     { name: "ruins-repaired", ok: slow === 0, detail: `${slow} burned houses in thriving places left longer than a season` },
   ];
 }

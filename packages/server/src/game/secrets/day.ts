@@ -4,7 +4,7 @@ import { crimeSecrets, servantsLearn } from "./sources.js";
 import { useDay } from "./use.js";
 import { parseDeath } from "../people/death.js";
 import { seasonDays } from "../weather.js";
-import type { SecretData } from "./model.js";
+import { secretRef, type SecretData } from "./model.js";
 import { beliefOf } from "../faith/model.js";
 
 /** A place's secrets on a day (N46): hidden crimes become secrets, servants learn their masters', and demands and exposures follow. */
@@ -43,7 +43,7 @@ export function fadeSecrets(ctx: LifeCtx, site: string, day: number): number {
 }
 
 /** Years an unseen crime stays worth knowing, by its weight: a theft a year, a beating two, a killing for good (N46's secrets-bounded). */
-const crimeYears = (weight: number): number => (weight <= 5 ? 1 : weight <= 7 ? 2 : Infinity);
+const crimeYears = (weight: number): number => (weight <= 5 ? 1 : weight <= 8 ? 2 : Infinity);
 
 /**
  * A kept secret nobody could use any more (2026-12-17: ten-year runs ended with 1,400-2,000 open secrets, crimes most, against N46's 5% of
@@ -54,8 +54,13 @@ function staleSecret(ctx: LifeCtx, sec: { id: string; since: number; data: Secre
   const year = config.daysPerYear;
   const age = day - sec.since;
   switch (sec.data.what) {
-    case "crime":
-      return age > crimeYears(sec.data.weight) * year;
+    case "crime": {
+      if (age > crimeYears(sec.data.weight) * year) return true;
+      // Short of a killing, a crime that only its doer still knows of after a season, every witness dead or none ever, is lost.
+      if (sec.data.weight >= 9 || age <= seasonDays()) return false;
+      const own = new Set([sec.data.about, ...(sec.data.others ?? [])]);
+      return !ctx.store.knowledge.holders(secretRef(sec.id)).some((k) => !own.has(k.who) && (k.who === "player" || ctx.store.people.get(k.who)?.death === null));
+    }
     case "affair":
       return !!sec.data.ended && age > 2 * year;
     case "debt":
