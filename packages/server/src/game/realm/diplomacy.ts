@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { newId } from "./ids.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
@@ -459,6 +460,10 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     if (s.freeSince === undefined || s.kingdom !== null || warOf(realm, `s:${s.id}`) || s.abandoned) continue;
     const was = Object.values(realm.kingdoms).find((k) => (k.opinion[`free:${s.id}`] ?? 0) < 0);
     if (!was || warOf(realm, `k:${was.id}`) || rng() >= REBEL_WAR_CHANCE()) continue;
+    // A crown that fought for the town and failed licks its wounds for two years before it tries again (ten-year runs: one crown went
+    // to war for the same free town 21 times).
+    const lastTry = realm.wars.filter((w) => w.end !== undefined && w.attackers.includes(`k:${was.id}`) && w.defenders.includes(`s:${s.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
+    if (day - lastTry < 2 * config.daysPerYear) continue;
     declareWar(realm, [`k:${was.id}`], [`s:${s.id}`], day, `${was.name} wants ${s.name} back`);
   }
 }

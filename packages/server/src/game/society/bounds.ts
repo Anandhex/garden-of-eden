@@ -183,7 +183,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N55 ----
   const over: string[] = [];
   for (const a of peekArmies(realm)) for (const [site, n] of Object.entries(a.raised)) {
-    const pop = realm.settlements[site]?.population ?? 0;
+    // Against the place's people when the levy was laid, where kept: a place that lost people since (fled the war, a plague) did not
+    // send more than its share (seed 10: 8 sent from a place of 99 now).
+    const pop = Math.max(realm.settlements[site]?.population ?? 0, a.levyPop?.[site] ?? 0);
     // The fighting-age are about three in ten; the heaviest levy takes one in ten of them, so a fifth of them is the ceiling.
     if (n > Math.max(1, Math.ceil(pop * 0.3 * 0.2))) over.push(`${site} (${n} of ${pop})`);
   }
