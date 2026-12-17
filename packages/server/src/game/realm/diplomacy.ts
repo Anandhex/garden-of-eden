@@ -455,6 +455,10 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     // A liberation group (N59) fights the slave kingdom it ran from, not the crown that shelters it.
     const against = (realm.society as { liberators?: Record<string, string> } | undefined)?.liberators?.[f.id];
     if (!crown || (against !== undefined && against !== crown.id) || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE()) continue;
+    // A crown that failed to crush a band waits two years before it marches on them again, as for a free town (ten-year runs: a crown
+    // at war with its own rebels so often it had at most 39 days of peace running in ten years).
+    const lastCrush = realm.wars.filter((w) => w.end !== undefined && w.defenders.includes(`f:${f.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
+    if (day - lastCrush < 2 * config.daysPerYear) continue;
     declareWar(realm, [`k:${crown.id}`], [`f:${f.id}`], day, `${crown.name} moves to crush ${f.name}`);
   }
   for (const s of Object.values(realm.settlements)) {
