@@ -46,8 +46,14 @@ const dayIn = (season: string, from = 8) => {
   for (let d = from; d < from + 400; d++) if (seasonOf(d) === season) return d;
   throw new Error(`no ${season}`);
 };
+/** Every household of the place gets a purse holding `coin` (the fixed world may not have weighed them yet). */
 const purses = (w: W, coin: number) => {
-  for (const [k, p] of Object.entries(estatesPart(w.realm).purses)) if (k.startsWith(`hh:${w.site}:`)) p.coin = coin;
+  const all = estatesPart(w.realm).purses;
+  for (const r of w.rowsAt(w.site)) {
+    if (r.home === null) continue;
+    const p = (all[`hh:${w.site}:${r.home}`] ??= { coin: 0, debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0, week: 0 });
+    p.coin = coin;
+  }
 };
 
 describe("N105 hides and leather", () => {
@@ -141,7 +147,7 @@ describe("N105 quality and fraud", () => {
     const day = dayIn("spring");
     const pl = placeNeeds(w.realm, w.site);
     const rows = w.rowsAt(w.site);
-    const cheat = rows.find((r) => r.home !== null && r.death === null && r.job !== "child" && r.born_day < day - 20 * 365)!;
+    const cheat = ctx(w, day, rows).adults.find((r) => r.home !== null)!;
     expect(cheat).toBeDefined();
     purses(w, 200);
     knob("catch_cheat", 0);

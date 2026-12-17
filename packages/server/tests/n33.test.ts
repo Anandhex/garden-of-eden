@@ -328,6 +328,9 @@ describe("N33 step 4: news enters with people", () => {
     // From seed 2's fixed world at day 10, with only the two towns and the places a road from them living.
     const focus = (x: ReturnType<typeof world>) => Object.assign(x, { live: around(x.realm, [x.start, x.liege], 1) });
     let w = focus(world(2, "all", 10));
+    // Nobody already out on the road either: a journey the fixed world started before day 10 (a crown courier's long tour, say) comes
+    // home on the next day's arrivals, so whether one happens to be out doesn't hang on how the fixed world came out.
+    for (const j of journeysOf(w.realm)) if (!j.closed) j.arrive = 0;
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     let k = killAt(w, w.start, dies, notable(w));
     // Day by day, who was on what journey and who lived where, so a leak can be traced to the day it happened.
