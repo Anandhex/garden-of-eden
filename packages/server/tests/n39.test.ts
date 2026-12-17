@@ -14,6 +14,7 @@ import { initiativeFor } from "../src/npc/initiative.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { FakeProvider } from "./helpers.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N39: the first hour. A new game lets the player choose where to begin; code then finds something already brewing in that town,
@@ -76,9 +77,7 @@ describe("N39 step 2: incidents as data, and what a town has brewing", () => {
   it("each need finds what it should in some seeded town, and binds real living people of it", () => {
     const found = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const realm = generateRealm(seed, 1);
-      const store = new WorldStore(":memory:");
-      materialisePeople(realm, store.people, 1);
+      const { realm, store } = worldAt(seed, 1);
       for (const s of Object.values(realm.settlements).filter(startable).slice(0, 6)) {
         const t = townNow(realm, store, s.id, 1);
         for (const kind of NEED_KINDS) {
@@ -99,9 +98,7 @@ describe("N39 step 2: incidents as data, and what a town has brewing", () => {
   });
 
   it("a grudge heavy enough is found and binds the two who share it", async () => {
-    const realm = generateRealm(3, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(3, 1);
     const site = Object.values(realm.settlements).find(startable)!.id;
     const t = townNow(realm, store, site, 1);
     expect(bindNeeds(t, [{ kind: "grievance", minWeight: 0.5 }], "g")).toBeNull();
@@ -113,9 +110,7 @@ describe("N39 step 2: incidents as data, and what a town has brewing", () => {
   });
 
   it("raiders the realm has sent for tonight are found, with someone who keeps watch", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const site = Object.values(realm.settlements).find((s) => startable(s) && (store.people.loadSite(s.id, "full") as Array<{ job: string }>).some((r) => r.job === "guard" || r.job === "hunter"))!.id;
     expect(bindNeeds(townNow(realm, store, site, 1), [{ kind: "arrival_due" }], "a")).toBeNull();
     realm.arrivals[site] = [{ day: 1, kind: "raid", count: 4, by: "the Red Hands" }];
@@ -257,9 +252,7 @@ describe("N39 balance: first-hour-variety", () => {
   longOnly(it)("over twenty seeds at least six different incidents are picked", () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
-      const realm = generateRealm(seed, 1);
-      const store = new WorldStore(":memory:");
-      materialisePeople(realm, store.people, 1);
+      const { realm, store } = worldAt(seed, 1);
       const w = newWorld({}, {}, Math.random, seed);
       const p = pickIncident(realm, store, w.startSite, 1, seed);
       if (p) seen.add(p.def.id);

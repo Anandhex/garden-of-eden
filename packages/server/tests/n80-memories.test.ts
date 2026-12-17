@@ -12,11 +12,10 @@ import { DRIFT, fullTraitsOf, nudgeTraits } from "../src/game/people/drift.js";
 import { inheritMemories, lifeMemoryLine } from "../src/game/people/memories.js";
 import { MEMORY_CAP } from "../src/store/memoryBookStore.js";
 import { temperOf } from "../src/game/chatter/person.js";
+import { worldAt } from "./worlds.js";
 
 function world() {
-  const realm = generateRealm(1, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(1, 1);
   const rows = Object.keys(realm.settlements).flatMap((id) => store.people.loadSite(id, "full") as PersonRow[]);
   return { realm, store, rows };
 }

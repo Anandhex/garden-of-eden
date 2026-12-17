@@ -14,6 +14,7 @@ import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { playerDays, playerFollowed, playerYearPast } from "../src/view/known/chronicle.js";
 import type { PlayerState } from "../src/npc/types.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N92, reading the world (plans/n92-reading-the-world.md): the chronicle (A1), a life on one page (A2), a place's history (A3), the cause
@@ -23,9 +24,7 @@ import type { PlayerState } from "../src/npc/types.js";
 vi.setConfig({ testTimeout: 120_000 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= 60 && !!realm.settlements[id]!.kingdom)!;

@@ -21,6 +21,7 @@ import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { always, FakeProvider } from "./helpers.js";
 import { landOf } from "../src/game/road/ground.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 120_000 });
 beforeEach(() => {
@@ -29,9 +30,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = pickStartSite(realm, realm.seed);
   return { realm, store, site };
 }

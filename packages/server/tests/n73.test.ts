@@ -13,6 +13,7 @@ import { beatNeeds, beatOf, beatsOf, placeDistricts, watchDay, watchmenOf, watch
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { pickStartSite } from "../src/game/realm/start.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N73 steps 1–3: guild members hold roles on a roster sized by the place (not every townsperson whose job fits), the watch keeps named
@@ -29,9 +30,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const start = pickStartSite(realm, realm.seed);
   return { realm, store, start };
 }

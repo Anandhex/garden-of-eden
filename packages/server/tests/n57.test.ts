@@ -11,6 +11,7 @@ import { askToJoin, foundPlayerFaction, orderRaid, playerFactionOf, PLAYER, prom
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N57: player-led factions. The player founds a rebel band in the start town, recruits aggrieved serfs who join for their own reasons,
@@ -27,9 +28,7 @@ beforeEach(() => {
 
 describe("N57: the player leads a band of their own", () => {
   it("founds a rebel band, recruits aggrieved serfs, raids the granary, and is sold out by a lieutenant when the wages stop", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const start = pickStartSite(realm, realm.seed);
     const s = realm.settlements[start]!;

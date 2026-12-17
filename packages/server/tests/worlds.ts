@@ -19,7 +19,6 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { WorldStore } from "../src/game/db.js";
 import { liveSites } from "../src/game/people/live.js";
 import { advanceWorld } from "../src/game/people/world.js";
-import { syncBeasts } from "../src/game/realm/beasts.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import type { Realm } from "../src/game/realm/types.js";
@@ -71,7 +70,7 @@ export function makeWorld(seed: number, day: number): Snapshot {
   const realm = generateRealm(seed, 1);
   const store = new WorldStore(":memory:");
   materialisePeople(realm, store.people, 1);
-  syncBeasts(realm, store.beasts, 1);
+  // (The beasts' rows are synced by the first day lived, as in the game; day 1 is the world as rolled and peopled, nothing more.)
   if (day > 1) advanceWorld(realm, store, day);
   const tables = Object.fromEntries((Object.keys(TABLES) as TableName[]).map((t) => [t, store.dumpTable(t)])) as Snapshot["tables"];
   const snap: Snapshot = { day, hash: hashOf(realm, store), realm, tables };
@@ -107,4 +106,32 @@ export function worldAt(seed: number, day: number): { realm: Realm; store: World
   const { realm, store } = restore(snap);
   const start = pickStartSite(realm, realm.seed);
   return { realm, store, start, live: liveSites(realm, start, "all") };
+}
+
+/**
+ * The places a test looks at, and those `hops` roads (or ties of fealty) away: the set to live when only they matter, instead of every place
+ * in the realm. An inn on the road (which has no roads of its own) comes with the place it answers to.
+ */
+export function around(realm: Pick<Realm, "settlements">, sites: Iterable<string>, hops = 1): Set<string> {
+  const out = new Set([...sites].filter((id) => realm.settlements[id]));
+  const all = Object.values(realm.settlements);
+  for (let h = 0; h < hops; h++) {
+    const ring = [...out];
+    for (const id of ring) {
+      const s = realm.settlements[id]!;
+      for (const r of s.roads) if (realm.settlements[r]) out.add(r);
+      if (s.liege && realm.settlements[s.liege]) out.add(s.liege);
+    }
+    for (const s of all) if (!out.has(s.id) && (s.roads.some((r) => ring.includes(r)) || (s.liege && ring.includes(s.liege)))) out.add(s.id);
+  }
+  return out;
+}
+
+/**
+ * A copy of a world a test has lived itself (the realm and every table), so several tests can each start from one costly run: live it once,
+ * then `copyWorld` it for each test that changes it.
+ */
+export function copyWorld(realm: Realm, store: WorldStore): { realm: Realm; store: WorldStore } {
+  const tables = Object.fromEntries((Object.keys(TABLES) as TableName[]).map((t) => [t, store.dumpTable(t)])) as Snapshot["tables"];
+  return restore({ day: realm.day, hash: "", realm, tables });
 }

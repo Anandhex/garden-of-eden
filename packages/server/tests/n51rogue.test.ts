@@ -24,6 +24,7 @@ import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N51, the last of it: mages choose to cast through N38's menu (tend the sick, curse a rival, ward a door), rogue mages who work a
@@ -44,9 +45,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1, days = 2) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   const live = new Set([start, liege]);
   const ctx: LifeCtx = { realm, store };

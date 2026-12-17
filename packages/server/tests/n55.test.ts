@@ -14,6 +14,7 @@ import { hateOn } from "../src/game/chatter/grievance.js";
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N55: armies, soldiers and the war dead. A war levies real townsfolk who march away; they rise in rank with battles survived; the fallen
@@ -30,9 +31,7 @@ beforeEach(() => {
 
 describe("N55: a war fought by real people", () => {
   it("levies real townsfolk, promotes survivors, rolls the fallen by battle, and brings the missing home after the peace", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const start = pickStartSite(realm, realm.seed);
     const mine = realm.settlements[start]!.kingdom!;

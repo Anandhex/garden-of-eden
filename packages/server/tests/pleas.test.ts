@@ -19,6 +19,7 @@ import { helpOf } from "../src/view/locale.js";
 import { cellOfTile } from "../src/game/wild/cells.js";
 import { tileOf } from "@garden-of-eden/shared";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N81: asking for help up the chain of authority. A person with a trouble asks a door; the one asked helps from their own, posts a job
@@ -26,9 +27,7 @@ import { longOnly } from "./long.js";
  */
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store };
 }
 

@@ -34,14 +34,13 @@ import { rumourToShare } from "../src/game/rumours.js";
 import { hale } from "./helpers.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { days } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 const was = { drama: config.drama, stories: config.stories, realm: config.realm };
 afterEach(() => Object.assign(config, was));
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const home = pickStartSite(realm, seed);
   return { realm, store, home, ctx: { realm, store } as LifeCtx };
 }

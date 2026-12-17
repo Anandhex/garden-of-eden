@@ -22,6 +22,7 @@ import { initiativeFor } from "../src/npc/initiative.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { FakeProvider, pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N41: leisure and contests. Games are data with one resolver; evenings at every inn have tables where cheats are caught and tempers
@@ -44,9 +45,7 @@ beforeEach(() => {
 });
 
 function slice(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   return { realm, store, start, liege, ctx: { realm, store } };
 }

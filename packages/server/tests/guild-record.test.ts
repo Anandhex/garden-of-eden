@@ -9,6 +9,7 @@ import { adventurersGuild, recordOf, recordProgress, recordQualifies } from "../
 import { mayStand, type Seat } from "../src/game/ambition/seats.js";
 import { rivalsOf } from "../src/game/ambition/words.js";
 import { CROWD, TOWN } from "../src/game/office/appoint.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * An adventurers' guild's seats and posts go by a record of jobs and grade (ambition/record.ts); nobody is their own rival; an officer's
@@ -40,9 +41,7 @@ describe("a record of jobs and grade", () => {
   });
 
   it("mayStand holds an adventurers' guild's seats to the record, on the first day and after", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const fac = Object.values(realm.factions).find((f) => adventurersGuild(realm, f.id))!;
     const site = fac.seat!;
     const rows = store.people.loadSite(site, "full") as PersonRow[];
@@ -57,9 +56,7 @@ describe("a record of jobs and grade", () => {
   });
 
   it("nobody who holds the officer's seat is listed as their own rival", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const fac = Object.values(realm.factions).find((f) => adventurersGuild(realm, f.id))!;
     const site = fac.seat!;
     const r = (store.people.loadSite(site, "full") as PersonRow[]).find((x) => x.job !== "child")!;
@@ -70,9 +67,7 @@ describe("a record of jobs and grade", () => {
 
   it("in a new world, no adventurers' guild post is held by someone without a record", () => {
     for (const seed of [1, 2]) {
-      const realm = generateRealm(seed, 1);
-      const store = new WorldStore(":memory:");
-      materialisePeople(realm, store.people, 1);
+      const { realm, store } = worldAt(seed, 1);
       for (const o of Object.values(realm.offices ?? {})) {
         if (!o.inst.startsWith("f:") || !o.post.startsWith("master:") || !adventurersGuild(realm, o.inst.slice(2))) continue;
         if (!o.holder || o.holder === CROWD || o.holder === TOWN) continue;

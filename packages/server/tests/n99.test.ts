@@ -27,6 +27,7 @@ import { devotionPulls } from "../src/game/devotion/pulls.js";
 import { devotionDay } from "../src/game/devotion/day.js";
 import { devotionTalkLines, localeDevotion } from "../src/game/devotion/view.js";
 import { devotionPart, fastOn, peekDevotion } from "../src/game/devotion/state.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N99, faith lived (plans/n99-faith-lived.md). Each item is driven directly on a fresh realm with its people as rows, one part of a place's
@@ -44,9 +45,7 @@ afterEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   ensureFaiths(realm, 1);
   const site = Object.keys(realm.settlements)
     .sort()

@@ -21,6 +21,7 @@ import { siteMap } from "../src/web/sites.js";
 import { dueToday } from "../src/game/liveness/common.js";
 import { seasonDays, seasonOf } from "../src/game/weather.js";
 import { LIVES } from "../src/game/people/rates.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N93, a whole life (plans/n93-a-whole-life.md). Each part is driven directly on a fresh realm with its people as rows; people are found
@@ -29,9 +30,7 @@ import { LIVES } from "../src/game/people/rates.js";
 vi.setConfig({ testTimeout: 120_000 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= 120)!;

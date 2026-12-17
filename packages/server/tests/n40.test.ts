@@ -37,6 +37,7 @@ import type { LLMProvider } from "../src/llm/provider.js";
 import { createTestWorld } from "../src/world/world.js";
 import { FakeProvider, hale, pickTestPlaces, say } from "./helpers.js";
 import { LONG, longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N40: ambitions and careers. Everyone grown wants something from their life, picked in code from class, job, traits and family, with a
@@ -60,9 +61,7 @@ const Y = config.daysPerYear;
 
 /** The slice: the start town and its liege, with their people rolled and living. */
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   const live = new Set([start, liege]);
   const ctx: LifeCtx = { realm, store };

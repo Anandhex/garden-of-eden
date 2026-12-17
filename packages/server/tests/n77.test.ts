@@ -35,6 +35,7 @@ import { seasonDays } from "../src/game/weather.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { FakeProvider } from "./helpers.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N77: when the order changes (plans/n77-when-the-order-changes.md). Each step's "Done when" is a test here: the season's pressures
@@ -438,9 +439,7 @@ describe("N77 step 3: revolutions, coups and the rest", () => {
   });
 
   it("a rising may win at a capital only with a higher bar: a kingdom open to change, pressure on it, and strength over 2.5 times the force; its creed names the form", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const k = humans(realm)[0]!;
     ruleRealmDay(realm, 1);

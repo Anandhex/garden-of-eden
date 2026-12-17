@@ -25,6 +25,7 @@ import { declareWar } from "../src/game/realm/diplomacy.js";
 import { armiesRealmDay, peekArmies, type SoldierData } from "../src/game/war/armies.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * Stage 5's last parts: ambush and sabotage (N56), a player faction's other orders and splits (N57), freed serfs (N58), runaway bounties
@@ -44,9 +45,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1): { realm: Realm; store: WorldStore; ctx: LifeCtx } {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store, ctx: { realm, store } };
 }
 

@@ -33,6 +33,7 @@ import { checkProposal } from "../src/npc/review/validate.js";
 import type { NpcPersona } from "../src/npc/types.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { always, FakeProvider, makeTown, brena, hale, pell, wren } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 
@@ -596,9 +597,7 @@ describe("N25b when reviews happen", () => {
 
 describe("N25b townsfolk change by code's rules", () => {
   function world(seed = 1) {
-    const realm = generateRealm(seed, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(seed, 1);
     const live = liveSites(realm, pickStartSite(realm, realm.seed), "slice");
     return { realm, store, live };
   }

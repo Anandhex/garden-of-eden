@@ -47,6 +47,7 @@ import { applySchema, SCHEMA_VERSION } from "../src/store/schema.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { siteMap } from "../src/web/sites.js";
 import { always, FakeProvider, pickTestPerson, pickTestPlaces } from "./helpers.js";
+import { around, worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 
@@ -83,10 +84,9 @@ beforeEach(() => {
   (FEASTS as { visitors: number }).visitors = feastVisitors;
 });
 
-function world(seed = 1, spec = "all") {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+/** The world of `seed` once `day` is lived, from the fixed worlds (tests/worlds.ts). Most tests here live only the places they look at. */
+function world(seed = 1, spec = "all", day = 1) {
+  const { realm, store } = worldAt(seed, day);
   const live = liveSites(realm, pickStartSite(realm, realm.seed), spec);
   const ctx: LifeCtx = { realm, store };
   return { realm, store, live, ctx, ...pickTestPlaces(realm) };
@@ -214,7 +214,9 @@ describe("N33 step 1: the record and the renderer", () => {
 
 describe("N33 step 2: venues and the daily spread", () => {
   it("a death is known to the family and the household at once, and by most of a small town within ten", () => {
+    // Talk inside one town: only it lives.
     const w = world(1);
+    w.live = new Set([w.start]);
     advanceWorld(w.realm, w.store, 2, { live: w.live });
     const { ref } = killAt(w, w.start, 2);
     const people = w.store.people.livingCount(w.start);
@@ -247,7 +249,9 @@ describe("N33 step 2: venues and the daily spread", () => {
 
   it("gossip stays inside a place: nobody hears of a death in another place without a traveller", () => {
     noRoads();
+    // The start town and the places a road away.
     const w = world(2);
+    w.live = around(w.realm, [w.start], 1);
     advanceWorld(w.realm, w.store, 2, { live: w.live });
     const { ref } = killAt(w, w.start, 2);
     advanceWorld(w.realm, w.store, 14, { live: w.live });
@@ -282,7 +286,7 @@ describe("N33 step 2: venues and the daily spread", () => {
   it("with gossip off nothing is learned", () => {
     config.gossip = false;
     const w = world(1);
-    advanceWorld(w.realm, w.store, 6, { live: w.live });
+    advanceWorld(w.realm, w.store, 6, { live: new Set([w.start]) });
     expect(w.store.knowledge.total()).toBe(0);
   });
 });
@@ -321,7 +325,9 @@ describe("N33 step 4: news enters with people", () => {
       config.society.belief = belief;
       config.society.mind = mind;
     });
-    let w = world(2);
+    // From seed 2's fixed world at day 10, with only the two towns and the places a road from them living.
+    const focus = (x: ReturnType<typeof world>) => Object.assign(x, { live: around(x.realm, [x.start, x.liege], 1) });
+    let w = focus(world(2, "all", 10));
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     let k = killAt(w, w.start, dies, notable(w));
     // Day by day, who was on what journey and who lived where, so a leak can be traced to the day it happened.
@@ -354,7 +360,7 @@ describe("N33 step 4: news enters with people", () => {
     for (const key of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[key]!.cap = trips[key]!;
     (FAIR as { perPlace: number }).perPlace = fairGoers;
     (FEASTS as { visitors: number }).visitors = feastVisitors;
-    w = world(2);
+    w = focus(world(2, "all", 10));
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     k = killAt(w, w.start, dies, notable(w));
     // Day by day: whoever learned it in the liege town that day was told by someone from elsewhere who is out on the road.

@@ -14,6 +14,7 @@ import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N49: setbacks instead of game over. One chooser from who beat the player and where; the player sold as a slave and escaping with another
@@ -30,9 +31,7 @@ beforeEach(() => {
 
 /** A realm with a slave kingdom, its market place living as well as the start town. */
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const { start, liege } = pickTestPlaces(realm);
   const market = slaveMarket(realm, start)!;
   const live = new Set([start, liege, market]);

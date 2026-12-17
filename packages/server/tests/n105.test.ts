@@ -16,6 +16,7 @@ import { band, buildHome, homeWords } from "../src/game/supply/model.js";
 import { needsPart, placeNeeds } from "../src/game/supply/state.js";
 import { fodderWeek, fuelWeek, homeFor, homesWeek, needsCtx, shortWeek } from "../src/game/supply/week.js";
 import { homeTip, lampsDark, localeNeeds } from "../src/game/supply/view.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N105, everything needs something (plans/n105-everything-needs-something.md). Each part of a place's week is driven directly on a fresh
@@ -34,9 +35,7 @@ afterEach(() => {
 
 type R = ReturnType<typeof generateRealm>;
 function world(seed = 1, pick?: (realm: R, id: string) => boolean, min = 60) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= min && !realm.settlements[id]!.way && (!pick || pick(realm, id)))!;

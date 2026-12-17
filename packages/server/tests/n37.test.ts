@@ -4,7 +4,7 @@
  * gossip (N33) carries it on; a wronged person with enough pride or hate comes to want revenge on the one who wronged them (anyone, not
  * only the player) and carries it out. Words come last. Roles are found by class and job, never by name (plans README section 12).
  */
-import { days, longOnly } from "./long.js";
+import { days, longOnly, LONG } from "./long.js";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { CHAT_MINUTES, CLASS_RANK, CrowdSim, kindLines, markKey, type SocialClass } from "@garden-of-eden/shared";
@@ -44,6 +44,7 @@ import { siteMap } from "../src/web/sites.js";
 import { CALL_KINDS, budgets } from "../src/budgets.js";
 import { writeChatterLine } from "../src/game/chatter/words.js";
 import { always, FakeProvider, pickTestPlaces, say } from "./helpers.js";
+import { around, worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
@@ -61,10 +62,9 @@ const noRoads = () => {
   for (const k of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[k]!.cap = 0;
 };
 
-function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+/** The world of `seed` once `day` is lived, from the fixed worlds (tests/worlds.ts). */
+function world(seed = 1, day = 1) {
+  const { realm, store } = worldAt(seed, day);
   const live = liveSites(realm, pickStartSite(realm, realm.seed), "all");
   const ctx: LifeCtx = { realm, store };
   return { realm, store, live, ctx, ...pickTestPlaces(realm) };
@@ -624,8 +624,9 @@ describe("N37 step 7: the whole thing, over days", () => {
   });
 
   it("revenge happens, now and then, in a living place, and nobody dies of it", () => {
-    const w = world(1);
-    advanceWorld(w.realm, w.store, days(60, 40), { live: w.live });
+    // From the fixed world at day 10; on every push only the two test towns and the places a road from them live (all of them nightly).
+    const w = world(1, 10);
+    advanceWorld(w.realm, w.store, days(60, 40), { live: LONG ? w.live : around(w.realm, [w.start, w.liege], 1) });
     const events = w.store.dumpTable("events").filter((e) => isVendettaEvent(String(e.id)));
     expect(events.length).toBeGreaterThan(0);
     const forms = events.filter((e) => e.kind === "new-goal");

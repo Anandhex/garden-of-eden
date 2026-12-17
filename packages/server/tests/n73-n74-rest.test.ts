@@ -18,6 +18,7 @@ import { hasRoster, roleWords } from "../src/game/roles/rosters.js";
 import { newWorld } from "../src/game/save.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N73 and N74 leftovers: hired hands quit when the coffer can't pay, a meeting between a guild head and the lord comes out as a job on the
@@ -36,9 +37,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store };
 }
 const rowsAt = (store: WorldStore, site: string) => (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null);

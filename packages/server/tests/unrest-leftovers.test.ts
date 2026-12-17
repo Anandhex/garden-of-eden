@@ -24,6 +24,7 @@ import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { siteMap } from "../src/web/sites.js";
 import { FakeProvider, say } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * The unrest leftovers of N56–N59: a band's creed in its own words and the marks a band leaves on the map (N56); a defend order and a
@@ -42,9 +43,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1): { realm: Realm; store: WorldStore; ctx: LifeCtx } {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store, ctx: { realm, store } };
 }
 

@@ -33,6 +33,7 @@ import { roadsWeek, shunnedRoads } from "../src/game/justice/roads.js";
 import { crimeJusticeDay } from "../src/game/justice/day.js";
 import { justiceTalkLines, localeJustice } from "../src/game/justice/view.js";
 import { justicePart, roadId } from "../src/game/justice/state.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N100, crime and justice (plans/n100-crime-and-justice.md). Each item is driven directly on a fresh realm with its people as rows, one
@@ -51,9 +52,7 @@ afterEach(() => {
 });
 
 function world(seed = 1, pick?: (realm: ReturnType<typeof generateRealm>, store: WorldStore, id: string) => boolean) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= 120 && (!pick || pick(realm, store, id)))!;

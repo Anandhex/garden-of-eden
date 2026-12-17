@@ -14,6 +14,7 @@ import { mindDay } from "../src/game/mind/day.js";
 import { folkMind, likeness, localeMind, mindTalkLines } from "../src/game/mind/view.js";
 import { grown } from "../src/game/liveness/common.js";
 import { EVENT_KINDS } from "../src/game/events.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N98, inner life (plans/n98-inner-life.md). Each part is driven directly on a fresh realm with its people as rows, a place's week at a
@@ -23,9 +24,7 @@ import { EVENT_KINDS } from "../src/game/events.js";
 vi.setConfig({ testTimeout: 120_000 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= 120)!;

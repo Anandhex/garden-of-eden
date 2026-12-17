@@ -11,6 +11,7 @@ import { pickStartSite } from "../src/game/realm/start.js";
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N53: cultures and languages. Each kingdom's culture generated from data templates; names, greetings, the inn's food and the festivals
@@ -39,9 +40,7 @@ describe("N53 step 1: generated cultures", () => {
 
 describe("N53 steps 2–3: names, greetings, food, festivals", () => {
   it("names, greetings, food at the inn and the festival differ between the three kingdoms", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const capitals = Object.values(realm.kingdoms).map((k) => k.capital).sort();
     const families = capitals.map((c) => new Set((store.people.loadSite(c, "full") as PersonRow[]).map((r) => surnameOf(r.name))));
     // Little overlap of family names between kingdoms of different templates.
@@ -61,9 +60,7 @@ describe("N53 steps 2–3: names, greetings, food, festivals", () => {
   });
 
   it("a child born in a place takes a given name of its culture", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const start = pickStartSite(realm, realm.seed);
     advanceWorld(realm, store, 60, { live: new Set([start]) });
     const c = cultureAt(realm, start)!;
@@ -75,9 +72,7 @@ describe("N53 steps 2–3: names, greetings, food, festivals", () => {
 
 describe("N53 step 4: tongues", () => {
   it("a start-town rumour told in a far kingdom loses accuracy faster than one told next door", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const start = pickStartSite(realm, realm.seed);
     const home = cultureAt(realm, start)!;
@@ -106,9 +101,7 @@ describe("N53 step 4: tongues", () => {
 
 describe("N53 step 5: customs and taboos", () => {
   it("breaking a local taboo lowers how people there treat the player; keeping a custom earns respect", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const start = pickStartSite(realm, realm.seed);
     const { taboos, customs } = customsAt(realm, start);

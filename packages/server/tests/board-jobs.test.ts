@@ -25,6 +25,7 @@ import { foundPlayerFaction, playerFactionOf } from "../src/game/unrest/player.j
 import { sentencePerson } from "../src/game/law/justice.js";
 import { seededRng } from "../src/game/dice.js";
 import { ADVENTURERS } from "../src/game/realm/wilds.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * The half-wired items as board jobs (game/boardjobs/): cures for a sick place, rescues from a fallen mine, a flood or a fire, a
@@ -45,9 +46,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1): { realm: Realm; store: WorldStore; ctx: LifeCtx } {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   return { realm, store, ctx: { realm, store } };
 }
 

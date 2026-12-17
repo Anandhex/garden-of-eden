@@ -14,6 +14,7 @@ import type { Realm } from "../src/game/realm/types.js";
 import { respond, unrestOf, unrestState } from "../src/game/unrest/memory.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { siteMap } from "../src/web/sites.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N58: kingdoms react to unrest. After a revolt next door, a harsh ruler's kingdom imposes a curfew that the townsfolk's day follows,
@@ -103,9 +104,7 @@ describe("N58: kingdoms react to unrest", () => {
   });
 
   it("after a revolt next door a harsh ruler's curfew empties the streets at dusk and grievances rise faster; a cautious ruler lowers taxes and the nobles band against them; both fade", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const start = pickStartSite(realm, realm.seed);
     const harsh = realm.settlements[start]!.kingdom!;
     const cautious = Object.keys(realm.kingdoms).sort().find((k) => k !== harsh && !realm.kingdoms[k]!.laws.slavery)!;

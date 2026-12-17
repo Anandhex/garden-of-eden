@@ -15,6 +15,7 @@ import { generateRealm } from "../src/game/realm/generate.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import type { Realm } from "../src/game/realm/types.js";
 import { makeWorldTown, pickTestPlaces } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 const dist = (realm: Realm, a: string, b: string) => Math.hypot(realm.settlements[a]!.pos.x - realm.settlements[b]!.pos.x, realm.settlements[a]!.pos.y - realm.settlements[b]!.pos.y);
 
@@ -77,9 +78,7 @@ describe("N24: the player's feed reads only what they know", () => {
   });
 
   it("every place has its own clock: known where it happened that day, elsewhere only when a traveller brings it, never predicted", () => {
-    const realm = generateRealm(2, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(2, 1);
     const home = pickStartSite(realm, 2);
     const live = liveSites(realm, home);
     advanceWorld(realm, store, 3, { live });

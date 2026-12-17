@@ -35,6 +35,7 @@ import { crownAlpha } from "../src/game/realm/wilds.js";
 import { syncBeasts } from "../src/game/realm/beasts.js";
 import { worldHash } from "../src/game/hash.js";
 import { longOnly } from "./long.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 120_000 });
 beforeEach(() => {
@@ -208,9 +209,7 @@ describe("N26F step 0b: nobody made up", () => {
  */
 describe("Every NPC tracked: the realm's day makes nobody up", () => {
   const rowWorld = (seed = 1) => {
-    const realm = generateRealm(seed, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(seed, 1);
     return { realm, store, live: liveSites(realm, undefined, "all") };
   };
 

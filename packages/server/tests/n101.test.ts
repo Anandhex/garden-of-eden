@@ -35,6 +35,7 @@ import { desertersWeek } from "../src/game/statecraft/war/deserters.js";
 import { gangsWeek } from "../src/game/statecraft/war/gangs.js";
 import { statecraftDay } from "../src/game/statecraft/day.js";
 import { localeStatecraft, statecraftTalkLines } from "../src/game/statecraft/view.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N101, politics and war (plans/n101-politics-and-war.md). Each item is driven directly on a fresh realm with its people as rows, one part
@@ -54,9 +55,7 @@ afterEach(() => {
 
 type R = ReturnType<typeof generateRealm>;
 function world(seed = 1, pick?: (realm: R, store: WorldStore, id: string) => boolean, min = 120) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= min && (!pick || pick(realm, store, id)))!;

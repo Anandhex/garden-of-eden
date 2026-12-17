@@ -16,6 +16,7 @@ import { pickStartSite } from "../src/game/realm/start.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import type { ChoiceCtx } from "../src/game/choice/types.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N62, the rest: households burned out of a place go to kin or a near place and are tracked by id; `burn` is an NPC choice (rare, with a
@@ -36,9 +37,7 @@ beforeEach(() => {
 });
 
 function world() {
-  const realm = generateRealm(1, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(1, 1);
   const live = liveSites(realm, pickStartSite(realm, realm.seed), "all");
   const ctx: LifeCtx = { realm, store };
   return { realm, store, live, ctx };

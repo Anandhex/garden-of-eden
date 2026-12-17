@@ -22,6 +22,7 @@ import { LOOKOUT_COVER } from "../src/game/thieves/crime.js";
 import { seasonOf } from "../src/game/weather.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N73 step 6: the other trades. Smiths swear their apprentices with them, farmers take on harvest hands who reap with their household,
@@ -38,9 +39,7 @@ beforeEach(() => {
 });
 
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const start = pickStartSite(realm, realm.seed);
   return { realm, store, start };
 }

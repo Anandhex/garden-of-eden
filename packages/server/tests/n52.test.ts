@@ -15,6 +15,7 @@ import { believers, frame, payVoice, plant, playerPlants, rumourRef, rumoursDay,
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N52: shaping what people believe. A rumour whispered to a gossip spreads by N33's rules and drifts; believed, it moves feelings; believed
@@ -31,9 +32,7 @@ beforeEach(() => {
 
 /** A village (small enough that half of it is a few dozen people), living. */
 function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const start = pickStartSite(realm, realm.seed);
   const village = [start, ...realm.settlements[start]!.roads].map((id) => realm.settlements[id]!).filter((s) => !s.way && (s.kind === "village" || s.kind === "hamlet") && s.leader).sort((a, b) => a.population - b.population)[0] ?? realm.settlements[start]!;
   const live = new Set([village.id]);

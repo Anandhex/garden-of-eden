@@ -10,6 +10,7 @@ import type { LifeCtx } from "../src/game/people/step.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { attackerReady, campaignDay, campOfArmy, sideMod, STARVED, starvedOut, SUPPLY_MAX } from "../src/game/war/campaign.js";
+import { worldAt } from "./worlds.js";
 
 /**
  * N55 step 2: armies on the map. Realm-only (no people file), so fast: an army musters, marches on the front a day's pace at a time and
@@ -120,9 +121,7 @@ describe("N55 step 2: sieges", () => {
 
 describe("N55 steps 1, 3–4: who goes, and what battles make of them", () => {
   it("knights and volunteers go first, then the levy; battles make heroes, deserters and prisoners; officers become names; the peace sends them home", () => {
-    const realm = generateRealm(1, 1);
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
+    const { realm, store } = worldAt(1, 1);
     const ctx: LifeCtx = { realm, store };
     const start = pickStartSite(realm, realm.seed);
     const mine = realm.settlements[start]!.kingdom!;
