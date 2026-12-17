@@ -44,8 +44,10 @@ import { worldAt } from "./worlds.js";
  * ladder; careers move (apprentice, journeyman, master, a shop); seats are scarce and the losers of a contest for one bear the winner a
  * grudge; ambition adds weight to the action menu; talkers say what they want. People are found by job and class, never by name.
  */
-// Eight years of the slice: ten minutes at the suite's PERF_SLACK of 8, more where the nightly gives it more.
-const LONG_MS = 75_000 * Number(process.env.PERF_SLACK ?? 8);
+// Eight years of the slice: twenty minutes at the suite's PERF_SLACK of 8, more where the nightly gives it more. This checks what
+// eight years of careers come to, not the day's speed (N25.5 checks that on every push): the nightly's 20 minutes ran out at ~19-20
+// minutes on a busy runner (2026-12-17), so it gets twice that.
+const LONG_MS = 150_000 * Number(process.env.PERF_SLACK ?? 8);
 vi.setConfig({ testTimeout: LONG_MS, hookTimeout: LONG_MS });
 
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
