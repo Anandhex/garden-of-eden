@@ -2,7 +2,7 @@ import { gameShare, oreYield } from "../ecology/model.js";
 import { mineShut } from "../disaster/model.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
-import { GOOD_DEFS, GOODS, type Good } from "./goods.js";
+import { GOOD_DEFS, GOODS, SUPPLY_GOODS, type Good } from "./goods.js";
 import { grainFactor, marketOf, stockFactor, targetOf, tradeOf, type PlaceMarket } from "./model.js";
 import { knob } from "../../catalog/tuning.js";
 
@@ -74,12 +74,12 @@ export function marketDay(realm: Realm, s: Settlement, day: number, atWar: boole
   const m = marketOf(realm, s.id);
   const pop = Math.max(5, s.population);
   for (const g of GOODS) {
-    if (g === "grain" || g === "flour" || g === "bread" || g === "cloth" || g === "tools" || g === "weapons") continue;
+    if (g === "grain" || g === "flour" || g === "bread" || g === "cloth" || g === "tools" || g === "weapons" || SUPPLY_GOODS.has(g)) continue;
     add(m, g, GOOD_DEFS[g].need * pop * makes(realm, s, g, day));
   }
   chains(realm, s, m);
   for (const g of GOODS) {
-    if (g === "grain" || g === "flour") continue;
+    if (g === "grain" || g === "flour" || SUPPLY_GOODS.has(g)) continue;
     let use = GOOD_DEFS[g].need * pop * wants(s, g, day) * (atWar && (g === "weapons" || g === "horses" || g === "iron") ? 1.6 : 1);
     // A larder laid by is eaten first (E22).
     const l = m.larder?.[g] ?? 0;

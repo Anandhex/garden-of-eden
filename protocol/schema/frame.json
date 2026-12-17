@@ -2170,6 +2170,16 @@
                     },
                     "sunk": {
                       "type": "boolean"
+                    },
+                    "laid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "idle": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -2648,6 +2658,54 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "pier": {
+                  "type": "object",
+                  "properties": {
+                    "deck": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "piles": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "down": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "deck",
+                    "piles"
+                  ],
+                  "additionalProperties": false
+                },
+                "carts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "band": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "broken": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "band"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ragged": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [

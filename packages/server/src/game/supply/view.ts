@@ -1,6 +1,7 @@
 import { config } from "../../config.js";
 import type { Realm } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
+import { kitShares, kitWords } from "./kit.js";
 import { band, homeWords, LAMPS } from "./model.js";
 import { NE, peekNeeds } from "./state.js";
 
@@ -23,6 +24,12 @@ export interface LocaleNeeds {
   hungry?: boolean;
   /** Homes not sound: each part's band (0 sound, 1 worn, 2 failing, 3 fallen in), and a mend under way this week. */
   homes: Array<{ lot: number; frame: number; walls: number; roof: number; roofOf: string; mending?: boolean }>;
+  /** The pier at the quay: its deck's and piles' bands, and down when the deck gave way (second cut). */
+  pier?: { deck: number; piles: number; down?: boolean };
+  /** The place's carts: the worst band of each, and broken when a wheel gave way. */
+  carts?: Array<{ band: number; broken?: boolean }>;
+  /** Share of households in rags (0..100). */
+  ragged?: number;
 }
 
 export function localeNeeds(realm: Realm | null | undefined, site: string | null | undefined, day: number): LocaleNeeds | null {
@@ -49,6 +56,12 @@ export function localeNeeds(realm: Realm | null | undefined, site: string | null
   if (pl.warm < 0.6 && seasonOf(day) === "winter") out.cold = true;
   if (!pl.forge) out.forgeCold = true;
   if (pl.fed < 0.6) out.hungry = true;
+  const pier = pl.things?.pier;
+  if (pier) out.pier = { deck: pier.broken !== undefined && pier.brokenPart === 1 ? 3 : band(pier.c[1]!), piles: pier.broken !== undefined && pier.brokenPart === 0 ? 3 : band(pier.c[0]!), ...(pier.broken !== undefined ? { down: true } : {}) };
+  const carts = Object.entries(pl.things ?? {}).filter(([, t]) => t.kind === "cart").sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  if (carts.length) out.carts = carts.map(([, t]) => ({ band: Math.max(...t.c.map(band)), ...(t.broken !== undefined ? { broken: true } : {}) }));
+  const { ragged } = kitShares(pl.homes);
+  if (ragged > 0) out.ragged = ragged;
   return out;
 }
 
@@ -64,6 +77,6 @@ export function homeTip(realm: Realm | null | undefined, site: string | null | u
   if (!config.society.supply || !realm || !site) return null;
   const h = peekNeeds(realm)?.places[site]?.homes[String(lot)];
   if (!h) return null;
-  const words = homeWords(h);
+  const words = [homeWords(h), kitWords(h)].filter((x) => x !== null).join("; ");
   return words ? `${h.mat[1]} walls, ${h.mat[2]} roof: ${words}` : null;
 }

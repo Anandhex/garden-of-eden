@@ -41,7 +41,7 @@ export interface LocaleLearning {
   kids?: { play: number; water: number; geese: number; school: number; apprenticed: number };
   bench: number;
   masterpiece?: { passed: boolean };
-  boats?: { fishing: number; trade: number; ferry: boolean; quay: boolean; sunk: boolean };
+  boats?: { fishing: number; trade: number; ferry: boolean; quay: boolean; sunk: boolean; laid?: number; idle?: number };
   rider?: boolean;
   readAloud?: boolean;
   mapmaker?: { places: number };

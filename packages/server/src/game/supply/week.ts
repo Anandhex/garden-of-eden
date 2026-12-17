@@ -15,7 +15,7 @@ import { stockOf, takeStock, tradeOn } from "../trade/model.js";
 import { seasonOf, weatherAtSite } from "../weather.js";
 import { careOf } from "../upkeep/model.js";
 import { band, buildHome, LAMPS, MEND_GOOD, MENDER, missing, UNIT, WEARS } from "./model.js";
-import { clamp, count, NE, neUnit, note, PARTS, placeNeeds, r1, r2, type Home, type PlaceNeeds } from "./state.js";
+import { clamp, count, NE, neUnit, note, PARTS, placeNeeds, r1, r2, type Home, type Material, type PlaceNeeds } from "./state.js";
 
 /**
  * One place's week of needs (N105): what it makes (wood cut, charcoal burned, oil pressed, tallow rendered, hay stacked), what its things
@@ -88,7 +88,7 @@ export function coldOf(realm: Realm, s: Settlement, day: number): number {
 }
 
 /** Wet days last week (rain, storm, snow), 0..7. */
-const wetDays = (realm: Realm, s: Settlement, day: number): number => [1, 2, 3, 4, 5, 6, 7].filter((k) => ["rain", "storm", "snow"].includes(weatherAtSite(realm, s.id, day - k))).length;
+export const wetDays = (realm: Realm, s: Settlement, day: number): number => [1, 2, 3, 4, 5, 6, 7].filter((k) => ["rain", "storm", "snow"].includes(weatherAtSite(realm, s.id, day - k))).length;
 
 /** How wooded the country round a place still is (N60/N79), 0.15..1: thin woods mean longer walks for less. */
 function woodiness(realm: Realm, site: string): number {
@@ -108,7 +108,7 @@ export function homeFor(c: NeedsCtx, h: Household): Home {
 }
 
 /** Pay a craftsman of the place: coin moves from one household's purse to theirs (or leaves the place, when it has none). */
-function pay(c: NeedsCtx, from: Purse, to: string | undefined, coin: number): void {
+export function pay(c: NeedsCtx, from: Purse, to: string | undefined, coin: number): void {
   from.coin -= coin;
   from.out += coin;
   const p = to ? c.purse(to) : undefined;
@@ -119,12 +119,12 @@ function pay(c: NeedsCtx, from: Purse, to: string | undefined, coin: number): vo
 }
 
 /** The household of the first grown row doing a trade (by id), to pay for work. */
-function craftHousehold(c: NeedsCtx, job: string): { hh: string; row: PersonRow } | null {
+export function craftHousehold(c: NeedsCtx, job: string): { hh: string; row: PersonRow } | null {
   const row = c.adults.filter((r) => r.job === job && r.home !== null).sort(byId)[0] ?? c.adults.filter((r) => r.job === "labourer" && r.home !== null).sort(byId)[0];
   return row ? { hh: `hh:${c.s.id}:${row.home}`, row } : null;
 }
 
-function evt(c: NeedsCtx, kind: Parameters<typeof recordLifeEvent>[2]["kind"], actor: string, key: string, details: string, importance: number, why?: string): void {
+export function evt(c: NeedsCtx, kind: Parameters<typeof recordLifeEvent>[2]["kind"], actor: string, key: string, details: string, importance: number, why?: string): void {
   recordLifeEvent(c.realm, c.store, { kind, actor, site: c.s.id, day: c.day, key, details, importance, ...(why ? { why } : {}) });
 }
 
@@ -199,6 +199,7 @@ export function fodderWeek(c: NeedsCtx): void {
   // Grazing in summer: horses and oxen still want oats for work; cattle eat hay only when the grass is gone.
   const grazing = season === "summer" ? 0.4 : season === "winter" ? 1 : 0.7;
   const need = beasts.length * NE.horseFeed() * grazing + cattle * (NE.horseFeed() / 3) * (season === "winter" ? 1 : season === "summer" ? 0 : 0.3);
+  pl.hayWeek = r1(need);
   const eaten = Math.min(pl.hay, need);
   pl.hay -= eaten;
   pl.fed = need > 0 ? r2(eaten / need) : 1;
@@ -292,7 +293,11 @@ export function homesWeek(c: NeedsCtx): Set<number> {
 
 /** The stuff for a mend of `pieces` of a part: timber or stone from the market (N94), thatch from the place's own reed and straw (hay). */
 function takeStuff(c: NeedsCtx, home: Home, k: number, pieces: number): boolean {
-  const m = home.mat[k]!;
+  return takeMaterial(c, home.mat[k]!, pieces);
+}
+
+/** The stuff for `pieces` of a material, from the market or (thatch) the place's own straw; false when it can't be had. */
+export function takeMaterial(c: NeedsCtx, m: Material, pieces: number): boolean {
   const g = MEND_GOOD[m];
   if (g.good === null) {
     const straw = pieces * 0.1;

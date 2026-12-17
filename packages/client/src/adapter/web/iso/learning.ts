@@ -18,6 +18,8 @@ import type { IsoCtx } from "./ctx";
 
 type Learning = NonNullable<NonNullable<Frame["map"]["locale"]>["learning"]>;
 type Building = NonNullable<Frame["plan"]>[number];
+/** N105: the pier's deck and piles (0 sound .. 3 gone), from the place's needs. */
+type Pier = NonNullable<NonNullable<NonNullable<Frame["map"]["locale"]>["needs"]>["pier"]>;
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
 const WOOD = 0x6a5040;
@@ -32,8 +34,8 @@ export class IsoLearning {
     ctx.scene.add(this.group);
   }
 
-  draw(le: Learning | undefined, buildings: readonly Building[], night: boolean): void {
-    const key = JSON.stringify([le ?? null, buildings.length, this.ctx.origin, night]);
+  draw(le: Learning | undefined, buildings: readonly Building[], night: boolean, pier?: Pier): void {
+    const key = JSON.stringify([le ?? null, buildings.length, this.ctx.origin, night, pier ?? null]);
     if (key === this.key) return;
     this.key = key;
     this.group.traverse((c) => {
@@ -241,9 +243,27 @@ export class IsoLearning {
       const wx = x1 + 6;
       const wy = mid.y;
       if (le.boats.quay) {
-        box(wx - 1, wy, 0.8, 0.25, 4, WOOD, -0.05);
-        for (let k = 0; k < 4; k++) post(wx - 1.35, wy - 1.8 + k * 1.2, 0.5);
+        // The deck in eight planks' runs: a worn deck has a gap, a failing one several, a broken one its middle gone and a run hanging
+        // into the water (N105).
+        const deck = pier?.deck ?? 0;
+        const gaps = new Set(deck === 1 ? [5] : deck === 2 ? [2, 5, 6] : deck === 3 ? [3, 4, 5] : []);
+        for (let k = 0; k < 8; k++) {
+          if (gaps.has(k)) continue;
+          box(wx - 1, wy - 1.75 + k * 0.5, 0.8, 0.25, 0.46, deck >= 2 && k % 3 === 0 ? 0x4a3a2c : WOOD, -0.05);
+        }
+        if (deck === 3) put(new THREE.BoxGeometry(0.8, 0.08, 0.5), 0x4a3a2c, wx - 1, wy + 0.25, -0.15).rotation.x = 0.6;
+        const piles = pier?.piles ?? 0;
+        for (let k = 0; k < 4; k++) {
+          if (piles >= 2 && k === 2) continue;
+          post(wx - 1.35, wy - 1.8 + k * 1.2, 0.5, piles >= 1 && k % 2 === 1 ? 0x3e3024 : WOOD);
+        }
       }
+      // Boats holed and drawn up on the shore, on their sides, by the quay (N105).
+      for (let k = 0; k < (le.boats.laid ?? 0); k++) {
+        put(new THREE.BoxGeometry(1.1, 0.22, 0.42), 0x4a3a2a, wx - 2.6, wy - 1.5 + k * 1.0, 0.15).rotation.x = 0.7;
+      }
+      // Trading boats that can't land while the pier is down ride at anchor off it.
+      for (let k = 0; k < (le.boats.idle ?? 0); k++) boat(wx + 3.5, wy + 1 + k * 1.4, 1.8, 0x6a4a2a, false);
       for (let k = 0; k < le.boats.fishing; k++) {
         if (night) boat(wx - 0.2, wy - 1.5 + k * 0.7, 1.1);
         else boat(wx + 1.5 + (k % 3) * 1.6, wy - 2 + Math.floor(k / 3) * 1.8 + (k % 2) * 0.6, 1.1, 0x5a4030, true);

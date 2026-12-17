@@ -490,6 +490,7 @@ export const EVENT_KINDS = [
   "home-rebuilt",
   "forge-cold",
   "beast-starved",
+  "thing-broke",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

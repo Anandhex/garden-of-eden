@@ -2,7 +2,20 @@ import type { AdminSection } from "@garden-of-eden/shared";
 import type { AdminContext } from "./context.js";
 import { config } from "../config.js";
 import { band, homeWords, storesWords } from "../game/supply/model.js";
-import { peekNeeds } from "../game/supply/state.js";
+import { kitShares } from "../game/supply/kit.js";
+import { peekNeeds, type Thing } from "../game/supply/state.js";
+import { thingWords } from "../game/supply/things.js";
+
+/** How many things of each kind, and how many out of use. */
+function thingsLine(ts: Thing[]): string {
+  const by: Record<string, [number, number]> = {};
+  for (const t of ts) {
+    const x = (by[t.kind] ??= [0, 0]);
+    x[0]++;
+    if (t.broken !== undefined) x[1]++;
+  }
+  return Object.entries(by).map(([k, [n, b]]) => `${k}s ${n} (${b} out of use)`).join(", ") || "none";
+}
 
 /**
  * Everything needs something (N105) on the admin page: the Society card's section (counts, places short of wood, light, fodder or charcoal,
@@ -37,6 +50,9 @@ export function needsSections(ctx: AdminContext): AdminSection[] {
     ["Dark (lamps under half lit)", short((p) => p.lit < 0.5)],
     ["Hungry beasts (under 60% fed)", short((p) => p.fed < 0.6)],
     ["Cold forges", short((p) => !p.forge)],
+    ["Things (piers, boats, carts)", thingsLine(places.flatMap(([, p]) => Object.values(p.things ?? {})))],
+    ["Piers down", short((p) => p.things?.pier?.broken !== undefined)],
+    ["In rags (over a fifth of households)", short((p) => kitShares(p.homes).ragged > 20)],
     ...d.last.slice(-12).reverse().map((x): Row => [`day ${x.day}, ${place(x.site)}`, x.text]),
   ];
   return [{ title: `${title}: ${homes.length} homes, ${bands[3]} fallen in`, rows }];
@@ -50,8 +66,11 @@ export function needsPlaceRows(ctx: AdminContext, site: string): Row[] {
     .sort((a, b) => Math.min(...a[1].c) - Math.min(...b[1].c))
     .slice(0, 5)
     .map(([lot, h]) => `lot ${lot}: ${homeWords(h) ?? "sound"}`);
+  const k = kitShares(pl.homes);
   return [
     ["Needs (N105)", storesWords(pl)],
     ["Worst homes (N105)", worst.join("; ") || "none counted"],
+    ["Things (N105)", Object.entries(pl.things ?? {}).map(([id, t]) => `${id}: ${thingWords(t)}`).join("; ") || "none"],
+    ["Kit (N105)", `${k.ragged}% in rags, ${k.worn}% with worn-out tools`],
   ];
 }

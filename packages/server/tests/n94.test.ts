@@ -8,7 +8,7 @@ import { forgetPacks } from "../src/game/realm/packIndex.js";
 import { kindsList } from "../src/game/wild/roster.js";
 import { totalCoin, unaccounted, bookOf } from "../src/game/realm/ledger.js";
 import { priceFactor } from "../src/game/events-calendar.js";
-import { GOOD_DEFS, goodOfItem } from "../src/game/trade/goods.js";
+import { GOOD_DEFS, GOODS, goodOfItem } from "../src/game/trade/goods.js";
 import { addStock, marketOf, priceOf, stockOf, takeStock, tradeOf, wageAt } from "../src/game/trade/model.js";
 import { marketDay } from "../src/game/trade/market.js";
 import { recordShipment, roadDanger, sendRelief, shipsDay } from "../src/game/trade/ship.js";
@@ -227,7 +227,7 @@ describe("N94 visible and switchable", () => {
     const s = places[0]!;
     realm.day = 10;
     const lt = localeTrade(realm, s.id)!;
-    expect(lt.prices.length).toBe(16);
+    expect(lt.prices.length).toBe(GOODS.length);
     marketOf(realm, s.id).price.bread = GOOD_DEFS.bread.base * 2.5;
     expect(tradeLine(realm, s.id, 10)).toMatch(/bread/);
   });

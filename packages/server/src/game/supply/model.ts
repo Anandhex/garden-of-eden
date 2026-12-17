@@ -1,4 +1,5 @@
 import { cultureAt } from "../culture/model.js";
+import type { Good } from "../trade/goods.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { NE, PARTS, type Home, type Material, type PlaceNeeds } from "./state.js";
 
@@ -11,7 +12,7 @@ import { NE, PARTS, type Home, type Material, type PlaceNeeds } from "./state.js
  */
 
 /** How fast each stuff wears, against sound timber (1). */
-export const WEARS: Record<Material, number> = { thatch: 2, wattle: 1.4, timber: 1, shingle: 1, brick: 0.35, tile: 0.4, slate: 0.25, stone: 0.2 };
+export const WEARS: Record<Material, number> = { thatch: 2, wattle: 1.4, timber: 1, shingle: 1, brick: 0.35, tile: 0.4, slate: 0.25, stone: 0.2, cloth: 1.6, iron: 0.5 };
 
 /** What a part's counted stuff is called (one, many). */
 export const UNIT: Record<Material, [string, string]> = {
@@ -23,10 +24,12 @@ export const UNIT: Record<Material, [string, string]> = {
   shingle: ["shingle", "shingles"],
   slate: ["slate", "slates"],
   tile: ["tile", "tiles"],
+  cloth: ["ell of sailcloth and rope", "ells of sailcloth and rope"],
+  iron: ["iron band", "iron bands"],
 };
 
 /** The good of the market (N94) a mend of this stuff takes, and how many units for each piece put back. */
-export const MEND_GOOD: Record<Material, { good: "timber" | "stone" | null; per: number }> = {
+export const MEND_GOOD: Record<Material, { good: Good | null; per: number }> = {
   timber: { good: "timber", per: 0.1 },
   wattle: { good: "timber", per: 0.05 },
   shingle: { good: "timber", per: 0.005 },
@@ -34,12 +37,14 @@ export const MEND_GOOD: Record<Material, { good: "timber" | "stone" | null; per:
   brick: { good: "stone", per: 0.08 },
   slate: { good: "stone", per: 0.004 },
   tile: { good: "stone", per: 0.004 },
+  cloth: { good: "cloth", per: 0.25 },
+  iron: { good: "iron", per: 0.1 },
   // Thatch is cut from the place's own reed beds and straw: it costs hay-time labour, not the market.
   thatch: { good: null, per: 0 },
 };
 
 /** The trade that mends a stuff. */
-export const MENDER: Record<Material, string> = { timber: "carpenter", wattle: "carpenter", shingle: "carpenter", thatch: "labourer", stone: "labourer", brick: "labourer", slate: "labourer", tile: "labourer" };
+export const MENDER: Record<Material, string> = { timber: "carpenter", wattle: "carpenter", shingle: "carpenter", thatch: "labourer", stone: "labourer", brick: "labourer", slate: "labourer", tile: "labourer", cloth: "weaver", iron: "smith" };
 
 const pick = <T>(u: number, xs: readonly T[]): T => xs[Math.min(xs.length - 1, Math.floor(u * xs.length))]!;
 
@@ -78,7 +83,7 @@ export function band(c: number): 0 | 1 | 2 | 3 {
 export const BAND_WORDS = ["sound", "worn", "failing", "fallen in"] as const;
 
 /** Pieces of a part's stuff gone (rotten, cracked, blown off): the share it has lost of its count. */
-export const missing = (h: Home, k: number): number => Math.round((h.n[k]! * (100 - h.c[k]!)) / 100 * 0.6);
+export const missing = (h: { n: readonly number[]; c: readonly number[] }, k: number): number => Math.round((h.n[k]! * (100 - h.c[k]!)) / 100 * 0.6);
 
 /** A home's state in words, for the hover tip and talk: "the roof leaks, 9 bundles of thatch gone", or null when all is sound. */
 export function homeWords(h: Home): string | null {
