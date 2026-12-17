@@ -172,7 +172,12 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const gone = homes.filter((x) => x!.abandoned || x!.population <= 0);
     const crowns = [peoples.orcs, peoples.dwarves, ...Object.values(peoples.placed?.kingdoms ?? {})].filter((x): x is string => !!x).map((id) => realm.kingdoms[id]).filter((x) => !!x);
     const fallen = crowns.filter((k) => k!.fallen);
-    out.push({ name: "peoples-survive", phase: "N54", ok: gone.length === 0 && fallen.length < Math.max(1, crowns.length), detail: `${gone.length} of ${homes.length} homes of other peoples emptied${gone.length ? ` (${gone.slice(0, 3).map((x) => `${x!.name}, ${x!.species ?? "?"}: ${x!.population} people, ${x!.abandoned ? `given up ${JSON.stringify(x!.abandoned).slice(0, 80)}` : "none left"}${x!.fallen ? `, fallen to a ${x!.fallen.to}` : ""}`).join("; ")})` : ""}; ${fallen.length} of ${crowns.length} of their crowns fallen${fallen.length ? ` (${fallen.map((k) => k!.name).join(", ")})` : ""}` });
+    // How a crown came to an end, from the realm's news where it is still kept: "day 300: The Orc Dominion is no more: ...".
+    const howFell = (name: string): string => {
+      const n = realm.news.filter((x) => x.text.startsWith(`${name} is no more`) || (x.text.includes(name) && /is no more|has fallen|ended/.test(x.text))).at(-1);
+      return n ? ` [day ${n.day}: ${n.text.slice(0, 140)}]` : "";
+    };
+    out.push({ name: "peoples-survive", phase: "N54", ok: gone.length === 0 && fallen.length < Math.max(1, crowns.length), detail: `${gone.length} of ${homes.length} homes of other peoples emptied${gone.length ? ` (${gone.slice(0, 3).map((x) => `${x!.name}, ${x!.species ?? "?"}: ${x!.population} people, ${x!.abandoned ? `given up ${JSON.stringify(x!.abandoned).slice(0, 80)}` : "none left"}${x!.fallen ? `, fallen to a ${x!.fallen.to}` : ""}`).join("; ")})` : ""}; ${fallen.length} of ${crowns.length} of their crowns fallen${fallen.length ? ` (${fallen.map((k) => `${k!.name}${howFell(k!.name)}`).join(", ")})` : ""}` });
     const burns = (realm.news ?? []).filter((n) => n.kind === "dragon" && /burned/.test(n.text));
     const bySeason = new Map<string, number>();
     // Per dragon (a large realm has up to three): at most one place burned a season by any one of them.
