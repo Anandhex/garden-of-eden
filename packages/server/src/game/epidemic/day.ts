@@ -126,8 +126,9 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
   }
   // A handful of cases is a chain that breaks: the counts here are a mean, and with two or three sick the real chance that none passes it on
   // is high. Without this an outbreak whose spread just held level smouldered on one case for years (2026-12-17: plague at one place two
-  // years with 0.7 exposed and 1.1 sick). The chance rises from nothing at three cases to three in ten at none.
-  const few = E + I < 3 && day > o.since + d.incubationDays && unitFor(realm.seed, "sir-fade", o.id, day) < (3 - (E + I)) / 10;
+  // years with 0.7 exposed and 1.1 sick, another with 1.4 and 2.4 in a place of 442). The chance a day rises from nothing at five cases to
+  // one in five at none.
+  const few = E + I < 5 && day > o.since + d.incubationDays && unitFor(realm.seed, "sir-fade", o.id, day) < (5 - (E + I)) / 25;
   if ((E + I < 1 || few) && day > o.since) {
     o.ended = day;
     o.share = 0;
