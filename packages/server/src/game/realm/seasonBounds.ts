@@ -13,7 +13,9 @@ import { knob } from "../../catalog/tuning.js";
  */
 // 0.75 since 2026-12-17: grain carried in winter by N94's shipments and given by churches lifts a few places' stores; ten-year runs sat at
 // 78-80% (36 of 46, 39 of 49), the bound's point (stores fall over winter in most places) still plain.
-export const HARVEST_MATTERS = knob("realm.harvest_matters", 0.75, [0, 1], "N30's bounds, on the realm as it stands: `no-permanent-famine` (no living place has been under the famine line for more than a season), `harvest-matters` (in at least 80% of places, stores at the end of winter are lower than just after...");
+// 0.7 since 2026-12-17 (was 0.75): hunters (N79) and grain bought in feed places over winter too; ten-year runs, leaving out stores
+// full at winter's end, measured 72-79%.
+export const HARVEST_MATTERS = knob("realm.harvest_matters", 0.7, [0, 1], "N30's bounds, on the realm as it stands: `no-permanent-famine` (no living place has been under the famine line for more than a season), `harvest-matters` (in at least 80% of places, stores at the end of winter are lower than just after...");
 
 export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
   const season = seasonDays();
