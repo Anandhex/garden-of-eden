@@ -53,6 +53,32 @@ export const NE = {
   damp: knob("supply.damp", 0.003, [0, 0.1], "Books: share of a place's books (N103 K2) spoiled by damp for each wet day, twice as many under leaking roofs."),
   dung: knob("supply.dung", 0.002, [0, 0.05], "Muck: soil (0..1) a week each horse or ox gives back to the fields (a head of cattle a third); dried for fuel instead where wood is scarce."),
   salvage: knob("supply.salvage", 0.4, [0, 1], "Salvage: share of an empty house's timber and stone stripped and sold back to the market when its household is gone."),
+  // ---- hides and leather (fourth cut) ----
+  hides: knob("supply.hides", 0.03, [0, 1], "Hides: hides a week from each head of cattle in autumn's slaughter (a sixth of it the rest of the year, from the butcher); a starved or dead beast gives its own."),
+  tanWeeks: knob("supply.tan_weeks", 12, [1, 52], "Hides: weeks a hide lies in the tan pits (oak bark and water) before it comes out as leather; twice as long where the woods are thin.", { int: true }),
+  tanHands: knob("supply.tan_hands", 6, [0, 40], "Hides: hides one cobbler or labourer can lay in the pits a week.", { int: true }),
+  shoeWear: knob("supply.shoe_wear", 0.9, [0, 10], "Leather: points a household's shoes lose a week (more in wet weeks); under 30 they are re-soled from the place's leather (or the market's) by a cobbler."),
+  barefootCare: knob("supply.barefoot_care", 0.3, [0, 5], "Leather: care (N71) a place loses a week in winter when all its households go barefoot (a share for fewer)."),
+  // ---- ash and soap (fourth cut) ----
+  ashPer: knob("supply.ash_per", 0.15, [0, 2], "Ash: bushels of ash a load of firewood leaves in the hearth."),
+  soapMake: knob("supply.soap_make", 0.4, [0, 5], "Soap: cakes of soap a household can boil a week from 2 bushels of ash (as lye) and half a block of spare tallow."),
+  soapUse: knob("supply.soap_use", 0.25, [0, 5], "Soap: cakes a household uses a week to wash (a washerwoman four times that)."),
+  dirtCare: knob("supply.dirt_care", 0.35, [0, 5], "Soap: care (N71) a place loses a week when nobody can wash (fleas and lice, sores and fevers); a share for fewer."),
+  ashSoil: knob("supply.ash_soil", 0.0005, [0, 0.05], "Ash: soil (0..1) a bushel of spare ash gives back when it is spread on the fields as potash."),
+  // ---- quality and fraud (fourth cut) ----
+  poorWear: knob("supply.poor_wear", 1.5, [1, 4], "Quality: how much faster poor tools and clothes wear than middling (good ones wear at its inverse)."),
+  cheat: knob("supply.cheat", 0.05, [0, 1], "Fraud: weekly chance a dishonest seller (baker, brewer, miller, stallholder, innkeeper) starts giving short weight or watered ale."),
+  cheatTake: knob("supply.cheat_take", 1, [0, 10], "Fraud: copper a cheat takes from each household they serve short in a week (up to 8 households).", { int: true }),
+  catchCheat: knob("supply.catch_cheat", 0.06, [0, 1], "Fraud: weekly chance the watch or the market reeve catches a cheat (more with a watch and sharp arms, more the longer it runs)."),
+  fine: knob("supply.fine", 20, [0, 400], "Fraud: copper a caught cheat is fined, besides paying back what they took.", { int: true }),
+  // ---- pests (fourth cut) ----
+  worm: knob("supply.worm", 0.004, [0, 0.2], "Pests: weekly chance woodworm gets into a home's timber, wattle or shingles (more in damp country and the warm months; none for a year after tarring)."),
+  wormWear: knob("supply.worm_wear", 0.6, [0, 10], "Pests: extra points a wormy part loses a week, until it is tarred."),
+  tarPer: knob("supply.tar_per", 0.3, [0, 2], "Pests: jars of pine tar a sack of charcoal burned gives (the charcoal burner's by-product)."),
+  moth: knob("supply.moth", 0.5, [0, 10], "Pests: extra points a household's clothes lose a week to moth in the warm months, unless it keeps herbs (rue, lavender) in the chest."),
+  rust: knob("supply.rust", 0.15, [0, 5], "Pests: extra points a household's tools lose for each wet day, unless they are oiled from the place's oil."),
+  mice: knob("supply.mice", 0.12, [0, 1], "Pests: how fast mice breed in a place's stores a week when it has food and no cats (cats bring them down)."),
+  miceFood: knob("supply.mice_food", 0.25, [0, 10], "Pests: stores (N94 grain, 0..100) a week mice eat at full infestation."),
   buyShare: knob("supply.buy_share", 0.15, [0, 1], "Market: most of its coin a household (or the town's treasury) spends in a week on wood, hay, oil, tallow or charcoal it is short of."),
 };
 
@@ -75,6 +101,13 @@ export interface Home {
   mended?: { day: number; part: number };
   /** The household's tools and clothes, 0..100 (second cut). */
   kit?: [number, number];
+  /** How good its tools and clothes are (fourth cut): 0 poor, 1 middling, 2 good; and whether a cheat sold them as better than they were. */
+  q?: [number, number];
+  /** Its shoes, 0..100 (fourth cut): under 15 the household goes barefoot. */
+  shoes?: number;
+  /** Woodworm in its timber (fourth cut), and the day it was last tarred against it. */
+  worm?: boolean;
+  tarred?: number;
 }
 
 /** Things a place owns and works with, beyond its homes (second cut): its pier, its boats and its carts. */
@@ -117,9 +150,32 @@ export interface PlaceNeeds {
   player?: number;
   /** Bundles of hay the beasts ate last week (what the place buys and keeps against). */
   hayWeek?: number;
+  /** Fourth cut. Wood burned on the hearths and charcoal burned last week (for the ash and the tar they leave). */
+  burned?: number;
+  coaled?: number;
+  /** Hides waiting, hides in the tan pits (laid in by day), leather; bushels of ash, cakes of soap, jars of tar. */
+  hides?: number;
+  pits?: Array<{ day: number; n: number }>;
+  leather?: number;
+  ash?: number;
+  soap?: number;
+  tar?: number;
+  /** Last week, 0..1: households that could wash; households shod (fourth cut). */
+  washed?: number;
+  shod?: number;
+  /** Mice in the stores, 0..1 (fourth cut). */
+  mice?: number;
+  /** Sellers giving short weight or watered ale (by person id), and the cheats caught here lately (their shop, for the view). */
+  cheats?: Record<string, { name: string; since: number; how: Fraud; took: number; shop: number | null }>;
+  /** Shops (buildings) of masters of their trade (skill 4 and up), for the gilt signs (fourth cut). */
+  masters?: number[];
+  caught?: Array<{ id: string; name: string; day: number; how: Fraud; shop: number | null }>;
   /** Why the week went short (for news once, not every week): the season's first cold, dark, hungry week. */
-  short?: { cold?: number; dark?: number; hungry?: number; forge?: number };
+  short?: { cold?: number; dark?: number; hungry?: number; forge?: number; dirty?: number };
 }
+
+/** The cheats of the market (fourth cut). */
+export type Fraud = "short weight" | "watered ale" | "chalked flour" | "poor goods sold as good";
 
 export interface NeedsState {
   places: Record<string, PlaceNeeds>;

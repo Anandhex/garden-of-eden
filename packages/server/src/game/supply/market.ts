@@ -109,5 +109,38 @@ export function marketWeek(c: NeedsCtx): void {
   }
 }
 
+type Extra = "hides" | "leather" | "soap";
+
+/** Fourth cut: hides, leather and soap are the households' (they buy the leather to re-sole and the soap to wash, and sell what's spare). */
+export function extrasMarketWeek(c: NeedsCtx): void {
+  if (!tradeOn()) return;
+  const { realm, s, pl } = c;
+  const n = c.households.length;
+  const tanners = c.adults.filter((r) => r.job === "cobbler" || r.job === "tanner").length;
+  const lv: Record<Extra, { low: number; high: number }> = {
+    hides: { low: tanners * NE.tanHands() * 0.5, high: Math.max(8, tanners * NE.tanHands() * 2) },
+    leather: { low: n * 0.1, high: n * 0.5 + 6 },
+    soap: { low: n * NE.soapUse() * 2, high: n * NE.soapUse() * 8 + 4 },
+  };
+  for (const g of ["hides", "leather", "soap"] as const) {
+    const have = pl[g] ?? 0;
+    const price = priceOf(realm, s.id, g);
+    if (lv[g].low - have > 0.5) {
+      const got = householdsBuy(c, Math.min(lv[g].low - have, stockOf(realm, s.id, g)), price);
+      if (got > 0) {
+        takeStock(realm, s.id, g, got);
+        pl[g] = r1(have + got);
+        count(realm, `bought-${g}`, Math.max(1, Math.round(got)));
+      }
+    } else if (have > lv[g].high + 1) {
+      const sell = have - lv[g].high;
+      addStock(realm, s.id, g, sell);
+      pl[g] = r1(have - sell);
+      payHouseholds(c, Math.floor(sell * price * 0.9));
+      count(realm, `sold-${g}`, Math.max(1, Math.round(sell)));
+    }
+  }
+}
+
 /** For the admin page: a place's stores against what it wants this season. */
 export const storeWords = (pl: PlaceNeeds): string => `wood ${Math.round(pl.wood)}, hay ${Math.round(pl.hay)}, oil ${Math.round(pl.oil)}, tallow ${Math.round(pl.tallow)}, charcoal ${Math.round(pl.charcoal)}`;

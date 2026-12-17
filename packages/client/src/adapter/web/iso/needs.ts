@@ -3,7 +3,9 @@
  * high in autumn and gone in a hard winter; hay ricks by the fields; patches of new thatch or shingle on a worn roof and dark holes in a
  * failing one; a fallen-in home's broken beams and rubble; a ladder against a home being mended this week. The homes' weathered colour is
  * buildings.ts's, the street lamps going dark the lights', from the server's frame. Carts with a wheel gone stand at the edge of the
- * place; the pier's missing planks and boats drawn up on the shore are learning.ts's, at its quay.
+ * place; the pier's missing planks and boats drawn up on the shore are learning.ts's, at its quay. Fourth cut: tan pits and hides on
+ * frames and the ash heap with its soap kettle below the place, washing on lines beside homes, tarred timbers and wormy sawdust at the
+ * foot of walls, mice by the stores, gilt signs over masters' shops, and boards with the town's notice across a cheat's shut shop.
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
@@ -20,6 +22,17 @@ const HOLE = 0x1a1612;
 const RUBBLE = 0x7a7068;
 const CART = 0x6a4e30;
 const WHEEL = 0x3b2a1c;
+const PIT = 0x3a2a18;
+const HIDE = 0xb89068;
+const ASH = 0x8a8680;
+const KETTLE = 0x222020;
+const TAR = 0x1e1a16;
+const SAWDUST = 0xdcc8a0;
+const MOUSE = 0x6e6660;
+const GILT = 0xd4a83a;
+const NOTICE = 0xe8e0c8;
+/** Washing on the line: linen, a dyed shift, a brown smock. */
+const WASH = [0xeeeadc, 0x7a90b0, 0x9a7050, 0xd8d0b0];
 /** A fresh patch on a roof, by what the roof is. */
 const PATCH: Record<string, number> = { thatch: 0xd8c070, shingle: 0xa07850, slate: 0x5a6068, tile: 0xb86a48 };
 
@@ -121,6 +134,94 @@ export class IsoNeeds {
         flat.position.set(x + 0.9 - o.x, this.ctx.height.at(x + 0.9, y + 0.8) + 0.05, y + 0.8 - o.y);
         this.group.add(flat);
       }
+    }
+
+    // ---- fourth cut: the tan yard, the ash heap and soap kettle, at the lower edge of the place ----
+    let ex0 = Infinity, ex1 = -Infinity, ey1 = -Infinity;
+    for (const b of buildings) {
+      ex0 = Math.min(ex0, b.x);
+      ex1 = Math.max(ex1, b.x + b.w);
+      ey1 = Math.max(ey1, b.y + b.h);
+    }
+    const emx = (ex0 + ex1) / 2;
+    if (n.tannery) {
+      // Pits of dark bark-water sunk in the ground, and hides stretched on frames to dry beside them.
+      for (let k = 0; k < n.tannery.pits; k++) box(emx + 2 + k * 1.2, ey1 + 3, 0.95, 0.06, 0.95, PIT, -0.02);
+      for (let k = 0; k < n.tannery.frames; k++) {
+        const x = emx + 2 + k * 1.1;
+        const y = ey1 + 4.6;
+        for (const dx of [-0.4, 0.4]) box(x + dx, y, 0.06, 1.1, 0.06, WOOD);
+        box(x, y, 0.9, 0.06, 0.06, WOOD, 1.05);
+        box(x, y, 0.72, 0.7, 0.02, HIDE, 0.3);
+      }
+    }
+    if (n.ash) {
+      const x = emx - 3;
+      const y = ey1 + 3.2;
+      const heap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.45, 9), mat(ASH));
+      heap.position.set(x - o.x, this.ctx.height.at(x, y) + 0.22, y - o.y);
+      this.group.add(heap);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.4, 10), mat(KETTLE));
+      pot.position.set(x + 1 - o.x, this.ctx.height.at(x + 1, y) + 0.2, y - o.y);
+      this.group.add(pot);
+    }
+
+    // ---- washing on the line beside the homes where folk can wash ----
+    for (const lot of n.washing ?? []) {
+      const b = byId.get(lot);
+      if (!b) continue;
+      const x = b.x + b.w + 0.35;
+      const y0 = b.y + 0.3;
+      const y1 = Math.min(b.y + b.h - 0.3, y0 + 1.8);
+      for (const y of [y0, y1]) box(x, y, 0.05, 1.1, 0.05, WOOD);
+      box(x, (y0 + y1) / 2, 0.02, 0.02, y1 - y0, WOOD, 1.05);
+      const cloths = Math.max(2, Math.floor((y1 - y0) / 0.5));
+      for (let k = 0; k < cloths; k++) box(x, y0 + 0.25 + k * ((y1 - y0 - 0.4) / Math.max(1, cloths - 1)), 0.02, 0.4, 0.3, WASH[(lot + k) % WASH.length]!, 0.62);
+    }
+
+    // ---- tarred timbers at the foot of the walls; sawdust where the worm is in ----
+    for (const lot of n.tarred ?? []) {
+      const b = byId.get(lot);
+      if (b) box(b.x + b.w / 2, b.y + b.h / 2, b.w + 0.06, 0.32, b.h + 0.06, TAR);
+    }
+    for (const lot of n.worm ?? []) {
+      const b = byId.get(lot);
+      if (!b) continue;
+      for (const [fx, fy] of [[0.25, 1.02], [0.7, 1.02], [1.02, 0.5]] as const) {
+        const x = b.x + b.w * fx;
+        const y = b.y + b.h * fy;
+        const dust = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.08, 6), mat(SAWDUST));
+        dust.position.set(x - o.x, this.ctx.height.at(x, y) + 0.04, y - o.y);
+        this.group.add(dust);
+      }
+    }
+
+    // ---- mice about the stores (the market, or the hay ricks) ----
+    if (n.mice) {
+      const market = buildings.find((b) => b.kind === "market");
+      const bx = market ? market.x + market.w + 0.3 : ex1 + 1.8;
+      const by = market ? market.y + market.h * 0.5 : (ey1 + Math.min(...buildings.map((b) => b.y))) / 2 + 3;
+      for (let k = 0; k < n.mice * 2; k++) {
+        const x = bx + ((k * 37) % 7) * 0.12;
+        const y = by + ((k * 53) % 9) * 0.14 - 0.5;
+        box(x, y, 0.14, 0.07, 0.08, MOUSE).rotation.y = k * 1.3;
+      }
+    }
+
+    // ---- masters' gilt signs over the door; shops shut for fraud, boarded with the town's notice ----
+    for (const id of n.masters ?? []) {
+      const b = byId.get(id);
+      if (!b) continue;
+      const d = door(b);
+      box(d.x + 0.35, d.y - 0.15, 0.5, 0.3, 0.04, GILT, 1.5);
+      box(d.x + 0.1, d.y - 0.15, 0.04, 0.04, 0.3, WOOD, 1.75);
+    }
+    for (const id of n.shut ?? []) {
+      const b = byId.get(id);
+      if (!b) continue;
+      const d = door(b);
+      for (const rz of [0.7, -0.7]) box(d.x, d.y - 0.12, 0.9, 0.1, 0.04, WOOD, 0.55).rotation.z = rz;
+      box(d.x + 0.45, d.y - 0.1, 0.3, 0.36, 0.02, NOTICE, 0.8);
     }
 
     // ---- worn, failing and fallen homes, on their roofs; a ladder at a mend ----
