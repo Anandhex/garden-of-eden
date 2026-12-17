@@ -1,4 +1,5 @@
 import type { KnownView } from "@garden-of-eden/shared";
+import { supplyPlayerDay } from "../supply/player.js";
 import { config } from "../../config.js";
 import { romanceStageFor } from "../../npc/relationship.js";
 import { playerJournal, playerName } from "../../view/known/pages.js";
@@ -32,6 +33,8 @@ export function playerWorldDay(h: SocietyHost, day: number): string[] {
   if (config.society.repute) out.push(...reputePlayerDay({ realm, store: h.store, player: p, talker, rulesAt: (site) => (h.world.sites?.[site]?.rules as unknown as Array<Record<string, unknown>> | undefined) ?? null }, day));
   out.push(...lifePlayerDay(h, day));
   if (config.society.legends && p.site && !p.road) out.push(...hearSongs(realm, p, p.site, day));
+  // Everything needs something (N105): the player's house burns firewood and wears like everyone's.
+  out.push(...supplyPlayerDay(realm, p, day));
   return out;
 }
 

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { WorldStore } from "../src/game/db.js";
 import { generateRealm } from "../src/game/realm/generate.js";
-import { materialisePeople } from "../src/store/materialise.js";
+import { worldAt } from "./worlds.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { setTuning } from "../src/catalog/tuning.js";
 import { EVENT_KINDS } from "../src/game/events.js";
@@ -35,9 +34,7 @@ afterEach(() => {
 
 type R = ReturnType<typeof generateRealm>;
 function world(seed = 1, pick?: (realm: R, id: string) => boolean, min = 60) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
+  const { realm, store } = worldAt(seed, 1);
   const site = Object.keys(realm.settlements)
     .sort()
     .find((id) => store.people.count(id) >= min && !realm.settlements[id]!.way && (!pick || pick(realm, id)))!;

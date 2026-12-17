@@ -7,6 +7,7 @@ import { config } from "../../config.js";
 import type { WeekCtx } from "./ctx.js";
 import { byIdOrder, purseToHolder, purseToPurse } from "./ctx.js";
 import { count, JUS, jusDice, note } from "./state.js";
+import { watchArmed } from "../supply/extras.js";
 
 const WATCHED: Good[] = ["bread", "salt", "iron"];
 
@@ -43,7 +44,7 @@ export function blackWeek(c: WeekCtx): void {
   c.evt("black-trade", runner.id, `black:${s.id}:${day}`, `${runner.name} sold ${dear.map((g) => GOOD_DEFS[g].word).join(" and ")} at the back doors of ${s.name} by night, for ${sold} copper`, 2, { why: war ? "the war" : "the dearth" });
   count(realm, "black-markets");
   note(realm, day, s.id, `black market in ${dear.join(", ")}: ${sold} copper`);
-  if (rng() < JUS.blackCaught()) {
+  if (rng() < JUS.blackCaught() * watchArmed(realm, s.id)) {
     store.records.put({ id: `case:black:${runner.id}:${day}`, kind: "case", site: s.id, a: null, b: runner.id, since: day, status: "open", ended: null, data: { crime: "smuggling", accused: runner.id, text: "selling on the black market" } });
     count(realm, "black-caught");
   }

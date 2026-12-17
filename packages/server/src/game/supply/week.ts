@@ -11,7 +11,7 @@ import { grown } from "../liveness/common.js";
 import { recordLifeEvent } from "../people/events.js";
 import { realmNews } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
-import { stockOf, takeStock, tradeOn } from "../trade/model.js";
+import { addStock, stockOf, takeStock, tradeOn } from "../trade/model.js";
 import { seasonOf, weatherAtSite } from "../weather.js";
 import { careOf } from "../upkeep/model.js";
 import { band, buildHome, LAMPS, MEND_GOOD, MENDER, missing, UNIT, WEARS } from "./model.js";
@@ -91,7 +91,7 @@ export function coldOf(realm: Realm, s: Settlement, day: number): number {
 export const wetDays = (realm: Realm, s: Settlement, day: number): number => [1, 2, 3, 4, 5, 6, 7].filter((k) => ["rain", "storm", "snow"].includes(weatherAtSite(realm, s.id, day - k))).length;
 
 /** How wooded the country round a place still is (N60/N79), 0.15..1: thin woods mean longer walks for less. */
-function woodiness(realm: Realm, site: string): number {
+export function woodiness(realm: Realm, site: string): number {
   const r = regionAt(realm, site);
   if (!r || r.cap.timber <= 0) return 0.5;
   return clamp(r.stock.timber / r.cap.timber / 0.3, 0.15, 1);
@@ -287,8 +287,36 @@ export function homesWeek(c: NeedsCtx): Set<number> {
     }
   }
   // Homes nobody lives in any more are forgotten (a household moved or died out); N96 B3 handles houses falling in when a place empties.
-  for (const key of Object.keys(pl.homes)) if (!seen.has(key)) delete pl.homes[key];
+  // An empty house (its household moved on or died out) is stripped by the neighbours: beams and stone go back to the market, and it
+  // stands a roofless shell until someone moves in. The player's own house is kept by the player's week, not here.
+  for (const key of Object.keys(pl.homes)) {
+    if (seen.has(key) || Number(key) === pl.player) continue;
+    const gone = pl.homes[key]!;
+    salvage(c, gone);
+    delete pl.homes[key];
+    (pl.stripped ??= []).push(Number(key));
+  }
+  if (pl.stripped) {
+    pl.stripped = pl.stripped.filter((lot) => !seen.has(String(lot))).slice(-40);
+    if (pl.stripped.length === 0) delete pl.stripped;
+  }
   return leaking;
+}
+
+/** What is taken from an empty house: a share of its timber and stone, back into the market (thatch and wattle rot where they stand). */
+function salvage(c: NeedsCtx, h: Home): void {
+  if (!tradeOn()) return;
+  let timber = 0;
+  let stone = 0;
+  h.mat.forEach((m, k) => {
+    const g = MEND_GOOD[m];
+    const units = h.n[k]! * (h.c[k]! / 100) * g.per * NE.salvage();
+    if (g.good === "timber") timber += units;
+    else if (g.good === "stone") stone += units;
+  });
+  if (timber > 0) addStock(c.realm, c.s.id, "timber", timber);
+  if (stone > 0) addStock(c.realm, c.s.id, "stone", stone);
+  if (timber + stone > 0) count(c.realm, "salvaged");
 }
 
 /** The stuff for a mend of `pieces` of a part: timber or stone from the market (N94), thatch from the place's own reed and straw (hay). */

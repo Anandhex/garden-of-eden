@@ -1,4 +1,4 @@
-# N105: everything needs something (plan; first cut built 2026-12-16, second cut 2026-12-17)
+# N105: everything needs something (plan; first cut built 2026-12-16, second and third cuts 2026-12-17)
 
 Anand, 2026-12-16: buildings, piers, ships and carts should be made of counted stuff that takes damage and wears; and, more widely,
 "lamps require oil, walls require planks or wood or stone, horses require grain ... please think better". The rule this plan builds:

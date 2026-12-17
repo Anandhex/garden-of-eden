@@ -53,6 +53,8 @@ export function needsSections(ctx: AdminContext): AdminSection[] {
     ["Things (piers, boats, carts)", thingsLine(places.flatMap(([, p]) => Object.values(p.things ?? {})))],
     ["Piers down", short((p) => p.things?.pier?.broken !== undefined)],
     ["In rags (over a fifth of households)", short((p) => kitShares(p.homes).ragged > 20)],
+    ["Watch with rusty arms (under 40)", short((p) => p.arms !== undefined && p.arms < 40)],
+    ["Empty houses stripped", `${places.reduce((a, [, p]) => a + (p.stripped?.length ?? 0), 0)}`],
     ...d.last.slice(-12).reverse().map((x): Row => [`day ${x.day}, ${place(x.site)}`, x.text]),
   ];
   return [{ title: `${title}: ${homes.length} homes, ${bands[3]} fallen in`, rows }];
@@ -72,5 +74,6 @@ export function needsPlaceRows(ctx: AdminContext, site: string): Row[] {
     ["Worst homes (N105)", worst.join("; ") || "none counted"],
     ["Things (N105)", Object.entries(pl.things ?? {}).map(([id, t]) => `${id}: ${thingWords(t)}`).join("; ") || "none"],
     ["Kit (N105)", `${k.ragged}% in rags, ${k.worn}% with worn-out tools`],
+    ["The watch's arms (N105)", pl.arms === undefined ? "no watch counted" : `${Math.round(pl.arms)} of 100`],
   ];
 }

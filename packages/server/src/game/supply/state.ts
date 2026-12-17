@@ -49,6 +49,10 @@ export const NE = {
   mould: knob("supply.mould", 0.012, [0, 0.2], "Keeping: share of the hay that moulders for each wet day in the week."),
   rot: knob("supply.rot", 0.04, [0, 1], "Keeping: points of a place's stores (N94 grain) that go off for each wet day in the week, less with salt to keep them and more under leaking roofs."),
   saltWeek: knob("supply.salt_week", 0.5, [0, 10], "Keeping: blocks of salt a hundred people use a week to salt and keep their meat and stores."),
+  armsWear: knob("supply.arms_wear", 1.2, [0, 10], "Arms: points the watch's blades and mail lose a week (drill and rust; rust more in wet weeks); under 40 the town buys new blades (N94 weapons)."),
+  damp: knob("supply.damp", 0.003, [0, 0.1], "Books: share of a place's books (N103 K2) spoiled by damp for each wet day, twice as many under leaking roofs."),
+  dung: knob("supply.dung", 0.002, [0, 0.05], "Muck: soil (0..1) a week each horse or ox gives back to the fields (a head of cattle a third); dried for fuel instead where wood is scarce."),
+  salvage: knob("supply.salvage", 0.4, [0, 1], "Salvage: share of an empty house's timber and stone stripped and sold back to the market when its household is gone."),
   buyShare: knob("supply.buy_share", 0.15, [0, 1], "Market: most of its coin a household (or the town's treasury) spends in a week on wood, hay, oil, tallow or charcoal it is short of."),
 };
 
@@ -105,6 +109,12 @@ export interface PlaceNeeds {
   homes: Record<string, Home>;
   /** The pier ("pier"), boats ("boat0", ...) and carts ("cart0", ...). */
   things?: Record<string, Thing>;
+  /** The watch's arms (blades, mail), 0..100 (third cut). */
+  arms?: number;
+  /** Empty houses stripped for their beams and stone (lots), drawn as shells until someone moves in. */
+  stripped?: number[];
+  /** The player's house here (its building), which the player's own week keeps (game/supply/player.ts). */
+  player?: number;
   /** Bundles of hay the beasts ate last week (what the place buys and keeps against). */
   hayWeek?: number;
   /** Why the week went short (for news once, not every week): the season's first cold, dark, hungry week. */
