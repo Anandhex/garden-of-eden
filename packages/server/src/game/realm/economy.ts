@@ -294,7 +294,10 @@ function growOrEmpty(realm: Realm, s: Settlement, day: number, own = false): voi
   }
   // A hamlet founded in play (N63) gets a season to fill before it can be given up.
   const young = s.founded !== undefined && day - s.founded.day < 12;
-  if (s.population < holdsAt(s) && s.kind !== "capital" && !young) {
+  // A hamlet founded in play that has gone hungry a whole season with few hands is given up: its settlers go where there is bread rather
+  // than starve on cleared ground (2026-12-17: an eight-soul hamlet with no fields and no coin hungry for 66 days in a ten-year run).
+  const failed = s.founded !== undefined && s.population < 2 * holdsAt(s) && s.hungrySince !== undefined && day - s.hungrySince >= seasonDays();
+  if ((s.population < holdsAt(s) || failed) && s.kind !== "capital" && !young) {
     s.abandoned = true;
     // Somewhere to go even from an inn on the road, which has no roads of its own (abandon.ts).
     const to = refugeFor(realm, s);

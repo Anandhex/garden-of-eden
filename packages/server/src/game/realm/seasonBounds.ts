@@ -35,7 +35,7 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
     }
   }
   return [
-    { name: "no-permanent-famine", ok: hungry.length === 0, detail: hungry.length === 0 ? "no place hungry for more than a season" : `hungry for over a season: ${hungry.slice(0, 4).map((s) => `${s.name} (${s.species && s.species !== "human" ? `${s.species} ` : ""}${s.kind}${s.founded ? ", founded" : ""}, ${s.population} people, food ${Math.round(s.food)}, coffers ${Math.round(s.treasury)}, ${day - s.hungrySince!} days, ${(s.buildings as Record<string, number | undefined>).farm ?? 0} farms)`).join(", ")}` },
+    { name: "no-permanent-famine", ok: hungry.length === 0, detail: hungry.length === 0 ? "no place hungry for more than a season" : `hungry for over a season: ${hungry.slice(0, 4).map((s) => `${s.name} (${s.species && s.species !== "human" ? `${s.species} ` : ""}${s.kind}${s.founded ? ", founded" : ""}, ${s.population} people, food ${Math.round(s.food)}, coffers ${Math.round(s.treasury)}, ${day - s.hungrySince!} days, ${s.buildings.farms ?? 0} farms)`).join(", ")}` },
     {
       name: "harvest-matters",
       ok: judged.length === 0 || fell.length / judged.length >= HARVEST_MATTERS(),
