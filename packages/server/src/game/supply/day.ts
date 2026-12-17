@@ -4,6 +4,7 @@ import type { WorldStore } from "../db.js";
 import { dueToday, homeRows, livedIn } from "../liveness/common.js";
 import type { Realm } from "../realm/types.js";
 import { fodderWeek, fuelWeek, homesWeek, needsCtx, shortWeek } from "./week.js";
+import { armsWeek, booksWeek, muckWeek } from "./extras.js";
 import { kitWeek, spoilWeek } from "./kit.js";
 import { marketWeek } from "./market.js";
 import { thingsWeek } from "./things.js";
@@ -29,6 +30,9 @@ export function needsDay(realm: Realm, store: WorldStore, day: number): void {
       fodderWeek(c);
       kitWeek(c);
       spoilWeek(c, leaking);
+      armsWeek(c);
+      booksWeek(c, leaking);
+      muckWeek(c);
       marketWeek(c);
       shortWeek(c);
     });

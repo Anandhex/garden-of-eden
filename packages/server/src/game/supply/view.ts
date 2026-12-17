@@ -50,6 +50,8 @@ export function localeNeeds(realm: Realm | null | undefined, site: string | null
         return { lot: Number(lot), frame: b[0]!, walls: b[1]!, roof: b[2]!, roofOf: h.mat[2], ...(h.mended && day - h.mended.day < 7 ? { mending: true } : {}) };
       })
       .filter((h) => h.frame + h.walls + h.roof > 0 || h.mending)
+      // Empty houses stripped for their beams and stone: roofless shells (N105 third cut).
+      .concat((pl.stripped ?? []).map((lot) => ({ lot, frame: 2, walls: 2, roof: 3, roofOf: "thatch" })))
       .slice(0, 80),
   };
   if (pl.lit < 0.5 && s && LAMPS[s.kind] > 0) out.dark = true;

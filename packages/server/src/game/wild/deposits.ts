@@ -277,6 +277,17 @@ export function soilYield(realm: Realm, s: Settlement, plot: string): number {
   return 0.75 + 0.25 * Math.min(1, soilOf(realm, s, plot) / base);
 }
 
+/** Muck carted onto a field gives its soil back, up to what the land started with (N105: the place's beasts' dung). */
+export function muckSoil(realm: Realm, s: Settlement, plot: string, amount: number): void {
+  const st = peekWild(realm);
+  if (!st || amount <= 0) return;
+  const ls = landStateOf(st);
+  const top = SOIL_START[s.terrain] ?? 0.7;
+  const now = ls.soil[plot] ?? top;
+  if (now >= top) return;
+  ls.soil[plot] = Math.round(Math.min(top, now + amount) * 100) / 100;
+}
+
 /** A harvest draws the field's soil down by its crop. */
 export function drawSoil(realm: Realm, s: Settlement, plot: string, crop: string): void {
   const st = config.society.wild ? peekWild(realm) : undefined;

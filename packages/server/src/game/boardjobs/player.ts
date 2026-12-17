@@ -111,7 +111,7 @@ export function playerRescue(ctx: LifeCtx, p: PlayerState, site: string, day: nu
 }
 
 /** What an errand asks of the player: a check on this attribute against this. */
-export const ERRAND_CHECK = { vermin: { attr: "agility", dc: 9 }, haul: { attr: "strength", dc: 9 }, patrol: { attr: "endurance", dc: 10 } } as const;
+export const ERRAND_CHECK = { vermin: { attr: "agility", dc: 9 }, haul: { attr: "strength", dc: 9 }, patrol: { attr: "endurance", dc: 10 }, firewood: { attr: "endurance", dc: 9 }, mend: { attr: "intelligence", dc: 10 } } as const;
 
 /** A day's errand the player holds here (rats, hauling, a patrol): a check, then the work and the pay. A failed patrol may hurt. */
 export function playerErrand(ctx: LifeCtx, p: PlayerState, site: string, day: number, rng: Rng): Out {
