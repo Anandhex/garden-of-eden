@@ -39,6 +39,9 @@ export const QUARANTINE = knob("epidemic.quarantine", 0.15, [0, 1], "Contact lef
 /** The road's travellers a day between two places, per head of the smaller (at least half a traveller). */
 export const TRAFFIC_PER_HEAD = knob("epidemic.traffic_per_head", 1 / 300, [0, 1], "The road's travellers a day between two places, per head of the smaller (at least half a traveller).");
 
+/** How much a place that has lived with a sickness for two years has cut its spread by (from its first year on). */
+export const LEARNED = knob("epidemic.learned", 0.5, [0, 1], "How much a place that has lived with a sickness for two years has cut its spread by, rising from nothing at one year.");
+
 export interface EpidemicDayOptions {
   /** Places whose people are rows (their deaths are the life step's). */
   live?: ReadonlySet<string>;
@@ -100,7 +103,12 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
   let E = o.E ?? 0;
   let I = o.I ?? Math.round(o.share * N);
   let R = o.R ?? 0;
-  const beta = (d.r0 / d.infectiousDays) * contactFactor(s, d, crowding(s), seasonOf(day) === "winter") * (o.quarantine !== undefined ? QUARANTINE() : 1);
+  // A place that has lived with a sickness a year learns its ways: the sick kept to one room, their bedding burned, the well moved. Past a
+  // year the spread falls, to half by the end of the second (2026-12-17: plague held level for over two years in a city of 3,563, with
+  // 31 exposed and 39 sick, its spread just at one).
+  const age = day - o.since;
+  const learned = 1 - LEARNED() * Math.max(0, Math.min(1, (age - config.daysPerYear) / config.daysPerYear));
+  const beta = (d.r0 / d.infectiousDays) * contactFactor(s, d, crowding(s), seasonOf(day) === "winter") * (o.quarantine !== undefined ? QUARANTINE() : 1) * learned;
   const exposed = Math.min(S, (beta * S * I) / N);
   const sicken = E / d.incubationDays;
   const leave = I / d.infectiousDays;

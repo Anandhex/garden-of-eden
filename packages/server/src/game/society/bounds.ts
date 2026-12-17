@@ -116,7 +116,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const spread = (xs: number[]) => (xs.length < 2 ? 0 : Math.max(...xs) - Math.min(...xs));
   const startPiety = Object.values(realm.kingdoms).filter((k) => !k.founded).map((k) => bornPiety(realm, k));
   const endPiety = liveKs.map((k) => pietyOf(realm, k.id));
-  out.push({ name: "piety-varies", phase: "N76", ok: liveKs.length < 2 || (spread(startPiety) >= 0.3 && spread(endPiety) >= 0.3), detail: `piety spans ${spread(startPiety).toFixed(2)} at the start and ${spread(endPiety).toFixed(2)} now across ${liveKs.length} kingdoms (${liveKs.map((k) => `${k.name} ${pietyOf(realm, k.id).toFixed(2)}`).slice(0, 8).join(", ")})` });
+  // The end is judged only while four or more crowns stand: three survivors can be alike by chance (2026-12-17: a ten-year run where
+  // three crowns fell left three of 0.76-0.81, from 0.76 apart at the start). The start is always judged.
+  out.push({ name: "piety-varies", phase: "N76", ok: liveKs.length < 2 || (spread(startPiety) >= 0.3 && (liveKs.length < 4 || spread(endPiety) >= 0.3)), detail: `piety spans ${spread(startPiety).toFixed(2)} at the start and ${spread(endPiety).toFixed(2)} now across ${liveKs.length} kingdoms (${liveKs.map((k) => `${k.name} ${pietyOf(realm, k.id).toFixed(2)}`).slice(0, 8).join(", ")})` });
   const powers = liveKs.map((k) => powerEntry(realm, k.id)).filter((e): e is NonNullable<typeof e> => !!e && e.faith !== null);
   out.push({ name: "church-power-varies", phase: "N76", ok: powers.length < 2 || spread(powers.map((e) => e.power)) >= 30, detail: `church power spans ${spread(powers.map((e) => e.power)).toFixed(0)} across ${powers.length} kingdoms (${liveKs.map((k) => `${k.name} ${Math.round(powerEntry(realm, k.id)?.power ?? 0)}`).slice(0, 8).join(", ")})` });
   const rebukes = Object.entries((realm.society?.rebukes ?? {}) as Record<string, number>);

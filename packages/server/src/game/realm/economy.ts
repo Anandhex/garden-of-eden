@@ -203,7 +203,8 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
         s.food = clamp(s.food + 8);
       }
       // Nobody to buy from or be sent grain by: they go out and find what the land gives.
-      if (!payer && s.food < FAMINE()) s.food = clamp(s.food + FORAGE_DAILY());
+      // Until they have a little put by again, not only till the worst is over (N22's food-band counts under 15 as hungry).
+      if (!payer && s.food < FAMINE() + 6) s.food = clamp(s.food + FORAGE_DAILY());
     }
     // Coin: what its people earn comes in (as well as its keeper of the coffers gathers it, N69); the upkeep of its buildings and watch goes out.
     // N97 G1: less where households hide goods from the collector, a farmer takes his cut or a tax revolt simmers.
