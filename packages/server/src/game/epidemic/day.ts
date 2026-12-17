@@ -124,7 +124,11 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
     s.population = Math.max(0, s.population - whole);
     tally(realm, "died_of_sickness", whole);
   }
-  if (E + I < 1 && day > o.since) {
+  // A handful of cases is a chain that breaks: the counts here are a mean, and with two or three sick the real chance that none passes it on
+  // is high. Without this an outbreak whose spread just held level smouldered on one case for years (2026-12-17: plague at one place two
+  // years with 0.7 exposed and 1.1 sick). The chance rises from nothing at three cases to three in ten at none.
+  const few = E + I < 3 && day > o.since + d.incubationDays && unitFor(realm.seed, "sir-fade", o.id, day) < (3 - (E + I)) / 10;
+  if ((E + I < 1 || few) && day > o.since) {
     o.ended = day;
     o.share = 0;
     if (o.known !== undefined) realmNews(realm, day, s.id, "sickness", `${cap(d.name)} has passed from ${s.name}${o.dead >= 1 ? `, leaving ${Math.round(o.dead)} dead` : ""}.`, 4, [s.name]);
