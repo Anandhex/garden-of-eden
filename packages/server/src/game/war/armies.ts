@@ -46,6 +46,8 @@ export interface Army {
   /** How many each place owes, and how many it has sent. */
   levy: Record<string, number>;
   raised: Record<string, number>;
+  /** Each levied place's people when the levy was laid (N55's levies-bounded judges the levy against them, not a place shrunk since). */
+  levyPop?: Record<string, number>;
   status: "mustering" | "fighting" | "disbanded";
   ended?: number;
   /** On the map (N55 step 2): where it is, its food and heart, its siege (war/campaign.ts). */
@@ -113,8 +115,12 @@ export function armiesRealmDay(realm: Realm, day: number): void {
           const k = p.startsWith("k:") ? p.slice(2) : (realm.settlements[p.slice(2)]?.kingdom ?? null);
           const heavy = k ? policyAt(realm, realm.kingdoms[k]?.capital ?? "", "levy", day) === "heavy" : false;
           const levy: Record<string, number> = {};
-          for (const site of placesOf(realm, p)) levy[site] = Math.max(1, Math.round((realm.settlements[site]!.population * 0.3) / (heavy ? 10 : 20)));
-          armies.push((a = { id, war: w.id, party: p, side, since: day, levy, raised: {}, status: "mustering" }));
+          const levyPop: Record<string, number> = {};
+          for (const site of placesOf(realm, p)) {
+            levyPop[site] = realm.settlements[site]!.population;
+            levy[site] = Math.max(1, Math.round((levyPop[site] * 0.3) / (heavy ? 10 : 20)));
+          }
+          armies.push((a = { id, war: w.id, party: p, side, since: day, levy, levyPop, raised: {}, status: "mustering" }));
           hireMercenaries(realm, a, w, day);
         }
         if (a && w.end !== undefined && a.status !== "disbanded") {

@@ -60,6 +60,20 @@ function tookRevengeLately(store: LifeCtx["store"], who: string, day: number): b
   return store.eventsAbout(who, 30).some((e) => e.actor === who && isVendettaEvent(e.id) && e.kind !== "new-goal" && e.day > day - REVENGE.respite);
 }
 
+/** The event kinds a revenge carried out is recorded as (`actOnVendetta`): an ambush that landed, a fight, a lie, a cutting off. */
+const ACTED_KINDS = ["attacked", "npc-fight", "rumour", "slight"] as const;
+
+/**
+ * Revenge carried out in a place over the last season (today's so far included). A place where it has run high (2% of its people, and
+ * at least 3, N37's `revenge-bounded`) cools: its elders and priests step between the next pair, and their grudges wait and cool.
+ * Ten-year runs saw a waystation's handful of townsfolk take four revenges in one season, each person's own respite kept.
+ */
+function placeHadEnough(store: LifeCtx["store"], site: string, day: number): boolean {
+  let n = 0;
+  for (let d = day - REVENGE.respite + 1; d <= day; d++) n += store.eventsAt(site, d, ACTED_KINDS).filter((e) => isVendettaEvent(e.id)).length;
+  return n >= Math.max(3, Math.floor(0.02 * store.people.livingCount(site)));
+}
+
 /** How much hatred a person needs to hold against one other before they want revenge: the proud and hot-tempered need less, the forgiving more. */
 export function thresholdOf(t: Pick<Temper, "pride" | "temper" | "forgiveness">): number {
   return Math.max(0.2, Math.min(0.9, 0.55 - 0.2 * t.pride - 0.15 * t.temper + 0.2 * t.forgiveness));
@@ -120,12 +134,17 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
       const other = store.people.get(g.against);
       // Someone who isn't one of the townsfolk (a realm figure: a lord, an enemy ruler; the player): held against them while they live, but
       // not a target for townsfolk revenge (N45, N52, N55 leave such grudges). Kept, not acted on here.
-      if (!other && (g.against === "player" || ctx.realm.figures[g.against]?.alive)) continue;
+      // A figure who died today is seen dead tomorrow, as a row is: a lazy place worked out after the day's places saw them alive.
+      const fig = ctx.realm.figures[g.against];
+      if (!other && (g.against === "player" || fig?.alive || (fig?.deathDay !== undefined && fig.deathDay >= day))) continue;
       // Dead before this day: a place caught up late sees deaths that came after the day it is working out, and they settle nothing yet;
       // and a death today in another place (one away there, killed in a raid) is seen tomorrow, whichever place is worked out first.
       const gone = !other || (other.death !== null && (parseDeath(other.death)?.day ?? 0) < day);
-      if (gone) store.social.settle(g.id, day);
-      else live.push(g);
+      // A grudge borne today may come from another place's day (the families of a leader's dead, given by the place they died in), which
+      // runs before or after this one: it is settled from tomorrow, whichever ran first (n25: a lazy place caught up a day later).
+      if (gone) {
+        if (g.since < day) store.social.settle(g.id, day);
+      } else live.push(g);
     }
     if (live.length === 0) continue;
     const hate = new Map<string, number>();
@@ -143,7 +162,7 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
       if (goal.since < day && left >= REVENGE.actAt) {
         const target = store.people.get(goal.target);
         // They can only reach someone of their own place; if the other has gone away, the goal waits (it fades as the hatred does).
-        if (target && target.death === null && target.site === row.site && !target.away && !row.away && !paidBackLately(store, target.id, day) && !tookRevengeLately(store, row.id, day) && !paidBackLately(store, row.id, day)) {
+        if (target && target.death === null && target.site === row.site && !target.away && !row.away && !paidBackLately(store, target.id, day) && !tookRevengeLately(store, row.id, day) && !paidBackLately(store, row.id, day) && !placeHadEnough(store, site, day)) {
           actOnVendetta(ctx, row, target, goal, live.filter((g) => g.against === target.id), day);
           out.acted++;
           continue;

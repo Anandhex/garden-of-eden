@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { newId } from "./ids.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
@@ -12,7 +13,7 @@ import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
 import type { Kingdom, Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
-import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
+import { noteCapture, restingOpinion, TIE_SOURCES, tiesSeason } from "./ties.js";
 import { causeOpen, causeRolls, crownsDay, peaceAims, warCauses, type WarAim } from "./crowns.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
@@ -404,11 +405,12 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
   for (const k of Object.values(realm.kingdoms)) {
     if (!warOf(realm, `k:${k.id}`)) k.weariness = Math.max(0, k.weariness - 1.5);
     for (const o of Object.keys(k.opinion)) {
-      const trade = treatiesBetween(realm, [`k:${k.id}`], [`k:${o}`], day, ["trade"]).length > 0;
-      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds.
+      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds. Trade
+      // is one of the ties (below): it once pushed 0.4 a day on top, past the 0.2 a day drift down, so trading crowns rose to 100 and stayed
+      // there whatever their ties (ties-explain-opinion, 2026-12-17: opinion 100, ties -6).
       const rest = realm.kingdoms[o] && !k.fallen && !realm.kingdoms[o]!.fallen ? restingOpinion(realm, k.id, o, day) : 0;
       const at = k.opinion[o]!;
-      k.opinion[o] = Math.max(-100, Math.min(100, at + (trade ? 0.4 : 0) + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
+      k.opinion[o] = Math.max(-100, Math.min(100, at + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
     }
   }
   declareWars(realm, day, rng);
@@ -453,12 +455,20 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     // A liberation group (N59) fights the slave kingdom it ran from, not the crown that shelters it.
     const against = (realm.society as { liberators?: Record<string, string> } | undefined)?.liberators?.[f.id];
     if (!crown || (against !== undefined && against !== crown.id) || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE()) continue;
+    // A crown that failed to crush a band waits two years before it marches on them again, as for a free town (ten-year runs: a crown
+    // at war with its own rebels so often it had at most 39 days of peace running in ten years).
+    const lastCrush = realm.wars.filter((w) => w.end !== undefined && w.defenders.includes(`f:${f.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
+    if (day - lastCrush < 2 * config.daysPerYear) continue;
     declareWar(realm, [`k:${crown.id}`], [`f:${f.id}`], day, `${crown.name} moves to crush ${f.name}`);
   }
   for (const s of Object.values(realm.settlements)) {
     if (s.freeSince === undefined || s.kingdom !== null || warOf(realm, `s:${s.id}`) || s.abandoned) continue;
     const was = Object.values(realm.kingdoms).find((k) => (k.opinion[`free:${s.id}`] ?? 0) < 0);
     if (!was || warOf(realm, `k:${was.id}`) || rng() >= REBEL_WAR_CHANCE()) continue;
+    // A crown that fought for the town and failed licks its wounds for two years before it tries again (ten-year runs: one crown went
+    // to war for the same free town 21 times).
+    const lastTry = realm.wars.filter((w) => w.end !== undefined && w.attackers.includes(`k:${was.id}`) && w.defenders.includes(`s:${s.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
+    if (day - lastTry < 2 * config.daysPerYear) continue;
     declareWar(realm, [`k:${was.id}`], [`s:${s.id}`], day, `${was.name} wants ${s.name} back`);
   }
 }
@@ -614,3 +624,6 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
 }
 
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+// N78 ties: crowns that trade warm to each other.
+TIE_SOURCES.push((realm, a, b, day) => (treatiesBetween(realm, [`k:${a}`], [`k:${b}`], day, ["trade"]).length > 0 ? [{ words: "trade between them", n: 15 }] : []));

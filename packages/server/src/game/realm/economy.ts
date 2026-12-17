@@ -64,6 +64,12 @@ export const FLEEING_SHARE = knob("economy.fleeing_share", 0.24, [0, 1], "Share 
 export const BETTER_SHARE = knob("economy.better_share", 0.036, [0, 1], "Share of a place's people drawn over a year to a better place, per 15 points of prosperity it has over theirs.");
 /** Below this, people starve. */
 export const FAMINE = knob("realm.famine", 12, [0, 48], "Below this, people starve.", { int: true });
+/**
+ * Food a day that a starving place nobody feeds finds for itself in the woods, the marsh and the hills (snares, roots, fish, bark bread):
+ * enough to crawl out of a famine in a season, never enough to live well. Before this a home of another people (no lord, no coin, no
+ * roads for grain) or a broke new hamlet sat at nothing for two or three seasons (2026-12-17: hunger runs of 51-83 days in ten-year runs).
+ */
+export const FORAGE_DAILY = knob("realm.forage_daily", 0.8, [0, 5], "Food a day that a starving place nobody feeds finds for itself in the wild (snares, roots, fish): enough to climb out of famine in about a season.");
 /** Share of what people eat that comes out of the granary (the rest is gardens, livestock, game and market): N26G. */
 export const FROM_STORES = 0.7;
 /** Food points (100 is a year's stores for everyone) eaten from the granary in a year, where the fields are kept (N26G). */
@@ -103,9 +109,17 @@ export function upkeep(s: Settlement): number {
 const gameFood = (share: number): number => 1 - 0.03 * Math.max(0, 0.25 - share) / 0.25;
 
 /** Food made per head before the season, as a share of what's eaten. */
+/**
+ * What another people's home gets from hunting, herding and gathering besides its fields, as a share of what it eats. Their homes have no
+ * lord to send grain and no coin to buy it, and on hills and marsh their fields alone made 0.90-0.97 of what they ate in a year, so they
+ * sank to nothing and stayed there (2026-12-17: hobgoblin, lizardfolk and frost giant homes hungry 60-83 days running in ten-year runs).
+ */
+export const WILD_LIVING = knob("realm.wild_living", 0.15, [0, 1], "What another people's home gets from hunting, herding and gathering besides its fields, as a share of what it eats.");
+
 function baseFood(realm: Realm, s: Settlement): number {
   const workers = residents(realm, s.id).filter((f) => f.role === "farmer" || f.role === "hunter").length;
-  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers + claimedFood(s) + landFood(s)) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
+  const wild = s.species && s.species !== "human" ? WILD_LIVING() : 0;
+  return (0.92 + 0.08 * level(s, "farms") + 0.02 * workers + claimedFood(s) + landFood(s) + wild) * gameFood(gameShare(realm, s.id)) * (TERRAIN_FOOD[s.terrain] ?? 1) * (s.species ? (peopleOf(s.species)?.economy?.farm ?? 1) : 1);
 }
 
 /** Food made per head, as a share of what's eaten (1 = enough): the land, and the farming year (N30, harvest.ts). */
@@ -188,6 +202,9 @@ export function economyDay(realm: Realm, day: number, rng: Rng, live: ReadonlySe
         sink(realm, `s:${payer.id}`, cost, payer === s ? "grain bought in" : `grain sent to ${s.name}`, undefined, day);
         s.food = clamp(s.food + 8);
       }
+      // Nobody to buy from or be sent grain by: they go out and find what the land gives.
+      // Until they have a little put by again, not only till the worst is over (N22's food-band counts under 15 as hungry).
+      if (!payer && s.food < FAMINE() + 6) s.food = clamp(s.food + FORAGE_DAILY());
     }
     // Coin: what its people earn comes in (as well as its keeper of the coffers gathers it, N69); the upkeep of its buildings and watch goes out.
     // N97 G1: less where households hide goods from the collector, a farmer takes his cut or a tax revolt simmers.
@@ -294,7 +311,10 @@ function growOrEmpty(realm: Realm, s: Settlement, day: number, own = false): voi
   }
   // A hamlet founded in play (N63) gets a season to fill before it can be given up.
   const young = s.founded !== undefined && day - s.founded.day < 12;
-  if (s.population < holdsAt(s) && s.kind !== "capital" && !young) {
+  // A hamlet founded in play that has gone hungry a whole season with few hands is given up: its settlers go where there is bread rather
+  // than starve on cleared ground (2026-12-17: an eight-soul hamlet with no fields and no coin hungry for 66 days in a ten-year run).
+  const failed = s.founded !== undefined && s.population < 2 * holdsAt(s) && s.hungrySince !== undefined && day - s.hungrySince >= seasonDays();
+  if ((s.population < holdsAt(s) || failed) && s.kind !== "capital" && !young) {
     s.abandoned = true;
     // Somewhere to go even from an inn on the road, which has no roads of its own (abandon.ts).
     const to = refugeFor(realm, s);

@@ -23,6 +23,7 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
   const feed: string[] = [];
   const losses: number[] = [];
   let orphans = 0;
+  const whose: string[] = [];
   for (const s of kept) {
     const plots = plotsOf(realm, s, day);
     const size = new Map(plots.map((p) => [p.id, p.w * p.h]));
@@ -41,13 +42,16 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
     // A place that isn't worked out daily (not live; a journey caught it up once) hands plots back on its next field day, whenever that
     // is: a lord who died since isn't an orphan of it yet.
     const behind = store.people.seq(s.id).stepped < day - 1;
-    if (!behind) for (const r of store.farm.plotsOf(s.id).values()) if (!holderExists(realm, s, r.holder, hh) && !diedToday(r.holder)) orphans++;
+    if (!behind) for (const r of store.farm.plotsOf(s.id).values()) if (!holderExists(realm, s, r.holder, hh) && !diedToday(r.holder)) {
+      orphans++;
+      if (whose.length < 4) whose.push(`${s.name}: ${r.holder.split(":")[0]}${r.holder.startsWith("lord:") ? ` (${realm.figures[r.holder.slice(5)] ? "dead" : "unknown"})` : ""}, last field day ${store.people.seq(s.id).stepped}`);
+    }
   }
   const lo = losses.length ? Math.min(...losses) : null;
   const hi = losses.length ? Math.max(...losses) : null;
   return [
     { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
     { name: "losses-band", ok: lo === null || (lo >= LOSSES[0] && hi! <= LOSSES[1]), detail: lo === null ? "no whole year yet" : `losses ${Math.round(lo * 100)}%..${Math.round(hi! * 100)}% of tiles sown` },
-    { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there` },
+    { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there${whose.length ? ` (${whose.join("; ")})` : ""}` },
   ];
 }

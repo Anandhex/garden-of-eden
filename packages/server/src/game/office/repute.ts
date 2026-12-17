@@ -46,15 +46,17 @@ export function noteDay(f: Figure, key: "weakRaids" | "built", day: number): voi
 }
 
 /**
- * Old glory and old shame fade (decision 7): each year, renown above +20 or below −20 moves toward zero, 1 and a quarter of how far past
+ * Old glory and old shame fade (decision 7): each season, renown above +15 or below −15 moves toward zero, 1 and a third of how far past
  * 20 it is (measured 2026-11-02: the plan's 1 a year left a realm's mean renown at 26 after five years, past the bound's 25; a tenth, 25.2;
- * 2026-12-04: a fifth left seed 5 at 25.1 once battle mages and village hunters came in).
+ * 2026-12-04: a fifth left seed 5 at 25.1 once battle mages and village hunters came in). Since 2026-12-17 it runs each season, not each
+ * year, from 15 (a third of the way past it): renown for works, gifts, building sites, board jobs and halls (N91-N105) left ten-year
+ * runs at a mean of 25-39, and a seasonal fade from 20 by a quarter at 26-27.
  */
 export function fadeRenown(realm: Realm): void {
   for (const f of Object.values(realm.figures)) {
     if (!f.alive) continue;
-    const past = Math.abs(f.renown) - 20;
-    if (past > 0) addRenown(f, -Math.sign(f.renown) * (1 + Math.floor(past / 4)));
+    const past = Math.abs(f.renown) - 15;
+    if (past > 0) addRenown(f, -Math.sign(f.renown) * (1 + Math.floor(past / 3)));
   }
 }
 

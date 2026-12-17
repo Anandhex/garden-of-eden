@@ -15,7 +15,7 @@ import type { Realm } from "../realm/types.js";
 import { addSecret, knowSecret } from "../secrets/model.js";
 import { perDay, seasonDays } from "../weather.js";
 import { crownRealmDay } from "./crown.js";
-import { faithLawsSeason, serviceDay } from "./life.js";
+import { churchGivesSeason, faithLawsSeason, serviceDay } from "./life.js";
 import { bornDevotion, faithSeason, syncFigureFaith } from "./power.js";
 import { bornPiety, figureDevotion } from "./piety.js";
 import { beliefCell, beliefOf, churchOfKingdom, ensureFaiths, faithFactions, faithOf, faithOfPlace, peekFaith, tenetById, type Reading } from "./model.js";
@@ -218,6 +218,7 @@ export function faithRealmDay(realm: Realm, day: number, store?: Pick<WorldStore
   }
   // N74: a ruler whose laws go against the church's tenets is rebuked each season.
   faithLawsSeason(realm, day);
+  churchGivesSeason(realm, day);
   // N76 steps 3-5: crownings and refusals, bans and seizures, the clergy tax, scandal and schism.
   crownRealmDay(realm, day, store);
   // Keep the record short.

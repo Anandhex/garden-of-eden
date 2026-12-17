@@ -39,6 +39,9 @@ export const QUARANTINE = knob("epidemic.quarantine", 0.15, [0, 1], "Contact lef
 /** The road's travellers a day between two places, per head of the smaller (at least half a traveller). */
 export const TRAFFIC_PER_HEAD = knob("epidemic.traffic_per_head", 1 / 300, [0, 1], "The road's travellers a day between two places, per head of the smaller (at least half a traveller).");
 
+/** How much a place that has lived with a sickness for two years has cut its spread by (from its first year on). */
+export const LEARNED = knob("epidemic.learned", 0.5, [0, 1], "How much a place that has lived with a sickness for two years has cut its spread by, rising from nothing at one year.");
+
 export interface EpidemicDayOptions {
   /** Places whose people are rows (their deaths are the life step's). */
   live?: ReadonlySet<string>;
@@ -100,7 +103,12 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
   let E = o.E ?? 0;
   let I = o.I ?? Math.round(o.share * N);
   let R = o.R ?? 0;
-  const beta = (d.r0 / d.infectiousDays) * contactFactor(s, d, crowding(s), seasonOf(day) === "winter") * (o.quarantine !== undefined ? QUARANTINE() : 1);
+  // A place that has lived with a sickness a year learns its ways: the sick kept to one room, their bedding burned, the well moved. Past a
+  // year the spread falls, to half by the end of the second (2026-12-17: plague held level for over two years in a city of 3,563, with
+  // 31 exposed and 39 sick, its spread just at one).
+  const age = day - o.since;
+  const learned = 1 - LEARNED() * Math.max(0, Math.min(1, (age - config.daysPerYear) / config.daysPerYear));
+  const beta = (d.r0 / d.infectiousDays) * contactFactor(s, d, crowding(s), seasonOf(day) === "winter") * (o.quarantine !== undefined ? QUARANTINE() : 1) * learned;
   const exposed = Math.min(S, (beta * S * I) / N);
   const sicken = E / d.incubationDays;
   const leave = I / d.infectiousDays;
@@ -124,7 +132,12 @@ export function stepOutbreak(realm: Realm, s: Settlement, o: Outbreak, day: numb
     s.population = Math.max(0, s.population - whole);
     tally(realm, "died_of_sickness", whole);
   }
-  if (E + I < 1 && day > o.since) {
+  // A handful of cases is a chain that breaks: the counts here are a mean, and with two or three sick the real chance that none passes it on
+  // is high. Without this an outbreak whose spread just held level smouldered on one case for years (2026-12-17: plague at one place two
+  // years with 0.7 exposed and 1.1 sick, another with 1.4 and 2.4 in a place of 442). The chance a day rises from nothing at five cases to
+  // one in five at none.
+  const few = E + I < 5 && day > o.since + d.incubationDays && unitFor(realm.seed, "sir-fade", o.id, day) < (5 - (E + I)) / 25;
+  if ((E + I < 1 || few) && day > o.since) {
     o.ended = day;
     o.share = 0;
     if (o.known !== undefined) realmNews(realm, day, s.id, "sickness", `${cap(d.name)} has passed from ${s.name}${o.dead >= 1 ? `, leaving ${Math.round(o.dead)} dead` : ""}.`, 4, [s.name]);

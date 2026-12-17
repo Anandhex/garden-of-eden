@@ -375,7 +375,11 @@ describe("N33 step 4: news enters with people", () => {
     }
     expect(first).not.toBeNull();
     for (const r of first!.rows) {
-      expect(r.learned_day).toBe(first!.day);
+      const who = w.store.people.get(r.who);
+      const did = w.store.eventsAbout(r.who, 8);
+      // Or someone who heard it in the start town and moved to the liege town since, carrying it with them.
+      if (r.learned_day < first!.day && did.some((e) => e.kind === "migration" && e.site === w.start && e.day > r.learned_day && e.day <= first!.day) && who?.site === w.liege) continue;
+      expect(r.learned_day, JSON.stringify({ holder: r, row: who && { site: who.site, away: who.away, origin: who.origin, job: who.job }, did: did.map((e) => `${e.day} ${e.kind} @${e.site}: ${e.details}`) })).toBe(first!.day);
       // Someone of another place: a traveller (a short trip may be over by the end of the day). Or someone of the liege town who had it
       // from one that same day: a party meets people at its stop before the place's own talk of the day, so it can be passed on at once.
       let teller = w.store.people.get(r.source)!;

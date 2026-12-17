@@ -36,6 +36,8 @@ export interface OfficeSample {
   /** Figures at the ends (|renown| ≥ 99) and at exactly 0. */
   atEdges: number;
   atZero: number;
+  /** For renown-centred's detail: shares over 20 and over 50, and the commonest roles with their mean ("120 farmer 31"). */
+  renownShape?: string;
   leaders: number;
   supportMean: number;
   supportSd: number;
@@ -88,6 +90,7 @@ export function officeSample(realm: Realm, day: number): OfficeSample {
     below30: figs.filter((f) => f.renown <= -30).length,
     atEdges: figs.filter((f) => Math.abs(f.renown) >= 99).length,
     atZero: figs.filter((f) => f.renown === 0).length,
+    renownShape: renownShape(figs),
     leaders: lead.length,
     supportMean: sm,
     supportSd: Math.sqrt(mean(supports.map((x) => (x - sm) ** 2))),
@@ -95,4 +98,12 @@ export function officeSample(realm: Realm, day: number): OfficeSample {
     good,
     bad,
   };
+}
+
+function renownShape(figs: Array<{ renown: number; role: string }>): string {
+  const n = Math.max(1, figs.length);
+  const by = new Map<string, number[]>();
+  for (const f of figs) by.set(f.role, [...(by.get(f.role) ?? []), f.renown]);
+  const roles = [...by.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 6).map(([r, xs]) => `${xs.length} ${r} ${Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)}`);
+  return `${Math.round((100 * figs.filter((f) => f.renown > 20).length) / n)}% over 20, ${Math.round((100 * figs.filter((f) => f.renown > 50).length) / n)}% over 50; ${roles.join(", ")}`;
 }

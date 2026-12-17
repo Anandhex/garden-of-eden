@@ -56,6 +56,9 @@ export function rehouse(realm: Realm, store: WorldStore, site: string, day: numb
       occupancy.set(free.i, (occupancy.get(free.i) ?? 0) + 1);
       moved++;
     }
+    // Their fields go with them: a household that moves house keeps its strips (no-orphan-plots: 21 plots of one place left to households
+    // that had only moved across the town, until the next day's field work gave them away).
+    for (const pl of store.farm.plotsOf(site).values()) if (pl.holder === `hh:${site}:${from}`) store.farm.setPlot(site, pl.id, { holder: `hh:${site}:${free.i}` });
     recordLifeEvent(realm, store, { kind: "moved", actor: r.id, site, day, details: `${r.name}'s household moved to ${dlist.find((d) => d.id === want)?.name ?? "another part of town"}`, importance: 2 });
   }
   if (moved > 0) tally(realm, "rehoused", moved);

@@ -183,6 +183,14 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
       realmNews(realm, day, fac.seat, "faction", `${cap(fac.name)} is no more: nobody is left.`, 4, [fac.name]);
       continue;
     }
+    // A rebel band that has fought nobody for three years has drifted home: the grievance that raised it is old, its people back at their
+    // work (ten-year runs: 18-19 bands standing at the end, over half the realm's factions, against N22's band).
+    if (fac.kind === "rebels" && quietBand(realm, fac, day)) {
+      fac.dissolved = day;
+      tally(realm, "dissolved");
+      realmNews(realm, day, fac.seat, "faction", `${cap(fac.name)} has melted away: its people have gone back to their fields.`, 3, [fac.name]);
+      continue;
+    }
     // A charter gathers its members or fails; a chartered guild under its minimum for a season folds (N69).
     if (fac.charter) {
       if (charterDay(realm, fac, day) === "failed") continue;
@@ -209,6 +217,22 @@ export function factionsDay(realm: Realm, day: number, rng: Rng, store?: WorldSt
     }
     maybeSplit(realm, fac, day, rng);
   }
+}
+
+/** Years a rebel band that fights no war keeps together. */
+export const BAND_QUIET_YEARS = knob("realm.band_quiet_years", 3, [1, 20], "Years a rebel band that fights no war keeps together before it melts away.", { int: true });
+
+/** A rebel band with no war now and none for `BAND_QUIET_YEARS` (counted from its founding). The player's own band is theirs to keep. */
+function quietBand(realm: Realm, fac: RealmFaction, day: number): boolean {
+  if (fac.leader === "player") return false;
+  const party = `f:${fac.id}`;
+  let last = fac.founded;
+  for (const w of realm.wars) {
+    if (!w.attackers.includes(party) && !w.defenders.includes(party)) continue;
+    if (w.end === undefined) return false;
+    last = Math.max(last, w.end);
+  }
+  return day - last >= BAND_QUIET_YEARS() * config.daysPerYear;
 }
 
 /**

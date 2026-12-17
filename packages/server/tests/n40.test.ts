@@ -44,7 +44,9 @@ import { worldAt } from "./worlds.js";
  * ladder; careers move (apprentice, journeyman, master, a shop); seats are scarce and the losers of a contest for one bear the winner a
  * grudge; ambition adds weight to the action menu; talkers say what they want. People are found by job and class, never by name.
  */
-vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
+// Eight years of the slice: ten minutes at the suite's PERF_SLACK of 8, more where the nightly gives it more.
+const LONG_MS = 75_000 * Number(process.env.PERF_SLACK ?? 8);
+vi.setConfig({ testTimeout: LONG_MS, hookTimeout: LONG_MS });
 
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
 beforeEach(() => {

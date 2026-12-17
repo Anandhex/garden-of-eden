@@ -53,6 +53,7 @@ export class MemoryBookStore {
   /** Keep a memory (the same id again replaces it). Past the cap, the weakest goes. */
   add(m: LifeMemoryRow): void {
     this.byWho.delete(m.who);
+    this.dropAnswersFor(m.day);
     this.sql(
       `INSERT INTO life_memories (id, who, day, kind, about, ref, text, importance, valence, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET day = excluded.day, kind = excluded.kind, text = excluded.text, importance = MAX(importance, excluded.importance), valence = excluded.valence, source = excluded.source`,
@@ -118,6 +119,18 @@ export class MemoryBookStore {
    * a thousand times a day. They ask only about days before today, which no place's day writes any more, so each is answered once.
    */
   private readonly answers = new Map<string, Set<string>>();
+  /**
+   * A memory written for a day an answer covers lets that answer go. A lazy place caught up after the realm's day (N25.9) writes its
+   * people's memories of days already asked about: kept, the answer missed their shocks and wrongs, and the caught-up place's people
+   * didn't look back on them (nightly n25 seeds 1 and 12, 2026-12-17: a row's temper never moved).
+   */
+  private dropAnswersFor(day: number): void {
+    for (const key of [...this.answers.keys()]) {
+      const [kind, a, b] = key.split(":");
+      const hit = kind === "s" ? Number(a) === day : kind === "w" ? day >= Number(a) && day < Number(b) : true;
+      if (hit) this.answers.delete(key);
+    }
+  }
   private once(key: string, ask: () => Set<string>): Set<string> {
     let got = this.answers.get(key);
     if (!got) {
