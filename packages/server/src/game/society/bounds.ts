@@ -225,7 +225,7 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N60 ----
   const eco = peekEcology(realm);
   if (eco) {
-    // A stock near nothing needs a cause: people (or fights) took more than the land's whole capacity of it, or (for a predator) its prey
+    // A stock near nothing needs a cause: people (or fights) took four fifths of the land's whole capacity of it or more, or (for a predator) its prey
     // went first or was held down by people's hunting (they took more than the land's whole capacity of it), and the pack starved.
     const bare: string[] = [];
     for (const r of Object.values(eco.regions)) {
@@ -233,7 +233,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
         const low = r.low?.[g];
         if (!low || low.share > 0.01 || r.cap[g] < 1) continue;
         const preyGone = (PREDATORS as readonly string[]).includes(g) && PREY.some((p) => (r.low?.[p]?.share ?? 1) < 0.1 || (r.cap[p] >= 1 && (r.taken?.[p] ?? 0) >= r.cap[p]));
-        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] || preyGone;
+        // Most of it (four fifths) is cause enough: the wolves and foxes take the rest (2026-12-17: a town's hunters took 21.2 deer of a
+        // land that holds 22.7 in two years, and the deer went).
+        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] * 0.8 || preyGone;
         if (!caused) bare.push(`${g} at ${r.site}`);
       }
     }
