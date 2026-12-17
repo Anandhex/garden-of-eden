@@ -76,7 +76,13 @@ export function checkRuleBounds(realm: Realm): RuleBound[] {
   // ending today: ten-year runs had 13-14 reigns over five crowns, a third of them still running, and the plain median put them at 2.0-2.4.
   const m = survivalMedian(rs.reigns.map((r) => ({ years: ((r.to ?? day) - r.from) / year, ended: r.to !== undefined })));
   const running = rs.reigns.filter((r) => r.to === undefined).length;
-  out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 3 && (m <= 40 || (!Number.isFinite(m) && years < 40))), detail: `${rs.reigns.length} reigns (${running} still running), median ${Number.isFinite(m) ? m.toFixed(1) : "past the run"} years (plain ${median(rs.reigns.map((r) => ((r.to ?? day) - r.from) / year)).toFixed(1)})${years < 10 ? " (not judged under ten years)" : ""}` });
+  // How the short reigns came and went, to tell elected terms from deaths and coups.
+  const ended = rs.reigns.filter((r) => r.to !== undefined).map((r) => {
+    const f = realm.figures[r.who];
+    const next = rs.reigns.find((x) => x.k === r.k && x.from === r.to);
+    return `${r.k} ${r.how} ${((r.to! - r.from) / year).toFixed(1)}y → ${f && !f.alive && f.deathDay !== undefined && f.deathDay <= r.to! + 1 ? `died (${f.deathCause ?? "?"})` : next ? next.how : "?"}`;
+  }).join(", ");
+  out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 3 && (m <= 40 || (!Number.isFinite(m) && years < 40))), detail: `${rs.reigns.length} reigns (${running} still running), median ${Number.isFinite(m) ? m.toFixed(1) : "past the run"} years (plain ${median(rs.reigns.map((r) => ((r.to ?? day) - r.from) / year)).toFixed(1)})${years < 10 ? " (not judged under ten years)" : ""}${m < 3 ? `; ended: ${ended}` : ""}` });
   const late = rs.votes.filter((v) => Math.abs(v.held - v.due) > VOTE_SLACK());
   const overdue = bodiesOf(realm).filter((b) => b.h.nextVote !== undefined && day - b.h.nextVote > VOTE_SLACK());
   out.push({ name: "elections-held", phase: "N75", ok: late.length === 0 && overdue.length === 0, detail: `${rs.votes.length} votes held, ${late.length} more than a week off the day, ${overdue.length} overdue now` });
