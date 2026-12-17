@@ -134,7 +134,9 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
       const other = store.people.get(g.against);
       // Someone who isn't one of the townsfolk (a realm figure: a lord, an enemy ruler; the player): held against them while they live, but
       // not a target for townsfolk revenge (N45, N52, N55 leave such grudges). Kept, not acted on here.
-      if (!other && (g.against === "player" || ctx.realm.figures[g.against]?.alive)) continue;
+      // A figure who died today is seen dead tomorrow, as a row is: a lazy place worked out after the day's places saw them alive.
+      const fig = ctx.realm.figures[g.against];
+      if (!other && (g.against === "player" || fig?.alive || (fig?.deathDay !== undefined && fig.deathDay >= day))) continue;
       // Dead before this day: a place caught up late sees deaths that came after the day it is working out, and they settle nothing yet;
       // and a death today in another place (one away there, killed in a raid) is seen tomorrow, whichever place is worked out first.
       const gone = !other || (other.death !== null && (parseDeath(other.death)?.day ?? 0) < day);
