@@ -140,8 +140,11 @@ export function vendettaDay(ctx: LifeCtx, site: string, day: number): VendettaRe
       // Dead before this day: a place caught up late sees deaths that came after the day it is working out, and they settle nothing yet;
       // and a death today in another place (one away there, killed in a raid) is seen tomorrow, whichever place is worked out first.
       const gone = !other || (other.death !== null && (parseDeath(other.death)?.day ?? 0) < day);
-      if (gone) store.social.settle(g.id, day);
-      else live.push(g);
+      // A grudge borne today may come from another place's day (the families of a leader's dead, given by the place they died in), which
+      // runs before or after this one: it is settled from tomorrow, whichever ran first (n25: a lazy place caught up a day later).
+      if (gone) {
+        if (g.since < day) store.social.settle(g.id, day);
+      } else live.push(g);
     }
     if (live.length === 0) continue;
     const hate = new Map<string, number>();
