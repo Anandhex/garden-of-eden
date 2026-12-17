@@ -58,6 +58,16 @@ export const RAID_YEARLY = knob("realm.raid_yearly", 0.39, [0, 1], "Yearly chanc
 export const GANG_RAID_YEARLY = knob("realm.gang_raid_yearly", 0.72, [0, 1], "GANG_RAID_YEARLY in game/realm/diplomacy.ts");
 
 /** The parties a settlement counts as: itself, its kingdom, and its liege chain. */
+/**
+ * Has a crown rested half a year since its last war? It marches on its own rebels, breakaways and lost towns only then (ten-year runs,
+ * 2026-12-17: one crown fought 17 breakaways, 10 retakings and 5 crushings one after another, at most 42 days of peace running in ten years).
+ */
+export function crownRested(realm: Realm, k: string, day: number): boolean {
+  let last = -Infinity;
+  for (const w of realm.wars) if (w.end !== undefined && w.end > last && (w.attackers.includes(`k:${k}`) || w.defenders.includes(`k:${k}`))) last = w.end;
+  return day - last >= config.daysPerYear / 2;
+}
+
 export function partiesOf(realm: Realm, s: Settlement): Party[] {
   const out: Party[] = [`s:${s.id}`];
   if (s.kingdom) out.push(`k:${s.kingdom}`);
@@ -451,6 +461,7 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
       return;
     }
   }
+  const rested = (k: string) => crownRested(realm, k, day);
   for (const f of Object.values(realm.factions)) {
     if (f.dissolved || f.kind !== "rebels" || warOf(realm, `f:${f.id}`) || !f.seat) continue;
     const seat = realm.settlements[f.seat];
@@ -462,6 +473,7 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     // at war with its own rebels so often it had at most 39 days of peace running in ten years).
     const lastCrush = realm.wars.filter((w) => w.end !== undefined && w.defenders.includes(`f:${f.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
     if (day - lastCrush < 2 * config.daysPerYear) continue;
+    if (!rested(crown.id)) continue;
     declareWar(realm, [`k:${crown.id}`], [`f:${f.id}`], day, `${crown.name} moves to crush ${f.name}`);
   }
   for (const s of Object.values(realm.settlements)) {
@@ -472,6 +484,7 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     // to war for the same free town 21 times).
     const lastTry = realm.wars.filter((w) => w.end !== undefined && w.attackers.includes(`k:${was.id}`) && w.defenders.includes(`s:${s.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
     if (day - lastTry < 2 * config.daysPerYear) continue;
+    if (!rested(was.id)) continue;
     declareWar(realm, [`k:${was.id}`], [`s:${s.id}`], day, `${was.name} wants ${s.name} back`);
   }
 }

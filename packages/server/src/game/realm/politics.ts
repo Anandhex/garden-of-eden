@@ -5,7 +5,7 @@ import { streamFor, unitFor, type Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { addDeed, addRenown, leaderRole, residents, titled } from "./figures.js";
 import { foundFaction, join, leave, standing } from "./factions.js";
-import { declareWar, payTreaties, raid, warOf } from "./diplomacy.js";
+import { crownRested, declareWar, payTreaties, raid, warOf } from "./diplomacy.js";
 import { realmNews, tally } from "./log.js";
 import { settlementSide } from "./military.js";
 import { SETTLEMENT_KINDS, type Figure, type Realm, type Settlement } from "./types.js";
@@ -118,7 +118,8 @@ export function breakAway(realm: Realm, s: Settlement, day: number, rng: Rng): v
   }
   tally(realm, "breakaways");
   realmNews(realm, day, s.id, "breakaway", `${s.name} has broken away from ${liege?.name ?? "its liege"}${crown ? ` and ${crown.name}` : ""}: ${lead ? titled(lead) : "its people"} will pay no more taxes.`, 8, [s.name, ...(liege ? [liege.name] : []), ...(crown ? [crown.name] : []), ...(lead ? [lead.name] : [])], { why: "it would pay no more taxes" });
-  if (crown && !warOf(realm, `k:${crown.id}`)) declareWar(realm, [`k:${crown.id}`], [`s:${s.id}`], day, `${s.name} broke away`);
+  // A crown still resting from a war lets it go for now: it may want the town back later (diplomacy.ts).
+  if (crown && !warOf(realm, `k:${crown.id}`) && crownRested(realm, crown.id, day)) declareWar(realm, [`k:${crown.id}`], [`s:${s.id}`], day, `${s.name} broke away`);
 }
 
 function inChain(realm: Realm, s: Settlement, top: string): boolean {
