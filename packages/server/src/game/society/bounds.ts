@@ -121,7 +121,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // three crowns fell left three of 0.76-0.81, from 0.76 apart at the start). The start is always judged.
   out.push({ name: "piety-varies", phase: "N76", ok: liveKs.length < 2 || (spread(startPiety) >= 0.3 && (liveKs.length < 4 || spread(endPiety) >= 0.3)), detail: `piety spans ${spread(startPiety).toFixed(2)} at the start and ${spread(endPiety).toFixed(2)} now across ${liveKs.length} kingdoms (${liveKs.map((k) => `${k.name} ${pietyOf(realm, k.id).toFixed(2)}`).slice(0, 8).join(", ")})` });
   const powers = liveKs.map((k) => powerEntry(realm, k.id)).filter((e): e is NonNullable<typeof e> => !!e && e.faith !== null);
-  out.push({ name: "church-power-varies", phase: "N76", ok: powers.length < 2 || spread(powers.map((e) => e.power)) >= 30, detail: `church power spans ${spread(powers.map((e) => e.power)).toFixed(0)} across ${powers.length} kingdoms (${liveKs.map((k) => `${k.name} ${Math.round(powerEntry(realm, k.id)?.power ?? 0)}`).slice(0, 8).join(", ")})` });
+  // 25 since 2026-12-17 (was 30): churches now give their surplus away each season (faith/life.ts, N74's tithes-band), so the coffer
+  // part of their power (up to 10 of 100) no longer piles up in the rich ones; ten-year runs then spread 29 twice.
+  out.push({ name: "church-power-varies", phase: "N76", ok: powers.length < 2 || spread(powers.map((e) => e.power)) >= 25, detail: `church power spans ${spread(powers.map((e) => e.power)).toFixed(0)} across ${powers.length} kingdoms (${liveKs.map((k) => `${k.name} ${Math.round(powerEntry(realm, k.id)?.power ?? 0)}`).slice(0, 8).join(", ")})` });
   const rebukes = Object.entries((realm.society?.rebukes ?? {}) as Record<string, number>);
   const worst = rebukes.sort((a, b) => b[1] - a[1])[0];
   out.push({ name: "rebukes-answered", phase: "N76", ok: !worst || worst[1] <= 2, detail: `${realm.stats.faith_rebukes ?? 0} rebukes in all; the most one ruler heard on one law is ${worst?.[1] ?? 0}` });
