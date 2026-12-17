@@ -5,6 +5,7 @@ import { useDay } from "./use.js";
 import { parseDeath } from "../people/death.js";
 import { seasonDays } from "../weather.js";
 import type { SecretData } from "./model.js";
+import { beliefOf } from "../faith/model.js";
 
 /** A place's secrets on a day (N46): hidden crimes become secrets, servants learn their masters', and demands and exposures follow. */
 export function secretsSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: number): void {
@@ -18,7 +19,8 @@ export function secretsSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: 
 /**
  * Secrets that no longer hide anything are closed, once a season (N46's secrets-bounded): one out in the open for a season (everyone has
  * heard it; there's nothing left to sell or demand on it), and one whose people are all dead (it went to the grave with them). Before this
- * every secret ever made stayed open, and a long run held one for every ten people. Deaths are judged as of the place's own day.
+ * every secret ever made stayed open, and a long run held one for every ten people. Deaths are judged as of the place's own day. Also
+ * one gone stale (`staleSecret`): an old petty crime, an affair long over, a cult its keeper has left.
  */
 export function fadeSecrets(ctx: LifeCtx, site: string, day: number): number {
   const { store } = ctx;
@@ -32,9 +34,45 @@ export function fadeSecrets(ctx: LifeCtx, site: string, day: number): number {
       if (!r) return !ctx.realm.figures[id]?.alive;
       return r.death !== null && (parseDeath(r.death)?.day ?? 0) <= day;
     });
-    if (!out && !gone) continue;
-    store.records.end(sec.id, day, out ? "exposed" : "buried");
+    const stale = !out && !gone && staleSecret(ctx, sec, day);
+    if (!out && !gone && !stale) continue;
+    store.records.end(sec.id, day, out ? "exposed" : stale ? "forgotten" : "buried");
     n++;
   }
   return n;
+}
+
+/** Years an unseen crime stays worth knowing, by its weight: a theft a year, a beating two, a killing for good (N46's secrets-bounded). */
+const crimeYears = (weight: number): number => (weight <= 5 ? 1 : weight <= 7 ? 2 : Infinity);
+
+/**
+ * A kept secret nobody could use any more (2026-12-17: ten-year runs ended with 1,400-2,000 open secrets, crimes most, against N46's 5% of
+ * the people, and blackmail on them past its bound): a petty crime long past (who would believe it, or care, after a year or two?), an
+ * affair that ended over two years ago, a forbidden faith its keeper no longer holds. A killing, a true father or a plot never goes stale.
+ */
+function staleSecret(ctx: LifeCtx, sec: { id: string; since: number; data: SecretData & { ended?: unknown } }, day: number): boolean {
+  const year = config.daysPerYear;
+  const age = day - sec.since;
+  switch (sec.data.what) {
+    case "crime":
+      return age > crimeYears(sec.data.weight) * year;
+    case "affair":
+      return !!sec.data.ended && age > 2 * year;
+    case "debt":
+    case "bribe":
+    case "gift":
+      return age > 2 * year;
+    case "cult": {
+      // `sec:cult:<person>:<faith>` (faith/day.ts); a coven's oath (`sec:cult:<person>:<coven>`) holds while the coven does.
+      const faith = sec.id.split(":")[3];
+      const f = faith ? ctx.realm.factions[faith] : undefined;
+      if (!f) return false;
+      if (f.dissolved !== undefined) return true;
+      if (f.kind !== "cult" && f.kind !== "order") return false;
+      const r = ctx.store.people.get(sec.data.about);
+      return !!r && beliefOf(r)?.faith !== faith;
+    }
+    default:
+      return false;
+  }
 }

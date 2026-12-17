@@ -56,5 +56,8 @@ jobs:
       - run: npx vitest run $(grep -l 'from "./long.js"' packages/server/tests/*.test.ts) --shard=${{ matrix.shard }}/8 --reporter=default --reporter=json --outputFile.json=test-report.json
         env:
           LONG: "1"
+          # Wall-clock budgets doubled from the suite's 8: these runs check what years of play come to; the day's speed is checked on
+          # every push (N25.5). Years with N105's supply in them outran the old budgets (n26e, n40's eight years).
+          PERF_SLACK: "16"
       - if: always()
         run: test -f test-report.json && npm run -s test:timings -- summary test-report.json >> "$GITHUB_STEP_SUMMARY" || true

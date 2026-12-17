@@ -56,9 +56,11 @@ export function reputeDay(realm: Realm, day: number, store?: WorldStore, live: R
     takeoversDay(realm, day);
     supportDay(realm, day, store);
     epithetsDay(realm, day);
+    // Fame not renewed fades, every season (it was once a year: the later systems that hand out renown for works, gifts, jobs and
+    // halls outran a yearly fade, and ten-year runs ended with mean renown 25-39 against N69's band of -10..25).
+    fadeRenown(realm);
   }
   if (day % config.daysPerYear === 0) {
-    fadeRenown(realm);
     reflectedDay(realm, day, store);
     belongingYear(realm, day, store);
   }

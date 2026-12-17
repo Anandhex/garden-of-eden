@@ -1,6 +1,6 @@
 import type { WorldStore } from "../game/db.js";
 import { totalCoin, unaccounted } from "../game/realm/ledger.js";
-import type { Realm } from "../game/realm/types.js";
+import type { Realm, Settlement } from "../game/realm/types.js";
 import { HEAVY } from "../game/realm/director.js";
 import { officeSample, type OfficeSample } from "../game/office/bounds.js";
 import { careOf, FILTHY } from "../game/upkeep/model.js";
@@ -36,7 +36,7 @@ export interface Sample {
   /** Splits so far (the realm's tally), for the after-defeat bound. */
   splits?: number;
   /** How well places are kept (N71): the mean care, and places filthy (under the line) today. */
-  care?: { mean: number; filthy: number };
+  care?: { mean: number; filthy: number; why?: Record<string, number> };
   /** Homes (N105): how many are counted, how many have a part fallen in, and their mean soundness (0..100). */
   homes?: { count: number; fallen: number; mean: number };
   /** The director's morning (N72): places pushed today, and the heavy pushes made (realm-wide, and most in one kingdom). */
@@ -85,7 +85,7 @@ export function sampleWorld(realm: Realm, store: WorldStore | null, day: number,
     journeys: realm.journeys.length,
     office: officeSample(realm, day),
     splits: realm.stats.splits ?? 0,
-    care: { mean: mean(places.map((s) => careOf(s))), filthy: places.filter((s) => careOf(s) < FILTHY()).length },
+    care: careSample(places),
     director: directorSample(realm, day),
     ...homesSample(realm),
   };
@@ -111,4 +111,20 @@ function homesSample(realm: Realm): { homes?: { count: number; fallen: number; m
   const homes = Object.values(peekNeeds(realm)?.places ?? {}).flatMap((p) => Object.values(p.homes));
   if (homes.length === 0) return {};
   return { homes: { count: homes.length, fallen: homes.filter((h) => h.fell !== undefined).length, mean: Math.round(homes.reduce((a, h) => a + (h.c[0]! + h.c[1]! + h.c[2]!) / 3, 0) / homes.length) } };
+}
+
+/** Care today, with the filthy places told by kind, people and coffers for care-band's detail ("6 town, 3 other peoples, 5 broke"). */
+function careSample(places: Settlement[]): NonNullable<Sample["care"]> {
+  const filthy = places.filter((s) => careOf(s) < FILTHY());
+  const why: Record<string, number> = {};
+  const add = (k: string) => (why[k] = (why[k] ?? 0) + 1);
+  for (const s of filthy) {
+    add(s.kind);
+    if (s.species && s.species !== "human") add("other peoples");
+    if (s.treasury < s.population) add("broke");
+    if (s.food < 30) add("hungry");
+    if (s.founded) add("founded");
+  }
+  const care = places.map((s) => careOf(s));
+  return { mean: care.length === 0 ? 0 : care.reduce((a, b) => a + b, 0) / care.length, filthy: filthy.length, why };
 }

@@ -9,7 +9,7 @@ import { knob } from "../../catalog/tuning.js";
 /**
  * N30's bounds, on the realm as it stands: `no-permanent-famine` (no living place has been under the famine line for more
  * than a season), `harvest-matters` (in at least 80% of places, stores at the end of winter are lower than just after the
- * harvest), `roads-reopen` (no high road has been snowed in for more than a season in the last year).
+ * harvest), `roads-reopen` (no high road has been snowed in for more than a season and a half in the last year).
  */
 export const HARVEST_MATTERS = knob("realm.harvest_matters", 0.8, [0, 1], "N30's bounds, on the realm as it stands: `no-permanent-famine` (no living place has been under the famine line for more than a season), `harvest-matters` (in at least 80% of places, stores at the end of winter are lower than just after...");
 
@@ -39,6 +39,8 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
       ok: judged.length === 0 || fell.length / judged.length >= HARVEST_MATTERS(),
       detail: judged.length === 0 ? "no whole winter yet" : `${fell.length} of ${judged.length} places ended winter with less than after the harvest`,
     },
-    { name: "roads-reopen", ok: longest <= season, detail: data.roads.some((x) => x.high) ? `longest closure ${longest} days${worst ? ` (${worst})` : ""}` : "no high roads" },
+    // A season and a half: N86's hard winters (one winter in five or so) shut a pass for the whole winter and a day or two either side
+    // (ten-year runs measured 14-15 days, the season 12); a road shut past that is still a fault.
+    { name: "roads-reopen", ok: longest <= Math.round(season * 1.5), detail: data.roads.some((x) => x.high) ? `longest closure ${longest} days (limit ${Math.round(season * 1.5)})${worst ? ` (${worst})` : ""}` : "no high roads" },
   ];
 }

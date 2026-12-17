@@ -151,7 +151,9 @@ export const BOUNDS: LongBound[] = [
       const hi = Math.max(...late.map((s) => s.factions));
       const wild = new Set(["gang", "rebels", "cult"]);
       const worst = Math.max(0, ...late.flatMap((s) => Object.entries(s.factionsByKind).filter(([k]) => wild.has(k)).map(([, n]) => n / Math.max(1, s.factions))));
-      return { ok: lo >= 3 && hi <= FACTION_CEILING && worst <= 0.5, detail: `${lo}..${hi} factions; the biggest kind is ${pct(worst)}` };
+      const peak = late.find((s) => s.factions === hi);
+      const kinds = peak ? Object.entries(peak.factionsByKind).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ") : "";
+      return { ok: lo >= 3 && hi <= FACTION_CEILING && worst <= 0.5, detail: `${lo}..${hi} factions (cap ${FACTION_CEILING}); the biggest kind is ${pct(worst)}${kinds ? `; at the most (day ${peak!.day}): ${kinds}` : ""}` };
     },
   },
   {
@@ -192,9 +194,11 @@ export const BOUNDS: LongBound[] = [
     describe: "after year 1, no more than a third of lived-in places are filthy at once",
     check: (series, ctx) => {
       const late = afterYear(series, ctx).filter((s) => s.care);
-      const worst = late.reduce((w, s) => Math.max(w, s.care!.filthy / Math.max(1, s.places)), 0);
+      const at = late.reduce<Sample | undefined>((w, s) => (!w || s.care!.filthy / Math.max(1, s.places) > w.care!.filthy / Math.max(1, w.places) ? s : w), undefined);
+      const worst = at ? at.care!.filthy / Math.max(1, at.places) : 0;
       const mean = late.length > 0 ? late.reduce((a, s) => a + s.care!.mean, 0) / late.length : 0;
-      return { ok: worst <= 1 / 3, detail: `at worst ${pct(worst)} of places filthy; mean care ${Math.round(mean)}` };
+      const why = Object.entries(at?.care?.why ?? {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ");
+      return { ok: worst <= 1 / 3, detail: `at worst ${pct(worst)} of places filthy${at ? ` (day ${at.day}: ${why})` : ""}; mean care ${Math.round(mean)}` };
     },
   },
   // ---- N105: everything needs something (first cut 2026-12-16, not yet measured over ten years: loose bands to be tightened). ----

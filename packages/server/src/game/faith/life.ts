@@ -14,6 +14,7 @@ import type { Candidate } from "../realm/director.js";
 import { ageOn } from "../realm/who.js";
 import { beliefCell, beliefOf, faithFactions, faithOfPlace, peekFaith } from "./model.js";
 import { seasonDays } from "../weather.js";
+import { careOf } from "../upkeep/model.js";
 import { knob } from "../../catalog/tuning.js";
 
 /**
@@ -87,6 +88,42 @@ export function serviceDay(realm: Realm, store: { people: { loadSite(site: strin
   tally(realm, "services");
   tally(realm, "tithes", tithe);
   return { attended: flock.length, tithe };
+}
+
+/** Copper a townsfolk member a faith's coffer keeps for its own (priests, roofs, candles); above that it gives (N74's `tithes-band`). */
+export const CHURCH_KEEP = knob("faith.church_keep", 12, [0, 48], "Copper a townsfolk member a faith's coffer keeps for its own (priests, roofs, candles); above that it gives each season (N74's tithes-band).", { int: true });
+/** The least a faith keeps, however small its flock. */
+export const CHURCH_FLOOR = knob("faith.church_floor", 3000, [0, 12000], "The least a faith's coffer keeps, however small its flock.", { int: true });
+
+/**
+ * A church gives what it holds above its keep, once a season (N74's `tithes-band`): before this a faith's coffer only spent on alms in
+ * famine and the odd mission, so dues and tithes piled up for ten years (seeds 1-10 ended with faiths holding 37,000-225,000 copper). Three
+ * quarters of what is over goes back to the places that keep its faith, through the books, the hungry and the neglected first (bread, and
+ * coin for the streets the head can now pay for); a faith with no place of its own spends it on its houses and its poor.
+ */
+export function churchGivesSeason(realm: Realm, day: number): number {
+  if (day % seasonDays() !== 2) return 0;
+  let given = 0;
+  for (const f of faithFactions(realm)) {
+    const keep = Math.max(CHURCH_FLOOR(), (f.rows ?? 0) * CHURCH_KEEP());
+    const spare = Math.floor((f.wealth - keep) * 0.75);
+    if (spare < 100) continue;
+    const places = Object.values(realm.settlements)
+      .filter((s) => !s.abandoned && !s.fallen && !s.way && faithOfPlace(realm, s.id) === f.id)
+      .sort((a, b) => a.id.localeCompare(b.id));
+    if (places.length === 0) {
+      given += sink(realm, `f:${f.id}`, spare, `spent on the houses and the poor of ${f.name}`, undefined, day);
+      continue;
+    }
+    const need = (s: Settlement) => Math.max(1, s.population) * (1 + (s.food < FAMINE() + 10 ? 1 : 0) + (careOf(s) < 50 ? 1 : 0));
+    const total = places.reduce((a, s) => a + need(s), 0);
+    for (const s of places) {
+      const share = Math.floor((spare * need(s)) / total);
+      if (share > 0) given += transfer(realm, `f:${f.id}`, `s:${s.id}`, share, `alms and works from ${f.name}`, undefined, day);
+    }
+  }
+  if (given > 0) tally(realm, "church_gifts", given);
+  return given;
 }
 
 // ---- The director's faith pushes ----

@@ -207,6 +207,7 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
   let where = "";
   let over = 0;
   let slow = 0;
+  let kinds = "";
   for (const s of Object.values(realm.settlements)) {
     if (s.way) continue;
     const marks = [...store.marks.of(s.id).values()];
@@ -214,13 +215,16 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
     if (named > most) {
       most = named;
       where = s.name;
+      const byKind = new Map<string, number>();
+      for (const r of marks) if ((r.ends === null || r.ends > day) && !(r.kind === "grave" && r.data)) byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1);
+      kinds = [...byKind.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${n} ${k}`).join(", ");
     }
     if (named > marksCap(s)) over++;
     // Judged on what still stands: a house burned while the place was poor took longer, and is put right once it thrives.
     if (s.prosperity >= 60) slow += marks.filter((r) => r.kind === "burned" && (r.ends === null || r.ends > day) && day - r.since > seasonDays()).length;
   }
   return [
-    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where})` : ""}; ${over} places over their cap (600, or half their people)` },
+    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where}: ${kinds})` : ""}; ${over} places over their cap (600, or half their people)` },
     { name: "ruins-repaired", ok: slow === 0, detail: `${slow} burned houses in thriving places left longer than a season` },
   ];
 }

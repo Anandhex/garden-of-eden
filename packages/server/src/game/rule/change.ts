@@ -63,6 +63,11 @@ export function aimOfCreed(creed: string): Aim {
 export function mayChange(realm: Realm, k: Kingdom, day: number): boolean {
   const rs = ruleStateOf(realm);
   if ((rs.immune?.[k.id] ?? -1) > day) return false;
+  // A kingdom whose form has changed twice in ten years is tired of it: what it has now it keeps until the older change is ten years gone
+  // (N77's order-changes: ten-year runs saw a council hand the rule to a strong man for a war twice, with a coup between).
+  const decade = 10 * config.daysPerYear;
+  const recent = (rs.changes ?? []).filter((c) => c.k === k.id && c.kind !== "handback" && c.from !== c.to && !c.kind.startsWith("franchise") && day - c.day < decade);
+  if (recent.length >= 2) return false;
   return rs.lastChange === undefined || day - rs.lastChange >= seasonDays();
 }
 

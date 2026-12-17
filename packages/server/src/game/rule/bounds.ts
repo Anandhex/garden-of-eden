@@ -41,6 +41,19 @@ const median = (xs: number[]): number => {
   return s.length === 0 ? 0 : s.length % 2 === 1 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
 };
 
+/** The Kaplan-Meier median of lengths some of which are still running (`ended: false`): Infinity when over half outlast the run. */
+export function survivalMedian(xs: Array<{ years: number; ended: boolean }>): number {
+  const s = [...xs].sort((a, b) => a.years - b.years || Number(b.ended) - Number(a.ended));
+  let alive = 1;
+  let at = s.length;
+  for (const x of s) {
+    if (x.ended) alive *= 1 - 1 / at;
+    at--;
+    if (alive <= 0.5) return x.years;
+  }
+  return s.length === 0 ? 0 : Infinity;
+}
+
 export function checkRuleBounds(realm: Realm): RuleBound[] {
   const rs = peekRuleState(realm);
   const day = realm.day;
@@ -59,9 +72,11 @@ export function checkRuleBounds(realm: Realm): RuleBound[] {
   // Reigns: judged from a decade on (a younger world has too few of them); counting the reigns still running.
   // The floor is 3 years, not 5: running reigns are cut short at today and a council's elected heads serve
   // short terms, so a decade-old world's median sits low (seed 2 gave 4.0 with 13 reigns).
-  const lengths = rs.reigns.map((r) => ((r.to ?? day) - r.from) / year);
-  const m = median(lengths);
-  out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 3 && m <= 40), detail: `${rs.reigns.length} reigns, median ${m.toFixed(1)} years${years < 10 ? " (not judged under ten years)" : ""}` });
+  // 2026-12-17: the median is the survival median (Kaplan-Meier), with a reign still running counted as lasting at least so long, not as
+  // ending today: ten-year runs had 13-14 reigns over five crowns, a third of them still running, and the plain median put them at 2.0-2.4.
+  const m = survivalMedian(rs.reigns.map((r) => ({ years: ((r.to ?? day) - r.from) / year, ended: r.to !== undefined })));
+  const running = rs.reigns.filter((r) => r.to === undefined).length;
+  out.push({ name: "reigns-turn-over", phase: "N75", ok: years < 10 || (m >= 3 && (m <= 40 || (!Number.isFinite(m) && years < 40))), detail: `${rs.reigns.length} reigns (${running} still running), median ${Number.isFinite(m) ? m.toFixed(1) : "past the run"} years (plain ${median(rs.reigns.map((r) => ((r.to ?? day) - r.from) / year)).toFixed(1)})${years < 10 ? " (not judged under ten years)" : ""}` });
   const late = rs.votes.filter((v) => Math.abs(v.held - v.due) > VOTE_SLACK());
   const overdue = bodiesOf(realm).filter((b) => b.h.nextVote !== undefined && day - b.h.nextVote > VOTE_SLACK());
   out.push({ name: "elections-held", phase: "N75", ok: late.length === 0 && overdue.length === 0, detail: `${rs.votes.length} votes held, ${late.length} more than a week off the day, ${overdue.length} overdue now` });
