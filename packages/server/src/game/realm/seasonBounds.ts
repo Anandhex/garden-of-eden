@@ -22,7 +22,12 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
   // Human places only (2026-12-17): another people's home lives as much off hunting and herding as its harvest (economy.ts WILD_LIVING),
   // and that goes on through the winter.
   const judged = living.filter((s) => (!s.species || s.species === "human") && s.harvest?.after !== undefined && s.harvest.end !== undefined);
+  // A store full to the brim after the harvest and still full at winter's end (good land, a granary, grain bought in) shows no fall: it
+  // spilled over all autumn. It is left out rather than counted as a harvest that didn't matter (ten-year runs: 68-74% fell).
+  const brim = (s: (typeof living)[number]) => s.harvest!.after! >= 99.5 && s.harvest!.end! >= 99.5;
   const fell = judged.filter((s) => s.harvest!.end! < s.harvest!.after!);
+  const held = judged.filter((s) => !(s.harvest!.end! < s.harvest!.after!) && !brim(s));
+  const judgedN = judged.length - judged.filter(brim).length;
   const data = roadDataOf(realm);
   let longest = 0;
   let worst = "";
@@ -40,8 +45,8 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
     { name: "no-permanent-famine", ok: hungry.length === 0, detail: hungry.length === 0 ? "no place hungry for more than a season" : `hungry for over a season: ${hungry.slice(0, 4).map((s) => `${s.name} (${s.species && s.species !== "human" ? `${s.species} ` : ""}${s.kind}${s.founded ? ", founded" : ""}, ${s.population} people, food ${Math.round(s.food)}, coffers ${Math.round(s.treasury)}, ${day - s.hungrySince!} days, ${s.buildings.farms ?? 0} farms)`).join(", ")}` },
     {
       name: "harvest-matters",
-      ok: judged.length === 0 || fell.length / judged.length >= HARVEST_MATTERS(),
-      detail: judged.length === 0 ? "no whole winter yet" : `${fell.length} of ${judged.length} places ended winter with less than after the harvest`,
+      ok: judgedN === 0 || fell.length / judgedN >= HARVEST_MATTERS(),
+      detail: judged.length === 0 ? "no whole winter yet" : `${fell.length} of ${judgedN} places ended winter with less than after the harvest (${judged.length - judgedN} full all winter)${held.length ? `; held or rose: ${held.slice(0, 5).map((s) => `${s.name} (${s.kind}, ${Math.round(s.harvest!.after!)}→${Math.round(s.harvest!.end!)})`).join(", ")}` : ""}`,
     },
     // A season and a half: N86's hard winters (one winter in five or so) shut a pass for the whole winter and a day or two either side
     // (ten-year runs measured 14-15 days, the season 12); a road shut past that is still a fault.
