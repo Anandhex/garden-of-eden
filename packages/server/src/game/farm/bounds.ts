@@ -31,9 +31,11 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
     if (year >= 0 && rows.length > 0) {
       const reaped = rows.reduce((a, r) => a + r.reaped, 0);
       const points = pointsFor(reaped, s.population);
-      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)}`);
       const lost = rows.reduce((a, r) => a + Object.values(JSON.parse(r.lost) as Record<string, number>).reduce((x, y) => x + y, 0), 0);
       const sown = [...size.keys()].filter((id) => store.farm.sowingOf(s.id, id, year)).reduce((a, id) => a + size.get(id)!, 0);
+      const tiles = [...size.values()].reduce((a, b) => a + b, 0);
+      // Name what the short place is: its people, land, plots sown of held and what was lost, so a short year can be told from a place that outgrew its land.
+      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)} (${s.population} people, ${s.terrain}, ${sown}/${tiles} tiles sown, ${Math.round(lost)} lost, reaped ${Math.round(reaped)})`);
       if (sown > 0 && s.population >= NORMAL_PLACE()) losses.push(lost / sown);
     }
     const hh = householdsAt(store, s.id, day).all;
