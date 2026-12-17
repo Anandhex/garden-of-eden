@@ -10,7 +10,7 @@ import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { atWar } from "./economy.js";
 import { addRenown, figurePower, residents, titled } from "./figures.js";
-import { foundFaction } from "./factions.js";
+import { foundFaction, outlawRoom } from "./factions.js";
 import { atPeace, partiesOf, sign, treatiesBetween, warOf } from "./diplomacy.js";
 import { neighbours, travelDays } from "./generate.js";
 import { logPush, realmNews, tally } from "./log.js";
@@ -221,10 +221,8 @@ export const quietBonus = (days: number): number => Math.min(QUIET_MAX(), Math.m
 export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
   const out: Candidate[] = [];
   const live = Object.values(realm.settlements).filter((s) => !s.abandoned);
-  // No new band of a kind that is already two in five of the realm's factions (N22's factions-band: no outlaw, rebel or cult kind
-  // above half; seed 1's ten years reached 52%).
-  const standing = Object.values(realm.factions).filter((f) => f.dissolved === undefined);
-  const roomFor = (kind: string) => standing.filter((f) => f.kind === kind).length < 0.4 * Math.max(5, standing.length);
+  // No new band of a kind that is already two in five of the realm's factions (factions.ts outlawRoom).
+  const roomFor = (kind: "gang" | "rebels") => outlawRoom(realm, kind);
   for (const s of live) {
     const first = out.length;
     pushesOf(realm, s, day, rng, out);

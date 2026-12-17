@@ -249,9 +249,20 @@ export const SPLIT_ROOM = knob("realm.split_room", 2, [0, 8], "The most factions
  * Whether a faction can split now: it is settled, and its seat doesn't already hold `SPLIT_ROOM` of its kind and trade. One realm's church order
  * split into eleven "Free", "Reformed" and "New" orders at its seat in ten years, each big enough to last (N22's factions-band).
  */
+/**
+ * Room for one more outlaw band (gang, rebels, cult) of a kind: fewer than two in five of the realm's factions, crowns aside (N22's
+ * factions-band: no such kind above half; seed 1's ten years reached 52% with gangs splitting). Other kinds always have room.
+ */
+export function outlawRoom(realm: Realm, kind: FactionKind): boolean {
+  if (kind !== "gang" && kind !== "rebels" && kind !== "cult") return true;
+  const active = Object.values(realm.factions).filter((x) => x.dissolved === undefined && !x.custom && x.kind !== "crown");
+  return active.filter((x) => x.kind === kind).length < 0.4 * Math.max(5, active.length);
+}
+
 export function roomToSplit(realm: Realm, fac: RealmFaction, day: number): boolean {
   if (!settled(fac, day)) return false;
   const kind: FactionKind = fac.kind === "crown" ? "rebels" : fac.kind;
+  if (!outlawRoom(realm, kind)) return false;
   return Object.values(realm.factions).filter((x) => x.dissolved === undefined && x.kind === kind && x.seat === fac.seat && x.trade === fac.trade).length < SPLIT_ROOM();
 }
 
