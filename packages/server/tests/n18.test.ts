@@ -361,10 +361,10 @@ describe("N18.5 one commit point", () => {
 });
 
 describe("N18.6 export and import", () => {
-  it("a world exported a few days in and imported elsewhere goes on to the same world", async () => {
+  it("a world exported at day 5 and imported elsewhere goes on to the same world", async () => {
     const dir = tmp("exchange");
     const a = startTown(3, new WorldStore(join(dir, "a.db")));
-    play(a, days(4, 2));
+    play(a, 4);
     // Work done in the background (quest write-ups, a life review's reflection waiting on its embedding) lands when it lands:
     // wait for it, or the file misses it and the two worlds part on what one of them still had to finish.
     await settled(a);
