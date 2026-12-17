@@ -32,7 +32,7 @@ import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { seededRng } from "../src/game/dice.js";
 import { siteMap } from "../src/web/sites.js";
 import { allPersonas } from "./helpers.js";
-import { worldAt } from "./worlds.js";
+import { around, worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
@@ -322,7 +322,8 @@ describe("N26 Part E: news travels with people", () => {
     const origin = Object.values(realm.settlements).find((s) => s.kind === "town" && !s.abandoned)!;
     realmNews(realm, realm.day, origin.id, "war", `War in ${origin.name}.`, 6, [origin.name]);
     const n = realm.news.at(-1)!;
-    advanceWorld(realm, store, realm.day + 25, { live });
+    // The town and the places three roads around it live: room for a chain of two hops and more (every place, nightly).
+    advanceWorld(realm, store, realm.day + 25, { live: LONG ? live : around(realm, [origin.id], 3) });
     const long = Object.keys(realm.settlements).map((id) => newsChain(realm, n.id, id)).filter((c) => c.length >= 3);
     expect(long.length).toBeGreaterThan(0);
   });
@@ -337,7 +338,9 @@ describe("N26 Part E: news travels with people", () => {
       realmNews(realm, realm.day, capital.id, "death", `The king of ${capital.name} is dead.`, 9, [capital.name]);
       const n = realm.news.at(-1)!;
       const start = realm.day;
-      advanceWorld(realm, store, start + 12, { live });
+      // The kingdom's places and those a road beyond live (every place, nightly).
+      const kingdomLive = around(realm, Object.values(realm.settlements).filter((s) => s.kingdom === capital.kingdom).map((s) => s.id), 1);
+      advanceWorld(realm, store, start + 12, { live: LONG ? live : kingdomLive });
       const kingdom = Object.values(realm.settlements).filter((s) => !s.way && !s.abandoned && s.kingdom === capital.kingdom);
       shares.push(kingdom.filter((s) => reachesAt(realm, n, s.id) !== null).length / kingdom.length);
       expect(journeysOf(realm).some((j) => j.kind === "courier" && j.carries?.some((c) => c.id === n.id))).toBe(true);
