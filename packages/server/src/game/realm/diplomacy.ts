@@ -13,7 +13,7 @@ import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
 import type { Kingdom, Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
-import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
+import { noteCapture, restingOpinion, TIE_SOURCES, tiesSeason } from "./ties.js";
 import { causeOpen, causeRolls, crownsDay, peaceAims, warCauses, type WarAim } from "./crowns.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
@@ -405,11 +405,12 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
   for (const k of Object.values(realm.kingdoms)) {
     if (!warOf(realm, `k:${k.id}`)) k.weariness = Math.max(0, k.weariness - 1.5);
     for (const o of Object.keys(k.opinion)) {
-      const trade = treatiesBetween(realm, [`k:${k.id}`], [`k:${o}`], day, ["trade"]).length > 0;
-      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds.
+      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds. Trade
+      // is one of the ties (below): it once pushed 0.4 a day on top, past the 0.2 a day drift down, so trading crowns rose to 100 and stayed
+      // there whatever their ties (ties-explain-opinion, 2026-12-17: opinion 100, ties -6).
       const rest = realm.kingdoms[o] && !k.fallen && !realm.kingdoms[o]!.fallen ? restingOpinion(realm, k.id, o, day) : 0;
       const at = k.opinion[o]!;
-      k.opinion[o] = Math.max(-100, Math.min(100, at + (trade ? 0.4 : 0) + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
+      k.opinion[o] = Math.max(-100, Math.min(100, at + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
     }
   }
   declareWars(realm, day, rng);
@@ -619,3 +620,6 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
 }
 
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+// N78 ties: crowns that trade warm to each other.
+TIE_SOURCES.push((realm, a, b, day) => (treatiesBetween(realm, [`k:${a}`], [`k:${b}`], day, ["trade"]).length > 0 ? [{ words: "trade between them", n: 15 }] : []));
