@@ -12,6 +12,7 @@ import { CUSTOM_TRADES, hallCap, roleFor } from "../src/game/roles/rosters.js";
 import { belongingShare, expeditionsPerYear } from "../src/game/society/belonging.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { peekExplore } from "../src/game/explore/model.js";
+import { longOnly } from "./long.js";
 
 /**
  * The user's ask of 2026-12-10: few explorers went out to find new places, and most commoners belonged to no merchant company, guild,
@@ -73,7 +74,7 @@ describe("trade bodies kept by custom", () => {
     }
   });
 
-  it.each([1, 2, 3])("seed %i: most working townsfolk are sworn to a trade body within a year, and expeditions go out regularly", (seed) => {
+  longOnly(it).each([1, 2, 3])("seed %i: most working townsfolk are sworn to a trade body within a year, and expeditions go out regularly", (seed) => {
     // The smallest town lives (its people rows, day by day): a slice with a town in it.
     const town = Object.values(generateRealm(seed, 1).settlements).filter((s) => s.kind === "town").sort((a, b) => a.population - b.population || a.id.localeCompare(b.id))[0]!;
     const r = runYears({ seed, years: 1, live: town.id });

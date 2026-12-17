@@ -19,6 +19,8 @@
     "build": "npm run build -w @garden-of-eden/client",
     "typecheck": "tsc --noEmit -p packages/shared && tsc --noEmit -p packages/server && tsc --noEmit -p packages/client && tsc --noEmit -p art",
     "test": "vitest run",
+    "test:timings": "tsx packages/server/scripts/test-timings.ts",
+    "test:worlds": "tsx packages/server/scripts/test-worlds.ts",
     "test:live": "LIVE=1 vitest run packages/server/tests/live.test.ts",
     "bench": "tsx packages/server/scripts/bench.ts",
     "model:check": "tsx --env-file-if-exists=.env packages/server/scripts/check-model.ts",

@@ -2,7 +2,7 @@
  * N26: the open road. Chunks are made from the realm; a player walks them step by step; the clock runs on the
  * road scale; settlements are entered by their gates.
  */
-import { days } from "./long.js";
+import { days, longOnly } from "./long.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cumulative, pointAt, findPath, resample, CHUNK, STEPS_PER_DAY_WALK, STEPS_PER_GAME_MINUTE, STEPS_PER_SECOND, REAL_MINUTES_PER_DAY_WALK, TILES_PER_UNIT, DAY_WALK_UNITS, chunkAt, isSolidGround, journeyLine, type Journey, positionAt, shortestWay, type RoadData } from "@garden-of-eden/shared";
 import { config } from "../src/config.js";
@@ -558,7 +558,7 @@ describe("N26 B3 meeting a caravan", () => {
     expect(town.world.day).toBeGreaterThanOrEqual(day);
   });
 
-  it("the road stays inside its bounds after weeks", () => {
+  longOnly(it)("the road stays inside its bounds after weeks", () => {
     const town = peopleTown(2);
     town.passHours(24 * 30);
     for (const b of checkRoadBounds(town.world.realm!, town.store!.people, town.world.day)) expect(b.ok, `${b.name}: ${b.detail}`).toBe(true);

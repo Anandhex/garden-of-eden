@@ -22,6 +22,7 @@ import type { Realm } from "../src/game/realm/types.js";
 import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
+import { longOnly } from "./long.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
@@ -238,7 +239,7 @@ describe("N26G steps 3–6: the work, the damage, the food", () => {
 });
 
 describe("N26G step 8: bounds", () => {
-  it("over two years the kept fields feed their places, losses are in their band, and no plot is orphaned", () => {
+  longOnly(it)("over two years the kept fields feed their places, losses are in their band, and no plot is orphaned", () => {
     const { realm, store, live } = world(1);
     for (let d = 2; d <= 97; d++) advanceWorld(realm, store, d, { live });
     for (const b of checkFieldBounds(realm, store, 97)) expect(b.ok, `${b.name}: ${b.detail}`).toBe(true);

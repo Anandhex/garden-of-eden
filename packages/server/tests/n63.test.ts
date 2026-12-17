@@ -11,6 +11,7 @@ import type { Realm, Settlement } from "../src/game/realm/types.js";
 import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { shortest } from "../src/game/road/paths.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { longOnly } from "./long.js";
 
 /**
  * N63: exploration, roads and new settlements. Prospectors from a failing mine find ore in the hills; their place claims it, builds a road
@@ -164,7 +165,7 @@ describe("N63 step 4: the map stays put", () => {
 });
 
 describe("N63 step 5: years", () => {
-  it("over years, failing mines and hunters' trips turn up finds; the same seed turns up the same ones", () => {
+  longOnly(it)("over years, failing mines and hunters' trips turn up finds; the same seed turns up the same ones", () => {
     const run = () => {
       const realm = generateRealm(3, 1);
       advanceRealm(realm, config.daysPerYear * 3);

@@ -36,7 +36,7 @@ import { applySchema, SCHEMA_VERSION, TABLES } from "../src/store/schema.js";
 import type { LLMProvider } from "../src/llm/provider.js";
 import { createTestWorld } from "../src/world/world.js";
 import { FakeProvider, hale, pickTestPlaces, say } from "./helpers.js";
-import { LONG } from "./long.js";
+import { LONG, longOnly } from "./long.js";
 
 /**
  * N40: ambitions and careers. Everyone grown wants something from their life, picked in code from class, job, traits and family, with a
@@ -153,7 +153,7 @@ describe("N40 step 1: kinds, picking, the table", () => {
     expect(days).toHaveLength(1);
   });
 
-  it("the same seed gives the same careers; a place worked out later gives the same careers as one worked out on the day", () => {
+  longOnly(it)("the same seed gives the same careers; a place worked out later gives the same careers as one worked out on the day", () => {
     // Fields off (N26G): a place's harvests and the realm's daily food accounting interleave differently when the place is worked
     // out late, so a lazy place keeping fields isn't the daily one to the copper. That's a known gap (stage-2 What differs).
     const fields = config.fields;

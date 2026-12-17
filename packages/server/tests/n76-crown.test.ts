@@ -26,6 +26,7 @@ import { ruleRealmDay } from "../src/game/rule/day.js";
 import { checkSocietyBounds } from "../src/game/society/bounds.js";
 import { WorldStore } from "../src/game/db.js";
 import { seasonDays } from "../src/game/weather.js";
+import { longOnly } from "./long.js";
 
 /**
  * N76 steps 3-5: a state church crowns or refuses each new ruler; a church and a crown quarrel (bans, seizures, the clergy tax, investiture,
@@ -625,7 +626,7 @@ describe("N76 steps 3-5: the bounds", () => {
 
   });
 
-  it("a realm run for a year and a half: every reign is answered, the N76 and tithe bounds hold, and nobody is made up", () => {
+  longOnly(it)("a realm run for a year and a half: every reign is answered, the N76 and tithe bounds hold, and nobody is made up", () => {
     const realm = generateRealm(2, 1);
     generatePeoples(realm, 1);
     for (let d = 2; d <= 72; d++) realmDay(realm, d);

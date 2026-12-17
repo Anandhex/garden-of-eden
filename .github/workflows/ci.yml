@@ -1,13 +1,20 @@
 name: CI
 
+# Pushes to main, and pull requests (their branch's pushes run once, as the PR, not twice). Run it by hand on any branch from the Actions tab.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 # A newer push to the same branch makes an older run moot.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # The tests' fixed worlds (tests/worlds.ts): made once by the `worlds` job, read by every shard.
+  TEST_WORLDS_DIR: ${{ github.workspace }}/.test-worlds
 
 jobs:
   check:
@@ -24,11 +31,39 @@ jobs:
       - run: npm run check-npcs
       - run: npm run build
 
-  # The suite simulates whole realms for weeks: on one runner it takes about two hours. Split over shards it takes
-  # a fraction of that. Live tests and the bench scripts need Ollama (and Piper), so they stay out of CI.
-  test:
+  # The fixed worlds the tests start from (seeds 1 and 2 at day 1 and day 10), made from this commit's code. Kept in the cache under a hash
+  # of the game's source, so a push that changes only tests (or docs) reuses them.
+  worlds:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: .test-worlds
+          key: test-worlds-${{ hashFiles('packages/server/src/**', 'packages/shared/src/**', 'packages/server/tests/worlds.ts') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: npm ci
+      # One process per seed, side by side.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          npm run test:worlds -- 1 & one=$!
+          npm run test:worlds -- 2 & two=$!
+          wait $one && wait $two
+
+  # Every push runs the quick tier: tests that load a fixed world and check how it reacts over a few days. The long runs (a year or more,
+  # many seeds, the same world twice per system) are nightly only (LONG=1, nightly.yml). Shards are filled by measured time
+  # (vitest.sequencer.ts, test-timings.json). Live tests and the bench scripts need Ollama (and Piper), so they stay out of CI.
+  test:
+    needs: worlds
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +75,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: .test-worlds
+          key: test-worlds-${{ hashFiles('packages/server/src/**', 'packages/shared/src/**', 'packages/server/tests/worlds.ts') }}
       # n17 checks the built client never mentions the admin API.
       - run: npm run build
-      - run: npx vitest run --shard=${{ matrix.shard }}/8
+      - run: npx vitest run --shard=${{ matrix.shard }}/8 --reporter=default --reporter=json --outputFile.json=test-report.json
+      # The slow tests, on the run's page, so a creeping one is seen before it times out.
+      - if: always()
+        run: test -f test-report.json && npm run -s test:timings -- summary test-report.json >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-${{ matrix.shard }}
+          path: test-report.json
+          if-no-files-found: ignore
+          retention-days: 14

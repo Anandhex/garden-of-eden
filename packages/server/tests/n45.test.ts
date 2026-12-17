@@ -26,6 +26,7 @@ import { AMBITION_DEFAULTS } from "../src/store/careerStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { SCHEMA_VERSION, TABLES } from "../src/store/schema.js";
 import { pickTestPlaces } from "./helpers.js";
+import { longOnly } from "./long.js";
 
 /**
  * N45: family feuds and inheritance. Kingdom laws (the policy mechanism every later law uses), estates by law, disputes between heirs,
@@ -374,7 +375,7 @@ describe("N45 save and schema", () => {
     expect(TABLES.records).toContain("kind");
   });
 
-  it("a world of families runs the same twice (feuds, affairs and estates are seeded)", () => {
+  longOnly(it)("a world of families runs the same twice (feuds, affairs and estates are seeded)", () => {
     const run = () => {
       const w = world(2);
       advanceWorld(w.realm, w.store, 40, { live: w.live });

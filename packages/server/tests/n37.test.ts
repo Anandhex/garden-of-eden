@@ -4,7 +4,7 @@
  * gossip (N33) carries it on; a wronged person with enough pride or hate comes to want revenge on the one who wronged them (anyone, not
  * only the player) and carries it out. Words come last. Roles are found by class and job, never by name (plans README section 12).
  */
-import { days } from "./long.js";
+import { days, longOnly } from "./long.js";
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { CHAT_MINUTES, CLASS_RANK, CrowdSim, kindLines, markKey, type SocialClass } from "@garden-of-eden/shared";
@@ -583,7 +583,7 @@ describe("N37 step 6: the player's map", () => {
 });
 
 describe("N37 step 7: the whole thing, over days", () => {
-  it("the same seed gives the same chatter: the world hashes the same", () => {
+  longOnly(it)("the same seed gives the same chatter: the world hashes the same", () => {
     const run = () => {
       const w = world(1);
       advanceWorld(w.realm, w.store, 14, { live: w.live });
@@ -595,7 +595,7 @@ describe("N37 step 7: the whole thing, over days", () => {
     expect(run()).toEqual(a);
   });
 
-  it("a place worked out later gives the same chatter as one worked out on the day", () => {
+  longOnly(it)("a place worked out later gives the same chatter as one worked out on the day", () => {
     noRoads();
     // Fields off (N26G): a lazy place's field quarrels aren't the daily one's (a known gap, stage-2 What differs; as in n25 and n40).
     const fields = config.fields;
@@ -615,7 +615,7 @@ describe("N37 step 7: the whole thing, over days", () => {
     expect(run(true)).toBe(live);
   });
 
-  it("the balance bounds hold after a good while", () => {
+  longOnly(it)("the balance bounds hold after a good while", () => {
     const w = world(1);
     advanceWorld(w.realm, w.store, days(50, 30), { live: w.live });
     const bounds = checkChatterBounds(w.realm, w.store);

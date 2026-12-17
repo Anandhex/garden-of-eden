@@ -38,6 +38,7 @@ import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { SCHEMA_VERSION, TABLES } from "../src/store/schema.js";
 import { pickTestPlaces } from "./helpers.js";
+import { longOnly } from "./long.js";
 
 /**
  * N69: offices, treasuries and renown. Every place and faction is run by people in posts, paid from a treasury whose books say where the
@@ -123,7 +124,7 @@ describe("N69 step 1: posts and appointments", () => {
 });
 
 describe("N69 step 2: the ledger and the one coin path", () => {
-  it("a town's books add up to exactly how its treasury changed over a year", () => {
+  longOnly(it)("a town's books add up to exactly how its treasury changed over a year", () => {
     const w = world(3);
     const town = w.start;
     const inst = placeInst(town);
@@ -278,7 +279,7 @@ describe("N69 step 4: charters, the minimum, recruiting drives, dues", () => {
     expect(officeFor(realm, factionInst(fac.id), "coffer")?.office?.holder).toBeTruthy();
   });
 
-  it("over five years no chartered guild stays under its minimum past a season, and drives recruit (figures and townsfolk)", () => {
+  longOnly(it)("over five years no chartered guild stays under its minimum past a season, and drives recruit (figures and townsfolk)", () => {
     const w = world(7);
     advanceWorld(w.realm, w.store, 2 * Y, { live: w.live });
     const s = officeSample(w.realm, w.realm.day);

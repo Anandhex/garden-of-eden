@@ -4,7 +4,7 @@ import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
  * them); people who are together pass items on; news enters a place only by someone arriving with it; and a townsperson who becomes a
  * talker starts with what they knew. Ids and places are found by role, never by name (plans README section 12).
  */
-import { days } from "./long.js";
+import { days, longOnly } from "./long.js";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -234,7 +234,7 @@ describe("N33 step 2: venues and the daily spread", () => {
     expect(Math.max(...later.map((r) => w.store.knowledge.countOf(r.who)))).toBeLessThanOrEqual(KNOWLEDGE_CAP());
   });
 
-  it("the same seed gives the same gossip: the world hashes the same", () => {
+  longOnly(it)("the same seed gives the same gossip: the world hashes the same", () => {
     const run = () => {
       const w = world(1);
       advanceWorld(w.realm, w.store, 2, { live: w.live });
@@ -260,7 +260,7 @@ describe("N33 step 2: venues and the daily spread", () => {
     }
   });
 
-  it("a place worked out later gives the same gossip as one worked out on the day", () => {
+  longOnly(it)("a place worked out later gives the same gossip as one worked out on the day", () => {
     noRoads();
     const run = (lazy: boolean) => {
       const w = world(1);
@@ -574,7 +574,7 @@ describe("N33 step 3: an hour of gossip in a big place", () => {
 });
 
 describe("N33 balance bounds", () => {
-  it("knowledge is bounded and nothing is told before the teller knew it, over a long run", () => {
+  longOnly(it)("knowledge is bounded and nothing is told before the teller knew it, over a long run", () => {
     const w = world(1);
     advanceWorld(w.realm, w.store, 2, { live: w.live });
     killAt(w, w.start, 2);

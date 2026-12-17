@@ -23,6 +23,7 @@ import { societyAct, societyView, type SocietyHost } from "../src/game/society/p
 import type { PlayerState } from "../src/npc/types.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { longOnly } from "./long.js";
 
 /**
  * N51, the last of it: mages choose to cast through N38's menu (tend the sick, curse a rival, ward a door), rogue mages who work a
@@ -198,7 +199,7 @@ describe("N51 rogue mages and cults", () => {
     expect(peekRogues(w.realm)[r.id]?.how).toBe("corruption");
   });
 
-  it("a long run keeps rogues and covens few (the bound), and the admin page shows them", () => {
+  longOnly(it)("a long run keeps rogues and covens few (the bound), and the admin page shows them", () => {
     const w = world(3, 2);
     advanceWorld(w.realm, w.store, 4 * seasonDays(), { live: w.live });
     const rogues = Object.values(peekRogues(w.realm)).filter((r) => !r.ended).length;

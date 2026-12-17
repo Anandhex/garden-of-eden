@@ -34,6 +34,7 @@ import { successionDay } from "../src/game/realm/politics.js";
 import { crownAlpha } from "../src/game/realm/wilds.js";
 import { syncBeasts } from "../src/game/realm/beasts.js";
 import { worldHash } from "../src/game/hash.js";
+import { longOnly } from "./long.js";
 
 vi.setConfig({ testTimeout: 120_000 });
 beforeEach(() => {
@@ -268,7 +269,7 @@ describe("Every NPC tracked: the realm's day makes nobody up", () => {
     expect(row?.pack).toBe(p.id);
   });
 
-  it("two weeks of a realm whose people are all rows: no figure steps out of a crowd with no row, and a replay is the same", () => {
+  longOnly(it)("two weeks of a realm whose people are all rows: no figure steps out of a crowd with no row, and a replay is the same", () => {
     const a = rowWorld(3);
     const b = rowWorld(3);
     advanceWorld(a.realm, a.store, 15, { live: a.live });
