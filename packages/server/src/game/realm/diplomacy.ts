@@ -492,6 +492,18 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
 /** A settlement taken in war: it now answers to the winner's nearest town, city or capital. */
 export function capture(realm: Realm, s: Settlement, kingdom: string, day: number): void {
   const from = s.kingdom;
+  // Another people's last hold is sacked, not kept: a crown of another people can't rule a dwarf hold or an orc stronghold and its folk,
+  // so it takes plunder and goes home, and the people keep their home (N54's peoples-survive; seed 3's ten years: one human crown
+  // took all three peoples' only holds, the dwarves' on day 73).
+  const people = from ? realm.kingdoms[from] : undefined;
+  const winner = realm.kingdoms[kingdom];
+  if (people?.species && !people.fallen && winner && winner.species !== people.species && !Object.values(realm.settlements).some((x) => x.kingdom === from && x.id !== s.id && !x.abandoned)) {
+    s.prosperity = Math.max(0, s.prosperity - 15);
+    transfer(realm, `s:${s.id}`, purseOf(realm, `k:${kingdom}`), s.treasury * 0.3, `the sack of ${s.name}`, undefined, day);
+    noteCapture(realm, kingdom, from, day);
+    realmNews(realm, day, s.id, "war", `${winner.name} sacked ${s.name} and carried off what it could; ${people.name} holds its home still.`, 8, [s.name, winner.name, people.name], { why: `${winner.name} could not hold another people's home` });
+    return;
+  }
   const lieges = Object.values(realm.settlements).filter((x) => x.kingdom === kingdom && (x.kind === "town" || x.kind === "city" || x.kind === "capital") && x.id !== s.id);
   lieges.sort((a, b) => distance(realm, a.id, s.id) - distance(realm, b.id, s.id));
   const liege = lieges[0];
