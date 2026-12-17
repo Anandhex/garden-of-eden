@@ -19,7 +19,9 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
   const season = seasonDays();
   const living = Object.values(realm.settlements).filter((s) => !s.abandoned && !s.fallen && !s.way && s.population > 0);
   const hungry = living.filter((s) => s.hungrySince !== undefined && day - s.hungrySince > season);
-  const judged = living.filter((s) => s.harvest?.after !== undefined && s.harvest.end !== undefined);
+  // Human places only (2026-12-17): another people's home lives as much off hunting and herding as its harvest (economy.ts WILD_LIVING),
+  // and that goes on through the winter.
+  const judged = living.filter((s) => (!s.species || s.species === "human") && s.harvest?.after !== undefined && s.harvest.end !== undefined);
   const fell = judged.filter((s) => s.harvest!.end! < s.harvest!.after!);
   const data = roadDataOf(realm);
   let longest = 0;
