@@ -12,7 +12,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Estates = NonNullable<NonNullable<Frame["map"]["locale"]>["estates"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
 
@@ -45,12 +45,6 @@ export class IsoEstates {
       return m;
     };
     const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
-    /** A standing figure: body and head. */
-    const figure = (x: number, y: number, coat: number, small = false) => {
-      const h = small ? 0.55 : 0.9;
-      put(new THREE.CylinderGeometry(0.11, 0.16, h, 6), coat, x, y, h / 2);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, x, y, h + 0.1);
-    };
     const spear = (x: number, y: number) => put(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 4), 0x6a5a48, x + 0.15, y, 0.75);
     const ledger = (x: number, y: number) => put(new THREE.BoxGeometry(0.22, 0.04, 0.16), 0x5a2a1a, x + 0.14, y, 0.62);
     // Rent collectors: a man in brown with a ledger.
@@ -58,7 +52,6 @@ export class IsoEstates {
       const b = byId.get(id);
       if (!b) continue;
       const d = door(b);
-      figure(d.x + 0.4, d.y + 0.5, 0x6a5030);
       ledger(d.x + 0.4, d.y + 0.5);
     }
     // Tax collectors and their two guards.
@@ -66,10 +59,8 @@ export class IsoEstates {
       const b = byId.get(id);
       if (!b) continue;
       const d = door(b);
-      figure(d.x - 0.3, d.y + 0.6, est.farmed ? 0x8a2020 : 0x30406a);
       ledger(d.x - 0.3, d.y + 0.6);
       for (const dx of [-0.8, 0.2]) {
-        figure(d.x + dx, d.y + 1.1, 0x505050);
         spear(d.x + dx, d.y + 1.1);
       }
     }
@@ -78,8 +69,6 @@ export class IsoEstates {
       const b = byId.get(id);
       if (!b) continue;
       const d = door(b);
-      figure(d.x - 0.35, d.y + 0.8, 0x3a3a30);
-      figure(d.x + 0.35, d.y + 0.8, 0x3a3a30);
       put(new THREE.BoxGeometry(0.55, 0.3, 0.3), 0x7a5028, d.x, d.y + 0.8, 0.55);
     }
     // The edge of the place, for the road out, the fences and the woods.
@@ -94,9 +83,6 @@ export class IsoEstates {
     // Evicted families on the road: two grown, a child and a handcart piled high.
     est.evicted.slice(0, 3).forEach((_, k) => {
       const x = x1 + 2 + k * 2.2, y = cy + 1;
-      figure(x, y, 0x5a5040);
-      figure(x + 0.4, y + 0.2, 0x6a4a40);
-      figure(x + 0.75, y + 0.1, 0x6a6050, true);
       put(new THREE.BoxGeometry(0.8, 0.3, 0.5), 0x7a5a3a, x - 0.8, y, 0.35);
       put(new THREE.BoxGeometry(0.6, 0.35, 0.4), 0x9a8a6a, x - 0.8, y, 0.65);
       for (const dz of [-0.28, 0.28]) put(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 10), 0x4a3a2a, x - 0.8, y + dz, 0.2).rotation.x = Math.PI / 2;
@@ -114,7 +100,6 @@ export class IsoEstates {
       const b = byId.get(est.lender);
       if (b) {
         const d = door(b);
-        figure(d.x + 0.6, d.y + 0.3, 0x404048);
         spear(d.x + 0.6, d.y + 0.3);
       }
     }
@@ -128,7 +113,6 @@ export class IsoEstates {
     }
     // A census clerk with his ledger, near the middle.
     if (est.clerk) {
-      figure(cx - 2, cy + 1.5, 0x2a2a3a);
       ledger(cx - 2, cy + 1.5);
     }
     // Snares at the edge of the woods; the lord's hunting party with a banner.
@@ -137,7 +121,6 @@ export class IsoEstates {
       const x = x0 - 4, y = cy;
       for (let k = 0; k < 3; k++) {
         put(new THREE.BoxGeometry(0.35, 0.5, 0.9), 0x5a3a20, x + k * 1.1, y, 0.55);
-        figure(x + k * 1.1, y, 0x2a4a2a, true);
       }
       put(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 4), 0x5a4030, x - 0.6, y, 0.9);
       put(new THREE.BoxGeometry(0.02, 0.4, 0.5), 0x8a1a1a, x - 0.6, y + 0.25, 1.6);
@@ -152,13 +135,10 @@ export class IsoEstates {
     // A guild funeral: a short line in the guild's colours behind a bier.
     if (est.funeral) {
       put(new THREE.BoxGeometry(1, 0.15, 0.4), 0x2a2018, cx + 3, cy - 2, 0.75);
-      for (let k = 0; k < 4; k++) figure(cx + 4.2 + k * 0.5, cy - 2, 0x2a5a8a);
     }
     // A crier on a box in the square.
     if (est.scandal) {
       put(new THREE.BoxGeometry(0.5, 0.35, 0.5), 0x6a5030, cx, cy - 1, 0.18);
-      put(new THREE.CylinderGeometry(0.11, 0.16, 0.9, 6), 0xa03030, cx, cy - 1, 0.8);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, cx, cy - 1, 1.35);
     }
     // The royal arms over the chartered house (the market, or the biggest stall).
     if (est.charter) {
@@ -171,7 +151,6 @@ export class IsoEstates {
     if (est.revolt) {
       for (let k = 0; k < 6; k++) {
         const x = cx + 1 + (k % 3) * 0.6, y = cy + 1 + Math.floor(k / 3) * 0.6;
-        figure(x, y, 0x6a5a40);
         put(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 4), 0x7a6040, x + 0.15, y, 0.9);
       }
     }

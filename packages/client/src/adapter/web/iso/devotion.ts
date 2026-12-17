@@ -13,10 +13,9 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Devotion = NonNullable<NonNullable<Frame["map"]["locale"]>["devotion"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
-const FOLK = [0x6a5e50, 0x5a6a7a, 0x7a5a4a, 0x4a5a3a, 0x8a7a5a, 0x5a4a6a];
 /** The orders' colours (an order's `colour` picks one). */
 const ORDER = [0xb8202a, 0x1a3a8a, 0x1a6a2a, 0x202020, 0x7a2a8a, 0xc8a020, 0xe8e8e8, 0x2a7a7a];
 const RIBBON = [0xc8302a, 0xe8c040, 0x3060c0, 0xe8e8e8, 0x40a040];
@@ -50,16 +49,6 @@ export class IsoDevotion {
       return m;
     };
     const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
-    /** A standing figure: body and head. */
-    const figure = (x: number, y: number, coat: number) => {
-      put(new THREE.CylinderGeometry(0.11, 0.16, 0.9, 6), coat, x, y, 0.45);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, x, y, 1.0);
-    };
-    /** A robed figure: a long cone of a habit and a hood. */
-    const robed = (x: number, y: number, coat: number) => {
-      put(new THREE.ConeGeometry(0.2, 0.95, 7), coat, x, y, 0.47);
-      put(new THREE.SphereGeometry(0.12, 6, 5), coat, x, y, 1.0);
-    };
     const torch = (x: number, y: number) => {
       put(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 4), 0x5a4030, x + 0.18, y, 1.0);
       put(new THREE.SphereGeometry(0.09, 6, 5), 0xff8a20, x + 0.18, y, 1.4, 0xff6a00);
@@ -93,11 +82,6 @@ export class IsoDevotion {
         put(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 5), 0xf2ead8, cx, cy, 0.09);
         put(new THREE.SphereGeometry(0.035, 5, 4), 0xffd060, cx, cy, 0.22, 0xffa020);
       }
-      const n = Math.min(14, Math.ceil(dev.shrine.crowd / 2));
-      for (let k = 0; k < n; k++) {
-        const a = (k / Math.max(1, n)) * Math.PI + Math.PI * 0.05;
-        figure(sx + Math.cos(a) * (1.4 + (k % 2) * 0.5), sy + 0.3 + Math.sin(a) * (1.4 + (k % 2) * 0.5), FOLK[k % FOLK.length]!);
-      }
     }
 
     // ---- H2 the religious house: walls outside the place, a bell tower, the robed in the field ----
@@ -113,10 +97,8 @@ export class IsoDevotion {
       put(new THREE.ConeGeometry(1.5, 0.8, 4), 0x6a4a3a, hx, hy - 1, 2.0).rotation.y = Math.PI / 4;
       put(new THREE.BoxGeometry(0.6, 2.8, 0.6), 0xb8ac94, hx + 1.6, hy - 1.6, 1.4);
       put(new THREE.CylinderGeometry(0.16, 0.22, 0.3, 8), 0xb08a30, hx + 1.6, hy - 1.6, 2.55);
-      // The field beside it, with the robed at work (a convent's in white, a monastery's in brown).
+      // The field beside it, where the house's own people work.
       put(new THREE.BoxGeometry(4, 0.04, 3), 0x6a7a3a, hx, hy + 4.6, 0.02);
-      const coat = dev.house.kind === "convent" ? 0xe8e4d8 : 0x5a4030;
-      for (let k = 0; k < dev.house.robed; k++) robed(hx - 1.6 + (k % 4) * 1.1, hy + 3.8 + Math.floor(k / 4) * 1.2, coat);
     }
 
     // ---- H3 the hunt: a mark on the door, a mob with torches ----
@@ -131,7 +113,6 @@ export class IsoDevotion {
         for (let k = 0; k < 7; k++) {
           const mx = d.x - 1.5 + (k % 4) * 0.9;
           const my = d.y + 1.2 + Math.floor(k / 4) * 0.8;
-          figure(mx, my, FOLK[(k + 2) % FOLK.length]!);
           if (k % 2 === 0) torch(mx, my);
         }
       }
@@ -143,15 +124,6 @@ export class IsoDevotion {
       const py = market.y + 1.5;
       put(new THREE.BoxGeometry(1.4, 0.3, 0.9), 0x7a5a3a, px, py, 0.55);
       for (const dx of [-0.5, 0.5]) put(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 10), 0x4a3a2a, px + dx, py + 0.5, 0.32).rotation.x = Math.PI / 2;
-      put(new THREE.CylinderGeometry(0.12, 0.17, 0.9, 6), 0x3a3028, px, py, 1.15);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, px, py, 1.7);
-      put(new THREE.BoxGeometry(0.06, 0.4, 0.06), 0x3a3028, px + 0.2, py, 1.7).rotation.z = -0.8;
-      const n = Math.min(16, Math.max(2, Math.ceil(dev.preacher.crowd / 2.5)));
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 1.2 + Math.PI * 0.4;
-        const r = 1.6 + (k % 3) * 0.5;
-        figure(px + Math.cos(a) * r, py + Math.sin(a) * r, FOLK[k % FOLK.length]!);
-      }
     }
 
     // ---- H6 priests at the doors of the dying; a line to confess at the temple ----
@@ -159,10 +131,8 @@ export class IsoDevotion {
       const b = byId.get(id);
       if (!b) continue;
       const d = door(b);
-      robed(d.x + 0.4, d.y + 0.5, 0x1a1a1a);
       put(new THREE.BoxGeometry(0.04, 0.3, 0.04), 0xd8b040, d.x + 0.6, d.y + 0.5, 0.95);
     }
-    for (let k = 0; k < dev.confession; k++) figure(temple.x - 0.4 - k * 0.45, temple.y + 0.9 + (k % 2) * 0.1, FOLK[k % FOLK.length]!);
 
     // ---- H7 a fast: fish stalls busy, the butcher's board shut ----
     if (dev.fast) {
@@ -171,8 +141,6 @@ export class IsoDevotion {
         const fy = market.y - 1;
         put(new THREE.BoxGeometry(1.2, 0.08, 0.6), 0x8a6a4a, fx, fy, 0.75);
         for (let j = 0; j < 4; j++) put(new THREE.CapsuleGeometry(0.05, 0.22, 3, 6), 0xa8b8c0, fx - 0.4 + j * 0.27, fy, 0.84).rotation.z = Math.PI / 2;
-        figure(fx, fy + 0.7, FOLK[(k + 1) % FOLK.length]!);
-        figure(fx + 0.4, fy + 0.9, FOLK[(k + 3) % FOLK.length]!);
       }
       // The butcher's board: shuttered, an empty hook rail.
       const bx = market.x - 1.5;
@@ -184,10 +152,7 @@ export class IsoDevotion {
       // The fast-breaker pointed at: one figure with a leg of meat, two pointing.
       const fx = market.x + 0.5;
       const fy = market.y + 2.2;
-      figure(fx, fy, 0x8a5a3a);
       put(new THREE.CapsuleGeometry(0.07, 0.2, 3, 6), 0xa84a3a, fx + 0.2, fy, 0.8);
-      figure(fx + 1.0, fy + 0.4, 0x3a3028);
-      figure(fx - 1.0, fy + 0.4, 0x3a3028);
     }
 
     // ---- H8 the holy place out past the edge ----
@@ -226,11 +191,7 @@ export class IsoDevotion {
     if (dev.stripped) {
       const sx = mid.x + 1.5;
       const sy = mid.y - 1.5;
-      put(new THREE.CylinderGeometry(0.11, 0.16, 0.9, 6), 0xf0ece0, sx, sy, 0.45);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, sx, sy, 1.0);
       put(new THREE.BoxGeometry(0.5, 0.06, 0.3), 0x1a1a1a, sx + 0.6, sy, 0.03);
-      robed(sx - 0.6, sy + 0.4, 0x6a1a5a);
-      for (let k = 0; k < 4; k++) figure(sx - 1.2 + k * 0.8, sy + 1.6, FOLK[k % FOLK.length]!);
     }
 
     // ---- H10 the minority's quarter: their own dress at their doors, a temple of their own ----
@@ -263,9 +224,6 @@ export class IsoDevotion {
       for (let k = 0; k < dev.knights.n; k++) {
         const x = kx + (k % 2) * 0.9;
         const y = ky - 2 + Math.floor(k / 2) * 1.2;
-        put(new THREE.BoxGeometry(0.9, 0.55, 0.35), 0x5a4a3a, x, y, 0.6);
-        put(new THREE.CylinderGeometry(0.14, 0.18, 0.6, 6), colour, x, y, 1.15);
-        put(new THREE.SphereGeometry(0.12, 6, 5), 0xa8a8b0, x, y, 1.55);
         if (k === 0) {
           put(new THREE.CylinderGeometry(0.02, 0.02, 1.4, 4), 0x6a5a48, x + 0.25, y, 1.6);
           put(new THREE.BoxGeometry(0.02, 0.35, 0.45), colour, x + 0.25, y + 0.22, 2.1);

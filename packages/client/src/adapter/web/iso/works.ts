@@ -11,7 +11,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Built = NonNullable<NonNullable<Frame["map"]["locale"]>["built"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive, emissiveIntensity: emissive ? 1 : 0 });
 const ROAD_COLOURS = [0x5e7a3a, 0x8a6a45, 0x9a8466, 0xa8a29a];

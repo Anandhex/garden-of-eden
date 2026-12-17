@@ -78,6 +78,15 @@ class Builder {
   }
 }
 
+/** How a home's wear (N105: 0 sound .. 3 fallen in) tints its walls and roof. */
+const WEAR_TINT = [0xffffff, 0xe0d8cc, 0xb8ab98, 0x8a8074];
+
+/** Where a drawn building's roof is (scene units): its box and the ground under it, for what N105 puts on it. */
+export interface RoofAt {
+  box: Box;
+  base: number;
+}
+
 export class IsoBuildings {
   private drawn: Drawn[] = [];
   private shape = "";
@@ -96,6 +105,11 @@ export class IsoBuildings {
   /** The boxes in scene units (for the doorway nudge). */
   get boxes(): Box[] {
     return this.drawn.filter((d) => d.plan.kind !== "standing").map((d) => d.box);
+  }
+
+  /** Drawn boxed buildings by id, with the ground under each (N105 puts patches, ladders and rubble on them). */
+  get roofs(): Map<number, RoofAt> {
+    return new Map(this.drawn.filter((d) => d.plan.kind === "box").map((d) => [d.b.id, { box: d.box, base: d.base }]));
   }
 
   /** Each building's label and the point above its roof, for the overlay. */
@@ -120,6 +134,7 @@ export class IsoBuildings {
     this.clear();
     const m = this.ctx.core.frame;
     const standing: Standing[] = [];
+    const wear = new Map((locale?.needs?.homes ?? []).map((h) => [h.lot, Math.max(h.frame, h.walls, h.roof)]));
     for (const b of list) {
       const id = b.template ?? templateFor(b.kind, b.label, `${m.map?.id}:${b.id}`);
       const t = templateById(id);
@@ -145,6 +160,9 @@ export class IsoBuildings {
       if (plan.kind === "box" && plan.form === "round") this.buildRound(d, plan.style!);
       else if (plan.kind === "box") this.buildBox(d, t!.roofTint ? lighten(hexColor(b.color), 0.35) : 0xffffff);
       else if (plan.kind === "plain") this.buildPlain(d);
+      // N105: a worn home weathers darker and greyer, a failing one darker still, one fallen in darkest (the props on it: needs.ts).
+      const worn = wear.get(b.id);
+      if (worn && d.material) d.material.color.multiply(new THREE.Color(WEAR_TINT[worn]!));
       this.drawn.push(d);
     }
     this.standing.set(standing);

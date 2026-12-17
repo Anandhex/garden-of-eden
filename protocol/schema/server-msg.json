@@ -2603,6 +2603,99 @@
                         "fevers"
                       ],
                       "additionalProperties": false
+                    },
+                    "needs": {
+                      "type": "object",
+                      "properties": {
+                        "woodpiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "size": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "lot",
+                              "size"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "hay": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "dark": {
+                          "type": "boolean"
+                        },
+                        "cold": {
+                          "type": "boolean"
+                        },
+                        "forgeCold": {
+                          "type": "boolean"
+                        },
+                        "hungry": {
+                          "type": "boolean"
+                        },
+                        "homes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lot": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "frame": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "walls": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "roof": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "roofOf": {
+                                "type": "string"
+                              },
+                              "mending": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "lot",
+                              "frame",
+                              "walls",
+                              "roof",
+                              "roofOf"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "woodpiles",
+                        "hay",
+                        "homes"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -2726,24 +2819,22 @@
                 "type": "object",
                 "properties": {
                   "id": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
+                    "$ref": "#/$defs/__schema0"
                   },
                   "x": {
-                    "type": "number"
+                    "$ref": "#/$defs/__schema1"
                   },
                   "y": {
-                    "type": "number"
+                    "$ref": "#/$defs/__schema2"
                   },
                   "w": {
-                    "type": "number"
+                    "$ref": "#/$defs/__schema3"
                   },
                   "h": {
-                    "type": "number"
+                    "$ref": "#/$defs/__schema4"
                   },
                   "kind": {
-                    "type": "string"
+                    "$ref": "#/$defs/__schema5"
                   },
                   "color": {
                     "type": "string"
@@ -2761,14 +2852,7 @@
                     "type": "string"
                   },
                   "door": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/__schema0"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "$ref": "#/$defs/__schema6"
                   },
                   "smoke": {
                     "type": "boolean"
@@ -2883,6 +2967,44 @@
                   "x",
                   "y",
                   "text",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "plan": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/__schema0"
+                  },
+                  "x": {
+                    "$ref": "#/$defs/__schema1"
+                  },
+                  "y": {
+                    "$ref": "#/$defs/__schema2"
+                  },
+                  "w": {
+                    "$ref": "#/$defs/__schema3"
+                  },
+                  "h": {
+                    "$ref": "#/$defs/__schema4"
+                  },
+                  "kind": {
+                    "$ref": "#/$defs/__schema5"
+                  },
+                  "door": {
+                    "$ref": "#/$defs/__schema6"
+                  }
+                },
+                "required": [
+                  "id",
+                  "x",
+                  "y",
+                  "w",
+                  "h",
                   "kind"
                 ],
                 "additionalProperties": false
@@ -3263,7 +3385,7 @@
                                 "maxItems": 4,
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/$defs/__schema1"
+                                  "$ref": "#/$defs/__schema8"
                                 }
                               },
                               "glow": {
@@ -3385,7 +3507,7 @@
                       "route": {
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/__schema0"
+                          "$ref": "#/$defs/__schema7"
                         }
                       }
                     },
@@ -3433,7 +3555,7 @@
                       "route": {
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/__schema0"
+                          "$ref": "#/$defs/__schema7"
                         }
                       }
                     },
@@ -3787,7 +3909,7 @@
                 "actions": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema2"
+                    "$ref": "#/$defs/__schema9"
                   }
                 },
                 "time": {
@@ -3869,7 +3991,7 @@
                 "lines": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema3"
+                    "$ref": "#/$defs/__schema10"
                   }
                 }
               },
@@ -3945,7 +4067,7 @@
                           "actions": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/$defs/__schema2"
+                              "$ref": "#/$defs/__schema9"
                             }
                           }
                         },
@@ -3959,7 +4081,7 @@
                     "quick": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema2"
+                        "$ref": "#/$defs/__schema9"
                       }
                     },
                     "modes": {
@@ -3988,7 +4110,7 @@
                     "tools": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema2"
+                        "$ref": "#/$defs/__schema9"
                       }
                     }
                   },
@@ -4025,7 +4147,7 @@
                       "sections": {
                         "type": "array",
                         "items": {
-                          "$ref": "#/$defs/__schema4"
+                          "$ref": "#/$defs/__schema11"
                         }
                       }
                     },
@@ -4073,7 +4195,7 @@
                 "actions": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema2"
+                    "$ref": "#/$defs/__schema9"
                   }
                 }
               },
@@ -4115,13 +4237,13 @@
                     "sections": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema4"
+                        "$ref": "#/$defs/__schema11"
                       }
                     },
                     "actions": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/__schema2"
+                        "$ref": "#/$defs/__schema9"
                       }
                     }
                   },
@@ -4190,7 +4312,7 @@
         "lines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema3"
+            "$ref": "#/$defs/__schema10"
           }
         }
       },
@@ -4278,6 +4400,36 @@
   ],
   "$defs": {
     "__schema0": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "__schema1": {
+      "type": "number"
+    },
+    "__schema2": {
+      "type": "number"
+    },
+    "__schema3": {
+      "type": "number"
+    },
+    "__schema4": {
+      "type": "number"
+    },
+    "__schema5": {
+      "type": "string"
+    },
+    "__schema6": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema7"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "__schema7": {
       "type": "object",
       "properties": {
         "x": {
@@ -4293,7 +4445,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema1": {
+    "__schema8": {
       "type": "string",
       "enum": [
         "horns",
@@ -4305,7 +4457,7 @@
         "bones"
       ]
     },
-    "__schema2": {
+    "__schema9": {
       "type": "object",
       "properties": {
         "id": {
@@ -4757,7 +4909,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema3": {
+    "__schema10": {
       "type": "object",
       "properties": {
         "id": {
@@ -4779,7 +4931,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema4": {
+    "__schema11": {
       "type": "object",
       "properties": {
         "title": {
@@ -4802,7 +4954,7 @@
               "actions": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema2"
+                  "$ref": "#/$defs/__schema9"
                 }
               }
             },

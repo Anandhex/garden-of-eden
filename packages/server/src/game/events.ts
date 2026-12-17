@@ -485,6 +485,11 @@ export const EVENT_KINDS = [
   "childhood-fever",
   "came-through",
   "lean-diet",
+  // Everything needs something (N105).
+  "home-fell",
+  "home-rebuilt",
+  "forge-cold",
+  "beast-starved",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

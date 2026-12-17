@@ -9,7 +9,7 @@ import type { Frame } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 
 type Life = NonNullable<NonNullable<Frame["map"]["locale"]>["life"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, glow = false) => (glow ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color }));
 const BUNTING = [0xc0392b, 0xf1c40f, 0x2e86c1, 0x27ae60, 0xe8e0cc];

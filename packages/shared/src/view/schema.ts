@@ -143,6 +143,12 @@ export const BuildingSchema = z.object({
   /** How it is built (Unity client): the architecture of the town's culture (a culture template id: highland, river, coastal, forest, steppe, imperial). Absent: the client's default. */
   style: z.string().optional(),
 });
+/**
+ * A building in the place's whole plan: where it stands and what it is, for every building of the place (not only the ones in view).
+ * What an adapter lays out round the town (a mill, carts, a fair, crowds) is placed from this, so it stays put while the player walks.
+ */
+export const PlanBuildingSchema = BuildingSchema.pick({ id: true, x: true, y: true, w: true, h: true, kind: true, door: true });
+export type PlanBuilding = z.infer<typeof PlanBuildingSchema>;
 export const LightSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), kind: z.enum(["window", "lamp", "fire", "torch", "forge", "magic"]), on: z.boolean() });
 export const SignSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), text: z.string(), kind: z.enum(["exit", "place"]) });
 /** A mark on a place's map (N31): what happened there, drawn over the ground and buildings; `label` on hover. */
@@ -180,6 +186,8 @@ export const FrameSchema = z.object({
    */
   drop: z.object({ buildings: z.array(z.number()), lights: z.array(z.string()) }).optional(),
   signs: z.array(SignSchema).optional(),
+  /** The place's whole plan (every building, by id = its index), whole, when it changes; empty on the road or inside. */
+  plan: z.array(PlanBuildingSchema).optional(),
   /** What there is to hear (N29): the plain facts `soundscape()` (sound.ts) turns into beds and spots; sent when they change. */
   sound: ScapeInputSchema.optional(),
   /** The place's marks (N31), whole, when they change. */

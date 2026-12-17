@@ -225,6 +225,8 @@ export const config = {
     learning: (process.env.LEARNING ?? "on") !== "off",
     /** Neighbours, streets and daily life (N104, game/commons/): quarters that change, ruins retaken, a place's character, fashion, neighbours' standing, boundary quarrels, town games, refugees at the gate, embargoes, visits, street life, servants, immunity and diet. COMMONS=off. */
     commons: (process.env.COMMONS ?? "on") !== "off",
+    /** Everything needs something (N105, game/supply/): homes built of counted stuff that wears, is mended by craftsmen and falls in; firewood, charcoal, lamp oil and tallow, hay; cold hearths, dark lanes, cold forges and hungry beasts. SUPPLY=off. */
+    supply: (process.env.SUPPLY ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

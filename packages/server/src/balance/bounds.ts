@@ -197,6 +197,20 @@ export const BOUNDS: LongBound[] = [
       return { ok: worst <= 1 / 3, detail: `at worst ${pct(worst)} of places filthy; mean care ${Math.round(mean)}` };
     },
   },
+  // ---- N105: everything needs something (first cut 2026-12-16, not yet measured over ten years: loose bands to be tightened). ----
+  {
+    id: "homes-kept",
+    phase: "N105",
+    describe: "after year 1, no more than a tenth of homes stand with a part fallen in, and homes are on the whole neither ruined nor new",
+    check: (series, ctx) => {
+      const late = afterYear(series, ctx).filter((s) => s.homes && s.homes.count > 0);
+      if (late.length === 0) return { ok: true, detail: "no homes counted (SUPPLY=off or no store)" };
+      const worst = late.reduce((w, s) => Math.max(w, s.homes!.fallen / s.homes!.count), 0);
+      const lo = Math.min(...late.map((s) => s.homes!.mean));
+      const hi = Math.max(...late.map((s) => s.homes!.mean));
+      return { ok: worst <= 0.1 && lo >= 30 && hi <= 95, detail: `at worst ${pct(worst)} of homes fallen in; mean soundness ${lo}..${hi}` };
+    },
+  },
   // ---- N69: offices, treasuries and renown (measured 2026-11-02, seed 1, slice; see each band). ----
   {
     id: "offices-filled",

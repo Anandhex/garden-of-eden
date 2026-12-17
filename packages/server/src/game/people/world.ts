@@ -264,9 +264,13 @@ export function settle(ctx: LifeCtx, site: string, day: number): SiteStep[] {
  */
 export function advanceWorld(realm: Realm, store: LifeCtx["store"], toDay: number, opts: LifeOptions & { settleLazy?: boolean } = {}): DayLife[] {
   const ctx: LifeCtx = { realm, store };
-  const live = opts.live ?? liveSites(realm);
+  // Without a fixed set, the live places are taken afresh each day, as the game does: a hamlet founded mid-run (N83 parties, N86 finds)
+  // is lived and counted from its first day, not left with the number it was founded with while its people are born and die.
+  let live = opts.live ?? liveSites(realm);
   const out: DayLife[] = [];
-  for (let d = realm.day + 1; d <= toDay; d++) {
+  const first = realm.day + 1;
+  for (let d = first; d <= toDay; d++) {
+    if (!opts.live && d > first) live = liveSites(realm);
     // The world as it stands at the start of the day, for replay (N23): every few days when SNAPSHOT_EVERY is set.
     if (snapshotDue(d)) takeSnapshot(realm, store as WorldStore, d);
     // One transaction a day: the day's many small writes (events, memories, grievances, knowledge) commit once, not one by one.

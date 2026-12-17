@@ -71,7 +71,6 @@ export class IsoMarks {
           ground(0x4a5a32, 0.6).scale.set(0.6 / m.w, 1, 0.5 / m.h);
           if (m.colour) {
             for (let k = 0; k < 3; k++) add(new THREE.SphereGeometry(0.06, 6, 4), mat(0xc8506a), x + 0.3 + k * 0.2, 0.06, z + 0.75, false);
-            if (m.colour === "#2a2a30") for (let k = 0; k < 2; k++) add(new THREE.CylinderGeometry(0.12, 0.16, 0.95, 6), mat(0x1c1c22), x + 0.1 + k * 0.8, 0.48, z + 1.2);
           }
           break;
         }

@@ -35,6 +35,7 @@ import { IsoStatecraft } from "./statecraft";
 import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
 import { IsoCommons } from "./commons";
+import { IsoNeeds } from "./needs";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -68,6 +69,7 @@ export class IsoWorld implements WorldView {
   private husbandry!: IsoHusbandry;
   private learning!: IsoLearning;
   private commons!: IsoCommons;
+  private needs!: IsoNeeds;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private actors = new Map<string, IsoActor>();
@@ -150,6 +152,7 @@ export class IsoWorld implements WorldView {
     this.husbandry = new IsoHusbandry(this.ctx);
     this.learning = new IsoLearning(this.ctx);
     this.commons = new IsoCommons(this.ctx);
+    this.needs = new IsoNeeds(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
@@ -281,38 +284,42 @@ export class IsoWorld implements WorldView {
       this.marks.draw(m.marks);
       this.atmosphere.setChimneys(this.buildings.smoke);
     }
+    // What is laid out round the town is placed from its whole plan, not the buildings in view, so it stays put as the player walks.
+    const plan = m.plan.length > 0 ? m.plan : m.buildings;
     // Ditch, palisade and stone walls round the place (N91); redrawn only when they or the place change.
-    this.defences.draw(this.core.frame.map?.locale?.defences, m.buildings);
+    this.defences.draw(this.core.frame.map?.locale?.defences, plan);
     // Building sites, works, houses, market, inn and roads (N96).
-    this.works.draw(this.core.frame.map?.locale?.built, m.buildings);
+    this.works.draw(this.core.frame.map?.locale?.built, plan);
     // The market (N94): mill, stacked goods, carts in and out, boarded shops.
-    this.trade.draw(this.core.frame.map?.locale?.trade, m.buildings);
+    this.trade.draw(this.core.frame.map?.locale?.trade, plan);
     // A world that runs itself (N82–N90): feasts, wanted posters, gang marks, a panic, a warlord's banner, a relic, a founding stone.
-    this.life.draw(this.core.frame.map?.locale?.life, m.buildings);
+    this.life.draw(this.core.frame.map?.locale?.life, plan);
     // A whole life (N93): wreaths, newborns, old masters' benches, the soup line, the elders' council, street children.
-    this.lifecourse.draw(this.core.frame.map?.locale?.lifecourse, m.buildings);
-    this.mind.draw(this.core.frame.map?.locale?.mind, m.buildings, m.ambience.light < 0.3 ? 22 : 12);
+    this.lifecourse.draw(this.core.frame.map?.locale?.lifecourse, plan);
+    this.mind.draw(this.core.frame.map?.locale?.mind, plan, m.ambience.light < 0.3 ? 22 : 12);
     // Land, money and class (N97): collectors, bailiffs, the evicted, fences, the moneylender, signs, snares, a revolt.
-    this.estates.draw(this.core.frame.map?.locale?.estates, m.buildings);
+    this.estates.draw(this.core.frame.map?.locale?.estates, plan);
     // Faith lived (N99): shrine, religious house, mob, preacher, deathbeds, fasts, holy place, bishop, quarter, knights.
-    this.devotion.draw(this.core.frame.map?.locale?.devotion, m.buildings);
+    this.devotion.draw(this.core.frame.map?.locale?.devotion, plan);
     // Crime and justice (N100): thugs, smashed windows, the gaol, a stolen heirloom, the bought watch, a quack's cart, ransom notes, the
     // stocks and gallows, blood money, an informer, back-door trade, a strike, the judge, outlaws, the roads.
-    this.justice.draw(this.core.frame.map?.locale?.justice, m.buildings, m.ambience.light < 0.3);
+    this.justice.draw(this.core.frame.map?.locale?.justice, plan, m.ambience.light < 0.3);
     // Politics and war (N101): wards, whispers, custom, envoys, speeches and colours, burned barns, the progress, the crier, the moot, a
     // likeness, the siege, a free company, burned fields and refugees, knights, rebuilding and the memorial, deserters, chain gangs.
-    this.statecraft.draw(this.core.frame.map?.locale?.statecraft, m.buildings, m.ambience.light < 0.3);
+    this.statecraft.draw(this.core.frame.map?.locale?.statecraft, plan, m.ambience.light < 0.3);
     // Land and animals (N102): cattle and a murrain's dead, rats, oxen and horses, dogs and cats, stumps and scrub, fallow and sheep, late
     // snow, wary tracks, the mine head, wolves in the snow, crowds by the weather, gates at dusk, young orchards.
-    this.husbandry.draw(this.core.frame.map?.locale?.husbandry, m.buildings, m.ambience.light < 0.3, m.ambience.season === "winter" || !!m.ambience.snow);
+    this.husbandry.draw(this.core.frame.map?.locale?.husbandry, plan, m.ambience.light < 0.3, m.ambience.season === "winter" || !!m.ambience.snow);
     // Knowledge and the wider world (N103): the school and the reader, the library, new ways, the locked workshop, dress colours, the
     // memorial candles, patrons' works, the healer's queue, the craze, the black day, the interpreter, children, apprentices, boats, the
     // rider, the mapmaker, the crier and the notice board.
-    this.learning.draw(this.core.frame.map?.locale?.learning, m.buildings, m.ambience.light < 0.3);
+    this.learning.draw(this.core.frame.map?.locale?.learning, plan, m.ambience.light < 0.3);
     // Neighbours, streets and daily life (N104): streets turned rich or poor, a foreign quarter, a trade street, the ruin and its stones, the
     // place's sign, fashion, pay in kind, neighbours at the fair, boundary staves, a town game, the gate and a refugee camp, goods at the
     // border, guests, jugglers and hawkers and a brawl, servants, pockmarks and fevers, and what is on the table.
-    this.commons.draw(this.core.frame.map?.locale?.commons, m.buildings, m.ambience.light < 0.3);
+    this.commons.draw(this.core.frame.map?.locale?.commons, plan, m.ambience.light < 0.3);
+    // Everything needs something (N105): woodpiles, hay ricks, patched and holed roofs, fallen homes, ladders at a mend.
+    this.needs.draw(this.core.frame.map?.locale?.needs, plan, this.buildings.roofs);
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);

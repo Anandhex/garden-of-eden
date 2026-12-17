@@ -14,13 +14,13 @@
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
+import { beast } from "./beasts";
 import type { IsoCtx } from "./ctx";
 
 type Statecraft = NonNullable<NonNullable<Frame["map"]["locale"]>["statecraft"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
-const FOLK = [0x6a5e50, 0x5a6a7a, 0x7a5a4a, 0x4a5a3a, 0x8a7a5a, 0x5a4a6a];
 const HOUSE = [0xb8202a, 0x1a3a8a, 0x1a6a2a, 0xc8a020, 0x7a2a8a, 0x2a7a7a];
 const HAIR = [0xc8501a, 0xe8d080, 0x1a1a1a, 0x8a5a2a, 0xd0d0d0, 0x6a3a1a];
 const STEEL = 0x8a8a92;
@@ -56,20 +56,13 @@ export class IsoStatecraft {
       return m;
     };
     const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
-    const figure = (x: number, y: number, coat: number, h = 0.9, head = 0xd8b898) => {
-      put(new THREE.CylinderGeometry(0.11, 0.16, h, 6), coat, x, y, h / 2);
-      put(new THREE.SphereGeometry(0.11, 6, 5), head, x, y, h + 0.1);
-    };
     const post = (x: number, y: number, h: number, color = 0x5a4030) => put(new THREE.BoxGeometry(0.14, h, 0.14), color, x, y, h / 2);
     const banner = (x: number, y: number, colour: number, h = 1.8) => {
       put(new THREE.CylinderGeometry(0.02, 0.02, h, 4), 0x6a5a48, x, y, h / 2);
       put(new THREE.BoxGeometry(0.02, 0.5, 0.4), colour, x, y + 0.2, h - 0.3);
     };
-    const rider = (x: number, y: number, coat: number, horse = 0x5a4a3a, helm = 0xd8b898) => {
-      put(new THREE.BoxGeometry(0.9, 0.55, 0.35), horse, x, y, 0.6);
-      put(new THREE.CylinderGeometry(0.14, 0.18, 0.6, 6), coat, x, y, 1.15);
-      put(new THREE.SphereGeometry(0.12, 6, 5), helm, x, y, 1.55);
-    };
+    // A saddled horse where riders came in; the riders themselves are the place's tracked people, not drawn here.
+    const horse = (x: number, y: number, colour = 0x5a4a3a) => beast(this.ctx, this.group, x, y, "horse", 1.1, colour);
     const tent = (x: number, y: number, color: number, r = 0.8) => put(new THREE.ConeGeometry(r, r * 1.4, 6), color, x, y, r * 0.7);
     const fire = (x: number, y: number) => put(new THREE.SphereGeometry(0.16, 6, 5), 0xff6a20, x, y, 0.12, 0xff4000);
     const smoke = (x: number, y: number, n = 3) => {
@@ -94,20 +87,14 @@ export class IsoStatecraft {
     (sc.wards ?? []).forEach((w, k) => {
       const wx = hall.x + 1.2 + k * 0.5;
       const wy = hall.y + 0.8;
-      figure(wx, wy, colourOf(w.colour), 0.65);
       if (w.hostage) {
         put(new THREE.TorusGeometry(0.08, 0.02, 4, 8), STEEL, wx + 0.15, wy, 0.4);
-        figure(wx + 0.5, wy + 0.3, 0x3a4a6a);
       }
     });
 
     // ---- G6 whispers in the hall; a courtier fled by night; a pall for a sudden death ----
     if (sc.whispers) {
-      const px = hall.x - 1.4;
-      const py = hall.y + 0.7;
-      figure(px, py, 0x5a2a4a);
-      figure(px + 0.3, py + 0.1, 0x2a2a3a);
-      if (sc.whispers.fled) rider(x0 - 2.5, y0 - 1.5, 0x5a2a4a, 0x2a2420);
+      if (sc.whispers.fled) horse(x0 - 2.5, y0 - 1.5, 0x2a2420);
       if (sc.whispers.death) put(new THREE.BoxGeometry(0.9, 0.7, 0.04), 0x0e0e0e, hall.x, hall.y - 0.46, 1.4);
     }
 
@@ -116,7 +103,6 @@ export class IsoStatecraft {
       const cx = mid.x - 3.5;
       const cy = mid.y + 2.5;
       put(new THREE.BoxGeometry(0.6, 0.9, 0.4), 0x7a7a6a, cx, cy, 0.45);
-      for (let k = 0; k < 3; k++) figure(cx - 0.6 + k * 0.6, cy + 0.7, 0x8a8a8a, 0.85, 0xe0e0d8);
       post(cx + 1.8, cy - 0.4, 1.4);
       const n = put(new THREE.BoxGeometry(0.5, 0.6, 0.04), 0xe8dcb8, cx + 1.8, cy - 0.31, 1.1);
       if (sc.custom.defied) {
@@ -129,7 +115,7 @@ export class IsoStatecraft {
     (sc.envoys?.riding ?? []).forEach((e, k) => {
       const ex = e.out ? x1 + 2 + k * 1.4 : x0 - 2 - k * 1.4;
       const ey = mid.y - 2 + k * 0.6;
-      rider(ex, ey, colourOf(e.colour), 0xe8e0d0);
+      horse(ex, ey, 0xe8e0d0);
       banner(ex + 0.3, ey, colourOf(e.colour), 2.2);
     });
     if (sc.envoys?.received) {
@@ -137,19 +123,11 @@ export class IsoStatecraft {
       put(new THREE.BoxGeometry(0.8, 0.02, 2.2), 0x9a1a2a, hall.x, hall.y + 1.2, 0.01);
       banner(hall.x - 0.7, hall.y + 0.4, c);
       banner(hall.x + 0.7, hall.y + 0.4, 0xc8a020);
-      figure(hall.x, hall.y + 1.8, c);
     }
 
     // ---- G11 a candidate's speech in the square; households in colours ----
     if (sc.speech) {
-      const c = colourOf(sc.speech.colour);
       put(new THREE.BoxGeometry(0.6, 0.4, 0.6), 0x8a6a4a, market.x - 1, market.y - 1.5, 0.2);
-      put(new THREE.CylinderGeometry(0.11, 0.16, 0.9, 6), c, market.x - 1, market.y - 1.5, 0.85);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, market.x - 1, market.y - 1.5, 1.4);
-      for (let k = 0; k < Math.min(12, sc.speech.crowd); k++) {
-        const a = (k / Math.max(1, Math.min(12, sc.speech.crowd))) * Math.PI + 0.2;
-        figure(market.x - 1 + Math.cos(a) * 1.6, market.y - 0.4 + Math.sin(a) * 1.0, FOLK[k % FOLK.length]!);
-      }
     }
     for (const h of sc.colours) {
       const b = byId.get(h.lot);
@@ -169,7 +147,7 @@ export class IsoStatecraft {
       smoke(bx, by, 2);
     }
     if (sc.retainers) for (let k = 0; k < 3; k++) {
-      rider(x1 + 1.5 + k * 1.1, y1 + 1, colourOf(sc.retainers.colour), 0x4a3a2a, 0xa8a8b0);
+      horse(x1 + 1.5 + k * 1.1, y1 + 1, 0x4a3a2a);
       if (k === 0) banner(x1 + 1.8, y1 + 1, colourOf(sc.retainers.colour), 2.2);
     }
 
@@ -181,18 +159,16 @@ export class IsoStatecraft {
         const cy = market.y + 2.5;
         put(new THREE.BoxGeometry(1.6, 0.4, 0.8), 0x7a5a3a, cx, cy, 0.2);
         put(new THREE.BoxGeometry(0.5, 0.9, 0.5), 0xc8a020, cx, cy, 0.85, 0x302000);
-        figure(cx, cy, 0x7a1a7a, 0.6);
         put(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 6), 0xe8c040, cx, cy, 1.4, 0x403000);
-        for (let k = 0; k < 8; k++) figure(cx - 2 + (k % 4) * 1.2, cy + 1.2 + Math.floor(k / 4) * 0.7, FOLK[k % FOLK.length]!);
         banner(cx - 1.2, cy - 0.3, c);
         banner(cx + 1.2, cy - 0.3, c);
       } else {
         const rx = x0 - 2;
         const ry = y1 + 1.5;
-        rider(rx, ry, 0x7a1a7a, 0xe8e0d0);
+        horse(rx, ry, 0xe8e0d0);
         put(new THREE.BoxGeometry(1.0, 0.04, 0.8), c, rx, ry, 2.0);
         for (const [dx, dy] of [[-0.45, -0.35], [0.45, -0.35], [-0.45, 0.35], [0.45, 0.35]] as const) put(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 4), 0x6a5a48, rx + dx, ry + dy, 1.6);
-        for (let k = 0; k < 4; k++) rider(rx - 1.2 - (k % 2) * 1.1, ry - 0.5 + Math.floor(k / 2), c, 0x4a3a2a, 0xa8a8b0);
+        for (let k = 0; k < 4; k++) horse(rx - 1.2 - (k % 2) * 1.1, ry - 0.5 + Math.floor(k / 2), 0x4a3a2a);
       }
     }
 
@@ -201,7 +177,6 @@ export class IsoStatecraft {
       const cx = market.x + 0.6;
       const cy = market.y - 1;
       put(new THREE.BoxGeometry(0.8, 0.25, 0.8), 0x8a8478, cx, cy, 0.12);
-      figure(cx, cy, 0xa82020, 0.9);
       put(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 6), 0xf2ead8, cx + 0.2, cy - 0.15, 1.0).rotation.z = Math.PI / 2;
       put(new THREE.ConeGeometry(0.06, 0.25, 6), 0xc8a020, cx - 0.2, cy - 0.15, 1.05);
     }
@@ -212,21 +187,14 @@ export class IsoStatecraft {
       const my = mid.y + 3;
       put(new THREE.CylinderGeometry(0.2, 0.3, 1.4, 6), 0x5a4030, mx, my, 0.7);
       put(new THREE.SphereGeometry(1.3, 8, 6), 0x3a5a2a, mx, my, 2.0);
-      const n = Math.min(12, Math.max(3, sc.moot.crowd));
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2;
-        figure(mx + Math.cos(a) * 1.8, my + Math.sin(a) * 1.8, FOLK[k % FOLK.length]!);
-      }
     }
 
     // ---- F4 a child with their true father's hair ----
     if (sc.likeness) {
       const lx = hall.x + 2.6;
       const ly = hall.y + 1.6;
-      figure(lx, ly, 0x6a5e50, 0.6);
       put(new THREE.SphereGeometry(0.12, 6, 5), HAIR[sc.likeness.hair % HAIR.length]!, lx, ly, 0.76);
       if (sc.likeness.owned) {
-        figure(lx + 0.4, ly, 0x7a1a2a, 1.0);
         put(new THREE.SphereGeometry(0.12, 6, 5), HAIR[sc.likeness.hair % HAIR.length]!, lx + 0.4, ly, 1.17);
       }
     }
@@ -249,10 +217,8 @@ export class IsoStatecraft {
       if (sc.siege.breach) {
         for (let k = 0; k < 5; k++) put(new THREE.BoxGeometry(0.4, 0.3, 0.4), 0x8a8478, x1 + 0.8 + (k % 3) * 0.35, mid.y - 0.5 + Math.floor(k / 3) * 0.4, 0.15 + Math.floor(k / 3) * 0.25);
       }
-      if (sc.siege.sallied) for (let k = 0; k < 3; k++) figure(x1 + 2.5 + k * 0.5, mid.y + 1.5, 0x3a4a6a);
       if (sc.siege.starving) {
         put(new THREE.CylinderGeometry(0.7, 0.7, 1.2, 8, 1, true), 0x7a6a4a, market.x + 2.5, market.y - 2.5, 0.6);
-        for (let k = 0; k < 4; k++) figure(market.x + 1.6 + k * 0.5, market.y - 1.6, 0x8a8070, 0.8);
       }
     }
 
@@ -264,7 +230,6 @@ export class IsoStatecraft {
       for (let k = 0; k < 3; k++) tent(cx + k * 1.6, cy, k === 1 ? c : 0x6a5a40, 0.7);
       banner(cx + 1.6, cy + 1.2, c, 2.6);
       fire(cx + 0.8, cy + 1.5);
-      for (let k = 0; k < sc.company.men; k++) figure(cx - 0.5 + (k % 4) * 0.6, cy + 2.2 + Math.floor(k / 4) * 0.5, 0x4a4a42, 0.95, 0xa8a8b0);
       if (sc.company.plunder) for (let k = 0; k < 2; k++) put(new THREE.CylinderGeometry(0.18, 0.2, 0.4, 6), 0xb89a6a, cx + 2.4 + k * 0.4, cy + 2.4, 0.2);
     }
     if (sc.barred) {
@@ -286,7 +251,6 @@ export class IsoStatecraft {
     }
     if (sc.refugees) {
       const n = Math.min(12, sc.refugees);
-      for (let k = 0; k < n; k++) figure(x1 + 1 + k * 0.55, y1 + 3 + (k % 2) * 0.25, FOLK[k % FOLK.length]!, 0.8);
       for (let k = 0; k < Math.ceil(n / 5); k++) {
         put(new THREE.BoxGeometry(0.9, 0.4, 0.6), 0x7a5a3a, x1 + 2 + k * 2.6, y1 + 3.8, 0.45);
         put(new THREE.CylinderGeometry(0.4, 0.4, 0.5, 6, 1, false, 0, Math.PI), 0xb8a888, x1 + 2 + k * 2.6, y1 + 3.8, 0.65).rotation.z = Math.PI / 2;
@@ -297,10 +261,9 @@ export class IsoStatecraft {
     for (let k = 0; k < (sc.knights ?? 0); k++) {
       const kx = mid.x + 1 + k * 2.2;
       const ky = y0 - 2;
-      rider(kx, ky, 0xc8c8d0, 0xe8e0d0, 0xa8a8b0);
+      horse(kx, ky, 0xe8e0d0);
       put(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 4), 0x8a6a4a, kx + 0.2, ky, 1.4).rotation.x = 0.4;
       put(new THREE.BoxGeometry(0.02, 0.2, 0.35), HOUSE[k % HOUSE.length]!, kx + 0.2, ky - 0.45, 2.5);
-      figure(kx - 0.9, ky + 0.2, 0x6a5a3a, 0.75);
     }
     if (sc.tourney) {
       const tx = mid.x + 4;
@@ -319,11 +282,6 @@ export class IsoStatecraft {
       const by = b.y - 0.4;
       for (let k = 0; k < 3; k++) post(bx - 0.8 + k * 0.8, by, 2.2, 0x9a7a4a);
       for (const h of [0.8, 1.6]) put(new THREE.BoxGeometry(1.8, 0.06, 0.3), 0x9a7a4a, bx, by, h);
-      figure(bx + 0.3, by - 0.5, FOLK[3]!);
-    }
-    if (sc.returned) {
-      const n = Math.min(10, sc.returned);
-      for (let k = 0; k < n; k++) figure(x0 - 1.5 - (k % 5) * 0.5, mid.y - 2 + Math.floor(k / 5) * 0.5, 0x7a7466, 0.85);
     }
     if (sc.memorial) {
       const mx = mid.x + 2.5;
@@ -337,7 +295,6 @@ export class IsoStatecraft {
     }
 
     // ---- W10 deserters slinking along a back road ----
-    if (sc.deserters) for (let k = 0; k < sc.deserters; k++) figure(x1 + 3 + k * 0.9, y0 - 3 - k * 0.3, 0x5a5a4a, 0.8, 0xa8a8b0);
 
     // ---- W11 a chained gang working under guard ----
     if (sc.gang) {
@@ -345,11 +302,9 @@ export class IsoStatecraft {
       const gy = y1 + 1.5;
       const n = Math.min(12, sc.gang);
       for (let k = 0; k < n; k++) {
-        figure(gx + k * 0.5, gy, 0x8a8070, 0.8);
         put(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 4), 0x6a5a48, gx + k * 0.5 + 0.15, gy - 0.1, 0.5).rotation.z = 0.7;
       }
       put(new THREE.BoxGeometry(n * 0.5, 0.02, 0.02), STEEL, gx + (n - 1) * 0.25, gy, 0.25);
-      figure(gx - 0.8, gy + 0.6, 0x3a4a6a, 1.0, 0xa8a8b0);
       if (night) fire(gx - 0.8, gy + 1.4);
     }
   }

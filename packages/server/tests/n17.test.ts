@@ -558,6 +558,10 @@ async function listen(): Promise<{ base: string; close: () => Promise<void> }> {
       if (!done) res.writeHead(404).end();
     });
   });
+  // fetch keeps the socket open between requests. If the default 5 s keep-alive ran out while a test hashed the world (slow on a busy
+  // runner), the server would close the socket just as the next request went out on it. A POST is never retried, so that shows as
+  // ECONNRESET.
+  server.keepAliveTimeout = 120_000;
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as { port: number }).port;
   return { base: `http://127.0.0.1:${port}`, close: () => new Promise<void>((r) => server.close(() => r())) };

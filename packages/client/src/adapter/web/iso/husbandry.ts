@@ -12,13 +12,13 @@
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
+import { beast, type BeastKind } from "./beasts";
 import type { IsoCtx } from "./ctx";
 
 type Husbandry = NonNullable<NonNullable<Frame["map"]["locale"]>["husbandry"]>;
-type Building = NonNullable<Frame["buildings"]>[number];
+type Building = NonNullable<Frame["plan"]>[number];
 
 const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
-const FOLK = [0x6a5e50, 0x5a6a7a, 0x7a5a4a, 0x4a5a3a, 0x8a7a5a, 0x5a4a6a];
 const HIDE = [0x6a4a2a, 0xd8d0c0, 0x2a2018, 0x8a5a3a];
 const HORSE = [0x5a3a22, 0x2a2018, 0x8a6a4a, 0xb0a890];
 
@@ -51,18 +51,9 @@ export class IsoHusbandry {
       return m;
     };
     const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
-    const figure = (x: number, y: number, coat: number, h = 0.9) => {
-      put(new THREE.CylinderGeometry(0.11, 0.16, h, 6), coat, x, y, h / 2);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0xd8b898, x, y, h + 0.1);
-    };
     const post = (x: number, y: number, h: number, color = 0x5a4030) => put(new THREE.BoxGeometry(0.12, h, 0.12), color, x, y, h / 2);
-    // A four-legged beast as two boxes (body, head): cow, ox, horse, sheep, dog, wolf by size and colour.
-    const beast = (x: number, y: number, len: number, high: number, color: number, lying = false) => {
-      const body = put(new THREE.BoxGeometry(len, high * 0.55, high * 0.5), color, x, y, lying ? high * 0.28 : high * 0.7);
-      if (lying) body.rotation.x = Math.PI / 2;
-      put(new THREE.BoxGeometry(len * 0.3, high * 0.35, high * 0.35), color, x + len * 0.6, y, lying ? high * 0.25 : high * 0.95);
-      if (!lying) for (const dx of [-len * 0.35, len * 0.35]) put(new THREE.BoxGeometry(0.07, high * 0.5, 0.07), color, x + dx, y, high * 0.25);
-    };
+    // A four-legged beast from the creatures' art: cattle and sheep the plain beast in their coat, horses, dogs as small wolves.
+    const animal = (x: number, y: number, kind: BeastKind, len: number, color: number, lying = false) => beast(this.ctx, this.group, x, y, kind, len, color, { lying, tintAll: kind === "wolf" && len < 0.6 });
     const tree = (x: number, y: number, h: number, crown = 0x3a6a2a) => {
       put(new THREE.CylinderGeometry(0.05 + h * 0.03, 0.07 + h * 0.04, h * 0.5, 5), 0x5a4030, x, y, h * 0.25);
       put(new THREE.SphereGeometry(0.2 + h * 0.25, 6, 5), crown, x, y, h * 0.6);
@@ -93,8 +84,8 @@ export class IsoHusbandry {
 
     // ---- X1 cattle in the field; a murrain's dead and the carcass fire; rats at the granary; a blighted field ----
     const dead = hu.pest?.kind === "murrain" ? Math.min(hu.pest.dead, 6) : 0;
-    for (let k = 0; k < Math.min(8, hu.cattle); k++) beast(fx + 1 + (k % 4) * 1.4, fy + 3.5 + Math.floor(k / 4) * 1.1, 0.9, 0.8, HIDE[k % HIDE.length]!);
-    for (let k = 0; k < dead; k++) beast(fx + 1.5 + k * 1.2, fy + 6, 0.9, 0.8, 0x5a4a3a, true);
+    for (let k = 0; k < Math.min(8, hu.cattle); k++) animal(fx + 1 + (k % 4) * 1.4, fy + 3.5 + Math.floor(k / 4) * 1.1, "beast", 0.9, HIDE[k % HIDE.length]!);
+    for (let k = 0; k < dead; k++) animal(fx + 1.5 + k * 1.2, fy + 6, "beast", 0.9, 0x5a4a3a, true);
     if (hu.pest?.burning) fire(fx + 8.5, fy + 6.2);
     if (hu.pest?.kind === "rats") for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.22, 0.09, 0.09), 0x3a3430, granary.x - 0.8 + k * 0.32, granary.y + 0.3 + (k % 2) * 0.25, 0.05);
     if (hu.pest?.kind === "blight" || hu.pest?.kind === "locusts") {
@@ -106,9 +97,8 @@ export class IsoHusbandry {
     hu.oxen.forEach((lot, k) => {
       const ox = fx + 7 + k * 2.6;
       const oy = fy + 1.2;
-      beast(ox, oy, 1.1, 0.95, 0x6a4a2a);
+      animal(ox, oy, "beast", 1.1, 0x6a4a2a);
       put(new THREE.BoxGeometry(0.9, 0.08, 0.08), 0x5a4030, ox - 0.9, oy, 0.5).rotation.z = 0.3;
-      figure(ox - 1.6, oy, FOLK[(lot ?? k) % FOLK.length]!);
     });
     if (hu.horses > 0) {
       const px = x1 + 2;
@@ -117,13 +107,13 @@ export class IsoHusbandry {
       for (let k = 0; k < 4; k++) post(px + k * 1.2, py + 3, 0.8);
       put(new THREE.BoxGeometry(3.6, 0.06, 0.06), 0x6a5040, px + 1.8, py, 0.7);
       put(new THREE.BoxGeometry(3.6, 0.06, 0.06), 0x6a5040, px + 1.8, py + 3, 0.7);
-      for (let k = 0; k < hu.horses; k++) beast(px + 0.6 + (k % 3) * 1.2, py + 0.8 + Math.floor(k / 3) * 1.2, 1.1, 1.2, HORSE[k % HORSE.length]!);
+      for (let k = 0; k < hu.horses; k++) animal(px + 0.6 + (k % 3) * 1.2, py + 0.8 + Math.floor(k / 3) * 1.2, "horse", 1.1, HORSE[k % HORSE.length]!);
     }
     for (const lot of hu.dogs) {
       const b = byId.get(lot);
       if (!b) continue;
       const d = door(b);
-      beast(d.x + 0.5, d.y + 0.4, 0.45, 0.4, 0x6a5a40);
+      animal(d.x + 0.5, d.y + 0.4, "wolf", 0.5, 0x6a5a40);
     }
     for (const lot of hu.cats) {
       const b = byId.get(lot);
@@ -156,7 +146,7 @@ export class IsoHusbandry {
       for (let k = 0; k < strips; k++) {
         const sx = fx + 12 + k * 1.6;
         patch(sx, fy + 1, 1.3, 4, 0x7a9a4a);
-        for (let j = 0; j < 2; j++) beast(sx - 0.2 + j * 0.4, fy + 0.2 + j * 1.6, 0.5, 0.45, 0xe8e4d8);
+        for (let j = 0; j < 2; j++) animal(sx - 0.2 + j * 0.4, fy + 0.2 + j * 1.6, "beast", 0.55, 0xe8e4d8);
       }
     }
 
@@ -185,7 +175,6 @@ export class IsoHusbandry {
       else {
         put(new THREE.ConeGeometry(0.9, 0.8, 6), 0x6a6058, mx + 2, my, 0.4);
         put(new THREE.BoxGeometry(0.7, 0.4, 0.5), 0x5a4030, mx + 0.6, my + 1.4, 0.3);
-        if (hu.mine.state === "working") figure(mx - 0.8, my + 1.2, 0x4a4a4a);
       }
       if (hu.mine.boom) for (let k = 0; k < 6; k++) put(new THREE.ConeGeometry(0.6, 0.9, 6), [0xc8b898, 0xa89878, 0xd8c8a8][k % 3]!, mx - 2 + (k % 3) * 1.4, my + 2.5 + Math.floor(k / 3) * 1.4, 0.45);
       if (hu.mine.badAir) put(new THREE.SphereGeometry(0.5, 6, 5), 0x9aa07a, mx, my + 0.9, 1.6);
@@ -194,18 +183,16 @@ export class IsoHusbandry {
     // ---- X9 wolves at the edge of the village in the snow ----
     if (hu.door) {
       const big = hu.door.kind === "bear";
-      for (let k = 0; k < Math.min(6, hu.door.n); k++) beast(x0 - 2.5 - (k % 3) * 0.9, y0 + 1 + k * 0.8, big ? 1.2 : 0.75, big ? 1.0 : 0.55, big ? 0x3a2a1a : 0x6a6a6a);
+      for (let k = 0; k < Math.min(6, hu.door.n); k++) animal(x0 - 2.5 - (k % 3) * 0.9, y0 + 1 + k * 0.8, big ? "bear" : "wolf", big ? 1.2 : 0.75, big ? 0x3a2a1a : 0x6a6a6a);
       patch(x0 - 3.5, y0 + 2.5, 3.5, 5, 0xf0f2f6, 0.02);
     }
 
     // ---- X10 crowds by the weather: the tavern in the rain, the water in the heat, sledding in the snow ----
     if (hu.crowds) {
-      for (let k = 0; k < hu.crowds.tavern; k++) figure(inn.x - 1 + (k % 4) * 0.45, inn.y + 0.5 + Math.floor(k / 4) * 0.45, FOLK[k % FOLK.length]!, 0.85);
       if (hu.crowds.river > 0) {
         const rx = x1 + 3;
         const ry = mid.y + 2;
         patch(rx + 1, ry, 2.5, 5, 0x4a7a9a, 0.03);
-        for (let k = 0; k < hu.crowds.river; k++) figure(rx - 0.4 + (k % 2) * 0.5, ry - 2 + k * 0.6, FOLK[k % FOLK.length]!, 0.8);
       }
       if (hu.crowds.sled > 0) {
         const hx = x0 - 1;
@@ -216,7 +203,6 @@ export class IsoHusbandry {
           const sx = hx + Math.cos(a) * 2.2;
           const sy = hy + Math.sin(a) * 2.2;
           put(new THREE.BoxGeometry(0.6, 0.08, 0.3), 0x7a5a3a, sx, sy, 0.1);
-          figure(sx, sy, FOLK[k % FOLK.length]!, 0.55);
         }
       }
     }
@@ -231,7 +217,6 @@ export class IsoHusbandry {
         put(new THREE.BoxGeometry(0.18, 0.18, 1.9), 0x3a2a1a, gx + 0.08, gy, 1.0);
       }
       if (hu.night.danger >= 0.3) {
-        figure(inn.x + 2.5, inn.y + 1.5, 0x3a3a4a);
         put(new THREE.SphereGeometry(0.09, 6, 5), 0xffd070, inn.x + 2.7, inn.y + 1.5, 0.8, 0xffa020);
       }
     }
