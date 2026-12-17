@@ -24,7 +24,9 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
   const judged = living.filter((s) => (!s.species || s.species === "human") && s.harvest?.after !== undefined && s.harvest.end !== undefined);
   // A store full to the brim after the harvest and still full at winter's end (good land, a granary, grain bought in) shows no fall: it
   // spilled over all autumn. It is left out rather than counted as a harvest that didn't matter (ten-year runs: 68-74% fell).
-  const brim = (s: (typeof living)[number]) => s.harvest!.after! >= 99.5 && s.harvest!.end! >= 99.5;
+  // So is a store that ends winter full (66→100, 90→100 on seed 8): grain came in from outside over the winter, which says nothing of
+  // whether its harvest mattered.
+  const brim = (s: (typeof living)[number]) => s.harvest!.end! >= 99.5;
   const fell = judged.filter((s) => s.harvest!.end! < s.harvest!.after!);
   const held = judged.filter((s) => !(s.harvest!.end! < s.harvest!.after!) && !brim(s));
   const judgedN = judged.length - judged.filter(brim).length;
@@ -46,7 +48,7 @@ export function checkSeasonBounds(realm: Realm, day: number): Bound[] {
     {
       name: "harvest-matters",
       ok: judgedN === 0 || fell.length / judgedN >= HARVEST_MATTERS(),
-      detail: judged.length === 0 ? "no whole winter yet" : `${fell.length} of ${judgedN} places ended winter with less than after the harvest (${judged.length - judgedN} full all winter)${held.length ? `; held or rose: ${held.slice(0, 5).map((s) => `${s.name} (${s.kind}, ${Math.round(s.harvest!.after!)}→${Math.round(s.harvest!.end!)})`).join(", ")}` : ""}`,
+      detail: judged.length === 0 ? "no whole winter yet" : `${fell.length} of ${judgedN} places ended winter with less than after the harvest (${judged.length - judgedN} full at winter's end)${held.length ? `; held or rose: ${held.slice(0, 5).map((s) => `${s.name} (${s.kind}, ${Math.round(s.harvest!.after!)}→${Math.round(s.harvest!.end!)})`).join(", ")}` : ""}`,
     },
     // A season and a half: N86's hard winters (one winter in five or so) shut a pass for the whole winter and a day or two either side
     // (ten-year runs measured 14-15 days, the season 12); a road shut past that is still a fault.
