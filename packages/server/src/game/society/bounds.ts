@@ -109,8 +109,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   out.push({ name: "faiths-persist", phase: "N50", ok: !faith || faithsWiped.length === 0, detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever${faithsWiped.length ? `; wiped out: ${faithsWiped.map((id) => realm.factions[id]!.name).slice(0, 4).join(", ")}` : ""}` });
   // N74: tithes don't pile up without end in any faith's coffer.
   const richest = facs.slice().sort((a, b) => b.wealth - a.wealth)[0];
-  const tithesOk = facs.every((f) => f.wealth <= Math.max(6000, (f.rows ?? 0) * 25));
-  out.push({ name: "tithes-band", phase: "N74", ok: tithesOk, detail: `${realm.stats.tithes ?? 0} copper tithed in all; the richest faith holds ${richest ? `${richest.wealth} (${richest.name}, a flock of ${richest.rows ?? 0})` : "nothing"}` });
+  const overLine = facs.filter((f) => f.wealth > Math.max(6000, (f.rows ?? 0) * 25));
+  const tithesOk = overLine.length === 0;
+  out.push({ name: "tithes-band", phase: "N74", ok: tithesOk, detail: `${realm.stats.tithes ?? 0} copper tithed in all; the richest faith holds ${richest ? `${richest.wealth} (${richest.name}, a flock of ${richest.rows ?? 0})` : "nothing"}${overLine.length ? `; over the line: ${overLine.slice(0, 3).map((f) => `${f.name} ${f.wealth} (${f.kind}, a flock of ${f.rows ?? 0})`).join(", ")}` : ""}` });
   // ---- N76 ----
   const liveKs = Object.values(realm.kingdoms).filter((k) => !k.fallen);
   const spread = (xs: number[]) => (xs.length < 2 ? 0 : Math.max(...xs) - Math.min(...xs));
