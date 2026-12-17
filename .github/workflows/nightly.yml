@@ -1,7 +1,8 @@
 name: Nightly
 
 # N22: the long runs. Ten seeds for ten years against every balance bound (src/balance/bounds.ts), and the tests'
-# long versions (LONG=1, tests/long.ts). Too slow for every push; CI runs three seeds for two years (tests/n22.test.ts).
+# long versions (LONG=1, tests/long.ts): the year-long and many-seed runs and the per-system "same world twice" checks that every push
+# leaves out (CI runs the quick tier: fixed worlds, a few days each).
 on:
   schedule:
     - cron: "17 3 * * *"
@@ -29,6 +30,8 @@ jobs:
 
   long-tests:
     runs-on: ubuntu-latest
+    env:
+      TEST_WORLDS_DIR: ${{ github.workspace }}/.test-worlds
     timeout-minutes: 300
     strategy:
       fail-fast: false
@@ -42,6 +45,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx vitest run --shard=${{ matrix.shard }}/8
+      # The fixed worlds the tests start from (tests/worlds.ts), one process per seed.
+      - run: |
+          npm run test:worlds -- 1 & one=$!
+          npm run test:worlds -- 2 & two=$!
+          wait $one && wait $two
+      - run: npx vitest run --shard=${{ matrix.shard }}/8 --reporter=default --reporter=json --outputFile.json=test-report.json
         env:
           LONG: "1"
+      - if: always()
+        run: test -f test-report.json && npm run -s test:timings -- summary test-report.json >> "$GITHUB_STEP_SUMMARY" || true

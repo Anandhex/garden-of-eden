@@ -15,6 +15,7 @@ import { checksOf, hashOf, replay, snapshotDue } from "../src/game/share/snapsho
 import { newWorld } from "../src/game/save.js";
 import { decodeMbWorld, encodeMbWorld, exportWorld } from "../src/store/exchange.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { longOnly } from "./long.js";
 
 const was = { snapshotEvery: config.snapshotEvery, realm: config.realm };
 afterEach(() => Object.assign(config, was));
@@ -48,7 +49,7 @@ describe("N23: snapshots and replay", () => {
     expect(hashOf(r.realm, r.store)).toBe(hashOf(realm, store));
   });
 
-  it("a replay that doesn't match a recorded check says on which day", () => {
+  longOnly(it)("a replay that doesn't match a recorded check says on which day", () => {
     const { store, live } = run(11);
     store.sql("UPDATE snapshots SET hash = 'tampered' WHERE day = 10").run();
     const r = replay(store, 5, 12, { live });

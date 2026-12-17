@@ -5,4 +5,5 @@
  */
 export const LONG = process.env.LONG === "1";
 export const days = (full: number, short: number): number => (LONG ? full : short);
-export const longOnly = (it: { skipIf: (c: boolean) => unknown }) => it.skipIf(!LONG);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const longOnly = <T extends { skipIf: (c: boolean) => any }>(it: T): ReturnType<T["skipIf"]> => it.skipIf(!LONG);

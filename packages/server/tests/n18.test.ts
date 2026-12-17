@@ -4,7 +4,7 @@
  * saved by place in batches; the save and the database share a commit point; a world can be
  * exported and imported; 50,000 people save and load fast.
  */
-import { days } from "./long.js";
+import { days, longOnly } from "./long.js";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -90,15 +90,15 @@ describe("N18.1 a seed gives the same world", () => {
     const a = startTown(3);
     const b = startTown(3);
     expect(hashOf(a)).toBe(hashOf(b));
-    play(a, days(30, 12));
-    play(b, days(30, 12));
-    expect(a.world.day).toBe(1 + days(30, 12));
+    play(a, days(30, 4));
+    play(b, days(30, 4));
+    expect(a.world.day).toBe(1 + days(30, 4));
     expect(hashOf(a)).toBe(hashOf(b));
     // And a different seed is a different world.
     expect(hashOf(startTown(4))).not.toBe(hashOf(startTown(3)));
   });
 
-  it("event ids are the same on every run: e<day>-<hour>-<seq>", () => {
+  longOnly(it)("event ids are the same on every run: e<day>-<hour>-<seq>", () => {
     const a = startTown(3);
     const b = startTown(3);
     play(a, 12);
@@ -361,10 +361,10 @@ describe("N18.5 one commit point", () => {
 });
 
 describe("N18.6 export and import", () => {
-  it("a world exported at day 5 and imported elsewhere goes on to the same world", async () => {
+  it("a world exported a few days in and imported elsewhere goes on to the same world", async () => {
     const dir = tmp("exchange");
     const a = startTown(3, new WorldStore(join(dir, "a.db")));
-    play(a, 4);
+    play(a, days(4, 2));
     // Work done in the background (quest write-ups, a life review's reflection waiting on its embedding) lands when it lands:
     // wait for it, or the file misses it and the two worlds part on what one of them still had to finish.
     await settled(a);
@@ -381,11 +381,11 @@ describe("N18.6 export and import", () => {
 
     // Played on from a loaded save, both go the same way. (One after the other: the lore the realm teaches the
     // cast is shared by every Town in a process, and loading a save sets it.)
-    play(a, 10);
+    play(a, days(10, 3));
     await settled(a);
     const loaded = loadWorld(saveFile, allPersonas(), loadCreatureTemplates(), storeB);
     const b = new Town({ personas: allPersonas(), creatureTemplates: loadCreatureTemplates(), world: loaded, llm: new FakeProvider(), store: storeB });
-    play(b, 10);
+    play(b, days(10, 3));
     await settled(b);
     expect(b.world.day).toBe(a.world.day);
     expect(hashOf(b)).toBe(hashOf(a));

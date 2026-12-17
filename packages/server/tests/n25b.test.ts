@@ -4,7 +4,7 @@
  * and limited, applied through the existing systems, recorded with its reasons, and remembered by meaning.
  */
 import { endWar } from "../src/game/realm/diplomacy.js";
-import { days } from "./long.js";
+import { days, longOnly } from "./long.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
@@ -686,7 +686,7 @@ describe("N25b townsfolk change by code's rules", () => {
     const rows = store.dumpTable("people").filter((r) => r.site === site && r.death === null && r.persona === null);
     expect(rows.every((r) => outlookOf({ outlook: r.outlook as string | null }).r === day)).toBe(true);
   });
-  it("is the same on every run, and the same worked out later (a lazy place)", () => {
+  longOnly(it)("is the same on every run, and the same worked out later (a lazy place)", () => {
     const a = world(4);
     const b = world(4);
     advanceWorld(a.realm, a.store, days(30, 12), { live: a.live });
@@ -712,7 +712,7 @@ describe("N25b townsfolk change by code's rules", () => {
 });
 
 describe("N25b determinism", () => {
-  it("with the model off, two worlds of one seed are the same after thirty days, reviews and all", async () => {
+  longOnly(it)("with the model off, two worlds of one seed are the same after thirty days, reviews and all", async () => {
     config.director = false;
     const run = async () => {
       const store = new WorldStore(":memory:");

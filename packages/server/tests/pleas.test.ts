@@ -18,6 +18,7 @@ import { hallsFromNeed } from "../src/game/pleas/halls.js";
 import { helpOf } from "../src/view/locale.js";
 import { cellOfTile } from "../src/game/wild/cells.js";
 import { tileOf } from "@garden-of-eden/shared";
+import { longOnly } from "./long.js";
 
 /**
  * N81: asking for help up the chain of authority. A person with a trouble asks a door; the one asked helps from their own, posts a job
@@ -229,7 +230,7 @@ describe("N81 new halls from need, and what the view is sent", () => {
 });
 
 describe("N81 in a living realm", () => {
-  it("over a year people fall ill and ask, beasts at the fields bring pleas, and most pleas are answered somewhere up the chain", () => {
+  longOnly(it)("over a year people fall ill and ask, beasts at the fields bring pleas, and most pleas are answered somewhere up the chain", () => {
     const r = runYears({ seed: 2, years: 1 });
     const st = r.realm.stats;
     expect(st.sick_fell ?? 0).toBeGreaterThan(5);

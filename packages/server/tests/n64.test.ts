@@ -11,6 +11,7 @@ import { breakAway } from "../src/game/realm/politics.js";
 import { policyOf } from "../src/game/realm/policy.js";
 import type { Kingdom, Realm, Settlement } from "../src/game/realm/types.js";
 import { checkSocietyBounds } from "../src/game/society/bounds.js";
+import { longOnly } from "./long.js";
 
 /**
  * N64: new kingdoms. A place that broke away after a revolt holds out, becomes a kingdom with a crown and laws from its birth, is
@@ -153,7 +154,7 @@ describe("N64 step 5: endings", () => {
 });
 
 describe("N64 step 7: years", () => {
-  it("over years the count of kingdoms never passes the cap, and the bounds hold", () => {
+  longOnly(it)("over years the count of kingdoms never passes the cap, and the bounds hold", () => {
     const realm = generateRealm(2, 1);
     // Other peoples' kingdoms are written down on the first day.
     advanceRealm(realm, 2);

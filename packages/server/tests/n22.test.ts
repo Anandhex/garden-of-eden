@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOUNDS } from "../src/balance/bounds.js";
 import { runYears } from "../src/balance/run.js";
 import { config } from "../src/config.js";
+import { longOnly } from "./long.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 afterEach(() => config.balance.break.clear());
@@ -22,14 +23,14 @@ describe("N22: long-run balance", () => {
     expect(BOUNDS.map((b) => b.id)).toEqual(expect.arrayContaining(["population-band", "food-band", "coin-conserved", "fallen-band", "packs-band"]));
   });
 
-  it("the same seed twice gives the same world and the same series", () => {
+  longOnly(it)("the same seed twice gives the same world and the same series", () => {
     const a = runYears({ seed: 4, years: 1 });
     const b = runYears({ seed: 4, years: 1 });
     expect(a.hash).toBe(b.hash);
     expect(a.series).toEqual(b.series);
   });
 
-  it("three seeds for two years stay inside every bound, with every coin accounted for", () => {
+  longOnly(it)("three seeds for two years stay inside every bound, with every coin accounted for", () => {
     // Seeds 1, 3 and 4 (Anand's call, 2026-12-01). Seed 2 dropped when the realm's day stopped making people up (every NPC tracked): its
     // dice then send every adventurer to die in a delve within two years, leaving the living only grade F (`grades-spread`); seeds 1 and
     // 3–7 keep every bound.
@@ -41,13 +42,13 @@ describe("N22: long-run balance", () => {
     }
   });
 
-  it("with famine relief broken, the food bound fails", () => {
+  longOnly(it)("with famine relief broken, the food bound fails", () => {
     config.balance.break.add("no-famine-relief");
     const r = runYears({ seed: 1, years: 5 });
     expect(r.bounds.find((b) => b.id === "food-band")!.ok).toBe(false);
   });
 
-  it("sim:years exits 1 when a bound fails", () => {
+  longOnly(it)("sim:years exits 1 when a bound fails", () => {
     let code = 0;
     try {
       execFileSync("npx", ["tsx", "packages/server/scripts/sim-years.ts", "--bound", "food-band"], { cwd: root, env: { ...process.env, SEEDS: "1", YEARS: "5", BALANCE_BREAK: "no-famine-relief" }, stdio: "pipe" });

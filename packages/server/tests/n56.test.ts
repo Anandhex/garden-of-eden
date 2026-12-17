@@ -13,6 +13,7 @@ import type { CaseData } from "../src/game/law/trial.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { worldHash } from "../src/game/hash.js";
+import { longOnly } from "./long.js";
 
 /**
  * N56: grievances and uprisings. A noble who abuses several commoners is targeted by a band they founded, which recruits through
@@ -132,7 +133,7 @@ describe("N56: a noble who abuses the commons is brought down by them", () => {
     expect(elsewhere).toBe(true);
   });
 
-  it("the same seed rises the same way twice (bands, risings and runaways leave the same world)", () => {
+  longOnly(it)("the same seed rises the same way twice (bands, risings and runaways leave the same world)", () => {
     const run = () => {
       const realm = generateRealm(1, 1);
       const store = new WorldStore(":memory:");

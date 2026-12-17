@@ -295,6 +295,7 @@ describe("N38 step 4: guardrails", () => {
 
 import { talkerCtx } from "../src/game/choice/talker.js";
 import { planHour } from "../src/game/schedule.js";
+import { longOnly } from "./long.js";
 function talkerCtxFor(members: VillageMember[]) {
   const e = env(members, 1);
   const plans = new Map(members.map((m) => [m.id, planHour(m.persona, m.state, { ...e.world, day: 3, hour: 10 })]));
@@ -419,7 +420,7 @@ describe("N38 step 6: townsfolk at coarse grain", () => {
     expect(choiceDay(w.ctx, { site: w.start }, 3).chose).toBe(0);
   });
 
-  it("the same seed gives the same days: the world hashes the same", () => {
+  longOnly(it)("the same seed gives the same days: the world hashes the same", () => {
     config.choice.mode = "all";
     const run = () => {
       const w = realmWorld(1);
@@ -429,7 +430,7 @@ describe("N38 step 6: townsfolk at coarse grain", () => {
     expect(run()).toBe(run());
   });
 
-  it("a place worked out later chooses what it would have chosen on the day", () => {
+  longOnly(it)("a place worked out later chooses what it would have chosen on the day", () => {
     config.choice.mode = "all";
     for (const k of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[k]!.cap = 0;
     const run = (lazy: boolean) => {
@@ -465,7 +466,7 @@ function playTown(seed: number, days: number) {
 }
 
 describe("N38: a real town plays", () => {
-  it("the same seed plays the same days twice: the world hashes the same; another seed differs", () => {
+  longOnly(it)("the same seed plays the same days twice: the world hashes the same; another seed differs", () => {
     config.choice.mode = "talkers";
     const hash = (seed: number) => {
       const { town, store } = playTown(seed, 2);

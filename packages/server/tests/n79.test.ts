@@ -18,6 +18,7 @@ import { depositCounts, landStateOf } from "../src/game/wild/deposits.js";
 import { patchesIn, plantCounts, plantsOf, standsIn } from "../src/game/wild/plants.js";
 import { closedSeason, renewalCandidates } from "../src/game/wild/renew.js";
 import type { Realm } from "../src/game/realm/types.js";
+import { longOnly } from "./long.js";
 
 /**
  * N79: a full and tracked wild. Range tests across seeds: the land is cut into cells over the whole map, every kind on the roster
@@ -104,7 +105,7 @@ function countsMatch(realm: Realm, st: WildState): string[] {
 }
 
 describe("N79 step 2: herds and waters", () => {
-  it("counts every region's game into named herds and its fish into waters, which follow the stocks for a year, on every seed", () => {
+  longOnly(it)("counts every region's game into named herds and its fish into waters, which follow the stocks for a year, on every seed", () => {
     const herdKinds = kindsList().filter((k) => k.tracked !== "band").map((k) => k.id);
     for (const seed of SEEDS) {
       const realm = generateRealm(seed, 1);

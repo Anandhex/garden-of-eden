@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { TimedSequencer } from "./vitest.sequencer.js";
 
 /**
  * Two projects, so the suite is fast and does not fail by crowding:
@@ -20,6 +21,8 @@ const shared = {
 
 export default defineConfig({
   test: {
+    // CI's shards are filled by measured time (vitest.sequencer.ts, test-timings.json), not by file count.
+    sequence: { sequencer: TimedSequencer },
     projects: [
       { test: { ...shared, name: "fast", include: ["packages/*/tests/**/*.test.ts"], exclude: HEAVY, sequence: { groupOrder: 1 } } },
       // Whole worlds simulated for weeks: on a loaded CI runner they take two to three times as long as on a quiet machine.

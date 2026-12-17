@@ -11,6 +11,7 @@ import { advanceWorld } from "../src/game/people/world.js";
 import { syncBeasts } from "../src/game/realm/beasts.js";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { materialisePeople } from "../src/store/materialise.js";
+import { longOnly } from "./long.js";
 
 vi.setConfig({ testTimeout: 900_000 });
 beforeEach(() => {
@@ -74,7 +75,7 @@ describe("every place keeps its fields", () => {
     expect(fieldsMissingWhy({ ...s, abandoned: true }, store)).toMatch(/Nobody lives here/);
   });
 
-  it("waystations feed themselves from their plots: over two years they stay fed (the same share stands as on the old formula)", () => {
+  longOnly(it)("waystations feed themselves from their plots: over two years they stay fed (the same share stands as on the old formula)", () => {
     const { realm, store } = world(1);
     const ways = Object.values(realm.settlements).filter((s) => s.way && !s.abandoned).map((s) => s.id);
     const years = 2;

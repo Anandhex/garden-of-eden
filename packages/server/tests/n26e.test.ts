@@ -3,7 +3,7 @@
  * trips have real reasons, migration is a journey with an arrival, and news travels with the people who carry it and swap it
  * at the inns. A save is v14 (a clean break).
  */
-import { days, LONG } from "./long.js";
+import { days, LONG, longOnly } from "./long.js";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -32,6 +32,7 @@ import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { seededRng } from "../src/game/dice.js";
 import { siteMap } from "../src/web/sites.js";
 import { allPersonas } from "./helpers.js";
+import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
@@ -40,12 +41,26 @@ beforeEach(() => {
   config.realmSeed = undefined;
 });
 
-function world(seed = 1) {
-  const realm = generateRealm(seed, 1);
-  const store = new WorldStore(":memory:");
-  materialisePeople(realm, store.people, 1);
-  const live = liveSites(realm, pickStartSite(realm, realm.seed), "all");
+/**
+ * The world of `seed` once `day` is lived. Most tests here start from a fixed world (tests/worlds.ts: seeds 1 and 2 at day 1 and day 10, made
+ * once per run) instead of living it from day 1 themselves.
+ */
+function world(seed = 1, day = 1) {
+  const { realm, store, live } = worldAt(seed, day);
   return { realm, store, live };
+}
+
+/**
+ * Seed 1 lived to day 25, shared by the tests that only look at it (who is on the road, where, with whom): living it once for all of them
+ * instead of once each.
+ */
+let lived: ReturnType<typeof world> | undefined;
+function livedTo25() {
+  if (!lived) {
+    lived = world(1, 10);
+    advanceWorld(lived.realm, lived.store, 25, { live: lived.live });
+  }
+  return lived;
 }
 
 const minuteOf = (day: number, hour = 12) => (day - 1) * 1440 + hour * 60;
@@ -53,11 +68,12 @@ const open = (realm: ReturnType<typeof world>["realm"]) => journeysOf(realm).fil
 
 describe("N26 Part E: every traveller is a person of the table", () => {
   it("over 60 days every person on a road is a row (or a figure) that is away, once, and nobody is made up", () => {
-    const { realm, store, live } = world(1);
+    // From the fixed world at day 10 (journeys already under way), every day after.
+    const { realm, store, live } = world(1, 10);
     // The kinds of trip made over the run, gathered each day: a finished journey is pruned a day after, so the tax clerks of the last tax
     // day (officials) are long gone from the list by the end.
-    const kinds = new Set<Journey["kind"]>();
-    for (let d = 2; d <= days(61, 25); d++) {
+    const kinds = new Set<Journey["kind"]>(journeysOf(realm).map((j) => j.kind));
+    for (let d = 11; d <= days(61, 25); d++) {
       advanceWorld(realm, store, d, { live });
       for (const j of journeysOf(realm)) kinds.add(j.kind);
       const seen = new Map<string, string>();
@@ -83,7 +99,7 @@ describe("N26 Part E: every traveller is a person of the table", () => {
   });
 
   it("someone away is not in their town's crowd but still counts in its people; their place steps them, and they are home again after", () => {
-    const { realm, store, live } = world(1);
+    const { realm, store, live } = world(1, 10);
     advanceWorld(realm, store, 20, { live });
     const j = journeysOf(realm).find((x) => x.kind === "market" && !x.closed && x.turn && x.party.length > 0)!;
     expect(j).toBeDefined();
@@ -107,8 +123,7 @@ describe("N26 Part E: every traveller is a person of the table", () => {
   });
 
   it("where a journey has someone is a place or the open road: a death there is recorded there", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 12, { live });
+    const { realm } = livedTo25();
     const j = journeysOf(realm).find((x) => x.kind === "market" && x.turn)!;
     // Out at the market town the day they are there; on the open road a day or so in, or null.
     const day = Math.floor(j.turn!.arrive / 1440) + 1;
@@ -119,8 +134,7 @@ describe("N26 Part E: every traveller is a person of the table", () => {
 
 describe("N26 Part E: why people travel", () => {
   it("farmers of a village go to the market of a town on its market day, as themselves, and come home", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 25, { live });
+    const { realm, store } = livedTo25();
     const markets = journeysOf(realm).filter((j) => j.kind === "market");
     expect(markets.length).toBeGreaterThan(0);
     for (const j of markets) {
@@ -134,8 +148,7 @@ describe("N26 Part E: why people travel", () => {
   });
 
   it("a caravan is a merchant of its town with carters and guards of the same town", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 25, { live });
+    const { realm, store } = livedTo25();
     const c = journeysOf(realm).filter((j) => j.kind === "caravan");
     expect(c.length).toBeGreaterThan(0);
     for (const j of c) {
@@ -147,8 +160,7 @@ describe("N26 Part E: why people travel", () => {
   });
 
   it("serfs and slaves never travel on their own", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 30, { live });
+    const { realm, store } = livedTo25();
     for (const j of journeysOf(realm)) {
       if (j.kind === "migrants" || j.kind === "refugees") continue;
       for (const t of j.party) {
@@ -190,8 +202,7 @@ describe("N26 Part E: why people travel", () => {
 
 describe("N26 Part E: visitors", () => {
   it("someone at a market town on its market day is in its crowd, and gone from their own", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 25, { live });
+    const { realm, store } = livedTo25();
     const j = journeysOf(realm).find((x) => x.kind === "market" && x.turn && x.turn.leave > x.turn.arrive)!;
     expect(j).toBeDefined();
     const minute = Math.floor((j.turn!.arrive + j.turn!.leave) / 2);
@@ -210,8 +221,7 @@ describe("N26 Part E: visitors", () => {
   });
 
   it("the inn along the road holds the travellers who stop there for the night", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 25, { live });
+    const { realm, store } = livedTo25();
     let found = 0;
     for (const j of journeysOf(realm)) {
       for (const l of j.timeline) {
@@ -268,7 +278,7 @@ describe("N26 Part E: migration is a journey", () => {
     expect(after === undefined || after.closed === true).toBe(true);
   });
 
-  it("nobody is in two places at once over a 60-day run", () => {
+  longOnly(it)("nobody is in two places at once over a 60-day run", () => {
     const { realm, store, live } = world(2);
     for (let d = 2; d <= days(61, 25); d++) {
       advanceWorld(realm, store, d, { live });
@@ -285,8 +295,7 @@ describe("N26 Part E: migration is a journey", () => {
 
 describe("N26 Part E: news travels with people", () => {
   it("news is known where it happened and nowhere else until someone brings it, and the chain says who", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 10, { live });
+    const { realm, store, live } = world(1, 10);
     const origin = Object.values(realm.settlements).find((s) => s.kind === "village" && !s.way && !s.abandoned)!;
     realmNews(realm, realm.day, origin.id, "dungeon", `A bell rang in ${origin.name}.`, 6, [origin.name]);
     const n = realm.news.at(-1)!;
@@ -309,8 +318,7 @@ describe("N26 Part E: news travels with people", () => {
   });
 
   it("a place two roads away hears it through a traveller who heard it at an inn in between", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 8, { live });
+    const { realm, store, live } = world(1, 10);
     const origin = Object.values(realm.settlements).find((s) => s.kind === "town" && !s.abandoned)!;
     realmNews(realm, realm.day, origin.id, "war", `War in ${origin.name}.`, 6, [origin.name]);
     const n = realm.news.at(-1)!;
@@ -320,11 +328,11 @@ describe("N26 Part E: news travels with people", () => {
   });
 
   it("great news reaches the kingdom by couriers within days, even on quiet roads", () => {
-    // Which places a courier gets to in twelve days is chance (who sets out, which roads a gang holds): judged over three worlds.
+    // Which places a courier gets to in twelve days is chance (who sets out, which roads a gang holds): judged over two worlds (three
+    // nightly), each from its fixed world at day 10.
     const shares: number[] = [];
-    for (const seed of [1, 2, 3]) {
-      const { realm, store, live } = world(seed);
-      advanceWorld(realm, store, 6, { live });
+    for (const seed of LONG ? [1, 2, 3] : [1, 2]) {
+      const { realm, store, live } = world(seed, 10);
       const capital = Object.values(realm.settlements).find((s) => s.kind === "capital" && !s.abandoned)!;
       realmNews(realm, realm.day, capital.id, "death", `The king of ${capital.name} is dead.`, 9, [capital.name]);
       const n = realm.news.at(-1)!;
@@ -352,8 +360,7 @@ describe("N26 Part E: news travels with people", () => {
   });
 
   it("the stops of a journey are where news is swapped: setting out, each rest, the end", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 15, { live });
+    const { realm } = livedTo25();
     const j = journeysOf(realm).find((x) => x.turn && x.arrive - x.depart > 3000)!;
     const stops = stopsOf(j);
     expect(stops[0]).toEqual({ minute: j.depart, site: j.path[0] });
@@ -389,8 +396,7 @@ describe("N26 Part E: off-screen meetings and situations", () => {
   }, 60_000 + Math.round(2.5 * config.daysPerYear) * 250 * Number(process.env.PERF_SLACK ?? 1));
 
   it("everyone in a situation on the road is a real person who is near", () => {
-    const { realm, store, live } = world(1);
-    advanceWorld(realm, store, 15, { live });
+    const { realm, store } = livedTo25();
     const data = roadDataOf(realm);
     let found = 0;
     for (const road of data.roads.filter((r) => !r.id.startsWith("spur:")).slice(0, 12)) {
@@ -412,11 +418,10 @@ describe("N26 Part E: off-screen meetings and situations", () => {
 describe("N26 Part E: journeys are saved", () => {
   it("journeys, what places have heard, and coin in transit survive a save and a load", () => {
     const templates = loadCreatureTemplates();
-    const w = newWorld(allPersonas(), templates);
-    const realm = w.realm!;
-    const store = new WorldStore(":memory:");
-    materialisePeople(realm, store.people, 1);
-    advanceWorld(realm, store, 12, { live: liveSites(realm, w.startSite, "all") });
+    // Seed 1's new world, carrying the realm of its fixed world at day 10 (journeys on the road, news heard, coin in transit).
+    const w = newWorld(allPersonas(), templates, Math.random, 1);
+    const { realm } = world(1, 10);
+    w.realm = realm;
     expect(journeysOf(realm).length).toBeGreaterThan(0);
     const file = join(mkdtempSync(join(tmpdir(), "n26e-")), "world.json");
     saveWorld(file, w);

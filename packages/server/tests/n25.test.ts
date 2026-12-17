@@ -2,7 +2,7 @@
  * N25: townsfolk lives. Every stored person ages, marries, has children, moves and dies by code; a place's
  * population is the count of its living people; level of detail never changes outcomes.
  */
-import { days, LONG } from "./long.js";
+import { days, LONG, longOnly } from "./long.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { resetTimings, totals as timingTotals } from "../src/metrics/timing.js";
@@ -159,7 +159,8 @@ describe("N25.9 level of detail never changes outcomes", () => {
   // are synced, the day's stories are found and the realm's next day reads its numbers: nothing reads it stale. Its ids are its own
   // (realm/ids.ts). Before, only seeds 2 and 8 of 1–12 held at 25 days: the realm read a lazy place's population before its catch-up,
   // fair-goers carried its news as of then, and war levies fell on its stale people.
-  it.each([1, 5, 8, 12])("a lazy place caught up is the place that ran daily (seed %i)", (seed) => {
+  // Every push checks seed 8; the nightly checks them all.
+  it.each(LONG ? [1, 5, 8, 12] : [8])("a lazy place caught up is the place that ran daily (seed %i)", (seed) => {
     // Fields off (N26G): a place's harvests and the realm's daily food accounting interleave differently when the place is worked
     // out late, so a lazy place keeping fields isn't the daily one to the copper. That's a known gap (stage-2 What differs).
     const fields = config.fields;
@@ -188,7 +189,8 @@ describe("N25.9 level of detail never changes outcomes", () => {
       config.peopleLazy = "";
     }
   });
-  it("the same seed gives the same people", () => {
+  // The whole world's hash, the same twice, is checked on every push by determinism.test.ts.
+  longOnly(it)("the same seed gives the same people", () => {
     const a = world();
     const b = world();
     advanceWorld(a.realm, a.store, days(40, 15), { live: a.live });
@@ -228,7 +230,7 @@ describe("N25.7 moving as households", () => {
 const DAY_BUDGET_MS = 550;
 
 describe("N25.5 the whole realm is within budget and in balance", () => {
-  it("lives a year for every place, with sound bounds", () => {
+  longOnly(it)("lives a year for every place, with sound bounds", () => {
     const realm = generateRealm(1, 1);
     const store = new WorldStore(":memory:");
     materialisePeople(realm, store.people, 1);

@@ -13,6 +13,7 @@ import { Town } from "../src/game/town.js";
 import { initiativeFor } from "../src/npc/initiative.js";
 import { materialisePeople } from "../src/store/materialise.js";
 import { FakeProvider } from "./helpers.js";
+import { longOnly } from "./long.js";
 
 /**
  * N39: the first hour. A new game lets the player choose where to begin; code then finds something already brewing in that town,
@@ -253,7 +254,7 @@ describe("N39 in the browser: the protocol", () => {
 });
 
 describe("N39 balance: first-hour-variety", () => {
-  it("over twenty seeds at least six different incidents are picked", () => {
+  longOnly(it)("over twenty seeds at least six different incidents are picked", () => {
     const seen = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
       const realm = generateRealm(seed, 1);

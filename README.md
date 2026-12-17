@@ -34,7 +34,9 @@ npm run web:voices              # Piper and the game together; Ctrl+C stops both
 | `npm run voices:install` | Once, for Piper voices: a Python venv in `.venv-piper/` with `piper-tts`, and the voice models the NPC files name, in `voices/`. Safe to run again |
 | `npm run voices` | Run Piper's server on its own (`PIPER_PORT`, default 5055), for `PIPER_URL` or another tool |
 | `npm run chat [-- <npc>] [--name=<you>]` | Play in the terminal, starting where that NPC is |
-| `npm test` | Unit tests (no model needed, fast) |
+| `npm test` | Unit tests (no model needed): the quick tier every push runs. Tests that need a lived-in world start from a fixed world (`worldAt(seed, day)`, [`tests/worlds.ts`](packages/server/tests/worlds.ts)) and live only a few days; `LONG=1 npm test` adds the year-long and many-seed runs (the nightly job) |
+| `npm run test:worlds` | Make the tests' fixed worlds ahead of a run (seeds 1 and 2 at day 1 and day 10, kept under a hash of the game's source in `node_modules/.cache/test-worlds`). CI makes them once per run in its `worlds` job |
+| `npm run test:timings -- update <report.json>...` | Refresh `test-timings.json` (each test file's seconds, which CI's shards are filled by) from CI's `test-report-*` artifacts |
 | `npm run test:live` | Tests against the real model (needs Ollama) |
 | `npm run bench [-- <models...>]` | Pass rates on key behaviours, to compare models and prompt changes |
 | `npm run bench:traits [-- <npcs...>]` | Real-model check that each NPC's attack and flee rates follow their traits (slow: ~10 min at `RUNS=3`) |

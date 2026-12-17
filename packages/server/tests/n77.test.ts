@@ -34,6 +34,7 @@ import { societyAct, societyView } from "../src/game/society/player.js";
 import { seasonDays } from "../src/game/weather.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { FakeProvider } from "./helpers.js";
+import { longOnly } from "./long.js";
 
 /**
  * N77: when the order changes (plans/n77-when-the-order-changes.md). Each step's "Done when" is a test here: the season's pressures
@@ -480,7 +481,7 @@ describe("N77 step 3: revolutions, coups and the rest", () => {
     expect(bandsOf(ctx).length).toBe(1);
   });
 
-  it("every change has a why naming its pressures, and the bounds hold over seeds: order-changes, revolutions-bounded, forms-survive", () => {
+  longOnly(it)("every change has a why naming its pressures, and the bounds hold over seeds: order-changes, revolutions-bounded, forms-survive", () => {
     let changes = 0;
     for (const seed of [1, 2]) {
       const realm = generateRealm(seed, 1);

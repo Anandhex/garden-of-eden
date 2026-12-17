@@ -14,3 +14,6 @@ art3d/characters/tools/blender_user/
 art3d/characters/mh/cache/
 art3d/characters/mh/base_mh.blend1
 art3d/characters/previews/compare/mh/_sheet_tmp/
+# Tests: the fixed worlds (tests/worlds.ts) and the JSON reports CI writes
+.test-worlds/
+test-report*.json
