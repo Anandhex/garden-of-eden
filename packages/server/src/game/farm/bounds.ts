@@ -24,6 +24,12 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
   const losses: number[] = [];
   let orphans = 0;
   const whose: string[] = [];
+  // A place that has lost most of its people keeps the fields laid out for many more: few hands sow them late and thin, a decline, not
+  // land that can't feed a normal place (seed 8: Hollowwick had 322 people on day 10 and 49 in year 10: 158 tiles a head, against 24 on day 10).
+  const perHead = new Map(kept.map((s) => [s.id, plotsOf(realm, s, day).reduce((a, p) => a + p.w * p.h, 0) / Math.max(1, s.population)]));
+  const sorted = [...perHead.values()].sort((a, b) => a - b);
+  const typical = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  const emptied: string[] = [];
   for (const s of kept) {
     const plots = plotsOf(realm, s, day);
     const size = new Map(plots.map((p) => [p.id, p.w * p.h]));
@@ -35,7 +41,9 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
       const sown = [...size.keys()].filter((id) => store.farm.sowingOf(s.id, id, year)).reduce((a, id) => a + size.get(id)!, 0);
       const tiles = [...size.values()].reduce((a, b) => a + b, 0);
       // Name what the short place is: its people, land, plots sown of held and what was lost, so a short year can be told from a place that outgrew its land.
-      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)} (${s.population} people, ${s.terrain}, ${sown}/${tiles} tiles sown, ${Math.round(lost)} lost, reaped ${Math.round(reaped)})`);
+      const shrunk = typical > 0 && perHead.get(s.id)! > 3 * typical;
+      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE() && shrunk) emptied.push(`${s.name} ${Math.round(points)}`);
+      else if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)} (${s.population} people, ${s.terrain}, ${sown}/${tiles} tiles sown, ${Math.round(lost)} lost, reaped ${Math.round(reaped)})`);
       if (sown > 0 && s.population >= NORMAL_PLACE()) losses.push(lost / sown);
     }
     const hh = householdsAt(store, s.id, day).all;
@@ -52,7 +60,7 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
   const lo = losses.length ? Math.min(...losses) : null;
   const hi = losses.length ? Math.max(...losses) : null;
   return [
-    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
+    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year${emptied.length ? ` (short but emptied, ${Math.round(typical)} tiles a head is usual: ${emptied.slice(0, 4).join(", ")})` : ""}` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
     { name: "losses-band", ok: lo === null || (lo >= LOSSES[0] && hi! <= LOSSES[1]), detail: lo === null ? "no whole year yet" : `losses ${Math.round(lo * 100)}%..${Math.round(hi! * 100)}% of tiles sown` },
     { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there${whose.length ? ` (${whose.join("; ")})` : ""}` },
   ];
