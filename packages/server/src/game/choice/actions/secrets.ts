@@ -1,4 +1,5 @@
 import { scored } from "../score.js";
+import { seasonDays } from "../../weather.js";
 import type { ActionDef, ChoiceCtx, KnownSecret, Option, Other } from "../types.js";
 import { nerve } from "./social.js";
 
@@ -15,7 +16,9 @@ export const blackmail: ActionDef = {
   id: "blackmail",
   grain: "day",
   who: "townsfolk",
-  available: (ctx) => (ctx.secrets ?? []).filter((s) => !s.demanding && !s.claimed && them(ctx, s.about)).map((s) => ({ action: "blackmail", target: s.about, item: s.id })),
+  // Weighed while the knowing is fresh, a season: one who kept quiet that long has chosen to (2026-12-17: weighed every day for years,
+  // the greedy and dishonest got round to it in the end, 120-150 demands a year among ~25,000 against N46's 100).
+  available: (ctx) => (ctx.secrets ?? []).filter((s) => !s.demanding && !s.claimed && (s.learned === undefined || ctx.day - s.learned <= seasonDays()) && them(ctx, s.about)).map((s) => ({ action: "blackmail", target: s.about, item: s.id })),
   score: (ctx, o) => {
     const s = secretOf(ctx, o)!;
     const t = them(ctx, s.about)!;

@@ -183,6 +183,8 @@ export interface KnownSecret {
   weight: number;
   /** They already demand something on it. */
   demanding: boolean;
+  /** The day they came to know it. */
+  learned?: number;
   /**
    * Someone (they or another) has had a demand on it, open or ended: the one it's about is being squeezed over it already, and is not
    * squeezed twice for one secret. Without this, a crime the whole street knew of was a demand from each of them, and the silencing

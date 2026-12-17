@@ -150,7 +150,8 @@ export function checkN26fBounds(realm: Realm, people?: PeopleStore): Bound[] {
   const ts = territoriesNow(realm, data);
   const cover = Math.max(0, ...coverOf(data, ts).values());
   const packsOut = Object.values(realm.packs).filter((p) => p.count > 0 && realm.settlements[p.near] && !ts.some((t) => t.owner === p.id) && data.roads.some((r) => (r.a === p.near || r.b === p.near) && r.length >= 2 * GATE_CLEAR + 200));
-  const out: Bound[] = [{ name: "territories-sane", ok: cover <= MAX_COVER + 1e-9 && packsOut.length === 0, detail: `most of a road covered: ${Math.round(cover * 100)}%; packs with no stretch: ${packsOut.length}` }];
+  // 1e-6, not 1e-9: a stretch may overshoot its room by 1e-6 of a tile (shared/road/territory.ts), a hair over 40% on a long road.
+  const out: Bound[] = [{ name: "territories-sane", ok: cover <= MAX_COVER + 1e-6 && packsOut.length === 0, detail: `most of a road covered: ${(cover * 100).toFixed(cover > MAX_COVER ? 4 : 0)}%; packs with no stretch: ${packsOut.length}` }];
   const negative = Object.values(realm.settlements).filter((s) => s.treasury < 0);
   const hired = Object.values(realm.settlements).reduce((a, s) => a + (s.watch?.hired.length ?? 0), 0);
   const swords = people ? Object.keys(realm.settlements).reduce((a, id) => a + (people.loadSite(id, "coarse") as Array<{ job: string }>).filter((r) => r.job === "sellsword").length, 0) : Infinity;
