@@ -174,6 +174,10 @@ export interface Townsperson {
   color: string;
   /** Devout in the faith of the place's temple (N74): goes to the service on a holy day. */
   devout?: boolean;
+  /** Their family, by townsperson id (they may live elsewhere, or be dead). */
+  mother?: string;
+  father?: string;
+  spouse?: string;
 }
 
 /** Everyone in a place, and what they talk about. */
@@ -285,6 +289,8 @@ export interface CrowdDay {
   slaveHours?: boolean;
   /** A holy day with a service in the place's temple (N74): the devout spend the morning there. */
   service?: boolean;
+  /** The share of the place who are ill in bed today (0..1): a few always, many in a sickness. */
+  ill?: number;
   /** Who has a part in the place's scenes today (the view's staging). */
   cast?: CrowdCast[];
 }
@@ -343,6 +349,8 @@ interface PlanEntry {
   at: number;
   t: Target;
   doing: string;
+  /** What they carry there: a basket to market, a bucket to the well, a baby. */
+  hold?: string;
 }
 
 /** Minutes a person stays at one spot before shifting a step or two. */
@@ -549,7 +557,7 @@ export class CrowdSim {
 
   /** Their plan for a day (kept until the day or the weather changes). */
   plan(p: Townsperson, day: number, d: CrowdDay): PlanEntry[] {
-    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.service ? 1 : 0}`;
+    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.ill ?? 0}|${d.service ? 1 : 0}`;
     const hit = this.plans.get(p.id);
     if (hit && hit.key === key) return hit.plan;
     const plan = dayPlan(this, p, day, d);
@@ -614,12 +622,38 @@ export class CrowdSim {
     const r = this.walk(p, origin, e.t, minute - e.at);
     const { w } = this.map;
     const xy = (i: number) => ({ x: i % w, y: Math.floor(i / w) });
-    if (!r.arrived) return { ...xy(r.at), visible: true, moving: true, doing: headingWords(this, e) };
+    if (!r.arrived) return { ...xy(r.at), visible: true, moving: true, doing: headingWords(this, e), ...carried(e) };
     if (e.t.k === "in") return { ...xy(r.at), visible: false, moving: false, doing: e.doing, inside: e.t.b };
     if (e.t.k === "out") return { ...xy(r.at), visible: false, moving: false, doing: e.doing };
     // Just got there this minute: where they arrived; after that, about their spot.
     const spot = r.left === 0 ? r.at : this.restAt(p, e.t, abs);
-    return { ...xy(spot), visible: true, moving: false, doing: e.doing };
+    return { ...xy(spot), visible: true, moving: false, doing: e.doing, ...carried(e) };
+  }
+
+  private kinKey: Townsperson[] | null = null;
+  private kinBy = new Map<string, string[]>();
+  /** Their children in this place, by a parent's id. */
+  private childrenOf(id: string): string[] {
+    if (this.kinKey !== this.roster.people) {
+      this.kinKey = this.roster.people;
+      this.kinBy = new Map();
+      for (const p of this.roster.people) for (const par of [p.mother, p.father]) if (par) (this.kinBy.get(par) ?? this.kinBy.set(par, []).get(par)!).push(p.id);
+    }
+    return this.kinBy.get(id) ?? [];
+  }
+
+  person(id: string | undefined): Townsperson | undefined {
+    const i = id === undefined ? undefined : this.index.get(id);
+    return i === undefined ? undefined : this.roster.people[i];
+  }
+
+  /** Their near family in this place: husband or wife, parents, children, brothers and sisters. */
+  kinOf(p: Townsperson): Townsperson[] {
+    const ids = new Set<string>([p.spouse, p.mother, p.father].filter((x): x is string => !!x));
+    for (const id of this.childrenOf(p.id)) ids.add(id);
+    for (const par of [p.mother, p.father]) if (par) for (const id of this.childrenOf(par)) ids.add(id);
+    ids.delete(p.id);
+    return [...ids].map((id) => this.person(id)).filter((x): x is Townsperson => !!x);
   }
 
   /** Everyone, at a minute. */
@@ -701,6 +735,8 @@ export class CrowdSim {
     return out;
   }
 }
+
+const carried = (e: PlanEntry): Pick<CrowdPos, "cast"> => (e.hold ? { cast: { hold: e.hold } } : {});
 
 /** "heading to the market". */
 function headingWords(sim: CrowdSim, e: PlanEntry): string {
@@ -994,6 +1030,9 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
       }
     }
   }
+  const own = d.intents?.some((i) => i.id === p.id) ?? false;
+  if (!own && unwell(p, day, d)) return [{ at: 0, t: home, doing: "asleep" }, { at: 7 * H, t: home, doing: "ill in bed" }, { at: 21 * H, t: home, doing: "asleep" }];
+  familyDay(sim, p, day, d, out);
   // The festival: the evening in the square for everyone free to go.
   if (d.festival && !d.curfew && p.job !== "slave" && p.job !== "guard" && !out.some((e) => e.doing === "at the festival")) {
     const at = roll(18 * H, 19 * H);
@@ -1043,6 +1082,111 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   }
   if (out.length === 0) out.push({ at: 0, t: home, doing: "at home" });
   return out;
+}
+
+/** Ill in bed: a few days at a time, the very young and the old more often. */
+export function unwell(p: Pick<Townsperson, "id" | "age">, day: number, d: Pick<CrowdDay, "ill">): boolean {
+  if (!d.ill) return false;
+  const spell = Math.floor((day + (mix(p.id, "spell") % 5)) / 5);
+  return (mix(p.id, "ill", spell) % 10000) / 10000 < d.ill * (p.age < 5 || p.age > 60 ? 1.6 : 0.9);
+}
+
+/** Work that can't be left for the house's errands. */
+const AT_POST = new Set<Job>(["slave", "guard", "knight", "royal", "noble", "courtier", "innkeeper", "server", "priest", "acolyte", "stallholder", "merchant", "sellsword"]);
+const childOf = (kid: Townsperson, p: Townsperson): boolean => kid.mother === p.id || kid.father === p.id;
+
+/**
+ * The part of a day that belongs to the household: small children kept at home, a baby in someone's arms, water from the well and bread
+ * from the market fetched by one of them, supper at one table, a sickbed sat by, an older child at a parent's work, an evening with kin
+ * across the town. Rolled apart from the day's work, which it only interrupts. People with no known family fetch and carry for themselves.
+ */
+function familyDay(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay, out: PlanEntry[]): void {
+  const home: Target = { k: "in", b: p.home };
+  const homeFront: Target = { k: "front", b: p.home };
+  const storm = d.weather === "storm";
+  const wet = storm || d.weather === "rain" || d.weather === "snow";
+  const set = (plan: PlanEntry[]) => out.splice(0, out.length, ...plan);
+  const chance = (key: string, share: number) => (mix(p.id, day, key) % 1000) / 1000 < share;
+  const between = (key: string | number, tag: string, lo: number, hi: number) => Math.round(lo + ((mix(key, day, tag) % 1000) / 1000) * (hi - lo));
+  /** Leave what they were at for a while, then go back to whatever the day has by then. */
+  const visit = (from: number, to: number, t: Target, doing: string, hold?: string) => {
+    const back = out.filter((e) => e.at <= to).at(-1);
+    const was = out.filter((e) => e.at <= from).at(-1);
+    if (!back || !was || back.doing === "asleep" || was.doing === "asleep") return;
+    set([...out.filter((e) => e.at < from || e.at > to), { at: from, t, doing, ...(hold ? { hold } : {}) }, { at: to + 1, t: back.t, doing: back.doing }].sort((a, b) => a.at - b.at));
+  };
+
+  const all = sim.kinOf(p);
+  const kin = all.filter((k) => k.home === p.home);
+  const parent = kin.find((k) => k.id === p.mother) ?? kin.find((k) => k.id === p.father);
+
+  // The smallest are never out alone: a baby in the house or in arms, a small child by the door on a dry day.
+  if (p.age < 6) {
+    const minder = parent ? `with their ${parent.id === p.mother ? "mother" : "father"}` : "minded at home";
+    if (p.age < 2 || wet || !parent) set([{ at: 0, t: home, doing: "asleep" }, { at: 7 * H, t: home, doing: minder }, { at: 19 * H, t: home, doing: "asleep" }]);
+    else set([{ at: 0, t: home, doing: "asleep" }, { at: 7 * H, t: home, doing: minder }, { at: between(p.home, "door", 9 * H, 10 * H), t: homeFront, doing: "playing by the door" }, { at: 12 * H, t: home, doing: "at dinner" }, { at: 14 * H, t: homeFront, doing: "playing by the door" }, { at: 16 * H, t: home, doing: minder }, { at: 19 * H, t: home, doing: "asleep" }]);
+    return;
+  }
+
+  const grown = [p, ...kin].filter((k) => k.age >= 14 && !unwell(k, day, d)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const free = grown.filter((k) => !AT_POST.has(k.job));
+
+  // A baby's first year is one of the parents' work: the mother's when she is free, else the father's.
+  const baby = kin.find((k) => k.age < 1 && childOf(k, p));
+  if (baby && !AT_POST.has(p.job)) {
+    const mother = kin.find((k) => k.id === baby.mother);
+    if (baby.mother === p.id || !mother || AT_POST.has(mother.job)) {
+      const plan: PlanEntry[] = [{ at: 0, t: home, doing: "asleep" }, { at: between(p.id, "wake", 5.5 * H, 6.5 * H), t: home, doing: "minding the baby" }];
+      if (!wet) {
+        const at = between(p.id, "air", 9.5 * H, 11 * H);
+        plan.push({ at, t: zoneOr(sim, "market"), doing: "at the market with the baby", hold: "baby" }, { at: at + 45, t: home, doing: "minding the baby" });
+        plan.push({ at: 14 * H, t: homeFront, doing: "out in the air with the baby", hold: "baby" }, { at: 16 * H, t: home, doing: "minding the baby" });
+      }
+      plan.push({ at: between(p.id, "bed", 20.5 * H, 21.5 * H), t: home, doing: "asleep" });
+      set(plan);
+    }
+  }
+
+  // A child old enough to be useful goes along to a parent's work, some mornings.
+  if (p.age < 14 && p.age >= 8 && p.job === "child" && parent && !storm && chance("help", 0.5)) {
+    const at = workTarget(sim, parent);
+    if (at !== "streets" && at.k !== "out") visit(between(p.id, "help", 8.25 * H, 9 * H), 11.25 * H, at, `helping their ${parent.id === p.mother ? "mother" : "father"}`);
+  }
+
+  // One of the house fetches the water, one the bread. (Someone out in the fields goes only when there is nobody else.)
+  if (free.includes(p) && !storm) {
+    const near = free.filter((k) => !k.work.startsWith("out:"));
+    const who = near.length > 0 ? near : free;
+    const turn = (key: string) => who[mix(p.home, who[0]!.id, day, key) % who.length] === p;
+    if (turn("water")) {
+      const at = between(p.id, "water", 6.75 * H, 8 * H);
+      visit(at, at + 20, square(sim), "fetching water", "bucket");
+    }
+    if (turn("bread") && sim.map.zones.some((z) => z.kind === "market") && chance("bread", kin.length > 0 ? 0.7 : 0.4)) {
+      const at = between(p.id, "bread", 9 * H, 11 * H);
+      visit(at, at + 35, zoneOr(sim, "market"), "buying food for the house", "basket");
+    }
+  }
+
+  // Someone ill at home is sat with, by one of the house.
+  const sick = kin.find((k) => unwell(k, day, d));
+  if (sick && free.length > 0 && free[mix(sick.id, day, "nurse") % free.length] === p) visit(13.5 * H, 16 * H, home, `sitting by ${sick.name.split(" ")[0]}'s sickbed`);
+
+  // Supper at one table, when the day's work lets them; whoever is going out goes after.
+  if (kin.length > 0 && !AT_POST.has(p.job)) {
+    const table = between(p.home, "supper", 17.5 * H, 18.5 * H);
+    const done = out.filter((e) => e.at >= 16 * H).find((e) => (e.t.k === "in" || e.t.k === "front") && e.t.b === p.home)?.at ?? table;
+    const at = Math.max(table, done);
+    if (at <= table + 75) visit(at, at + 40, home, "at supper with the family");
+  }
+
+  // An evening now and then with a parent, a child or a brother who lives across the place.
+  const across = all.filter((k) => k.home !== p.home && k.age >= 14);
+  if (across.length > 0 && !wet && !d.festival && p.age >= 14 && !AT_POST.has(p.job) && chance("call", 0.12)) {
+    const k = across[mix(p.id, day, "whom") % across.length]!;
+    const at = between(p.id, "call", 19.25 * H, 19.75 * H);
+    visit(at, at + 60, { k: "in", b: k.home }, `visiting ${k.name.split(" ")[0]}, their ${k.id === p.mother ? "mother" : k.id === p.father ? "father" : childOf(k, p) ? (k.gender === "female" ? "daughter" : "son") : k.gender === "female" ? "sister" : "brother"}`);
+  }
 }
 
 const INTENT_WORDS: Record<string, string> = {

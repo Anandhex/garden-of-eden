@@ -2412,7 +2412,14 @@ const placeView = (site: () => string) => ({
     return { noOil: lampsDark(realm, at), forgeCold: !!pl && !pl.forge, homeTip: (lot) => homeTip(realm, at, lot) };
   },
   townSpecies: () => world.realm?.settlements[site()]?.species ?? null,
-  lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[site()]?.species ?? "human", world.realm?.day ?? 0, site(), name),
+  lifeOf: (id, years, name) => {
+    const life = folkLife(world.realm, id, years, world.realm?.settlements[site()]?.species ?? "human", world.realm?.day ?? 0, site(), name);
+    // A child on the way shows in the second half of the time.
+    const row = town.store?.people.get(id);
+    const due = row?.expecting ? (JSON.parse(row.expecting) as { due?: number }).due : undefined;
+    if (due === undefined || due - (world.realm?.day ?? 0) > config.family.pregnancyDays / 2) return life;
+    return { ...life, tags: [...(life?.tags ?? []), "with_child"], words: [...(life?.words ?? []), "with child"] };
+  },
   purseOf: (id, home) => folkPurse(world.realm, id, site(), home),
 }) satisfies Partial<ViewHost>;
 

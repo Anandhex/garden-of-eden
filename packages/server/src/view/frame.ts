@@ -428,12 +428,18 @@ export function daylight(hour: number, minute: number): number {
   return Math.round((1 - dark / 0.45) * 100) / 100;
 }
 
+/** How tall someone stands, by age: a child just walking, a child at play, one half grown (other peoples' children only by their being children). */
+function folkSize(age: number, child: boolean, species: string): number {
+  if (species !== "human") return child ? 0.68 : 0.88;
+  return age < 3 ? 0.44 : age < 6 ? 0.54 : age < 10 ? 0.64 : age < 14 ? 0.74 : 0.88;
+}
+
 /** How someone indoors looks: themselves, when they are one of the townsfolk (their own clothes, age and trade), else a plain figure. */
 function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: string | undefined): Actor["look"] {
   const i = sim?.index.get(id);
   const who = i === undefined ? undefined : sim!.roster.people[i];
   const child = who?.job === "child";
-  return { sprite: "people/body", size: child ? 0.68 : 0.88, tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
+  return { sprite: "people/body", size: folkSize(who?.age ?? 30, child, species), tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
 }
 
 /** What someone with a part in a scene holds and rides (shared crowd.ts `CrowdCast`). */
@@ -598,7 +604,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
+        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", townSpecies), ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
         label: life?.byname ?? who.name.split(" ")[0]!,
         ...(at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),

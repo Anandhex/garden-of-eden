@@ -263,6 +263,9 @@ export function townspersonOfRow(r: PersonRow, realm: Realm, day: number, fallba
     ...(r.shop !== null && r.shop !== undefined && r.shop < buildings ? { shop: r.shop } : {}),
     color: shade(CLASS_COLORS[r.cls as SocialClass], hashStr(r.id)),
     ...(isDevout(r, realm) ? { devout: true } : {}),
+    ...(r.mother ? { mother: r.mother } : {}),
+    ...(r.father ? { father: r.father } : {}),
+    ...(r.spouse ? { spouse: r.spouse } : {}),
   };
 }
 

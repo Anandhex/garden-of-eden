@@ -329,6 +329,11 @@ export class IsoActor {
     if (tags.includes("blind")) box(0.22, 0.05, 0.02, 0xd8cfb8, 0, 1.12);
     if (tags.includes("scar")) box(0.02, 0.1, 0.02, 0x9a4a40, -0.04, 1.08);
     if (tags.includes("veteran")) box(0.24, 0.06, 0.02, 0x5a6a4a, 0, 0.98);
+    if (tags.includes("with_child")) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8).scale(1, 1.05, 0.7), new THREE.MeshLambertMaterial({ color: 0xc9b79a }));
+      m.position.set(0, 0.6, 0.04);
+      g.add(m);
+    }
     if (tags.includes("ragged")) box(0.26, 0.05, 0.02, 0x6a5a48, 0, 0.3);
     // N97 G4: an official who skims wears a fine new coat (a rich crimson front with a gold trim).
     if (tags.includes("fine_coat")) {
