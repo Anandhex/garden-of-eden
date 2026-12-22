@@ -1,6 +1,7 @@
 import { priceOf, stockOf, takeStock, tradeOn } from "../trade/model.js";
 import { seasonOf } from "../weather.js";
 import { clamp, count, NE, neUnit, r1, type Home } from "./state.js";
+import { bought, qWear } from "./quality.js";
 import { craftHousehold, homeFor, pay, wetDays, type NeedsCtx } from "./week.js";
 
 /**
@@ -32,19 +33,21 @@ export function kitWeek(c: NeedsCtx): void {
     const home = homeFor(c, h);
     const kit = kitOf(c, h, home);
     const works = h.rows.some((r) => WORKING.has(r.job ?? ""));
-    kit[0] = Math.max(0, r1(kit[0] - NE.kitWear() * (works ? 1.5 : 0.5)));
-    kit[1] = Math.max(0, r1(kit[1] - NE.kitWear() * (winter ? 1.3 : 1)));
+    kit[0] = Math.max(0, r1(kit[0] - NE.kitWear() * (works ? 1.5 : 0.5) * qWear(home.q?.[0])));
+    kit[1] = Math.max(0, r1(kit[1] - NE.kitWear() * (winter ? 1.3 : 1) * qWear(home.q?.[1])));
     const purse = c.purse(h.key);
     if (!purse || !tradeOn()) continue;
     if (kit[0] < 35 && purse.coin >= toolsPrice * 2 && stockOf(realm, s.id, "tools") >= 1) {
       takeStock(realm, s.id, "tools", 1);
-      pay(c, purse, craftHousehold(c, "smith")?.hh, Math.ceil(toolsPrice));
+      const smith = craftHousehold(c, "smith");
+      pay(c, purse, smith?.hh, Math.ceil(toolsPrice * bought(c, home, 0, smith?.row.job === "smith" ? smith.row : undefined)));
       kit[0] = 90;
       count(realm, "tools-bought");
     }
     if (kit[1] < 35 && purse.coin >= clothPrice * 2 && stockOf(realm, s.id, "cloth") >= 0.5) {
       takeStock(realm, s.id, "cloth", 0.5);
-      pay(c, purse, craftHousehold(c, "weaver")?.hh, Math.ceil(clothPrice));
+      const weaver = craftHousehold(c, "weaver");
+      pay(c, purse, weaver?.hh, Math.ceil(clothPrice * bought(c, home, 1, weaver?.row.job === "weaver" || weaver?.row.job === "tailor" ? weaver.row : undefined)));
       kit[1] = 90;
       count(realm, "clothes-bought");
     }

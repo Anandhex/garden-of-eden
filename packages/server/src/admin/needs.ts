@@ -54,6 +54,13 @@ export function needsSections(ctx: AdminContext): AdminSection[] {
     ["Piers down", short((p) => p.things?.pier?.broken !== undefined)],
     ["In rags (over a fifth of households)", short((p) => kitShares(p.homes).ragged > 20)],
     ["Watch with rusty arms (under 40)", short((p) => p.arms !== undefined && p.arms < 40)],
+    ["Leather (fourth cut)", `hides waiting ${Math.round(places.reduce((a, [, p]) => a + (p.hides ?? 0), 0))}, in the pits ${places.reduce((a, [, p]) => a + (p.pits ?? []).reduce((b, x) => b + x.n, 0), 0)}, leather ${Math.round(places.reduce((a, [, p]) => a + (p.leather ?? 0), 0))}`],
+    ["Barefoot (under 60% shod)", short((p) => p.shod !== undefined && p.shod < 0.6)],
+    ["Unwashed (under 40% can wash)", short((p) => p.washed !== undefined && p.washed < 0.4)],
+    ["Mice in the stores (over half)", short((p) => (p.mice ?? 0) > 0.5)],
+    ["Woodworm", `${homes.filter((h) => h.worm).length} homes wormy, ${homes.filter((h) => h.tarred !== undefined).length} tarred`],
+    ["Quality of kit", (() => { const q = [0, 0, 0]; for (const h of homes) if (h.q) { q[h.q[0]!]!++; q[h.q[1]!]!++; } return `poor ${q[0]}, middling ${q[1]}, good ${q[2]} (tools and clothes bought)`; })()],
+    ["Cheats at work", places.flatMap(([id, p]) => Object.values(p.cheats ?? {}).map((x) => `${x.name} (${x.how}, ${place(id)}, took ${x.took})`)).slice(0, 10).join("; ") || "none"],
     ["Empty houses stripped", `${places.reduce((a, [, p]) => a + (p.stripped?.length ?? 0), 0)}`],
     ...d.last.slice(-12).reverse().map((x): Row => [`day ${x.day}, ${place(x.site)}`, x.text]),
   ];
@@ -74,6 +81,9 @@ export function needsPlaceRows(ctx: AdminContext, site: string): Row[] {
     ["Worst homes (N105)", worst.join("; ") || "none counted"],
     ["Things (N105)", Object.entries(pl.things ?? {}).map(([id, t]) => `${id}: ${thingWords(t)}`).join("; ") || "none"],
     ["Kit (N105)", `${k.ragged}% in rags, ${k.worn}% with worn-out tools`],
+    ["By-products (N105)", `hides ${Math.round(pl.hides ?? 0)}, in the pits ${(pl.pits ?? []).reduce((a, x) => a + x.n, 0)}, leather ${Math.round(pl.leather ?? 0)}, ash ${Math.round(pl.ash ?? 0)}, soap ${Math.round(pl.soap ?? 0)}, tar ${Math.round(pl.tar ?? 0)}; washed ${Math.round((pl.washed ?? 1) * 100)}%, shod ${Math.round((pl.shod ?? 1) * 100)}%`],
+    ["Pests (N105)", `mice ${Math.round((pl.mice ?? 0) * 100)}%, ${Object.values(pl.homes).filter((h) => h.worm).length} homes with woodworm, ${Object.values(pl.homes).filter((h) => h.tarred !== undefined).length} tarred`],
+    ["Cheats (N105)", [...Object.values(pl.cheats ?? {}).map((x) => `${x.name}: ${x.how} since day ${x.since}, took ${x.took}`), ...(pl.caught ?? []).map((x) => `${x.name} caught (${x.how}) day ${x.day}`)].join("; ") || "none"],
     ["The watch's arms (N105)", pl.arms === undefined ? "no watch counted" : `${Math.round(pl.arms)} of 100`],
   ];
 }

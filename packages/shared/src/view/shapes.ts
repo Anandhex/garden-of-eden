@@ -381,7 +381,8 @@ export const LocaleSchema = z.object({
    * Everything needs something (N105): woodpiles by the doors (home lots, 0..3), hay ricks in the fields (0..4), homes worn, failing or fallen
    * in by part (0 sound .. 3 fallen) with what the roof is (thatch, shingle, slate, tile) and a ladder where a mend is under way; the street
    * lamps out for want of oil, cold hearths in winter, a cold forge, hungry beasts; the pier's deck and piles (planks gone, down), carts
-   * worn or with a wheel off, and the share of households in rags.
+   * worn or with a wheel off, and the share of households in rags. Fourth cut: hides on frames and tan pits, washing on the line, the ash
+   * heap, the share barefoot, tarred and wormy homes, mice by the stores, masters' gilt signs and shops shut for fraud (by building).
    */
   needs: z
     .object({
@@ -395,6 +396,15 @@ export const LocaleSchema = z.object({
       pier: z.object({ deck: z.number().int(), piles: z.number().int(), down: z.boolean().optional() }).optional(),
       carts: z.array(z.object({ band: z.number().int(), broken: z.boolean().optional() })).optional(),
       ragged: z.number().int().optional(),
+      tannery: z.object({ frames: z.number().int(), pits: z.number().int() }).optional(),
+      washing: z.array(z.number().int()).optional(),
+      ash: z.boolean().optional(),
+      barefoot: z.number().int().optional(),
+      tarred: z.array(z.number().int()).optional(),
+      worm: z.array(z.number().int()).optional(),
+      mice: z.number().int().optional(),
+      masters: z.array(z.number().int()).optional(),
+      shut: z.array(z.number().int()).optional(),
     })
     .optional(),
 });
