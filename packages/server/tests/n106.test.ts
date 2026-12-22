@@ -19,9 +19,9 @@ beforeEach(() => {
   config.realm = true;
 });
 
-function townOf(seed: number, openLand = true): Town {
+function townOf(seed: number, openLand = true, generate = false): Town {
   const templates = loadCreatureTemplates();
-  const town = new Town({ personas: {}, creatureTemplates: templates, world: newWorld({}, templates, always(0.5), seed), llm: new FakeProvider() });
+  const town = new Town({ personas: {}, creatureTemplates: templates, world: newWorld({}, templates, always(0.5), seed), llm: new FakeProvider(), generate });
   town.openLand = openLand;
   return town;
 }
@@ -120,6 +120,43 @@ describe("N106 over the edge", () => {
     town.clearOfPlaces();
     town.road.step(1, 0, () => []);
     expect(landOf(town.world.realm!).placed.size).toBe(0);
+  });
+});
+
+describe("N106 coming up on a place", () => {
+  it("its notables and the village's animals are there before the player is over its edge, and they are the ones met inside", () => {
+    const town = townOf(1, true, true);
+    const world = town.world;
+    const realm = world.realm!;
+    const land = landOf(realm);
+    const start = land.footprints.get(town.site())!;
+    // The nearest place never visited that has farms (so a horse in its paddock) and someone of note.
+    const site = [...land.footprints.values()]
+      .filter((f) => f.id !== start.id && (realm.settlements[f.id]?.buildings.farms ?? 0) > 0 && Object.values(realm.figures).some((x) => x.alive && x.home === f.id && x.role !== "beast"))
+      .sort((a, b) => Math.hypot(a.x0 - start.x0, a.y0 - start.y0) - Math.hypot(b.x0 - start.x0, b.y0 - start.y0))[0]!;
+    placeNear(realm, land, { x: (site.x0 + site.x1) >> 1, y: (site.y0 + site.y1) >> 1 }, 0);
+    const p = land.placed.get(site.id)!;
+    const way = p.ways[0]!;
+    expect(town.aboutAt(site.id)).toEqual([]);
+    town.stepOut(way.out);
+    town.comeNear();
+    const seen = town.aboutAt(site.id);
+    expect(seen.length).toBeGreaterThan(0);
+    // Out and about by their own day, though the player isn't there.
+    world.hour = 11;
+    expect(seen.some((id) => town.placeOf(id, site.id) !== null)).toBe(true);
+    const horse = Object.values(world.sites![site.id]!.creatures).find((c) => c.template === "horse")!;
+    expect(horse.pos).toBeTruthy();
+    const den = p.map.dens.paddock!;
+    expect(horse.pos!.x >= den.x0 && horse.pos!.x <= den.x1 && horse.pos!.y >= den.y0 && horse.pos!.y <= den.y1).toBe(true);
+    const at = { ...horse.pos! };
+    // Inside, nobody is made twice and nothing has moved.
+    town.arriveAt(site.id);
+    town.respawn();
+    expect(town.aboutAt(site.id).filter((id) => seen.includes(id))).toEqual(seen);
+    const horses = Object.values(town.creaturesHere()).filter((c) => c.template === "horse");
+    expect(horses.map((c) => c.uid)).toEqual([horse.uid]);
+    expect(horses[0]!.pos).toEqual(at);
   });
 });
 

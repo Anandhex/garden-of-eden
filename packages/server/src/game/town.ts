@@ -30,7 +30,7 @@ import type { WorldStore } from "./db.js";
 import { absorbWitnessed } from "./gossip.js";
 import { checkEscorts, recordCreatureDefeat } from "./quests.js";
 import type { SavedWorld } from "./save.js";
-import { allSpawnRules, ambushers, applySpawnRules, type SpawnRule } from "./spawning.js";
+import { allSpawnRules, ambushers, applySpawnRules, denKey, type SpawnRule } from "./spawning.js";
 import { rulesFor } from "./realm/spawnrules.js";
 import { deathRipple } from "./succession.js";
 import { passVillageNights } from "./underworld.js";
@@ -57,6 +57,9 @@ import { masterDay, type MasterHost, type MasterResult } from "./master.js";
 import { careerRole, talkerAmbition } from "./ambition/words.js";
 import { talkerStanding } from "./office/words.js";
 import { rankOf } from "./ambition/careers.js";
+
+/** How near a place's edge the player comes before its notables and animals are about (N106): farther than any screen shows. */
+const NEAR_PLACE = 60;
 
 /** What of a place's lives the player sees happen where they are: births, deaths, weddings, and the turns of careers (N40). */
 const LIFE_NEWS = new Set(["birth", "death", "marriage", "opened-shop", "seat-won", "promoted", "knighted", "freed", "bought-land", "apprenticed", "appointed", "caught-stealing", "made-a-name"]);
@@ -719,11 +722,14 @@ export class Town {
    * its village), and whoever travels with them.
    */
   localIds(): string[] {
-    const site = this.site();
-    const village = this.area() === "village";
-    const here = [...this.talkersAt(site).filter((id) => (village || !parseTownsfolkId(id)) && !this.whereNow(id)), ...(village ? this.visitingTalkers(site) : [])];
+    const here = this.aboutAt(this.site(), this.area() === "village");
     const companions = this.companions().map((a) => a.persona.id);
     return [...new Set([...here, ...companions])];
+  }
+
+  /** The talkers who are in a place now, whether or not the player is: its own who aren't away, and in its village the ones visiting. */
+  aboutAt(site: string, village = true): string[] {
+    return [...this.talkersAt(site).filter((id) => (village || !parseTownsfolkId(id)) && !this.whereNow(id)), ...(village ? this.visitingTalkers(site) : [])];
   }
 
   /** Everyone who lives in a place (N18): read from the database when the town has one, else rolled by the generator. */
@@ -1144,10 +1150,52 @@ export class Town {
   clearOfPlaces(): void {
     const realm = this.world.realm;
     if (!this.openLand || !realm) return;
-    if (this.world.player.road) return standClear(realm, this.world.player);
+    if (this.world.player.road) {
+      standClear(realm, this.world.player);
+      return this.comeNear();
+    }
     const p = this.placedHere();
     const at = this.world.position;
     if (p && at) placeNear(realm, landOf(realm), { x: p.x0 + at.x, y: p.y0 + at.y }, PLACE_REACH);
+  }
+
+  /**
+   * Coming up on a place from the road (N106): its notables and the animals of its village are there to be seen before the player is over
+   * its edge, the same ones they will meet inside. Part of the player's step, never of looking (making them changes the world).
+   */
+  comeNear(): void {
+    const realm = this.world.realm;
+    const at = this.world.player.road;
+    if (!this.openLand || !realm || !at) return;
+    for (const p of landOf(realm).placed.values()) {
+      if (Math.max(p.x0 - at.x, at.x - p.x1, p.y0 - at.y, at.y - p.y1) > NEAR_PLACE) continue;
+      const key = `${this.world.day}|${this.world.hour}`;
+      if (this.nearMemo.get(p.id) === key) continue;
+      this.nearMemo.set(p.id, key);
+      this.meetNotables(p.id);
+      this.stockVillage(p.id, p.map);
+    }
+  }
+  private nearMemo = new Map<string, string>();
+
+  /** The creatures its spawn rules put in a place's village (the horse in the paddock), each on a free tile of its den. Ambushes wait for the player to arrive. */
+  private stockVillage(site: string, map: SiteMap): void {
+    const realm = this.world.realm!;
+    addMadeCreatures(this.templates);
+    const st = siteState(this.world, site);
+    const all = allSpawnRules(rulesFor(realm, site, this.store?.beasts), st, this.world.day);
+    const rules = all.filter((r) => !r.ambush && map.dens[r.place ?? r.creature]);
+    if (rules.length === 0) return;
+    const { day, hour, player } = this.world;
+    applySpawnRules(rules, this.templates, st.creatures, st.spawns, { day, hour, player, recentEvents: st.recentEvents }, this.rngFor("spawn", "near", site, day, hour), new Set(), stillThere(realm, this.store?.people, this.store?.beasts), (t, w, uid) => this.beastFor(t, w, uid));
+    const rng = this.rngFor("screen", "near", site, day, hour);
+    for (const c of Object.values(st.creatures)) {
+      const den = map.dens[denKey(all, st.spawns, c)];
+      if (c.outcome || c.pos || !den) continue;
+      const free: Array<{ x: number; y: number }> = [];
+      for (let y = den.y0; y <= den.y1; y++) for (let x = den.x0; x <= den.x1; x++) if (!map.isSolid(x, y) && !Object.values(st.creatures).some((o) => o.pos?.x === x && o.pos.y === y)) free.push({ x, y });
+      if (free.length > 0) c.pos = free[Math.floor(rng() * free.length)]!;
+    }
   }
 
   /** Over the edge of a settlement's map onto the open land at a global tile (N106): as leaving by the gate, without a word. */
@@ -1624,11 +1672,11 @@ export class Town {
   }
 
   /** Where an NPC is now (null when they're not out: asleep, at home, dead, away). */
-  placeOf(id: string): PlaceId | null {
+  placeOf(id: string, site = this.site()): PlaceId | null {
     const a = this.agents[id]!;
     if (a.isDead || a.state.dormant || a.state.outcome === "unconscious") return null;
     // Away from where they belong, a companion is wherever the player is; the rest of that place isn't here.
-    if (talkerSite(this.world, id) !== this.site()) return a.state.companion ? (this.world.player.place ?? "square") : null;
+    if (talkerSite(this.world, id) !== site) return a.state.companion ? (this.world.player.place ?? "square") : null;
     const plan = currentPlan(a.persona, a.state, this.world);
     return plan.activity === "sleep" || plan.place === "home" ? null : plan.place;
   }
