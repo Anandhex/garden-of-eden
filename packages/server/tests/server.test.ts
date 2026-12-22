@@ -37,6 +37,9 @@ afterAll(() => {
 const post = (path: string, body: unknown) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const state = async () => (await (await fetch(`${base}/api/state`)).json()) as Snapshot;
 
+/** From a village's own tiles, which `/api/state` speaks in, to the open land's, which frames and clicks are in (N106). */
+const landOff = (c: ProtocolClient, s: Snapshot) => ({ x: c.me().x - s.position.x, y: c.me().y - s.position.y });
+
 /** A protocol client that has the first frame and UI, with time waiting for the player. */
 async function play(): Promise<ProtocolClient> {
   const c = new ProtocolClient(game.port);
@@ -80,7 +83,7 @@ describe("game server (G1)", () => {
     c.close();
   });
 
-  it("walks off the village's east edge into the woods and back (N15), the server finding the way; the town's notables are about", async () => {
+  it("walks out of the village onto the open land and back in, on one map with nothing loaded afresh (N106); the town's notables are about", async () => {
     const home = await state();
     expect(home.map.id).toBe(home.site.id);
     expect(home.site.area.id).toBe("village");
@@ -90,15 +93,37 @@ describe("game server (G1)", () => {
     expect(home.npcs.every((n) => /^#[0-9a-f]{6}$/i.test(n.color))).toBe(true);
     // N26F: the village's only way out is the open road (the woods are entered from a path along it).
     expect(home.map.exits).toHaveLength(1);
-    const west = home.map.exits[0]!;
-    expect(west.label).toMatch(/open road/);
+    const exit = home.map.exits[0]!;
+    expect(exit.label).toMatch(/open road/);
     const c = await play();
-    // A sign for the way off the map, where it is.
-    const signs = c.since(0).flatMap((m) => (m.t === "frame" ? (m.frame.signs ?? []) : []));
-    expect(signs.some((s) => s.kind === "exit" && s.text.includes(west.label))).toBe(true);
-    c.send({ t: "moveTo", x: west.x, y: west.y });
-    await c.until(() => c.map?.id === "road", 60_000, "the open road");
-    // Back to a new game in the village for the tests that follow.
+    // A village is part of the land: there is no other map to go to outdoors.
+    expect(c.map).toMatchObject({ id: "road", kind: "road" });
+    const off = landOff(c, await state());
+    const gate = { x: exit.x + off.x, y: exit.y + off.y };
+    const from = c.msgs.length;
+    c.send({ t: "moveTo", ...gate });
+    await c.until(() => c.me().x === gate.x && c.me().y === gate.y, 60_000, "the edge of the village");
+    // Over the edge, to the first open tile there is outside it.
+    const dx = exit.x === 0 ? -1 : exit.x === home.map.w - 1 ? 1 : 0;
+    const dy = dx !== 0 ? 0 : exit.y === 0 ? -1 : 1;
+    const outside = () => c.ui.roadbar?.shown === true;
+    for (let i = 0; i < 15 && !outside(); i++) {
+      const [out, along] = [1 + Math.floor(i / 5), [0, 1, -1, 2, -2][i % 5]!];
+      c.send({ t: "moveTo", x: gate.x + (dx ? dx * out : along), y: gate.y + (dy ? dy * out : along) });
+      await c.until(outside, 3000, "the open land").catch(() => undefined);
+    }
+    expect(outside()).toBe(true);
+    expect((await state()).road).toBeTruthy();
+    // And back in where they came out.
+    c.send({ t: "moveTo", ...gate });
+    await c.until(() => !outside(), 20_000, "the village again");
+    expect((await state()).site.id).toBe(home.site.id);
+    // One map the whole way: never started over, and never a jump.
+    const frames = c.since(from).flatMap((m) => (m.t === "frame" ? [m] : []));
+    expect(frames.every((m) => !m.whole && m.frame.map.id === "road")).toBe(true);
+    const path = frames.map((m) => m.frame.player);
+    for (let i = 1; i < path.length; i++) expect(Math.abs(path[i]!.x - path[i - 1]!.x) + Math.abs(path[i]!.y - path[i - 1]!.y)).toBeLessThanOrEqual(3);
+    // A new game for the tests that follow.
     const asked = c.msgs.length;
     c.send({ t: "newGame" });
     await c.until(() => c.since(asked).some((m) => m.t === "prompt"), 10_000, "the new-game question");
@@ -108,8 +133,10 @@ describe("game server (G1)", () => {
     await c.until(() => c.since(asked).filter((m) => m.t === "prompt").length >= 2, 30_000, "the start-town question");
     const where = c.since(asked).filter((m) => m.t === "prompt")[1] as { id: string; options: Array<{ id: string }> };
     expect(where.options.map((o) => o.id)).toContain("random");
+    const picked = c.msgs.length;
     c.send({ t: "answer", prompt: where.id, option: "random" });
-    await c.until(() => c.map?.id !== undefined && c.map.id !== "road", 60_000, "a new game");
+    // The new world's land is sent from the start.
+    await c.until(() => c.since(picked).some((m) => m.t === "frame" && m.whole), 60_000, "a new game");
     c.close();
   });
 
@@ -130,7 +157,8 @@ describe("game server (G1)", () => {
     // gets there (off on an errand, run away): then the next nearest, as a player would.
     for (const npc of near.slice(0, 4)) {
       const from = c.msgs.length;
-      c.send({ t: "click", x: npc.x, y: npc.y });
+      const off = landOff(c, await state());
+      c.send({ t: "click", x: npc.x + off.x, y: npc.y + off.y });
       const blocked = () => c.since(from).some((m) => m.t === "feed" && m.lines.some((l) => /in your way|gone from here/.test(l.text)));
       await c.until(() => (c.ui.chat?.open === true && c.ui.header?.busy === false) || blocked(), 60_000, "the chat");
       if (c.ui.chat?.open === true) break;

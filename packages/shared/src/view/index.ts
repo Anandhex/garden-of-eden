@@ -1,5 +1,7 @@
 /** The view protocol (G5), the art ids and the building templates (G6). Engine adapters import only this (and GameEvent). */
 export * from "./schema.js";
+/** The square of open land kept round the player (N106). */
+export * from "./land.js";
 export * from "./art.js";
 /** The soundscape (N29): what should be heard, from the frame's `sound` facts. */
 export * from "./sound.js";

@@ -4,6 +4,7 @@ import { formatMoney } from "../money.js";
 import type { Realm } from "../realm/types.js";
 import { gateAt, groundAt, landOf, nearestRoad, placesNear, walkableAt } from "./ground.js";
 import { driftAt, floodAt, floodRoadWords, highRoadWords } from "./snow.js";
+import { placedAt, placeNear, type PlacedMap } from "./placed.js";
 import type { RoadState } from "./state.js";
 
 /**
@@ -27,6 +28,8 @@ export interface RoadStep {
   minute: boolean;
   /** The player walked onto this settlement's gate. */
   entered?: string;
+  /** Where on that settlement's own map they come in (N106: anywhere along its edge). */
+  at?: RoadPoint;
   /** Lines for the log: tolls paid, a stretch of road reached. */
   lines: string[];
 }
@@ -37,6 +40,40 @@ function outside(f: Footprint, g: RoadPoint, by = 2): RoadPoint {
   if (g.x === f.x1) return { x: g.x + by, y: g.y };
   if (g.y === f.y0) return { x: g.x, y: g.y - by };
   return { x: g.x, y: g.y + by };
+}
+
+/** How far ahead of the player (tiles) places are set down on the open land (N106): beyond the farthest tile a view asks for. */
+export const PLACE_REACH = 140;
+
+/** The road out of a placed settlement toward `toward`: where it leaves the map. Undefined when no road crosses its edge. */
+export function wayToward(p: PlacedMap, f: Footprint, toward?: string) {
+  const own = p.ways.filter((w) => w.to !== null).sort((a, b) => a.road.localeCompare(b.road));
+  const gate = toward ? Object.keys(f.gates).find((id) => id.split("~").includes(toward)) : undefined;
+  return (gate && own.find((w) => w.road === gate)) || own[0] || p.ways[0];
+}
+
+/** Put the player on the open land at a tile just outside a settlement's map (N106). */
+export function startRoadAt(player: PlayerState, site: string, at: RoadPoint, toward?: string): RoadState {
+  const state: RoadState = { x: at.x, y: at.y, steps: 0, from: site, ...(toward ? { dest: toward } : {}), paid: player.road?.paid ?? {}, met: player.road?.met ?? {}, seen: player.road?.seen ?? {} };
+  player.road = state;
+  return state;
+}
+
+/**
+ * Stand the player clear of the maps set down on the land (N106): a journey, a coach or an older save can leave them on the road where a
+ * settlement's real map now lies. They are moved to where the road leaves it.
+ */
+export function standClear(realm: Realm, player: PlayerState): void {
+  const road = player.road;
+  if (!road) return;
+  const land = landOf(realm);
+  placeNear(realm, land, road, PLACE_REACH);
+  const p = placedAt(land, road.x, road.y);
+  if (!p) return;
+  const best = [...p.ways].sort((a, b) => Math.hypot(a.out.x - road.x, a.out.y - road.y) - Math.hypot(b.out.x - road.x, b.out.y - road.y))[0];
+  const out = best?.out ?? { x: p.x0 - 1, y: Math.round((p.y0 + p.y1) / 2) };
+  road.x = out.x;
+  road.y = out.y;
 }
 
 /** Put the player on the road outside a settlement, at the gate of the road toward `toward` (a settlement id) if there is one. */
@@ -54,11 +91,12 @@ export function startRoad(realm: Realm, player: PlayerState, site: string, towar
 }
 
 /** Take one step on the road. `today`: the game day, for tolls. */
-export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: number, today: number, speed = 1): RoadStep {
+export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: number, today: number, speed = 1, open = false): RoadStep {
   const road = player.road;
   if (!road) return { ok: false, reason: "You're not on the road.", minute: false, lines: [] };
   if (Math.abs(dx) + Math.abs(dy) !== 1) return { ok: false, reason: "One step at a time.", minute: false, lines: [] };
   const land = landOf(realm);
+  if (open) placeNear(realm, land, road, PLACE_REACH);
   const nx = road.x + dx;
   const ny = road.y + dy;
   if (!walkableAt(land, nx, ny)) return { ok: false, minute: false, lines: [] };
@@ -80,10 +118,12 @@ export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: nu
   }
   road.x = nx;
   road.y = ny;
-  const gate = gateAt(land, nx, ny);
+  const into = open ? placedAt(land, nx, ny) : undefined;
+  const gate = into ? into.id : open ? undefined : gateAt(land, nx, ny);
   if (gate) {
+    // Onto a gate, or (N106) onto the settlement's own map anywhere along its edge.
     commitTrack(realm, player);
-    return { ok: true, minute: false, entered: gate, lines: [...lines] };
+    return { ok: true, minute: false, entered: gate, ...(into ? { at: { x: nx - into.x0, y: ny - into.y0 } } : {}), lines: [...lines] };
   }
   road.steps += speed;
   let minute = false;
@@ -144,6 +184,13 @@ export function commitTrack(realm: Realm, player: PlayerState): void {
   const r = land.byRoad.get(tr.road);
   if (!r) return;
   const wp = waypointsOf(land.data, r);
+  // Where a settlement's real map covers the end of the road (N106), its edge is the end.
+  for (const id of [r.a, r.b]) {
+    const ts = land.placed.get(id)?.ways.filter((w) => w.road === r.id).map((w) => w.t) ?? [];
+    if (ts.length === 0) continue;
+    if (id === r.a && tr.lo <= Math.max(...ts) + SLACK) tr.lo = 0;
+    if (id === r.b && tr.hi >= Math.min(...ts) - SLACK) tr.hi = r.length;
+  }
   const walked = (player.walked ??= []);
   for (let i = 0; i + 1 < wp.length; i++) {
     if (tr.lo <= wp[i]! + SLACK && tr.hi >= wp[i + 1]! - SLACK) {

@@ -4,10 +4,10 @@
  * calls. Nothing here is saved except the time-flow switch: a reconnect rebuilds the screen from the game and this.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { cumulative, findPath, isSolidGround, project, resample, shortestWay, tileDistance, type GameEvent, type NpcVoice, type Snapshot, type StreamEvent, type Tile } from "@garden-of-eden/shared";
-import { PROTOCOL_VERSION, type Frame, type Intent, type ServerMsg } from "@garden-of-eden/shared/view";
-import { groundAt } from "../game/road/ground.js";
-import { boxOf, buildFrame, CrowdClock, diffFrame, gossipBubble, nearOf, pickChatter, SentFrame, solidOf, travellersNow } from "./frame.js";
+import { cumulative, findPath, project, resample, shortestWay, tileDistance, type GameEvent, type NpcVoice, type Snapshot, type StreamEvent, type Tile } from "@garden-of-eden/shared";
+import { LAND_LOAD, PROTOCOL_VERSION, type Frame, type Intent, type ServerMsg } from "@garden-of-eden/shared/view";
+import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, pickChatter, SentFrame, travellersNow } from "./frame.js";
+import { buildWorldFrame, dropFarLand, outdoorsOf, solidHere, solidShown } from "./world.js";
 import type { ViewHost } from "./host.js";
 import { formatMoney as formatCoins } from "../game/money.js";
 import { buildUi, diffUi, SPEEDS, type FeedLine, type Speed, type UiState } from "./ui.js";
@@ -31,7 +31,7 @@ export function heldBy(s: Snapshot): string | null {
 }
 
 /** How far a walk's route search may look: the whole map (towns are bigger since N26H), with a floor for the road. */
-const pathBudget = (s: Snapshot): number => Math.max(3000, s.map.w * s.map.h);
+const pathBudget = (s: Snapshot): number => Math.max(12000, s.map.w * s.map.h);
 /** Steps walked toward someone before looking again where they are. */
 const APPROACH_LEG = 10;
 
@@ -44,6 +44,10 @@ export class ViewSession {
   private sentUi = new Map<string, string>();
   private seq = 0;
   private crowd = new CrowdClock();
+  /** The townsfolk of a settlement seen from the road (N106). */
+  private far = new CrowdClock();
+  /** Where the last frame had the player on the land, to tell a step from a coach ride. */
+  private shownAt: { x: number; y: number } | null = null;
   private st: UiState;
   private feedId = 0;
   private pendingFeed: FeedLine[] = [];
@@ -160,7 +164,7 @@ export class ViewSession {
       this.realmKey = `${s.realm.day}:${s.site.id}`;
       this.st.realm = this.host.realm();
     }
-    const solid = solidOf(s, s.road ? this.host.land() : null);
+    const solid = solidShown(this.host, s);
     // The crowd's conversations (every third minute) and fresh gossip (N33), picked for this box.
     const sim = s.road ? null : this.host.crowd();
     this.crowd.at(s, sim);
@@ -172,8 +176,14 @@ export class ViewSession {
     if (this.lastTold === null) this.lastTold = Math.max(0, ...told.map((t) => t.seq));
     const gossip = told.filter((t) => t.seq > this.lastTold!).map((t) => ({ who: t.who, text: gossipBubble(t.text) }));
     if (gossip.length) this.lastTold = Math.max(...told.map((t) => t.seq));
-    const full = buildFrame({ s, host: this.host, crowd: this.crowd, view: this.view, talking: this.st.talking, hasPatch: (k) => this.sent.patches.has(k), chatter, gossip });
+    // Carried far off in one go (a coach, fast travel), the land is sent afresh.
+    const o = outdoorsOf(this.host, s);
+    const at = o ? o.at : null;
+    if (at && this.shownAt && Math.max(Math.abs(at.x - this.shownAt.x), Math.abs(at.y - this.shownAt.y)) > LAND_LOAD) this.sent.reset();
+    const full = buildWorldFrame({ s, host: this.host, crowd: this.crowd, view: this.view, talking: this.st.talking, hasPatch: (k) => this.sent.patches.has(k), chatter, gossip }, this.far);
+    this.shownAt = at;
     const d = diffFrame(this.sent, full, solid);
+    if (full.map.kind === "road") dropFarLand(this.sent, full.player);
     if (!d.empty || whole) this.send({ t: "frame", seq: ++this.seq, whole: d.whole || whole, frame: d.frame });
     // Actors held back by the frame's byte budget follow in a frame of their own soon after (a few times at most).
     if (d.held > 0 && this.heldFollowUps < 8) {
@@ -427,9 +437,31 @@ export class ViewSession {
       case "robask":
         return this.ask("Rob the caravan", "Rob this caravan? It is a crime, and its guards will fight you.", [{ id: "yes", label: "Rob them" }, { id: "no", label: "Leave them be" }], (o) => (o === "yes" ? this.runAct({ action: "rob", journey: args.journey }) : undefined));
     }
+    // Setting out from inside a village on the open land (N106): on foot to where that road leaves it, then on.
+    if (action === "travel" && !this.st.busy) {
+      const s = this.host.snapshot();
+      this.last = s;
+      const way = outdoorsOf(this.host, s)?.here ? this.host.wayOut?.(String(args.to ?? "")) : null;
+      const goal = (t: Tile) => !!way && t.x === way.x && t.y === way.y;
+      // Through the village, not round it over the fields: the search stays on its map.
+      const blocked = this.playerBlocked(s);
+      const path = way ? findPath(s.position, goal, (x, y) => x < 0 || y < 0 || x >= s.map.w || y >= s.map.h || blocked(x, y), pathBudget(s)) : null;
+      if (path && path.length > 0) {
+        this.feed("You make for the road out. (Press a key or click to stop.)");
+        await this.push(s);
+        void this.walk(path, () => this.setOut(args), goal);
+        return;
+      }
+    }
+    if (action === "travel") return this.setOut(args);
     await this.runAct({ action, ...args });
+  }
+
+  /** Bound for somewhere, from where its road begins. */
+  private async setOut(args: Record<string, unknown>): Promise<void> {
+    await this.runAct({ action: "travel", ...args });
     // Bound for somewhere (N26): the player is on the road now; walk it for them until something happens.
-    if (action === "travel" && this.last?.road?.dest) void this.autoWalk();
+    if (this.last?.road?.dest) void this.autoWalk();
   }
 
   private async say(mode: string, text: string): Promise<void> {
@@ -499,7 +531,7 @@ export class ViewSession {
 
   /** Tiles the player can't walk onto: walls and water, and anyone standing there. */
   private playerBlocked(s: Snapshot): (x: number, y: number) => boolean {
-    const solid = solidOf(s, s.road ? this.host.land() : null);
+    const solid = solidHere(this.host, s);
     if (s.road) return solid;
     const taken = new Set([...s.npcs.filter((n) => !n.away && !n.companion).map((n) => `${n.x},${n.y}`), ...s.creatures.map((c) => `${c.x},${c.y}`)]);
     return (x, y) => solid(x, y) || taken.has(`${x},${y}`);
@@ -511,11 +543,17 @@ export class ViewSession {
    */
   private async walk(path: Tile[], then?: () => Promise<void> | void, goal?: (t: Tile) => boolean): Promise<void> {
     const token = ++this.walkToken;
-    const map = this.snap().road ? "road" : this.snap().map.id;
+    const mapOf = (s: Snapshot) => (outdoorsOf(this.host, s) ? "land" : s.road ? "road" : s.map.id);
+    const map = mapOf(this.snap());
+    // On the open land (N106) the way is kept in the land's tiles: a village's own tiles start over at its edge.
+    const offOf = (s: Snapshot) => outdoorsOf(this.host, s)?.off ?? { x: 0, y: 0 };
+    const off0 = offOf(this.snap());
+    const onLand = (t: Tile, o: { x: number; y: number }): Tile => ({ x: t.x + o.x, y: t.y + o.y });
+    path = path.map((t) => onLand(t, off0));
     this.walking = true;
     let replans = 4;
     try {
-      let pos = { ...this.snap().position };
+      let pos = onLand(this.snap().position, off0);
       for (let i = 0; i < path.length; i++) {
         const next = path[i]!;
         if (token !== this.walkToken) return;
@@ -524,7 +562,8 @@ export class ViewSession {
         const began = Date.now();
         if (!(await this.step(next.x - pos.x, next.y - pos.y))) {
           const s = this.snap();
-          const again = goal && replans-- > 0 ? findPath(s.position, goal, this.playerBlocked(s), pathBudget(s)) : null;
+          const off = offOf(s);
+          const again = goal && replans-- > 0 ? findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), this.playerBlocked(s), pathBudget(s)) : null;
           if (!again) {
             if (goal) {
               this.feed("Someone's in your way.");
@@ -532,16 +571,16 @@ export class ViewSession {
             }
             return;
           }
-          path = again;
+          path = again.map((t) => onLand(t, off));
           i = -1;
-          pos = { ...s.position };
+          pos = onLand(s.position, off);
           await sleep(STEP_MS);
           continue;
         }
         const s = this.snap();
         // Walked off the edge into the next area (N15): the rest of the route was on the old map.
-        if ((s.road ? "road" : s.map.id) !== map) return;
-        pos = { ...s.position };
+        if (mapOf(s) !== map) return;
+        pos = onLand(s.position, offOf(s));
         await sleep(Math.max(0, STEP_MS - (Date.now() - began)));
       }
       if (token === this.walkToken) await then?.();
@@ -555,6 +594,12 @@ export class ViewSession {
     if (this.st.busy) return;
     const s = this.host.snapshot();
     this.last = s;
+    // Clicks come in the tiles of the frame; from here on, the snapshot's own.
+    const off = outdoorsOf(this.host, s)?.off;
+    if (off) {
+      x -= off.x;
+      y -= off.y;
+    }
     const range = s.map.talkRange;
     const d = (p: { x: number; y: number }) => tileDistance(s.position, p);
     const blocked = this.playerBlocked(s);
@@ -696,7 +741,7 @@ export class ViewSession {
     const line = this.routeTo(s0, dest);
     const land = this.host.land();
     if (!line || !land) return void (this.feed("You can't see the way from here. Get back to the road."), this.push());
-    const solid = (x: number, y: number) => isSolidGround(groundAt(land, x, y));
+    const solid = solidHere(this.host, s0);
     const token = ++this.walkToken;
     this.walking = true;
     let i = 0;

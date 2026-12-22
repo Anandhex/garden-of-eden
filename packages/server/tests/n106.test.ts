@@ -1,0 +1,134 @@
+/**
+ * N106: one open world. Settlements lie on the road's land at their true size, joined to its roads; the player walks over their edge and back
+ * with no other map; and the land is kept in a square round the player.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import { LAND_KEEP, LAND_LOAD, LAND_PATCH, landFar } from "@garden-of-eden/shared/view";
+import { config } from "../src/config.js";
+import { loadCreatureTemplates } from "../src/game/creatures.js";
+import { roadDataOf } from "../src/game/road/generateRoads.js";
+import { landOf, walkableAt } from "../src/game/road/ground.js";
+import { placedAt, placeNear, tileIn, type PlacedMap, type Way } from "../src/game/road/placed.js";
+import { newWorld } from "../src/game/save.js";
+import { Town } from "../src/game/town.js";
+import { always, FakeProvider } from "./helpers.js";
+
+beforeEach(() => {
+  config.director = false;
+  config.planning = false;
+  config.realm = true;
+});
+
+function townOf(seed: number, openLand = true): Town {
+  const templates = loadCreatureTemplates();
+  const town = new Town({ personas: {}, creatureTemplates: templates, world: newWorld({}, templates, always(0.5), seed), llm: new FakeProvider() });
+  town.openLand = openLand;
+  return town;
+}
+
+/** Can a building's door be walked to from here, inside the place? */
+function reachesDoor(p: PlacedMap, from: { x: number; y: number }, solid: (x: number, y: number) => boolean): boolean {
+  const seen = new Set<string>([`${from.x},${from.y}`]);
+  const queue = [from];
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i]!;
+    if (tileIn(p, c.x - p.x0, c.y - p.y0) === "door" && p.built[(c.y - p.y0) * p.map.w + c.x - p.x0]) return true;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const n = { x: c.x + dx, y: c.y + dy };
+      if (n.x < p.x0 || n.y < p.y0 || n.x > p.x1 || n.y > p.y1 || seen.has(`${n.x},${n.y}`) || solid(n.x, n.y)) continue;
+      seen.add(`${n.x},${n.y}`);
+      queue.push(n);
+    }
+  }
+  return false;
+}
+
+describe("N106 places on the open land", () => {
+  it("the places round the start lie at their true size, clear of each other, each with a road in that leads to its doors; the road data is untouched", () => {
+    const town = townOf(1);
+    const realm = town.world.realm!;
+    const data = JSON.stringify(roadDataOf(realm));
+    const land = landOf(realm);
+    const here = land.footprints.get(town.site())!;
+    const middle = (f: typeof here) => ({ x: (f.x0 + f.x1) >> 1, y: (f.y0 + f.y1) >> 1 });
+    const c = middle(here);
+    const near = [...land.footprints.values()].sort((a, b) => Math.hypot(middle(a).x - c.x, middle(a).y - c.y) - Math.hypot(middle(b).x - c.x, middle(b).y - c.y)).slice(0, 8);
+    const placed: PlacedMap[] = [];
+    for (const f of near) {
+      placeNear(realm, land, middle(f), 0);
+      const p = land.placed.get(f.id)!;
+      expect(p, f.id).toBeTruthy();
+      expect([p.x1 - p.x0 + 1, p.y1 - p.y0 + 1]).toEqual([p.map.w, p.map.h]);
+      expect(p.ways.length, `${f.id} has no road in`).toBeGreaterThan(0);
+      for (const w of p.ways) {
+        expect(placedAt(land, w.at.x, w.at.y)).toBe(p);
+        expect(placedAt(land, w.out.x, w.out.y)).not.toBe(p);
+      }
+      expect(p.ways.some((w) => reachesDoor(p, w.at, (x, y) => !walkableAt(land, x, y))), `${f.id}: no road leads to a door`).toBe(true);
+      placed.push(p);
+    }
+    placed.forEach((a, i) => {
+      for (const b of placed.slice(i + 1)) expect(a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0, `${a.id} and ${b.id} overlap`).toBe(true);
+    });
+    // The simulation's own roads and distances don't know of it.
+    expect(JSON.stringify(roadDataOf(realm))).toBe(data);
+  });
+});
+
+describe("N106 over the edge", () => {
+  it("out of a place and back in: the same spot on the land, wherever along the edge", () => {
+    const town = townOf(1);
+    const realm = town.world.realm!;
+    const site = town.site();
+    const p = town.placedHere()!;
+    expect(p.id).toBe(site);
+    const land = landOf(realm);
+    const straight = (w: Way) => Math.abs(w.at.x - w.out.x) + Math.abs(w.at.y - w.out.y) === 1;
+    // A road's way in, and an open spot of the edge no road comes to.
+    const spots: Array<{ at: { x: number; y: number }; out: { x: number; y: number } }> = p.ways.filter(straight).slice(0, 1);
+    for (let y = p.y0; y <= p.y1; y++) {
+      if (!walkableAt(land, p.x0, y) || !walkableAt(land, p.x0 - 1, y) || p.ways.some((w) => Math.hypot(w.at.x - p.x0, w.at.y - y) < 6)) continue;
+      spots.push({ at: { x: p.x0, y }, out: { x: p.x0 - 1, y } });
+      break;
+    }
+    expect(spots.length).toBeGreaterThan(0);
+    for (const s of spots) {
+      town.stepOut(s.out);
+      expect(town.world.player.road).toMatchObject({ x: s.out.x, y: s.out.y, from: site });
+      expect(town.placedHere()).toBeNull();
+      const r = town.road.step(s.at.x - s.out.x, s.at.y - s.out.y, () => []);
+      expect(r).toMatchObject({ ok: true, entered: site, at: { x: s.at.x - p.x0, y: s.at.y - p.y0 } });
+      expect(town.world.player.road).toBeUndefined();
+      expect(town.site()).toBe(site);
+    }
+  });
+
+  it("nobody is left standing on the road under a town's real map", () => {
+    const town = townOf(1);
+    const p = town.placedHere()!;
+    town.stepOut({ x: (p.x0 + p.x1) >> 1, y: (p.y0 + p.y1) >> 1 });
+    town.clearOfPlaces();
+    const at = town.world.player.road!;
+    expect(placedAt(landOf(town.world.realm!), at.x, at.y)).toBeUndefined();
+  });
+
+  it("switched off, the road map keeps its gates and no place is set down", () => {
+    const town = townOf(1, false);
+    expect(town.placedHere()).toBeNull();
+    town.leaveByRoad();
+    expect(town.world.player.road).toBeDefined();
+    town.clearOfPlaces();
+    town.road.step(1, 0, () => []);
+    expect(landOf(town.world.realm!).placed.size).toBe(0);
+  });
+});
+
+describe("N106 the square of land round the player", () => {
+  it("what is sent is never dropped at once, and what is far behind is", () => {
+    const player = { x: 1000, y: -500 };
+    const first = (v: number) => Math.floor(v / LAND_PATCH) * LAND_PATCH;
+    for (const d of [-LAND_LOAD, 0, LAND_LOAD]) expect(landFar(first(player.x + d), first(player.y + d), player)).toBe(false);
+    expect(landFar(first(player.x + LAND_KEEP + LAND_PATCH), player.y, player)).toBe(true);
+    expect(landFar(player.x, first(player.y - LAND_KEEP - LAND_PATCH), player)).toBe(true);
+  });
+});

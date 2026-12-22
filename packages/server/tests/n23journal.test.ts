@@ -62,8 +62,10 @@ beforeAll(async () => {
   // A conversation: the model's reply is an input like any other.
   const me = c.me();
   const snap = (await (await fetch(`http://127.0.0.1:${game.port}/api/state`)).json()) as Snapshot;
-  const npc = snap.npcs.filter((n) => !n.dead && !n.away).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]!;
-  c.send({ t: "click", x: npc.x, y: npc.y });
+  // The state is in the village's own tiles, a click in the open land's (N106).
+  const at = snap.position;
+  const npc = snap.npcs.filter((n) => !n.dead && !n.away).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0]!;
+  c.send({ t: "click", x: npc.x + me.x - at.x, y: npc.y + me.y - at.y });
   await c.until(() => c.ui.chat?.open === true && c.ui.header?.busy === false, 60_000, "the chat to open");
   const said = c.msgs.length;
   c.send({ t: "say", mode: "say", text: "Hello there." });
