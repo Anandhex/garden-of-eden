@@ -165,6 +165,8 @@ export function scoreJob(realm: Realm, p: PartyRow, job: JobScored, round?: Scor
     days = travelDays(realm, home, job.site);
     round?.roads.set(roadKey, days);
   }
+  // One that may not take it (too far, or above their grade) is not weighed further: neither caller reads the score of a job it may not take.
+  if (days > MARKET.reach || !mayTake(f.grade, job.tier, f.reckless)) return { score: -1, parts: [], allowed: false };
   let theirs = round?.theirs.get(job);
   if (theirs === undefined) {
     theirs = jobDanger(realm, job);
@@ -179,7 +181,7 @@ export function scoreJob(realm: Realm, p: PartyRow, job: JobScored, round?: Scor
   ];
   if (f.trial && gradeIndex(job.tier) >= gradeIndex(f.trial)) parts.push(["the guild's trial", 0.4]);
   if (f.reckless) parts.push(["reckless", 0.25]);
-  return { score: parts.reduce((a, [, v]) => a + v, 0), parts, allowed: days <= MARKET.reach && mayTake(f.grade, job.tier, f.reckless) };
+  return { score: parts.reduce((a, [, v]) => a + v, 0), parts, allowed: true };
 }
 
 /** Parties take jobs (decision 4): each open job, in id order, to the free party that wants it most, if it wants it enough. */

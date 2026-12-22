@@ -202,7 +202,15 @@ export function leaderRole(kind: string): Role {
 
 /** Alive figures living somewhere (not counting beasts). */
 export function residents(realm: Realm, settlement: string): Figure[] {
-  return Object.values(realm.figures).filter((f) => f.alive && f.home === settlement && f.role !== "beast");
+  // A plain loop over the keys (the same order as Object.values): the realm keeps every figure it ever made, the dead too, and this is
+  // asked for every place many times a day, so the copy Object.values makes each time was a large part of a late day's cost.
+  const out: Figure[] = [];
+  const all = realm.figures;
+  for (const id in all) {
+    const f = all[id]!;
+    if (f.home === settlement && f.alive && f.role !== "beast") out.push(f);
+  }
+  return out;
 }
 
 /** The chain of command above a figure, nearest first (stops at loops). */

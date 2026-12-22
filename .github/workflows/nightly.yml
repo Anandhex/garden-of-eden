@@ -1,12 +1,22 @@
 name: Nightly
 
-# N22: the long runs. Ten seeds for ten years against every balance bound (src/balance/bounds.ts), and the tests'
+# N22: the long runs. Ten seeds against every balance bound (src/balance/bounds.ts): six years on weeknights, the full ten on Sunday
+# nights and on every hand run (2026-12-22, to keep the nightly near 20 minutes; set both to 10 to go back). And the tests'
 # long versions (LONG=1, tests/long.ts): the year-long and many-seed runs and the per-system "same world twice" checks that every push
 # leaves out (CI runs the quick tier: fixed worlds, a few days each).
 on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      years:
+        description: "Years each balance seed lives"
+        default: "10"
+
+env:
+  # The balance run's years: on scheduled weeknights, and on Sunday nights (UTC). A hand run uses its `years` input (10 unless set).
+  NIGHTLY_YEARS: "6"
+  WEEKLY_YEARS: "10"
 
 jobs:
   balance:
@@ -15,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One seed a job: each takes about 50 minutes, so ten side by side end in about 50, not 100 with two a job.
+        # One seed a job, side by side: ten years take 14 to 34 minutes a seed (2026-12-22), six years well under 20.
         seeds: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
     steps:
       - uses: actions/checkout@v4
@@ -24,9 +34,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Years to live
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then years="${{ inputs.years }}"
+          elif [ "$(date -u +%u)" = "7" ]; then years="$WEEKLY_YEARS"
+          else years="$NIGHTLY_YEARS"; fi
+          echo "YEARS=${years:-10}" >> "$GITHUB_ENV"
+          echo "Balance run: ${years:-10} years" >> "$GITHUB_STEP_SUMMARY"
       - run: npm run sim:years
         env:
-          YEARS: "10"
           SEEDS: ${{ matrix.seeds }}
 
   long-tests:
