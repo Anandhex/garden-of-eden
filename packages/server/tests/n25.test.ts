@@ -152,9 +152,7 @@ describe("N25.6 a famine kills where it struck", () => {
   });
 });
 
-describe("N25.9 level of detail never changes outcomes", () => {
-  // The whole world, the same twice, is checked by determinism.test.ts (three days on every push, a month nightly).
-});
+// N25.9 (the same world twice) is checked by determinism.test.ts: three days on every push, a month nightly.
 
 describe("N25.7 moving as households", () => {
   it("a famine at one village sends whole households to a neighbour, the counts matching", () => {
