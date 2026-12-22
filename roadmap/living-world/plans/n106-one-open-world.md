@@ -18,6 +18,8 @@ better if the world loads as a some x by x grid around the player."
   stops them. Travel from inside a village walks them out by the right road first.
 - **The view.** Every outdoor frame has map id `road` and is in the land's tiles (`view/world.ts`). A village seen from the road is drawn
   with its buildings, lights and people, and people on the road are seen from inside it.
+- **Coming up on a place.** Within 60 tiles of its edge its notables and the animals of its village are made, as a part of the player's step
+  (`Town.comeNear`), so its talkers and creatures show from the road where they stand once the player is inside.
 - **The square.** The land comes in patches of 16 by 16 tiles: what the screen shows at once, then the ring out to 40 tiles, two patches a
   frame. Patches past 72 tiles are dropped by the server and the client with one rule (`shared/src/view/land.ts`).
 - **Switch.** `OPEN_LAND=off` brings back a map per village.
@@ -26,5 +28,5 @@ better if the world loads as a some x by x grid around the player."
 
 - Interiors, woods, camps and mines are still maps of their own.
 - The clock still runs at two speeds: a minute a step in a village, about a seventh of that on the road.
-- A village's named talkers and its creatures show only once the player is inside its edge; so do wild creatures on the road from outside it.
+- Wild creatures out on the road don't show from inside a village.
 - Townsfolk who leave for the road still walk out by the old west gate.
