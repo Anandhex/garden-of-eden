@@ -110,7 +110,8 @@ describe("N15.2 localities around a place", () => {
     expect(map("road").places).toEqual(["road"]);
     expect(Object.keys(map("road").dens).sort()).toEqual(["bandit", "road_ambush"]);
     expect(map("camp").places).toEqual(["camp"]);
-    expect(Object.keys(map("camp").dens)).toEqual(["camp"]);
+    // The gang's own people are at home in it too, now that it lies on the open land with no road map between (N117).
+    expect(Object.keys(map("camp").dens).sort()).toEqual(["bandit", "camp", "road_ambush"]);
     expect(map("camp").npcSpot("rook", "camp")!.location).toMatch(/^the camp of .* outside /);
     expect(map("mine").places).toEqual(["mine"]);
     expect(map("woods").places).toEqual(["woods"]);

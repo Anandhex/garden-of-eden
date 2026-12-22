@@ -46,7 +46,7 @@ describe("N120 steady work", () => {
     w.go("takejob");
     const j = jobOf(w.world)!;
     const wages: number[] = [];
-    for (let i = 0; i <= JOB.hand(); i++) {
+    for (let i = 0; i <= JOB.useful(); i++) {
       w.world.day++;
       const before = w.world.player.money + j.owed;
       expect(w.go("gotowork").ok).toBe(true);

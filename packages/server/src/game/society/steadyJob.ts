@@ -24,7 +24,7 @@ import { addStock, wageAt } from "../trade/model.js";
  */
 export const JOB = {
   away: knob("job.away_days", 7, [1, 60], "Days a player may stay away from steady work before the place is given to somebody else.", { int: true }),
-  hand: knob("job.hand_days", 10, [1, 200], "Days worked before a new hand counts as a hand, with a better wage.", { int: true }),
+  useful: knob("job.hand_days", 10, [1, 200], "Days worked before a new hand counts as a hand, with a better wage.", { int: true }),
   right: knob("job.right_days", 30, [2, 400], "Days worked before a hand is the one they rely on, with the best wage.", { int: true }),
 };
 
@@ -85,7 +85,7 @@ interface Out {
 
 const first = (name: string): string => name.split(" ")[0]!;
 export const jobOf = (world: Pick<SavedWorld, "player">): SteadyJob | undefined => world.player.society?.job as SteadyJob | undefined;
-export const rankOf = (j: Pick<SteadyJob, "days">): 0 | 1 | 2 => (j.days >= JOB.right() ? 2 : j.days >= JOB.hand() ? 1 : 0);
+export const rankOf = (j: Pick<SteadyJob, "days">): 0 | 1 | 2 => (j.days >= JOB.right() ? 2 : j.days >= JOB.useful() ? 1 : 0);
 /** What a day there pays: the place's going wage, and more for a hand who knows the work. */
 export const wageOf = (ctx: Pick<LifeCtx, "realm">, j: Pick<SteadyJob, "site" | "days">): number => Math.max(2, Math.round(wageAt(ctx.realm, j.site) * [1.25, 1.75, 2.5][rankOf(j)]!)) + rankOf(j);
 
@@ -174,7 +174,7 @@ export function jobAct(h: Here, op: string, args: Record<string, unknown>, seen:
   if (op === "quitjob") {
     const n = settle(j);
     delete soc.job;
-    if (j.days >= JOB.hand()) like(r.id, { affection: -2 });
+    if (j.days >= JOB.useful()) like(r.id, { affection: -2 });
     told(`You left your work with ${r.name}, the ${r.job} of ${s.name}, after ${j.days} days`, 3, [r.id]);
     return { ok: true, lines: [`${first(r.name)} nods for a while. “Well. You'll know where we are.”${n > 0 ? ` You're paid the ${formatMoney(n)} you were owed.` : ""}${j.owed > 0 ? ` The other ${formatMoney(j.owed)} you'll not see.` : ""}`] };
   }
