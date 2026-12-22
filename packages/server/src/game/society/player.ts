@@ -55,6 +55,7 @@ import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/barg
 import { cleanStreets, petitionHead, payForStreets } from "../upkeep/player.js";
 import { careOf, careWords } from "../upkeep/model.js";
 import { LIVE_OPS, liveAct } from "../live/player.js";
+import { bodyAct, BODY_OPS, bodyRows } from "../body/day.js";
 import { deedAct, deedOffers, DEED_OPS, personDeeds } from "./deeds.js";
 import { startFire } from "../live/tick.js";
 import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
@@ -337,6 +338,8 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
   if (held && !free.includes(op)) return { ok: false, lines: ["Not while you're held."] };
   // Stepping into what is going on beside them (N108).
   if (LIVE_OPS.has(op)) return liveAct(ctx, h.world, site, op, args, h.actionRng());
+  // A meal, a fire, a cloak (N113).
+  if (BODY_OPS.has(op)) return bodyAct(h.world, site, op, args);
   // A hand in what is going on in the place (N112).
   if (DEED_OPS.has(op)) return p.road ? { ok: false, lines: ["You're on the road."] } : deedAct({ ctx, world: h.world, site }, op, args, h.actionRng(), onlookers(h));
   const npc = rowOf(h, args.npc);
@@ -1048,6 +1051,8 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
     const place: SocietyRow[] = [];
     // What is going on here that a stranger could put a hand to (N112).
     if (!held) {
+      const body = bodyRows(h.world, site);
+      if (body.length > 0) sections.push({ title: "Food, bed and warmth", rows: body });
       const deeds = deedOffers({ ctx, world: h.world, site });
       if (deeds.length > 0) sections.push({ title: `Going on in ${realm.settlements[site]?.name ?? "the place"}`, rows: deeds });
     }

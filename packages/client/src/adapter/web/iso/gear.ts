@@ -61,6 +61,12 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
       pole(0.6, 0.15, 0x6a4a2c, 0.028);
       add(new THREE.ConeGeometry(0.09, 0.28, 6), 0xff8a2a, 0, 0.56, 0, 0, 0xe05000);
       break;
+    case "lantern":
+      add(new THREE.TorusGeometry(0.06, 0.012, 5, 10), 0x4a4a50, 0, 0.02);
+      box(0.14, 0.2, 0.14, 0xffc860, 0, -0.12, 0, 0, 0xd07818);
+      box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.01);
+      box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.23);
+      break;
     case "candle":
       box(0.045, 0.2, 0.045, 0xf6f0de, 0, 0.1);
       add(new THREE.SphereGeometry(0.045, 6, 5), 0xffd870, 0, 0.25, 0, 0, 0xffa020);

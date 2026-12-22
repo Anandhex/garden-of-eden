@@ -139,6 +139,8 @@ export interface PlayerView {
   money: number;
   hp: number;
   maxHp: number;
+  /** How fed, watered, rested and warm they are, 0 to 100 each (N113); null in a world without it. */
+  body?: BodyView | null;
   level: number;
   rank: string;
   titles: string[];
@@ -355,6 +357,12 @@ export interface RoadNeedsView {
   rest: number;
   /** "hungry", "parched"... or null when all is well. */
   words: string | null;
+}
+
+/** The player's body anywhere (N113): the same, with warmth, and whether their lantern is alight. */
+export interface BodyView extends RoadNeedsView {
+  warm: number;
+  lit: boolean;
 }
 
 /** A horse or a cart (N26 D2). */

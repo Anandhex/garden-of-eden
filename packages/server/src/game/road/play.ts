@@ -15,6 +15,7 @@ import { heldSpot, holdNear, partiesNear } from "./hold.js";
 import { hudOf } from "./hud.js";
 import { journeyOf, lineOf } from "./journeys.js";
 import { buyMount, feedMount, mountStep, mountView, sellMount, tickMount, treatMount } from "./mounts.js";
+import { darkSlow } from "../body/day.js";
 import { consume, drink, needsOf, needsWords, stepPenalty, tickNeeds, topUp } from "./needs.js";
 import { meet, resolve, viewOf } from "./situations.js";
 import { answerToll, hostilesStep, stockTerritory } from "./hostiles.js";
@@ -101,7 +102,8 @@ export class RoadPlay {
       const back = this.town.openLand && p.road?.from === r.entered;
       const lines = this.town.arriveAt(r.entered);
       log.push(...(back ? lines.filter((l) => !l.startsWith("You're back in ")) : lines));
-      topUp(p, this.minute(), 60);
+      // Fed by arriving, only where meals aren't theirs to pay for (N113).
+      if (!config.society.body) topUp(p, this.minute(), 60);
       return { ok: true, log, entered: r.entered, ...(r.at ? { at: r.at } : {}) };
     }
     if (r.minutes > 0) {
@@ -281,7 +283,7 @@ export class RoadPlay {
   /** Steps one tile costs: walking is 1; a mount is quicker; weariness, hunger and bad weather slow it. */
   cost(): number {
     const p = this.world.player;
-    return mountStep(p.mount) * stepPenalty(needsOf(p, this.minute())) * WEATHER_SLOW[weatherOn(this.world.day, whereOf(this.world))]!;
+    return mountStep(p.mount) * stepPenalty(needsOf(p, this.minute())) * WEATHER_SLOW[weatherOn(this.world.day, whereOf(this.world))]! * darkSlow(this.world);
   }
 
   /** Go along with a party on the road to where it is going. */

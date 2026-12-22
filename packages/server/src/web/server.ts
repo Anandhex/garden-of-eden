@@ -136,6 +136,7 @@ import { heldSpot, partiesNear } from "../game/road/hold.js";
 import { PLAYER_PACE } from "../game/road/walk.js";
 import { shortestWay } from "@garden-of-eden/shared";
 import { topUp } from "../game/road/needs.js";
+import { bodyHours, bodyView, type BodyHours } from "../game/body/day.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
 import { ongoing } from "../game/realm/diplomacy.js";
 import { realmView } from "../game/realm/view.js";
@@ -455,15 +456,18 @@ function recordDeath(id: string): void {
  * Let `hours` pass for the whole village (N6): NPCs live their hours together (meals at
  * the inn, gossip), creatures age, hunt and roam, and at night bandits deal and raid.
  */
-function passHours(hours: number): string[] {
-  return timed("passHours", () => passHoursNow(hours));
+function passHours(hours: number, how: BodyHours = "awake"): string[] {
+  return timed("passHours", () => passHoursNow(hours, how));
 }
 
-function passHoursNow(hours: number): string[] {
+function passHoursNow(hours: number, how: BodyHours): string[] {
+  const from = { day: world.day, hour: world.hour };
   // The village, creatures, the night's dealings and raids, spawns, then the consequences (game/town.ts).
   // What was said becomes memories (SQLite, recalled by meaning).
   for (const id of ids) town.summarise(id);
   const log = town.passHours(hours, { keep: engaged ? [engaged] : [] });
+  // The player's own hours: meals, a bed for the night, the cold (N113).
+  log.push(...bodyHours(town, from, hours, how));
   placeCreatures();
   wander();
   for (const [id, until] of Object.entries(awayUntil)) {
@@ -924,6 +928,7 @@ function snapshot(): Snapshot {
       money: p.money,
       hp: p.hp,
       maxHp: p.maxHp,
+      body: bodyView(world),
       level: p.level,
       rank: rankForLevel(p.level),
       titles: (p.titles ?? []).map((t) => TITLES[t.id].name),
@@ -1412,7 +1417,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     if (fighting) return void emit({ t: "system", text: "You can't wait around in the middle of a fight." });
     // Waiting goes through the time engine (N35): it stops early for danger, and says what you heard.
     const hours = Math.max(1, Math.min(24, Math.floor(Number(body.hours ?? 1))));
-    const r = passUntil(town, { maxHours: hours, conditions: [], step: passHours });
+    const r = passUntil(town, { maxHours: hours, conditions: [], step: (h) => passHours(h, hours >= 3 ? "sleep" : "idle") });
     for (const line of r.log) emit({ t: "system", text: line });
     if (r.stoppedBy || r.heard.length > 0) for (const line of summaryLines(r)) emit({ t: "note", kind: "action", text: line });
     emit({ t: "system", text: `Time passes. It's now ${formatTime(world)}.` });
@@ -1430,7 +1435,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     const at = Math.max(0, Math.min(23, Math.floor(Number(body.hour ?? 6))));
     const nowHour = (world.day - 1) * 24 + world.hour;
     const conditions: WakeCondition[] = until === "followed" ? [{ kind: "followed" }] : until === "season" ? [{ kind: "season" }] : until === "job" ? [{ kind: "job" }] : until === "market" ? [{ kind: "market" }] : until === "festival" ? [{ kind: "festival" }] : until === "arrives" ? [{ kind: "arrives", who }] : until === "time" ? [{ kind: "time", at: nowHour + (((at - world.hour + 23) % 24) + 1) }] : [];
-    const r = passUntil(town, { maxHours: until === "day" ? 24 : maxSkipHours(), conditions, step: passHours });
+    const r = passUntil(town, { maxHours: until === "day" ? 24 : maxSkipHours(), conditions, step: (h) => passHours(h, "sleep") });
     for (const line of summaryLines(r)) emit({ t: "note", kind: "action", text: line });
     emit({ t: "system", text: `It's now ${formatTime(world)}.` });
     return;
@@ -1763,7 +1768,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
         if (sleep > 0) {
           // Where they last slept is where they wake if they die (N49, plans README §5a).
           (world.player.society ??= {}).slept = town.site();
-          for (const line of passHours(sleep)) emit({ t: "system", text: line });
+          for (const line of passHours(sleep, "bed")) emit({ t: "system", text: line });
           // A bed (N26): the road's weariness is gone.
           topUp(world.player, absoluteMinute(world), 95);
           if (world.player.roadNeeds) world.player.roadNeeds.rest = 100;

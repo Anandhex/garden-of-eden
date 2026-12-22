@@ -60,6 +60,7 @@ import {
 import { isBroken, learnSecret, noteCover, reachableSecrets, SECRET_TRUST, usesCover } from "./secrets.js";
 import { fearMoralePenalty } from "./triggers.js";
 import { stockFactor } from "../game/economy.js";
+import { tradeMoves } from "../game/body/trade.js";
 import { factionMarkup, memberDiscount, standingForDeed, STANDING } from "../game/factions.js";
 import { ARREST_BOUNTY, bountyOf, isGuard } from "../game/crime.js";
 import { dilemmasFor, presentDilemma } from "../game/dilemmas.js";
@@ -861,6 +862,7 @@ export function acceptOffer({ persona, state, world }: ActionContext): ActionRes
   state.discountPct = 0; // a discount is good for one sale
   state.failedHaggles = 0;
   payDebts(persona, state); // quietly, never told to the model
+  tradeMoves(world, item, -1);
   recordEvent(world, { kind: "bought", actor: "player", target: persona.id, details: item, importance: 2 });
   remember(state, { id: `bought-${world.day}`, day: world.day, text: `they bought ${itemLabel(item)} from you`, importance: 2, valence: 1 }, traitsOf(persona, state));
   return { ok: true, message: `${player.name} accepted and paid ${formatMoney(price)} for the ${item}.` };
@@ -898,6 +900,7 @@ export function acceptPurchase({ persona, state, world }: ActionContext): Action
   adjustTrust(state, TRUST_FROM_SELLING());
   state.discountPct = 0; // a won haggle is good for one deal
   state.failedHaggles = 0;
+  tradeMoves(world, item, 1);
   recordEvent(world, { kind: "sold", actor: "player", target: persona.id, details: item, importance: 2 });
   return { ok: true, message: `${player.name} sold you the ${item} for ${formatMoney(price)}.` };
 }

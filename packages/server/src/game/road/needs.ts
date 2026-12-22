@@ -4,7 +4,7 @@ import { freshNeeds, type RoadNeeds } from "./state.js";
 
 /**
  * What the player needs on the road (N26 D1): food, water and rest, 0 to 100. They fall only outside places (in a
- * place the player is fed and rested by being there: no chores in town), by the game hour, faster in rain and
+ * place the player's meals and bed go by the clock and the purse: game/body, N113), by the game hour, faster in rain and
  * heat; a meal, a drink and a night's rest bring them back. Low values slow the step and hurt; at nothing, the
  * body gives out. The cast has needs of its own (game/needs.ts); these are the player's, because the player has
  * had none until there was a road to need them on.
@@ -38,6 +38,9 @@ export function needsOf(player: PlayerState, minute: number): RoadNeeds {
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
+/** How warm they are, 0 to 100 (N113). */
+export const warmth = (n: RoadNeeds): number => n.warm ?? 100;
+
 /** Words for what is wrong, or null when all is well. */
 export function needsWords(n: RoadNeeds): string | null {
   const w: string[] = [];
@@ -47,18 +50,20 @@ export function needsWords(n: RoadNeeds): string | null {
   else if (n.water < LOW) w.push("thirsty");
   if (n.rest < 5) w.push("on your last legs");
   else if (n.rest < LOW) w.push("tired");
+  if (warmth(n) < 5) w.push("frozen to the bone");
+  else if (warmth(n) < LOW) w.push("cold");
   return w.length > 0 ? w.join(", ") : null;
 }
 
 /** How much longer a step takes for how the player is: 1 when well. */
 export function stepPenalty(n: RoadNeeds): number {
-  const worst = Math.min(n.food, n.water, n.rest);
+  const worst = Math.min(n.food, n.water, n.rest, warmth(n));
   return worst < 5 ? 1.6 : worst < LOW ? 1.25 : 1;
 }
 
 /** A bonus (usually negative) to checks for how the player is. */
 export function checkPenalty(n: RoadNeeds): number {
-  const worst = Math.min(n.food, n.water, n.rest);
+  const worst = Math.min(n.food, n.water, n.rest, warmth(n));
   return worst < 5 ? -3 : worst < LOW ? -1 : 0;
 }
 

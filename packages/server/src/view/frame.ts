@@ -542,7 +542,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- actors ----
   const actors: Actor[] = [];
   const p = s.player;
-  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
+  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
     for (const a of travellerActors(travellers, box, culture, host)) {
@@ -590,6 +590,8 @@ export function buildFrame(f: FrameInput): Frame {
   }
   // A fire in the hearth or the forge of the building the player is in (N32).
   for (const q of s.inside?.furniture ?? []) if (q.kind === "hearth" || q.kind === "forge") lights.push({ id: `in-fire:${q.id}`, x: q.x, y: q.y, kind: "fire", on: true });
+  // The player's own lantern, alight (N113).
+  if (p.body?.lit) lights.push({ id: "player", x: s.position.x, y: s.position.y, kind: "torch", on: true });
   // The people inside the building the player is in (N32): where the interior puts them by what they're doing.
   for (const q of s.inside?.people ?? []) actors.push({ id: q.id, kind: "folk", x: q.x, y: q.y, look: indoorLook(host.crowd(), q.id, townSpecies, culture), label: q.name.split(" ")[0]!, tip: `${q.name}: ${q.doing}`, flags: [] });
   if (sim) {
