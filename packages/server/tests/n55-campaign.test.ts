@@ -17,7 +17,6 @@ import { worldAt } from "./worlds.js";
  * camps; it eats its wagons and draws on its own places; an attacker before walls lays siege, and a place that eats its stores gives in.
  */
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.society.armies = true;

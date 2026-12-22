@@ -690,7 +690,7 @@ describe("N25b townsfolk change by code's rules", () => {
     const rows = store.dumpTable("people").filter((r) => r.site === site && r.death === null && r.persona === null);
     expect(rows.every((r) => outlookOf({ outlook: r.outlook as string | null }).r === day)).toBe(true);
   });
-  longOnly(it)("is the same on every run, and the same worked out later (a lazy place)", () => {
+  longOnly(it)("is the same on every run", () => {
     const a = world(4);
     const b = world(4);
     advanceWorld(a.realm, a.store, days(30, 12), { live: a.live });

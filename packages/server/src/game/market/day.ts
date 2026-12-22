@@ -129,38 +129,69 @@ export function formParties(realm: Realm, store: WorldStore, day: number): void 
 const living = (realm: Realm, p: PartyRow): Figure[] => membersOf(p).map((id) => realm.figures[id]).filter((f): f is Figure => !!f && f.alive);
 const avg = (xs: number[]) => (xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
-/** How a party's members feel about a job (decision 4): the parts of the score, named, and whether they may take it at all. */
-export function scoreJob(realm: Realm, p: PartyRow, job: { tier: string; reward: number; site: string; kind: string; target: string | null }): { score: number; parts: Array<[string, number]>; allowed: boolean } {
+type JobScored = { tier: string; reward: number; site: string; kind: string; target: string | null };
+/** What a party brings to every job it weighs: worked out once a round, the first time the party weighs a job (claimJobs scores every open job against every free party). */
+type PartyFacts = { ms: Figure[]; lead: Figure | undefined; grade: string; trial: string | undefined; reckless: boolean; ours: number; greed: number; ambition: number };
+/** One round of claiming: what each party brings, each job's danger, and the road between two places, worked out once each. */
+export type ScoreRound = { parties: Map<string, PartyFacts | null>; theirs: Map<object, number>; roads: Map<string, number> };
+export const scoreRound = (): ScoreRound => ({ parties: new Map(), theirs: new Map(), roads: new Map() });
+
+function partyFacts(realm: Realm, p: PartyRow, round: ScoreRound | undefined): PartyFacts | null {
+  const kept = round?.parties.get(p.id);
+  if (kept !== undefined) return kept;
   const ms = living(realm, p);
   const lead = realm.figures[p.leader];
-  if (ms.length === 0 || !lead?.home) return { score: -1, parts: [], allowed: false };
-  const grade = gradeRecord(realm, lead.id).g;
-  const reckless = avg(ms.map((f) => f.bravery)) > 0.75;
-  const days = travelDays(realm, lead.home, job.site);
-  const ours = ms.reduce((a, f) => a + figurePower(f), 0);
-  const theirs = PARTY_KINDS.has(job.kind) ? boardDanger(realm, job, realm.day) : job.kind === "cull" ? (realm.packs[job.target ?? ""] ? cullStrength(realm, realm.packs[job.target!]!) : 1) : job.kind === "delve" ? (realm.dungeons[job.target ?? ""] ? levelPower(realm.dungeons[job.target!]!, realm.dungeons[job.target!]!.depth) * 1.5 : 30) : 10;
+  let facts: PartyFacts | null = null;
+  if (ms.length > 0 && lead?.home) {
+    const rec = gradeRecord(realm, lead.id);
+    facts = { ms, lead, grade: rec.g, trial: rec.trial, reckless: avg(ms.map((f) => f.bravery)) > 0.75, ours: ms.reduce((a, f) => a + figurePower(f), 0), greed: avg(ms.map((f) => f.greed)), ambition: avg(ms.map((f) => f.ambition)) };
+  }
+  round?.parties.set(p.id, facts);
+  return facts;
+}
+
+function jobDanger(realm: Realm, job: JobScored): number {
+  return PARTY_KINDS.has(job.kind) ? boardDanger(realm, job, realm.day) : job.kind === "cull" ? (realm.packs[job.target ?? ""] ? cullStrength(realm, realm.packs[job.target!]!) : 1) : job.kind === "delve" ? (realm.dungeons[job.target ?? ""] ? levelPower(realm.dungeons[job.target!]!, realm.dungeons[job.target!]!.depth) * 1.5 : 30) : 10;
+}
+
+/** How a party's members feel about a job (decision 4): the parts of the score, named, and whether they may take it at all. */
+export function scoreJob(realm: Realm, p: PartyRow, job: JobScored, round?: ScoreRound): { score: number; parts: Array<[string, number]>; allowed: boolean } {
+  const f = partyFacts(realm, p, round);
+  if (!f) return { score: -1, parts: [], allowed: false };
+  const home = f.lead!.home!;
+  const roadKey = `${home}|${job.site}`;
+  let days = round?.roads.get(roadKey);
+  if (days === undefined) {
+    days = travelDays(realm, home, job.site);
+    round?.roads.set(roadKey, days);
+  }
+  let theirs = round?.theirs.get(job);
+  if (theirs === undefined) {
+    theirs = jobDanger(realm, job);
+    round?.theirs.set(job, theirs);
+  }
   const parts: Array<[string, number]> = [
-    ["the coin", (job.reward / 200) * (0.5 + avg(ms.map((f) => f.greed)))],
-    ["their strength against it", (ours / (ours + theirs) - 0.5) * (reckless ? 0.3 : 1.2)],
-    [`grade ${grade} against ${job.tier}`, (gradeIndex(grade) - gradeIndex(job.tier)) * 0.15],
-    ["wanting a name", 0.2 * avg(ms.map((f) => f.ambition))],
+    ["the coin", (job.reward / 200) * (0.5 + f.greed)],
+    ["their strength against it", (f.ours / (f.ours + theirs) - 0.5) * (f.reckless ? 0.3 : 1.2)],
+    [`grade ${f.grade} against ${job.tier}`, (gradeIndex(f.grade) - gradeIndex(job.tier)) * 0.15],
+    ["wanting a name", 0.2 * f.ambition],
     ["the road", -0.15 * days],
   ];
-  const rec = gradeRecord(realm, lead.id);
-  if (rec.trial && gradeIndex(job.tier) >= gradeIndex(rec.trial)) parts.push(["the guild's trial", 0.4]);
-  if (reckless) parts.push(["reckless", 0.25]);
-  return { score: parts.reduce((a, [, v]) => a + v, 0), parts, allowed: days <= MARKET.reach && mayTake(grade, job.tier, reckless) };
+  if (f.trial && gradeIndex(job.tier) >= gradeIndex(f.trial)) parts.push(["the guild's trial", 0.4]);
+  if (f.reckless) parts.push(["reckless", 0.25]);
+  return { score: parts.reduce((a, [, v]) => a + v, 0), parts, allowed: days <= MARKET.reach && mayTake(f.grade, job.tier, f.reckless) };
 }
 
 /** Parties take jobs (decision 4): each open job, in id order, to the free party that wants it most, if it wants it enough. */
 export function claimJobs(realm: Realm, store: WorldStore, day: number): void {
   const busy = new Set(store.jobs.list((j) => j.status === "held").map((j) => j.holder));
   const parties = store.jobs.partyList((p) => p.disbanded === null && !busy.has(p.id)).filter((p) => living(realm, p).length > 0 && living(realm, p).every((f) => !f.away));
+  const round = scoreRound();
   for (const job of store.jobs.list((j) => j.status === "open" && (j.kind === "cull" || j.kind === "delve" || PARTY_KINDS.has(j.kind)))) {
     let best: { p: PartyRow; score: number; parts: Array<[string, number]> } | null = null;
     for (const p of parties) {
       if (busy.has(p.id)) continue;
-      const s = scoreJob(realm, p, job);
+      const s = scoreJob(realm, p, job, round);
       if (!s.allowed || s.score < MARKET.least || refuses(realm, job.giver, p.leader)) continue;
       s.score += trustBonus(realm, job.giver, p.leader);
       if (!best || s.score > best.score || (s.score === best.score && p.id < best.p.id)) best = { p, score: s.score, parts: s.parts };

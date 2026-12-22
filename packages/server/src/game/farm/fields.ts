@@ -1,3 +1,5 @@
+import { cropless, landOf } from "../road/ground.js";
+import { fieldsRound } from "../road/placed.js";
 import { fieldsOf, PER_HEAD, plotAt, plotCount, seedOf, type Plot } from "@garden-of-eden/shared";
 import type { WorldStore } from "../db.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -6,7 +8,6 @@ import type { Realm, Settlement } from "../realm/types.js";
 import { ageOn } from "../realm/who.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { config } from "../../config.js";
-import { lazySites } from "../people/live.js";
 import { knob } from "../../catalog/tuning.js";
 
 /**
@@ -117,12 +118,13 @@ export function workersOf(holder: string, site: string, day: number, households:
 
 /** The plot under a road tile, if a place's fields are there (for trampling, and the frame's drawing). */
 export function plotUnder(realm: Realm, store: WorldStore, x: number, y: number, day: number): { s: Settlement; plot: Plot; i: number; row: PlotRow | undefined } | null {
-  const data = roadDataOf(realm);
-  for (const f of data.footprints) {
+  const land = landOf(realm);
+  if (cropless(land, x, y)) return null;
+  for (const f of land.data.footprints) {
     if (x < f.x0 - 1200 || x > f.x1 + 1200 || y < f.y0 - 1200 || y > f.y1 + 1200) continue;
     const s = realm.settlements[f.id];
     if (!s?.fields?.kept) continue;
-    const hit = plotAt(plotsOf(realm, s, day), x, y);
+    const hit = plotAt(fieldsRound(plotsOf(realm, s, day), land, s.id), x, y);
     if (hit) return { s, plot: hit.plot, i: hit.i, row: store.farm.plotsOf(s.id).get(hit.plot.id) };
   }
   return null;
@@ -133,13 +135,12 @@ export function plotUnder(realm: Realm, store: WorldStore, x: number, y: number,
  * are rows keeps its fields from the end of its first day (waystation inns too, since 2026-12-10); the rest eat by the old
  * formula (land, farms and the season's weather).
  */
-export function fieldsMissingWhy(s: Settlement, store: Pick<WorldStore, "people"> | null | undefined, lazy: ReadonlySet<string> = lazySites()): string | null {
+export function fieldsMissingWhy(s: Settlement, store: Pick<WorldStore, "people"> | null | undefined): string | null {
   if (s.fields?.kept && config.fields) return null;
   const formula = "its food comes from the old formula (its land, its farms and the season's weather) instead of from plots";
   if (!config.fields) return `Fields are switched off for the whole world (FIELDS=off), so ${formula}.`;
   if (!store) return `There's no database, so nobody here is a real person to work plots: ${formula}.`;
   if (s.abandoned || s.population <= 0) return "Nobody lives here any more, so its fields lie fallow.";
   if (store.people.count(s.id) === 0) return `Its people are only a head count here, not real people (PEOPLE_LIVE leaves this place out), so nobody works plots: ${formula}.`;
-  if (lazy.has(s.id)) return `Its days are only worked out when something needs them (PEOPLE_LAZY), and that hasn't happened yet: until it does, ${formula}.`;
   return `It hasn't lived a day since its people became real, so its plots aren't laid out yet: they will be by tomorrow. Until then, ${formula}.`;
 }

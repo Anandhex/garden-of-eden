@@ -6,6 +6,7 @@ import type { Realm } from "../realm/types.js";
 import { ageOn } from "../realm/who.js";
 import type { Town } from "../town.js";
 import { landOf } from "./ground.js";
+import { fieldsRound } from "./placed.js";
 
 /**
  * People going to work along the road (N26F decision 12). A town's miners walk out to its working mine and back, its
@@ -109,12 +110,14 @@ export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plot
   return { x: Math.round(p.x), y: Math.round(p.y), where: "coming back" };
 }
 
-/** Commuters near the player on the road now: whose, where, doing what. */
-export function commutersNear(town: Town, radius: number): Array<Commute & { x: number; y: number; where: string }> {
+/** Commuters near the player on the road now (or near `from`): whose, where, doing what. */
+export function commutersNear(town: Town, radius: number, from?: RoadPoint): Array<Commute & { x: number; y: number; where: string }> {
   const realm = town.world.realm;
-  const road = town.world.player.road;
+  const road = from ?? town.world.player.road;
   if (!realm || !road || !town.store) return [];
-  const data = landOf(realm).data;
+  const land = landOf(realm);
+  // As the land is drawn (N106): work places and fields stand clear of the settlements' real maps.
+  const data = land.draw;
   const minute = town.world.hour * 60 + (town.world.minute ?? 0);
   const out: Array<Commute & { x: number; y: number; where: string }> = [];
   // Only places whose work places could be in reach.
@@ -122,7 +125,7 @@ export function commutersNear(town: Town, radius: number): Array<Commute & { x: 
   // Places whose fields could be in reach.
   for (const f of data.footprints) if (Math.hypot((f.x0 + f.x1) / 2 - road.x, (f.y0 + f.y1) / 2 - road.y) <= 900 && realm.settlements[f.id]?.fields?.kept) sites.add(f.id);
   for (const site of sites) {
-    const plots = realm.settlements[site]?.fields?.kept ? plotsOf(realm, realm.settlements[site]!, town.world.day) : undefined;
+    const plots = realm.settlements[site]?.fields?.kept ? fieldsRound(plotsOf(realm, realm.settlements[site]!, town.world.day), land, site) : undefined;
     for (const c of commutesOf(realm, town.store.people, site, town.world.day, data, town.store.farm)) {
       const at = commuterAt(c, data, minute, plots);
       if (at && Math.hypot(at.x - road.x, at.y - road.y) <= radius) out.push({ ...c, ...at });

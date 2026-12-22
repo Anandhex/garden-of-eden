@@ -5,6 +5,7 @@
  */
 import type { CrowdDay, CrowdSim, GameEvent, Journey, RealmView, RoadData, Snapshot, StreamEvent } from "@garden-of-eden/shared";
 import type { landOf } from "../game/road/ground.js";
+import type { Outdoors, SeenPlace } from "./world.js";
 
 export type Land = ReturnType<typeof landOf>;
 
@@ -30,10 +31,24 @@ export interface ViewHost {
   fieldStages?(x0: number, y0: number, w: number, h: number): Map<string, number>;
   /** The marks on the place the player is in (N31): burned houses, scaffolding, graves, banners, empty stalls. */
   marks?(): import("@garden-of-eden/shared/view").Mark[];
+  /** The stage (N31-N105's scenes): the free ground for each scene laid out in the place the player is in, or null off its village map. */
+  stage?(): import("@garden-of-eden/shared/view").Stage | null;
+  /** How good the road is at a tile of the road world (0 overgrown .. 3 paved), and whether the crossing there is down or being built. */
+  roadQuality?(x: number, y: number): { quality: number; crossing?: "broken" | "building" } | null;
+  /** The people someone is of (human, elf, dwarf, halfling, orc), by where they are from; null: not known. */
+  speciesOf?(id: string): string | null;
   /** The journeys within `radius` tiles of the player on the road now. */
-  journeysNear(radius: number): Journey[];
+  journeysNear(radius: number, from?: { x: number; y: number }): Journey[];
+  /** One open world (N106): where the player is on the land, or null where a map stands alone (indoors, a woods or mine, no realm, OPEN_LAND=off). */
+  outdoors?(): Outdoors | null;
+  /** A settlement near the player as seen from outside it, or null when it has no map yet. */
+  seen?(site: string): SeenPlace | null;
+  /** Is a tile of the land under a settlement's real map? */
+  covered?(x: number, y: number): boolean;
+  /** From inside a settlement: the tile (its own) where the road toward `to` leaves it, or null when the player can't set out for there. */
+  wayOut?(to: string): { x: number; y: number } | null;
   /** People walking to work along the road near the player (N26F decision 12): miners, hunters, the ore cart, the watch. */
-  commuters?(radius: number): Array<{ id: string; x: number; y: number; name: string; role: string; kind: string; purpose: string; from: string; to: string; journey: string }>;
+  commuters?(radius: number, from?: { x: number; y: number }): Array<{ id: string; x: number; y: number; name: string; role: string; kind: string; purpose: string; from: string; to: string; journey: string }>;
   /** How the place the player is in is built (G10): its style id (shared styles.ts) and its culture's colours. */
   buildLook?(): { style?: string; colours?: string[] } | null;
   /** The culture template id (highland, river, coastal...) of the place the player is in, for how its buildings are built; null when there is none. */

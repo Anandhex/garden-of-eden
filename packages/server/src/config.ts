@@ -104,8 +104,6 @@ export const config = {
   // PEOPLE_LIVE says where: "all" (every settlement), "slice" (the start town and its nearest neighbour; the rest of the realm
   // keeps its population as a number), "off", or a comma-separated list of settlement ids. Needs the database.
   peopleLive: process.env.PEOPLE_LIVE ?? "all",
-  // Settlements whose days are only worked out when something needs them (comma-separated ids): the result is the same as daily.
-  peopleLazy: process.env.PEOPLE_LAZY ?? "",
   /** Townsfolk pass what they know on to each other (N33). GOSSIP=off turns it off. */
   gossip: (process.env.GOSSIP ?? "on") !== "off",
   /** Townsfolk who meet greet, snub, insult and quarrel, and a wronged person may seek revenge (N37). CHATTER=off turns it off. */
@@ -239,6 +237,8 @@ export const config = {
    */
   /** Fields outside the villages (N26G): plots worked by their households, food from the harvest. FIELDS=off keeps the old food formula. */
   fields: (process.env.FIELDS ?? "on") !== "off",
+  /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
+  openLand: (process.env.OPEN_LAND ?? "on") !== "off",
   // Quick walking (N26 Part C2, decided 2026-10-23): while nothing is in view on the road, the walk and the clock run this
   // many times faster in real time (a step passes the same game time); back to 1 as soon as anything comes into view.
   quietFactor: Math.max(1, Number(process.env.QUIET_FACTOR ?? 4)),

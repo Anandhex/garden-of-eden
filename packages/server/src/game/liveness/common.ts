@@ -1,16 +1,14 @@
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
 import { streamFor, unitFor, type Rng } from "../dice.js";
-import { lazySites } from "../people/live.js";
 import { ageFrom } from "../people/rules.js";
-import { catchUp } from "../people/world.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { speciesOf } from "../../world/species.js";
 
 /**
  * What N82–N90 share (a world that runs itself): every step is the realm's, run once a day from society/day.ts, and each place is looked at
  * on its own day of the week (hashed from its id), so a day's work is a seventh of the realm's. A place's people are read only once it has
- * been worked out to yesterday (a lazy place is brought up first, as the road and the fairs do), so what is read is the same whether the
+ * been worked out to yesterday, so what is read is the same whether the
  * place ran daily or was caught up (N25.9). Every roll is hashed from the seed and what it is about, so no step moves another's dice.
  */
 
@@ -35,12 +33,11 @@ export function livedIn(realm: Realm): Settlement[] {
 }
 
 /**
- * The people at home in a place, alive, not away and not held: a lazy place is brought up to yesterday first. A place worked out once and
+ * The people at home in a place, alive, not away and not held, in a place worked out to yesterday. A place worked out once and
  * then left behind is not read (its catch-up would make its people learn older things after this).
  */
 export function homeRows(realm: Realm, store: WorldStore, site: string, day: number): PersonRow[] {
   if (store.people.count(site) === 0) return [];
-  if (lazySites().has(site) && store.people.seq(site).stepped > 0) catchUp({ realm, store }, site, day - 1);
   const stepped = store.people.seq(site).stepped;
   if (stepped > 0 && stepped < day - 1) return [];
   return (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away && !r.captive);

@@ -46,7 +46,6 @@ vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
 beforeEach(() => {
   config.realm = true;
   config.realmSeed = undefined;
-  config.peopleLazy = "";
   config.society.unrest = true;
   config.society.newKingdoms = true;
   RESTORERS.length = 0;

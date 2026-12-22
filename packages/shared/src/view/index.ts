@@ -1,5 +1,7 @@
 /** The view protocol (G5), the art ids and the building templates (G6). Engine adapters import only this (and GameEvent). */
 export * from "./schema.js";
+/** The square of open land kept round the player (N106). */
+export * from "./land.js";
 export * from "./art.js";
 /** The soundscape (N29): what should be heard, from the frame's `sound` facts. */
 export * from "./sound.js";
@@ -15,3 +17,5 @@ export { SentenceSplitter, findSentenceEnd, speakable } from "../sentences.js";
 export { DEFAULT_VOICE, MAX_SPEAK_CHARS, type NpcVoice, type VoiceInfo } from "../voice.js";
 /** The realm map's data (`ui.realm`), drawn by the adapter. */
 export type { RealmView } from "../protocol.js";
+/** The stage: where each scene laid out in a place has its ground. */
+export * from "./stage.js";

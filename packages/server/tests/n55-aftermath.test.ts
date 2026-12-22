@@ -21,7 +21,6 @@ import { worldAt } from "./worlds.js";
  * N61's outbreaks (a sick camp sickens its place, and soldiers carry it home).
  */
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.society.armies = true;

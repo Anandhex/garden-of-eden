@@ -1,0 +1,244 @@
+/**
+ * One open world (N106): outdoors there is one map, the land, and everything on it stands at its place on the global tile grid. The player's
+ * own position is still kept two ways (a village's own tiles inside it, global tiles on the road), so this is where the two become one: the
+ * frame of a village is built in its own tiles as ever and moved to where the village lies, and a village near the road is built the same way
+ * and added to the road's frame. The land itself is sent as a square of patches round the player. Interiors, woods, camps and mines are
+ * still maps of their own.
+ */
+import { LAND_LOAD, LAND_PATCH, landFar, type Frame, type Patch } from "@garden-of-eden/shared/view";
+import { CHUNK, type CrowdDay, type CrowdSim, type Snapshot } from "@garden-of-eden/shared";
+import { groundAt, walkableAt } from "../game/road/ground.js";
+import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
+import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
+import { heightSeed, patchHeights, type HeightCtx, type LandKind } from "./height.js";
+import type { Land, ViewHost } from "./host.js";
+
+/** Where the player is on the open land. */
+export interface Outdoors {
+  land: Land;
+  /** From the snapshot's tiles to the land's: a village's corner, or nothing on the road. */
+  off: { x: number; y: number };
+  /** The player, in the land's tiles. */
+  at: { x: number; y: number };
+  /** The settlement the player is in. */
+  here: PlacedMap | null;
+}
+
+/** A settlement as seen from outside it: its map and its people now, with the view's questions answered for it. */
+export interface SeenPlace {
+  map: Snapshot["map"];
+  crowd: CrowdSim | null;
+  day: CrowdDay;
+  /** Its talkers and creatures now, in its own tiles. */
+  npcs: Snapshot["npcs"];
+  creatures: Snapshot["creatures"];
+  host: Partial<ViewHost>;
+}
+
+export const outdoorsOf = (host: ViewHost, s: Snapshot): Outdoors | null => (s.inside ? null : (host.outdoors?.() ?? null));
+
+type Box = Frame["box"];
+const shiftBox = (b: Box, dx: number, dy: number): Box => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
+
+/** The frame for wherever the player is: on the open land when there is one, else as the map stands. */
+export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
+  const o = outdoorsOf(f.host, f.s);
+  if (!o) return buildFrame(f);
+  const own = buildFrame({ ...f, open: true });
+  const frame = o.here ? moved(own, o.off) : own;
+  const place = o.here ?? nearestPlace(o, frame.box);
+  if (o.here) {
+    // Whoever is on the road outside, seen from inside.
+    const out = { ...f.s, road: {} as NonNullable<Snapshot["road"]>, position: o.at };
+    const near = travellersNow(f.host, out, Math.max(f.view.w, f.view.h) + MARGIN * 2, o.at);
+    const have = new Set(frame.actors.upsert.map((a) => a.id));
+    frame.actors.upsert.push(...travellerActors(near, frame.box, undefined, f.host).filter((a) => !have.has(a.id)));
+  } else if (place) addPlace(frame, f, o, place, far);
+  if (!o.here) frame.signs = [];
+  frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
+  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null };
+  frame.patches = landPatches(f, o, frame.box);
+  return frame;
+}
+
+/** A frame built in a settlement's own tiles, moved to where it lies. */
+function moved(frame: Frame, d: { x: number; y: number }): Frame {
+  const at = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: p.x + d.x, y: p.y + d.y });
+  const withDoor = <T extends { x: number; y: number; door?: { x: number; y: number } | null | undefined }>(b: T): T => ({ ...at(b), ...(b.door ? { door: at(b.door) } : {}) });
+  return {
+    ...frame,
+    box: shiftBox(frame.box, d.x, d.y),
+    buildings: frame.buildings?.map(withDoor),
+    lights: frame.lights?.map(at),
+    signs: frame.signs?.map(at),
+    plan: frame.plan?.map(withDoor),
+    ...(frame.stage
+      ? {
+          stage: {
+            ...frame.stage,
+            spots: Object.fromEntries(Object.entries(frame.stage.spots).map(([id, q]) => [id, at(q)])),
+            ring: frame.stage.ring.map((r) => ({ ...r, x0: r.x0 + d.x, y0: r.y0 + d.y, x1: r.x1 + d.x, y1: r.y1 + d.y })),
+          },
+        }
+      : {}),
+    ...(frame.marks ? { marks: frame.marks.map(at) } : {}),
+    actors: { ...frame.actors, upsert: frame.actors.upsert.map(at) },
+    player: at(frame.player),
+    prompt: frame.prompt ? at(frame.prompt) : null,
+  };
+}
+
+/** The settlement in view from the road: the one whose edge is nearest. */
+function nearestPlace(o: Outdoors, box: Box): PlacedMap | null {
+  let best: { p: PlacedMap; d: number } | null = null;
+  for (const p of o.land.placed.values()) {
+    if (p.x1 < box.x0 || p.x0 > box.x1 || p.y1 < box.y0 || p.y0 > box.y1) continue;
+    const d = Math.max(p.x0 - o.at.x, o.at.x - p.x1, p.y0 - o.at.y, o.at.y - p.y1);
+    if (!best || d < best.d) best = { p, d };
+  }
+  return best?.p ?? null;
+}
+
+/** A settlement seen from the road: its buildings, lights, people, marks and works, built as if the player stood just outside it. */
+function addPlace(frame: Frame, f: FrameInput, o: Outdoors, p: PlacedMap, far: CrowdClock): void {
+  const seen = f.host.seen?.(p.id);
+  if (!seen) return;
+  const s: Snapshot = {
+    ...f.s,
+    road: null,
+    inside: null,
+    map: seen.map,
+    position: { x: o.at.x - p.x0, y: o.at.y - p.y0 },
+    crowd: seen.crowd ? { map: seen.crowd.map.id, count: seen.crowd.roster.people.length, day: seen.day } : null,
+    npcs: seen.npcs,
+    creatures: seen.creatures,
+  };
+  const there = moved(buildFrame({ ...f, s, host: { ...f.host, ...seen.host, crowd: () => seen.crowd }, crowd: far, talking: null, chatter: [], gossip: [], open: true }), { x: p.x0, y: p.y0 });
+  const have = new Set(frame.actors.upsert.map((a) => a.id));
+  frame.actors.upsert.push(...there.actors.upsert.filter((a) => a.kind !== "player" && !have.has(a.id)));
+  frame.buildings = there.buildings;
+  frame.lights = [...(frame.lights ?? []), ...(there.lights ?? [])];
+  frame.plan = there.plan;
+  frame.stage = there.stage;
+  if (there.marks) frame.marks = there.marks;
+  if (there.map.locale) frame.map = { ...frame.map, locale: there.map.locale };
+}
+
+/** Signs where the roads cross a settlement's edge: its name for whoever comes, where the road goes for whoever leaves. */
+function waySigns(host: ViewHost, o: Outdoors, box: Box): NonNullable<Frame["signs"]> {
+  const out: NonNullable<Frame["signs"]> = [];
+  for (const p of o.land.placed.values()) {
+    if (p.x1 < box.x0 - 20 || p.x0 > box.x1 + 20 || p.y1 < box.y0 - 20 || p.y0 > box.y1 + 20) continue;
+    p.ways.forEach((w, k) => {
+      if (o.here === p) {
+        if (!w.to) return;
+        const arrow = w.out.x < p.x0 ? "◀" : w.out.x > p.x1 ? "▶" : w.out.y < p.y0 ? "▲" : "▼";
+        out.push({ id: `exit:${p.id}:${k}`, x: w.at.x, y: w.at.y, text: `To ${host.placeName(w.to)} ${arrow}`, kind: "exit" });
+      } else out.push({ id: `place:${p.id}:${k}`, x: w.out.x + 0.5, y: w.out.y - 0.2, text: host.placeName(p.id), kind: "place" });
+    });
+  }
+  return out;
+}
+
+// ---------- the land ----------
+
+/** Ring patches (beyond the view box) made in one frame, so walking never waits on the land ahead. */
+const AHEAD = 2;
+
+const landKey = (o: Outdoors, px: number, py: number): string => {
+  const x0 = px * LAND_PATCH;
+  const y0 = py * LAND_PATCH;
+  // A place set down again (it grew a street) is drawn again.
+  let rev = "";
+  for (const p of o.land.placed.values()) if (p.x1 >= x0 && p.x0 < x0 + LAND_PATCH && p.y1 >= y0 && p.y0 < y0 + LAND_PATCH) rev += `:${p.rev}`;
+  return `road:${px}:${py}${rev}`;
+};
+
+/** The square of land round the player: what the box shows at once, the rest of the ring nearest first, a few a frame. */
+function landPatches(f: FrameInput, o: Outdoors, box: Box): Patch[] {
+  const want: Array<{ px: number; py: number; key: string; seen: boolean; d: number }> = [];
+  const x0 = Math.min(box.x0, o.at.x - LAND_LOAD);
+  const x1 = Math.max(box.x1, o.at.x + LAND_LOAD);
+  const y0 = Math.min(box.y0, o.at.y - LAND_LOAD);
+  const y1 = Math.max(box.y1, o.at.y + LAND_LOAD);
+  for (let py = Math.floor(y0 / LAND_PATCH); py <= Math.floor(y1 / LAND_PATCH); py++) {
+    for (let px = Math.floor(x0 / LAND_PATCH); px <= Math.floor(x1 / LAND_PATCH); px++) {
+      const key = landKey(o, px, py);
+      if (f.hasPatch(key)) continue;
+      const tx = px * LAND_PATCH;
+      const ty = py * LAND_PATCH;
+      if (landFar(tx, ty, o.at)) continue;
+      const seen = tx <= box.x1 && tx + LAND_PATCH > box.x0 && ty <= box.y1 && ty + LAND_PATCH > box.y0;
+      want.push({ px, py, key, seen, d: Math.max(Math.abs(tx + LAND_PATCH / 2 - o.at.x), Math.abs(ty + LAND_PATCH / 2 - o.at.y)) });
+    }
+  }
+  const ahead = want.filter((w) => !w.seen).sort((a, b) => a.d - b.d).slice(0, AHEAD);
+  return [...want.filter((w) => w.seen), ...ahead].map((w) => landPatch(f.host, o.land, w.px, w.py, w.key));
+}
+
+function landPatch(host: ViewHost, land: Land, px: number, py: number, key: string): Patch {
+  const x0 = px * LAND_PATCH;
+  const y0 = py * LAND_PATCH;
+  const fields = host.fieldStages?.(x0, y0, LAND_PATCH, LAND_PATCH);
+  const ground: number[] = [];
+  const objects: number[] = [];
+  for (let y = y0; y < y0 + LAND_PATCH; y++) {
+    for (let x = x0; x < x0 + LAND_PATCH; x++) {
+      const p = placedAt(land, x, y);
+      const field = p ? undefined : fields?.get(`${x},${y}`);
+      const [g, o] = p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
+      ground.push(g);
+      objects.push(o);
+    }
+  }
+  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, height: patchHeights(heightsOf(land, x0, y0), x0, y0, LAND_PATCH, LAND_PATCH) };
+}
+
+/** Tiles over which the open country's roll eases into a settlement's gentler one. */
+const EASE = 24;
+
+/** The land's height for one patch: the open country's, eased and levelled where a settlement lies. */
+function heightsOf(land: Land, x0: number, y0: number): HeightCtx {
+  const near = [...land.placed.values()].filter((p) => p.x1 >= x0 - EASE - CHUNK && p.x0 <= x0 + LAND_PATCH + EASE + CHUNK && p.y1 >= y0 - EASE - CHUNK && p.y0 <= y0 + LAND_PATCH + EASE + CHUNK);
+  const kinds = new Map<number, LandKind>();
+  const kind = (x: number, y: number): LandKind => {
+    const k = (y - y0 + 512) * 2048 + (x - x0 + 512);
+    let v = kinds.get(k);
+    if (v === undefined) kinds.set(k, (v = ROAD_LAND[groundAt(land, x, y)] ?? "land"));
+    return v;
+  };
+  return {
+    seed: heightSeed(`road:${land.gates.keys().next().value ?? ""}`),
+    open: true,
+    kind,
+    pads: near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH && b.x + b.w + p.x0 >= x0 - 1 && b.y + p.y0 <= y0 + LAND_PATCH && b.y + b.h + p.y0 >= y0 - 1).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h }))),
+    calm: (x, y) => {
+      let c = 0;
+      for (const p of near) c = Math.max(c, 1 - Math.max(0, p.x0 - x, x - p.x1, p.y0 - y, y - p.y1) / EASE);
+      return c;
+    },
+  };
+}
+
+// ---------- for the session ----------
+
+/** Forget the patches the client has dropped too (the same rule on both sides). */
+export function dropFarLand(sent: SentFrame, player: { x: number; y: number }): void {
+  for (const key of sent.patches) {
+    const [map, px, py] = key.split(":");
+    if (map === "road" && landFar(Number(px) * LAND_PATCH, Number(py) * LAND_PATCH, player)) sent.patches.delete(key);
+  }
+}
+
+/** Tiles a walker can't enter, in the snapshot's own tiles: on the open land, past the settlement's edge too. */
+export function solidHere(host: ViewHost, s: Snapshot): (x: number, y: number) => boolean {
+  const o = outdoorsOf(host, s);
+  return o ? (x, y) => !walkableAt(o.land, x + o.off.x, y + o.off.y) : solidOf(s, s.road ? host.land() : null);
+}
+
+/** The same, in the tiles frames are sent in. */
+export function solidShown(host: ViewHost, s: Snapshot): (x: number, y: number) => boolean {
+  const o = outdoorsOf(host, s);
+  return o ? (x, y) => !walkableAt(o.land, x, y) : solidOf(s, s.road ? host.land() : null);
+}
+

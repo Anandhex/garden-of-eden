@@ -14,7 +14,10 @@ import { playerWrites } from "../game/follow/letters.js";
 import { enter, householdOf, interiorAt, lockedNow, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
+import { layStage, type Stage } from "@garden-of-eden/shared/view";
+import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
+import { roadQualityAt } from "../view/roads.js";
 import { homeTip, lampsDark } from "../game/supply/view.js";
 import { peekNeeds } from "../game/supply/state.js";
 import { marksToDraw } from "../game/marks/rules.js";
@@ -67,7 +70,9 @@ import {
   teachableSkills,
   trustCap,
 } from "../game/training.js";
-import { denKey } from "../game/spawning.js";
+import { allSpawnRules, denKey } from "../game/spawning.js";
+import { rulesFor } from "../game/realm/spawnrules.js";
+import { peekSite } from "../game/site.js";
 import { describeObjective, findQuest, questProgress, recordCreatureDefeat } from "../game/quests.js";
 import { makeProvider, providerLabel, unreachableMessage } from "../llm/index.js";
 import { isSmith, notForSaleReason, npcPrice } from "../npc/actions.js";
@@ -144,7 +149,7 @@ import { dismiss } from "../game/party.js";
 import { describeStatuses } from "../game/status.js";
 import { visibleHealth } from "../game/health.js";
 import { describeArcs } from "../npc/arcs.js";
-import { CrowdSim, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
+import { CrowdSim, Ground, type CrowdCast, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
 import type { AppliedAction } from "../npc/types.js";
 import { ActionQueue } from "./queue.js";
 import { captureFrame, turnEvents } from "../game/turnEvents.js";
@@ -160,7 +165,9 @@ import { createHash } from "node:crypto";
 import { InputJournal, RecordingProvider, ReplayProvider, type InputEntry } from "../game/share/inputs.js";
 import { encodeMbWorld, exportWorld } from "../store/exchange.js";
 import { worldHash, worldHashParts } from "../game/hash.js";
-import { landOf } from "../game/road/ground.js";
+import { groundAt, landOf, walkableAt } from "../game/road/ground.js";
+import { wayToward } from "../game/road/walk.js";
+import { placedAt, placeNear, tileIn } from "../game/road/placed.js";
 import { journeysNear } from "../game/road/journeys.js";
 import type { ViewHost } from "../view/host.js";
 import { attachViews } from "../view/socket.js";
@@ -200,7 +207,45 @@ function crowdHere(): CrowdSim | null {
   return crowd;
 }
 /** Today's conditions, for where the townsfolk go. */
-const crowdDay = (): CrowdDay => town.crowdDay();
+function crowdDay(): CrowdDay {
+  const sim = world.realm && town.area() === "village" && !town.road.onRoad() ? town.crowdSim() : null;
+  return withCast(town.site(), here, sim, town.crowdDay());
+}
+/**
+ * The day with those of a place's people who have a part in its scenes (view/cast.ts), chosen once an hour. Only the game's own server sees
+ * it: the town's hours (chatter, what the world remembers) follow `town.crowdDay()`, so the world runs the same with nobody watching.
+ */
+const castMemo = new Map<string, { key: string; sim: CrowdSim; json: string; cast: CrowdCast[] }>();
+function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today: CrowdDay): CrowdDay {
+  const realm = world.realm;
+  if (!realm || !sim) return today;
+  const key = `${world.day}|${world.hour}`;
+  let memo = castMemo.get(site);
+  if (memo?.key !== key || memo.sim !== sim) {
+    const locale = localeOf(realm, site, store);
+    // The same day and the same doings: the same people, so nobody is called away halfway through.
+    const json = `${world.day}|${today.weather}|${today.curfew ? 1 : 0}|${sim.roster.people.length}|${JSON.stringify(locale)}`;
+    const cast = memo?.json === json && memo.sim === sim ? memo.cast : locale ? castOf({ realm, site, day: world.day, locale, stage: stageOf(site, map()), map: sim.map, people: sim.roster.people, today }) : [];
+    // The place the player is in and one in view from the road are all that is ever asked for.
+    if (castMemo.size > 4) castMemo.clear();
+    castMemo.set(site, (memo = { key, sim, json, cast }));
+  }
+  return memo.cast.length > 0 ? { ...today, cast: memo.cast } : today;
+}
+/** Where the scenes of a village are laid out (shared view/stage.ts), worked out once per map. */
+const stages = new WeakMap<object, Stage>();
+function stageOf(site: string, map: SiteMap): Stage {
+  const land = config.openLand && world.realm ? landOf(world.realm) : null;
+  const placed = land?.placed.get(site);
+  // Set down on the open land (N106), its tiles are as they are walked there: lanes in from the roads, the country's own trees along its rim.
+  const set = land && placed?.map === map ? placed : null;
+  const hit = stages.get(set ?? map.tiles);
+  if (hit) return hit;
+  const tiles = set ? map.tiles.map((row, y) => row.map((t, x) => (set.wild[y * map.w + x] ? (groundAt(land!, set.x0 + x, set.y0 + y) === Ground.grass ? "grass" : "tree") : (tileIn(set, x, y) ?? t)))) : map.tiles;
+  const stage = layStage({ ...map, tiles });
+  stages.set(set ?? map.tiles, stage);
+  return stage;
+}
 const minuteOfDay = () => world.hour * 60 + (world.minute ?? 0);
 /** Where one of the townsfolk is now, or null if they're not of this village. */
 function townsfolkAt(id: string) {
@@ -279,6 +324,8 @@ function startGame(fresh: boolean, start: { seed?: number; start?: string } = {}
   town = replayLlm
     ? new Town({ personas, creatureTemplates, world, llm: replayLlm, backgroundLlm: replayLlm, store, replay: true })
     : new Town({ personas, creatureTemplates, world, llm: new RecordingProvider(llm, journal), backgroundLlm: new RecordingProvider(makeProvider(), journal), store, journal });
+  town.openLand = config.openLand;
+  town.clearOfPlaces();
   agents = town.agents;
   ids = town.ids;
   // Today's plans, made off-screen in the background (never in the player's way).
@@ -485,6 +532,63 @@ function npcPosNow(id: string): { x: number; y: number } | null {
   if (agents[id]!.state.inCombat || agents[id]!.state.companion) return base;
   const k = Math.floor(absoluteMinute(world) / WANDER_MINUTES);
   return here().wanderSpot(place, id, k, (x, y) => (world.position?.x === x && world.position?.y === y) || presentCreatures().some((c) => c.pos?.x === x && c.pos?.y === y)) ?? base;
+}
+
+/** Where a talker of a place seen from the road stands (N106): the spot `npcPosNow` gives once the player is inside. Only looks. */
+function spotSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdDay, id: string): Pos | null {
+  const a = agents[id]!;
+  const down = a.isDead || a.state.outcome === "unconscious";
+  if (parseTownsfolkId(id)) {
+    if (down && fallen[id]) return fallen[id];
+    const i = sim?.index.get(id);
+    const at = sim && i !== undefined ? sim.at(sim.roster.people[i]!, world.day, minuteOfDay(), day) : null;
+    return at && (down || at.visible) ? { x: at.x, y: at.y } : null;
+  }
+  const work = workplaceOf(personas[id]!);
+  if (down) return map.npcSpot(id, work);
+  const place = awayUntil[id] === undefined ? town.placeOf(id, site) : null;
+  if (!place || !map.places.includes(place)) return null;
+  const beasts = Object.values(peekSite(world, site)?.creatures ?? {}).filter((c) => !c.outcome);
+  const k = Math.floor(absoluteMinute(world) / WANDER_MINUTES);
+  return map.wanderSpot(place, id, k, (x, y) => beasts.some((c) => c.pos?.x === x && c.pos?.y === y)) ?? map.spotAt(place, id) ?? (place === work ? map.npcSpot(id, work) : null);
+}
+
+/** The talkers and creatures of a place seen from the road, as the snapshot gives those of the place the player is in (N106). */
+function aboutSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdDay): Pick<Snapshot, "npcs" | "creatures"> {
+  const npcs = town.aboutAt(site).filter((id) => !agents[id]!.state.dormant && !agents[id]!.state.companion).map((id) => {
+    const at = spotSeen(site, map, sim, day, id);
+    const i = parseTownsfolkId(id) ? sim?.index.get(id) : undefined;
+    const color = sim && i !== undefined ? sim.roster.people[i]!.color : (map.npcSpot(id, workplaceOf(personas[id]!))?.color ?? spriteColor(id));
+    return { ...npcView(id), x: at?.x ?? -1, y: at?.y ?? -1, away: at === null, color };
+  });
+  const st = peekSite(world, site);
+  const rules = st ? allSpawnRules(rulesFor(world.realm, site, store.beasts), st, world.day) : [];
+  const creatures = Object.values(st?.creatures ?? {}).flatMap((c) => {
+    const den = c.den ?? denKey(rules, st!.spawns, c);
+    return !c.outcome && c.pos && map.dens[den] && creatureTemplates[c.template] && !following(c) ? [creatureView(c, den)] : [];
+  });
+  return { npcs, creatures };
+}
+
+/** A creature on the map, for the snapshot. */
+function creatureView(c: Creature, den: string): Snapshot["creatures"][number] {
+  const t = creatureTemplates[c.template]!;
+  return {
+    uid: c.uid,
+    name: c.name,
+    kind: t.id,
+    x: c.pos!.x,
+    y: c.pos!.y,
+    color: CREATURE_COLORS[c.template] ?? DEN_COLORS[den] ?? "#8a8f96",
+    hp: c.hp,
+    maxHp: creatureStats(t, c).maxHp,
+    rank: c.life.tier,
+    age: ageOn(c.life, world.day),
+    growth: growthStatus(c.life, speciesOf(t.species)),
+    titles: c.life.titles.map((x) => TITLES[x.id].name),
+    aggressive: t.aggressive,
+    engaged: c.uid === engaged,
+  };
 }
 
 /** Where someone called over to the player stands: on the player's trail, behind any companions. Null if they weren't called. */
@@ -891,26 +995,7 @@ function snapshot(): Snapshot {
     npcs: insideNow ? [] : local().filter((id) => !agents[id]!.state.dormant).map(npcView),
     creatures: (insideNow ? [] : presentCreatures())
       .filter((c) => c.pos)
-      .map((c) => {
-        const t = creatureTemplates[c.template]!;
-        const species = speciesOf(t.species);
-        return {
-          uid: c.uid,
-          name: c.name,
-          kind: t.id,
-          x: c.pos!.x,
-          y: c.pos!.y,
-          color: CREATURE_COLORS[c.template] ?? DEN_COLORS[denKeyOf(c)] ?? "#8a8f96",
-          hp: c.hp,
-          maxHp: creatureStats(t, c).maxHp,
-          rank: c.life.tier,
-          age: ageOn(c.life, world.day),
-          growth: growthStatus(c.life, species),
-          titles: c.life.titles.map((x) => TITLES[x.id].name),
-          aggressive: t.aggressive,
-          engaged: c.uid === engaged,
-        };
-      })
+      .map((c) => creatureView(c, denKeyOf(c)))
       // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
       .concat(
         town.road.onRoad()
@@ -921,6 +1006,8 @@ function snapshot(): Snapshot {
                 const def = loadSpecies().animals[g.species]!;
                 return { uid: g.id, name: g.n > 1 ? `${g.n} ${def.plural}` : def.name, kind: g.species, x: g.x, y: g.y, color: CREATURE_COLORS[def.creature ?? g.species] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G" as const, age: 0, growth: "wild", titles: [] as never[], aggressive: false, engaged: false };
               }))
+              // None in the streets of a settlement lying there (N106).
+              .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
           : [],
       ),
     engaged,
@@ -1742,6 +1829,18 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
     if (r.out) leaveBuilding(building);
     return { ok: true, log: [...r.lines, ...walkMinutes(MINUTES_PER_STEP)] };
   }
+  // Over the edge of the place (N106): the land goes on, and the player with it.
+  town.clearOfPlaces();
+  const placed = town.placedHere();
+  if (placed && (nx < 0 || ny < 0 || nx >= here().w || ny >= here().h)) {
+    if (isHeld(world.player)) return { ok: false, log: ["They're watching. You can't just walk out."], reason: heldWords() };
+    const out = { x: placed.x0 + nx, y: placed.y0 + ny };
+    if (!walkableAt(landOf(world.realm!), out.x, out.y)) return { ok: false, log: [] };
+    trail.length = 0;
+    crowd = null;
+    town.stepOut(out);
+    return { ok: true, log: walkMinutes(MINUTES_PER_STEP) };
+  }
   // Onto a building's door: in, if the door opens (N32).
   if (here().tiles[ny]?.[nx] === "door" && town.area() === "village") {
     const c = insideCtx();
@@ -1752,7 +1851,7 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
       return { ok: true, log: [...r.lines, ...walkMinutes(MINUTES_PER_STEP)] };
     }
   }
-  if (here().isSolid(nx, ny)) return { ok: false, log: [] };
+  if (placed ? !walkableAt(landOf(world.realm!), placed.x0 + nx, placed.y0 + ny) : here().isSolid(nx, ny)) return { ok: false, log: [] };
   // Into a closed quarter (N26H): the gate's guard lets the player through, or says why not.
   const into = districtAt(here().districts, nx, ny);
   if (into && into.id !== districtAt(here().districts, pos.x, pos.y)?.id && !!town.store) {
@@ -1773,11 +1872,12 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
   pos.x = nx;
   pos.y = ny;
   // Off the edge of the map: on to the next area (N15).
-  const exit = exitUnder(here(), pos);
+  const under = exitUnder(here(), pos);
+  const exit = placed && under?.to === "realm" ? undefined : under;
   if (exit && isHeld(world.player)) {
     pos.x = from.x;
     pos.y = from.y;
-    return { ok: false, log: ["They're watching. You can't just walk out."], reason: world.player.chapter?.kind === "slave" ? "You're a slave here." : world.player.chapter?.kind === "prisoner" ? "You're in a cell." : "You're held captive." };
+    return { ok: false, log: ["They're watching. You can't just walk out."], reason: heldWords() };
   }
   if (exit?.to === "realm") return { ok: true, log: leaveByRoad() };
   if (exit) return { ok: true, log: enterArea(exit.to as AreaId) };
@@ -1803,6 +1903,8 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
   return { ok: true, log };
 }
 
+const heldWords = () => (world.player.chapter?.kind === "slave" ? "You're a slave here." : world.player.chapter?.kind === "prisoner" ? "You're in a cell." : "You're held captive.");
+
 /** The posts of the place the player is in (N26H): the gates in the walls round its closed quarters. */
 function postsHere(): Post[] {
   return here().gates.map((g) => ({ id: `post:${town.site()}:${g.x},${g.y}`, site: town.site(), district: g.district, x: g.x, y: g.y }));
@@ -1814,10 +1916,12 @@ function roadMove(dx: number, dy: number): { ok: boolean; log: string[]; reason?
   const r = town.road.step(dx, dy, walkMinutes);
   if (r.entered) {
     trail.length = 0;
-    world.position = { ...here().start };
+    world.position = { ...(r.at ?? here().start) };
+    if (r.at) world.player.place = here().placeAtTile(r.at) as PlaceId;
     placeCreatures();
     return { ok: r.ok, log: r.log, ...(r.reason ? { reason: r.reason } : {}) };
   }
+  town.comeNear();
   const log = [...r.log];
   // Whatever came out of the trees and reached the player jumps them (N26F), unless it's waiting on a toll.
   const at = world.player.road;
@@ -2143,6 +2247,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
         if (!llmReady && !offline) await checkLlm();
         if (!llmReady && !offline) emit({ t: "error", text: llmError });
         else await act(body, emit);
+        town.clearOfPlaces();
         persist();
       } catch (err) {
         emit({ t: "error", text: (err as Error).message });
@@ -2293,6 +2398,23 @@ async function playJournal(entries: InputEntry[]): Promise<void> {
 /** A replay is watched, not played: the player's inputs are refused. */
 const OBSERVER = "This is a replay: you can watch, not play.";
 
+/** The view's questions about a settlement: the one the player is in, or one seen from the road (N106). */
+const placeView = (site: () => string) => ({
+  buildLook: () => (world.realm ? buildLookOf(world.realm, site()) : null),
+  cultureStyle: () => (world.realm ? cultureAt(world.realm, site())?.template ?? null : null),
+  locale: () => localeOf(world.realm, site(), store),
+  needsHere: () => {
+    const realm = world.realm;
+    const at = site();
+    if (!realm || !config.society.supply) return null;
+    const pl = peekNeeds(realm)?.places[at];
+    return { noOil: lampsDark(realm, at), forgeCold: !!pl && !pl.forge, homeTip: (lot) => homeTip(realm, at, lot) };
+  },
+  townSpecies: () => world.realm?.settlements[site()]?.species ?? null,
+  lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[site()]?.species ?? "human", world.realm?.day ?? 0, site(), name),
+  purseOf: (id, home) => folkPurse(world.realm, id, site(), home),
+}) satisfies Partial<ViewHost>;
+
 const viewHost: ViewHost = {
   snapshot,
   act: (body, emit) => (replayEntries ? Promise.resolve(emit({ t: "error", text: OBSERVER })) : runAct(body, emit)),
@@ -2304,27 +2426,60 @@ const viewHost: ViewHost = {
   land: () => (world.realm ? landOf(world.realm) : null),
   roadData: () => (world.realm ? roadDataOf(world.realm) : null),
 
+  ...placeView(() => town.site()),
   marks: () => (world.realm && !town.road.onRoad() && world.player.area === undefined ? marksToDraw(world.realm, town.store ?? null, town.site(), world.day, here()) : []),
-  fieldStages: (x0, y0, w, h) => (world.realm && town.store ? fieldStagesIn(world.realm, town.store, x0, y0, w, h, world.day) : new Map()),
-  commuters: (radius) =>
-    commutersNear(town, radius).map((c) => ({ id: c.person, x: c.x, y: c.y, name: c.name, role: c.job, kind: "work", purpose: c.where === "working" ? `at work at ${c.to.startsWith("woods") ? "the woods" : "the mine"}` : `${c.where} ${c.to.startsWith("woods") ? "to the woods" : "to the mine"}${c.cargo ? ", with the day's ore" : ""}`, from: world.realm?.settlements[c.from]?.name ?? c.from, to: c.to, journey: "" })),
-  journeysNear: (radius) => {
+  outdoors: () => {
     const realm = world.realm;
     const road = world.player.road;
+    const placed = realm && !road ? town.placedHere() : null;
+    if (!realm || !config.openLand || (!road && !placed)) return null;
+    const land = landOf(realm);
+    const off = placed ? { x: placed.x0, y: placed.y0 } : { x: 0, y: 0 };
+    const p = road ?? world.position!;
+    const at = { x: p.x + off.x, y: p.y + off.y };
+    placeNear(realm, land, at, 80, false);
+    return { land, off, at, here: placed };
+  },
+  seen: (site) => {
+    const realm = world.realm;
+    const s = realm?.settlements[site];
+    if (!realm || !s?.mapFrozen) return null;
+    const m = siteMap(s, "village", realm);
+    const c = town.crowdSeen(site, m);
+    const day = withCast(site, () => m, c.sim, c.day);
+    return {
+      map: { id: m.id, name: m.name, w: m.w, h: m.h, tiles: m.tiles, buildings: m.buildings, talkRange: TALK_RANGE, exits: [], zones: m.zones },
+      crowd: c.sim,
+      day,
+      ...aboutSeen(site, m, c.sim, day),
+      host: { ...placeView(() => site), stage: () => stageOf(site, m), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
+    };
+  },
+  covered: (x, y) => config.openLand && !!world.realm && !!placedAt(landOf(world.realm), x, y),
+  wayOut: (to) => {
+    const placed = town.placedHere();
+    if (!placed || !world.realm || currentFight() || isHeld(world.player)) return null;
+    // Asked without leaving: the same checks as setting out, with nobody moved.
+    let dest: string | undefined;
+    if (!town.road.setDestination(to, (id) => ((dest = id), [])).ok) return null;
+    const way = wayToward(placed, landOf(world.realm).footprints.get(placed.id)!, dest);
+    return way ? { x: way.at.x - placed.x0, y: way.at.y - placed.y0 } : null;
+  },
+  fieldStages: (x0, y0, w, h) => (world.realm && town.store ? fieldStagesIn(world.realm, town.store, x0, y0, w, h, world.day) : new Map()),
+  commuters: (radius, from) =>
+    commutersNear(town, radius, from).map((c) => ({ id: c.person, x: c.x, y: c.y, name: c.name, role: c.job, kind: "work", purpose: c.where === "working" ? `at work at ${c.to.startsWith("woods") ? "the woods" : "the mine"}` : `${c.where} ${c.to.startsWith("woods") ? "to the woods" : "to the mine"}${c.cargo ? ", with the day's ore" : ""}`, from: world.realm?.settlements[c.from]?.name ?? c.from, to: c.to, journey: "" })),
+  journeysNear: (radius, from) => {
+    const realm = world.realm;
+    const road = from ?? world.player.road;
     if (!realm || !road) return [];
     return journeysNear(realm, landOf(realm).data, road, radius + 10, town.road.minute()).map((x) => x.journey);
   },
-  buildLook: () => (world.realm ? buildLookOf(world.realm, town.site()) : null),
-  cultureStyle: () => (world.realm ? cultureAt(world.realm, town.site())?.template ?? null : null),
-  locale: () => localeOf(world.realm, town.site(), store),
-  needsHere: () => {
-    const realm = world.realm;
-    const site = town.site();
-    if (!realm || !config.society.supply) return null;
-    const pl = peekNeeds(realm)?.places[site];
-    return { noOil: lampsDark(realm, site), forgeCold: !!pl && !pl.forge, homeTip: (lot) => homeTip(realm, site, lot) };
+  stage: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? stageOf(town.site(), here()) : null),
+  roadQuality: (x, y) => (world.realm ? roadQualityAt(world.realm, x, y) : null),
+  speciesOf: (id) => {
+    const site = parseTownsfolkId(id)?.site;
+    return (site && world.realm?.settlements[site]?.species) || null;
   },
-  townSpecies: () => world.realm?.settlements[town.site()]?.species ?? null,
   // N95: the strongest felt feeling, for its mark over the head: a talker's lasting emotions, or a townsperson's row.
   feelingOf: (id) => {
     const a = agents[id];
@@ -2338,8 +2493,6 @@ const viewHost: ViewHost = {
     const d = f && f.now >= ROW_FELT() ? emotionDef(f.k) : undefined;
     return d ? { kind: d.id, colour: d.colour } : null;
   },
-  lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[town.site()]?.species ?? "human", world.realm?.day ?? 0, town.site(), name),
-  purseOf: (id, home) => folkPurse(world.realm, id, town.site(), home),
   mindOf: (id, name, hour) => folkMind(world.realm, id, name, hour),
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {

@@ -1,7 +1,5 @@
 import type { LeisureState } from "../../leisure/events.js";
 import { moveRows } from "../../people/migration.js";
-import { lazySites } from "../../people/live.js";
-import { catchUp } from "../../people/world.js";
 import { realmNews } from "../../realm/log.js";
 import type { Realm } from "../../realm/types.js";
 import { ageOf, grown } from "../../liveness/common.js";
@@ -51,7 +49,6 @@ export function errantRealmWeek(realm: Realm, day: number): void {
 function ready(c: ScCtx, site: string): boolean {
   const { store, realm, day } = c;
   if (store.people.count(site) === 0) return false;
-  if (lazySites().has(site) && store.people.seq(site).stepped > 0) catchUp({ realm, store }, site, day - 1);
   const stepped = store.people.seq(site).stepped;
   return !(stepped > 0 && stepped < day - 1);
 }
