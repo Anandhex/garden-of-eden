@@ -102,6 +102,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N109 | [What neighbours do for one another](n109-neighbours-and-money.md) | N38, N97, N108 | built 2026-12-22: purses in choices, loans, gifts, peace made, more people choosing |
 | N110 | [War on the ground](n110-war-on-the-ground.md) | N55, N101, N108 | built 2026-12-22: armies on the roads, camps, battles fought live where the player is |
 | N111 | [One walking pace](n111-one-walking-pace.md) | N26, N106 | built 2026-12-22: the player walks the roads at everyone's pace, a stride a minute |
+| N112 | [A hand in things](n112-a-hand-in-things.md) | N70, N82-N102 | built 2026-12-22: 35 things a player can do in the townsfolk's own systems |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

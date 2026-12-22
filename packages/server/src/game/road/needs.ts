@@ -101,6 +101,14 @@ export function topUp(player: PlayerState, minute: number, to = TOPPED): void {
   n.at = minute;
 }
 
+/** Something eaten, drunk, slept or gone without somewhere else than the road (N112): added to (or, negative, taken off) the needs. */
+export function fill(player: PlayerState, by: Partial<Pick<RoadNeeds, "food" | "water" | "rest">>, minute: number): void {
+  const n = needsOf(player, minute);
+  n.food = clamp(n.food + (by.food ?? 0));
+  n.water = clamp(n.water + (by.water ?? 0));
+  n.rest = clamp(n.rest + (by.rest ?? 0));
+}
+
 /** Eat or drink something from the pack. */
 export function consume(player: PlayerState, item: string, minute: number): { ok: boolean; message: string } {
   const key = Object.keys(player.inventory).find((k) => (player.inventory[k] ?? 0) > 0 && (k === itemKey(item) || parseItem(k)?.name === item));

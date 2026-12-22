@@ -55,6 +55,7 @@ import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/barg
 import { cleanStreets, petitionHead, payForStreets } from "../upkeep/player.js";
 import { careOf, careWords } from "../upkeep/model.js";
 import { LIVE_OPS, liveAct } from "../live/player.js";
+import { deedAct, deedOffers, DEED_OPS, personDeeds } from "./deeds.js";
 import { startFire } from "../live/tick.js";
 import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
 import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
@@ -336,6 +337,8 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
   if (held && !free.includes(op)) return { ok: false, lines: ["Not while you're held."] };
   // Stepping into what is going on beside them (N108).
   if (LIVE_OPS.has(op)) return liveAct(ctx, h.world, site, op, args, h.actionRng());
+  // A hand in what is going on in the place (N112).
+  if (DEED_OPS.has(op)) return p.road ? { ok: false, lines: ["You're on the road."] } : deedAct({ ctx, world: h.world, site }, op, args, h.actionRng(), onlookers(h));
   const npc = rowOf(h, args.npc);
   const needNpc = (): SocietyResult | null => (npc && npc.site === site ? null : { ok: false, lines: ["They aren't here, or aren't someone you can deal with that way."] });
   const res = (lines: string[], ok = true, hours?: number): SocietyResult => ({ ok, lines, ...(hours ? { hours } : {}) });
@@ -1043,6 +1046,11 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
   // ---- The place: customs and taboos, the faith, the den if known, the court, the cells, a teacher, the war ----
   if (!onRoad) {
     const place: SocietyRow[] = [];
+    // What is going on here that a stranger could put a hand to (N112).
+    if (!held) {
+      const deeds = deedOffers({ ctx, world: h.world, site });
+      if (deeds.length > 0) sections.push({ title: `Going on in ${realm.settlements[site]?.name ?? "the place"}`, rows: deeds });
+    }
     const name = realm.settlements[site]?.name ?? "this place";
     if (config.society.cultures) {
       const cu = customsAt(realm, site);
@@ -1243,6 +1251,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         if (hate) tools.push(btn(`sell:${s.id}:${r.id}`, `Sell what you know of ${store.people.get(s.data.about)?.name.split(" ")[0] ?? "them"}`, "sellsecret", { args: { secret: s.id, npc: r.id }, enabled: !held, why: "They have no love for them" }));
       }
       tools.push(btn(`plant:${r.id}`, "Whisper…", "plant", { args: { npc: r.id }, enabled: !held, why: "Tell them something that isn't true about someone: it spreads", danger: true, input: { arg: "text", placeholder: "who, and what they did" } }));
+      if (!held) tools.push(...personDeeds({ ctx, world: h.world, site }, r));
       const voice = VOICE_OF[r.job];
       if (voice) tools.push(btn(`voice:${r.id}`, voice === "bard" ? "Pay for a song…" : voice === "priest" ? "Pay for a sermon…" : "Pay for a proclamation…", "voice", { args: { npc: r.id }, enabled: !held, why: "Everyone at the venue hears it at once", danger: true, input: { arg: "text", placeholder: "who, and what they did" } }));
       tools.push(btn(`frame:${r.id}`, "Pay to swear…", "frame", { args: { npc: r.id, bribe: 40 }, enabled: !held && p.money >= 40, why: "40 copper for them to swear they saw someone steal", danger: true, input: { arg: "text", placeholder: "whom to frame" } }));
