@@ -18,7 +18,7 @@ export const GOSSIP_LOSS = knob("gossip.gossip_loss", 0.1, [0, 1], "Accuracy los
 /** Days over which something loses half its interest. */
 const HALF_LIFE = knob("gossip.half_life", 8, [0, 32], "Days over which something loses half its interest.", { int: true });
 /** How much more a death is worth telling in the place it happened (other things there: 1.3). */
-export const DEATH_HERE = knob("gossip.death_here", 1.7, [0, 6.8], "How much more a death is worth telling in the place it happened (other things there: 1.3).");
+export const DEATH_HERE = knob("gossip.death_here", 2.6, [0, 6.8], "How much more a death is worth telling in the place it happened (other things there: 1.3).");
 
 export { MIN_ACCURACY };
 

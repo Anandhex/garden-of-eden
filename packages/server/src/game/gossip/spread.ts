@@ -94,7 +94,7 @@ export function tellOne(ctx: LifeCtx, speaker: string, listener: string, items: 
     // Someone else's death matters to those who knew them, which in a big town is few: people know about as many as they can keep in mind.
     // News of somewhere else is only so interesting to people who will never go there.
     const care = item.ref.startsWith("d:") ? familiar : item.ref.startsWith("n:") && placeOfRef(ctx, item.ref) !== site ? FAR_CARE() : 1;
-    if (!eager && rng() >= interestIn(tellable(ctx, item, day)) * care) continue;
+    if (!eager && rng() >= interestIn(tellable(ctx, item, day, item.ref.startsWith("d:") ? site : undefined)) * care) continue;
     const version = retell(ctx, item, listener, day, credence, rng, speaker);
     if (!version) continue;
     if (!learn(ctx, listener, item.ref, { day, source: speaker, accuracy: version.accuracy, variant: version.variant })) continue;

@@ -7,7 +7,7 @@ import { heldToday, livePlace, liveState, type LiveScene } from "../src/game/liv
 import { liveAct, liveOffers } from "../src/game/live/player.js";
 import { liveCast, setOut } from "../src/game/live/stage.js";
 import { liveDue, liveTick, settleLive, type LiveEyes } from "../src/game/live/tick.js";
-import { choiceDay } from "../src/game/choice/day.js";
+import { choiceDay, choosersOf } from "../src/game/choice/day.js";
 import { marksToDraw } from "../src/game/marks/rules.js";
 import { rosterFromStore } from "../src/game/realm/townsfolk.js";
 import { siteMap } from "../src/web/sites.js";
@@ -60,11 +60,14 @@ describe("N108 a day lived by the clock", () => {
     const s = setup();
     expect(heldToday(s.w.realm, s.site, DAY)).toBe(true);
     expect(heldToday(s.w.realm, s.site, DAY + 1)).toBe(false);
-    expect(choiceDay(s.ctx, { site: s.site }, DAY).chose).toBe(0);
-    holdChoices(s.ctx, s.site, DAY);
+    // In a village some days nobody has anything on their mind: the first day somebody has.
+    const day = [2, 3, 4, 5, 6, 7, 8].find((d) => choosersOf(s.ctx, s.site, d).length > 0)!;
+    liveState(s.w.realm).day = day;
+    expect(choiceDay(s.ctx, { site: s.site }, day).chose).toBe(0);
+    holdChoices(s.ctx, s.site, day);
     expect(s.place.scenes.length).toBeGreaterThan(0);
     expect(s.place.scenes.every((x) => x.state === "waiting" && x.at >= 8 * 60 && x.at < 19 * 60)).toBe(true);
-    expect(liveDue(s.w.realm, DAY, 7 * 60)).toBe(false);
+    expect(liveDue(s.w.realm, day, 7 * 60)).toBe(false);
     settleLive(s.ctx);
     expect(liveState(s.w.realm).places).toEqual({});
   });
