@@ -30,6 +30,12 @@ export interface ViewHost {
   fieldStages?(x0: number, y0: number, w: number, h: number): Map<string, number>;
   /** The marks on the place the player is in (N31): burned houses, scaffolding, graves, banners, empty stalls. */
   marks?(): import("@garden-of-eden/shared/view").Mark[];
+  /** The stage (N31-N105's scenes): the free ground for each scene laid out in the place the player is in, or null off its village map. */
+  stage?(): import("@garden-of-eden/shared/view").Stage | null;
+  /** How good the road is at a tile of the road world (0 overgrown .. 3 paved), and whether the crossing there is down or being built. */
+  roadQuality?(x: number, y: number): { quality: number; crossing?: "broken" | "building" } | null;
+  /** The people someone is of (human, elf, dwarf, halfling, orc), by where they are from; null: not known. */
+  speciesOf?(id: string): string | null;
   /** The journeys within `radius` tiles of the player on the road now. */
   journeysNear(radius: number): Journey[];
   /** People walking to work along the road near the player (N26F decision 12): miners, hunters, the ore cart, the watch. */

@@ -1,240 +1,194 @@
 /**
- * Land and animals (N102) in the 2.5D view, in simple shapes from the frame's `locale.husbandry`: cattle in the fields, dead ones on their
- * sides and a fire of burning carcasses for a murrain, rats at the granary, a brown blighted field (X1); an ox at the plough for each
- * household that keeps one, horses in a railed paddock, a dog at the gate of its home, a cat on the step (X2); stumps where the forest edge
- * was and a new field beyond them, scrub and young birches on abandoned fields, a flood's water over the low field (X3); fallow strips with
- * grazing sheep, none when the land is forced (X4); snow lying in white patches in a cold decade's late spring and early autumn (X6);
- * tracks in a ring round the traps, and eyes in the dark for a bold band (X7); the mine head with a cart and spoil, a boom's tents, or the
- * mouth boarded up when worked out (X8); wolves at the village edge in the snow (X9); crowds at the tavern door in the rain, at the water in
- * the heat, children sledding in the snow (X10); the gates shut at dusk, a lantern hurrying to the inn by night (X11); young trees in rows
- * growing taller each year into an orchard, vines on stakes, a hedge, black stumps where one was burned (X12). Redrawn only when it or the
- * place changes.
+ * Land and animals (N102) in the 2.5D view, from the frame's `locale.husbandry`: cattle in the fields, dead ones and a fire of burning
+ * carcasses for a murrain, rats at the stores, a blighted field (X1); an ox at the plough for each household that keeps one, horses in a
+ * railed paddock, a dog at the gate of its home, a cat on the step (X2); a clearing with stumps and new fields, scrub and young birches on
+ * abandoned ones, a flood over the low field (X3); fallow strips with grazing sheep, none when the land is forced (X4); snow lying in
+ * white patches in a cold decade's late spring (X6); tracks round the traps, eyes in the dark for a bold band (X7); the mine head with a
+ * cart and spoil, a boom's tents, or its mouth boarded up (X8); wolves at the village edge in the snow (X9); a snowy hill to sled on (X10);
+ * a lantern at the inn by night (X11); young trees in rows growing into an orchard, vines on stakes, a hedge, black stumps where one
+ * burned (X12). The gates shut at dusk are defences.ts's; the bathers' water is learning.ts's; the people are the place's own.
  */
 import * as THREE from "three";
-import type { Frame } from "@garden-of-eden/shared/view";
-import { beast, type BeastKind } from "./beasts";
-import type { IsoCtx } from "./ctx";
+import { C, Scenery, type Building, type Locale } from "./scenery";
 
-type Husbandry = NonNullable<NonNullable<Frame["map"]["locale"]>["husbandry"]>;
-type Building = NonNullable<Frame["plan"]>[number];
+type Husbandry = NonNullable<Locale["husbandry"]>;
+const HIDE = [0x8a5a34, 0xe0d8c8, 0x3a2e26, 0xa87048];
+const HORSE = [0x6a4428, 0x2e2620, 0x9a7650, 0xb8b0a0];
+const SNOW = 0xf0f2f6;
 
-const mat = (color: number, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
-const HIDE = [0x6a4a2a, 0xd8d0c0, 0x2a2018, 0x8a5a3a];
-const HORSE = [0x5a3a22, 0x2a2018, 0x8a6a4a, 0xb0a890];
-
-export class IsoHusbandry {
-  private group = new THREE.Group();
-  private key = "";
-
-  constructor(private readonly ctx: IsoCtx) {
-    ctx.scene.add(this.group);
-  }
-
-  draw(hu: Husbandry | undefined, buildings: readonly Building[], night: boolean, winter: boolean): void {
-    const key = JSON.stringify([hu ?? null, buildings.length, this.ctx.origin, night, winter]);
-    if (key === this.key) return;
-    this.key = key;
-    this.group.traverse((c) => {
-      const m = c as THREE.Mesh;
-      m.geometry?.dispose();
-      (m.material as THREE.Material | undefined)?.dispose();
-    });
-    this.group.clear();
-    if (!hu || buildings.length === 0) return;
-    const byId = new Map(buildings.map((b) => [b.id, b]));
-    const o = this.ctx.origin;
-    const put = (g: THREE.BufferGeometry, color: number, x: number, y: number, up: number, glow = 0) => {
-      const m = new THREE.Mesh(g, mat(color, glow));
-      m.position.set(x - o.x, this.ctx.height.at(x, y) + up, y - o.y);
-      m.castShadow = true;
-      this.group.add(m);
-      return m;
-    };
-    const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
-    const post = (x: number, y: number, h: number, color = 0x5a4030) => put(new THREE.BoxGeometry(0.12, h, 0.12), color, x, y, h / 2);
-    // A four-legged beast from the creatures' art: cattle and sheep the plain beast in their coat, horses, dogs as small wolves.
-    const animal = (x: number, y: number, kind: BeastKind, len: number, color: number, lying = false) => beast(this.ctx, this.group, x, y, kind, len, color, { lying, tintAll: kind === "wolf" && len < 0.6 });
-    const tree = (x: number, y: number, h: number, crown = 0x3a6a2a) => {
-      put(new THREE.CylinderGeometry(0.05 + h * 0.03, 0.07 + h * 0.04, h * 0.5, 5), 0x5a4030, x, y, h * 0.25);
-      put(new THREE.SphereGeometry(0.2 + h * 0.25, 6, 5), crown, x, y, h * 0.6);
-    };
-    const stump = (x: number, y: number, burned = false) => put(new THREE.CylinderGeometry(0.16, 0.2, 0.22, 6), burned ? 0x1e1a18 : 0x8a6a4a, x, y, 0.11);
-    const patch = (x: number, y: number, w: number, h: number, color: number, up = 0.015) => put(new THREE.BoxGeometry(w, 0.03, h), color, x, y, up);
-    const fire = (x: number, y: number) => {
-      put(new THREE.SphereGeometry(0.22, 6, 5), 0xff6a20, x, y, 0.15, 0xff4000);
-      for (let k = 0; k < 3; k++) put(new THREE.SphereGeometry(0.25 + k * 0.12, 6, 5), 0x4a4644, x + k * 0.15, y - k * 0.1, 1.2 + k * 0.6);
-    };
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const b of buildings) {
-      x0 = Math.min(x0, b.x);
-      y0 = Math.min(y0, b.y);
-      x1 = Math.max(x1, b.x + b.w);
-      y1 = Math.max(y1, b.y + b.h);
+export class IsoHusbandry extends Scenery {
+  draw(hu: Husbandry | undefined, plan: readonly Building[], night: boolean, winter: boolean): void {
+    if (!this.begin(hu ? [hu, night, winter] : null, plan) || !hu) return;
+    // ---- X1 cattle, a murrain's dead, rats, blight ----
+    const he = this.spot("herd");
+    const dead = hu.pest?.kind === "murrain" ? Math.min(hu.pest.dead, 4) : 0;
+    if (he) {
+      for (let k = 0; k < Math.min(8, hu.cattle); k++) this.beast(he.x - 2.8 + (k % 4) * 1.8 + (k > 3 ? 0.6 : 0), he.y - 1.4 + Math.floor(k / 4) * 1.4, "ox", 1.4, HIDE[k % HIDE.length]!, { east: k % 3 !== 0 });
+      for (let k = 0; k < dead; k++) this.beast(he.x - 2.8 + k * 1.5, he.y + 2, "ox", 1.4, 0x6a5a4a, { lying: true });
+      if (hu.pest?.burning) {
+        this.fire(he.x + 3.2, he.y + 1.8, 1.8);
+        this.smoke(he.x + 3.2, he.y + 1.8, 4, 1.3);
+      }
     }
-    const mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
-    const at = (kind: string) => {
-      const b = buildings.find((x) => x.kind === kind);
-      return b ? door(b) : null;
-    };
-    const granary = at("granary") ?? at("barn") ?? at("market") ?? { x: mid.x + 2, y: mid.y };
-    const inn = at("inn") ?? at("tavern") ?? { x: mid.x + 1, y: mid.y + 1.5 };
-    // The fields: south of the houses (as N101's burned fields), the forest edge to the west, the water to the east.
-    const fx = x0 - 2;
-    const fy = y1 + 4;
-
-    // ---- X1 cattle in the field; a murrain's dead and the carcass fire; rats at the granary; a blighted field ----
-    const dead = hu.pest?.kind === "murrain" ? Math.min(hu.pest.dead, 6) : 0;
-    for (let k = 0; k < Math.min(8, hu.cattle); k++) animal(fx + 1 + (k % 4) * 1.4, fy + 3.5 + Math.floor(k / 4) * 1.1, "beast", 0.9, HIDE[k % HIDE.length]!);
-    for (let k = 0; k < dead; k++) animal(fx + 1.5 + k * 1.2, fy + 6, "beast", 0.9, 0x5a4a3a, true);
-    if (hu.pest?.burning) fire(fx + 8.5, fy + 6.2);
-    if (hu.pest?.kind === "rats") for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.22, 0.09, 0.09), 0x3a3430, granary.x - 0.8 + k * 0.32, granary.y + 0.3 + (k % 2) * 0.25, 0.05);
-    if (hu.pest?.kind === "blight" || hu.pest?.kind === "locusts") {
-      patch(fx + 4, fy, 5, 2.4, hu.pest.kind === "locusts" ? 0x7a7a3a : 0x5a4a2a, 0.02);
-      if (hu.pest.kind === "locusts") for (let k = 0; k < 14; k++) put(new THREE.SphereGeometry(0.05, 4, 3), 0x6a6a2a, fx + 2 + (k % 7) * 0.6, fy - 0.5 + Math.floor(k / 7) * 0.5, 1.6 + (k % 3) * 0.3);
+    const go = this.spot("goods");
+    if (hu.pest?.kind === "rats" && go) for (let k = 0; k < 7; k++) this.vermin(go.x - 1.3 + ((k * 37) % 10) * 0.28, go.y - 0.3 + ((k * 23) % 7) * 0.2, k, 0x3a3430);
+    const cr = this.spot("crop");
+    if (cr && (hu.flooded || hu.pest?.kind === "blight" || hu.pest?.kind === "locusts")) {
+      const bad = hu.pest?.kind === "locusts" ? 0x9a9048 : hu.pest?.kind === "blight" ? 0x5a4a2a : 0x8a9a4a;
+      this.patch(cr.x, cr.y, 6.6, 3.6, C.earth);
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 11; k++) if ((k * 7 + r * 3) % 5 || hu.flooded) this.cone(cr.x - 3 + k * 0.6, cr.y - 1.4 + r * 0.7, 0.09, 0.4, bad, 0, 4);
+      if (hu.flooded) this.patch(cr.x, cr.y + 0.3, 6.6, 2.8, 0x5a7a92, 0.16);
+      if (hu.pest?.kind === "locusts") for (let k = 0; k < 24; k++) this.ball(cr.x - 2.8 + ((k * 37) % 20) * 0.28, cr.y - 1.4 + ((k * 53) % 10) * 0.3, 0.045, 0x7a7a2a, 0.6 + (k % 5) * 0.28);
     }
 
-    // ---- X2 oxen at the plough, horses in a paddock, dogs at the gate, cats on the step ----
-    hu.oxen.forEach((lot, k) => {
-      const ox = fx + 7 + k * 2.6;
-      const oy = fy + 1.2;
-      animal(ox, oy, "beast", 1.1, 0x6a4a2a);
-      put(new THREE.BoxGeometry(0.9, 0.08, 0.08), 0x5a4030, ox - 0.9, oy, 0.5).rotation.z = 0.3;
-    });
-    if (hu.horses > 0) {
-      const px = x1 + 2;
-      const py = mid.y - 3;
-      for (let k = 0; k < 4; k++) post(px + k * 1.2, py, 0.8);
-      for (let k = 0; k < 4; k++) post(px + k * 1.2, py + 3, 0.8);
-      put(new THREE.BoxGeometry(3.6, 0.06, 0.06), 0x6a5040, px + 1.8, py, 0.7);
-      put(new THREE.BoxGeometry(3.6, 0.06, 0.06), 0x6a5040, px + 1.8, py + 3, 0.7);
-      for (let k = 0; k < hu.horses; k++) animal(px + 0.6 + (k % 3) * 1.2, py + 0.8 + Math.floor(k / 3) * 1.2, "horse", 1.1, HORSE[k % HORSE.length]!);
+    // ---- X2 household beasts ----
+    const pl = this.spot("plough");
+    if (pl && hu.oxen.length > 0) {
+      this.patch(pl.x, pl.y, 7.6, 2.4, 0x7a5a38);
+      for (let r = 0; r < 4; r++) this.box(pl.x, pl.y - 0.9 + r * 0.6, 7.4, 0.07, 0.16, 0x5e4228);
+      hu.oxen.slice(0, 2).forEach((_, k) => {
+        const x = pl.x - 1.6 + k * 4;
+        this.beast(x, pl.y, "ox", 1.5, 0x8a5a34);
+        this.box(x - 1.1, pl.y, 1, 0.08, 0.08, C.wood, 0.35).rotation.z = 0.2;
+        this.cone(x - 1.6, pl.y, 0.12, 0.4, C.iron, 0, 4).rotation.x = Math.PI;
+      });
+    }
+    const pa = this.spot("paddock");
+    if (hu.horses > 0 && pa) {
+      const [x, y] = [2.6, 2];
+      this.fence(pa.x - x, pa.y - y, pa.x + x, pa.y - y);
+      this.fence(pa.x + x, pa.y - y, pa.x + x, pa.y + y);
+      this.fence(pa.x - x, pa.y - y, pa.x - x, pa.y + y);
+      this.fence(pa.x - x, pa.y + y, pa.x + x, pa.y + y);
+      for (let k = 0; k < Math.min(6, hu.horses); k++) this.beast(pa.x - 1.6 + (k % 3) * 1.5, pa.y - 0.7 + Math.floor(k / 3) * 1.5, "horse", 1.4, HORSE[k % HORSE.length]!, { east: k % 2 === 0 });
     }
     for (const lot of hu.dogs) {
-      const b = byId.get(lot);
-      if (!b) continue;
-      const d = door(b);
-      animal(d.x + 0.5, d.y + 0.4, "wolf", 0.5, 0x6a5a40);
+      const d = this.doorOf(lot);
+      if (d) this.beast(d.x + 0.9, d.y + 0.8, "wolf", 0.6, 0xa8845c, { tintAll: true });
     }
     for (const lot of hu.cats) {
-      const b = byId.get(lot);
-      if (!b) continue;
-      const d = door(b);
-      put(new THREE.SphereGeometry(0.11, 6, 5), 0x8a6a40, d.x - 0.4, d.y + 0.15, 0.1);
-      put(new THREE.SphereGeometry(0.07, 6, 5), 0x8a6a40, d.x - 0.32, d.y + 0.15, 0.24);
+      const d = this.doorOf(lot);
+      if (!d) continue;
+      this.put(new THREE.SphereGeometry(0.11, 7, 6).scale(1.5, 1, 0.9), 0x9a7040, d.x - 0.7, d.y + 0.65, 0.11);
+      this.ball(d.x - 0.53, d.y + 0.65, 0.08, 0x9a7040, 0.23);
+      for (const dy of [-0.04, 0.04]) this.cone(d.x - 0.53, d.y + 0.65 + dy, 0.025, 0.06, 0x9a7040, 0.29, 4);
     }
 
-    // ---- X3 stumps at the forest edge and new fields; scrub on abandoned fields; the flood ----
-    const ex = x0 - 6;
-    if (hu.stumps || hu.newFields > 0) {
-      for (let k = 0; k < (hu.stumps ? 7 : 3); k++) stump(ex + (k % 3) * 0.9, mid.y - 3 + k * 0.8);
-      for (let k = 0; k < Math.min(4, hu.newFields); k++) patch(ex - 1.5, mid.y - 3 + k * 1.8, 2.2, 1.5, 0x8a7a4a);
-      for (let k = 0; k < 5; k++) tree(ex - 4.5, mid.y - 4 + k * 1.6, 2.2, 0x2a5a22);
+    // ---- X3 the clearing, scrub on given-up fields ----
+    const cl = this.spot("clearing");
+    if (cl && (hu.stumps || hu.newFields > 0)) {
+      for (let k = 0; k < Math.min(4, hu.newFields); k++) this.patch(cl.x - 1.6 + (k % 2) * 3.4, cl.y + 0.6 + Math.floor(k / 2) * 1.9, 3, 1.6, 0x8a6a42);
+      for (let k = 0; k < (hu.stumps ? 9 : 4); k++) this.stump(cl.x - 3.2 + ((k * 37) % 10) * 0.7, cl.y - 1.9 + ((k * 17) % 4) * 0.5);
+      for (let k = 0; k < 5; k++) this.pine(cl.x - 3.4 + k * 1.7, cl.y - 3.3, 2.4 + (k % 2) * 0.4);
+      for (let k = 0; k < 3; k++) this.put(new THREE.CylinderGeometry(0.15, 0.15, 1.7, 8).rotateZ(Math.PI / 2), 0x6a4c34, cl.x + 2.4, cl.y - 1.4 + k * 0.32, 0.15);
     }
-    if (hu.scrub > 0) {
-      const n = Math.ceil(hu.scrub * 8);
-      patch(x1 + 3, y1 + 4, 4, 3, 0x6a7a3a);
-      for (let k = 0; k < n; k++) {
-        if (k % 2 === 0) put(new THREE.SphereGeometry(0.25, 5, 4), 0x4a5a2a, x1 + 1.5 + (k % 4) * 1, y1 + 3 + Math.floor(k / 4) * 1, 0.2);
-        else tree(x1 + 1.5 + (k % 4) * 1, y1 + 3 + Math.floor(k / 4) * 1, 0.6 + hu.scrub * 1.4, 0x5a7a3a);
+    const sc = this.spot("scrub");
+    if (hu.scrub > 0 && sc) {
+      this.patch(sc.x, sc.y, 4.6, 3.6, 0x76803e);
+      for (let k = 0; k < Math.ceil(hu.scrub * 9); k++) {
+        const x = sc.x - 1.8 + (k % 4) * 1.2 + (k > 3 ? 0.4 : 0);
+        const y = sc.y - 1.2 + Math.floor(k / 4) * 1.2;
+        if (k % 2) this.tree(x, y, 0.9 + hu.scrub * 1.3, 0x7a9a4a);
+        else this.ball(x, y, 0.3, 0x56682e, 0.18);
       }
     }
-    if (hu.flooded) patch(fx + 4, fy + 1.5, 7, 3, 0x4a6a8a, 0.04);
 
-    // ---- X4 fallow strips with grazing sheep (none when the land is forced) ----
-    if (hu.fallow && !hu.fallow.forced) {
+    // ---- X4 fallow strips with sheep ----
+    const fa = this.spot("fallow");
+    if (hu.fallow && !hu.fallow.forced && fa) {
       const strips = Math.min(4, Math.max(1, Math.round(hu.fallow.strips / 3)));
       for (let k = 0; k < strips; k++) {
-        const sx = fx + 12 + k * 1.6;
-        patch(sx, fy + 1, 1.3, 4, 0x7a9a4a);
-        for (let j = 0; j < 2; j++) animal(sx - 0.2 + j * 0.4, fy + 0.2 + j * 1.6, "beast", 0.55, 0xe8e4d8);
+        const x = fa.x - 3 + k * 2;
+        this.patch(x, fa.y, 1.7, 4.6, k % 2 ? 0x7a9a4a : 0x88a656);
+        for (let j = 0; j < 3; j++) this.beast(x - 0.3 + (j % 2) * 0.6, fa.y - 1.5 + j * 1.4, "sheep", 0.85, 0xf0ece0, { east: (j + k) % 2 === 0 });
       }
     }
 
-    // ---- X6 snow lying longer in a cold decade (the white cover shows in winter itself) ----
-    if (hu.snow && !winter) for (let k = 0; k < 10; k++) patch(x0 - 3 + (k % 5) * ((x1 - x0 + 6) / 5), y0 - 2 + Math.floor(k / 5) * (y1 - y0 + 4), 2.2, 1.6, 0xf0f2f6, 0.03);
+    // ---- X6 snow lying late in a cold decade (the white cover shows in winter itself) ----
+    if (hu.snow && !winter) for (const id of ["scrub", "enclosed", "moot", "hay", "orchard2", "clearing", "gang"]) {
+      const s = this.spot(id);
+      if (s) this.put(new THREE.IcosahedronGeometry(1, 1).scale(Math.min(1.8, s.w / 3), 0.08, Math.min(1.3, s.h / 3)), SNOW, s.x + 0.5, s.y - 0.4, 0.03);
+    }
 
-    // ---- X7 tracks circling the traps; a bold band's eyes at night ----
-    if (hu.wary) {
-      const cx = x0 - 3;
-      const cy = y0 - 3;
-      put(new THREE.TorusGeometry(0.35, 0.04, 4, 10), 0x7a7a82, cx, cy, 0.05).rotation.x = Math.PI / 2;
-      for (let r = 0; r < hu.wary; r++) for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        put(new THREE.BoxGeometry(0.1, 0.02, 0.07), 0x3a3028, cx + Math.cos(a) * (1.4 + r * 0.5), cy + Math.sin(a) * (1.4 + r * 0.5), 0.02);
+    // ---- X7 traps and tracks; eyes in the dark ----
+    const tr = this.spot("traps");
+    if (hu.wary && tr) {
+      this.put(new THREE.TorusGeometry(0.34, 0.04, 5, 14).rotateX(Math.PI / 2), 0x8a8a92, tr.x, tr.y, 0.06);
+      for (let k = 0; k < 10; k++) this.cone(tr.x + Math.cos(k * 0.628) * 0.34, tr.y + Math.sin(k * 0.628) * 0.34, 0.03, 0.12, 0x8a8a92, 0.06, 4);
+      for (let r = 0; r < Math.min(2, hu.wary); r++) for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2;
+        this.box(tr.x + Math.cos(a) * (1.3 + r * 0.7), tr.y + Math.sin(a) * (1.3 + r * 0.7), 0.13, 0.02, 0.09, 0x3a3028, 0.005, -a);
       }
     }
-    if (hu.bold && night) for (let k = 0; k < 3; k++) put(new THREE.SphereGeometry(0.05, 4, 3), 0xffe060, x0 - 4 + k * 0.6, y1 + 1, 0.6, 0xffc020);
+    const wo = this.spot("wolves");
+    if (hu.bold && night && wo) for (let k = 0; k < 3; k++) for (const dx of [0, 0.13]) this.ball(wo.x - 1 + k * 0.9 + dx, wo.y - 1 + (k % 2) * 1.4, 0.04, 0xffe060, 0.5, 0xffc020);
 
-    // ---- X8 the mine head: busy, failing or boarded up; a boom's tents; bad air ----
-    if (hu.mine) {
-      const mx = x1 + 6;
-      const my = y0 - 3;
-      put(new THREE.BoxGeometry(1.8, 1.4, 1.2), 0x5a5048, mx, my, 0.7);
-      put(new THREE.BoxGeometry(1.0, 1.0, 0.06), 0x14100c, mx, my + 0.62, 0.5);
-      if (hu.mine.state === "out") for (const h of [0.3, 0.6, 0.9]) put(new THREE.BoxGeometry(1.2, 0.12, 0.05), 0x7a5a3a, mx, my + 0.66, h).rotation.z = 0.15;
+    // ---- X8 the mine head ----
+    const mi = this.spot("mine");
+    if (hu.mine && mi) {
+      const y = mi.y - 1.8;
+      this.put(new THREE.IcosahedronGeometry(2, 1).scale(1.4, 0.9, 0.8), 0x6e6a5a, mi.x - 0.6, y - 0.6, 0);
+      for (const dx of [-0.65, 0.65]) this.post(mi.x - 0.6 + dx, y + 1.1, 1.5, C.darkWood, 0.1);
+      this.box(mi.x - 0.6, y + 1.1, 1.7, 0.2, 0.25, C.darkWood, 1.5);
+      this.box(mi.x - 0.6, y + 1, 1.15, 1.45, 0.1, 0x100c0a);
+      if (hu.mine.state === "out") for (const [up, r] of [[0.25, 0.12], [0.65, -0.1], [1.05, 0.15]] as const) this.box(mi.x - 0.6, y + 1.2, 1.6, 0.16, 0.06, C.wood, up).rotation.z = r;
       else {
-        put(new THREE.ConeGeometry(0.9, 0.8, 6), 0x6a6058, mx + 2, my, 0.4);
-        put(new THREE.BoxGeometry(0.7, 0.4, 0.5), 0x5a4030, mx + 0.6, my + 1.4, 0.3);
+        this.cone(mi.x + 2.3, y + 1.3, 1, 0.8, 0x7a7064, 0, 9);
+        this.box(mi.x - 0.6, y + 2.3, 0.08, 0.06, 2, C.iron);
+        this.box(mi.x - 0.2, y + 2.3, 0.08, 0.06, 2, C.iron);
+        this.box(mi.x - 0.4, y + 2.2, 0.7, 0.4, 0.8, 0x5a4030, 0.16);
+        for (let k = 0; k < 3; k++) this.put(new THREE.DodecahedronGeometry(0.16), 0x8a6a4a, mi.x - 0.55 + k * 0.17, y + 2.1 + (k % 2) * 0.25, 0.62);
       }
-      if (hu.mine.boom) for (let k = 0; k < 6; k++) put(new THREE.ConeGeometry(0.6, 0.9, 6), [0xc8b898, 0xa89878, 0xd8c8a8][k % 3]!, mx - 2 + (k % 3) * 1.4, my + 2.5 + Math.floor(k / 3) * 1.4, 0.45);
-      if (hu.mine.badAir) put(new THREE.SphereGeometry(0.5, 6, 5), 0x9aa07a, mx, my + 0.9, 1.6);
+      if (hu.mine.boom) for (let k = 0; k < 5; k++) this.tent(mi.x - 2.8 + (k % 3) * 2.3, mi.y + 1.2 + Math.floor(k / 3) * 1.8, [0xd0c0a0, 0xb0a080, 0xe0d0b0][k % 3]!, 0.75);
+      if (hu.mine.badAir) this.smoke(mi.x - 0.6, y + 1.4, 3, 1.4);
     }
 
-    // ---- X9 wolves at the edge of the village in the snow ----
-    if (hu.door) {
+    // ---- X9 wolves (or a bear) at the edge in the snow ----
+    if (hu.door && wo) {
       const big = hu.door.kind === "bear";
-      for (let k = 0; k < Math.min(6, hu.door.n); k++) animal(x0 - 2.5 - (k % 3) * 0.9, y0 + 1 + k * 0.8, big ? "bear" : "wolf", big ? 1.2 : 0.75, big ? 0x3a2a1a : 0x6a6a6a);
-      patch(x0 - 3.5, y0 + 2.5, 3.5, 5, 0xf0f2f6, 0.02);
+      this.patch(wo.x, wo.y, 3.8, 5.6, SNOW);
+      for (let k = 0; k < Math.min(6, hu.door.n); k++) this.beast(wo.x - 0.8 + (k % 2) * 1.5, wo.y - 1.8 + k * 0.8, big ? "bear" : "wolf", big ? 1.5 : 0.95, 0x6a6a6a, { east: k % 2 === 0 });
     }
 
-    // ---- X10 crowds by the weather: the tavern in the rain, the water in the heat, sledding in the snow ----
-    if (hu.crowds) {
-      if (hu.crowds.river > 0) {
-        const rx = x1 + 3;
-        const ry = mid.y + 2;
-        patch(rx + 1, ry, 2.5, 5, 0x4a7a9a, 0.03);
-      }
-      if (hu.crowds.sled > 0) {
-        const hx = x0 - 1;
-        const hy = y0 - 4;
-        put(new THREE.ConeGeometry(2.4, 1.2, 8), 0xf0f2f6, hx, hy, 0.6);
-        for (let k = 0; k < hu.crowds.sled; k++) {
-          const a = (k / hu.crowds.sled) * Math.PI * 2;
-          const sx = hx + Math.cos(a) * 2.2;
-          const sy = hy + Math.sin(a) * 2.2;
-          put(new THREE.BoxGeometry(0.6, 0.08, 0.3), 0x7a5a3a, sx, sy, 0.1);
-        }
+    // ---- X10 the sledding hill ----
+    const sl = this.spot("sled");
+    if (hu.crowds && hu.crowds.sled > 0 && sl) {
+      this.put(new THREE.IcosahedronGeometry(2.6, 2).scale(1, 0.32, 1), SNOW, sl.x, sl.y, -0.05);
+      for (let k = 0; k < Math.min(4, hu.crowds.sled); k++) {
+        const a = k * 1.7;
+        this.box(sl.x + Math.cos(a) * 2.6, sl.y + Math.sin(a) * 2.6, 0.7, 0.05, 0.34, C.wood, 0.1, -a);
+        for (const s of [-0.13, 0.13]) this.box(sl.x + Math.cos(a) * 2.6 - Math.sin(a) * s, sl.y + Math.sin(a) * 2.6 + Math.cos(a) * s, 0.75, 0.05, 0.04, C.darkWood, 0.03, -a);
       }
     }
-
-    // ---- X11 the gates shut at dusk; a lantern hurrying to the inn at night (the roads otherwise empty) ----
-    if (hu.night && night) {
-      if (hu.night.gates) {
-        const gx = x1 + 1;
-        const gy = mid.y;
-        for (const dy of [-0.9, 0.9]) post(gx, gy + dy, 2.0, 0x4a3a2a);
-        put(new THREE.BoxGeometry(0.12, 1.7, 1.7), 0x5a4030, gx, gy, 0.85);
-        put(new THREE.BoxGeometry(0.18, 0.18, 1.9), 0x3a2a1a, gx + 0.08, gy, 1.0);
-      }
-      if (hu.night.danger >= 0.3) {
-        put(new THREE.SphereGeometry(0.09, 6, 5), 0xffd070, inn.x + 2.7, inn.y + 1.5, 0.8, 0xffa020);
-      }
+    // ---- X11 dangerous nights: a lantern hung out at the inn ----
+    const inn = this.doorAt("inn", "tavern");
+    if (hu.night && night && hu.night.danger >= 0.3 && inn) {
+      this.post(inn.x + 1.1, inn.y + 0.5, 1.6, C.darkWood, 0.04);
+      this.box(inn.x + 1.1, inn.y + 0.5, 0.18, 0.24, 0.18, 0xffd070, 1.6).material = this.mat(0xffd070, 0xffa020);
     }
 
-    // ---- X12 young trees growing into an orchard, vines on stakes, a hedge; black stumps where it burned ----
-    hu.plantings.forEach((p, k) => {
-      const b = byId.get(p.lot);
-      const base = b ? { x: b.x + b.w + 0.8, y: b.y } : { x: x1 + 1 + k * 3, y: y0 - 6 };
-      for (let j = 0; j < 6; j++) {
-        const tx = base.x + (j % 3) * 0.9;
-        const ty = base.y + Math.floor(j / 3) * 0.9;
-        if (p.burned) stump(tx, ty, true);
-        else if (p.kind === "orchard") tree(tx, ty, 0.5 + p.grown * 1.6, p.grown >= 1 ? 0x4a7a2a : 0x6a9a3a);
-        else if (p.kind === "vineyard") {
-          post(tx, ty, 0.5 + p.grown * 0.5);
-          put(new THREE.SphereGeometry(0.1 + p.grown * 0.15, 5, 4), 0x4a6a2a, tx, ty, 0.4 + p.grown * 0.4);
-        } else if (j < 3) put(new THREE.BoxGeometry(0.9, 0.3 + p.grown * 0.8, 0.4), 0x3a5a22, tx, base.y, (0.3 + p.grown * 0.8) / 2);
+    // ---- X12 plantings ----
+    hu.plantings.slice(0, 4).forEach((p, k) => {
+      const s = this.spot(`orchard${k}`);
+      if (!s) return;
+      for (let j = 0; j < 8; j++) {
+        const x = s.x - 1.5 + (j % 4);
+        const y = s.y - 0.7 + Math.floor(j / 4) * 1.4;
+        if (p.burned) this.stump(x, y, true);
+        else if (p.kind === "orchard") {
+          const h = 0.8 + p.grown * 1.4;
+          this.tree(x, y, h, p.grown >= 1 ? 0x4a7a2a : 0x6f9c3e);
+          if (p.grown >= 0.8) for (const [dx, dy] of [[0.2, 0.25], [-0.22, 0.2], [0.05, 0.35]] as const) this.ball(x + dx, y + dy, 0.06, 0xc83a2a, h * 0.62);
+        } else if (p.kind === "vineyard") {
+          this.post(x, y, 0.6 + p.grown * 0.5, C.darkWood, 0.035);
+          this.ball(x, y, 0.14 + p.grown * 0.18, 0x4f7230, 0.4 + p.grown * 0.35);
+          if (p.grown >= 0.8) this.ball(x + 0.1, y + 0.25, 0.08, 0x5a2a5a, 0.5);
+        } else this.box(x, y, 1.02, 0.35 + p.grown * 0.7, 0.5, 0x3a6228);
       }
     });
+  }
+
+  private vermin(x: number, y: number, k: number, color: number): void {
+    this.put(new THREE.SphereGeometry(0.07, 6, 5).scale(1.7, 0.9, 1), color, x, y, 0.06).rotation.y = k * 1.3;
   }
 }

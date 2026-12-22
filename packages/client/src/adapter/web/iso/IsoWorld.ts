@@ -36,6 +36,7 @@ import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
 import { IsoCommons } from "./commons";
 import { IsoNeeds } from "./needs";
+import type { Scenery } from "./scenery";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
 
@@ -93,6 +94,8 @@ export class IsoWorld implements WorldView {
   private frames = 0;
   private fpsAt = performance.now();
   private loopFps = 60;
+  /** With `?debug`: a map tile to look at instead of the player (for checking what is drawn across a town). */
+  spy: { x: number; y: number } | null = null;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -284,42 +287,9 @@ export class IsoWorld implements WorldView {
       this.marks.draw(m.marks);
       this.atmosphere.setChimneys(this.buildings.smoke);
     }
-    // What is laid out round the town is placed from its whole plan, not the buildings in view, so it stays put as the player walks.
-    const plan = m.plan.length > 0 ? m.plan : m.buildings;
-    // Ditch, palisade and stone walls round the place (N91); redrawn only when they or the place change.
-    this.defences.draw(this.core.frame.map?.locale?.defences, plan);
-    // Building sites, works, houses, market, inn and roads (N96).
-    this.works.draw(this.core.frame.map?.locale?.built, plan);
-    // The market (N94): mill, stacked goods, carts in and out, boarded shops.
-    this.trade.draw(this.core.frame.map?.locale?.trade, plan);
-    // A world that runs itself (N82–N90): feasts, wanted posters, gang marks, a panic, a warlord's banner, a relic, a founding stone.
-    this.life.draw(this.core.frame.map?.locale?.life, plan);
-    // A whole life (N93): wreaths, newborns, old masters' benches, the soup line, the elders' council, street children.
-    this.lifecourse.draw(this.core.frame.map?.locale?.lifecourse, plan);
-    this.mind.draw(this.core.frame.map?.locale?.mind, plan, m.ambience.light < 0.3 ? 22 : 12);
-    // Land, money and class (N97): collectors, bailiffs, the evicted, fences, the moneylender, signs, snares, a revolt.
-    this.estates.draw(this.core.frame.map?.locale?.estates, plan);
-    // Faith lived (N99): shrine, religious house, mob, preacher, deathbeds, fasts, holy place, bishop, quarter, knights.
-    this.devotion.draw(this.core.frame.map?.locale?.devotion, plan);
-    // Crime and justice (N100): thugs, smashed windows, the gaol, a stolen heirloom, the bought watch, a quack's cart, ransom notes, the
-    // stocks and gallows, blood money, an informer, back-door trade, a strike, the judge, outlaws, the roads.
-    this.justice.draw(this.core.frame.map?.locale?.justice, plan, m.ambience.light < 0.3);
-    // Politics and war (N101): wards, whispers, custom, envoys, speeches and colours, burned barns, the progress, the crier, the moot, a
-    // likeness, the siege, a free company, burned fields and refugees, knights, rebuilding and the memorial, deserters, chain gangs.
-    this.statecraft.draw(this.core.frame.map?.locale?.statecraft, plan, m.ambience.light < 0.3);
-    // Land and animals (N102): cattle and a murrain's dead, rats, oxen and horses, dogs and cats, stumps and scrub, fallow and sheep, late
-    // snow, wary tracks, the mine head, wolves in the snow, crowds by the weather, gates at dusk, young orchards.
-    this.husbandry.draw(this.core.frame.map?.locale?.husbandry, plan, m.ambience.light < 0.3, m.ambience.season === "winter" || !!m.ambience.snow);
-    // Knowledge and the wider world (N103): the school and the reader, the library, new ways, the locked workshop, dress colours, the
-    // memorial candles, patrons' works, the healer's queue, the craze, the black day, the interpreter, children, apprentices, boats, the
-    // rider, the mapmaker, the crier and the notice board.
-    this.learning.draw(this.core.frame.map?.locale?.learning, plan, m.ambience.light < 0.3, this.core.frame.map?.locale?.needs?.pier);
-    // Neighbours, streets and daily life (N104): streets turned rich or poor, a foreign quarter, a trade street, the ruin and its stones, the
-    // place's sign, fashion, pay in kind, neighbours at the fair, boundary staves, a town game, the gate and a refugee camp, goods at the
-    // border, guests, jugglers and hawkers and a brawl, servants, pockmarks and fevers, and what is on the table.
-    this.commons.draw(this.core.frame.map?.locale?.commons, plan, m.ambience.light < 0.3);
-    // Everything needs something (N105): woodpiles, hay ricks, patched and holed roofs, fallen homes, ladders at a mend.
-    this.needs.draw(this.core.frame.map?.locale?.needs, plan, this.buildings.roofs);
+    this.drawScenes();
+    // New land under the scenes: once the ground has been redrawn, they are put back on it.
+    if (change.patches.length > 0) this.unsettled = true;
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);
@@ -327,6 +297,48 @@ export class IsoWorld implements WorldView {
     if (f?.chatter?.length) this.showChatter(f.chatter);
     for (const g of f?.gossip ?? []) this.say(g.who, g.text, 0, 5200, false);
     this.labels();
+  }
+
+  private unsettled = false;
+
+  private get scenes(): Scenery[] {
+    return [this.defences, this.works, this.trade, this.life, this.lifecourse, this.mind, this.estates, this.devotion, this.justice, this.statecraft, this.husbandry, this.learning, this.commons, this.needs];
+  }
+
+  /**
+   * What the world's systems lay out in the place: each scene on its own ground from the server's stage, buildings from the whole plan (not
+   * the ones in view), so it all stays put as the player walks. With no stage (a road, a room, the woods) nothing is laid out. Where several
+   * systems speak of one thing (a well, a mill, the notice board, the gate) it is drawn once, for all of them.
+   */
+  private drawScenes(): void {
+    const m = this.core.frame;
+    const l = m.stage ? m.map?.locale : undefined;
+    const plan = m.plan;
+    const night = m.ambience.light < 0.3;
+    const shut = !!l?.statecraft?.barred || (!!l?.commons && !l.commons.gate.open) || (night && !!l?.husbandry?.night?.gates);
+    // Ditch, palisade, stone walls and the gate (N91).
+    this.defences.draw(l?.defences, { shut, mixed: !!l?.statecraft?.mixed, alarm: !!l?.life?.panic }, plan);
+    // Building sites, works, houses, market, inn (N96); the market's own mill, goods and carts (N94).
+    this.works.draw(l?.built, !!l?.learning?.kids?.water || !!l?.mind?.circles.some((c) => c.kind === "well"), plan);
+    this.trade.draw(l?.trade, !!l?.built?.works.includes("mill") || !!l?.learning?.ways.includes("mill"), plan);
+    this.life.draw(l?.life, l?.help, plan);
+    this.lifecourse.draw(l?.lifecourse, plan);
+    this.mind.draw(l?.mind, plan);
+    this.estates.draw(l?.estates, plan);
+    this.devotion.draw(l?.devotion, plan);
+    this.justice.draw(l?.justice, plan, night);
+    this.statecraft.draw(l?.statecraft, plan, night);
+    this.husbandry.draw(l?.husbandry, plan, night, m.ambience.season === "winter" || !!m.ambience.snow);
+    const shared = {
+      wanted: Math.max(l?.life?.wanted ?? 0, l?.justice?.outlaws?.wanted.length ?? 0),
+      jobs: l?.help?.jobs ?? 0,
+      crier: !!l?.statecraft?.cried || !!l?.estates?.scandal,
+      memorial: !!l?.statecraft?.memorial,
+      bathers: (l?.husbandry?.crowds?.river ?? 0) > 0,
+    };
+    this.learning.draw(l?.learning, shared, plan, night, l?.needs?.pier);
+    this.commons.draw(l?.commons, plan, night);
+    this.needs.draw(l?.needs, plan, this.buildings.roofs);
   }
 
   /** Actors fading out after they left the frame (drawn until they're gone). */
@@ -589,6 +601,10 @@ export class IsoWorld implements WorldView {
       this.target.z += (me.z - this.target.z) * f;
       this.target.y += (this.ctx.height.scene(this.target.x, this.target.z) - this.target.y) * f;
     }
+    if (this.spy) {
+      this.target.set(this.spy.x - this.ctx.origin.x, 0, this.spy.y - this.ctx.origin.y);
+      this.target.y = this.ctx.height.scene(this.target.x, this.target.z);
+    }
     const off = cameraOffset(this.ctx.yaw);
     const s = now < this.shake.until ? this.shake.amount : 0;
     this.camera.position.set(this.target.x + off.x + (Math.random() - 0.5) * s, this.target.y + off.y, this.target.z + off.z + (Math.random() - 0.5) * s);
@@ -597,6 +613,10 @@ export class IsoWorld implements WorldView {
     if (m.map) {
       this.ground.draw(Math.round(this.target.x - 0.5) + this.ctx.origin.x, Math.round(this.target.z - 0.5) + this.ctx.origin.y, now);
       this.ground.update();
+      if (this.unsettled) {
+        this.unsettled = false;
+        for (const x of this.scenes) x.settle();
+      }
       this.buildings.update(me ? { x: me.x, y: me.mesh.position.y, z: me.z } : null, delta);
     }
     this.lights.update(now, delta, this.target);

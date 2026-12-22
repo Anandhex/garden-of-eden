@@ -30,8 +30,68 @@ function faceCamera(mesh: THREE.Object3D, ctx: IsoCtx): void {
   };
 }
 
-/** The beasts' sheets the scenes use: a horse, a wolf (dogs too), a bear, a boar (pigs), and the plain beast tinted for cattle and sheep. */
-export type BeastKind = "horse" | "wolf" | "bear" | "boar" | "beast";
+/** The beasts' sheets the scenes use: a horse, a wolf (dogs too), a bear, a boar (pigs), the plain beast; and the farm's own, drawn here. */
+export type BeastKind = "horse" | "wolf" | "bear" | "boar" | "beast" | "ox" | "sheep";
+
+/** The farm's animals, which the wild's sheets don't have, facing east. o outline, b coat, s shaded coat, m muzzle, h horn, e eye, f hoof, w fleece. */
+const FARM: Record<"ox" | "sheep", string[]> = {
+  ox: [
+    "...................h..h.",
+    "...................hoohh",
+    "..ooooooooooooooooobbbo.",
+    ".obbbbbbbbbbbbbbbbbbbebo",
+    "oobbbbbbbbbbbbbbbbbbbbmm",
+    "o.obbbbbbbbbbbbbbbbobbmm",
+    "o.obbbbbbbbbbbbbbbbooooo",
+    "o.obbbbbbbbbbbbbbbbo....",
+    "..osbbbbbbbbbbbbbbso....",
+    "..osssssssssssssssso....",
+    "..obsossoooooossobso....",
+    "..obo.obo....obo.obo....",
+    "..obo.obo....obo.obo....",
+    "..off.off....off.off....",
+  ],
+  sheep: [
+    "....oooooooo....",
+    "..oowwwwwwwwooo.",
+    ".owwwwwwwwwwommo",
+    ".owwwwwwwwwwomeo",
+    "owwwwwwwwwwwommo",
+    "owwwwwwwwwwwwoo.",
+    ".osswwwwwwwsso..",
+    "..oosssssssoo...",
+    "...omo...omo....",
+    "...ofo...ofo....",
+  ],
+};
+const farm = new Map<string, { map: THREE.Texture; w: number; h: number }>();
+
+/** One of the farm's animals in the given coat, painted once and kept. */
+function farmArt(kind: "ox" | "sheep", coat: number, east: boolean): { map: THREE.Texture; w: number; h: number } {
+  const key = `${kind}:${coat}:${east}`;
+  const kept = farm.get(key);
+  if (kept) return kept;
+  const rows = FARM[kind];
+  const c = document.createElement("canvas");
+  c.width = rows[0]!.length;
+  c.height = rows.length;
+  const g = c.getContext("2d")!;
+  const body = new THREE.Color(coat);
+  const css = (q: THREE.Color) => `#${q.getHexString()}`;
+  const ink: Record<string, string> = { o: "#241c1a", b: css(body), w: css(body), s: css(body.clone().multiplyScalar(0.72)), m: kind === "ox" ? "#d8b8a0" : "#3a302c", h: "#e8e0c8", e: kind === "ox" ? "#120e0c" : "#e8e0c8", f: "#2e2622" };
+  rows.forEach((row, y) => [...row].forEach((q, x) => {
+    if (!ink[q]) return;
+    g.fillStyle = ink[q]!;
+    g.fillRect(east ? x : c.width - 1 - x, y, 1, 1);
+  }));
+  const map = new THREE.CanvasTexture(c);
+  map.magFilter = map.minFilter = THREE.NearestFilter;
+  map.generateMipmaps = false;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const art = { map, w: c.width, h: c.height };
+  farm.set(key, art);
+  return art;
+}
 
 /**
  * An animal at tile (x, y) seen from the side, `len` tiles long, in `tint` (the plain beast's coat; the others keep their own colours
@@ -39,9 +99,14 @@ export type BeastKind = "horse" | "wolf" | "bear" | "boar" | "beast";
  */
 export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean } = {}): THREE.Mesh {
   const o = ctx.origin;
-  const frame = ctx.atlas.frame(`creature/${kind}/${opts.east === false ? "w" : "e"}0`);
+  const farmed = kind === "ox" || kind === "sheep";
+  const frame = farmed ? null : ctx.atlas.frame(`creature/${kind}/${opts.east === false ? "w" : "e"}0`);
   let mesh: THREE.Mesh;
-  if (frame) {
+  if (farmed) {
+    const art = farmArt(kind, tint, opts.east !== false);
+    mesh = new THREE.Mesh(plane(art.w, art.h, [art.w / 2, art.h]), new THREE.MeshLambertMaterial({ map: art.map, alphaTest: 0.5, side: THREE.DoubleSide }));
+    mesh.scale.setScalar(len / (art.w / ART_TILE));
+  } else if (frame) {
     const m = sheetMaterial(ctx.atlas, frame.sheet);
     const material = new THREE.MeshLambertMaterial({ map: m.map, alphaTest: 0.5, side: THREE.DoubleSide });
     if (kind === "beast" || opts.tintAll) material.color.set(tint);

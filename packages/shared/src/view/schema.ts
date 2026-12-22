@@ -94,6 +94,16 @@ export const ActorSchema = z.object({
     mind: z.object({ strain: z.number(), tags: z.array(z.string()), with: z.string().optional() }).optional(),
     /** Family likeness (N98 M1): hair (0..7), build (-1 slight .. 1 broad) and nose (0..2), shared down the family line. */
     kin: z.object({ hair: z.number().int(), build: z.number(), nose: z.number().int() }).optional(),
+    /** What they hold in the scene they have a part in: spear, bow, banner, ledger, basket, sack, torch, bell, scroll, bucket, staff... */
+    hold: z.string().optional(),
+    /** The colour of the banner or the coat they carry it for. */
+    holdColour: z.string().optional(),
+    /** On horseback. */
+    mount: z.boolean().optional(),
+    /** What a traveller has with them on the road: a cart, a coach, a hand cart, a pack horse. */
+    cart: z.string().optional(),
+    /** Lying down (knocked out, abed, on a bier). */
+    lying: z.boolean().optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */
@@ -143,6 +153,14 @@ export const BuildingSchema = z.object({
   /** How it is built (Unity client): the architecture of the town's culture (a culture template id: highland, river, coastal, forest, steppe, imperial). Absent: the client's default. */
   style: z.string().optional(),
 });
+const SpotSchema = z.object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() });
+/** Where each scene of the place has its ground (stage.ts `layStage`), and the line of its ditch or palisade in free runs. */
+export const StageSchema = z.object({
+  spots: z.record(z.string(), SpotSchema),
+  ring: z.array(z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int(), side: z.enum(["n", "e", "s", "w"]) })),
+  walled: z.boolean().optional(),
+});
+
 /**
  * A building in the place's whole plan: where it stands and what it is, for every building of the place (not only the ones in view).
  * What an adapter lays out round the town (a mill, carts, a fair, crowds) is placed from this, so it stays put while the player walks.
@@ -188,6 +206,11 @@ export const FrameSchema = z.object({
   signs: z.array(SignSchema).optional(),
   /** The place's whole plan (every building, by id = its index), whole, when it changes; empty on the road or inside. */
   plan: z.array(PlanBuildingSchema).optional(),
+  /**
+   * The stage (stage.ts): the free ground each of the place's scenes (`map.locale`) is laid out on, by scene id, and the line a ditch or a
+   * palisade follows round the place; whole, when it changes. Null on the road, inside and in a place's woods or mine.
+   */
+  stage: StageSchema.nullable().optional(),
   /** What there is to hear (N29): the plain facts `soundscape()` (sound.ts) turns into beds and spots; sent when they change. */
   sound: ScapeInputSchema.optional(),
   /** The place's marks (N31), whole, when they change. */

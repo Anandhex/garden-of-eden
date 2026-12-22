@@ -12,6 +12,8 @@ import { hexColor, pixelTexture, setUv, sheetMaterial, spriteGeometry, type Atla
 import { bakeLayers, lookKey } from "./bake";
 import { dirOf, screenFacing, screenSide, type Dir } from "./camera";
 import type { IsoCtx } from "./ctx";
+import { HEADROOM, outfitKey, outfitOf, paintOutfit, type Outfit } from "./dress";
+import { disposeGroup, heldThing, juggle, Train } from "./gear";
 import { nudgeOut, type Box } from "./massing";
 
 /** How long a tile's walk takes on screen, by who's walking (the flat view's). */
@@ -31,14 +33,17 @@ const idHash = (id: string) => {
 /** Baked people, by look. */
 const baked = new Map<string, { tex: THREE.CanvasTexture; w: number; h: number }>();
 
-function bakePerson(atlas: Atlas, tints: number[]): { tex: THREE.CanvasTexture; w: number; h: number } | null {
-  const key = lookKey("people/body", tints);
+/** One picture of a person's twelve walk frames: the four layers tinted, their outfit painted over them (dress.ts), room over the head for a hat. */
+function bakePerson(atlas: Atlas, tints: number[], outfit: Outfit): { tex: THREE.CanvasTexture; w: number; h: number } | null {
+  const key = `${lookKey("people/body", tints)}|${outfitKey(outfit)}`;
   const hit = baked.get(key);
   if (hit) return hit;
   const first = atlas.frame(`people/body/s0.${PERSON_LAYERS[0]}`);
   if (!first) return null;
   const w = first.w;
-  const h = first.h;
+  const u = w / 16;
+  const top = HEADROOM * u;
+  const h = first.h + top;
   const canvas = document.createElement("canvas");
   canvas.width = w * DIRS.length * PERSON_STEPS;
   canvas.height = h;
@@ -47,8 +52,13 @@ function bakePerson(atlas: Atlas, tints: number[]): { tex: THREE.CanvasTexture; 
     for (let s = 0; s < PERSON_STEPS; s++) {
       const layers = PERSON_LAYERS.map((l, i) => ({ px: atlas.pixels(`people/body/${d}${s}.${l}`), tint: tints[i]! }));
       if (layers.some((l) => !l.px)) continue;
-      const px = bakeLayers(layers as Array<{ px: Uint8ClampedArray; tint: number }>, w, h);
-      c.putImageData(new ImageData(new Uint8ClampedArray(px), w, h), (di * PERSON_STEPS + s) * w, 0);
+      const px = bakeLayers(layers as Array<{ px: Uint8ClampedArray; tint: number }>, w, first.h);
+      const x0 = (di * PERSON_STEPS + s) * w;
+      c.putImageData(new ImageData(new Uint8ClampedArray(px), w, first.h), x0, top);
+      paintOutfit(outfit, d === "w" ? "e" : d, tints[1]!, tints[2]!, tints[3]!, (x, y, pw, ph, colour) => {
+        c.fillStyle = `#${colour.toString(16).padStart(6, "0")}`;
+        c.fillRect(x0 + (d === "w" ? 16 - x - pw : x) * u, top + y * u, pw * u, ph * u);
+      });
     }
   });
   const out = { tex: pixelTexture(new THREE.CanvasTexture(canvas)), w, h };
@@ -76,6 +86,12 @@ export class IsoActor {
   /** N95 step 5: a made creature's features (horns, thorns, eyes, a glow, wings, frost, bones), rebuilt when `look.form` changes. */
   private formKey = "";
   private formMarks: THREE.Group | null = null;
+  /** What they hold, and what follows them on the ground (a horse under them, a cart). */
+  private frameOf = { broad: 1, tall: 1 };
+  private holdKey = "";
+  private held: THREE.Group | null = null;
+  private trainKey = "";
+  private train: Train | null = null;
   private mode: "person" | "beast" | "grave" | "plain" = "plain";
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
   private path: Array<{ x: number; z: number }> = [];
@@ -116,7 +132,7 @@ export class IsoActor {
   set(a: ActorData): void {
     this.data = a;
     if (a.facing && !this.walking) this.facing = a.facing;
-    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}`;
+    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}|${a.look.species ?? ""}|${a.look.sex ?? ""}|${a.look.age ?? ""}|${a.look.cls ?? ""}|${a.look.job ?? ""}`;
     if (key !== this.look) {
       this.look = key;
       this.build(a);
@@ -142,6 +158,22 @@ export class IsoActor {
       this.mindKey = mindKey;
       this.dressMind(a.look.mind ?? null, a.look.kin ?? null);
     }
+    const holdKey = a.look.hold ? `${a.look.hold}|${a.look.holdColour ?? a.look.trim ?? ""}` : "";
+    if (holdKey !== this.holdKey) {
+      this.holdKey = holdKey;
+      if (this.held) {
+        this.mesh.remove(this.held);
+        disposeGroup(this.held);
+      }
+      this.held = a.look.hold ? heldThing(a.look.hold, hexColor(a.look.holdColour ?? a.look.trim ?? "#b03030")) : null;
+      if (this.held) this.mesh.add(this.held);
+    }
+    const trainKey = `${a.look.mount ? 1 : 0}|${a.look.cart ?? ""}`;
+    if (trainKey !== this.trainKey) {
+      this.trainKey = trainKey;
+      this.train?.destroy();
+      this.train = a.look.mount || a.look.cart ? new Train(this.ctx, !!a.look.mount, a.look.mount ? null : a.look.cart!, idHash(a.id)) : null;
+    }
     this.pose(true);
   }
 
@@ -155,13 +187,17 @@ export class IsoActor {
     this.material.color.set(0xffffff);
     if (kind === "person" && art) {
       // N98 M1: the family's hair when the server gives a likeness, else a pick from the id.
-      const b = bakePerson(atlas, [0xffffff, tint, HAIR[(a.look.kin?.hair ?? idHash(a.id)) % HAIR.length]!, a.look.trim ? hexColor(a.look.trim) : PLAIN_TRIM]);
+      const outfit = outfitOf(a.look, idHash(a.id));
+      this.frameOf = { broad: outfit.broad, tall: outfit.tall };
+      const b = bakePerson(atlas, [outfit.skin, tint, outfit.hair ?? HAIR[(a.look.kin?.hair ?? idHash(a.id)) % HAIR.length]!, a.look.trim ? hexColor(a.look.trim) : PLAIN_TRIM], outfit);
       if (b) {
         this.mode = "person";
         this.material.map = b.tex;
         const f = atlas.frame(`people/body/s0.${PERSON_LAYERS[0]}`)!;
-        this.strip = { w: b.w, h: b.h, foot: f.foot };
-        this.setPlane(b.w, b.h, f.foot);
+        // The picture is taller than the art by the room over the head; the feet are where they were, from the bottom.
+        const foot: [number, number] = [f.foot[0], f.foot[1] + (b.h - f.h)];
+        this.strip = { w: b.w, h: b.h, foot };
+        this.setPlane(b.w, b.h, foot);
       }
     } else if ((kind === "beast" || kind === "grave") && art) {
       this.mode = kind;
@@ -406,7 +442,7 @@ export class IsoActor {
   /** The point above the head (scene units), for names and bubbles. */
   head(): { x: number; y: number; z: number } {
     const size = this.data.look.size ?? 1;
-    const h = this.mode === "beast" ? 0.85 : 1.35;
+    const h = (this.data.look.lying ? 0.5 : this.mode === "beast" ? 0.85 : 1.35 * this.frameOf.tall) + (this.train?.lift ?? 0) / size;
     return { x: this.mesh.position.x, y: this.ctx.height.scene(this.mesh.position.x, this.mesh.position.z) + h * size + 0.1, z: this.mesh.position.z };
   }
 
@@ -454,16 +490,24 @@ export class IsoActor {
     }
     const size = this.data.look.size ?? 1;
     const ground = this.ctx.height.scene(p.x, p.z);
-    this.mesh.position.set(p.x + lx, ground + bob, p.z + lz);
+    const lying = !!this.data.look.lying && !this.walking;
+    this.mesh.position.set(p.x + lx, ground + bob * (this.train ? 0.4 : 1) + (this.train?.lift ?? 0) + (lying ? 0.22 : 0), p.z + lz);
+    this.train?.update(p.x + lx, p.z + lz, this.facing, this.stride, this.walking, delta);
     this.mesh.rotation.y = this.ctx.yaw;
     // The old walk stooped (N93): the figure leans forward a little.
     // N98: strain slumps the walk; a drunk staggers and the mad sway, side to side.
     this.mesh.rotation.x = ((this.mesh.userData.stoop as number | undefined) ?? 0) + ((this.mesh.userData.slump as number | undefined) ?? 0);
     const sway = (this.mesh.userData.sway as number | undefined) ?? 0;
-    this.mesh.rotation.z = sway ? Math.sin(now / 260 + this.x) * sway : 0;
-    this.mesh.scale.setScalar(size);
-    const broad = (this.mesh.userData.broad as number | undefined) ?? 1;
-    if (broad !== 1) this.mesh.scale.x = size * broad;
+    this.mesh.rotation.z = lying ? Math.PI / 2 : sway ? Math.sin(now / 260 + this.x) * sway : 0;
+    const broad = ((this.mesh.userData.broad as number | undefined) ?? 1) * this.frameOf.broad;
+    this.mesh.scale.set(size * broad, size * this.frameOf.tall, size);
+    if (this.held) {
+      // In the hand on the side they face, behind them when they turn their back.
+      const d = screenFacing(this.ctx.yaw, this.facing);
+      this.held.scale.x = d === "w" || d === "n" ? -1 : 1;
+      this.held.position.z = d === "n" ? -0.05 : 0.04;
+      if (this.held.userData.juggle) juggle(this.held, now);
+    }
     this.shadow.position.set(p.x + lx, ground + 0.03, p.z + lz);
     this.shadow.scale.setScalar(size);
     this.pose();
@@ -488,6 +532,7 @@ export class IsoActor {
     }
     this.material.opacity = a;
     this.shadow.visible = a > 0.3;
+    if (this.train) this.train.visible = a > 0.3;
   }
 
   get opacity(): number {
@@ -513,6 +558,9 @@ export class IsoActor {
 
   destroy(): void {
     this.dressLife([]);
+    this.dressMind(null, null);
+    if (this.held) disposeGroup(this.held);
+    this.train?.destroy();
     this.dressForm(null);
     this.markFeeling(null);
     this.ctx.scene.remove(this.mesh, this.shadow);

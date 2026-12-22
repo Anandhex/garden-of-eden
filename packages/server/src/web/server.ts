@@ -14,7 +14,10 @@ import { playerWrites } from "../game/follow/letters.js";
 import { enter, householdOf, interiorAt, lockedNow, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
+import { layStage, type Stage } from "@garden-of-eden/shared/view";
+import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
+import { roadQualityAt } from "../view/roads.js";
 import { homeTip, lampsDark } from "../game/supply/view.js";
 import { peekNeeds } from "../game/supply/state.js";
 import { marksToDraw } from "../game/marks/rules.js";
@@ -144,7 +147,7 @@ import { dismiss } from "../game/party.js";
 import { describeStatuses } from "../game/status.js";
 import { visibleHealth } from "../game/health.js";
 import { describeArcs } from "../npc/arcs.js";
-import { CrowdSim, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
+import { CrowdSim, type CrowdCast, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
 import type { AppliedAction } from "../npc/types.js";
 import { ActionQueue } from "./queue.js";
 import { captureFrame, turnEvents } from "../game/turnEvents.js";
@@ -200,7 +203,40 @@ function crowdHere(): CrowdSim | null {
   return crowd;
 }
 /** Today's conditions, for where the townsfolk go. */
-const crowdDay = (): CrowdDay => town.crowdDay();
+function crowdDay(): CrowdDay {
+  const day = town.crowdDay();
+  const cast = castNow(day);
+  return cast.length > 0 ? { ...day, cast } : day;
+}
+/**
+ * Who of the place's people has a part in its scenes today (view/cast.ts), chosen once an hour. Only the game's own server sees it: the
+ * town's hours (chatter, what the world remembers) follow `town.crowdDay()`, so the world runs the same with nobody watching.
+ */
+let castMemo: { key: string; sim: CrowdSim; json: string; cast: CrowdCast[] } | null = null;
+function castNow(today: CrowdDay): CrowdCast[] {
+  const realm = world.realm;
+  const site = town.site();
+  const sim = realm && town.area() === "village" && !town.road.onRoad() ? town.crowdSim() : null;
+  if (!realm || !sim) return [];
+  const key = `${site}|${world.day}|${world.hour}`;
+  if (castMemo?.key === key && castMemo.sim === sim) return castMemo.cast;
+  const locale = localeOf(realm, site, store);
+  // The same day and the same doings: the same people, so nobody is called away halfway through.
+  const json = `${site}|${world.day}|${today.weather}|${today.curfew ? 1 : 0}|${sim.roster.people.length}|${JSON.stringify(locale)}`;
+  const cast = castMemo?.json === json && castMemo.sim === sim ? castMemo.cast : locale ? castOf({ realm, site, day: world.day, locale, stage: stageHere(), map: sim.map, people: sim.roster.people, today }) : [];
+  castMemo = { key, sim, json, cast };
+  return cast;
+}
+/** Where the scenes of the village the player is in are laid out (shared view/stage.ts), worked out once per map. */
+const stages = new WeakMap<SiteMap["tiles"], Stage>();
+function stageHere(): Stage {
+  const map = here();
+  const hit = stages.get(map.tiles);
+  if (hit) return hit;
+  const stage = layStage(map);
+  stages.set(map.tiles, stage);
+  return stage;
+}
 const minuteOfDay = () => world.hour * 60 + (world.minute ?? 0);
 /** Where one of the townsfolk is now, or null if they're not of this village. */
 function townsfolkAt(id: string) {
@@ -2313,6 +2349,12 @@ const viewHost: ViewHost = {
     const road = world.player.road;
     if (!realm || !road) return [];
     return journeysNear(realm, landOf(realm).data, road, radius + 10, town.road.minute()).map((x) => x.journey);
+  },
+  stage: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? stageHere() : null),
+  roadQuality: (x, y) => (world.realm ? roadQualityAt(world.realm, x, y) : null),
+  speciesOf: (id) => {
+    const site = parseTownsfolkId(id)?.site;
+    return (site && world.realm?.settlements[site]?.species) || null;
   },
   buildLook: () => (world.realm ? buildLookOf(world.realm, town.site()) : null),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, town.site())?.template ?? null : null),
