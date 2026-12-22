@@ -27,6 +27,7 @@ import { worldHash } from "../src/game/hash.js";
 import { knownEntry, knownRefs, KNOWN_MAX, playerKnows, playerLearns } from "../src/game/playerKnowledge.js";
 import type { DeathRecord } from "../src/game/people/death.js";
 import { liveSites } from "../src/game/people/live.js";
+import { ageFrom } from "../src/game/people/rules.js";
 import { advanceWorld, settle } from "../src/game/people/world.js";
 import type { LifeCtx, SiteStep } from "../src/game/people/step.js";
 import { generateRealm } from "../src/game/realm/generate.js";
@@ -218,7 +219,8 @@ describe("N33 step 2: venues and the daily spread", () => {
     w.live = new Set([w.start]);
     advanceWorld(w.realm, w.store, 2, { live: w.live });
     const { ref } = killAt(w, w.start, 2);
-    const people = w.store.people.livingCount(w.start);
+    // Of those old enough to be told things: a world begins with small children in it since N107.
+    const people = (w.store.people.loadSite(w.start, "full") as PersonRow[]).filter((r) => r.death === null && ageFrom(r.born_day, 2) >= 5).length;
     const first = holdersAt(w, ref, w.start);
     expect(first.length).toBeGreaterThanOrEqual(3);
     expect(first.every((r) => r.accuracy === 1 && r.source === "saw")).toBe(true);

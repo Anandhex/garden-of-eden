@@ -21,7 +21,8 @@ export function occasionsWeek(c: CoCtx): void {
   const { realm, store, s, day, pl } = c;
   const out: Array<{ who: string; name: string; why: Occasion; day: number }> = [];
   for (let d = day - 7; d < day && out.length < 3; d++) {
-    for (const e of store.eventsAt(s.id, d, ["marriage"])) {
+    // (Two weddings of one day in a fixed order: a world restored from a snapshot reads its events back in another.)
+    for (const e of store.eventsAt(s.id, d, ["marriage"]).sort((a, b) => (a.id < b.id ? -1 : 1))) {
       const r = c.byId.get(e.actor);
       if (r && out.length < 3 && !out.some((o) => o.who === r.id)) out.push({ who: r.id, name: r.name, why: "wedding", day });
     }

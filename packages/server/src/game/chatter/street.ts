@@ -66,7 +66,7 @@ export function streetTalk(realm: Realm, store: WorldStore, site: string, day: n
   const heard: StreetTalk["heard"] = [];
   const kinds = new Map<string, number>();
   for (let d = day - 1; d > day - 1 - DAYS && d > 0 && heard.length < MOST; d--) {
-    const rows = [...store.eventsAt(site, d, PUBLIC)].sort((a, b) => b.importance - a.importance);
+    const rows = [...store.eventsAt(site, d, PUBLIC)].sort((a, b) => b.importance - a.importance || (a.id < b.id ? -1 : 1));
     for (const e of rows) {
       const n = kinds.get(e.kind) ?? 0;
       if (n >= PER_KIND || heard.length >= MOST) continue;
