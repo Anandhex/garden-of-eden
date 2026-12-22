@@ -41,7 +41,7 @@ import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
 import { distance } from "./realm/generate.js";
 import { feelings } from "./chatter/rel.js";
-import { callCast, callLines } from "./live/callers.js";
+import { BESIDE, callCast, callLines } from "./live/callers.js";
 import { liveCast } from "./live/stage.js";
 import { alarmOf, warCast } from "./live/battle.js";
 import { liveDue, liveTick, settleLive, type LiveEyes } from "./live/tick.js";
@@ -72,10 +72,12 @@ import { rankOf } from "./ambition/careers.js";
 
 /** How near a place's edge the player comes before its notables and animals are about (N106): farther than any screen shows. */
 const NEAR_PLACE = 60;
+/** How near its edge what goes on in a place is seen from outside (N119). */
+const IN_SIGHT = 30;
 
 /** What of a place's lives the player sees happen where they are: births, deaths, weddings, and the turns of careers (N40). */
 /** How many places round the player's own are lived by the clock with it (N108). */
-const LIVE_NEIGHBOURS = 3;
+const LIVE_NEIGHBOURS = 8;
 const LIFE_NEWS = new Set(["birth", "death", "marriage", "opened-shop", "seat-won", "promoted", "knighted", "freed", "bought-land", "apprenticed", "appointed", "caught-stealing", "made-a-name"]);
 import { applyStory, deepen, factsFor, fallbackDepth } from "../npc/depth/index.js";
 import { LifeReviews, shockFromEvent, shocksFromStep } from "./reviews.js";
@@ -261,8 +263,33 @@ export class Town {
   private eyes(): LiveEyes | null {
     const p = this.world.player;
     const at = this.world.position;
+    const home = this.site();
+    if (p.road) {
+      const held = Object.entries(p.road.held ?? {}).filter(([, h]) => !h.freed && Math.hypot(h.x - p.road!.x, h.y - p.road!.y) <= BESIDE);
+      const seen = this.placeInSight() ?? { site: home, sim: null, today: this.plainDay() };
+      return { ...seen, world: this.world, home, beside: { on: "road", ids: held.map(([id]) => id).sort() } };
+    }
     const sim = this.crowdSim();
-    return { site: this.site(), sim, today: this.plainDay(), world: this.world, ...(sim && at && !p.road && !p.inside ? { at } : {}) };
+    const today = this.plainDay();
+    if (p.inside && sim) {
+      const { building } = p.inside;
+      const there = sim.all(this.world.day, this.world.hour * 60 + (this.world.minute ?? 0), today);
+      const ids = p.inside.trespass ? [] : sim.roster.people.filter((_, i) => there[i]!.inside === building && !/asleep|ill in bed/.test(there[i]!.doing)).map((x) => x.id);
+      return { site: home, sim, today, world: this.world, home, beside: { on: "inside", ids: ids.slice(0, 40), building } };
+    }
+    return { site: home, sim, today, world: this.world, ...(sim && at ? { at } : {}) };
+  }
+
+  /** From the open land, the settlement whose edge the player is near enough to see over (N119): what goes on there is staged for them. */
+  private placeInSight(): Pick<LiveEyes, "site" | "sim" | "today" | "at"> | null {
+    const realm = this.world.realm;
+    const at = this.world.player.road;
+    if (!this.openLand || !realm || !at) return null;
+    const off = (p: PlacedMap) => Math.max(p.x0 - at.x, at.x - p.x1, p.y0 - at.y, at.y - p.y1);
+    const p = [...landOf(realm).placed.values()].filter((x) => x.area === "village" && off(x) <= IN_SIGHT).sort((a, b) => off(a) - off(b) || (a.id < b.id ? -1 : 1))[0];
+    if (!p) return null;
+    const sim = this.crowdSeen(p.site, p.map).sim;
+    return sim ? { site: p.site, sim, today: crowdDayAt(this.world, p.site), at: { x: at.x - p.x0, y: at.y - p.y0 } } : null;
   }
 
   /** The first hour (N39): does the opening incident break now (the player at its stage, or minute five)? Lines to show. Also, each minute, whether anyone about recognises what the player carries (N43). */
@@ -1700,9 +1727,16 @@ export class Town {
   private holdDay(day: number, site: string): void {
     const realm = this.world.realm!;
     const lv = liveState(realm);
+    // On the road, the places round where they are now, and the one they are bound for (N119): not those round where they set out.
+    const road = this.world.player.road;
+    const prints = road && this.openLand ? landOf(realm).footprints : null;
+    const far = (id: string): number => {
+      const f = prints?.get(id);
+      return f ? Math.hypot((f.x0 + f.x1) / 2 - road!.x, (f.y0 + f.y1) / 2 - road!.y) : distance(realm, site, id);
+    };
     const next = Object.keys(realm.settlements)
       .filter((id) => id !== site && !realm.settlements[id]!.abandoned)
-      .map((id) => ({ id, d: distance(realm, site, id) }))
+      .map((id) => ({ id, d: id === road?.dest ? -1 : far(id) }))
       .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1))
       .slice(0, LIVE_NEIGHBOURS);
     lv.day = day;

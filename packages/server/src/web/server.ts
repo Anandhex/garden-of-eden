@@ -29,6 +29,7 @@ import { districtAt } from "./districtLayout.js";
 import { surrenderToJustice } from "../game/crime.js";
 import { captiveAct, isCaptive, isHeld } from "../game/law/taken.js";
 import { attendHours } from "../game/live/attend.js";
+import { callerHere, callOffers } from "../game/live/callers.js";
 import { liveOffers } from "../game/live/player.js";
 import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
 import { knownView } from "../game/society/playerWorld.js";
@@ -155,7 +156,7 @@ import { describeStatuses } from "../game/status.js";
 import { visibleHealth } from "../game/health.js";
 import { describeArcs } from "../npc/arcs.js";
 import type { Room, SeenPlace } from "../view/world.js";
-import { CrowdSim, Ground, type CrowdCast, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
+import { CrowdSim, Ground, interiorWalkable, type CrowdCast, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
 import type { AppliedAction } from "../npc/types.js";
 import { ActionQueue } from "./queue.js";
 import { captureFrame, turnEvents } from "../game/turnEvents.js";
@@ -892,10 +893,18 @@ function insideView(): InsideView | null {
     name: b?.name || (h.owner ? `${h.owner.name}'s house` : "a house"),
     owner: h.owner?.name ?? null,
     trespass: !!ins.trespass,
-    people: peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })),
+    people: besideThem(peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })), ins, (x, y) => interiorWalkable(int, x, y, floor)),
     furniture: furnitureOn(int, floor).map((f) => ({ id: f.id, kind: f.kind, x: f.x, y: f.y, keeps: !!f.slot && (!f.slot.hidden || (ins.found ?? []).includes(f.slot.id)) })),
     takeable: takeable(c).map((t) => ({ slot: t.slot, item: t.item, words: t.words })),
   };
+}
+
+/** Whoever has turned to the player in the room (N119) stands by them till they are answered. */
+function besideThem(people: InsideView["people"], at: { x: number; y: number }, floor: (x: number, y: number) => boolean): InsideView["people"] {
+  const c = callerHere({ realm: world.realm!, store: town.store! }, world, town.site());
+  if (c?.on !== "inside") return people;
+  const spot = [[0, -1], [1, 0], [-1, 0], [0, 1]].map(([dx, dy]) => ({ x: at.x + dx!, y: at.y + dy! })).find((t) => floor(t.x, t.y) && !people.some((q) => q.x === t.x && q.y === t.y));
+  return spot ? people.map((q) => (q.id === c.who ? { ...q, ...spot, doing: "waiting for your answer" } : q)) : people;
 }
 
 /** The interior as the snapshot's map: walls, the door, floor. */
@@ -972,7 +981,7 @@ function snapshot(): Snapshot {
       const scenes = town.liveLines();
       return { map: sim.map.id, count: sim.roster.people.length, day: crowdDay(), ...(told.length > 0 ? { told } : {}), ...(marks.length > 0 ? { marks } : {}), ...(scenes.length > 0 ? { scenes } : {}) };
     })(),
-    live: insideNow || roadView || !world.realm || !town.store ? null : liveOffers({ realm: world.realm, store: town.store }, world, town.site()),
+    live: !world.realm || !town.store ? null : insideNow || roadView ? callOffers({ realm: world.realm, store: town.store }, world, town.site()) : liveOffers({ realm: world.realm, store: town.store }, world, town.site()),
     timeFlowSeconds: config.timeFlowSeconds,
     site: siteView(),
     time: { text: formatTime(world), day: world.day, hour: world.hour, minute: world.minute ?? 0, timeOfDay: world.timeOfDay, today: describeToday(world), ...todayInfo(world) },

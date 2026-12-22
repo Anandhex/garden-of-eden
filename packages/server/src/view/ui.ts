@@ -529,6 +529,8 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
     items.push({ text: ins.people.length ? ins.people.map((q) => `${q.name.split(" ")[0]} (${q.doing})`).join(", ") : "Nobody's in", dim: true });
     const actions: UiAction[] = [button("search", "Search what's beside you", act("search"), { enabled: !busy, why: "Look in the chest, the desk, the shelf next to you; a careful search finds what's hidden" })];
     for (const t of ins.takeable) actions.push(button(`take:${t.slot}:${t.item}`, `Take ${t.words}`, act("take", { slot: t.slot, item: t.item }), { enabled: !busy, ...(ins.owner ? { style: "danger" as const, why: "Not yours: theft, if anyone sees" } : {}) }));
+    // Someone in the room speaks to them (N119).
+    if (s.live) (items.unshift({ text: s.live.text }), actions.unshift(...s.live.actions.map((a) => societyButton(a, busy))));
     actions.push(button("leave", "Go out", act("leave"), { enabled: !busy }));
     return { shown: true, items, actions };
   }
@@ -540,6 +542,7 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
   const items: UiModel["roadbar"]["items"] = [{ text: r.off ? `Off the road (${r.off} tiles) · ${r.where}` : r.where }];
   for (const e of r.ends) items.push({ text: `${e.name}: ${e.walk}`, dim: true });
   const actions: UiAction[] = [];
+  if (s.live) (items.unshift({ text: s.live.text }), actions.push(...s.live.actions.map((a) => societyButton(a, busy))));
   if (r.dest) {
     items.push({ text: `→ ${r.dest.name}: ${r.dest.walk}` });
     actions.push(button("walk", "Walk", act("walk"), { enabled: !busy, why: "Walk the road to your destination (any key stops)" }));

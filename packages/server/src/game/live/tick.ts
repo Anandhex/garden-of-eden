@@ -13,7 +13,7 @@ import type { Realm, Settlement } from "../realm/types.js";
 import { heldToday, livePlace, peekLive, type LiveFire, type LivePlace, type LiveScene } from "./model.js";
 import { battleNext, battleTick } from "./battle.js";
 import type { SavedWorld } from "../save.js";
-import { callDue, callTick, sendCaller } from "./callers.js";
+import { callBeside, callDue, callTick, sendCaller, type Beside } from "./callers.js";
 import { gather, setOut } from "./stage.js";
 import { wordsOf } from "./words.js";
 
@@ -31,6 +31,10 @@ export interface LiveEyes {
   at?: { x: number; y: number };
   /** The world the player is in, for whoever comes up to them (N115). */
   world?: SavedWorld;
+  /** The place the player's callers are counted at: where they are, or where they set out from. `site` is another when they pass it on the road (N119). */
+  home?: string;
+  /** Who is beside them on the road, or awake under the same roof (N119). */
+  beside?: Beside;
 }
 
 /** How near the player must be to see a scene, and to step into it. */
@@ -189,8 +193,9 @@ export function liveTick(ctx: LifeCtx, day: number, minute: number, eyes: LiveEy
     const place = lv.places[site]!;
     out.push(...scenes(ctx, site, day, minute, place, eyes));
     if (callDue(place) <= minute) {
-      const here = eyes?.site === site ? eyes : null;
-      if (place.calls!.now) out.push(...callTick(ctx, here?.world, day, minute, place, here?.at));
+      const here = (eyes?.home ?? eyes?.site) === site ? eyes : null;
+      if (place.calls!.now) out.push(...callTick(ctx, here?.world, day, minute, place, here?.beside ? undefined : here?.at, here?.beside));
+      else if (here?.world && here.beside) callBeside(ctx, here.world, site, minute, place, here.beside);
       else if (here?.world && here.at && here.sim) sendCaller(ctx, here.world, site, minute, place, here.sim, here.today, here.at);
       // Nobody to call on here just now: look again in an hour.
       else place.calls!.next = minute + 60;
