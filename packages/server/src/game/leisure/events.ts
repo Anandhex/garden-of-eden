@@ -8,8 +8,6 @@ import { streamFor, unitFor, type Rng } from "../dice.js";
 import { learn } from "../gossip/knowledge.js";
 import { eventRef } from "../gossip/refs.js";
 import { killPerson } from "../people/index.js";
-import { lazySites } from "../people/live.js";
-import { catchUp } from "../people/world.js";
 import { recordLifeEvent } from "../people/events.js";
 import { ageFrom } from "../people/rules.js";
 import { traitsOfRow } from "../people/traits.js";
@@ -136,11 +134,10 @@ const grown = (r: PersonRow, day: number) => ageFrom(r.born_day, day) >= 18 && r
 
 /** A place's people who are at home and well. */
 /**
- * The people at home in a place. A lazy place is brought up to yesterday first, as the road does before it takes anyone (N26 Part E):
- * otherwise who is drawn from it, and when they are marked away, would depend on when it was last worked out.
+ * The people at home in a place worked out to yesterday: otherwise who is drawn from it, and when they are marked away, would depend on
+ * when it was last worked out.
  */
 function homeRows(realm: Realm, store: WorldStore, site: string, day: number): PersonRow[] {
-  if (lazySites().has(site) && store.people.seq(site).stepped > 0) catchUp({ realm, store }, site, day - 1);
   // A place worked out once and then left behind (a journey touched it) is caught up only when touched again, and its catch-up would
   // have its people learn older things after this: nobody is drawn from it. (One never worked out starts afresh, with no past to live.)
   const stepped = store.people.seq(site).stepped;

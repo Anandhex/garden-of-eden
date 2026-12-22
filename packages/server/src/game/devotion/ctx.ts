@@ -6,8 +6,6 @@ import { NEUTRAL_DAY, type SiteDay } from "../people/conditions.js";
 import { peekEstates, type Purse } from "../estates/state.js";
 import { beliefOf, faithOfPlace } from "../faith/model.js";
 import { grown } from "../liveness/common.js";
-import { lazySites } from "../people/live.js";
-import { catchUp } from "../people/world.js";
 import { placeDev, type PlaceDevotion } from "./state.js";
 
 /** What a place's week of faith (N99) works with: its people as of yesterday, its conditions of yesterday, its faith, its purses. */
@@ -51,10 +49,9 @@ export function weekCtx(realm: Realm, store: WorldStore, s: Settlement, rows: Pe
   };
 }
 
-/** Is a place ready to give or take people today (a lazy one brought up to yesterday; one left behind is not used)? As mind/moves.ts. */
+/** Is a place ready to give or take people today (one left behind is not used)? As mind/moves.ts. */
 export function ready(store: WorldStore, realm: Realm, site: string, day: number): boolean {
   if (store.people.count(site) === 0) return false;
-  if (lazySites().has(site) && store.people.seq(site).stepped > 0) catchUp({ realm, store }, site, day - 1);
   const stepped = store.people.seq(site).stepped;
   return !(stepped > 0 && stepped < day - 1);
 }

@@ -23,7 +23,6 @@ import { worldAt } from "./worlds.js";
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.society.armies = true;

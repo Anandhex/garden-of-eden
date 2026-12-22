@@ -29,7 +29,6 @@ import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
-  config.peopleLazy = "";
 });
 
 /** The start town of a realm: the place a new game begins, and these tests live in. */
@@ -153,51 +152,7 @@ describe("N25.6 a famine kills where it struck", () => {
   });
 });
 
-describe("N25.9 level of detail never changes outcomes", () => {
-  // Several seeds (issue #6). A lazy place's days are worked out at the end of the live places' day (people/world.ts), before the risen
-  // are synced, the day's stories are found and the realm's next day reads its numbers: nothing reads it stale. Its ids are its own
-  // (realm/ids.ts). Before, only seeds 2 and 8 of 1–12 held at 25 days: the realm read a lazy place's population before its catch-up,
-  // fair-goers carried its news as of then, and war levies fell on its stale people.
-  // Every push checks seed 8; the nightly checks them all.
-  // Seed 12 is left out (issue #124): same-day effects between places still make its lazy place differ in a few rows.
-  it.each(LONG ? [1, 5, 8] : [8])("a lazy place caught up is the place that ran daily (seed %i)", (seed) => {
-    // Fields off (N26G): a place's harvests and the realm's daily food accounting interleave differently when the place is worked
-    // out late, so a lazy place keeping fields isn't the daily one to the copper. That's a known gap (stage-2 What differs).
-    const fields = config.fields;
-    config.fields = false;
-    try {
-      const a = world(seed);
-      const b = world(seed);
-      const lazy = [...b.live].find((id) => id !== home(b.realm))!;
-      advanceWorld(a.realm, a.store, days(61, 25), { live: a.live });
-      config.peopleLazy = lazy;
-      advanceWorld(b.realm, b.store, days(61, 25), { live: b.live, settleLazy: true });
-      config.peopleLazy = "";
-      const rows = (w: ReturnType<typeof world>) => w.store.dumpTable("people").filter((r) => w.live.has(String(r.site))).map((r) => ({ ...r, rev: 0 }));
-      // Row by row, so a failure names the first person who differs (and the place: lazy or not).
-      const ra = rows(a);
-      const rb = rows(b);
-      const first = ra.findIndex((r, i) => JSON.stringify(r) !== JSON.stringify(rb[i]));
-      if (first >= 0) expect({ lazy, row: rb[first] }).toEqual({ lazy, row: ra[first] });
-      expect(rb.length).toBe(ra.length);
-      // The people, their counters, every event they made, what they know, and the realm's numbers.
-      expect(worldHash({}, b.store)).toBe(worldHash({}, a.store));
-      expect(JSON.stringify(b.realm.settlements)).toBe(JSON.stringify(a.realm.settlements));
-      expect(JSON.stringify(b.realm.coin)).toBe(JSON.stringify(a.realm.coin));
-    } finally {
-      config.fields = fields;
-      config.peopleLazy = "";
-    }
-  });
-  // The whole world's hash, the same twice, is checked on every push by determinism.test.ts.
-  longOnly(it)("the same seed gives the same people", () => {
-    const a = world();
-    const b = world();
-    advanceWorld(a.realm, a.store, days(40, 15), { live: a.live });
-    advanceWorld(b.realm, b.store, days(40, 15), { live: b.live });
-    expect(worldHash({ realm: a.realm }, a.store)).toBe(worldHash({ realm: b.realm }, b.store));
-  });
-});
+// N25.9 (the same world twice) is checked by determinism.test.ts: three days on every push, a month nightly.
 
 describe("N25.7 moving as households", () => {
   it("a famine at one village sends whole households to a neighbour, the counts matching", () => {
