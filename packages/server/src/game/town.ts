@@ -42,6 +42,7 @@ import { intentsOn } from "./choice/intents.js";
 import { protectedSet } from "./choice/protect.js";
 import { companionsStrike, endangered, type Foe } from "./party.js";
 import { statsOf, npcSkills } from "../npc/state.js";
+import { livingLine } from "../npc/living.js";
 import { skillLevel } from "../npc/skills.js";
 import { creatureStats } from "./creatures.js";
 import { registerNpcGenders, registerNpcNames } from "../world/names.js";
@@ -379,6 +380,8 @@ export class Town {
       const lines = [talkerStanding(realm, store ?? undefined, id), realm ? lawsTouching(realm, store?.people.get(id) ?? null, this.world.day) : null, store ? lifeMemoryLine(store, id, this.world.day) : null].filter(Boolean);
       return lines.length ? lines.join(" ") : null;
     };
+    // What is going on in their life and their place (N93-N105), a little of it each turn.
+    if (store) this.agents[id]!.living = (line, busy) => livingLine(this.world.realm, store, store.people.get(id), this.world.day, line, busy);
     // What they want from their life (N40): their row's ambition, or one kept under their persona id.
     if (store && config.ambitions) {
       this.agents[id]!.ambition = () => {

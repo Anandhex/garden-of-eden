@@ -6,7 +6,7 @@ import type { NpcPersona } from "../../npc/types.js";
 import { config } from "../../config.js";
 import { visitorsAt } from "../road/presence.js";
 import type { PeopleStore, PersonRow } from "../../store/peopleStore.js";
-import type { Rng } from "../dice.js";
+import { unitFor, type Rng } from "../dice.js";
 import type { Tier } from "../life.js";
 import type { Building } from "../../web/map.js";
 import { FACTION_OF_TEMPLATE } from "../factions.js";
@@ -14,7 +14,7 @@ import { beliefOf, faithOfPlace } from "../faith/model.js";
 import { titled } from "./figures.js";
 import { knowsFor } from "./lore.js";
 import { personName } from "./names.js";
-import { cultureAt, cultureName } from "../culture/model.js";
+import { cultureAt, cultureName, freeGiven } from "../culture/model.js";
 import type { Realm, RealmFaction, Settlement, SettlementKind } from "./types.js";
 import { minedOut } from "../ecology/model.js";
 import { formHouseholds } from "../people/households.js";
@@ -183,10 +183,26 @@ export function rosterFor(realm: Realm, site: string, map: MapLike, day: number)
 // ---- The people in the database (N18) ----
 
 /** A place's freshly rolled people as rows, paired into families (N80: game/people/households.ts). */
-export function rowsOfRoster(realm: Pick<Realm, "seed">, people: Townsperson[], site: string, day: number, species = "human"): PersonRow[] {
+export function rowsOfRoster(realm: Pick<Realm, "seed"> & Partial<Realm>, people: Townsperson[], site: string, day: number, species = "human"): PersonRow[] {
   const rows = people.map((p) => rowOfTownsperson(p, site, day, species));
   if (config.content.npcMarriage) formHouseholds(rows, realm.seed, site, day);
+  if (realm.settlements) apartNames(realm as Realm, rows, site);
   return rows;
+}
+
+/** Nobody in a place starts with a neighbour's whole name: the later of two is given another first name of their culture, while one is free. */
+function apartNames(realm: Realm, rows: PersonRow[], site: string): void {
+  const c = config.society.cultures ? cultureAt(realm, site) : null;
+  if (!c) return;
+  const taken = new Set<string>();
+  for (const r of rows) {
+    if (taken.has(r.name)) {
+      const family = r.name.split(" ").slice(1).join(" ");
+      const given = freeGiven(c, unitFor(realm.seed, "apart-name", r.id), r.gender === "female" ? "female" : "male", family, taken);
+      if (given) r.name = `${given} ${family}`;
+    }
+    taken.add(r.name);
+  }
 }
 
 /** A townsperson as a `people` row, for the day the world was made. */
@@ -365,10 +381,10 @@ function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slav
     }
     // A share of everyone is a child or an elder (of their parents' class).
     const life = rng();
-    const child = !post && life < 0.2;
+    const child = !post && life < 0.25;
     const elder = !post && !child && life > 0.92;
     const gender: "female" | "male" = rng() < 0.5 ? "female" : "male";
-    const age = child ? 4 + Math.floor(rng() * 11) : elder ? 61 + Math.floor(rng() * 20) : 16 + Math.floor(rng() * 45);
+    const age = child ? Math.floor(rng() * 15) : elder ? 61 + Math.floor(rng() * 20) : 16 + Math.floor(rng() * 45);
     let job: Job = post?.job ?? "labourer";
     let work = post?.work ?? "streets";
     const jr = rng();

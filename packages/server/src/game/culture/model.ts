@@ -57,6 +57,20 @@ export interface Culture {
   attitudes: Template["attitudes"];
 }
 
+/** Family names a culture keeps, of all its syllables make: enough that a town isn't all one family, few enough that two peoples of a template differ. */
+const FAMILIES = 120;
+
+/** A culture written down when its people had few names (ten given names, two dozen families) gets its template's others after its own. */
+function widened(c: Culture): Culture {
+  if (c.female.length >= 20) return c;
+  const t = templates().find((x) => x.id === c.template);
+  if (!t) return c;
+  c.female = [...new Set([...c.female, ...t.female])];
+  c.male = [...new Set([...c.male, ...t.male])];
+  c.families = [...new Set([...c.families, ...t.familyA.flatMap((a) => t.familyB.map((b) => `${a}${b}`))])].slice(0, FAMILIES);
+  return c;
+}
+
 /** A culture made from a template and a seed: varied a little (a custom and a taboo from another template, syllables shifted). */
 export function generateCulture(id: string, name: string, t: Template, seed: number, other?: Template): Culture {
   const u = (k: string) => unitFor(seed, "culture", id, k);
@@ -79,7 +93,7 @@ export function generateCulture(id: string, name: string, t: Template, seed: num
     tongue: { id: `tongue:${id}`, family: t.family },
     female: rot(t.female, "f"),
     male: rot(t.male, "m"),
-    families: families.slice(0, 24),
+    families: families.slice(0, FAMILIES),
     greetings: t.greetings,
     honorifics: t.honorifics,
     dishes: rot(t.dishes, "d"),
@@ -97,7 +111,7 @@ const memo = new WeakMap<object, Map<string, Culture>>();
 /** A kingdom's culture: written down, or worked out from the seed (the same either way). */
 export function cultureOfKingdom(realm: Realm, kingdomId: string): Culture | null {
   const saved = (realm.society?.cultures as Record<string, Culture> | undefined)?.[`c:${kingdomId}`];
-  if (saved) return saved;
+  if (saved) return widened(saved);
   const k = realm.kingdoms[kingdomId];
   if (!k) return null;
   let m = memo.get(realm.kingdoms);
@@ -138,6 +152,17 @@ export function cultureName(c: Culture, rng: Rng, gender: "female" | "male"): st
 export function cultureGiven(c: Culture, rng: Rng, gender: "female" | "male"): string {
   const list = gender === "female" ? c.female : c.male;
   return list[Math.floor(rng() * list.length)]!;
+}
+
+/** A given name nobody in `taken` has (full names with this family's), trying the whole list from a rolled place; null when all are in use. */
+export function freeGiven(c: Culture, u: number, gender: "female" | "male", family: string, taken: ReadonlySet<string>): string | null {
+  const list = gender === "female" ? c.female : c.male;
+  const from = Math.floor(u * list.length);
+  for (let i = 0; i < list.length; i++) {
+    const n = list[(from + i) % list.length]!;
+    if (!taken.has(`${n} ${family}`)) return n;
+  }
+  return null;
 }
 
 /** How someone greets another by the gap in rank, with the culture's honorific. */

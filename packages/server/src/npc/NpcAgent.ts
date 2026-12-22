@@ -145,6 +145,11 @@ export class NpcAgent {
    */
   standing?: () => string | null;
   /**
+   * What is going on in their own life and place today (npc/living.ts), by what the player's words are about: their debt, their son's
+   * birth, the strike, the siege. `busy` while a trade, a lesson or a job is talked over. Set by the game where the realm and a store are.
+   */
+  living?: (line: string, busy: boolean) => string | null;
+  /**
    * Something they could tell the player about where one of the player's choices led (N21, game/stories/callbacks.ts): a line for their
    * situation, and what to do with their reply (it was told only if the reply says so). Set by the game where the realm is.
    */
@@ -235,7 +240,8 @@ export class NpcAgent {
     const want = this.state.inCombat ? null : (this.ambition?.() ?? null);
     const standing = this.state.inCombat ? null : (this.standing?.() ?? null);
     const told = this.state.inCombat ? null : (this.callback?.() ?? null);
-    const extra = [...triggered.lines, ...social.lines, ...(want ? [want.line] : []), ...(standing ? [standing] : []), ...(told ? [told.line] : []), ...(recalled.length > 0 ? [`From earlier talks with them you recall: ${recalled.join(" ")}`] : [])];
+    const living = this.state.inCombat ? null : (this.living?.(playerLine, topic.trading || topic.training || topic.questing) ?? null);
+    const extra = [...triggered.lines, ...social.lines, ...(want ? [want.line] : []), ...(standing ? [standing] : []), ...(living ? [living] : []), ...(told ? [told.line] : []), ...(recalled.length > 0 ? [`From earlier talks with them you recall: ${recalled.join(" ")}`] : [])];
     const fighting = this.state.inCombat;
     const dilemma = fighting || this.state.pendingDilemma ? undefined : dilemmasFor(this.persona, this.state, playerLine)[0];
     const turn = await this.withTopic(topic, () =>
