@@ -315,6 +315,11 @@ export function rosterFromStore(store: PeopleStore, realm: Realm, site: string, 
     const p = townspersonOfRow(v.row, realm, day, fallbackHome, map.buildings.length);
     const kin = v.visit ? store.get(v.visit) : null;
     const door = kin && kin.site === site && kin.home !== null && kin.home < map.buildings.length ? kin.home : null;
+    // Soldiers sleep and stand where their army has them (live/battle.ts); a place's own come home to it for nothing but the night.
+    if (v.soldier) {
+      people.push({ ...p, job: "guard", home: inn >= 0 ? inn : fallbackHome, work: "streets" });
+      continue;
+    }
     people.push({ ...p, home: inn >= 0 ? inn : fallbackHome, work: door !== null ? `front:${door}` : hasMarket ? "zone:market" : "streets" });
   }
   per.set(site, { key, builtDay: day, people });

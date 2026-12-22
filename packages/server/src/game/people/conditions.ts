@@ -35,7 +35,7 @@ export interface SiteDay {
   plagueRate?: number;
   disease?: string;
   /** Deaths ordered by fights on this day, for the step to pick the dead among the place's people. */
-  casualties: Array<Pick<CasualtyOrder, "cause" | "count" | "event" | "killer" | "war" | "side">>;
+  casualties: Array<Pick<CasualtyOrder, "cause" | "count" | "event" | "killer" | "war" | "side" | "who">>;
   /** The factions that recruit here (seated or with a branch), as they stood on the day (N69): what asking townsfolk to join reads. */
   factions?: Record<string, FactionDay>;
   /** The posts of the place and its seated factions standing empty after the realm's day (N69): what its own day fills from its townsfolk. */
@@ -88,7 +88,7 @@ export function conditionsOf(realm: Realm, s: Settlement, day: number, casualtie
     beasts: packsNear(realm, s.id).some((p) => p.count >= p.cap * 0.7),
     plague: round3(plagueAt(realm, s.id)),
     ...plagueFields(realm, s.id, day),
-    casualties: casualties.map((c) => ({ cause: c.cause, count: c.count, event: c.event, ...(c.killer ? { killer: c.killer } : {}), ...(c.war ? { war: c.war, side: c.side } : {}) })),
+    casualties: casualties.map((c) => ({ cause: c.cause, count: c.count, event: c.event, ...(c.killer ? { killer: c.killer } : {}), ...(c.war ? { war: c.war, side: c.side } : {}), ...(c.who ? { who: c.who } : {}) })),
     factions: factionDays(realm, s.id, day),
     vacant: vacantAt(realm, s.id),
     season: seasonOf(day),

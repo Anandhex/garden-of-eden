@@ -11,6 +11,7 @@ import type { LifeCtx } from "../people/step.js";
 import { handsFrom } from "../realm/crowd.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { heldToday, livePlace, peekLive, type LiveFire, type LivePlace, type LiveScene } from "./model.js";
+import { battleNext, battleTick } from "./battle.js";
 import { gather, setOut } from "./stage.js";
 import { wordsOf } from "./words.js";
 
@@ -172,7 +173,7 @@ export const trapped = (seed: number, site: string, day: number, building: numbe
 export function liveDue(realm: Realm, day: number, minute: number): boolean {
   const lv = peekLive(realm);
   if (!lv || lv.day !== day) return false;
-  return Object.values(lv.places).some((p) => p.scenes.some((s) => !over(s) && (s.state === "on" ? s.until! : s.at) <= minute) || (!!p.fire && (p.fire.hour < 0 ? p.fire.at : p.fire.at + 60 * (p.fire.hour + 1)) <= minute));
+  return Object.values(lv.places).some((p) => p.scenes.some((s) => !over(s) && (s.state === "on" ? s.until! : s.at) <= minute) || (!!p.battle && battleNext(p.battle) <= minute) || (!!p.fire && (p.fire.hour < 0 ? p.fire.at : p.fire.at + 60 * (p.fire.hour + 1)) <= minute));
 }
 
 /** What has come due by this minute, everywhere that is lived by the clock. Lines for the player. */
@@ -184,6 +185,7 @@ export function liveTick(ctx: LifeCtx, day: number, minute: number, eyes: LiveEy
     const place = lv.places[site]!;
     out.push(...scenes(ctx, site, day, minute, place, eyes));
     if (place.fire) out.push(...fire(ctx, site, day, minute, place, place.fire, eyes));
+    if (place.battle) out.push(...battleTick(ctx, site, day, minute, place.battle, eyes?.site === site));
   }
   return out;
 }
@@ -196,6 +198,7 @@ export function settleLive(ctx: LifeCtx): string[] {
     const place = lv.places[site]!;
     scenes(ctx, site, lv.day, 9999, place, null);
     if (place.fire) fire(ctx, site, lv.day, 9999, place, place.fire, null);
+    if (place.battle) battleTick(ctx, site, lv.day, 9999, place.battle, false);
   }
   lv.places = {};
   lv.hold = [];

@@ -63,7 +63,7 @@ function whoLook(w: { species?: string; sex?: string; years?: number; stage?: st
   return out;
 }
 
-export const KIND_COLOR: Record<string, string> = { caravan: "#b5763f", courier: "#d9a441", market: "#9aa86a", kin: "#b58aa0", work: "#a08a6a", officials: "#6a7fa8", patrol: "#4f6fa0", pilgrims: "#c9c3b0", adventurers: "#b5503f", refugees: "#8a7a5f", migrants: "#8a7a5f", coach: "#7a9b57", tourney: "#c0392b" };
+export const KIND_COLOR: Record<string, string> = { caravan: "#b5763f", courier: "#d9a441", market: "#9aa86a", kin: "#b58aa0", work: "#a08a6a", officials: "#6a7fa8", patrol: "#4f6fa0", pilgrims: "#c9c3b0", adventurers: "#b5503f", refugees: "#8a7a5f", migrants: "#8a7a5f", coach: "#7a9b57", tourney: "#c0392b", army: "#7a2f2f" };
 
 /** The art each piece of furniture is drawn with (N32): a straw bed is a bed, a desk a table. */
 const FURNITURE_ART: Record<string, NonNullable<(typeof OBJECT_IDS)[number]>> = {
@@ -324,7 +324,7 @@ export interface Traveller {
 /** Kinds of journey ridden, and what the leader of the others brings along. */
 const RIDDEN = new Set(["courier", "patrol", "officials", "tourney"]);
 const CARTS: Record<string, string> = { caravan: "cart", market: "cart", coach: "coach", migrants: "handcart", refugees: "handcart" };
-const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
+const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", army: "spear", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
 
 /** What a traveller has with them on the road: a horse under them, the party's cart, or something in the hand. */
 export function travelLook(t: Pick<Traveller, "kind" | "k" | "role">): Partial<Actor["look"]> {
@@ -391,6 +391,7 @@ export function nearOf(s: Snapshot, crowd: CrowdClock, travellers: Traveller[]):
     crowd.pos.forEach((p, i) => {
       if (!p.visible) return;
       const dd = d(p);
+      if (p.doing === "lying dead") return;
       if (dd <= range && (!folk || dd < folk.d) && !promoted.has(sim.roster.people[i]!.id)) folk = { i, d: dd };
     });
   }
@@ -445,7 +446,7 @@ function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: 
 /** What someone with a part in a scene holds and rides (shared crowd.ts `CrowdCast`). */
 function castLook(at: CrowdPos | undefined): Partial<Actor["look"]> {
   const c = at?.cast;
-  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}) } : {};
+  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}) } : {};
 }
 
 /** The whole frame for the box (patches the adapter has are left out). */
@@ -453,6 +454,8 @@ export function buildFrame(f: FrameInput): Frame {
   const { s, host } = f;
   const culture = host.cultureStyle?.() ?? undefined;
   const townSpecies = host.townSpecies?.() ?? "human";
+  // Someone from elsewhere (a visitor, a soldier of an army camped here) is of their own people.
+  const folk = (id: string) => host.speciesOf?.(id) ?? townSpecies;
   const box = boxOf(s, f.view, f.open);
   const land = s.road ? host.land() : null;
   // Inside a building (N32) the crowd isn't drawn: only the people the interior has in it.
@@ -604,7 +607,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", townSpecies), ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
+        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", folk(who.id)), ...whoLook({ species: folk(who.id), sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
         label: life?.byname ?? who.name.split(" ")[0]!,
         ...(at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),

@@ -56,10 +56,30 @@ export interface LiveFire {
   told?: boolean;
 }
 
+/** A battle fought here today (N110, live/battle.ts). */
+export interface LiveBattle {
+  war: string;
+  /** Minute of the day the lines meet. */
+  at: number;
+  state: "waiting" | "forming" | "on" | "done";
+  attackers: string[];
+  defenders: string[];
+  /** The place's own people who came out to hold it. */
+  militia?: string[];
+  /** What the player's part is worth to the attackers (below nought: to the defenders), the turns they stood in the line, whom they carried out. */
+  push: number;
+  side?: "attackers" | "defenders";
+  stood: number;
+  carried: number;
+  fallen?: string[];
+  won?: "attackers" | "defenders";
+}
+
 export interface LivePlace {
   scenes: LiveScene[];
   fights: number;
   fire?: LiveFire;
+  battle?: LiveBattle;
 }
 
 export interface LiveState {

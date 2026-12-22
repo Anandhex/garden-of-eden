@@ -9,6 +9,7 @@ import { eventRef } from "../gossip/refs.js";
 import type { LifeCtx } from "../people/step.js";
 import type { SavedWorld } from "../save.js";
 import { peekLive, type LivePlace, type LiveScene } from "./model.js";
+import { BATTLE_OPS, battleAct, battleOffers } from "./battle.js";
 import { REACHES, trapped } from "./tick.js";
 import { wordsOf } from "./words.js";
 
@@ -49,6 +50,9 @@ function fireNear(ctx: LifeCtx, world: SavedWorld, site: string): { place: LiveP
 export function liveOffers(ctx: LifeCtx, world: SavedWorld, site: string): { text: string; actions: SocietyAction[] } | null {
   const name = (id: string | undefined) => (id ? (ctx.store.people.get(id)?.name ?? "someone") : "someone");
   const first = (id: string | undefined) => name(id).split(" ")[0]!;
+  const s = ctx.realm.settlements[site];
+  const war = s && peekLive(ctx.realm)?.places[site]?.battle ? battleOffers(ctx, world, site, siteMap(s, "village", ctx.realm)) : null;
+  if (war) return war;
   const f = fireNear(ctx, world, site);
   if (f) {
     const seed = ctx.realm.seed;
@@ -78,10 +82,11 @@ export function liveOffers(ctx: LifeCtx, world: SavedWorld, site: string): { tex
   };
 }
 
-export const LIVE_OPS = new Set(["livepart", "liveside", "livethief", "livebuckets", "liverescue"]);
+export const LIVE_OPS = new Set(["livepart", "liveside", "livethief", "livebuckets", "liverescue", ...BATTLE_OPS]);
 
 export function liveAct(ctx: LifeCtx, world: SavedWorld, site: string, op: string, args: Record<string, unknown>, rng: Rng): LiveOut {
   const p = world.player;
+  if (BATTLE_OPS.has(op)) return battleAct(ctx, world, site, op, args, rng, ctx.realm.settlements[site] ? siteMap(ctx.realm.settlements[site]!, "village", ctx.realm) : null);
   if (op === "livebuckets" || op === "liverescue") return atTheFire(ctx, world, site, op, p, rng);
   const sc = scenesNear(ctx, world, site).find((s) => s.id === args.scene);
   if (!sc || !sc.target) return no("It's over; they've gone their ways.");

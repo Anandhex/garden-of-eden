@@ -132,8 +132,9 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
   // ---- 1. The day's casualties ----
   for (const order of sd.casualties) {
     const living = [...alive].map((id) => cur.get(id)!).filter((r) => r.stepped_day < day);
-    for (const id of pickCasualties(seed, living, order, day)) {
-      const r = cur.get(id)!;
+    for (const id of order.who ?? pickCasualties(seed, living, order, day)) {
+      const r = cur.get(id);
+      if (!r || !alive.has(id)) continue;
       // A soldier who falls may be missing, not dead (N55): found later, or home after the peace.
       const missing = order.war && parseAway(r.away)?.purpose === "war" && unitFor(seed, "missing", r.id, order.event) < MISSING_SHARE();
       die(r, { cause: missing ? "missing" : order.cause, event: order.event, ...(order.killer ? { killer: order.killer } : {}), note: missing ? `missing after ${order.event}` : `killed in ${order.event}`, ...(order.war ? { war: order.war, ...(order.side ? { side: order.side } : {}) } : {}) });

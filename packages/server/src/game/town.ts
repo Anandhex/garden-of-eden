@@ -42,8 +42,10 @@ import { wordsOf } from "./live/words.js";
 import { distance } from "./realm/generate.js";
 import { feelings } from "./chatter/rel.js";
 import { liveCast } from "./live/stage.js";
+import { alarmOf, warCast } from "./live/battle.js";
 import { liveDue, liveTick, settleLive, type LiveEyes } from "./live/tick.js";
-import { liveState, peekLive } from "./live/model.js";
+import { liveState, peekLive, type LiveBattle } from "./live/model.js";
+import { armiesAtField } from "./war/march.js";
 import { intentsOn } from "./choice/intents.js";
 import { protectedSet } from "./choice/protect.js";
 import { companionsStrike, endangered, type Foe } from "./party.js";
@@ -856,6 +858,8 @@ export class Town {
   crowdSeen(site: string, map: SiteMap): { sim: CrowdSim | null; day: CrowdDay } {
     const roster = this.rosterAt(site, map, this.world.day, { readOnly: true });
     const day: CrowdDay = crowdDayAt(this.world, site);
+    const alarm = alarmOf(this.battleAt(site));
+    if (alarm) day.alarm = alarm;
     if (!roster) return { sim: null, day };
     let c = this.seenCrowd;
     const land = this.world.realm ? landOf(this.world.realm) : null;
@@ -885,15 +889,34 @@ export class Town {
   private liveParts(site: string, sim: CrowdSim | null): CrowdCast[] | null {
     const lv = peekLive(this.world.realm!);
     const place = lv?.day === this.world.day ? lv.places[site] : undefined;
-    if (!place || !sim || (!place.fire && place.scenes.every((s) => !s.spot))) return null;
+    if (!sim || !this.store) return null;
+    const war = this.warParts(site, sim, place?.battle);
+    if (!place || (!place.fire && place.scenes.every((s) => !s.spot))) return war;
     // Made again only when a scene moved on, so the crowd keeps what it worked out.
-    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}`;
-    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: liveCast(place, sim) };
+    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}|${war ? this.warMemo?.key : ""}`;
+    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: [...liveCast(place, sim), ...(war ?? [])].sort((a, b) => a.from - b.from) };
     return this.liveMemo.cast.length > 0 ? this.liveMemo.cast : null;
+  }
+
+  private warMemo: { key: string; cast: CrowdCast[] } | null = null;
+  /** The armies camped at a place and the fight there today (N110). */
+  private warParts(site: string, sim: CrowdSim, b: LiveBattle | undefined): CrowdCast[] | null {
+    const realm = this.world.realm!;
+    if (!b && armiesAtField(realm, site).length === 0) return null;
+    const key = `${site}|${this.world.day}|${sim.map.w}|${this.store!.people.revOf(site)}|${sim.roster.people.length}|${b ? `${b.state}:${b.at}` : ""}`;
+    if (this.warMemo?.key !== key) this.warMemo = { key, cast: warCast({ realm, store: this.store! }, site, this.world.day, sim, b) };
+    return this.warMemo.cast.length > 0 ? this.warMemo.cast : null;
+  }
+
+  private battleAt(site: string): LiveBattle | undefined {
+    const lv = peekLive(this.world.realm!);
+    return lv?.day === this.world.day ? lv.places[site]?.battle : undefined;
   }
 
   private plainDay(): CrowdDay {
     const day: CrowdDay = crowdDayAt(this.world, this.site());
+    const alarm = this.world.realm ? alarmOf(this.battleAt(this.site())) : undefined;
+    if (alarm) day.alarm = alarm;
     // Townsfolk who chose something other than their day's work (N38), once an hour.
     if (this.store && config.choice.mode === "all") {
       const key = `${this.site()}|${this.world.day}|${this.world.hour}`;

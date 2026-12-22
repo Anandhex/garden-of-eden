@@ -104,6 +104,8 @@ export const ActorSchema = z.object({
     cart: z.string().optional(),
     /** Lying down (knocked out, abed, on a bier). */
     lying: z.boolean().optional(),
+    /** Trading blows with whoever is in front of them (N110). */
+    fight: z.boolean().optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */

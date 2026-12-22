@@ -89,6 +89,33 @@ export class IsoStatecraft extends Scenery {
     }
 
     if (sc.siege) this.siege(sc.siege, night);
+    const cp = this.spot("siege");
+    if (sc.camp && cp) {
+      const c = houseColour(sc.camp.colour);
+      // The army's camp (N110): a row of tents for its men, the captain's in its colours, a pot on the fire.
+      if (!sc.siege) {
+        const n = Math.min(8, Math.max(3, Math.ceil(sc.camp.men / 12)));
+        for (let k = 0; k < n; k++) this.tent(cp.x - 4.2 + (k % 4) * 2.7, cp.y - 2.4 + Math.floor(k / 4) * 4.6, k === 1 ? c : 0x9a8a68);
+        this.fire(cp.x, cp.y, 1.2);
+        this.smoke(cp.x, cp.y, 3, 0.9);
+        if (night) this.fire(cp.x + 3.4, cp.y + 0.4);
+      }
+      this.flag(cp.x - 1.4, cp.y - 3.4, c, 3.6, 2);
+    }
+    const bt = this.spot("battle");
+    if (sc.fought && bt) {
+      // Trodden mud, broken shafts and split shields where the lines stood.
+      for (let k = 0; k < 14; k++) {
+        const r = 0.35 + ((k * 29) % 10) / 16;
+        this.cyl(bt.x - 4.6 + ((k * 61) % 92) / 10, bt.y - 3 + ((k * 43) % 60) / 10, r, 0.012, k % 3 ? 0x6b5238 : 0x7a6044, 0.006, r, 9);
+      }
+      for (let k = 0; k < Math.min(16, 5 + sc.fought); k++) {
+        const x = bt.x - 5 + ((k * 37) % 100) / 10;
+        const y = bt.y - 3.4 + ((k * 53) % 68) / 10;
+        if (k % 3 === 0) this.cyl(x, y, 0.3, 0.05, k % 2 ? 0x7a2f2f : 0x3f5478, 0.03, 0.3, 10);
+        else this.box(x, y, 0.05, k % 3 === 1 ? 1 : 0.6, 0.05, C.wood, 0.1).rotation.z = k % 2 ? 0.7 : -1.35;
+      }
+    }
 
     const co = this.spot("company");
     if (sc.company && co) {

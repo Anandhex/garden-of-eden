@@ -301,9 +301,27 @@ export function layStage(m: StageMap): Stage {
       break;
     }
   }
+  // The ground a battle is fought on (N110) lies between the besiegers' camp and the place: the openest of it, whatever else is laid there.
+  if (spots.siege) {
+    const camp = { x: spots.siege.x + (spots.siege.w >> 1), y: spots.siege.y + (spots.siege.h >> 1) };
+    let best = { x: camp.x, y: camp.y, open: -1 };
+    for (let n = 9; n <= 15; n += 2) {
+      const p = toward(camp, mid, n);
+      let open = 0;
+      for (let y = p.y - 4; y <= p.y + 4; y++) for (let x = p.x - 5; x <= p.x + 5; x++) if (m.tiles[y]?.[x] === "grass" || m.tiles[y]?.[x] === "path") open++;
+      if (open > best.open + 4) best = { ...p, open };
+    }
+    spots.battle = { x: best.x - 4, y: best.y - 3, w: 9, h: 7 };
+  }
   // The ruler holds court on the feast's ground, the best the place has: the two are not on the same day.
   if (spots.feast) spots.royal = { ...spots.feast };
   return { spots, ring, ...(inner.walled ? { walled: true } : {}) };
+}
+
+/** A point so many tiles along the way from one to another. */
+function toward(a: { x: number; y: number }, b: { x: number; y: number }, n: number): { x: number; y: number } {
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  return { x: Math.round(a.x + ((b.x - a.x) / d) * Math.min(n, d)), y: Math.round(a.y + ((b.y - a.y) / d) * Math.min(n, d)) };
 }
 
 /** The line round the place's buildings (or its walls), broken wherever something stands or runs across it. */

@@ -10,10 +10,12 @@ import { envoysOf } from "./envoys.js";
 import { feudOf } from "./feuds.js";
 import { plotAt, plotEndedAt } from "./plots.js";
 import { progressAt } from "./progress.js";
-import { peekStatecraft } from "./state.js";
+import { colourOf, peekStatecraft } from "./state.js";
 import { wardsAt } from "./wards.js";
 import { companyAt } from "./war/companies.js";
 import { knightsAt, tourneyAt } from "./war/errant.js";
+import { armiesAtField, sideName } from "../war/march.js";
+import { peekLive } from "../live/model.js";
 import { siegeAt } from "./war/sieges.js";
 
 /**
@@ -41,6 +43,8 @@ export interface LocaleStatecraft {
   moot?: { crowd: number };
   likeness?: { hair: number; owned: boolean };
   siege?: { mines: number; breach: boolean; weeks: number; starving: boolean; sallied: boolean };
+  camp?: { name: string; colour: number; men: number };
+  fought?: number;
   company?: { name: string; colour: number; men: number; plunder: boolean };
   barred?: boolean;
   scorched?: boolean;
@@ -85,6 +89,11 @@ export function localeStatecraft(realm: Realm | null | undefined, site: string |
   if (wk && pl!.likeness) out.likeness = { hair: pl!.likeness.hair, owned: !!pl!.likeness.owned };
   const sg = siegeAt(realm, site);
   if (sg) out.siege = { mines: sg.mines, breach: sg.breach !== undefined, weeks: Math.max(1, Math.round((day - sg.since) / 7)), starving: !!pl?.starving, sallied: sg.sallies > 0 };
+  // An army camped outside, walls or none, and what a battle left on the ground (N110).
+  const host = armiesAtField(realm, site).find((a) => a.side === "attackers");
+  if (host) out.camp = { name: sideName(realm, host), colour: colourOf(realm, sideName(realm, host)), men: Object.values(host.raised).reduce((a, b) => a + b, 0) };
+  const fight = realm.wars.flatMap((w) => w.battles.filter((b) => b.at === site && b.day <= day && day - b.day < 5)).at(-1);
+  if (fight && !(fight.day === day && !peekLive(realm)?.places[site]?.battle?.won && peekLive(realm)?.places[site]?.battle)) out.fought = Math.min(30, fight.losses);
   const co = companyAt(realm, site);
   if (co) out.company = { name: co.name, colour: co.colour, men: Math.min(8, co.men.length + 1), plunder: !co.employer || (co.paidTo ?? 0) < day };
   if (pl?.barred !== undefined && pl.barred > day) out.barred = true;

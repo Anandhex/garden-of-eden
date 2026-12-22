@@ -279,6 +279,8 @@ export interface CrowdCast {
   mount?: boolean;
   /** Lying down. */
   lying?: boolean;
+  /** Trading blows with whoever is in front of them. */
+  fight?: boolean;
   facing?: "n" | "e" | "s" | "w";
 }
 
@@ -307,6 +309,8 @@ export interface CrowdDay {
   ill?: number;
   /** Who has a part in the place's scenes today (the view's staging). */
   cast?: CrowdCast[];
+  /** A fight at the edge of the place (N110): everyone with no part in it is behind a barred door between these minutes. */
+  alarm?: { from: number; to: number };
 }
 
 /** Minutes after a scene in which someone may still be walking back to their day. */
@@ -338,7 +342,7 @@ export interface CrowdPos {
   /** Indoors: the building they're in. */
   inside?: number;
   /** They have a part in a scene here now (or are walking to it): what they hold, whether they ride or lie, which way they face. */
-  cast?: { hold?: string; mount?: boolean; lying?: boolean; facing?: "n" | "e" | "s" | "w" };
+  cast?: { hold?: string; mount?: boolean; lying?: boolean; fight?: boolean; facing?: "n" | "e" | "s" | "w" };
 }
 
 export interface Chat {
@@ -578,7 +582,7 @@ export class CrowdSim {
 
   /** Their plan for a day (kept until the day or the weather changes). */
   plan(p: Townsperson, day: number, d: CrowdDay): PlanEntry[] {
-    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.ill ?? 0}|${d.service ? 1 : 0}`;
+    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.ill ?? 0}|${d.service ? 1 : 0}|${d.alarm ? `${d.alarm.from}-${d.alarm.to}` : ""}`;
     const hit = this.plans.get(p.id);
     if (hit && hit.key === key) return hit.plan;
     const plan = dayPlan(this, p, day, d);
@@ -612,12 +616,15 @@ export class CrowdSim {
     const c = parts.reduce<CrowdCast | undefined>((best, x) => (x.from <= minute && (!best || x.from > best.from) ? x : best), undefined);
     if (!c) return this.dayAt(p, day, minute, d);
     if (minute < c.to) {
-      const start = this.dayAt(p, day, c.from, d);
+      // One part straight after another is walked from where the last one was stood.
+      const last = parts.reduce<CrowdCast | undefined>((best, x) => (x !== c && x.from < c.from && x.to >= c.from && (!best || x.from > best.from) ? x : best), undefined);
+      const start = last ?? this.dayAt(p, day, c.from, d);
+      if (last && last.x === c.x && last.y === c.y) return { x: c.x, y: c.y, visible: true, moving: false, doing: c.doing, cast: castOfPart(c) };
       const r = this.walk(p, tile(start), { k: "spot", x: c.via[0], y: c.via[1] }, minute - c.from);
-      const extra = { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.facing ? { facing: c.facing } : {}) };
+      const extra = castOfPart(c);
       const ax = r.at % w;
       const ay = Math.floor(r.at / w);
-      const { lying: _l, facing: _f, ...onTheWay } = extra;
+      const { lying: _l, facing: _f, fight: _g, ...onTheWay } = extra;
       if (!r.arrived && Math.abs(ax - c.x) + Math.abs(ay - c.y) > 5) return { x: ax, y: ay, visible: true, moving: true, doing: `on the way: ${c.doing}`, cast: onTheWay };
       return { x: c.x, y: c.y, visible: true, moving: false, doing: c.doing, cast: extra };
     }
@@ -770,6 +777,8 @@ export class CrowdSim {
     return out;
   }
 }
+
+const castOfPart = (c: CrowdCast): NonNullable<CrowdPos["cast"]> => ({ ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}), ...(c.facing ? { facing: c.facing } : {}) });
 
 const carried = (e: PlanEntry): Pick<CrowdPos, "cast"> => (e.hold ? { cast: { hold: e.hold } } : {});
 
@@ -1114,6 +1123,18 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
     out.push(...kept.filter((e) => e.at < dusk));
     if (!last || !(last.t.k === "in" && last.t.b === p.home)) out.push({ at: Math.max(dusk, (last?.at ?? 0) + 1), t: home, doing: "home for the curfew" });
     for (const e of kept) if (e.at >= dusk && e.at > out.at(-1)!.at) out.push(e);
+  }
+  // A battle outside (N110): everyone runs home and bars the door, and comes out again when it has been quiet a while.
+  if (d.alarm) {
+    const { from, to } = d.alarm;
+    const before = [...out].filter((e) => e.at <= to).sort((a, b) => a.at - b.at).at(-1);
+    if (before && !(before.doing === "asleep" && before.at <= from)) {
+      const kept = out.filter((e) => e.at < from || e.at > to);
+      kept.push({ at: from, t: home, doing: "behind a barred door" }, { at: to, t: before.t, doing: before.doing });
+      kept.sort((a, b) => a.at - b.at);
+      out.length = 0;
+      out.push(...kept);
+    }
   }
   if (out.length === 0) out.push({ at: 0, t: home, doing: "at home" });
   return out;

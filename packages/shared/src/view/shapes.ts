@@ -258,6 +258,9 @@ export const LocaleSchema = z.object({
       moot: z.object({ crowd: z.number().int() }).optional(),
       likeness: z.object({ hair: z.number().int(), owned: z.boolean() }).optional(),
       siege: z.object({ mines: z.number(), breach: z.boolean(), weeks: z.number().int(), starving: z.boolean(), sallied: z.boolean() }).optional(),
+      /** An army camped outside the place (N110), and the ground of a battle fought here in the last days. */
+      camp: z.object({ name: z.string(), colour: z.number().int(), men: z.number().int() }).optional(),
+      fought: z.number().int().optional(),
       company: z.object({ name: z.string(), colour: z.number().int(), men: z.number().int(), plunder: z.boolean() }).optional(),
       barred: z.boolean().optional(),
       scorched: z.boolean().optional(),

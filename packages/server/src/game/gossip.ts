@@ -67,7 +67,7 @@ export function gossipTogether(group: Gossiper[], day: number, rng: Rng, world?:
         if (m.event && listener.state.memories.some((x) => x.event === m.event)) continue;
         // By their whole name: "Octavia married Octavia" helps nobody.
         const who = speaker.persona.name;
-        const text = m.text.replace(/\byou\b/gi, who).replace(/\byour\b/gi, `${who}'s`).replaceAll(listener.persona.name, "you");
+        const text = m.text.replace(/\byou(?:'ve| have)\b/gi, `${who} has`).replace(/\byou(?:'re| are)\b/gi, `${who} is`).replace(/\byou were\b/gi, `${who} was`).replace(/\byou\b/gi, who).replace(/\byour\b/gi, `${who}'s`).replaceAll(listener.persona.name, "you");
         remember(listener.state, { id, day, text, importance: m.importance! - RETELLING_LOSS(), valence: m.valence ?? 0, heardFrom: speaker.persona.name, ...(m.event ? { event: m.event } : {}) }, traitsOf(listener.persona, listener.state));
         // What they hear colours how they see the player: more when they believe the teller, and most when it's about a friend.
         if ((m.valence ?? 0) < 0) {

@@ -481,6 +481,16 @@ export class IsoActor {
     const p = nudgeOut(boxes, this.x, this.z);
     let lx = 0;
     let lz = 0;
+    // In the line (N110): a jab at whoever is in front, each in their own time.
+    if (this.data.look.fight && !this.walking && !this.lungeAt && this.facing) {
+      const beat = 900 + ((Math.abs(this.x * 7 + this.z * 13) * 97) % 500);
+      const k = ((now + this.x * 311 + this.z * 173) % beat) / 260;
+      if (k >= 0 && k < 1) {
+        const s = Math.sin(k * Math.PI) * 0.28;
+        lx = this.facing === "e" ? s : this.facing === "w" ? -s : 0;
+        lz = this.facing === "s" ? s : this.facing === "n" ? -s : 0;
+      }
+    }
     if (this.lungeAt) {
       const k = (now - this.lungeAt.t) / 140;
       if (k >= 1) this.lungeAt = null;
