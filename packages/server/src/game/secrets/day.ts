@@ -7,6 +7,7 @@ import { seasonDays } from "../weather.js";
 import { secretRef, type SecretData } from "./model.js";
 import { beliefOf } from "../faith/model.js";
 import { policyAt } from "../realm/policy.js";
+import { peekCovens } from "../magic/rogue.js";
 
 /** A place's secrets on a day (N46): hidden crimes become secrets, servants learn their masters', and demands and exposures follow. */
 export function secretsSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: number): void {
@@ -70,14 +71,23 @@ function staleSecret(ctx: LifeCtx, sec: { id: string; since: number; data: Secre
     case "gift":
       return age > 2 * year;
     case "cult": {
-      // `sec:cult:<person>:<faith>` (faith/day.ts); a coven's oath (`sec:cult:<person>:<coven>`) holds while the coven does.
+      // `sec:cult:<person>:<faith>` (faith/day.ts); a coven's oath is `sec:cult:<person>:coven:<rogue>:<day>` (magic/rogue.ts).
       const faith = sec.id.split(":")[3];
+      // A coven's oath (its id `coven:<rogue>:<day>`) is nothing to hide once the coven has scattered or its keeper is no longer sworn
+      // (2026-12-22, seed 6: 526 of 1,241 open secrets were faiths and oaths; an oath outlived its coven for good).
+      if (faith === "coven") {
+        const c = peekCovens(ctx.realm).find((x) => x.id === sec.id.split(":").slice(3).join(":"));
+        return !c || !!c.ended || !c.members.includes(sec.data.about);
+      }
       const f = faith ? ctx.realm.factions[faith] : undefined;
       if (!f) return false;
       if (f.dissolved !== undefined) return true;
       if (f.kind !== "cult" && f.kind !== "order") return false;
       const r = ctx.store.people.get(sec.data.about);
       if (!!r && beliefOf(r)?.faith !== faith) return true;
+      // One whose faith has cooled goes along with the crown's church outwardly and keeps nothing worth hiding (as faith/day.ts gives no
+      // secret to the lukewarm).
+      if (!!r && age > seasonDays() && (beliefOf(r)?.devotion ?? 0) < 0.5) return true;
       // A faith no longer hunted where its keeper lives is kept openly, nothing to hide (2026-12-22, one seed: 521 of 1,343 open secrets
       // were faiths, past N46's line): a season after the hunt is called off, or where it is now the crown's own church.
       if (!r) return false;
