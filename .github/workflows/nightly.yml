@@ -89,7 +89,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: coverage-blob-${{ matrix.shard }}
-          path: .vitest-reports/*
+          # vitest writes blob reports to .vitest/blob, and --merge-reports reads them from there.
+          path: .vitest/blob/*
           include-hidden-files: true
           retention-days: 3
 
@@ -107,7 +108,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: coverage-blob-*
-          path: .vitest-reports
+          path: .vitest/blob
           merge-multiple: true
       - run: npx vitest --merge-reports --reporter=dot --coverage.enabled --coverage.include='packages/*/src/**' --coverage.reporter=json-summary --coverage.reporter=text-summary || true
       - run: |
