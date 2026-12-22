@@ -41,7 +41,9 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
       const sown = [...size.keys()].filter((id) => store.farm.sowingOf(s.id, id, year)).reduce((a, id) => a + size.get(id)!, 0);
       const tiles = [...size.values()].reduce((a, b) => a + b, 0);
       // Name what the short place is: its people, land, plots sown of held and what was lost, so a short year can be told from a place that outgrew its land.
-      const shrunk = typical > 0 && perHead.get(s.id)! > 3 * typical;
+      // Likewise a place that sowed under half its land: what it reaped from what it sowed says the land would feed it, but it lacked the
+      // hands (seed 5: Greyfell, 227 people at 2.4 times the usual land a head, sowed 4,288 of 13,504 tiles and reaped 59 of 70).
+      const shrunk = (typical > 0 && perHead.get(s.id)! > 3 * typical) || (sown > 0 && sown < tiles / 2 && points * (tiles / sown) >= EATEN_PER_YEAR * FEED_SHARE());
       if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE() && shrunk) emptied.push(`${s.name} ${Math.round(points)}`);
       else if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)} (${s.population} people, ${s.terrain}, ${sown}/${tiles} tiles sown, ${Math.round(lost)} lost, reaped ${Math.round(reaped)})`);
       if (sown > 0 && s.population >= NORMAL_PLACE()) losses.push(lost / sown);
@@ -61,7 +63,7 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
   const lo = losses.length ? Math.min(...losses) : null;
   const hi = losses.length ? Math.max(...losses) : null;
   return [
-    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year${emptied.length ? ` (short but emptied, ${Math.round(typical)} tiles a head is usual: ${emptied.slice(0, 4).join(", ")})` : ""}` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
+    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year${emptied.length ? ` (short but emptied or short of hands, ${Math.round(typical)} tiles a head is usual: ${emptied.slice(0, 4).join(", ")})` : ""}` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
     { name: "losses-band", ok: lo === null || (lo >= LOSSES[0] && hi! <= LOSSES[1]), detail: lo === null ? "no whole year yet" : `losses ${Math.round(lo * 100)}%..${Math.round(hi! * 100)}% of tiles sown` },
     { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there${whose.length ? ` (${whose.join("; ")})` : ""}` },
   ];
