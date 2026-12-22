@@ -51,7 +51,7 @@ describe("N109 what neighbours do for one another", () => {
     const key = (r: PersonRow) => `hh:${r.site}:${r.home}`;
     const a = grown[0]!;
     const b = grown.find((r) => r.home !== a.home)!;
-    const purse = (coin: number) => ({ coin, debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0 });
+    const purse = (coin: number) => ({ coin, debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0, week: 0 });
     const [pa, pb] = [(purses[key(a)] = purse(1)), (purses[key(b)] = purse(40))] as Array<ReturnType<typeof purse> & { lender?: string }>;
     const host = hostFor(ctx, a, 2, () => {});
     host.deed({ kind: "loan", actor: a.id, target: b.id, details: "lent", importance: 2, why: [], coin: 12, loan: true });
