@@ -6,6 +6,7 @@ import { parseDeath } from "../people/death.js";
 import { seasonDays } from "../weather.js";
 import { secretRef, type SecretData } from "./model.js";
 import { beliefOf } from "../faith/model.js";
+import { policyAt } from "../realm/policy.js";
 
 /** A place's secrets on a day (N46): hidden crimes become secrets, servants learn their masters', and demands and exposures follow. */
 export function secretsSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: number): void {
@@ -76,7 +77,12 @@ function staleSecret(ctx: LifeCtx, sec: { id: string; since: number; data: Secre
       if (f.dissolved !== undefined) return true;
       if (f.kind !== "cult" && f.kind !== "order") return false;
       const r = ctx.store.people.get(sec.data.about);
-      return !!r && beliefOf(r)?.faith !== faith;
+      if (!!r && beliefOf(r)?.faith !== faith) return true;
+      // A faith no longer hunted where its keeper lives is kept openly, nothing to hide (2026-12-22, one seed: 521 of 1,343 open secrets
+      // were faiths, past N46's line): a season after the hunt is called off, or where it is now the crown's own church.
+      if (!r) return false;
+      const site = String(r.site);
+      return age > seasonDays() && (policyAt(ctx.realm, site, "heresy", day) !== "persecute" || policyAt(ctx.realm, site, "state_faith", day) === faith);
     }
     default:
       return false;
