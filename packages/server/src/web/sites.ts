@@ -1,3 +1,4 @@
+import { growOut, type Core } from "./outgrow.js";
 import { seedFrom, seededRng, type Rng } from "../game/dice.js";
 import { housesOf } from "../game/realm/houses.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
@@ -45,6 +46,8 @@ export interface SiteMap {
   h: number;
   tiles: Tile[][];
   buildings: Building[];
+  /** Where the place's first map lies in this one, once it has grown outwards (outgrow.ts); the whole map until then. */
+  core: Core;
   /** Where the player stands when they arrive from the realm's roads. */
   start: { x: number; y: number };
   /** Where creatures roam on this map, by den key (a creature kind or a spawn rule's place). */
@@ -109,7 +112,7 @@ interface Anchor {
   nearby: string[];
 }
 
-interface Layout {
+export interface Layout {
   name: string;
   tiles: Tile[][];
   buildings: Building[];
@@ -124,6 +127,8 @@ interface Layout {
   /** Its districts (N26H), as rectangles, and the gates in the walls round the closed ones. */
   districts?: DistrictRect[];
   gates?: Array<{ x: number; y: number; district: string }>;
+  /** Where the first map lies in one that has grown outwards (outgrow.ts). */
+  core?: Core;
 }
 
 /** The localities a settlement has: the woods always; the road when a camp or a mine is up it. */
@@ -192,6 +197,7 @@ export function siteMap(s0: SiteInfo, area: AreaId = "village", realm?: Realm | 
       // that kept its old scale went another way from the first world of its seed (n25b: two runs in one process, one place 1.24 and 1.12).
       rs.mapScale = fixed.scale;
       rs.mapFrozen ??= structuredClone(fixed.frozen);
+      noteGrown(rs, hit);
     }
     return hit;
   }
@@ -200,12 +206,12 @@ export function siteMap(s0: SiteInfo, area: AreaId = "village", realm?: Realm | 
   if (at === "village") {
     // Grow the map until every house fits (deterministic: each try starts the place's own stream again).
     // Sized for the houses it starts with and room for half as many again, so the houses it builds later are added where there's
-    // room without moving anyone's home. Only a place that outgrows that gets a new, bigger map.
+    // room without moving anyone's home. A place that outgrows that keeps its map and grows outwards from it (outgrow.ts).
     const kept = realm?.settlements[s.id]?.mapScale ?? s.mapScale;
     const room = kept ? 0 : Math.ceil(housesOf(s) * 0.5);
     let scale = kept ?? 1;
     let v = village(s, areas, realm, rng, scale, room);
-    for (let k = 1; v.short > 0 && k <= 16; k++) {
+    for (let k = 1; !rs?.mapFrozen && v.short > 0 && k <= 16; k++) {
       scale = Math.round(((kept ?? 1) + 0.12 * k) * 100) / 100;
       v = village(s, areas, realm, seededRng(seedFrom(`${s.id}:${at}`)), scale, room);
       }
@@ -213,12 +219,19 @@ export function siteMap(s0: SiteInfo, area: AreaId = "village", realm?: Realm | 
       rs.mapScale = scale;
       rs.mapFrozen ??= { buildings: { ...s.buildings }, seat: s.kind === "capital" || (!!s.leader && ["lord", "ruler"].includes(realm?.figures[s.leader]?.role ?? "")), kind: s.kind };
     }
-    layout = v;
+    layout = rs?.mapFrozen && v.short > 0 ? growOut(v, s.id, v.short, v.edge) : v;
   } else layout = at === "road" ? road(s, areas, realm, rng) : at === "camp" ? camp(s, realm, rng) : at === "mine" ? mine(s, realm, rng) : woods(s, realm, rng);
   const made = finish(s, at, layout);
+  if (rs && at === "village") noteGrown(rs, made);
   cache.set(key, made);
   if (rs?.mapScale !== undefined && rs.mapFrozen) fixedOf.set(key, { scale: rs.mapScale, frozen: structuredClone(rs.mapFrozen) });
   return made;
+}
+
+/** Write down on the settlement how far its map has grown past its first one, for what is kept by tile (marks, the player, the animals). */
+function noteGrown(rs: Settlement, m: SiteMap): void {
+  if (m.w === m.core.w && m.h === m.core.h) delete rs.mapGrown;
+  else rs.mapGrown = { x: m.core.x, y: m.core.y, w: m.w, h: m.h };
 }
 
 /** What a map's first making fixed on its settlement (scale and frozen layout), by cache key. */
@@ -384,7 +397,7 @@ const angDiff = (a: number, b: number) => Math.abs(((a - b + Math.PI * 3) % TAU)
  *   castle or palace ward with its boulevard, a cathedral square, more squares, a second ring and diagonal boulevards, noble
  *   and guild quarters walled off, alleys.
  */
-function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, rng: Rng, scale = 1, room = 0): Layout & { short: number } {
+function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, rng: Rng, scale = 1, room = 0): Layout & { short: number; edge: { big: boolean; setback: number; gap: number; district: string } } {
   const size = VILLAGE_SIZE[s.kind] ?? VILLAGE_SIZE.village!;
   // A place with more houses than its kind's map holds gets a bigger map (N26H: houses are at their real size).
   const W = Math.round(size.w * scale);
@@ -905,6 +918,8 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
   // Every building knows its district (outside the walls: the poor quarter, or the gate's).
   const outside = districts.find((d) => d.kind === "poor_end" || d.kind === "slums" || d.kind === "farmsteads") ?? districts.find((d) => d.kind === "gate") ?? districts[0]!;
   for (const b of buildings) b.district ??= dAt(b.front?.x ?? b.x, b.front?.y ?? b.y)?.id ?? outside.id;
+  // From here on the place's own stream of trees: the houses' stream has run as far as there are houses, and a new house must not move an orchard.
+  rng = seededRng(seedFrom(`${s.id}:trees`));
   // Trees along the main streets, on the grass between the street and the houses (never on a footpath or against a door).
   for (const r of cv.roads) {
     if (r.kind !== "main") continue;
@@ -988,7 +1003,7 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
   };
   // Each district is a zone too, so the crowd and the player's map know which quarter a tile is in (N26H).
   for (const r of rects) zones.push({ id: r.district.id, kind: `district:${r.district.kind}`, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 });
-  return { name: s.name, tiles, buildings, anchors: placeAnchors, fallback: "square", dens, exits, start: { x: walled ? Math.max(PLAYER_START.x, w0 - 3) : PLAYER_START.x, y: my }, zones, districts: rects, gates, short: Math.max(0, houses - made) + Math.max(0, room - spare) };
+  return { name: s.name, tiles, buildings, anchors: placeAnchors, fallback: "square", dens, exits, start: { x: walled ? Math.max(PLAYER_START.x, w0 - 3) : PLAYER_START.x, y: my }, zones, districts: rects, gates, short: Math.max(0, houses - made) + Math.max(0, room - spare), edge: { big, setback: sb, gap: open.gap, district: outside.id } };
 }
 
 // ---- The localities ----
@@ -1132,6 +1147,7 @@ function finish(s: SiteInfo, area: AreaId, L: Layout): SiteMap {
     name: L.name,
     w: dims(tiles).W,
     h: dims(tiles).H,
+    core: L.core ?? { x: 0, y: 0, w: dims(tiles).W, h: dims(tiles).H },
     tiles,
     buildings: L.buildings,
     start: L.start,

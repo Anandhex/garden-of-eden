@@ -230,10 +230,12 @@ export const SettlementSchema = z.object({
   abandoned: z.boolean().optional(),
   /** Roads to other settlements (ids). A waystation has none: it stands beside the road it is on. */
   roads: z.array(z.string()),
-  /** Its map's scale (N26H): fixed the first time its map is made, with room for half as many houses again, so homes never move. */
+  /** Its map's scale (N26H): fixed the first time its map is made, with room for half as many houses again; past that it grows outwards (`mapGrown`), so homes never move. */
   mapScale: z.number().optional(),
   /** What stood when its map was first made (N26H): the map is laid out from this, so later building never moves anyone's home. */
   mapFrozen: z.object({ buildings: z.partialRecord(z.enum(BUILDINGS), z.number().int().min(0).max(5)), seat: z.boolean(), kind: z.enum(SETTLEMENT_KINDS).optional() }).optional(),
+  /** How far its map has grown past its first one (N106, web/outgrow.ts): where the first map's corner lies now, and the size of the whole. */
+  mapGrown: z.object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() }).optional(),
   /** A waystation inn (N26): a hamlet beside a road, `t` tiles along it. */
   way: z.object({ road: z.string(), t: z.number() }).optional(),
   /**
