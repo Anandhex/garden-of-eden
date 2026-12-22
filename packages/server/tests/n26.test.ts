@@ -83,8 +83,8 @@ describe("N26 the scale", () => {
     expect(STEPS_PER_DAY_WALK).toBe(REAL_MINUTES_PER_DAY_WALK * 60 * STEPS_PER_SECOND);
     expect(TILES_PER_UNIT * DAY_WALK_UNITS).toBeGreaterThan(STEPS_PER_DAY_WALK * 0.98);
     expect(TILES_PER_UNIT * DAY_WALK_UNITS).toBeLessThan(STEPS_PER_DAY_WALK * 1.02);
-    // The player's step passes a whole minute, as in a village; the realm's own travellers walk a day's walk in ten hours.
-    expect(PLAYER_PACE).toBe(1);
+    // The player walks at the pace of the realm's own travellers (N111): a day's walk in ten hours.
+    expect(PLAYER_PACE).toBeCloseTo(STEPS_PER_GAME_MINUTE, 6);
     expect(STEPS_PER_DAY_WALK / STEPS_PER_GAME_MINUTE / 60).toBe(10);
   });
 });

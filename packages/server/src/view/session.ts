@@ -314,8 +314,7 @@ export class ViewSession {
         if (i.hidden !== undefined) this.hidden = i.hidden;
         return this.push();
       case "step":
-        await this.step(i.dx, i.dy);
-        return;
+        return this.stride(i.dx, i.dy);
       case "moveTo":
         return this.click(i.x, i.y, true);
       case "click":
@@ -526,6 +525,19 @@ export class ViewSession {
       return r.ok;
     } finally {
       this.moving = false;
+    }
+  }
+
+  /** One press of a direction key: a step, or on the open road (N111) a stride of a whole minute, cut short when something comes near. */
+  private async stride(dx: number, dy: number): Promise<void> {
+    const token = this.walkToken;
+    for (let left = this.last?.road?.stride ?? 1; left > 0; left--) {
+      const began = Date.now();
+      if (!(await this.step(dx, dy)) || left === 1) return;
+      const s = this.snap();
+      if (!s.road || s.fight || (s.road.stride ?? 1) === 1) return;
+      await sleep(Math.max(0, STEP_MS / (s.road.quiet ?? 1) - (Date.now() - began)));
+      if (token !== this.walkToken) return;
     }
   }
 

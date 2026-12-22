@@ -425,6 +425,8 @@ export interface RoadView {
   trees?: number;
   /** Quick walking (N26 Part C2): how many times faster the walk runs in real time now (1 when anything is in view). */
   quiet?: number;
+  /** Tiles one press of a direction key walks here (N111): a minute's worth in open country, one where something is near. */
+  stride?: number;
 }
 
 /** Something a townsperson of the player's place just passed on (N33): a bubble over their head, once (`seq` never repeats). */

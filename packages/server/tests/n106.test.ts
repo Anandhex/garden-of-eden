@@ -9,6 +9,7 @@ import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { landOf, walkableAt } from "../src/game/road/ground.js";
 import { placedAt, placeNear, tileIn, type PlacedMap, type Way } from "../src/game/road/placed.js";
+import { PLAYER_PACE } from "../src/game/road/walk.js";
 import { heldSpot, holdNear, partiesNear, partySpots } from "../src/game/road/hold.js";
 import { launch } from "../src/game/road/journeys.js";
 import { crowdMapOf, wayToWork } from "../src/game/road/leaving.js";
@@ -177,7 +178,7 @@ describe("N106 the square of land round the player", () => {
 describe("N106 one pace of time", () => {
   const minuteOf = (t: Town) => t.world.day * 1440 + t.world.hour * 60 + (t.world.minute ?? 0);
 
-  it("a step on the road passes a minute, as in a village, and tires the player by the distance", () => {
+  it("seven tiles of the road pass a minute, the pace of everyone on it, and tire the player by the distance", () => {
     const town = townOf(1);
     town.leaveByRoad();
     const p = town.world.player;
@@ -197,8 +198,8 @@ describe("N106 one pace of time", () => {
       cost += c;
     }
     expect(steps).toBeGreaterThan(5);
-    expect(minuteOf(town) - start).toBeGreaterThanOrEqual(Math.floor(cost) - 1);
-    expect(minuteOf(town) - start).toBeLessThanOrEqual(Math.ceil(cost) + 1);
+    expect(minuteOf(town) - start).toBeGreaterThanOrEqual(Math.floor(cost / PLAYER_PACE) - 1);
+    expect(minuteOf(town) - start).toBeLessThanOrEqual(Math.ceil(cost / PLAYER_PACE) + 1);
     // Seven steps tire as a minute of a traveller's walk does: next to nothing in a few dozen steps.
     expect(food - needsOf(p, 0).food).toBeLessThan(1);
   });

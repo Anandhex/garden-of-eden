@@ -245,6 +245,8 @@ describe("N26 Part C2: quick walking", () => {
     expect(spot).toBeTruthy();
     expect(t.road.quiet()).toBe(config.quietFactor);
     expect(t.road.view()!.quiet).toBe(config.quietFactor);
+    // One press of a key is a minute's walk where there's nothing about (N111).
+    expect(t.road.view()!.stride).toBe(7);
     // A party walks into view.
     const store = t.store!;
     const walker = (store.people.loadSite(spot!.road.a, "full") as PersonRow[]).find((r) => r.job !== "child")!;
