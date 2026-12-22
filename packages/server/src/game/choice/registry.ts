@@ -1,3 +1,4 @@
+import { borrow, giveAlms, makePeace } from "./actions/neighbourly.js";
 import { buy, eat, gossip, rest, sell, work } from "./actions/basic.js";
 import { attack, steal, travel } from "./actions/risk.js";
 import { confront, court, insult, recruit, revenge, spreadRumour } from "./actions/social.js";
@@ -17,7 +18,7 @@ import type { Rng } from "../dice.js";
  * The action menu (N38). A phase that adds something people do adds an `ActionDef` in `actions/` and a line here; it does not add a loop of
  * its own. Order is the tie-break of equal scores, so keep new ones at the end.
  */
-export const ACTIONS: readonly ActionDef[] = [work, eat, rest, gossip, buy, sell, court, confront, insult, revenge, spreadRumour, recruit, travel, steal, attack, flatter, petition, seekMaster, play, compete, dance, blackmail, expose, accuse, castSpell, burn];
+export const ACTIONS: readonly ActionDef[] = [work, eat, rest, gossip, buy, sell, court, confront, insult, revenge, spreadRumour, recruit, travel, steal, attack, flatter, petition, seekMaster, play, compete, dance, blackmail, expose, accuse, castSpell, burn, borrow, giveAlms, makePeace];
 
 export const actionById = (id: string): ActionDef | undefined => ACTIONS.find((a) => a.id === id);
 

@@ -1234,6 +1234,9 @@ const INTENT_WORDS: Record<string, string> = {
   recruit: "gone to talk to",
   flatter: "gone to pay their respects to",
   petition: "gone to ask a favour of",
+  borrow: "gone to ask a loan of",
+  give: "gone with a basket to",
+  make_peace: "gone to make peace with",
 };
 
 /** Where an intent takes someone: the target's door, the square, or the gate. */

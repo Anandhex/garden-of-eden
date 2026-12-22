@@ -29,6 +29,9 @@ const DOING: Record<string, string> = {
   attack: "came to blows with",
   flatter: "sought the favour of",
   petition: "asked a favour of",
+  borrow: "asked for a loan from",
+  give: "brought something to",
+  make_peace: "went to make peace with",
   seek_master: "set out to find a master to learn from",
 };
 

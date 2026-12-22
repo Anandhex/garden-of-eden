@@ -36,6 +36,9 @@ import { traitsOfRow } from "../people/traits.js";
 import { holdChoices } from "../live/hold.js";
 import { startFire } from "../live/tick.js";
 import { heldToday } from "../live/model.js";
+import { purseOfRow } from "../estates/state.js";
+import { festivalOn } from "../events-calendar.js";
+import { weatherAtSite } from "../weather.js";
 import { decide, type Decision } from "./registry.js";
 import { decidersOf, holdsSeat } from "../ambition/seats.js";
 import { rivalsOf } from "../ambition/words.js";
@@ -63,13 +66,13 @@ import { rowPulls } from "../people/kinds.js";
  */
 export const CHOICE_DAY = {
   /** Share of everyone else in a place who is looked at for a day's variety, and the most chosen for in a place a day. */
-  sample: 0.02,
+  sample: 0.035,
   /** The most chosen for in a place a day: this share of its grown people (so a capital is not starved and a hamlet is not made to choose for all), within a least and a most. */
-  share: 0.035,
-  least: 4,
+  share: 0.05,
+  least: 6,
   most: 90,
   /** Others in reach: the people they hold something against, plus more by the stream up to this many. */
-  others: 5,
+  others: 6,
   /** Share of the days someone who wants a seat looks at the menu (N40): their chance to sway whoever decides it. */
   ambitious: 0.08,
   /** Share of the days a mage who knows a spell looks at the menu (N51 `cast`). */
@@ -86,6 +89,11 @@ export interface DayChoices {
   intents: Array<{ id: string; kind: string; target?: string }>;
 }
 
+/** Copper in a house that a thief would think worth the risk. */
+const WORTH_TAKING = 25;
+/** Nothing laid by, or less than is owed, for anyone who works for their bread. */
+const isBroke = (r: Pick<PersonRow, "cls">, p: { coin: number; debt: number }): boolean => rankOf(r) <= 3 && (p.coin < 4 || p.debt > p.coin + 10);
+
 const rankOf = (r: Pick<PersonRow, "cls">): number => CLASS_RANK[r.cls as SocialClass] ?? 2;
 const grownUp = (r: PersonRow): boolean => r.job !== "child" && r.persona === null && !r.away && r.death === null;
 
@@ -98,6 +106,8 @@ function otherOf(ctx: LifeCtx, me: PersonRow, you: PersonRow, day: number, siteD
   const r = rankOf(you);
   const age = ageFrom(you.born_day, day);
   const mine = ageFrom(me.born_day, day);
+  const purse = purseOfRow(ctx.realm, you);
+  const sore = ctx.store.social.hasOpen(you.id) ? ctx.store.social.openBetween(you.id, me.id).reduce((n, g) => n + weightOn(g, day), 0) : 0;
   return {
     id: you.id,
     name: you.name,
@@ -108,12 +118,14 @@ function otherOf(ctx: LifeCtx, me: PersonRow, you: PersonRow, day: number, siteD
     affection: f.affection,
     fear: f.fear,
     protected: you.job === "child",
-    carries: r >= 3,
+    carries: purse ? purse.coin >= WORTH_TAKING : r >= 3,
     suitable: !me.spouse && !you.spouse && age >= 17 && mine >= 17 && Math.abs(age - mine) <= 15 && !kin(me, you),
     sameFaction: !!me.faction && me.faction === you.faction,
     sells: false,
     restless: o.mood <= -1 || (r <= 1 && siteDay.famine > 0.3),
     holdsSeat: holdsSeat(ctx.store, you.id),
+    ...(purse ? { purse: purse.coin, needy: isBroke(you, purse) } : {}),
+    ...(sore > 0 ? { sore: Math.min(1.5, sore) } : {}),
   };
 }
 
@@ -165,6 +177,7 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
   };
   const poor = r <= 2;
   const hungry = siteDay.famine > 0 ? Math.min(1, siteDay.famine * (poor ? 1 : 0.5)) : 0;
+  const purse = purseOfRow(ctx.realm, me);
   const retired = me.job === "elder" || me.job === "retired";
   return {
     who: me.id,
@@ -183,11 +196,12 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
     hunger: hungry,
     fatigue: 0.2,
     mood: outlook.mood,
-    money: 0,
-    broke: poor && siteDay.famine > 0.3,
+    money: purse?.coin ?? 0,
+    broke: (poor && siteDay.famine > 0.3) || (!!purse && isBroke(me, purse)),
+    ...(purse && purse.debt > 0 ? { owes: true } : {}),
     stock: 0,
-    festival: false,
-    storm: false,
+    festival: festivalOn(day) !== null,
+    storm: ctx.realm.settlements[me.site] ? weatherAtSite(ctx.realm, me.site, day) === "storm" : false,
     present: others.map((o) => otherOf(ctx, me, o, day, siteDay, hates.get(o.id) ?? 0)),
     absent: [],
     gatherings: [],
@@ -270,6 +284,20 @@ export function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => 
         why: reasonOf(d.why),
       });
       const ref = eventRef(e.id);
+      // Coin moves between the two households' purses (E23, N109): taken, lent or given; never more than there is.
+      if (d.coin && b) {
+        const [from, to] = d.coin > 0 ? [purseOfRow(realm, b), purseOfRow(realm, a)] : [purseOfRow(realm, a), purseOfRow(realm, b)];
+        const n = from && to && from !== to ? Math.min(Math.abs(d.coin), Math.max(0, Math.floor(from.coin))) : 0;
+        if (from && to && n > 0) {
+          from.coin -= n;
+          to.coin += n;
+          if (d.loan) {
+            to.debt += n;
+            to.lender = `hh:${b.site}:${b.home}`;
+          }
+        }
+      }
+      if (d.eases && b) easeGrievances(store, b.id, a.id, d.eases, day);
       // Those it was done between and a few who saw it know of it (gossip carries it on from there).
       // Small courtesies (flattery, a petition: N40) are not news: only deeds that matter are learned and passed on.
       if (config.gossip && d.importance >= 2) for (const who of [d.actor, ...(d.target ? [d.target] : []), ...(d.witnesses ?? []).slice(0, 3)]) learn(ctx, who, ref, { day, source: "saw", accuracy: 1 });

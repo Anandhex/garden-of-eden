@@ -99,6 +99,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N106 | [One open world](n106-one-open-world.md) | N26, N26H, G5 | built 2026-12-22: villages and roads on one map, loaded in a square round the player |
 | N107 | [Lives that show](n107-lives-that-show.md) | N16, N80, N93-N105 | built 2026-12-22: whole names of their own, small children, the family in the day, talk that knows people's lives |
 | N108 | [A day lived by the clock](n108-live-days.md) | N38, N62, N16 | built 2026-12-22: choices and fires held to their hour where the player is, stepping in, fires drawn burning |
+| N109 | [What neighbours do for one another](n109-neighbours-and-money.md) | N38, N97, N108 | built 2026-12-22: purses in choices, loans, gifts, peace made, more people choosing |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 
