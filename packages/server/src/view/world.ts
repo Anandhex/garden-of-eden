@@ -2,8 +2,8 @@
  * One open world (N106): outdoors there is one map, the land, and everything on it stands at its place on the global tile grid. The player's
  * own position is still kept two ways (a village's own tiles inside it, global tiles on the road), so this is where the two become one: the
  * frame of a village is built in its own tiles as ever and moved to where the village lies, and a village near the road is built the same way
- * and added to the road's frame. The land itself is sent as a square of patches round the player. Interiors, woods, camps and mines are
- * still maps of their own.
+ * and added to the road's frame; woods, camps and mine mouths lie on it the same way (N117). The land itself is sent as a square of patches
+ * round the player.
  */
 import { LAND_LOAD, LAND_PATCH, landFar, type Frame, type Patch } from "@garden-of-eden/shared/view";
 import { CHUNK, type CrowdDay, type CrowdSim, type Snapshot } from "@garden-of-eden/shared";
@@ -134,7 +134,7 @@ function waySigns(host: ViewHost, o: Outdoors, box: Box): NonNullable<Frame["sig
         if (!w.to) return;
         // A signpost beside the road, with where it leads: the village has no edge to leave by.
         out.push({ id: `way:${p.id}:${k}`, x: w.out.x + 0.5, y: w.out.y - 0.2, text: `Road to ${host.placeName(w.to)}`, kind: "place" });
-      } else out.push({ id: `place:${p.id}:${k}`, x: w.out.x + 0.5, y: w.out.y - 0.2, text: host.placeName(p.id), kind: "place" });
+      } else out.push({ id: `place:${p.id}:${k}`, x: w.out.x + 0.5, y: w.out.y - 0.2, text: p.area === "village" ? host.placeName(p.id) : p.map.name, kind: "place" });
     });
   }
   return out;

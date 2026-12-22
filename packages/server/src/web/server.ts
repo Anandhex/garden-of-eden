@@ -579,13 +579,31 @@ function aboutSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdD
     const color = sim && i !== undefined ? sim.roster.people[i]!.color : (map.npcSpot(id, workplaceOf(personas[id]!))?.color ?? spriteColor(id));
     return { ...npcView(id), x: at?.x ?? -1, y: at?.y ?? -1, away: at === null, color };
   });
+  return { npcs, creatures: creaturesSeen(site, map) };
+}
+
+/** The creatures on a place's map (its village's, its woods' or its camp's), seen from outside it. */
+function creaturesSeen(site: string, map: SiteMap): Snapshot["creatures"] {
   const st = peekSite(world, site);
   const rules = st ? allSpawnRules(rulesFor(world.realm, site, store.beasts), st, world.day) : [];
-  const creatures = Object.values(st?.creatures ?? {}).flatMap((c) => {
+  return Object.values(st?.creatures ?? {}).flatMap((c) => {
     const den = c.den ?? denKey(rules, st!.spawns, c);
     return !c.outcome && c.pos && map.dens[den] && creatureTemplates[c.template] && !following(c) ? [creatureView(c, den)] : [];
   });
-  return { npcs, creatures };
+}
+
+/** A place's woods, camp or mine mouth seen from the land outside it (N117): its ground, and the beasts or outlaws there. */
+function localitySeen(site: string, area: AreaId): import("../view/world.js").SeenPlace | null {
+  const m = landOf(world.realm!).placed.get(`${site}:${area}`)?.map;
+  if (!m) return null;
+  return {
+    map: { id: m.id, name: m.name, w: m.w, h: m.h, tiles: m.tiles, buildings: m.buildings, talkRange: TALK_RANGE, exits: [], zones: m.zones },
+    crowd: null,
+    day: town.crowdDay(),
+    npcs: [],
+    creatures: creaturesSeen(site, m),
+    host: { ...placeView(() => site), stage: () => null, marks: () => [] },
+  };
 }
 
 /**
@@ -821,7 +839,7 @@ function siteView(): Snapshot["site"] {
   const realm = world.realm;
   const s = realm?.settlements[town.site()];
   const map = here();
-  const area = { id: map.area, name: map.name, exits: config.openLand && realm && map.area === "village" ? [] : map.exits.map((e) => e.label) };
+  const area = { id: map.area, name: map.name, exits: config.openLand && realm && (map.area === "village" || town.placedHere()) ? [] : map.exits.map((e) => e.label) };
   if (!realm || !s) return { id: town.site(), name: PLAIN_VILLAGE.name, kind: "village", kingdom: null, destinations: [], area };
   return { id: s.id, name: s.name, kind: s.kind, kingdom: s.kingdom ? (realm.kingdoms[s.kingdom]?.name ?? null) : null, destinations: destinationsOnRoad(realm, s.id), area, mood: moodLine(s, realm), moodLevels: s.mood ? { grief: s.mood.grief ?? 0, fear: s.mood.fear ?? 0, joy: s.mood.joy ?? 0 } : null };
 }
@@ -1910,7 +1928,7 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
   pos.y = ny;
   // Off the edge of the map: on to the next area (N15).
   const under = exitUnder(here(), pos);
-  const exit = placed && under?.to === "realm" ? undefined : under;
+  const exit = placed && (under?.to === "realm" || placed.area !== "village") ? undefined : under;
   if (exit && isHeld(world.player)) {
     pos.x = from.x;
     pos.y = from.y;
@@ -2486,8 +2504,10 @@ const viewHost: ViewHost = {
     placeNear(realm, land, at, 80, false);
     return { land, off, at, here: placed };
   },
-  seen: (site) => {
+  seen: (id) => {
     const realm = world.realm;
+    const [site, area] = id.split(":") as [string, AreaId?];
+    if (realm && area) return localitySeen(site, area);
     const s = realm?.settlements[site];
     if (!realm || !s?.mapFrozen) return null;
     const m = siteMap(s, "village", realm);
@@ -2508,7 +2528,7 @@ const viewHost: ViewHost = {
     // Asked without leaving: the same checks as setting out, with nobody moved.
     let dest: string | undefined;
     if (!town.road.setDestination(to, (id) => ((dest = id), [])).ok) return null;
-    const way = wayToward(placed, landOf(world.realm).footprints.get(placed.id)!, dest);
+    const way = wayToward(placed, landOf(world.realm).footprints.get(placed.site)!, dest);
     return way ? { x: way.at.x - placed.x0, y: way.at.y - placed.y0 } : null;
   },
   fieldStages: (x0, y0, w, h) => (world.realm && town.store ? fieldStagesIn(world.realm, town.store, x0, y0, w, h, world.day) : new Map()),

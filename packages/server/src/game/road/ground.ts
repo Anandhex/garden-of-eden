@@ -1,6 +1,7 @@
 import { CHUNK, Ground, chunkAt, chunkOf, cumulative, isSolidGround, project, type Chunk, type Footprint, type RoadData, type RoadPath, type RoadPlace, type RoadPoint } from "@garden-of-eden/shared";
 import type { Realm } from "../realm/types.js";
 import { roadDataOf } from "./generateRoads.js";
+import { groveTree } from "./localities.js";
 import { groundAtRim, groundOfTile, isSolidTile, placedAt, tileIn, type OpenGround } from "./placed.js";
 
 /**
@@ -68,6 +69,8 @@ export function groundAt(land: Land, x: number, y: number): number {
   if (p && !p.wild[(y - p.y0) * p.map.w + x - p.x0]) return groundOfTile(tileIn(p, x - p.x0, y - p.y0));
   const c = chunkOfLand(land, chunkOf(x), chunkOf(y));
   const g = c.tiles[(y - c.cy * CHUNK) * CHUNK + (x - c.cx * CHUNK)]!;
+  // The woods of a place (N117) don't stop at their edge.
+  if ((g === Ground.grass || (p && groundAtRim(g) === Ground.grass)) && groveTree(land, x, y)) return Ground.tree;
   return p ? groundAtRim(g) : g;
 }
 
