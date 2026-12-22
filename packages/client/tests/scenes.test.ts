@@ -20,7 +20,7 @@ let stage: Stage;
 
 beforeAll(() => {
   realm = generateRealm(7);
-  const s = Object.values(realm.settlements).find((x) => x.kind === "town" && !x.home)!;
+  const s = Object.values(realm.settlements).find((x) => x.kind === "town")!;
   site = s.id;
   map = siteMap(s, "village", realm);
   stage = layStage(map);
@@ -48,7 +48,8 @@ describe("the ground each scene has", () => {
 
 describe("who is in the scenes", () => {
   it("sends only the place's own people, each to one part, and the crowd walks them there", () => {
-    const people = rosterFor(realm, site, map, 1)!;
+    const roster = rosterFor(realm, site, map, 1)!;
+    const people = roster.people;
     const locale = { devotion: { preacher: { name: "Brother Odo", crowd: 10 } } } as unknown as Locale;
     const today = { weather: "clear" as const, festival: false };
     const cast = castOf({ realm, site, day: 1, locale, stage, map, people, today });
@@ -58,7 +59,7 @@ describe("who is in the scenes", () => {
     expect(new Set(cast.map((c) => c.id)).size).toBe(cast.length);
     expect(new Set(cast.map((c) => `${c.x},${c.y}`)).size).toBe(cast.length);
 
-    const sim = new CrowdSim(map, people);
+    const sim = new CrowdSim(map, roster);
     const day: CrowdDay = { ...today, cast };
     const c = cast[0]!;
     const at = sim.at(people.find((p) => p.id === c.id)!, 1, Math.floor((c.from + c.to) / 2), day);
@@ -66,7 +67,8 @@ describe("who is in the scenes", () => {
   });
 
   it("sends nobody out into a storm", () => {
-    const people = rosterFor(realm, site, map, 1)!;
+    const roster = rosterFor(realm, site, map, 1)!;
+    const people = roster.people;
     const locale = { devotion: { preacher: { name: "Brother Odo", crowd: 10 } } } as unknown as Locale;
     expect(castOf({ realm, site, day: 1, locale, stage, map, people, today: { weather: "storm", festival: false } })).toEqual([]);
   });
