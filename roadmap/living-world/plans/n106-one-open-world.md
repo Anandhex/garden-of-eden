@@ -22,11 +22,13 @@ better if the world loads as a some x by x grid around the player."
   (`Town.comeNear`), so its talkers and creatures show from the road where they stand once the player is inside.
 - **The square.** The land comes in patches of 16 by 16 tiles: what the screen shows at once, then the ring out to 40 tiles, two patches a
   frame. Patches past 72 tiles are dropped by the server and the client with one rule (`shared/src/view/land.ts`).
+- **One pace of time.** A step on the road passes a game minute, as in a village (`config.roadStepMinutes`; Anand, 2026-12-22: "Match the
+  time as a step in a village"). A day's walk is so about 70 game hours for the player on foot. Food, rest and the mount go by the
+  distance as before. The realm's travellers still cover it in ten hours, so they stop as the player comes near (`game/road/hold.ts`).
+  Fast travel, the coach and going along with a party keep the travellers' pace.
 - **Switch.** `OPEN_LAND=off` brings back a map per village.
 
 ## Not done
 
 - Interiors, woods, camps and mines are still maps of their own.
-- The clock still runs at two speeds: a minute a step in a village, about a seventh of that on the road.
 - Wild creatures out on the road don't show from inside a village.
-- Townsfolk who leave for the road still walk out by the old west gate.

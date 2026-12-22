@@ -346,8 +346,9 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?
   for (const j of host.journeysNear(radius, from)) {
     if (m < j.depart || m >= (j.ended ? Math.min(j.ended.minute, j.arrive) : j.arrive)) continue;
     const line = journeyLine(data, j.roads, j.path);
-    partyAt(j, line, m).forEach((p, k) => {
+    partyAt(j, line, m).forEach((walks, k) => {
       const who = j.party[k]!;
+      const p = host.heldSpot?.(who.person) ?? walks;
       if (Math.hypot(p.x - s.position.x, p.y - s.position.y) > radius) return;
       out.push({ id: who.person, x: p.x, y: p.y, name: who.name, role: who.role, kind: j.kind, purpose: j.purpose, from: host.placeName(j.path[0]!), to: host.placeName(j.path.at(-1)!), journey: j.id, k, gender: who.gender });
     });

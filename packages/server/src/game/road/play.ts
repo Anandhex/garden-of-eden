@@ -1,4 +1,4 @@
-import { DAY_ENDS, DAY_STARTS, GROUND_NAMES, Ground, STEPS_PER_GAME_MINUTE, describeWalk, partyAt, shortestWay, type RoadNearby, type RoadView, type RoadPlace } from "@garden-of-eden/shared";
+import { DAY_ENDS, DAY_STARTS, GROUND_NAMES, Ground, describeWalk, partyAt, shortestWay, type RoadNearby, type RoadView, type RoadPlace } from "@garden-of-eden/shared";
 import { gateRefusal } from "../repute/day.js";
 import { absoluteHour, advanceMinutes } from "../clock.js";
 import { formatMoney } from "../money.js";
@@ -11,8 +11,9 @@ import { robCaravan, travelWith } from "./caravans.js";
 import { quoteCoach, takeCoach } from "./coach.js";
 import { canFast, fastTravel, learnRoadsNear } from "./fast.js";
 import { groundAt, landOf, nearestRoad, placesNear } from "./ground.js";
+import { heldSpot, holdNear, partiesNear } from "./hold.js";
 import { hudOf } from "./hud.js";
-import { journeyOf, journeysNear, lineOf } from "./journeys.js";
+import { journeyOf, lineOf } from "./journeys.js";
 import { buyMount, feedMount, mountStep, mountView, sellMount, tickMount, treatMount } from "./mounts.js";
 import { consume, drink, needsOf, needsWords, stepPenalty, tickNeeds, topUp } from "./needs.js";
 import { meet, resolve, viewOf } from "./situations.js";
@@ -25,7 +26,7 @@ import { hireOn, SELLSWORD_WAGE } from "./watch.js";
 import { treeDensityAt } from "../ecology/model.js";
 import { campsNear, minersWords, searchWreck, useOldPlace, wrecksNear } from "./roadside.js";
 import type { AreaId } from "../schedule.js";
-import { stepOnRoad } from "./walk.js";
+import { PLAYER_PACE, stepOnRoad } from "./walk.js";
 import { territoriesAt } from "./territories.js";
 import { config } from "../../config.js";
 import { stoneOffers } from "../magic/placesPlayer.js";
@@ -103,20 +104,23 @@ export class RoadPlay {
       topUp(p, this.minute(), 60);
       return { ok: true, log, entered: r.entered, ...(r.at ? { at: r.at } : {}) };
     }
-    if (r.minute) {
+    if (r.minutes > 0) {
       // The place they left lives its hour without them (its gossip is not theirs to hear).
-      pass(1);
+      pass(r.minutes);
+      // Once a game hour off the road: losing the way, or finding it.
+      const hourKey = `${this.world.day}:${this.world.hour}`;
+      if (this.lostKey !== hourKey && (inWilds(this.town) || p.map?.lost)) {
+        this.lostKey = hourKey;
+        log.push(...lostHour(this.town));
+      }
+    }
+    // What the walk takes out of them goes by the distance, not the clock.
+    if (r.tired) {
       const m = this.minute();
       log.push(...tickNeeds(p, 1, m, { weather: weatherOn(this.world.day, whereOf(this.world)) }));
       // The wilds are harder going than the road (N27): needs fall a quarter faster off it.
       const wild = inWilds(this.town);
       if (wild && m % 4 === 0) log.push(...tickNeeds(p, 1, m, { weather: weatherOn(this.world.day, whereOf(this.world)) }));
-      // Once a game hour off the road: losing the way, or finding it.
-      const hourKey = `${this.world.day}:${this.world.hour}`;
-      if (this.lostKey !== hourKey && (wild || p.map?.lost)) {
-        this.lostKey = hourKey;
-        log.push(...lostHour(this.town));
-      }
       log.push(...tickMount(p, 1 / 60, { riding: true, rng: streamFor(this.world.seed, "mount", this.world.day, this.world.hour, m) }));
       if (needsOf(p, m).rest <= 0) log.push("You can't go another step.", ...this.camp(6));
     }
@@ -130,6 +134,7 @@ export class RoadPlay {
     log.push(...noteNear(this.town));
     log.push(...this.lairAtNight());
     log.push(...this.trample());
+    holdNear(this.town);
     const near = nearestRoad(land, p.road, 10);
     if (near && !near.road.id.startsWith("spur:")) log.push(...meet(this.town, land.data, near.road, near.t));
     return { ok: true, log };
@@ -231,7 +236,7 @@ export class RoadPlay {
       return { ok: false, lines: [anyWay ? (wet ? `The way to ${dest.name} is shut: snow over the hills or a flood over the fords. Wait for it to clear, or go another way.` : `The way to ${dest.name} is snowed in over the hills. Wait for the thaw, or go another way when one opens.`) : `No road leads from ${realm.settlements[from]?.name ?? "here"} to ${dest.name}.`] };
     }
     const via = way.path.slice(1, -1).map((id) => realm.settlements[id]?.name).filter(Boolean);
-    const lines = [`${dest.name} is ${describeWalk(way.tiles)} away by road${via.length > 0 ? `, by way of ${via.join(", ")}` : ""}.`];
+    const lines = [`${dest.name} is ${describeWalk(way.tiles, PLAYER_PACE)} away by road${via.length > 0 ? `, by way of ${via.join(", ")}` : ""}.`];
     if (p.road) p.road.dest = dest.id;
     else lines.unshift(...leave(dest.id));
     return { ok: true, lines };
@@ -247,10 +252,12 @@ export class RoadPlay {
       return c ? { x: c.x, y: c.y } : null;
     }
     if (!realm || !at) return null;
+    const wait = heldSpot(this.world.player.road, id);
     const j = journeyOf(realm, at.journey);
     if (!j || !this.visibleOnRoad(j, at.site)) return null;
     const m = this.minute();
     if (m < j.depart || m >= (j.ended ? Math.min(j.ended.minute, j.arrive) : j.arrive)) return null;
+    if (wait) return { x: wait.x, y: wait.y };
     const p = partyAt(j, lineOf(landOf(realm).data, j), m)[j.party.findIndex((t) => t.person === id)];
     return p ? { x: p.x, y: p.y } : null;
   }
@@ -266,7 +273,7 @@ export class RoadPlay {
     const road = this.world.player.road;
     if (!realm || !road) return [];
     const out: string[] = [];
-    for (const { journey } of journeysNear(realm, landOf(realm).data, road, radius + 10, this.minute())) for (const t of journey.party) if (this.travellerPos(t.person)) out.push(t.person);
+    for (const journey of partiesNear(this.town, radius + 10)) for (const t of journey.party) if (this.travellerPos(t.person)) out.push(t.person);
     for (const c of commutersNear(this.town, radius)) out.push(c.person);
     return out;
   }
@@ -509,7 +516,7 @@ export class RoadPlay {
       mount: mountView(p.mount),
       pending: this.tollView() ?? viewOf(realm, land.data, this.town),
       nearby,
-      stepsPerMinute: STEPS_PER_GAME_MINUTE,
+      stepsPerMinute: PLAYER_PACE,
       lightLeft: minuteOfDay >= DAY_STARTS * 60 && minuteOfDay < DAY_ENDS * 60 ? DAY_ENDS * 60 - minuteOfDay : null,
       ...this.closedNear(),
       ...(p.map?.lost ? { lost: true } : {}),
@@ -529,7 +536,7 @@ export class RoadPlay {
     if (!realm || !road || road.pending || config.quietFactor <= 1) return 1;
     const land = landOf(realm);
     const SIGHT = 60;
-    if (journeysNear(realm, land.data, road, SIGHT, this.minute()).length > 0) return 1;
+    if (partiesNear(this.town, SIGHT).length > 0) return 1;
     if (Object.values(this.town.roadCreatures).some((c) => !c.outcome)) return 1;
     if (territoriesAt(realm, land.data, road).length > 0) return 1;
     if (placesNear(land, road, 30).length > 0) return 1;

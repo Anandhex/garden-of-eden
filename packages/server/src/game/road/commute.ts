@@ -127,7 +127,10 @@ export function commutersNear(town: Town, radius: number, from?: RoadPoint): Arr
   for (const site of sites) {
     const plots = realm.settlements[site]?.fields?.kept ? fieldsRound(plotsOf(realm, realm.settlements[site]!, town.world.day), land, site) : undefined;
     for (const c of commutesOf(realm, town.store.people, site, town.world.day, data, town.store.farm)) {
-      const at = commuterAt(c, data, minute, plots);
+      const walks = commuterAt(c, data, minute, plots);
+      // Someone who stopped for the player (hold.ts) stands there still.
+      const wait = town.world.player.road?.held?.[c.person];
+      const at = walks && wait && !wait.freed ? { ...walks, x: wait.x, y: wait.y } : walks;
       if (at && Math.hypot(at.x - road.x, at.y - road.y) <= radius) out.push({ ...c, ...at });
     }
   }

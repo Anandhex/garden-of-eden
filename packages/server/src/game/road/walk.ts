@@ -1,4 +1,5 @@
 import { STEPS_PER_GAME_MINUTE, type Footprint, type RoadData, type RoadPath, type RoadPoint } from "@garden-of-eden/shared";
+import { config } from "../../config.js";
 import type { PlayerState } from "../../npc/types.js";
 import { formatMoney } from "../money.js";
 import type { Realm } from "../realm/types.js";
@@ -8,7 +9,7 @@ import { placedAt, placeNear, type PlacedMap } from "./placed.js";
 import type { RoadState } from "./state.js";
 
 /**
- * Walking the open road (N26 Part A3). One step is one tile; seven make a game minute (scale.ts). The server
+ * Walking the open road (N26 Part A3). One step is one tile; it passes a game minute, as in a village (scale.ts). The server
  * checks every step against the same chunk the browser draws, enters a settlement by its gate, takes tolls, and
  * records the stretches of road the player has walked (for fast travel). `player.site` stays where the player set
  * out from; arriving is `Town.arriveAt` (the caller's job when `entered` comes back).
@@ -21,11 +22,16 @@ const SLACK = 30;
 /** A toll is asked within this many tiles of its gate. */
 export const TOLL_REACH = 3.5;
 
+/** Tiles the player walks in a game minute (one: a step on the road is a minute, as in a village). */
+export const PLAYER_PACE = 1 / config.roadStepMinutes;
+
 export interface RoadStep {
   ok: boolean;
   reason?: string;
-  /** A whole game minute has passed (the caller lets the world live it). */
-  minute: boolean;
+  /** Whole game minutes this step passed (the caller lets the world live them). */
+  minutes: number;
+  /** The walk tells on them now: food, rest and the mount, once every seven steps. */
+  tired: boolean;
   /** The player walked onto this settlement's gate. */
   entered?: string;
   /** Where on that settlement's own map they come in (N106: anywhere along its edge). */
@@ -93,25 +99,25 @@ export function startRoad(realm: Realm, player: PlayerState, site: string, towar
 /** Take one step on the road. `today`: the game day, for tolls. */
 export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: number, today: number, speed = 1, open = false): RoadStep {
   const road = player.road;
-  if (!road) return { ok: false, reason: "You're not on the road.", minute: false, lines: [] };
-  if (Math.abs(dx) + Math.abs(dy) !== 1) return { ok: false, reason: "One step at a time.", minute: false, lines: [] };
+  if (!road) return { ok: false, reason: "You're not on the road.", minutes: 0, tired: false, lines: [] };
+  if (Math.abs(dx) + Math.abs(dy) !== 1) return { ok: false, reason: "One step at a time.", minutes: 0, tired: false, lines: [] };
   const land = landOf(realm);
   if (open) placeNear(realm, land, road, PLACE_REACH);
   const nx = road.x + dx;
   const ny = road.y + dy;
-  if (!walkableAt(land, nx, ny)) return { ok: false, minute: false, lines: [] };
+  if (!walkableAt(land, nx, ny)) return { ok: false, minutes: 0, tired: false, lines: [] };
   // A high road snowed in (N30): the drift at the pass can't be got through until the thaw.
   const drift = driftAt(realm, land.data, today, nx, ny);
-  if (drift && !driftAt(realm, land.data, today, road.x, road.y)) return { ok: false, reason: `Snow lies deep across ${highRoadWords(realm, drift)} at the pass. It won't open until the snow stops for a couple of days.`, minute: false, lines: [] };
+  if (drift && !driftAt(realm, land.data, today, road.x, road.y)) return { ok: false, reason: `Snow lies deep across ${highRoadWords(realm, drift)} at the pass. It won't open until the snow stops for a couple of days.`, minutes: 0, tired: false, lines: [] };
   // A ford or ferry under a flood (N62): the river is over it until the water goes down.
   const flooded = floodAt(realm, land.data, today, nx, ny);
-  if (flooded && !floodAt(realm, land.data, today, road.x, road.y)) return { ok: false, reason: `The river is over the ford on ${floodRoadWords(realm, flooded)}. Nobody crosses until the flood goes down.`, minute: false, lines: [] };
+  if (flooded && !floodAt(realm, land.data, today, road.x, road.y)) return { ok: false, reason: `The river is over the ford on ${floodRoadWords(realm, flooded)}. Nobody crosses until the flood goes down.`, minutes: 0, tired: false, lines: [] };
   const lines: string[] = [];
   // A toll asked on stepping into a gate's reach (once a day).
   for (const p of placesNear(land, { x: nx, y: ny }, TOLL_REACH)) {
     if (!p.toll || road.paid[p.id] === today) continue;
     if (Math.hypot(p.on.x - road.x, p.on.y - road.y) <= TOLL_REACH) continue; // already inside its reach
-    if (player.money < p.toll) return { ok: false, reason: `${cap(p.name)} wants ${formatMoney(p.toll)} to pass, and you can't pay it.`, minute: false, lines };
+    if (player.money < p.toll) return { ok: false, reason: `${cap(p.name)} wants ${formatMoney(p.toll)} to pass, and you can't pay it.`, minutes: 0, tired: false, lines };
     player.money -= p.toll;
     road.paid[p.id] = today;
     lines.push(`You pay ${formatMoney(p.toll)} at ${p.name}.`);
@@ -123,16 +129,16 @@ export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: nu
   if (gate) {
     // Onto a gate, or (N106) onto the settlement's own map anywhere along its edge.
     commitTrack(realm, player);
-    return { ok: true, minute: false, entered: gate, ...(into ? { at: { x: nx - into.x0, y: ny - into.y0 } } : {}), lines: [...lines] };
+    return { ok: true, minutes: 0, tired: false, entered: gate, ...(into ? { at: { x: nx - into.x0, y: ny - into.y0 } } : {}), lines: [...lines] };
   }
   road.steps += speed;
-  let minute = false;
-  if (road.steps >= STEPS_PER_GAME_MINUTE) {
-    road.steps -= STEPS_PER_GAME_MINUTE;
-    minute = true;
-  }
+  const tired = road.steps >= STEPS_PER_GAME_MINUTE;
+  if (tired) road.steps -= STEPS_PER_GAME_MINUTE;
+  const clock = (road.clock ?? 0) + speed * config.roadStepMinutes;
+  const minutes = Math.floor(clock + 1e-9);
+  road.clock = Math.max(0, clock - minutes);
   track(realm, player);
-  return { ok: true, minute, lines };
+  return { ok: true, minutes, tired, lines };
 }
 
 const cap = (t: string) => t.replace(/^./, (c) => c.toUpperCase());

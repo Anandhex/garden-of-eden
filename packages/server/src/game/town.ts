@@ -1,3 +1,4 @@
+import { crowdMapOf } from "./road/leaving.js";
 import { lifeMemoryLine } from "./people/memories.js";
 import { addMadeCreatures } from "./invent/creatures.js";
 import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/letters.js";
@@ -803,7 +804,8 @@ export class Town {
     const map = siteMap(s, "village", realm);
     const roster = this.rosterAt(this.site(), map, this.world.day);
     if (!roster) return null;
-    if (!this.crowd || this.crowd.map.id !== map.id || this.crowd.roster.people !== roster.people) this.crowd = new CrowdSim({ id: map.id, w: map.w, h: map.h, tiles: map.tiles, buildings: map.buildings, zones: map.zones }, roster);
+    const ground = crowdMapOf(map, this.placedHere(), landOf(realm).data);
+    if (!this.crowd || this.crowd.map !== ground || this.crowd.roster.people !== roster.people) this.crowd = new CrowdSim(ground, roster);
     else this.crowd.roster = roster;
     return this.crowd;
   }
@@ -814,7 +816,9 @@ export class Town {
     const day: CrowdDay = crowdDayAt(this.world, site);
     if (!roster) return { sim: null, day };
     let c = this.seenCrowd;
-    if (!c || c.map.id !== map.id || c.roster.people !== roster.people) this.seenCrowd = c = new CrowdSim({ id: map.id, w: map.w, h: map.h, tiles: map.tiles, buildings: map.buildings, zones: map.zones }, roster);
+    const land = this.world.realm ? landOf(this.world.realm) : null;
+    const ground = crowdMapOf(map, land?.placed.get(site), land?.data ?? null);
+    if (!c || c.map !== ground || c.roster.people !== roster.people) this.seenCrowd = c = new CrowdSim(ground, roster);
     else c.roster = roster;
     if (this.store && config.choice.mode === "all") {
       const key = `${site}|${this.world.day}|${this.world.hour}`;
@@ -1102,7 +1106,7 @@ export class Town {
   }
 
   /**
-   * The player walks out of the west gate onto the open road (N26). `site` stays the place they left (their world's
+   * The player walks out onto the open road (N26), where the road toward `toward` leaves the place. `site` stays the place they left (their world's
    * "today" is that place's own state) until they arrive somewhere. Returns lines.
    */
   leaveByRoad(toward?: string): string[] {
