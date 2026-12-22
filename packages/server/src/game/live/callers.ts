@@ -14,6 +14,7 @@ import type { LifeCtx } from "../people/step.js";
 import { ageFrom } from "../people/rules.js";
 import { playerKnows, playerLearns } from "../playerKnowledge.js";
 import type { SavedWorld } from "../save.js";
+import { jobOf, lostJob } from "../society/steadyJob.js";
 import { heldToday, peekLive, type LiveCaller, type LivePlace } from "./model.js";
 
 /**
@@ -57,6 +58,9 @@ export function reasonOf(ctx: LifeCtx, world: SavedWorld, r: PersonRow): Reason 
   if (age < 12) return null;
   const v = viewOf(store, r.id, "player", day);
   const feel = warmth(v);
+  // Whoever they work for, and haven't been to work for (N120).
+  const job = jobOf(world);
+  if (job?.who === r.id && day - job.last >= 3 && !lostJob(ctx, world, job)) return say("hello", 6, ["I had to do it all myself yesterday. And the day before. Are you coming in or aren't you?", "There you are. I'd begun to think you were dead. I'd nearly begun to hope so."]);
   if (feel <= -8) return say("wrong", 4, ["You've a nerve, showing your face in this street.", "I haven't forgotten. I want you to know that.", "You. I've been hoping to run into you."]);
   if (feel >= 9) return say("thanks", 3, ["There you are. I never thanked you properly.", "I hoped I'd see you. You were good to me, and I've not said so.", "Wait. Take this, will you? After what you did."]);
   const deed = (world.events ?? []).filter((e) => e.actor === "player" && e.importance >= 4 && day - e.day <= 14 && !(e.witnesses ?? []).includes(r.id)).at(-1);

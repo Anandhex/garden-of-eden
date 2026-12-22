@@ -1451,6 +1451,9 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
       world.position = { ...here().start };
       placeCreatures();
     }
+    // A day's work is spent where the work is (N120): they are seen there, and come out of the door at the end of it.
+    const spot = r.ok && r.spot?.startsWith("front:") ? here().buildings[Number(r.spot.slice(6))]?.front : undefined;
+    if (spot && !world.player.inside && town.area() === "village") world.position = { ...world.position, x: spot.x, y: spot.y };
     if (r.hours) for (const line of passHours(r.hours)) emit({ t: "system", text: line });
     if (r.minutes) for (const line of walkMinutes(r.minutes)) emit({ t: "system", text: line });
     for (const text of town.consequences()) emit({ t: "system", text });
