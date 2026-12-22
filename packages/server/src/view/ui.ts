@@ -532,6 +532,8 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
     actions.push(button("leave", "Go out", act("leave"), { enabled: !busy }));
     return { shown: true, items, actions };
   }
+  // Something going on beside the player (N108): what it is, and stepping in.
+  if (!r && s.live) return { shown: true, items: [{ text: s.live.text }], actions: s.live.actions.map((a) => societyButton(a, busy)) };
   // At a locked door (N32): pick the lock, if you dare.
   if (!r && s.door?.locked) return { shown: true, items: [{ text: `The door of ${s.door.name} is locked` }], actions: [button("picklock", "Pick the lock", act("picklock"), { enabled: !busy, style: "danger", why: "Lockpicking; going in uninvited is trespass" })] };
   if (!r) return { shown: false, items: [], actions: [] };

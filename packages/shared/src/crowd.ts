@@ -259,8 +259,9 @@ export interface CrowdIntent {
 
 /**
  * A part someone has in what is going on in the place today (a sermon's listener, a guard at the gaol, an elder at the council): from a
- * minute of the day to another they are at their tile there, instead of about their own day. The view's staging only (server view/cast.ts):
- * the world's own hours (chatter, encounters) do not see it.
+ * minute of the day to another they are at their tile there, instead of about their own day. Most of it is the view's staging only (server
+ * view/cast.ts): the world's own hours (chatter, encounters) do not see it. The exception is what goes on live (server game/live/): a quarrel in
+ * the street and the people who stop to look are where the world has them.
  */
 export interface CrowdCast {
   id: string;
@@ -362,6 +363,8 @@ interface PlanEntry {
   at: number;
   t: Target;
   doing: string;
+  /** The tile they set out from, once worked out. */
+  from?: number;
   /** What they carry there: a basket to market, a bucket to the well, a baby. */
   hold?: string;
 }
@@ -438,6 +441,11 @@ export class CrowdSim {
   private solid(x: number, y: number): boolean {
     const t = this.map.tiles[y]?.[x];
     return t === undefined || SOLID.has(t);
+  }
+
+  /** Can someone stand on this tile? */
+  stands(x: number, y: number): boolean {
+    return !this.solid(x, y);
   }
 
   /** Buildings of a kind (with a door). */
@@ -623,6 +631,20 @@ export class CrowdSim {
     return { x, y, visible: true, moving: true, doing: "heading back" };
   }
 
+  /**
+   * Where someone starts a leg of their day from: where the last one took them, or, when they were still on the way there, wherever on
+   * the road they had got to (they turn round; they don't start again from where they had set out). Kept on the plan, once worked out.
+   */
+  private setsOutFrom(p: Townsperson, plan: PlanEntry[], i: number, day: number): number {
+    const e = plan[i]!;
+    if (e.from !== undefined) return e.from;
+    const prev = i > 0 ? plan[i - 1]! : plan.at(-1)!;
+    const there = prev.t.k === "in" || prev.t.k === "out" ? this.tileOf(prev.t.k === "in" ? { k: "front", b: prev.t.b } : { k: "zone", z: prev.t.z }) : this.restAt(p, prev.t, day * 1440 + e.at);
+    if (i === 0) return (e.from = there);
+    const way = this.walk(p, this.setsOutFrom(p, plan, i - 1, day), prev.t, e.at - prev.at);
+    return (e.from = way.arrived ? there : way.at);
+  }
+
   /** Where a person's own day has them at a minute. */
   private dayAt(p: Townsperson, day: number, minute: number, d: CrowdDay): CrowdPos {
     const plan = this.plan(p, day, d);
@@ -631,7 +653,7 @@ export class CrowdSim {
     const e = plan[i]!;
     const abs = day * 1440 + minute;
     const prev = i > 0 ? plan[i - 1]! : plan.at(-1)!;
-    const origin = prev.t.k === "in" || prev.t.k === "out" ? this.tileOf(prev.t.k === "in" ? { k: "front", b: prev.t.b } : { k: "zone", z: prev.t.z }) : this.restAt(p, prev.t, day * 1440 + e.at);
+    const origin = this.setsOutFrom(p, plan, i, day);
     const r = this.walk(p, origin, e.t, minute - e.at);
     const { w } = this.map;
     const xy = (i: number) => ({ x: i % w, y: Math.floor(i / w) });

@@ -720,10 +720,13 @@ export function madeKinds(): MadeKind[] {
 export function pickChatter(s: Snapshot, crowd: CrowdClock, box: Frame["box"]): NonNullable<Frame["chatter"]> {
   const sim = crowd.sim;
   if (!sim || !s.crowd || crowd.pos.length === 0) return [];
+  // What is going on live comes first (N108): what those two are really saying to each other.
+  const scenes = s.crowd.scenes ?? [];
+  const spoken = new Set(scenes.flatMap((c) => [c.a, c.b]));
   const marks = s.crowd.marks && s.crowd.marks.length > 0 ? new Map(s.crowd.marks.map((m) => [markKey(m.a, m.b, m.k), m])) : undefined;
   const promoted = new Set(s.npcs.map((n) => n.id));
   const id = (i: number) => sim.roster.people[i]!.id;
-  const chats = sim.chats(s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day, crowd.pos, box, marks).filter((c) => !promoted.has(id(c.a)) && !promoted.has(id(c.b)));
+  const chats = sim.chats(s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day, crowd.pos, box, marks).filter((c) => !promoted.has(id(c.a)) && !promoted.has(id(c.b)) && !spoken.has(id(c.a)) && !spoken.has(id(c.b)));
   const me = s.position;
   const d2 = (i: number) => (crowd.pos[i]!.x - me.x) ** 2 + (crowd.pos[i]!.y - me.y) ** 2;
   const quarrel = (c: Chat) => (c.kind && isHostile(c.kind) ? 0 : 1);
@@ -734,7 +737,7 @@ export function pickChatter(s: Snapshot, crowd: CrowdClock, box: Frame["box"]): 
     if (picked.every((o) => Math.abs(crowd.pos[o.a]!.x - a.x) >= 7 || Math.abs(crowd.pos[o.a]!.y - a.y) >= 4)) picked.push(c);
     if (picked.length >= BUBBLES) break;
   }
-  return picked.map((c) => ({ a: id(c.a), b: id(c.b), lines: c.lines, hot: !!c.kind && isHostile(c.kind), bow: c.bow }));
+  return [...scenes.map((c) => ({ ...c, bow: false })), ...picked.map((c) => ({ a: id(c.a), b: id(c.b), lines: c.lines, hot: !!c.kind && isHostile(c.kind), bow: c.bow }))].slice(0, BUBBLES + 1);
 }
 
 // ---------- changes only ----------

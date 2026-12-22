@@ -28,6 +28,7 @@ import { forceGate, offerBribe, onDuty, playerMayEnter, refusal, sneakPast, type
 import { districtAt } from "./districtLayout.js";
 import { surrenderToJustice } from "../game/crime.js";
 import { captiveAct, isCaptive, isHeld } from "../game/law/taken.js";
+import { liveOffers } from "../game/live/player.js";
 import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
 import { knownView } from "../game/society/playerWorld.js";
 import { knownRealmView } from "../view/known/map.js";
@@ -216,7 +217,7 @@ function crowdDay(): CrowdDay {
  * The day with those of a place's people who have a part in its scenes (view/cast.ts), chosen once an hour. Only the game's own server sees
  * it: the town's hours (chatter, what the world remembers) follow `town.crowdDay()`, so the world runs the same with nobody watching.
  */
-const castMemo = new Map<string, { key: string; sim: CrowdSim; json: string; cast: CrowdCast[] }>();
+const castMemo = new Map<string, { key: string; sim: CrowdSim; json: string; cast: CrowdCast[]; live?: CrowdCast[]; both?: CrowdCast[] }>();
 function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today: CrowdDay): CrowdDay {
   const realm = world.realm;
   if (!realm || !sim) return today;
@@ -231,7 +232,15 @@ function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today:
     if (castMemo.size > 4) castMemo.clear();
     castMemo.set(site, (memo = { key, sim, json, cast }));
   }
-  return memo.cast.length > 0 ? { ...today, cast: memo.cast } : today;
+  if (memo.cast.length === 0) return today;
+  if (!today.cast) return { ...today, cast: memo.cast };
+  // Whoever has a part in something going on live (N108) is there, not at a scene of the day's.
+  if (memo.live !== today.cast) {
+    const live = new Set(today.cast.map((c) => c.id));
+    memo.live = today.cast;
+    memo.both = [...memo.cast.filter((c) => !live.has(c.id)), ...today.cast];
+  }
+  return { ...today, cast: memo.both! };
 }
 /** Where the scenes of a village are laid out (shared view/stage.ts), worked out once per map. */
 const stages = new WeakMap<object, Stage>();
@@ -888,8 +897,10 @@ function snapshot(): Snapshot {
       if (!sim) return null;
       const told = town.toldLately();
       const marks = town.chatterMarks();
-      return { map: sim.map.id, count: sim.roster.people.length, day: crowdDay(), ...(told.length > 0 ? { told } : {}), ...(marks.length > 0 ? { marks } : {}) };
+      const scenes = town.liveLines();
+      return { map: sim.map.id, count: sim.roster.people.length, day: crowdDay(), ...(told.length > 0 ? { told } : {}), ...(marks.length > 0 ? { marks } : {}), ...(scenes.length > 0 ? { scenes } : {}) };
     })(),
+    live: insideNow || roadView || !world.realm || !town.store ? null : liveOffers({ realm: world.realm, store: town.store }, world, town.site()),
     timeFlowSeconds: config.timeFlowSeconds,
     site: siteView(),
     time: { text: formatTime(world), day: world.day, hour: world.hour, minute: world.minute ?? 0, timeOfDay: world.timeOfDay, today: describeToday(world), ...todayInfo(world) },
@@ -1369,6 +1380,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
       placeCreatures();
     }
     if (r.hours) for (const line of passHours(r.hours)) emit({ t: "system", text: line });
+    if (r.minutes) for (const line of walkMinutes(r.minutes)) emit({ t: "system", text: line });
     for (const text of town.consequences()) emit({ t: "system", text });
     return;
   }

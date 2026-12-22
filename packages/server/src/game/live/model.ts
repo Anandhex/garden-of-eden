@@ -1,0 +1,89 @@
+import type { Deed } from "../choice/types.js";
+import type { Realm } from "../realm/types.js";
+
+/**
+ * What is going on right now where the player can see it (N108). Everywhere else a day's choices and fires are settled at midnight, as a
+ * catch-up needs. In the place the player is in, and the places within a day's walk of it, they are held and lived by the clock instead:
+ * someone makes up their mind at an hour of the day, walks to whoever it is about, stands with them for a while in front of whoever is
+ * near, and only then has it happened. While they stand there the player can step in, and then it goes another way.
+ *
+ * Kept in the realm's `society.live`, so a save in the middle of a quarrel is a quarrel when it is loaded. Whatever is left when the day
+ * ends is settled then (`settleLive`): a day never ends with something half done, and a world nobody plays never has anything here.
+ */
+export type SceneState = "waiting" | "coming" | "on";
+
+export interface LiveScene {
+  /** `<day>:<who>`. */
+  id: string;
+  who: string;
+  /** Minute of the day: when they make up their mind (waiting), then when the two meet. */
+  at: number;
+  state: SceneState;
+  /** When it is over and has happened. */
+  until?: number;
+  action?: string;
+  target?: string;
+  deeds?: Deed[];
+  settled?: boolean;
+  /** Where on the place's own map they stand: the one it is done to, the one who does it. */
+  spot?: { x: number; y: number };
+  from?: { x: number; y: number; minute: number };
+  /** Townsfolk who stop to look, and where. */
+  watching?: Array<{ id: string; x: number; y: number }>;
+  /** The player has been told of it. */
+  told?: boolean;
+  /** What the player did about it. */
+  stepped?: string;
+}
+
+export interface LiveFire {
+  /** Minute of the day it breaks out. */
+  at: number;
+  start?: number;
+  arson?: { by: string; name: string; against?: string };
+  dry: number;
+  /** Hours burned so far; -1 before it breaks out. */
+  hour: number;
+  /** Burning buildings: hours each has burned. */
+  lit: Record<string, number>;
+  done: number[];
+  first?: number;
+  line?: string[];
+  /** The player's work on the bucket line this hour, as so many pairs of hands; and whom they got out. */
+  helped: number;
+  hands: number;
+  saved: number;
+  told?: boolean;
+}
+
+export interface LivePlace {
+  scenes: LiveScene[];
+  fights: number;
+  fire?: LiveFire;
+}
+
+export interface LiveState {
+  /** The places held, and the day they are held for: anywhere else, and any other day, is settled at midnight. */
+  hold: string[];
+  day: number;
+  places: Record<string, LivePlace>;
+}
+
+export function peekLive(realm: Realm): LiveState | undefined {
+  return realm.society?.live as LiveState | undefined;
+}
+
+export function liveState(realm: Realm): LiveState {
+  realm.society ??= {};
+  return (realm.society.live ??= { hold: [], day: 0, places: {} }) as LiveState;
+}
+
+export function livePlace(realm: Realm, site: string): LivePlace {
+  return (liveState(realm).places[site] ??= { scenes: [], fights: 0 });
+}
+
+/** Is this place's day lived by the clock today? */
+export function heldToday(realm: Realm, site: string, day: number): boolean {
+  const lv = peekLive(realm);
+  return !!lv && lv.day === day && lv.hold.includes(site);
+}

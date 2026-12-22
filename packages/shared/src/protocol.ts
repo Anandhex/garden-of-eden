@@ -316,6 +316,14 @@ export interface SocietyRow {
  * war and its levy) and of themselves (tongues, spells, record, a chapter and its exits), what they know of each person about, and an
  * offer waiting to be confirmed. Built by the server (game/society/player.ts); the panels only lay it out.
  */
+/** What two people say to each other in something going on live (N108): by id, over their heads while it lasts. */
+export interface LiveLines {
+  a: string;
+  b: string;
+  lines: [string, string];
+  hot: boolean;
+}
+
 export interface SocietyView {
   offer: { text: string } | null;
   sections: Array<{ title: string; rows: SocietyRow[] }>;
@@ -437,7 +445,9 @@ export interface Snapshot {
    * without a realm). Where each of them is, the server's frame builder works out (G5, server/src/view/frame.ts)
    * where they are is worked out from it and the clock (crowd.ts), with today's conditions here.
    */
-  crowd: { map: string; count: number; day: CrowdDay; told?: GossipTold[]; marks?: ChatterMark[] } | null;
+  crowd: { map: string; count: number; day: CrowdDay; told?: GossipTold[]; marks?: ChatterMark[]; scenes?: LiveLines[] } | null;
+  /** What is going on beside the player that they can step into, and how (N108). */
+  live?: { text: string; actions: SocietyAction[] } | null;
   /** N16: real seconds per game minute while the player stands about (the view session's clock), or 0 when time waits for the player. */
   timeFlowSeconds: number;
   /**

@@ -54,6 +54,8 @@ import { caughtBy } from "../unrest/runaways.js";
 import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/bargain.js";
 import { cleanStreets, petitionHead, payForStreets } from "../upkeep/player.js";
 import { careOf, careWords } from "../upkeep/model.js";
+import { LIVE_OPS, liveAct } from "../live/player.js";
+import { startFire } from "../live/tick.js";
 import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
 import { askToJoin, foundPlayerFaction, orderRaid, payWages, PLAYER_KINDS, playerFactionView, promote, RANKS as FACTION_RANKS, type PlayerKind } from "../unrest/player.js";
 import { knob } from "../../catalog/tuning.js";
@@ -83,6 +85,8 @@ export interface SocietyResult {
   lines: string[];
   /** Hours the deed takes (the caller passes them). */
   hours?: number;
+  /** Minutes it takes, for something shorter. */
+  minutes?: number;
   /** Waiting for the player's yes. */
   confirm?: string;
 }
@@ -330,6 +334,8 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
   const held = p.chapter && ["captive", "slave", "prisoner"].includes(p.chapter.kind);
   const free = ["escape", "ransom", "cancel", "confirm", "taboo", "custom", "recover", "bribejudge"];
   if (held && !free.includes(op)) return { ok: false, lines: ["Not while you're held."] };
+  // Stepping into what is going on beside them (N108).
+  if (LIVE_OPS.has(op)) return liveAct(ctx, h.world, site, op, args, h.actionRng());
   const npc = rowOf(h, args.npc);
   const needNpc = (): SocietyResult | null => (npc && npc.site === site ? null : { ok: false, lines: ["They aren't here, or aren't someone you can deal with that way."] });
   const res = (lines: string[], ok = true, hours?: number): SocietyResult => ({ ok, lines, ...(hours ? { hours } : {}) });
@@ -586,6 +592,16 @@ export function societyAct(h: SocietyHost, op: string, args: Record<string, unkn
       const s = realm.settlements[site]!;
       const seen = onlookers(h);
       const live = ctx.store.people.count(site) > 0 ? new Set([site]) : new Set<string>();
+      // Where the day is lived by the clock (N108) it catches now and burns by the hour, in front of everyone.
+      if (startFire(ctx, site, day, hour * 60 + (h.world.minute ?? 0), b.index, { by: "player", name: p.name })) {
+        if (p.inside?.site === site) delete p.inside;
+        const lines = [`You set ${b.words} alight. The flame runs up the wall faster than you thought it would.`];
+        if (seen.length > 0) {
+          openPlayerCase(ctx, p, "arson", site, day, seen);
+          lines.push(`${seen.length === 1 ? "Someone" : `${seen.length} people`} saw you do it. There will be a case.`);
+        }
+        return { ...res(lines), minutes: 2 };
+      }
       const d = arson(realm, s, b.index, day, { id: "player", name: p.name }, { store: ctx.store, live });
       const lines = [`You set ${b.words} alight.${(d.burned?.length ?? 0) > 1 ? ` The fire takes ${d.burned!.length} buildings before it's beaten out${d.dead > 0 ? `, and ${d.dead} die in it` : ""}.` : (d.burned?.length ?? 0) === 1 ? " It burns to a shell before the buckets put it out." : " The flames die before they take hold."}`];
       if (p.inside?.site === site) delete p.inside;

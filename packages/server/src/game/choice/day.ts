@@ -33,7 +33,10 @@ import { outlookOf } from "../people/outlook.js";
 import { ageFrom } from "../people/rules.js";
 import type { LifeCtx, SiteStep } from "../people/step.js";
 import { traitsOfRow } from "../people/traits.js";
-import { decide } from "./registry.js";
+import { holdChoices } from "../live/hold.js";
+import { startFire } from "../live/tick.js";
+import { heldToday } from "../live/model.js";
+import { decide, type Decision } from "./registry.js";
 import { decidersOf, holdsSeat } from "../ambition/seats.js";
 import { rivalsOf } from "../ambition/words.js";
 import { urgentOf } from "../ambition/situations.js";
@@ -209,7 +212,7 @@ function rowCtx(ctx: LifeCtx, me: PersonRow, day: number, siteDay: SiteDay, othe
   };
 }
 
-function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void): ChoiceHost {
+export function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void, hour?: number): ChoiceHost {
   const { store, realm } = ctx;
   return {
     seed: realm.seed,
@@ -243,7 +246,9 @@ function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void): 
         const s = realm.settlements[a.site];
         const buildings = s ? siteMap(s, "village", realm).buildings : [];
         const at = b.home !== null && buildings[b.home] ? b.home : buildings.findIndex((x) => x.kind === "house");
-        if (s && at >= 0) {
+        if (s && at >= 0 && hour !== undefined && startFire(ctx, s.id, day, hour * 60 + 59, at, { by: a.id, name: a.name, against: b.name })) {
+          tally(realm, "arson_by_choice");
+        } else if (s && at >= 0) {
           const f = arson(realm, s, at, day, { id: a.id, name: a.name, against: b.name }, { store, live: new Set([s.id]) });
           d = { ...d, details: `${d.details}${(f.burned?.length ?? 0) > 1 ? `; the fire took ${f.burned!.length} buildings` : ""}${f.dead > 0 ? `; ${f.dead} died in it` : ""}` };
           tally(realm, "arson_by_choice");
@@ -258,6 +263,7 @@ function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void): 
         day,
         details: d.details,
         importance: d.importance,
+        ...(hour !== undefined ? { hour } : {}),
         key: `choice:${d.actor}>${d.target ?? ""}`,
         witnesses: (d.witnesses ?? []).slice(0, 5),
         ...(d.causedBy && d.causedBy.length > 0 ? { causedBy: d.causedBy } : {}),
@@ -300,6 +306,90 @@ function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => void): 
   };
 }
 
+/** Who can choose in a place today and what they can see: its grown people in id order, the secrets held there, the day's conditions. */
+interface Choosing {
+  sd: SiteDay;
+  rows: PersonRow[];
+  byId: Map<string, PersonRow>;
+  known: Map<string, KnownSecret[]>;
+}
+
+/** Who chooses in a place on a day, in the order they do, and what they choose among. Null when nobody has anything to decide. */
+function whoChooses(ctx: LifeCtx, site: string, day: number): (Choosing & { choosers: PersonRow[] }) | null {
+  const { store, realm } = ctx;
+  const sd = store.people.siteDay<SiteDay>(site, day) ?? NEUTRAL_DAY;
+  // Read from the cache of people alive in the place, never from a query that joins the file: what is not flushed yet must count the same
+  // here as in a place caught up later or loaded elsewhere.
+  const everyone = (store.people.loadSite(site, "full") as PersonRow[]).filter(grownUp);
+  if (everyone.length < 2) return null;
+  // Who has something to decide (a grievance held open), and a few more picked by who they are and the day, for the day's variety. A wish
+  // to leave is looked at only for these: reading every person's outlook every day would cost more than the choosing.
+  const wanting: PersonRow[] = [];
+  const rest: PersonRow[] = [];
+  // N80: someone wronged lately (in their memory book: done to them or their kin) has something to decide too.
+  const wronged = store.book.wronged(day - WRONGED_DAYS(), day);
+  for (const r of everyone) {
+    if (store.social.hasOpen(r.id) || wronged.has(r.id)) wanting.push(r);
+    else if (dailyUnit(realm.seed, r.id, day) < CHOICE_DAY.sample) rest.push(r);
+    else if (config.ambitions && SEATED.has(store.careers.ambitionOf(r.id)?.kind ?? "") && dailyUnit(realm.seed, r.id, day, "ambition") < CHOICE_DAY.ambitious) rest.push(r);
+    else if (config.society.magic && r.gift && r.gift.includes('"schools":{"') && dailyUnit(realm.seed, r.id, day, "mage") < CHOICE_DAY.mage) rest.push(r);
+  }
+  // Those who know a secret about someone here have something to decide too (N46): keep it, demand a price, or tell it.
+  const known = config.society.secrets ? secretsHeldAt(store, site) : new Map<string, KnownSecret[]>();
+  if (known.size > 0) {
+    const already = new Set([...wanting, ...rest].map((r) => r.id));
+    for (const r of everyone) if (known.has(r.id) && !already.has(r.id)) wanting.push(r);
+  }
+  if (wanting.length + rest.length === 0) return null;
+  // The same order wherever the place is worked out; when more want to choose than a place can in a day, a fair draw of them, not whoever's id sorts first.
+  const rows = everyone.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const fair = (r: PersonRow) => dailyUnit(realm.seed, r.id, day, "order");
+  // Someone holding a secret over another has a choice to make that can't wait (N46): they go first.
+  const holds = (r: PersonRow) => (known.has(r.id) ? 0 : 1);
+  const choosers = [...wanting, ...rest].sort((a, b) => holds(a) - holds(b) || fair(a) - fair(b) || (a.id < b.id ? -1 : 1)).slice(0, Math.max(CHOICE_DAY.least, Math.min(CHOICE_DAY.most, Math.ceil(CHOICE_DAY.share * everyone.length))));
+  return { sd, rows, byId, known, choosers };
+}
+
+/** One person's choice for the day, made through `host`: what they picked, or null when there was nothing for them. Remembers it on their row. */
+function chooseOne(ctx: LifeCtx, at: Choosing, id: string, day: number, fights: number, host: (me: PersonRow) => ChoiceHost): Decision | null {
+  const { store, realm } = ctx;
+  const { sd, rows, byId, known } = at;
+  const fresh = store.people.get(id);
+  if (!fresh || fresh.death !== null) return null;
+  // The people in reach: those they hold something against, then a few by the stream.
+  const pool = streamFor(realm.seed, "choice-others", id, day);
+  const open = store.social.openOf(id);
+  const hates = new Map<string, number>();
+  for (const g of open) hates.set(g.against, Math.min(2, (hates.get(g.against) ?? 0) + weightOn(g, day)));
+  // N80: what they remember of people weighs too: the wrongs they suffered, and the kindnesses.
+  const felt = memoryFeelings(store, id, day);
+  for (const [id, f] of felt) if (f.hate > 0) hates.set(id, Math.min(2, (hates.get(id) ?? 0) + f.hate));
+  const remembered = [...felt.entries()].filter(([, f]) => f.hate >= 0.3).map(([id]) => byId.get(id)).filter((r): r is PersonRow => !!r && r.id !== id);
+  const grudges = [...open.map((g) => byId.get(g.against)), ...remembered].filter((r): r is PersonRow => !!r && r.id !== id);
+  const ambition = ambitionCtxOf(ctx, fresh, day);
+  // Whoever decides what they want is in reach too (they live here).
+  const deciders = (ambition?.deciders ?? []).map((id) => byId.get(id)).filter((r): r is PersonRow => !!r && r.id !== id);
+  const mine = known.get(id) ?? [];
+  // Whoever their secrets are about is in reach too.
+  const subjects = mine.map((k) => byId.get(k.about)).filter((r): r is PersonRow => !!r && r.id !== id);
+  const near: PersonRow[] = [...new Map([...grudges, ...deciders, ...subjects].map((r) => [r.id, r])).values()];
+  for (let tries = 0; near.length < CHOICE_DAY.others && tries < 12; tries++) {
+    const r = rows[Math.floor(pool() * rows.length)]!;
+    if (r.id !== id && !near.some((n) => n.id === r.id)) near.push(r);
+  }
+  near.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const c = rowCtx(ctx, fresh, day, sd, near, fights, hates, ambition, mine);
+  const decision = decide(c, host(fresh), streamFor(realm.seed, "choice", id, day));
+  if (decision && !decision.log.habit) {
+    // Remember it on their row: when they last did it (the cooldown).
+    const o = outlookOf(store.people.get(id) ?? fresh);
+    o.choice = { cd: { ...(o.choice?.cd ?? {}), [decision.picked.action]: day } };
+    store.people.update(id, { outlook: JSON.stringify(o) });
+  }
+  return decision;
+}
+
 /**
  * One place's choices for a day, after its people's day, reviews, chatter and gossip. Returns what was chosen (the logs are kept only
  * when `keep`, for the admin and tests; nothing is stored).
@@ -309,82 +399,65 @@ export function choiceDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numbe
   const out: DayChoices = { site, day, chose: 0, deeds: 0, logs: [], intents: [] };
   // The choices are made of what chatter leaves behind (relationships, grievances): without chatter there is nothing to choose from.
   if (config.choice.mode !== "all" || !config.chatter) return out;
-  const { store, realm } = ctx;
+  // Where the player is (or could be before the day is out), people make up their minds through the day, not at midnight (game/live/).
+  if (heldToday(ctx.realm, site, day)) {
+    holdChoices(ctx, site, day);
+    return out;
+  }
+  const { store } = ctx;
   return timed("choice.day", () => {
-    const sd = store.people.siteDay<SiteDay>(site, day) ?? NEUTRAL_DAY;
-    // Read from the cache of people alive in the place, never from a query that joins the file: what is not flushed yet must count the same
-    // here as in a place caught up later or loaded elsewhere.
-    const everyone = (store.people.loadSite(site, "full") as PersonRow[]).filter(grownUp);
-    if (everyone.length < 2) return out;
-    // Who has something to decide (a grievance held open), and a few more picked by who they are and the day, for the day's variety. A wish
-    // to leave is looked at only for these: reading every person's outlook every day would cost more than the choosing.
-    const wanting: PersonRow[] = [];
-    const rest: PersonRow[] = [];
-    // N80: someone wronged lately (in their memory book: done to them or their kin) has something to decide too.
-    const wronged = store.book.wronged(day - WRONGED_DAYS(), day);
-    for (const r of everyone) {
-      if (store.social.hasOpen(r.id) || wronged.has(r.id)) wanting.push(r);
-      else if (dailyUnit(realm.seed, r.id, day) < CHOICE_DAY.sample) rest.push(r);
-      else if (config.ambitions && SEATED.has(store.careers.ambitionOf(r.id)?.kind ?? "") && dailyUnit(realm.seed, r.id, day, "ambition") < CHOICE_DAY.ambitious) rest.push(r);
-      else if (config.society.magic && r.gift && r.gift.includes('"schools":{"') && dailyUnit(realm.seed, r.id, day, "mage") < CHOICE_DAY.mage) rest.push(r);
-    }
-    // Those who know a secret about someone here have something to decide too (N46): keep it, demand a price, or tell it.
-    const known = config.society.secrets ? secretsHeldAt(store, site) : new Map<string, KnownSecret[]>();
-    if (known.size > 0) {
-      const already = new Set([...wanting, ...rest].map((r) => r.id));
-      for (const r of everyone) if (known.has(r.id) && !already.has(r.id)) wanting.push(r);
-    }
-    if (wanting.length + rest.length === 0) return out;
-    // The same order wherever the place is worked out; when more want to choose than a place can in a day, a fair draw of them, not whoever's id sorts first.
-    const rows = everyone.sort((a, b) => (a.id < b.id ? -1 : 1));
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const fair = (r: PersonRow) => dailyUnit(realm.seed, r.id, day, "order");
-    // Someone holding a secret over another has a choice to make that can't wait (N46): they go first.
-    const holds = (r: PersonRow) => (known.has(r.id) ? 0 : 1);
-    const choosers = [...wanting, ...rest].sort((a, b) => holds(a) - holds(b) || fair(a) - fair(b) || (a.id < b.id ? -1 : 1)).slice(0, Math.max(CHOICE_DAY.least, Math.min(CHOICE_DAY.most, Math.ceil(CHOICE_DAY.share * everyone.length))));
+    const at = whoChooses(ctx, site, day);
+    if (!at) return out;
     let fights = 0;
     store.social.transaction(() => {
-      for (const me of choosers) {
-        const fresh = store.people.get(me.id);
-        if (!fresh || fresh.death !== null) continue;
-        // The people in reach: those they hold something against, then a few by the stream.
-        const pool = streamFor(realm.seed, "choice-others", me.id, day);
-        const open = store.social.openOf(me.id);
-        const hates = new Map<string, number>();
-        for (const g of open) hates.set(g.against, Math.min(2, (hates.get(g.against) ?? 0) + weightOn(g, day)));
-        // N80: what they remember of people weighs too: the wrongs they suffered, and the kindnesses.
-        const felt = memoryFeelings(store, me.id, day);
-        for (const [id, f] of felt) if (f.hate > 0) hates.set(id, Math.min(2, (hates.get(id) ?? 0) + f.hate));
-        const remembered = [...felt.entries()].filter(([, f]) => f.hate >= 0.3).map(([id]) => byId.get(id)).filter((r): r is PersonRow => !!r && r.id !== me.id);
-        const grudges = [...open.map((g) => byId.get(g.against)), ...remembered].filter((r): r is PersonRow => !!r && r.id !== me.id);
-        const ambition = ambitionCtxOf(ctx, fresh, day);
-        // Whoever decides what they want is in reach too (they live here).
-        const deciders = (ambition?.deciders ?? []).map((id) => byId.get(id)).filter((r): r is PersonRow => !!r && r.id !== me.id);
-        const mine = known.get(me.id) ?? [];
-        // Whoever their secrets are about is in reach too.
-        const subjects = mine.map((k) => byId.get(k.about)).filter((r): r is PersonRow => !!r && r.id !== me.id);
-        const near: PersonRow[] = [...new Map([...grudges, ...deciders, ...subjects].map((r) => [r.id, r])).values()];
-        for (let tries = 0; near.length < CHOICE_DAY.others && tries < 12; tries++) {
-          const r = rows[Math.floor(pool() * rows.length)]!;
-          if (r.id !== me.id && !near.some((n) => n.id === r.id)) near.push(r);
-        }
-        near.sort((a, b) => (a.id < b.id ? -1 : 1));
-        const c = rowCtx(ctx, fresh, day, sd, near, fights, hates, ambition, mine);
-        const decision = decide(c, hostFor(ctx, fresh, day, () => void (fights += 1)), streamFor(realm.seed, "choice", me.id, day));
+      for (const me of at.choosers) {
+        const decision = chooseOne(ctx, at, me.id, day, fights, (fresh) => hostFor(ctx, fresh, day, () => void (fights += 1)));
         if (!decision) continue;
         out.chose++;
         if (opts.keep) out.logs.push(decision.log);
-        const { picked, log, applied } = decision;
-        if (!log.habit) {
-          out.deeds++;
-          // Remember it on their row: when they last did it (the cooldown).
-          const o = outlookOf(fresh);
-          o.choice = { cd: { ...(o.choice?.cd ?? {}), [picked.action]: day } };
-          store.people.update(fresh.id, { outlook: JSON.stringify(o) });
-        }
+        const { log, applied } = decision;
+        if (!log.habit) out.deeds++;
         if (applied && applied.intent && applied.intent.kind !== "work") out.intents.push({ id: me.id, kind: applied.intent.kind, ...(applied.intent.target ? { target: applied.intent.target } : {}) });
       }
     });
     return out;
   });
+}
+
+/** Who will choose in a place today, by id, in order: for a place whose day is lived by the clock (game/live/). */
+export function choosersOf(ctx: LifeCtx, site: string, day: number): string[] {
+  if (config.choice.mode !== "all" || !config.chatter) return [];
+  return whoChooses(ctx, site, day)?.choosers.map((r) => r.id) ?? [];
+}
+
+/** What someone makes up their mind to do, without doing it: the deeds, to be done (`doDeed`) when they get there. */
+export function makeUpMind(ctx: LifeCtx, site: string, id: string, day: number, fights: number): { action: string; deeds: Deed[]; settled: boolean; target?: string } | null {
+  const { store, realm } = ctx;
+  const everyone = (store.people.loadSite(site, "full") as PersonRow[]).filter(grownUp).sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (everyone.length < 2) return null;
+  const at: Choosing = {
+    sd: store.people.siteDay<SiteDay>(site, day) ?? NEUTRAL_DAY,
+    rows: everyone,
+    byId: new Map(everyone.map((r) => [r.id, r])),
+    known: config.society.secrets ? secretsHeldAt(store, site) : new Map<string, KnownSecret[]>(),
+  };
+  const deeds: Deed[] = [];
+  let settled = false;
+  const decision = chooseOne(ctx, at, id, day, fights, (me) => ({
+    seed: realm.seed,
+    roll: (key) => streamFor(realm.seed, "choice-roll", me.id, day, key)(),
+    finishGoal: () => void (settled = true),
+    deed: (d) => void deeds.push(d),
+  }));
+  if (!decision || decision.log.habit) return null;
+  return { action: decision.picked.action, deeds, settled, ...(decision.picked.target ? { target: decision.picked.target } : {}) };
+}
+
+/** Do what someone made up their mind to, at an hour of the day. Returns the events' ids. */
+export function doDeeds(ctx: LifeCtx, id: string, day: number, hour: number, deeds: Deed[], settled = false): string[] {
+  const me = ctx.store.people.get(id);
+  if (!me || me.death !== null) return [];
+  const host = hostFor(ctx, me, day, () => undefined, hour);
+  if (settled) host.finishGoal(id);
+  return deeds.map((d) => host.deed(d)).filter((x): x is string => !!x);
 }

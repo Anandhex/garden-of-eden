@@ -38,6 +38,12 @@ import { passVillageNights } from "./underworld.js";
 import { passVillage, type VillageMember } from "./village.js";
 import { choicesOf, chooseHour } from "./choice/talker.js";
 import { explainChoice } from "./choice/words.js";
+import { wordsOf } from "./live/words.js";
+import { distance } from "./realm/generate.js";
+import { feelings } from "./chatter/rel.js";
+import { liveCast } from "./live/stage.js";
+import { liveDue, liveTick, settleLive, type LiveEyes } from "./live/tick.js";
+import { liveState, peekLive } from "./live/model.js";
 import { intentsOn } from "./choice/intents.js";
 import { protectedSet } from "./choice/protect.js";
 import { companionsStrike, endangered, type Foe } from "./party.js";
@@ -65,6 +71,8 @@ import { rankOf } from "./ambition/careers.js";
 const NEAR_PLACE = 60;
 
 /** What of a place's lives the player sees happen where they are: births, deaths, weddings, and the turns of careers (N40). */
+/** How many places round the player's own are lived by the clock with it (N108). */
+const LIVE_NEIGHBOURS = 3;
 const LIFE_NEWS = new Set(["birth", "death", "marriage", "opened-shop", "seat-won", "promoted", "knighted", "freed", "bought-land", "apprenticed", "appointed", "caught-stealing", "made-a-name"]);
 import { applyStory, deepen, factsFor, fallbackDepth } from "../npc/depth/index.js";
 import { LifeReviews, shockFromEvent, shocksFromStep } from "./reviews.js";
@@ -106,7 +114,7 @@ import { landOf } from "./road/ground.js";
 import { figureTalkerId, notablePersona, notablesOf } from "./realm/notables.js";
 import { songsToWord, writeSongWords } from "./legends/words.js";
 import { homeRoster, parseTownsfolkId, rosterFor, rosterFromStore, townsfolkPersona, townspersonOfRow } from "./realm/townsfolk.js";
-import { CHAT_MINUTES, CrowdSim, type ChatterMark, type CrowdDay, type CrowdIntent, type CrowdRoster, type Townsperson } from "@garden-of-eden/shared";
+import { CHAT_MINUTES, CrowdSim, type ChatterMark, type CrowdCast, type CrowdDay, type CrowdIntent, type LiveLines, type CrowdRoster, type Townsperson } from "@garden-of-eden/shared";
 import { applyHour, planHour, type HourPlan } from "./chatter/hours.js";
 import { HOSTILE } from "./chatter/types.js";
 import { writeChatterLine } from "./chatter/words.js";
@@ -237,9 +245,25 @@ export class Town {
     return [...this.passHours(crossed), ...this.firstHourTick()];
   }
 
+  /** What goes on live near the player (N108, game/live/): whatever has come due by this minute. */
+  private liveMinute(): string[] {
+    const realm = this.world.realm;
+    const minute = this.world.hour * 60 + (this.world.minute ?? 0);
+    if (!realm || !this.store || !liveDue(realm, this.world.day, minute)) return [];
+    return liveTick({ realm, store: this.store }, this.world.day, minute, this.eyes());
+  }
+
+  /** The place the player can see things happen in, and where they stand on its map. */
+  private eyes(): LiveEyes | null {
+    const p = this.world.player;
+    const at = this.world.position;
+    const sim = this.crowdSim();
+    return { site: this.site(), sim, today: this.plainDay(), ...(sim && at && !p.road && !p.inside ? { at } : {}) };
+  }
+
   /** The first hour (N39): does the opening incident break now (the player at its stage, or minute five)? Lines to show. Also, each minute, whether anyone about recognises what the player carries (N43). */
   firstHourTick(): string[] {
-    const out = firstHourTick(this.world);
+    const out = [...this.liveMinute(), ...firstHourTick(this.world)];
     if (this.store && this.world.realm) {
       notableSweep(this);
       out.push(...recogniseHere(this));
@@ -775,7 +799,16 @@ export class Town {
     }
     const persona = townsfolkPersona(this.world.realm ?? null, roster, p, templates);
     if (!persona) return null;
-    this.enrol(persona, roster.site);
+    const agent = this.enrol(persona, roster.site);
+    // What the player did for them, or against them, before the two ever spoke (N108).
+    const felt = this.store?.social.rel(p.id, "player");
+    if (felt) {
+      const f = feelings(felt, this.world.day);
+      agent.state.relationship = Math.round(f.trust);
+      agent.state.affection = Math.round(f.affection);
+      agent.state.respect = Math.round(f.respect);
+      agent.state.fear = Math.round(Math.max(0, f.fear));
+    }
     this.store?.people.update(p.id, { persona: persona.id });
     // They start with what they had heard (N33): the version they got, sure or not.
     this.syncTalker(persona.id);
@@ -831,21 +864,40 @@ export class Town {
     else c.roster = roster;
     if (this.store && config.choice.mode === "all") {
       const key = `${site}|${this.world.day}|${this.world.hour}`;
-      if (this.seenIntents?.key !== key) this.seenIntents = { key, intents: intentsOn(this.store, site, this.world.day) };
+      if (this.seenIntents?.key !== key) this.seenIntents = { key, intents: this.intentsAt(site) };
       if (this.seenIntents.intents.length > 0) day.intents = this.seenIntents.intents;
     }
+    const cast = this.liveParts(site, c);
+    if (cast) day.cast = cast;
     return { sim: c, day };
   }
   private seenCrowd: CrowdSim | null = null;
   private seenIntents: { key: string; intents: CrowdIntent[] } | null = null;
 
-  /** Today's conditions, for where the townsfolk go. */
+  /** Today's conditions, for where the townsfolk go, and those with a part in what goes on live (N108). */
   crowdDay(): CrowdDay {
+    const day = this.plainDay();
+    const cast = this.liveParts(this.site(), this.crowd);
+    return cast ? { ...day, cast } : day;
+  }
+
+  private liveMemo: { key: string; cast: CrowdCast[] } | null = null;
+  private liveParts(site: string, sim: CrowdSim | null): CrowdCast[] | null {
+    const lv = peekLive(this.world.realm!);
+    const place = lv?.day === this.world.day ? lv.places[site] : undefined;
+    if (!place || !sim || (!place.fire && place.scenes.every((s) => !s.spot))) return null;
+    // Made again only when a scene moved on, so the crowd keeps what it worked out.
+    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}`;
+    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: liveCast(place, sim) };
+    return this.liveMemo.cast.length > 0 ? this.liveMemo.cast : null;
+  }
+
+  private plainDay(): CrowdDay {
     const day: CrowdDay = crowdDayAt(this.world, this.site());
     // Townsfolk who chose something other than their day's work (N38), once an hour.
     if (this.store && config.choice.mode === "all") {
       const key = `${this.site()}|${this.world.day}|${this.world.hour}`;
-      if (this.intentMemo?.key !== key) this.intentMemo = { key, intents: intentsOn(this.store, this.site(), this.world.day) };
+      if (this.intentMemo?.key !== key) this.intentMemo = { key, intents: this.intentsAt(this.site()) };
       if (this.intentMemo.intents.length > 0) day.intents = this.intentMemo.intents;
     }
     return day;
@@ -857,6 +909,12 @@ export class Town {
     if (!agent) return [];
     const logs = choicesOf(agent.state).filter((l) => !l.habit).slice(-n);
     return Promise.all(logs.map((l) => explainChoice(l, agent.persona.name, config.director ? this.bgLlm : null)));
+  }
+
+  /** Where the day's choices take people. A place lived by the clock (N108) has them walk there when they make up their minds instead. */
+  private intentsAt(site: string): CrowdIntent[] {
+    const lv = peekLive(this.world.realm!);
+    return lv?.day === this.world.day && lv.places[site] ? [] : intentsOn(this.store!, site, this.world.day);
   }
 
   private intentMemo: { key: string; intents: CrowdIntent[] } | null = null;
@@ -929,6 +987,22 @@ export class Town {
     // Only the exchanges still to come (or just begun): the browser has no use for the hour's past.
     const now = Math.floor((this.world.day * 1440 + this.world.hour * 60 + (this.world.minute ?? 0)) / CHAT_MINUTES);
     return marks.filter((m) => m.k >= now - 1);
+  }
+
+  /** What the people in something going on here say to each other this minute (N108). */
+  liveLines(): LiveLines[] {
+    const lv = this.world.realm ? peekLive(this.world.realm) : undefined;
+    const place = lv?.day === this.world.day ? lv.places[this.site()] : undefined;
+    if (!place) return [];
+    const now = this.world.hour * 60 + (this.world.minute ?? 0);
+    return place.scenes.flatMap((s) => {
+      if (s.state !== "on" || !s.spot || !s.target || !s.deeds || s.until! <= now) return [];
+      const w = wordsOf(s);
+      // Each thing is said once; a quarrel goes on in the same vein, the rest talk on quietly.
+      const k = Math.floor((now - s.at) / CHAT_MINUTES);
+      const said = w.talk[w.hot ? Math.min(k, w.talk.length - 1) : k];
+      return said ? [{ a: s.who, b: s.target, lines: [said[0], said[1]], hot: w.hot }] : [];
+    });
   }
 
   /** The last things said here, still fresh (within two hours), for the bubbles over people's heads. */
@@ -1468,6 +1542,7 @@ export class Town {
       const before = Object.keys(realm.factions);
       // Where the people are rows (N25) they live their own days after the realm's; elsewhere the realm counts heads.
       const live = this.store ? liveSites(realm, this.world.startSite) : new Set<string>();
+      if (d === this.world.day && this.store && live.size > 0) this.holdDay(d, site);
       advanceRealm(realm, d, this.fixedRng, { live, ...(this.store ? { store: this.store } : {}) });
       if (this.store && live.size > 0) this.livesDay(d, live);
       // The road (N26): journeys, trips and news are part of everyone's day (people/world.ts); the ones that are done are dropped.
@@ -1555,6 +1630,20 @@ export class Town {
           });
     }
     return log;
+  }
+
+  /** Today is lived by the clock here, and in the places the player could walk to before it is out (N108); elsewhere it is settled at once. */
+  private holdDay(day: number, site: string): void {
+    const realm = this.world.realm!;
+    const lv = liveState(realm);
+    const next = Object.keys(realm.settlements)
+      .filter((id) => id !== site && !realm.settlements[id]!.abandoned)
+      .map((id) => ({ id, d: distance(realm, site, id) }))
+      .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1))
+      .slice(0, LIVE_NEIGHBOURS);
+    lv.day = day;
+    lv.hold = [site, ...next.map((n) => n.id)];
+    lv.places = {};
   }
 
   /** Lives the player would see happen here today, with the hour they happen (full detail: the place the player is in). */
@@ -1805,6 +1894,8 @@ export class Town {
     log.push(...passVillageNights(this.templates, this.creaturesHere(), this.members(), this.world, start, hours, this.rngFor("nights")));
     if (this.world.realm) log.push(...castCrowd(this.world.realm, this.creaturesHere(), this.world.day, site));
     log.push(...this.respawn(keep));
+    // What was still going on when the day ended has happened before the next one is worked out (N108).
+    if (this.world.day > start.day && this.world.realm && this.store) settleLive({ realm: this.world.realm, store: this.store });
     if (this.world.day > start.day) log.push(...this.familyNights(start.day));
     if (this.world.day > start.day) log.push(...this.realmNights(start.day));
     this.gossipHours(start, hours);

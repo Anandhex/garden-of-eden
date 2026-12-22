@@ -5,6 +5,7 @@ import type { MarkRow } from "../../store/markStore.js";
 import { siteMap, type SiteMap } from "../../web/sites.js";
 import type { WorldStore } from "../db.js";
 import { deathWords, type DeathRecord } from "../people/death.js";
+import { peekLive } from "../live/model.js";
 import { FAMINE } from "../realm/economy.js";
 import { orderAt } from "../unrest/hope.js";
 import type { Realm, Settlement } from "../realm/types.js";
@@ -151,6 +152,12 @@ export function marksToDraw(realm: Realm, store: WorldStore | null, site: string
     if (config.society.lifecourse && r.kind === "grave" && day - r.since <= seasonDays()) return { ...m, colour: day - r.since <= 7 ? MOURNERS : FLOWERS };
     return m;
   });
+  // A fire burning now (N108), by building.
+  const lv = peekLive(realm);
+  for (const i of Object.keys((lv?.day === day ? lv.places[site]?.fire?.lit : undefined) ?? {})) {
+    const b = m.buildings[Number(i)];
+    if (b) out.push({ id: `burning:${i}`, kind: "burning", x: b.x, y: b.y, w: b.w, h: b.h, label: "on fire" });
+  }
   // A famine: the market's stalls stand empty, more of them the hungrier the place.
   const market = m.zones.find((z) => z.id === "market") ?? m.zones.find((z) => z.id === "square");
   if (market && s.food < FAMINE()) {
