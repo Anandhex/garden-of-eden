@@ -70,6 +70,8 @@ describe("N80 families from day one", () => {
       return r ? [r.mother, r.father].filter((x): x is string => !!x) : [];
     };
     for (const r of rows) if (r.spouse) expect(closeKin(parentsOf, r.id, r.spouse, 1)).toBe(false);
+    // There are marriages to check: with none, the loop above checks nothing.
+    expect(rows.some((r) => r.spouse)).toBe(true);
   });
 
   it("is the same for the same seed", () => {

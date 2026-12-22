@@ -162,13 +162,17 @@ describe("N26 Part E: why people travel", () => {
 
   it("serfs and slaves never travel on their own", () => {
     const { realm, store } = livedTo25();
+    let seen = 0;
     for (const j of journeysOf(realm)) {
       if (j.kind === "migrants" || j.kind === "refugees") continue;
       for (const t of j.party) {
         const r = store.people.get(t.person);
         if (r) expect(["serf", "slave"], `${j.kind} ${j.purpose} ${r.name} ${r.job}`).not.toContain(r.cls);
+        if (r) seen++;
       }
     }
+    // Travellers were looked at: an empty road would pass the loop with nothing checked.
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("taxes go up the road with a clerk and are handed over when he arrives, or a day later with nobody to send", () => {

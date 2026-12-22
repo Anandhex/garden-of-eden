@@ -195,7 +195,9 @@ describe("N98 P7 moving for a reason, D3 love against the family", () => {
       tune.moveChance = was;
     }
     const m = mindPart(realm);
-    if ((m.counts["fled-debt"] ?? 0) > 0) expect(placeMind(realm, s.id).shut.length).toBeGreaterThan(0);
+    // Every household is deep in debt and sure to move: some flee (otherwise this checks nothing), and their houses are shut.
+    expect(m.counts["fled-debt"] ?? 0).toBeGreaterThan(0);
+    expect(placeMind(realm, s.id).shut.length).toBeGreaterThan(0);
   });
   it("forbidden lovers meet in secret, and may run off together wed", () => {
     const { realm, store, s, rows } = world();
