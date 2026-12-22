@@ -27,6 +27,8 @@ import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { awaySite, journeyOf, journeysOf } from "../src/game/road/journeys.js";
 import { visitorsAt } from "../src/game/road/presence.js";
 import { rollSegment } from "../src/game/road/situations.js";
+import { threatsOf } from "../src/game/road/threats.js";
+import { syncBeasts } from "../src/game/realm/beasts.js";
 import { loadWorld, newWorld, SAVE_VERSION, saveWorld } from "../src/game/save.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { seededRng } from "../src/game/dice.js";
@@ -375,12 +377,22 @@ describe("N26 Part E: news travels with people", () => {
 
 describe("N26 Part E: off-screen meetings and situations", () => {
   // Two and a half years: times out under a full-suite load (2026-11-03). Run with LONG=1 (the nightly job).
-  it.skipIf(!LONG)("parties that pass a gang or a pack sometimes meet it: robbed, hurt or turned back, on real rows, with news", () => {
-    const { realm, store, live } = world(1);
-    // Ambushes come about twice a year, mostly where a gang has risen: seed 1's first is near day 100, so two and a half years.
-    advanceWorld(realm, store, Math.round(2.5 * config.daysPerYear), { live });
-    expect((realm.stats["road_ambush_lost"] ?? 0) + (realm.stats["road_ambush_beaten"] ?? 0)).toBeGreaterThan(0);
+  it("parties that pass a gang or a pack sometimes meet it: robbed, hurt or turned back, on real rows, with news", () => {
+    // Seed 1's fixed world at day 10, every pack beside a road at full strength (a pack under 60% of its size stays out of sight), then
+    // four days of the realm: parties set out every day, so some pass a pack's or a gang's ground and meet it.
+    const { realm, store, live } = worldAt(1, 10);
+    for (const t of threatsOf(realm, roadDataOf(realm))) {
+      if (t.kind !== "pack") continue;
+      const p = realm.packs[t.territory.owner]!;
+      p.count = p.cap;
+    }
+    syncBeasts(realm, store.beasts, realm.day);
+    const met = () => (realm.stats["road_ambush_lost"] ?? 0) + (realm.stats["road_ambush_beaten"] ?? 0);
+    const before = met();
+    advanceWorld(realm, store, 14, { live });
+    expect(met()).toBeGreaterThan(before);
     const stopped = journeysOf(realm).filter((j) => j.ended && /robbed|driven back/.test(j.ended.why));
+    expect(stopped.length).toBeGreaterThan(0);
     for (const j of stopped) {
       expect(isOnTheRoad(j, j.ended!.minute - 1) || j.ended!.minute <= j.depart + 5000).toBe(true);
       // The news was made; the realm keeps only MAX_NEWS, dropping the least important, so a turned-back party's (importance 3) may be
@@ -395,8 +407,7 @@ describe("N26 Part E: off-screen meetings and situations", () => {
       const rec = JSON.parse(String(r.death)) as { cause: string; killer?: string; site: string | null };
       if (rec.killer && rec.site === null) expect(["murder", "beast"]).toContain(rec.cause);
     }
-    // Two and a half years with every place living: room for a day of everyone's lives at the people's budget (N25's 250 ms, by PERF_SLACK).
-  }, 60_000 + Math.round(2.5 * config.daysPerYear) * 250 * Number(process.env.PERF_SLACK ?? 1));
+  });
 
   it("everyone in a situation on the road is a real person who is near", () => {
     const { realm, store } = livedTo25();

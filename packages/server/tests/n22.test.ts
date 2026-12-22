@@ -8,7 +8,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOUNDS } from "../src/balance/bounds.js";
-import { runYears } from "../src/balance/run.js";
 import { config } from "../src/config.js";
 import { longOnly } from "./long.js";
 
@@ -23,38 +22,18 @@ describe("N22: long-run balance", () => {
     expect(BOUNDS.map((b) => b.id)).toEqual(expect.arrayContaining(["population-band", "food-band", "coin-conserved", "fallen-band", "packs-band"]));
   });
 
-  longOnly(it)("the same seed twice gives the same world and the same series", () => {
-    const a = runYears({ seed: 4, years: 1 });
-    const b = runYears({ seed: 4, years: 1 });
-    expect(a.hash).toBe(b.hash);
-    expect(a.series).toEqual(b.series);
-  });
-
-  longOnly(it)("three seeds for two years stay inside every bound, with every coin accounted for", () => {
-    // Seeds 1, 3 and 4 (Anand's call, 2026-12-01). Seed 2 dropped when the realm's day stopped making people up (every NPC tracked): its
-    // dice then send every adventurer to die in a delve within two years, leaving the living only grade F (`grades-spread`); seeds 1 and
-    // 3–7 keep every bound.
-    for (const seed of [1, 3, 4]) {
-      const r = runYears({ seed, years: 2 });
-      const bad = r.bounds.filter((b) => !b.ok);
-      expect(bad, `seed ${seed}: ${bad.map((b) => `${b.id}: ${b.detail}`).join("; ")}`).toEqual([]);
-      expect(Math.abs(r.series.at(-1)!.coin.unaccounted)).toBeLessThanOrEqual(Math.max(10, r.series.at(-1)!.coin.total * 0.001));
-    }
-  });
-
-  longOnly(it)("with famine relief broken, the food bound fails", () => {
-    config.balance.break.add("no-famine-relief");
-    const r = runYears({ seed: 1, years: 5 });
-    expect(r.bounds.find((b) => b.id === "food-band")!.ok).toBe(false);
-  });
-
-  longOnly(it)("sim:years exits 1 when a bound fails", () => {
+  // The nightly balance jobs (sim:years, ten seeds for ten years) check every bound on a sound world, so this file doesn't live sound
+  // worlds again: it proves a broken stabiliser is caught, and that the run then fails, in one five-year run.
+  longOnly(it)("with famine relief broken, the food bound fails and sim:years exits 1", () => {
     let code = 0;
+    let out = "";
     try {
-      execFileSync("npx", ["tsx", "packages/server/scripts/sim-years.ts", "--bound", "food-band"], { cwd: root, env: { ...process.env, SEEDS: "1", YEARS: "5", BALANCE_BREAK: "no-famine-relief" }, stdio: "pipe" });
+      out = execFileSync("npx", ["tsx", "packages/server/scripts/sim-years.ts", "--bound", "food-band"], { cwd: root, env: { ...process.env, SEEDS: "1", YEARS: "5", BALANCE_BREAK: "no-famine-relief" }, stdio: "pipe" }).toString();
     } catch (e) {
       code = (e as { status: number }).status;
+      out = String((e as { stdout?: Buffer }).stdout ?? "");
     }
     expect(code).toBe(1);
+    expect(out).toMatch(/FAIL food-band/);
   });
 });

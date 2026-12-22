@@ -189,14 +189,7 @@ describe("N25.9 level of detail never changes outcomes", () => {
       config.peopleLazy = "";
     }
   });
-  // The whole world's hash, the same twice, is checked on every push by determinism.test.ts.
-  longOnly(it)("the same seed gives the same people", () => {
-    const a = world();
-    const b = world();
-    advanceWorld(a.realm, a.store, days(40, 15), { live: a.live });
-    advanceWorld(b.realm, b.store, days(40, 15), { live: b.live });
-    expect(worldHash({ realm: a.realm }, a.store)).toBe(worldHash({ realm: b.realm }, b.store));
-  });
+  // The whole world, the same twice, is checked by determinism.test.ts (three days on every push, a month nightly).
 });
 
 describe("N25.7 moving as households", () => {
