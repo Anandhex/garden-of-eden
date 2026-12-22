@@ -57,7 +57,7 @@ import { skillLevel } from "../npc/skills.js";
 import { creatureStats } from "./creatures.js";
 import { registerNpcGenders, registerNpcNames } from "../world/names.js";
 import { createNpcState } from "../npc/state.js";
-import { familyNight, familyOf } from "./family.js";
+import { familyNight, familyOf, type Kin } from "./family.js";
 import { loadTemplates, writeChildWords, type NpcTemplate, type Where } from "../npc/templates.js";
 import { type AreaId, currentPlan, type PlaceId } from "./schedule.js";
 import type { DirectorLogEntry } from "../director/validator.js";
@@ -569,7 +569,7 @@ export class Town {
     const site = this.site();
     const place = { site, name: this.world.realm?.settlements[site]?.name ?? "the village" };
     for (let d = fromDay + 1; d <= this.world.day; d++) {
-      const night = familyNight(this.members(), { ...this.world, day: d }, this.rngFor("family", d), this.childTemplate, place);
+      const night = familyNight(this.kin(), { ...this.world, day: d }, this.rngFor("family", d), this.childTemplate, place);
       for (const p of night.born) this.addNpc(p, d, site);
       for (const p of night.changed) {
         this.replaceNpc(p);
@@ -578,6 +578,15 @@ export class Town {
       log.push(...night.log);
     }
     return log;
+  }
+
+  /** The cast with who of them is married among the townsfolk they came from: nobody weds twice. */
+  private kin(): Kin[] {
+    const store = this.store;
+    return this.members().map((m) => {
+      const spouse = store && rowOfTalker(this.world.realm, store, m.id)?.spouse;
+      return spouse && store.people.get(spouse)?.death === null ? { ...m, wed: true } : m;
+    });
   }
 
   // ---- Where the player is (N14, N25a) ----

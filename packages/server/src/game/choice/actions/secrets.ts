@@ -32,7 +32,8 @@ export const blackmail: ActionDef = {
       ...nerve(ctx, t, 0.6),
       // -1.15 since 2026-12-17 (was -0.9): with each secret used once, ten-year runs still had 120-150 demands a year among ~25,000
       // people, half again N46's bound; most who know something ugly about a neighbour keep it to themselves.
-      ["it's a dangerous game", -1.15],
+      // -1.3 since 2026-12-22: with everyone living and more of them choosing (N109), 114 a year.
+      ["it's a dangerous game", -1.3],
     );
   },
   apply: (ctx, o, why, host) => {

@@ -58,7 +58,7 @@ kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4
 #form { display: flex; gap: 6px; margin-top: 8px; }
 #form input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
 #form select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px; font: inherit; }
-#tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
 #tabs button.on { border-color: var(--accent); color: var(--accent); }
 #tab-body h3 { margin: 12px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
 #tab-body h3:first-child { margin-top: 0; }

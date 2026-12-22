@@ -14,7 +14,7 @@ import { resolveTraits, traitsOf, TRAITS, type Traits } from "../npc/traits.js";
 import type { NpcPersona, NpcState, PlayerState, WorldSnapshot } from "../npc/types.js";
 import { speciesOf } from "../world/species.js";
 import { npcGender, npcName } from "../world/names.js";
-import { seededRng, seedFrom, type Rng } from "./dice.js";
+import { seededRng, seedFrom, unitFor, type Rng } from "./dice.js";
 import { recordEvent } from "./events.js";
 import { note } from "./journal.js";
 import { ITEM_TIERS } from "./items.js";
@@ -108,7 +108,21 @@ export interface Kin {
   id: string;
   persona: NpcPersona;
   state: NpcState;
+  /** Married among the townsfolk, by the people's own rows: a talker who rose from them brings their husband or wife along. */
+  wed?: boolean;
 }
+
+/**
+ * Two of the cast who might come to walk out together: a man and a woman, as among the townsfolk (people/step.ts), or one couple in twenty of
+ * two men or two women. Whoever has no voice of either kind may be anyone's. The player's own heart is their own (propose, below).
+ */
+function suited(a: Kin, b: Kin): boolean {
+  return !sameSex(a.persona, b.persona) || unitFor(0, "suited", pairKey(a.id, b.id)) < 0.05;
+}
+const sameSex = (a: NpcPersona | undefined, b: NpcPersona | undefined): boolean => {
+  const g = a?.voice?.gender;
+  return (g === "male" || g === "female") && g === b?.voice?.gender;
+};
 
 /** One key per couple, whichever way round: "mara+tomas". */
 const pairKey = (a: string, b: string) => [a, b].sort().join("+");
@@ -141,6 +155,7 @@ export function canCourt(a: Kin, b: Kin, world: WorldSnapshot, members: Kin[]): 
   for (const k of [a, b]) {
     if (!alive(k) || !courtingAge(k, world.day) || k.persona.romance?.open === false || k.state.companion) return false;
   }
+  if (a.wed || b.wed || !suited(a, b)) return false;
   const isAlive = (id: string) => id === PLAYER || members.some((m) => m.id === id && alive(m));
   if (spouseOf(world, a.id, isAlive) || spouseOf(world, b.id, isAlive)) return false;
   if (isKin(members, a.id, b.id)) return false;
@@ -538,6 +553,7 @@ export function familyNight(members: Kin[], world: WorldSnapshot, rng: Rng, temp
   for (const m of fam.marriages) {
     if (living >= config.family.maxPopulation) break;
     if (![m.a, m.b].every(isAlive)) continue;
+    if (sameSex(byId(m.a)?.persona, byId(m.b)?.persona)) continue;
     const key = pairKey(m.a, m.b);
     if (fam.expecting.some((e) => pairKey(...e.parents) === key)) continue;
     if ((fam.lastBirth[key] ?? -Infinity) + config.family.restDays > day) continue;

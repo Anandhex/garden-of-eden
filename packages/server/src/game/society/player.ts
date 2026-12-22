@@ -1202,7 +1202,7 @@ export function societyView(h: SocietyHost, npcIds: string[]): SocietyView | nul
         const rule = hereKing.rule;
         if (rule && (rule.form === "crown" || rule.form === "elective") && !rule.charter && (!hereKing.species || hereKing.species === "human")) {
           const signed = (peekRuleState(realm)?.petitions?.[hereKing.id] ?? []).some((x) => x.who === "player" && day - x.day < seasonDays());
-          place.push({ text: `${hereKing.name} is ruled by a ${rule.form === "elective" ? "elected " : ""}crown with no charter: the nobles and the guilds have no say in its wars and its taxes.`, actions: [btn("petitioncharter", "Sign the petition for a charter", "petitioncharter", { enabled: !held && !signed, why: signed ? "You've signed this season" : "The nobles and the towns will weigh it; a weak crown may give way" })] });
+          place.push({ text: `${hereKing.name} is ruled by ${rule.form === "elective" ? "an elected" : "a"} crown with no charter: the nobles and the guilds have no say in its wars and its taxes.`, actions: [btn("petitioncharter", "Sign the petition for a charter", "petitioncharter", { enabled: !held && !signed, why: signed ? "You've signed this season" : "The nobles and the towns will weigh it; a weak crown may give way" })] });
         }
         const body = bodiesOf(realm).find((b) => b.kingdom?.id === hereKing.id);
         if (body && body.h.nextVote !== undefined && body.h.nextVote - day <= 12 && body.h.nextVote >= day) {

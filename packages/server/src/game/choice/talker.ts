@@ -120,7 +120,8 @@ function otherOf(env: TalkerEnv, rowOf: RowOf, me: VillageMember, you: VillageMe
   const kin = env.members as Array<VillageMember>;
   let suitable = false;
   try {
-    suitable = canCourt(me, you, env.world, kin);
+    const wed = (row: PersonRow | null): boolean => !!row?.spouse && env.store?.people.get(row.spouse)?.death === null;
+    suitable = canCourt({ ...me, wed: wed(myRow) }, { ...you, wed: wed(yourRow) }, env.world, kin);
   } catch {
     suitable = false;
   }
