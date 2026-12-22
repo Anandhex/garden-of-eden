@@ -67,7 +67,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        # Sixteen shards: the repository is public, so runner minutes are free, and each shard then holds about five minutes of tests.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,7 +82,7 @@ jobs:
           key: test-worlds-${{ hashFiles('packages/server/src/**', 'packages/shared/src/**', 'packages/server/tests/worlds.ts') }}
       # n17 checks the built client never mentions the admin API.
       - run: npm run build
-      - run: npx vitest run --shard=${{ matrix.shard }}/8 --reporter=default --reporter=json --outputFile.json=test-report.json
+      - run: npx vitest run --shard=${{ matrix.shard }}/16 --reporter=default --reporter=json --outputFile.json=test-report.json
       # The slow tests, on the run's page, so a creeping one is seen before it times out.
       - if: always()
         run: test -f test-report.json && npm run -s test:timings -- summary test-report.json >> "$GITHUB_STEP_SUMMARY" || true
