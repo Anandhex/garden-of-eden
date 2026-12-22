@@ -23,7 +23,7 @@ import { realmDay } from "../realm/day.js";
 import type { CasualtyOrder, Realm } from "../realm/types.js";
 import { conditionsOf, KEEP_DAYS } from "./conditions.js";
 import { reviewDay } from "./outlook.js";
-import { lazySites, liveSites } from "./live.js";
+import { liveSites } from "./live.js";
 import { riseDay, syncRisen } from "./rising.js";
 import { departHouseholds, migrationDay, squattersLeave } from "./migration.js";
 import { countRows, lapsedDay, type LapseRows } from "../realm/abandon.js";
@@ -49,10 +49,8 @@ import { stepSite, type LifeCtx, type SiteStep } from "./step.js";
  *    journeys and arrive days later; the day's trips go out and swap news.
  * 3. Each live place's people live the day (people/step.ts), then are reviewed (people/outlook.ts), then meet and quarrel and seek
  *    revenge (chatter/day.ts, N37), then gossip (gossip/day.ts), then choose what to do with the day (choice/day.ts, N38), then their careers move (ambition/day.ts, N40) — all of them in a batch (coarse), with the
- *    ones the player is watching at full detail (their events keep their hours to be shown), except places
- *    marked lazy, which are worked out after the live places (`settle`, the same function over the same stored
- *    conditions), before anything else of the day or the realm's next day reads them, so the result is the same
- *    (issue #6).
+ *    ones the player is watching at full detail (their events keep their hours to be shown). A place that fell behind (newly live)
+ *    is first caught up (`catchUp`, the same functions over the same stored conditions).
  * 4. Each place's population is set to the count of its living people.
  *
  * "Level of detail never changes outcomes" is the rule this module keeps. `peopleDay` is the same code
@@ -64,11 +62,9 @@ export { KEEP_DAYS };
 export interface LifeOptions {
   /** Places with living people (default: `liveSites(realm)`). */
   live?: ReadonlySet<string>;
-  /** Places worked out only on demand (default: `lazySites()`). */
-  lazy?: ReadonlySet<string>;
   /** Places the player is watching (or pins): worked out first, and their events keep their hour. */
   watched?: ReadonlySet<string>;
-  /** Places with a pinned person (N17 rest, pins.ts): worked out in full every day, first, even if lazy. Outcomes are the same either way. */
+  /** Places with a pinned person (N17 rest, pins.ts): worked out in full every day, first. */
   pinned?: ReadonlySet<string>;
   /** The player, where they are and what they know: the drama manager watches their place, the liveness metrics count what reached them (N20). */
   player?: { site?: string; known?: Record<string, KnownEntry> };
@@ -138,7 +134,7 @@ export function catchUp(ctx: LifeCtx, site: string, toDay: number): SiteStep[] {
   return out;
 }
 
-// Someone the realm's day raises from a place's people (realm/crowd.ts) is picked from the place as it stood yesterday, lazy or not.
+// Someone the realm's day raises from a place's people (realm/crowd.ts) is picked from the place as it stood yesterday, caught up if behind.
 registerCrowdReady((realm, store, site, day) => void catchUp({ realm, store }, site, day - 1));
 
 /** Write the day's conditions for every place, taking the casualty orders for the places that are live. */
@@ -161,7 +157,6 @@ function writeConditions(ctx: LifeCtx, day: number, live: ReadonlySet<string>): 
 export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayLife {
   const { realm, store } = ctx;
   const live = opts.live ?? liveSites(realm);
-  const lazy = opts.lazy ?? lazySites();
   const watched = opts.watched ?? new Set<string>();
   const pinned = opts.pinned ?? new Set<string>();
   const result: DayLife = { day, steps: [], moved: 0 };
@@ -191,10 +186,9 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
     timed("road.watch", () => watchDay(realm, store.people, roadDataOf(realm), day, live));
     const sites = [...live].filter((id) => realm.settlements[id]).sort((a, b) => Number(watched.has(b) || pinned.has(b)) - Number(watched.has(a) || pinned.has(a)) || a.localeCompare(b));
     for (const id of sites) {
-      if (lazy.has(id) && !watched.has(id) && !pinned.has(id)) continue;
-      // Anything behind is brought up to yesterday first (a place that was lazy, or newly live).
+      // Anything behind is brought up to yesterday first (a place newly live).
       const behind = catchUp(ctx, id, day - 1);
-      // What the place's day makes is named by the place (ids.ts), as it is when a lazy place's day is worked out later.
+      // What the place's day makes is named by the place (ids.ts), as it is when a place's day is caught up later.
       inSiteDay(id, day, () => {
         const step = timed("people.step", () => stepSite(ctx, id, day));
         result.steps.push(...behind, step);
@@ -225,9 +219,6 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
         if (store.people.count(id) > 0) realm.settlements[id]!.population = store.people.livingCount(id);
       });
     }
-    // Lazy places are worked out at the end of the live places' day (issue #6): the same function over the same stored conditions, before
-    // the risen are synced, the day's stories are found and the realm's next day reads their numbers, so nothing reads a lazy place stale.
-    for (const id of sites) if (lazy.has(id) && !watched.has(id) && !pinned.has(id)) settle(ctx, id, day);
     syncRisen(ctx, day);
     // A risen townsperson whose figure died today (an adventurer lost on a job, N42) dies as a row here, after their place was
     // counted: count again the places that changed, so the realm's numbers match the rows at the end of the day.
@@ -250,7 +241,7 @@ export function lifeDay(ctx: LifeCtx, day: number, opts: LifeOptions = {}): DayL
   return result;
 }
 
-/** Work out a lazy place now, and set its population. Returns what happened. */
+/** Bring a place up to `day` now, and set its population. Returns what happened. */
 export function settle(ctx: LifeCtx, site: string, day: number): SiteStep[] {
   const steps = catchUp(ctx, site, day);
   const s = ctx.realm.settlements[site];

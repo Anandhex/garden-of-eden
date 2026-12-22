@@ -35,7 +35,6 @@ import { worldAt } from "./worlds.js";
 vi.setConfig({ testTimeout: 300_000 });
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.market = true;

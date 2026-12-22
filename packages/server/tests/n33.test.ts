@@ -75,7 +75,6 @@ const fairGoers = FAIR.perPlace;
 const feastVisitors = FEASTS.visitors;
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.gossip = true;
   config.realm = true;
   config.realmSeed = undefined;
@@ -264,24 +263,6 @@ describe("N33 step 2: venues and the daily spread", () => {
     }
   });
 
-  longOnly(it)("a place worked out later gives the same gossip as one worked out on the day", () => {
-    noRoads();
-    const run = (lazy: boolean) => {
-      const w = world(1);
-      const start = w.start;
-      advanceWorld(w.realm, w.store, 2, { live: w.live });
-      config.peopleLazy = lazy ? start : "";
-      killAt(w, start, 3);
-      realmNews(w.realm, 4, start, "event", "A great fire burned the granary.", 6, []);
-      advanceWorld(w.realm, w.store, 9, { live: w.live });
-      if (lazy) settle(w.ctx, start, 9);
-      const rows = w.store.dumpTable("knowledge").filter((r) => w.store.people.get(String(r.who))!.site === start);
-      return JSON.stringify(rows);
-    };
-    const live = run(false);
-    expect(live.length).toBeGreaterThan(10);
-    expect(run(true)).toBe(live);
-  });
 
   it("with gossip off nothing is learned", () => {
     config.gossip = false;

@@ -23,7 +23,6 @@ import { worldAt } from "./worlds.js";
 vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.playerDefeat = "knockout";

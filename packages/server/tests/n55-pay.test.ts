@@ -22,7 +22,6 @@ import { worldAt } from "./worlds.js";
  * fever and memorials. Every soldier is a real row with a record.
  */
 beforeEach(() => {
-  config.peopleLazy = "";
   config.realm = true;
   config.realmSeed = undefined;
   config.society.armies = true;

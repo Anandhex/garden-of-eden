@@ -50,7 +50,6 @@ vi.setConfig({ testTimeout: 600_000 });
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
 
 beforeEach(() => {
-  config.peopleLazy = "";
   config.gossip = true;
   config.chatter = true;
   config.realm = true;
@@ -595,25 +594,6 @@ describe("N37 step 7: the whole thing, over days", () => {
     expect(run()).toEqual(a);
   });
 
-  longOnly(it)("a place worked out later gives the same chatter as one worked out on the day", () => {
-    noRoads();
-    // Fields off (N26G): a lazy place's field quarrels aren't the daily one's (a known gap, stage-2 What differs; as in n25 and n40).
-    const fields = config.fields;
-    config.fields = false;
-    onTestFinished(() => void (config.fields = fields));
-    const run = (lazy: boolean) => {
-      const w = world(1);
-      advanceWorld(w.realm, w.store, 2, { live: w.live });
-      config.peopleLazy = lazy ? w.start : "";
-      advanceWorld(w.realm, w.store, 12, { live: w.live });
-      if (lazy) settle(w.ctx, w.start, 12);
-      const mine = (id: unknown) => w.store.people.get(String(id))?.site === w.start;
-      return JSON.stringify({ rels: w.store.dumpTable("relationships").filter((r) => mine(r.a)), griev: w.store.dumpTable("grievances").filter((r) => mine(r.who)), events: w.store.dumpTable("events").filter((e) => String(e.site) === w.start && ["slight", "affront", "menace", "apology"].includes(String(e.kind))) });
-    };
-    const live = run(false);
-    expect(live.length).toBeGreaterThan(100);
-    expect(run(true)).toBe(live);
-  });
 
   longOnly(it)("the balance bounds hold after a good while", () => {
     const w = world(1);

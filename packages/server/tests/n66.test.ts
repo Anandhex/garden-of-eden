@@ -26,7 +26,6 @@ beforeEach(() => {
   config.realmSeed = undefined;
   config.director = false;
   config.planning = false;
-  config.peopleLazy = "";
   config.firstHour = false;
   config.society.ownLife = true;
 });

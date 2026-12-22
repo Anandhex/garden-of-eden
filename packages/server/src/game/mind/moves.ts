@@ -6,8 +6,6 @@ import type { Realm, Settlement } from "../realm/types.js";
 import { departHouseholds } from "../people/migration.js";
 import { outlookOf } from "../people/outlook.js";
 import { neighbours } from "../realm/generate.js";
-import { lazySites } from "../people/live.js";
-import { catchUp } from "../people/world.js";
 import { peekEstates } from "../estates/state.js";
 import { wageAt } from "../trade/model.js";
 import { beliefOf } from "../faith/model.js";
@@ -22,10 +20,9 @@ import { count, inner, MIND, mindDice, mindPart, mindUnit, note, pairKey, placeM
  * as the journey's purpose; its house is shown shut for a month. Both ends are worked out to yesterday first, as the realm's migration does.
  */
 
-/** Is a place ready to give or take people today (a lazy one brought up to yesterday; one left behind is not used)? */
+/** Is a place ready to give or take people today (one left behind is not used)? */
 function ready(store: WorldStore, realm: Realm, site: string, day: number): boolean {
   if (store.people.count(site) === 0) return false;
-  if (lazySites().has(site) && store.people.seq(site).stepped > 0) catchUp({ realm, store }, site, day - 1);
   const stepped = store.people.seq(site).stepped;
   return !(stepped > 0 && stepped < day - 1);
 }

@@ -1,6 +1,4 @@
 import { departHouseholds } from "../../people/migration.js";
-import { lazySites } from "../../people/live.js";
-import { catchUp } from "../../people/world.js";
 import { realmNews } from "../../realm/log.js";
 import type { Realm, Settlement } from "../../realm/types.js";
 import type { WorldStore } from "../../db.js";
@@ -27,7 +25,6 @@ export function enemyNear(realm: Realm, s: Settlement): { party: string; war: st
 /** Is a place ready to take people today (brought up to yesterday first; one left behind is not used)? As N98's moves ask. */
 function ready(store: WorldStore, realm: Realm, site: string, day: number): boolean {
   if (store.people.count(site) === 0) return false;
-  if (lazySites().has(site) && store.people.seq(site).stepped > 0) catchUp({ realm, store }, site, day - 1);
   const stepped = store.people.seq(site).stepped;
   return !(stepped > 0 && stepped < day - 1);
 }

@@ -13,7 +13,6 @@ import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 600_000 });
 beforeEach(() => {
-  config.peopleLazy = "";
 });
 
 describe("the same world twice", () => {

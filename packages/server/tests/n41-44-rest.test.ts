@@ -33,7 +33,6 @@ beforeEach(() => {
   config.realmSeed = undefined;
   config.director = false;
   config.planning = false;
-  config.peopleLazy = "";
   config.market = true;
   config.leisure = true;
   config.firstHour = false;
@@ -182,7 +181,7 @@ describe("N44: ambushing a companion", () => {
 });
 
 describe("N17: a pinned person's place is worked out in full", () => {
-  it("a pinned townsperson's place, lazy or not, is worked out each day", () => {
+  it("a pinned townsperson's place is worked out each day", () => {
     const { realm, store, start } = slice(1);
     const who = (store.people.loadSite(start) as Array<{ id: string }>)[0]!;
     setPins([`town:${who.id}`, "nonsense"]);
