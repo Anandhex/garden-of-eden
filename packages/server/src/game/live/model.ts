@@ -2,10 +2,11 @@ import type { Deed } from "../choice/types.js";
 import type { Realm } from "../realm/types.js";
 
 /**
- * What is going on right now where the player can see it (N108). Everywhere else a day's choices and fires are settled at midnight, as a
- * catch-up needs. In the place the player is in, and the places within a day's walk of it, they are held and lived by the clock instead:
- * someone makes up their mind at an hour of the day, walks to whoever it is about, stands with them for a while in front of whoever is
- * near, and only then has it happened. While they stand there the player can step in, and then it goes another way.
+ * What is going on in the world right now (N108; everywhere since N121). A day's choices, fires and battles are not settled at midnight but
+ * held, and lived by the clock: someone makes up their mind at an hour of the day and it happens then, in every place alike, whoever is
+ * watching. Where the player can see it, they walk to whoever it is about, stand with them for a while in front of whoever is near, and only
+ * then has it happened. While they stand there the player can step in, and then it goes another way. Only days already gone by (a catch-up,
+ * a long journey) are settled at once.
  *
  * Kept in the realm's `society.live`, so a save in the middle of a quarrel is a quarrel when it is loaded. Whatever is left when the day
  * ends is settled then (`settleLive`): a day never ends with something half done, and a world nobody plays never has anything here.
@@ -103,7 +104,7 @@ export interface LivePlace {
 }
 
 export interface LiveState {
-  /** The places held, and the day they are held for: anywhere else, and any other day, is settled at midnight. */
+  /** The places held (every living one, N121), and the day they are held for: any other day is settled at once. */
   hold: string[];
   day: number;
   places: Record<string, LivePlace>;

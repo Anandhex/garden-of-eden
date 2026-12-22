@@ -111,6 +111,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N118 | [Indoors, in place](n118-indoors-in-place.md) | N32, N106 | built 2026-12-22: the roof comes off, the room lies on its own plot, the street goes on |
 | N119 | [The neighbours' hours](n119-the-neighbours-hours.md) | N108, N115 | built 2026-12-22: the eight nearest places live by the clock; people speak indoors and on the road |
 | N120 | [Steady work, and cold roads](n120-steady-work-and-cold-roads.md) | N112, N113 | built 2026-12-22: a job with a real master; cold on fast travel and coaches |
+| N121 | [One clock for the whole world](n121-one-clock.md) | N108, N119 | built 2026-12-22: every place lives by the hour, in the order of the day, whoever is watching |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

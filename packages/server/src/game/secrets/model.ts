@@ -69,9 +69,10 @@ export const secretsAbout = (store: Pick<WorldStore, "records">, who: string): S
 
 /**
  * Who in a place knows a secret about someone else, for the day's choices (N46): knower → what they know, with whether they already
- * demand something on it. One read of the place's open secrets, not one per person.
+ * demand something on it. One read of the place's open secrets, not one per person. `only`: what one person knows, for a mind made up at
+ * its own hour (N121).
  */
-export function secretsHeldAt(store: Pick<WorldStore, "knowledge" | "records" | "people">, site: string): Map<string, KnownSecret[]> {
+export function secretsHeldAt(store: Pick<WorldStore, "knowledge" | "records" | "people">, site: string, only?: string): Map<string, KnownSecret[]> {
   const out = new Map<string, KnownSecret[]>();
   const secrets = store.records.openAt<SecretData>("secret", site, (s) => !s.data.exposed);
   if (secrets.length === 0) return out;
@@ -82,7 +83,9 @@ export function secretsHeldAt(store: Pick<WorldStore, "knowledge" | "records" | 
   for (const s of secrets) {
     const about = store.people.get(s.data.about);
     if (!about || about.death !== null) continue;
-    for (const k of store.knowledge.holders(secretRef(s.id))) {
+    const ref = secretRef(s.id);
+    const own = only === undefined ? null : store.knowledge.get(only, ref);
+    for (const k of only === undefined ? store.knowledge.holders(ref) : own ? [own] : []) {
       if (k.who === s.data.about || (s.data.others ?? []).includes(k.who) || k.who === "player") continue;
       const list = out.get(k.who) ?? [];
       list.push({ id: s.id, about: about.id, aboutName: about.name, what: s.data.what, text: s.data.text, weight: s.data.weight, demanding: demands.some((d) => d.data.secret === s.id && d.data.by === k.who), claimed: used.has(s.id), learned: k.learned_day });

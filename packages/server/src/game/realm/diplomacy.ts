@@ -413,7 +413,7 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
       continue;
     }
     const at = front(realm, w, day);
-    // Where the player is, it is fought at its hour, in front of them (N110, live/battle.ts).
+    // On the day being lived it is fought at its hour (N110, live/battle.ts).
     if (at && heldToday(realm, at.id, day)) {
       livePlace(realm, at.id).battle ??= { war: w.id, at: Math.floor((10 + rng() * 5) * 60), state: "waiting", attackers: [], defenders: [], push: 0, stood: 0, carried: 0 };
       continue;
