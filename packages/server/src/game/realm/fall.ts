@@ -476,7 +476,10 @@ export function captivesAccounted(realm: Realm, rows: PersonRow[]): { held: numb
     const c = captivityOf(r);
     if (!c || r.death !== null) continue;
     held++;
-    if (!realm.factions[c.by] || realm.factions[c.by]!.dissolved !== undefined) lost++;
+    // A gang's captive (a faction) or a wild band's held for ransom (N100's kidnap: the band is a pack).
+    const gang = realm.factions[c.by];
+    const band = realm.packs[c.by];
+    if (gang ? gang.dissolved !== undefined : !band) lost++;
   }
   return { held, lost };
 }

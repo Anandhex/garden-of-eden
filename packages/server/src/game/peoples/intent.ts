@@ -1,5 +1,5 @@
 import { seededRng, unitFor } from "../dice.js";
-import { declareWar, raid, sign, treatiesBetween, warOf } from "../realm/diplomacy.js";
+import { crownRested, declareWar, raid, sign, treatiesBetween, warOf } from "../realm/diplomacy.js";
 import { realmNews } from "../realm/log.js";
 import type { Side } from "../realm/military.js";
 import type { Kingdom, Realm, Settlement } from "../realm/types.js";
@@ -198,7 +198,8 @@ export function hatredsDay(realm: Realm, st: PeoplesState, day: number): string 
       const w = declareWar(realm, [`k:${att.id}`], [`k:${def.id}`], day, `an old hatred between ${plural(peopleOf(att.species!)!)} and ${plural(peopleOf(def.species!)!)}`);
       const crown = Object.values(realm.kingdoms).filter((k) => !k.species && !k.fallen).sort((x, y) => (y.opinion[def.id] ?? 0) - (x.opinion[def.id] ?? 0) || x.id.localeCompare(y.id))[0];
       if (crown) {
-        const ok = (crown.opinion[def.id] ?? 0) >= 10 || (crown.opinion[att.id] ?? 0) <= -20;
+        // A crown still resting from its last war says no (war-not-permanent: crowns answering every call had at most 40 days of peace).
+        const ok = ((crown.opinion[def.id] ?? 0) >= 10 || (crown.opinion[att.id] ?? 0) <= -20) && !warOf(realm, `k:${crown.id}`) && crownRested(realm, crown.id, day);
         st.asked.push({ day, by: def.id, of: crown.id, ok, war: w.id });
         if (ok) {
           sign(realm, "mutual_defense", `k:${def.id}`, `k:${crown.id}`, day, 4 * seasonDays(), `${def.name} asked ${crown.name} for help against ${att.name}`);

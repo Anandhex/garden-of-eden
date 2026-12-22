@@ -188,7 +188,9 @@ export function siteMap(s0: SiteInfo, area: AreaId = "village", realm?: Realm | 
     // Another world of the same seed made this map first: this world's settlement keeps the same scale and frozen layout.
     const fixed = fixedOf.get(key);
     if (rs && fixed) {
-      rs.mapScale ??= fixed.scale;
+      // Set, not kept: the key holds the scale the map was made from, and a place that outgrew its map got a bigger one here; a world
+      // that kept its old scale went another way from the first world of its seed (n25b: two runs in one process, one place 1.24 and 1.12).
+      rs.mapScale = fixed.scale;
       rs.mapFrozen ??= structuredClone(fixed.frozen);
     }
     return hit;

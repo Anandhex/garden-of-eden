@@ -53,7 +53,9 @@ export const DONATE_DAYS = knob("upkeep.donate_days", 8, [0, 32], "The most a gi
 /** Points worn on a day: more crowded, more worn; more in winter; a raid; war. */
 export function wearOf(realm: Realm, s: Settlement, day: number): number {
   const crowd = Math.max(0, Math.min(1.5, crowding(s) - 1));
-  let w = WEAR() * (1 + crowd);
+  // A hamlet is a handful of houses on one lane, with little traffic to wear it: half a place's wear (ten-year runs had the realm's
+  // filthy places mostly hamlets, most of them new-founded and poor: 22 of 26 in seed 7, past N71's third).
+  let w = WEAR() * (1 + crowd) * (s.kind === "hamlet" ? 0.5 : 1);
   if (seasonOf(day) === "winter") w *= 1.25;
   if (s.lastRaided === day) w += RAID_WEAR();
   if (atWar(realm, s)) w += 0.15;

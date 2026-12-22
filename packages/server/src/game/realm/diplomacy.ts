@@ -1,3 +1,4 @@
+import { config } from "../../config.js";
 import { newId } from "./ids.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
@@ -12,7 +13,7 @@ import { distance, neighbours } from "./generate.js";
 import { realmNews, tally } from "./log.js";
 import { casualty, fight, gangSide, settlementSide, type Side } from "./military.js";
 import type { Kingdom, Party, Realm, RealmFaction, Settlement, Treaty, TreatyKind, War } from "./types.js";
-import { noteCapture, restingOpinion, tiesSeason } from "./ties.js";
+import { noteCapture, restingOpinion, TIE_SOURCES, tiesSeason } from "./ties.js";
 import { causeOpen, causeRolls, crownsDay, peaceAims, warCauses, type WarAim } from "./crowns.js";
 import { sendArrival } from "./arrivals.js";
 import { install } from "./politics.js";
@@ -57,6 +58,17 @@ export const RAID_YEARLY = knob("realm.raid_yearly", 0.39, [0, 1], "Yearly chanc
 export const GANG_RAID_YEARLY = knob("realm.gang_raid_yearly", 0.72, [0, 1], "GANG_RAID_YEARLY in game/realm/diplomacy.ts");
 
 /** The parties a settlement counts as: itself, its kingdom, and its liege chain. */
+/**
+ * Has a crown rested a year since its last war? It marches on its own rebels, breakaways and lost towns, or answers a call for help, only
+ * then (ten-year runs, 2026-12-17: one crown fought 17 breakaways, 10 retakings and 5 crushings one after another, at most 42 days of peace
+ * running in ten years; with half a year's rest another still had at most 40).
+ */
+export function crownRested(realm: Realm, k: string, day: number): boolean {
+  let last = -Infinity;
+  for (const w of realm.wars) if (w.end !== undefined && w.end > last && (w.attackers.includes(`k:${k}`) || w.defenders.includes(`k:${k}`))) last = w.end;
+  return day - last >= config.daysPerYear;
+}
+
 export function partiesOf(realm: Realm, s: Settlement): Party[] {
   const out: Party[] = [`s:${s.id}`];
   if (s.kingdom) out.push(`k:${s.kingdom}`);
@@ -404,11 +416,15 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
   for (const k of Object.values(realm.kingdoms)) {
     if (!warOf(realm, `k:${k.id}`)) k.weariness = Math.max(0, k.weariness - 1.5);
     for (const o of Object.keys(k.opinion)) {
-      const trade = treatiesBetween(realm, [`k:${k.id}`], [`k:${o}`], day, ["trade"]).length > 0;
-      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds.
+      // N78: opinion drifts toward the standing ties between the crowns (nothing for a place that broke away), at the old speeds. Trade
+      // is one of the ties (below): it once pushed 0.4 a day on top, past the 0.2 a day drift down, so trading crowns rose to 100 and stayed
+      // there whatever their ties (ties-explain-opinion, 2026-12-17: opinion 100, ties -6).
       const rest = realm.kingdoms[o] && !k.fallen && !realm.kingdoms[o]!.fallen ? restingOpinion(realm, k.id, o, day) : 0;
       const at = k.opinion[o]!;
-      k.opinion[o] = Math.max(-100, Math.min(100, at + (trade ? 0.4 : 0) + (at < rest ? Math.min(0.3, rest - at) : at > rest ? -Math.min(0.2, at - rest) : 0)));
+      // Far from the ties it comes back faster, a fiftieth of the gap a day: a peace, a marriage or a shared foe lifts it at a stroke, and at
+      // the old fixed speed a few such strokes held it for most of a decade (2026-12-17: opinion 96 against ties 15 after ten years).
+      const gap = Math.abs(rest - at);
+      k.opinion[o] = Math.max(-100, Math.min(100, at + (at < rest ? Math.min(Math.max(0.3, gap / 50), rest - at) : at > rest ? -Math.min(Math.max(0.2, gap / 50), at - rest) : 0)));
     }
   }
   declareWars(realm, day, rng);
@@ -446,6 +462,7 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
       return;
     }
   }
+  const rested = (k: string) => crownRested(realm, k, day);
   for (const f of Object.values(realm.factions)) {
     if (f.dissolved || f.kind !== "rebels" || warOf(realm, `f:${f.id}`) || !f.seat) continue;
     const seat = realm.settlements[f.seat];
@@ -453,12 +470,22 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
     // A liberation group (N59) fights the slave kingdom it ran from, not the crown that shelters it.
     const against = (realm.society as { liberators?: Record<string, string> } | undefined)?.liberators?.[f.id];
     if (!crown || (against !== undefined && against !== crown.id) || f.members.length < 3 || rng() >= REBEL_WAR_CHANCE()) continue;
+    // A crown that failed to crush a band waits two years before it marches on them again, as for a free town (ten-year runs: a crown
+    // at war with its own rebels so often it had at most 39 days of peace running in ten years).
+    const lastCrush = realm.wars.filter((w) => w.end !== undefined && w.defenders.includes(`f:${f.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
+    if (day - lastCrush < 2 * config.daysPerYear) continue;
+    if (!rested(crown.id)) continue;
     declareWar(realm, [`k:${crown.id}`], [`f:${f.id}`], day, `${crown.name} moves to crush ${f.name}`);
   }
   for (const s of Object.values(realm.settlements)) {
     if (s.freeSince === undefined || s.kingdom !== null || warOf(realm, `s:${s.id}`) || s.abandoned) continue;
     const was = Object.values(realm.kingdoms).find((k) => (k.opinion[`free:${s.id}`] ?? 0) < 0);
     if (!was || warOf(realm, `k:${was.id}`) || rng() >= REBEL_WAR_CHANCE()) continue;
+    // A crown that fought for the town and failed licks its wounds for two years before it tries again (ten-year runs: one crown went
+    // to war for the same free town 21 times).
+    const lastTry = realm.wars.filter((w) => w.end !== undefined && w.attackers.includes(`k:${was.id}`) && w.defenders.includes(`s:${s.id}`)).reduce((m, w) => Math.max(m, w.end!), -Infinity);
+    if (day - lastTry < 2 * config.daysPerYear) continue;
+    if (!rested(was.id)) continue;
     declareWar(realm, [`k:${was.id}`], [`s:${s.id}`], day, `${was.name} wants ${s.name} back`);
   }
 }
@@ -466,6 +493,18 @@ function declareWars(realm: Realm, day: number, rng: Rng): void {
 /** A settlement taken in war: it now answers to the winner's nearest town, city or capital. */
 export function capture(realm: Realm, s: Settlement, kingdom: string, day: number): void {
   const from = s.kingdom;
+  // Another people's last hold is sacked, not kept: a crown of another people can't rule a dwarf hold or an orc stronghold and its folk,
+  // so it takes plunder and goes home, and the people keep their home (N54's peoples-survive; seed 3's ten years: one human crown
+  // took all three peoples' only holds, the dwarves' on day 73).
+  const people = from ? realm.kingdoms[from] : undefined;
+  const winner = realm.kingdoms[kingdom];
+  if (people?.species && !people.fallen && winner && winner.species !== people.species && !Object.values(realm.settlements).some((x) => x.kingdom === from && x.id !== s.id && !x.abandoned)) {
+    s.prosperity = Math.max(0, s.prosperity - 15);
+    transfer(realm, `s:${s.id}`, purseOf(realm, `k:${kingdom}`), s.treasury * 0.3, `the sack of ${s.name}`, undefined, day);
+    noteCapture(realm, kingdom, from, day);
+    realmNews(realm, day, s.id, "war", `${winner.name} sacked ${s.name} and carried off what it could; ${people.name} holds its home still.`, 8, [s.name, winner.name, people.name], { why: `${winner.name} could not hold another people's home` });
+    return;
+  }
   const lieges = Object.values(realm.settlements).filter((x) => x.kingdom === kingdom && (x.kind === "town" || x.kind === "city" || x.kind === "capital") && x.id !== s.id);
   lieges.sort((a, b) => distance(realm, a.id, s.id) - distance(realm, b.id, s.id));
   const liege = lieges[0];
@@ -614,3 +653,6 @@ export function endWar(realm: Realm, w: War, day: number, winner: "attackers" | 
 }
 
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+// N78 ties: crowns that trade warm to each other.
+TIE_SOURCES.push((realm, a, b, day) => (treatiesBetween(realm, [`k:${a}`], [`k:${b}`], day, ["trade"]).length > 0 ? [{ words: "trade between them", n: 15 }] : []));

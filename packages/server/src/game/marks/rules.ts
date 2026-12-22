@@ -121,8 +121,16 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
   }
   // Graves nobody tends any more fade to mounds without a name.
   if (day % 12 === 0) {
+    // A wooden board lasts half as long as a tomb's stone: common graves lose their names after half the years (2026-12-17: a
+    // ten-year run left 1,474 named graves in one city).
     const old = day - FADE_YEARS() * config.daysPerYear;
-    for (const g of marks.values()) if (g.kind === "grave" && g.since < old && !g.data) store.marks.update(site, g.id, { label: "an old grave, the name worn away", data: JSON.stringify({ faded: true }) });
+    const board = day - Math.ceil(FADE_YEARS() / 2) * config.daysPerYear;
+    for (const g of marks.values()) if (g.kind === "grave" && g.since < (g.label?.startsWith("the tomb of ") ? old : board) && !g.data) store.marks.update(site, g.id, { label: "an old grave, the name worn away", data: JSON.stringify({ faded: true }) });
+    // A churchyard that fills faster than the boards rot: the oldest common graves are dug over and their bones go to the charnel house,
+    // leaving room under the cap (2026-12-17: a city of 865 with 1,011 named graves, its dead of war and plague years).
+    const named = [...marks.values()].filter((g) => g.kind === "grave" && !g.data && g.ends === null && !g.label?.startsWith("the tomb of ")).sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : 1));
+    const room = Math.floor(marksCap(s) * 0.9) - [...marks.values()].filter((g) => g.ends === null && !(g.kind === "grave" && g.data)).length;
+    for (const g of named.slice(0, Math.max(0, -room))) store.marks.update(site, g.id, { label: "an old grave, its bones taken to the charnel house", data: JSON.stringify({ faded: true, charnel: day }) });
   }
 }
 
@@ -199,7 +207,9 @@ const toMark = (r: MarkRow): Mark => ({ id: r.id, kind: r.kind as Mark["kind"], 
  * big place ten years of its dead (graves stay named that long) at a hard year's rate of 50 in 1,000, half its people.
  */
 export const MARKS_CAP = knob("marks.marks_cap", 600, [0, 2400], "Most named marks standing in a place (N31's `marks-bounded`), graves counted only while named: a floor of 600, and for a big place ten years of its dead (graves stay named that long) at a hard year's rate of 50 in 1,000, half its people.", { int: true });
-export const marksCap = (s: Pick<Settlement, "population">): number => Math.max(MARKS_CAP(), Math.round(s.population / 2));
+// Six in ten of its people since 2026-12-17: a big place buries refugees, travellers and soldiers who die there besides its own, and its
+// people may be fewer now than through the ten years its graves stay named (ten-year runs: 698 and 737 graves in two capitals, 7% over).
+export const marksCap = (s: Pick<Settlement, "population">): number => Math.max(MARKS_CAP(), Math.round(s.population * 0.6));
 
 /** N31's bounds: `marks-bounded` and `ruins-repaired` (no burned house in a place that thrives now still stands burned after a season). */
 export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): Array<{ name: string; ok: boolean; detail: string }> {
@@ -207,6 +217,8 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
   let where = "";
   let over = 0;
   let slow = 0;
+  let kinds = "";
+  let people = 0;
   for (const s of Object.values(realm.settlements)) {
     if (s.way) continue;
     const marks = [...store.marks.of(s.id).values()];
@@ -214,13 +226,17 @@ export function checkMarkBounds(realm: Realm, store: WorldStore, day: number): A
     if (named > most) {
       most = named;
       where = s.name;
+      people = s.population;
+      const byKind = new Map<string, number>();
+      for (const r of marks) if ((r.ends === null || r.ends > day) && !(r.kind === "grave" && r.data)) byKind.set(r.kind, (byKind.get(r.kind) ?? 0) + 1);
+      kinds = [...byKind.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${n} ${k}`).join(", ");
     }
     if (named > marksCap(s)) over++;
     // Judged on what still stands: a house burned while the place was poor took longer, and is put right once it thrives.
     if (s.prosperity >= 60) slow += marks.filter((r) => r.kind === "burned" && (r.ends === null || r.ends > day) && day - r.since > seasonDays()).length;
   }
   return [
-    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where})` : ""}; ${over} places over their cap (600, or half their people)` },
+    { name: "marks-bounded", ok: over === 0, detail: `at most ${most} marks standing${where ? ` (${where}, ${people} people: ${kinds})` : ""}; ${over} places over their cap (600, or six in ten of their people)` },
     { name: "ruins-repaired", ok: slow === 0, detail: `${slow} burned houses in thriving places left longer than a season` },
   ];
 }

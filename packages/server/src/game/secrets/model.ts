@@ -76,13 +76,16 @@ export function secretsHeldAt(store: Pick<WorldStore, "knowledge" | "records" | 
   const secrets = store.records.openAt<SecretData>("secret", site, (s) => !s.data.exposed);
   if (secrets.length === 0) return out;
   const demands = store.records.openAt<DemandData>("demand", site);
+  // A secret once used for a demand, open or ended, is spent: the one it's about has paid, refused or silenced someone over it already,
+  // and the next who knows it doesn't try again (2026-12-17: 1,500–2,200 demands in ten-year runs, a street's worth on one secret).
+  const used = new Set(store.records.listAt<DemandData>("demand", site).map((d) => d.data.secret));
   for (const s of secrets) {
     const about = store.people.get(s.data.about);
     if (!about || about.death !== null) continue;
     for (const k of store.knowledge.holders(secretRef(s.id))) {
       if (k.who === s.data.about || (s.data.others ?? []).includes(k.who) || k.who === "player") continue;
       const list = out.get(k.who) ?? [];
-      list.push({ id: s.id, about: about.id, aboutName: about.name, what: s.data.what, text: s.data.text, weight: s.data.weight, demanding: demands.some((d) => d.data.secret === s.id && d.data.by === k.who), claimed: demands.some((d) => d.data.secret === s.id) });
+      list.push({ id: s.id, about: about.id, aboutName: about.name, what: s.data.what, text: s.data.text, weight: s.data.weight, demanding: demands.some((d) => d.data.secret === s.id && d.data.by === k.who), claimed: used.has(s.id), learned: k.learned_day });
       out.set(k.who, list);
     }
   }

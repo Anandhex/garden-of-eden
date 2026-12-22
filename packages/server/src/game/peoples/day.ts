@@ -1,7 +1,7 @@
 import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
 import { seededRng, unitFor } from "../dice.js";
-import { declareWar, damageBuilding, raid, sign, treatiesBetween, warOf } from "../realm/diplomacy.js";
+import { crownRested, declareWar, damageBuilding, raid, sign, treatiesBetween, warOf } from "../realm/diplomacy.js";
 import { addDeed, addRenown, makeFigure } from "../realm/figures.js";
 import { TALKER_RENOWN } from "../realm/rise.js";
 import { transfer } from "../realm/ledger.js";
@@ -66,7 +66,8 @@ export function peoplesRealmDay(realm: Realm, day: number): void {
     const crowns = Object.values(realm.kingdoms).filter((k) => !k.species && !k.fallen).sort((a, b) => (b.opinion[dwarves.id] ?? 0) - (a.opinion[dwarves.id] ?? 0) || a.id.localeCompare(b.id));
     const asked = crowns[0];
     if (asked) {
-      const ok = (asked.opinion[dwarves.id] ?? 0) >= 10 || (asked.opinion[orcs.id] ?? 0) <= -20;
+      // A crown still resting from its last war says no (war-not-permanent: crowns answering every call had at most 40 days of peace).
+      const ok = ((asked.opinion[dwarves.id] ?? 0) >= 10 || (asked.opinion[orcs.id] ?? 0) <= -20) && !warOf(realm, `k:${asked.id}`) && crownRested(realm, asked.id, day);
       st.asked.push({ day, by: dwarves.id, of: asked.id, ok, war: w.id });
       if (ok) {
         sign(realm, "mutual_defense", `k:${dwarves.id}`, `k:${asked.id}`, day, 4 * seasonDays(), `the dwarves asked ${asked.name} for help against the orcs`);

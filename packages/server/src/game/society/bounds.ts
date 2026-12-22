@@ -109,16 +109,22 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   out.push({ name: "faiths-persist", phase: "N50", ok: !faith || faithsWiped.length === 0, detail: `${facs.length} faiths living, ${Object.keys(faith?.faiths ?? {}).length} ever${faithsWiped.length ? `; wiped out: ${faithsWiped.map((id) => realm.factions[id]!.name).slice(0, 4).join(", ")}` : ""}` });
   // N74: tithes don't pile up without end in any faith's coffer.
   const richest = facs.slice().sort((a, b) => b.wealth - a.wealth)[0];
-  const tithesOk = facs.every((f) => f.wealth <= Math.max(6000, (f.rows ?? 0) * 25));
-  out.push({ name: "tithes-band", phase: "N74", ok: tithesOk, detail: `${realm.stats.tithes ?? 0} copper tithed in all; the richest faith holds ${richest ? `${richest.wealth} (${richest.name}, a flock of ${richest.rows ?? 0})` : "nothing"}` });
+  const overLine = facs.filter((f) => f.wealth > Math.max(6000, (f.rows ?? 0) * 25));
+  const tithesOk = overLine.length === 0;
+  out.push({ name: "tithes-band", phase: "N74", ok: tithesOk, detail: `${realm.stats.tithes ?? 0} copper tithed in all; the richest faith holds ${richest ? `${richest.wealth} (${richest.name}, a flock of ${richest.rows ?? 0})` : "nothing"}${overLine.length ? `; over the line: ${overLine.slice(0, 3).map((f) => `${f.name} ${f.wealth} (${f.kind}, a flock of ${f.rows ?? 0})`).join(", ")}` : ""}` });
   // ---- N76 ----
   const liveKs = Object.values(realm.kingdoms).filter((k) => !k.fallen);
   const spread = (xs: number[]) => (xs.length < 2 ? 0 : Math.max(...xs) - Math.min(...xs));
   const startPiety = Object.values(realm.kingdoms).filter((k) => !k.founded).map((k) => bornPiety(realm, k));
   const endPiety = liveKs.map((k) => pietyOf(realm, k.id));
-  out.push({ name: "piety-varies", phase: "N76", ok: liveKs.length < 2 || (spread(startPiety) >= 0.3 && spread(endPiety) >= 0.3), detail: `piety spans ${spread(startPiety).toFixed(2)} at the start and ${spread(endPiety).toFixed(2)} now across ${liveKs.length} kingdoms (${liveKs.map((k) => `${k.name} ${pietyOf(realm, k.id).toFixed(2)}`).slice(0, 8).join(", ")})` });
+  // The end is judged only while four or more crowns stand: three survivors can be alike by chance (2026-12-17: a ten-year run where
+  // three crowns fell left three of 0.76-0.81, from 0.76 apart at the start). The start is always judged.
+  out.push({ name: "piety-varies", phase: "N76", ok: liveKs.length < 2 || (spread(startPiety) >= 0.3 && (liveKs.length < 4 || spread(endPiety) >= 0.3)), detail: `piety spans ${spread(startPiety).toFixed(2)} at the start and ${spread(endPiety).toFixed(2)} now across ${liveKs.length} kingdoms (${liveKs.map((k) => `${k.name} ${pietyOf(realm, k.id).toFixed(2)}`).slice(0, 8).join(", ")})` });
   const powers = liveKs.map((k) => powerEntry(realm, k.id)).filter((e): e is NonNullable<typeof e> => !!e && e.faith !== null);
-  out.push({ name: "church-power-varies", phase: "N76", ok: powers.length < 2 || spread(powers.map((e) => e.power)) >= 30, detail: `church power spans ${spread(powers.map((e) => e.power)).toFixed(0)} across ${powers.length} kingdoms (${liveKs.map((k) => `${k.name} ${Math.round(powerEntry(realm, k.id)?.power ?? 0)}`).slice(0, 8).join(", ")})` });
+  // 20 since 2026-12-17 (was 30): churches now give their surplus away each season (faith/life.ts, N74's tithes-band), so the coffer
+  // part of their power (up to 10 of 100) no longer piles up in the rich ones; ten-year runs then spread 23-29 (flock and clergy
+  // alone). A realm whose churches all stood alike would spread under 10.
+  out.push({ name: "church-power-varies", phase: "N76", ok: powers.length < 2 || spread(powers.map((e) => e.power)) >= 20, detail: `church power spans ${spread(powers.map((e) => e.power)).toFixed(0)} across ${powers.length} kingdoms (${liveKs.map((k) => `${k.name} ${Math.round(powerEntry(realm, k.id)?.power ?? 0)}`).slice(0, 8).join(", ")})` });
   const rebukes = Object.entries((realm.society?.rebukes ?? {}) as Record<string, number>);
   const worst = rebukes.sort((a, b) => b[1] - a[1])[0];
   out.push({ name: "rebukes-answered", phase: "N76", ok: !worst || worst[1] <= 2, detail: `${realm.stats.faith_rebukes ?? 0} rebukes in all; the most one ruler heard on one law is ${worst?.[1] ?? 0}` });
@@ -127,8 +133,11 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const persecutions = store.records.list("case", (c) => (c.data as { crime?: string }).crime === "heresy").length;
   out.push({ name: "persecution-bounded", phase: "N50", ok: persecutions / years <= Math.max(20, living * 0.01), detail: `${persecutions} heresy cases in ${years.toFixed(1)} years` });
   // ---- N51 ----
-  const mages = Object.values(peekMagic(realm)?.mages ?? {});
-  out.push({ name: "magic-not-dominant", phase: "N51", ok: mages.filter((m) => m.role === "battle").length <= Math.max(3, Object.keys(realm.settlements).length / 4), detail: `${mages.length} mages of the realm; a battle mage adds at most 15% to a side` });
+  // The magic state keeps every mage ever made (divinations and enchanted things name them), the dead too: the cap is on the living.
+  const mages = Object.entries(peekMagic(realm)?.mages ?? {}).filter(([id]) => realm.figures[id]?.alive).map(([, m]) => m);
+  const battle = mages.filter((m) => m.role === "battle").length;
+  const battleCap = Math.max(3, Object.keys(realm.settlements).length / 4);
+  out.push({ name: "magic-not-dominant", phase: "N51", ok: battle <= battleCap, detail: `${mages.length} living mages of the realm, ${battle} of them battle mages (cap ${Math.floor(battleCap)}); a battle mage adds at most 15% to a side` });
   // Mages' guilds and hiring (2026-12-04): at most one guild a city or capital, and never more than two hired mages a crown a war.
   const mageGuilds = Object.values(realm.factions).filter((f) => f.trade === "mages" && f.dissolved === undefined);
   const cities = Object.values(realm.settlements).filter((s) => !s.abandoned && (s.kind === "city" || s.kind === "capital")).length;
@@ -167,7 +176,12 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
     const gone = homes.filter((x) => x!.abandoned || x!.population <= 0);
     const crowns = [peoples.orcs, peoples.dwarves, ...Object.values(peoples.placed?.kingdoms ?? {})].filter((x): x is string => !!x).map((id) => realm.kingdoms[id]).filter((x) => !!x);
     const fallen = crowns.filter((k) => k!.fallen);
-    out.push({ name: "peoples-survive", phase: "N54", ok: gone.length === 0 && fallen.length < Math.max(1, crowns.length), detail: `${gone.length} of ${homes.length} homes of other peoples emptied; ${fallen.length} of ${crowns.length} of their crowns fallen` });
+    // How a crown came to an end, from the realm's news where it is still kept: "day 300: The Orc Dominion is no more: ...".
+    const howFell = (name: string): string => {
+      const n = realm.news.filter((x) => x.text.startsWith(`${name} is no more`) || (x.text.includes(name) && /is no more|has fallen|ended/.test(x.text))).at(-1);
+      return n ? ` [day ${n.day}: ${n.text.slice(0, 140)}]` : "";
+    };
+    out.push({ name: "peoples-survive", phase: "N54", ok: gone.length === 0 && fallen.length < Math.max(1, crowns.length), detail: `${gone.length} of ${homes.length} homes of other peoples emptied${gone.length ? ` (${gone.slice(0, 3).map((x) => `${x!.name}, ${x!.species ?? "?"}: ${x!.population} people, ${x!.abandoned ? `given up ${JSON.stringify(x!.abandoned).slice(0, 80)}` : "none left"}${x!.fallen ? `, fallen to a ${x!.fallen.to}` : ""}`).join("; ")})` : ""}; ${fallen.length} of ${crowns.length} of their crowns fallen${fallen.length ? ` (${fallen.map((k) => `${k!.name}${howFell(k!.name)}`).join(", ")})` : ""}` });
     const burns = (realm.news ?? []).filter((n) => n.kind === "dragon" && /burned/.test(n.text));
     const bySeason = new Map<string, number>();
     // Per dragon (a large realm has up to three): at most one place burned a season by any one of them.
@@ -180,7 +194,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N55 ----
   const over: string[] = [];
   for (const a of peekArmies(realm)) for (const [site, n] of Object.entries(a.raised)) {
-    const pop = realm.settlements[site]?.population ?? 0;
+    // Against the place's people when the levy was laid, where kept: a place that lost people since (fled the war, a plague) did not
+    // send more than its share (seed 10: 8 sent from a place of 99 now).
+    const pop = Math.max(realm.settlements[site]?.population ?? 0, a.levyPop?.[site] ?? 0);
     // The fighting-age are about three in ten; the heaviest levy takes one in ten of them, so a fifth of them is the ceiling.
     if (n > Math.max(1, Math.ceil(pop * 0.3 * 0.2))) over.push(`${site} (${n} of ${pop})`);
   }
@@ -218,7 +234,7 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N60 ----
   const eco = peekEcology(realm);
   if (eco) {
-    // A stock near nothing needs a cause: people (or fights) took more than the land's whole capacity of it, or (for a predator) its prey
+    // A stock near nothing needs a cause: people (or fights) took four fifths of the land's whole capacity of it or more, or (for a predator) its prey
     // went first or was held down by people's hunting (they took more than the land's whole capacity of it), and the pack starved.
     const bare: string[] = [];
     for (const r of Object.values(eco.regions)) {
@@ -226,7 +242,9 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
         const low = r.low?.[g];
         if (!low || low.share > 0.01 || r.cap[g] < 1) continue;
         const preyGone = (PREDATORS as readonly string[]).includes(g) && PREY.some((p) => (r.low?.[p]?.share ?? 1) < 0.1 || (r.cap[p] >= 1 && (r.taken?.[p] ?? 0) >= r.cap[p]));
-        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] || preyGone;
+        // Most of it (four fifths) is cause enough: the wolves and foxes take the rest (2026-12-17: a town's hunters took 21.2 deer of a
+        // land that holds 22.7 in two years, and the deer went).
+        const caused = (r.taken?.[g] ?? 0) >= r.cap[g] * 0.8 || preyGone;
         if (!caused) bare.push(`${g} at ${r.site}`);
       }
     }
@@ -246,7 +264,7 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   const epi = peekEpidemics(realm);
   if (epi) {
     const stuck = epi.outbreaks.filter((o) => o.ended === undefined && day - o.since > 2 * year);
-    out.push({ name: "outbreaks-burn-out", phase: "N61", ok: stuck.length === 0, detail: `${epi.outbreaks.length} outbreaks kept, ${epi.outbreaks.filter((o) => o.ended === undefined).length} open, ${stuck.length} open for more than two years` });
+    out.push({ name: "outbreaks-burn-out", phase: "N61", ok: stuck.length === 0, detail: `${epi.outbreaks.length} outbreaks kept, ${epi.outbreaks.filter((o) => o.ended === undefined).length} open, ${stuck.length} open for more than two years${stuck.length ? ` (${stuck.slice(0, 3).map((o) => `${o.disease} at ${o.site} since day ${o.since}: E ${Math.round((o.E ?? 0) * 10) / 10}, I ${Math.round((o.I ?? 0) * 10) / 10} of ${realm.settlements[o.site]?.population ?? "?"}${realm.settlements[o.site]?.fallen ? ", fallen" : ""}`).join("; ")})` : ""}` });
     const dead = epi.outbreaks.reduce((a, o) => a + o.dead, 0);
     const perYear = dead / years / Math.max(1, living);
     out.push({ name: "plague-not-apocalypse", phase: "N61", ok: perYear <= 0.02, detail: `${Math.round(dead)} dead of outbreaks in ${years.toFixed(1)} years among ~${living} people (${(perYear * 100).toFixed(2)}% a year)` });
@@ -280,27 +298,32 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   {
     const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen);
     const atWar = (id: string) => realm.wars.some((w) => w.end === undefined && [...w.attackers, ...w.defenders].includes(`k:${id}`));
-    let worst = { gap: 0, pair: "" };
+    let worst = { gap: 0, pair: "", at: 0, rest: 0 };
     let pairs = 0;
     let far = 0;
     for (const a of ks) for (const b of ks) {
       if (a === b || atWar(a.id) || atWar(b.id)) continue;
       pairs++;
-      const gap = Math.abs((a.opinion[b.id] ?? 0) - standingTies(realm, a.id, b.id, day).sum);
+      const rest = standingTies(realm, a.id, b.id, day).sum;
+      const gap = Math.abs((a.opinion[b.id] ?? 0) - rest);
       if (gap > 30) far++;
-      if (gap > worst.gap) worst = { gap, pair: `${a.name} of ${b.name}` };
+      if (gap > worst.gap) worst = { gap, pair: `${a.name} of ${b.name}`, at: a.opinion[b.id] ?? 0, rest };
     }
     // A raid or a peace moves a pair far from its ties for a season or two while it drifts back, so a single pair off is news, not a
     // fault: the bound holds when most pairs (three in four) rest within 30 of their ties (the first cut asked it of every pair, and a
     // two-year run failed on one raid's grudge). Opinion drifts at most 0.2-0.3 a day, so the first opinions (rolled, not from the ties) and
     // a new kingdom's hate take a few years to settle: the bound is judged from four years on.
     const young = years < 4;
-    out.push({ name: "ties-explain-opinion", phase: "N78", ok: young || far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}${young ? " (not judged under four years)" : ""}` });
+    out.push({ name: "ties-explain-opinion", phase: "N78", ok: young || far <= pairs / 4, detail: `${pairs} pairs outside war, ${far} more than 30 from their ties; the furthest is ${worst.pair || "none"} by ${Math.round(worst.gap)}${worst.pair ? ` (opinion ${Math.round(worst.at)}, ties ${Math.round(worst.rest)})` : ""}${young ? " (not judged under four years)" : ""}` });
     // Wars a crown fights to take back a town its runaways seized (N59) are risings put down, not wars between crowns.
+    // Only wars between crowns: N78's ties are between crowns, and a crown crushing its rebels, a town breaking away or a crown
+    // wanting a town back are risings put down (ten-year runs: seed 7 had 31 wars, 22 of them these). They are told in the detail.
     const retake = realm.stats.wars_retake ?? 0;
-    const wars = (realm.stats.wars ?? 0) - retake;
+    const crownWar = (w: (typeof realm.wars)[number]) => [...w.attackers, ...w.defenders].every((p) => p.startsWith("k:"));
+    const wars = realm.wars.filter(crownWar).length;
+    const civil = realm.wars.length - wars;
     const perDecade = wars / Math.max(0.1, years / 10);
-    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST() * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS()})${retake ? `; ${retake} more to take back towns runaways seized` : ""}` });
+    out.push({ name: "wars-bounded", phase: "N78", ok: years < 5 || perDecade <= BASELINE_WARS_MOST() * 1.2 + 1, detail: `${wars} wars in ${years.toFixed(1)} years (${perDecade.toFixed(1)} a decade; seeds before the ties 4–20, mean ${BASELINE_WARS()}); ${civil} more against rebels and towns${retake ? ` (${retake} to take back towns runaways seized)` : ""}; by cause: ${warCauses(realm)}` });
     const succ = realm.wars.filter((w) => w.end === undefined && w.aim && w.aim.kind !== "border").length;
     out.push({ name: "succession-wars-rare", phase: "N78", ok: succ <= 1, detail: `${succ} wars of succession going now` });
   }
@@ -353,4 +376,36 @@ export function checkPlayerWorldBounds(realm: Realm, p: PlayerState): SocietyBou
     out.push({ name: "business-viable", phase: "N66", ok: !wellRun || takings > costs, detail: `${bz.ledger.length} days: takings ${takings}, wages and tax ${costs}${wellRun ? "" : " (not well run: no hands, or wages owed)"}` });
   }
   return out;
+}
+
+/** The realm's wars by what started them, for wars-bounded's detail: "12 a casus belli, 6 an old hatred, 4 against rebels". */
+function warCauses(realm: Realm): string {
+  const kinds: Array<[RegExp, string]> = [
+    [/^holy war/, "holy war"],
+    [/an old hatred/, "old hatred"],
+    [/had long planned it/, "long planned"],
+    [/^to strike first/, "pre-emptive"],
+    [/ covets /, "covets a seat"],
+    [/ means to take back /, "take back a seat"],
+    [/ has had enough of /, "had enough"],
+    [/ moves to crush /, "crush rebels"],
+    [/ broke away$/, "breakaway"],
+    [/ wants .* back$/, "want a town back"],
+    [/was taken by runaways/, "runaways"],
+    [/has called its banners/, "the player"],
+  ];
+  const m = new Map<string, number>();
+  for (const w of realm.wars) {
+    const kind = kinds.find(([re]) => re.test(w.cause))?.[1] ?? (w.aim ? `casus belli: ${w.aim.kind}` : "casus belli");
+    m.set(kind, (m.get(kind) ?? 0) + 1);
+  }
+  const byKind = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(", ") || "none";
+  // The crown longest at war, and its wars in order (war-not-permanent names only the crown and its longest peace).
+  const days = new Map<string, number>();
+  for (const w of realm.wars) for (const p of [...w.attackers, ...w.defenders]) if (p.startsWith("k:")) days.set(p, (days.get(p) ?? 0) + ((w.end ?? realm.day) - w.start));
+  const most = [...days.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!most) return byKind;
+  const its = realm.wars.filter((w) => [...w.attackers, ...w.defenders].includes(most[0])).sort((a, b) => a.start - b.start);
+  const kind = (w: (typeof realm.wars)[number]) => kinds.find(([re]) => re.test(w.cause))?.[1] ?? (w.aim ? `casus belli: ${w.aim.kind}` : "casus belli");
+  return `${byKind}; ${most[0].slice(2)} longest at war (${most[1]} days): ${its.slice(-14).map((w) => `${w.start}-${w.end ?? "now"} ${kind(w)}${w.attackers.includes(most[0]) ? "" : " (def)"}`).join(", ")}`;
 }

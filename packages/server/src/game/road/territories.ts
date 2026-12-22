@@ -8,20 +8,22 @@ import { roadDataOf } from "./generateRoads.js";
  * nobody left, has none. Used by the player's walk (road/hostiles.ts), off-screen meetings (road/encounters.ts), and the
  * admin view.
  */
-const cache = new WeakMap<Realm, { key: string; ts: Territory[] }>();
+// Keyed on the road data too: when a road is laid again (a place moved, grew a kind, a new road), stretches worked out on the old
+// road's length would cover more of the new one than MAX_COVER (seed 3's 40.05%).
+const cache = new WeakMap<Realm, { key: string; data: RoadData; ts: Territory[] }>();
 
 /** What changes a territory: who is alive and where gangs sit. */
 function keyOf(realm: Realm): string {
   // The wild's bands (N79) hold no road: only the packs by places make territories.
   const packs = Object.values(realm.packs).filter((p) => p.near).map((p) => `${p.id}:${p.near}:${p.count > 0 ? 1 : 0}:${p.count >= Math.ceil(p.cap * 0.6) ? 1 : 0}`);
-  const gangs = Object.values(realm.factions).filter((f) => f.kind === "gang").map((f) => `${f.id}:${f.seat}:${f.dissolved ?? ""}:${f.members.length > 0 ? 1 : 0}`);
+  const gangs = Object.values(realm.factions).filter((f) => f.kind === "gang").map((f) => `${f.id}:${f.seat}:${f.dissolved ?? ""}:${f.members.some((m) => realm.figures[m]?.alive) ? 1 : 0}`);
   return `${packs.join(",")}|${gangs.join(",")}`;
 }
 
 export function territoriesNow(realm: Realm, data: RoadData = roadDataOf(realm)): Territory[] {
   const key = keyOf(realm);
   const hit = cache.get(realm);
-  if (hit && hit.key === key) return hit.ts;
+  if (hit && hit.key === key && hit.data === data) return hit.ts;
   const ts = territoriesOf(
     {
       packs: Object.values(realm.packs).filter((p) => realm.settlements[p.near]).map((p) => ({ id: p.id, species: p.species, near: p.near, count: p.count, cap: p.cap })),
@@ -31,7 +33,7 @@ export function territoriesNow(realm: Realm, data: RoadData = roadDataOf(realm))
     },
     data,
   );
-  cache.set(realm, { key, ts });
+  cache.set(realm, { key, data, ts });
   return ts;
 }
 

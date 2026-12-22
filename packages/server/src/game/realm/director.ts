@@ -10,7 +10,7 @@ import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
 import { atWar } from "./economy.js";
 import { addRenown, figurePower, residents, titled } from "./figures.js";
-import { foundFaction } from "./factions.js";
+import { foundFaction, outlawRoom } from "./factions.js";
 import { atPeace, partiesOf, sign, treatiesBetween, warOf } from "./diplomacy.js";
 import { neighbours, travelDays } from "./generate.js";
 import { logPush, realmNews, tally } from "./log.js";
@@ -221,11 +221,13 @@ export const quietBonus = (days: number): number => Math.min(QUIET_MAX(), Math.m
 export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
   const out: Candidate[] = [];
   const live = Object.values(realm.settlements).filter((s) => !s.abandoned);
+  // No new band of a kind that is already two in five of the realm's factions (factions.ts outlawRoom).
+  const roomFor = (kind: "gang" | "rebels") => outlawRoom(realm, kind);
   for (const s of live) {
     const first = out.length;
     pushesOf(realm, s, day, rng, out);
     // The desperate turn outlaw.
-    if (s.prosperity < 30 && s.food < 30 && !within(realm, s.id, 2, (f) => f.kind === "gang")) {
+    if (s.prosperity < 30 && s.food < 30 && roomFor("gang") && !within(realm, s.id, 2, (f) => f.kind === "gang")) {
       out.push({ kind: "found_gang", target: s.id, reason: `${s.name} is poor and hungry`, score: 6 + (30 - s.food) / 10, run: () => {
         const f = founderFor(realm, s, rng, day, (x) => x.greed * x.bravery, "bandit chief", ["sellsword", "hunter", "labourer"]);
         if (!f) return false;
@@ -236,7 +238,7 @@ export function candidates(realm: Realm, day: number, rng: Rng): Candidate[] {
       } });
     }
     // Heavy taxes on a poor place breed rebels.
-    if (s.liege && s.prosperity < 32 && (s.arrears > 0 || s.taxRate >= 0.15) && !within(realm, s.id, 1, (f) => f.kind === "rebels")) {
+    if (s.liege && s.prosperity < 32 && (s.arrears > 0 || s.taxRate >= 0.15) && roomFor("rebels") && !within(realm, s.id, 1, (f) => f.kind === "rebels")) {
       out.push({ kind: "found_rebels", target: s.id, reason: `${s.name} can't bear its taxes`, score: 5 + s.arrears * 2 + (35 - s.prosperity) / 10, run: () => {
         const f = founderFor(realm, s, rng, day, (x) => x.ambition * (1 - x.loyalty), "rebel", ["labourer", "farmer", "miner"]);
         if (!f) return false;

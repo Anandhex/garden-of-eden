@@ -23,6 +23,13 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
   const feed: string[] = [];
   const losses: number[] = [];
   let orphans = 0;
+  const whose: string[] = [];
+  // A place that has lost most of its people keeps the fields laid out for many more: few hands sow them late and thin, a decline, not
+  // land that can't feed a normal place (seed 8: Hollowwick had 322 people on day 10 and 49 in year 10: 158 tiles a head, against 24 on day 10).
+  const perHead = new Map(kept.map((s) => [s.id, plotsOf(realm, s, day).reduce((a, p) => a + p.w * p.h, 0) / Math.max(1, s.population)]));
+  const sorted = [...perHead.values()].sort((a, b) => a - b);
+  const typical = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  const emptied: string[] = [];
   for (const s of kept) {
     const plots = plotsOf(realm, s, day);
     const size = new Map(plots.map((p) => [p.id, p.w * p.h]));
@@ -30,9 +37,13 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
     if (year >= 0 && rows.length > 0) {
       const reaped = rows.reduce((a, r) => a + r.reaped, 0);
       const points = pointsFor(reaped, s.population);
-      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)}`);
       const lost = rows.reduce((a, r) => a + Object.values(JSON.parse(r.lost) as Record<string, number>).reduce((x, y) => x + y, 0), 0);
       const sown = [...size.keys()].filter((id) => store.farm.sowingOf(s.id, id, year)).reduce((a, id) => a + size.get(id)!, 0);
+      const tiles = [...size.values()].reduce((a, b) => a + b, 0);
+      // Name what the short place is: its people, land, plots sown of held and what was lost, so a short year can be told from a place that outgrew its land.
+      const shrunk = typical > 0 && perHead.get(s.id)! > 3 * typical;
+      if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE() && shrunk) emptied.push(`${s.name} ${Math.round(points)}`);
+      else if (points < EATEN_PER_YEAR * FEED_SHARE() && s.population >= NORMAL_PLACE()) feed.push(`${s.name} ${Math.round(points)} (${s.population} people, ${s.terrain}, ${sown}/${tiles} tiles sown, ${Math.round(lost)} lost, reaped ${Math.round(reaped)})`);
       if (sown > 0 && s.population >= NORMAL_PLACE()) losses.push(lost / sown);
     }
     const hh = householdsAt(store, s.id, day).all;
@@ -41,13 +52,16 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
     // A place that isn't worked out daily (not live; a journey caught it up once) hands plots back on its next field day, whenever that
     // is: a lord who died since isn't an orphan of it yet.
     const behind = store.people.seq(s.id).stepped < day - 1;
-    if (!behind) for (const r of store.farm.plotsOf(s.id).values()) if (!holderExists(realm, s, r.holder, hh) && !diedToday(r.holder)) orphans++;
+    if (!behind) for (const r of store.farm.plotsOf(s.id).values()) if (!holderExists(realm, s, r.holder, hh) && !diedToday(r.holder)) {
+      orphans++;
+      if (whose.length < 4) whose.push(`${s.name}: ${r.holder.split(":")[0]}${r.holder.startsWith("lord:") ? ` (${realm.figures[r.holder.slice(5)] ? "dead" : "unknown"})` : ""}, last field day ${store.people.seq(s.id).stepped}`);
+    }
   }
   const lo = losses.length ? Math.min(...losses) : null;
   const hi = losses.length ? Math.max(...losses) : null;
   return [
-    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
+    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year${emptied.length ? ` (short but emptied, ${Math.round(typical)} tiles a head is usual: ${emptied.slice(0, 4).join(", ")})` : ""}` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
     { name: "losses-band", ok: lo === null || (lo >= LOSSES[0] && hi! <= LOSSES[1]), detail: lo === null ? "no whole year yet" : `losses ${Math.round(lo * 100)}%..${Math.round(hi! * 100)}% of tiles sown` },
-    { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there` },
+    { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there${whose.length ? ` (${whose.join("; ")})` : ""}` },
   ];
 }

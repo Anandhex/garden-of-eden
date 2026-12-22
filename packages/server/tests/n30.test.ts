@@ -270,7 +270,7 @@ describe("N30 step 6: roads that close", () => {
     expect(open.carries?.map((c) => c.id)).toEqual(["n_test"]);
   });
 
-  it("over two years no high road stays shut for more than a season", () => {
+  it("over two years no high road stays shut for more than a season and a half (a hard winter)", () => {
     const { realm } = realmWithHighRoad();
     realm.day = DPY * 2;
     const b = checkSeasonBounds(realm, DPY * 2).find((x) => x.name === "roads-reopen")!;
