@@ -7,10 +7,12 @@
  * - `WALK_HOURS_PER_DAY`: hours of a game day a traveller spends walking (the rest is rest and meals).
  *
  * A day's walk is `DAY_WALK_UNITS` realm map units (45), and takes `7 × 60 × 10 = 4,200` steps, so a unit is
- * `TILES_PER_UNIT = 93` tiles. Those 4,200 steps pass 10 game hours (600 minutes), so a road step is a seventh
- * of a game minute (`STEPS_PER_GAME_MINUTE = 7`): shorter than a village step (a whole minute), which is how
- * the clock runs faster on the road. (The stage file once said road tiles take longer; that can't hold at the
- * same walking speed. See the plan.)
+ * `TILES_PER_UNIT = 93` tiles. The realm's travellers walk those in 10 game hours (600 minutes), seven tiles a game
+ * minute (`STEPS_PER_GAME_MINUTE = 7`).
+ *
+ * The player's own step passes a whole game minute on the road as it does in a village (Anand, 2026-12-22; the server's
+ * `config.roadStepMinutes`), so a day's walk is 70 hours on their feet. What a walk takes out of them (food, water, rest, the
+ * mount) still goes by the distance: `STEPS_PER_GAME_MINUTE` steps tire them as a minute of a traveller's walk does.
  */
 export const DAY_WALK_UNITS = 45;
 export const REAL_MINUTES_PER_DAY_WALK = 7;
@@ -21,7 +23,7 @@ export const WALK_HOURS_PER_DAY = 10;
 export const STEPS_PER_DAY_WALK = REAL_MINUTES_PER_DAY_WALK * 60 * STEPS_PER_SECOND;
 /** Tiles in one realm map unit. */
 export const TILES_PER_UNIT = Math.round(STEPS_PER_DAY_WALK / DAY_WALK_UNITS);
-/** Road steps that pass one game minute. */
+/** Tiles a traveller of the realm walks in a game minute; steps of the player's that tire them as much. */
 export const STEPS_PER_GAME_MINUTE = STEPS_PER_DAY_WALK / (WALK_HOURS_PER_DAY * 60);
 /** A walker's pace, in tiles per game minute (the same number as `STEPS_PER_GAME_MINUTE`). */
 export const WALK_PACE = STEPS_PER_GAME_MINUTE;

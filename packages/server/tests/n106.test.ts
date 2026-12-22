@@ -9,6 +9,10 @@ import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { landOf, walkableAt } from "../src/game/road/ground.js";
 import { placedAt, placeNear, tileIn, type PlacedMap, type Way } from "../src/game/road/placed.js";
+import { heldSpot, holdNear, partiesNear, partySpots } from "../src/game/road/hold.js";
+import { launch } from "../src/game/road/journeys.js";
+import { crowdMapOf, wayToWork } from "../src/game/road/leaving.js";
+import { needsOf } from "../src/game/road/needs.js";
 import { newWorld } from "../src/game/save.js";
 import { Town } from "../src/game/town.js";
 import { always, FakeProvider } from "./helpers.js";
@@ -167,5 +171,90 @@ describe("N106 the square of land round the player", () => {
     for (const d of [-LAND_LOAD, 0, LAND_LOAD]) expect(landFar(first(player.x + d), first(player.y + d), player)).toBe(false);
     expect(landFar(first(player.x + LAND_KEEP + LAND_PATCH), player.y, player)).toBe(true);
     expect(landFar(player.x, first(player.y - LAND_KEEP - LAND_PATCH), player)).toBe(true);
+  });
+});
+
+describe("N106 one pace of time", () => {
+  const minuteOf = (t: Town) => t.world.day * 1440 + t.world.hour * 60 + (t.world.minute ?? 0);
+
+  it("a step on the road passes a minute, as in a village, and tires the player by the distance", () => {
+    const town = townOf(1);
+    town.leaveByRoad();
+    const p = town.world.player;
+    const start = minuteOf(town);
+    const food = needsOf(p, start).food;
+    let cost = 0;
+    let steps = 0;
+    for (let i = 0; i < 40; i++) {
+      const c = town.road.cost();
+      const r = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => (i % 2 ? [-dx!, -dy!] : [dx!, dy!])).some(([dx, dy]) => {
+        if (!p.road || !walkableAt(landOf(town.world.realm!), p.road.x + dx!, p.road.y + dy!)) return false;
+        const out = town.road.step(dx!, dy!);
+        return out.ok && !out.entered;
+      });
+      if (!r || !p.road || p.road.pending) break;
+      steps++;
+      cost += c;
+    }
+    expect(steps).toBeGreaterThan(5);
+    expect(minuteOf(town) - start).toBeGreaterThanOrEqual(Math.floor(cost) - 1);
+    expect(minuteOf(town) - start).toBeLessThanOrEqual(Math.ceil(cost) + 1);
+    // Seven steps tire as a minute of a traveller's walk does: next to nothing in a few dozen steps.
+    expect(food - needsOf(p, 0).food).toBeLessThan(1);
+  });
+
+  it("a party stops as the player comes near, and goes on once they have gone", () => {
+    const town = townOf(1);
+    const realm = town.world.realm!;
+    const land = landOf(realm);
+    const r = land.data.roads.find((x) => !x.id.startsWith("spur:") && x.length > 1500 && !x.pass)!;
+    town.leaveByRoad();
+    const m = town.road.minute();
+    const j = launch(realm, land.data, { kind: "market", party: [{ person: "tst:1", name: "Ann", role: "farmer", gender: "female" }, { person: "tst:2", name: "Bet", role: "farmer", gender: "female" }], path: [r.a, r.b], depart: m - 60, purpose: "going to market" })!;
+    expect(j).toBeTruthy();
+    // Some minute of it that they are walking, on the open road.
+    const first = partySpots(null, land.data, j, m);
+    const later = partySpots(null, land.data, j, m + 20);
+    expect(Math.hypot(first[0]!.x - later[0]!.x, first[0]!.y - later[0]!.y)).toBeGreaterThan(50);
+    const road = town.world.player.road!;
+    road.x = Math.round(first[0]!.x) + 8;
+    road.y = Math.round(first[0]!.y);
+    holdNear(town);
+    expect(heldSpot(road, "tst:1")).toMatchObject({ x: first[0]!.x, y: first[0]!.y });
+    expect(partySpots(road, land.data, j, m + 20)).toEqual(first.map((p) => expect.objectContaining({ x: p.x, y: p.y })));
+    expect(partiesNear(town, 20)).toContain(j);
+    // Far off, they are let go, and walk where their day has them.
+    road.x += 60;
+    holdNear(town);
+    expect(heldSpot(road, "tst:1")).toBeNull();
+    expect(partySpots(road, land.data, j, m + 20)[0]).toMatchObject({ x: later[0]!.x, y: later[0]!.y });
+  });
+});
+
+describe("N106 no edge to a village", () => {
+  it("those who work outside go out where the road to their work leaves the place, not by a west gate", () => {
+    const town = townOf(1);
+    const realm = town.world.realm!;
+    const land = landOf(realm);
+    const works = land.data.places.filter((q) => q.id.startsWith("workings:")).slice(0, 3);
+    expect(works.length).toBeGreaterThan(0);
+    for (const w of works) {
+      const site = w.id.split(":")[1]!;
+      const f = land.footprints.get(site)!;
+      placeNear(realm, land, { x: (f.x0 + f.x1) >> 1, y: (f.y0 + f.y1) >> 1 }, 0);
+      const p = land.placed.get(site)!;
+      const way = wayToWork(p, land.data, w.id)!;
+      const ground = crowdMapOf(p.map, p, land.data);
+      const zone = ground.zones.find((z) => z.id === "exit_road")!;
+      const [x, y] = [way.at.x - p.x0, way.at.y - p.y0];
+      expect(x >= zone.x0 && x <= zone.x1 && y >= zone.y0 && y <= zone.y1, site).toBe(true);
+      // The lane they walk out by is on the ground they walk on, and the same map gives the same ground.
+      expect(ground.tiles[y]![x]).toBe(tileIn(p, x, y));
+      expect(crowdMapOf(p.map, p, land.data)).toBe(ground);
+      if (p.ways.some((q) => q.road === w.road)) expect(way.road).toBe(w.road);
+    }
+    // The map by itself (a world with no open land) keeps the way out it was made with.
+    const map = land.placed.get(works[0]!.id.split(":")[1]!)!.map;
+    expect(crowdMapOf(map, null, null).zones).toBe(map.zones);
   });
 });

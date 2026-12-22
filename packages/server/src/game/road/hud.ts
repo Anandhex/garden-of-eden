@@ -1,3 +1,4 @@
+import { PLAYER_PACE } from "./walk.js";
 import { describeWalk, shortestWay, type RoadPath } from "@garden-of-eden/shared";
 import type { PlayerState } from "../../npc/types.js";
 import type { Realm } from "../realm/types.js";
@@ -29,10 +30,10 @@ export function hudOf(realm: Realm, player: PlayerState, today = realm.day): Roa
   const r: RoadPath = near.road;
   const spur = r.id.startsWith("spur:");
   const ends = spur
-    ? [{ id: r.a, name: nameOf(realm, r.a), tiles: Math.round(near.t), walk: describeWalk(near.t) }]
+    ? [{ id: r.a, name: nameOf(realm, r.a), tiles: Math.round(near.t), walk: describeWalk(near.t, PLAYER_PACE) }]
     : [
-        { id: r.a, name: nameOf(realm, r.a), tiles: Math.round(near.t), walk: describeWalk(near.t) },
-        { id: r.b, name: nameOf(realm, r.b), tiles: Math.round(r.length - near.t), walk: describeWalk(r.length - near.t) },
+        { id: r.a, name: nameOf(realm, r.a), tiles: Math.round(near.t), walk: describeWalk(near.t, PLAYER_PACE) },
+        { id: r.b, name: nameOf(realm, r.b), tiles: Math.round(r.length - near.t), walk: describeWalk(r.length - near.t, PLAYER_PACE) },
       ];
   let dest: RoadHud["dest"] = null;
   if (state.dest && !spur) {
@@ -42,7 +43,7 @@ export function hudOf(realm: Realm, player: PlayerState, today = realm.day): Roa
       const w = shortestWay(land.data, e.id, state.dest, undefined, closedOn(realm, land.data, today));
       if (w && (!best || e.tiles + w.tiles < best.tiles)) best = { tiles: e.tiles + w.tiles };
     }
-    if (best) dest = { id: state.dest, name: nameOf(realm, state.dest), tiles: Math.round(best.tiles), walk: describeWalk(best.tiles) };
+    if (best) dest = { id: state.dest, name: nameOf(realm, state.dest), tiles: Math.round(best.tiles), walk: describeWalk(best.tiles, PLAYER_PACE) };
   }
   const way = land.data.places.find((p) => p.kind === "waystation" && Math.hypot(p.on.x - state.x, p.on.y - state.y) < 500);
   return {

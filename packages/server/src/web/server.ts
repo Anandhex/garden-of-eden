@@ -131,7 +131,9 @@ import { OllamaEmbedder } from "../llm/ollama.js";
 import { forage, playerCraft } from "../game/gathering.js";
 import { destinations } from "../game/realm/travel.js";
 import { roadDataOf } from "../game/road/generateRoads.js";
-import { shortestWay, WALK_PACE } from "@garden-of-eden/shared";
+import { heldSpot, partiesNear } from "../game/road/hold.js";
+import { PLAYER_PACE } from "../game/road/walk.js";
+import { shortestWay } from "@garden-of-eden/shared";
 import { topUp } from "../game/road/needs.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
 import { ongoing } from "../game/realm/diplomacy.js";
@@ -168,7 +170,6 @@ import { worldHash, worldHashParts } from "../game/hash.js";
 import { groundAt, landOf, walkableAt } from "../game/road/ground.js";
 import { wayToward } from "../game/road/walk.js";
 import { placedAt, placeNear, tileIn } from "../game/road/placed.js";
-import { journeysNear } from "../game/road/journeys.js";
 import type { ViewHost } from "../view/host.js";
 import { attachViews } from "../view/socket.js";
 
@@ -778,7 +779,7 @@ function siteView(): Snapshot["site"] {
   const realm = world.realm;
   const s = realm?.settlements[town.site()];
   const map = here();
-  const area = { id: map.area, name: map.name, exits: map.exits.map((e) => e.label) };
+  const area = { id: map.area, name: map.name, exits: config.openLand && realm && map.area === "village" ? [] : map.exits.map((e) => e.label) };
   if (!realm || !s) return { id: town.site(), name: PLAIN_VILLAGE.name, kind: "village", kingdom: null, destinations: [], area };
   return { id: s.id, name: s.name, kind: s.kind, kingdom: s.kingdom ? (realm.kingdoms[s.kingdom]?.name ?? null) : null, destinations: destinationsOnRoad(realm, s.id), area, mood: moodLine(s, realm), moodLevels: s.mood ? { grief: s.mood.grief ?? 0, fear: s.mood.fear ?? 0, joy: s.mood.joy ?? 0 } : null };
 }
@@ -788,7 +789,7 @@ function destinationsOnRoad(realm: NonNullable<typeof world.realm>, from: string
   const data = roadDataOf(realm);
   return destinations(realm, from).map((d) => {
     const w = shortestWay(data, from, d.id);
-    return w ? { ...d, hours: Math.max(1, Math.round(w.tiles / WALK_PACE / 60)) } : d;
+    return w ? { ...d, hours: Math.max(1, Math.round(w.tiles / PLAYER_PACE / 60)) } : d;
   });
 }
 
@@ -1936,7 +1937,7 @@ function roadMove(dx: number, dy: number): { ok: boolean; log: string[]; reason?
   return { ok: r.ok, log, ...(r.reason ? { reason: r.reason } : {}) };
 }
 
-/** The player walks out of the west gate (N26): the open road, toward where they were bound if they said. */
+/** The player goes out onto the open road (N26), toward where they were bound if they said. */
 function leaveByRoad(toward?: string): string[] {
   trail.length = 0;
   crowd = null;
@@ -2472,8 +2473,9 @@ const viewHost: ViewHost = {
     const realm = world.realm;
     const road = from ?? world.player.road;
     if (!realm || !road) return [];
-    return journeysNear(realm, landOf(realm).data, road, radius + 10, town.road.minute()).map((x) => x.journey);
+    return partiesNear(town, radius + 10, from);
   },
+  heldSpot: (id) => heldSpot(world.player.road, id),
   stage: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? stageOf(town.site(), here()) : null),
   roadQuality: (x, y) => (world.realm ? roadQualityAt(world.realm, x, y) : null),
   speciesOf: (id) => {

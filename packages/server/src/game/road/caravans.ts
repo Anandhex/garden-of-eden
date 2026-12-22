@@ -1,4 +1,4 @@
-import { buildTimeline, cumulative, isOnTheRoad, partyAt, pointAt, positionAt, type Journey } from "@garden-of-eden/shared";
+import { buildTimeline, cumulative, isOnTheRoad, pointAt, positionAt, type Journey } from "@garden-of-eden/shared";
 import { recordEvent } from "../events.js";
 import { itemKey } from "../items.js";
 import { playerPower } from "../realm/wilds.js";
@@ -7,6 +7,7 @@ import { fightOnRoad } from "../realm/travel.js";
 import type { Town } from "../town.js";
 import { tickNeeds } from "./needs.js";
 import { landOf } from "./ground.js";
+import { partySpots } from "./hold.js";
 import { describeJourney, journeyOf, lineOf } from "./journeys.js";
 import { threatsOf } from "./threats.js";
 import { streamFor } from "../dice.js";
@@ -31,7 +32,7 @@ function nearParty(town: Town, id: string): { j: Journey; lead: { x: number; y: 
   const m = town.road.minute();
   if (!isOnTheRoad(j, m)) return null;
   const data = landOf(realm).data;
-  const lead = partyAt(j, lineOf(data, j), m).find((p) => Math.hypot(p.x - road.x, p.y - road.y) <= REACH);
+  const lead = partySpots(road, data, j, m).find((p) => Math.hypot(p.x - road.x, p.y - road.y) <= REACH);
   return lead ? { j, lead } : null;
 }
 

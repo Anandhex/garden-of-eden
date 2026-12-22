@@ -7,8 +7,12 @@ export interface RoadState {
   /** The tile they stand on: global tile coordinates. */
   x: number;
   y: number;
-  /** Road steps since the last whole game minute (seven make one). */
+  /** Road steps since the walk last told on the player (seven tire them as a minute of a traveller's walk). */
   steps: number;
+  /** The part of a game minute walked and not yet passed. */
+  clock?: number;
+  /** Travellers who stopped as the player came near (hold.ts): where, since when, and when they went on. */
+  held?: Record<string, { x: number; y: number; since: number; journey?: string; freed?: number }>;
   /** The settlement they set out from, and the one they are bound for (set from the Realm tab). */
   from: string;
   dest?: string;

@@ -132,8 +132,8 @@ function waySigns(host: ViewHost, o: Outdoors, box: Box): NonNullable<Frame["sig
     p.ways.forEach((w, k) => {
       if (o.here === p) {
         if (!w.to) return;
-        const arrow = w.out.x < p.x0 ? "◀" : w.out.x > p.x1 ? "▶" : w.out.y < p.y0 ? "▲" : "▼";
-        out.push({ id: `exit:${p.id}:${k}`, x: w.at.x, y: w.at.y, text: `To ${host.placeName(w.to)} ${arrow}`, kind: "exit" });
+        // A signpost beside the road, with where it leads: the village has no edge to leave by.
+        out.push({ id: `way:${p.id}:${k}`, x: w.out.x + 0.5, y: w.out.y - 0.2, text: `Road to ${host.placeName(w.to)}`, kind: "place" });
       } else out.push({ id: `place:${p.id}:${k}`, x: w.out.x + 0.5, y: w.out.y - 0.2, text: host.placeName(p.id), kind: "place" });
     });
   }
