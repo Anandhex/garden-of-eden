@@ -190,7 +190,9 @@ describe("N98 P7 moving for a reason, D3 love against the family", () => {
     const was = tune.moveChance!;
     tune.moveChance = 1;
     try {
-      mindMoves(realm, store, s, rows(), 14);
+      // Day 2: the fixed world has lived day 1, and a household only moves to a place worked out to yesterday (`ready`), so on a later
+      // day nobody could go and the test checked nothing.
+      mindMoves(realm, store, s, rows(), 2);
     } finally {
       tune.moveChance = was;
     }
