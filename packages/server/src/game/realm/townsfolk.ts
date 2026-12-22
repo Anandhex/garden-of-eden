@@ -624,7 +624,7 @@ const ATTITUDE: Record<SocialClass, string> = {
 };
 
 /** What each job wants out of life (for those whose template is someone else's trade). */
-const JOB_GOALS: Partial<Record<Job, string[]>> = {
+export const JOB_GOALS: Partial<Record<Job, string[]>> = {
   farmer: ["Bring the harvest in before the rain", "Keep enough back to last the winter"],
   labourer: ["Find steady work that pays on time", "Keep their back from giving out"],
   porter: ["Carry enough loads to make the day's bread", "Get taken on by a merchant house"],

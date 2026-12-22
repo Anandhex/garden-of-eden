@@ -9,7 +9,7 @@ import { clamp, count, LEARN, learningPart, leUnit, note, placeLe, type WayKind 
 export const WAYS: Record<WayKind, { jobs: readonly string[]; name: string; does: string }> = {
   plough: { jobs: ["farmer", "farmhand", "smith"], name: "the heavy plough", does: "turns the heavy soil" },
   loom: { jobs: ["weaver", "tailor"], name: "the treadle loom", does: "weaves twice the cloth" },
-  crossbow: { jobs: ["smith", "guard", "fletcher"], name: "the crossbow", does: "a child could shoot it" },
+  crossbow: { jobs: ["smith", "guard", "fletcher"], name: "the crossbow", does: "makes a bowman of anyone" },
   medicine: { jobs: ["herbalist", "healer", "priest", "physician"], name: "a new medicine", does: "brings a fever down" },
   mill: { jobs: ["miller", "carpenter"], name: "the overshot wheel", does: "grinds in half the time" },
   kiln: { jobs: ["potter", "mason", "brickmaker"], name: "the hot kiln", does: "fires the pots hard" },

@@ -1,3 +1,4 @@
+import type { Realm } from "../game/realm/types.js";
 import { moodLineHere } from "../game/mood/model.js";
 import { careLineHere } from "../game/upkeep/model.js";
 import { sicknessLineHere } from "../game/epidemic/model.js";
@@ -20,7 +21,7 @@ import { describeAttributes, describeCondition } from "./stats.js";
 import { describeDeathBeliefs, isFromAway, newsHeard } from "../game/deathNews.js";
 import type { NpcPersona, NpcState, WorldSnapshot } from "./types.js";
 import { formatMoney } from "../game/money.js";
-import { describeLookup, eventTexts, isNewsTalk, knownNameWords, lookupLore, rumourMonger, unknownNames, whoKnowsMore } from "./knowledge.js";
+import { describeLookup, eventTexts, isBaseLore, isNewsTalk, knownNameWords, lookupLore, rumourMonger, unknownNames, whoKnowsMore } from "./knowledge.js";
 import { describeRecall } from "./memory.js";
 import { describeEmotion } from "./emotions.js";
 import { describeLifeGoals } from "./review/apply.js";
@@ -143,6 +144,35 @@ function arcTalk(persona: NpcPersona, line: string): boolean {
   });
 }
 
+/** News of the world in a turn: this many pieces when they are asked for news, and otherwise. */
+const NEWS_ASKED = 6;
+const NEWS_IN_PASSING = 2;
+
+/**
+ * The news on someone's lips: the village's own standing news, and of what was made in play the latest few, things that name their place
+ * first. (A month of a living realm's news is forty lines, which drowned everything else the model was told.)
+ */
+function freshNews(ids: readonly string[], world: WorldSnapshot, asked: boolean): string[] {
+  const base = ids.filter(isBaseLore);
+  const made = eventTexts(ids.filter((id) => !isBaseLore(id))).reverse();
+  const realm = (world as { realm?: Realm | null }).realm;
+  const s = realm?.settlements[world.player.site ?? ""];
+  const here = s?.name ?? world.location;
+  const kingdom = s?.kingdom ? realm?.kingdoms[s.kingdom]?.name : undefined;
+  const near = (t: string) => (t.includes(here) ? 0 : kingdom && t.includes(kingdom) ? 1 : 2);
+  const seen = new Set<string>();
+  const picked = made
+    .map((text, i) => ({ text, i }))
+    .sort((a, b) => Math.floor(a.i / 12) - Math.floor(b.i / 12) || near(a.text) - near(b.text) || a.i - b.i)
+    // One battle, treaty or court told once, not blow by blow.
+    .filter(({ text }) => {
+      const head = text.split(" ").slice(0, 4).join(" ");
+      return !seen.has(head) && !!seen.add(head);
+    })
+    .slice(0, asked ? NEWS_ASKED : NEWS_IN_PASSING);
+  return [...eventTexts(base), ...picked.map((p) => p.text)];
+}
+
 /** The <situation> block: everything that changes during play. */
 /**
  * `trading` adds the NPC's stock and the player's items. They're only shown when
@@ -180,7 +210,7 @@ function buildSituation(
   const stats = statsOf(persona, state);
   // Today's village-wide events are shown to everyone; news made in play (deaths, the realm) only to
   // those who've heard it (N13.0); lore lines only for what the player asked about.
-  const news = eventTexts(newsHeard(state, world.recentEvents, isFromAway(persona, world)));
+  const news = freshNews(newsHeard(state, world.recentEvents, isFromAway(persona, world)), world, playerLine !== undefined && isNewsTalk(playerLine));
   // What they know: their file's scopes plus what they learned in play (N7).
   const knowing = { ...persona, knows: knowsOf(persona, state) };
   const lore = playerLine ? describeLookup(knowing, lookupLore(knowing, playerLine, undefined, new Set(world.recentEvents))) : [];

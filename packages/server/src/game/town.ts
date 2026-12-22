@@ -43,6 +43,7 @@ import { protectedSet } from "./choice/protect.js";
 import { companionsStrike, endangered, type Foe } from "./party.js";
 import { statsOf, npcSkills } from "../npc/state.js";
 import { livingLine } from "../npc/living.js";
+import { streetTalk } from "./chatter/street.js";
 import { skillLevel } from "../npc/skills.js";
 import { creatureStats } from "./creatures.js";
 import { registerNpcGenders, registerNpcNames } from "../world/names.js";
@@ -57,7 +58,7 @@ import { registerTalker, talkerIdsAt, talkerSite } from "./talkers.js";
 import { steer } from "./steer.js";
 import { masterDay, type MasterHost, type MasterResult } from "./master.js";
 import { careerRole, talkerAmbition } from "./ambition/words.js";
-import { talkerStanding } from "./office/words.js";
+import { rowOfTalker, talkerStanding } from "./office/words.js";
 import { rankOf } from "./ambition/careers.js";
 
 /** How near a place's edge the player comes before its notables and animals are about (N106): farther than any screen shows. */
@@ -377,11 +378,12 @@ export class Town {
     this.agents[id]!.standing = () => {
       const realm = this.world.realm ?? null;
       // N80: and what they remember of their own life (their memory book).
-      const lines = [talkerStanding(realm, store ?? undefined, id), realm ? lawsTouching(realm, store?.people.get(id) ?? null, this.world.day) : null, store ? lifeMemoryLine(store, id, this.world.day) : null].filter(Boolean);
+      const row = store ? rowOfTalker(realm, store, id) : null;
+      const lines = [talkerStanding(realm, store ?? undefined, id), realm ? lawsTouching(realm, row, this.world.day) : null, store ? lifeMemoryLine(store, row?.id ?? id, this.world.day) : null].filter(Boolean);
       return lines.length ? lines.join(" ") : null;
     };
     // What is going on in their life and their place (N93-N105), a little of it each turn.
-    if (store) this.agents[id]!.living = (line, busy) => livingLine(this.world.realm, store, store.people.get(id), this.world.day, line, busy);
+    if (store) this.agents[id]!.living = (line, busy) => livingLine(this.world.realm, store, rowOfTalker(this.world.realm, store, id), this.world.day, line, busy);
     // What they want from their life (N40): their row's ambition, or one kept under their persona id.
     if (store && config.ambitions) {
       this.agents[id]!.ambition = () => {
@@ -742,7 +744,10 @@ export class Town {
     const realm = this.world.realm;
     if (!realm) return null;
     // The admin view only looks: a place with no rows yet is shown as the generator would roll it, and nothing is written.
-    if (this.store && !(opts.readOnly && this.store.people.count(site) === 0)) return rosterFromStore(this.store.people, realm, site, map, day, (day - 1) * 1440 + this.world.hour * 60 + (this.world.minute ?? 0));
+    if (this.store && !(opts.readOnly && this.store.people.count(site) === 0)) {
+      const roster = rosterFromStore(this.store.people, realm, site, map, day, (day - 1) * 1440 + this.world.hour * 60 + (this.world.minute ?? 0));
+      return roster && { ...roster, street: streetTalk(realm, this.store, site, day) };
+    }
     return rosterFor(realm, site, map, day);
   }
 

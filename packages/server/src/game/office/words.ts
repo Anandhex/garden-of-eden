@@ -1,3 +1,4 @@
+import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
 import { epithetOf, titled } from "../realm/figures.js";
 import type { Figure, Office, Realm } from "../realm/types.js";
@@ -19,6 +20,15 @@ export function figureOfTalker(realm: Realm, personaId: string, store?: WorldSto
   const row = store?.people.get(personaId);
   if (row?.figure && realm.figures[row.figure]) return realm.figures[row.figure];
   return Object.values(realm.figures).find((f) => f.talks === personaId);
+}
+
+/** The townsperson's row behind a talker: their own, or, for one who rose to be a figure, the row they rose from. */
+export function rowOfTalker(realm: Realm | null | undefined, store: Pick<WorldStore, "people">, personaId: string): PersonRow | null {
+  const own = store.people.get(personaId);
+  if (own || !realm) return own;
+  const f = Object.values(realm.figures).find((x) => x.talks === personaId);
+  const row = f ? store.people.get(f.id.replace(/^fig-[a-z]+-/, "")) : null;
+  return row?.figure === f?.id ? row : null;
 }
 
 /** How their post stands: thin coffers, wages owed. */

@@ -105,6 +105,13 @@ export function localeStatecraft(realm: Realm | null | undefined, site: string |
 }
 
 /** What a talking person knows of politics and war about them, as plain lines for their talk sheet. */
+/** A people's custom as they would put it: "here we ...". */
+const CUSTOM_WORDS: Record<string, string> = {
+  guest_right: "never turn a guest from the fire", bow_to_elders: "bow to our elders", bring_bread_to_hosts: "bring bread when we call on someone",
+  bare_head_in_temple: "bare our heads in the temple", haggle_before_buying: "haggle before we buy", gift_to_hosts: "never come to a house empty-handed",
+  thank_the_hunt: "thank the beast before we eat it", milk_offering: "pour the first milk on the ground", salute_magistrates: "salute a magistrate in the street",
+};
+
 export function statecraftTalkLines(realm: Realm | null | undefined, row: Pick<PersonRow, "id" | "name" | "site" | "home" | "faction"> | null, day: number): string[] {
   if (!config.society.statecraft || !realm || !row) return [];
   const st = peekStatecraft(realm);
@@ -112,8 +119,8 @@ export function statecraftTalkLines(realm: Realm | null | undefined, row: Pick<P
   const out: string[] = [];
   const pl = st.places[row.site];
   if (pl && pl.crown >= 0 && stubborn(pl.crown)) {
-    const custom = cultureAt(realm, row.site)?.customs[0];
-    out.push(pl.defied && day - pl.defied.day < 28 ? `The crown has sent us a new law. That's not how we do it here${custom ? `: here we keep ${custom}` : ""}.` : `The crown's law is all very well in the capital. That's not how we do it here${custom ? `; here we keep ${custom}` : ""}.`);
+    const custom = CUSTOM_WORDS[cultureAt(realm, row.site)?.customs[0] ?? ""];
+    out.push(pl.defied && day - pl.defied.day < 28 ? `The crown has sent us a new law. That's not how we do it here${custom ? `: here we ${custom}` : ""}.` : `The crown's law is all very well in the capital. That's not how we do it here${custom ? `; here we ${custom}` : ""}.`);
   }
   const ward = st.wards[row.id];
   if (ward && ward.status !== "home") out.push(ward.status === "hostage" ? `You are held at ${realm.settlements[ward.host]?.name ?? "a foreign court"}, a hostage now our crowns are at war.` : `You were sent to be fostered at ${realm.settlements[ward.host]?.name ?? "a foreign court"}, a pledge of the peace.`);

@@ -41,9 +41,9 @@
     },
     {
       "id": "forest", "piety": 0.7, "family": "north", "terrain": ["forest"],
-      "female": ["Aino", "Hilja", "Kaisa", "Lumi", "Marja", "Noora", "Saga", "Tyyni", "Ulla", "Vellamo", "Aila", "Eila", "Elina", "Helmi", "Hilla", "Iida", "Inkeri", "Irja", "Kerttu", "Kielo", "Laina", "Lempi", "Maija", "Mielikki", "Orvokki", "Päivi", "Raili", "Saima", "Sanelma", "Sylvi", "Taimi", "Tuuli", "Venla", "Vieno"],
-      "male": ["Aarne", "Eero", "Hannu", "Ilmari", "Kalle", "Lauri", "Oskari", "Tapio", "Ukko", "Vesa", "Ahti", "Aimo", "Antti", "Armas", "Eino", "Heikki", "Ilkka", "Jalo", "Jouko", "Juhani", "Kaarlo", "Kauko", "Lemmi", "Matti", "Niilo", "Onni", "Paavo", "Pekka", "Reino", "Seppo", "Taisto", "Toivo", "Urho", "Väinö"],
-      "familyA": ["Kuu", "Mets", "Kivi", "Lah", "Joki", "Var", "Kos", "Niem", "Lehto", "Suo", "Koiv", "Hauta"], "familyB": ["sela", "anen", "inen", "ola", "aari", "lund", "nen", "maa", "ranta", "mäki", "virta", "kallio"],
+      "female": ["Aino", "Hilja", "Kaisa", "Lumi", "Marja", "Noora", "Saga", "Tyyni", "Ulla", "Vellamo", "Aila", "Eila", "Elina", "Helmi", "Hilla", "Iida", "Inkeri", "Irja", "Kerttu", "Kielo", "Laina", "Lempi", "Maija", "Mielikki", "Orvokki", "Paivi", "Raili", "Saima", "Sanelma", "Sylvi", "Taimi", "Tuuli", "Venla", "Vieno"],
+      "male": ["Aarne", "Eero", "Hannu", "Ilmari", "Kalle", "Lauri", "Oskari", "Tapio", "Ukko", "Vesa", "Ahti", "Aimo", "Antti", "Armas", "Eino", "Heikki", "Ilkka", "Jalo", "Jouko", "Juhani", "Kaarlo", "Kauko", "Lemmi", "Matti", "Niilo", "Onni", "Paavo", "Pekka", "Reino", "Seppo", "Taisto", "Toivo", "Urho", "Vaino"],
+      "familyA": ["Kuu", "Mets", "Kivi", "Lah", "Joki", "Var", "Kos", "Niem", "Lehto", "Suo", "Koiv", "Hauta"], "familyB": ["sela", "anen", "inen", "ola", "aari", "lund", "nen", "maa", "ranta", "maki", "virta", "kallio"],
       "greetings": { "up": "The forest knows you, {title}.", "even": "Peace of the trees.", "down": "Mm." },
       "honorifics": { "noble": "Elder-lord", "gentry": "Honoured", "clergy": "Seer", "default": "kin" },
       "dishes": ["venison and lingonberry", "mushroom stew", "rye bread", "smoked elk"], "drinks": ["birch beer", "mead"],

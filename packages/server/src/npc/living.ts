@@ -1,4 +1,5 @@
 import { config } from "../config.js";
+import { placeLines } from "../game/chatter/street.js";
 import { commonsTalkLines } from "../game/commons/view.js";
 import { devotionTalkLines } from "../game/devotion/view.js";
 import { unitFor } from "../game/dice.js";
@@ -30,7 +31,14 @@ export interface LifeLine {
   text: string;
   /** Theirs alone (their debt, their ox), not the whole place's. */
   own: boolean;
+  /** How much it weighs on them: 3 a death or a birth in the house, 2 a debt or a grief, 1 most things, 0 the state of the roof. */
+  weight: number;
 }
+
+/** What presses hardest, whoever says it. */
+const PRESSING = /\b(died|was born|with child|in mourning|not slept|you owe|besieged|hold \w+ \w+, and ask|blamed you|stripped|disowned|in secret|swore an oath)\b/i;
+const ROUTINE = /^(Your household has|People call you|We dine|Pottage|You have (a child|\d+ children) at home)/;
+const weightOf = (text: string): number => (/\b(died|was born|with child|in mourning|besieged)\b/i.test(text) ? 3 : PRESSING.test(text) ? 2 : ROUTINE.test(text) ? 0 : 1);
 
 const TOPICS: Array<[LifeTopic, RegExp]> = [
   ["kin", /\b(famil\w*|wife|husband|married|child\w*|kids?|sons?|daughters?|bab(y|ies)|mothers?|fathers?|brothers?|sisters?|widow\w*|mourn\w*|grie\w*)\b/i],
@@ -48,9 +56,6 @@ const TOPICS: Array<[LifeTopic, RegExp]> = [
 
 /** Asking after someone, or what is new: worth a few things at once. */
 const OPEN_TALK = /\b(how (are|is|fares?|goes)|how've|how do you|what'?s (new|wrong|the matter|on your mind|happening|going on)|what (is )?(new|wrong|troubles)|any (news|trouble|gossip)|tell me|your (life|day|week|troubles?)|what do you think|been (up to|happening))\b/i;
-
-/** Said of the whole place, whatever system says it. */
-const PLACE_WIDE = /^(The |They|There|Our |We|People|Nobody|Folk|It is the week|It's |Everyone|Outlaws|A family|Here |Plenty|Don't talk|You'll know|[A-Z]\w+ (is our reeve|came all))/;
 
 const DEATH_WORDS: Record<string, string> = { "old-age": "of old age", illness: "of an illness", famine: "of hunger", battle: "in battle", siege: "in the siege", raid: "in a raid", execution: "on the gallows", murder: "by murder", beast: "to a beast", accident: "in an accident", childbirth: "in childbed" };
 
@@ -82,10 +87,12 @@ function kinLines(store: Pick<WorldStore, "people">, row: PersonRow, day: number
 
 /** Everything the world says is true of them and of their place today. */
 export function lifeLines(realm: Realm, store: Pick<WorldStore, "people">, row: PersonRow, day: number): LifeLine[] {
-  const from = (topic: LifeTopic, texts: string[]): LifeLine[] => texts.map((text) => ({ topic, text, own: !PLACE_WIDE.test(text) }));
-  const house = row.home !== null ? homeTip(realm, row.site, row.home) : null;
+  const shared = new Set(placeLines(realm, row.site, day));
+  const from = (topic: LifeTopic, texts: string[]): LifeLine[] => texts.map((text) => ({ topic, text, own: !shared.has(text), weight: weightOf(text) }));
+  // ("wattle walls, thatch roof: the frame is worn, 2 beams gone; the roof ...": the worst of it is enough.)
+  const house = row.home !== null ? homeTip(realm, row.site, row.home)?.split(": ").slice(1).join(": ").split("; ").slice(0, 2).join(", and ") : null;
   return [
-    ...kinLines(store, row, day).map((text): LifeLine => ({ topic: "kin", text, own: true })),
+    ...kinLines(store, row, day).map((text): LifeLine => ({ topic: "kin", text, own: true, weight: weightOf(text) })),
     ...from("self", lifeTalkLines(realm, row, day)),
     ...from("money", estatesTalkLines(realm, row, day)),
     ...from("heart", mindTalkLines(realm, row, day)),
@@ -95,15 +102,16 @@ export function lifeLines(realm: Realm, store: Pick<WorldStore, "people">, row: 
     ...from("craft", learningTalkLines(realm, row, day)),
     ...from("place", commonsTalkLines(realm, row, day)),
     ...from("rule", statecraftTalkLines(realm, row, day)),
-    ...(house ? [{ topic: "home" as const, text: `Your house has ${house}.`, own: true }] : []),
+    ...(house ? [{ topic: "home" as const, text: `Your house wants mending: ${house}.`, own: true, weight: 0 }] : []),
   ];
 }
 
 /** The few of them that go into this turn of the talk. `busy`: a trade, a lesson or a job is being talked over, so only what was asked about. */
 export function pickLife(lines: readonly LifeLine[], playerLine: string, key: (l: LifeLine) => number, busy = false): LifeLine[] {
   if (lines.length === 0) return [];
-  // Their own affairs come before the place's, and each person's order is their own.
-  const order = [...lines].sort((a, b) => Number(b.own) - Number(a.own) || key(a) - key(b));
+  // Their own affairs come before the place's (but a siege before their dog), and each person's order is their own.
+  const press = (l: LifeLine) => l.weight + (l.own ? 1.5 : 0);
+  const order = [...lines].sort((a, b) => press(b) - press(a) || key(a) - key(b));
   const asked = TOPICS.filter(([t, re]) => t !== "self" && re.test(playerLine)).map(([t]) => t);
   const about = order.filter((l) => asked.includes(l.topic));
   if (busy) return about.slice(0, 1);
@@ -113,7 +121,8 @@ export function pickLife(lines: readonly LifeLine[], playerLine: string, key: (l
     return out;
   }
   if (about.length > 0) return about.slice(0, 3);
-  return order.slice(0, 1);
+  // Small talk: only what they'd come out with.
+  return order.filter((l) => l.weight > 0).slice(0, 1);
 }
 
 /** The line for the situation block, or null when their life is quiet. */

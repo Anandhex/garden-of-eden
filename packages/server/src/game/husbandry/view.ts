@@ -1,3 +1,4 @@
+import { seasonOf } from "../weather.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import { config } from "../../config.js";
 import type { Realm } from "../realm/types.js";
@@ -96,7 +97,7 @@ export function husbandryTalkLines(realm: Realm | null | undefined, row: Pick<Pe
     const ox = mine.find((a) => a.kind === "ox");
     const dog = mine.find((a) => a.kind === "dog");
     const horse = mine.find((a) => a.kind === "horse" && a.away === undefined);
-    if (ox) out.push(`Our ox ${ox.name} pulls the plough. God keep him; we'd be lost without him.`);
+    if (ox) out.push(`Our ox ${ox.name} pulls the plough. God keep the beast; we'd be lost otherwise.`);
     if (dog) out.push(`${dog.name} minds the gate. Nobody comes near the house at night without that dog knowing.`);
     if (horse) out.push(`We keep a horse, ${horse.name}. ${horse.sex === "f" ? "She" : "He"}'s worth more than the house.`);
     const lost = Object.values(st.animals).find((a) => a.hh === `hh:${row.site}:${row.home}` && a.kind === "ox" && a.died !== undefined && day - a.died < 120);
@@ -126,8 +127,8 @@ export function husbandryTalkLines(realm: Realm | null | undefined, row: Pick<Pe
     if (pl.gates) out.push("They shut the gates at dusk. Get inside before dark, if you've any sense.");
     else if (pl.danger >= 0.4) out.push("Don't be on the road after dark. Things come out of the trees.");
     if (pl.weather && pl.weather.rain >= 4) out.push("Rain all week. Everyone's at the tavern; there's nothing else to do.");
-    if (pl.weather && pl.weather.snow >= 3) out.push("Snow's stopped all the work outside. The children are out on their sleds.");
-    if (pl.weather && pl.weather.hot >= 3) out.push("Too hot to work. Half the village is down at the river.");
+    if (pl.weather && pl.weather.snow >= 3 && seasonOf(day) === "winter") out.push("Snow's stopped all the work outside. The children are out on their sleds.");
+    if (pl.weather && pl.weather.hot >= 3 && seasonOf(day) === "summer") out.push("Too hot to work. Half the village is down at the river.");
   }
   const lean = st.climate.lean;
   if (coldDecade(lean)) out.push("The winters are harder than when I was young, and the snow lies late into spring.");

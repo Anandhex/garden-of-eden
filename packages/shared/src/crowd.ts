@@ -180,6 +180,17 @@ export interface Townsperson {
   spouse?: string;
 }
 
+/** What the street has to talk about this week, all of it true (server game/chatter/street.ts). */
+export interface StreetTalk {
+  /** What happened to people here: the kind of thing, who was in it (townsperson ids), and the telling ("Rosa Reedson bore a son, Piers"). */
+  heard: Array<{ kind: string; about: string[]; text: string }>;
+  /** What is true of the place, as its people put it ("The murrain's in the cattle."). */
+  place: string[];
+  /** The price of bread against the usual. */
+  bread: "dear" | "fair" | "cheap";
+  lordIs?: "she" | "he";
+}
+
 /** Everyone in a place, and what they talk about. */
 export interface CrowdRoster {
   site: string;
@@ -197,6 +208,8 @@ export interface CrowdRoster {
   rivals: Array<[string, string]>;
   /** Factions that look down on others: [the haughty one, the one they look down on]. */
   scorn: Array<[string, string]>;
+  /** What the street has to talk about besides. */
+  street?: StreetTalk;
   /** What the town is talking about: the realm's latest news. */
   talk: string[];
 }
@@ -1315,10 +1328,10 @@ const pickBy = <T>(list: readonly T[], seed: number): T => list[seed % list.leng
  * greetings up and down the pecking order, slaves and serfs among themselves,
  * faction grudges, gossip, the news, the weather and the hour.
  */
-export function chatLines(roster: Pick<CrowdRoster, "place" | "lord" | "ruler" | "rivals" | "talk" | "laws"> & Partial<Pick<CrowdRoster, "scorn">>, a: Townsperson, b: Townsperson, d: CrowdDay, minute: number, seed: number): [string, string] {
+export function chatLines(roster: Pick<CrowdRoster, "place" | "lord" | "ruler" | "rivals" | "talk" | "laws"> & Partial<Pick<CrowdRoster, "scorn" | "street">>, a: Townsperson, b: Townsperson, d: CrowdDay, minute: number, seed: number): [string, string] {
   // The mood of the place (N36) is what most talk turns to.
   const moodTalk = d.mood ? MOOD_TALK[d.mood] : undefined;
-  if (moodTalk && seed % 10 < 7) {
+  if (moodTalk && seed % 10 < (roster.street ? 4 : 7)) {
     const pair = moodTalk[seed % moodTalk.length]!;
     return [pair[0].replace("{place}", roster.place), pair[1].replace("{place}", roster.place)];
   }
@@ -1471,7 +1484,7 @@ export function chatLines(roster: Pick<CrowdRoster, "place" | "lord" | "ruler" |
   if (ra <= 3 && rb <= 3 && r100(seed) < 15) {
     return pickBy<[string, string]>(
       [
-        [`${lord} raised the taxes again.`, "Of course he did. Someone's got to pay for his feasts."],
+        [`${lord} raised the taxes again.`, roster.street?.lordIs === "she" ? "Of course she did. Someone's got to pay for her feasts." : "Of course he did. Someone's got to pay for his feasts."],
         ["The nobles don't know what bread costs.", "Or care."],
         [`They say ${ruler} wants more soldiers.`, "Then it's our sons again."],
         ["Saw a lady's carriage splash a child in the square.", "Didn't even stop, I'll wager."],
@@ -1480,6 +1493,10 @@ export function chatLines(roster: Pick<CrowdRoster, "place" | "lord" | "ruler" |
       seed,
     );
   }
+
+  // What is really going on: their own family's news, a neighbour's, the place's.
+  const street = roster.street ? streetLines(roster.street, a, b, seed) : null;
+  if (street) return street;
 
   // News, weather, the hour, the day.
   const news = roster.talk.length > 0 && r100(seed) < 35 ? roster.talk[s2 % roster.talk.length] : null;
@@ -1490,18 +1507,74 @@ export function chatLines(roster: Pick<CrowdRoster, "place" | "lord" | "ruler" |
   if (minute >= 18 * H) return pickBy<[string, string]>([["Long day.", "They're all long."], ["One for the road?", "Just the one."], [`To ${roster.place}!`, `To ${roster.place}!`]], seed);
   return pickBy<[string, string]>(
     [
-      ["Bread's gone up a copper.", "Everything has."],
+      ...(roster.street?.bread === "cheap" ? ([["Bread's cheap this week.", "Buy it while it is."]] as Array<[string, string]>) : roster.street?.bread === "fair" ? [] : ([["Bread's gone up a copper.", "Everything has."]] as Array<[string, string]>)),
       [`Morning, ${first(b.name)}.`, `Morning, ${first(a.name)}.`],
       ["How's the family?", "Growing. Eating."],
       ["Busy today.", "Market day, near enough."],
-      ["Did you hear about the miller's daughter?", "Who hasn't!"],
+      ...(roster.street ? [] : ([["Did you hear about the miller's daughter?", "Who hasn't!"]] as Array<[string, string]>)),
       ["My knees ache. Rain coming.", "Your knees are always wrong."],
       ["Fine day.", "For now."],
-      [`Seen ${pickBy(["the smith", "the baker", "old Tam", "the widow"], s2)} today?`, "Not since yesterday."],
+      [`Seen ${pickBy(["the smith", "the baker", "the priest", "the carter"], s2)} today?`, "Not since yesterday."],
     ],
     seed,
   );
 }
+
+/** What people say back to a piece of news, by what it is. */
+const REPLIES: Record<string, string[]> = {
+  birth: ["The gods keep them both.", "Another mouth. Good luck to them.", "I'll bring something round."],
+  stillbirth: ["Poor soul.", "I'll look in on her.", "Say nothing till she does."],
+  death: ["The gods rest them.", "I hadn't heard. When's the burying?", "We'll all go that way.", "They'll be missed."],
+  marriage: ["About time.", "I never thought I'd see it.", "Was there ale?", "I give it a year."],
+  "theft-caught": ["Serves them right.", "Nail your shutters, I say.", "Hunger makes thieves."],
+  sentence: ["Harsh.", "Not harsh enough.", "The law's the law."],
+  "npc-fight": ["Over what?", "Who won?", "Drink, I'll be bound."],
+  quarrel: ["Those two! Again?", "I'd stay out of it.", "I know whose side I'm on."],
+  affront: ["To their face?", "Someone had to say it.", "There'll be trouble over that."],
+  built: ["It took them long enough.", "And who paid for it?", "The place is coming up."],
+  apprenticed: ["A trade's a fine thing.", "They'll be sweeping floors for a year.", "Good hands, that one."],
+  promoted: ["Well earned.", "It's who you know.", "They'll be too good for us now."],
+  appointed: ["Well earned.", "It's who you know.", "We'll see how long that lasts."],
+  conversion: ["To what?", "Each to their own gods.", "Their mother will weep."],
+  contest: ["I had a copper on that.", "I saw it! What a day.", "Luck, that's all."],
+};
+const PLACE_REPLIES = ["Aye, so they say.", "Don't I know it.", "It'll get worse before it's better.", "What can the likes of us do?", "I saw it myself.", "Mind who hears you."];
+
+/** An exchange about something true of the place: news of the speakers' own houses first, else a neighbour's, else the place's. */
+function streetLines(s: StreetTalk, a: Townsperson, b: Townsperson, seed: number): [string, string] | null {
+  const roll = r100(seed);
+  const s2 = Math.floor(seed / 7);
+  if (roll >= 80) return null;
+  const near = (p: Townsperson, h: StreetTalk["heard"][number]) => h.about.some((id) => id === p.id || id === p.spouse || id === p.mother || id === p.father);
+  const [mine, yours] = [s.heard.find((h) => near(a, h) && OWN_NEWS[h.kind]), s.heard.find((h) => near(b, h) && OWN_NEWS[h.kind])];
+  if (yours) return pickBy(OWN_NEWS[yours.kind]!.asked, s2);
+  if (mine) return pickBy(OWN_NEWS[mine.kind]!.told, s2);
+  // (Nobody tells people their own business.)
+  const others = s.heard.filter((h) => !h.about.includes(a.id) && !h.about.includes(b.id));
+  if (others.length > 0 && (roll < 50 || s.place.length === 0)) {
+    const h = others[s2 % others.length]!;
+    return [pickBy([`${h.text}.`, `Did you hear? ${h.text}.`, `They say ${h.text}.`], seed), pickBy(REPLIES[h.kind] ?? PLACE_REPLIES, s2)];
+  }
+  if (s.place.length > 0) return [s.place[s2 % s.place.length]!, pickBy(PLACE_REPLIES, seed)];
+  return null;
+}
+
+/** News of someone's own house: what is said to them of it, and what they say of it themselves. */
+const OWN_NEWS: Record<string, { asked: Array<[string, string]>; told: Array<[string, string]> }> = {
+  birth: {
+    asked: [["How's the little one?", "Loud. And hungry."], ["Joy to your house!", "Thank you, neighbour. We've not slept."]],
+    told: [["We've a new baby at home.", "So I hear! Bless it."], ["I've not slept since the baby came.", "You won't, for a year."]],
+  },
+  death: {
+    asked: [["I'm sorry for your loss.", "Thank you. It's quiet in the house."], ["How are you bearing up?", "A day at a time."]],
+    told: [["The house is too quiet now.", "Come and eat with us tonight."], ["I keep laying one bowl too many.", "It'll ease. Not soon."]],
+  },
+  marriage: {
+    asked: [["Joy to you both!", "Thank you! My feet still ache from the dancing."], ["A wedding in the family, I hear.", "Aye, and a bill to go with it."]],
+    told: [["There's been a wedding in the family.", "I heard the singing!"]],
+  },
+  apprenticed: { asked: [["A trade in the family, I hear.", "If they stick at it."]], told: [["We've one of ours bound to a trade now.", "Good. It's a living."]] },
+};
 
 const r100 = (seed: number) => (seed >>> 3) % 100;
 
