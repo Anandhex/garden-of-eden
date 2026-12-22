@@ -61,3 +61,63 @@ jobs:
           PERF_SLACK: "16"
       - if: always()
         run: test -f test-report.json && npm run -s test:timings -- summary test-report.json >> "$GITHUB_STEP_SUMMARY" || true
+
+  # Which game code no test reaches: the quick tier run with V8 coverage over sixteen shards, merged into one summary on the run's page
+  # (the least covered files first). Informational: it fails nothing.
+  coverage:
+    runs-on: ubuntu-latest
+    env:
+      TEST_WORLDS_DIR: ${{ github.workspace }}/.test-worlds
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          npm run test:worlds -- 1 & one=$!
+          npm run test:worlds -- 2 & two=$!
+          wait $one && wait $two
+      - run: npx vitest run --shard=${{ matrix.shard }}/16 --reporter=blob --coverage.enabled --coverage.include='packages/*/src/**' || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-blob-${{ matrix.shard }}
+          path: .vitest-reports/*
+          include-hidden-files: true
+          retention-days: 3
+
+  coverage-report:
+    needs: coverage
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-blob-*
+          path: .vitest-reports
+          merge-multiple: true
+      - run: npx vitest --merge-reports --reporter=dot --coverage.enabled --coverage.include='packages/*/src/**' --coverage.reporter=json-summary --coverage.reporter=text-summary || true
+      - run: |
+          node -e '
+            const s = require("./coverage/coverage-summary.json");
+            const pct = (x) => x.pct.toFixed(1) + "%";
+            const rows = Object.entries(s).filter(([k]) => k !== "total").map(([k, v]) => [k.replace(process.cwd() + "/", ""), v.lines]);
+            rows.sort((a, b) => a[1].pct - b[1].pct || b[1].total - a[1].total);
+            const out = ["## Coverage (quick tier)", "", `Lines ${pct(s.total.lines)}, branches ${pct(s.total.branches)}, functions ${pct(s.total.functions)}.`, "",
+              "Least covered files (lines):", "", "| File | Lines | Covered |", "|---|---|---|",
+              ...rows.slice(0, 40).map(([k, v]) => `| ${k} | ${v.total} | ${pct(v)} |`)];
+            console.log(out.join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
