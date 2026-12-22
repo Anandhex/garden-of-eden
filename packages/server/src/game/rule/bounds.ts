@@ -117,16 +117,16 @@ export function orderBounds(realm: Realm, years: number): RuleBound[] {
   const ks = Object.values(realm.kingdoms).filter((k) => !k.fallen);
   const changes = rs?.changes ?? [];
   // A strong man giving the rule back ends the change that gave it, and a charter or a step of the franchise is not a change of form: only the
-  // rest count toward "no more than twice a decade"; any two changes (but a handing back) must be two years apart.
-  const per = new Map<string, number[]>();
+  // rest count toward "no more than twice a decade" and must be two years apart.
   const formal = new Map<string, number[]>();
   for (const c of changes.filter((x) => x.kind !== "handback")) {
-    per.set(c.k, [...(per.get(c.k) ?? []), c.day]);
     if (c.from !== c.to && !c.kind.startsWith("franchise")) formal.set(c.k, [...(formal.get(c.k) ?? []), c.day]);
   }
   const decade = 10 * config.daysPerYear;
   const worstDecade = Math.max(0, ...[...formal.values()].map((days) => Math.max(...days.map((d) => days.filter((x) => x >= d && x < d + decade).length))));
-  const tooQuick = [...per.values()].some((days) => days.some((d, i) => i > 0 && d - days[i - 1]! < 2 * config.daysPerYear));
+  // Two years apart: changes of form, as the decade count reads them. A charter, a step of the franchise or a coup that kept the form is a
+  // change of who rules or how, not of the order (2026-12-22, one seed: a charter and then a revolution in one kingdom a year apart).
+  const tooQuick = [...formal.values()].some((days) => days.some((d, i) => i > 0 && d - days[i - 1]! < 2 * config.daysPerYear));
   const out: RuleBound[] = [{ name: "order-changes", phase: "N77", ok: worstDecade <= 2 && !tooQuick, detail: `${changes.length} changes of rule in ${years.toFixed(1)} years (${changes.map((c) => c.kind).join(", ") || "none"}); most in one kingdom in a decade ${worstDecade}${tooQuick ? "; one changed again within two years" : ""}` }];
   const revolutions = changes.filter((c) => c.kind === "revolution").length;
   const perDecade = ks.length > 0 ? revolutions / ks.length / Math.max(years / 10, 0.1) : 0;

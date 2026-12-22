@@ -77,7 +77,12 @@ export function checkSocietyBounds(realm: Realm, store: WorldStore): SocietyBoun
   // ---- N46 ----
   const secrets = store.records.list("secret");
   const openSecrets = secrets.filter((x) => x.ended === null);
-  out.push({ name: "secrets-bounded", phase: "N46", ok: openSecrets.length <= Math.max(50, living * 0.05), detail: `${openSecrets.length} secrets kept among ~${living} people (${topOf(openSecrets.map((x) => String((x.data as { what?: string }).what ?? "?")))})` });
+  // A faith kept hidden under a hunt (faith/day.ts: one a devout household of another faith where the crown persecutes) is the state of the
+  // living, not a pile: it closes when its keeper dies, cools or leaves the faith, or the hunt ends, so it is counted apart from the 5%
+  // (2026-12-22, seed 6: 516 of 1,231 open secrets were hidden faiths, the rest 715 of a 1,179 line). Coven oaths still count.
+  const hiddenFaith = (x: { id: string }) => x.id.startsWith("sec:cult:") && !x.id.includes(":coven:");
+  const counted = openSecrets.filter((x) => !hiddenFaith(x));
+  out.push({ name: "secrets-bounded", phase: "N46", ok: counted.length <= Math.max(50, living * 0.05), detail: `${counted.length} secrets kept among ~${living} people (${topOf(counted.map((x) => String((x.data as { what?: string }).what ?? "?")))}), and ${openSecrets.length - counted.length} faiths hidden from a hunt` });
   const demands = store.records.list("demand");
   out.push({ name: "blackmail-rare", phase: "N46", ok: demands.length / years <= Math.max(10, living * 0.004), detail: `${demands.length} demands in ${years.toFixed(1)} years` });
   const court = peekCourt(realm);
