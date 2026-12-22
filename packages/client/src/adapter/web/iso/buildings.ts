@@ -150,6 +150,11 @@ export class IsoBuildings {
       const cz = (box.z0 + box.z1) / 2;
       const base = this.ctx.height.scene(cx, cz);
       const d: Drawn = { b, plan, box, base, mesh: null, material: null, extras: [], windows: new Map(), alpha: 1, chimney: { x: cx, y: base + box.top, z: cz }, top: { x: cx, y: base + box.top + 0.4, z: cz } };
+      if (b.kind === "mine") {
+        this.buildMine(d);
+        this.drawn.push(d);
+        continue;
+      }
       for (const s of plan.standing) {
         // A box's props stand on it (its pad, or its raised floor when up on the roof); a roofless thing's on the ground where each is.
         const ground = plan.kind === "box" ? base + (s.y > 0.01 ? plan.lift : 0) : this.ctx.height.at(s.x, s.z);
@@ -167,6 +172,43 @@ export class IsoBuildings {
     }
     this.standing.set(standing);
     return true;
+  }
+
+  /** A mine is no house (N117): a shoulder of bare rock, a timbered mouth going into the dark, and rails with a tub of ore coming out of it. */
+  private buildMine(d: Drawn): void {
+    const { box } = d;
+    const o = this.ctx.origin;
+    const w = box.x1 - box.x0;
+    const deep = box.z1 - box.z0;
+    const x = d.b.door ? d.b.door.x + 0.5 - o.x : (box.x0 + box.x1) / 2;
+    const front = box.z1;
+    const rock = new THREE.MeshLambertMaterial({ color: 0x77705f, flatShading: true });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x0c0908 });
+    const iron = new THREE.MeshLambertMaterial({ color: 0x4a4a50 });
+    const wood = woodMaterial();
+    const add = (g: THREE.BufferGeometry, m: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => {
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.set(px, d.base + py, pz);
+      mesh.castShadow = mesh.receiveShadow = m !== dark;
+      this.ctx.scene.add(mesh);
+      d.extras.push(mesh);
+      return mesh;
+    };
+    // The hill it goes into: a big shoulder over the mouth, and lesser ones to each side, set back so the mouth stands clear.
+    add(new THREE.IcosahedronGeometry(1, 2).scale(w * 0.44, 3.1, deep * 0.6), rock, x, 0, front - deep * 0.62);
+    add(new THREE.IcosahedronGeometry(1, 1).scale(w * 0.3, 2, deep * 0.5), rock, box.x0 + w * 0.2, 0, front - deep * 0.5);
+    add(new THREE.IcosahedronGeometry(1, 1).scale(w * 0.32, 2.3, deep * 0.52), rock, box.x1 - w * 0.2, 0, front - deep * 0.52);
+    // The mouth: two props, a lintel, and the dark.
+    add(new THREE.BoxGeometry(1.5, 1.7, 0.9), rock, x, 0.85, front - 0.42);
+    add(new THREE.BoxGeometry(1.1, 1.45, 0.06), dark, x, 0.72, front + 0.05);
+    for (const dx of [-0.62, 0.62]) add(new THREE.BoxGeometry(0.18, 1.6, 0.2), wood, x + dx, 0.8, front + 0.1);
+    add(new THREE.BoxGeometry(1.7, 0.2, 0.24), wood, x, 1.62, front + 0.12);
+    // Rails, and a tub with ore in it standing on them.
+    for (const dx of [-0.22, 0.22]) add(new THREE.BoxGeometry(0.06, 0.06, 2.6), iron, x + dx, 0.05, front + 1.3);
+    for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.75, 0.05, 0.12), wood, x, 0.02, front + 0.3 + k * 0.5);
+    add(new THREE.BoxGeometry(0.62, 0.42, 0.72), wood, x, 0.34, front + 1.7);
+    for (let k = 0; k < 4; k++) add(new THREE.DodecahedronGeometry(0.17), rock, x - 0.15 + (k % 2) * 0.3, 0.6, front + 1.55 + (k >> 1) * 0.3);
+    d.top = { ...d.top, y: d.base + 3.4 };
   }
 
   private buildPlain(d: Drawn): void {
