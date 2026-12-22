@@ -221,13 +221,6 @@ export class IsoWorld implements WorldView {
     if (!m.map || !this.ready) return;
     const me = m.actors.get("player");
     if (change.whole || m.map.id !== this.mapId) {
-      // Indoors (N32) the camera comes in closer: a room is small. Back out, it goes back to where it was.
-      const indoors = m.map.id.startsWith("in:");
-      if (indoors !== this.mapId?.startsWith("in:")) {
-        if (indoors) this.outdoorZoom = this.zoom;
-        this.zoom = indoors ? Math.max(this.zoom, INDOOR_ZOOM) : this.outdoorZoom;
-        this.frustum();
-      }
       this.mapId = m.map.id;
       for (const a of this.actors.values()) a.destroy();
       this.actors.clear();
@@ -251,6 +244,7 @@ export class IsoWorld implements WorldView {
       this.buildings.invalidate();
       this.ground.dirty = true;
     }
+    this.indoors(!!m.map.room || m.map.id.startsWith("in:"));
     if (change.patches.length > 0) this.ground.dirty = true;
     for (const id of change.removed) {
       const a = this.actors.get(id);
@@ -299,6 +293,21 @@ export class IsoWorld implements WorldView {
     for (const g of f?.gossip ?? []) this.say(g.who, g.text, 0, 5200, false);
     this.labels();
   }
+
+  /**
+   * Indoors (N32) the camera comes in closer, for a room is small, and the street outside is in shade (N118). Back out, it goes back to
+   * where it was.
+   */
+  private indoors(now: boolean): void {
+    if (now === this.isIndoors) return;
+    this.isIndoors = now;
+    if (now) this.outdoorZoom = this.zoom;
+    this.zoom = now ? Math.max(this.zoom, INDOOR_ZOOM) : this.outdoorZoom;
+    this.parent.classList.toggle("iso-indoors", now);
+    this.atmosphere.roofed = now;
+    this.frustum();
+  }
+  private isIndoors = false;
 
   private unsettled = false;
 

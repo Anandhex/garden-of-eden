@@ -2,14 +2,14 @@
  * One open world (N106): outdoors there is one map, the land, and everything on it stands at its place on the global tile grid. The player's
  * own position is still kept two ways (a village's own tiles inside it, global tiles on the road), so this is where the two become one: the
  * frame of a village is built in its own tiles as ever and moved to where the village lies, and a village near the road is built the same way
- * and added to the road's frame; woods, camps and mine mouths lie on it the same way (N117). The land itself is sent as a square of patches
+ * and added to the road's frame; woods, camps and mine mouths lie on it the same way (N117), and the room the player is in lies where its house stands (N118). The land itself is sent as a square of patches
  * round the player.
  */
 import { LAND_LOAD, LAND_PATCH, landFar, type Frame, type Patch } from "@garden-of-eden/shared/view";
 import { CHUNK, type CrowdDay, type CrowdSim, type Snapshot } from "@garden-of-eden/shared";
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
-import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
+import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
 import { heightSeed, patchHeights, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 
@@ -22,6 +22,17 @@ export interface Outdoors {
   at: { x: number; y: number };
   /** The settlement the player is in. */
   here: PlacedMap | null;
+  /** Indoors (N118): the room's floor laid where the building stands, its door on the building's door. `off` is then the room's own corner. */
+  room?: Room;
+}
+
+export interface Room {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** The building and floor, so the land under it is drawn again when they change. */
+  key: string;
 }
 
 /** A settlement as seen from outside it: its map and its people now, with the view's questions answered for it. */
@@ -35,7 +46,12 @@ export interface SeenPlace {
   host: Partial<ViewHost>;
 }
 
-export const outdoorsOf = (host: ViewHost, s: Snapshot): Outdoors | null => (s.inside ? null : (host.outdoors?.() ?? null));
+export function outdoorsOf(host: ViewHost, s: Snapshot): Outdoors | null {
+  const o = host.outdoors?.() ?? null;
+  return o && !!s.inside === !!o.room ? o : null;
+}
+
+const inRoom = (r: Room, x: number, y: number) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
 
 type Box = Frame["box"];
 const shiftBox = (b: Box, dx: number, dy: number): Box => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
@@ -47,7 +63,8 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
   const own = buildFrame({ ...f, open: true });
   const frame = o.here ? moved(own, o.off) : own;
   const place = o.here ?? nearestPlace(o, frame.box);
-  if (o.here) {
+  if (o.room) roomInPlace(frame, f, o, o.room, far);
+  else if (o.here) {
     // Whoever is on the road outside, seen from inside.
     const out = { ...f.s, road: {} as NonNullable<Snapshot["road"]>, position: o.at };
     const near = travellersNow(f.host, out, Math.max(f.view.w, f.view.h) + MARGIN * 2, o.at);
@@ -56,9 +73,24 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
   } else if (place) addPlace(frame, f, o, place, far);
   if (!o.here) frame.signs = [];
   frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
-  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null };
+  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: { x0: o.room.x0, y0: o.room.y0, x1: o.room.x1, y1: o.room.y1 } } : {}) };
   frame.patches = landPatches(f, o, frame.box);
   return frame;
+}
+
+/**
+ * Indoors the village stays where it is (N118): the roof is off the building the player is in, its floor and furniture lie on its own plot,
+ * and the street goes on outside. A room is bigger than the house looks from the street, so what it would run into is lifted with the roof.
+ */
+function roomInPlace(frame: Frame, f: FrameInput, o: Outdoors, room: Room, far: CrowdClock): void {
+  const own = new Set(frame.actors.upsert.map((a) => a.id));
+  const lights = frame.lights ?? [];
+  frame.lights = [];
+  if (o.here) addPlace(frame, f, o, o.here, far);
+  frame.actors.upsert = frame.actors.upsert.filter((a) => own.has(a.id) || !inRoom(room, Math.round(a.x), Math.round(a.y)));
+  frame.buildings = (frame.buildings ?? []).filter((b) => b.x > room.x1 || b.x + b.w - 1 < room.x0 || b.y > room.y1 || b.y + b.h - 1 < room.y0);
+  frame.lights = [...lights, ...frame.lights.filter((l) => !inRoom(room, Math.round(l.x), Math.round(l.y)))];
+  if (frame.marks) frame.marks = frame.marks.filter((k) => !inRoom(room, Math.round(k.x), Math.round(k.y)));
 }
 
 /** A frame built in a settlement's own tiles, moved to where it lies. */
@@ -151,6 +183,9 @@ const landKey = (o: Outdoors, px: number, py: number): string => {
   // A place set down again (it grew a street) is drawn again.
   let rev = "";
   for (const p of o.land.placed.values()) if (p.x1 >= x0 && p.x0 < x0 + LAND_PATCH && p.y1 >= y0 && p.y0 < y0 + LAND_PATCH) rev += `:${p.rev}`;
+  // And the ground under the room the player is in (N118).
+  const r = o.room;
+  if (r && r.x1 >= x0 && r.x0 < x0 + LAND_PATCH && r.y1 >= y0 && r.y0 < y0 + LAND_PATCH) rev += `:${r.key}`;
   return `road:${px}:${py}${rev}`;
 };
 
@@ -173,10 +208,10 @@ function landPatches(f: FrameInput, o: Outdoors, box: Box): Patch[] {
     }
   }
   const ahead = want.filter((w) => !w.seen).sort((a, b) => a.d - b.d).slice(0, AHEAD);
-  return [...want.filter((w) => w.seen), ...ahead].map((w) => landPatch(f.host, o.land, w.px, w.py, w.key));
+  return [...want.filter((w) => w.seen), ...ahead].map((w) => landPatch(f.host, o.land, w.px, w.py, w.key, o.room, f.s));
 }
 
-function landPatch(host: ViewHost, land: Land, px: number, py: number, key: string): Patch {
+function landPatch(host: ViewHost, land: Land, px: number, py: number, key: string, room?: Room, s?: Snapshot): Patch {
   const x0 = px * LAND_PATCH;
   const y0 = py * LAND_PATCH;
   const fields = host.fieldStages?.(x0, y0, LAND_PATCH, LAND_PATCH);
@@ -184,6 +219,12 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
   const objects: number[] = [];
   for (let y = y0; y < y0 + LAND_PATCH; y++) {
     for (let x = x0; x < x0 + LAND_PATCH; x++) {
+      if (room && s && inRoom(room, x, y)) {
+        const [g, o] = roomArt(s, x - room.x0, y - room.y0);
+        ground.push(g);
+        objects.push(o);
+        continue;
+      }
       const p = placedAt(land, x, y);
       const field = p ? undefined : fields?.get(`${x},${y}`);
       const [g, o] = p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
@@ -191,14 +232,14 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       objects.push(o);
     }
   }
-  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, height: patchHeights(heightsOf(land, x0, y0), x0, y0, LAND_PATCH, LAND_PATCH) };
+  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, height: patchHeights(heightsOf(land, x0, y0, room), x0, y0, LAND_PATCH, LAND_PATCH) };
 }
 
 /** Tiles over which the open country's roll eases into a settlement's gentler one. */
 const EASE = 24;
 
 /** The land's height for one patch: the open country's, eased and levelled where a settlement lies. */
-function heightsOf(land: Land, x0: number, y0: number): HeightCtx {
+function heightsOf(land: Land, x0: number, y0: number, room?: Room): HeightCtx {
   const near = [...land.placed.values()].filter((p) => p.x1 >= x0 - EASE - CHUNK && p.x0 <= x0 + LAND_PATCH + EASE + CHUNK && p.y1 >= y0 - EASE - CHUNK && p.y0 <= y0 + LAND_PATCH + EASE + CHUNK);
   const kinds = new Map<number, LandKind>();
   const kind = (x: number, y: number): LandKind => {
@@ -211,7 +252,7 @@ function heightsOf(land: Land, x0: number, y0: number): HeightCtx {
     seed: heightSeed(`road:${land.gates.keys().next().value ?? ""}`),
     open: true,
     kind,
-    pads: near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH && b.x + b.w + p.x0 >= x0 - 1 && b.y + p.y0 <= y0 + LAND_PATCH && b.y + b.h + p.y0 >= y0 - 1).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h }))),
+    pads: [...(room ? [{ x: room.x0, y: room.y0, w: room.x1 - room.x0 + 1, h: room.y1 - room.y0 + 1 }] : []), ...near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH && b.x + b.w + p.x0 >= x0 - 1 && b.y + p.y0 <= y0 + LAND_PATCH && b.y + b.h + p.y0 >= y0 - 1).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h })))],
     calm: (x, y) => {
       let c = 0;
       for (const p of near) c = Math.max(c, 1 - Math.max(0, p.x0 - x, x - p.x1, p.y0 - y, y - p.y1) / EASE);
@@ -233,12 +274,18 @@ export function dropFarLand(sent: SentFrame, player: { x: number; y: number }): 
 /** Tiles a walker can't enter, in the snapshot's own tiles: on the open land, past the settlement's edge too. */
 export function solidHere(host: ViewHost, s: Snapshot): (x: number, y: number) => boolean {
   const o = outdoorsOf(host, s);
+  if (o?.room) return solidOf(s, null);
   return o ? (x, y) => !walkableAt(o.land, x + o.off.x, y + o.off.y) : solidOf(s, s.road ? host.land() : null);
 }
 
 /** The same, in the tiles frames are sent in. */
 export function solidShown(host: ViewHost, s: Snapshot): (x: number, y: number) => boolean {
   const o = outdoorsOf(host, s);
+  if (o?.room) {
+    const { room, land } = o;
+    const floor = solidOf(s, null);
+    return (x, y) => (inRoom(room, x, y) ? floor(x - room.x0, y - room.y0) : !walkableAt(land, x, y));
+  }
   return o ? (x, y) => !walkableAt(o.land, x, y) : solidOf(s, s.road ? host.land() : null);
 }
 

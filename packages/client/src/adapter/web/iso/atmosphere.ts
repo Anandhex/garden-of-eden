@@ -138,6 +138,9 @@ export class IsoAtmosphere {
     this.tiltH.uniforms.r!.value = this.tiltV.uniforms.r!.value = 0.5;
   }
 
+  /** The player is indoors (N118): nothing falls on them. */
+  roofed = false;
+
   setAmbience(a: Frame["ambience"]): void {
     this.a = a;
     this.cover.visible = !!a.snow;
@@ -167,7 +170,7 @@ export class IsoAtmosphere {
     for (const key of ["flies", "motes", "fog"] as const) this.fade[key] += ((want[key] ? 1 : 0) - this.fade[key]) * k;
     const dt = delta / 1000;
     // Rain and snow fall round the target, whatever the setting.
-    this.rain.visible = rainy;
+    this.rain.visible = rainy && !this.roofed;
     this.rain.position.set(target.x, target.y, target.z);
     if (rainy) {
       const pos = this.rain.geometry.getAttribute("position") as THREE.BufferAttribute;
@@ -185,7 +188,7 @@ export class IsoAtmosphere {
       }
       pos.needsUpdate = true;
     }
-    this.snow.visible = a.weather === "snow";
+    this.snow.visible = !this.roofed && (a.weather === "snow");
     this.snow.position.set(target.x, target.y, target.z);
     if (this.snow.visible) {
       const pos = this.snow.geometry.getAttribute("position") as THREE.BufferAttribute;

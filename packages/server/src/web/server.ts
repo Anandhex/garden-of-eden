@@ -154,6 +154,7 @@ import { dismiss } from "../game/party.js";
 import { describeStatuses } from "../game/status.js";
 import { visibleHealth } from "../game/health.js";
 import { describeArcs } from "../npc/arcs.js";
+import type { Room, SeenPlace } from "../view/world.js";
 import { CrowdSim, Ground, type CrowdCast, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
 import type { AppliedAction } from "../npc/types.js";
 import { ActionQueue } from "./queue.js";
@@ -593,7 +594,7 @@ function creaturesSeen(site: string, map: SiteMap): Snapshot["creatures"] {
 }
 
 /** A place's woods, camp or mine mouth seen from the land outside it (N117): its ground, and the beasts or outlaws there. */
-function localitySeen(site: string, area: AreaId): import("../view/world.js").SeenPlace | null {
+function localitySeen(site: string, area: AreaId): SeenPlace | null {
   const m = landOf(world.realm!).placed.get(`${site}:${area}`)?.map;
   if (!m) return null;
   return {
@@ -906,6 +907,26 @@ function insideMap(v: InsideView): Snapshot["map"] {
   for (let y = 0; y < int.h; y++) tiles.push(Array.from({ length: int.w }, (_, x) => { const t = floor[y * int.w + x]; return t === ITILE.wall ? "wall" : t === ITILE.door ? "door" : t === ITILE.stairs ? "stairs" : "floor"; }));
   // Each floor is its own map (G7 Part B), so a view starts it over.
   return { id: `in:${town.site()}:${v.building}${v.floor ? `:${v.floor}` : ""}`, name: v.floor ? `${v.name}, upstairs` : v.name, w: int.w, h: int.h, tiles, buildings: [], talkRange: TALK_RANGE, exits: [], zones: [] };
+}
+
+/** Where the room the player is in lies on the land (N118): its door on the building's own. Kept while they are in it. */
+let roomMemo: { key: string; map: SiteMap; w: number; h: number; door: { x: number; y: number } } | null = null;
+function roomOf(placed: { map: SiteMap; x0: number; y0: number }): Room | null {
+  const ins = world.player.inside!;
+  const b = placed.map.buildings[ins.building];
+  const key = `in-${ins.site}-${ins.building}`;
+  if (!b) return null;
+  if (roomMemo?.key !== key || roomMemo.map !== placed.map) {
+    const c = insideCtx();
+    if (!c) return null;
+    const int = interiorAt(c, ins.building);
+    roomMemo = { key, map: placed.map, w: int.w, h: int.h, door: int.door };
+  }
+  const m = roomMemo;
+  const door = doorOf(placed.map.tiles, b) ?? { x: b.x + (b.w >> 1), y: b.y + b.h - 1 };
+  const x0 = placed.x0 + door.x - m.door.x;
+  const y0 = placed.y0 + door.y - m.door.y;
+  return { x0, y0, x1: x0 + m.w - 1, y1: y0 + m.h - 1, key: `${key}-${ins.floor ?? 0}` };
 }
 
 /** The door of a building next to the player in a village, and whether it's locked to them (N32). */
@@ -2502,6 +2523,9 @@ const viewHost: ViewHost = {
     const p = road ?? world.position!;
     const at = { x: p.x + off.x, y: p.y + off.y };
     placeNear(realm, land, at, 80, false);
+    const room = placed && world.player.inside?.site === placed.id ? roomOf(placed) : null;
+    // Indoors the room's own tiles are what the snapshot counts in (N118).
+    if (room) return { land, off: { x: room.x0, y: room.y0 }, at: { x: room.x0 + world.player.inside!.x, y: room.y0 + world.player.inside!.y }, here: placed, room };
     return { land, off, at, here: placed };
   },
   seen: (id) => {
