@@ -102,10 +102,13 @@ export const CHURCH_FLOOR = knob("faith.church_floor", 3000, [0, 12000], "The le
  * coin for the streets the head can now pay for); a faith with no place of its own spends it on its houses and its poor.
  */
 export function churchGivesSeason(realm: Realm, day: number): number {
-  if (day % seasonDays() !== 2) return 0;
+  const season = day % seasonDays() === 2;
   let given = 0;
   for (const f of faithFactions(realm)) {
     const keep = Math.max(CHURCH_FLOOR(), (f.rows ?? 0) * CHURCH_KEEP());
+    // Between seasons a faith gives only when its coffer passes twice its keep (N74's line): a small order with rich dues gathered more in a
+    // season than it gave (2026-12-22, one seed: 6,967 for a flock of 205).
+    if (!season && f.wealth <= 2 * keep) continue;
     // Half, not three quarters (2026-12-17): a church's coffer is part of its weight with the crown (faith/power.ts), and giving most of
     // it away left every church's coffer much alike (one seed's church power spread 29 of the 30 N76 asks for).
     // Nor more than half again its keep: a small faith with rich dues sat at its keep and a season's tithes (one seed: past N74's line).
