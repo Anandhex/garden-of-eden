@@ -12,6 +12,8 @@ import { handsFrom } from "../realm/crowd.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { heldToday, livePlace, peekLive, type LiveFire, type LivePlace, type LiveScene } from "./model.js";
 import { battleNext, battleTick } from "./battle.js";
+import type { SavedWorld } from "../save.js";
+import { callDue, callTick, sendCaller } from "./callers.js";
 import { gather, setOut } from "./stage.js";
 import { wordsOf } from "./words.js";
 
@@ -27,6 +29,8 @@ export interface LiveEyes {
   today: CrowdDay;
   /** Where the player stands on that place's own map; absent when they are not on it. */
   at?: { x: number; y: number };
+  /** The world the player is in, for whoever comes up to them (N115). */
+  world?: SavedWorld;
 }
 
 /** How near the player must be to see a scene, and to step into it. */
@@ -173,7 +177,7 @@ export const trapped = (seed: number, site: string, day: number, building: numbe
 export function liveDue(realm: Realm, day: number, minute: number): boolean {
   const lv = peekLive(realm);
   if (!lv || lv.day !== day) return false;
-  return Object.values(lv.places).some((p) => p.scenes.some((s) => !over(s) && (s.state === "on" ? s.until! : s.at) <= minute) || (!!p.battle && battleNext(p.battle) <= minute) || (!!p.fire && (p.fire.hour < 0 ? p.fire.at : p.fire.at + 60 * (p.fire.hour + 1)) <= minute));
+  return Object.values(lv.places).some((p) => callDue(p) <= minute || p.scenes.some((s) => !over(s) && (s.state === "on" ? s.until! : s.at) <= minute) || (!!p.battle && battleNext(p.battle) <= minute) || (!!p.fire && (p.fire.hour < 0 ? p.fire.at : p.fire.at + 60 * (p.fire.hour + 1)) <= minute));
 }
 
 /** What has come due by this minute, everywhere that is lived by the clock. Lines for the player. */
@@ -184,6 +188,13 @@ export function liveTick(ctx: LifeCtx, day: number, minute: number, eyes: LiveEy
   for (const site of Object.keys(lv.places).sort()) {
     const place = lv.places[site]!;
     out.push(...scenes(ctx, site, day, minute, place, eyes));
+    if (callDue(place) <= minute) {
+      const here = eyes?.site === site ? eyes : null;
+      if (place.calls!.now) out.push(...callTick(ctx, here?.world, day, minute, place, here?.at));
+      else if (here?.world && here.at && here.sim) sendCaller(ctx, here.world, site, minute, place, here.sim, here.today, here.at);
+      // Nobody to call on here just now: look again in an hour.
+      else place.calls!.next = minute + 60;
+    }
     if (place.fire) out.push(...fire(ctx, site, day, minute, place, place.fire, eyes));
     if (place.battle) out.push(...battleTick(ctx, site, day, minute, place.battle, eyes?.site === site));
   }

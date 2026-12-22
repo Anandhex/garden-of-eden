@@ -3,6 +3,7 @@ import { choosersOf } from "../choice/day.js";
 import type { LifeCtx } from "../people/step.js";
 import type { Realm } from "../realm/types.js";
 import { unitFor } from "../dice.js";
+import { firstCall } from "./callers.js";
 import { livePlace } from "./model.js";
 
 /** What midnight leaves for the day: who will make up their mind at which hour, and the hour a fire breaks out (N108). */
@@ -14,6 +15,7 @@ export function holdChoices(ctx: LifeCtx, site: string, day: number): void {
   const at = livePlace(ctx.realm, site);
   const [a, b] = LIVE_HOURS.choices;
   at.fights = 0;
+  at.calls = { next: firstCall(ctx.realm.seed, site, day), n: 0, done: [] };
   at.scenes = choosersOf(ctx, site, day)
     .map((who) => ({ id: `${day}:${who}`, who, at: Math.floor(a + unitFor(ctx.realm.seed, "live-at", who, day) * (b - a)), state: "waiting" as const }))
     .sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));

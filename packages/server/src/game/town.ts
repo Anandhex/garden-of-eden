@@ -41,6 +41,7 @@ import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
 import { distance } from "./realm/generate.js";
 import { feelings } from "./chatter/rel.js";
+import { callCast, callLines } from "./live/callers.js";
 import { liveCast } from "./live/stage.js";
 import { alarmOf, warCast } from "./live/battle.js";
 import { liveDue, liveTick, settleLive, type LiveEyes } from "./live/tick.js";
@@ -260,7 +261,7 @@ export class Town {
     const p = this.world.player;
     const at = this.world.position;
     const sim = this.crowdSim();
-    return { site: this.site(), sim, today: this.plainDay(), ...(sim && at && !p.road && !p.inside ? { at } : {}) };
+    return { site: this.site(), sim, today: this.plainDay(), world: this.world, ...(sim && at && !p.road && !p.inside ? { at } : {}) };
   }
 
   /** The first hour (N39): does the opening incident break now (the player at its stage, or minute five)? Lines to show. Also, each minute, whether anyone about recognises what the player carries (N43). */
@@ -891,10 +892,10 @@ export class Town {
     const place = lv?.day === this.world.day ? lv.places[site] : undefined;
     if (!sim || !this.store) return null;
     const war = this.warParts(site, sim, place?.battle);
-    if (!place || (!place.fire && place.scenes.every((s) => !s.spot))) return war;
+    if (!place || (!place.fire && place.scenes.every((s) => !s.spot) && !place.calls?.now)) return war;
     // Made again only when a scene moved on, so the crowd keeps what it worked out.
-    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}|${war ? this.warMemo?.key : ""}`;
-    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: [...liveCast(place, sim), ...(war ?? [])].sort((a, b) => a.from - b.from) };
+    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}|${place.calls?.now ? `${place.calls.now.who}:${place.calls.now.told ? 1 : 0}` : ""}|${war ? this.warMemo?.key : ""}`;
+    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: [...liveCast(place, sim), ...callCast(place, sim), ...(war ?? [])].sort((a, b) => a.from - b.from) };
     return this.liveMemo.cast.length > 0 ? this.liveMemo.cast : null;
   }
 
@@ -1018,14 +1019,14 @@ export class Town {
     const place = lv?.day === this.world.day ? lv.places[this.site()] : undefined;
     if (!place) return [];
     const now = this.world.hour * 60 + (this.world.minute ?? 0);
-    return place.scenes.flatMap((s) => {
+    return [...callLines(place, now), ...place.scenes.flatMap((s): LiveLines[] => {
       if (s.state !== "on" || !s.spot || !s.target || !s.deeds || s.until! <= now) return [];
       const w = wordsOf(s);
       // Each thing is said once; a quarrel goes on in the same vein, the rest talk on quietly.
       const k = Math.floor((now - s.at) / CHAT_MINUTES);
       const said = w.talk[w.hot ? Math.min(k, w.talk.length - 1) : k];
       return said ? [{ a: s.who, b: s.target, lines: [said[0], said[1]], hot: w.hot }] : [];
-    });
+    })];
   }
 
   /** The last things said here, still fresh (within two hours), for the bubbles over people's heads. */

@@ -1,4 +1,5 @@
 import { config } from "../config.js";
+import { beenLine } from "../game/live/attend.js";
 import { placeLines } from "../game/chatter/street.js";
 import { commonsTalkLines } from "../game/commons/view.js";
 import { devotionTalkLines } from "../game/devotion/view.js";
@@ -102,6 +103,7 @@ export function lifeLines(realm: Realm, store: Pick<WorldStore, "people">, row: 
     ...from("craft", learningTalkLines(realm, row, day)),
     ...from("place", commonsTalkLines(realm, row, day)),
     ...from("rule", statecraftTalkLines(realm, row, day)),
+    ...from("place", beenLine(realm, row.id, day)),
     ...(house ? [{ topic: "home" as const, text: `Your house wants mending: ${house}.`, own: true, weight: 0 }] : []),
   ];
 }

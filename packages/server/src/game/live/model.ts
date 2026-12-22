@@ -75,7 +75,24 @@ export interface LiveBattle {
   won?: "attackers" | "defenders";
 }
 
+/** Someone who has come up to the player (N115, live/callers.ts). */
+export interface LiveCaller {
+  who: string;
+  kind: string;
+  line: string;
+  ref?: string;
+  /** Minutes of the day: when they set out, when they get there, how long they wait. */
+  from: number;
+  at: number;
+  until: number;
+  x: number;
+  y: number;
+  told?: boolean;
+}
+
 export interface LivePlace {
+  /** The day's callers: when next to look for one, how many there have been, who has had their say, and who is here now. */
+  calls?: { next: number; n: number; done: string[]; now?: LiveCaller };
   scenes: LiveScene[];
   fights: number;
   fire?: LiveFire;
@@ -87,6 +104,8 @@ export interface LiveState {
   hold: string[];
   day: number;
   places: Record<string, LivePlace>;
+  /** What people were at lately (N115, live/attend.ts), by id: the last scene they stood in. */
+  been?: Record<string, { day: number; doing: string; with?: string }>;
 }
 
 export function peekLive(realm: Realm): LiveState | undefined {

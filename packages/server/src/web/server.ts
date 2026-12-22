@@ -28,6 +28,7 @@ import { forceGate, offerBribe, onDuty, playerMayEnter, refusal, sneakPast, type
 import { districtAt } from "./districtLayout.js";
 import { surrenderToJustice } from "../game/crime.js";
 import { captiveAct, isCaptive, isHeld } from "../game/law/taken.js";
+import { attendHours } from "../game/live/attend.js";
 import { liveOffers } from "../game/live/player.js";
 import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
 import { knownView } from "../game/society/playerWorld.js";
@@ -462,10 +463,13 @@ function passHours(hours: number, how: BodyHours = "awake"): string[] {
 
 function passHoursNow(hours: number, how: BodyHours): string[] {
   const from = { day: world.day, hour: world.hour };
+  const seen = world.realm && town.store && town.area() === "village" && !town.road.onRoad() ? { site: town.site(), cast: crowdDay().cast ?? [] } : null;
   // The village, creatures, the night's dealings and raids, spawns, then the consequences (game/town.ts).
   // What was said becomes memories (SQLite, recalled by meaning).
   for (const id of ids) town.summarise(id);
   const log = town.passHours(hours, { keep: engaged ? [engaged] : [] });
+  // Whoever stood together at the scenes that have just ended was there (N115): they know each other better, and can say so.
+  if (seen) attendHours({ realm: world.realm!, store: town.store! }, world, seen.site, from, hours, seen.cast);
   // The player's own hours: meals, a bed for the night, the cold (N113).
   log.push(...bodyHours(town, from, hours, how));
   placeCreatures();

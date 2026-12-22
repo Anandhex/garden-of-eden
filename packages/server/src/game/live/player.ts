@@ -10,6 +10,7 @@ import type { LifeCtx } from "../people/step.js";
 import type { SavedWorld } from "../save.js";
 import { peekLive, type LivePlace, type LiveScene } from "./model.js";
 import { BATTLE_OPS, battleAct, battleOffers } from "./battle.js";
+import { callAct, callOffers } from "./callers.js";
 import { REACHES, trapped } from "./tick.js";
 import { wordsOf } from "./words.js";
 
@@ -66,7 +67,7 @@ export function liveOffers(ctx: LifeCtx, world: SavedWorld, site: string): { tex
     };
   }
   const sc = scenesNear(ctx, world, site)[0];
-  if (!sc || !wordsOf(sc).hot) return null;
+  if (!sc || !wordsOf(sc).hot) return callOffers(ctx, world, site);
   const args = { scene: sc.id };
   // Two of the same first name are told apart by the whole of it.
   const same = first(sc.who) === first(sc.target);
@@ -82,11 +83,12 @@ export function liveOffers(ctx: LifeCtx, world: SavedWorld, site: string): { tex
   };
 }
 
-export const LIVE_OPS = new Set(["livepart", "liveside", "livethief", "livebuckets", "liverescue", ...BATTLE_OPS]);
+export const LIVE_OPS = new Set(["livepart", "liveside", "livethief", "livebuckets", "liverescue", "liveanswer", ...BATTLE_OPS]);
 
 export function liveAct(ctx: LifeCtx, world: SavedWorld, site: string, op: string, args: Record<string, unknown>, rng: Rng): LiveOut {
   const p = world.player;
   if (BATTLE_OPS.has(op)) return battleAct(ctx, world, site, op, args, rng, ctx.realm.settlements[site] ? siteMap(ctx.realm.settlements[site]!, "village", ctx.realm) : null);
+  if (op === "liveanswer") return callAct(ctx, world, site, String(args.how ?? ""), rng);
   if (op === "livebuckets" || op === "liverescue") return atTheFire(ctx, world, site, op, p, rng);
   const sc = scenesNear(ctx, world, site).find((s) => s.id === args.scene);
   if (!sc || !sc.target) return no("It's over; they've gone their ways.");
