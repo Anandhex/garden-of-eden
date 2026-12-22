@@ -67,7 +67,9 @@ import {
   teachableSkills,
   trustCap,
 } from "../game/training.js";
-import { denKey } from "../game/spawning.js";
+import { allSpawnRules, denKey } from "../game/spawning.js";
+import { rulesFor } from "../game/realm/spawnrules.js";
+import { peekSite } from "../game/site.js";
 import { describeObjective, findQuest, questProgress, recordCreatureDefeat } from "../game/quests.js";
 import { makeProvider, providerLabel, unreachableMessage } from "../llm/index.js";
 import { isSmith, notForSaleReason, npcPrice } from "../npc/actions.js";
@@ -491,6 +493,63 @@ function npcPosNow(id: string): { x: number; y: number } | null {
   return here().wanderSpot(place, id, k, (x, y) => (world.position?.x === x && world.position?.y === y) || presentCreatures().some((c) => c.pos?.x === x && c.pos?.y === y)) ?? base;
 }
 
+/** Where a talker of a place seen from the road stands (N106): the spot `npcPosNow` gives once the player is inside. Only looks. */
+function spotSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdDay, id: string): Pos | null {
+  const a = agents[id]!;
+  const down = a.isDead || a.state.outcome === "unconscious";
+  if (parseTownsfolkId(id)) {
+    if (down && fallen[id]) return fallen[id];
+    const i = sim?.index.get(id);
+    const at = sim && i !== undefined ? sim.at(sim.roster.people[i]!, world.day, minuteOfDay(), day) : null;
+    return at && (down || at.visible) ? { x: at.x, y: at.y } : null;
+  }
+  const work = workplaceOf(personas[id]!);
+  if (down) return map.npcSpot(id, work);
+  const place = awayUntil[id] === undefined ? town.placeOf(id, site) : null;
+  if (!place || !map.places.includes(place)) return null;
+  const beasts = Object.values(peekSite(world, site)?.creatures ?? {}).filter((c) => !c.outcome);
+  const k = Math.floor(absoluteMinute(world) / WANDER_MINUTES);
+  return map.wanderSpot(place, id, k, (x, y) => beasts.some((c) => c.pos?.x === x && c.pos?.y === y)) ?? map.spotAt(place, id) ?? (place === work ? map.npcSpot(id, work) : null);
+}
+
+/** The talkers and creatures of a place seen from the road, as the snapshot gives those of the place the player is in (N106). */
+function aboutSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdDay): Pick<Snapshot, "npcs" | "creatures"> {
+  const npcs = town.aboutAt(site).filter((id) => !agents[id]!.state.dormant && !agents[id]!.state.companion).map((id) => {
+    const at = spotSeen(site, map, sim, day, id);
+    const i = parseTownsfolkId(id) ? sim?.index.get(id) : undefined;
+    const color = sim && i !== undefined ? sim.roster.people[i]!.color : (map.npcSpot(id, workplaceOf(personas[id]!))?.color ?? spriteColor(id));
+    return { ...npcView(id), x: at?.x ?? -1, y: at?.y ?? -1, away: at === null, color };
+  });
+  const st = peekSite(world, site);
+  const rules = st ? allSpawnRules(rulesFor(world.realm, site, store.beasts), st, world.day) : [];
+  const creatures = Object.values(st?.creatures ?? {}).flatMap((c) => {
+    const den = c.den ?? denKey(rules, st!.spawns, c);
+    return !c.outcome && c.pos && map.dens[den] && creatureTemplates[c.template] && !following(c) ? [creatureView(c, den)] : [];
+  });
+  return { npcs, creatures };
+}
+
+/** A creature on the map, for the snapshot. */
+function creatureView(c: Creature, den: string): Snapshot["creatures"][number] {
+  const t = creatureTemplates[c.template]!;
+  return {
+    uid: c.uid,
+    name: c.name,
+    kind: t.id,
+    x: c.pos!.x,
+    y: c.pos!.y,
+    color: CREATURE_COLORS[c.template] ?? DEN_COLORS[den] ?? "#8a8f96",
+    hp: c.hp,
+    maxHp: creatureStats(t, c).maxHp,
+    rank: c.life.tier,
+    age: ageOn(c.life, world.day),
+    growth: growthStatus(c.life, speciesOf(t.species)),
+    titles: c.life.titles.map((x) => TITLES[x.id].name),
+    aggressive: t.aggressive,
+    engaged: c.uid === engaged,
+  };
+}
+
 /** Where someone called over to the player stands: on the player's trail, behind any companions. Null if they weren't called. */
 function calledSpot(id: string): Pos | null {
   const a = agents[id]!;
@@ -895,26 +954,7 @@ function snapshot(): Snapshot {
     npcs: insideNow ? [] : local().filter((id) => !agents[id]!.state.dormant).map(npcView),
     creatures: (insideNow ? [] : presentCreatures())
       .filter((c) => c.pos)
-      .map((c) => {
-        const t = creatureTemplates[c.template]!;
-        const species = speciesOf(t.species);
-        return {
-          uid: c.uid,
-          name: c.name,
-          kind: t.id,
-          x: c.pos!.x,
-          y: c.pos!.y,
-          color: CREATURE_COLORS[c.template] ?? DEN_COLORS[denKeyOf(c)] ?? "#8a8f96",
-          hp: c.hp,
-          maxHp: creatureStats(t, c).maxHp,
-          rank: c.life.tier,
-          age: ageOn(c.life, world.day),
-          growth: growthStatus(c.life, species),
-          titles: c.life.titles.map((x) => TITLES[x.id].name),
-          aggressive: t.aggressive,
-          engaged: c.uid === engaged,
-        };
-      })
+      .map((c) => creatureView(c, denKeyOf(c)))
       // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
       .concat(
         town.road.onRoad()
@@ -925,6 +965,8 @@ function snapshot(): Snapshot {
                 const def = loadSpecies().animals[g.species]!;
                 return { uid: g.id, name: g.n > 1 ? `${g.n} ${def.plural}` : def.name, kind: g.species, x: g.x, y: g.y, color: CREATURE_COLORS[def.creature ?? g.species] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G" as const, age: 0, growth: "wild", titles: [] as never[], aggressive: false, engaged: false };
               }))
+              // None in the streets of a settlement lying there (N106).
+              .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
           : [],
       ),
     engaged,
@@ -1838,6 +1880,7 @@ function roadMove(dx: number, dy: number): { ok: boolean; log: string[]; reason?
     placeCreatures();
     return { ok: r.ok, log: r.log, ...(r.reason ? { reason: r.reason } : {}) };
   }
+  town.comeNear();
   const log = [...r.log];
   // Whatever came out of the trees and reached the player jumps them (N26F), unless it's waiting on a toll.
   const at = world.player.road;
@@ -2366,6 +2409,7 @@ const viewHost: ViewHost = {
       map: { id: m.id, name: m.name, w: m.w, h: m.h, tiles: m.tiles, buildings: m.buildings, talkRange: TALK_RANGE, exits: [], zones: m.zones },
       crowd: c.sim,
       day: c.day,
+      ...aboutSeen(site, m, c.sim, c.day),
       host: { ...placeView(() => site), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
     };
   },

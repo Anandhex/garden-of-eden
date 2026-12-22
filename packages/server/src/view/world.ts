@@ -29,6 +29,9 @@ export interface SeenPlace {
   map: Snapshot["map"];
   crowd: CrowdSim | null;
   day: CrowdDay;
+  /** Its talkers and creatures now, in its own tiles. */
+  npcs: Snapshot["npcs"];
+  creatures: Snapshot["creatures"];
   host: Partial<ViewHost>;
 }
 
@@ -98,8 +101,8 @@ function addPlace(frame: Frame, f: FrameInput, o: Outdoors, p: PlacedMap, far: C
     map: seen.map,
     position: { x: o.at.x - p.x0, y: o.at.y - p.y0 },
     crowd: seen.crowd ? { map: seen.crowd.map.id, count: seen.crowd.roster.people.length, day: seen.day } : null,
-    npcs: [],
-    creatures: [],
+    npcs: seen.npcs,
+    creatures: seen.creatures,
   };
   const there = moved(buildFrame({ ...f, s, host: { ...f.host, ...seen.host, crowd: () => seen.crowd }, crowd: far, talking: null, chatter: [], gossip: [], open: true }), { x: p.x0, y: p.y0 });
   const have = new Set(frame.actors.upsert.map((a) => a.id));
