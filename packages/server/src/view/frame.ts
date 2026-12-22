@@ -120,7 +120,7 @@ export function soundOf(s: Snapshot, sim: CrowdSim | null, pos: CrowdPos[], land
   };
 }
 
-const ROAD_LAND: Partial<Record<number, LandKind>> = { [Ground.water]: "water", [Ground.ford]: "ford", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.bridge]: "bridge", [Ground.hill]: "hill", [Ground.cave]: "hill", [Ground.ore]: "hill" };
+export const ROAD_LAND: Partial<Record<number, LandKind>> = { [Ground.water]: "water", [Ground.ford]: "ford", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.bridge]: "bridge", [Ground.hill]: "hill", [Ground.cave]: "hill", [Ground.ore]: "hill" };
 
 /** How the land's height is made here (G7 Part B): open land, a place's levelled pads, or none inside a building. */
 function heightCtx(s: Snapshot, land: Land | null, mapId: string): HeightCtx | null {
@@ -131,7 +131,7 @@ function heightCtx(s: Snapshot, land: Land | null, mapId: string): HeightCtx | n
 }
 
 /** A road tile as terrain and object art. */
-function roadArt(g: number): [number, number] {
+export function roadArt(g: number): [number, number] {
   switch (g) {
     case Ground.tree: return [T("terrain/grass"), O("props/tree")];
     case Ground.rock: return [T("terrain/grass"), O("props/rock")];
@@ -165,7 +165,7 @@ function roadArt(g: number): [number, number] {
 }
 
 /** A plot tile by its stage (N26G): bare earth, green shoots, tall grain, gold, stubble; and the marks of what happened. */
-function fieldArt(stage: number): [number, number] {
+export function fieldArt(stage: number): [number, number] {
   if (stage >= 10) return [T("terrain/yard"), 0];
   if (stage === 0 || stage === 6 || stage === 7) return [T("terrain/path"), 0];
   if (stage >= 4) return [T("terrain/field"), O("props/reeds")];
@@ -173,7 +173,7 @@ function fieldArt(stage: number): [number, number] {
 }
 
 /** A map tile (a place, N15/N16) as terrain and object art. */
-function placeArt(t: string | undefined, inBuilding: boolean): [number, number] {
+export function placeArt(t: string | undefined, inBuilding: boolean): [number, number] {
   switch (t) {
     case "path": return [T("terrain/path"), 0];
     case "water": return [T("terrain/water"), 0];
@@ -224,13 +224,14 @@ export function facingTo(from: { x: number; y: number }, to: { x: number; y: num
 }
 
 /** The box of tiles in view: the adapter's viewport round the player, plus a margin. */
-export function boxOf(s: Snapshot, view: { w: number; h: number }): Frame["box"] {
+export function boxOf(s: Snapshot, view: { w: number; h: number }, open = false): Frame["box"] {
   const p = s.position;
   let x0 = p.x - Math.floor(view.w / 2) - MARGIN;
   let y0 = p.y - Math.floor(view.h / 2) - MARGIN;
   let x1 = x0 + view.w + 2 * MARGIN - 1;
   let y1 = y0 + view.h + 2 * MARGIN - 1;
-  if (!s.road) {
+  // On the open land (N106) a settlement has no edge to stop at.
+  if (!s.road && !open) {
     x0 = Math.max(0, x0);
     y0 = Math.max(0, y0);
     x1 = Math.min(s.map.w - 1, x1);
@@ -308,12 +309,12 @@ export interface Traveller {
 }
 
 /** The people of the journeys near the player on the road, where they are this minute (the server's own formula). */
-export function travellersNow(host: ViewHost, s: Snapshot, radius: number): Traveller[] {
+export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?: { x: number; y: number }): Traveller[] {
   const data = host.roadData();
   if (!s.road || !data) return [];
   const m = (s.time.day - 1) * 1440 + s.time.hour * 60 + s.time.minute;
   const out: Traveller[] = [];
-  for (const j of host.journeysNear(radius)) {
+  for (const j of host.journeysNear(radius, from)) {
     if (m < j.depart || m >= (j.ended ? Math.min(j.ended.minute, j.arrive) : j.arrive)) continue;
     const line = journeyLine(data, j.roads, j.path);
     partyAt(j, line, m).forEach((p, k) => {
@@ -323,8 +324,16 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number): Trav
     });
   }
   // People going to and from work along the road (N26F): drawn and talked to like travellers.
-  for (const c of host.commuters?.(radius) ?? []) if (Math.hypot(c.x - s.position.x, c.y - s.position.y) <= radius) out.push(c);
-  return out;
+  for (const c of host.commuters?.(radius, from) ?? []) if (Math.hypot(c.x - s.position.x, c.y - s.position.y) <= radius) out.push(c);
+  // Under a settlement's real map (N106) they are in it, not on the road.
+  return host.covered ? out.filter((t) => !host.covered!(Math.round(t.x), Math.round(t.y))) : out;
+}
+
+/** The travellers in the box, as actors. */
+export function travellerActors(travellers: Traveller[], box: Frame["box"], culture: string | undefined): Actor[] {
+  return travellers
+    .filter((t) => inBox(box, Math.round(t.x), Math.round(t.y)))
+    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: "human", years: 30, job: t.role, culture }) }, label: t.name, shortLabel: `[${t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
 }
 
 // ---------- who is near ----------
@@ -378,6 +387,8 @@ export interface FrameInput {
   /** Crowd conversations and gossip to show this frame (chosen by the session once per minute). */
   chatter?: Frame["chatter"];
   gossip?: Frame["gossip"];
+  /** On the open land (N106, view/world.ts): the box isn't cut to the map, and the land, its edges and its signs are made there. */
+  open?: boolean;
 }
 
 /** The daylight (0 night … 1 day) at an hour and minute: the old night overlay's curve. */
@@ -392,7 +403,7 @@ export function buildFrame(f: FrameInput): Frame {
   const { s, host } = f;
   const culture = host.cultureStyle?.() ?? undefined;
   const townSpecies = host.townSpecies?.() ?? "human";
-  const box = boxOf(s, f.view);
+  const box = boxOf(s, f.view, f.open);
   const land = s.road ? host.land() : null;
   // Inside a building (N32) the crowd isn't drawn: only the people the interior has in it.
   const sim = s.road || s.inside ? null : host.crowd();
@@ -404,7 +415,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- terrain ----
   const patches: Patch[] = [];
   const heights = heightCtx(s, land, mapId);
-  for (let py = Math.floor(box.y0 / PATCH); py <= Math.floor(box.y1 / PATCH); py++) {
+  for (let py = f.open ? Infinity : Math.floor(box.y0 / PATCH); py <= Math.floor(box.y1 / PATCH); py++) {
     for (let px = Math.floor(box.x0 / PATCH); px <= Math.floor(box.x1 / PATCH); px++) {
       const key = `${mapId}:${px}:${py}`;
       if (f.hasPatch(key)) continue;
@@ -464,7 +475,7 @@ export function buildFrame(f: FrameInput): Frame {
       buildings.push({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", color: paint(b.color, i, b.kind), lit, label: sign ?? (b.name && b.name !== "Gate" ? b.name : ""), tip, template, door, ...(smoke ? { smoke: true } : {}), ...(style ? { style } : {}) });
       lights.push(...buildingLights(i, template, { ...b, door }, { lit, dark: light < 0.6, occupied: who.length > 0, ...(needs?.noOil ? { noOil: true } : {}), ...(needs?.forgeCold ? { forgeCold: true } : {}) }));
     });
-    for (const e of s.map.exits) {
+    for (const e of f.open ? [] : s.map.exits) {
       const arrow = e.x === 0 ? "◀" : e.x === s.map.w - 1 ? "▶" : e.y === 0 ? "▲" : "▼";
       signs.push({ id: `exit:${e.x}:${e.y}`, x: e.x, y: e.y, text: e.x === 0 || e.y === 0 ? `${arrow} ${e.label}` : `${e.label} ${arrow}`, kind: "exit" });
     }
@@ -481,10 +492,9 @@ export function buildFrame(f: FrameInput): Frame {
   actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
-    for (const t of travellers) {
-      if (!inBox(box, Math.round(t.x), Math.round(t.y))) continue;
-      promoted.add(t.id);
-      actors.push({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: "human", years: 30, job: t.role, culture }) }, label: t.name, shortLabel: `[${t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] });
+    for (const a of travellerActors(travellers, box, culture)) {
+      promoted.add(a.id);
+      actors.push(a);
     }
   } else {
     for (const n of s.npcs) {

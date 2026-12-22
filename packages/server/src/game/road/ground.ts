@@ -1,13 +1,14 @@
 import { CHUNK, Ground, chunkAt, chunkOf, cumulative, isSolidGround, project, type Chunk, type Footprint, type RoadData, type RoadPath, type RoadPlace, type RoadPoint } from "@garden-of-eden/shared";
 import type { Realm } from "../realm/types.js";
 import { roadDataOf } from "./generateRoads.js";
+import { groundAtRim, groundOfTile, isSolidTile, placedAt, tileIn, type OpenGround } from "./placed.js";
 
 /**
  * The server's view of the land (N26): chunks made on demand from the road data (the same `chunkAt` the browser
  * runs) and kept while they are near, plus the indexes a step needs: which gate a tile is, which places are near.
  */
 
-interface Land {
+interface Land extends OpenGround {
   data: RoadData;
   chunks: Map<string, Chunk>;
   gates: Map<string, string>;
@@ -38,7 +39,7 @@ export function landOf(realm: Realm): Land {
       const k = `${chunkOf(q.x)},${chunkOf(q.y)}`;
       (roadsAt.get(k) ?? roadsAt.set(k, new Set()).get(k)!).add(r.id);
     }
-    land = { data, chunks: new Map(), gates, byRoad, footprints: new Map(data.footprints.map((f) => [f.id, f])), placesAt, roadsAt };
+    land = { data, draw: data, placed: new Map(), chunks: new Map(), gates, byRoad, footprints: new Map(data.footprints.map((f) => [f.id, f])), placesAt, roadsAt };
     lands.set(data, land);
   }
   return land;
@@ -54,7 +55,7 @@ export function chunkOfLand(land: Land, cx: number, cy: number): Chunk {
     land.chunks.set(key, c);
     return c;
   }
-  c = chunkAt(land.data, cx, cy);
+  c = chunkAt(land.draw, cx, cy);
   land.chunks.set(key, c);
   if (land.chunks.size > KEEP) land.chunks.delete(land.chunks.keys().next().value!);
   return c;
@@ -62,11 +63,26 @@ export function chunkOfLand(land: Land, cx: number, cy: number): Chunk {
 
 /** The kind of tile at a global tile. */
 export function groundAt(land: Land, x: number, y: number): number {
+  // In a settlement whose real map is set down here (N106), that map's tile.
+  const p = placedAt(land, x, y);
+  if (p && !p.wild[(y - p.y0) * p.map.w + x - p.x0]) return groundOfTile(tileIn(p, x - p.x0, y - p.y0));
   const c = chunkOfLand(land, chunkOf(x), chunkOf(y));
-  return c.tiles[(y - c.cy * CHUNK) * CHUNK + (x - c.cx * CHUNK)]!;
+  const g = c.tiles[(y - c.cy * CHUNK) * CHUNK + (x - c.cx * CHUNK)]!;
+  return p ? groundAtRim(g) : g;
 }
 
-export const walkableAt = (land: Land, x: number, y: number): boolean => !isSolidGround(groundAt(land, x, y));
+/** Tiles a crop can't stand on once fields are moved round the real maps (N106): a settlement's own ground, roads and water. */
+export function cropless(land: Land, x: number, y: number): boolean {
+  if (land.placed.size === 0) return false;
+  if (placedAt(land, x, y)) return true;
+  const g = groundAt(land, x, y);
+  return g === Ground.road || g === Ground.bridge || g === Ground.ford || g === Ground.water || g === Ground.path || g === Ground.farmhouse;
+}
+
+export function walkableAt(land: Land, x: number, y: number): boolean {
+  const p = placedAt(land, x, y);
+  return p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? !isSolidTile(tileIn(p, x - p.x0, y - p.y0)) : !isSolidGround(groundAt(land, x, y));
+}
 
 /** The settlement whose gate is at this tile, if any. */
 export const gateAt = (land: Land, x: number, y: number): string | undefined => land.gates.get(`${x},${y}`);

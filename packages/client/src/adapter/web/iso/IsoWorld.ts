@@ -287,7 +287,7 @@ export class IsoWorld implements WorldView {
     // What is laid out round the town is placed from its whole plan, not the buildings in view, so it stays put as the player walks.
     const plan = m.plan.length > 0 ? m.plan : m.buildings;
     // Ditch, palisade and stone walls round the place (N91); redrawn only when they or the place change.
-    this.defences.draw(this.core.frame.map?.locale?.defences, plan);
+    this.defences.draw(this.core.frame.map?.locale?.defences, plan, change.patches.length > 0);
     // Building sites, works, houses, market, inn and roads (N96).
     this.works.draw(this.core.frame.map?.locale?.built, plan);
     // The market (N94): mill, stacked goods, carts in and out, boarded shops.

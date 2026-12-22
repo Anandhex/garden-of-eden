@@ -96,6 +96,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N103 | [Knowledge and the wider world](n103-knowledge.md) | N53, N73 | built 2026-12-15 (PR 100) |
 | N104 | [Neighbours, streets and daily life](n104-neighbours-and-daily-life.md) | N62, N94, N97 | built 2026-12-16 (PR 103) |
 | N105 | [Everything needs something](n105-everything-needs-something.md) | N71, N94, N96, N97, N102 | first cut 2026-12-16 (PR 114): homes, fuel, light, fodder; second cut 2026-12-17: market goods, piers/boats/carts, kit, spoilage; third cut: arms, books, muck, salvage, the player's house, board jobs |
+| N106 | [One open world](n106-one-open-world.md) | N26, N26H, G5 | built 2026-12-22: villages and roads on one map, loaded in a square round the player |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

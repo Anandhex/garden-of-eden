@@ -1,3 +1,5 @@
+import { cropless, landOf } from "../road/ground.js";
+import { fieldsRound } from "../road/placed.js";
 import { fieldsOf, PER_HEAD, plotAt, plotCount, seedOf, type Plot } from "@garden-of-eden/shared";
 import type { WorldStore } from "../db.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -117,12 +119,13 @@ export function workersOf(holder: string, site: string, day: number, households:
 
 /** The plot under a road tile, if a place's fields are there (for trampling, and the frame's drawing). */
 export function plotUnder(realm: Realm, store: WorldStore, x: number, y: number, day: number): { s: Settlement; plot: Plot; i: number; row: PlotRow | undefined } | null {
-  const data = roadDataOf(realm);
-  for (const f of data.footprints) {
+  const land = landOf(realm);
+  if (cropless(land, x, y)) return null;
+  for (const f of land.data.footprints) {
     if (x < f.x0 - 1200 || x > f.x1 + 1200 || y < f.y0 - 1200 || y > f.y1 + 1200) continue;
     const s = realm.settlements[f.id];
     if (!s?.fields?.kept) continue;
-    const hit = plotAt(plotsOf(realm, s, day), x, y);
+    const hit = plotAt(fieldsRound(plotsOf(realm, s, day), land, s.id), x, y);
     if (hit) return { s, plot: hit.plot, i: hit.i, row: store.farm.plotsOf(s.id).get(hit.plot.id) };
   }
   return null;

@@ -2,7 +2,7 @@
  * The latest of what the server sent (G5): the frame applied change by change (actors, the patch cache, buildings,
  * lights, signs) and the UI model panel by panel. No rules: it only keeps what it was told.
  */
-import { OBJECT_IDS, TERRAIN_IDS, type Actor, type Frame, type Patch, type UiModel } from "@garden-of-eden/shared/view";
+import { landFar, OBJECT_IDS, TERRAIN_IDS, type Actor, type Frame, type Patch, type UiModel } from "@garden-of-eden/shared/view";
 
 export interface FrameChange {
   /** A new map (or the first frame): everything was replaced. */
@@ -54,6 +54,8 @@ export class Mirror {
     this.map = f.map;
     this.box = f.box;
     for (const p of change.patches) this.patches.set(this.patchKey(p.x0, p.y0), p);
+    // On the open land, what is far behind goes (N106): the server forgets it by the same rule and sends it again on the way back.
+    if (f.map.kind === "road") for (const [k, p] of this.patches) if (landFar(p.x0, p.y0, f.player)) this.patches.delete(k);
     for (const a of f.actors.upsert) {
       (this.actors.has(a.id) ? change.updated : change.added).push(a.id);
       this.actors.set(a.id, a);

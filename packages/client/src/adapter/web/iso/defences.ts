@@ -1,6 +1,6 @@
 /**
  * A place's defences (N91) in the 2.5D view: a ditch dug round it, a palisade of stakes or stone walls inside it, with a gate gap in the
- * middle of each side. Drawn round the place's buildings from the frame's `locale.defences`: a rotting palisade has stakes missing, a
+ * middle of each side and wherever a road or a street runs through it (N106: roads reach a place all round, not only at one gate). Drawn round the place's buildings from the frame's `locale.defences`: a rotting palisade has stakes missing, a
  * place that has outgrown its ring has houses outside it, and a work under way stands part built in raw wood or pale stone.
  */
 import * as THREE from "three";
@@ -19,16 +19,44 @@ const hash = (i: number, salt: number) => {
   return ((x ^ (x >>> 16)) >>> 0) / 2 ** 32;
 };
 
+const MADE = new Set(["terrain/road", "terrain/path", "terrain/bridge", "terrain/ford"]);
+/** How far out of the ring's line its works stand: the ditch is the outermost. */
+const OUT = 3;
+
+/** The ring's middle and half sizes: the buildings' box, as much of it as the ring was built round (`cover`). */
+function extent(def: Defences, buildings: readonly Building[]): { cx: number; cy: number; hw: number; hh: number } {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const b of buildings) {
+    x0 = Math.min(x0, b.x);
+    y0 = Math.min(y0, b.y);
+    x1 = Math.max(x1, b.x + b.w);
+    y1 = Math.max(y1, b.y + b.h);
+  }
+  const k = Math.sqrt(Math.max(0.2, Math.min(1, def.cover)));
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: ((x1 - x0) / 2) * k + 2, hh: ((y1 - y0) / 2) * k + 2 };
+}
+
 export class IsoDefences {
   private group = new THREE.Group();
   private key = "";
+  /** Made ground seen under the ring so far ("x,y"), as the land round the player comes and goes. */
+  private readonly ways = new Set<string>();
+  private waysOf = "";
 
   constructor(private readonly ctx: IsoCtx) {
     ctx.scene.add(this.group);
   }
 
-  draw(def: Defences | undefined, buildings: readonly Building[]): void {
-    const key = JSON.stringify([def ?? null, buildings.length, this.ctx.origin]);
+  /** `land`: patches of the land came with this frame, so a road may now be known under the ring. */
+  draw(def: Defences | undefined, buildings: readonly Building[], land = false): void {
+    const place = JSON.stringify([def ?? null, buildings.length, buildings[0]?.x, buildings[0]?.y]);
+    if (place !== this.waysOf) {
+      this.waysOf = place;
+      this.ways.clear();
+      land = true;
+    }
+    if (land && def) this.lookForWays(def, buildings);
+    const key = JSON.stringify([place, this.ways.size, this.ctx.origin]);
     if (key === this.key) return;
     this.key = key;
     this.group.traverse((c) => {
@@ -38,17 +66,7 @@ export class IsoDefences {
     });
     this.group.clear();
     if (!def || buildings.length === 0) return;
-    // The place's extent: its buildings' box; the ring was built round as much of it as `cover` says.
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const b of buildings) {
-      x0 = Math.min(x0, b.x);
-      y0 = Math.min(y0, b.y);
-      x1 = Math.max(x1, b.x + b.w);
-      y1 = Math.max(y1, b.y + b.h);
-    }
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const k = Math.sqrt(Math.max(0.2, Math.min(1, def.cover)));
-    const hw = ((x1 - x0) / 2) * k + 2, hh = ((y1 - y0) / 2) * k + 2;
+    const { cx, cy, hw, hh } = extent(def, buildings);
     const work = def.work;
     // Each ring: the perimeter walked side by side, as many steps as `share` of it reaches (a work part done).
     const ring = (pad: number, step: number, share: number, put: (x: number, y: number, along: "x" | "y", i: number) => void) => {
@@ -67,7 +85,10 @@ export class IsoDefences {
           if ((walked + t) / total > share) return;
           // A gate in the middle of each side.
           if (Math.abs(t - len / 2) < 1.2) continue;
-          put(ax + ((bx - ax) * t) / len, ay + ((by - ay) * t) / len, along, i);
+          const x = ax + ((bx - ax) * t) / len;
+          const y = ay + ((by - ay) * t) / len;
+          if (this.ways.has(`${Math.floor(x)},${Math.floor(y)}`)) continue;
+          put(x, y, along, i);
         }
         walked += len;
       }
@@ -105,6 +126,23 @@ export class IsoDefences {
         const h = 1.1 + hash(i, 3) * 0.3;
         add(new THREE.CylinderGeometry(0.05, 0.11, h, 5), wood, x, y, h / 2);
       });
+    }
+  }
+
+  /** Note the made ground in the band the ring stands in, from the patches at hand. */
+  private lookForWays(def: Defences, buildings: readonly Building[]): void {
+    if (buildings.length === 0) return;
+    const { cx, cy, hw, hh } = extent(def, buildings);
+    const m = this.ctx.core.frame;
+    for (const p of m.patches.values()) {
+      if (p.x0 + p.w < cx - hw - OUT || p.x0 > cx + hw + OUT || p.y0 + p.h < cy - hh - OUT || p.y0 > cy + hh + OUT) continue;
+      for (let y = p.y0; y < p.y0 + p.h; y++) for (let x = p.x0; x < p.x0 + p.w; x++) {
+        const dx = Math.abs(x + 0.5 - cx) - hw;
+        const dy = Math.abs(y + 0.5 - cy) - hh;
+        const off = Math.max(dx, dy);
+        if (off < -1 || off > OUT) continue;
+        if (MADE.has(m.tileAt(x, y)?.ground ?? "")) this.ways.add(`${x},${y}`);
+      }
     }
   }
 }

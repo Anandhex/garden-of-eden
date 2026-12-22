@@ -65,7 +65,7 @@ import { LifeReviews, shockFromEvent, shocksFromStep } from "./reviews.js";
 import { writeStory } from "../npc/depth/story.js";
 import { checkStory } from "../npc/depth/validate.js";
 import { catchUp } from "./catchup.js";
-import { areaWords, siteMap } from "../web/sites.js";
+import { areaWords, siteMap, type SiteMap } from "../web/sites.js";
 import { advanceRealm } from "./realm/day.js";
 import { lazySites, liveSites } from "./people/live.js";
 import { pinnedSites } from "./people/pins.js";
@@ -94,7 +94,9 @@ import { journeyOf, pruneJourneys } from "./road/journeys.js";
 import { roadDataOf } from "./road/generateRoads.js";
 import { visitorsAt, whereNow } from "./road/presence.js";
 import { dueLater } from "./road/situations.js";
-import { commitTrack, startRoad } from "./road/walk.js";
+import { commitTrack, PLACE_REACH, standClear, startRoad, startRoadAt, wayToward } from "./road/walk.js";
+import { placeNear, type PlacedMap } from "./road/placed.js";
+import { landOf } from "./road/ground.js";
 import { figureTalkerId, notablePersona, notablesOf } from "./realm/notables.js";
 import { songsToWord, writeSongWords } from "./legends/words.js";
 import { homeRoster, parseTownsfolkId, rosterFor, rosterFromStore, townsfolkPersona, townspersonOfRow } from "./realm/townsfolk.js";
@@ -800,6 +802,24 @@ export class Town {
     return this.crowd;
   }
 
+  /** The townsfolk of a settlement seen from the road (N106): the same people at the same hours, only looked at. */
+  crowdSeen(site: string, map: SiteMap): { sim: CrowdSim | null; day: CrowdDay } {
+    const roster = this.rosterAt(site, map, this.world.day, { readOnly: true });
+    const day: CrowdDay = crowdDayAt(this.world, site);
+    if (!roster) return { sim: null, day };
+    let c = this.seenCrowd;
+    if (!c || c.map.id !== map.id || c.roster.people !== roster.people) this.seenCrowd = c = new CrowdSim({ id: map.id, w: map.w, h: map.h, tiles: map.tiles, buildings: map.buildings, zones: map.zones }, roster);
+    else c.roster = roster;
+    if (this.store && config.choice.mode === "all") {
+      const key = `${site}|${this.world.day}|${this.world.hour}`;
+      if (this.seenIntents?.key !== key) this.seenIntents = { key, intents: intentsOn(this.store, site, this.world.day) };
+      if (this.seenIntents.intents.length > 0) day.intents = this.seenIntents.intents;
+    }
+    return { sim: c, day };
+  }
+  private seenCrowd: CrowdSim | null = null;
+  private seenIntents: { key: string; intents: CrowdIntent[] } | null = null;
+
   /** Today's conditions, for where the townsfolk go. */
   crowdDay(): CrowdDay {
     const day: CrowdDay = crowdDayAt(this.world, this.site());
@@ -1092,10 +1112,47 @@ export class Town {
       this.world.player.road = { ...back, steps: 0, ...(toward ? { dest: toward } : {}) };
       return [`You come back out onto the road.`];
     }
-    const state = startRoad(realm, this.world.player, here.id, toward);
+    const p = this.placedHere();
+    const way = p && wayToward(p, landOf(realm).footprints.get(here.id)!, toward);
+    const state = way ? startRoadAt(this.world.player, here.id, way.out, toward) : startRoad(realm, this.world.player, here.id, toward);
+    if (state) this.clearOfPlaces();
     if (!state) return [`There's no road out of ${here.name}.`];
     const dest = toward ? realm.settlements[toward] : undefined;
     return [dest ? `You leave ${here.name} on the road toward ${dest.name}.` : `You leave ${here.name} by the open road.`];
+  }
+
+  /**
+   * One open world (N106): settlements stand on the road's land at their true size, and the player walks into and out of them anywhere
+   * along their edge. The server turns it on (config.openLand); a town made by hand keeps the gates of the road map.
+   */
+  openLand = false;
+
+  /** The map of the settlement the player is in, as it lies on the open land; null where there is none (the road, a woods or mine). */
+  placedHere(): PlacedMap | null {
+    const realm = this.world.realm;
+    const site = this.site();
+    const s = realm?.settlements[site];
+    if (!this.openLand || !realm || !s || this.world.player.road || this.area() !== "village") return null;
+    const land = landOf(realm);
+    const f = land.footprints.get(site);
+    if (!f) return null;
+    placeNear(realm, land, { x: (f.x0 + f.x1) >> 1, y: (f.y0 + f.y1) >> 1 }, 0);
+    return land.placed.get(site) ?? null;
+  }
+
+  /** On the open land: the places near the player are set down, and they are never left standing on the road under a settlement's real map (after a coach, fast travel or an older save). */
+  clearOfPlaces(): void {
+    const realm = this.world.realm;
+    if (!this.openLand || !realm) return;
+    if (this.world.player.road) return standClear(realm, this.world.player);
+    const p = this.placedHere();
+    const at = this.world.position;
+    if (p && at) placeNear(realm, landOf(realm), { x: p.x0 + at.x, y: p.y0 + at.y }, PLACE_REACH);
+  }
+
+  /** Over the edge of a settlement's map onto the open land at a global tile (N106): as leaving by the gate, without a word. */
+  stepOut(at: { x: number; y: number }): void {
+    startRoadAt(this.world.player, this.site(), at);
   }
 
   /**
