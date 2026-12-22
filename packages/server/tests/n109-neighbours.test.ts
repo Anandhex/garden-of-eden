@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { hostFor } from "../src/game/choice/day.js";
 import { borrow, giveAlms, makePeace } from "../src/game/choice/actions/neighbourly.js";
 import type { ChoiceCtx, ChoiceHost, Deed, Other } from "../src/game/choice/types.js";
-import { peekEstates } from "../src/game/estates/state.js";
+import { estatesPart } from "../src/game/estates/state.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { worldAt } from "./worlds.js";
 
@@ -46,17 +46,17 @@ describe("N109 what neighbours do for one another", () => {
     const w = worldAt(1, 1);
     const ctx = { realm: w.realm, store: w.store };
     const grown = (w.store.people.loadSite(w.start, "full") as PersonRow[]).filter((r) => r.home !== null && r.job !== "child" && !r.persona);
-    const purses = peekEstates(w.realm)!.purses;
+    // Purses are weighed in a place's first week; here two are given as they would be.
+    const purses = estatesPart(w.realm).purses;
     const key = (r: PersonRow) => `hh:${r.site}:${r.home}`;
-    const a = grown.find((r) => purses[key(r)])!;
-    const b = grown.find((r) => purses[key(r)] && r.home !== a.home)!;
-    const [pa, pb] = [purses[key(a)]!, purses[key(b)]!];
-    Object.assign(pa, { coin: 1, debt: 0 });
-    Object.assign(pb, { coin: 40 });
+    const a = grown[0]!;
+    const b = grown.find((r) => r.home !== a.home)!;
+    const purse = (coin: number) => ({ coin, debt: 0, missed: 0, inc: 0, out: 0, rent: 0, tax: 0 });
+    const [pa, pb] = [(purses[key(a)] = purse(1)), (purses[key(b)] = purse(40))] as Array<ReturnType<typeof purse> & { lender?: string }>;
     const host = hostFor(ctx, a, 2, () => {});
     host.deed({ kind: "loan", actor: a.id, target: b.id, details: "lent", importance: 2, why: [], coin: 12, loan: true });
-    expect([pa.coin, pb.coin, pa.debt, pa.lender]).toEqual([13, 28, 12, key(b)]);
+    expect([pa!.coin, pb!.coin, pa!.debt, pa!.lender]).toEqual([13, 28, 12, key(b)]);
     host.deed({ kind: "theft", actor: a.id, target: b.id, details: "took", importance: 2, why: [], coin: 90 });
-    expect([pa.coin, pb.coin]).toEqual([41, 0]);
+    expect([pa!.coin, pb!.coin]).toEqual([41, 0]);
   });
 });
