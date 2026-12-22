@@ -131,7 +131,17 @@ function heightCtx(s: Snapshot, land: Land | null, mapId: string): HeightCtx | n
 }
 
 /** A road tile as terrain and object art. */
-export function roadArt(g: number): [number, number] {
+export function roadArt(g: number, x: number, y: number, host: Pick<ViewHost, "roadQuality">): [number, number] {
+  if (g === Ground.road || g === Ground.bridge) {
+    // How the road is kept (N96): grass coming through an overgrown one, a dirt track, a made road, paving; a bridge that is down is waded.
+    const q = host.roadQuality?.(x, y);
+    if (q?.crossing && g === Ground.bridge) return [T("terrain/ford"), 0];
+    if (q && g === Ground.road) {
+      if (q.quality === 0) return [((x * 7919 + y * 104729) >>> 0) % 5 < 2 ? T("terrain/grass") : T("terrain/path"), 0];
+      if (q.quality === 1) return [T("terrain/path"), 0];
+      if (q.quality >= 3) return [T("terrain/town"), 0];
+    }
+  }
   switch (g) {
     case Ground.tree: return [T("terrain/grass"), O("props/tree")];
     case Ground.rock: return [T("terrain/grass"), O("props/rock")];
@@ -306,6 +316,25 @@ export interface Traveller {
   from: string;
   to: string;
   journey: string;
+  /** Their place in the party (0 leads it, and has the cart), and what is known of them. */
+  k?: number;
+  gender?: string;
+}
+
+/** Kinds of journey ridden, and what the leader of the others brings along. */
+const RIDDEN = new Set(["courier", "patrol", "officials", "tourney"]);
+const CARTS: Record<string, string> = { caravan: "cart", market: "cart", coach: "coach", migrants: "handcart", refugees: "handcart" };
+const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
+
+/** What a traveller has with them on the road: a horse under them, the party's cart, or something in the hand. */
+export function travelLook(t: Pick<Traveller, "kind" | "k" | "role">): Partial<Actor["look"]> {
+  const k = t.k ?? 0;
+  const cart = CARTS[t.kind];
+  // A caravan has a cart for every four people; the rest walk beside, its guards armed.
+  if (cart && k % 4 === 0) return { cart };
+  if (RIDDEN.has(t.kind)) return { mount: true, ...(CARRIED[t.kind] ? { hold: CARRIED[t.kind]! } : {}) };
+  if (/guard|sellsword/.test(t.role)) return { hold: "spear" };
+  return CARRIED[t.kind] ? { hold: CARRIED[t.kind]! } : {};
 }
 
 /** The people of the journeys near the player on the road, where they are this minute (the server's own formula). */
@@ -320,7 +349,7 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?
     partyAt(j, line, m).forEach((p, k) => {
       const who = j.party[k]!;
       if (Math.hypot(p.x - s.position.x, p.y - s.position.y) > radius) return;
-      out.push({ id: who.person, x: p.x, y: p.y, name: who.name, role: who.role, kind: j.kind, purpose: j.purpose, from: host.placeName(j.path[0]!), to: host.placeName(j.path.at(-1)!), journey: j.id });
+      out.push({ id: who.person, x: p.x, y: p.y, name: who.name, role: who.role, kind: j.kind, purpose: j.purpose, from: host.placeName(j.path[0]!), to: host.placeName(j.path.at(-1)!), journey: j.id, k, gender: who.gender });
     });
   }
   // People going to and from work along the road (N26F): drawn and talked to like travellers.
@@ -330,10 +359,10 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?
 }
 
 /** The travellers in the box, as actors. */
-export function travellerActors(travellers: Traveller[], box: Frame["box"], culture: string | undefined): Actor[] {
+export function travellerActors(travellers: Traveller[], box: Frame["box"], culture: string | undefined, host: Pick<ViewHost, "speciesOf">): Actor[] {
   return travellers
     .filter((t) => inBox(box, Math.round(t.x), Math.round(t.y)))
-    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: "human", years: 30, job: t.role, culture }) }, label: t.name, shortLabel: `[${t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
+    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: host.speciesOf?.(t.id) ?? "human", ...(t.gender ? { sex: t.gender } : {}), years: 30, job: t.role, culture }), ...travelLook(t) }, label: t.name, shortLabel: `[${t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
 }
 
 // ---------- who is near ----------
@@ -398,6 +427,20 @@ export function daylight(hour: number, minute: number): number {
   return Math.round((1 - dark / 0.45) * 100) / 100;
 }
 
+/** How someone indoors looks: themselves, when they are one of the townsfolk (their own clothes, age and trade), else a plain figure. */
+function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: string | undefined): Actor["look"] {
+  const i = sim?.index.get(id);
+  const who = i === undefined ? undefined : sim!.roster.people[i];
+  const child = who?.job === "child";
+  return { sprite: "people/body", size: child ? 0.68 : 0.88, tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
+}
+
+/** What someone with a part in a scene holds and rides (shared crowd.ts `CrowdCast`). */
+function castLook(at: CrowdPos | undefined): Partial<Actor["look"]> {
+  const c = at?.cast;
+  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}) } : {};
+}
+
 /** The whole frame for the box (patches the adapter has are left out). */
 export function buildFrame(f: FrameInput): Frame {
   const { s, host } = f;
@@ -432,7 +475,7 @@ export function buildFrame(f: FrameInput): Frame {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
           const furn = s.inside?.furniture.find((q) => q.x === x && q.y === y);
-          const [g, o] = furn ? [T("terrain/yard"), O(FURNITURE_ART[furn.kind] ?? "props/table")] : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y)) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
+          const [g, o] = furn ? [T("terrain/yard"), O(FURNITURE_ART[furn.kind] ?? "props/table")] : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
           ground.push(g);
           objects.push(o);
         }
@@ -492,11 +535,15 @@ export function buildFrame(f: FrameInput): Frame {
   actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
-    for (const a of travellerActors(travellers, box, culture)) {
+    for (const a of travellerActors(travellers, box, culture, host)) {
       promoted.add(a.id);
       actors.push(a);
     }
   } else {
+    const posOf = (id: string) => {
+      const i = sim?.index.get(id);
+      return i === undefined ? undefined : pos[i];
+    };
     for (const n of s.npcs) {
       promoted.add(n.id);
       if (n.away || !inBox(box, n.x, n.y)) continue;
@@ -512,7 +559,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: n.companion ? "companion" : "npc",
         x: n.x,
         y: n.y,
-        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead) },
+        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead), ...(n.dead ? {} : castLook(posOf(n.id))), ...(n.unconscious && !n.dead ? { lying: true } : {}) },
         label: n.dead ? `${n.name} †` : (nLife?.byname ?? n.name),
         tip: `${n.name} — ${n.role} · ${n.doing}${nLife?.words.length ? ` · ${nLife.words.join(", ")}` : ""}`,
         hp: n.dead ? 1 : n.hp / Math.max(1, n.maxHp),
@@ -534,7 +581,7 @@ export function buildFrame(f: FrameInput): Frame {
   // A fire in the hearth or the forge of the building the player is in (N32).
   for (const q of s.inside?.furniture ?? []) if (q.kind === "hearth" || q.kind === "forge") lights.push({ id: `in-fire:${q.id}`, x: q.x, y: q.y, kind: "fire", on: true });
   // The people inside the building the player is in (N32): where the interior puts them by what they're doing.
-  for (const q of s.inside?.people ?? []) actors.push({ id: q.id, kind: "folk", x: q.x, y: q.y, look: { sprite: "people/body", size: 0.88, ...whoLook({ species: townSpecies, years: 30, culture }) }, label: q.name.split(" ")[0]!, tip: `${q.name}: ${q.doing}`, flags: [] });
+  for (const q of s.inside?.people ?? []) actors.push({ id: q.id, kind: "folk", x: q.x, y: q.y, look: indoorLook(host.crowd(), q.id, townSpecies, culture), label: q.name.split(" ")[0]!, tip: `${q.name}: ${q.doing}`, flags: [] });
   if (sim) {
     pos.forEach((at, i) => {
       if (!at.visible || !inBox(box, at.x, at.y)) return;
@@ -550,8 +597,9 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false) },
+        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
         label: life?.byname ?? who.name.split(" ")[0]!,
+        ...(at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
         flags,
       });
@@ -569,7 +617,10 @@ export function buildFrame(f: FrameInput): Frame {
   // N98: friends walk together (one steps beside the other when both are near), the mad wander off the paths.
   if (sim) {
     const at = new Map(actors.map((a) => [a.id, a]));
+    // Those with a part in a scene keep their place in it.
+    const placed = new Set(pos.flatMap((q, i) => (q.cast ? [sim.roster.people[i]!.id] : [])));
     for (const a of actors) {
+      if (placed.has(a.id)) continue;
       const w = a.look.mind?.with ? at.get(a.look.mind.with) : undefined;
       if (w && a.id > w.id && Math.abs(w.x - a.x) + Math.abs(w.y - a.y) <= 8 && inBox(box, w.x + 1, w.y)) {
         a.x = w.x + 1;
@@ -617,6 +668,7 @@ export function buildFrame(f: FrameInput): Frame {
     lights,
     signs,
     plan,
+    stage: s.road || s.inside ? null : host.stage?.() ?? null,
     ...(s.road || s.inside ? {} : { marks: host.marks?.() ?? [] }),
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
@@ -689,6 +741,7 @@ export class SentFrame {
   lights = new Map<string, string>();
   signs = "";
   plan = "";
+  stage = "";
   marks = "";
   sound = "";
   made = "";
@@ -700,7 +753,7 @@ export class SentFrame {
     this.actors.clear();
     this.buildings.clear();
     this.lights.clear();
-    this.signs = this.plan = this.marks = this.sound = this.made = this.rest = "";
+    this.signs = this.plan = this.stage = this.marks = this.sound = this.made = this.rest = "";
   }
 }
 
@@ -788,6 +841,9 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const plan = JSON.stringify(full.plan ?? []);
   if (plan === sent.plan && !whole) delete frame.plan;
   sent.plan = plan;
+  const stage = JSON.stringify(full.stage ?? null);
+  if (stage === sent.stage && !whole) delete frame.stage;
+  sent.stage = stage;
   const sound = JSON.stringify(full.sound ?? null);
   if (sound === sent.sound && !whole) delete frame.sound;
   sent.sound = sound;
@@ -801,7 +857,7 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   if (!frame.chatter?.length) delete frame.chatter;
   if (!frame.gossip?.length) delete frame.gossip;
   const rest = JSON.stringify([full.box, full.player, full.ambience, full.prompt, full.fight, full.map]);
-  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
+  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;

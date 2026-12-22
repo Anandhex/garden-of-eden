@@ -8,20 +8,16 @@
  * foot of walls, mice by the stores, gilt signs over masters' shops, and boards with the town's notice across a cheat's shut shop.
  */
 import * as THREE from "three";
-import type { Frame } from "@garden-of-eden/shared/view";
 import type { RoofAt } from "./buildings";
-import type { IsoCtx } from "./ctx";
+import { Scenery, type Building, type Locale } from "./scenery";
 
-type Needs = NonNullable<NonNullable<Frame["map"]["locale"]>["needs"]>;
-type Building = NonNullable<Frame["plan"]>[number];
+type Needs = NonNullable<Locale["needs"]>;
 
 const WOOD = 0x6a4a2c;
 const LOG_END = 0xb08a5a;
 const HAY = 0xc8a850;
 const HOLE = 0x1a1612;
 const RUBBLE = 0x7a7068;
-const CART = 0x6a4e30;
-const WHEEL = 0x3b2a1c;
 const PIT = 0x3a2a18;
 const HIDE = 0xb89068;
 const ASH = 0x8a8680;
@@ -36,47 +32,22 @@ const WASH = [0xeeeadc, 0x7a90b0, 0x9a7050, 0xd8d0b0];
 /** A fresh patch on a roof, by what the roof is. */
 const PATCH: Record<string, number> = { thatch: 0xd8c070, shingle: 0xa07850, slate: 0x5a6068, tile: 0xb86a48 };
 
-const mat = (color: number) => new THREE.MeshLambertMaterial({ color });
-
-export class IsoNeeds {
-  private group = new THREE.Group();
-  private key = "";
-
-  constructor(private readonly ctx: IsoCtx) {
-    ctx.scene.add(this.group);
-  }
-
+export class IsoNeeds extends Scenery {
   draw(n: Needs | undefined, buildings: readonly Building[], roofs: Map<number, RoofAt>): void {
-    const key = JSON.stringify([n ?? null, buildings.length, [...roofs.keys()], this.ctx.origin]);
-    if (key === this.key) return;
-    this.key = key;
-    this.group.traverse((c) => {
-      const m = c as THREE.Mesh;
-      m.geometry?.dispose();
-      (m.material as THREE.Material | undefined)?.dispose();
-    });
-    this.group.clear();
-    if (!n || buildings.length === 0) return;
+    if (!this.begin(n ? [n, [...roofs.keys()]] : null, buildings) || !n) return;
     const o = this.ctx.origin;
-    const byId = new Map(buildings.map((b) => [b.id, b]));
+    const byId = this.byId;
     /** A box at tile (x, y), `up` over the ground there. */
-    const box = (x: number, y: number, w: number, h: number, d: number, color: number, up = 0) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
-      m.position.set(x - o.x, this.ctx.height.at(x, y) + up + h / 2, y - o.y);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.group.add(m);
-      return m;
-    };
+    const box = (x: number, y: number, w: number, h: number, d: number, color: number, up = 0) => this.box(x, y, w, h, d, color, up);
     /** A box in scene units (on a roof). */
     const at = (x: number, y: number, z: number, w: number, h: number, d: number, color: number) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.mat(color));
       m.position.set(x, y, z);
       m.castShadow = true;
       this.group.add(m);
       return m;
     };
-    const door = (b: Building) => (b.door ? { x: b.door.x + 0.5, y: b.door.y + 0.5 } : { x: b.x + b.w / 2, y: b.y + b.h + 0.2 });
+    const door = (b: Building) => this.door(b);
 
     // ---- woodpiles: split logs stacked against the house by the door, as high as the household's store ----
     for (const w of n.woodpiles) {
@@ -91,79 +62,40 @@ export class IsoNeeds {
       box(x, y + 0.18, 0.76, h * 0.9, 0.01, LOG_END, 0.02);
     }
 
-    // ---- hay ricks: past the edge of the place, where the fields begin ----
-    if (n.hay > 0) {
-      let x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      for (const b of buildings) {
-        x1 = Math.max(x1, b.x + b.w);
-        y0 = Math.min(y0, b.y);
-        y1 = Math.max(y1, b.y + b.h);
-      }
-      const my = (y0 + y1) / 2;
-      for (let k = 0; k < n.hay; k++) {
-        const x = x1 + 2.5 + k * 1.6;
-        const y = my + 3 + (k % 2) * 1.2;
-        const rick = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 0.9, 10), mat(HAY));
-        rick.position.set(x - o.x, this.ctx.height.at(x, y) + 0.45, y - o.y);
-        rick.castShadow = true;
-        this.group.add(rick);
-        const top = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.6, 10), mat(HAY));
-        top.position.set(x - o.x, this.ctx.height.at(x, y) + 1.2, y - o.y);
-        top.castShadow = true;
-        this.group.add(top);
-      }
+    // ---- hay ricks where the fields begin ----
+    const hs = this.spot("hay");
+    if (hs) for (let k = 0; k < Math.min(4, n.hay); k++) {
+      const x = hs.x - 2.2 + k * 1.5;
+      const y = hs.y + (k % 2) * 0.6 - 0.3;
+      this.cyl(x, y, 0.68, 0.9, HAY, 0, 0.6, 12);
+      this.cone(x, y, 0.72, 0.65, HAY, 0.9, 12);
     }
 
-    // ---- carts with a wheel gone, stood idle at the edge of the place (the place's own carts, second cut) ----
-    const broken = (n.carts ?? []).filter((c) => c.broken).length;
-    if (broken > 0) {
-      let x0 = Infinity, y1 = -Infinity;
-      for (const b of buildings) {
-        x0 = Math.min(x0, b.x);
-        y1 = Math.max(y1, b.y + b.h);
-      }
-      for (let k = 0; k < Math.min(3, broken); k++) {
-        const x = x0 - 2.2;
-        const y = y1 - 1 - k * 2.2;
-        // The bed tipped down on the side with no wheel; the good wheel on, the broken one flat on the ground beside it.
-        box(x, y, 1.6, 0.45, 0.9, CART, 0.25).rotation.x = 0.25;
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 10).rotateX(Math.PI / 2), mat(WHEEL));
-        wheel.position.set(x - o.x, this.ctx.height.at(x, y) + 0.35, y - 0.5 - o.y);
-        this.group.add(wheel);
-        const flat = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 10), mat(WHEEL));
-        flat.position.set(x + 0.9 - o.x, this.ctx.height.at(x + 0.9, y + 0.8) + 0.05, y + 0.8 - o.y);
-        this.group.add(flat);
-      }
-    }
+    // ---- carts with a wheel gone, stood idle by the gate (the place's own carts, second cut) ----
+    const ws = this.spot("wreck");
+    if (ws) for (let k = 0; k < Math.min(2, (n.carts ?? []).filter((c) => c.broken).length); k++) this.cart(ws.x, ws.y + 0.3 + k * 1.5, null, "down");
 
     // ---- fourth cut: the tan yard, the ash heap and soap kettle, at the lower edge of the place ----
-    let ex0 = Infinity, ex1 = -Infinity, ey1 = -Infinity;
-    for (const b of buildings) {
-      ex0 = Math.min(ex0, b.x);
-      ex1 = Math.max(ex1, b.x + b.w);
-      ey1 = Math.max(ey1, b.y + b.h);
-    }
-    const emx = (ex0 + ex1) / 2;
-    if (n.tannery) {
+    const ts = this.spot("tanyard");
+    if (n.tannery && ts) {
       // Pits of dark bark-water sunk in the ground, and hides stretched on frames to dry beside them.
-      for (let k = 0; k < n.tannery.pits; k++) box(emx + 2 + k * 1.2, ey1 + 3, 0.95, 0.06, 0.95, PIT, -0.02);
-      for (let k = 0; k < n.tannery.frames; k++) {
-        const x = emx + 2 + k * 1.1;
-        const y = ey1 + 4.6;
-        for (const dx of [-0.4, 0.4]) box(x + dx, y, 0.06, 1.1, 0.06, WOOD);
-        box(x, y, 0.9, 0.06, 0.06, WOOD, 1.05);
-        box(x, y, 0.72, 0.7, 0.02, HIDE, 0.3);
+      for (let k = 0; k < Math.min(4, n.tannery.pits); k++) {
+        box(ts.x - 1.6 + k * 1.1, ts.y + 0.9, 1, 0.12, 1, WOOD, -0.02);
+        box(ts.x - 1.6 + k * 1.1, ts.y + 0.9, 0.82, 0.03, 0.82, PIT, 0.1);
+      }
+      for (let k = 0; k < Math.min(4, n.tannery.frames); k++) {
+        const x = ts.x - 1.6 + k * 1.1;
+        const y = ts.y - 1.2;
+        for (const dx of [-0.42, 0.42]) box(x + dx, y, 0.06, 1.25, 0.06, WOOD);
+        for (const up of [0.15, 1.18]) box(x, y, 0.9, 0.06, 0.06, WOOD, up);
+        box(x, y, 0.7, 0.82, 0.03, HIDE, 0.28);
       }
     }
-    if (n.ash) {
-      const x = emx - 3;
-      const y = ey1 + 3.2;
-      const heap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.45, 9), mat(ASH));
-      heap.position.set(x - o.x, this.ctx.height.at(x, y) + 0.22, y - o.y);
-      this.group.add(heap);
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.4, 10), mat(KETTLE));
-      pot.position.set(x + 1 - o.x, this.ctx.height.at(x + 1, y) + 0.2, y - o.y);
-      this.group.add(pot);
+    const as = this.spot("ash");
+    if (n.ash && as) {
+      this.cone(as.x - 0.6, as.y, 0.62, 0.5, ASH, 0, 10);
+      this.fire(as.x + 0.7, as.y, 0.6);
+      this.cyl(as.x + 0.7, as.y, 0.24, 0.36, KETTLE, 0.3, 0.32, 10);
     }
 
     // ---- washing on the line beside the homes where folk can wash ----
@@ -190,18 +122,16 @@ export class IsoNeeds {
       for (const [fx, fy] of [[0.25, 1.02], [0.7, 1.02], [1.02, 0.5]] as const) {
         const x = b.x + b.w * fx;
         const y = b.y + b.h * fy;
-        const dust = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.08, 6), mat(SAWDUST));
-        dust.position.set(x - o.x, this.ctx.height.at(x, y) + 0.04, y - o.y);
-        this.group.add(dust);
+        this.cone(x, y, 0.14, 0.08, SAWDUST, 0, 6);
       }
     }
 
     // ---- mice about the stores (the market, or the hay ricks) ----
     if (n.mice) {
-      const market = buildings.find((b) => b.kind === "market");
-      const bx = market ? market.x + market.w + 0.3 : ex1 + 1.8;
-      const by = market ? market.y + market.h * 0.5 : (ey1 + Math.min(...buildings.map((b) => b.y))) / 2 + 3;
-      for (let k = 0; k < n.mice * 2; k++) {
+      const g = this.spot("goods") ?? this.spot("hay");
+      const bx = (g?.x ?? 0) - 0.4;
+      const by = (g?.y ?? 0) - 0.2;
+      if (g) for (let k = 0; k < n.mice * 2; k++) {
         const x = bx + ((k * 37) % 7) * 0.12;
         const y = by + ((k * 53) % 9) * 0.14 - 0.5;
         box(x, y, 0.14, 0.07, 0.08, MOUSE).rotation.y = k * 1.3;

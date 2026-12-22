@@ -102,6 +102,28 @@ export class IsoMarks {
           add(new THREE.BoxGeometry(0.12, 2.6, 0.12), mat(0x4a3a2a), x + 0.3, 1.3, z + 0.5);
           add(new THREE.BoxGeometry(0.9, 0.1, 0.1), mat(0x4a3a2a), x + 0.7, 2.55, z + 0.5);
           break;
+        case "boarded": {
+          // Shut up: planks nailed over the front, a sheet on them.
+          const front = z + m.h + 0.03;
+          for (const [r, up] of [[0.35, 0.8], [-0.3, 0.75], [0.05, 1.15]] as const) add(new THREE.BoxGeometry(Math.min(1.5, m.w), 0.15, 0.05), mat(0x7a6244), x + m.w / 2, up, front).rotation.z = r;
+          add(new THREE.BoxGeometry(0.3, 0.38, 0.02), mat(0xe8dfc8), x + m.w / 2 + 0.3, 0.95, front + 0.05);
+          break;
+        }
+        case "memorial":
+          // A stone set up for what happened here, flowers at its foot.
+          add(new THREE.BoxGeometry(0.9, 0.16, 0.6), mat(0x6e6a62), x + m.w / 2, 0.08, z + m.h / 2);
+          add(new THREE.BoxGeometry(0.5, 1.05, 0.24), mat(0x9a968c), x + m.w / 2, 0.68, z + m.h / 2);
+          for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(0.06, 6, 4), mat([0xc8506a, 0xe8c860, 0xe8e0d8][k % 3]!), x + m.w / 2 - 0.3 + k * 0.2, 0.2, z + m.h / 2 + 0.25, false);
+          break;
+        case "guards":
+          // A watch post: a striped barrier, a brazier, spears stood ready.
+          for (const dx of [-0.45, 0.45]) add(new THREE.BoxGeometry(0.1, 0.9, 0.1), mat(0x4e3a28), x + m.w / 2 + dx, 0.45, z + m.h / 2);
+          for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.22, 0.12, 0.08), mat(k % 2 ? 0xeeeadc : 0x9a2a2a), x + m.w / 2 - 0.44 + k * 0.22, 0.8, z + m.h / 2);
+          for (const dx of [0.62, 0.72]) add(new THREE.CylinderGeometry(0.02, 0.02, 1.7, 5), mat(0xa9824f), x + m.w / 2 + dx, 0.85, z + m.h / 2).rotation.z = 0.1;
+          add(new THREE.CylinderGeometry(0.22, 0.14, 0.24, 8), mat(0x3b3b40), x + m.w / 2 - 0.75, 0.55, z + m.h / 2 + 0.2);
+          add(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), mat(0x3b3b40), x + m.w / 2 - 0.75, 0.25, z + m.h / 2 + 0.2);
+          add(new THREE.ConeGeometry(0.16, 0.4, 6), new THREE.MeshBasicMaterial({ color: 0xff7a1a }), x + m.w / 2 - 0.75, 0.85, z + m.h / 2 + 0.2, false);
+          break;
         default:
           ground(0xc0b090, 0.25);
       }

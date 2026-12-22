@@ -17,3 +17,5 @@ export { SentenceSplitter, findSentenceEnd, speakable } from "../sentences.js";
 export { DEFAULT_VOICE, MAX_SPEAK_CHARS, type NpcVoice, type VoiceInfo } from "../voice.js";
 /** The realm map's data (`ui.realm`), drawn by the adapter. */
 export type { RealmView } from "../protocol.js";
+/** The stage: where each scene laid out in a place has its ground. */
+export * from "./stage.js";

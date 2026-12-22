@@ -240,6 +240,30 @@ export interface CrowdIntent {
   target?: string;
 }
 
+/**
+ * A part someone has in what is going on in the place today (a sermon's listener, a guard at the gaol, an elder at the council): from a
+ * minute of the day to another they are at their tile there, instead of about their own day. The view's staging only (server view/cast.ts):
+ * the world's own hours (chatter, encounters) do not see it.
+ */
+export interface CrowdCast {
+  id: string;
+  x: number;
+  y: number;
+  /** The middle of the scene: everyone in it walks there by one way, then to their own tile. */
+  via: [number, number];
+  from: number;
+  to: number;
+  /** "listening to the preacher". */
+  doing: string;
+  /** What they hold: spear, ledger, basket, torch... (the view's to draw). */
+  hold?: string;
+  /** On horseback. */
+  mount?: boolean;
+  /** Lying down. */
+  lying?: boolean;
+  facing?: "n" | "e" | "s" | "w";
+}
+
 /** Today's conditions. */
 export interface CrowdDay {
   weather: string;
@@ -261,7 +285,14 @@ export interface CrowdDay {
   slaveHours?: boolean;
   /** A holy day with a service in the place's temple (N74): the devout spend the morning there. */
   service?: boolean;
+  /** Who has a part in the place's scenes today (the view's staging). */
+  cast?: CrowdCast[];
 }
+
+/** Minutes after a scene in which someone may still be walking back to their day. */
+const HOMEWARD = 90;
+/** Ways to scenes kept at once. */
+const SPOT_FIELDS = 60;
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
 /** A short signature of the day's intents, for the plan cache. */
@@ -286,6 +317,8 @@ export interface CrowdPos {
   doing: string;
   /** Indoors: the building they're in. */
   inside?: number;
+  /** They have a part in a scene here now (or are walking to it): what they hold, whether they ride or lie, which way they face. */
+  cast?: { hold?: string; mount?: boolean; lying?: boolean; facing?: "n" | "e" | "s" | "w" };
 }
 
 export interface Chat {
@@ -304,7 +337,7 @@ export interface Chat {
 /** The key a chat is looked up by in the server's marks: the two roster indices (either way round) and the minute bucket. */
 export const markKey = (a: number, b: number, k: number): string => (a < b ? `${a}|${b}|${k}` : `${b}|${a}|${k}`);
 
-type Target = { k: "in"; b: number } | { k: "front"; b: number } | { k: "zone"; z: string } | { k: "out"; z: string };
+type Target = { k: "in"; b: number } | { k: "front"; b: number } | { k: "zone"; z: string } | { k: "out"; z: string } | { k: "spot"; x: number; y: number };
 
 interface PlanEntry {
   at: number;
@@ -396,7 +429,7 @@ export class CrowdSim {
   }
 
   private key(t: Target): string {
-    return t.k === "in" || t.k === "front" ? `b${t.b}` : `z${t.z}`;
+    return t.k === "spot" ? `s${t.x},${t.y}` : t.k === "in" || t.k === "front" ? `b${t.b}` : `z${t.z}`;
   }
 
   /** The tiles someone can stand on at a target (indices y*w+x). */
@@ -412,6 +445,8 @@ export class CrowdSim {
         out.push(f.y * w + f.x);
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && !this.solid(f.x + dx, f.y + dy)) out.push((f.y + dy) * w + f.x + dx);
       }
+    } else if (t.k === "spot") {
+      for (let r = 0; r <= 3 && out.length === 0; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !this.solid(t.x + dx, t.y + dy)) out.push((t.y + dy) * w + t.x + dx);
     } else {
       const z = this.map.zones.find((x) => x.id === t.z);
       if (z) for (let y = z.y0; y <= z.y1; y++) for (let x = z.x0; x <= z.x1; x++) if (!this.solid(x, y)) out.push(y * w + x);
@@ -522,8 +557,53 @@ export class CrowdSim {
     return plan;
   }
 
-  /** Where a person is at a minute of a day. */
+  private castKey: CrowdCast[] | undefined;
+  private castBy = new Map<string, CrowdCast[]>();
+  /** The part (or the parts, one after another) someone has in the day's scenes. */
+  private partsOf(id: string, d: CrowdDay): CrowdCast[] | undefined {
+    if (!d.cast) return undefined;
+    if (this.castKey !== d.cast) {
+      this.castKey = d.cast;
+      this.castBy = new Map();
+      for (const c of d.cast) (this.castBy.get(c.id) ?? this.castBy.set(c.id, []).get(c.id)!).push(c);
+      // The scenes change with the days: only so many ways to them are kept.
+      const spots = [...this.fields.keys()].filter((k) => k.startsWith("s"));
+      for (const k of spots.slice(0, Math.max(0, spots.length - SPOT_FIELDS))) for (const m of [this.fields, this.masks, this.tileLists]) m.delete(k);
+    }
+    return this.castBy.get(id);
+  }
+
+  /** Where a person is at a minute of a day: at their part in a scene when they have one, else about their day. */
   at(p: Townsperson, day: number, minute: number, d: CrowdDay): CrowdPos {
+    const parts = this.partsOf(p.id, d);
+    if (!parts) return this.dayAt(p, day, minute, d);
+    const { w } = this.map;
+    const tile = (c: { x: number; y: number }) => c.y * w + c.x;
+    // The last scene that has begun; before any, their own day.
+    const c = parts.reduce<CrowdCast | undefined>((best, x) => (x.from <= minute && (!best || x.from > best.from) ? x : best), undefined);
+    if (!c) return this.dayAt(p, day, minute, d);
+    if (minute < c.to) {
+      const start = this.dayAt(p, day, c.from, d);
+      const r = this.walk(p, tile(start), { k: "spot", x: c.via[0], y: c.via[1] }, minute - c.from);
+      const extra = { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.facing ? { facing: c.facing } : {}) };
+      const ax = r.at % w;
+      const ay = Math.floor(r.at / w);
+      const { lying: _l, facing: _f, ...onTheWay } = extra;
+      if (!r.arrived && Math.abs(ax - c.x) + Math.abs(ay - c.y) > 5) return { x: ax, y: ay, visible: true, moving: true, doing: `on the way: ${c.doing}`, cast: onTheWay };
+      return { x: c.x, y: c.y, visible: true, moving: false, doing: c.doing, cast: extra };
+    }
+    const now = this.dayAt(p, day, minute, d);
+    if (minute - c.to >= HOMEWARD) return now;
+    // Back to wherever their day has them by now.
+    const r = this.walk(p, tile(c), this.plan(p, day, d).reduce((best, e) => (e.at <= minute ? e : best)).t, minute - c.to);
+    const x = r.at % w;
+    const y = Math.floor(r.at / w);
+    if (r.arrived || Math.abs(x - now.x) + Math.abs(y - now.y) <= 4) return now;
+    return { x, y, visible: true, moving: true, doing: "heading back" };
+  }
+
+  /** Where a person's own day has them at a minute. */
+  private dayAt(p: Townsperson, day: number, minute: number, d: CrowdDay): CrowdPos {
     const plan = this.plan(p, day, d);
     let i = 0;
     for (let j = 0; j < plan.length; j++) if (plan[j]!.at <= minute) i = j;

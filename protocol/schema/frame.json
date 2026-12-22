@@ -3101,6 +3101,109 @@
         "additionalProperties": false
       }
     },
+    "stage": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "spots": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "w": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "h": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "w",
+                  "h"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ring": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x0": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y0": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "x1": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y1": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "n",
+                      "e",
+                      "s",
+                      "w"
+                    ]
+                  }
+                },
+                "required": [
+                  "x0",
+                  "y0",
+                  "x1",
+                  "y1",
+                  "side"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "walled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "spots",
+            "ring"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "sound": {
       "type": "object",
       "properties": {
@@ -3553,6 +3656,21 @@
                       "nose"
                     ],
                     "additionalProperties": false
+                  },
+                  "hold": {
+                    "type": "string"
+                  },
+                  "holdColour": {
+                    "type": "string"
+                  },
+                  "mount": {
+                    "type": "boolean"
+                  },
+                  "cart": {
+                    "type": "string"
+                  },
+                  "lying": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

@@ -14,7 +14,10 @@ import { playerWrites } from "../game/follow/letters.js";
 import { enter, householdOf, interiorAt, lockedNow, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
+import { layStage, type Stage } from "@garden-of-eden/shared/view";
+import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
+import { roadQualityAt } from "../view/roads.js";
 import { homeTip, lampsDark } from "../game/supply/view.js";
 import { peekNeeds } from "../game/supply/state.js";
 import { marksToDraw } from "../game/marks/rules.js";
@@ -146,7 +149,7 @@ import { dismiss } from "../game/party.js";
 import { describeStatuses } from "../game/status.js";
 import { visibleHealth } from "../game/health.js";
 import { describeArcs } from "../npc/arcs.js";
-import { CrowdSim, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
+import { CrowdSim, Ground, type CrowdCast, type CrowdDay, WANDER_MINUTES, DEFAULT_VOICE, MAX_SPEAK_CHARS, speakable, type GameEvent, type NewsItem, type NpcView, type Pos, type Snapshot, type StreamEvent } from "@garden-of-eden/shared";
 import type { AppliedAction } from "../npc/types.js";
 import { ActionQueue } from "./queue.js";
 import { captureFrame, turnEvents } from "../game/turnEvents.js";
@@ -162,9 +165,9 @@ import { createHash } from "node:crypto";
 import { InputJournal, RecordingProvider, ReplayProvider, type InputEntry } from "../game/share/inputs.js";
 import { encodeMbWorld, exportWorld } from "../store/exchange.js";
 import { worldHash, worldHashParts } from "../game/hash.js";
-import { landOf, walkableAt } from "../game/road/ground.js";
+import { groundAt, landOf, walkableAt } from "../game/road/ground.js";
 import { wayToward } from "../game/road/walk.js";
-import { placedAt, placeNear } from "../game/road/placed.js";
+import { placedAt, placeNear, tileIn } from "../game/road/placed.js";
 import { journeysNear } from "../game/road/journeys.js";
 import type { ViewHost } from "../view/host.js";
 import { attachViews } from "../view/socket.js";
@@ -204,7 +207,45 @@ function crowdHere(): CrowdSim | null {
   return crowd;
 }
 /** Today's conditions, for where the townsfolk go. */
-const crowdDay = (): CrowdDay => town.crowdDay();
+function crowdDay(): CrowdDay {
+  const sim = world.realm && town.area() === "village" && !town.road.onRoad() ? town.crowdSim() : null;
+  return withCast(town.site(), here, sim, town.crowdDay());
+}
+/**
+ * The day with those of a place's people who have a part in its scenes (view/cast.ts), chosen once an hour. Only the game's own server sees
+ * it: the town's hours (chatter, what the world remembers) follow `town.crowdDay()`, so the world runs the same with nobody watching.
+ */
+const castMemo = new Map<string, { key: string; sim: CrowdSim; json: string; cast: CrowdCast[] }>();
+function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today: CrowdDay): CrowdDay {
+  const realm = world.realm;
+  if (!realm || !sim) return today;
+  const key = `${world.day}|${world.hour}`;
+  let memo = castMemo.get(site);
+  if (memo?.key !== key || memo.sim !== sim) {
+    const locale = localeOf(realm, site, store);
+    // The same day and the same doings: the same people, so nobody is called away halfway through.
+    const json = `${world.day}|${today.weather}|${today.curfew ? 1 : 0}|${sim.roster.people.length}|${JSON.stringify(locale)}`;
+    const cast = memo?.json === json && memo.sim === sim ? memo.cast : locale ? castOf({ realm, site, day: world.day, locale, stage: stageOf(site, map()), map: sim.map, people: sim.roster.people, today }) : [];
+    // The place the player is in and one in view from the road are all that is ever asked for.
+    if (castMemo.size > 4) castMemo.clear();
+    castMemo.set(site, (memo = { key, sim, json, cast }));
+  }
+  return memo.cast.length > 0 ? { ...today, cast: memo.cast } : today;
+}
+/** Where the scenes of a village are laid out (shared view/stage.ts), worked out once per map. */
+const stages = new WeakMap<object, Stage>();
+function stageOf(site: string, map: SiteMap): Stage {
+  const land = config.openLand && world.realm ? landOf(world.realm) : null;
+  const placed = land?.placed.get(site);
+  // Set down on the open land (N106), its tiles are as they are walked there: lanes in from the roads, the country's own trees along its rim.
+  const set = land && placed?.map === map ? placed : null;
+  const hit = stages.get(set ?? map.tiles);
+  if (hit) return hit;
+  const tiles = set ? map.tiles.map((row, y) => row.map((t, x) => (set.wild[y * map.w + x] ? (groundAt(land!, set.x0 + x, set.y0 + y) === Ground.grass ? "grass" : "tree") : (tileIn(set, x, y) ?? t)))) : map.tiles;
+  const stage = layStage({ ...map, tiles });
+  stages.set(set ?? map.tiles, stage);
+  return stage;
+}
 const minuteOfDay = () => world.hour * 60 + (world.minute ?? 0);
 /** Where one of the townsfolk is now, or null if they're not of this village. */
 function townsfolkAt(id: string) {
@@ -2405,12 +2446,13 @@ const viewHost: ViewHost = {
     if (!realm || !s?.mapFrozen) return null;
     const m = siteMap(s, "village", realm);
     const c = town.crowdSeen(site, m);
+    const day = withCast(site, () => m, c.sim, c.day);
     return {
       map: { id: m.id, name: m.name, w: m.w, h: m.h, tiles: m.tiles, buildings: m.buildings, talkRange: TALK_RANGE, exits: [], zones: m.zones },
       crowd: c.sim,
-      day: c.day,
-      ...aboutSeen(site, m, c.sim, c.day),
-      host: { ...placeView(() => site), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
+      day,
+      ...aboutSeen(site, m, c.sim, day),
+      host: { ...placeView(() => site), stage: () => stageOf(site, m), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
     };
   },
   covered: (x, y) => config.openLand && !!world.realm && !!placedAt(landOf(world.realm), x, y),
@@ -2431,6 +2473,12 @@ const viewHost: ViewHost = {
     const road = from ?? world.player.road;
     if (!realm || !road) return [];
     return journeysNear(realm, landOf(realm).data, road, radius + 10, town.road.minute()).map((x) => x.journey);
+  },
+  stage: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? stageOf(town.site(), here()) : null),
+  roadQuality: (x, y) => (world.realm ? roadQualityAt(world.realm, x, y) : null),
+  speciesOf: (id) => {
+    const site = parseTownsfolkId(id)?.site;
+    return (site && world.realm?.settlements[site]?.species) || null;
   },
   // N95: the strongest felt feeling, for its mark over the head: a talker's lasting emotions, or a townsperson's row.
   feelingOf: (id) => {

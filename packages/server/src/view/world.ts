@@ -52,7 +52,7 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
     const out = { ...f.s, road: {} as NonNullable<Snapshot["road"]>, position: o.at };
     const near = travellersNow(f.host, out, Math.max(f.view.w, f.view.h) + MARGIN * 2, o.at);
     const have = new Set(frame.actors.upsert.map((a) => a.id));
-    frame.actors.upsert.push(...travellerActors(near, frame.box, undefined).filter((a) => !have.has(a.id)));
+    frame.actors.upsert.push(...travellerActors(near, frame.box, undefined, f.host).filter((a) => !have.has(a.id)));
   } else if (place) addPlace(frame, f, o, place, far);
   if (!o.here) frame.signs = [];
   frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
@@ -72,6 +72,15 @@ function moved(frame: Frame, d: { x: number; y: number }): Frame {
     lights: frame.lights?.map(at),
     signs: frame.signs?.map(at),
     plan: frame.plan?.map(withDoor),
+    ...(frame.stage
+      ? {
+          stage: {
+            ...frame.stage,
+            spots: Object.fromEntries(Object.entries(frame.stage.spots).map(([id, q]) => [id, at(q)])),
+            ring: frame.stage.ring.map((r) => ({ ...r, x0: r.x0 + d.x, y0: r.y0 + d.y, x1: r.x1 + d.x, y1: r.y1 + d.y })),
+          },
+        }
+      : {}),
     ...(frame.marks ? { marks: frame.marks.map(at) } : {}),
     actors: { ...frame.actors, upsert: frame.actors.upsert.map(at) },
     player: at(frame.player),
@@ -110,6 +119,7 @@ function addPlace(frame: Frame, f: FrameInput, o: Outdoors, p: PlacedMap, far: C
   frame.buildings = there.buildings;
   frame.lights = [...(frame.lights ?? []), ...(there.lights ?? [])];
   frame.plan = there.plan;
+  frame.stage = there.stage;
   if (there.marks) frame.marks = there.marks;
   if (there.map.locale) frame.map = { ...frame.map, locale: there.map.locale };
 }
@@ -176,7 +186,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
     for (let x = x0; x < x0 + LAND_PATCH; x++) {
       const p = placedAt(land, x, y);
       const field = p ? undefined : fields?.get(`${x},${y}`);
-      const [g, o] = p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y));
+      const [g, o] = p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
       ground.push(g);
       objects.push(o);
     }
