@@ -621,6 +621,7 @@ export class IsoWorld implements WorldView {
     }
     this.lights.update(now, delta, this.target);
     this.atmosphere.update(now, delta, this.target, this.lights.ambientColor);
+    this.atmosphere.setDaylight(this.lights.daylight);
     this.drawPrompt();
     this.drawFightClock();
     this.atmosphere.composer.render(delta / 1000);

@@ -124,6 +124,11 @@ export class IsoAtmosphere {
     this.tiltH.enabled = this.tiltV.enabled = on && blur;
   }
 
+  /** By day white cloth in the sun is as bright as a lamp is by night, so only what is brighter still may bloom. */
+  setDaylight(day: number): void {
+    this.bloom.threshold = 0.82 + 0.45 * Math.max(0, Math.min(1, day));
+  }
+
   resize(w: number, h: number): void {
     this.composer.setSize(w, h);
     this.bloom.resolution.set(w, h);
