@@ -43,6 +43,8 @@ export interface StepOutcome {
   log: string[];
   /** The player reached a settlement's gate and is now in it. */
   entered?: string;
+  /** Where on its map they came in, on the open land (N106). */
+  at?: { x: number; y: number };
 }
 
 /** How much longer a step takes in the day's weather (N26 C3): rain slows, snow slows more, a storm says stay. */
@@ -83,7 +85,7 @@ export class RoadPlay {
     const was = { x: p.road.x, y: p.road.y };
     // Lost in the wilds (N27), a step can go astray.
     ({ dx, dy } = driftStep(this.town, dx, dy));
-    const r = stepOnRoad(realm, p, dx, dy, this.world.day, this.cost());
+    const r = stepOnRoad(realm, p, dx, dy, this.world.day, this.cost(), this.town.openLand);
     if (!r.ok) return { ok: false, ...(r.reason ? { reason: r.reason } : {}), log: r.lines };
     const log = [...r.lines];
     // Banished from it (N26J), or a place the player wronged or is wanted in (N67): the guards at the gate turn them away.
@@ -94,9 +96,12 @@ export class RoadPlay {
       return { ok: false, reason: refused, log };
     }
     if (r.entered) {
-      log.push(...this.town.arriveAt(r.entered));
+      // Back over the edge they left by (N106) is no arrival: nothing to say but what waits there.
+      const back = this.town.openLand && p.road?.from === r.entered;
+      const lines = this.town.arriveAt(r.entered);
+      log.push(...(back ? lines.filter((l) => !l.startsWith("You're back in ")) : lines));
       topUp(p, this.minute(), 60);
-      return { ok: true, log, entered: r.entered };
+      return { ok: true, log, entered: r.entered, ...(r.at ? { at: r.at } : {}) };
     }
     if (r.minute) {
       // The place they left lives its hour without them (its gossip is not theirs to hear).

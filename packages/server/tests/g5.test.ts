@@ -132,8 +132,11 @@ describe("G5 playing through the protocol", () => {
     const me = c.me();
     // The nearest talker, wherever on the map (maps are bigger since N26H: they may be out of the first frame's view).
     const snap = (await fetch(`http://localhost:${game.port}/api/state`).then((r) => r.json())) as Snapshot;
-    const npc = snap.npcs.filter((n) => !n.dead && !n.away).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]!;
-    expect(npc).toBeTruthy();
+    // (The state is in the village's own tiles, frames and clicks in the open land's, N106.)
+    const at = snap.position;
+    const found = snap.npcs.filter((n) => !n.dead && !n.away).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0]!;
+    expect(found).toBeTruthy();
+    const npc = { x: found.x + me.x - at.x, y: found.y + me.y - at.y };
     const from = c.msgs.length;
     c.send({ t: "click", x: npc.x, y: npc.y });
     await c.until(() => c.ui.chat?.open === true && c.ui.header?.busy === false, 30_000, "the chat to open (and their greeting to finish)");
@@ -258,12 +261,19 @@ describe("G5 playing through the protocol", () => {
     }
     expect(sizes.length).toBeGreaterThan(0);
     expect(Math.max(...sizes), big.join("\n")).toBeLessThan(8 * 1024);
-    // A minute passing with the player still: no terrain, and no actor sent whole unless it changed more than its place.
+    // A minute passing with the player still: only land not sent before (the ring round the player fills in, N106), and no actor sent whole
+    // unless it changed more than its place.
     const from = c.msgs.length;
     c.send({ t: "act", action: "wait", args: { hours: 1 } });
     await c.until(() => c.since(from).some((m) => m.t === "feed" && m.lines.some((l) => /Time passes/.test(l.text))), 15_000, "the wait");
     const still = c.since(from).filter((m) => m.t === "frame");
-    for (const f of still) if (f.t === "frame") expect(f.frame.patches ?? []).toEqual([]);
+    for (const f of still) {
+      if (f.t !== "frame" || f.whole) continue;
+      for (const p of f.frame.patches ?? []) {
+        expect(havePatches.has(p.key), `patch ${p.key} sent again`).toBe(false);
+        havePatches.add(p.key);
+      }
+    }
     // Buildings and lights come as changes (by id): put together, they are what a whole frame gives.
     const m = new Mirror();
     for (const x of c.msgs) if (x.msg.t === "frame") m.applyFrame(x.msg.frame, x.msg.whole);
@@ -277,14 +287,15 @@ describe("G5 playing through the protocol", () => {
     again.close();
   });
 
-  it("the road: travel sets out, the server walks it, frames carry road patches", async () => {
+  it("the road: travel sets out, the server walks the player out of the village and on, on one map, frames carry road patches", async () => {
     const c = await fresh();
     c.send({ t: "time", flow: false });
     const travel = c.ui.sheet!.tabs.flatMap((t) => t.sections).flatMap((s) => s.rows).flatMap((r) => r.actions ?? []).find((a) => a.id.startsWith("travel:"))!;
     expect(travel).toBeTruthy();
     const from = c.msgs.length;
     c.send(travel.intent);
-    await c.until(() => c.map?.kind === "road", 20_000, "the road");
+    expect(c.map?.kind).toBe("road");
+    await c.until(() => c.ui.roadbar?.shown === true, 90_000, "the road");
     const p0 = { ...c.me() };
     await c.until(() => c.me().x !== p0.x || c.me().y !== p0.y, 10_000, "walking on its own");
     await c.until(() => c.since(from).filter((m) => m.t === "frame" && m.frame.map.kind === "road").length >= 5, 10_000, "a few road frames");
@@ -293,6 +304,8 @@ describe("G5 playing through the protocol", () => {
     expect(road.length).toBeGreaterThan(2);
     expect(road.some((m) => m.t === "frame" && (m.frame.patches?.length ?? 0) > 0 && m.frame.patches!.every((p) => p.key.startsWith("road:") && p.ground.length === p.w * p.h))).toBe(true);
     expect(c.ui.roadbar?.shown).toBe(true);
+    // Out of the village on foot: the client never started over.
+    expect(road.every((m) => m.t === "frame" && !m.whole)).toBe(true);
     for (const a of c.actors.values()) if (a.kind === "traveller") expect(Number.isFinite(a.x)).toBe(true);
     c.close();
   });

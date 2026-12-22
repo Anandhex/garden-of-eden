@@ -339,7 +339,8 @@ function ringOf(m: StageMap, inner: { x0: number; y0: number; x1: number; y1: nu
         from ??= t;
         last = t;
       } else if (from && last) {
-        runs.push({ x0: from.x, y0: from.y, x1: last.x, y1: last.y, side: s });
+        // A tile or two between trees is no stretch of wall.
+        if (Math.abs(last.x - from.x) + Math.abs(last.y - from.y) >= 2) runs.push({ x0: from.x, y0: from.y, x1: last.x, y1: last.y, side: s });
         from = last = null;
       }
     }

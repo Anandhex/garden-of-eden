@@ -1,3 +1,5 @@
+import { cropless, landOf } from "../road/ground.js";
+import { fieldsRound } from "../road/placed.js";
 import { packsNear } from "../realm/packIndex.js";
 import { dayOfYear, growthAt, isMarked, PER_HEAD, seedOf, STAGE, yearOf, type FieldEvent, type FieldEventKind, type Plot } from "@garden-of-eden/shared";
 import { DROUGHT_YIELD, inDrought } from "../disaster/model.js";
@@ -262,12 +264,19 @@ export { isMarked };
 /** Every plot tile's stage inside a rectangle of the road world, keyed `x,y` (the frame draws the fields from this). */
 export function fieldStagesIn(realm: Realm, store: WorldStore, x0: number, y0: number, w: number, h: number, day: number): Map<string, number> {
   const out = new Map<string, number>();
-  for (const s of Object.values(realm.settlements)) {
-    if (!s.fields?.kept) continue;
-    for (const p of plotsOf(realm, s, day)) {
+  const land = landOf(realm);
+  for (const f of land.data.footprints) {
+    const s = realm.settlements[f.id];
+    if (!s?.fields?.kept || x0 + w < f.x0 - 1200 || x0 > f.x1 + 1200 || y0 + h < f.y0 - 1200 || y0 > f.y1 + 1200) continue;
+    for (const p of fieldsRound(plotsOf(realm, s, day), land, s.id)) {
       if (p.x + p.w <= x0 || p.x >= x0 + w || p.y + p.h <= y0 || p.y >= y0 + h) continue;
       const st = plotTiles(realm, store, s, p, day);
-      for (let i = 0; i < st.length; i++) out.set(`${p.x + (i % p.w)},${p.y + Math.floor(i / p.w)}`, st[i]!);
+      for (let i = 0; i < st.length; i++) {
+        const x = p.x + (i % p.w);
+        const y = p.y + Math.floor(i / p.w);
+        if (x < x0 || y < y0 || x >= x0 + w || y >= y0 + h || cropless(land, x, y)) continue;
+        out.set(`${x},${y}`, st[i]!);
+      }
     }
   }
   return out;

@@ -23,6 +23,8 @@ export interface HeightCtx {
   kind: (x: number, y: number) => LandKind;
   /** Open land rolls more than a place. */
   open: boolean;
+  /** Open land only (N106): how much a tile belongs to a settlement (1 inside, easing to 0 round it), where the land rolls less. */
+  calm?: (x: number, y: number) => number;
   /** Buildings' rectangles, levelled to pads. */
   pads?: Array<{ x: number; y: number; w: number; h: number }>;
   /** The place's size in tiles (a place only): its rim rises into hills round the town. */
@@ -34,13 +36,14 @@ const clamp = (v: number) => Math.max(0, Math.min(HEIGHT_MAX, Math.round(v)));
 /** The land's own roll and hills at a tile, before water and pads. */
 function rise(c: HeightCtx, x: number, y: number): number {
   const roll = fractal(c.seed, x, y, 16) / 1023;
-  let h = c.open ? 6 + roll * 10 : 5 + roll * 4;
-  if (c.open) {
+  const calm = c.calm?.(x, y) ?? 0;
+  let h = c.open ? 6 + roll * 10 - calm * (1 + roll * 6) : 5 + roll * 4;
+  if (c.open && calm < 1) {
     // Hills: how much of the ground round here is hill, so a hill swells rather than steps.
     let n = 0;
     for (let dy = -HILL_R; dy <= HILL_R; dy++) for (let dx = -HILL_R; dx <= HILL_R; dx++) if (c.kind(x + dx, y + dy) === "hill") n++;
     const share = n / (2 * HILL_R + 1) ** 2;
-    h += share * (8 + (valueNoise(c.seed ^ 0x51ed, x, y, 5) / 1023) * 8);
+    h += share * (1 - calm) * (8 + (valueNoise(c.seed ^ 0x51ed, x, y, 5) / 1023) * 8);
   }
   return h;
 }
