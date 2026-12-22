@@ -106,6 +106,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N113 | [A body and a purse](n113-a-body-and-a-purse.md) | N26, N94, N105 | built 2026-12-22: meals, a bed, warmth, a lantern, and a market the player's trade moves |
 | N114 | [Seasons on the land](n114-seasons-on-the-land.md) | N30, G7 | built 2026-12-22: grass and broadleaf trees go round the year in the 2.5D view |
 | N115 | [People who come up to you](n115-people-who-come-up-to-you.md) | N108 | built 2026-12-22: townsfolk speak first, and the crowd at a scene was really there |
+| N116 | [The wild past the last house](n116-the-wild-past-the-last-house.md) | N26F, N28, N106 | built 2026-12-22: animals seen from inside a village, each kind drawn as itself and in its number |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

@@ -24,6 +24,7 @@ describe("N113 a body and a purse", () => {
     const w = here();
     marketOf(w.realm, w.start);
     const bread = stockOf(w.realm, w.start, "bread");
+    w.player.roadNeeds = { food: 60, water: 60, rest: 90, at: 0 };
     w.live(24, "awake");
     expect(w.player.money).toBe(100 - 2 * mealPrice(w.realm, w.start));
     expect(stockOf(w.realm, w.start, "bread")).toBeLessThan(bread);

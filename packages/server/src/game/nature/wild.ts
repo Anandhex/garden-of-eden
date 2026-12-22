@@ -86,9 +86,9 @@ const HUSH = knob("nature.hush", 260, [0, 1040], "How far a predator's lair hush
  * near enough to the player run off (out to their fleeing distance and a little more), and small things fall quiet near a
  * pack's lair.
  */
-export function animalsNear(town: Town, radius = 60): AnimalGroup[] {
+export function animalsNear(town: Town, radius = 60, from?: { x: number; y: number }): AnimalGroup[] {
   const realm = town.world.realm;
-  const road = town.world.player.road;
+  const road: { x: number; y: number; taken?: Record<string, number> } | undefined = town.world.player.road ?? from;
   if (!realm || !road) return [];
   const day = town.world.day;
   const minute = town.world.hour * 60 + (town.world.minute ?? 0);

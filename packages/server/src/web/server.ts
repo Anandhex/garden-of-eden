@@ -588,6 +588,31 @@ function aboutSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdD
   return { npcs, creatures };
 }
 
+/**
+ * The wild animals in sight, in the player's own tiles: round them on the road, and over the edge of the village they are in (N116), at the
+ * same places the road would show them. None in the streets of a settlement lying there (N106).
+ */
+function wildSeen(): Snapshot["creatures"] {
+  const placed = town.road.onRoad() ? null : town.placedHere();
+  if (!town.road.onRoad() && !placed) return [];
+  const off = placed ? { x: placed.x0, y: placed.y0 } : { x: 0, y: 0 };
+  const from = placed ? { x: world.position!.x + off.x, y: world.position!.y + off.y } : undefined;
+  const wild = (uid: string, n: number, name: string, kind: string, look: string, x: number, y: number, aggressive: boolean): Snapshot["creatures"][number] =>
+    ({ uid, name, kind, x, y, color: CREATURE_COLORS[look] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G", age: 0, growth: "wild", titles: [], aggressive, engaged: false, ...(n > 1 ? { herd: n } : {}) });
+  const species = loadSpecies().animals;
+  return [
+    // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
+    ...wildNear(town, 60, from).map((w) => wild(w.id, w.n, w.n > 1 ? `${w.n} ${w.kind === "deer" ? "deer" : `${w.kind}s`}` : w.kind, w.kind, w.kind, w.x, w.y, w.kind === "adder")),
+    // Fauna off the road as well (N28): the species files' animals where the shared formula puts them.
+    ...animalsNear(town, 60, from).map((g) => {
+      const def = species[g.species]!;
+      return wild(g.id, g.n, g.n > 1 ? `${g.n} ${def.plural}` : def.name, g.species, def.creature ?? g.species, g.x, g.y, false);
+    }),
+  ]
+    .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
+    .map((w) => ({ ...w, x: w.x - off.x, y: w.y - off.y }));
+}
+
 /** A creature on the map, for the snapshot. */
 function creatureView(c: Creature, den: string): Snapshot["creatures"][number] {
   const t = creatureTemplates[c.template]!;
@@ -1019,17 +1044,7 @@ function snapshot(): Snapshot {
       .map((c) => creatureView(c, denKeyOf(c)))
       // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
       .concat(
-        town.road.onRoad()
-          ? wildNear(town)
-              .map((w) => ({ uid: w.id, name: w.n > 1 ? `${w.n} ${w.kind === "deer" ? "deer" : `${w.kind}s`}` : w.kind, kind: w.kind as string, x: w.x, y: w.y, color: CREATURE_COLORS[w.kind] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G" as const, age: 0, growth: "wild", titles: [] as never[], aggressive: w.kind === "adder", engaged: false }))
-              // Fauna off the road as well (N28): the species files' animals where the shared formula puts them.
-              .concat(animalsNear(town).map((g) => {
-                const def = loadSpecies().animals[g.species]!;
-                return { uid: g.id, name: g.n > 1 ? `${g.n} ${def.plural}` : def.name, kind: g.species, x: g.x, y: g.y, color: CREATURE_COLORS[def.creature ?? g.species] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G" as const, age: 0, growth: "wild", titles: [] as never[], aggressive: false, engaged: false };
-              }))
-              // None in the streets of a settlement lying there (N106).
-              .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
-          : [],
+        insideNow ? [] : wildSeen(),
       ),
     engaged,
     fight: (() => {
@@ -2032,6 +2047,8 @@ function afterCreatureRound(c: Creature, round: CreatureRound): string[] {
 
 /** The player attacks a creature next to them, or tries to get away from one. No model involved. */
 function creatureAction(action: "hunt" | "escape", uid: string, emit: Emit): void {
+  // One seen from inside a village (N116) is hunted from the land outside it.
+  if (action === "hunt" && /^[an]:/.test(uid) && !creatureById(uid) && !town.road.onRoad()) return void emit({ t: "system", text: "It's out past the last houses. Walk out after it." });
   // A wild animal by the road (N26F) becomes a creature when the player goes after it.
   if (action === "hunt" && uid.startsWith("a:") && !creatureById(uid) && town.road.onRoad()) emit({ t: "note", kind: "combat", text: promoteWild(town, uid).line });
   // An animal of the species files (N28): a fight if it has a creature, else a hunt with a single check.

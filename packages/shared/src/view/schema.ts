@@ -72,6 +72,8 @@ export const ActorSchema = z.object({
     tint: z.string().optional(),
     trim: z.string().optional(),
     size: z.number().optional(),
+    /** How many of them there are, for a herd or a flock that moves as one (N116). */
+    herd: z.number().int().optional(),
     /** Who this is, for engines that build a body from parts (all optional; an adapter that does not need them ignores them). Species id: human, elf, dwarf, halfling, orc for people; wolf, deer, goblin... for creatures. */
     species: z.string().optional(),
     /** "f" or "m" (absent: the adapter picks from the id). */

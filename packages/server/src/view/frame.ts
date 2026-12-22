@@ -586,7 +586,7 @@ export function buildFrame(f: FrameInput): Frame {
     if (c.engaged) flags.push("engaged");
     // N95 step 5: a kind with a made body is drawn from its base art, tinted and scaled, with its features.
     const form = person ? undefined : formOf(c.kind);
-    actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}) }, label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}`, hp: c.hp / Math.max(1, c.maxHp), flags });
+    actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}), ...(c.herd && c.herd > 1 ? { herd: c.herd } : {}) }, ...(c.growth === "wild" ? { label: c.name, tip: c.name } : { label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}` }), hp: c.hp / Math.max(1, c.maxHp), flags });
   }
   // A fire in the hearth or the forge of the building the player is in (N32).
   for (const q of s.inside?.furniture ?? []) if (q.kind === "hearth" || q.kind === "forge") lights.push({ id: `in-fire:${q.id}`, x: q.x, y: q.y, kind: "fire", on: true });

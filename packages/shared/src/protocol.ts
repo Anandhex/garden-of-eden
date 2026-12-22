@@ -132,6 +132,8 @@ export interface CreatureView {
   titles: string[];
   aggressive: boolean;
   engaged: boolean;
+  /** How many there are, for a herd or a flock that moves as one (N116). */
+  herd?: number;
 }
 
 export interface PlayerView {

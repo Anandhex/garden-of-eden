@@ -15,10 +15,13 @@ import { groundAt, landOf, nearestRoad } from "./ground.js";
 /** Days a taken animal is remembered. */
 export const TAKEN_DAYS = 2;
 
-/** The animals within `radius` tiles of the player now (not the ones already taken). */
-export function wildNear(town: Town, radius = 60): Wild[] {
+/**
+ * The animals within `radius` tiles of the player now (not the ones already taken). `from` is where on the land the player stands when they
+ * are not on the road: inside a village, looking out over its edge (N116).
+ */
+export function wildNear(town: Town, radius = 60, from?: { x: number; y: number }): Wild[] {
   const realm = town.world.realm;
-  const road = town.world.player.road;
+  const road: { x: number; y: number; taken?: Record<string, number> } | undefined = town.world.player.road ?? from;
   if (!realm || !road) return [];
   const land = landOf(realm);
   const near = nearestRoad(land, road, radius);

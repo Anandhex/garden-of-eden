@@ -198,11 +198,11 @@ describe("N26 A3 walking from a place to its liege town", () => {
     expect(r.steps).toBeLessThan(way.tiles * 1.15 + 20);
     // Across several chunks.
     expect(r.steps / CHUNK).toBeGreaterThan(8);
-    // The clock: a step on the road is a minute, as in a village (more in rain and snow, or when worn out).
+    // The clock: a step on the road takes what everyone's step takes, a seventh of a minute (N111; more in rain and snow, in the dark, or when worn out).
     const minutes = town.world.day * 1440 + town.world.hour * 60 + (town.world.minute ?? 0) - startMinute;
     // (A situation met on the way can cost an hour or two more.)
-    expect(minutes).toBeGreaterThanOrEqual(r.steps - 5);
-    expect(minutes).toBeLessThan(r.steps * 2.4 + 600);
+    expect(minutes).toBeGreaterThanOrEqual(r.steps / 7 - 5);
+    expect(minutes).toBeLessThan((r.steps / 7) * 2.6 + 900);
     // The player arrived: they are in that place, off the road, and the stretch is recorded as walked.
     expect(town.site()).toBe(dest.id);
     expect(town.world.player.road).toBeUndefined();
