@@ -292,6 +292,7 @@ export class IsoWorld implements WorldView {
     if (change.patches.length > 0) this.unsettled = true;
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
+    this.ground.setSeason(m.ambience);
     if (change.lights) this.buildings.setLights(m.lights);
     this.lights.setLights(m.lights, m.player);
     if (f?.chatter?.length) this.showChatter(f.chatter);

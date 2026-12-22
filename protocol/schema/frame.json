@@ -3857,6 +3857,9 @@
         "season": {
           "type": "string"
         },
+        "turn": {
+          "type": "number"
+        },
         "snow": {
           "type": "boolean"
         }

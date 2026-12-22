@@ -8,8 +8,10 @@ import * as THREE from "three";
 import { sheetMaterial, spriteGeometry } from "./atlas";
 import { modelGeometry, modelMaterial } from "./models";
 import type { IsoCtx } from "./ctx";
+import { greenTinted, LEAVES } from "./season";
 
 export interface Standing {
+  /** An art frame or a model; a tree's crown may be named after a `#` (season.ts LEAVES). */
   frame: string;
   /** Scene position of the foot. */
   x: number;
@@ -22,6 +24,17 @@ export interface Standing {
 
 /** Frames drawn bigger in 2.5D than their tile: trees stand over people. */
 const SCALE: Record<string, number> = { "props/tree_0": 1.7, "props/tree_1": 1.7 };
+
+const crowns = new Map<string, THREE.MeshLambertMaterial>();
+/** The material of a frame whose green has turned: one a crown. */
+function crownMaterial(base: THREE.MeshLambertMaterial, crown: string): THREE.MeshLambertMaterial {
+  let m = crowns.get(crown);
+  if (!m) {
+    m = greenTinted(base.clone(), { value: new THREE.Color(LEAVES[crown] ?? 0x4a8438) }, { value: 1 });
+    crowns.set(crown, m);
+  }
+  return m;
+}
 
 export class Billboards {
   private groups = new Map<string, { mesh: THREE.InstancedMesh; cap: number; model: boolean }>();
@@ -54,7 +67,12 @@ export class Billboards {
       if (this.groups.has(frame)) continue;
       const cap = Math.max(8, Math.ceil(n * 1.5));
       const model = modelGeometry(frame);
-      const mesh = model ? new THREE.InstancedMesh(model, modelMaterial(), cap) : new THREE.InstancedMesh(spriteGeometry(this.ctx.atlas, frame), sheetMaterial(this.ctx.atlas, this.ctx.atlas.frame(frame)?.sheet ?? "missing"), cap);
+      const [art, crown] = frame.split("#") as [string, string?];
+      const sprite = () => {
+        const m = sheetMaterial(this.ctx.atlas, this.ctx.atlas.frame(art)?.sheet ?? "missing");
+        return new THREE.InstancedMesh(spriteGeometry(this.ctx.atlas, art), crown ? crownMaterial(m, crown) : m, cap);
+      };
+      const mesh = model ? new THREE.InstancedMesh(model, modelMaterial(), cap) : sprite();
       mesh.castShadow = this.shadows;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
@@ -77,7 +95,7 @@ export class Billboards {
       const g = this.groups.get(it.frame)!;
       const k = count.get(it.frame) ?? 0;
       count.set(it.frame, k + 1);
-      const sc = it.scale ?? SCALE[it.frame] ?? 1;
+      const sc = it.scale ?? SCALE[it.frame.split("#")[0]!] ?? 1;
       if (g.model) this.q.setFromAxisAngle(Billboards.UP, it.rot ?? 0);
       else this.q.copy(face);
       this.m.compose(this.p.set(it.x, it.y, it.z), this.q, this.s.set(sc, sc, sc));

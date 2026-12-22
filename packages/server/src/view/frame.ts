@@ -685,7 +685,7 @@ export function buildFrame(f: FrameInput): Frame {
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
     player: { id: "player", x: s.position.x, y: s.position.y },
-    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, ...(s.time.snow ? { snow: true } : {}) },
+    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, turn: Math.round(((((s.time.day - 1) * 4) / s.time.daysPerYear) % 1) * 100) / 100, ...(s.time.snow ? { snow: true } : {}) },
     prompt,
     fight: s.fight,
     chatter: f.chatter ?? [],

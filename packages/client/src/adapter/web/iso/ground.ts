@@ -6,10 +6,12 @@
  * (so a walled yard or a room is seen into). Off a place's map is a plain dark ground.
  */
 import * as THREE from "three";
+import type { Frame } from "@garden-of-eden/shared/view";
 import { SHEET_ART, type SheetArt } from "../art";
 import { pixelTexture, tileHash } from "./atlas";
 import { Billboards, type Standing } from "./billboards";
 import type { IsoCtx } from "./ctx";
+import { grassAt, greenTinted, leavesAt, yearAt } from "./season";
 import { hasModel } from "./models";
 
 /** Tiles each way from the player that are drawn. */
@@ -109,6 +111,10 @@ export class IsoGround {
   private tiles: QuadMesh;
   private blends: QuadMesh;
   private base: THREE.Mesh;
+  /** The colour the grass has turned, and how far (N114). */
+  private grass = { value: new THREE.Color(0xffffff) };
+  private grassK = { value: 0 };
+  private year = -1;
   readonly props: Billboards;
   private walls: THREE.InstancedMesh;
   private wallCap = 0;
@@ -127,8 +133,8 @@ export class IsoGround {
   constructor(private readonly ctx: IsoCtx) {
     const tex = ctx.atlas.texture("terrain");
     const n = (POOL_R * 2 + 1) ** 2;
-    this.tiles = new QuadMesh(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f }), n, 0);
-    this.blends = new QuadMesh(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f }), (POOL_R * 2 + 2) ** 2, 0.003);
+    this.tiles = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK), n, 0);
+    this.blends = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK), (POOL_R * 2 + 2) ** 2, 0.003);
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24391f }));
     this.base.position.y = -0.02;
     this.base.receiveShadow = true;
@@ -163,6 +169,18 @@ export class IsoGround {
     this.wallCap = cap;
     this.ctx.scene.add(mesh);
     return mesh;
+  }
+
+  /** The day of the year: the grass turns, and the trees are drawn again as they are now. */
+  setSeason(a: Frame["ambience"]): void {
+    const at = yearAt(a);
+    if (at === this.year) return;
+    this.year = at;
+    const g = grassAt(at);
+    this.grass.value.set(g.color);
+    this.grassK.value = g.k;
+    (this.base.material as THREE.MeshLambertMaterial).color.set(0x24391f).lerp(new THREE.Color(g.color).multiplyScalar(0.35), g.k);
+    this.dirty = true;
   }
 
   /** Redraw round the player's tile when it moved a tile or the patches changed; else just turn the water. */
@@ -220,11 +238,16 @@ export class IsoGround {
           continue;
         }
         if (what === "props/tree") this.trees.push({ x: gx, y: gy });
-        const frame = variant(what, tileHash(gx, gy));
+        let frame = variant(what, tileHash(gx, gy));
+        // A broadleaf tree is as the season has it.
+        if (frame === "props/tree_0") {
+          const leaves = leavesAt(this.year < 0 ? 0.3 : this.year, tileHash(gy + 7, gx), tileHash(gx, gy + 31));
+          frame = leaves === "bare" ? `model/bare_${Math.floor(tileHash(gy, gx) * 3)}` : leaves === "green" ? frame : `${frame}#${leaves}`;
+        }
         // Rocks lie any way round; furniture faces the room's front.
         // A sprite's foot is a little forward of the tile's middle (as the flat view draws it); a model stands in it.
         const fz = hasModel(frame ?? "") ? 0.5 : 0.62;
-        if (frame) standing.push({ frame, x: gx - o.x + 0.5, y: H.at(gx + 0.5, gy + fz), z: gy - o.y + fz, rot: what === "props/rock" ? Math.floor(tileHash(gy, gx) * 4) * (Math.PI / 2) + 0.4 : 0 });
+        if (frame) standing.push({ frame, x: gx - o.x + 0.5, y: H.at(gx + 0.5, gy + fz), z: gy - o.y + fz, rot: what === "props/rock" || what === "props/tree" ? Math.floor(tileHash(gy, gx) * 4) * (Math.PI / 2) + 0.4 : 0 });
       }
     }
     this.tiles.end();
