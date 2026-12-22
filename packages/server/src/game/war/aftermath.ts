@@ -105,7 +105,7 @@ export function warGravesSiteDay(ctx: LifeCtx, site: string, day: number): strin
       const n = [...marks.values()].filter((x) => x.kind === "war_grave").length;
       const names = (side: "attackers" | "defenders") => (side === "attackers" ? w.attackers : w.defenders).map((p) => partyName(realm, p)).join(" and ");
       const label = `the war graves of the battle at ${s.name}, day ${b.day}: ${b.losses} dead of ${names("attackers")} and ${names("defenders")}, buried where they fell`;
-      store.marks.add({ id, site, kind: "war_grave", x: Math.max(1, m.w - 4 - (n % GRAVE_ROW()) * 2), y: Math.max(1, m.h - 4 - Math.floor(n / GRAVE_ROW()) * 2), w: 2, h: 1, building: null, ref: `battle:${b.day}:${site}`, label, since: b.day + 1, ends: null, data: JSON.stringify({ war: w.id, battle: `battle:${b.day}:${site}`, dead: b.losses }) });
+      store.marks.add({ id, site, kind: "war_grave", x: Math.max(1, m.core.x + m.core.w - 4 - (n % GRAVE_ROW()) * 2), y: Math.max(1, m.core.y + m.core.h - 4 - Math.floor(n / GRAVE_ROW()) * 2), w: 2, h: 1, building: null, ref: `battle:${b.day}:${site}`, label, since: b.day + 1, ends: null, data: JSON.stringify({ war: w.id, battle: `battle:${b.day}:${site}`, dead: b.losses }) });
       out.push(id);
     }
   }

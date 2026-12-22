@@ -40,16 +40,36 @@ export class MarkStore {
 
   dropCache(): void {
     this.bySite.clear();
+    this.readAt.clear();
   }
+
+  /**
+   * Where a place's first map lies in its map now (N106: a place grows outwards, and a strip on its west or north moves every tile's
+   * number). The rows are kept by the first map's tiles and read by today's, so a grave stays where it was dug.
+   */
+  corner: (site: string) => { x: number; y: number } | undefined = () => undefined;
+  private readAt = new Map<string, { x: number; y: number }>();
 
   /** Every mark of a place, ended ones too. */
   of(site: string): Map<string, MarkRow> {
     let m = this.bySite.get(site);
+    const c = this.corner(site) ?? { x: 0, y: 0 };
+    const was = this.readAt.get(site) ?? { x: 0, y: 0 };
+    if (m && (was.x !== c.x || was.y !== c.y)) for (const r of m.values()) this.shift(r, c.x - was.x, c.y - was.y);
+    this.readAt.set(site, { x: c.x, y: c.y });
     if (!m) {
       m = new Map((this.sql("SELECT * FROM marks WHERE site = ? ORDER BY since, id").all(site) as unknown as MarkRow[]).map((r) => [r.id, { ...r }]));
+      for (const r of m.values()) this.shift(r, c.x, c.y);
       this.bySite.set(site, m);
     }
     return m;
+  }
+
+  /** (A mark with no tile of its own, -1, keeps none.) */
+  private shift(r: MarkRow, dx: number, dy: number): void {
+    if (r.x < 0 || r.y < 0) return;
+    r.x += dx;
+    r.y += dy;
   }
 
   /** The marks standing on a day. */
@@ -66,7 +86,10 @@ export class MarkStore {
     const m = this.of(row.site);
     if (m.has(row.id)) return false;
     m.set(row.id, { ...row });
-    this.sql("INSERT OR IGNORE INTO marks (id, site, kind, x, y, w, h, building, ref, label, since, ends, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(row.id, row.site, row.kind, row.x, row.y, row.w, row.h, row.building, row.ref, row.label, row.since, row.ends, row.data);
+    const kept = { ...row };
+    const c = this.readAt.get(row.site)!;
+    this.shift(kept, -c.x, -c.y);
+    this.sql("INSERT OR IGNORE INTO marks (id, site, kind, x, y, w, h, building, ref, label, since, ends, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(row.id, row.site, row.kind, kept.x, kept.y, row.w, row.h, row.building, row.ref, row.label, row.since, row.ends, row.data);
     return true;
   }
 

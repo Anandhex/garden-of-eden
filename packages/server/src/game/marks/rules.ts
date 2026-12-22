@@ -33,6 +33,7 @@ const village = (realm: Realm, s: Settlement): SiteMap => siteMap(s, "village", 
 
 /** The realm's day for every place's marks: burned houses after a raid, scaffolding for a project, and repairs. */
 export function marksRealmDay(realm: Realm, store: WorldStore, day: number): void {
+  store.marks.corner = (id) => realm.settlements[id]?.mapGrown;
   for (const s of Object.values(realm.settlements)) {
     if (s.way || s.abandoned) continue;
     // A raid today: one to three houses burned, by seed.
@@ -88,6 +89,7 @@ function graveyardOf(m: SiteMap): { x: number; y: number } {
  * rows filling up; old graves fade. Runs for a place worked out later too, so its graves are the same.
  */
 export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day: number): void {
+  store.marks.corner = (id) => realm.settlements[id]?.mapGrown;
   const s = realm.settlements[site];
   if (!s || s.way) return;
   const dead = store.people.diedAt(site, day - 2);

@@ -25,6 +25,8 @@ export interface SiteState {
   newsSeen: string[];
   /** The last day the nightly chronicle ran for here. */
   chronicleDay?: number;
+  /** Where its first map lay in its map when its creatures were last placed (N106: a place that grows west or north moves its tiles' numbers). */
+  corner?: { x: number; y: number };
   /** The absolute hour the player last left it, until they come back. */
   lastActive?: number;
   /** It has been the player's place at some time (so "You're back in...", and its notables exist). */

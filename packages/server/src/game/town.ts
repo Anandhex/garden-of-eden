@@ -315,6 +315,7 @@ export class Town {
     this.llm = llm;
     this.bgLlm = o.backgroundLlm ? new BudgetedProvider(o.backgroundLlm, this.ledger) : llm;
     this.store = o.store;
+    if (o.store) o.store.marks.corner = (site) => this.world.realm?.settlements[site]?.mapGrown;
     if (o.rng) this.fixedRng = o.rng;
     const journal = o.journal;
     this.background = new BackgroundWork(() => this.bgLlm.abort?.(), {
@@ -1176,11 +1177,31 @@ export class Town {
       const key = `${this.world.day}|${this.world.hour}`;
       if (this.nearMemo.get(p.id) === key) continue;
       this.nearMemo.set(p.id, key);
+      this.followGrowth(p.id);
       this.meetNotables(p.id);
       this.stockVillage(p.id, p.map);
     }
   }
   private nearMemo = new Map<string, string>();
+
+  /**
+   * A place that grew on its west or north side (N106, web/outgrow.ts) has new numbers for its tiles: its creatures, and the player in it,
+   * stay on the ground they stood on.
+   */
+  followGrowth(site: string): void {
+    const realm = this.world.realm;
+    const s = realm?.settlements[site];
+    if (!s?.mapFrozen) return;
+    siteMap(s, "village", realm);
+    const st = siteState(this.world, site);
+    const now = { x: s.mapGrown?.x ?? 0, y: s.mapGrown?.y ?? 0 };
+    const [dx, dy] = [now.x - (st.corner?.x ?? 0), now.y - (st.corner?.y ?? 0)];
+    if (dx === 0 && dy === 0) return;
+    st.corner = now;
+    for (const c of Object.values(st.creatures)) if (c.pos) c.pos = { x: c.pos.x + dx, y: c.pos.y + dy };
+    const at = this.world.position;
+    if (at && site === this.site() && !this.world.player.road && this.area() === "village") this.world.position = { x: at.x + dx, y: at.y + dy };
+  }
 
   /** The creatures its spawn rules put in a place's village (the horse in the paddock), each on a free tile of its den. Ambushes wait for the player to arrive. */
   private stockVillage(site: string, map: SiteMap): void {
@@ -1328,6 +1349,7 @@ export class Town {
     const realm = this.world.realm;
     const log: string[] = [];
     if (!realm || !realm.settlements[site]) return log;
+    this.followGrowth(site);
     const state = siteState(this.world, site);
     const away = state.lastActive !== undefined ? Math.floor((absoluteHour(this.world) - state.lastActive) / 24) : 0;
     this.meetNotables(site);
@@ -1785,7 +1807,10 @@ export class Town {
     this.stockHaunts();
     log.push(...this.takeLifeNews());
     log.push(...this.consequences());
-    if (this.world.day > start.day) this.newDay(start.day);
+    if (this.world.day > start.day) {
+      this.newDay(start.day);
+      this.followGrowth(this.site());
+    }
     return log;
   }
 

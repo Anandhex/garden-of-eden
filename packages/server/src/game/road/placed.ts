@@ -119,7 +119,9 @@ export const groundOfTile = (t: Tile | undefined): number => (t === undefined ? 
 function reachOf(realm: Realm, f: Footprint): { x: number; y: number } {
   const size = VILLAGE_SIZE[f.kind] ?? VILLAGE_SIZE.village!;
   const scale = realm.settlements[f.id]?.mapScale ?? 2;
-  return { x: (size.w * scale) / 2 + SLIDE, y: (size.h * scale) / 2 + SLIDE };
+  const grown = realm.settlements[f.id]?.mapGrown;
+  const more = (total: number | undefined, first: number) => (total === undefined ? 0 : Math.max(0, total - Math.round(first * scale)));
+  return { x: (size.w * scale) / 2 + SLIDE + more(grown?.w, size.w), y: (size.h * scale) / 2 + SLIDE + more(grown?.h, size.h) };
 }
 
 /**
@@ -155,9 +157,11 @@ function setDown(land: LandLike, f: Footprint, map: SiteMap): void {
 /** Where a place's map lies, its ways out and its lanes. Pure: the same data and map, the same answer. */
 export function placeOf(data: RoadData, f: Footprint, map: SiteMap): PlacedMap {
   const passing = data.roads.filter((r) => r.a !== f.id && r.b !== f.id);
-  const bx = ((f.x0 + f.x1) >> 1) - (map.w >> 1);
-  const by = ((f.y0 + f.y1) >> 1) - (map.h >> 1);
-  const at = (dx: number, dy: number) => ({ x0: bx + dx, y0: by + dy, x1: bx + dx + map.w - 1, y1: by + dy + map.h - 1 });
+  // By its first map, so a place that has grown outwards (web/outgrow.ts) stays where it was and the new streets lie round it.
+  const { core } = map;
+  const bx = ((f.x0 + f.x1) >> 1) - (core.w >> 1);
+  const by = ((f.y0 + f.y1) >> 1) - (core.h >> 1);
+  const at = (dx: number, dy: number) => ({ x0: bx + dx, y0: by + dy, x1: bx + dx + core.w - 1, y1: by + dy + core.h - 1 });
   const near = at(0, 0);
   const roads = passing.filter((r) => lineMeets(r.pts, near, SLIDE + 6));
   const rivers = data.rivers.filter((r) => lineMeets(r.pts, near, SLIDE + r.half + 6));
@@ -170,7 +174,7 @@ export function placeOf(data: RoadData, f: Footprint, map: SiteMap): PlacedMap {
       if (n < best.n) best = { r, n };
     }
   }
-  const p: PlacedMap = { id: f.id, map, ...best.r, ways: [], over: new Map(), built: new Uint16Array(map.w * map.h), wild: new Uint8Array(map.w * map.h), rev: ++revs };
+  const p: PlacedMap = { id: f.id, map, x0: best.r.x0 - core.x, y0: best.r.y0 - core.y, x1: best.r.x0 - core.x + map.w - 1, y1: best.r.y0 - core.y + map.h - 1, ways: [], over: new Map(), built: new Uint16Array(map.w * map.h), wild: new Uint8Array(map.w * map.h), rev: ++revs };
   map.buildings.forEach((b, i) => {
     for (let y = Math.max(0, b.y); y < Math.min(map.h, b.y + b.h); y++) for (let x = Math.max(0, b.x); x < Math.min(map.w, b.x + b.w); x++) p.built[y * map.w + x] = i + 1;
   });

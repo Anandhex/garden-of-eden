@@ -26,6 +26,12 @@ better if the world loads as a some x by x grid around the player."
   time as a step in a village"). A day's walk is so about 70 game hours for the player on foot. Food, rest and the mount go by the
   distance as before. The realm's travellers still cover it in ten hours, so they stop as the player comes near (`game/road/hold.ts`).
   Fast travel, the coach and going along with a party keep the travellers' pace.
+- **No edge, no gate.** Roads out have a signpost with where they lead. Townsfolk who work outside go out where the road to their work
+  crosses the edge (`game/road/leaving.ts`).
+- **Places grow outwards.** A place starts with room for half as many houses again. Once that is full it takes in a strip of the land beside
+  it, one side at a time, with a lane from the nearest street and houses along both sides (`web/outgrow.ts`). Every building and street
+  that stood stays where it is on the land, and homes keep their index. A strip on the west or north changes the tiles' numbers, so what
+  is kept by tile goes by the first map's corner (`mapGrown`, `MarkStore.corner`, `Town.followGrowth`).
 - **Switch.** `OPEN_LAND=off` brings back a map per village.
 
 ## Not done
