@@ -555,7 +555,7 @@ export class ViewSession {
    */
   private async walk(path: Tile[], then?: () => Promise<void> | void, goal?: (t: Tile) => boolean): Promise<void> {
     const token = ++this.walkToken;
-    const mapOf = (s: Snapshot) => (outdoorsOf(this.host, s) ? "land" : s.road ? "road" : s.map.id);
+    const mapOf = (s: Snapshot) => (s.inside ? s.map.id : outdoorsOf(this.host, s) ? "land" : s.road ? "road" : s.map.id);
     const map = mapOf(this.snap());
     // On the open land (N106) the way is kept in the land's tiles: a village's own tiles start over at its edge.
     const offOf = (s: Snapshot) => outdoorsOf(this.host, s)?.off ?? { x: 0, y: 0 };

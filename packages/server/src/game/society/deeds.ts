@@ -29,6 +29,7 @@ import { peekStatecraft, placeSc } from "../statecraft/state.js";
 import { companyAt } from "../statecraft/war/companies.js";
 import { peekTribes } from "../tribes/day.js";
 import { rivalriesOf, type RivalryData } from "../rivals/day.js";
+import { JOB_OPS, jobAct, jobRows } from "./steadyJob.js";
 import { WORK_WORDS } from "../works/model.js";
 import { siteLabel, sitesAt } from "../works/sites.js";
 
@@ -46,6 +47,8 @@ export interface DeedOut {
   lines: string[];
   hours?: number;
   minutes?: number;
+  /** Where in the place it is done (`front:<building>`): the player is stood there. */
+  spot?: string;
 }
 
 interface Here {
@@ -202,6 +205,9 @@ export function deedOffers(h: Here): SocietyRow[] {
     if (hu.scrub > 0.2) rows.push({ text: "Thorn and birch are over the old fields.", actions: [act("scrub", "Help cut it back", {}, work.why ?? ("Eight hours with a billhook"), { enabled: work.enabled })] });
   }
 
+  // ---- Steady work (N120) ----
+  rows.push(...jobRows(h, work));
+
   // ---- Building and defences (N91, N96) ----
   const works = s.works?.job;
   if (works) rows.push({ text: `They're ${WORK_WORDS[works.kind]} ${s.name}: ${Math.round((100 * works.done) / Math.max(1, works.need))}% done.`, actions: [act("workday", "Take a spade", { what: "works" }, work.why ?? ("Eight hours, for a labourer's wage"), { enabled: work.enabled })] });
@@ -257,7 +263,7 @@ export function personDeeds(h: Here, r: PersonRow): SocietyAction[] {
   return out;
 }
 
-export const DEED_OPS = new Set(["ransomfor", "callout", "feedgaol", "facegang", "telltale", "speakmoot", "canvass", "petitionruler", "listenplot", "warnplot", "sellplot", "feedrefugees", "paycompany", "rebuild", "candle", "heedpreacher", "heckle", "ribbon", "speakfor", "paydebt", "alms", "pestwork", "nightwatch", "scrub", "workday", "feasteat", "feastgame", "feastdance", "buywarlord", "condole", "sitwith", "easerival", "stokerival", "backdream", "talkdown"]);
+export const DEED_OPS = new Set([...JOB_OPS, "ransomfor", "callout", "feedgaol", "facegang", "telltale", "speakmoot", "canvass", "petitionruler", "listenplot", "warnplot", "sellplot", "feedrefugees", "paycompany", "rebuild", "candle", "heedpreacher", "heckle", "ribbon", "speakfor", "paydebt", "alms", "pestwork", "nightwatch", "scrub", "workday", "feasteat", "feastgame", "feastdance", "buywarlord", "condole", "sitwith", "easerival", "stokerival", "backdream", "talkdown"]);
 
 /** Do one. Offers are checked again here: the client may be a moment behind. */
 export function deedAct(h: Here, op: string, args: Record<string, unknown>, rng: Rng, seen: string[]): DeedOut {
@@ -287,6 +293,13 @@ export function deedAct(h: Here, op: string, args: Record<string, unknown>, rng:
   const person = typeof args.npc === "string" ? store.people.get(args.npc)! : undefined;
 
   switch (op) {
+    // ---- Steady work ----
+    case "takejob":
+    case "gotowork":
+    case "quitjob": {
+      if (op === "gotowork") once(world, "daywork");
+      return jobAct(h, op, args, seen);
+    }
     // ---- Crime and justice ----
     case "ransomfor": {
       const k = justicePart(realm).captives[String(args.who)]!;

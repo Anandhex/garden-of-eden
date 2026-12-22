@@ -203,6 +203,12 @@ export function doorOf(tiles: string[][], b: { x: number; y: number; w: number; 
   return null;
 }
 
+/** A tile of the room the player is in (N32), as terrain and object art. */
+export function roomArt(s: Snapshot, x: number, y: number): [number, number] {
+  const furn = s.inside?.furniture.find((q) => q.x === x && q.y === y);
+  return furn ? [T("terrain/yard"), O(FURNITURE_ART[furn.kind] ?? "props/table")] : placeArt(s.map.tiles[y]?.[x], false);
+}
+
 /**
  * A building's lights (G6): one per window of its template, lit after dark while someone is home; and the
  * template's lamps (lit after dark), fires (burning while someone is in, a camp's always) and forge (at work by
@@ -484,8 +490,7 @@ export function buildFrame(f: FrameInput): Frame {
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
-          const furn = s.inside?.furniture.find((q) => q.x === x && q.y === y);
-          const [g, o] = furn ? [T("terrain/yard"), O(FURNITURE_ART[furn.kind] ?? "props/table")] : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
+          const [g, o] = s.inside ? roomArt(s, x, y) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
           ground.push(g);
           objects.push(o);
         }
@@ -791,7 +796,12 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const whole = sent.map !== full.map.id;
   if (whole) sent.reset();
   sent.map = full.map.id;
-  for (const p of full.patches ?? []) sent.patches.add(p.key);
+  for (const p of full.patches ?? []) {
+    // The same ground drawn anew (a place that grew, a room's floor laid or taken up): the client keeps only the newest.
+    const same = p.key.split(":").slice(0, 3).join(":");
+    for (const k of sent.patches) if (k !== p.key && (k === same || k.startsWith(`${same}:`))) sent.patches.delete(k);
+    sent.patches.add(p.key);
+  }
   const upsert: Actor[] = [];
   const move: NonNullable<Frame["actors"]["move"]> = [];
   const routes: NonNullable<Frame["actors"]["routes"]> = [];

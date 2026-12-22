@@ -14,6 +14,7 @@ import type { LifeCtx } from "../people/step.js";
 import { ageFrom } from "../people/rules.js";
 import { playerKnows, playerLearns } from "../playerKnowledge.js";
 import type { SavedWorld } from "../save.js";
+import { jobOf, lostJob } from "../society/steadyJob.js";
 import { heldToday, peekLive, type LiveCaller, type LivePlace } from "./model.js";
 
 /**
@@ -57,6 +58,9 @@ export function reasonOf(ctx: LifeCtx, world: SavedWorld, r: PersonRow): Reason 
   if (age < 12) return null;
   const v = viewOf(store, r.id, "player", day);
   const feel = warmth(v);
+  // Whoever they work for, and haven't been to work for (N120).
+  const job = jobOf(world);
+  if (job?.who === r.id && day - job.last >= 3 && !lostJob(ctx, world, job)) return say("hello", 6, ["I had to do it all myself yesterday. And the day before. Are you coming in or aren't you?", "There you are. I'd begun to think you were dead. I'd nearly begun to hope so."]);
   if (feel <= -8) return say("wrong", 4, ["You've a nerve, showing your face in this street.", "I haven't forgotten. I want you to know that.", "You. I've been hoping to run into you."]);
   if (feel >= 9) return say("thanks", 3, ["There you are. I never thanked you properly.", "I hoped I'd see you. You were good to me, and I've not said so.", "Wait. Take this, will you? After what you did."]);
   const deed = (world.events ?? []).filter((e) => e.actor === "player" && e.importance >= 4 && day - e.day <= 14 && !(e.witnesses ?? []).includes(r.id)).at(-1);
@@ -99,14 +103,7 @@ export function sendCaller(ctx: LifeCtx, world: SavedWorld, site: string, minute
     .filter((x) => x.at.visible && Math.abs(x.at.x - at.x) <= NOTICES && Math.abs(x.at.y - at.y) <= NOTICES)
     .sort((x, y) => (x.p.id < y.p.id ? -1 : 1))
     .slice(0, 40);
-  const told = (world.player.society ??= {}).called as Record<string, number> | undefined;
-  const best = near
-    .map(({ p }) => ({ p, row: store.people.get(p.id) }))
-    .filter((x) => x.row && x.row.death === null && day - (told?.[x.p.id] ?? -99) >= 10)
-    .map(({ row }) => ({ row: row!, why: reasonOf(ctx, world, row!) }))
-    .filter((x) => x.why)
-    // One in a street of beggars is not always the one who comes.
-    .sort((a, b) => b.why!.weight * (0.6 + unitFor(seed, "caller", b.row.id, day)) - a.why!.weight * (0.6 + unitFor(seed, "caller", a.row.id, day)) || (a.row.id < b.row.id ? -1 : 1))[0];
+  const best = whoSpeaks(ctx, world, near.map((x) => x.p.id));
   if (!best) return;
   const walk: CrowdDay = { ...today, cast: [{ id: best.row.id, x: spot.x, y: spot.y, via: [spot.x, spot.y], from: minute, to: 9999, doing: "" }] };
   const who = sim.person(best.row.id)!;
@@ -118,17 +115,54 @@ export function sendCaller(ctx: LifeCtx, world: SavedWorld, site: string, minute
   calls.now = { who: best.row.id, kind: best.why!.kind, line: best.why!.line, from: minute, at: m, until: m + WAITS, x: spot.x, y: spot.y, ...(best.why!.ref ? { ref: best.why!.ref } : {}) };
 }
 
+/** Of these people, the one with most to say to the player today, and what it is. One in a street of beggars is not always the one who comes. */
+function whoSpeaks(ctx: LifeCtx, world: SavedWorld, ids: string[]): { row: PersonRow; why: Reason } | null {
+  const { store, realm } = ctx;
+  const day = world.day;
+  const told = (world.player.society ??= {}).called as Record<string, number> | undefined;
+  const weigh = (x: { row: PersonRow; why: Reason }) => x.why.weight * (0.6 + unitFor(realm.seed, "caller", x.row.id, day));
+  return (
+    ids
+      .map((id) => store.people.get(id))
+      .filter((row): row is PersonRow => !!row && row.death === null && day - (told?.[row.id] ?? -99) >= 10)
+      .map((row) => ({ row, why: reasonOf(ctx, world, row) }))
+      .filter((x): x is { row: PersonRow; why: Reason } => !!x.why)
+      .sort((a, b) => weigh(b) - weigh(a) || (a.row.id < b.row.id ? -1 : 1))[0] ?? null
+  );
+}
+
+/** Those beside the player with no street to cross (N119): travellers who have stopped with them, or whoever is awake in the room. */
+export interface Beside {
+  on: "road" | "inside";
+  ids: string[];
+  building?: number;
+}
+
+/** Someone on the road or in the same room has something to say to the player, and says it. */
+export function callBeside(ctx: LifeCtx, world: SavedWorld, site: string, minute: number, place: LivePlace, beside: Beside): void {
+  const calls = place.calls!;
+  // Company comes and goes quickly here: look again soon.
+  calls.next = minute + 6;
+  if (beside.ids.length === 0 || calls.n >= PER_DAY || minute < HOURS[0] || minute > HOURS[1] + 120 || calls.now || !heldToday(ctx.realm, site, world.day)) return;
+  const best = whoSpeaks(ctx, world, beside.ids.filter((id) => !calls.done.includes(id)));
+  if (!best) return;
+  calls.n++;
+  calls.next = minute + 40 + Math.floor(unitFor(ctx.realm.seed, "caller-next", site, world.day, minute) * 120);
+  calls.now = { who: best.row.id, kind: best.why.kind, line: best.why.line, from: minute, at: minute + 1, until: minute + 1 + WAITS, x: 0, y: 0, on: beside.on, ...(beside.building !== undefined ? { building: beside.building } : {}), ...(best.why.ref ? { ref: best.why.ref } : {}) };
+}
+
 /** The minute this place's calls next need looking at. */
 export const callDue = (place: LivePlace): number => (!place.calls ? Infinity : place.calls.now ? (place.calls.now.told ? place.calls.now.until : place.calls.now.at) : place.calls.next);
 
 const isNear = (c: LiveCaller, at: { x: number; y: number } | undefined, d = NEAR): boolean => !!at && Math.abs(at.x - c.x) <= d && Math.abs(at.y - c.y) <= d;
 
 /** The caller has got there, or has waited long enough. Lines for the player. */
-export function callTick(ctx: LifeCtx, world: SavedWorld | undefined, day: number, minute: number, place: LivePlace, at: { x: number; y: number } | undefined): string[] {
+export function callTick(ctx: LifeCtx, world: SavedWorld | undefined, day: number, minute: number, place: LivePlace, at: { x: number; y: number } | undefined, beside?: Beside): string[] {
   const calls = place.calls!;
   const c = calls.now;
   if (!c) return [];
   const row = ctx.store.people.get(c.who);
+  const here = c.on ? beside?.on === c.on && beside.building === c.building && beside.ids.includes(c.who) : isNear(c, at);
   const done = () => {
     calls.done = [...calls.done, c.who].slice(-12);
     delete calls.now;
@@ -138,7 +172,7 @@ export function callTick(ctx: LifeCtx, world: SavedWorld | undefined, day: numbe
       told[c.who] = day;
     }
   };
-  if (!row || !world || !at) {
+  if (!row || !world || (!at && !beside)) {
     if (minute >= c.at) done();
     return [];
   }
@@ -147,12 +181,12 @@ export function callTick(ctx: LifeCtx, world: SavedWorld | undefined, day: numbe
     return [];
   }
   if (!c.told && minute >= c.at) {
-    if (!isNear(c, at)) {
+    if (!here) {
       done();
-      return [`${row.name} was coming over to speak to you, but you had moved on.`];
+      return c.on ? [] : [`${row.name} was coming over to speak to you, but you had moved on.`];
     }
     c.told = true;
-    return [`${row.name} comes up to you. “${c.line}”`];
+    return [`${row.name} ${c.on === "road" ? "falls in beside you" : c.on ? "turns to you" : "comes up to you"}. “${c.line}”`];
   }
   if (c.told && minute >= c.until) {
     done();
@@ -168,8 +202,18 @@ export function callerHere(ctx: LifeCtx, world: SavedWorld, site: string): LiveC
   const lv = peekLive(ctx.realm);
   const c = lv?.day === world.day ? lv.places[site]?.calls?.now : undefined;
   const now = world.hour * 60 + (world.minute ?? 0);
-  return c?.told && c.until > now && !world.player.road && !world.player.inside && isNear(c, world.position) ? c : null;
+  if (!c?.told || c.until <= now) return null;
+  const { road, inside } = world.player;
+  if (c.on === "road") {
+    const h = road?.held?.[c.who];
+    return h && !h.freed && Math.hypot(h.x - road!.x, h.y - road!.y) <= BESIDE ? c : null;
+  }
+  if (c.on === "inside") return inside?.building === c.building ? c : null;
+  return !road && !inside && isNear(c, world.position) ? c : null;
 }
+
+/** How near travellers on the road are when they are beside the player (tiles). */
+export const BESIDE = 7;
 
 const BEG = 5;
 const ANSWERS: Record<CallKind, Array<[op: string, label: string, why: string]>> = {
@@ -287,13 +331,13 @@ export function callAct(ctx: LifeCtx, world: SavedWorld, site: string, how: stri
 /** The caller's part in the crowd: walking over, and standing before the player. */
 export function callCast(place: LivePlace, sim: CrowdSim): CrowdCast[] {
   const c = place.calls?.now;
-  if (!c || !sim.person(c.who)) return [];
+  if (!c || c.on || !sim.person(c.who)) return [];
   return [{ id: c.who, x: c.x, y: c.y, via: [c.x, c.y], from: c.from, to: c.until, doing: c.told ? "waiting for your answer" : "coming over to you" }];
 }
 
 /** What they say, over their head. */
 export function callLines(place: LivePlace, now: number): LiveLines[] {
   const c = place.calls?.now;
-  if (!c?.told || c.until <= now || now - c.at >= CHAT_MINUTES * 2) return [];
+  if (!c?.told || c.on || c.until <= now || now - c.at >= CHAT_MINUTES * 2) return [];
   return [{ a: c.who, b: "player", lines: [c.line.length > 90 ? `${c.line.slice(0, 88)}…` : c.line, "…"], hot: c.kind === "wrong" }];
 }

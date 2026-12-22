@@ -2,6 +2,8 @@ import { siteMap, VILLAGE_SIZE, type SiteMap } from "../../web/sites.js";
 import { CHUNK, Ground, cumulative, pointAt, valueNoise, type Footprint, type Plot, type RiverPath, type RoadData, type RoadPath, type RoadPlace, type RoadPoint } from "@garden-of-eden/shared";
 import type { Tile } from "../../web/map.js";
 import type { Realm } from "../realm/types.js";
+import type { AreaId } from "../schedule.js";
+import { localitiesNear } from "./localities.js";
 
 /**
  * One open world (N106): every settlement's own map, at its true size, set down on the road's global tile grid. The realm's road data
@@ -28,7 +30,10 @@ export interface Way {
 }
 
 export interface PlacedMap {
+  /** A settlement's id, or `<settlement>:<area>` for its woods, a camp or a mine's mouth out on the land (N117, localities.ts). */
   id: string;
+  site: string;
+  area: AreaId;
   map: SiteMap;
   /** Its rectangle on the global grid (inclusive). */
   x0: number;
@@ -51,9 +56,11 @@ export interface OpenGround {
   /** The road data chunks are made from: the realm's, with rivers and roadside places moved clear of the maps set down. */
   draw: RoadData;
   placed: Map<string, PlacedMap>;
+  /** The tracks from the roads to the woods and mines set down (N117), and the ids of the signs and marks they stand in for. */
+  tracks?: Map<string, { path?: RoadPath; place?: string }>;
 }
 
-interface LandLike extends OpenGround {
+export interface LandLike extends OpenGround {
   data: RoadData;
   chunks: Map<string, unknown>;
   footprints: Map<string, Footprint>;
@@ -62,7 +69,7 @@ interface LandLike extends OpenGround {
 
 let revs = 0;
 /** Maps kept set down before the far ones are lifted, and how far is far (tiles from the player to the map's middle). */
-const KEEP_PLACED = 12;
+const KEEP_PLACED = 20;
 const FAR = 1500;
 const made = new WeakMap<SiteMap, { data: RoadData; p: PlacedMap }>();
 /** Tiles a passing road is kept clear of a map's rim. */
@@ -72,7 +79,7 @@ const SLIDE = 14;
 /** Roadside things that follow the road out when a map covers them; the rest are left out. */
 const MOVES = new Set<RoadPlace["kind"]>(["woods", "mine", "signpost", "farmstead", "shrine", "waystation"]);
 
-const inRect = (r: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
+export const inRect = (r: { x0: number; y0: number; x1: number; y1: number }, x: number, y: number, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
 
 /** Does a polyline come within `pad` tiles of a rectangle? (Clipped segment by segment.) */
 export function lineMeets(pts: RoadPoint[], r: { x0: number; y0: number; x1: number; y1: number }, pad: number): boolean {
@@ -137,13 +144,55 @@ export function placeNear(realm: Realm, land: LandLike, at: RoadPoint, reach: nu
     if (dx > 1200 || dy > 1200) continue;
     const far = reachOf(realm, f);
     if (dx > far.x + reach || dy > far.y + reach) continue;
-    const s = realm.settlements[f.id];
-    if (!s || (!make && !s.mapFrozen)) continue;
-    const map = siteMap(s, "village", realm);
-    if (land.placed.get(f.id)?.map === map) continue;
     if (land.placed.size >= KEEP_PLACED) for (const p of [...land.placed.values()]) if (Math.abs((p.x0 + p.x1) / 2 - at.x) > FAR || Math.abs((p.y0 + p.y1) / 2 - at.y) > FAR) land.placed.delete(p.id);
-    setDown(land, f, map);
+    laySettlement(realm, land, f, make);
   }
+  localitiesNear(realm, land, at, reach, make);
+}
+
+/** One settlement's map set down as it is now; undefined when it was never made and `make` is false. */
+export function laySettlement(realm: Realm, land: LandLike, f: Footprint, make: boolean): PlacedMap | undefined {
+  const s = realm.settlements[f.id];
+  if (!s || (!make && !s.mapFrozen)) return undefined;
+  const map = siteMap(s, "village", realm);
+  if (land.placed.get(f.id)?.map !== map) setDown(land, f, map);
+  return land.placed.get(f.id);
+}
+
+/** Put a locality's map down (N117), with the track that leads to it. */
+export function setLocality(land: LandLike, p: PlacedMap, track: { path?: RoadPath; place?: string }): void {
+  land.placed.set(p.id, p);
+  (land.tracks ??= new Map()).set(p.id, track);
+  redraw(land);
+}
+
+/** Take one up again: its gang is gone, or its settlement has grown over it. */
+export function liftLocality(land: LandLike, id: string): void {
+  if (!land.placed.delete(id)) return;
+  land.tracks?.delete(id);
+  redraw(land);
+}
+
+/** A locality's map laid with its corner at a tile, joined to its track. */
+export function placeLocality(data: RoadData, site: string, area: AreaId, map: SiteMap, corner: RoadPoint, path?: RoadPath): PlacedMap {
+  const p = blank(site, area, map, corner.x, corner.y);
+  if (path) {
+    crossings(p, path);
+    const streets = streetsOf(p);
+    for (const w of p.ways) lane(p, w, streets, 1);
+  }
+  leaveWild(p, data.seed, 1, 4);
+  return p;
+}
+
+/** A map at its corner, its houses marked and its ring of trees opened. */
+function blank(site: string, area: AreaId, map: SiteMap, x0: number, y0: number): PlacedMap {
+  const p: PlacedMap = { id: area === "village" ? site : `${site}:${area}`, site, area, map, x0, y0, x1: x0 + map.w - 1, y1: y0 + map.h - 1, ways: [], over: new Map(), built: new Uint16Array(map.w * map.h), wild: new Uint8Array(map.w * map.h), rev: ++revs };
+  map.buildings.forEach((b, i) => {
+    for (let y = Math.max(0, b.y); y < Math.min(map.h, b.y + b.h); y++) for (let x = Math.max(0, b.x); x < Math.min(map.w, b.x + b.w); x++) p.built[y * map.w + x] = i + 1;
+  });
+  openRim(p);
+  return p;
 }
 
 function setDown(land: LandLike, f: Footprint, map: SiteMap): void {
@@ -174,11 +223,7 @@ export function placeOf(data: RoadData, f: Footprint, map: SiteMap): PlacedMap {
       if (n < best.n) best = { r, n };
     }
   }
-  const p: PlacedMap = { id: f.id, map, x0: best.r.x0 - core.x, y0: best.r.y0 - core.y, x1: best.r.x0 - core.x + map.w - 1, y1: best.r.y0 - core.y + map.h - 1, ways: [], over: new Map(), built: new Uint16Array(map.w * map.h), wild: new Uint8Array(map.w * map.h), rev: ++revs };
-  map.buildings.forEach((b, i) => {
-    for (let y = Math.max(0, b.y); y < Math.min(map.h, b.y + b.h); y++) for (let x = Math.max(0, b.x); x < Math.min(map.w, b.x + b.w); x++) p.built[y * map.w + x] = i + 1;
-  });
-  openRim(p);
+  const p = blank(f.id, "village", map, best.r.x0 - core.x, best.r.y0 - core.y);
   for (const r of data.roads) crossings(p, r);
   const streets = streetsOf(p);
   for (const w of p.ways) lane(p, w, streets, data.roads.find((r) => r.id === w.road)?.main ? 2 : 1);
@@ -187,13 +232,13 @@ export function placeOf(data: RoadData, f: Footprint, map: SiteMap): PlacedMap {
 }
 
 /** The open ground along the rim, in to a wandering line, stays the country's own: only what the rim's grass leads to, never by a house. */
-function leaveWild(p: PlacedMap, seed: number): void {
+function leaveWild(p: PlacedMap, seed: number, least = 4, more = 12): void {
   const { w, h } = p.map;
   const rim = (x: number, y: number) => Math.min(x, y, w - 1 - x, h - 1 - y);
   const open = (x: number, y: number): boolean => {
     const t = tileIn(p, x, y);
     if (t !== "grass" && t !== "tree") return false;
-    if (rim(x, y) > 4 + (valueNoise(seed ^ 0x2e1d, p.x0 + x, p.y0 + y, 11) * 12) / 1023) return false;
+    if (rim(x, y) > least + (valueNoise(seed ^ 0x2e1d, p.x0 + x, p.y0 + y, 11) * more) / 1023) return false;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (p.built[(y + dy) * w + x + dx] && x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h) return false;
     return true;
   };
@@ -348,10 +393,16 @@ function lane(p: PlacedMap, way: Way, streets: Uint8Array, radius: number): void
 function redraw(land: LandLike): void {
   let { rivers, places } = land.data;
   for (const p of land.placed.values()) {
+    if (p.area !== "village") continue; // set down clear of them
     rivers = rivers.map((r) => goRound(r, p));
     places = moveOut(land.data, places, p);
   }
-  land.draw = { ...land.data, rivers, places };
+  // Woods and mines that lie on the land (N117) have a track to them, and are walked into: no mark by the road stands for them.
+  const tracks = [...(land.tracks?.entries() ?? [])].filter(([id]) => land.placed.has(id)).map(([, t]) => t);
+  const stood = new Set(tracks.flatMap((t) => (t.place ? [t.place] : [])));
+  if (stood.size > 0) places = places.filter((p) => !stood.has(p.id));
+  const paths = tracks.flatMap((t) => (t.path ? [t.path] : []));
+  land.draw = { ...land.data, rivers, places, ...(paths.length > 0 ? { roads: [...land.data.roads, ...paths] } : {}) };
   land.chunks.clear();
   land.placesAt.clear();
   for (const p of places) {
@@ -419,7 +470,7 @@ export function goRound(r: RiverPath, p: { x0: number; y0: number; x1: number; y
 }
 
 /** What stands beside the road under a map moves out along its road, each a little farther than the last. */
-function moveOut(data: RoadData, places: RoadPlace[], p: PlacedMap): RoadPlace[] {
+export function moveOut(data: RoadData, places: RoadPlace[], p: PlacedMap): RoadPlace[] {
   const under = (q: RoadPlace) => inRect(p, q.at.x, q.at.y, 3) || inRect(p, q.on.x, q.on.y, 1);
   if (!places.some(under)) return places;
   const next = new Map<string, number>();

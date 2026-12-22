@@ -1,3 +1,4 @@
+import { travelCold, type ColdSpan } from "../body/day.js";
 import { gateRefusal } from "../repute/day.js";
 import { buildTimeline, graphOf, journeyLine, type JourneyRoad, type RoadData } from "@garden-of-eden/shared";
 import { formatMoney } from "../money.js";
@@ -23,9 +24,11 @@ export interface CoachQuote {
   stops: string[];
   path: string[];
   roads: JourneyRoad[];
+  /** The hours of it in the wind (half of it, behind the leather) and under a roof (N120). */
+  cold: ColdSpan[];
 }
 
-const no = (message: string): CoachQuote => ({ ok: false, message, price: 0, minutes: 0, stops: [], path: [], roads: [] });
+const no = (message: string): CoachQuote => ({ ok: false, message, price: 0, minutes: 0, stops: [], path: [], roads: [], cold: [] });
 
 /** The shortest way over main roads only. */
 function mainWay(data: RoadData, from: string, to: string): { path: string[]; roads: JourneyRoad[]; tiles: number } | null {
@@ -79,10 +82,9 @@ export function quoteCoach(town: Town, to: string, minute: number): CoachQuote {
   if (!way) return no(`No coach runs from ${here.name} to ${dest.name}: it is not on the main roads.`);
   const line = journeyLine(data, way.roads, way.path);
   const { timeline, arrive } = buildTimeline(minute, line, COACH_PACE, { stay: 15 });
-  void timeline;
   const price = Math.max(5, Math.round(way.tiles * COACH_FARE_PER));
   const stops = [...line.nodes.filter((n) => n.d > 1 && n.d < line.length - 1).map((n) => realm.settlements[n.id]?.name ?? n.id), dest.name];
-  return { ok: true, message: `A coach to ${dest.name} costs ${formatMoney(price)} and takes ${Math.round((arrive - minute) / 60)} hours, stopping at ${stops.join(", ")}.`, price, minutes: arrive - minute, stops, path: way.path, roads: way.roads };
+  return { ok: true, message: `A coach to ${dest.name} costs ${formatMoney(price)} and takes ${Math.round((arrive - minute) / 60)} hours, stopping at ${stops.join(", ")}.`, price, minutes: arrive - minute, stops, path: way.path, roads: way.roads, cold: timeline.map((l) => ({ t0: l.t0, t1: l.t1, wind: l.d1 > l.d0 ? 0.5 : 0 })) };
 }
 
 /** Pay and ride. */
@@ -92,8 +94,9 @@ export function takeCoach(town: Town, to: string, minute: number): { ok: boolean
   const p = town.world.player;
   if (p.money < q.price) return { ok: false, lines: [`${q.message} You can't pay it.`] };
   p.money -= q.price;
+  const cold = travelCold(town.world, q.cold);
   town.walkMinutes(Math.max(1, Math.round(q.minutes)));
-  const lines = [`You pay ${formatMoney(q.price)} and take the coach.`];
+  const lines = [`You pay ${formatMoney(q.price)} and take the coach.`, ...cold.lines];
   lines.push(...town.arriveAt(q.path.at(-1)!));
   // Meals and a bed at the inns it sleeps at.
   topUp(p, minute + q.minutes);

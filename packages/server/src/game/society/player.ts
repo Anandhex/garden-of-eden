@@ -89,6 +89,8 @@ export interface SocietyResult {
   hours?: number;
   /** Minutes it takes, for something shorter. */
   minutes?: number;
+  /** Where in the place it is done (`front:<building>`): the player is stood there. */
+  spot?: string;
   /** Waiting for the player's yes. */
   confirm?: string;
 }

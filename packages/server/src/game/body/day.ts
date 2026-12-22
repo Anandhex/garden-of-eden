@@ -5,7 +5,7 @@ import { knob } from "../../catalog/tuning.js";
 import { formatMoney } from "../money.js";
 import { mint } from "../realm/ledger.js";
 import type { Realm, Settlement } from "../realm/types.js";
-import { consume, MEALS, needsOf, needsWords, warmth } from "../road/needs.js";
+import { consume, LOW, MEALS, needsOf, needsWords, warmth } from "../road/needs.js";
 import type { SavedWorld } from "../save.js";
 import { priceOf, stockOf, takeStock } from "../trade/model.js";
 import { seasonOf, weatherOn, whereOf } from "../weather.js";
@@ -203,6 +203,55 @@ export function bodyHours(h: Host, from: { day: number; hour: number }, hours: n
   }
   // A long wait says each thing once.
   return [...new Set(out)];
+}
+
+/** A stretch of a journey told in one go: from minute to minute, how far the wind gets at them (0: under a roof), and how far along they are. */
+export interface ColdSpan {
+  t0: number;
+  t1: number;
+  wind: number;
+  d0?: number;
+  d1?: number;
+}
+
+/** Warmth below which a traveller stops of their own accord. */
+const STOPS_COLD = 15;
+
+/**
+ * The cold of a journey the clock runs through in one go (N120): fast travel and the coach. The same hours as on foot (`bodyHours`): out in
+ * the wind they lose warmth, under a roof they win it back. With `dry` nothing changes: it gives the warmth at the end and how far they get
+ * before they are too cold to go on (when they set out warm enough to have a choice).
+ */
+export function travelCold(world: SavedWorld, spans: readonly ColdSpan[], o: { dry?: boolean } = {}): { warm: number; lost: number; stopAt?: number; lines: string[] } {
+  const p = world.player;
+  const first = spans[0];
+  if (!config.society.body || !first) return { warm: 100, lost: 0, lines: [] };
+  const n = needsOf(p, first.t0);
+  let warm = warmth(n);
+  let lowest = warm;
+  let lost = 0;
+  let stopAt: number | undefined;
+  const mayStop = warm >= STOPS_COLD;
+  for (const s of spans) {
+    for (let t = s.t0; t < s.t1; t += 60) {
+      const h = Math.min(60, s.t1 - t) / 60;
+      const cold = s.wind > 0 ? chillOf(world, Math.floor(t / 1440) + 1, Math.floor((t % 1440) / 60)) : 0;
+      warm = cold > 0 ? clamp(warm - BODY.chill() * cold * s.wind * (cloaked(p) ? 0.45 : 1) * h) : clamp(warm + (s.wind > 0 ? 12 : 30) * h);
+      if (warm <= 0) lost += h;
+      lowest = Math.min(lowest, warm);
+      if (mayStop && stopAt === undefined && warm < STOPS_COLD && s.d0 !== undefined && s.d1 !== undefined) stopAt = s.d0 + ((s.d1 - s.d0) * Math.min(s.t1 - s.t0, t + 60 - s.t0)) / Math.max(1, s.t1 - s.t0);
+    }
+  }
+  const blood = Math.min(Math.round(lost), Math.max(0, p.hp - 1));
+  if (!o.dry) {
+    n.warm = Math.round(warm * 10) / 10;
+    p.hp -= blood;
+  }
+  const lines: string[] = [];
+  if (blood > 0) lines.push(`The cold gets into you and stays there (−${blood} HP).`);
+  else if (lowest < LOW && warm >= LOW) lines.push("There were hours when you couldn't feel your feet. It passes, indoors.");
+  if (warm < LOW) lines.push(`You are ${warm < 5 ? "frozen to the bone" : "cold"}.`);
+  return { warm, lost: blood, ...(stopAt !== undefined ? { stopAt } : {}), lines };
 }
 
 // ---------- what they can do about it, for the panel ----------

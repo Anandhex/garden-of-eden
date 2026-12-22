@@ -110,13 +110,14 @@ describe("N15.2 localities around a place", () => {
     expect(map("road").places).toEqual(["road"]);
     expect(Object.keys(map("road").dens).sort()).toEqual(["bandit", "road_ambush"]);
     expect(map("camp").places).toEqual(["camp"]);
-    expect(Object.keys(map("camp").dens)).toEqual(["camp"]);
+    // The gang's own people are at home in it too, now that it lies on the open land with no road map between (N117).
+    expect(Object.keys(map("camp").dens).sort()).toEqual(["bandit", "camp", "road_ambush"]);
     expect(map("camp").npcSpot("rook", "camp")!.location).toMatch(/^the camp of .* outside /);
     expect(map("mine").places).toEqual(["mine"]);
     expect(map("woods").places).toEqual(["woods"]);
     expect(Object.keys(map("woods").dens).sort()).toEqual(["deep_woods", "wolf", "woods_edge"]);
-    // Every den key the spawn rules may name is on exactly one of the maps.
-    const all = AREAS.flatMap((a) => Object.keys(map(a).dens));
+    // Every den key the spawn rules may name is on exactly one of the maps, but for the gang's two: on the road, and in the camp as well (N117).
+    const all = AREAS.flatMap((a) => Object.keys(map(a).dens).filter((d) => a !== "camp" || d === "camp"));
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual([...DEN_KEYS].sort());
     // Every place's woods have room for its pack, and every camp for its gang.

@@ -1,3 +1,4 @@
+import { travelCold, type ColdSpan } from "../body/day.js";
 import { gateRefusal } from "../repute/day.js";
 import { WALK_PACE, buildTimeline, cumulative, describeWalk, journeyLine, pointAt, project, shortestWay, type JourneyLine, type JourneyRoad, type RoadData, type RoadPath, type RoadPoint } from "@garden-of-eden/shared";
 import { formatMoney } from "../money.js";
@@ -241,6 +242,10 @@ export function fastTravel(town: Town, minute: number): FastResult {
       break;
     }
   }
+  // The cold (N120): a night under a roof warms them, and they stop before it has them.
+  const spansTo = (end: number): ColdSpan[] => timeline.filter((l) => l.t0 < end && l.t1 > l.t0).map((l) => ({ t0: l.t0, t1: Math.min(l.t1, end), wind: l.d1 > l.d0 ? 1 : l.at ? 0 : 0.45, d0: l.d0, d1: l.t1 > end ? l.d0 + ((l.d1 - l.d0) * (end - l.t0)) / (l.t1 - l.t0) : l.d1 }));
+  const frozen = travelCold(world, spansTo(arrive), { dry: true }).stopAt;
+  if (frozen !== undefined && frozen < total - 1) consider({ d: Math.max(1, frozen), why: "You stop: you can't feel your hands. You need a fire, or a roof." });
   const stopped = stop as Stop | null;
   const endD = stopped ? stopped.d : total;
   const endMinute = stopped ? etaAt(timeline, endD) : arrive;
@@ -258,6 +263,7 @@ export function fastTravel(town: Town, minute: number): FastResult {
   const weather = weatherOn(world.day, whereOf(world));
   lines.push(...tickNeeds(p, Math.round(walkingMin), minute, { weather }));
   lines.push(...tickNeeds(p, Math.round(restingMin), minute, { resting: true, weather }));
+  lines.push(...travelCold(world, spansTo(endMinute)).lines);
   lines.push(...tickMount(p, walkingMin / 60, { riding: true, rng: streamFor(world.seed, "mount", world.day, "fast") }));
   const paid = tolls.filter((t) => t.d <= endD);
   for (const t of paid) {

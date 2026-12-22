@@ -140,6 +140,59 @@ describe("game server (G1)", () => {
     c.close();
   });
 
+  it("indoors is the same map: the room lies where its house stands, and the street goes on outside (N118)", async () => {
+    const c = await play();
+    const home = await state();
+    const off = landOff(c, home);
+    const solid = new Set(["wall", "tree", "water", "door"]);
+    // The doors a stranger may go in at by day, nearest first, and the tile outside each.
+    const doors = home.map.buildings
+      .filter((b) => ["inn", "smithy", "market", "temple"].includes(b.kind ?? ""))
+      .flatMap((b) => {
+        for (let y = b.y; y < b.y + b.h; y++)
+          for (let x = b.x; x < b.x + b.w; x++)
+            if (home.map.tiles[y]?.[x] === "door")
+              for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+                const out = { x: x + dx, y: y + dy };
+                const own = out.x >= b.x && out.x < b.x + b.w && out.y >= b.y && out.y < b.y + b.h;
+                if (!own && !solid.has(home.map.tiles[out.y]?.[out.x] ?? "wall")) return [{ x: out.x + off.x, y: out.y + off.y, dx: -dx, dy: -dy }];
+              }
+        return [];
+      })
+      .sort((a, b) => Math.hypot(a.x - c.me().x, a.y - c.me().y) - Math.hypot(b.x - c.me().x, b.y - c.me().y));
+    expect(doors.length).toBeGreaterThan(0);
+    const from = c.msgs.length;
+    const roomNow = () => (c.map as { room?: { x0: number; y0: number; x1: number; y1: number } } | null)?.room;
+    let at: (typeof doors)[number] | undefined;
+    for (const d of doors) {
+      c.send({ t: "moveTo", x: d.x, y: d.y });
+      // Someone may be standing in the doorway, or it is shut today: then the next.
+      if (!(await c.until(() => c.me().x === d.x && c.me().y === d.y, 40_000, "a door").then(() => true, () => false))) continue;
+      if ((await state()).door?.locked !== false) continue;
+      c.send({ t: "step", dx: d.dx, dy: d.dy });
+      if (await c.until(() => !!roomNow(), 10_000, "the room").then(() => true, () => false)) {
+        at = d;
+        break;
+      }
+    }
+    expect(at, "no door could be gone in at").toBeTruthy();
+    expect((await state()).inside).toBeTruthy();
+    const room = roomNow()!;
+    const me = c.me();
+    expect(me.x >= room.x0 && me.x <= room.x1 && me.y >= room.y0 && me.y <= room.y1).toBe(true);
+    // They are just inside the door they went in at, on the land's own tiles.
+    expect(Math.abs(me.x - at!.x) + Math.abs(me.y - at!.y)).toBeLessThanOrEqual(3);
+    // A room's door is in its near wall, wherever the house has its own.
+    for (let i = 0; i < 6 && roomNow(); i++) {
+      c.send({ t: "step", dx: 0, dy: 1 });
+      await c.until(() => !roomNow(), 1000, "the street again").catch(() => undefined);
+    }
+    expect(roomNow()).toBeUndefined();
+    const frames = c.since(from).flatMap((m) => (m.t === "frame" ? [m] : []));
+    expect(frames.every((m) => !m.whole && m.frame.map.id === "road")).toBe(true);
+    c.close();
+  }, 200_000);
+
   it("an offline action streams its lines to the feed", async () => {
     const c = await play();
     const from = c.msgs.length;

@@ -41,7 +41,7 @@ import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
 import { distance } from "./realm/generate.js";
 import { feelings } from "./chatter/rel.js";
-import { callCast, callLines } from "./live/callers.js";
+import { BESIDE, callCast, callLines } from "./live/callers.js";
 import { liveCast } from "./live/stage.js";
 import { alarmOf, warCast } from "./live/battle.js";
 import { liveDue, liveTick, settleLive, type LiveEyes } from "./live/tick.js";
@@ -72,10 +72,12 @@ import { rankOf } from "./ambition/careers.js";
 
 /** How near a place's edge the player comes before its notables and animals are about (N106): farther than any screen shows. */
 const NEAR_PLACE = 60;
+/** How near its edge what goes on in a place is seen from outside (N119). */
+const IN_SIGHT = 30;
 
 /** What of a place's lives the player sees happen where they are: births, deaths, weddings, and the turns of careers (N40). */
 /** How many places round the player's own are lived by the clock with it (N108). */
-const LIVE_NEIGHBOURS = 3;
+const LIVE_NEIGHBOURS = 8;
 const LIFE_NEWS = new Set(["birth", "death", "marriage", "opened-shop", "seat-won", "promoted", "knighted", "freed", "bought-land", "apprenticed", "appointed", "caught-stealing", "made-a-name"]);
 import { applyStory, deepen, factsFor, fallbackDepth } from "../npc/depth/index.js";
 import { LifeReviews, shockFromEvent, shocksFromStep } from "./reviews.js";
@@ -111,6 +113,7 @@ import { journeyOf, pruneJourneys } from "./road/journeys.js";
 import { roadDataOf } from "./road/generateRoads.js";
 import { visitorsAt, whereNow } from "./road/presence.js";
 import { dueLater } from "./road/situations.js";
+import { localityOf } from "./road/localities.js";
 import { commitTrack, PLACE_REACH, standClear, startRoad, startRoadAt, wayToward } from "./road/walk.js";
 import { placeNear, type PlacedMap } from "./road/placed.js";
 import { landOf } from "./road/ground.js";
@@ -260,8 +263,33 @@ export class Town {
   private eyes(): LiveEyes | null {
     const p = this.world.player;
     const at = this.world.position;
+    const home = this.site();
+    if (p.road) {
+      const held = Object.entries(p.road.held ?? {}).filter(([, h]) => !h.freed && Math.hypot(h.x - p.road!.x, h.y - p.road!.y) <= BESIDE);
+      const seen = this.placeInSight() ?? { site: home, sim: null, today: this.plainDay() };
+      return { ...seen, world: this.world, home, beside: { on: "road", ids: held.map(([id]) => id).sort() } };
+    }
     const sim = this.crowdSim();
-    return { site: this.site(), sim, today: this.plainDay(), world: this.world, ...(sim && at && !p.road && !p.inside ? { at } : {}) };
+    const today = this.plainDay();
+    if (p.inside && sim) {
+      const { building } = p.inside;
+      const there = sim.all(this.world.day, this.world.hour * 60 + (this.world.minute ?? 0), today);
+      const ids = p.inside.trespass ? [] : sim.roster.people.filter((_, i) => there[i]!.inside === building && !/asleep|ill in bed/.test(there[i]!.doing)).map((x) => x.id);
+      return { site: home, sim, today, world: this.world, home, beside: { on: "inside", ids: ids.slice(0, 40), building } };
+    }
+    return { site: home, sim, today, world: this.world, ...(sim && at ? { at } : {}) };
+  }
+
+  /** From the open land, the settlement whose edge the player is near enough to see over (N119): what goes on there is staged for them. */
+  private placeInSight(): Pick<LiveEyes, "site" | "sim" | "today" | "at"> | null {
+    const realm = this.world.realm;
+    const at = this.world.player.road;
+    if (!this.openLand || !realm || !at) return null;
+    const off = (p: PlacedMap) => Math.max(p.x0 - at.x, at.x - p.x1, p.y0 - at.y, at.y - p.y1);
+    const p = [...landOf(realm).placed.values()].filter((x) => x.area === "village" && off(x) <= IN_SIGHT).sort((a, b) => off(a) - off(b) || (a.id < b.id ? -1 : 1))[0];
+    if (!p) return null;
+    const sim = this.crowdSeen(p.site, p.map).sim;
+    return sim ? { site: p.site, sim, today: crowdDayAt(this.world, p.site), at: { x: at.x - p.x0, y: at.y - p.y0 } } : null;
   }
 
   /** The first hour (N39): does the opening incident break now (the player at its stage, or minute five)? Lines to show. Also, each minute, whether anyone about recognises what the player carries (N43). */
@@ -1232,6 +1260,16 @@ export class Town {
     if (isCaptive(this.world.player)) return ["You're held here; you can't just walk out."];
     // Out of a woods, camp or mine entered from the road (N26F): back on the road where the track left it.
     const back = this.world.player.roadBack;
+    const local = this.area() !== "village" ? this.placedHere() : null;
+    if (local && this.world.position) {
+      // Off the woods, camp or mine set down on the land (N117): out by its track, or over the edge nearest them.
+      const at = { x: local.x0 + this.world.position.x, y: local.y0 + this.world.position.y };
+      const out = local.ways[0]?.out ?? { x: at.x - local.x0 < local.x1 - at.x ? local.x0 - 1 : local.x1 + 1, y: at.y };
+      delete this.world.player.area;
+      delete this.world.player.roadBack;
+      startRoadAt(this.world.player, here.id, out, toward);
+      return ["You come back out onto the open land."];
+    }
     if (back && this.world.player.area) {
       delete this.world.player.area;
       delete this.world.player.roadBack;
@@ -1253,15 +1291,17 @@ export class Town {
    */
   openLand = false;
 
-  /** The map of the settlement the player is in, as it lies on the open land; null where there is none (the road, a woods or mine). */
+  /** The map of the settlement the player is in, as it lies on the open land; or of its woods, camp or mine mouth (N117); null where there is none (the road). */
   placedHere(): PlacedMap | null {
     const realm = this.world.realm;
     const site = this.site();
     const s = realm?.settlements[site];
-    if (!this.openLand || !realm || !s || this.world.player.road || this.area() !== "village") return null;
+    if (!this.openLand || !realm || !s || this.world.player.road) return null;
     const land = landOf(realm);
     const f = land.footprints.get(site);
     if (!f) return null;
+    const area = this.area();
+    if (area !== "village") return localityOf(realm, land, site, area) ?? null;
     placeNear(realm, land, { x: (f.x0 + f.x1) >> 1, y: (f.y0 + f.y1) >> 1 }, 0);
     return land.placed.get(site) ?? null;
   }
@@ -1292,11 +1332,18 @@ export class Town {
       const key = `${this.world.day}|${this.world.hour}`;
       if (this.nearMemo.get(p.id) === key) continue;
       this.nearMemo.set(p.id, key);
-      this.followGrowth(p.id);
-      this.meetNotables(p.id);
-      this.stockVillage(p.id, p.map);
+      if (p.area === "village") {
+        this.followGrowth(p.site);
+        this.meetNotables(p.site);
+      } else if (p.site !== this.site()) {
+        // The beasts of its woods and the gang in its camp, seen before they are met (N117).
+        addMadeCreatures(this.templates);
+        stockHaunts(realm, siteState(this.world, p.site).creatures, p.site, this.templates, this.world.day, this.rngFor("haunts", p.site, this.world.day), (f) => !!f.talks && !!this.personas[f.talks], this.store?.beasts);
+      } else this.stockHaunts();
+      this.stockVillage(p.site, p.map);
     }
   }
+  private cameInto = "";
   private nearMemo = new Map<string, string>();
 
   /**
@@ -1325,12 +1372,12 @@ export class Town {
     const st = siteState(this.world, site);
     const all = allSpawnRules(rulesFor(realm, site, this.store?.beasts), st, this.world.day);
     const rules = all.filter((r) => !r.ambush && map.dens[r.place ?? r.creature]);
-    if (rules.length === 0) return;
+    if (rules.length === 0 && map.area === "village") return;
     const { day, hour, player } = this.world;
     applySpawnRules(rules, this.templates, st.creatures, st.spawns, { day, hour, player, recentEvents: st.recentEvents }, this.rngFor("spawn", "near", site, day, hour), new Set(), stillThere(realm, this.store?.people, this.store?.beasts), (t, w, uid) => this.beastFor(t, w, uid));
     const rng = this.rngFor("screen", "near", site, day, hour);
     for (const c of Object.values(st.creatures)) {
-      const den = map.dens[denKey(all, st.spawns, c)];
+      const den = map.dens[c.den ?? denKey(all, st.spawns, c)];
       if (c.outcome || c.pos || !den) continue;
       const free: Array<{ x: number; y: number }> = [];
       for (let y = den.y0; y <= den.y1; y++) for (let x = den.x0; x <= den.x1; x++) if (!map.isSolid(x, y) && !Object.values(st.creatures).some((o) => o.pos?.x === x && o.pos.y === y)) free.push({ x, y });
@@ -1340,6 +1387,8 @@ export class Town {
 
   /** Over the edge of a settlement's map onto the open land at a global tile (N106): as leaving by the gate, without a word. */
   stepOut(at: { x: number; y: number }): void {
+    delete this.world.player.area;
+    delete this.world.player.roadBack;
     startRoadAt(this.world.player, this.site(), at);
   }
 
@@ -1356,12 +1405,21 @@ export class Town {
     const from = this.site();
     if (from !== site) this.deactivate(from);
     commitTrack(realm, p);
-    p.roadBack = { ...p.road, steps: 0 };
+    // On the open land it is walked out of over any edge (N117); else the way back is where its track leaves the road.
+    const lies = this.openLand && landOf(realm).placed.has(`${site}:${area}`);
+    if (lies) delete p.roadBack;
+    else p.roadBack = { ...p.road, steps: 0 };
     delete p.road;
     arrive(p, s.id);
     p.area = area;
     const lines = this.activate(s.id);
-    return [`You leave the road for ${areaWords(realm, { id: s.id, name: s.name } as never, area).location}.`, ...lines];
+    const words = areaWords(realm, { id: s.id, name: s.name } as never, area).location;
+    if (!lies) return [`You leave the road for ${words}.`, ...lines];
+    // Over the same edge and back within the hour is no arrival.
+    const key = `${site}:${area}|${this.world.day}|${this.world.hour}`;
+    const said = this.cameInto === key;
+    this.cameInto = key;
+    return [...(said ? [] : [`You come ${area === "woods" ? "into" : "to"} ${words}.`]), ...lines];
   }
 
   /** Beaten by a gang's people: the chooser decides whether they're taken (N26J step 3). Returns lines, and whether they were. */
@@ -1669,9 +1727,16 @@ export class Town {
   private holdDay(day: number, site: string): void {
     const realm = this.world.realm!;
     const lv = liveState(realm);
+    // On the road, the places round where they are now, and the one they are bound for (N119): not those round where they set out.
+    const road = this.world.player.road;
+    const prints = road && this.openLand ? landOf(realm).footprints : null;
+    const far = (id: string): number => {
+      const f = prints?.get(id);
+      return f ? Math.hypot((f.x0 + f.x1) / 2 - road!.x, (f.y0 + f.y1) / 2 - road!.y) : distance(realm, site, id);
+    };
     const next = Object.keys(realm.settlements)
       .filter((id) => id !== site && !realm.settlements[id]!.abandoned)
-      .map((id) => ({ id, d: distance(realm, site, id) }))
+      .map((id) => ({ id, d: id === road?.dest ? -1 : far(id) }))
       .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1))
       .slice(0, LIVE_NEIGHBOURS);
     lv.day = day;

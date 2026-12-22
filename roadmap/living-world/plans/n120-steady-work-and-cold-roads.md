@@ -1,0 +1,7 @@
+# N120: steady work, and cold roads (2026-12-22)
+
+**Steady work** (`game/society/steadyJob.ts`). A smith, a baker, an innkeeper, a farmer and ten other trades take a hand on, if their household can pay one and they have nothing against the player. It is a real person of the place. A day's work is eight hours, begun by early afternoon, and the player is stood at the shop for it. The wage comes out of the household's purse, and is owed when the purse is empty; what was made is on the market's stalls. Days worked make them dearer to the one they work for and to those beside them, better at the trade (never better than the master, nor past adept), and better paid after ten days and after thirty. Stay away three days and the master says so when they meet; stay away more than a week and somebody else has the place. It ends too if the master dies, moves or changes trade.
+
+**Cold roads** (`travelCold` in `game/body/day.ts`). Winter was cold on foot and not at all when the clock ran on: fast travel and the coach skipped it. Now both count the same hours: full wind on foot, half in the coach, none under an inn's roof. Someone who sets out warm stops of their own accord before the cold has them. Past that it costs blood, never the last of it.
+
+**The nightly with everyone living.** It judges a hundred places now, so `fields-feed` lets one in ten fall short and `losses-band` looks at the middle eight in ten; a slice of a few places is held to every one, as before. `chains-each-year` starts with the second year: a new world has no past for anything to follow from.

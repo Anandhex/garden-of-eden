@@ -3,6 +3,7 @@ import { config } from "../../config.js";
 import type { PlayerState } from "../../npc/types.js";
 import { formatMoney } from "../money.js";
 import type { Realm } from "../realm/types.js";
+import type { AreaId } from "../schedule.js";
 import { gateAt, groundAt, landOf, nearestRoad, placesNear, walkableAt } from "./ground.js";
 import { driftAt, floodAt, floodRoadWords, highRoadWords } from "./snow.js";
 import { placedAt, placeNear, type PlacedMap } from "./placed.js";
@@ -34,6 +35,8 @@ export interface RoadStep {
   tired: boolean;
   /** The player walked onto this settlement's gate. */
   entered?: string;
+  /** They walked into this one of its woods, camp or mine mouth instead (N117). */
+  area?: AreaId;
   /** Where on that settlement's own map they come in (N106: anywhere along its edge). */
   at?: RoadPoint;
   /** Lines for the log: tolls paid, a stretch of road reached. */
@@ -125,11 +128,11 @@ export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: nu
   road.x = nx;
   road.y = ny;
   const into = open ? placedAt(land, nx, ny) : undefined;
-  const gate = into ? into.id : open ? undefined : gateAt(land, nx, ny);
+  const gate = into ? into.site : open ? undefined : gateAt(land, nx, ny);
   if (gate) {
     // Onto a gate, or (N106) onto the settlement's own map anywhere along its edge.
     commitTrack(realm, player);
-    return { ok: true, minutes: 0, tired: false, entered: gate, ...(into ? { at: { x: nx - into.x0, y: ny - into.y0 } } : {}), lines: [...lines] };
+    return { ok: true, minutes: 0, tired: false, entered: gate, ...(into ? { at: { x: nx - into.x0, y: ny - into.y0 }, ...(into.area !== "village" ? { area: into.area } : {}) } : {}), lines: [...lines] };
   }
   road.steps += speed;
   const tired = road.steps >= STEPS_PER_GAME_MINUTE;

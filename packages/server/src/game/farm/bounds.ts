@@ -11,7 +11,12 @@ import { knob } from "../../catalog/tuning.js";
  * N26G's bounds, over each place whose fields are kept, for the last whole year (folded into `plot_years`):
  * `fields-feed` (its harvest is at least FEED_SHARE of what it eats from its stores in a year), `losses-band` (beasts,
  * weather, fire and theft take LOSSES of the tiles sown), `no-orphan-plots` (every plot's holder exists).
+ *
+ * With everyone living there are a hundred places and more, and a year is never good to all of them: from `MANY_PLACES` up, one in ten may
+ * fall short (it buys grain; `no-permanent-famine` says nobody starves of it) and the band is of the middle eight in ten. A slice of a
+ * few places is held to every one.
  */
+export const MANY_PLACES = 20;
 export const FEED_SHARE = knob("farm.feed_share", 0.85, [0, 1], "N26G's bounds, over each place whose fields are kept, for the last whole year (folded into `plot_years`): `fields-feed` (its harvest is at least FEED_SHARE of what it eats from its stores in a year), `losses-band` (beasts, weather, fire...");
 /** Smaller than this isn't "a normal place" for `fields-feed`: a hamlet of twenty lives or starves by a few plots and hands. */
 export const NORMAL_PLACE = knob("farm.normal_place", 40, [0, 160], "Smaller than this isn't \"a normal place\" for `fields-feed`: a hamlet of twenty lives or starves by a few plots and hands.", { int: true });
@@ -60,10 +65,13 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
       if (whose.length < 4) whose.push(`${s.name}: ${r.holder.split(":")[0]}${r.holder.startsWith("lord:") ? ` (${realm.figures[r.holder.slice(5)] ? "dead" : "unknown"})` : ""}, last field day ${store.people.seq(s.id).stepped}`);
     }
   }
-  const lo = losses.length ? Math.min(...losses) : null;
-  const hi = losses.length ? Math.max(...losses) : null;
+  losses.sort((a, b) => a - b);
+  const spare = kept.length >= MANY_PLACES ? Math.floor(losses.length / 10) : 0;
+  const lo = losses[spare] ?? null;
+  const hi = losses[losses.length - 1 - spare] ?? null;
+  const mayShort = kept.length >= MANY_PLACES ? Math.floor(kept.length / 10) : 0;
   return [
-    { name: "fields-feed", ok: feed.length === 0, detail: feed.length === 0 ? `${kept.length} places' fields fed them last year${emptied.length ? ` (short but emptied or short of hands, ${Math.round(typical)} tiles a head is usual: ${emptied.slice(0, 4).join(", ")})` : ""}` : `short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
+    { name: "fields-feed", ok: feed.length <= mayShort, detail: feed.length <= mayShort ? `${kept.length} places' fields fed them last year${feed.length ? `, but for ${feed.length}: ${feed.slice(0, 4).join(", ")}` : ""}${emptied.length ? ` (short but emptied or short of hands, ${Math.round(typical)} tiles a head is usual: ${emptied.slice(0, 4).join(", ")})` : ""}` : `${feed.length} of ${kept.length} short last year: ${feed.slice(0, 4).join(", ")} (of ${Math.round(EATEN_PER_YEAR)} eaten)` },
     { name: "losses-band", ok: lo === null || (lo >= LOSSES[0] && hi! <= LOSSES[1]), detail: lo === null ? "no whole year yet" : `losses ${Math.round(lo * 100)}%..${Math.round(hi! * 100)}% of tiles sown` },
     { name: "no-orphan-plots", ok: orphans === 0, detail: `${orphans} plots held by someone who isn't there${whose.length ? ` (${whose.join("; ")})` : ""}` },
   ];

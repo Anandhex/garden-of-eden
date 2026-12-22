@@ -1056,7 +1056,8 @@ function camp(s: SiteInfo, realm: Realm | null | undefined, rng: Rng): Layout {
     buildings,
     anchors: { camp: { x: 14, y: 8, location: w.location, nearby: w.nearby } },
     fallback: "camp",
-    dens: { camp: { x0: 9, y0: 7, x1: 19, y1: 11 } },
+    // The outlaws who lay in wait on the track (`bandit`, `road_ambush`) live here too: on the open land there is no track map to stand on (N117).
+    dens: { camp: { x0: 9, y0: 7, x1: 19, y1: 11 }, bandit: { x0: 7, y0: 6, x1: 13, y1: 12 }, road_ambush: { x0: 2, y0: 7, x1: 8, y1: 11 } },
     exits,
     start: { x: 1, y: 9 },
   };
@@ -1070,7 +1071,7 @@ function mine(s: SiteInfo, realm: Realm | null | undefined, rng: Rng): Layout {
   carve(tiles, [[12, MAP_H - 1], [12, 5]]);
   const exits = [exitAt(tiles, 12, MAP_H - 1, "road", exitLabel(realm, s, "road"))];
   const w = areaWords(realm, s, "mine");
-  put(tiles, buildings, { name: w.name, x: 9, y: 2, w: 8, h: 3, color: "#5a5550" }, { x: 12, y: 4 });
+  put(tiles, buildings, { name: w.name, x: 9, y: 2, w: 8, h: 3, color: "#5a5550", kind: "mine" }, { x: 12, y: 4 });
   put(tiles, buildings, { name: "Spoil heap", x: 4, y: 6, w: 3, h: 2, color: "#7a6f60" });
   put(tiles, buildings, { name: "Spoil heap", x: 18, y: 7, w: 3, h: 2, color: "#7a6f60" });
   put(tiles, buildings, { name: "Miners' hut", x: 16, y: 12, w: 4, h: 2, color: "#8a7a5f" }, { x: 17, y: 12 });

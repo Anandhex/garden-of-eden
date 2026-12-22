@@ -88,6 +88,9 @@ export interface LiveCaller {
   x: number;
   y: number;
   told?: boolean;
+  /** Beside the player already (N119): on the road with them, or under the same roof (`building`). No walk over, and no spot on the map. */
+  on?: "road" | "inside";
+  building?: number;
 }
 
 export interface LivePlace {

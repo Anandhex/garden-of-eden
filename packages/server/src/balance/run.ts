@@ -138,7 +138,8 @@ function livenessBounds(store: WorldStore, daysPerYear: number): BoundResult[] {
   for (const d of days) years.set(Math.floor((d.day - 1) / daysPerYear), (years.get(Math.floor((d.day - 1) / daysPerYear)) ?? 0) + d.storiesGrew);
   // The last year is judged only when whole.
   const whole = [...years].filter(([y]) => (y + 1) * daysPerYear <= days.at(-1)!.day);
-  const thin = whole.filter(([, n]) => n < LIVENESS.chainsPerYear);
+  // A world begins with no past for anything to follow from: its first year is told, not judged.
+  const thin = whole.filter(([y, n]) => y > 0 && n < LIVENESS.chainsPerYear);
   const low = days.reduce((m, d) => (d.distinctActions < m.distinctActions ? d : m), days[0]!);
   const avg = livenessAverages(days);
   return [

@@ -90,6 +90,11 @@ export class RoadPlay {
     const r = stepOnRoad(realm, p, dx, dy, this.world.day, this.cost(), this.town.openLand);
     if (!r.ok) return { ok: false, ...(r.reason ? { reason: r.reason } : {}), log: r.lines };
     const log = [...r.lines];
+    // Into a place's woods, a camp or a mine's mouth, over its edge (N117).
+    if (r.entered && r.area) {
+      log.push(...this.town.enterFromRoad(r.entered, r.area));
+      return { ok: true, log, entered: r.entered, ...(r.at ? { at: r.at } : {}) };
+    }
     // Banished from it (N26J), or a place the player wronged or is wanted in (N67): the guards at the gate turn them away.
     const refused = r.entered ? gateRefusal(realm, this.town.store, p, r.entered, this.world.day) : null;
     if (r.entered && refused && p.road) {
@@ -488,7 +493,7 @@ export class RoadPlay {
     const today = this.world.day;
     const nearby: RoadNearby[] = placesNear(land, p.road, 6).map((pl) => ({ id: pl.id, kind: pl.kind, name: pl.name, x: pl.at.x, y: pl.at.y, offers: this.offersOf(pl, today) }));
     // A gang's camp, only once the player knows of it (it's never in the road data the browser has: N27's rule for secret places).
-    for (const c of campsNear(this.town, 8)) nearby.push({ id: c.id, kind: "camp", name: c.name, x: c.x, y: c.y, offers: [{ op: "enter", label: "Go into the camp" }] });
+    for (const c of campsNear(this.town, 8)) if (!land.placed.has(`${c.seat}:camp`)) nearby.push({ id: c.id, kind: "camp", name: c.name, x: c.x, y: c.y, offers: [{ op: "enter", label: "Go into the camp" }] });
     // Places in the wilds the player knows, within reach (N27).
     nearby.push(...wildNearby(this.town));
     // Plants to gather, signs to follow, water to fish (N28).

@@ -41,7 +41,7 @@ export interface ViewHost {
   journeysNear(radius: number, from?: { x: number; y: number }): Journey[];
   /** Where a traveller who stopped for the player stands (road/hold.ts), else null. */
   heldSpot?(id: string): { x: number; y: number } | null;
-  /** One open world (N106): where the player is on the land, or null where a map stands alone (indoors, a woods or mine, no realm, OPEN_LAND=off). */
+  /** One open world (N106): where the player is on the land, or null where a map stands alone (no realm, OPEN_LAND=off). */
   outdoors?(): Outdoors | null;
   /** A settlement near the player as seen from outside it, or null when it has no map yet. */
   seen?(site: string): SeenPlace | null;
