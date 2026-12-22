@@ -49,7 +49,7 @@ const WHO = {
   child: job("child"),
   elder: ((p) => p.age >= 55 && p.cls !== "slave") as Who,
   clerk: job("clerk", "scholar", "courtier"),
-  hand: job("labourer", "carpenter", "porter", "apprentice", "slave"),
+  labourer: job("labourer", "carpenter", "porter", "apprentice", "slave"),
   high: ((p) => ["noble", "royal", "gentry"].includes(p.cls) && p.job !== "child") as Who,
   servant: job("servant"),
   poor: ((p) => p.job === "beggar" || ((p.cls === "commoner" || p.cls === "serf") && p.job !== "child")) as Who,
@@ -226,7 +226,7 @@ export function castOf(c: CastInput): CrowdCast[] {
     set(draw(WHO.clerk, 1, "tax"), door(id), [[0, 1]], 13 * H, 15 * H, "collecting the tax", { hold: "ledger", facing: "n" });
     set(draw(WHO.guard, 2, "tax"), door(id), [[-1, 2], [1, 2]], 13 * H, 15 * H, "guarding the tax collector", { hold: "spear", facing: "n" });
   }
-  for (const id of (A?.bailiff ?? []).slice(0, 1)) set(draw((p) => WHO.guard(p) || WHO.hand(p), 2, "bailiff"), door(id), [[-1, 1], [1, 1]], 10 * H, 12 * H, "carrying a family's goods out", { hold: "chest" });
+  for (const id of (A?.bailiff ?? []).slice(0, 1)) set(draw((p) => WHO.guard(p) || WHO.labourer(p), 2, "bailiff"), door(id), [[-1, 1], [1, 1]], 10 * H, 12 * H, "carrying a family's goods out", { hold: "chest" });
   for (const [k, id] of (A?.evicted ?? []).slice(0, 3).entries()) set(household(id, 3), S.convoy, [[k * 3 - 3, 1], [k * 3 - 2, 1], [k * 3 - 3, -1]], 8 * H, 18 * H, "put out on the road", { hold: "sack" });
   if (A?.lender !== undefined) set(draw(WHO.guard, 1, "lender"), door(A.lender), [[1, 0]], 9 * H, 18 * H, "guarding the moneylender's door", { hold: "spear", facing: "s" });
   if (A?.clerk) set(draw(WHO.clerk, 1, "census"), S.board, [[1, 1]], 9 * H, 15 * H, "counting hearths for the crown", { hold: "ledger" });
@@ -240,7 +240,7 @@ export function castOf(c: CastInput): CrowdCast[] {
   const B = L.built;
   if (B?.market?.today) set(draw(WHO.folk, B.market.fair ? 12 : 7, "marketday"), S.stalls, [[-3, 1], [-1, 1], [1, 1], [3, 1], [-2, 0], [0, 0], [2, 0], [-3, 2], [-1, 2], [1, 2], [3, 2], [0, -2]], 8 * H, 15 * H, "at the market", { hold: "basket" });
   (B?.sites ?? []).slice(0, 6).forEach((s, k) => {
-    if (!s.stopped) set(draw(WHO.hand, Math.min(4, Math.max(1, s.hands)), `site${k}`), S[`site${k}`], [[-2, 2], [1, 2], [-2, 0], [2, 1]], 7 * H, 17 * H, `building ${s.label}`, (n) => ({ hold: n % 2 ? "plank" : "hammer" }));
+    if (!s.stopped) set(draw(WHO.labourer, Math.min(4, Math.max(1, s.hands)), `site${k}`), S[`site${k}`], [[-2, 2], [1, 2], [-2, 0], [2, 1]], 7 * H, 17 * H, `building ${s.label}`, (n) => ({ hold: n % 2 ? "plank" : "hammer" }));
   });
   if (B?.practice) set(draw(WHO.fighter, 4, "butts"), S.butts, [[-1, 2], [0, 2], [1, 2], [2, 2]], 15 * H, 18 * H, "shooting at the butts", { hold: "bow", facing: "n" });
   (L.trade?.carts ?? []).slice(0, 3).forEach((x, k) => set(draw(WHO.carter, 1, `cart${k}`), S.carts, [[1, k * 2 - 2]], 8 * H, 12 * H, x.dir === "in" ? `unloading ${x.good}` : `loading ${x.good}`, { hold: "sack" }));
@@ -272,7 +272,7 @@ export function castOf(c: CastInput): CrowdCast[] {
   if (C?.whispers) set(draw(WHO.clerk, 2, "whisper"), S.reception, [[-1, 1], [0, 1]], 18 * H, 20 * H, "whispering by the hall", (k) => ({ facing: k ? "w" : "e" }));
   if (C?.procession?.court) set(draw(WHO.folk, 8, "royal"), S.royal, rows(8, 1, 5), 11 * H, 15 * H, `before ${C.procession.ruler}'s court`, { facing: "n" });
   if (C?.siege?.starving) set(draw(WHO.poor, 5, "granary"), S.granary, rows(5, 1, 3), 9 * H, 15 * H, "at the empty granary", { hold: "bowl", facing: "n" });
-  if (C?.rebuild) set(draw(WHO.hand, 3, "rebuild"), S.ruins, [[-2, 1], [0, 1], [2, 1]], 8 * H, 17 * H, "rebuilding what the war broke", { hold: "hammer" });
+  if (C?.rebuild) set(draw(WHO.labourer, 3, "rebuild"), S.ruins, [[-2, 1], [0, 1], [2, 1]], 8 * H, 17 * H, "rebuilding what the war broke", { hold: "hammer" });
 
   // ---------- land and animals ----------
   const U = L.husbandry;
