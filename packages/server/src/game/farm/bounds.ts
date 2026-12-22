@@ -49,13 +49,11 @@ export function checkFieldBounds(realm: Realm, store: WorldStore, day: number): 
     const hh = householdsAt(store, s.id, day).all;
     // A lord who died today, after the place's field work, is handed back on its next field day: not an orphan yet.
     const diedToday = (h: string) => h.startsWith("lord:") && realm.figures[h.slice(5)]?.deathDay === day;
-    // Likewise a household that broke up after today's field work (its people moved house, left or died later in the day): today's field day
-    // handed back every household gone by then, so one gone now went after it (seed 10: four plots of one Highfield home, day 480).
-    const goneToday = (h: string) => h.startsWith("hh:") && store.people.seq(s.id).stepped === day;
-    // A place that isn't worked out daily (not live; a journey caught it up once) hands plots back on its next field day, whenever that
-    // is: a lord who died since isn't an orphan of it yet.
-    const behind = store.people.seq(s.id).stepped < day - 1;
-    if (!behind) for (const r of store.farm.plotsOf(s.id).values()) if (!holderExists(realm, s, r.holder, hh) && !diedToday(r.holder) && !goneToday(r.holder)) {
+    // A place that isn't worked out today (not live; a journey or a move caught it up to yesterday) hands plots back on its next field
+    // day, whenever that is: a household that left it since or a lord who died since isn't an orphan of it yet (seed 10: four plots
+    // of a Highfield home on day 481, Highfield last worked out on day 480). Live places are worked out today and checked.
+    const behind = store.people.seq(s.id).stepped < day;
+    if (!behind) for (const r of store.farm.plotsOf(s.id).values()) if (!holderExists(realm, s, r.holder, hh) && !diedToday(r.holder)) {
       orphans++;
       if (whose.length < 4) whose.push(`${s.name}: ${r.holder.split(":")[0]}${r.holder.startsWith("lord:") ? ` (${realm.figures[r.holder.slice(5)] ? "dead" : "unknown"})` : ""}, last field day ${store.people.seq(s.id).stepped}`);
     }
