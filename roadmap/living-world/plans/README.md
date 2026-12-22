@@ -97,6 +97,16 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N104 | [Neighbours, streets and daily life](n104-neighbours-and-daily-life.md) | N62, N94, N97 | built 2026-12-16 (PR 103) |
 | N105 | [Everything needs something](n105-everything-needs-something.md) | N71, N94, N96, N97, N102 | first cut 2026-12-16 (PR 114): homes, fuel, light, fodder; second cut 2026-12-17: market goods, piers/boats/carts, kit, spoilage; third cut: arms, books, muck, salvage, the player's house, board jobs |
 | N106 | [One open world](n106-one-open-world.md) | N26, N26H, G5 | built 2026-12-22: villages and roads on one map, loaded in a square round the player |
+| N107 | [Lives that show](n107-lives-that-show.md) | N16, N80, N93-N105 | built 2026-12-22: whole names of their own, small children, the family in the day, talk that knows people's lives |
+| N108 | [A day lived by the clock](n108-live-days.md) | N38, N62, N16 | built 2026-12-22: choices and fires held to their hour where the player is, stepping in, fires drawn burning |
+| N109 | [What neighbours do for one another](n109-neighbours-and-money.md) | N38, N97, N108 | built 2026-12-22: purses in choices, loans, gifts, peace made, more people choosing |
+| N110 | [War on the ground](n110-war-on-the-ground.md) | N55, N101, N108 | built 2026-12-22: armies on the roads, camps, battles fought live where the player is |
+| N111 | [One walking pace](n111-one-walking-pace.md) | N26, N106 | built 2026-12-22: the player walks the roads at everyone's pace, a stride a minute |
+| N112 | [A hand in things](n112-a-hand-in-things.md) | N70, N82-N102 | built 2026-12-22: 35 things a player can do in the townsfolk's own systems |
+| N113 | [A body and a purse](n113-a-body-and-a-purse.md) | N26, N94, N105 | built 2026-12-22: meals, a bed, warmth, a lantern, and a market the player's trade moves |
+| N114 | [Seasons on the land](n114-seasons-on-the-land.md) | N30, G7 | built 2026-12-22: grass and broadleaf trees go round the year in the 2.5D view |
+| N115 | [People who come up to you](n115-people-who-come-up-to-you.md) | N108 | built 2026-12-22: townsfolk speak first, and the crowd at a scene was really there |
+| N116 | [The wild past the last house](n116-the-wild-past-the-last-house.md) | N26F, N28, N106 | built 2026-12-22: animals seen from inside a village, each kind drawn as itself and in its number |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

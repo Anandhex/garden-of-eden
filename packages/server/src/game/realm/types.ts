@@ -645,6 +645,8 @@ export const CasualtyOrderSchema = z.object({
   /** A battle's dead (N55): the war and the side, so the people's day picks its soldiers and records them as war dead. */
   war: z.string().optional(),
   side: z.enum(["attackers", "defenders"]).optional(),
+  /** Who it was, where the fight was lived by the clock (N110): settled as they fell. */
+  who: z.array(z.string()).optional(),
 });
 export type CasualtyOrder = z.infer<typeof CasualtyOrderSchema>;
 

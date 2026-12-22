@@ -83,8 +83,8 @@ describe("N26 the scale", () => {
     expect(STEPS_PER_DAY_WALK).toBe(REAL_MINUTES_PER_DAY_WALK * 60 * STEPS_PER_SECOND);
     expect(TILES_PER_UNIT * DAY_WALK_UNITS).toBeGreaterThan(STEPS_PER_DAY_WALK * 0.98);
     expect(TILES_PER_UNIT * DAY_WALK_UNITS).toBeLessThan(STEPS_PER_DAY_WALK * 1.02);
-    // The player's step passes a whole minute, as in a village; the realm's own travellers walk a day's walk in ten hours.
-    expect(PLAYER_PACE).toBe(1);
+    // The player walks at the pace of the realm's own travellers (N111): a day's walk in ten hours.
+    expect(PLAYER_PACE).toBeCloseTo(STEPS_PER_GAME_MINUTE, 6);
     expect(STEPS_PER_DAY_WALK / STEPS_PER_GAME_MINUTE / 60).toBe(10);
   });
 });
@@ -198,11 +198,11 @@ describe("N26 A3 walking from a place to its liege town", () => {
     expect(r.steps).toBeLessThan(way.tiles * 1.15 + 20);
     // Across several chunks.
     expect(r.steps / CHUNK).toBeGreaterThan(8);
-    // The clock: a step on the road is a minute, as in a village (more in rain and snow, or when worn out).
+    // The clock: a step on the road takes what everyone's step takes, a seventh of a minute (N111; more in rain and snow, in the dark, or when worn out).
     const minutes = town.world.day * 1440 + town.world.hour * 60 + (town.world.minute ?? 0) - startMinute;
     // (A situation met on the way can cost an hour or two more.)
-    expect(minutes).toBeGreaterThanOrEqual(r.steps - 5);
-    expect(minutes).toBeLessThan(r.steps * 2.4 + 600);
+    expect(minutes).toBeGreaterThanOrEqual(r.steps / 7 - 5);
+    expect(minutes).toBeLessThan((r.steps / 7) * 2.6 + 900);
     // The player arrived: they are in that place, off the road, and the stretch is recorded as walked.
     expect(town.site()).toBe(dest.id);
     expect(town.world.player.road).toBeUndefined();

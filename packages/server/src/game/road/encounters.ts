@@ -57,7 +57,7 @@ export function encountersDay(realm: Realm, store: WorldStore, data: RoadData, d
   const patrols = today.concat(journeysOf(realm).filter((j) => j.kind === "patrol" && !j.closed && j.depart < lo + 1440 && j.arrive >= lo));
   let n = 0;
   for (const j of today) {
-    if (j.kind === "adventurers") continue;
+    if (j.kind === "adventurers" || j.kind === "army") continue;
     for (const t of threats) {
       const d = passes(data, j, t);
       if (d === null) continue;

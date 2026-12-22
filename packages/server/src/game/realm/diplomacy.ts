@@ -1,4 +1,5 @@
 import { config } from "../../config.js";
+import { heldToday, livePlace } from "../live/model.js";
 import { newId } from "./ids.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { soldierOrders } from "../war/armies.js";
@@ -348,6 +349,49 @@ export function front(realm: Realm, w: War, day: number): Settlement | null {
   return best?.s ?? def[0] ?? null;
 }
 
+/**
+ * One battle of a war, fought and settled: who won, the dead, the ground taken, and whether the war is over for it. `push`: what the player's
+ * part was worth to the attackers; `saved`: whom they carried out of it (N110).
+ */
+export function battleDay(realm: Realm, w: War, day: number, rng: Rng, o: { push?: number; saved?: number } = {}): void {
+  const at = front(realm, w, day);
+  const attack = armyOf(realm, w.attackers[0]!, day);
+  for (const extra of w.attackers.slice(1)) attack.strength += armyOf(realm, extra, day).strength * 0.5;
+  if (!at || attack.strength <= 0) {
+    endWar(realm, w, day, "defenders", "the attackers had no one left to fight");
+    return;
+  }
+  attack.strength *= sideMod(realm, w, "attackers") * (1 + (o.push ?? 0));
+  const defence = settlementSide(realm, at);
+  for (const d of w.defenders) defence.strength += armyOf(realm, d, day).strength * (d === w.defenders[0] ? 0.4 : 0.25) * sideMod(realm, w, "defenders");
+  // Guild mages each crown has hired for this war (N51 hiring).
+  attack.hiredMages = hiredMagesFor(realm, w.attackers[0]!, day);
+  defence.hiredMages = w.defenders.reduce((n, p) => n + hiredMagesFor(realm, p, day), 0);
+  const r = fight(realm, attack, defence, day, rng, `the battle of ${at.name}`);
+  // Those the player got clear in time live.
+  for (const side of ["defenders", "attackers"] as const) for (let k = o.saved ?? 0; k > 0 && r.lost[side] > 0; k -= 2) r.lost[side]--;
+  casualty(realm, attack.home, "battle", r.lost.attackers, `battle:${day}:${at.id}:attackers`, day, undefined, { war: w.id, side: "attackers" });
+  casualty(realm, at, "battle", r.lost.defenders, `battle:${day}:${at.id}`, day, undefined, { war: w.id, side: "defenders" });
+  // The levies of each side's other places fall too (N55): a share of its dead come from wherever its soldiers were raised.
+  for (const [side, lost] of [["attackers", r.lost.attackers], ["defenders", r.lost.defenders]] as const) for (const o of soldierOrders(realm, w, side, lost, day, at.id)) casualty(realm, realm.settlements[o.site] ?? null, "battle", o.n, `battle:${day}:${at.id}:${side}:${o.site}`, day, undefined, { war: w.id, side });
+  at.lastRaided = day;
+  // A battle lost at the walls leaves its mark.
+  if (r.attackerWon && rng() < 0.5) damageBuilding(at, rng);
+  w.score = Math.max(-100, Math.min(100, w.score + (r.attackerWon ? 18 : -18)));
+  w.battles.push({ day, at: at.id, winner: r.attackerWon ? "attackers" : "defenders", losses: r.lost.attackers + r.lost.defenders, text: `${r.attackerWon ? attack.name : at.name} won at ${at.name}` });
+  tally(realm, "battles");
+  if (!broken("no-war-fatigue")) for (const p of [...w.attackers, ...w.defenders]) if (p.startsWith("k:")) realm.kingdoms[p.slice(2)]!.weariness = Math.min(100, realm.kingdoms[p.slice(2)]!.weariness + 6);
+  sendArrival(realm, at.id, { day, kind: "war_levy", count: r.lost.defenders, by: attack.name });
+  realmNews(realm, day, at.id, "battle", `The battle of ${at.name}: ${r.attackerWon ? `${attack.name} won` : `${at.name} held`}; ${r.lost.attackers + r.lost.defenders} fell${r.dead.length > 0 ? `, ${r.dead.map((f) => f.name).join(" and ")} among them` : ""}.`, 7, [at.name, attack.name, ...r.dead.map((f) => f.name)]);
+  // Taken: it changes hands.
+  if (r.attackerWon && w.score >= CAPTURE_SCORE() && at.kind !== "capital" && w.attackers[0]!.startsWith("k:")) capture(realm, at, w.attackers[0]!.slice(2), day);
+  const weary = w.attackers.concat(w.defenders).filter((p) => p.startsWith("k:")).every((p) => realm.kingdoms[p.slice(2)]!.weariness >= 60);
+  if (broken("no-peace")) return;
+  if (w.score >= WAR_WON()) endWar(realm, w, day, "attackers", "they won the field");
+  else if (w.score <= -WAR_WON()) endWar(realm, w, day, "defenders", "they threw the attackers back");
+  else if (weary || (day - w.start > 45 && !broken("no-war-fatigue"))) endWar(realm, w, day, Math.abs(w.score) < 20 ? "none" : w.score > 0 ? "attackers" : "defenders", "both sides were worn out");
+}
+
 /** One day of every war: battles every few days, captures, and peace. Also declarations. */
 export function warsDay(realm: Realm, day: number, rng: Rng): void {
   for (const w of ongoing(realm)) {
@@ -369,39 +413,12 @@ export function warsDay(realm: Realm, day: number, rng: Rng): void {
       continue;
     }
     const at = front(realm, w, day);
-    const attack = armyOf(realm, w.attackers[0]!, day);
-    for (const extra of w.attackers.slice(1)) attack.strength += armyOf(realm, extra, day).strength * 0.5;
-    if (!at || attack.strength <= 0) {
-      endWar(realm, w, day, "defenders", "the attackers had no one left to fight");
+    // Where the player is, it is fought at its hour, in front of them (N110, live/battle.ts).
+    if (at && heldToday(realm, at.id, day)) {
+      livePlace(realm, at.id).battle ??= { war: w.id, at: Math.floor((10 + rng() * 5) * 60), state: "waiting", attackers: [], defenders: [], push: 0, stood: 0, carried: 0 };
       continue;
     }
-    attack.strength *= sideMod(realm, w, "attackers");
-    const defence = settlementSide(realm, at);
-    for (const d of w.defenders) defence.strength += armyOf(realm, d, day).strength * (d === w.defenders[0] ? 0.4 : 0.25) * sideMod(realm, w, "defenders");
-    // Guild mages each crown has hired for this war (N51 hiring).
-    attack.hiredMages = hiredMagesFor(realm, w.attackers[0]!, day);
-    defence.hiredMages = w.defenders.reduce((n, p) => n + hiredMagesFor(realm, p, day), 0);
-    const r = fight(realm, attack, defence, day, rng, `the battle of ${at.name}`);
-    casualty(realm, attack.home, "battle", r.lost.attackers, `battle:${day}:${at.id}:attackers`, day, undefined, { war: w.id, side: "attackers" });
-    casualty(realm, at, "battle", r.lost.defenders, `battle:${day}:${at.id}`, day, undefined, { war: w.id, side: "defenders" });
-    // The levies of each side's other places fall too (N55): a share of its dead come from wherever its soldiers were raised.
-    for (const [side, lost] of [["attackers", r.lost.attackers], ["defenders", r.lost.defenders]] as const) for (const o of soldierOrders(realm, w, side, lost, day, at.id)) casualty(realm, realm.settlements[o.site] ?? null, "battle", o.n, `battle:${day}:${at.id}:${side}:${o.site}`, day, undefined, { war: w.id, side });
-    at.lastRaided = day;
-    // A battle lost at the walls leaves its mark.
-    if (r.attackerWon && rng() < 0.5) damageBuilding(at, rng);
-    w.score = Math.max(-100, Math.min(100, w.score + (r.attackerWon ? 18 : -18)));
-    w.battles.push({ day, at: at.id, winner: r.attackerWon ? "attackers" : "defenders", losses: r.lost.attackers + r.lost.defenders, text: `${r.attackerWon ? attack.name : at.name} won at ${at.name}` });
-    tally(realm, "battles");
-    if (!broken("no-war-fatigue")) for (const p of [...w.attackers, ...w.defenders]) if (p.startsWith("k:")) realm.kingdoms[p.slice(2)]!.weariness = Math.min(100, realm.kingdoms[p.slice(2)]!.weariness + 6);
-    sendArrival(realm, at.id, { day, kind: "war_levy", count: r.lost.defenders, by: attack.name });
-    realmNews(realm, day, at.id, "battle", `The battle of ${at.name}: ${r.attackerWon ? `${attack.name} won` : `${at.name} held`}; ${r.lost.attackers + r.lost.defenders} fell${r.dead.length > 0 ? `, ${r.dead.map((f) => f.name).join(" and ")} among them` : ""}.`, 7, [at.name, attack.name, ...r.dead.map((f) => f.name)]);
-    // Taken: it changes hands.
-    if (r.attackerWon && w.score >= CAPTURE_SCORE() && at.kind !== "capital" && w.attackers[0]!.startsWith("k:")) capture(realm, at, w.attackers[0]!.slice(2), day);
-    const weary = w.attackers.concat(w.defenders).filter((p) => p.startsWith("k:")).every((p) => realm.kingdoms[p.slice(2)]!.weariness >= 60);
-    if (broken("no-peace")) continue;
-    if (w.score >= WAR_WON()) endWar(realm, w, day, "attackers", "they won the field");
-    else if (w.score <= -WAR_WON()) endWar(realm, w, day, "defenders", "they threw the attackers back");
-    else if (weary || (day - w.start > 45 && !broken("no-war-fatigue"))) endWar(realm, w, day, Math.abs(w.score) < 20 ? "none" : w.score > 0 ? "attackers" : "defenders", "both sides were worn out");
+    battleDay(realm, w, day, rng);
   }
   // Rebels whose leader is gone, or with nobody left, give up.
   for (const w of ongoing(realm)) {

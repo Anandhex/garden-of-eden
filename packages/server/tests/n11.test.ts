@@ -329,6 +329,20 @@ describe("N11.3 courtship and marriage", () => {
     expect(canCourt(b, h, town.world, kin)).toBe(false);
   });
 
+  it("nobody married among the townsfolk courts again, and two men or two women have no child between them", () => {
+    const town = makeTown();
+    const kin = town.members() as Kin[];
+    const b = kin.find((k) => k.id === "brena")!;
+    const h = kin.find((k) => k.id === "hale")!;
+    expect(canCourt({ ...b, wed: true }, h, town.world, kin)).toBe(false);
+    expect(canCourt(b, { ...h, wed: true }, town.world, kin)).toBe(false);
+    familyOf(town.world).marriages.push({ a: "brena", b: "hale", day: 1 });
+    const she = { ...h, persona: { ...h.persona, voice: { ...h.persona.voice!, gender: "female" as const } } };
+    expect(familyNight([b, h], town.world, always(0), undefined).log.join(" ")).toMatch(/expecting a child/);
+    familyOf(town.world).expecting = [];
+    expect(familyNight([b, she], town.world, always(0), undefined).log.join(" ")).not.toMatch(/expecting a child/);
+  });
+
   it("a quarrel ends a courtship", () => {
     const town = fondTown();
     nights(town, 1);

@@ -1,3 +1,4 @@
+import { WALK_PACE } from "@garden-of-eden/shared";
 // How many in-game days make a year: four 12-day seasons (decided 2026-10-23; the year was 12 days before). Everything runs on this one clock.
 const DAYS_PER_YEAR = Math.max(1, Number(process.env.DAYS_PER_YEAR ?? 48));
 
@@ -225,6 +226,8 @@ export const config = {
     commons: (process.env.COMMONS ?? "on") !== "off",
     /** Everything needs something (N105, game/supply/): homes built of counted stuff that wears, is mended by craftsmen and falls in; firewood, charcoal, lamp oil and tallow, hay; cold hearths, dark lanes, cold forges and hungry beasts. SUPPLY=off. */
     supply: (process.env.SUPPLY ?? "on") !== "off",
+    /** The player's own body and purse in town (N113): meals, a bed, warmth, a lantern. */
+    body: (process.env.BODY ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",
@@ -239,8 +242,11 @@ export const config = {
   fields: (process.env.FIELDS ?? "on") !== "off",
   /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
   openLand: (process.env.OPEN_LAND ?? "on") !== "off",
-  /** Game minutes a step on the road passes: one, as in a village (Anand, 2026-12-22). ROAD_STEP_MINUTES=0.1429 is the older, slower clock of seven steps a minute. */
-  roadStepMinutes: Math.max(0.05, Number(process.env.ROAD_STEP_MINUTES ?? 1)),
+  /**
+   * Game minutes a tile of the road passes: a seventh, the pace of everyone else on it (N111), so a day's walk is a day's walk for the
+   * player too. One press of a direction key in open country is a stride of seven tiles, a whole minute, as a step in a village is.
+   */
+  roadStepMinutes: Math.max(0.05, Number(process.env.ROAD_STEP_MINUTES ?? 1 / WALK_PACE)),
   // Quick walking (N26 Part C2, decided 2026-10-23): while nothing is in view on the road, the walk and the clock run this
   // many times faster in real time (a step passes the same game time); back to 1 as soon as anything comes into view.
   quietFactor: Math.max(1, Number(process.env.QUIET_FACTOR ?? 4)),

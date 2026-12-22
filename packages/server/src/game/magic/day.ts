@@ -26,6 +26,7 @@ import { knob } from "../../catalog/tuning.js";
  * learn a rank a season; where a school is burned, the zealous denounce those known to work it (a sorcery case before the law), and a
  * witch condemned is burned.
  */
+const HUNT_REST = knob("magic.hunt_rest", 36, [0, 192], "Days a place that has tried a witch goes before the next is denounced (N51, N116).");
 const SHOWS_A_YEAR = knob("magic.shows_a_year", 0.5, [0, 1], "Magic in a place's day (N51): gifts show in childhood (odd things happen; the household and neighbours know); a village's first gifted grown person is its hedge witch; a witch takes a gifted child as an apprentice (unless the law makes...");
 
 /** A person's gift: their cell if they have one, else what they were born with (rolled from their id, and a parent's gift). */
@@ -107,8 +108,10 @@ export function magicSiteDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: nu
   if ((day + Math.floor(unitFor(realm.seed, "rogue-day", site) * seasonDays())) % seasonDays() === 0) out.rogues = rogueSiteDay(ctx, site, (store.people.loadSite(site, "full") as PersonRow[]).filter((r) => r.death === null && !r.away), day);
 
   // ---- Witch hunts: where a school is burned, those known to work it are denounced ----
-  // One at a time: while a witch of the place waits on the judge, the next is not named (the place watches that one burn first).
-  let hunting = store.records.openAt<{ crime?: string }>("case", site, (c) => c.data.crime === "sorcery").length > 0;
+  // One at a time: while a witch of the place waits on the judge, the next is not named (the place watches that one burn first). And a place
+  // that has had one tried has had its fill for three seasons (2026-12-22: with everyone living, as the game runs, 84 cases and 72 burnings a
+  // year among 25,000 people; whoever knows of the last one keeps their gift to themselves).
+  let hunting = store.records.listAt<{ crime?: string }>("case", site, (c) => c.data.crime === "sorcery" && (c.ended === null || c.since > day - HUNT_REST())).length > 0;
   for (const r of rows) {
     if (hunting) break;
     const g = giftOf(r);

@@ -41,6 +41,13 @@ export interface RoadNeeds {
   rest: number;
   /** The absolute game minute these were last brought up to date. */
   at: number;
+  /** How warm the player is (N113), 0 frozen to 100; not there: warm. */
+  warm?: number;
+  /** Where they slept last (N113): the evening's day, and what kind of bed. */
+  bed?: { night: number; kind: "own" | "inn" | "rough" };
+  /** The last hour (absolute) they sat down to a meal, and hours of oil left in the lantern (N113). */
+  ate?: number;
+  oil?: number;
 }
 
 export const MOUNTS = ["horse", "cart"] as const;

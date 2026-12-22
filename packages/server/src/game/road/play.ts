@@ -15,6 +15,7 @@ import { heldSpot, holdNear, partiesNear } from "./hold.js";
 import { hudOf } from "./hud.js";
 import { journeyOf, lineOf } from "./journeys.js";
 import { buyMount, feedMount, mountStep, mountView, sellMount, tickMount, treatMount } from "./mounts.js";
+import { darkSlow } from "../body/day.js";
 import { consume, drink, needsOf, needsWords, stepPenalty, tickNeeds, topUp } from "./needs.js";
 import { meet, resolve, viewOf } from "./situations.js";
 import { answerToll, hostilesStep, stockTerritory } from "./hostiles.js";
@@ -101,7 +102,8 @@ export class RoadPlay {
       const back = this.town.openLand && p.road?.from === r.entered;
       const lines = this.town.arriveAt(r.entered);
       log.push(...(back ? lines.filter((l) => !l.startsWith("You're back in ")) : lines));
-      topUp(p, this.minute(), 60);
+      // Fed by arriving, only where meals aren't theirs to pay for (N113).
+      if (!config.society.body) topUp(p, this.minute(), 60);
       return { ok: true, log, entered: r.entered, ...(r.at ? { at: r.at } : {}) };
     }
     if (r.minutes > 0) {
@@ -281,7 +283,7 @@ export class RoadPlay {
   /** Steps one tile costs: walking is 1; a mount is quicker; weariness, hunger and bad weather slow it. */
   cost(): number {
     const p = this.world.player;
-    return mountStep(p.mount) * stepPenalty(needsOf(p, this.minute())) * WEATHER_SLOW[weatherOn(this.world.day, whereOf(this.world))]!;
+    return mountStep(p.mount) * stepPenalty(needsOf(p, this.minute())) * WEATHER_SLOW[weatherOn(this.world.day, whereOf(this.world))]! * darkSlow(this.world);
   }
 
   /** Go along with a party on the road to where it is going. */
@@ -522,6 +524,7 @@ export class RoadPlay {
       ...(p.map?.lost ? { lost: true } : {}),
       ...(treesHere(realm, p.road.x, p.road.y) < 1 ? { trees: treesHere(realm, p.road.x, p.road.y) } : {}),
       quiet: this.quiet(),
+      stride: this.stride(),
     };
   }
 
@@ -543,6 +546,24 @@ export class RoadPlay {
     if (land.data.footprints.some((f) => road.x >= f.x0 - SIGHT && road.x <= f.x1 + SIGHT && road.y >= f.y0 - SIGHT && road.y <= f.y1 + SIGHT)) return 1;
     if (commutersNear(this.town, SIGHT).length > 0) return 1;
     return config.quietFactor;
+  }
+
+  /**
+   * Tiles one press of a direction key walks (N111): a minute's worth in open country, one tile where there is something
+   * to walk up to (a traveller, a beast, a place beside the road, a village's edge).
+   */
+  stride(): number {
+    const realm = this.world.realm;
+    const road = this.world.player.road;
+    if (!realm || !road || road.pending) return 1;
+    const NEAR = 16;
+    const tiles = Math.max(1, Math.round(PLAYER_PACE));
+    if (partiesNear(this.town, NEAR).length > 0 || commutersNear(this.town, NEAR).length > 0) return 1;
+    if (Object.values(this.town.roadCreatures).some((c) => !c.outcome)) return 1;
+    const land = landOf(realm);
+    if (placesNear(land, road, NEAR).length > 0) return 1;
+    if (land.data.footprints.some((f) => road.x >= f.x0 - NEAR && road.x <= f.x1 + NEAR && road.y >= f.y0 - NEAR && road.y <= f.y1 + NEAR)) return 1;
+    return tiles;
   }
 
   /** Snowed-in high roads within a few days' walk, in words (N30). */

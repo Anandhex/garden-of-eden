@@ -54,6 +54,12 @@ export interface Other {
   restless: boolean;
   /** Holds a seat (a guild's, the council's, the captaincy: N40), so is worth currying favour with. */
   holdsSeat?: boolean;
+  /** What their household has laid by, in copper (N109); absent when it was never weighed. */
+  purse?: number;
+  /** Nothing in the house (N109). */
+  needy?: boolean;
+  /** What they hold against the chooser (0..1.5). */
+  sore?: number;
 }
 
 /** What someone wants from their life (N40), as the menu reads it: the kind, how far up its ladder, who decides the next rung, who else wants it. */
@@ -117,6 +123,8 @@ export interface ChoiceCtx {
   mood: number;
   money: number;
   broke: boolean;
+  /** In debt already (N109): nobody lends twice. */
+  owes?: boolean;
   /** Goods they could sell. */
   stock: number;
   festival: boolean;
@@ -217,6 +225,10 @@ export interface Deed {
   witnesses?: string[];
   /** Coin that changes hands, to the actor (negative: loses it). */
   coin?: number;
+  /** The coin is lent, to be paid back (N109). */
+  loan?: boolean;
+  /** The share of the target's open grievances against the actor this takes away (peace made). */
+  eases?: number;
   /** The target is hurt: hit points lost by a talker (a knock-out never kills), or left unsaid for a townsperson. */
   harm?: number;
   /** Tell others (rumours): the lie told, who hears it. */

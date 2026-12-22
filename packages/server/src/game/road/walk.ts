@@ -9,7 +9,7 @@ import { placedAt, placeNear, type PlacedMap } from "./placed.js";
 import type { RoadState } from "./state.js";
 
 /**
- * Walking the open road (N26 Part A3). One step is one tile; it passes a game minute, as in a village (scale.ts). The server
+ * Walking the open road (N26 Part A3). One step is one tile, and seven pass a game minute, the pace of everyone on the road (scale.ts). The server
  * checks every step against the same chunk the browser draws, enters a settlement by its gate, takes tolls, and
  * records the stretches of road the player has walked (for fast travel). `player.site` stays where the player set
  * out from; arriving is `Town.arriveAt` (the caller's job when `entered` comes back).
@@ -22,7 +22,7 @@ const SLACK = 30;
 /** A toll is asked within this many tiles of its gate. */
 export const TOLL_REACH = 3.5;
 
-/** Tiles the player walks in a game minute (one: a step on the road is a minute, as in a village). */
+/** Tiles the player walks in a game minute: seven, as every traveller does (N111). */
 export const PLAYER_PACE = 1 / config.roadStepMinutes;
 
 export interface RoadStep {

@@ -1,6 +1,8 @@
 import { placeAt } from "@garden-of-eden/shared";
 import { parseAway, type PeopleStore, type PersonRow } from "../../store/peopleStore.js";
 import type { Realm } from "../realm/types.js";
+import { armyAt, soldiersAt } from "../war/march.js";
+import type { Army } from "../war/armies.js";
 import { journeyOf } from "./journeys.js";
 
 /**
@@ -16,6 +18,8 @@ export interface Visitor {
   kind: string;
   /** Their own place is this one (a round trip that has got home but is not closed yet). */
   home: boolean;
+  /** A soldier here with their army (N110). */
+  soldier?: "attackers" | "defenders";
 }
 
 /** The people of journeys who are in a place at a minute: visitors, and the homecomers not yet counted at home. */
@@ -24,10 +28,11 @@ export function visitorsAt(people: PeopleStore, realm: Realm, site: string, minu
   for (const row of people.awayRows()) {
     const away = parseAway(row.away);
     const j = away ? journeyOf(realm, away.journey) : undefined;
-    if (!away || !j) continue;
+    if (!away || !j || j.kind === "army") continue;
     if (placeAt(j, minute).site !== site) continue;
     out.push({ row, journey: j.id, ...(j.visit ? { visit: j.visit } : {}), kind: j.kind, home: row.site === site });
   }
+  for (const s of soldiersAt(people, realm, site, minute)) out.push({ row: s.row, journey: s.army, kind: "army", home: s.row.site === site, soldier: s.side });
   return out.sort((a, b) => (a.row.id < b.row.id ? -1 : 1));
 }
 
@@ -35,6 +40,11 @@ export function visitorsAt(people: PeopleStore, realm: Realm, site: string, minu
 export function whereNow(people: PeopleStore, realm: Realm, id: string, minute: number): { site: string | null; journey: string; state: string } | null {
   const row = people.get(id);
   const away = row ? parseAway(row.away) : null;
+  const army = away?.purpose === "war" ? ((realm.society?.armies as Army[] | undefined) ?? []).find((a) => a.id === away.journey) : undefined;
+  if (row && army) {
+    const site = armyAt(realm, army, minute);
+    return { site, journey: army.id, state: site ? "with the army" : "on the march" };
+  }
   const j = away ? journeyOf(realm, away.journey) : undefined;
   if (!row || !away || !j) return null;
   const p = placeAt(j, minute);

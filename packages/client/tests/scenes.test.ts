@@ -35,6 +35,8 @@ describe("the ground each scene has", () => {
   it("keeps scenes on the map and off buildings, walls, water and trees", () => {
     for (const [id, s] of Object.entries(stage.spots)) {
       expect(s.x >= 1 && s.y >= 1 && s.x + s.w < map.w && s.y + s.h < map.h, id).toBe(true);
+      // A battle is fought over whatever is there.
+      if (id === "battle") continue;
       for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) expect(["grass", "path"], `${id} at ${x},${y}`).toContain(map.tiles[y]![x]);
       expect(map.buildings.some((b) => s.x < b.x + b.w && s.x + s.w > b.x && s.y < b.y + b.h && s.y + s.h > b.y), id).toBe(false);
     }

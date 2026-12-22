@@ -15,6 +15,7 @@ import type { IsoCtx } from "./ctx";
 import { HEADROOM, outfitKey, outfitOf, paintOutfit, type Outfit } from "./dress";
 import { disposeGroup, heldThing, juggle, Train } from "./gear";
 import { nudgeOut, type Box } from "./massing";
+import { hasWildArt, herdSpots, wildArt, type WildArt } from "./wildlife";
 
 /** How long a tile's walk takes on screen, by who's walking (the flat view's). */
 const WALK_MS: Record<ActorData["kind"], number> = { player: 90, npc: 150, companion: 90, creature: 200, folk: 450, traveller: 450 };
@@ -92,7 +93,10 @@ export class IsoActor {
   private held: THREE.Group | null = null;
   private trainKey = "";
   private train: Train | null = null;
-  private mode: "person" | "beast" | "grave" | "plain" = "plain";
+  private mode: "person" | "beast" | "wild" | "grave" | "plain" = "plain";
+  /** An animal painted here rather than from the sheets (N116), and the rest of its herd standing about it. */
+  private wild: WildArt | null = null;
+  private herd: THREE.Mesh[] = [];
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
   private path: Array<{ x: number; z: number }> = [];
   private speed = 1 / 250;
@@ -132,7 +136,7 @@ export class IsoActor {
   set(a: ActorData): void {
     this.data = a;
     if (a.facing && !this.walking) this.facing = a.facing;
-    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}|${a.look.species ?? ""}|${a.look.sex ?? ""}|${a.look.age ?? ""}|${a.look.cls ?? ""}|${a.look.job ?? ""}`;
+    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}|${a.look.species ?? ""}|${a.look.sex ?? ""}|${a.look.age ?? ""}|${a.look.cls ?? ""}|${a.look.job ?? ""}|${a.look.herd ?? 1}`;
     if (key !== this.look) {
       this.look = key;
       this.build(a);
@@ -185,6 +189,8 @@ export class IsoActor {
     const art = frames.length > 0 && frames.every((f) => atlas.frame(f));
     if (!art) warnMissing(a.look.sprite);
     this.material.color.set(0xffffff);
+    this.wild = null;
+    this.gather(1, 0, null);
     if (kind === "person" && art) {
       // N98 M1: the family's hair when the server gives a likeness, else a pick from the id.
       const outfit = outfitOf(a.look, idHash(a.id));
@@ -199,6 +205,13 @@ export class IsoActor {
         this.strip = { w: b.w, h: b.h, foot };
         this.setPlane(b.w, b.h, foot);
       }
+    } else if (a.look.sprite === "creature/beast" && !a.look.form && hasWildArt(a.look.species)) {
+      this.mode = "wild";
+      const w = (this.wild = wildArt(a.look.species));
+      this.material.map = w.map;
+      this.strip = null;
+      this.setPlane(w.w, w.h, [w.w / 2, w.h]);
+      this.gather(a.look.herd ?? 1, idHash(a.id), w);
     } else if ((kind === "beast" || kind === "grave") && art) {
       this.mode = kind;
       const f = atlas.frame(frames[0]!)!;
@@ -329,6 +342,11 @@ export class IsoActor {
     if (tags.includes("blind")) box(0.22, 0.05, 0.02, 0xd8cfb8, 0, 1.12);
     if (tags.includes("scar")) box(0.02, 0.1, 0.02, 0x9a4a40, -0.04, 1.08);
     if (tags.includes("veteran")) box(0.24, 0.06, 0.02, 0x5a6a4a, 0, 0.98);
+    if (tags.includes("with_child")) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8).scale(1, 1.05, 0.7), new THREE.MeshLambertMaterial({ color: 0xc9b79a }));
+      m.position.set(0, 0.6, 0.04);
+      g.add(m);
+    }
     if (tags.includes("ragged")) box(0.26, 0.05, 0.02, 0x6a5a48, 0, 0.3);
     // N97 G4: an official who skims wears a fine new coat (a rich crimson front with a gold trim).
     if (tags.includes("fine_coat")) {
@@ -382,6 +400,21 @@ export class IsoActor {
     this.mesh.add(g);
   }
 
+  /** The rest of a herd or a flock (N116), sharing the first one's picture. */
+  private gather(n: number, seed: number, art: WildArt | null): void {
+    for (const m of this.herd) this.mesh.remove(m);
+    this.herd = [];
+    if (!art || !this.geometry) return;
+    for (const at of herdSpots(n, seed, art)) {
+      const m = new THREE.Mesh(this.geometry, this.material);
+      m.position.set(at.x / art.scale, 0, at.z / art.scale);
+      m.castShadow = true;
+      m.userData.actor = this.data.id;
+      this.herd.push(m);
+      this.mesh.add(m);
+    }
+  }
+
   private setPlane(w: number, h: number, foot: [number, number]): void {
     this.geometry?.dispose();
     const pw = w / ART_TILE;
@@ -412,6 +445,11 @@ export class IsoActor {
       this.shown = name;
       const f = atlas.frame(name);
       if (f) setUv(this.geometry, atlas.uv(f));
+    } else if (this.mode === "wild" && this.geometry) {
+      const side = screenSide(this.ctx.yaw, this.facing);
+      if (!force && side === this.shown) return;
+      this.shown = side;
+      setUv(this.geometry, side === "e" ? { u0: 0, u1: 1, v0: 0, v1: 1 } : { u0: 1, u1: 0, v0: 0, v1: 1 });
     } else if (this.mode === "grave" && this.geometry && (force || this.shown !== "grave")) {
       this.shown = "grave";
       const f = atlas.frame("fx/grave");
@@ -442,7 +480,7 @@ export class IsoActor {
   /** The point above the head (scene units), for names and bubbles. */
   head(): { x: number; y: number; z: number } {
     const size = this.data.look.size ?? 1;
-    const h = (this.data.look.lying ? 0.5 : this.mode === "beast" ? 0.85 : 1.35 * this.frameOf.tall) + (this.train?.lift ?? 0) / size;
+    const h = (this.data.look.lying ? 0.5 : this.wild ? this.wild.up + (this.wild.h * this.wild.scale) / ART_TILE : this.mode === "beast" ? 0.85 : 1.35 * this.frameOf.tall) + (this.train?.lift ?? 0) / size;
     return { x: this.mesh.position.x, y: this.ctx.height.scene(this.mesh.position.x, this.mesh.position.z) + h * size + 0.1, z: this.mesh.position.z };
   }
 
@@ -476,6 +514,16 @@ export class IsoActor {
     const p = nudgeOut(boxes, this.x, this.z);
     let lx = 0;
     let lz = 0;
+    // In the line (N110): a jab at whoever is in front, each in their own time.
+    if (this.data.look.fight && !this.walking && !this.lungeAt && this.facing) {
+      const beat = 900 + ((Math.abs(this.x * 7 + this.z * 13) * 97) % 500);
+      const k = ((now + this.x * 311 + this.z * 173) % beat) / 260;
+      if (k >= 0 && k < 1) {
+        const s = Math.sin(k * Math.PI) * 0.28;
+        lx = this.facing === "e" ? s : this.facing === "w" ? -s : 0;
+        lz = this.facing === "s" ? s : this.facing === "n" ? -s : 0;
+      }
+    }
     if (this.lungeAt) {
       const k = (now - this.lungeAt.t) / 140;
       if (k >= 1) this.lungeAt = null;
@@ -488,10 +536,10 @@ export class IsoActor {
         lz = (dz / d) * s;
       }
     }
-    const size = this.data.look.size ?? 1;
+    const size = (this.data.look.size ?? 1) * (this.wild?.scale ?? 1);
     const ground = this.ctx.height.scene(p.x, p.z);
     const lying = !!this.data.look.lying && !this.walking;
-    this.mesh.position.set(p.x + lx, ground + bob * (this.train ? 0.4 : 1) + (this.train?.lift ?? 0) + (lying ? 0.22 : 0), p.z + lz);
+    this.mesh.position.set(p.x + lx, ground + bob * (this.train ? 0.4 : 1) + (this.train?.lift ?? 0) + (lying ? 0.22 : 0) + (this.wild?.up ? this.wild.up + Math.sin(now / 900 + this.x) * 0.15 : 0), p.z + lz);
     this.train?.update(p.x + lx, p.z + lz, this.facing, this.stride, this.walking, delta);
     this.mesh.rotation.y = this.ctx.yaw;
     // The old walk stooped (N93): the figure leans forward a little.
@@ -508,8 +556,19 @@ export class IsoActor {
       this.held.position.z = d === "n" ? -0.05 : 0.04;
       if (this.held.userData.juggle) juggle(this.held, now);
     }
+    if (this.herd.length > 0 && this.wild) {
+      // Each of a herd on its own bit of ground, and with its own beat of the wing.
+      const c = Math.cos(this.ctx.yaw);
+      const s = Math.sin(this.ctx.yaw);
+      this.herd.forEach((m, i) => {
+        const x = m.position.x * size;
+        const z = m.position.z * size;
+        const own = this.wild!.up ? Math.sin(now / 700 + i * 1.7) * 0.2 + ((i * 7) % 4) * 0.2 : this.ctx.height.scene(p.x + x * c + z * s, p.z - x * s + z * c) - ground;
+        m.position.y = own / size;
+      });
+    }
     this.shadow.position.set(p.x + lx, ground + 0.03, p.z + lz);
-    this.shadow.scale.setScalar(size);
+    this.shadow.scale.setScalar(this.wild ? size * Math.min(1.4, this.wild.w / 14) : size);
     this.pose();
     this.material.emissive.setHex(now < this.flashUntil ? 0xffffff : 0x000000);
     if (this.fade) {

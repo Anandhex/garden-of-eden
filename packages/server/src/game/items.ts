@@ -132,6 +132,10 @@ export const ITEMS: Record<string, ItemDef> = {
   // N79: herbs of the wild's patches.
   comfrey: { value: 12, tier: "G", heal: 6 },
   mandrake: { value: 250, tier: "D" },
+  // Against the cold and the dark (N113): worn over everything, carried lit, and what the light burns.
+  "warm cloak": { value: 90, tier: "G" },
+  lantern: { value: 40, tier: "G" },
+  "lamp oil": { value: 8, tier: "G" },
   // Tools for the wild (N28): a rod to fish with.
   "fishing rod": { value: 40, tier: "G" },
   // What the wild's new kinds leave (N79).

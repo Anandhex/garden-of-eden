@@ -1608,6 +1608,35 @@
                           ],
                           "additionalProperties": false
                         },
+                        "camp": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "colour": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "men": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "colour",
+                            "men"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "fought": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "company": {
                           "type": "object",
                           "properties": {
@@ -3431,7 +3460,8 @@
                       "war_grave",
                       "notice",
                       "sabotaged",
-                      "gibbet"
+                      "gibbet",
+                      "burning"
                     ]
                   },
                   "x": {
@@ -3546,6 +3576,11 @@
                           },
                           "size": {
                             "type": "number"
+                          },
+                          "herd": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           },
                           "species": {
                             "type": "string"
@@ -3711,6 +3746,9 @@
                           },
                           "lying": {
                             "type": "boolean"
+                          },
+                          "fight": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -3863,6 +3901,9 @@
                 },
                 "season": {
                   "type": "string"
+                },
+                "turn": {
+                  "type": "number"
                 },
                 "snow": {
                   "type": "boolean"

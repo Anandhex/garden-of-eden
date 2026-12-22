@@ -45,6 +45,8 @@ export function camp(town: Town, hours: number, minute: number): string[] {
   for (let h = 0; h < hours; h++) {
     const hour = world.hour;
     lines.push(...tickNeeds(p, 60, world.day * 1440 + hour * 60, { resting: true, weather: weatherOn(world.day, whereOf(world)) }));
+    // The fire keeps the cold off (N113).
+    needsOf(p, minute).warm = Math.min(100, (needsOf(p, minute).warm ?? 100) + 20);
     lines.push(...tickMount(p, 1, { riding: false, rng: streamFor(world.seed, "mount", world.day, hour) }));
     town.walkMinutes(60); // the place they left lives the hour; its gossip is not theirs to hear
     const night = hour >= 20 || hour < 5;

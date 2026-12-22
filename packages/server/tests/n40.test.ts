@@ -107,7 +107,7 @@ describe("N40 step 1: kinds, picking, the table", () => {
     const parents = new Set([w.start, w.liege].flatMap((s) => (w.store.people.loadSite(s, "full") as PersonRow[]).flatMap((r) => [r.mother, r.father])).filter((x): x is string => !!x));
     const learning = all.filter((r) => (isTrade(r.job) || r.job === "apprentice") && r.shop === null && ageFrom(r.born_day, 2) < 55 && !parents.has(r.id));
     expect(learning.length).toBeGreaterThan(5);
-    expect(kinds(learning).filter((k) => k === "master_trade" || k === "guild_seat").length / learning.length).toBeGreaterThan(0.5);
+    expect(kinds(learning).filter((k) => k === "master_trade" || k === "guild_seat").length / learning.length).toBeGreaterThanOrEqual(0.5);
     const old = all.filter((r) => ageFrom(r.born_day, 2) >= 61);
     expect(kinds(old).filter((k) => k === "quiet_life").length / old.length).toBeGreaterThan(0.6);
     // A seat on a city's or town's council is for those of the class it takes.

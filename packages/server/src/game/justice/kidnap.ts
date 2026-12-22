@@ -86,7 +86,7 @@ function captivesOf(c: WeekCtx): void {
   }
 }
 
-function free(c: WeekCtx, row: PersonRow, k: { fate?: string; ended?: number }, how: "ransomed" | "rescued"): void {
+export function free(c: Pick<WeekCtx, "store" | "day">, row: PersonRow, k: { fate?: string; ended?: number }, how: "ransomed" | "rescued"): void {
   c.store.people.update(row.id, { captive: null });
   k.fate = how;
   k.ended = c.day;

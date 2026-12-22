@@ -72,6 +72,8 @@ export const ActorSchema = z.object({
     tint: z.string().optional(),
     trim: z.string().optional(),
     size: z.number().optional(),
+    /** How many of them there are, for a herd or a flock that moves as one (N116). */
+    herd: z.number().int().optional(),
     /** Who this is, for engines that build a body from parts (all optional; an adapter that does not need them ignores them). Species id: human, elf, dwarf, halfling, orc for people; wolf, deer, goblin... for creatures. */
     species: z.string().optional(),
     /** "f" or "m" (absent: the adapter picks from the id). */
@@ -104,6 +106,8 @@ export const ActorSchema = z.object({
     cart: z.string().optional(),
     /** Lying down (knocked out, abed, on a bier). */
     lying: z.boolean().optional(),
+    /** Trading blows with whoever is in front of them (N110). */
+    fight: z.boolean().optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */
@@ -170,7 +174,7 @@ export type PlanBuilding = z.infer<typeof PlanBuildingSchema>;
 export const LightSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), kind: z.enum(["window", "lamp", "fire", "torch", "forge", "magic"]), on: z.boolean() });
 export const SignSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), text: z.string(), kind: z.enum(["exit", "place"]) });
 /** A mark on a place's map (N31): what happened there, drawn over the ground and buildings; `label` on hover. */
-export const MARK_KINDS = ["burned", "ruin", "scaffold", "grave", "stall_empty", "banner", "guards", "boarded", "memorial", "war_grave", "notice", "sabotaged", "gibbet"] as const;
+export const MARK_KINDS = ["burned", "ruin", "scaffold", "grave", "stall_empty", "banner", "guards", "boarded", "memorial", "war_grave", "notice", "sabotaged", "gibbet", "burning"] as const;
 export const MarkSchema = z.object({ id: z.string(), kind: z.enum(MARK_KINDS), x: z.number(), y: z.number(), w: z.number(), h: z.number(), label: z.string().optional(), colour: z.string().optional() });
 export type Mark = z.infer<typeof MarkSchema>;
 export const ChatterSchema = z.object({ a: z.string(), b: z.string(), lines: z.tuple([z.string(), z.string()]), hot: z.boolean(), bow: z.boolean() });
@@ -232,7 +236,7 @@ export const FrameSchema = z.object({
   }),
   player: z.object({ id: z.literal("player"), x: z.number(), y: z.number() }),
   /** `snow`: snow lies on the ground (N30), drawn as a white cover over the land. */
-  ambience: z.object({ light: z.number(), timeOfDay: z.string(), weather: z.string(), season: z.string(), snow: z.boolean().optional() }),
+  ambience: z.object({ light: z.number(), timeOfDay: z.string(), weather: z.string(), season: z.string(), /** How far through the season, 0 to 1 (N114: leaves turn and fall by it). */ turn: z.number().optional(), snow: z.boolean().optional() }),
   /** "E: talk", drawn under `target`. */
   prompt: z.object({ text: z.string(), target: z.string(), x: z.number(), y: z.number(), tone: z.enum(["talk", "fight", "danger"]) }).nullable(),
   fight: z.object({ secondsLeft: z.number(), tick: z.number() }).nullable(),

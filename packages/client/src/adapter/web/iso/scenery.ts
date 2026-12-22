@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
 import { beast, type BeastKind } from "./beasts";
 import type { IsoCtx } from "./ctx";
+import { LEAVES, leavesAt, yearAt } from "./season";
 
 export type Locale = NonNullable<Frame["map"]["locale"]>;
 export type Building = NonNullable<Frame["plan"]>[number];
@@ -67,7 +68,7 @@ export abstract class Scenery {
   /** Start a redraw: true (with a clean slate) when what is drawn (`what`), the place or its stage changed and there is a stage to draw on. */
   protected begin(what: unknown, plan: readonly Building[]): boolean {
     const f = this.ctx.core.frame;
-    const key = JSON.stringify([what ?? null, plan.length, f.stage ? f.stageKey : -1, this.ctx.origin]);
+    const key = JSON.stringify([what ?? null, plan.length, f.stage ? f.stageKey : -1, this.ctx.origin, f.ambience.season, Math.round((f.ambience.turn ?? 0.5) * 4)]);
     if (key === this.key) return false;
     this.key = key;
     this.group.traverse((c) => {
@@ -147,6 +148,11 @@ export abstract class Scenery {
 
   protected cyl(x: number, y: number, r: number, h: number, color: number, up = 0, top = r, sides = 9): THREE.Mesh {
     return this.put(new THREE.CylinderGeometry(top, r, h, sides), color, x, y, up + h / 2);
+  }
+
+  /** A bare bough of a tree `h` high, out towards `turn`. */
+  private limb(x: number, y: number, h: number, turn: number): void {
+    this.put(new THREE.CylinderGeometry(0.008 * h, 0.022 * h, h * 0.45, 5).translate(0, h * 0.225, 0).rotateZ(0.55).rotateY(turn), 0x55443a, x, y, h * 0.42);
   }
 
   protected cone(x: number, y: number, r: number, h: number, color: number, up = 0, sides = 7, glow = 0): THREE.Mesh {
@@ -234,6 +240,14 @@ export abstract class Scenery {
 
   protected tree(x: number, y: number, h: number, crown: number = C.leaf): void {
     this.cyl(x, y, 0.05 + h * 0.035, h * 0.5, 0x5a4030, 0, 0.04 + h * 0.025, 6);
+    // Its crown is the season's (N114): turned in autumn, none in winter.
+    const own = Math.abs(Math.sin(x * 12.99 + y * 78.23));
+    const leaves = leavesAt(yearAt(this.ctx.core.frame.ambience), own, (own * 7.3) % 1);
+    if (leaves === "bare") {
+      for (let k = 0; k < 5; k++) this.limb(x, y, h, k * 1.26 + own * 6);
+      return;
+    }
+    crown = LEAVES[leaves] ?? crown;
     this.ball(x, y, 0.14 + h * 0.24, crown, h * 0.66);
     this.ball(x + h * 0.12, y + h * 0.06, 0.1 + h * 0.16, crown, h * 0.54);
   }

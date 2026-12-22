@@ -123,7 +123,8 @@ describe("N62 `burn` as an NPC choice", () => {
     const ev = w.store.dumpTable("events").filter((e) => e.kind === "arson" && e.actor === w.me.id);
     expect(ev).toHaveLength(1);
     expect(String(ev[0]!.why)).toMatch(/grudge vs/);
-    expect(w.realm.stats["arson_by_choice"]).toBe(1);
+    // Counted for whoever did it: with nothing else on the menu a second hot head of the place may have (more people choose since N109).
+    expect(w.realm.stats["arson_by_choice"]).toBe(disastersOf(w.realm).list.filter((d) => d.arson).length);
     // Seen by someone, it is a crime before the law (an arson case, weight 5).
     expect(CRIME_EVENTS["arson"]).toBe("arson");
     expect(w.store.social.openAgainst(w.me.id).some((g) => g.who === w.them.id)).toBe(true);

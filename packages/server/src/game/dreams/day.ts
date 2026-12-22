@@ -70,6 +70,8 @@ export interface DreamData {
   step: DreamStep;
   weeks: number;
   companions: string[];
+  /** What the player's help (coin, gear, a lesson) adds to the party when it comes to a fight (N112). */
+  help?: number;
   /** For a finished one: what came of it. */
   outcome?: string;
 }
@@ -256,7 +258,7 @@ function huntBand(realm: Realm, store: WorldStore, s: Settlement, d: Dream, r: P
   const believed = believedCount(realm, s.id, p.id) ?? p.count;
   const side = packSide(realm, p);
   // Wise heads wait: a party that believes the band far too strong for it waits another week (the dream lapses in time).
-  const ours = party.reduce((a, x) => a + personPower(x, day), 0);
+  const ours = party.reduce((a, x) => a + personPower(x, day), d.data.help ?? 0);
   const believedStrength = side.strength * (believed / Math.max(1, p.count));
   if (believedStrength > ours * 3 && rng() < 0.7) {
     store.records.patch<DreamData>(d.id, { data: { weeks: d.data.weeks + 1 } });
@@ -320,7 +322,7 @@ function seekRelic(realm: Realm, store: WorldStore, s: Settlement, d: Dream, r: 
     finish(realm, store, d, r, "failed", `${r.name} set out to find ${d.data.targetName}, but it had already been found`, day, [], 2);
     return;
   }
-  const ours = party.reduce((a, x) => a + personPower(x, day), 0);
+  const ours = party.reduce((a, x) => a + personPower(x, day), d.data.help ?? 0);
   const odds = ours / (ours + relic.danger);
   const names = party.map((x) => x.name).join(" and ");
   if (rng() < odds * 0.6) {

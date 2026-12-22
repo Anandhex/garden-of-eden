@@ -28,6 +28,8 @@ import { forceGate, offerBribe, onDuty, playerMayEnter, refusal, sneakPast, type
 import { districtAt } from "./districtLayout.js";
 import { surrenderToJustice } from "../game/crime.js";
 import { captiveAct, isCaptive, isHeld } from "../game/law/taken.js";
+import { attendHours } from "../game/live/attend.js";
+import { liveOffers } from "../game/live/player.js";
 import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
 import { knownView } from "../game/society/playerWorld.js";
 import { knownRealmView } from "../view/known/map.js";
@@ -135,6 +137,7 @@ import { heldSpot, partiesNear } from "../game/road/hold.js";
 import { PLAYER_PACE } from "../game/road/walk.js";
 import { shortestWay } from "@garden-of-eden/shared";
 import { topUp } from "../game/road/needs.js";
+import { bodyHours, bodyView, type BodyHours } from "../game/body/day.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
 import { ongoing } from "../game/realm/diplomacy.js";
 import { realmView } from "../game/realm/view.js";
@@ -216,7 +219,7 @@ function crowdDay(): CrowdDay {
  * The day with those of a place's people who have a part in its scenes (view/cast.ts), chosen once an hour. Only the game's own server sees
  * it: the town's hours (chatter, what the world remembers) follow `town.crowdDay()`, so the world runs the same with nobody watching.
  */
-const castMemo = new Map<string, { key: string; sim: CrowdSim; json: string; cast: CrowdCast[] }>();
+const castMemo = new Map<string, { key: string; sim: CrowdSim; json: string; cast: CrowdCast[]; live?: CrowdCast[]; both?: CrowdCast[] }>();
 function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today: CrowdDay): CrowdDay {
   const realm = world.realm;
   if (!realm || !sim) return today;
@@ -231,7 +234,15 @@ function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today:
     if (castMemo.size > 4) castMemo.clear();
     castMemo.set(site, (memo = { key, sim, json, cast }));
   }
-  return memo.cast.length > 0 ? { ...today, cast: memo.cast } : today;
+  if (memo.cast.length === 0) return today;
+  if (!today.cast) return { ...today, cast: memo.cast };
+  // Whoever has a part in something going on live (N108) is there, not at a scene of the day's.
+  if (memo.live !== today.cast) {
+    const live = new Set(today.cast.map((c) => c.id));
+    memo.live = today.cast;
+    memo.both = [...memo.cast.filter((c) => !live.has(c.id)), ...today.cast];
+  }
+  return { ...today, cast: memo.both! };
 }
 /** Where the scenes of a village are laid out (shared view/stage.ts), worked out once per map. */
 const stages = new WeakMap<object, Stage>();
@@ -446,15 +457,21 @@ function recordDeath(id: string): void {
  * Let `hours` pass for the whole village (N6): NPCs live their hours together (meals at
  * the inn, gossip), creatures age, hunt and roam, and at night bandits deal and raid.
  */
-function passHours(hours: number): string[] {
-  return timed("passHours", () => passHoursNow(hours));
+function passHours(hours: number, how: BodyHours = "awake"): string[] {
+  return timed("passHours", () => passHoursNow(hours, how));
 }
 
-function passHoursNow(hours: number): string[] {
+function passHoursNow(hours: number, how: BodyHours): string[] {
+  const from = { day: world.day, hour: world.hour };
+  const seen = world.realm && town.store && town.area() === "village" && !town.road.onRoad() ? { site: town.site(), cast: crowdDay().cast ?? [] } : null;
   // The village, creatures, the night's dealings and raids, spawns, then the consequences (game/town.ts).
   // What was said becomes memories (SQLite, recalled by meaning).
   for (const id of ids) town.summarise(id);
   const log = town.passHours(hours, { keep: engaged ? [engaged] : [] });
+  // Whoever stood together at the scenes that have just ended was there (N115): they know each other better, and can say so.
+  if (seen) attendHours({ realm: world.realm!, store: town.store! }, world, seen.site, from, hours, seen.cast);
+  // The player's own hours: meals, a bed for the night, the cold (N113).
+  log.push(...bodyHours(town, from, hours, how));
   placeCreatures();
   wander();
   for (const [id, until] of Object.entries(awayUntil)) {
@@ -569,6 +586,31 @@ function aboutSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdD
     return !c.outcome && c.pos && map.dens[den] && creatureTemplates[c.template] && !following(c) ? [creatureView(c, den)] : [];
   });
   return { npcs, creatures };
+}
+
+/**
+ * The wild animals in sight, in the player's own tiles: round them on the road, and over the edge of the village they are in (N116), at the
+ * same places the road would show them. None in the streets of a settlement lying there (N106).
+ */
+function wildSeen(): Snapshot["creatures"] {
+  const placed = town.road.onRoad() ? null : town.placedHere();
+  if (!town.road.onRoad() && !placed) return [];
+  const off = placed ? { x: placed.x0, y: placed.y0 } : { x: 0, y: 0 };
+  const from = placed ? { x: world.position!.x + off.x, y: world.position!.y + off.y } : undefined;
+  const wild = (uid: string, n: number, name: string, kind: string, look: string, x: number, y: number, aggressive: boolean): Snapshot["creatures"][number] =>
+    ({ uid, name, kind, x, y, color: CREATURE_COLORS[look] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G", age: 0, growth: "wild", titles: [], aggressive, engaged: false, ...(n > 1 ? { herd: n } : {}) });
+  const species = loadSpecies().animals;
+  return [
+    // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
+    ...wildNear(town, 60, from).map((w) => wild(w.id, w.n, w.n > 1 ? `${w.n} ${w.kind === "deer" ? "deer" : `${w.kind}s`}` : w.kind, w.kind, w.kind, w.x, w.y, w.kind === "adder")),
+    // Fauna off the road as well (N28): the species files' animals where the shared formula puts them.
+    ...animalsNear(town, 60, from).map((g) => {
+      const def = species[g.species]!;
+      return wild(g.id, g.n, g.n > 1 ? `${g.n} ${def.plural}` : def.name, g.species, def.creature ?? g.species, g.x, g.y, false);
+    }),
+  ]
+    .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
+    .map((w) => ({ ...w, x: w.x - off.x, y: w.y - off.y }));
 }
 
 /** A creature on the map, for the snapshot. */
@@ -888,8 +930,10 @@ function snapshot(): Snapshot {
       if (!sim) return null;
       const told = town.toldLately();
       const marks = town.chatterMarks();
-      return { map: sim.map.id, count: sim.roster.people.length, day: crowdDay(), ...(told.length > 0 ? { told } : {}), ...(marks.length > 0 ? { marks } : {}) };
+      const scenes = town.liveLines();
+      return { map: sim.map.id, count: sim.roster.people.length, day: crowdDay(), ...(told.length > 0 ? { told } : {}), ...(marks.length > 0 ? { marks } : {}), ...(scenes.length > 0 ? { scenes } : {}) };
     })(),
+    live: insideNow || roadView || !world.realm || !town.store ? null : liveOffers({ realm: world.realm, store: town.store }, world, town.site()),
     timeFlowSeconds: config.timeFlowSeconds,
     site: siteView(),
     time: { text: formatTime(world), day: world.day, hour: world.hour, minute: world.minute ?? 0, timeOfDay: world.timeOfDay, today: describeToday(world), ...todayInfo(world) },
@@ -913,6 +957,7 @@ function snapshot(): Snapshot {
       money: p.money,
       hp: p.hp,
       maxHp: p.maxHp,
+      body: bodyView(world),
       level: p.level,
       rank: rankForLevel(p.level),
       titles: (p.titles ?? []).map((t) => TITLES[t.id].name),
@@ -999,17 +1044,7 @@ function snapshot(): Snapshot {
       .map((c) => creatureView(c, denKeyOf(c)))
       // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
       .concat(
-        town.road.onRoad()
-          ? wildNear(town)
-              .map((w) => ({ uid: w.id, name: w.n > 1 ? `${w.n} ${w.kind === "deer" ? "deer" : `${w.kind}s`}` : w.kind, kind: w.kind as string, x: w.x, y: w.y, color: CREATURE_COLORS[w.kind] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G" as const, age: 0, growth: "wild", titles: [] as never[], aggressive: w.kind === "adder", engaged: false }))
-              // Fauna off the road as well (N28): the species files' animals where the shared formula puts them.
-              .concat(animalsNear(town).map((g) => {
-                const def = loadSpecies().animals[g.species]!;
-                return { uid: g.id, name: g.n > 1 ? `${g.n} ${def.plural}` : def.name, kind: g.species, x: g.x, y: g.y, color: CREATURE_COLORS[def.creature ?? g.species] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G" as const, age: 0, growth: "wild", titles: [] as never[], aggressive: false, engaged: false };
-              }))
-              // None in the streets of a settlement lying there (N106).
-              .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
-          : [],
+        insideNow ? [] : wildSeen(),
       ),
     engaged,
     fight: (() => {
@@ -1369,6 +1404,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
       placeCreatures();
     }
     if (r.hours) for (const line of passHours(r.hours)) emit({ t: "system", text: line });
+    if (r.minutes) for (const line of walkMinutes(r.minutes)) emit({ t: "system", text: line });
     for (const text of town.consequences()) emit({ t: "system", text });
     return;
   }
@@ -1400,7 +1436,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     if (fighting) return void emit({ t: "system", text: "You can't wait around in the middle of a fight." });
     // Waiting goes through the time engine (N35): it stops early for danger, and says what you heard.
     const hours = Math.max(1, Math.min(24, Math.floor(Number(body.hours ?? 1))));
-    const r = passUntil(town, { maxHours: hours, conditions: [], step: passHours });
+    const r = passUntil(town, { maxHours: hours, conditions: [], step: (h) => passHours(h, hours >= 3 ? "sleep" : "idle") });
     for (const line of r.log) emit({ t: "system", text: line });
     if (r.stoppedBy || r.heard.length > 0) for (const line of summaryLines(r)) emit({ t: "note", kind: "action", text: line });
     emit({ t: "system", text: `Time passes. It's now ${formatTime(world)}.` });
@@ -1418,7 +1454,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     const at = Math.max(0, Math.min(23, Math.floor(Number(body.hour ?? 6))));
     const nowHour = (world.day - 1) * 24 + world.hour;
     const conditions: WakeCondition[] = until === "followed" ? [{ kind: "followed" }] : until === "season" ? [{ kind: "season" }] : until === "job" ? [{ kind: "job" }] : until === "market" ? [{ kind: "market" }] : until === "festival" ? [{ kind: "festival" }] : until === "arrives" ? [{ kind: "arrives", who }] : until === "time" ? [{ kind: "time", at: nowHour + (((at - world.hour + 23) % 24) + 1) }] : [];
-    const r = passUntil(town, { maxHours: until === "day" ? 24 : maxSkipHours(), conditions, step: passHours });
+    const r = passUntil(town, { maxHours: until === "day" ? 24 : maxSkipHours(), conditions, step: (h) => passHours(h, "sleep") });
     for (const line of summaryLines(r)) emit({ t: "note", kind: "action", text: line });
     emit({ t: "system", text: `It's now ${formatTime(world)}.` });
     return;
@@ -1751,7 +1787,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
         if (sleep > 0) {
           // Where they last slept is where they wake if they die (N49, plans README §5a).
           (world.player.society ??= {}).slept = town.site();
-          for (const line of passHours(sleep)) emit({ t: "system", text: line });
+          for (const line of passHours(sleep, "bed")) emit({ t: "system", text: line });
           // A bed (N26): the road's weariness is gone.
           topUp(world.player, absoluteMinute(world), 95);
           if (world.player.roadNeeds) world.player.roadNeeds.rest = 100;
@@ -2011,6 +2047,8 @@ function afterCreatureRound(c: Creature, round: CreatureRound): string[] {
 
 /** The player attacks a creature next to them, or tries to get away from one. No model involved. */
 function creatureAction(action: "hunt" | "escape", uid: string, emit: Emit): void {
+  // One seen from inside a village (N116) is hunted from the land outside it.
+  if (action === "hunt" && /^[an]:/.test(uid) && !creatureById(uid) && !town.road.onRoad()) return void emit({ t: "system", text: "It's out past the last houses. Walk out after it." });
   // A wild animal by the road (N26F) becomes a creature when the player goes after it.
   if (action === "hunt" && uid.startsWith("a:") && !creatureById(uid) && town.road.onRoad()) emit({ t: "note", kind: "combat", text: promoteWild(town, uid).line });
   // An animal of the species files (N28): a fight if it has a creature, else a hunt with a single check.
@@ -2412,7 +2450,14 @@ const placeView = (site: () => string) => ({
     return { noOil: lampsDark(realm, at), forgeCold: !!pl && !pl.forge, homeTip: (lot) => homeTip(realm, at, lot) };
   },
   townSpecies: () => world.realm?.settlements[site()]?.species ?? null,
-  lifeOf: (id, years, name) => folkLife(world.realm, id, years, world.realm?.settlements[site()]?.species ?? "human", world.realm?.day ?? 0, site(), name),
+  lifeOf: (id, years, name) => {
+    const life = folkLife(world.realm, id, years, world.realm?.settlements[site()]?.species ?? "human", world.realm?.day ?? 0, site(), name);
+    // A child on the way shows in the second half of the time.
+    const row = town.store?.people.get(id);
+    const due = row?.expecting ? (JSON.parse(row.expecting) as { due?: number }).due : undefined;
+    if (due === undefined || due - (world.realm?.day ?? 0) > config.family.pregnancyDays / 2) return life;
+    return { ...life, tags: [...(life?.tags ?? []), "with_child"], words: [...(life?.words ?? []), "with child"] };
+  },
   purseOf: (id, home) => folkPurse(world.realm, id, site(), home),
 }) satisfies Partial<ViewHost>;
 

@@ -63,7 +63,7 @@ function whoLook(w: { species?: string; sex?: string; years?: number; stage?: st
   return out;
 }
 
-export const KIND_COLOR: Record<string, string> = { caravan: "#b5763f", courier: "#d9a441", market: "#9aa86a", kin: "#b58aa0", work: "#a08a6a", officials: "#6a7fa8", patrol: "#4f6fa0", pilgrims: "#c9c3b0", adventurers: "#b5503f", refugees: "#8a7a5f", migrants: "#8a7a5f", coach: "#7a9b57", tourney: "#c0392b" };
+export const KIND_COLOR: Record<string, string> = { caravan: "#b5763f", courier: "#d9a441", market: "#9aa86a", kin: "#b58aa0", work: "#a08a6a", officials: "#6a7fa8", patrol: "#4f6fa0", pilgrims: "#c9c3b0", adventurers: "#b5503f", refugees: "#8a7a5f", migrants: "#8a7a5f", coach: "#7a9b57", tourney: "#c0392b", army: "#7a2f2f" };
 
 /** The art each piece of furniture is drawn with (N32): a straw bed is a bed, a desk a table. */
 const FURNITURE_ART: Record<string, NonNullable<(typeof OBJECT_IDS)[number]>> = {
@@ -324,7 +324,7 @@ export interface Traveller {
 /** Kinds of journey ridden, and what the leader of the others brings along. */
 const RIDDEN = new Set(["courier", "patrol", "officials", "tourney"]);
 const CARTS: Record<string, string> = { caravan: "cart", market: "cart", coach: "coach", migrants: "handcart", refugees: "handcart" };
-const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
+const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", army: "spear", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
 
 /** What a traveller has with them on the road: a horse under them, the party's cart, or something in the hand. */
 export function travelLook(t: Pick<Traveller, "kind" | "k" | "role">): Partial<Actor["look"]> {
@@ -391,6 +391,7 @@ export function nearOf(s: Snapshot, crowd: CrowdClock, travellers: Traveller[]):
     crowd.pos.forEach((p, i) => {
       if (!p.visible) return;
       const dd = d(p);
+      if (p.doing === "lying dead") return;
       if (dd <= range && (!folk || dd < folk.d) && !promoted.has(sim.roster.people[i]!.id)) folk = { i, d: dd };
     });
   }
@@ -428,18 +429,24 @@ export function daylight(hour: number, minute: number): number {
   return Math.round((1 - dark / 0.45) * 100) / 100;
 }
 
+/** How tall someone stands, by age: a child just walking, a child at play, one half grown (other peoples' children only by their being children). */
+function folkSize(age: number, child: boolean, species: string): number {
+  if (species !== "human") return child ? 0.68 : 0.88;
+  return age < 3 ? 0.44 : age < 6 ? 0.54 : age < 10 ? 0.64 : age < 14 ? 0.74 : 0.88;
+}
+
 /** How someone indoors looks: themselves, when they are one of the townsfolk (their own clothes, age and trade), else a plain figure. */
 function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: string | undefined): Actor["look"] {
   const i = sim?.index.get(id);
   const who = i === undefined ? undefined : sim!.roster.people[i];
   const child = who?.job === "child";
-  return { sprite: "people/body", size: child ? 0.68 : 0.88, tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
+  return { sprite: "people/body", size: folkSize(who?.age ?? 30, child, species), tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
 }
 
 /** What someone with a part in a scene holds and rides (shared crowd.ts `CrowdCast`). */
 function castLook(at: CrowdPos | undefined): Partial<Actor["look"]> {
   const c = at?.cast;
-  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}) } : {};
+  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}) } : {};
 }
 
 /** The whole frame for the box (patches the adapter has are left out). */
@@ -447,6 +454,8 @@ export function buildFrame(f: FrameInput): Frame {
   const { s, host } = f;
   const culture = host.cultureStyle?.() ?? undefined;
   const townSpecies = host.townSpecies?.() ?? "human";
+  // Someone from elsewhere (a visitor, a soldier of an army camped here) is of their own people.
+  const folk = (id: string) => host.speciesOf?.(id) ?? townSpecies;
   const box = boxOf(s, f.view, f.open);
   const land = s.road ? host.land() : null;
   // Inside a building (N32) the crowd isn't drawn: only the people the interior has in it.
@@ -533,7 +542,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- actors ----
   const actors: Actor[] = [];
   const p = s.player;
-  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
+  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
     for (const a of travellerActors(travellers, box, culture, host)) {
@@ -577,10 +586,12 @@ export function buildFrame(f: FrameInput): Frame {
     if (c.engaged) flags.push("engaged");
     // N95 step 5: a kind with a made body is drawn from its base art, tinted and scaled, with its features.
     const form = person ? undefined : formOf(c.kind);
-    actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}) }, label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}`, hp: c.hp / Math.max(1, c.maxHp), flags });
+    actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}), ...(c.herd && c.herd > 1 ? { herd: c.herd } : {}) }, ...(c.growth === "wild" ? { label: c.name, tip: c.name } : { label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}` }), hp: c.hp / Math.max(1, c.maxHp), flags });
   }
   // A fire in the hearth or the forge of the building the player is in (N32).
   for (const q of s.inside?.furniture ?? []) if (q.kind === "hearth" || q.kind === "forge") lights.push({ id: `in-fire:${q.id}`, x: q.x, y: q.y, kind: "fire", on: true });
+  // The player's own lantern, alight (N113).
+  if (p.body?.lit) lights.push({ id: "player", x: s.position.x, y: s.position.y, kind: "torch", on: true });
   // The people inside the building the player is in (N32): where the interior puts them by what they're doing.
   for (const q of s.inside?.people ?? []) actors.push({ id: q.id, kind: "folk", x: q.x, y: q.y, look: indoorLook(host.crowd(), q.id, townSpecies, culture), label: q.name.split(" ")[0]!, tip: `${q.name}: ${q.doing}`, flags: [] });
   if (sim) {
@@ -598,7 +609,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: who.job === "child" ? 0.68 : 0.88, ...whoLook({ species: townSpecies, sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
+        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", folk(who.id)), ...whoLook({ species: folk(who.id), sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
         label: life?.byname ?? who.name.split(" ")[0]!,
         ...(at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
@@ -674,7 +685,7 @@ export function buildFrame(f: FrameInput): Frame {
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
     player: { id: "player", x: s.position.x, y: s.position.y },
-    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, ...(s.time.snow ? { snow: true } : {}) },
+    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, turn: Math.round(((((s.time.day - 1) * 4) / s.time.daysPerYear) % 1) * 100) / 100, ...(s.time.snow ? { snow: true } : {}) },
     prompt,
     fight: s.fight,
     chatter: f.chatter ?? [],
@@ -714,10 +725,13 @@ export function madeKinds(): MadeKind[] {
 export function pickChatter(s: Snapshot, crowd: CrowdClock, box: Frame["box"]): NonNullable<Frame["chatter"]> {
   const sim = crowd.sim;
   if (!sim || !s.crowd || crowd.pos.length === 0) return [];
+  // What is going on live comes first (N108): what those two are really saying to each other.
+  const scenes = s.crowd.scenes ?? [];
+  const spoken = new Set(scenes.flatMap((c) => [c.a, c.b]));
   const marks = s.crowd.marks && s.crowd.marks.length > 0 ? new Map(s.crowd.marks.map((m) => [markKey(m.a, m.b, m.k), m])) : undefined;
   const promoted = new Set(s.npcs.map((n) => n.id));
   const id = (i: number) => sim.roster.people[i]!.id;
-  const chats = sim.chats(s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day, crowd.pos, box, marks).filter((c) => !promoted.has(id(c.a)) && !promoted.has(id(c.b)));
+  const chats = sim.chats(s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day, crowd.pos, box, marks).filter((c) => !promoted.has(id(c.a)) && !promoted.has(id(c.b)) && !spoken.has(id(c.a)) && !spoken.has(id(c.b)));
   const me = s.position;
   const d2 = (i: number) => (crowd.pos[i]!.x - me.x) ** 2 + (crowd.pos[i]!.y - me.y) ** 2;
   const quarrel = (c: Chat) => (c.kind && isHostile(c.kind) ? 0 : 1);
@@ -728,7 +742,7 @@ export function pickChatter(s: Snapshot, crowd: CrowdClock, box: Frame["box"]): 
     if (picked.every((o) => Math.abs(crowd.pos[o.a]!.x - a.x) >= 7 || Math.abs(crowd.pos[o.a]!.y - a.y) >= 4)) picked.push(c);
     if (picked.length >= BUBBLES) break;
   }
-  return picked.map((c) => ({ a: id(c.a), b: id(c.b), lines: c.lines, hot: !!c.kind && isHostile(c.kind), bow: c.bow }));
+  return [...scenes.map((c) => ({ ...c, bow: false })), ...picked.map((c) => ({ a: id(c.a), b: id(c.b), lines: c.lines, hot: !!c.kind && isHostile(c.kind), bow: c.bow }))].slice(0, BUBBLES + 1);
 }
 
 // ---------- changes only ----------

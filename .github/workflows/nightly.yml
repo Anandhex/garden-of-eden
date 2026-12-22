@@ -45,6 +45,28 @@ jobs:
         env:
           SEEDS: ${{ matrix.seeds }}
 
+  # The balance runs above keep people living in two places; the game has them living everywhere (PEOPLE_LIVE=all). Two seeds live two years
+  # that way, against the same bounds: what only shows among 25,000 people shows here (2026-12-22: 72 witch burnings a year). About 5 s a day.
+  everyone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seeds: ["1", "2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run sim:years
+        env:
+          SEEDS: ${{ matrix.seeds }}
+          YEARS: "2"
+          LIVE: all
+
   long-tests:
     runs-on: ubuntu-latest
     env:

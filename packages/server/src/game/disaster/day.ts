@@ -15,7 +15,9 @@ import type { Realm, Settlement } from "../realm/types.js";
 import { siteMap } from "../../web/sites.js";
 import { dailyChance, seasonOf, weatherAtSite, yearNo } from "../weather.js";
 import type { PlayerState } from "../../npc/types.js";
-import { BUCKET_JOBS, fightersOf, spreadFire } from "./fire.js";
+import { BUCKET_JOBS, fightersOf, spreadFire, type FireResult } from "./fire.js";
+import { heldToday } from "../live/model.js";
+import { holdFire } from "../live/hold.js";
 import { crowdHands, handsFrom } from "../realm/crowd.js";
 import { disastersOf, inDrought, openCollapse, type Disaster, type DisasterState } from "./model.js";
 import { roadDataOf } from "../road/generateRoads.js";
@@ -71,7 +73,11 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
     const dry = dryness(realm, s, day, year);
     const bands = bandsBy.get(s.id);
     if (bands) bandArson(realm, s, day, opts, bands);
-    if (s.population >= 10 && u("fire") < fireChance(s, day, dry)) fire(realm, st, s, day, dry, opts);
+    if (s.population >= 10 && u("fire") < fireChance(s, day, dry)) {
+      // Where the player could see it, it breaks out at an hour of the day and burns by the clock (game/live/fire.ts).
+      if (heldToday(realm, s.id, day)) holdFire(realm, s.id, day, dry);
+      else fire(realm, st, s, day, dry, opts);
+    }
     // Flood: wet low land in spring, after the storms.
     if ((s.terrain === "valley" || s.terrain === "marsh" || s.terrain === "coast") && season === "spring" && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY() * 4)) flood(realm, st, s, day, opts);
     // A mine falls in.
@@ -121,6 +127,11 @@ export function fire(realm: Realm, st: DisasterState, s: Settlement, day: number
   const want = { site: s.id, n: fightersOf(s), jobs: BUCKET_JOBS, ref: `fire:${s.id}` };
   const line = crowdHands(realm, day, want) ?? (opts.store && opts.live?.has(s.id) ? handsFrom(opts.store.people.loadSite(s.id, "full") as PersonRow[], realm.seed, day, want) : null);
   const r = spreadFire(realm, s, day, { dry, fighters: line ? line.length : fightersOf(s), ...(start !== undefined ? { start } : {}) });
+  return fireToll(realm, st, s, day, dry, r, line, opts, arson);
+}
+
+/** What a fire that is out leaves: the dead, the burned homes, the news, the liege's answer. */
+export function fireToll(realm: Realm, st: DisasterState, s: Settlement, day: number, dry: number, r: FireResult, line: ReadonlyArray<{ id: string }> | null, opts: DisasterDayOptions, arson?: Disaster["arson"], saved = 0): Disaster {
   const cause = arson ? `a fire set by ${arson.by === "player" ? "a stranger's hand" : arson.name}${arson.against ? ` against ${arson.against}` : ""}` : r.startKind === "smithy" ? "a spark from the forge" : r.startKind === "inn" ? "the inn's kitchen" : dry > 1.4 ? "a dry wind and a hearth left burning" : "a hearth left burning";
   const d: Disaster = { id: `ds${st.next++}`, kind: "fire", site: s.id, day, cause, burned: r.burned, houses: r.houses, of: r.of, dead: 0, ended: day, ...(arson ? { arson } : {}), ...(line ? { fought: line.map((x) => x.id) } : {}) };
   if (line) tally(realm, "bucket_line", line.length);
@@ -129,7 +140,7 @@ export function fire(realm: Realm, st: DisasterState, s: Settlement, day: number
   tally(realm, "fires");
   if (r.burned.length === 0) return d;
   // Some inside don't get out: one in ten burned houses, more at night (by the dice).
-  const dead = r.burned.filter((i) => unitFor(realm.seed, "fire-dead", s.id, day, i) < 0.1).length;
+  const dead = r.burned.filter((i) => unitFor(realm.seed, "fire-dead", s.id, day, i) < 0.1).slice(saved).length;
   d.dead = dead;
   if (dead > 0) die(realm, s, dead, `fire:${day}:${s.id}`, day, opts);
   if (r.burned.some((i) => /granary|market/.test(siteMap(s, "village", realm).buildings[i]?.kind ?? ""))) {
@@ -239,7 +250,9 @@ function bandArson(realm: Realm, s: Settlement, day: number, opts: DisasterDayOp
     const hall = m.buildings.findIndex((x) => /hall|manor|keep|palace|castle/.test(x.kind ?? ""));
     const at = home !== null && home !== undefined && m.buildings[home] ? home : hall >= 0 ? hall : -1;
     if (at < 0) continue;
-    arson(realm, s, at, day, { id: lead.id, name: lead.name, against: d.targetName }, opts);
+    const by = { id: lead.id, name: lead.name, against: d.targetName };
+    if (heldToday(realm, s.id, day)) holdFire(realm, s.id, day, dryness(realm, s, day), at, by);
+    else arson(realm, s, at, day, by, opts);
     return;
   }
 }

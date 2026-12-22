@@ -148,6 +148,8 @@ export function formHouseholds(rows: PersonRow[], seed: number, site: string, da
     const p = parentsFor(r, false);
     if (p) adopt(r, p[0], p[1], false);
   }
+  // A small child nobody here can be the parent of was taken in, not born last week: no foundling is under four.
+  for (const r of rows) if (!r.mother && age(r) < 4) r.born_day -= 4 * config.daysPerYear;
   // A mother rests after her youngest's birth (so a new world's couples don't all conceive on day one).
   for (const [mother, born] of youngestBorn) {
     const m = byId.get(mother)!;

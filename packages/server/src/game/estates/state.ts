@@ -196,6 +196,11 @@ export function marriagePayment(realm: Realm, site: string): "dowry" | "bride-pr
   return "none";
 }
 
+/** A townsperson's household purse (E23), or nothing where none was ever weighed. */
+export function purseOfRow(realm: Realm, r: { site: string; home: number | null }): Purse | undefined {
+  return !config.society.estates || r.home === null ? undefined : peekEstates(realm)?.purses[`hh:${r.site}:${r.home}`];
+}
+
 /** F3: a daughter of a household still saving for her dowry waits; she courts on about half the days. Read by people/step.ts. */
 export function dowryAllows(realm: Realm, r: { id: string; site: string; home: number | null; gender: string }, day: number): boolean {
   if (!config.society.estates || r.gender !== "female" || r.home === null) return true;

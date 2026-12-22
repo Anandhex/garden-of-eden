@@ -4,6 +4,8 @@ import type { Party, Realm, Settlement, War } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
 import { peekArmies, type Army } from "./armies.js";
 import { commandDay, type Order } from "./commands.js";
+import { roadDataOf } from "../road/generateRoads.js";
+import { halt, marchOf, marchPos } from "./march.js";
 import { knob } from "../../catalog/tuning.js";
 
 /**
@@ -33,6 +35,8 @@ export interface Camp {
   morale: number;
   marchDays: number;
   arrived: boolean;
+  /** The place it last stood at: where its next march sets out from (N110). */
+  at?: string;
   siege?: { site: string; since: number };
   /** The last day's doings, for the admin and the news. */
   last?: string;
@@ -70,7 +74,11 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
   if (!config.society.armies) return;
   const winter = seasonOf(day) === "winter";
   for (const a of peekArmies(realm)) {
-    if (a.status === "disbanded") continue;
+    const now = (day - 1) * 1440;
+    if (a.status === "disbanded") {
+      halt(realm, a, now, "the war is over");
+      continue;
+    }
     const w = realm.wars.find((x) => x.id === a.war);
     if (!w || w.end !== undefined) continue;
     const home = musterOf(realm, a.party);
@@ -85,22 +93,34 @@ export function campaignDay(realm: Realm, day: number, front: (w: War) => Settle
     const ord = commandDay(realm, a, c, day, partyName(realm, a.party));
     // ---- Fall back: the army is ordered back toward its muster, and no longer at the field ----
     if (ord?.kind === "retreat") {
+      halt(realm, a, now, "ordered back");
       const d = dist(c.pos, home.pos);
       const step = PACE() * (winter ? 0.6 : 1);
       c.pos = d <= step ? { ...home.pos } : { x: Math.round(c.pos.x + ((home.pos.x - c.pos.x) * step) / d), y: Math.round(c.pos.y + ((home.pos.y - c.pos.y) * step) / d) };
       c.arrived = false;
       c.marchDays = 0;
       delete c.siege;
+      if (c.pos.x === home.pos.x && c.pos.y === home.pos.y) c.at = home.id;
       c.last = `falling back on ${home.name} by order of ${ord.name}`;
     }
     // ---- March ----
     else if (field && !c.arrived) {
+      // By the roads, when it is on them (war/march.ts): there when the column is.
+      const j = marchOf(realm, a);
+      if (j && j.path.at(-1) !== field.id) halt(realm, a, now, "sent another way");
+      const road = j && j.path.at(-1) === field.id ? j : undefined;
+      if (road) c.pos = marchPos(roadDataOf(realm), road, now);
       const d = dist(c.pos, field.pos);
       const step = PACE() * (winter ? 0.6 : 1) * (ord?.kind === "press" ? 1.3 : 1);
-      if (d <= step || c.marchDays >= MARCH_LIMIT()) {
+      if (road ? road.arrive <= now + 9 * 60 || c.marchDays >= MARCH_LIMIT() : d <= step || c.marchDays >= MARCH_LIMIT()) {
+        if (road && road.arrive > now + 9 * 60) halt(realm, a, now, "at the field");
+        c.at = field.id;
         c.pos = { ...field.pos };
         c.arrived = true;
         realmNews(realm, day, field.id, "war", `The army of ${partyName(realm, a.party)} has reached ${field.name}${a.side === "attackers" ? " and made camp before it" : " to hold it"}.`, 5, [field.name], { why: `${c.marchDays} days on the march` });
+      } else if (road) {
+        c.marchDays++;
+        c.last = `marching on ${field.name} by the road, ${Math.round(d)} away`;
       } else {
         c.pos = { x: Math.round(c.pos.x + ((field.pos.x - c.pos.x) * step) / d), y: Math.round(c.pos.y + ((field.pos.y - c.pos.y) * step) / d) };
         c.marchDays++;

@@ -14,7 +14,7 @@ import { FACTION_OF_TEMPLATE } from "../factions.js";
 import { rankIn } from "./factions.js";
 import { knowsFor } from "./lore.js";
 import type { Figure, Realm, Role, Settlement } from "./types.js";
-import { CLASS_ATTITUDE, figureClass } from "./townsfolk.js";
+import { CLASS_ATTITUDE, figureClass, JOB_GOALS } from "./townsfolk.js";
 import { knob } from "../../catalog/tuning.js";
 
 /**
@@ -120,13 +120,16 @@ export function notablePersona(realm: Realm, f: Figure, templates: Record<string
     chain.length > 0 ? `They answer to ${chain.join(", and above them ")}.` : "They answer to no one.",
     fac ? `They are a ${rankIn(realm, fac, f.id)} of ${fac.name} ("${fac.creed}").` : null,
     liege ? `${s.name} pays its taxes to ${liege.name}.` : null,
-    f.deeds.length > 0 ? `Folk know them for this: ${f.deeds.slice(-3).join("; ")}.` : null,
+    f.deeds.length > 0 ? `Folk know them for this: ${[...new Set(f.deeds)].slice(-3).join("; ")}.` : null,
     // Their station (N16): what they make of those above and below them.
     CLASS_ATTITUDE[figureClass(f.role)],
   ]
     .filter(Boolean)
     .join(" ")
     .slice(0, 500);
+  // A hunter is no farmer, whatever template their words came from.
+  const trade = JOB_GOALS[f.role as keyof typeof JOB_GOALS];
+  if (trade) words.goals = [...trade];
   if (HEAD_ROLES.has(f.role)) words.goals = [`Keep ${s.name} fed, safe and paying its way`, ...words.goals].slice(0, 3);
   const persona = assemblePersona(t, r, words, id, where);
   persona.role = role;

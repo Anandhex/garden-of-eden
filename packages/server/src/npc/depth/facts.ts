@@ -9,6 +9,7 @@ import { husbandryTalkLines } from "../../game/husbandry/view.js";
 import { learningTalkLines } from "../../game/learning/view.js";
 import { commonsTalkLines } from "../../game/commons/view.js";
 import { parseDeath } from "../../game/people/death.js";
+import { ageFrom } from "../../game/people/rules.js";
 import { atWar } from "../../game/realm/economy.js";
 import { rankIn } from "../../game/realm/factions.js";
 import { chainOf, titled } from "../../game/realm/figures.js";
@@ -138,7 +139,7 @@ function familyOf(ctx: FactsCtx, row: PersonRow | null, f: Figure | undefined): 
     if (!r) return;
     const cause = causeOf(r);
     const talker = r.persona ?? personaOf(r.id, r.name);
-    out.push({ ...(talker ? { id: talker } : {}), rowId: r.id, name: r.name, kind, alive: !cause && !r.death, ...(cause ? { cause } : {}), age: Math.max(0, Math.floor((ctx.day - r.born_day) / 365)) });
+    out.push({ ...(talker ? { id: talker } : {}), rowId: r.id, name: r.name, kind, alive: !cause && !r.death, ...(cause ? { cause } : {}), age: Math.max(0, ageFrom(r.born_day, ctx.day)) });
   };
   if (row && people) {
     add(row.spouse ? people.get(row.spouse) : null, "spouse");

@@ -11,7 +11,7 @@ import type { GameEvent } from "../events.js";
 import { kingdomLaws } from "../realm/townsfolk.js";
 import type { Realm } from "../realm/types.js";
 import { givenName } from "../realm/names.js";
-import { cultureAt, cultureGiven } from "../culture/model.js";
+import { cultureAt, cultureGiven, freeGiven } from "../culture/model.js";
 import { pickCasualties } from "./casualties.js";
 import { NEUTRAL_DAY, type SiteDay } from "./conditions.js";
 import type { DeathRecord } from "./death.js";
@@ -101,6 +101,7 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     patches.set(id, { ...patches.get(id), ...p });
   };
   const newborn: PersonRow[] = [];
+  let names: Set<string> | null = null;
   const row = (id: string): PersonRow | null => cur.get(id) ?? people.get(id);
   const parentsOf = (id: string): string[] => {
     const r = row(id);
@@ -131,8 +132,9 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
   // ---- 1. The day's casualties ----
   for (const order of sd.casualties) {
     const living = [...alive].map((id) => cur.get(id)!).filter((r) => r.stepped_day < day);
-    for (const id of pickCasualties(seed, living, order, day)) {
-      const r = cur.get(id)!;
+    for (const id of order.who ?? pickCasualties(seed, living, order, day)) {
+      const r = cur.get(id);
+      if (!r || !alive.has(id)) continue;
       // A soldier who falls may be missing, not dead (N55): found later, or home after the peace.
       const missing = order.war && parseAway(r.away)?.purpose === "war" && unitFor(seed, "missing", r.id, order.event) < MISSING_SHARE();
       die(r, { cause: missing ? "missing" : order.cause, event: order.event, ...(order.killer ? { killer: order.killer } : {}), note: missing ? `missing after ${order.event}` : `killed in ${order.event}`, ...(order.war ? { war: order.war, ...(order.side ? { side: order.side } : {}) } : {}) });
@@ -281,6 +283,13 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
 
   // ---- helpers that need the working copy ----
 
+  /** Every whole name in use here today (worked out once, on a day with a birth that needs it). */
+  function namesHere(): Set<string> {
+    if (!names) names = new Set([...alive].map((id) => cur.get(id)!.name));
+    for (const b of newborn) names.add(b.name);
+    return names;
+  }
+
   /** A woman gives birth: the baby's row, made from both parents, and a birth event. */
   function bear(mother: PersonRow, fatherId: string, twin = false): PersonRow {
     const father = row(fatherId);
@@ -290,7 +299,12 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     const rolled = culture ? cultureGiven(culture, rng, gender) : givenName(rng, gender);
     // F6: named by custom after a grandparent or a child lost before (N93), from the family's own rows.
     const given = period ? (customName(seed, mother, father, gender, day, row, (id) => people.childrenOf(id)) ?? rolled) : rolled;
-    const name = `${given} ${surnameOf(father?.name ?? mother.name)}`;
+    // No child gets a living brother's or sister's name, nor (while there is another) a neighbour's whole name.
+    const family = surnameOf(father?.name ?? mother.name);
+    const kin = new Set([...people.childrenOf(mother.id), ...newborn.filter((b) => b.mother === mother.id)].filter((c) => (cur.get(c.id) ?? c).death === null).map((c) => c.name.split(" ")[0]!));
+    const usable = !kin.has(given) && (given !== rolled || !namesHere().has(`${given} ${family}`));
+    const spare = culture && !usable ? freeGiven(culture, unitFor(seed, "spare-name", mother.id, day, twin ? 1 : 0), gender, family, namesHere()) : null;
+    const name = `${spare ?? given} ${family}`;
     const traits = inheritRowTraits(traitsOfRow(mother), traitsOfRow(father ?? mother), rng, mother.species);
     const cls = childClass(mother.cls as SocialClass, (father?.cls as SocialClass | undefined) ?? null, laws);
     const seq = people.seq(site);

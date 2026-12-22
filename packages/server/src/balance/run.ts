@@ -25,7 +25,7 @@ import { checkGossipBounds } from "../game/gossip/bounds.js";
 import { checkDistrictBounds } from "../game/town/bounds.js";
 import { captivesAccounted } from "../game/realm/fall.js";
 import type { PersonRow } from "../store/peopleStore.js";
-import { materialisePeople } from "../store/materialise.js";
+import { ensureLivePeople, materialisePeople } from "../store/materialise.js";
 import { type BoundResult, checkAll } from "./bounds.js";
 import { type Sample, sampleWorld } from "./sample.js";
 import { livenessAverages, livenessDays } from "../game/stories/liveness.js";
@@ -63,13 +63,19 @@ export function runYears(o: RunOptions): RunResult {
   try {
     const realm = generateRealm(o.seed, 1);
     const store = new WorldStore(":memory:");
-    const live = liveSites(realm, pickStartSite(realm, realm.seed), o.live ?? "slice");
+    const start = pickStartSite(realm, realm.seed);
+    let live = liveSites(realm, start, o.live ?? "slice");
     materialisePeople(realm, store.people, 1);
     const ctx = { coinStart: totalCoin(realm), bookStart: { ...bookOf(realm) } };
     const series: Sample[] = [sampleWorld(realm, store, realm.day, ctx)];
     const days = o.years * config.daysPerYear;
     const t0 = performance.now();
     for (let d = realm.day + 1; d <= days + 1; d++) {
+      // Places are founded as the years go: with everyone living, theirs do too, as in the game.
+      if (o.live === "all") {
+        live = liveSites(realm, start, "all");
+        ensureLivePeople(realm, store.people, live, d);
+      }
       advanceWorld(realm, store, d, { live });
       const s = sampleWorld(realm, store, d, ctx);
       series.push(s);

@@ -44,8 +44,6 @@ export function gossipChance(a: NpcPersona, b: NpcPersona, aState?: NpcState, bS
   return Math.min(1, base + warmth);
 }
 
-const firstName = (p: NpcPersona) => p.name.split(" ").find((w) => !/^(old|corporal)$/i.test(w)) ?? p.name;
-
 /**
  * An hour together: each pair may swap what they know. `world` (optional) lets
  * events, the town's view and news travel too. Returns log lines (tests, debugging).
@@ -67,8 +65,9 @@ export function gossipTogether(group: Gossiper[], day: number, rng: Rng, world?:
         if (listener.state.memories.some((x) => x.id === id) || rng() >= chance) continue;
         // A listener who saw it for themselves doesn't need telling.
         if (m.event && listener.state.memories.some((x) => x.event === m.event)) continue;
-        const who = firstName(speaker.persona);
-        const text = m.text.replace(/\byou\b/g, who).replace(/\byour\b/g, `${who}'s`);
+        // By their whole name: "Octavia married Octavia" helps nobody.
+        const who = speaker.persona.name;
+        const text = m.text.replace(/\byou(?:'ve| have)\b/gi, `${who} has`).replace(/\byou(?:'re| are)\b/gi, `${who} is`).replace(/\byou were\b/gi, `${who} was`).replace(/\byou\b/gi, who).replace(/\byour\b/gi, `${who}'s`).replaceAll(listener.persona.name, "you");
         remember(listener.state, { id, day, text, importance: m.importance! - RETELLING_LOSS(), valence: m.valence ?? 0, heardFrom: speaker.persona.name, ...(m.event ? { event: m.event } : {}) }, traitsOf(listener.persona, listener.state));
         // What they hear colours how they see the player: more when they believe the teller, and most when it's about a friend.
         if ((m.valence ?? 0) < 0) {

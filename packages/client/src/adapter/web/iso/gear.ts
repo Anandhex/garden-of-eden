@@ -61,6 +61,12 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
       pole(0.6, 0.15, 0x6a4a2c, 0.028);
       add(new THREE.ConeGeometry(0.09, 0.28, 6), 0xff8a2a, 0, 0.56, 0, 0, 0xe05000);
       break;
+    case "lantern":
+      add(new THREE.TorusGeometry(0.06, 0.012, 5, 10), 0x4a4a50, 0, 0.02);
+      box(0.14, 0.2, 0.14, 0xffc860, 0, -0.12, 0, 0, 0xd07818);
+      box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.01);
+      box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.23);
+      break;
     case "candle":
       box(0.045, 0.2, 0.045, 0xf6f0de, 0, 0.1);
       add(new THREE.SphereGeometry(0.045, 6, 5), 0xffd870, 0, 0.25, 0, 0, 0xffa020);
@@ -97,6 +103,11 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     case "bucket":
       add(new THREE.CylinderGeometry(0.12, 0.09, 0.2, 9), 0x8a6238, 0, -0.18);
       add(new THREE.TorusGeometry(0.1, 0.012, 4, 10, Math.PI), 0x6a6a72, 0, -0.08);
+      break;
+    case "baby":
+      // Swaddled, held against the chest.
+      add(new THREE.CapsuleGeometry(0.08, 0.16, 4, 8).rotateZ(1.25), 0xe9e0cc, -0.14, 0.1, 0.06);
+      add(new THREE.SphereGeometry(0.06, 8, 6), 0xe8cdb2, -0.02, 0.15, 0.08);
       break;
     case "basket":
       add(new THREE.CylinderGeometry(0.17, 0.12, 0.17, 9), 0xb89454, 0, -0.08, 0.02);

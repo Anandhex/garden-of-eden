@@ -47,6 +47,30 @@ function part(g: THREE.BufferGeometry, color: number, x = 0, y = 0, z = 0): Part
 const box = (w: number, h: number, d: number, color: number, x = 0, y = 0, z = 0) => part(new THREE.BoxGeometry(w, h, d), color, x, y + h / 2, z);
 const cyl = (r: number, h: number, color: number, x = 0, y = 0, z = 0, sides = 10) => part(new THREE.CylinderGeometry(r, r, h, sides), color, x, y + h / 2, z);
 
+/** A bough from (x, y, z), `len` long, leaning `lean` from upright and turned `turn` about the trunk. */
+const bough = (len: number, r: number, lean: number, turn: number, x: number, y: number, z: number, color: number) =>
+  part(new THREE.CylinderGeometry(r * 0.45, r, len, 5).translate(0, len / 2, 0).rotateZ(lean).rotateY(turn), color, x, y, z);
+
+/** A broadleaf tree without its leaves (N114): a trunk, boughs, and twigs at their ends. */
+function bare(seed: number): Part[] {
+  const wood = [0x4c3a2e, 0x55443a, 0x463830][seed]!;
+  const out: Part[] = [bough(1.0, 0.1, 0.03, 0, 0, 0, 0, wood)];
+  const n = 6 + seed;
+  for (let k = 0; k < n; k++) {
+    const turn = k * 2.4 + seed;
+    const y = 0.5 + (k / n) * 0.55;
+    const lean = 0.95 - (k / n) * 0.65;
+    const len = 0.75 - (k / n) * 0.15;
+    out.push(bough(len, 0.05, lean, turn, 0, y, 0, wood));
+    // Twigs from two thirds along and from the end.
+    for (const [f, side] of [[0.6, 0.55], [0.95, -0.35], [0.95, 0.4]] as const) {
+      const d = -Math.sin(lean) * len * f;
+      out.push(bough(0.4, 0.022, Math.max(0.05, lean * 0.6) + side * 0.5, turn + side, Math.cos(turn) * d, y + Math.cos(lean) * len * f, -Math.sin(turn) * d, wood));
+    }
+  }
+  return out;
+}
+
 const BUILDERS: Record<string, () => Part[]> = {
   "props/rock": () => [part(new THREE.DodecahedronGeometry(0.34, 0).scale(1, 0.62, 0.9), C.stone, 0, 0.24, 0), part(new THREE.DodecahedronGeometry(0.16, 0), C.stoneLight, 0.2, 0.15, 0.12)],
   "props/barrel": () => [cyl(0.26, 0.62, C.wood), cyl(0.27, 0.05, C.woodDarkest, 0, 0.1), cyl(0.27, 0.05, C.woodDarkest, 0, 0.47), cyl(0.22, 0.02, C.woodDark, 0, 0.62)],
@@ -64,6 +88,9 @@ const BUILDERS: Record<string, () => Part[]> = {
   "props/shrine": () => [box(0.5, 0.5, 0.4, C.stoneLight), box(0.3, 0.32, 0.04, C.stoneDark, 0, 0.12, 0.2), part(new THREE.ConeGeometry(0.42, 0.3, 4).rotateY(Math.PI / 4), C.brick, 0, 0.65, 0), box(0.06, 0.12, 0.06, C.gold, 0, 0.28, 0.22)],
   "buildings/stairs": () => [0, 1, 2, 3, 4].map((k) => box(0.86, 0.2 + k * 0.2, 0.2, k % 2 ? C.wood : C.woodLight, 0, 0, 0.4 - k * 0.2)).concat([box(0.06, 1.2, 1, C.woodDark, -0.45, 0, 0), box(0.06, 1.2, 1, C.woodDark, 0.45, 0, 0)]),
   "buildings/campfire": () => [...[0, 1, 2, 3, 4, 5, 6].map((k) => part(new THREE.DodecahedronGeometry(0.08, 0), C.stone, Math.cos(k) * 0.3, 0.08, Math.sin(k) * 0.3)), part(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6).rotateZ(Math.PI / 2).rotateY(0.6), C.woodDark, 0, 0.06, 0), part(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6).rotateZ(Math.PI / 2).rotateY(-0.6), C.woodDark, 0, 0.1, 0), part(new THREE.ConeGeometry(0.13, 0.36, 6), C.fire, 0, 0.18, 0), part(new THREE.ConeGeometry(0.07, 0.24, 6), C.gold, 0, 0.14, 0)],
+  "model/bare_0": () => bare(0),
+  "model/bare_1": () => bare(1),
+  "model/bare_2": () => bare(2),
   /** A bridge tile's deck (not a frame: the ground layer asks for it on bridge tiles). */
   "model/bridge": () => [box(1.02, 0.1, 1.0, C.wood), ...[-0.35, 0, 0.35].map((z) => box(1.02, 0.02, 0.06, C.woodDark, 0, 0.1, z)), box(0.06, 0.4, 1, C.woodDark, -0.48, 0.1, 0), box(0.06, 0.4, 1, C.woodDark, 0.48, 0.1, 0)],
 };

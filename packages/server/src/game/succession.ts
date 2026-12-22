@@ -67,7 +67,7 @@ export function deathRipple(members: Member[], world: WorldSnapshot, deadId: str
   if (failed.length > 0) log.push(`With ${name} gone, your job${failed.length > 1 ? "s" : ""} for them can't be finished: ${failed.map((q) => q.title).join(", ")}.`);
 
   // The news: a death everyone hears of, and a dynamic lore entry for it.
-  const how = killer === null ? "of old age" : byPlayer ? (knownKiller ? `at the hands of ${player.name}` : "violently; nobody saw who did it") : `at the hands of ${killer}`;
+  const how = killer === null ? "of old age" : byPlayer ? (knownKiller ? `at the hands of ${player.name}` : "violently; nobody saw who did it") : `at the hands of ${killer.replace(/^killed by /i, "")}`;
   const newsId = deathNewsId(deadId);
   addLore(world, { id: newsId, kind: "news", name: `the death of ${name}`, aliases: [], keywords: ["death", "dead", "died", "killed", "funeral"], text: `${name} died ${how}.`, event: true });
   if (!world.recentEvents.includes(newsId)) world.recentEvents.push(newsId);

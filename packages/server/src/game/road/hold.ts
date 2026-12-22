@@ -6,8 +6,8 @@ import { journeyOf, journeysNear, lineOf } from "./journeys.js";
 import type { RoadState } from "./state.js";
 
 /**
- * Travellers stop as the player comes near. A step on the road passes a whole game minute, as one in a village does (Anand,
- * 2026-12-22), and the realm's travellers walk seven tiles in one: nobody could be walked up to. So a party (or someone on the
+ * Travellers stop as the player comes near. The realm's travellers walk as fast as the player does (N111): nobody ahead could be
+ * caught up with, and nobody passing could be walked up to. So a party (or someone on the
  * way to work) stands where it is while the player is close by, long enough to be reached and talked to, and is back where its
  * day has it once the player has gone on. Only where they stand on the land changes: when they arrive does not.
  *

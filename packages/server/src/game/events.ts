@@ -27,6 +27,8 @@ export const EVENT_KINDS = [
   "lie-spotted",
   "lie-found-out",
   "quest-done",
+  // The player stepped into a quarrel, a theft or a fire as it went on (N108).
+  "stepped-in",
   "quest-failed",
   "gift",
   "secret-shared",

@@ -132,6 +132,8 @@ export interface CreatureView {
   titles: string[];
   aggressive: boolean;
   engaged: boolean;
+  /** How many there are, for a herd or a flock that moves as one (N116). */
+  herd?: number;
 }
 
 export interface PlayerView {
@@ -139,6 +141,8 @@ export interface PlayerView {
   money: number;
   hp: number;
   maxHp: number;
+  /** How fed, watered, rested and warm they are, 0 to 100 each (N113); null in a world without it. */
+  body?: BodyView | null;
   level: number;
   rank: string;
   titles: string[];
@@ -316,6 +320,14 @@ export interface SocietyRow {
  * war and its levy) and of themselves (tongues, spells, record, a chapter and its exits), what they know of each person about, and an
  * offer waiting to be confirmed. Built by the server (game/society/player.ts); the panels only lay it out.
  */
+/** What two people say to each other in something going on live (N108): by id, over their heads while it lasts. */
+export interface LiveLines {
+  a: string;
+  b: string;
+  lines: [string, string];
+  hot: boolean;
+}
+
 export interface SocietyView {
   offer: { text: string } | null;
   sections: Array<{ title: string; rows: SocietyRow[] }>;
@@ -347,6 +359,12 @@ export interface RoadNeedsView {
   rest: number;
   /** "hungry", "parched"... or null when all is well. */
   words: string | null;
+}
+
+/** The player's body anywhere (N113): the same, with warmth, and whether their lantern is alight. */
+export interface BodyView extends RoadNeedsView {
+  warm: number;
+  lit: boolean;
 }
 
 /** A horse or a cart (N26 D2). */
@@ -417,6 +435,8 @@ export interface RoadView {
   trees?: number;
   /** Quick walking (N26 Part C2): how many times faster the walk runs in real time now (1 when anything is in view). */
   quiet?: number;
+  /** Tiles one press of a direction key walks here (N111): a minute's worth in open country, one where something is near. */
+  stride?: number;
 }
 
 /** Something a townsperson of the player's place just passed on (N33): a bubble over their head, once (`seq` never repeats). */
@@ -437,7 +457,9 @@ export interface Snapshot {
    * without a realm). Where each of them is, the server's frame builder works out (G5, server/src/view/frame.ts)
    * where they are is worked out from it and the clock (crowd.ts), with today's conditions here.
    */
-  crowd: { map: string; count: number; day: CrowdDay; told?: GossipTold[]; marks?: ChatterMark[] } | null;
+  crowd: { map: string; count: number; day: CrowdDay; told?: GossipTold[]; marks?: ChatterMark[]; scenes?: LiveLines[] } | null;
+  /** What is going on beside the player that they can step into, and how (N108). */
+  live?: { text: string; actions: SocietyAction[] } | null;
   /** N16: real seconds per game minute while the player stands about (the view session's clock), or 0 when time waits for the player. */
   timeFlowSeconds: number;
   /**

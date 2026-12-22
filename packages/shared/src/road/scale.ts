@@ -10,9 +10,8 @@
  * `TILES_PER_UNIT = 93` tiles. The realm's travellers walk those in 10 game hours (600 minutes), seven tiles a game
  * minute (`STEPS_PER_GAME_MINUTE = 7`).
  *
- * The player's own step passes a whole game minute on the road as it does in a village (Anand, 2026-12-22; the server's
- * `config.roadStepMinutes`), so a day's walk is 70 hours on their feet. What a walk takes out of them (food, water, rest, the
- * mount) still goes by the distance: `STEPS_PER_GAME_MINUTE` steps tire them as a minute of a traveller's walk does.
+ * The player walks at that pace too (N111; the server's `config.roadStepMinutes`). A step passes a whole game minute on the road
+ * as it does in a village (Anand, 2026-12-22): in open country one press of a direction key is a stride of seven tiles.
  */
 export const DAY_WALK_UNITS = 45;
 export const REAL_MINUTES_PER_DAY_WALK = 7;

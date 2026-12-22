@@ -1,3 +1,4 @@
+import { plagueAt } from "./epidemic/model.js";
 import { dominant, type Mood } from "./mood/model.js";
 import { REALM_MAP, daylight, daysInSeason, seasonDay, type CrowdDay } from "@garden-of-eden/shared";
 import { config } from "../config.js";
@@ -197,6 +198,8 @@ export function crowdDayAt(world: Calendar & { realm?: Realm | null }, site: str
     set,
     season,
     harvest: season === "autumn",
+    // Ill in bed: a few in any place, more in winter, a good many when a sickness is about.
+    ill: Math.round(1000 * Math.min(0.35, (season === "winter" ? 0.02 : 0.012) + (site && world.realm ? plagueAt(world.realm, site) * 0.8 : 0))) / 1000,
     // A holy day with a service at the place's temple (N74): the devout go to it.
     ...(s && world.realm && config.society.belief && servicesHere(world.realm, s, world.day) ? { service: true } : {}),
     // A curfew from dusk (N58): the townsfolk's day follows it.

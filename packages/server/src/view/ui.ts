@@ -105,7 +105,7 @@ function header(s: Snapshot, st: UiState): UiModel["header"] {
     clock: s.time.text,
     today: `${s.time.weather}, ${s.time.season}${s.time.events.length ? ` · ${s.time.events.join(", ")}` : ""}${s.site.mood && !s.road ? ` · ${s.site.mood.replace(/^.*? is (\w+).*$/, "$1")}` : ""}`,
     todayTip: s.time.today,
-    hp: `HP ${s.player.hp}/${s.player.maxHp}`,
+    hp: `HP ${s.player.hp}/${s.player.maxHp}${s.player.body?.words ? ` · ${s.player.body.words}` : ""}`,
     mp: `MP ${s.player.mp}/${s.player.maxMp}`,
     coin: coins(s.player.money),
     model: { ready: s.llm.ready, text: s.llm.ready ? (s.queue > 0 ? `model busy (${s.queue} waiting)` : "model ready") : "model offline", banner: s.llm.ready ? "" : s.llm.error },
@@ -532,6 +532,8 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
     actions.push(button("leave", "Go out", act("leave"), { enabled: !busy }));
     return { shown: true, items, actions };
   }
+  // Something going on beside the player (N108): what it is, and stepping in.
+  if (!r && s.live) return { shown: true, items: [{ text: s.live.text }], actions: s.live.actions.map((a) => societyButton(a, busy)) };
   // At a locked door (N32): pick the lock, if you dare.
   if (!r && s.door?.locked) return { shown: true, items: [{ text: `The door of ${s.door.name} is locked` }], actions: [button("picklock", "Pick the lock", act("picklock"), { enabled: !busy, style: "danger", why: "Lockpicking; going in uninvited is trespass" })] };
   if (!r) return { shown: false, items: [], actions: [] };
@@ -547,7 +549,7 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
   if (r.lost) items.push({ text: "You're not sure where you are" });
   for (const c of r.closed ?? []) items.push({ text: `Snowed in: ${c.replace(/ is snowed in$/, "")}`, dim: true });
   if (r.needs) {
-    items.push({ text: "food", need: r.needs.food }, { text: "water", need: r.needs.water }, { text: "rest", need: r.needs.rest });
+    items.push({ text: "food", need: r.needs.food }, { text: "water", need: r.needs.water }, { text: "rest", need: r.needs.rest }, ...(s.player.body ? [{ text: "warmth", need: s.player.body.warm }] : []));
     if (r.needs.words) items.push({ text: r.needs.words, dim: true });
   }
   if (r.mount) items.push({ text: `${r.mount.name} (${r.mount.kind}${r.mount.lame ? ", lame" : ""})` });

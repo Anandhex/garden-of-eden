@@ -189,7 +189,7 @@ const DOING: Record<Activity, string> = {
 
 /** "working", "eating (starving)": what they're doing, without where. */
 export function activityWords(plan: Plan): string {
-  return `${DOING[plan.activity]}${plan.why ? ` (${plan.why})` : ""}`;
+  return `${plan.activity === "socialise" ? "at your ease" : DOING[plan.activity]}${plan.why ? ` (${plan.why})` : ""}`;
 }
 
 /** "working at the forge", "asleep at home (exhausted)". */

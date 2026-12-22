@@ -1,6 +1,6 @@
-import { siteMap } from "../../web/sites.js";
+import { siteMap, type SiteMap } from "../../web/sites.js";
 import type { Building } from "../../web/map.js";
-import { streamFor } from "../dice.js";
+import { streamFor, type Rng } from "../dice.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { knob } from "../../catalog/tuning.js";
 
@@ -57,43 +57,63 @@ export const fightersOf = (s: Pick<Settlement, "population">): number => Math.ma
 /** Jobs that are first to the buckets: those who work with water, fire and their hands, and the watch. */
 export const BUCKET_JOBS = ["guard", "smith", "labourer", "porter", "carpenter", "farmer", "stablehand"] as const;
 
-export function spreadFire(realm: Realm, s: Settlement, day: number, cond: FireConditions): FireResult {
-  const m = siteMap(s, "village", realm);
-  const bs = m.buildings;
-  const rng = streamFor(realm.seed, "fire", s.id, day);
+/** Which buildings a spark from each can reach. */
+export function neighboursOf(bs: SiteMap["buildings"]): number[][] {
   const near: number[][] = bs.map(() => []);
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) if (gap(bs[i]!, bs[j]!) <= REACH()) {
     near[i]!.push(j);
     near[j]!.push(i);
   }
+  return near;
+}
+
+/** One hour of a fire: what catches from what burns, what the bucket line puts out, what has burned to a shell. */
+export function burnHour(bs: SiteMap["buildings"], near: number[][], lit: Map<number, number>, done: Set<number>, hour: number, cond: Pick<FireConditions, "dry" | "fighters">, rng: Rng): void {
+  // The bucket line: the fighters gather over the first hours and spread over what's burning; each burning building may be put out.
+  const fighting = cond.fighters * Math.min(1, (hour + 1) / 3);
+  const douse = Math.min(0.3, fighting / (30 * lit.size));
+  for (const [i, h] of [...lit]) {
+    for (const j of near[i]!) {
+      if (lit.has(j) || done.has(j)) continue;
+      const g = gap(bs[i]!, bs[j]!);
+      if (rng() < (CATCH() * cond.dry * material(bs[j]!)) / (1 + g * g / 4)) lit.set(j, 0);
+    }
+    if (rng() < douse) {
+      lit.delete(i);
+      if (h >= 1) done.add(i);
+      continue;
+    }
+    if (h + 1 >= BURN_HOURS()) {
+      lit.delete(i);
+      done.add(i);
+    } else lit.set(i, h + 1);
+  }
+}
+
+/** Where a fire of its own accord begins: the forge, the inn's kitchen, or a house by the dice. */
+export function whereItStarts(bs: SiteMap["buildings"], rng: Rng): number {
   const forge = bs.findIndex((b) => b.kind === "smithy");
   const inn = bs.findIndex((b) => b.kind === "inn");
   const houses = bs.map((b, i) => ({ b, i })).filter((x) => x.b.kind === "house");
-  const start = cond.start ?? (forge >= 0 && rng() < 0.4 ? forge : inn >= 0 && rng() < 0.3 ? inn : (houses[Math.floor(rng() * houses.length)]?.i ?? 0));
+  return forge >= 0 && rng() < 0.4 ? forge : inn >= 0 && rng() < 0.3 ? inn : (houses[Math.floor(rng() * houses.length)]?.i ?? 0);
+}
+
+export function spreadFire(realm: Realm, s: Settlement, day: number, cond: FireConditions): FireResult {
+  const m = siteMap(s, "village", realm);
+  const bs = m.buildings;
+  const rng = streamFor(realm.seed, "fire", s.id, day);
+  const near = neighboursOf(bs);
+  const start = cond.start ?? whereItStarts(bs, rng);
   const lit = new Map<number, number>([[start, 0]]);
   const done = new Set<number>();
   for (let hour = 0; hour < 24 && lit.size > 0; hour++) {
-    // The bucket line: the fighters gather over the first hours and spread over what's burning; each burning building may be put out.
-    const fighting = cond.fighters * Math.min(1, (hour + 1) / 3);
-    const douse = Math.min(0.3, fighting / (30 * lit.size));
-    for (const [i, h] of [...lit]) {
-      for (const j of near[i]!) {
-        if (lit.has(j) || done.has(j)) continue;
-        const g = gap(bs[i]!, bs[j]!);
-        if (rng() < (CATCH() * cond.dry * material(bs[j]!)) / (1 + g * g / 4)) lit.set(j, 0);
-      }
-      if (rng() < douse) {
-        lit.delete(i);
-        if (h >= 1) done.add(i);
-        continue;
-      }
-      if (h + 1 >= BURN_HOURS()) {
-        lit.delete(i);
-        done.add(i);
-      } else lit.set(i, h + 1);
-    }
+    burnHour(bs, near, lit, done, hour, cond, rng);
   }
-  // What caught but was put out within the hour is scorched, not burned; the rest are shells.
+  return resultOf(bs, done, start);
+}
+
+/** What a fire that is out came to. What caught but was put out within the hour is scorched, not burned; the rest are shells. */
+export function resultOf(bs: SiteMap["buildings"], done: ReadonlySet<number>, start: number): FireResult {
   const burned = [...done].sort((a, b) => a - b);
   return { burned, houses: burned.filter((i) => bs[i]!.kind === "house").length, of: bs.length, start, startKind: bs[start]?.kind ?? "house" };
 }
