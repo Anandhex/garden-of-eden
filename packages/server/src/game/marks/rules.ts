@@ -96,6 +96,7 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
   if (dead.length === 0 && day % 12 !== 0) return;
   const marks = store.marks.of(site);
   let count = [...marks.values()].filter((r) => r.kind === "grave").length;
+  const dug = count;
   let yard: { x: number; y: number } | null = null;
   // B11 (N93): plague dead of one day go into a pit, not a grave each; the high-born into a tomb; a full yard is extended by a block
   // beside it, and past the last block old faded graves are dug over.
@@ -128,8 +129,12 @@ export function marksSiteDay(realm: Realm, store: WorldStore, site: string, day:
     const old = day - FADE_YEARS() * config.daysPerYear;
     const board = day - Math.ceil(FADE_YEARS() / 2) * config.daysPerYear;
     for (const g of marks.values()) if (g.kind === "grave" && g.since < (g.label?.startsWith("the tomb of ") ? old : board) && !g.data) store.marks.update(site, g.id, { label: "an old grave, the name worn away", data: JSON.stringify({ faded: true }) });
-    // A churchyard that fills faster than the boards rot: the oldest common graves are dug over and their bones go to the charnel house,
-    // leaving room under the cap (2026-12-17: a city of 865 with 1,011 named graves, its dead of war and plague years).
+  }
+  // A churchyard that fills faster than the boards rot: the oldest common graves are dug over and their bones go to the charnel house,
+  // leaving room under the cap (2026-12-17: a city of 865 with 1,011 named graves, its dead of war and plague years). Done on any day
+  // that dug new graves, not only once in twelve days: a hard fortnight, while the place's people (and so its cap) shrink, outran a
+  // check every twelve days (2026-12-22, a six-year run: Saltton held 1,049 against a cap of 1,030).
+  if (day % 12 === 0 || count > dug) {
     const named = [...marks.values()].filter((g) => g.kind === "grave" && !g.data && g.ends === null && !g.label?.startsWith("the tomb of ")).sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : 1));
     const room = Math.floor(marksCap(s) * 0.9) - [...marks.values()].filter((g) => g.ends === null && !(g.kind === "grave" && g.data)).length;
     for (const g of named.slice(0, Math.max(0, -room))) store.marks.update(site, g.id, { label: "an old grave, its bones taken to the charnel house", data: JSON.stringify({ faded: true, charnel: day }) });
