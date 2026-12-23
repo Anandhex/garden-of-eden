@@ -4,6 +4,7 @@ import { addGrievance } from "../chatter/grievance.js";
 import { temperOf } from "../chatter/person.js";
 import { adjustRel } from "../chatter/rel.js";
 import { streamFor, unitFor, type Rng } from "../dice.js";
+import { minuteFor } from "../hours.js";
 import { learn } from "../gossip/knowledge.js";
 import { eventRef } from "../gossip/refs.js";
 import { NEUTRAL_DAY, type SiteDay } from "../people/conditions.js";
@@ -29,9 +30,10 @@ export const TAVERN = {
   /** Score above which someone might sit down, and the share of that score that is their chance. */
   least: 0.35,
   chance: 0.45,
-  /** Hour the tables are played (for events and for the player's place). */
-  hour: 20,
 } as const;
+
+/** The hour a place's tables fill of an evening (for events and for the player's place): some nights early, some late. */
+export const tavernHour = (seed: number, site: string, day: number): number => Math.floor(minuteFor(seed, 18 * 60, 23 * 60, "tavern", site, day) / 60);
 
 export const TABLE_GAMES = ["dice", "cards", "knucklebones", "arm_wrestling", "drinking", "darts"] as const;
 
@@ -140,7 +142,7 @@ function playTable(ctx: LifeCtx, site: string, day: number, game: GameDef, playe
     const by = caught.by;
     table.caught = { cheat: cheat.id, by };
     const byName = byId.get(by)?.name ?? store.people.get(by)?.name ?? "someone";
-    const e = recordLifeEvent(realm, store, { kind: "cheat-caught", actor: by, target: cheat.id, site, day, hour: TAVERN.hour, key: `cheat:${cheat.id}:${game.id}`, details: `${byName} caught ${cheat.name} cheating at ${game.name} at the inn`, importance: 1, witnesses: seen.filter((id) => id !== by && id !== cheat.id), why: `${game.name} at the inn` });
+    const e = recordLifeEvent(realm, store, { kind: "cheat-caught", actor: by, target: cheat.id, site, day, hour: tavernHour(realm.seed, site, day), key: `cheat:${cheat.id}:${game.id}`, details: `${byName} caught ${cheat.name} cheating at ${game.name} at the inn`, importance: 1, witnesses: seen.filter((id) => id !== by && id !== cheat.id), why: `${game.name} at the inn` });
     table.events.push(e.id);
     // Those it happened to know it; the rest of the table remembers it as a grudge, and it goes round from there. (Everyone at every
     // table learning it would have the inn's nights crowd out what a town has to tell.)
@@ -165,7 +167,7 @@ function playTable(ctx: LifeCtx, site: string, day: number, game: GameDef, playe
         target: cheat.id,
         site,
         day,
-        hour: TAVERN.hour,
+        hour: tavernHour(realm.seed, site, day),
         key: `brawl:${cheat.id}:${game.id}`,
         details: violent ? `${hottest.p.name} went for ${cheat.name} across the table over the cheating; a fight broke out at the inn` : `${hottest.p.name} had it out with ${cheat.name} over the cheating, in front of the whole inn`,
         importance: violent ? 2 : 1,
@@ -185,7 +187,7 @@ function playTable(ctx: LifeCtx, site: string, day: number, game: GameDef, playe
     const loser = byId.get(played.order.at(-1)!);
     const winner = byId.get(played.winner);
     if (loser && winner && loser.id !== winner.id && temperOf(loser).temper > 0.7 && rng() < 0.5) {
-      const e = recordLifeEvent(realm, store, { kind: "gamble", actor: loser.id, target: winner.id, site, day, hour: TAVERN.hour, key: `lost:${loser.id}:${game.id}`, details: `${loser.name} lost heavily to ${winner.name} at ${game.name}, and took it badly`, importance: 1, witnesses: seen.filter((id) => id !== loser.id && id !== winner.id), why: "a heavy loss at the table" });
+      const e = recordLifeEvent(realm, store, { kind: "gamble", actor: loser.id, target: winner.id, site, day, hour: tavernHour(realm.seed, site, day), key: `lost:${loser.id}:${game.id}`, details: `${loser.name} lost heavily to ${winner.name} at ${game.name}, and took it badly`, importance: 1, witnesses: seen.filter((id) => id !== loser.id && id !== winner.id), why: "a heavy loss at the table" });
       table.events.push(e.id);
       if (config.chatter) addGrievance(store, { who: loser.id, against: winner.id, cause: eventRef(e.id), weight: 0.15, day });
     }
@@ -193,7 +195,7 @@ function playTable(ctx: LifeCtx, site: string, day: number, game: GameDef, playe
   for (const id of played.injuries) {
     const r = byId.get(id);
     if (!r) continue;
-    const e = recordLifeEvent(realm, store, { kind: "injury", actor: id, site, day, hour: TAVERN.hour, key: `hurt:${id}:${game.id}`, details: `${r.name} was hurt at ${game.name} at the inn`, importance: 1 });
+    const e = recordLifeEvent(realm, store, { kind: "injury", actor: id, site, day, hour: tavernHour(realm.seed, site, day), key: `hurt:${id}:${game.id}`, details: `${r.name} was hurt at ${game.name} at the inn`, importance: 1 });
     table.events.push(e.id);
   }
   return table;

@@ -1,3 +1,4 @@
+import { hourOf } from "../hours.js";
 import type { WorldStore } from "../db.js";
 import { streamFor } from "../dice.js";
 import type { EventKind, GameEvent } from "../events.js";
@@ -11,9 +12,9 @@ import { causesFor } from "../stories/cause.js";
  * writes exactly the rows it would have written on the day.
  */
 
-/** The hour of the day something happened: drawn from a stream of its own, so asking never changes any outcome. */
+/** The hour of the day something happened, in the part of the day such things happen in (hours.ts): drawn from a stream of its own, so asking never changes any outcome. */
 export function hourFor(realm: Pick<Realm, "seed">, who: string, day: number, kind: string): number {
-  return Math.floor(streamFor(realm.seed, "life-hour", who, day, kind)() * 24);
+  return hourOf(kind, streamFor(realm.seed, "life-hour", who, day, kind)());
 }
 
 export interface LifeEventInput {

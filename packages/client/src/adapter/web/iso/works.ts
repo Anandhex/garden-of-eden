@@ -1,14 +1,13 @@
 /**
  * What a place has built and is building (N96) in the 2.5D view, from the frame's `locale.built`: building sites as scaffolding round
  * walls rising stage by stage; its well, bath, cistern, watchtower with its beacon (a fire when lit), archery butts, manor or keep, town
- * hall and bell tower; charred ruins, shacks outside the gate and fallen houses; stalls on market day; the inn's yard with horses (or a
+ * hall and bell tower; charred ruins, shacks outside the gate and fallen houses; the inn's yard with horses (or a
  * sagging sign when it is shut); a toll bar by the gate. How the roads are kept and which bridge is down shows on the roads themselves.
  */
 import * as THREE from "three";
 import { C, Scenery, type Building, type Locale } from "./scenery";
 
 type Built = NonNullable<Locale["built"]>;
-const CLOTH = [0xc0392b, 0x2e6b9e, 0xc8a020, 0x3a7a4a, 0x8a3a7a];
 
 export class IsoWorks extends Scenery {
   /** `well`: people meet or draw water here, so there is a well whether or not the place dug a new one. */
@@ -19,13 +18,6 @@ export class IsoWorks extends Scenery {
     built.sites.forEach((s, k) => this.site(s, k));
     for (const t of built.works) this.work(t, built);
     this.houses(built);
-
-    // Stalls on market day (B6), more of them for a fair.
-    const m = this.spot("stalls");
-    if (built.market?.today && m) {
-      for (let k = 0; k < 4; k++) this.stall(m.x + (k - 1.5) * 1.8, m.y - 1.3, CLOTH[k % CLOTH.length]!, k % 2 ? 0xc87a3a : 0xb03a2a, 1.35);
-      if (built.market.fair) for (const s of [-1, 1]) this.flag(m.x + s * 3.6, m.y - 1.6, CLOTH[s > 0 ? 0 : 1]!, 2.8);
-    }
 
     // The inn's yard: horses when busy, a crooked sign when shut (R4).
     if (built.inn) {

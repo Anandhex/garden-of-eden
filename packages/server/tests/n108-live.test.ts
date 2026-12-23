@@ -66,7 +66,7 @@ describe("N108 a day lived by the clock", () => {
     expect(choiceDay(s.ctx, { site: s.site }, day).chose).toBe(0);
     holdChoices(s.ctx, s.site, day);
     expect(s.place.scenes.length).toBeGreaterThan(0);
-    expect(s.place.scenes.every((x) => x.state === "waiting" && x.at >= 8 * 60 && x.at < 19 * 60)).toBe(true);
+    expect(s.place.scenes.every((x) => x.state === "waiting" && x.at >= 7 * 60 && x.at < 21.5 * 60)).toBe(true);
     expect(liveDue(s.w.realm, day, 7 * 60)).toBe(false);
     settleLive(s.ctx);
     expect(liveState(s.w.realm).places).toEqual({});

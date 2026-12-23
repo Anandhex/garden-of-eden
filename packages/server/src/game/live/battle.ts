@@ -136,11 +136,11 @@ export function warCast(ctx: Pick<LifeCtx, "realm" | "store">, site: string, day
   const gone = new Set(b?.fallen ?? []);
   const till = b ? (b.state === "done" ? b.at + FIGHTING : 1440) : 0;
   // The camp: a tile each round the tents; asleep there by night, and about its business by day.
-  const tents = standing(sim, g.camp, 9).filter((t) => Math.hypot(t.x - g.camp.x, t.y - g.camp.y) >= 1.5);
+  const tents = standing(sim, g.camp, Math.min(16, 7 + Math.ceil(Math.sqrt(men.length) / 2))).filter((t) => Math.hypot(t.x - g.camp.x, t.y - g.camp.y) >= 1.5);
   const CHORES: Array<[string, string | undefined]> = [["on watch in the camp", "spear"], ["warming their hands at the camp fire", undefined], ["mending a strap", undefined], ["eating from the pot", "bowl"], ["cutting stakes", "pick"], ["dicing on a drumhead", undefined]];
   const camped = men.filter((m) => m.side === "attackers" && names.has(m.army));
   camped.forEach((m, k) => {
-    const t = tents[(k * 3) % Math.max(1, tents.length)];
+    const t = tents[(k * 3 + Math.floor((k * 3) / Math.max(1, tents.length))) % Math.max(1, tents.length)];
     if (!t) return;
     const via: [number, number] = [g.camp.x, g.camp.y];
     const [chore, hold] = CHORES[k % CHORES.length]!;

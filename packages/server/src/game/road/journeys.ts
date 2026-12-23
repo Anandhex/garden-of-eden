@@ -1,3 +1,4 @@
+import { unitFor } from "../dice.js";
 import { DAY_ENDS, DAY_STARTS, WALK_PACE, buildRoundTimeline, buildTimeline, graphOf, isOnTheRoad, journeyLine, placeAt, positionAt, type Away, type Carry, type Journey, type JourneyKind, type JourneyPosition, type JourneyRoad, type RoadData, type Traveller } from "@garden-of-eden/shared";
 import type { PeopleStore } from "../../store/peopleStore.js";
 import type { Realm } from "../realm/types.js";
@@ -43,6 +44,8 @@ export interface Launch {
   /** Settlement ids from where they set out to where they are going. For a round trip, out and back: [home, ..., there, ..., home]. */
   path: string[];
   depart: number;
+  /** Minutes after first light they get going on each later morning (else by lot). */
+  rise?: number;
   pace?: number;
   purpose: string;
   cargo?: Record<string, number>;
@@ -77,17 +80,19 @@ export function launch(realm: Realm, data: RoadData, o: Launch, people?: PeopleS
   if (list.length >= MAX_JOURNEYS) return null;
   const pace = o.pace ?? WALK_PACE;
   const line = journeyLine(data, roads, o.path);
+  // How long after first light they get going each morning of the way: their own.
+  const rise = o.rise ?? Math.floor(unitFor(realm.seed, "rise", o.party[0]!.person, o.depart) * 75);
   let timeline;
   let arrive: number;
   let turn: Journey["turn"];
   if (o.turn) {
     const turnD = roads.slice(0, o.turn.index).reduce((a, r) => a + (data.roads.find((x) => x.id === r.id)?.length ?? 0), 0);
-    const built = buildRoundTimeline(o.depart, line, pace, turnD, o.turn.stay, { stay: o.stay ?? 20 });
+    const built = buildRoundTimeline(o.depart, line, pace, turnD, o.turn.stay, { stay: o.stay ?? 20, rise });
     timeline = built.timeline;
     arrive = built.arrive;
     turn = { d: turnD, site: o.path[o.turn.index]!, arrive: built.turn.arrive, leave: built.turn.leave };
   } else {
-    const built = buildTimeline(o.depart, line, pace, { stay: o.stay ?? 20 });
+    const built = buildTimeline(o.depart, line, pace, { stay: o.stay ?? 20, rise });
     timeline = built.timeline;
     arrive = built.arrive;
   }
@@ -177,6 +182,8 @@ export function describeJourney(j: Journey, name: (id: string) => string): strin
       return `the coach from ${from} to ${turnTo}`;
     case "army":
       return `soldiers, ${j.party.length} and more, ${j.purpose}`;
+    case "crowd":
+      return `${lead}${j.party.length > 1 ? ` and ${j.party.length - 1} more` : ""} of ${from}, ${j.purpose}`;
     case "tourney":
       return `${lead} of ${from}, a knight riding to the tournament at ${turnTo}`;
   }

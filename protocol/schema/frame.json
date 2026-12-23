@@ -2816,6 +2816,45 @@
                 "homes"
               ],
               "additionalProperties": false
+            },
+            "raised": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "stalls",
+                      "feast",
+                      "tents",
+                      "lists",
+                      "platform",
+                      "barricade",
+                      "trestles"
+                    ]
+                  },
+                  "what": {
+                    "type": "string"
+                  },
+                  "spot": {
+                    "type": "string"
+                  },
+                  "building": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "up": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "up"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [

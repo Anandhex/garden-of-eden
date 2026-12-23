@@ -269,6 +269,11 @@ export function townspersonOfRow(r: PersonRow, realm: Realm, day: number, fallba
   };
 }
 
+/** Taken from here and held somewhere else (N122): `captive` with their own place still on the row. */
+function carriedOff(r: PersonRow): boolean {
+  return !!r.captive && (JSON.parse(r.captive) as { home?: string }).home === r.site;
+}
+
 /** Devout (0.35+) in the faith of the place's temple (N74): they go to its services. */
 function isDevout(r: PersonRow, realm: Realm): boolean {
   if (!r.faith) return false;
@@ -306,7 +311,7 @@ export function rosterFromStore(store: PeopleStore, realm: Realm, site: string, 
   if (hit && hit.key === key && day - hit.builtDay < config.daysPerYear) return { ...shell.roster, people: hit.people };
   const houses = map.buildings.map((b, i) => ({ b, i })).filter((x) => x.b.kind === "house" && x.b.front).map((x) => x.i);
   const fallbackHome = houses[0] ?? 0;
-  const rows = (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.away === null);
+  const rows = (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.away === null && !carriedOff(r));
   const people = rows.map((r) => townspersonOfRow(r, realm, day, fallbackHome, map.buildings.length));
   // Visitors sleep at the inn and spend the day at the market, or with the person they came to see.
   const inn = map.buildings.findIndex((b) => b.kind === "inn" && b.front);
@@ -318,6 +323,11 @@ export function rosterFromStore(store: PeopleStore, realm: Realm, site: string, 
     // Soldiers sleep and stand where their army has them (live/battle.ts); a place's own come home to it for nothing but the night.
     if (v.soldier) {
       people.push({ ...p, job: "guard", home: inn >= 0 ? inn : fallbackHome, work: "streets" });
+      continue;
+    }
+    // One of the place's own who has yet to set out is at home until they do (N122).
+    if (v.home) {
+      people.push(p);
       continue;
     }
     people.push({ ...p, home: inn >= 0 ? inn : fallbackHome, work: door !== null ? `front:${door}` : hasMarket ? "zone:market" : "streets" });

@@ -25,6 +25,7 @@ import { IsoGround } from "./ground";
 import { IsoLights } from "./lights";
 import { IsoMarks } from "./marks";
 import { IsoDefences } from "./defences";
+import { IsoRaised } from "./raised";
 import { IsoWorks } from "./works";
 import { IsoTrade } from "./trade";
 import { IsoLife } from "./life";
@@ -63,6 +64,7 @@ export class IsoWorld implements WorldView {
   private marks!: IsoMarks;
   private defences!: IsoDefences;
   private works!: IsoWorks;
+  private raised!: IsoRaised;
   private trade!: IsoTrade;
   private life!: IsoLife;
   private lifecourse!: IsoLifecourse;
@@ -148,6 +150,7 @@ export class IsoWorld implements WorldView {
     this.marks = new IsoMarks(this.ctx);
     this.defences = new IsoDefences(this.ctx);
     this.works = new IsoWorks(this.ctx);
+    this.raised = new IsoRaised(this.ctx);
     this.trade = new IsoTrade(this.ctx);
     this.life = new IsoLife(this.ctx);
     this.lifecourse = new IsoLifecourse(this.ctx);
@@ -319,7 +322,7 @@ export class IsoWorld implements WorldView {
   private unsettled = false;
 
   private get scenes(): Scenery[] {
-    return [this.defences, this.works, this.trade, this.life, this.lifecourse, this.mind, this.estates, this.devotion, this.justice, this.statecraft, this.husbandry, this.learning, this.commons, this.needs];
+    return [this.defences, this.works, this.raised, this.trade, this.life, this.lifecourse, this.mind, this.estates, this.devotion, this.justice, this.statecraft, this.husbandry, this.learning, this.commons, this.needs];
   }
 
   /**
@@ -337,6 +340,8 @@ export class IsoWorld implements WorldView {
     this.defences.draw(l?.defences, { shut, mixed: !!l?.statecraft?.mixed, alarm: !!l?.life?.panic }, plan);
     // Building sites, works, houses, market, inn (N96); the market's own mill, goods and carts (N94).
     this.works.draw(l?.built, !!l?.learning?.kids?.water || !!l?.mind?.circles.some((c) => c.kind === "well"), plan);
+    // Stalls, tents, tables and stands, as far as they are up (N122).
+    this.raised.draw(l, plan);
     this.trade.draw(l?.trade, !!l?.built?.works.includes("mill") || !!l?.learning?.ways.includes("mill"), plan);
     this.life.draw(l?.life, l?.help, plan);
     this.lifecourse.draw(l?.lifecourse, plan);

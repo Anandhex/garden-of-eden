@@ -282,7 +282,7 @@ export function announceFair(realm: Realm, store: WorldStore | undefined, site: 
     if (goers.length === 0) continue;
     // Set out early enough to be there the day before.
     const leave = Math.max(day + 1, on - 1 - travelDays(realm, from.id, site));
-    const j = launch(realm, data, { kind: "market", party: goers.map((r) => ({ person: r.id, name: r.name, role: r.job, gender: r.gender === "female" ? "female" : "male" })), path: [...way, ...[...way].reverse().slice(1)], depart: departureOn(leave, 0.1), purpose: `going to the fair at ${s.name}`, turn: { index: way.length - 1, stay: Math.max(1440, (on + 1 - leave) * 1440) } }, store.people);
+    const j = launch(realm, data, { kind: "crowd", party: goers.map((r) => ({ person: r.id, name: r.name, role: r.job, gender: r.gender === "female" ? "female" : "male" })), path: [...way, ...[...way].reverse().slice(1)], depart: departureOn(leave, 0.1), purpose: `going to the fair at ${s.name}`, turn: { index: way.length - 1, stay: Math.max(1440, (on + 1 - leave) * 1440) } }, store.people);
     if (!j) continue;
     ev.entrants.push(...goers.map((r) => r.id));
     ev.journeys.push(j.id);

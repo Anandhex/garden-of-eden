@@ -26,6 +26,8 @@ export interface LiveScene {
   target?: string;
   deeds?: Deed[];
   settled?: boolean;
+  /** Their mind is made up, and they are waiting for dark (N122). */
+  dark?: boolean;
   /** Where on the place's own map they stand: the one it is done to, the one who does it. */
   spot?: { x: number; y: number };
   from?: { x: number; y: number; minute: number };

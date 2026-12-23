@@ -84,6 +84,8 @@ export interface FeastsState {
   last: FeastRecord[];
   pilgrims: Pilgrimage[];
   next: number;
+  /** What the places have laid in for the feast that is coming (N122): on how many days, and what it cost. */
+  laid?: { for: number; at: Record<string, { days: number; cost: number }> };
 }
 
 export const feastsOf = (realm: Realm): FeastsState => societyPart(realm, "feasts", () => ({ last: [], pilgrims: [], next: 0 }));
@@ -120,23 +122,55 @@ export function feastsDay(realm: Realm, store: WorldStore | undefined, day: numb
     st.last = [];
     for (const s of livedIn(realm)) if (s.population >= 20) feast(realm, store, st, s, kind, day);
   }
+  if (st.laid && st.laid.for <= day) delete st.laid;
+  for (const d of [1, 2]) {
+    const soon = feastOn(day + d);
+    if (soon) layInFor(realm, st, soon, day + d, day);
+  }
   if (seasonOf(day) === "spring" && seasonDay(day, config.daysPerYear) === Math.ceil(seasonDays() / 2)) pilgrimsSetOut(realm, store, st, day);
   for (const p of st.pilgrims) if (p.back === day) pilgrimsHome(realm, store, p, day);
   st.pilgrims = st.pilgrims.filter((p) => day - p.back < 30);
 }
 
+/** The feast a place would keep as things stand: a full one, a poor one, or none, and why. */
+export function feastWill(realm: Realm, s: Settlement, day: number): Pick<FeastRecord, "how" | "why"> {
+  if (s.food < FEASTS.famine) return { how: "none", why: "hunger" };
+  if (inPanic(realm, s.id, day)) return { how: "none", why: "fear of what is out in the country" };
+  if (atWar(realm, s)) return { how: "poor", why: "the war" };
+  return { how: "full" };
+}
+
+/** What a day of it costs a place: a third is laid in on each of the two days before, the last third on the day. */
+function layIn(realm: Realm, s: Settlement, kind: FeastKind, day: number, share: number, part: number): number {
+  s.food = Math.max(0, s.food - s.population * FEASTS.foodPerHead * share * part);
+  return sink(realm, `s:${s.id}`, Math.min(s.treasury * FEASTS.coinShare, s.population * FEASTS.coinPerHead) * share * part, `${FEAST_NAMES[kind]} at ${s.name}`, undefined, day);
+}
+
+/** The days before a feast (N122): wood, flour and ale are laid in. A place in trouble then lays nothing in, and has less to show on the day. */
+function layInFor(realm: Realm, st: FeastsState, kind: FeastKind, on: number, day: number): void {
+  if (!st.laid || st.laid.for !== on) st.laid = { for: on, at: {} };
+  for (const s of livedIn(realm)) {
+    if (s.population < 20) continue;
+    const had = (st.laid.at[s.id] ??= { days: 0, cost: 0 });
+    const { how } = feastWill(realm, s, day);
+    if (how === "none") continue;
+    had.cost += layIn(realm, s, kind, day, how === "poor" ? 0.4 : 1, 1 / 3);
+    had.days++;
+  }
+}
+
 function feast(realm: Realm, store: WorldStore | undefined, st: FeastsState, s: Settlement, kind: FeastKind, day: number): void {
   const rec: FeastRecord = { day, site: s.id, kind, how: "full", came: 0, met: 0, quarrels: 0, cost: 0 };
-  if (s.food < FEASTS.famine) Object.assign(rec, { how: "none", why: "hunger" });
-  else if (inPanic(realm, s.id, day)) Object.assign(rec, { how: "none", why: "fear of what is out in the country" });
-  else if (atWar(realm, s)) Object.assign(rec, { how: "poor", why: "the war" });
+  Object.assign(rec, feastWill(realm, s, day));
+  const laid = st.laid?.for === day ? st.laid.at[s.id] : undefined;
+  if (laid && laid.days === 0 && rec.how === "full") Object.assign(rec, { how: "poor", why: "there was no time to get ready" });
   if (rec.how !== "none") {
     const share = rec.how === "poor" ? 0.4 : 1;
-    rec.cost = sink(realm, `s:${s.id}`, Math.min(s.treasury * FEASTS.coinShare, s.population * FEASTS.coinPerHead) * share, `${FEAST_NAMES[kind]} at ${s.name}`, undefined, day);
-    s.food = Math.max(0, s.food - Math.round(s.population * FEASTS.foodPerHead * share));
+    rec.cost = (laid?.cost ?? 0) + layIn(realm, s, kind, day, share, laid ? 1 / 3 : 1);
     rec.came = s.roads.map((r) => realm.settlements[r]).filter((x): x is Settlement => !!x && !x.abandoned && !x.way).reduce((a, x) => a + Math.round(x.population * 0.05 * share), 0);
     if (store) withPeople(realm, store, s, kind, rec, day);
   }
+  else if (laid) rec.cost = laid.cost;
   st.last.push(rec);
   tally(realm, `feasts_${rec.how}`);
   if (rec.how === "full" && (s.kind === "city" || s.kind === "capital")) realmNews(realm, day, s.id, "festival", `${s.name} kept ${FEAST_NAMES[kind]}${rec.came ? `, and ${rec.came} came in from round about` : ""}${rec.champion ? `; ${rec.champion.name} won ${rec.champion.game}` : ""}.`, 2, [s.name]);

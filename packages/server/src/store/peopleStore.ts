@@ -198,6 +198,14 @@ export class PeopleStore {
     if (this.alive) for (const r of rows) if (r.death === null) this.alive.set(r.site, (this.alive.get(r.site) ?? 0) + 1);
     for (const r of rows) this.sites.get(r.site)?.set(r.id, r);
     for (const site of new Set(rows.map((r) => r.site))) this.touch(site);
+    // A place whose counters were read while it was still empty: they start after the people it has now, or the next child would take the id
+    // of somebody living.
+    for (const r of rows) {
+      const q = this.seqs.get(r.site);
+      if (!q) continue;
+      const n = r.id.startsWith(`t_${r.site}_`) ? Number(r.id.slice(r.site.length + 3)) || 0 : -1;
+      if (n >= q.next_id || r.n >= q.next_n) this.setSeq(r.site, { next_id: Math.max(q.next_id, n + 1), next_n: Math.max(q.next_n, r.n + 1) });
+    }
   }
 
   /** Change a person. Nothing is written until `flush`. Returns the patched row, or null for nobody. */

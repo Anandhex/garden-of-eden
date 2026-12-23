@@ -10,6 +10,7 @@ import { dayStartMinute, journeysOf, pruneJourneys } from "./journeys.js";
 import { caravanTrips } from "./trips/caravan.js";
 import type { TripCtx } from "./trips/common.js";
 import { armyTrips } from "../war/march.js";
+import { crowdTrips } from "./trips/crowds.js";
 import { courierTrips } from "./trips/couriers.js";
 import { kinTrips } from "./trips/kin.js";
 import { occasionTrips } from "../commons/visits.js";
@@ -49,8 +50,8 @@ export function roadArrivals(ctx: LifeCtx, day: number, ensureCurrent: Catcher):
     const over = j.ended ? Math.min(j.ended.minute, j.arrive) : j.arrive;
     if (over >= today) continue;
     j.closed = true;
-    // An army comes to its field, not home (N110, war/march.ts).
-    if (j.kind === "army") continue;
+    // An army comes to its field, not home (N110, war/march.ts); soldiers walking home from the war are home (N122).
+    if (j.kind === "army" && j.id.startsWith("army:")) continue;
     const rows = j.party.filter((t) => !realm.figures[t.person]);
     if (j.move && !j.ended) arriveHouseholds(ctx, j, day, ensureCurrent);
     else {
@@ -79,6 +80,7 @@ export function roadTrips(ctx: LifeCtx, day: number, live: ReadonlySet<string>, 
     pilgrimageTrips(tc);
     festivalPilgrims(tc);
     reliefPilgrims(tc);
+    crowdTrips(tc);
     patrolTrips(tc);
     officialsTrips(tc);
     courierTrips(tc);

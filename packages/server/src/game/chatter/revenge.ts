@@ -216,12 +216,12 @@ function actOnVendetta(ctx: LifeCtx, me: PersonRow, them: PersonRow, goal: Goal,
   const mine = temperOf(me);
   const theirs = temperOf(them);
   const rng = streamFor(realm.seed, "vendetta", me.id, them.id, day);
-  // The wrongs behind it, where they were events; a wrong that was no event (a levy kept past the harvest, a quarrel, a racket's
-  // threat) is behind the goal it formed, so the act points at that.
-  let causes = eventIds(grievances);
+  // The wrongs behind it, where they were events from before today: one may fall later today than this act, and can't be its cause. A wrong
+  // that was no event (a levy kept past the harvest, a quarrel, a racket's threat) is behind the goal it formed, so the act points at that.
+  let causes = eventIds(grievances).filter((id) => (store.eventById(id)?.day ?? day) < day);
   if (causes.length === 0) {
     const formed = store.eventsAbout(me.id, 30).find((e) => e.kind === "new-goal" && e.actor === me.id && e.target === them.id && isVendettaEvent(e.id));
-    if (formed) causes = [formed.id];
+    causes = formed ? [formed.id] : eventIds(grievances);
   }
   const weight = grievances.reduce((s, g) => s + weightOn(g, day), 0);
   const base = { actor: me.id, target: them.id, site: me.site, day, key: `vendetta:${me.id}:${them.id}`, causedBy: causes, why: goal.reason ?? "an old wrong" } as const;
