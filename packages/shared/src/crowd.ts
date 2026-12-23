@@ -1327,10 +1327,12 @@ function dayTasks(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay, out: 
     let [from, to] = taskHours(p, t, day);
     // Not out of their sleep: as soon as they are up. (One who works nights is left to sleep.)
     const at = (m: number) => out.filter((e) => e.at <= m).at(-1);
-    if (at(from)?.doing === "asleep") {
+    // What has them from midnight (a cell, a deathbed) has them in their sleep too; what keeps to its minute (N123) is not put off, only come to late.
+    const strict = t.from === t.to && t.stay[0] === t.stay[1];
+    if (t.to > 0 && at(from)?.doing === "asleep") {
       const up = out.find((e) => e.at > from && e.doing !== "asleep");
-      if (!up || up.at > t.to + 60) continue;
-      to = Math.min(1439, Math.max(to, up.at + t.stay[0]));
+      if (!up || (strict ? up.at >= to : up.at > t.to + 60)) continue;
+      if (!strict) to = Math.min(1439, Math.max(to, up.at + t.stay[0]));
       from = up.at + 1;
     }
     for (const [a, b] of [...taken].sort((x, y) => x[0] - y[0])) if (from < b && to > a) from = b + 1;

@@ -73,14 +73,15 @@ function burials(c: OccCtx): void {
     const kin = Object.entries(mourn).filter(([id, m]) => m.forId === e.actor && here.has(id)).map(([id]) => id);
     const door = doorOf(c, e.actor);
     const key = `burial:${e.actor}`;
-    task(c, { key: `${key}:dig`, doing: `digging ${dead.name}'s grave`, at: "temple", hold: "pick", ids: crewFrom(c, key, 2), from: at - 190, to: at - 150, stay: [90, 130], post: true });
+    const diggers = crewFrom(c, key, 2);
+    task(c, { key: `${key}:dig`, doing: `digging ${dead.name}'s grave`, at: "temple", hold: "pick", ids: diggers, from: at - 190, to: at - 150, stay: [90, 130], post: true });
     if (kin.length > 0) {
       task(c, { key: `${key}:wake`, doing: `sitting with ${first(dead.name)}'s body`, at: door ?? "in", ids: kin, from: 6 * H, to: 8 * H, stay: [Math.max(60, at - 8.5 * H), Math.max(70, at - 8 * H)], post: true, wet: true });
       task(c, { key: `${key}:kin`, doing: `burying ${dead.name}`, at: "temple", ids: kin, from: at - 28, to: at - 28, stay: [90, 110], together: "all", post: true, wet: true });
     }
     // Four carry them to the churchyard from their own door (N123), the first with the bier.
     if (door) {
-      const four = crewFrom(c, `${key}:bearers`, 4 + kin.length).filter((id) => !kin.includes(id)).slice(0, 4);
+      const four = crewFrom(c, `${key}:bearers`, 6 + kin.length).filter((id) => !kin.includes(id) && !diggers.includes(id)).slice(0, 4);
       const out = { at: door, from: at - 75, to: at - 75, stay: [44, 44] as [number, number], together: "all" as const, post: true, wet: true };
       const go = { at: "temple", from: at - 30, to: at - 30, stay: [80, 80] as [number, number], together: "all" as const, post: true, wet: true };
       if (four.length > 0) {
@@ -196,7 +197,8 @@ function disasters(c: OccCtx): void {
       } else if (day - x.ended <= 4) task(c, { key: `${key}:mud`, doing: "shovelling the mud out of the house", at: "home", hold: "pick", from: 7.5 * H, to: 13 * H, stay: [80, 240], one: true, share: 0.6 });
     } else if (x.kind === "collapse" && x.ended === undefined) {
       const kin = [...new Set((x.trapped ?? []).filter((id) => !(x.rescued ?? []).includes(id)).flatMap((id) => kinHere(c, id).map((r) => r.id)))].slice(0, 40);
-      task(c, { key: `${key}:dig`, doing: "digging for the trapped miners", at: "work", hold: "pick", jobs: ["miner", "labourer"], from: 5 * H, to: 7 * H, stay: [9 * H, 13 * H], wet: true });
+      const diggers = crewFrom(c, key, 2);
+    task(c, { key: `${key}:dig`, doing: "digging for the trapped miners", at: "work", hold: "pick", jobs: ["miner", "labourer"], from: 5 * H, to: 7 * H, stay: [9 * H, 13 * H], wet: true });
       if (kin.length > 0) task(c, { key: `${key}:wait`, doing: "waiting for word from the mine", at: "gate", ids: kin, from: 6 * H, to: 8 * H, stay: [6 * H, 11 * H], post: true, wet: true });
       say(c, ["Any word from the mine?", "They heard knocking. That's all."]);
     }

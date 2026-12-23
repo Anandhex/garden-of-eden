@@ -1,4 +1,6 @@
-import type { CrowdDay, CrowdTask } from "@garden-of-eden/shared";
+import { unwell, type CrowdDay, type CrowdTask } from "@garden-of-eden/shared";
+import { illShare } from "../events-calendar.js";
+import { seasonOf } from "../weather.js";
 import { ageFrom } from "../people/rules.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
@@ -87,7 +89,10 @@ const BUILDERS = new Set(["carpenter", "labourer", "porter", "apprentice"]);
 /** Those who can be spared to put things up: carpenters and labourers first, then whoever has two hands and no post to keep. */
 export function crewFrom(c: OccCtx, key: string, n: number): string[] {
   const keeps = new Set(["guard", "priest", "innkeeper", "server", "noble", "royal", "courtier", "beggar", "child", "elder", "slave", "knight"]);
+  const ill = illShare(c.realm, c.s.id, seasonOf(c.day));
   return c.rows
+    // Not those who are ill in bed today.
+    .filter((r) => !unwell({ id: r.id, age: years(r, c.day) }, c.day, { ill }))
     .filter((r) => years(r, c.day) >= 14 && years(r, c.day) < 60 && !keeps.has(r.job) && !["noble", "royal", "gentry", "clergy"].includes(r.cls))
     .map((r) => ({ id: r.id, k: (BUILDERS.has(r.job) ? 0 : 1) + unitFor(c.realm.seed, "crew", key, r.id) }))
     .sort((a, b) => a.k - b.k || (a.id < b.id ? -1 : 1))

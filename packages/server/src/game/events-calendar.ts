@@ -180,6 +180,9 @@ export function todayInfo(world: Calendar) {
   return { weather: weatherOn(world.day, where), season: seasonOf(world.day), events: townEventsOn(world), daysPerYear: config.daysPerYear, snow, festival: festivalOn(world.day) };
 }
 
+/** How many of a place's people are in bed with something on a day (shared crowd.ts `unwell` says who). */
+export const illShare = (realm: Realm | null | undefined, site: string | null | undefined, season: string): number => Math.round(1000 * Math.min(0.35, (season === "winter" ? 0.02 : 0.012) + (site && realm ? plagueAt(realm, site) * 0.8 : 0))) / 1000;
+
 /**
  * Today's conditions for where the townsfolk of `site` go (N16, N30): the weather there, a festival, the light (sunrise and
  * sunset by the season and how far north the place lies), the season, and whether it is harvest time.
@@ -199,7 +202,7 @@ export function crowdDayAt(world: Calendar & { realm?: Realm | null }, site: str
     season,
     harvest: season === "autumn",
     // Ill in bed: a few in any place, more in winter, a good many when a sickness is about.
-    ill: Math.round(1000 * Math.min(0.35, (season === "winter" ? 0.02 : 0.012) + (site && world.realm ? plagueAt(world.realm, site) * 0.8 : 0))) / 1000,
+    ill: illShare(world.realm, site, season),
     // A holy day with a service at the place's temple (N74): the devout go to it.
     ...(s && world.realm && config.society.belief && servicesHere(world.realm, s, world.day) ? { service: true } : {}),
     // A curfew from dusk (N58): the townsfolk's day follows it.
