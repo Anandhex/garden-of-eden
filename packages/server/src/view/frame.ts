@@ -876,6 +876,10 @@ export function routeBetween(from: { x: number; y: number }, to: { x: number; y:
  */
 /** Bytes of actors sent whole in one frame, beyond the player and the people one talks to (the rest come next frame). */
 export const WHOLE_ACTOR_BYTES = 4500;
+/** What a frame may spend on actors altogether: in a street where many walk, fewer are sent whole in the same frame. */
+export const ACTOR_BYTES = 5500;
+/** Always left for actors sent whole, however many walk, so that new ones do come in. */
+const WHOLE_ACTOR_LEAST = 1000;
 
 export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: number) => boolean): { frame: Frame; whole: boolean; empty: boolean; held: number } {
   const whole = sent.map !== full.map.id;
@@ -903,7 +907,16 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   // Actors sent whole in one frame stay under a byte budget (a step into a busy street, a bell that turns a crowd):
   // the player and the people one talks to always go, the rest past the budget wait for the next frame, which
   // sends them because the client still has their old look.
-  let room = WHOLE_ACTOR_BYTES;
+  // Those who only walk, and those who are gone, go in the same frame, so what they take comes off the budget first.
+  const here = new Set<string>();
+  let walking = 0;
+  for (const a of full.actors.upsert) {
+    here.add(a.id);
+    const old = sent.actors.get(a.id);
+    if (old && (old.x !== a.x || old.y !== a.y)) walking += JSON.stringify([a.id, a.x, a.y]).length + 1;
+  }
+  for (const id of sent.actors.keys()) if (!here.has(id)) walking += id.length + 3;
+  let room = Math.max(WHOLE_ACTOR_LEAST, Math.min(WHOLE_ACTOR_BYTES, ACTOR_BYTES - walking));
   let held = 0;
   for (const a of full.actors.upsert) {
     seen.add(a.id);

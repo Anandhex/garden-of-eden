@@ -45,7 +45,7 @@ function deathbeds(c: OccCtx): void {
   const mourn = peekLife(c.realm)?.mourn ?? {};
   const here = new Set(c.rows.map((r) => r.id));
   for (const dead of c.store.people.diedAt(c.s.id, c.day).slice(0, 8)) {
-    const d = deathOn(dead, c.day);
+    const d = deathOn(c.realm, dead, c.day);
     if (!d || !IN_BED.has(d.cause) || dead.home === null) continue;
     const at = d.minute;
     const key = `deathbed:${dead.id}`;
@@ -68,7 +68,7 @@ function burials(c: OccCtx): void {
     if (!dead) continue;
     const at = Math.max(9, Math.min(16, e.hour)) * H + Math.floor(unit(c, "burial", e.actor) * 50);
     // Nobody is in the ground within hours of dying: the body is washed and watched overnight, and carried out the next day.
-    const died = deathOn(dead, e.day);
+    const died = deathOn(realm, dead, e.day);
     if (e.day + (died && died.minute > at - 4 * H ? 1 : 0) !== day || n++ >= 5) continue;
     const kin = Object.entries(mourn).filter(([id, m]) => m.forId === e.actor && here.has(id)).map(([id]) => id);
     const door = doorOf(c, e.actor);

@@ -6,7 +6,7 @@ import { lookOf, noticeCast, noticeTick } from "../src/game/live/notice.js";
 import type { LivePlace } from "../src/game/live/model.js";
 import { occasionsAt, withOccasions } from "../src/game/occasions/day.js";
 import { stageOf } from "../src/game/occasions/ground.js";
-import { bornMinute, recordLifeEvent } from "../src/game/people/events.js";
+import { bornMinute, deathOn, recordLifeEvent } from "../src/game/people/events.js";
 import { rosterFromStore } from "../src/game/realm/townsfolk.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { dressForHour, roomArt } from "../src/view/frame.js";
@@ -77,6 +77,15 @@ describe("N123 the street", () => {
     const next = placeAt(w, site, 3);
     expect(next.doing(r.id)).toBeNull();
     expect(next.sim.at(next.sim.person(bear.ids![0]!)!, 3, bear.from + 5, next.today).cast?.hold).toBe("bier");
+  });
+
+  it("neither the hour nor the minute of a birth or a death can be learned", () => {
+    const realm = { seed: 1 };
+    const births = Array.from({ length: 300 }, (_, i) => bornMinute(realm, `t_x_${i}`, 5));
+    const deaths = Array.from({ length: 300 }, (_, i) => deathOn(realm, { id: `t_x_${i}`, death: JSON.stringify({ day: 5, hour: 7, cause: "illness" }) }, 5)!.minute);
+    for (const l of [births, deaths]) expect(new Set(l.map((m) => m % 60)).size).toBeGreaterThan(50);
+    expect(new Set(births.map((m) => Math.floor(m / 60))).size).toBe(24);
+    expect(deaths.every((m) => m >= 420 && m < 480)).toBe(true);
   });
 
   it("a child born today is not there before its hour, and its mother is in labour", () => {

@@ -10,7 +10,7 @@ import { sting } from "../chatter/apply.js";
 import { EFFECTS } from "../chatter/effects.js";
 import { temperOf } from "../chatter/person.js";
 import { adjustRel, feelings } from "../chatter/rel.js";
-import { seedFrom, streamFor } from "../dice.js";
+import { seedFrom, streamFor, unitFor } from "../dice.js";
 
 const hashes = new Map<string, number>();
 /** A fixed 0..1 for a person on a day (and a purpose): from who they are and the day alone, so no stream is walked and no order matters. */
@@ -260,7 +260,7 @@ export function hostFor(ctx: LifeCtx, me: PersonRow, day: number, onDeed: () => 
         const s = realm.settlements[a.site];
         const buildings = s ? siteMap(s, "village", realm).buildings : [];
         const at = b.home !== null && buildings[b.home] ? b.home : buildings.findIndex((x) => x.kind === "house");
-        if (s && at >= 0 && hour !== undefined && startFire(ctx, s.id, day, hour * 60 + 59, at, { by: a.id, name: a.name, against: b.name })) {
+        if (s && at >= 0 && hour !== undefined && startFire(ctx, s.id, day, Math.min(1439, hour * 60 + 59 + Math.floor(unitFor(realm.seed, "takes-hold", s.id, day, a.id) * 45)), at, { by: a.id, name: a.name, against: b.name })) {
           tally(realm, "arson_by_choice");
         } else if (s && at >= 0) {
           const f = arson(realm, s, at, day, { id: a.id, name: a.name, against: b.name }, { store, live: new Set([s.id]) });

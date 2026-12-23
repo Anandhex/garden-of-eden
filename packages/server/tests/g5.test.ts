@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Snapshot } from "@garden-of-eden/shared";
 import { schemaFiles } from "../../shared/src/view/jsonSchema.js";
 import { fakeModel, ProtocolClient, sleep, startGame, type GameProcess } from "../scripts/game-process.js";
+import { ACTOR_BYTES, diffFrame, SentFrame } from "../src/view/frame.js";
 import { heldBy } from "../src/view/session.js";
 import { Mirror } from "../../client/src/core/mirror.js";
 
@@ -266,6 +267,23 @@ describe("G5 playing through the protocol", () => {
     expect(heldBy(s)).toBe("you're in a fight");
     expect(heldBy({ engaged: null, creatures: [], npcs: [{ name: "Ada", inCombat: true, dead: false }] } as unknown as Snapshot)).toBe("Ada is in a fight");
     expect(heldBy({ engaged: null, creatures: [], npcs: [] } as unknown as Snapshot)).toBeNull();
+  });
+
+  it("a street where many walk and many change at once still makes a small frame, and everyone comes in", () => {
+    const look = (coat: string) => ({ coat, note: "x".repeat(280) });
+    const street = (shift: number, coat: string, from: number) =>
+      ({ map: { id: 1 }, actors: { upsert: Array.from({ length: 160 }, (_, i) => ({ id: `c:1:${i + from}`, kind: "crowd", x: i % 40, y: 5 + shift, look: look(i >= 130 ? coat : "grey") })), remove: [] } }) as unknown as Parameters<typeof diffFrame>[1];
+    const sent = new SentFrame();
+    const open = () => false;
+    diffFrame(sent, street(0, "red", 0), open);
+    // All take a step, thirty of them change their looks, and twenty leave as twenty others come.
+    const d = diffFrame(sent, street(1, "blue", 20), open);
+    expect(d.held).toBeGreaterThan(0);
+    expect(JSON.stringify(d.frame.actors).length).toBeLessThan(ACTOR_BYTES + 200);
+    // The rest follow while the street stands still.
+    let left = d.held;
+    for (let i = 0; i < 8 && left > 0; i++) left = diffFrame(sent, street(1, "blue", 20), open).held;
+    expect(left).toBe(0);
   });
 
   it("frames are small: a step sends only changes, standing still sends only who moved", async () => {
