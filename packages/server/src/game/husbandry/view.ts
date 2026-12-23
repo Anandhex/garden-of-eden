@@ -6,6 +6,7 @@ import { animalsAt, beastsOf } from "./animals.js";
 import { beastName } from "./beasts.js";
 import { coldDecade, snowLies, warmDecade } from "./climate.js";
 import { grownShare, plantingsAt } from "./orchards.js";
+import { beastById, herdCoat, herdName, LIES, livingHerd, type KnownBeast } from "./herd.js";
 import { peekHusbandry } from "./state.js";
 import { crowdsOf } from "./weatherlife.js";
 
@@ -19,9 +20,67 @@ import { crowdsOf } from "./weatherlife.js";
  *   roads by night, a lantern hurrying to the inn (X11); young trees growing into an orchard, vines, a hedge, black stumps (X12).
  * - A townsperson's talk lines (npc/depth/facts.ts).
  */
+export interface BeastSeen {
+  id: string;
+  kind: KnownBeast["kind"];
+  lot: number;
+  tip: string;
+  coat?: number;
+  young?: boolean;
+  dead?: boolean;
+}
+
+/** Whoever the store knows by an id: enough to name an owner. */
+export type NameOf = (id: string) => { name: string; death?: unknown } | null | undefined;
+
+const YOUNG: Partial<Record<KnownBeast["kind"], string>> = { cow: "calf", sheep: "lamb", horse: "foal" };
+const yearsOf = (b: KnownBeast, day: number): number => Math.max(0, Math.floor(((b.died ?? day) - b.born) / config.daysPerYear));
+const wordOf = (b: KnownBeast, day: number): string => (yearsOf(b, day) < 1 ? YOUNG[b.kind] : undefined) ?? b.kind;
+const an = (w: string): string => (/^[aeiou]/.test(w) ? `an ${w}` : `a ${w}`);
+
+/** Whose a beast is, in words: its household's head by name, or the place in common. */
+function ownerWords(b: KnownBeast, nameOf?: NameOf): string {
+  const who = b.owner ? nameOf?.(b.owner) : null;
+  if (who) return who.death ? `the family of the late ${who.name}` : who.name;
+  return b.lot < 0 ? "the whole village" : "a household here";
+}
+
+/** A beast's hover line: "Bess, a cow, belongs to Edda Miller". */
+function beastTip(b: KnownBeast, day: number, nameOf?: NameOf): string {
+  return b.died === undefined ? `${b.name}, ${an(wordOf(b, day))}, belongs to ${ownerWords(b, nameOf)}` : `${b.name}, ${an(wordOf(b, day))}, dead (${b.how ?? "a sickness"}); belonged to ${ownerWords(b, nameOf)}`;
+}
+
+/** What is said of one beast when the player picks it out: its name, its age, whose it is, and its id. */
+export function beastCard(realm: Realm | null | undefined, id: string, day: number, nameOf?: NameOf): { title: string; body: string; owner?: { id: string; name: string } } | null {
+  const b = config.society.husbandry ? beastById(realm, id) : null;
+  if (!b) return null;
+  const years = yearsOf(b, day);
+  const word = wordOf(b, day);
+  const who = b.owner ? nameOf?.(b.owner) : null;
+  const age = years < 1 ? "not a year old" : `${years} year${years === 1 ? "" : "s"} old`;
+  const lines = [`${an(word)[0]!.toUpperCase()}${an(word).slice(1)}, ${age}.`, b.died === undefined ? `Belongs to ${ownerWords(b, nameOf)}.` : `Dead: ${b.how ?? "a sickness"}. Belonged to ${ownerWords(b, nameOf)}.`, `Id: ${b.id}`];
+  return { title: b.name, body: lines.join(" "), ...(b.owner && who && !who.death ? { owner: { id: b.owner, name: who.name } } : {}) };
+}
+
+/** The beasts drawn about a place: some of the herd and flock, every ox, horse, dog and cat shown, and those lying dead until they are burned. */
+function beastsSeen(realm: Realm, site: string, day: number, nameOf?: NameOf): BeastSeen[] {
+  const st = peekHusbandry(realm)!;
+  const pl = st.places[site]!;
+  const x2 = animalsAt(realm, site);
+  const of = (kind: string, n: number) => x2.filter((a) => a.kind === kind).slice(0, n);
+  const lies = (b: { died?: number; how?: string }) => b.died !== undefined && b.died <= day && day - b.died < LIES && !/^(sold|stolen|taken)/.test(b.how ?? "");
+  const dead = [...(pl.herd ?? []).filter((b) => b.kind === "cow" && lies(b)), ...Object.values(st.animals).filter((a) => a.site === site && a.kind === "ox" && lies(a))].slice(0, 4);
+  return [...livingHerd(pl, "cow").slice(0, 8), ...livingHerd(pl, "sheep").slice(0, 12), ...of("ox", 4), ...of("horse", 6), ...of("dog", 8), ...of("cat", 8), ...dead].flatMap(({ id }) => {
+    const b = beastById(realm, id);
+    if (!b) return [];
+    return [{ id, kind: b.kind, lot: b.lot, tip: beastTip(b, day, nameOf), ...(b.kind === "cow" ? { coat: herdCoat(b) } : {}), ...(YOUNG[b.kind] && yearsOf(b, day) < 1 ? { young: true } : {}), ...(b.died !== undefined ? { dead: true } : {}) }];
+  });
+}
+
 export interface LocaleHusbandry {
   pest?: { kind: string; dead: number; burning: boolean };
   cattle: number;
+  beasts: BeastSeen[];
   oxen: number[];
   horses: number;
   dogs: number[];
@@ -42,14 +101,16 @@ export interface LocaleHusbandry {
   plantings: Array<{ kind: "orchard" | "vineyard" | "hedge"; lot: number; grown: number; burned: boolean }>;
 }
 
-export function localeHusbandry(realm: Realm | null | undefined, site: string | null | undefined, day: number): LocaleHusbandry | null {
+export function localeHusbandry(realm: Realm | null | undefined, site: string | null | undefined, day: number, nameOf?: NameOf): LocaleHusbandry | null {
   if (!config.society.husbandry || !realm || !site) return null;
   const st = peekHusbandry(realm);
   if (!st) return null;
   const pl = st.places[site];
   if (!pl) return null;
   const beasts = animalsAt(realm, site);
+  const seen = beastsSeen(realm, site, day, nameOf);
   const out: LocaleHusbandry = {
+    beasts: seen,
     cattle: Math.max(0, Math.min(12, pl.cattle)),
     oxen: beasts.filter((a) => a.kind === "ox").map((a) => a.lot).slice(0, 4),
     horses: Math.min(6, beasts.filter((a) => a.kind === "horse").length),
@@ -64,7 +125,7 @@ export function localeHusbandry(realm: Realm | null | undefined, site: string | 
         .map((p) => ({ kind: p.kind, lot: p.lot, grown: 1, burned: true })),
     ].slice(0, 8),
   };
-  if (pl.pest && pl.pest.until > day) out.pest = { kind: pl.pest.kind, dead: Math.min(8, pl.pest.dead), burning: pl.pest.kind === "murrain" && pl.pest.dead > 0 };
+  if (pl.pest && pl.pest.until > day) out.pest = { kind: pl.pest.kind, dead: Math.min(8, pl.pest.dead), burning: pl.pest.kind === "murrain" && seen.some((b) => b.dead) };
   if (pl.stumps !== undefined && pl.stumps > day) out.stumps = true;
   if (pl.flooded !== undefined && day - pl.flooded < 14) out.flooded = true;
   if (pl.course) out.fallow = { share: pl.course.rest, strips: Math.max(pl.course.plots.length, Math.round(pl.course.rest * 9)), forced: pl.course.forced };
@@ -97,6 +158,10 @@ export function husbandryTalkLines(realm: Realm | null | undefined, row: Pick<Pe
     const ox = mine.find((a) => a.kind === "ox");
     const dog = mine.find((a) => a.kind === "dog");
     const horse = mine.find((a) => a.kind === "horse" && a.away === undefined);
+    const cows = livingHerd(pl, "cow").filter((b) => b.lot === row.home).map(herdName);
+    const gone = (pl?.herd ?? []).find((b) => b.kind === "cow" && b.lot === row.home && b.died !== undefined);
+    if (cows.length > 0) out.push(`We keep ${cows.length === 1 ? "a cow" : "cows"}: ${cows.slice(0, 3).join(", ")}.`);
+    if (gone) out.push(`We lost our cow ${herdName(gone)}: ${gone.how ?? "a sickness"}.`);
     if (ox) out.push(`Our ox ${ox.name} pulls the plough. God keep the beast; we'd be lost otherwise.`);
     if (dog) out.push(`${dog.name} minds the gate. Nobody comes near the house at night without that dog knowing.`);
     if (horse) out.push(`We keep a horse, ${horse.name}. ${horse.sex === "f" ? "She" : "He"}'s worth more than the house.`);

@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
-import { beast, type BeastKind, type Glide } from "./beasts";
+import { beast, type BeastKind, type BeastOpts } from "./beasts";
 import type { IsoCtx } from "./ctx";
 import { LEAVES, leavesAt, yearAt } from "./season";
 
@@ -68,7 +68,7 @@ export abstract class Scenery {
   /** Start a redraw: true (with a clean slate) when what is drawn (`what`), the place or its stage changed and there is a stage to draw on. */
   protected begin(what: unknown, plan: readonly Building[]): boolean {
     const f = this.ctx.core.frame;
-    const key = JSON.stringify([what ?? null, plan.length, f.stage ? f.stageKey : -1, this.ctx.origin, f.ambience.season, Math.round((f.ambience.turn ?? 0.5) * 4)]);
+    const key = JSON.stringify([what ?? null, plan.length, f.stage ? f.stageKey : -1, this.ctx.origin, f.ambience.season, Math.round((f.ambience.turn ?? 0.5) * 4), this.alight]);
     if (key === this.key) return false;
     this.key = key;
     this.group.traverse((c) => {
@@ -81,6 +81,16 @@ export abstract class Scenery {
     this.plan = plan;
     this.byId = new Map(plan.map((b) => [b.id, b]));
     return !!what && !!f.stage && plan.length > 0;
+  }
+
+  /** Are camp fires burning now (dark, cold, or a meal to cook: the server says)? */
+  protected get alight(): boolean {
+    return this.ctx.core.frame.ambience.fires !== false;
+  }
+
+  /** What of this scene the pointer can pick out (its beasts: `userData.who`). */
+  get pickable(): THREE.Object3D[] {
+    return this.group.children.filter((m) => m.userData.who);
   }
 
   /** The land came in or changed: put everything back on it. */
@@ -218,8 +228,11 @@ export abstract class Scenery {
     this.faceCamera(m);
   }
 
-  protected fire(x: number, y: number, size = 1): void {
-    for (const r of [0.5, -0.5]) this.box(x, y, 0.6 * size, 0.1 * size, 0.1 * size, C.darkWood, 0, r);
+  /** A fire on the ground: burning while there is a reason for one (`alight`, or `lit` when the scene knows better), else its ashes. */
+  protected fire(x: number, y: number, size = 1, lit = this.alight): void {
+    this.put(new THREE.CylinderGeometry(0.34 * size, 0.38 * size, 0.03, 9), lit ? C.soot : 0x6a6560, x, y, 0.015).castShadow = false;
+    for (const r of [0.5, -0.5]) this.box(x, y, 0.6 * size, 0.1 * size, 0.1 * size, lit ? C.darkWood : C.soot, 0, r);
+    if (!lit) return;
     this.cone(x, y, 0.2 * size, 0.55 * size, 0xff7a1a, 0.06, 6, 0xd04000);
     this.cone(x, y, 0.1 * size, 0.32 * size, 0xffd060, 0.08, 6, 0xffa020);
   }
@@ -377,17 +390,15 @@ export abstract class Scenery {
   }
 
   /** A rail with saddled horses tied to it. */
-  protected horses(x: number, y: number, n: number, tint = 0x5a4a3a): void {
+  protected horses(x: number, y: number, n: number, tint = 0x5a4a3a, tip?: string): void {
     if (n <= 0) return;
     this.fence(x - n * 0.65, y - 0.5, x + n * 0.65, y - 0.5);
-    for (let k = 0; k < n; k++) this.beast(x - ((n - 1) * 1.3) / 2 + k * 1.3, y + 0.1, "horse", 1.35, tint);
+    for (let k = 0; k < n; k++) this.beast(x - ((n - 1) * 1.3) / 2 + k * 1.3, y + 0.1, "horse", 1.35, tint, tip ? { who: { tip } } : {});
   }
 
-  protected beast(x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean; roams?: Glide } = {}): THREE.Mesh {
+  protected beast(x: number, y: number, kind: BeastKind, len: number, tint: number, opts: BeastOpts = {}): THREE.Mesh {
     const m = beast(this.ctx, this.group, x, y, kind, len, tint, opts);
-    m.userData.gx = x;
-    m.userData.gy = y;
-    m.userData.up = 0;
+    Object.assign(m.userData, { gx: x, gy: y, up: 0 });
     return m;
   }
 }

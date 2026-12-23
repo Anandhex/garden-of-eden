@@ -350,6 +350,7 @@ export class ViewSession {
         return this.push();
       case "select":
         if (i.what === "realm") this.st.realmSelected = i.id;
+        if (i.what === "beast" && i.id) return this.pickBeast(i.id);
         return this.push();
       case "close":
         this.st.talking = null;
@@ -697,6 +698,21 @@ export class ViewSession {
     // In reach but still inside a place's edge: on out of it first, straight at the animal.
     if (path.length === 0) return void (this.feed("It's out past the last houses. Walk out after it."), this.push());
     void this.walk(path.slice(0, STALK_LEG), () => this.stalk(uid, tries - 1), goal);
+  }
+
+  /** One of the place's beasts picked out: what is known of it, and the way to its owner. */
+  private pickBeast(id: string): void {
+    if (this.st.busy) return;
+    const b = this.host.beast?.(id);
+    if (!b) return;
+    const s = this.host.snapshot();
+    const owner = b.owner && this.whereIs(s, b.owner.id) ? b.owner : undefined;
+    const body = b.owner && !owner ? `${b.body} (${b.owner.name} isn't about just now.)` : b.body;
+    this.ask(b.title, body, [...(owner ? [{ id: "owner", label: `Go to ${owner.name}` }] : []), { id: "no", label: "Leave it" }], (o) => {
+      if (o !== "owner" || !owner) return;
+      if (this.st.simulate.running) this.stopSim("You take over.");
+      this.approach(owner.id);
+    });
   }
 
   /** Where someone is now: a talker, one of the townsfolk, or a traveller on the road; null when they're not about. */

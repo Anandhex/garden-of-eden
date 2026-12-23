@@ -126,7 +126,7 @@ export function fleeFrom(g: AnimalGroup, def: Pick<AnimalDef, "flees">, from: { 
   if (def.flees <= 0 || d >= def.flees) return g;
   const ux = d === 0 ? 1 : (g.x - from.x) / d;
   const uy = d === 0 ? 0 : (g.y - from.y) / d;
-  const to = def.flees + 3;
+  const to = def.flees + 2;
   return { ...g, x: Math.round(from.x + ux * to), y: Math.round(from.y + uy * to) };
 }
 
@@ -250,7 +250,7 @@ export function isForbidden(realm: Realm, def: AnimalDef, at: { x: number; y: nu
 /** The road's own animals (N26F) as the species files know them; a boar is none of those, and is fought. */
 const ROAD_SPECIES: Record<string, string> = { deer: "red_deer", hare: "hare", fox: "fox", crow: "crow", heron: "heron", adder: "adder" };
 /** Tiles past an animal's fleeing distance from which it can still be taken, and the reach to what doesn't run. */
-const PAST_FLIGHT = 5;
+const PAST_FLIGHT = 3;
 const STAND_REACH = 8;
 /** Minutes a hunt takes, from the first stalk to the animal dressed. */
 const HUNT_MINUTES = knob("nature.hunt_minutes", 20, [0, 120], "Minutes a hunt takes, from the first stalk to the animal dressed.", { int: true });

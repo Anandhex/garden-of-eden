@@ -17,6 +17,7 @@ import { doorOf } from "../view/frame.js";
 import type { Stage } from "@garden-of-eden/shared/view";
 import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
+import { beastCard } from "../game/husbandry/view.js";
 import { roadQualityAt } from "../view/roads.js";
 import { homeTip, lampsDark } from "../game/supply/view.js";
 import { peekNeeds } from "../game/supply/state.js";
@@ -2507,6 +2508,7 @@ const placeView = (site: () => string) => ({
   buildLook: () => (world.realm ? buildLookOf(world.realm, site()) : null),
   weatherBefore: () => weatherOn(world.day - 1, whereOf(world)),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, site())?.template ?? null : null),
+  beast: (id) => beastCard(world.realm, id, world.realm?.day ?? 0, (who) => store?.people.get(who)),
   locale: () => {
     const l = localeOf(world.realm, site(), store);
     // What is being put up or taken down there (N122): only the view's, so the day's cast is not chosen again as it goes up.
