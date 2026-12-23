@@ -1352,8 +1352,8 @@ const TENDS = 5;
 const AGAIN = 3 * H;
 
 function stretch(e: PlanEntry, p: Townsperson): Stretch {
-  const home = (e.t.k === "in" || e.t.k === "front") && e.t.b === p.home;
-  return { doing: e.doing, indoors: e.t.k === "in", home };
+  const athome = (e.t.k === "in" || e.t.k === "front") && e.t.b === p.home;
+  return { doing: e.doing, indoors: e.t.k === "in", athome };
 }
 
 /** Things nobody walks away from for a bite to eat. */
@@ -1399,18 +1399,18 @@ function tend(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay, out: Plan
     const held = bound || e.t.k === "out" || e.doing === "on watch";
     const due = (key: string) => m - (tried[key] ?? -AGAIN) >= AGAIN && (tried[key] = m) >= 0;
     if (n.food < FELT && due("food")) {
-      if (!house?.bare || bound) return s.home && s.indoors ? { t: home, doing: "eating at home", hold: "bread", stay: 20 } : { t: e.t, doing: e.t.k === "out" ? EATING_OUT : "eating what they brought", hold: "bread", stay: 15 };
+      if (!house?.bare || bound) return s.athome && s.indoors ? { t: home, doing: "eating at home", hold: "bread", stay: 20 } : { t: e.t, doing: e.t.k === "out" ? EATING_OUT : "eating what they brought", hold: "bread", stay: 15 };
       if (!held && !storm) {
         const v = table(m) ?? charity(m);
         if (v) return v;
       }
     }
     if (n.water < FELT && due("water")) {
-      if (held || storm || s.home) return { t: e.t, doing: "drinking from a flask", hold: "mug", stay: 10 };
+      if (held || storm || s.athome) return { t: e.t, doing: "drinking from a flask", hold: "mug", stay: 10 };
       return { t: square(sim), doing: "drinking at the well", hold: "mug", stay: 12 };
     }
     if (n.warm < FELT && !held && due("warm")) {
-      if (!house?.cold) return s.home && s.indoors ? null : { t: home, doing: "warming up by the fire at home", stay: 45 };
+      if (!house?.cold) return s.athome && s.indoors ? null : { t: home, doing: "warming up by the fire at home", stay: 45 };
       if (!house.broke && p.age >= 14 && inns.length > 0) return { t: { k: "in", b: inns[mix(p.id, day, "fire") % inns.length]! }, doing: "warming up by the fire at the inn", hold: "mug", stay: 70 };
       if (temple.length > 0) return { t: { k: "in", b: temple[mix(p.home, day) % temple.length]! }, doing: "warming up by the fire in the church", stay: 60 };
     }

@@ -26,7 +26,7 @@ export interface Stretch {
   doing: string;
   /** Under a roof; and that roof their own. */
   indoors: boolean;
-  home: boolean;
+  athome: boolean;
 }
 
 export interface NeedsDay {
@@ -63,11 +63,11 @@ export function atMidnight(first: Stretch, d: NeedsDay, house: HomeStore | undef
 
 /** What coming to a new part of the day gives: a meal, a drink. `up`: they have just got out of bed. */
 export function begins(n: FolkNeeds, s: Stretch, up: boolean, house: HomeStore | undefined): void {
-  const own = s.home && !!house?.bare;
+  const own = s.athome && !!house?.bare;
   if (EATS.test(s.doing)) {
     n.food = clamp(n.food + (own ? 8 : 45));
     n.water = clamp(n.water + 35);
-  } else if (up || (s.home && s.indoors && !asleep(s.doing) && n.food < 60)) {
+  } else if (up || (s.athome && s.indoors && !asleep(s.doing) && n.food < 60)) {
     // Bread and a drink before the day, or something out of the larder on coming home.
     if (!own) n.food = clamp(n.food + 30);
     n.water = clamp(n.water + 35);
@@ -84,7 +84,7 @@ export function lives(n: FolkNeeds, s: Stretch, minute: number, minutes: number,
   n.water = clamp(n.water - (bed ? 1.5 : hot ? 9 : 5) * h);
   n.rest = clamp(n.rest + (bed ? 9 : EASY.test(s.doing) ? 1 : -6) * h);
   const cold = coldOut(d, minute);
-  const fire = s.indoors ? !(s.home && house?.cold) || HEARTH.test(s.doing) : HEARTH.test(s.doing);
+  const fire = s.indoors ? !(s.athome && house?.cold) || HEARTH.test(s.doing) : HEARTH.test(s.doing);
   if (fire) n.warm = clamp(n.warm + 45 * h);
   // A cold room is out of the wind, and there are blankets.
   else if (cold > 0) n.warm = clamp(n.warm - cold * (s.indoors ? (bed ? 0.8 : 2) : 3) * h);
