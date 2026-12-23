@@ -398,8 +398,8 @@ export class IsoWorld implements WorldView {
       m.signs.map((s) => {
         const x = s.x - this.ctx.origin.x + 0.5;
         const z = s.y - this.ctx.origin.y + 0.5;
-        const up = s.kind === "exit" ? 0.4 : 1.6;
-        return { id: s.id, text: s.text, cls: s.kind === "exit" ? "iso-sign exit" : "iso-sign", anchor: () => ({ x, y: this.ctx.height.scene(x, z) + up, z }) };
+        const up = s.kind === "exit" ? 0.4 : s.id.startsWith("in:room:") ? 0.1 : 1.6;
+        return { id: s.id, text: s.text, cls: s.kind === "exit" ? "iso-sign exit" : s.id.startsWith("in:room:") ? "iso-sign room" : "iso-sign", anchor: () => ({ x, y: this.ctx.height.scene(x, z) + up, z }) };
       }),
       "signs",
     );
@@ -418,6 +418,7 @@ export class IsoWorld implements WorldView {
         folk.push(a);
         this.nameOf(a, null, false);
       } else if (d.kind === "traveller") this.nameOf(a, hl || Math.hypot(d.x - me.x, d.y - me.y) <= 8 ? d.label : (d.shortLabel ?? null), hl);
+      else if (d.kind === "plant") this.nameOf(a, hl ? d.label : null, hl);
       else if (d.kind === "creature") this.nameOf(a, hl || d.flags.includes("engaged") ? d.label : (d.shortLabel ?? null), hl);
       else this.nameOf(a, d.label, hl || d.kind === "player");
     }

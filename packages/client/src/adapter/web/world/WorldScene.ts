@@ -248,6 +248,7 @@ export class WorldScene extends Phaser.Scene {
         folk.push(s);
         s.setLabel(null, false);
       } else if (a.kind === "traveller") s.setLabel(hl || Math.hypot(a.x - me.x, a.y - me.y) <= 8 ? a.label : (a.shortLabel ?? null), hl);
+      else if (a.kind === "plant") s.setLabel(hl ? a.label : null, hl);
       else if (a.kind === "creature") s.setLabel(hl || a.flags.includes("engaged") ? a.label : (a.shortLabel ?? null), hl);
       else s.setLabel(a.label, hl || a.kind === "player");
     }

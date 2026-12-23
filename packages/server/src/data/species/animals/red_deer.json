@@ -22,7 +22,7 @@
     "max": 7
   },
   "active": "dawn-dusk",
-  "flees": 10,
+  "flees": 8,
   "signs": [
     "tracks",
     "droppings",

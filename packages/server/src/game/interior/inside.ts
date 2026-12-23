@@ -111,6 +111,24 @@ export function peopleInside(c: InsideCtx, building: number, int = interiorAt(c,
   return out;
 }
 
+/** Whoever stands on the player's own tile steps aside to a free one beside it, if there is one. */
+export function makeWay<P extends { x: number; y: number }>(people: P[], at: { x: number; y: number }, floor: (x: number, y: number) => boolean): P[] {
+  const taken = new Set(people.map((p) => `${p.x},${p.y}`));
+  return people.map((p) => {
+    if (p.x !== at.x || p.y !== at.y) return p;
+    const spot = ([[1, 0], [-1, 0], [0, -1], [0, 1]] as const).map(([dx, dy]) => ({ x: at.x + dx, y: at.y + dy })).find((t) => floor(t.x, t.y) && !taken.has(`${t.x},${t.y}`));
+    if (!spot) return p;
+    taken.add(`${spot.x},${spot.y}`);
+    return { ...p, ...spot };
+  });
+}
+
+/** What is underfoot in a building. */
+export function groundIn(h: Household): "earth" | "boards" | "stone" {
+  if (["temple", "hall", "manor", "palace", "castle", "barracks"].includes(h.kind)) return "stone";
+  return h.style === "hovel" || ["smithy", "granary", "market"].includes(h.kind) ? "earth" : "boards";
+}
+
 /** Is a building a private home (only its household, and those they let in)? */
 export const isPrivate = (kind: string): boolean => RESIDENTIAL.has(kind);
 
@@ -236,7 +254,7 @@ export function stepInside(c: InsideCtx, dx: number, dy: number): { ok: boolean;
     return { ok: true, out: true, lines: [] };
   }
   if (!interiorWalkable(int, nx, ny, floor)) return { ok: false, lines: [] };
-  if (peopleInside(c, ins.building, int).some((p) => p.floor === floor && p.x === nx && p.y === ny)) return { ok: false, lines: [] };
+  // Someone standing there makes way (`makeWay`): people stand about for hours, and one in a doorway would shut the room.
   ins.x = nx;
   ins.y = ny;
   // Onto the stairs: up or down to the same tile of the other floor.

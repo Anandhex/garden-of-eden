@@ -129,11 +129,12 @@ export function checkSpecies(book: SpeciesBook, creatures: string[]): string[] {
 
 /** The species a terrain can show as light wildlife (not fish, not village animals, not the realm's pack beasts). */
 export function lightAnimals(book: SpeciesBook): AnimalSpec[] {
-  return Object.values(book.animals).filter((a) => a.class !== "fish" && !a.village);
+  return Object.values(book.animals).filter((a) => a.class !== "fish" && !a.village).map((a) => ({ ...a, game: !!a.hunt }));
 }
 
 export function plantSpecs(book: SpeciesBook): PlantSpec[] {
-  return Object.values(book.plants);
+  // Low (N125): what grows underfoot and is picked by stooping, not the trees and reeds.
+  return Object.values(book.plants).map((p) => ({ ...p, low: p.products.length > 0 && !["tree", "grass", "moss"].includes(p.class) }));
 }
 
 /** The animal or plant whose products include an item. */

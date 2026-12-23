@@ -26,6 +26,8 @@ export interface AnimalSpec {
   water?: boolean;
   /** A small creature (songbirds, mice): falls quiet near a predator. */
   small?: boolean;
+  /** Worth hunting (N125): what the land's extra groups are drawn from. */
+  game?: boolean;
 }
 
 export interface PlantSpec {
@@ -36,6 +38,8 @@ export interface PlantSpec {
   calendar: Record<Stage, [number, number]>;
   /** How thickly it grows (0..1). */
   cover: number;
+  /** Grows low and is worth picking (N125): herbs, berries, mushrooms. */
+  low?: boolean;
 }
 
 /** A group of animals now. */
@@ -102,17 +106,25 @@ export function stageOf(cal: PlantSpec["calendar"], frac: number): Stage {
   return "dormant";
 }
 
-/** Groups of light animals in a chunk at a minute of a day (at most two; most chunks one or none). */
+/** Chance in a hundred of each group a chunk may hold: two of anything, then two more of game only (N125), so there is something to go after. */
+const GROUPS = [45, 20, 45, 25] as const;
+/** How thick plants stand: the chance in a hundred that a cell of `step` tiles holds a patch. */
+const LAYERS = [
+  { step: 16, share: 34, salt: "flora", low: false },
+  { step: 8, share: 50, salt: "flora|low", low: true },
+] as const;
+
+/** Groups of light animals in a chunk at a minute of a day (at most four; most chunks one or two). */
 export function animalsInChunk(seed: number, specs: AnimalSpec[], cx: number, cy: number, day: number, minute: number, ctx: NatureCtx): AnimalGroup[] {
   const out: AnimalGroup[] = [];
   const part = Math.floor(minute / 360);
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < GROUPS.length; k++) {
     const h = hash2((seed ^ seedOf(`fauna|${day}|${part}|${k}`)) | 0, cx, cy);
-    if (h % 100 >= (k === 0 ? 45 : 20)) continue;
+    if (h % 100 >= GROUPS[k]!) continue;
     const hx = cx * CHUNK + 6 + ((h >>> 7) % (CHUNK - 12));
     const hy = cy * CHUNK + 6 + ((h >>> 14) % (CHUNK - 12));
     const nearWater = ctx.water?.(hx, hy) ?? false;
-    const weights = specs.map((s) => (s.water && !nearWater ? 0 : (s.biomes[ctx.terrain] ?? 0) * (s.seasons[ctx.season] ?? 1) * s.abundance * activeAt(s.active, minute)));
+    const weights = specs.map((s) => ((s.water && !nearWater) || (k >= 2 && !s.game) ? 0 : (s.biomes[ctx.terrain] ?? 0) * (s.seasons[ctx.season] ?? 1) * s.abundance * activeAt(s.active, minute)));
     const total = weights.reduce((a, b) => a + b, 0);
     if (total <= 0) continue;
     let r = ((h >>> 3) % 10000) / 10000 * total;
@@ -133,26 +145,33 @@ export function animalsInChunk(seed: number, specs: AnimalSpec[], cx: number, cy
   return out;
 }
 
-/** Patches of plants in a chunk (one 16-tile cell in three or so holds one), at their stage on a share of the year. */
+/** Patches of plants in a chunk (`LAYERS`), at their stage on a share of the year. */
 export function plantsInChunk(seed: number, specs: PlantSpec[], cx: number, cy: number, ctx: NatureCtx): PlantPatch[] {
   const out: PlantPatch[] = [];
-  for (let gy = 0; gy < CHUNK; gy += 16) for (let gx = 0; gx < CHUNK; gx += 16) {
-    const x0 = cx * CHUNK + gx;
-    const y0 = cy * CHUNK + gy;
-    const h = hash2((seed ^ seedOf("flora")) | 0, x0, y0);
-    const weights = specs.map((s) => (s.biomes[ctx.terrain] ?? 0) * s.cover);
+  // Two layers: anything at all in cells of 16 tiles, and between them the low things a walker stoops for (N125: a few on every screen).
+  for (const { step, share, salt, low } of LAYERS) {
+    const weights = specs.map((s) => (low && !s.low ? 0 : (s.biomes[ctx.terrain] ?? 0) * s.cover));
     const total = weights.reduce((a, b) => a + b, 0);
-    if (total <= 0 || h % 100 >= 34) continue;
-    let r = ((h >>> 7) % 10000) / 10000 * total;
-    let i = 0;
-    for (; i < specs.length - 1; i++) {
-      if (r < weights[i]!) break;
-      r -= weights[i]!;
+    if (total <= 0) continue;
+    for (let gy = 0; gy < CHUNK; gy += step) for (let gx = 0; gx < CHUNK; gx += step) {
+      const x0 = cx * CHUNK + gx;
+      const y0 = cy * CHUNK + gy;
+      const h = hash2((seed ^ seedOf(salt)) | 0, x0, y0);
+      if (h % 100 >= share) continue;
+      let r = ((h >>> 7) % 10000) / 10000 * total;
+      let i = 0;
+      for (; i < specs.length - 1; i++) {
+        if (r < weights[i]!) break;
+        r -= weights[i]!;
+      }
+      const s = specs[i]!;
+      if (!weights[i]) continue;
+      const x = x0 + 2 + ((h >>> 13) % (step - 4));
+      const y = y0 + 2 + ((h >>> 18) % (step - 4));
+      const id = `f:${x}:${y}`;
+      if (out.some((p) => p.id === id)) continue;
+      out.push({ id, species: s.id, x, y, stage: stageOf(s.calendar, ctx.frac) });
     }
-    const s = specs[i]!;
-    const x = x0 + 2 + ((h >>> 13) % 12);
-    const y = y0 + 2 + ((h >>> 18) % 12);
-    out.push({ id: `f:${x}:${y}`, species: s.id, x, y, stage: stageOf(s.calendar, ctx.frac) });
   }
   return out;
 }

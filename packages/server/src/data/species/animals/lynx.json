@@ -20,7 +20,7 @@
     "max": 1
   },
   "active": "dawn-dusk",
-  "flees": 14,
+  "flees": 10,
   "signs": [
     "tracks",
     "a cached kill"

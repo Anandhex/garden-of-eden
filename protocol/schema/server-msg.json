@@ -3052,6 +3052,14 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "ground": {
+                      "type": "string",
+                      "enum": [
+                        "earth",
+                        "boards",
+                        "stone"
+                      ]
                     }
                   },
                   "required": [
@@ -3740,7 +3748,8 @@
                           "folk",
                           "traveller",
                           "creature",
-                          "companion"
+                          "companion",
+                          "plant"
                         ]
                       },
                       "x": {

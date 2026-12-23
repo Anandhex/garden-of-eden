@@ -10,6 +10,7 @@ import type { Realm } from "../realm/types.js";
 import { gangMembers } from "../realm/who.js";
 import type { Town } from "../town.js";
 import { weatherOn } from "../weather.js";
+import { BAND_FAR, BAND_NEAR, bandParty, bandThisHour, isBandId, NOTICE, WATCH } from "./bandsAbout.js";
 import { groundAt, landOf } from "./ground.js";
 import { territoriesAt } from "./territories.js";
 
@@ -58,14 +59,18 @@ const compass = (from: RoadPoint, to: RoadPoint) => {
   return Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? "east" : "west") : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? "south" : "north") : `${dy > 0 ? "south" : "north"}${dx > 0 ? "east" : "west"}`;
 };
 
+const cap = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
+const aOr = (s: string) => `${/^[aeiou]/i.test(s) ? "an" : "a"} ${s}`;
+const dark = (hour: number) => hour >= 20 || hour < 5;
+
 const words = ["one", "two", "three", "four", "five", "six", "seven", "eight"];
 
-/** A free tile `d` tiles from the player in some direction, or null. */
-function spotNear(town: Town, from: RoadPoint, rng: Rng): RoadPoint | null {
+/** A free tile `lo` to `hi` tiles from the player in some direction, or null. */
+function spotNear(town: Town, from: RoadPoint, rng: Rng, lo = STOCK_NEAR, hi = STOCK_FAR): RoadPoint | null {
   const land = landOf(town.world.realm!);
   for (let i = 0; i < 16; i++) {
     const a = rng() * Math.PI * 2;
-    const d = STOCK_NEAR + rng() * (STOCK_FAR - STOCK_NEAR);
+    const d = lo + rng() * (hi - lo);
     const x = Math.round(from.x + Math.cos(a) * d);
     const y = Math.round(from.y + Math.sin(a) * d);
     if (!isSolidGround(groundAt(land, x, y))) return { x, y };
@@ -79,13 +84,14 @@ export function stockTerritory(town: Town, t: Territory, rng: Rng): Creature[] {
   const here = town.roadCreatures;
   const day = town.world.day;
   const at = town.world.player.road!;
+  const band = isBandId(t.id);
   const room = Math.max(0, MAX_ROAD_CREATURES - Object.values(here).filter((c) => !c.outcome).length);
   if (room === 0) return [];
   let made: Creature[] = [];
   if (t.kind === "pack") {
     const p = realm.packs[t.owner];
     if (!p) return [];
-    made = stockPack(realm, here, p, `road-${t.owner}`, town.templates, day, rng, town.store?.beasts, "road", Math.min(MAX_ON_MAP(), room));
+    made = stockPack(realm, here, p, `road-${t.owner}`, town.templates, day, rng, town.store?.beasts, "road", Math.min(MAX_ON_MAP(), room, band ? bandParty(town) : room));
   } else {
     const g = realm.factions[t.owner];
     const tpl = town.templates.bandit;
@@ -102,9 +108,16 @@ export function stockTerritory(town: Town, t: Territory, rng: Rng): Creature[] {
     }
     made = Object.values(here).filter((c) => c.figure && g.members.includes(c.figure));
   }
+  // A band of the wild comes as one: its beasts stand about the first of them.
+  const lead = band ? spotNear(town, at, rng, BAND_NEAR, BAND_FAR) : null;
+  made.forEach((c, i) => {
+    if (c.pos || !lead) return;
+    const spot = { x: lead.x + ((i * 2) % 5) - (i > 0 ? 2 : 0), y: lead.y + Math.floor(i / 2) };
+    if (roamable(groundAt(landOf(realm), spot.x, spot.y))) c.pos = spot;
+  });
   for (const c of made) {
     if (c.pos) continue;
-    const spot = spotNear(town, at, rng);
+    const spot = lead ?? spotNear(town, at, rng);
     if (spot) c.pos = spot;
     else delete here[c.uid];
   }
@@ -140,6 +153,13 @@ export function hostilesStep(town: Town, rng: Rng): string[] {
       const made = stockTerritory(town, t, rng);
       if (made.length > 0) town.roadSighted.delete(t.id);
     }
+    // And the wild's own bands, on the road or off it (N125).
+    const band = bandThisHour(town);
+    if (band && stockTerritory(town, band, rng).length > 0) {
+      road.met[band.id] = day;
+      town.roadSighted.delete(band.id);
+      town.roadRoused.delete(band.id);
+    }
   }
   // On: each comes a tile closer (most steps), unless it's holding back.
   const creatures = Object.values(town.roadCreatures).filter((c) => !c.outcome && c.pos);
@@ -147,9 +167,18 @@ export function hostilesStep(town: Town, rng: Rng): string[] {
     if (town.roadHeld.has(c.uid) || c.uid === town.roadEngaged) continue;
     const t = town.templates[c.template];
     const d = Math.hypot(c.pos!.x - road.x, c.pos!.y - road.y);
+    const tid = town.roadTerritoryOf.get(c.uid) ?? "";
+    // A band of the wild keeps off until it has noticed the player (N125): then what hunts comes on, and the rest never does.
+    const wary = isBandId(tid) && !town.roadRoused.has(tid);
+    if (wary) {
+      if (t?.aggressive && d <= (dark(hour) ? WATCH + 2 : NOTICE)) {
+        town.roadRoused.add(tid);
+        lines.push(`${cap(aOr(t.name))} has seen you, and comes on.`);
+      } else if (d <= WATCH || town.roadSighted.has(tid)) continue;
+    }
     // A bear or a boar by day minds its own business unless you come close.
     if ((c.template === "bear" || c.template === "boar") && hour >= 7 && hour < 19 && d > 8) continue;
-    if (!t?.aggressive || d <= 1.5 || rng() >= (c.den === GANG_DEN ? 0.8 : 0.9)) continue;
+    if ((!t?.aggressive && !wary) || d <= 1.5 || rng() >= (c.den === GANG_DEN ? 0.8 : 0.9)) continue;
     // The step that brings it nearest, through the woods if need be (beasts and outlaws go where the player can't).
     const steps = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
       .map(([dx, dy]) => ({ x: c.pos!.x + dx, y: c.pos!.y + dy }))
@@ -169,7 +198,8 @@ export function hostilesStep(town: Town, rng: Rng): string[] {
     if (near.length === 0 || town.roadSighted.has(tid)) continue;
     town.roadSighted.add(tid);
     const first = near[0]!;
-    const where = groundAt(land, first.pos!.x, first.pos!.y) === Ground.tree ? "in the trees" : "on the road";
+    const band = isBandId(tid);
+    const where = groundAt(land, first.pos!.x, first.pos!.y) === Ground.tree ? "in the trees" : band ? "out in the open" : "on the road";
     if (group[0]!.den === GANG_DEN) {
       const gang = realm.factions[tid.slice(5)];
       const ask = TOLL_PER_HEAD * Math.max(1, group.length);
@@ -177,9 +207,10 @@ export function hostilesStep(town: Town, rng: Rng): string[] {
       for (const c of group) town.roadHeld.add(c.uid);
       if (!road.pending) road.pending = { kind: "toll", key: tid, id: gang?.id ?? tid, amount: ask };
     } else {
-      const kind = first.template;
+      const kind = band ? (town.templates[first.template]?.name ?? first.template) : first.template;
       const named = group.find((c) => c.figure);
-      lines.push(`${group.length === 1 ? `A ${kind}` : `${plural(kind)[0]!.toUpperCase()}${plural(kind).slice(1)}, ${words[group.length - 1] ?? group.length} of them`}, ${where} to the ${compass(road, first.pos!)}${named ? `; ${named.name} among them` : ""}.`);
+      const heed = !band || town.roadRoused.has(tid) ? "" : !town.templates[first.template]?.aggressive ? ` ${group.length === 1 ? "It looks" : "They look"} at you, and keep${group.length === 1 ? "s" : ""} off.` : ` ${group.length === 1 ? "It hasn't" : "They haven't"} noticed you. Go round, or go for ${group.length === 1 ? "it" : "them"}.`;
+      lines.push(`${group.length === 1 ? cap(aOr(kind)) : `${plural(kind)[0]!.toUpperCase()}${plural(kind).slice(1)}, ${words[group.length - 1] ?? group.length} of them`}, ${where} to the ${compass(road, first.pos!)}${named ? `; ${named.name} among them` : ""}.${heed}`);
     }
   }
   // Gone: far behind, back to the wild (rows and figures stay as they are, hurt and all).

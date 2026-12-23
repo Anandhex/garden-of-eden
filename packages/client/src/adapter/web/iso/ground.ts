@@ -3,7 +3,8 @@
  * patches with the same art and variants as the flat view; the Wang corner tiles where soft grounds meet grass,
  * on a grid half a tile off; water shimmering between its two frames. What stands on a tile is a sprite
  * (billboards.ts), except the town walls: blocks, cut down where they would stand between the camera and the player
- * (so a walled yard or a room is seen into). Off a place's map is a plain dark ground.
+ * (so a walled yard is seen into). The room the player is in is drawn as a room: a floor of its own, and thin walls, the two
+ * away from the camera at full height and all the others low. Off a place's map is a plain dark ground.
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
@@ -24,6 +25,32 @@ const WALL_H = 1.5;
 const CUT_AHEAD = 4.5;
 const CUT_SIDE = 3;
 const CUT_H = 0.3;
+/** A room's walls (N118): how thick, how high at the back, and how high where they would hide the room. */
+const ROOM_THICK = 0.24;
+const ROOM_H = 1.3;
+const ROOM_LOW = 0.32;
+/** A room's floors in the order they are painted, and the colour of its walls: daub, plaster, dressed stone. */
+const FLOORS = ["earth", "boards", "stone"] as const;
+const ROOM_WALL = { earth: 0xb99a70, boards: 0xe6d8b8, stone: 0xaaa69e } as const;
+/** Furniture with a back: it stands with it to a wall. */
+const BACKED = new Set(["props/hearth", "props/shelf", "props/shelf_full", "props/shelf_bare", "props/bed", "props/chest", "props/altar"]);
+
+interface RoomBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  ground: (typeof FLOORS)[number];
+}
+/** A length of a room's wall: its middle and size (scene units), and the outer sides of the room it is part of (each end's). */
+interface RoomWall {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  base: number;
+  sides: { n: boolean; s: boolean; w: boolean; e: boolean };
+}
 /** A tile whose corners differ by more than this (tiles) is a bank: bare earth. */
 const STEEP = 0.45;
 /** Bare earth on a steep slope: art only this view picks (the server never sends it). */
@@ -130,6 +157,9 @@ export class IsoGround {
   private at = { x: Number.NaN, y: Number.NaN };
   private water = 0;
   private waterQuads: Array<{ q: number; gx: number; gy: number }> = [];
+  private readonly floor: QuadMesh;
+  private roomWalls: THREE.InstancedMesh;
+  private roomParts: RoomWall[] = [];
   private cutYaw = Number.NaN;
   private cutAt = { x: Number.NaN, z: Number.NaN };
   dirty = true;
@@ -152,6 +182,76 @@ export class IsoGround {
     ctx.scene.add(this.puddles);
     this.props = new Billboards(ctx);
     this.walls = this.makeWalls(64);
+    this.floor = new QuadMesh(new THREE.MeshLambertMaterial({ map: this.paintFloors() }), 512, 0.006);
+    ctx.scene.add(this.floor.mesh);
+    this.roomWalls = this.makeRoomWalls(256);
+  }
+
+  /** The room the player is in, in the map's tiles, or null out of doors. */
+  private room(): RoomBox | null {
+    const map = this.ctx.core.frame.map;
+    if (map?.room) return { ...map.room, ground: map.room.ground ?? "boards" };
+    return map?.id.startsWith("in:") ? { x0: 0, y0: 0, x1: (map.w ?? 1) - 1, y1: (map.h ?? 1) - 1, ground: "boards" } : null;
+  }
+
+  /** The three floors side by side, a tile each: beaten earth with rushes, boards, flagstones. */
+  private paintFloors(): THREE.Texture {
+    const c = document.createElement("canvas");
+    c.width = 16 * FLOORS.length;
+    c.height = 16;
+    const g = c.getContext("2d")!;
+    const dot = (color: string, x: number, y: number, w = 1, h = 1) => ((g.fillStyle = color), g.fillRect(x, y, w, h));
+    dot("#7c6244", 0, 0, 16, 16);
+    for (const [x, y] of [[2, 3], [9, 1], [13, 7], [5, 10], [11, 13], [1, 14]] as const) dot("#6d553a", x, y, 2, 1);
+    for (const [x, y] of [[6, 5], [14, 11], [3, 8], [10, 9]] as const) dot("#a68c56", x, y, 2, 1);
+    dot("#94694a", 16, 0, 16, 16);
+    for (let k = 0; k < 4; k++) {
+      if (k % 2) dot("#8a6042", 16, k * 4, 16, 4);
+      dot("#6b4933", 16, k * 4 + 3, 16, 1);
+      dot("#6b4933", 16 + ((k * 7 + 3) % 16), k * 4, 1, 3);
+    }
+    dot("#8f8b85", 32, 0, 16, 16);
+    dot("#9a968f", 33, 1, 6, 6);
+    dot("#868279", 41, 9, 6, 6);
+    for (const k of [0, 8]) (dot("#6c6964", 32, k, 16, 1), dot("#6c6964", 32 + k, 0, 1, 16));
+    return pixelTexture(new THREE.CanvasTexture(c));
+  }
+
+  /** A room's walls: plaster between a sill and a dark top beam, coloured by the kind of house. */
+  private makeRoomWalls(cap: number): THREE.InstancedMesh {
+    const c = document.createElement("canvas");
+    c.width = 1;
+    c.height = 16;
+    const g = c.getContext("2d")!;
+    for (const [color, y, h] of [["#6b4a34", 0, 2], ["#ffffff", 2, 11], ["#8d7258", 13, 3]] as const) ((g.fillStyle = color), g.fillRect(0, y, 1, h));
+    const side = new THREE.MeshLambertMaterial({ map: pixelTexture(new THREE.CanvasTexture(c)) });
+    const top = new THREE.MeshLambertMaterial({ color: 0x7a5640 });
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), [side, side, top, top, side, side], cap);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    this.ctx.scene.add(mesh);
+    return mesh;
+  }
+
+  /** The lengths of wall one wall tile of the room stands for: a post in its middle, and a half length towards each wall, door or doorway beside it. */
+  private wallsOf(r: RoomBox, gx: number, gy: number, base: number): RoomWall[] {
+    const at = (x: number, y: number): string | null => (x < r.x0 || x > r.x1 || y < r.y0 || y > r.y1 ? null : (this.ctx.core.frame.tileAt(x, y)?.object ?? null));
+    const wall = (x: number, y: number) => at(x, y) === "buildings/wall";
+    const x = gx - this.ctx.origin.x + 0.5;
+    const z = gy - this.ctx.origin.y + 0.5;
+    const sides = { n: gy === r.y0, s: gy === r.y1, w: gx === r.x0, e: gx === r.x1 };
+    const out: RoomWall[] = [{ x, z, w: ROOM_THICK, d: ROOM_THICK, base, sides }];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const doorway = wall(gx - dx, gy - dy) && wall(gx + 2 * dx, gy + 2 * dy);
+      if (!wall(gx + dx, gy + dy) && at(gx + dx, gy + dy) !== "buildings/door" && !doorway) continue;
+      const len = (1 - ROOM_THICK) / 2;
+      const mid = (ROOM_THICK + len) / 2;
+      // A length along an outer side is part of that side only; one leading in from it is an inner wall.
+      const of = dx !== 0 ? { n: sides.n, s: sides.s, w: false, e: false } : { n: false, s: false, w: sides.w, e: sides.e };
+      out.push({ x: x + dx * mid, z: z + dy * mid, w: dx ? len : ROOM_THICK, d: dy ? len : ROOM_THICK, base, sides: of });
+    }
+    return out;
   }
 
   private wallMaterials: THREE.Material[] | null = null;
@@ -235,6 +335,9 @@ export class IsoGround {
     const groundAt = (gx: number, gy: number) => (off(gx, gy) ? null : (m.tileAt(gx, gy)?.ground ?? GRASS));
     const standing: Standing[] = [];
     this.wallTiles = [];
+    const room = this.room();
+    this.roomParts = [];
+    this.floor.begin();
     this.tiles.begin();
     for (let gy = cy - POOL_R; gy <= cy + POOL_R; gy++) {
       for (let gx = cx - POOL_R; gx <= cx + POOL_R; gx++) {
@@ -249,7 +352,12 @@ export class IsoGround {
         const art = (steep ? BANK[Math.floor(hash * BANK.length)]! : null) ?? variant(ground, hash) ?? variant(GRASS, hash);
         const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy));
         if (isWater) this.waterQuads.push({ q, gx, gy });
-        const lies = this.wet > 0.05 && pools < PUDDLES && !t?.object && Math.max(...h) - Math.min(...h) < 0.12 ? (SOAKS[ground] ?? 0) : 0;
+        const inside = !!room && gx >= room.x0 && gx <= room.x1 && gy >= room.y0 && gy <= room.y1;
+        if (inside) {
+          const k = FLOORS.indexOf(room.ground);
+          this.floor.add(gx - o.x, gy - o.y, { u0: k / FLOORS.length, v0: 0, u1: (k + 1) / FLOORS.length, v1: 1 }, h, slopesOf(gx, gy));
+        }
+        const lies = !inside && this.wet > 0.05 && pools < PUDDLES && !t?.object && Math.max(...h) - Math.min(...h) < 0.12 ? (SOAKS[ground] ?? 0) : 0;
         const pool = tileHash(gx + 91, gy + 17);
         if (pool < lies * this.wet) {
           const size = 0.45 + tileHash(gy, gx + 5) * 0.75;
@@ -262,6 +370,10 @@ export class IsoGround {
         }
         const what = t?.object;
         if (!what || (what === "buildings/door" && this.dressedDoors.has(`${gx},${gy}`))) continue;
+        if (what === "buildings/wall" && inside) {
+          this.roomParts.push(...this.wallsOf(room, gx, gy, Math.min(...h)));
+          continue;
+        }
         if (what === "buildings/wall") {
           this.wallTiles.push({ x: gx - o.x, z: gy - o.y, lo: Math.min(...h), hi: Math.max(...h) });
           continue;
@@ -275,13 +387,16 @@ export class IsoGround {
         }
         // A shop's shelves are drawn as full as they are; the flat art has one shelf for all of them.
         if (what === "props/shelf_full" || what === "props/shelf_bare") frame = what.replace("props/", "model/");
-        // Rocks lie any way round; furniture faces the room's front.
+        // Rocks lie any way round; furniture with a back has it to the wall, the rest faces the room's front.
+        const wallAt = (dx: number, dy: number) => m.tileAt(gx + dx, gy + dy)?.object === "buildings/wall";
+        const turned = !inside || !BACKED.has(what) || wallAt(0, -1) ? 0 : wallAt(-1, 0) ? Math.PI / 2 : wallAt(1, 0) ? -Math.PI / 2 : wallAt(0, 1) ? Math.PI : 0;
         // A sprite's foot is a little forward of the tile's middle (as the flat view draws it); a model stands in it.
         const fz = hasModel(frame ?? "") ? 0.5 : 0.62;
-        if (frame) standing.push({ frame, x: gx - o.x + 0.5, y: H.at(gx + 0.5, gy + fz), z: gy - o.y + fz, rot: what === "props/rock" || what === "props/tree" ? Math.floor(tileHash(gy, gx) * 4) * (Math.PI / 2) + 0.4 : 0 });
+        if (frame) standing.push({ frame, x: gx - o.x + 0.5, y: H.at(gx + 0.5, gy + fz), z: gy - o.y + fz, rot: what === "props/rock" || what === "props/tree" ? Math.floor(tileHash(gy, gx) * 4) * (Math.PI / 2) + 0.4 : turned });
       }
     }
     this.tiles.end();
+    this.floor.end();
     this.puddles.count = pools;
     this.puddles.instanceMatrix.needsUpdate = true;
     // The half-tile grid: each corner point takes the four tiles round it (as the flat view does).
@@ -313,6 +428,12 @@ export class IsoGround {
       this.walls.dispose();
       this.walls = this.makeWalls(Math.ceil(this.wallTiles.length * 1.5));
     }
+    if (this.roomParts.length > this.roomWalls.instanceMatrix.count) {
+      this.ctx.scene.remove(this.roomWalls);
+      this.roomWalls.dispose();
+      this.roomWalls = this.makeRoomWalls(Math.ceil(this.roomParts.length * 1.5));
+    }
+    if (room) for (const mat of [0, 1, 4, 5]) (this.roomWalls.material as THREE.MeshLambertMaterial[])[mat]!.color.setHex(ROOM_WALL[room.ground]);
     this.cutWalls(true);
   }
 
@@ -343,6 +464,14 @@ export class IsoGround {
       this.mat.makeScale(1, (cut ? CUT_H : WALL_H) + (w.hi - w.lo) + 0.1, 1).setPosition(w.x + 0.5, w.lo - 0.1, w.z + 0.5);
       this.walls.setMatrixAt(k, this.mat);
     });
+    // A room's walls stand at full height only on the sides away from the camera, whatever the player does.
+    this.roomParts.forEach((p, k) => {
+      const back = (p.sides.w && dx > 0.01) || (p.sides.e && dx < -0.01) || (p.sides.n && dz > 0.01) || (p.sides.s && dz < -0.01);
+      this.mat.makeScale(p.w, (back ? ROOM_H : ROOM_LOW) + 0.1, p.d).setPosition(p.x, p.base - 0.1, p.z);
+      this.roomWalls.setMatrixAt(k, this.mat);
+    });
+    this.roomWalls.count = this.roomParts.length;
+    this.roomWalls.instanceMatrix.needsUpdate = true;
     this.walls.count = this.wallTiles.length;
     this.walls.instanceMatrix.needsUpdate = true;
   }

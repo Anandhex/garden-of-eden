@@ -134,6 +134,24 @@ export interface CreatureView {
   engaged: boolean;
   /** How many there are, for a herd or a flock that moves as one (N116). */
   herd?: number;
+  /** A wild animal that can be hunted (N125): from how many tiles off. */
+  reach?: number;
+  /** Why hunting it is a crime, when it is. */
+  warn?: string;
+}
+
+/** A patch of a plant on the land round the player (N125). */
+export interface PlantView {
+  id: string;
+  species: string;
+  name: string;
+  /** herb, shrub, tree, grass, fungus, weed or moss. */
+  cls: string;
+  stage: string;
+  x: number;
+  y: number;
+  /** There is something on it to pick. */
+  ready: boolean;
 }
 
 export interface PlayerView {
@@ -407,6 +425,10 @@ export interface InsideView {
   /** The people and furniture on the player's floor. */
   people: Array<{ id: string; name: string; doing: string; x: number; y: number }>;
   furniture: Array<{ id: string; kind: string; x: number; y: number; keeps: boolean }>;
+  /** The rooms of the player's floor, by what each is for. */
+  rooms?: Array<{ id: string; kind: string; x: number; y: number; w: number; h: number }>;
+  /** What is underfoot: beaten earth in a hovel, a smithy or a barn, flagstones in a great house or a temple, else boards. */
+  ground?: "earth" | "boards" | "stone";
   /** What's in the furniture beside the player that they can see. */
   takeable: Array<{ slot: string; item: string; words: string }>;
 }
@@ -544,6 +566,8 @@ export interface Snapshot {
   };
   npcs: NpcView[];
   creatures: CreatureView[];
+  /** Plants on the land in sight (N125); none in a room or a world with no land. */
+  plants?: PlantView[];
   engaged: string | null;
   fight: { secondsLeft: number; tick: number } | null;
   news: NewsItem[];

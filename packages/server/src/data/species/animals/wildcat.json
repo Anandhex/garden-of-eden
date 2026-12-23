@@ -20,7 +20,7 @@
     "max": 1
   },
   "active": "night",
-  "flees": 10,
+  "flees": 8,
   "signs": [
     "tracks"
   ],

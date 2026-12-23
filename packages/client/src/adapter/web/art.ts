@@ -240,4 +240,4 @@ export function missingArt(ids: Iterable<string>): string[] {
 }
 
 /** How an actor's sprite is drawn: a person (layered body), a beast, or a grave. */
-export const lookOf = (sprite: string): "person" | "beast" | "grave" => (sprite === "fx/grave" ? "grave" : sprite.startsWith("creature/") ? "beast" : "person");
+export const lookOf = (sprite: string): "person" | "beast" | "grave" => (sprite === "fx/grave" ? "grave" : sprite.startsWith("creature/") || sprite.startsWith("plant/") ? "beast" : "person");
