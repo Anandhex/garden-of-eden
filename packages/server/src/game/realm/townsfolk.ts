@@ -357,7 +357,7 @@ function turning(store: PeopleStore, realm: Realm, site: string, day: number): T
   const hit = per.get(site);
   if (hit?.key === key) return hit;
   const dying = store.diedAt(site, day).flatMap((row) => {
-    const d = deathOn(row, day);
+    const d = deathOn(realm, row, day);
     return d && IN_BED.has(d.cause) && !row.persona && !row.figure && row.home !== null ? [{ row, minute: d.minute }] : [];
   });
   // The world begins with babies already in their cradles: nobody is born on its first day.

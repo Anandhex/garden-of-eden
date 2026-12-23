@@ -1,6 +1,6 @@
 import { hourOf } from "../hours.js";
 import type { WorldStore } from "../db.js";
-import { streamFor } from "../dice.js";
+import { streamFor, unitFor } from "../dice.js";
 import type { EventKind, GameEvent } from "../events.js";
 import type { Realm } from "../realm/types.js";
 import { causesFor } from "../stories/cause.js";
@@ -17,13 +17,16 @@ export function hourFor(realm: Pick<Realm, "seed">, who: string, day: number, ki
   return hourOf(kind, streamFor(realm.seed, "life-hour", who, day, kind)());
 }
 
+/** The minute within its hour, drawn for each one like the hour is, so that neither can be learned. */
+const minuteIn = (realm: Pick<Realm, "seed">, who: string, day: number, kind: string): number => Math.floor(unitFor(realm.seed, "life-minute", kind, who, day) * 60);
+
 /** The minute of the day a child came (N123): until then there is a labour, not a child. The event has the same hour. */
-export const bornMinute = (realm: Pick<Realm, "seed">, child: string, day: number): number => hourFor(realm, child, day, "birth") * 60 + 30;
+export const bornMinute = (realm: Pick<Realm, "seed">, child: string, day: number): number => hourFor(realm, child, day, "birth") * 60 + minuteIn(realm, child, day, "birth");
 
 /** The death on someone's record, if it was on this day: its minute and what it was. */
-export function deathOn(r: { death: string | null } | null | undefined, day: number): { minute: number; cause: string } | null {
+export function deathOn(realm: Pick<Realm, "seed">, r: { id: string; death: string | null } | null | undefined, day: number): { minute: number; cause: string } | null {
   const d = r?.death ? (JSON.parse(r.death) as { day?: number; hour?: number; cause?: string }) : null;
-  return d?.day === day ? { minute: (d.hour ?? 0) * 60 + 59, cause: d.cause ?? "" } : null;
+  return r && d?.day === day ? { minute: (d.hour ?? 0) * 60 + minuteIn(realm, r.id, day, "death"), cause: d.cause ?? "" } : null;
 }
 /** Deaths that come to people lying down. */
 export const IN_BED: ReadonlySet<string> = new Set(["old-age", "illness", "childbirth", "famine"]);
