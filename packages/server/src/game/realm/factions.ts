@@ -259,8 +259,17 @@ export function outlawRoom(realm: Realm, kind: FactionKind): boolean {
   return active.filter((x) => x.kind === kind).length < 0.4 * Math.max(5, active.length);
 }
 
+/**
+ * The most factions the realm holds, the trades' customary bodies and crowns aside, before no more break away: malcontents fight it out
+ * inside instead. A fifth over the director's own ceiling, so splits can still pass it for a while (N22's factions-band, 2026-12-23: with
+ * every place live, the customary bodies' members everywhere split off labourers', hunters' and farmers' bodies, and seed 2 held 45 of a
+ * 44 ceiling on day 84).
+ */
+export const SPLIT_CEILING = knob("realm.split_ceiling", 44, [0, 200], "The most factions the realm holds, customary bodies and crowns aside, before no more break away.", { int: true });
+
 export function roomToSplit(realm: Realm, fac: RealmFaction, day: number): boolean {
   if (!settled(fac, day)) return false;
+  if (Object.values(realm.factions).filter((x) => x.dissolved === undefined && !x.custom && x.kind !== "crown").length >= SPLIT_CEILING()) return false;
   const kind: FactionKind = fac.kind === "crown" ? "rebels" : fac.kind;
   if (!outlawRoom(realm, kind)) return false;
   return Object.values(realm.factions).filter((x) => x.dissolved === undefined && x.kind === kind && x.seat === fac.seat && x.trade === fac.trade).length < SPLIT_ROOM();
