@@ -67,11 +67,12 @@ export class IsoTable extends Scenery {
     } else if (kind === "cookshop") {
       // A pot over a fire on the street, and pies on the hatch.
       const p = at(-side * 1.5, 1);
-      this.fire(p[0], p[1], 0.7);
+      // The fire is for the cooking: it is out by night.
+      if (!night) this.fire(p[0], p[1], 0.7);
       for (const k of [-0.42, 0.42]) this.post(...at(-side * 1.5 + k, 1), 1, C.iron, 0.03);
       slab(-side * 1.5, 1, 0.9, 0.05, 0.05, C.iron, 1);
       this.cyl(p[0], p[1], 0.22, 0.26, C.black, 0.5, 0.26);
-      this.smoke(p[0], p[1], 2, 1.2);
+      if (!night) this.smoke(p[0], p[1], 2, 1.2);
     } else if (kind === "tavern") {
       for (const [k, up] of [[0, 0], [0.5, 0], [0.25, 0.5]] as const) this.barrel(...at(-side * (1.25 + k), 0.4), up);
       for (let k = 0; k < 4; k++) this.ball(...at(-side * 0.35 + side * k * 0.24, 0.12), 0.09, VINE, 2.05 - (k % 2) * 0.12);
