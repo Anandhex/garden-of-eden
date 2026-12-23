@@ -79,7 +79,8 @@ export function lookAbout(realm: Realm, p: PlayerState, at: RoadPoint, day: numb
 /** Carried along a road (fast travel, a coach): the country beside it as far as `d` tiles is seen going by. */
 export function seeAlong(p: PlayerState, line: { pts: RoadPoint[]; cum: number[] }, d: number): void {
   const m = mapOf(p);
-  for (let t = 0; t <= d; t += CHART_CELL) see(m, pointAt(line.pts, line.cum, t), CHART_CELL);
+  for (let t = 0; t < d; t += CHART_CELL) see(m, pointAt(line.pts, line.cum, t), CHART_CELL);
+  see(m, pointAt(line.pts, line.cum, d), CHART_CELL);
 }
 
 /** Does a map the player holds show this point? The newest that does. */
