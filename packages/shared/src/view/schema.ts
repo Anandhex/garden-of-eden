@@ -200,7 +200,7 @@ export const FrameSchema = z.object({
      */
     locale: LocaleSchema.optional(),
     /** The room the player is in (N118), laid on the land where its building stands. */
-    room: z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int() }).optional(),
+    room: z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int(), ground: z.enum(["earth", "boards", "stone"]).optional() }).optional(),
   }),
   box: z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() }),
   patches: z.array(PatchSchema).optional(),

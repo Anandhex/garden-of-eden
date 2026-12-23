@@ -203,6 +203,22 @@ export function doorOf(tiles: string[][], b: { x: number; y: number; w: number; 
   return null;
 }
 
+/** What a room is called on its sign, by what it is for; a hall is named by its building. */
+const ROOM_WORDS: Record<string, string> = { main: "Living room", bed: "Bedroom", work: "Workshop", store: "Storeroom", cell: "Cells", chapel: "Chapel", shop: "Shop" };
+const HALL_WORDS: Record<string, string> = { inn: "Common room", guildhall: "Meeting hall" };
+
+/** The signs of the building the player is in: its name over the door, and each room's where there is more than one. */
+export function roomSigns(s: Snapshot): NonNullable<Frame["signs"]> {
+  const ins = s.inside;
+  if (!ins) return [];
+  const out: NonNullable<Frame["signs"]> = [];
+  const kind = ins.kind.replace(/_/g, " ");
+  s.map.tiles.forEach((row, y) => row.forEach((t, x) => t === "door" && out.push({ id: `in:door:${ins.building}`, x, y, text: ins.name.toLowerCase().includes(kind) ? ins.name : `${ins.name} (${kind})`, kind: "place" })));
+  const rooms = ins.rooms ?? [];
+  if (rooms.length > 1) for (const r of rooms) out.push({ id: `in:room:${ins.building}:${r.id}`, x: r.x + (r.w - 1) / 2, y: r.y + (r.h - 1) / 2, text: r.kind === "hall" ? (HALL_WORDS[ins.kind] ?? "Great hall") : (ROOM_WORDS[r.kind] ?? r.kind), kind: "place" });
+  return out;
+}
+
 /** A tile of the room the player is in (N32), as terrain and object art. */
 export function roomArt(s: Snapshot, x: number, y: number, stocked?: number): [number, number] {
   const furn = s.inside?.furniture.find((q) => q.x === x && q.y === y);
@@ -746,6 +762,7 @@ export function buildFrame(f: FrameInput): Frame {
 
   // ---- what there is to hear (N29): facts only; the adapter's soundscape() decides the mix ----
   const sound = soundOf(s, sim, pos, land);
+  signs.push(...roomSigns(s));
 
   return {
     sound,

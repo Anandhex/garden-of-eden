@@ -10,6 +10,9 @@ import { hash2, seedOf } from "../road/noise.js";
  * Upper floors (G7 Part B): an inn, a hall, a manor, a palace, a castle, a guildhall and a merchant's or craftsman's
  * house have a second floor on the same footprint, its own rooms furnished by the same rules, and stairs on the same
  * tile of both floors. The ground floor's layout and furnishing are the same as a one-floor building's.
+ *
+ * Every room can be walked into and round: a piece of furniture (or the stairs) never stands where it would cut a part of
+ * the floor off from the door, or be out of reach itself.
  */
 export const ITILE = { floor: 0, wall: 1, door: 2, stairs: 3 } as const;
 
@@ -115,13 +118,13 @@ function planOf(h: Household): Plan {
   }
   switch (h.style) {
     case "hovel":
-      return { w: 6, h: 5, rooms: [["main", 1]] };
+      return { w: 7, h: 6, rooms: [["main", 1]] };
     case "craft":
-      return { w: 10, h: 7, rooms: [["shop", 0.5], ["work", 0.5]], back: [["bed", 1]] };
+      return { w: 10, h: 7, rooms: [["shop", 0.4], ["work", 0.6]], back: [["bed", 1]] };
     case "merchant":
       return { w: 12, h: 9, rooms: [["shop", 0.4], ["main", 0.6]], back: [["bed", 0.6], ["store", 0.4]] };
     default:
-      return { w: 8, h: 6, rooms: [["main", 0.65], ["bed", 0.35]] };
+      return { w: 9, h: 6, rooms: [["main", 0.65], ["bed", 0.35]] };
   }
 }
 
@@ -155,9 +158,12 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
   };
   if (plan.back) {
     for (let x = 1; x < w - 1; x++) set(x, split, ITILE.wall);
-    set(Math.floor(w / 2), split, ITILE.floor);
     row(plan.back, 1, split - 1, "b");
     row(plan.rooms, split + 1, H - 2, "f");
+    // The way through to the back, by the middle: where no partition of either row stands in it.
+    const mid = Math.floor(w / 2);
+    const clear = (x: number) => x > 0 && x < w - 1 && tiles[(split - 1) * w + x] === ITILE.floor && tiles[(split + 1) * w + x] === ITILE.floor;
+    set([0, -1, 1, -2, 2].map((d) => mid + d).find(clear) ?? mid, split, ITILE.floor);
   } else row(plan.rooms, 1, H - 2, "f");
 
   const rng = (k: string) => hash2(seed ^ seedOf(`interior|${site}|${index}|${k}`), index, 0);
@@ -166,6 +172,9 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
   let taken = new Set<string>([`${door.x},${door.y}`, `${door.x},${door.y - 1}`]);
   let floorTiles = tiles;
   let floorNo = 0;
+  // Where a floor is come onto: inside the door, or the stairs.
+  let from = { x: door.x, y: door.y - 1 };
+  let placed = 0;
   const put = (room: Interior["rooms"][number], kind: FurnitureKind, where: "wall" | "middle" | "corner", slot?: { hidden: boolean }) => {
     const spots: Array<[number, number]> = [];
     for (let y = room.y; y < room.y + room.h; y++)
@@ -176,10 +185,17 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
       }
     const free = spots.filter(([x, y]) => !taken.has(`${x},${y}`) && floorTiles[y * w + x] === ITILE.floor && !nextToDoorway(floorTiles, w, H, x, y));
     if (free.length === 0) return;
-    const [x, y] = free[rng(`${room.id}|${kind}|${furniture.length}`) % free.length]!;
+    // The picked spot, or the next one that leaves the floor open; failing those, anywhere in the room that does. A piece with
+    // no such place is left out, and still counts, so the others keep their ids.
+    const no = placed++;
+    const at = rng(`${room.id}|${kind}|${no}`) % free.length;
+    const open = ([x, y]: [number, number]) => staysOpen(floorTiles, w, H, furniture.filter((f) => (f.floor ?? 0) === floorNo), { x, y }, from);
+    const spot = [...free.slice(at), ...free.slice(0, at)].find(open) ?? roomTiles(room).filter(([x, y]) => !taken.has(`${x},${y}`) && floorTiles[y * w + x] === ITILE.floor && !nextToDoorway(floorTiles, w, H, x, y)).find(open);
+    if (!spot) return;
+    const [x, y] = spot;
     taken.add(`${x},${y}`);
-    const id = `${kind}:${furniture.length}`;
-    furniture.push({ id, kind, x, y, room: room.id, quality: q, ...(floorNo ? { floor: floorNo } : {}), ...(slot ? { slot: { id: `${room.id}:${kind}:${furniture.length}`, hidden: slot.hidden } } : {}) });
+    const id = `${kind}:${no}`;
+    furniture.push({ id, kind, x, y, room: room.id, quality: q, ...(floorNo ? { floor: floorNo } : {}), ...(slot ? { slot: { id: `${room.id}:${kind}:${no}`, hidden: slot.hidden } } : {}) });
   };
   const poor = h.cls === "slave" || h.cls === "serf" || h.style === "hovel";
   const rich = h.cls === "noble" || h.cls === "royal" || h.cls === "gentry" || h.style === "merchant";
@@ -259,6 +275,7 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
   taken = new Set([`${stairs.x},${stairs.y}`]);
   floorTiles = upper;
   floorNo = 1;
+  from = stairs;
   for (const room of rooms.slice(before)) furnish(room);
   return { ...out, floors: 2, upper, stairs };
 }
@@ -278,7 +295,40 @@ function stairsSpot(ground: number[], upper: number[], w: number, h: number, fur
       const byWall = ground[y * w + x - 1] === ITILE.wall || ground[y * w + x + 1] === ITILE.wall || ground[(y - 1) * w + x] === ITILE.wall;
       if (byWall) ok.push({ x, y });
     }
-  return ok.length ? ok[pick % ok.length]! : null;
+  if (ok.length === 0) return null;
+  const at = pick % ok.length;
+  const inside = { x: door.x, y: door.y - 1 };
+  return [...ok.slice(at), ...ok.slice(0, at)].find((s) => staysOpen(ground, w, h, furniture, s, inside) && staysOpen(upper, w, h, [], null, s)) ?? null;
+}
+
+const roomTiles = (r: { x: number; y: number; w: number; h: number }): Array<[number, number]> => Array.from({ length: r.w * r.h }, (_, k) => [r.x + (k % r.w), r.y + Math.floor(k / r.w)]);
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/**
+ * With `add` standing there too, can all the rest of the floor still be walked to from `from`, and every piece be stood
+ * beside? Stairs lead off the floor, so nobody walks across them. The tile straight in from the door is kept clear as well.
+ */
+function staysOpen(tiles: number[], w: number, h: number, pieces: Array<{ x: number; y: number }>, add: { x: number; y: number } | null, from: { x: number; y: number }): boolean {
+  // 0 to walk to yet, 1 walked to, 2 a piece stands there, 3 not floor.
+  const at = Uint8Array.from(tiles, (t) => (t === ITILE.floor ? 0 : 3));
+  const all = add ? [...pieces, add] : pieces;
+  for (const p of all) at[p.y * w + p.x] = 2;
+  const start = from.y * w + from.x;
+  if (at[start] === 2) return false;
+  if (tiles[start + w] === ITILE.door && at[start - w] === 2) return false;
+  at[start] = 1;
+  const next = [start];
+  while (next.length) {
+    const k = next.pop()!;
+    for (const [dx, dy] of SIDES) {
+      const n = k + dy * w + dx;
+      if (at[n] !== 0) continue;
+      at[n] = 1;
+      next.push(n);
+    }
+  }
+  return !at.includes(0) && all.every((p) => SIDES.some(([dx, dy]) => at[(p.y + dy) * w + p.x + dx] === 1));
 }
 
 function nextToDoorway(tiles: number[], w: number, h: number, x: number, y: number): boolean {
