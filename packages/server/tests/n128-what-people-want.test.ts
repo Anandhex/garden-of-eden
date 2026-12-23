@@ -95,9 +95,11 @@ describe("N128 those who talk", () => {
     expect(needs.thirst).toBeGreaterThanOrEqual(PARCHED());
     expect(needs.warm).toBeLessThanOrEqual(FROZEN());
     expect(describeNeeds(needs)).toContain("thirsty");
-    const at = (n: object) => planHour(persona, { needs: { hunger: 20, energy: 80, ...n }, money: 50 } as never, { day: 1, hour: 10 } as never);
+    const at = (n: object, money = 500) => planHour(persona, { needs: { hunger: 20, energy: 80, ...n }, money } as never, { day: 1, hour: 10 } as never);
     expect(at({ thirst: 90 }).place).toBe("square");
+    // The inn's fire is for those who can pay; the rest go home to their own.
     expect(at({ warm: 5 }).place).toBe("inn");
+    expect(at({ warm: 5 }, 50).place).toBe("home");
     expect(at({}).place).toBe("gate");
   });
 });
