@@ -3,6 +3,7 @@ import { packsNear } from "../realm/packIndex.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { kindOf } from "../wild/roster.js";
 import { animalsAt } from "./animals.js";
+import { loseSheep } from "./herd.js";
 import { byIdOrder, type HuCtx } from "./ctx.js";
 import { clamp, count, HU, huUnit, note, r2 } from "./state.js";
 
@@ -33,7 +34,10 @@ export function nightWeek(c: HuCtx): void {
   const who = pool[Math.floor(huUnit(realm, "night-who", s.id, day) * pool.length)];
   if (!who) return;
   const stock = huUnit(realm, "night-what", s.id, day) < 0.5;
-  if (stock) s.food = clamp(s.food - 0.3, 0, 100);
+  if (stock) {
+    s.food = clamp(s.food - 0.3, 0, 100);
+    if (who.home !== null) loseSheep(realm, s.id, who.home, day, "taken in the night");
+  }
   c.evt("night-scare", who.id, `night:${s.id}:${day}`, stock ? `Something came in the night at ${s.name} and took a sheep from ${who.name}'s pen; in the morning there were only tracks` : `${who.name}, caught on the road after dark, ran the last mile to ${s.name} with something following in the trees`, 2, { why: "the dark" });
   count(realm, "night-scares");
   note(realm, day, s.id, stock ? "stock taken in the night" : "a traveller frightened on the road after dark");

@@ -28,7 +28,7 @@ export const IntentSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("act"), action: z.string(), args: z.record(z.string(), z.unknown()).optional() }),
   /** Open a dialog (train, wares, repair, give, favour, order, steal, ability, craft) or close it (null). */
   z.object({ t: z.literal("panel"), panel: z.string().nullable(), arg: z.string().optional() }),
-  /** Pick something in a panel (the realm map's place). */
+  /** Pick something in a panel (the realm map's place), or one of a place's beasts in the view (`beast`, by the id in `locale.husbandry.beasts`). */
   z.object({ t: z.literal("select"), what: z.string(), id: z.string().nullable() }),
   z.object({ t: z.literal("close") }),
   z.object({ t: z.literal("answer"), prompt: z.string(), option: z.string() }),
@@ -238,7 +238,7 @@ export const FrameSchema = z.object({
   }),
   player: z.object({ id: z.literal("player"), x: z.number(), y: z.number() }),
   /** `snow`: snow lies on the ground (N30), drawn as a white cover over the land. */
-  ambience: z.object({ light: z.number(), timeOfDay: z.string(), weather: z.string(), season: z.string(), /** How far through the season, 0 to 1 (N114: leaves turn and fall by it). */ turn: z.number().optional(), snow: z.boolean().optional(), /** How wet the ground is, 0 to 1 (N123): mud and puddles while it rains and for a while after. */ wet: z.number().min(0).max(1).optional() }),
+  ambience: z.object({ light: z.number(), timeOfDay: z.string(), weather: z.string(), season: z.string(), /** How far through the season, 0 to 1 (N114: leaves turn and fall by it). */ turn: z.number().optional(), snow: z.boolean().optional(), /** How wet the ground is, 0 to 1 (N123): mud and puddles while it rains and for a while after. */ wet: z.number().min(0).max(1).optional(), /** Is there a reason for a fire outdoors now (dark, cold, or a meal to cook)? Camp fires are out when false. */ fires: z.boolean().optional() }),
   /** "E: talk", drawn under `target`. */
   prompt: z.object({ text: z.string(), target: z.string(), x: z.number(), y: z.number(), tone: z.enum(["talk", "fight", "danger"]) }).nullable(),
   fight: z.object({ secondsLeft: z.number(), tick: z.number() }).nullable(),
