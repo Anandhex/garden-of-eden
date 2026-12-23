@@ -243,10 +243,11 @@ export const config = {
   /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
   openLand: (process.env.OPEN_LAND ?? "on") !== "off",
   /**
-   * Game minutes a tile of the road passes: a seventh, the pace of everyone else on it (N111), so a day's walk is a day's walk for the
-   * player too. One press of a direction key in open country is a stride of seven tiles, a whole minute, as a step in a village is.
+   * Game minutes a step of the player's passes, in a village, a room or on the road: a seventh (about nine seconds), the pace of everyone
+   * on the road (N111), so a day's walk is a day's walk for the player too. One press of a direction key in open country is a stride of
+   * seven tiles, a whole minute.
    */
-  roadStepMinutes: Math.max(0.05, Number(process.env.ROAD_STEP_MINUTES ?? 1 / WALK_PACE)),
+  stepMinutes: Math.max(0.05, Number(process.env.ROAD_STEP_MINUTES ?? 1 / WALK_PACE)),
   // Quick walking (N26 Part C2, decided 2026-10-23): while nothing is in view on the road, the walk and the clock run this
   // many times faster in real time (a step passes the same game time); back to 1 as soon as anything comes into view.
   quietFactor: Math.max(1, Number(process.env.QUIET_FACTOR ?? 4)),

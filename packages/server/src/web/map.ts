@@ -50,8 +50,6 @@ export const MAP_H = 18;
 export const PLAYER_START = { x: 3, y: 9 };
 /** How close (in tiles, straight line) the player must be to talk. */
 export const TALK_RANGE = 1.5;
-/** Game minutes one step takes. */
-export const MINUTES_PER_STEP = 1;
 /** Game minutes the walk between two areas takes (village → mine road, mine road → camp). */
 export const AREA_WALK_MINUTES = 15;
 

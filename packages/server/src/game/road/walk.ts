@@ -24,7 +24,7 @@ const SLACK = 30;
 export const TOLL_REACH = 3.5;
 
 /** Tiles the player walks in a game minute: seven, as every traveller does (N111). */
-export const PLAYER_PACE = 1 / config.roadStepMinutes;
+export const PLAYER_PACE = 1 / config.stepMinutes;
 
 export interface RoadStep {
   ok: boolean;
@@ -137,7 +137,7 @@ export function stepOnRoad(realm: Realm, player: PlayerState, dx: number, dy: nu
   road.steps += speed;
   const tired = road.steps >= STEPS_PER_GAME_MINUTE;
   if (tired) road.steps -= STEPS_PER_GAME_MINUTE;
-  const clock = (road.clock ?? 0) + speed * config.roadStepMinutes;
+  const clock = (road.clock ?? 0) + speed * config.stepMinutes;
   const minutes = Math.floor(clock + 1e-9);
   road.clock = Math.max(0, clock - minutes);
   track(realm, player);
