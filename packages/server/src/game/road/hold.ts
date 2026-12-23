@@ -9,7 +9,8 @@ import type { RoadState } from "./state.js";
  * Travellers stop as the player comes near. The realm's travellers walk as fast as the player does (N111): nobody ahead could be
  * caught up with, and nobody passing could be walked up to. So a party (or someone on the
  * way to work) stands where it is while the player is close by, long enough to be reached and talked to, and is back where its
- * day has it once the player has gone on. Only where they stand on the land changes: when they arrive does not.
+ * day has it once the player has gone on. Someone at work (in a field, at the mine) isn't passing by: they work on, and only keep to
+ * their spot while the player is right beside them. Only where they stand on the land changes: when they arrive does not.
  *
  * Made only by the player's own steps and kept in their `road` state, so a replay or a loaded game has the same people waiting.
  */
@@ -17,6 +18,9 @@ import type { RoadState } from "./state.js";
 /** How near the player comes before they stop, and how far off they are let go (past the edge of the screen). */
 const HAIL = 14;
 const GONE = 45;
+/** How near before someone at work stays where they are, and how far off they go on along their row. */
+const BY_THEM = 3;
+const LEFT_THEM = 6;
 /** The longest they wait, and how long before they would stop again, in game minutes. */
 const WAIT = 120;
 const AGAIN = 240;
@@ -38,7 +42,9 @@ export function holdNear(town: Town): void {
   const d = (p: { x: number; y: number }) => Math.hypot(p.x - road.x, p.y - road.y);
   const held = (road.held ??= {});
   for (const [id, h] of Object.entries(held)) {
-    if (h.freed) {
+    if (h.work) {
+      if (d(h) > LEFT_THEM || m >= h.since + WAIT) delete held[id];
+    } else if (h.freed) {
       if (m >= h.freed + AGAIN) delete held[id];
     } else if (d(h) > GONE || m >= h.since + WAIT) h.freed = m;
   }
@@ -50,7 +56,10 @@ export function holdNear(town: Town): void {
     if (!spots.some((p) => d(p) <= HAIL)) continue;
     journey.party.forEach((t, i) => t.person && spots[i] && (held[t.person] = { x: spots[i]!.x, y: spots[i]!.y, since: m, journey: journey.id }));
   }
-  for (const c of commutersNear(town, HAIL)) held[c.person] ??= { x: c.x, y: c.y, since: m };
+  for (const c of commutersNear(town, HAIL)) {
+    if (c.where !== "working") held[c.person] ??= { x: c.x, y: c.y, since: m };
+    else if (d(c) <= BY_THEM) held[c.person] ??= { x: c.x, y: c.y, since: m, work: true };
+  }
 }
 
 /** The journeys with anyone within `radius` of a point, those waiting for the player where they wait. */

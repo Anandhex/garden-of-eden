@@ -48,7 +48,7 @@ function indexOf(data: RoadData): Index {
     roads,
     rivers: data.rivers.map((r) => ({ item: r, ...boundsOf(r.pts, r.half + 4) })),
     footprints: data.footprints.map((f) => ({ item: f, x0: f.x0 - 1, y0: f.y0 - 1, x1: f.x1 + 1, y1: f.y1 + 1 })),
-    places: data.places.map((p) => ({ item: p, x0: p.at.x - 6, y0: p.at.y - 6, x1: p.at.x + 6, y1: p.at.y + 6 })),
+    places: data.places.map((p) => ({ item: p, ...(isWorkings(p) ? boundsOf([p.at, ...minePath(p)], 8) : { x0: p.at.x - 6, y0: p.at.y - 6, x1: p.at.x + 6, y1: p.at.y + 6 }) })),
     roadById,
   };
   indexes.set(data, ix);
@@ -269,11 +269,50 @@ function decorate(p: RoadPlace, ix: Index, set: (x: number, y: number, g: number
     case "woods":
     case "mine":
     case "watchpost":
+      if (isWorkings(p)) return drawWorkings(p, set, get);
       // A path off the road to it, and a sign where it leaves.
       for (let k = 0; k <= 6; k++) set(Math.round(p.on.x + ((x - p.on.x) * k) / 6), Math.round(p.on.y + ((y - p.on.y) * k) / 6), Ground.path);
       set(x, y, p.kind === "mine" ? Ground.cave : p.kind === "watchpost" ? Ground.farmhouse : Ground.path);
       return;
   }
+}
+
+/** A settlement's own working mine, where its miners go to work (not the old mine that is a dungeon). */
+export const isWorkings = (p: Pick<RoadPlace, "id" | "kind">): boolean => p.kind === "mine" && p.id.startsWith("workings:");
+
+/** The hill a working mine goes into: its mouth is in the south face, at the place's own tile. */
+export const mineHill = (p: Pick<RoadPlace, "at">): { x: number; y: number; w: number; h: number } => ({ x: p.at.x - 4, y: p.at.y - 3, w: 8, h: 3 });
+
+/** The way from the road to a working mine's mouth: straight there, or round the hill when the road runs behind it. */
+export function minePath(p: Pick<RoadPlace, "at" | "on">): Array<{ x: number; y: number }> {
+  const { at, on } = p;
+  const front = { x: at.x, y: at.y + 1 };
+  if (on.y >= at.y - 1) return [on, front];
+  const side = on.x < at.x ? -1 : 1;
+  const x = at.x + 6 * side;
+  return [on, ...(Math.abs(on.x - at.x) > 6 && (on.x - at.x) * side > 0 ? [] : [{ x, y: at.y - 5 }]), { x, y: at.y + 1 }, front];
+}
+
+function drawWorkings(p: RoadPlace, set: (x: number, y: number, g: number) => void, get: (x: number, y: number) => number): void {
+  const { x, y } = p.at;
+  const taken = new Set<number>([255, Ground.road, Ground.bridge, Ground.ford, Ground.water]);
+  const put = (tx: number, ty: number, g: number) => {
+    if (!taken.has(get(tx, ty))) set(tx, ty, g);
+  };
+  const hill = mineHill(p);
+  // The trodden yard before the mouth, and the hill itself.
+  for (let dy = 0; dy <= 4; dy++) for (let dx = -5; dx <= 5; dx++) put(x + dx, y + dy, Ground.yard);
+  const way = minePath(p);
+  for (let i = 1; i < way.length; i++) {
+    const a = way[i - 1]!;
+    const b = way[i]!;
+    const n = Math.max(1, 2 * Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)));
+    for (let k = 0; k <= n; k++) put(Math.round(a.x + ((b.x - a.x) * k) / n), Math.round(a.y + ((b.y - a.y) * k) / n), Ground.path);
+  }
+  for (let ty = hill.y; ty < hill.y + hill.h; ty++) for (let tx = hill.x; tx < hill.x + hill.w; tx++) put(tx, ty, Ground.rock);
+  // What has been brought out, in a heap to each side.
+  for (const [dx, dy] of [[-5, 1], [-5, 2], [5, 1], [5, 2]] as const) put(x + dx, y + dy, Ground.ore);
+  put(x, y, Ground.cave);
 }
 
 /** Draw a wild place (N27) into its chunk. */

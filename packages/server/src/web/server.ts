@@ -35,7 +35,7 @@ import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
 import { knownView } from "../game/society/playerWorld.js";
 import { knownRealmView } from "../view/known/map.js";
 import { reportFind, unreported } from "../game/road/wildPlaces.js";
-import { commutersNear } from "../game/road/commute.js";
+import { commutersNear, commuteWords } from "../game/road/commute.js";
 import { fieldStagesIn } from "../game/farm/day.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -2572,8 +2572,14 @@ const viewHost: ViewHost = {
     return way ? { x: way.at.x - placed.x0, y: way.at.y - placed.y0 } : null;
   },
   fieldStages: (x0, y0, w, h) => (world.realm && town.store ? fieldStagesIn(world.realm, town.store, x0, y0, w, h, world.day) : new Map()),
-  commuters: (radius, from) =>
-    commutersNear(town, radius, from).map((c) => ({ id: c.person, x: c.x, y: c.y, name: c.name, role: c.job, kind: "work", purpose: c.where === "working" ? `at work at ${c.to.startsWith("woods") ? "the woods" : "the mine"}` : `${c.where} ${c.to.startsWith("woods") ? "to the woods" : "to the mine"}${c.cargo ? ", with the day's ore" : ""}`, from: world.realm?.settlements[c.from]?.name ?? c.from, to: c.to, journey: "" })),
+  commuters: (radius, from) => {
+    const minute = minuteOfDay();
+    // Whoever is called to a part in a scene in their town (view/cast.ts) is drawn there.
+    const staged = (site: string, id: string) => castMemo.get(site)?.cast.some((k) => k.id === id && k.from <= minute && minute < k.to) ?? false;
+    return commutersNear(town, radius, from)
+      .filter((c) => !staged(c.from, c.person))
+      .map((c) => ({ id: c.person, x: c.x, y: c.y, name: c.name, role: c.job, kind: "work", purpose: commuteWords(c), from: world.realm?.settlements[c.from]?.name ?? c.from, to: c.to, journey: "", gender: c.gender, cls: c.cls, ...(c.hold ? { hold: c.hold } : {}), ...(c.facing ? { facing: c.facing } : {}), ...(c.job === "carter" ? { cart: "cart" } : {}) }));
+  },
   journeysNear: (radius, from) => {
     const realm = world.realm;
     const road = from ?? world.player.road;

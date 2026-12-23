@@ -13,7 +13,7 @@ import { bakeLayers, lookKey } from "./bake";
 import { dirOf, screenFacing, screenSide, type Dir } from "./camera";
 import type { IsoCtx } from "./ctx";
 import { HEADROOM, outfitKey, outfitOf, paintOutfit, type Outfit } from "./dress";
-import { disposeGroup, heldThing, juggle, Train } from "./gear";
+import { disposeGroup, heldThing, juggle, Train, workTool } from "./gear";
 import { nudgeOut, type Box } from "./massing";
 import { BODY, LOST, NEAR_AFTER_SKIP, Walker, type Pt } from "./walk";
 import { hasWildArt, herdSpots, wildArt, type WildArt } from "./wildlife";
@@ -598,6 +598,9 @@ export class IsoActor {
       this.held.scale.x = d === "w" || d === "n" ? -1 : 1;
       this.held.position.z = d === "n" ? -0.05 : 0.04;
       if (this.held.userData.juggle) juggle(this.held, now);
+      // At their work they work: a hoe, a pick, a scythe is swung, and they bend to it.
+      const { look, kind } = this.data;
+      this.mesh.rotation.x += 0.2 * workTool(this.held, look.hold, !this.walking && !lying && !look.fight && kind !== "player" && kind !== "companion", now, idHash(this.data.id));
     }
     if (this.herd.length > 0 && this.wild) {
       // Each of a herd on its own bit of ground, and with its own beat of the wing.
