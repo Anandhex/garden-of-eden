@@ -4,6 +4,7 @@
  * view/ reaches into the game any other way, and nothing in view/ changes the game except through these calls.
  */
 import type { CrowdDay, CrowdSim, GameEvent, Journey, RealmView, RoadData, Snapshot, StreamEvent } from "@garden-of-eden/shared";
+import type { Chart } from "@garden-of-eden/shared/view";
 import type { landOf } from "../game/road/ground.js";
 import type { Outdoors, SeenPlace } from "./world.js";
 
@@ -76,6 +77,8 @@ export interface ViewHost {
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;
+  /** The player's own map of the country round them (N126), or null without a realm. */
+  chart?(): Chart | null;
   quoteTraining(npc: string, skill: string, hours: number): { ok: boolean; message: string; hours: number; money: number };
   quoteCoach(to: string): { ok: boolean; message: string; price: number };
   /** Try to reach the model again (it may have started after the server). */

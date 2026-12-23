@@ -60,6 +60,24 @@ export interface KnownPlace {
 export interface WildState {
   pois: Record<string, KnownPlace>;
   lost?: { since: number };
+  /** The country they have seen (N126, chart.ts): blocks of 8 by 8 cells as bits, how many cells in all, the places they have stood at (and the day), and the maps they hold. */
+  seen?: Record<string, string>;
+  cells?: number;
+  been?: Record<string, number>;
+  sheets?: MapSheet[];
+}
+
+/** A map the player was given or bought: the country `reach` tiles round a point. */
+export interface MapSheet {
+  /** Who drew it (a person's id), or null for one bought. */
+  who: string | null;
+  by: string;
+  /** What it shows, in words: "the country round Ashwold". */
+  of: string;
+  day: number;
+  x: number;
+  y: number;
+  reach: number;
 }
 
 export const mapOf = (p: PlayerState): WildState => (p.map ??= { pois: {} });
@@ -201,16 +219,32 @@ export function buyMap(town: Town, from: { x: number; y: number }, seller: strin
   const data = landOf(realm).data;
   let n = 0;
   for (const x of wildPoisNear(data, from.x, from.y, MAP_REACH)) if (learnPlace(p, x, "map", town.world.day)) n++;
+  (mapOf(p).sheets ??= []).push({ who: null, by: "bought", of: countryRound(realm, from), day: town.world.day, x: from.x, y: from.y, reach: MAP_REACH });
   // The roads of the country it shows, for fast travel (N26 Part C1).
   const roads = learnRoadsNear(p, data, from, MAP_REACH * 2);
   return [`You buy a map of the country round for ${formatMoney(MAP_PRICE)}. It marks ${n} place${n === 1 ? "" : "s"} you didn't know${roads > 0 ? `, and ${roads} road${roads === 1 ? "" : "s"}` : ""}.`];
 }
 
-function bearing(from: { x: number; y: number }, to: { x: number; y: number }): string {
+/** "the country round Ashwold": by the settlement nearest a point. */
+export function countryRound(realm: Realm, at: { x: number; y: number }): string {
+  let best = "";
+  let d = Infinity;
+  for (const f of landOf(realm).data.footprints) {
+    const s = realm.settlements[f.id];
+    const e = Math.hypot((f.x0 + f.x1) / 2 - at.x, (f.y0 + f.y1) / 2 - at.y);
+    if (s && !s.way && e < d) (d = e), (best = s.name);
+  }
+  return best ? `the country round ${best}` : "the country round";
+}
+
+export function bearing(from: { x: number; y: number }, to: { x: number; y: number }): string {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
+  if (Math.hypot(dx, dy) < 120) return "close by";
   const dir = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? "east" : "west") : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? "south" : "north") : `${dy > 0 ? "south" : "north"}${dx > 0 ? "east" : "west"}`;
-  const hours = Math.max(1, Math.round(Math.hypot(dx, dy) / 420));
+  const hours = Math.round(Math.hypot(dx, dy) / 420);
+  // Under an hour, to the nearest ten minutes.
+  if (hours < 1) return `${Math.max(1, Math.round(Math.hypot(dx, dy) / 70)) * 10} minutes ${dir}`;
   return `${hours} hour${hours === 1 ? "" : "s"} ${dir}`;
 }
 
@@ -353,7 +387,10 @@ export function hasGuide(town: Town): boolean {
 /** A bought or drawn map that covers here. */
 function mapCovers(town: Town): boolean {
   const road = town.world.player.road!;
-  return Object.values(mapOf(town.world.player).pois).some((k) => k.how === "map" && Math.hypot(k.x - road.x, k.y - road.y) <= MAP_REACH);
+  const m = mapOf(town.world.player);
+  if (m.sheets) return m.sheets.some((s) => Math.hypot(s.x - road.x, s.y - road.y) <= s.reach);
+  // A map bought before maps were kept as sheets (N126): the places it marked.
+  return Object.values(m.pois).some((k) => k.how === "map" && Math.hypot(k.x - road.x, k.y - road.y) <= MAP_REACH);
 }
 
 /**
