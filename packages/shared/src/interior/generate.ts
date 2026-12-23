@@ -120,7 +120,7 @@ function planOf(h: Household): Plan {
     case "hovel":
       return { w: 7, h: 6, rooms: [["main", 1]] };
     case "craft":
-      return { w: 10, h: 7, rooms: [["shop", 0.5], ["work", 0.5]], back: [["bed", 1]] };
+      return { w: 10, h: 7, rooms: [["shop", 0.4], ["work", 0.6]], back: [["bed", 1]] };
     case "merchant":
       return { w: 12, h: 9, rooms: [["shop", 0.4], ["main", 0.6]], back: [["bed", 0.6], ["store", 0.4]] };
     default:
