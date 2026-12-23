@@ -22,13 +22,18 @@ export class IsoHusbandry extends Scenery {
     if (!this.begin(hu ? [hu, night, winter] : null, plan) || !hu) return;
     // ---- X1 cattle, a murrain's dead, rats, blight ----
     const he = this.spot("herd");
-    const dead = hu.pest?.kind === "murrain" ? Math.min(hu.pest.dead, 4) : 0;
+    // Every beast drawn is one the place keeps: its id and its owner come with it.
+    const beasts = hu.beasts ?? [];
+    const of = (kind: string) => beasts.filter((b) => b.kind === kind && !b.dead);
+    const dead = beasts.filter((b) => b.dead);
     if (he) {
-      for (let k = 0; k < Math.min(8, hu.cattle); k++) this.beast(he.x - 2.8 + (k % 4) * 1.8 + (k > 3 ? 0.6 : 0), he.y - 1.4 + Math.floor(k / 4) * 1.4, "ox", 1.4, HIDE[k % HIDE.length]!, { east: k % 3 !== 0, ...(night ? {} : { roams: roam(k + 1, 0.9) }) });
-      for (let k = 0; k < dead; k++) this.beast(he.x - 2.8 + k * 1.5, he.y + 2, "ox", 1.4, 0x6a5a4a, { lying: true });
-      if (hu.pest?.burning) {
-        this.fire(he.x + 3.2, he.y + 1.8, 1.8);
-        this.smoke(he.x + 3.2, he.y + 1.8, 4, 1.3);
+      of("cow").slice(0, 8).forEach((b, k) => this.beast(he.x - 2.8 + (k % 4) * 1.8 + (k > 3 ? 0.6 : 0), he.y - 1.4 + Math.floor(k / 4) * 1.4, "ox", b.young ? 0.95 : 1.4, HIDE[b.coat ?? 0]!, { who: b, east: k % 3 !== 0, ...(night ? {} : { roams: roam(k + 1, 0.9) }) }));
+      // The dead lie by the pit until they are burned: lit at dusk, ashes by day, and only ashes once the last are gone.
+      dead.forEach((b, k) => this.beast(he.x - 2.8 + k * 1.6, he.y + 2, "ox", b.young ? 1 : 1.5, HIDE[b.coat ?? 0]!, { dead: true, who: b, east: k % 2 === 0 }));
+      if (hu.pest?.kind === "murrain" && hu.pest.dead > 0) {
+        const lit = hu.pest.burning && night;
+        this.fire(he.x + 3.2, he.y + 1.8, 1.8, lit);
+        if (lit) this.smoke(he.x + 3.2, he.y + 1.8, 4, 1.3);
       }
     }
     const go = this.spot("goods");
@@ -44,34 +49,37 @@ export class IsoHusbandry extends Scenery {
 
     // ---- X2 household beasts ----
     const pl = this.spot("plough");
-    if (pl && hu.oxen.length > 0) {
+    const oxen = of("ox");
+    if (pl && oxen.length > 0) {
       this.patch(pl.x, pl.y, 7.6, 2.4, 0x7a5a38);
       for (let r = 0; r < 4; r++) this.box(pl.x, pl.y - 0.9 + r * 0.6, 7.4, 0.07, 0.16, 0x5e4228);
-      hu.oxen.slice(0, 2).forEach((_, k) => {
+      oxen.slice(0, 2).forEach((b, k) => {
         const x = pl.x - 1.6 + k * 4;
-        this.beast(x, pl.y, "ox", 1.5, 0x8a5a34);
+        this.beast(x, pl.y, "ox", 1.5, 0x8a5a34, { who: b });
         this.box(x - 1.1, pl.y, 1, 0.08, 0.08, C.wood, 0.35).rotation.z = 0.2;
         this.cone(x - 1.6, pl.y, 0.12, 0.4, C.iron, 0, 4).rotation.x = Math.PI;
       });
     }
     const pa = this.spot("paddock");
-    if (hu.horses > 0 && pa) {
+    const horses = of("horse");
+    if (horses.length > 0 && pa) {
       const [x, y] = [2.6, 2];
       this.fence(pa.x - x, pa.y - y, pa.x + x, pa.y - y);
       this.fence(pa.x + x, pa.y - y, pa.x + x, pa.y + y);
       this.fence(pa.x - x, pa.y - y, pa.x - x, pa.y + y);
       this.fence(pa.x - x, pa.y + y, pa.x + x, pa.y + y);
-      for (let k = 0; k < Math.min(6, hu.horses); k++) this.beast(pa.x - 1.6 + (k % 3) * 1.5, pa.y - 0.7 + Math.floor(k / 3) * 1.5, "horse", 1.4, HORSE[k % HORSE.length]!, { east: k % 2 === 0, ...(night ? {} : { roams: roam(k + 21, 0.6, 0.6, 5) }) });
+      horses.slice(0, 6).forEach((b, k) => this.beast(pa.x - 1.6 + (k % 3) * 1.5, pa.y - 0.7 + Math.floor(k / 3) * 1.5, "horse", b.young ? 0.95 : 1.4, HORSE[k % HORSE.length]!, { who: b, east: k % 2 === 0, ...(night ? {} : { roams: roam(k + 21, 0.6, 0.6, 5) }) }));
     }
-    for (const lot of hu.dogs) {
+    for (const b of of("dog")) {
+      const lot = b.lot;
       const d = this.doorOf(lot);
-      if (d) this.beast(d.x + 0.9, d.y + 0.8, "wolf", 0.6, 0xa8845c, { tintAll: true, roams: roam(lot + 41, night ? 0.3 : 1.3, 1.1, night ? 14 : 4) });
+      if (d) this.beast(d.x + 0.9, d.y + 0.8, "wolf", 0.6, 0xa8845c, { who: b, tintAll: true, roams: roam(lot + 41, night ? 0.3 : 1.3, 1.1, night ? 14 : 4) });
     }
-    for (const lot of hu.cats) {
-      const d = this.doorOf(lot);
+    for (const b of of("cat")) {
+      const d = this.doorOf(b.lot);
       if (!d) continue;
-      this.put(new THREE.SphereGeometry(0.11, 7, 6).scale(1.5, 1, 0.9), 0x9a7040, d.x - 0.7, d.y + 0.65, 0.11);
-      this.ball(d.x - 0.53, d.y + 0.65, 0.08, 0x9a7040, 0.23);
+      this.put(new THREE.SphereGeometry(0.11, 7, 6).scale(1.5, 1, 0.9), 0x9a7040, d.x - 0.7, d.y + 0.65, 0.11).userData.who = b;
+      this.ball(d.x - 0.53, d.y + 0.65, 0.08, 0x9a7040, 0.23).userData.who = b;
       for (const dy of [-0.04, 0.04]) this.cone(d.x - 0.53, d.y + 0.65 + dy, 0.025, 0.06, 0x9a7040, 0.29, 4);
     }
 
@@ -97,11 +105,15 @@ export class IsoHusbandry extends Scenery {
     // ---- X4 fallow strips with sheep ----
     const fa = this.spot("fallow");
     if (hu.fallow && !hu.fallow.forced && fa) {
+      const sheep = of("sheep");
       const strips = Math.min(4, Math.max(1, Math.round(hu.fallow.strips / 3)));
       for (let k = 0; k < strips; k++) {
         const x = fa.x - 3 + k * 2;
         this.patch(x, fa.y, 1.7, 4.6, k % 2 ? 0x7a9a4a : 0x88a656);
-        for (let j = 0; j < 3; j++) this.beast(x - 0.3 + (j % 2) * 0.6, fa.y - 1.5 + j * 1.4, "sheep", 0.85, 0xf0ece0, { east: (j + k) % 2 === 0, ...(night ? {} : { roams: roam(k * 3 + j + 61, 0.55, 0.25, 8) }) });
+        for (let j = 0; j < 3; j++) {
+          const b = sheep[k * 3 + j];
+          if (b) this.beast(x - 0.3 + (j % 2) * 0.6, fa.y - 1.5 + j * 1.4, "sheep", b.young ? 0.6 : 0.85, 0xf0ece0, { who: b, east: (j + k) % 2 === 0, ...(night ? {} : { roams: roam(k * 3 + j + 61, 0.55, 0.25, 8) }) });
+        }
       }
     }
 
@@ -148,7 +160,7 @@ export class IsoHusbandry extends Scenery {
     if (hu.door && wo) {
       const big = hu.door.kind === "bear";
       this.patch(wo.x, wo.y, 3.8, 5.6, SNOW);
-      for (let k = 0; k < Math.min(6, hu.door.n); k++) this.beast(wo.x - 0.8 + (k % 2) * 1.5, wo.y - 1.8 + k * 0.8, big ? "bear" : "wolf", big ? 1.5 : 0.95, 0x6a6a6a, { east: k % 2 === 0 });
+      for (let k = 0; k < Math.min(6, hu.door.n); k++) this.beast(wo.x - 0.8 + (k % 2) * 1.5, wo.y - 1.8 + k * 0.8, big ? "bear" : "wolf", big ? 1.5 : 0.95, 0x6a6a6a, { east: k % 2 === 0, who: { tip: `A hungry ${hu.door.kind} from the wild; it belongs to no one` } });
     }
 
     // ---- X10 the sledding hill ----

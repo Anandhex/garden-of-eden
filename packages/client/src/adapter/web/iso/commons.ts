@@ -43,7 +43,7 @@ export class IsoCommons extends Scenery {
       for (let k = 0; k < 5; k++) this.box(ru.x - 1.4 + k * 0.7, ru.y + 1.4 + (k % 2) * 0.4, 0.3, 0.2, 0.25, 0x928c80, 0, k);
       if (co.ruin.state === "squatters") {
         this.fire(ru.x, ru.y - 0.3);
-        this.smoke(ru.x, ru.y - 0.3, 4, 0.8);
+        if (this.alight) this.smoke(ru.x, ru.y - 0.3, 4, 0.8);
       } else if (co.ruin.state === "beasts") for (let k = 0; k < 5; k++) this.box(ru.x - 0.6 + k * 0.3, ru.y - 0.4 + (k % 2) * 0.4, 0.4, 0.05, 0.06, 0xe8e0cc, 0.02, k * 1.1);
       else if (co.ruin.state === "bandits") this.flag(ru.x + 1.4, ru.y - 1.2, C.black, 3, 1.6);
       else if (co.ruin.state === "settlers") for (const dx of [-1.1, 0.9]) this.tent(ru.x + dx, ru.y + 0.2, C.canvas, 0.75);

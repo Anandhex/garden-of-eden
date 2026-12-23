@@ -74,8 +74,21 @@ function faceCamera(mesh: THREE.Object3D, ctx: IsoCtx): void {
 /** The beasts' sheets the scenes use: a horse, a wolf (dogs too), a bear, a boar (pigs), the plain beast; and the farm's own, drawn here. */
 export type BeastKind = "horse" | "wolf" | "bear" | "boar" | "beast" | "ox" | "sheep";
 
+/** A beast the pointer can pick out: its hover text, and its id when it is one of the place's tracked beasts. */
+export interface Who {
+  tip: string;
+  id?: string;
+}
+export interface BeastOpts {
+  dead?: boolean;
+  tintAll?: boolean;
+  east?: boolean;
+  roams?: Glide;
+  who?: Who;
+}
+
 /** The farm's animals, which the wild's sheets don't have, facing east. o outline, b coat, s shaded coat, m muzzle, h horn, e eye, f hoof, w fleece. */
-const FARM: Record<"ox" | "sheep", string[]> = {
+const FARM: Record<"ox" | "sheep" | "fallen", string[]> = {
   ox: [
     "...................h..h.",
     "...................hoohh",
@@ -104,11 +117,24 @@ const FARM: Record<"ox" | "sheep", string[]> = {
     "...omo...omo....",
     "...ofo...ofo....",
   ],
+  // Dead cattle: flat on its side, its head down on the ground, its legs stretched out stiff along the grass and its eye shut.
+  fallen: [
+    "......oooooooooooo..........",
+    "...ooobbbbbbbbbbbbooo.......",
+    ".oobbbbbbbbbbbbbbbbbboo.h...",
+    "obbbbbbbbbbbbbbbbbbbbbbohooo",
+    "obssbbbbbbbbbbbbbbssbbbbbbbo",
+    "ossssssssssssssssssssbboobmm",
+    ".oooosssssooooooosssobbbbbmm",
+    "...obbbbbbbfo..obbbbbbbfoooo",
+    "....ooobbbbbbfo.ooobbbbbbfo.",
+    ".......oooooooo....oooooooo.",
+  ],
 };
 const farm = new Map<string, { map: THREE.Texture; w: number; h: number }>();
 
 /** One of the farm's animals in the given coat, painted once and kept. */
-function farmArt(kind: "ox" | "sheep", coat: number, east: boolean): { map: THREE.Texture; w: number; h: number } {
+function farmArt(kind: "ox" | "sheep" | "fallen", coat: number, east: boolean): { map: THREE.Texture; w: number; h: number } {
   const key = `${kind}:${coat}:${east}`;
   const kept = farm.get(key);
   if (kept) return kept;
@@ -118,8 +144,9 @@ function farmArt(kind: "ox" | "sheep", coat: number, east: boolean): { map: THRE
   c.height = rows.length;
   const g = c.getContext("2d")!;
   const body = new THREE.Color(coat);
+  if (kind === "fallen") body.multiplyScalar(0.8);
   const css = (q: THREE.Color) => `#${q.getHexString()}`;
-  const ink: Record<string, string> = { o: "#241c1a", b: css(body), w: css(body), s: css(body.clone().multiplyScalar(0.72)), m: kind === "ox" ? "#d8b8a0" : "#3a302c", h: "#e8e0c8", e: kind === "ox" ? "#120e0c" : "#e8e0c8", f: "#2e2622" };
+  const ink: Record<string, string> = { o: "#241c1a", b: css(body), w: css(body), s: css(body.clone().multiplyScalar(0.72)), m: kind === "sheep" ? "#3a302c" : "#d8b8a0", h: "#e8e0c8", e: kind === "sheep" ? "#e8e0c8" : "#120e0c", f: "#2e2622" };
   rows.forEach((row, y) => [...row].forEach((q, x) => {
     if (!ink[q]) return;
     g.fillStyle = ink[q]!;
@@ -136,15 +163,15 @@ function farmArt(kind: "ox" | "sheep", coat: number, east: boolean): { map: THRE
 
 /**
  * An animal at tile (x, y) seen from the side, `len` tiles long, in `tint` (the plain beast's coat; the others keep their own colours
- * unless `tintAll`). Lying down (dead, or asleep in the field) turns it on its side. Falls back to a plain body if the art isn't loaded.
+ * unless `tintAll`). A dead ox or cow lies flat on its side (a picture of its own). `who`: which beast it is, for the pointer. Falls back to a plain body if the art isn't loaded.
  */
-export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean; roams?: Glide } = {}): THREE.Mesh {
+export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kind: BeastKind, len: number, tint: number, opts: BeastOpts = {}): THREE.Mesh {
   const o = ctx.origin;
   const farmed = kind === "ox" || kind === "sheep";
   const frame = farmed ? null : ctx.atlas.frame(`creature/${kind}/${opts.east === false ? "w" : "e"}0`);
   let mesh: THREE.Mesh;
   if (farmed) {
-    const art = farmArt(kind, tint, opts.east !== false);
+    const art = farmArt(opts.dead && kind === "ox" ? "fallen" : kind, tint, opts.east !== false);
     mesh = new THREE.Mesh(plane(art.w, art.h, [art.w / 2, art.h]), new THREE.MeshLambertMaterial({ map: art.map, alphaTest: 0.5, side: THREE.DoubleSide }));
     mesh.scale.setScalar(len / (art.w / ART_TILE));
   } else if (frame) {
@@ -160,11 +187,11 @@ export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kin
   }
   mesh.position.set(x - o.x, ctx.height.at(x, y), y - o.y);
   mesh.rotation.y = ctx.yaw;
-  if (opts.lying) mesh.rotation.z = Math.PI / 2;
   mesh.castShadow = true;
   mesh.userData.east = opts.east !== false;
+  if (opts.who) mesh.userData.who = opts.who;
   faceCamera(mesh, ctx);
-  if (opts.roams && !opts.lying) glide(mesh, opts.roams, ctx);
+  if (opts.roams && !opts.dead) glide(mesh, opts.roams, ctx);
   group.add(mesh);
   return mesh;
 }

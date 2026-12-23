@@ -91,6 +91,8 @@ const BUILDERS: Record<string, () => Part[]> = {
   "props/shrine": () => [box(0.5, 0.5, 0.4, C.stoneLight), box(0.3, 0.32, 0.04, C.stoneDark, 0, 0.12, 0.2), part(new THREE.ConeGeometry(0.42, 0.3, 4).rotateY(Math.PI / 4), C.brick, 0, 0.65, 0), box(0.06, 0.12, 0.06, C.gold, 0, 0.28, 0.22)],
   "buildings/stairs": () => [0, 1, 2, 3, 4].map((k) => box(0.86, 0.2 + k * 0.2, 0.2, k % 2 ? C.wood : C.woodLight, 0, 0, 0.4 - k * 0.2)).concat([box(0.06, 1.2, 1, C.woodDark, -0.45, 0, 0), box(0.06, 1.2, 1, C.woodDark, 0.45, 0, 0)]),
   "buildings/campfire": () => [...[0, 1, 2, 3, 4, 5, 6].map((k) => part(new THREE.DodecahedronGeometry(0.08, 0), C.stone, Math.cos(k) * 0.3, 0.08, Math.sin(k) * 0.3)), part(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6).rotateZ(Math.PI / 2).rotateY(0.6), C.woodDark, 0, 0.06, 0), part(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6).rotateZ(Math.PI / 2).rotateY(-0.6), C.woodDark, 0, 0.1, 0), part(new THREE.ConeGeometry(0.13, 0.36, 6), C.fire, 0, 0.18, 0), part(new THREE.ConeGeometry(0.07, 0.24, 6), C.gold, 0, 0.14, 0)],
+  /** The same with nobody needing it: charred logs and ash. */
+  "model/campfire_out": () => [...[0, 1, 2, 3, 4, 5, 6].map((k) => part(new THREE.DodecahedronGeometry(0.08, 0), C.stone, Math.cos(k) * 0.3, 0.08, Math.sin(k) * 0.3)), part(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6).rotateZ(Math.PI / 2).rotateY(0.6), C.woodDark, 0, 0.06, 0), part(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6).rotateZ(Math.PI / 2).rotateY(-0.6), C.woodDark, 0, 0.1, 0), cyl(0.2, 0.02, C.stone)],
   "model/bare_0": () => bare(0),
   "model/bare_1": () => bare(1),
   "model/bare_2": () => bare(2),

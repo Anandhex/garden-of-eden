@@ -55,7 +55,7 @@ export function localeOf(realm: Realm | null | undefined, site: string | null | 
   const statecraft = localeStatecraft(realm, s.id, realm.day, store);
   // Land and animals (N102): murrain and rats, household beasts, stumps and scrub, fallow strips, late snow, wary tracks, the mine head,
   // wolves in the snow, crowds by the weather, gates at dusk, young orchards.
-  const husbandry = localeHusbandry(realm, s.id, realm.day);
+  const husbandry = localeHusbandry(realm, s.id, realm.day, (id) => store?.people.get(id));
   const learning = localeLearning(realm, s.id, realm.day);
   const commons = localeCommons(realm, s.id, realm.day);
   // Everything needs something (N105): woodpiles, hay ricks, worn and fallen homes, dark lamps, a cold forge, hungry beasts.

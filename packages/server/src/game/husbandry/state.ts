@@ -79,6 +79,10 @@ export interface PlaceHusbandry {
   week: number;
   /** X1: the place's cattle (head), and the plague or pest at it (till a day); one caught from a neighbour, taken up next week. */
   cattle: number;
+  /** The cattle and sheep by name (herd.ts), the last number given, and who heads each household that keeps beasts (lot to person). */
+  herd?: HerdBeast[];
+  herdNext?: number;
+  owners?: Record<string, string>;
   pest?: { kind: PestKind; since: number; until: number; dead: number; from?: string };
   caught?: { kind: PestKind; day: number; from: string };
   /** X3: pieces of forest cleared (stumps shown till a day), fields gone back to scrub (0..1), floods. */
@@ -109,6 +113,17 @@ export interface PlaceHusbandry {
   /** X7: beasts near grown wary of the place's snares (pack ids), and bold ones. */
   wary: string[];
   bold: string[];
+}
+
+/** A cow or a sheep of the village herd (herd.ts); its name and coat follow from its id. */
+export interface HerdBeast {
+  id: string;
+  kind: "cow" | "sheep";
+  /** The home of the household it belongs to (-1: held in common). */
+  lot: number;
+  born: number;
+  died?: number;
+  how?: string;
 }
 
 export interface Animal {
