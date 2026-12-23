@@ -648,6 +648,12 @@ export function buildFrame(f: FrameInput): Frame {
     const form = person ? undefined : formOf(c.kind);
     actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}), ...(c.herd && c.herd > 1 ? { herd: c.herd } : {}) }, ...(c.growth === "wild" ? { label: c.name, tip: c.name } : { label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}` }), hp: c.hp / Math.max(1, c.maxHp), flags });
   }
+  // Whoever rides or drives has horses of their own.
+  for (const a of actors) {
+    const n = a.look.mount ? 1 : a.look.cart === "coach" ? 2 : a.look.cart && !WHEELED.has(a.look.cart) ? 1 : 0;
+    const own = n > 0 ? host.horsesOf?.(a.id, n, a.look.mount ? "being ridden" : `drawing a ${a.look.cart}`) : undefined;
+    if (own?.length) a.look.beasts = own;
+  }
   // A fire in the hearth or the forge of the building the player is in (N32).
   for (const q of s.inside?.furniture ?? []) if (q.kind === "hearth" || q.kind === "forge") lights.push({ id: `in-fire:${q.id}`, x: q.x, y: q.y, kind: "fire", on: true });
   // The player's own lantern, alight (N113).

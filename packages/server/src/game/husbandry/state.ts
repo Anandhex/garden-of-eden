@@ -102,7 +102,7 @@ export interface PlaceHusbandry {
   mine?: "working" | "failing" | "out";
   badAir?: number;
   /** X9: hungry beasts at the edge this week (how many), and what they took. */
-  door?: { n: number; kind: string; took: string; day: number };
+  door?: { n: number; kind: string; took: string; day: number; pack?: string };
   /** X10: the week's weather days, as lived (rain, snow, heat). */
   weather?: { rain: number; snow: number; hot: number };
   /** X10: the year the children last went sledding (once a winter). */

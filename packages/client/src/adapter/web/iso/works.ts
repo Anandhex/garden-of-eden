@@ -24,7 +24,7 @@ export class IsoWorks extends Scenery {
       const yard = this.spot("innyard");
       const n = built.inn.shut ? 0 : Math.min(4, Math.round(built.inn.busy * 4));
       if (yard && n > 0) {
-        this.horses(yard.x - 0.4, yard.y, n, 0x5a3a22);
+        this.horses(yard.x - 0.4, yard.y, n, 0x5a3a22, this.mounts("inn"));
         this.box(yard.x + 2.4, yard.y, 0.9, 0.3, 0.4, C.wood);
       }
       const d = this.doorAt("inn");

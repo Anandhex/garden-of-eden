@@ -30,6 +30,7 @@ import { nightDanger, nightWeek } from "../src/game/husbandry/night.js";
 import { orchardsWeek, plantingsAt } from "../src/game/husbandry/orchards.js";
 import { husbandryDay, husbandryWeek } from "../src/game/husbandry/day.js";
 import { livingHerd } from "../src/game/husbandry/herd.js";
+import { keptBy, localeMounts } from "../src/game/husbandry/mounts.js";
 import { fireWanted } from "../src/view/frame.js";
 import { beastCard, husbandryTalkLines, localeHusbandry } from "../src/game/husbandry/view.js";
 import { worldAt } from "./worlds.js";
@@ -146,6 +147,29 @@ describe("the herd: every beast has an id and an owner", () => {
     const later = localeHusbandry(w.realm, w.site, 23)!;
     expect(later.beasts.some((b) => b.dead)).toBe(false);
     expect(later.pest!.burning).toBe(false);
+  });
+  it("a horse, a hound or a wolf that comes with someone has an id of its own, the same each day, and its owner's name", () => {
+    const w = world(1);
+    const nameOf = (id: string) => w.store.people.get(id);
+    const rider = w.rowsAt(w.site)[0]!;
+    const [a, b] = keptBy(w.realm, "horse", rider.id, 2, 14, "being ridden", nameOf);
+    expect(a!.id).not.toBe(b!.id);
+    expect(a!.tip).toContain(rider.name);
+    expect(keptBy(w.realm, "horse", rider.id, 1, 14, "being ridden", nameOf)[0]!.id).toBe(a!.id);
+    const card = beastCard(w.realm, a!.id, 14, nameOf)!;
+    expect(card.owner).toEqual({ id: rider.id, name: rider.name });
+    expect(card.body).toContain(a!.id);
+    // The lord's hounds, and the wolves of a real band at the edge.
+    const lord = Object.values(w.realm.settlements).find((s) => s.leader && w.realm.figures[s.leader])!;
+    estatesPart(w.realm).places[lord.id] = { ...estatesPart(w.realm).places[lord.id], hunt: 20 } as never;
+    const hounds = localeMounts(w.realm, lord.id, 14, w.store)!.hunt!;
+    expect(new Set(hounds.map((h) => h.id)).size).toBe(3);
+    expect(hounds[0]!.tip).toContain(w.realm.figures[lord.leader!]!.name);
+    const p = wolves(w);
+    placeHu(w.realm, w.site).door = { n: 2, kind: "wolf", took: "a cow", day: 14, pack: p.id };
+    const seen = localeMounts(w.realm, w.site, 14, w.store)!.wolves!;
+    expect(seen.length).toBe(2);
+    expect(beastCard(w.realm, seen[0]!.id, 14)!.body).toContain("Belongs to no one");
   });
   it("a fire outdoors burns in the dark, the cold and at meals, not on a mild afternoon", () => {
     expect(fireWanted(14, 1, "summer")).toBe(false);

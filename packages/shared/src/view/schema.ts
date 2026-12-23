@@ -104,6 +104,8 @@ export const ActorSchema = z.object({
     mount: z.boolean().optional(),
     /** What a traveller has with them on the road: a cart, a coach, a hand cart, a pack horse. */
     cart: z.string().optional(),
+    /** The horses under them or before their cart: each one's id (`select` "beast") and hover text. */
+    beasts: z.array(z.object({ id: z.string(), tip: z.string() })).optional(),
     /** Lying down (knocked out, abed, on a bier). */
     lying: z.boolean().optional(),
     /** Trading blows with whoever is in front of them (N110). */

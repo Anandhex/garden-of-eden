@@ -267,6 +267,16 @@ export class Train {
     ctx.scene.add(this.root);
   }
 
+  /** Which horses these are, for the pointer. */
+  name(whose: ReadonlyArray<{ id: string; tip: string }>): void {
+    this.horses.forEach((h, k) => (h.mesh.userData.who = whose[k]));
+  }
+
+  /** The horses the pointer can pick out. */
+  get pickable(): THREE.Object3D[] {
+    return this.horses.map((h) => h.mesh).filter((m) => m.userData.who);
+  }
+
   /** How high a rider sits. */
   get lift(): number {
     return this.mount ? 0.55 : 0;

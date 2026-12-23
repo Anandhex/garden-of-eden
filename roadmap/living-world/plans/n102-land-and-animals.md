@@ -93,4 +93,6 @@ turned on its end), with a carcass fire burning all afternoon.
   `select "beast"` and the server answers with its card and a way to its owner.
 - **The dead** lie flat on their side (a picture of their own) for two days. They are burned after dark; by day the pit is ashes.
 - **Camp fires** (`fireWanted` in `view/frame.ts`, sent as `ambience.fires`) burn in the dark, in winter and snow, and at meal times.
-- Left: horses at a rail, a carter's horse and the hunt's hounds say what they are, but have no ids of their own.
+- **Beasts that come with someone** (`husbandry/mounts.ts`, sent as `locale.mounts` and an actor's `look.beasts`): horses ridden, drawing
+  carts, at a rail or in the inn's yard, a lord's hounds, and wolves at the edge. The id is made of the owner's, so a rider keeps the
+  same horse until it is old. Nothing is stored: such a horse is not yet bought, lost or killed.
