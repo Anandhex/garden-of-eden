@@ -14,6 +14,8 @@ import type { WorldView } from "../worldView";
 import { fpsWanted, mountFpsOverlay, nearestShown } from "../world/fps";
 import { lookPrefs, saveLook, type LookPrefs } from "../world/look";
 import { IsoActor } from "./actors";
+import type { Box } from "./massing";
+import { Pace, walkAll } from "./walk";
 import { Atlas } from "./atlas";
 import { IsoAtmosphere } from "./atmosphere";
 import { IsoBuildings } from "./buildings";
@@ -45,6 +47,8 @@ const FOLK_LABEL_RANGE = 3;
 const MOOD_EMOTE: Record<string, string> = { happy: "😊", neutral: "😐", annoyed: "😒", angry: "😠", afraid: "😨", sad: "😢" };
 /** How close the camera comes inside a building. */
 const INDOOR_ZOOM = 1.9;
+/** What stands on a tile and can still be walked on. */
+const OPEN_OBJECTS = new Set<string>(["buildings/door", "buildings/gate", "buildings/stairs"]);
 /** How long a quarter turn of the camera takes. */
 const TURN_MS = 420;
 
@@ -239,7 +243,7 @@ export class IsoWorld implements WorldView {
       this.ctx.origin = { x: me.x, y: me.y };
       this.target.x -= dx;
       this.target.z -= dy;
-      for (const a of this.actors.values()) a.goTo(a.data, true);
+      for (const a of this.actors.values()) a.walk.shift(dx, dy);
       change = { ...change, buildings: true, lights: true, signs: true };
       this.buildings.invalidate();
       this.ground.dirty = true;
@@ -252,7 +256,8 @@ export class IsoWorld implements WorldView {
       this.actors.delete(id);
       this.dropBubble(id);
       this.overlay.dropName(id);
-      a.fadeOut(() => a.destroy());
+      // On their way indoors or out of sight, they walk the last of it first.
+      a.fadeOut(() => a.destroy(), a.walk.walking ? Math.min(900, (a.walk.left / a.walk.speed) * 1000) : 0);
       this.fading.add(a);
     }
     for (const id of change.added) {
@@ -263,12 +268,14 @@ export class IsoWorld implements WorldView {
       this.actors.set(id, a);
       if (id !== "player") a.fadeIn();
     }
+    // How fast the clock is going, so people walk at its pace; hours gone by at once are not walked.
+    const skipped = f?.sound ? this.pace.heard(f.sound.minute, performance.now()) : false;
     for (const id of [...change.updated, ...change.moved]) {
       const data = m.actors.get(id);
       const a = this.actors.get(id);
       if (!data || !a) continue;
       a.set(data);
-      a.goTo(data);
+      a.goTo(data, this.pace.ms, skipped);
     }
     if (change.buildings && this.buildings.draw(m.buildings)) {
       this.ground.dressedDoors = this.buildings.doors;
@@ -349,6 +356,18 @@ export class IsoWorld implements WorldView {
     this.learning.draw(l?.learning, shared, plan, night, l?.needs?.pier);
     this.commons.draw(l?.commons, plan, night);
     this.needs.draw(l?.needs, plan, this.buildings.roofs);
+  }
+
+  private readonly pace = new Pace();
+
+  /** Can nobody stand there (scene units): a wall, a tree, water, a house? */
+  private blockedBy(boxes: Box[]): (x: number, z: number) => boolean {
+    const m = this.core.frame;
+    return (x, z) => {
+      if (boxes.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) return true;
+      const t = m.tileAt(Math.floor(x) + this.ctx.origin.x, Math.floor(z) + this.ctx.origin.y);
+      return !!t && (t.ground === "terrain/water" || (!!t.object && !OPEN_OBJECTS.has(t.object)));
+    };
   }
 
   /** Actors fading out after they left the frame (drawn until they're gone). */
@@ -561,7 +580,7 @@ export class IsoWorld implements WorldView {
     if (!was || was.x !== t.x || was.y !== t.y) this.labels();
     const who = t.actor ? m.actors.get(t.actor) : m.actorAt(t.x, t.y);
     const tile = m.tileAt(t.x, t.y);
-    const solid = !tile || tile.ground === "terrain/water" || (!!tile.object && tile.object !== "buildings/door" && tile.object !== "buildings/gate" && tile.object !== "buildings/stairs");
+    const solid = !tile || tile.ground === "terrain/water" || (!!tile.object && !OPEN_OBJECTS.has(tile.object));
     this.canvas!.classList.toggle("on-actor", !!who);
     const tip = who?.tip ?? m.markAt(t.x, t.y)?.label ?? m.buildingAt(t.x, t.y)?.tip ?? "";
     if (tip) {
@@ -583,7 +602,8 @@ export class IsoWorld implements WorldView {
 
   private tick(): void {
     const now = performance.now();
-    const delta = Math.min(100, now - this.last);
+    const passed = now - this.last;
+    const delta = Math.min(100, passed);
     this.last = now;
     this.frames++;
     if (now - this.fpsAt >= 1000) {
@@ -600,6 +620,7 @@ export class IsoWorld implements WorldView {
     this.ctx.yaw = k >= 1 ? want : this.turnFrom + diff * (1 - (1 - k) ** 3);
     const me = this.actors.get("player");
     const boxes = this.buildings.boxes;
+    walkAll([...this.actors.values(), ...this.fading].map((a) => a.walk), Math.min(250, passed), this.blockedBy(boxes));
     for (const a of this.actors.values()) a.update(delta, now, boxes);
     for (const a of this.fading) {
       a.update(delta, now, boxes);

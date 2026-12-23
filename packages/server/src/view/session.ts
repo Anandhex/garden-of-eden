@@ -501,6 +501,8 @@ export class ViewSession {
 
   private cancelWalk(): void {
     this.walkToken++;
+    // The walk that was stopped leaves this to whoever took over: without it time stood still until the next walk was finished.
+    this.walking = false;
   }
 
   /** One step; what it says goes to the feed. Walking out of talking range ends the chat. */

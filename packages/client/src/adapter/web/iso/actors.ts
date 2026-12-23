@@ -2,7 +2,7 @@
  * People and beasts in the 2.5D view (G7): upright sprites that face the camera, casting the sun's shadow and a
  * soft one of their own. A person's four layers (body, clothes tinted by `look.tint`, hair by a pick from the id,
  * trim by `look.trim`) are baked once per look into one strip of all twelve walk frames (bake.ts); a beast trots
- * from its sheet. Each walks along the tiles the server gives, at the flat view's speeds; which drawing shows
+ * from its sheet. Each walks along the tiles the server gives, round whoever is in the way (walk.ts); which drawing shows
  * follows the camera's turn. Someone in a doorway is drawn just outside the building (massing.ts).
  */
 import * as THREE from "three";
@@ -15,10 +15,13 @@ import type { IsoCtx } from "./ctx";
 import { HEADROOM, outfitKey, outfitOf, paintOutfit, type Outfit } from "./dress";
 import { disposeGroup, heldThing, juggle, Train } from "./gear";
 import { nudgeOut, type Box } from "./massing";
+import { BODY, LOST, NEAR_AFTER_SKIP, Walker, type Pt } from "./walk";
 import { hasWildArt, herdSpots, wildArt, type WildArt } from "./wildlife";
 
-/** How long a tile's walk takes on screen, by who's walking (the flat view's). */
-const WALK_MS: Record<ActorData["kind"], number> = { player: 90, npc: 150, companion: 90, creature: 200, folk: 450, traveller: 450 };
+/** Tiles each kind covers in a game minute: a step in a village, seven on the road. */
+const TILES_A_MINUTE: Record<ActorData["kind"], number> = { player: 1, npc: 1, companion: 1, creature: 3, folk: 1, traveller: 7 };
+/** The player's own step, in milliseconds. */
+const PLAYER_STEP = 90;
 const HAIR = [0x3b2a20, 0x6a4428, 0x9a6a3a, 0xc8a060, 0x2a2a30, 0x8a3a24, 0xb0aaa0, 0x5a4a3a];
 const PLAIN_TRIM = 0x6e5036;
 const CYCLE = [1, 0, 2, 0];
@@ -98,14 +101,14 @@ export class IsoActor {
   private wild: WildArt | null = null;
   private herd: THREE.Mesh[] = [];
   private strip: { w: number; h: number; foot: [number, number] } | null = null;
-  private path: Array<{ x: number; z: number }> = [];
-  private speed = 1 / 250;
-  private stride = 0;
   private facing: Dir = "s";
   private shown = "";
   /** Where the walk has got to (scene units, tile middles), before the doorway nudge. */
-  x: number;
-  z: number;
+  readonly walk: Walker;
+  /** Fading out here, to come in again where the server has them. */
+  private leaping = false;
+  /** Seen walking, a little longer than they are, so a slow step isn't a stutter. */
+  private afoot = false;
   private lungeAt: { x: number; z: number; t: number } | null = null;
   private flashUntil = 0;
   private fade: { from: number; to: number; t: number; done?: () => void } | null = null;
@@ -117,8 +120,8 @@ export class IsoActor {
     a: ActorData,
   ) {
     this.data = a;
-    this.x = a.x - ctx.origin.x + 0.5;
-    this.z = a.y - ctx.origin.y + 0.5;
+    this.walk = new Walker(a.id, a.x - ctx.origin.x + 0.5, a.y - ctx.origin.y + 0.5);
+    this.walk.player = a.kind === "player";
     this.material = new THREE.MeshLambertMaterial({ alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x000000 });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
     this.mesh.castShadow = true;
@@ -178,6 +181,10 @@ export class IsoActor {
       this.train?.destroy();
       this.train = a.look.mount || a.look.cart ? new Train(this.ctx, !!a.look.mount, a.look.mount ? null : a.look.cart!, idHash(a.id)) : null;
     }
+    // The room they take: a child less, a horse or a cart more; a bird overhead none. The player and those lying down don't give way.
+    const lies = !!a.look.lying || a.look.sprite === "fx/grave";
+    this.walk.body = this.wild?.up ? 0 : a.look.mount || a.look.cart ? 0.6 : BODY * Math.min(1.5, Math.max(0.7, (a.look.size ?? 0.88) / 0.88));
+    this.walk.firm = a.kind === "player" || lies;
     this.pose(true);
   }
 
@@ -457,24 +464,57 @@ export class IsoActor {
     }
   }
 
-  /** Walk to where the server says, along its route if it gave one; far jumps are instant. */
-  goTo(a: ActorData, jump = false): void {
+  get x(): number {
+    return this.walk.x;
+  }
+
+  get z(): number {
+    return this.walk.z;
+  }
+
+  private get stride(): number {
+    return this.walk.gone;
+  }
+
+  /**
+   * Walk to where the server says, along its route if it gave one, at the pace the clock is going (`minute`: ms a game minute lasts now).
+   * Someone too far behind, or gone far while hours went by (`skipped`), fades out and comes in again there: nobody jumps in plain sight.
+   */
+  goTo(a: ActorData, minute: number, skipped = false): void {
     const o = this.ctx.origin;
-    const to = { x: a.x - o.x + 0.5, z: a.y - o.y + 0.5 };
-    const far = Math.hypot(to.x - this.x, to.z - this.z);
-    if (jump || (far > 6 && !a.route)) {
-      this.path = [];
-      this.x = to.x;
-      this.z = to.z;
+    const at = (t: { x: number; y: number }): Pt => ({ x: t.x - o.x + 0.5, z: t.y - o.y + 0.5 });
+    const to = at(a);
+    const w = this.walk;
+    if (this.leaping) {
+      w.goal = to;
       return;
     }
-    this.path = (a.route ?? [{ x: a.x, y: a.y }]).map((t) => ({ x: t.x - o.x + 0.5, z: t.y - o.y + 0.5 }));
+    const far = Math.hypot(to.x - w.x, to.z - w.z);
+    if (w.player) {
+      if (far > 6) return w.place(to);
+      w.send(to, [to], minute, 1);
+      // The player's own steps keep up with the keys.
+      w.speed = Math.max(1000 / Math.min(PLAYER_STEP, this.ctx.core.frame.stepMs), w.left / 0.12);
+      return;
+    }
+    w.send(to, (a.route ?? [a]).map(at), minute, TILES_A_MINUTE[this.data.kind]);
+    if (w.left > LOST || (skipped && far > NEAR_AFTER_SKIP)) return this.leap();
     // A limp, a crutch, a stick or blindness slows the walk (N93).
-    this.speed = 1 / ((this.data.kind === "player" ? Math.min(WALK_MS.player, this.ctx.core.frame.stepMs) : WALK_MS[this.data.kind]) * (this.mesh.userData.limp ? 1.4 : 1));
+    if (this.mesh.userData.limp) w.speed = Math.max(0.4, w.speed / 1.4);
+  }
+
+  private leap(): void {
+    this.leaping = true;
+    this.walk.path = [];
+    this.fadeOut(() => {
+      this.leaping = false;
+      this.walk.place(this.walk.goal);
+      this.fadeIn();
+    });
   }
 
   get walking(): boolean {
-    return this.path.length > 0;
+    return this.afoot;
   }
 
   /** The point above the head (scene units), for names and bubbles. */
@@ -485,31 +525,19 @@ export class IsoActor {
   }
 
   update(delta: number, now: number, boxes: Box[]): void {
-    let budget = this.speed * delta;
-    const was = this.walking;
-    while (this.path.length > 0 && budget > 0) {
-      const next = this.path[0]!;
-      const dx = next.x - this.x;
-      const dz = next.z - this.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 0.01) this.facing = dirOf(dx, dz);
-      if (d <= budget) {
-        this.x = next.x;
-        this.z = next.z;
-        this.path.shift();
-        budget -= d;
-        this.stride += d;
-      } else {
-        this.x += (dx / d) * budget;
-        this.z += (dz / d) * budget;
-        this.stride += budget;
-        budget = 0;
-      }
+    // The walking itself is done for everyone at once (walk.ts), so they keep out of each other's way.
+    const w = this.walk;
+    const was = this.afoot;
+    this.afoot = w.walking ? w.going > 0.12 : w.going > 0.6;
+    if (this.afoot && w.walking) {
+      // They turn when they are plainly going another way, not at every side step.
+      const hx = Math.abs(w.head.x);
+      const hz = Math.abs(w.head.z);
+      const across = this.facing === "e" || this.facing === "w";
+      if (across ? hx > hz * 0.75 : hz > hx * 0.75) this.facing = across ? (w.head.x > 0 ? "e" : "w") : w.head.z > 0 ? "s" : "n";
+      else this.facing = dirOf(w.head.x, w.head.z);
     }
-    if (!this.walking) {
-      this.stride = 0;
-      if (was && this.data.facing) this.facing = this.data.facing;
-    }
+    if (was && !this.afoot && this.data.facing) this.facing = this.data.facing;
     const bob = this.walking ? Math.abs(Math.sin((this.stride / STRIDE) * Math.PI)) * 0.06 : 0;
     const p = nudgeOut(boxes, this.x, this.z);
     let lx = 0;
@@ -572,7 +600,7 @@ export class IsoActor {
     this.pose();
     this.material.emissive.setHex(now < this.flashUntil ? 0xffffff : 0x000000);
     if (this.fade) {
-      const k = Math.min(1, (now - this.fade.t) / 300);
+      const k = Math.max(0, Math.min(1, (now - this.fade.t) / 300));
       this.setAlpha(this.fade.from + (this.fade.to - this.fade.from) * k);
       if (k >= 1) {
         const done = this.fade.done;
@@ -611,8 +639,9 @@ export class IsoActor {
     this.fade = { from: 0, to: 1, t: performance.now() };
   }
 
-  fadeOut(done: () => void): void {
-    this.fade = { from: this.alpha, to: 0, t: performance.now(), done };
+  /** `wait`: milliseconds before they begin to go (they walk on meanwhile). */
+  fadeOut(done: () => void, wait = 0): void {
+    this.fade = { from: this.alpha, to: 0, t: performance.now() + wait, done };
   }
 
   destroy(): void {
