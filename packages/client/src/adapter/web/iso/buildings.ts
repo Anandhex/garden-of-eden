@@ -8,6 +8,7 @@
  * G10: a place built in a regional style (the frame's `locale`, shared shapes.ts) gets its walls and roof tinted
  * in the style's colours, a hipped, flat or round (yurt) roof as well as a gabled one, and a footing or stilts.
  */
+import type { DoorAt } from "./doors";
 import * as THREE from "three";
 import { dress, isShingle, shapeFor, templateById, templateFor, type BuildShape, type Frame } from "@garden-of-eden/shared/view";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -115,6 +116,21 @@ export class IsoBuildings {
   /** Each building's label and the point above its roof, for the overlay. */
   get labels(): Array<{ id: number; text: string; x: number; y: number; z: number }> {
     return this.drawn.filter((d) => d.b.label).map((d) => ({ id: d.b.id, text: d.b.label, ...d.top }));
+  }
+
+  /** Doors of boxed buildings (scene units) and the way each faces, for those going in and out (doors.ts). */
+  get doorways(): DoorAt[] {
+    const o = this.ctx.origin;
+    return this.drawn.flatMap((d): DoorAt[] => {
+      const at = d.b.door;
+      if (d.plan.kind !== "box" || d.plan.form === "round" || !at) return [];
+      const y = d.base + d.plan.lift;
+      const [x, z] = [at.x + 0.5 - o.x, at.y + 0.5 - o.y];
+      if (at.y === d.b.y + d.b.h - 1) return [{ id: d.b.id, x, y, z: d.box.z1 + 0.03, turn: 0 }];
+      if (at.y === d.b.y) return [{ id: d.b.id, x, y, z: d.box.z0 - 0.03, turn: Math.PI }];
+      if (at.x === d.b.x + d.b.w - 1) return [{ id: d.b.id, x: d.box.x1 + 0.03, y, z, turn: Math.PI / 2 }];
+      return at.x === d.b.x ? [{ id: d.b.id, x: d.box.x0 - 0.03, y, z, turn: -Math.PI / 2 }] : [];
+    });
   }
 
   /** Chimneys smoking now (scene units). */

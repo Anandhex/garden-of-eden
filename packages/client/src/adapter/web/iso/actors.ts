@@ -18,8 +18,8 @@ import { nudgeOut, type Box } from "./massing";
 import { BODY, LOST, NEAR_AFTER_SKIP, Walker, type Pt } from "./walk";
 import { hasWildArt, herdSpots, wildArt, type WildArt } from "./wildlife";
 
-/** Tiles each kind covers in a game minute: a step in a village, seven on the road. */
-const TILES_A_MINUTE: Record<ActorData["kind"], number> = { player: 1, npc: 1, companion: 1, creature: 3, folk: 1, traveller: 7 };
+/** Tiles each kind covers in a game minute (`paceOf` in shared crowd.ts for townsfolk; seven on the road). */
+const TILES_A_MINUTE: Record<ActorData["kind"], number> = { player: 7, npc: 5, companion: 7, creature: 3, folk: 5, traveller: 7 };
 /** The player's own step, in milliseconds. */
 const PLAYER_STEP = 90;
 const HAIR = [0x3b2a20, 0x6a4428, 0x9a6a3a, 0xc8a060, 0x2a2a30, 0x8a3a24, 0xb0aaa0, 0x5a4a3a];
@@ -359,6 +359,21 @@ export class IsoActor {
     if (tags.includes("fine_coat")) {
       box(0.28, 0.4, 0.02, 0x8a1a2a, 0, 0.62);
       box(0.28, 0.04, 0.025, 0xd8b040, 0, 0.84);
+    }
+    // N123: blood on the front of them, from a fight or a wound.
+    if (tags.includes("bloody")) for (const [w, h, x, y] of [[0.13, 0.12, 0.05, 0.74], [0.07, 0.16, 0.1, 0.62], [0.06, 0.05, -0.09, 0.66], [0.05, 0.06, 0.06, 1.1]] as const) box(w, h, 0.02, 0x8a1010, x, y);
+    // N123: wrapped up against the weather: a cloak from the shoulders, and a hood over the head in the wet.
+    if (tags.includes("cloak") || tags.includes("hood")) {
+      const wool = [0x5a4a36, 0x4a5240, 0x6a4a3a, 0x4a4a58, 0x705c40][idHash(this.data.id) % 5]!;
+      const cloth = new THREE.MeshLambertMaterial({ color: wool, side: THREE.DoubleSide });
+      const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.27, 0.56, 10, 1, true, 0.55, Math.PI * 2 - 1.1), cloth);
+      cape.position.set(0, 0.55, 0);
+      g.add(cape);
+      if (tags.includes("hood")) {
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8, 0.6, Math.PI * 2 - 1.2, 0, Math.PI * 0.62).rotateY(Math.PI / 2), cloth);
+        hood.position.set(0, 1.03, 0);
+        g.add(hood);
+      }
     }
     this.life = g;
     this.mesh.add(g);

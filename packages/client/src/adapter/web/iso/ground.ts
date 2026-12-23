@@ -107,7 +107,15 @@ export class QuadMesh {
   }
 }
 
+/** Puddles drawn at once, at most. */
+const PUDDLES = 160;
+/** Grounds rain turns to mud and lies on. */
+const SOAKS: Record<string, number> = { "terrain/path": 0.3, "terrain/road": 0.24, "terrain/town": 0.16, "terrain/yard": 0.2, "terrain/farm": 0.12, [GRASS]: 0.02 };
+
 export class IsoGround {
+  /** Rain lying on the ground (N123): how wet it is, 0 to 1, and its puddles. */
+  private wet = 0;
+  private readonly puddles = new THREE.InstancedMesh(new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7f93a6, emissive: 0x18222c, transparent: true, opacity: 0, depthWrite: false }), PUDDLES);
   private tiles: QuadMesh;
   private blends: QuadMesh;
   private base: THREE.Mesh;
@@ -139,6 +147,9 @@ export class IsoGround {
     this.base.position.y = -0.02;
     this.base.receiveShadow = true;
     ctx.scene.add(this.base, this.tiles.mesh, this.blends.mesh);
+    this.puddles.frustumCulled = false;
+    this.puddles.visible = false;
+    ctx.scene.add(this.puddles);
     this.props = new Billboards(ctx);
     this.walls = this.makeWalls(64);
   }
@@ -169,6 +180,17 @@ export class IsoGround {
     this.wallCap = cap;
     this.ctx.scene.add(mesh);
     return mesh;
+  }
+
+  /** How wet the ground is: earth darkens to mud, and water stands in the hollows of it till it dries. */
+  setWet(wet: number): void {
+    if (wet === this.wet) return;
+    this.wet = wet;
+    const tint = new THREE.Color(0xffffff).lerp(new THREE.Color(0xa89c8c), wet);
+    if (this.ctx.atlas.texture("terrain")) for (const q of [this.tiles, this.blends]) (q.mesh.material as THREE.MeshLambertMaterial).color.copy(tint);
+    (this.puddles.material as THREE.MeshLambertMaterial).opacity = 0.42 * Math.min(1, wet * 1.3);
+    this.puddles.visible = wet > 0.05;
+    this.dirty = true;
   }
 
   /** The day of the year: the grass turns, and the trees are drawn again as they are now. */
@@ -205,6 +227,7 @@ export class IsoGround {
     const cornersOf = (x: number, y: number): Corners => [H.cornerAt(x, y), H.cornerAt(x + 1, y), H.cornerAt(x, y + 1), H.cornerAt(x + 1, y + 1)];
     const slopesOf = (x: number, y: number) => [H.slopeAt(x, y), H.slopeAt(x + 1, y), H.slopeAt(x, y + 1), H.slopeAt(x + 1, y + 1)];
     this.waterQuads = [];
+    let pools = 0;
     this.trees = [];
     const m = this.ctx.core.frame;
     const o = this.ctx.origin;
@@ -226,6 +249,12 @@ export class IsoGround {
         const art = (steep ? BANK[Math.floor(hash * BANK.length)]! : null) ?? variant(ground, hash) ?? variant(GRASS, hash);
         const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy));
         if (isWater) this.waterQuads.push({ q, gx, gy });
+        const lies = this.wet > 0.05 && pools < PUDDLES && !t?.object && Math.max(...h) - Math.min(...h) < 0.12 ? (SOAKS[ground] ?? 0) : 0;
+        const pool = tileHash(gx + 91, gy + 17);
+        if (pool < lies * this.wet) {
+          const size = 0.45 + tileHash(gy, gx + 5) * 0.75;
+          this.puddles.setMatrixAt(pools++, new THREE.Matrix4().compose(new THREE.Vector3(gx - o.x + 0.3 + pool, Math.max(...h) + 0.012, gy - o.y + 0.5), new THREE.Quaternion(), new THREE.Vector3(size, 1, size * 0.6)));
+        }
         // A bridge's plank deck, its rails along the way across (the water is to its sides).
         if (ground === "terrain/bridge") {
           const across = groundAt(gx - 1, gy) === "terrain/water" || groundAt(gx + 1, gy) === "terrain/water";
@@ -244,6 +273,8 @@ export class IsoGround {
           const leaves = leavesAt(this.year < 0 ? 0.3 : this.year, tileHash(gy + 7, gx), tileHash(gx, gy + 31));
           frame = leaves === "bare" ? `model/bare_${Math.floor(tileHash(gy, gx) * 3)}` : leaves === "green" ? frame : `${frame}#${leaves}`;
         }
+        // A shop's shelves are drawn as full as they are; the flat art has one shelf for all of them.
+        if (what === "props/shelf_full" || what === "props/shelf_bare") frame = what.replace("props/", "model/");
         // Rocks lie any way round; furniture faces the room's front.
         // A sprite's foot is a little forward of the tile's middle (as the flat view draws it); a model stands in it.
         const fz = hasModel(frame ?? "") ? 0.5 : 0.62;
@@ -251,6 +282,8 @@ export class IsoGround {
       }
     }
     this.tiles.end();
+    this.puddles.count = pools;
+    this.puddles.instanceMatrix.needsUpdate = true;
     // The half-tile grid: each corner point takes the four tiles round it (as the flat view does).
     this.blends.begin();
     for (let gy = cy - POOL_R; gy <= cy + POOL_R + 1; gy++) {

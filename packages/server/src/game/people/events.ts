@@ -17,6 +17,17 @@ export function hourFor(realm: Pick<Realm, "seed">, who: string, day: number, ki
   return hourOf(kind, streamFor(realm.seed, "life-hour", who, day, kind)());
 }
 
+/** The minute of the day a child came (N123): until then there is a labour, not a child. The event has the same hour. */
+export const bornMinute = (realm: Pick<Realm, "seed">, child: string, day: number): number => hourFor(realm, child, day, "birth") * 60 + 30;
+
+/** The death on someone's record, if it was on this day: its minute and what it was. */
+export function deathOn(r: { death: string | null } | null | undefined, day: number): { minute: number; cause: string } | null {
+  const d = r?.death ? (JSON.parse(r.death) as { day?: number; hour?: number; cause?: string }) : null;
+  return d?.day === day ? { minute: (d.hour ?? 0) * 60 + 59, cause: d.cause ?? "" } : null;
+}
+/** Deaths that come to people lying down. */
+export const IN_BED: ReadonlySet<string> = new Set(["old-age", "illness", "childbirth", "famine"]);
+
 export interface LifeEventInput {
   kind: EventKind;
   /** Who did it or whom it happened to (a person id). */

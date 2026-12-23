@@ -1,3 +1,4 @@
+import type { LiveNotice } from "./notice.js";
 import type { Deed } from "../choice/types.js";
 import type { Realm } from "../realm/types.js";
 
@@ -97,6 +98,8 @@ export interface LiveCaller {
 }
 
 export interface LivePlace {
+  /** Who stopped to look at the player today (N123, live/notice.ts): how many, when the next may, who has already, and the one looking now. */
+  notices?: { n: number; next: number; done: string[]; now?: LiveNotice };
   /** The day's callers: when next to look for one, how many there have been, who has had their say, and who is here now. */
   calls?: { next: number; n: number; done: string[]; now?: LiveCaller };
   scenes: LiveScene[];

@@ -143,6 +143,8 @@ export interface PlayerView {
   maxHp: number;
   /** How fed, watered, rested and warm they are, 0 to 100 each (N113); null in a world without it. */
   body?: BodyView | null;
+  /** There is blood on them from a fight not long ago. */
+  bloodied?: boolean;
   level: number;
   rank: string;
   titles: string[];

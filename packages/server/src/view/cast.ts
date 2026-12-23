@@ -12,7 +12,7 @@ import { seedOf, type CrowdCast, type CrowdDay, type CrowdMap, type Townsperson 
 import type { Spot, Stage } from "@garden-of-eden/shared/view";
 import { peekDevotion } from "../game/devotion/state.js";
 import { peekJustice } from "../game/justice/state.js";
-import { peekLearning } from "../game/learning/state.js";
+import { LEARN, peekLearning } from "../game/learning/state.js";
 import { peekLife } from "../game/lifecourse/state.js";
 import { peekMind } from "../game/mind/state.js";
 import type { Realm } from "../game/realm/types.js";
@@ -212,7 +212,7 @@ export function castOf(c: CastInput): CrowdCast[] {
   const E = L.learning;
   if (E?.school) {
     set(named(le?.school?.master ? [le.school.master] : []), S.school, [[-2, 0]], 8 * H, 12 * H, "teaching the letters", { facing: "e", hold: "book" });
-    set(draw(WHO.child, Math.min(8, E.school.pupils), "school"), S.school, [[0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1], [2, 0], [2, 1]], 8 * H, 12 * H, "at school", { facing: "w" });
+    set(draw((p) => WHO.child(p) && p.age >= LEARN.schoolAge() && p.age < LEARN.schoolEnd(), Math.min(8, E.school.pupils), "school"), S.school, [[0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1], [2, 0], [2, 1]], 8 * H, 12 * H, "at school", { facing: "w" });
   }
   if (E?.healer) {
     const at = le?.healer ? byId.get(le.healer.id) : undefined;

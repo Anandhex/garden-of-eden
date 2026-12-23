@@ -47,6 +47,9 @@ export const OBJECT_IDS = [
   "props/bench",
   // The stairs between a building's floors (G7 Part B).
   "buildings/stairs",
+  // A shop's shelves with goods on every board, and with next to nothing (N123).
+  "props/shelf_full",
+  "props/shelf_bare",
 ] as const;
 
 export const PEOPLE_IDS = ["people/body", "people/player"] as const;

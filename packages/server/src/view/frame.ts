@@ -204,8 +204,10 @@ export function doorOf(tiles: string[][], b: { x: number; y: number; w: number; 
 }
 
 /** A tile of the room the player is in (N32), as terrain and object art. */
-export function roomArt(s: Snapshot, x: number, y: number): [number, number] {
+export function roomArt(s: Snapshot, x: number, y: number, stocked?: number): [number, number] {
   const furn = s.inside?.furniture.find((q) => q.x === x && q.y === y);
+  // Where there is a counter, the shelves are a shop's: as full as the place's stalls (N123).
+  if (furn?.kind === "shelf" && stocked !== undefined && s.inside!.furniture.some((q) => q.kind === "counter")) return [T("terrain/yard"), O(stocked < 0.2 ? "props/shelf_bare" : stocked > 0.45 ? "props/shelf_full" : "props/shelf")];
   return furn ? [T("terrain/yard"), O(FURNITURE_ART[furn.kind] ?? "props/table")] : placeArt(s.map.tiles[y]?.[x], false);
 }
 
@@ -449,10 +451,56 @@ function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: 
   return { sprite: "people/body", size: folkSize(who?.age ?? 30, child, species), tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
 }
 
+/** The weapon in the player's hand, by its shape (N123); one that is broken is put away. */
+function weaponShown(p: Snapshot["player"]): string | null {
+  const w = p.gear.weapon;
+  if (!w || w.broken) return null;
+  for (const [re, shape] of [[/sword|blade|sabre/i, "sword"], [/dagger|knife/i, "dagger"], [/spear|pike|halberd/i, "spear"], [/bow/i, "bow"], [/pick/i, "pick"], [/hammer|mace/i, "hammer"], [/staff/i, "staff"]] as const) if (re.test(w.item)) return shape;
+  return "club";
+}
+
+/** What follows someone on the ground and is not in their hand: a porter's cart, the bier behind the first of the bearers (N123). */
+const WHEELED = new Set(["handcart", "bier"]);
+
 /** What someone with a part in a scene holds and rides (shared crowd.ts `CrowdCast`). */
 function castLook(at: CrowdPos | undefined): Partial<Actor["look"]> {
   const c = at?.cast;
-  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}) } : {};
+  return c ? { ...(c.hold ? (WHEELED.has(c.hold) ? { cart: c.hold } : { hold: c.hold }) : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}) } : {};
+}
+
+/** How wet the ground lies (N123): soaked while it rains, and drying through the morning after. */
+function wetness(s: Pick<Snapshot, "time">, host: ViewHost): { wet?: number } {
+  const wets = (w: string | undefined) => (w === "storm" ? 1 : w === "rain" ? 0.85 : 0);
+  const h = s.time.hour + s.time.minute / 60;
+  const now = wets(s.time.weather);
+  // It takes the first hours of a rainy day to soak in; yesterday's dries by the afternoon.
+  const was = wets(host.weatherBefore?.()) * Math.max(0, 1 - h / 15);
+  const wet = Math.round(Math.max(was, now * Math.min(1, 0.4 + h / 8)) * 10) / 10;
+  return wet > 0 && !s.time.snow ? { wet } : {};
+}
+
+/** A number of someone's own, 0 to 1, that stays theirs. */
+const own = (id: string, salt: number): number => {
+  let h = salt;
+  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
+  return (Math.imul(h, 2654435761) >>> 0) / 2 ** 32;
+};
+
+/**
+ * What the hour and the weather put on people (N123): a lantern or a torch in a free hand after dark, a cloak in the cold and the wet, a
+ * hood when it rains or snows. Not everyone has one.
+ */
+export function dressForHour(actors: Actor[], s: Pick<Snapshot, "time" | "inside">, light: number): void {
+  if (s.inside) return;
+  const wet = s.time.weather === "rain" || s.time.weather === "storm" || s.time.weather === "snow";
+  const cold = s.time.weather === "snow" || s.time.season === "winter";
+  for (const a of actors) {
+    if (a.look.sprite !== "people/body" && a.look.sprite !== "people/player") continue;
+    if (a.look.lying || a.flags.includes("dead")) continue;
+    if (light < 0.55 && a.kind !== "player" && a.look.age !== "child" && !a.look.hold && !a.look.cart && own(a.id, 7) < (a.look.job === "guard" ? 1 : 0.65)) a.look.hold = a.look.job === "guard" ? "torch" : "lantern";
+    const tags = [...(cold || (wet && own(a.id, 3) < 0.9) ? ["cloak"] : []), ...(wet && own(a.id, 3) < 0.9 ? ["hood"] : [])];
+    if (tags.length > 0) a.look.life = [...(a.look.life ?? []), ...tags];
+  }
 }
 
 /** The whole frame for the box (patches the adapter has are left out). */
@@ -474,6 +522,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- terrain ----
   const patches: Patch[] = [];
   const heights = heightCtx(s, land, mapId);
+  const stocked = s.inside ? host.locale?.()?.trade?.stalls : undefined;
   for (let py = f.open ? Infinity : Math.floor(box.y0 / PATCH); py <= Math.floor(box.y1 / PATCH); py++) {
     for (let px = Math.floor(box.x0 / PATCH); px <= Math.floor(box.x1 / PATCH); px++) {
       const key = `${mapId}:${px}:${py}`;
@@ -490,7 +539,7 @@ export function buildFrame(f: FrameInput): Frame {
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
-          const [g, o] = s.inside ? roomArt(s, x, y) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
+          const [g, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
           ground.push(g);
           objects.push(o);
         }
@@ -547,7 +596,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- actors ----
   const actors: Actor[] = [];
   const p = s.player;
-  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
+  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : weaponShown(p) ? { hold: weaponShown(p)! } : {}), ...(p.bloodied || p.hp < p.maxHp * 0.5 ? { life: ["bloody"] } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
     for (const a of travellerActors(travellers, box, culture, host)) {
@@ -655,6 +704,8 @@ export function buildFrame(f: FrameInput): Frame {
     }
   }
 
+  dressForHour(actors, s, light);
+
   // In a conversation the two face each other (the rest face the way they walk, the adapter's to draw).
   const other = f.talking ? actors.find((a) => a.id === f.talking) : undefined;
   if (other) {
@@ -692,7 +743,7 @@ export function buildFrame(f: FrameInput): Frame {
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
     player: { id: "player", x: s.position.x, y: s.position.y },
-    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, turn: Math.round(((((s.time.day - 1) * 4) / s.time.daysPerYear) % 1) * 100) / 100, ...(s.time.snow ? { snow: true } : {}) },
+    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, turn: Math.round(((((s.time.day - 1) * 4) / s.time.daysPerYear) % 1) * 100) / 100, ...(s.time.snow ? { snow: true } : {}), ...wetness(s, host) },
     prompt,
     fight: s.fight,
     chatter: f.chatter ?? [],
@@ -841,7 +892,7 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const routes: NonNullable<Frame["actors"]["routes"]> = [];
   const seen = new Set<string>();
   // Everyone but the player (who goes a step at a time) gets a way round walls when the straight one isn't clear.
-  let budget = 12_000;
+  let budget = 30_000;
   const wayOf = (a: Actor, old: { x: number; y: number }) => {
     if (a.kind === "player" || Math.abs(a.x - old.x) + Math.abs(a.y - old.y) <= 1) return undefined;
     budget -= 100;

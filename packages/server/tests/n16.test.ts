@@ -6,7 +6,7 @@
  * talkable by the player, who turns them into full NPCs. Only traders sell. The
  * cast's long days get a break, and nobody stands frozen to one tile.
  */
-import { CLASS_RANK, chatLines, CrowdSim, findPath, type CrowdDay, type CrowdRoster, type Townsperson } from "@garden-of-eden/shared";
+import { CLASS_RANK, chatLines, CrowdSim, findPath, paceOf, type CrowdDay, type CrowdRoster, type Townsperson } from "@garden-of-eden/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { config } from "../src/config.js";
 import { generateRealm } from "../src/game/realm/generate.js";
@@ -149,7 +149,7 @@ describe("N16.3 a day in the crowd", () => {
     expect(noon).toBeGreaterThan(r.people.length * 0.5);
   });
 
-  it("everyone out stands on open ground, and walkers go a tile a minute", () => {
+  it("everyone out stands on open ground, and walkers go at their own pace, a step after another", () => {
     const sim = simFor(m, r);
     let prev = sim.all(3, 7 * 60, CLEAR);
     let moves = 0;
@@ -163,7 +163,7 @@ describe("N16.3 a day in the crowd", () => {
         if (p.moving && before.visible && before.moving) {
           moves++;
           // A walker cut short by the next leg of their day starts the new one from its start: rare, and not a walk.
-          if (Math.abs(p.x - before.x) + Math.abs(p.y - before.y) > 1) jumps++;
+          if (Math.abs(p.x - before.x) + Math.abs(p.y - before.y) > Math.ceil(paceOf(r.people[i]!, CLEAR))) jumps++;
         }
       });
       prev = now;

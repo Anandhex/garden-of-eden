@@ -5,6 +5,7 @@ import { assemblePersona, fallbackIdentity, rollTemplate, type NpcTemplate, type
 import type { NpcPersona } from "../../npc/types.js";
 import { config } from "../../config.js";
 import { visitorsAt } from "../road/presence.js";
+import { bornMinute, deathOn, IN_BED } from "../people/events.js";
 import type { PeopleStore, PersonRow } from "../../store/peopleStore.js";
 import { unitFor, type Rng } from "../dice.js";
 import type { Tier } from "../life.js";
@@ -304,14 +305,19 @@ export function rosterFromStore(store: PeopleStore, realm: Realm, site: string, 
   ensurePeople(store, realm, site, map, day);
   // People on journeys (N26 Part E) are not in their own town's crowd; the ones visiting this town now are in it.
   const visitors = visitorsAt(store, realm, site, minute);
-  const key = `${store.revOf(site)}|${map.id}|${map.buildings.length}|${visitors.map((v) => v.row.id).join(",")}`;
+  // The day's births and deaths are settled at midnight, and seen at their hour (N123): the dying are in their beds until then, the newborn not yet born.
+  const today = turning(store, realm, site, day);
+  const now = minute - (day - 1) * 1440;
+  const dying = today.dying.filter((x) => now < x.minute).map((x) => x.row);
+  const unborn = new Set(today.unborn.filter((x) => now < x.minute).map((x) => x.id));
+  const key = `${store.revOf(site)}|${map.id}|${map.buildings.length}|${visitors.map((v) => v.row.id).join(",")}|${dying.map((r) => r.id).join(",")}|${[...unborn].join(",")}`;
   const per = fromStore.get(store) ?? new Map();
   fromStore.set(store, per);
   const hit = per.get(site);
   if (hit && hit.key === key && day - hit.builtDay < config.daysPerYear) return { ...shell.roster, people: hit.people };
   const houses = map.buildings.map((b, i) => ({ b, i })).filter((x) => x.b.kind === "house" && x.b.front).map((x) => x.i);
   const fallbackHome = houses[0] ?? 0;
-  const rows = (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.away === null && !carriedOff(r));
+  const rows = (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.away === null && !carriedOff(r) && !unborn.has(r.id));
   const people = rows.map((r) => townspersonOfRow(r, realm, day, fallbackHome, map.buildings.length));
   // Visitors sleep at the inn and spend the day at the market, or with the person they came to see.
   const inn = map.buildings.findIndex((b) => b.kind === "inn" && b.front);
@@ -332,8 +338,33 @@ export function rosterFromStore(store: PeopleStore, realm: Realm, site: string, 
     }
     people.push({ ...p, home: inn >= 0 ? inn : fallbackHome, work: door !== null ? `front:${door}` : hasMarket ? "zone:market" : "streets" });
   }
+  // Last, so that everyone else keeps their place in the list.
+  people.push(...dying.map((r) => townspersonOfRow(r, realm, day, fallbackHome, map.buildings.length)));
   per.set(site, { key, builtDay: day, people });
   return { ...shell.roster, people };
+}
+
+interface Turning {
+  key: string;
+  dying: Array<{ row: PersonRow; minute: number }>;
+  unborn: Array<{ id: string; minute: number }>;
+}
+const turnings = new WeakMap<PeopleStore, Map<string, Turning>>();
+/** Who dies in bed here today and who is born, with their minutes. Those with a character of their own go by their own file. */
+function turning(store: PeopleStore, realm: Realm, site: string, day: number): Turning {
+  const per = turnings.get(store) ?? turnings.set(store, new Map()).get(store)!;
+  const key = `${day}|${store.revOf(site)}`;
+  const hit = per.get(site);
+  if (hit?.key === key) return hit;
+  const dying = store.diedAt(site, day).flatMap((row) => {
+    const d = deathOn(row, day);
+    return d && IN_BED.has(d.cause) && !row.persona && !row.figure && row.home !== null ? [{ row, minute: d.minute }] : [];
+  });
+  // The world begins with babies already in their cradles: nobody is born on its first day.
+  const unborn = day <= 1 ? [] : (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.born_day === day).map((r) => ({ id: r.id, minute: bornMinute(realm, r.id, day) }));
+  const out = { key, dying, unborn };
+  per.set(site, out);
+  return out;
 }
 
 function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slavery: boolean; serfdom: boolean }, count: number, lord: string | null): Townsperson[] {

@@ -56,6 +56,9 @@ export interface WeatherWhere {
   tile?: { x: number; y: number } | null;
 }
 
+/** How much longer the road takes in the day's weather (N26 C3), for the player and everyone else on it (N123): rain slows, snow slows more, a storm says stay. */
+export const WEATHER_SLOW: Record<string, number> = { clear: 1, cloudy: 1, fog: 1.1, rain: 1.2, storm: 1.4, snow: 1.5 };
+
 /** The weather at a settlement on a day. */
 export function weatherAtSite(realm: Realm, site: string, day: number): Weather {
   const s = realm.settlements[site];

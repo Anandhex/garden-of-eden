@@ -314,7 +314,7 @@ export function interiorWalkable(int: Interior, x: number, y: number, floor = 0)
 
 /** The spot where someone doing something stands or lies (and on which floor): asleep in a bed, eating at the table, at work at the forge. */
 export function spotFor(int: Interior, doing: string, k: number): { x: number; y: number; floor: number } {
-  const want: FurnitureKind[] = /asleep/.test(doing) ? ["bed", "straw"] : /eat|meal|dining/.test(doing) ? ["table", "bench"] : /work|forge|loom|baking|at the|toiling/.test(doing) ? ["anvil", "forge", "loom", "counter", "table"] : ["hearth", "bench", "table"];
+  const want: FurnitureKind[] = /asleep|^in bed|ill in bed|in labour/.test(doing) ? ["bed", "straw"] : /eat|meal|dining/.test(doing) ? ["table", "bench"] : /work|forge|loom|baking|at the|toiling/.test(doing) ? ["anvil", "forge", "loom", "counter", "table"] : ["hearth", "bench", "table"];
   const f = int.furniture.filter((x) => want.includes(x.kind));
   const at = f[k % Math.max(1, f.length)] ?? int.furniture[k % Math.max(1, int.furniture.length)];
   if (!at) return { x: Math.floor(int.w / 2), y: Math.floor(int.h / 2), floor: 0 };

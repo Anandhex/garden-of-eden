@@ -238,7 +238,7 @@ export const FrameSchema = z.object({
   }),
   player: z.object({ id: z.literal("player"), x: z.number(), y: z.number() }),
   /** `snow`: snow lies on the ground (N30), drawn as a white cover over the land. */
-  ambience: z.object({ light: z.number(), timeOfDay: z.string(), weather: z.string(), season: z.string(), /** How far through the season, 0 to 1 (N114: leaves turn and fall by it). */ turn: z.number().optional(), snow: z.boolean().optional() }),
+  ambience: z.object({ light: z.number(), timeOfDay: z.string(), weather: z.string(), season: z.string(), /** How far through the season, 0 to 1 (N114: leaves turn and fall by it). */ turn: z.number().optional(), snow: z.boolean().optional(), /** How wet the ground is, 0 to 1 (N123): mud and puddles while it rains and for a while after. */ wet: z.number().min(0).max(1).optional() }),
   /** "E: talk", drawn under `target`. */
   prompt: z.object({ text: z.string(), target: z.string(), x: z.number(), y: z.number(), tone: z.enum(["talk", "fight", "danger"]) }).nullable(),
   fight: z.object({ secondsLeft: z.number(), tick: z.number() }).nullable(),

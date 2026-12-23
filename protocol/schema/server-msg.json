@@ -3978,6 +3978,11 @@
                 },
                 "snow": {
                   "type": "boolean"
+                },
+                "wet": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "required": [

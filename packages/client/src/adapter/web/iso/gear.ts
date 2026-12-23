@@ -14,8 +14,8 @@ const HAND = { x: 0.33, y: 0.45 };
 /** The thing someone holds, or null for one that isn't known. */
 export function heldThing(kind: string, colour: number): THREE.Group | null {
   const g = new THREE.Group();
-  const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z = 0, turn = 0, glow = 0) => {
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, emissive: glow, side: THREE.DoubleSide }));
+  const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z = 0, turn = 0, shine = 0) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, emissive: shine, side: THREE.DoubleSide }));
     m.position.set(HAND.x + x, HAND.y + y, z);
     m.rotation.z = turn;
     m.castShadow = true;
@@ -23,7 +23,21 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     return m;
   };
   const pole = (len: number, y: number, color = 0x9a7446, r = 0.022, turn = 0, x = 0) => add(new THREE.CylinderGeometry(r, r, len, 5), color, x, y, 0, turn);
-  const box = (w: number, h: number, d: number, color: number, x: number, y: number, z = 0, turn = 0, glow = 0) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, turn, glow);
+  const box = (w: number, h: number, d: number, color: number, x: number, y: number, z = 0, turn = 0, shine = 0) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, turn, shine);
+  /** The light it throws: a halo about it and a pool on the ground, fading to nothing at the edge (added to what is behind, so black is none). */
+  const glow = (y: number, color: number) => {
+    for (const [r, much, flat] of [[0.45, 0.5, false], [1.5, 0.5, true]] as const) {
+      const geo = new THREE.CircleGeometry(r, 28);
+      if (flat) geo.rotateX(-Math.PI / 2);
+      const c = new THREE.Color(color).multiplyScalar(much);
+      const cols = new Float32Array(geo.attributes.position!.count * 3);
+      cols.set([c.r, c.g, c.b], 0);
+      geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+      m.position.set(HAND.x, flat ? 0.04 : HAND.y + y, flat ? 0 : 0.08);
+      g.add(m);
+    }
+  };
   const steel = 0xa8acb4;
   switch (kind) {
     case "spear":
@@ -42,6 +56,14 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     case "staff":
       pole(1.35, 0.22, 0x7a5a36, 0.028);
       break;
+    case "sword":
+    case "dagger": {
+      const len = kind === "sword" ? 0.72 : 0.32;
+      box(0.05, len, 0.02, steel, 0.06, 0.1 + len / 2, 0.02, -0.15);
+      box(0.2, 0.035, 0.05, 0xb8943a, 0.02, 0.09, 0.02, -0.15);
+      box(0.04, 0.14, 0.04, 0x4a3020, 0, 0.01, 0.02, -0.15);
+      break;
+    }
     case "whip":
       pole(0.9, 0.35, 0x7a5a36, 0.015, -0.5, 0.18);
       break;
@@ -60,12 +82,30 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     case "torch":
       pole(0.6, 0.15, 0x6a4a2c, 0.028);
       add(new THREE.ConeGeometry(0.09, 0.28, 6), 0xff8a2a, 0, 0.56, 0, 0, 0xe05000);
+      glow(0.56, 0xff8a3a);
       break;
     case "lantern":
       add(new THREE.TorusGeometry(0.06, 0.012, 5, 10), 0x4a4a50, 0, 0.02);
       box(0.14, 0.2, 0.14, 0xffc860, 0, -0.12, 0, 0, 0xd07818);
       box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.01);
       box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.23);
+      glow(-0.12, 0xffb850);
+      break;
+    case "cloth":
+      box(0.42, 0.3, 0.02, 0xb8a4c8, -0.2, 0.02, 0.05, 0.06);
+      box(0.42, 0.04, 0.03, 0x8a6aa0, -0.2, 0.16, 0.05, 0.06);
+      break;
+    case "saw":
+      box(0.5, 0.13, 0.02, steel, 0.12, 0.02, 0.03, -0.15);
+      box(0.12, 0.15, 0.05, 0x8a6a42, -0.14, 0.06, 0.03, -0.15);
+      break;
+    case "pot":
+      add(new THREE.SphereGeometry(0.13, 9, 7), 0xb0663a, -0.1, 0.08, 0.08);
+      add(new THREE.CylinderGeometry(0.08, 0.06, 0.07, 9), 0x9a5630, -0.1, 0.21, 0.08);
+      break;
+    case "broom":
+      pole(1.1, 0.12, 0x9a7446, 0.02, -0.12);
+      add(new THREE.ConeGeometry(0.11, 0.28, 7), 0xc8a860, -0.08, -0.42, 0, -0.12);
       break;
     case "candle":
       box(0.045, 0.2, 0.045, 0xf6f0de, 0, 0.1);
@@ -220,7 +260,7 @@ export class Train {
     cart: string | null,
     id: number,
   ) {
-    const n = mount ? 1 : cart === "coach" ? 2 : cart === "handcart" ? 0 : 1;
+    const n = mount ? 1 : cart === "coach" ? 2 : cart === "handcart" || cart === "bier" ? 0 : 1;
     for (let k = 0; k < n; k++) this.horses.push(new Horse(ctx.atlas, COATS[(id + k) % COATS.length]!));
     this.wagon = cart ? wagon(cart, id) : null;
     this.root.add(...this.horses.map((h) => h.mesh), ...(this.wagon ? [this.wagon] : []));
@@ -299,6 +339,14 @@ function wagon(kind: string, id: number): THREE.Group {
     for (const z of [-0.48, 0.48]) box(0.5, 0.4, 0.02, 0x2a3a4a, 0, 0.8, z);
     box(0.4, 0.3, 0.8, 0x5a3a28, 0.9, 0.45);
     for (const x of [-0.55, 0.6]) for (const z of [-0.55, 0.55]) wheel(x, z, 0.34);
+  } else if (kind === "bier") {
+    // Two poles and boards, carried at the waist: a body in its shroud, and a sprig of green on it.
+    for (const z of [-0.26, 0.26]) box(2.1, 0.05, 0.05, 0x5a4430, 0, 0.5, z);
+    box(1.4, 0.04, 0.5, 0x8a6a44, 0, 0.55);
+    add(new THREE.CapsuleGeometry(0.17, 0.95, 5, 9).rotateZ(Math.PI / 2).scale(1, 0.75, 1), 0xe9e2d0, 0, 0.72, 0);
+    add(new THREE.SphereGeometry(0.14, 9, 7), 0xe9e2d0, 0.6, 0.72, 0);
+    for (const x of [-0.35, 0.05]) box(0.05, 0.02, 0.38, 0xc8bca0, x, 0.84);
+    box(0.3, 0.03, 0.1, 0x4a7a3a, 0.25, 0.86);
   } else if (kind === "handcart") {
     box(0.9, 0.08, 0.6, 0x8a6a44, 0, 0.32);
     for (const z of [-0.36, 0.36]) wheel(0, z, 0.27);

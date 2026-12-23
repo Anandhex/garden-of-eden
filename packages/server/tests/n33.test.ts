@@ -35,6 +35,7 @@ import { realmNews } from "../src/game/realm/log.js";
 import { TAX_DAYS } from "../src/game/realm/politics.js";
 import { pickStartSite } from "../src/game/realm/start.js";
 import { journeysOf } from "../src/game/road/journeys.js";
+import { CROWD } from "../src/game/road/trips/crowds.js";
 import { TRIPS } from "../src/game/road/trips/config.js";
 import { FAIR } from "../src/game/leisure/events.js";
 import { FEASTS } from "../src/game/feasts/day.js";
@@ -74,6 +75,7 @@ const slack = () => Number(process.env.PERF_SLACK ?? 1);
 const trips = { ...Object.fromEntries(Object.entries(TRIPS).map(([k, v]) => [k, v.cap])) } as Record<string, number>;
 const fairGoers = FAIR.perPlace;
 const feastVisitors = FEASTS.visitors;
+const crowdMost = CROWD.most;
 
 beforeEach(() => {
   config.gossip = true;
@@ -82,6 +84,7 @@ beforeEach(() => {
   for (const k of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[k]!.cap = trips[k]!;
   (FAIR as { perPlace: number }).perPlace = fairGoers;
   (FEASTS as { visitors: number }).visitors = feastVisitors;
+  (CROWD as { most: number }).most = crowdMost;
 });
 
 /** The world of `seed` once `day` is lived, from the fixed worlds (tests/worlds.ts). Most tests here live only the places they look at. */
@@ -98,6 +101,8 @@ const noRoads = () => {
   (FAIR as { perPlace: number }).perPlace = 0;
   // Neighbours who come over for a feast swap news with their hosts (N86), with no journey of their own.
   (FEASTS as { visitors: number }).visitors = 0;
+  // Nor do bands of neighbours set out for a feast or a fair in a town near by (N122).
+  (CROWD as { most: number }).most = 0;
 };
 
 const stepOf = (site: string, day: number, deaths: SiteStep["deaths"] = []): SiteStep => ({ site, day, alive: 0, births: [], deaths, marriages: [], grownUp: [], events: [] });
@@ -346,6 +351,7 @@ describe("N33 step 4: news enters with people", () => {
     for (const key of Object.keys(TRIPS)) (TRIPS as Record<string, { cap: number }>)[key]!.cap = trips[key]!;
     (FAIR as { perPlace: number }).perPlace = fairGoers;
     (FEASTS as { visitors: number }).visitors = feastVisitors;
+    (CROWD as { most: number }).most = crowdMost;
     w = focus(world(2, "all", 10));
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     k = killAt(w, w.start, dies, notable(w));

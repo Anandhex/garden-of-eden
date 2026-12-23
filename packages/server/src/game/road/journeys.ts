@@ -2,6 +2,7 @@ import { unitFor } from "../dice.js";
 import { DAY_ENDS, DAY_STARTS, WALK_PACE, buildRoundTimeline, buildTimeline, graphOf, isOnTheRoad, journeyLine, placeAt, positionAt, type Away, type Carry, type Journey, type JourneyKind, type JourneyPosition, type JourneyRoad, type RoadData, type Traveller } from "@garden-of-eden/shared";
 import type { PeopleStore } from "../../store/peopleStore.js";
 import type { Realm } from "../realm/types.js";
+import { WEATHER_SLOW, weatherAtSite } from "../weather.js";
 import { pathAround } from "./snow.js";
 import { gatesShut } from "../epidemic/model.js";
 import { staysForOmen } from "../learning/luck.js";
@@ -59,6 +60,17 @@ export interface Launch {
   dungeon?: string;
 }
 
+/** Roughly how long people walk in a day (minutes). */
+const WALKED = 10 * 60;
+/** How much longer the way takes for the weather on the days they will be on it (N123): that of the places it goes by, one after another. */
+function slowdown(realm: Realm, o: Pick<Launch, "path" | "depart" | "pace">, length: number): number {
+  const out = Math.floor(o.depart / 1440) + 1;
+  const days = Math.max(1, Math.min(12, Math.ceil(length / (o.pace ?? WALK_PACE) / WALKED)));
+  let sum = 0;
+  for (let k = 0; k < days; k++) sum += WEATHER_SLOW[weatherAtSite(realm, o.path[Math.floor((k * o.path.length) / days)]!, out + k)] ?? 1;
+  return Math.round((sum / days) * 100) / 100;
+}
+
 /** Start a journey: its roads, its timeline, an id, and its people away. Null if the roads don't join the places or the party is empty. */
 export function launch(realm: Realm, data: RoadData, o: Launch, people?: PeopleStore): Journey | null {
   let roads = roadsAlong(data, o.path);
@@ -78,8 +90,8 @@ export function launch(realm: Realm, data: RoadData, o: Launch, people?: PeopleS
   }
   const list = journeysOf(realm);
   if (list.length >= MAX_JOURNEYS) return null;
-  const pace = o.pace ?? WALK_PACE;
   const line = journeyLine(data, roads, o.path);
+  const pace = (o.pace ?? WALK_PACE) / slowdown(realm, o, line.length);
   // How long after first light they get going each morning of the way: their own.
   const rise = o.rise ?? Math.floor(unitFor(realm.seed, "rise", o.party[0]!.person, o.depart) * 75);
   let timeline;
