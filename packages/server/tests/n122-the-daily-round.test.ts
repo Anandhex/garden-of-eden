@@ -19,6 +19,7 @@ import { armyTrips, bandOf, bandsOf, soldierAt } from "../src/game/war/march.js"
 import { weatherAtSite } from "../src/game/weather.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { siteMap } from "../src/web/sites.js";
+import { WorldStore } from "../src/game/db.js";
 import { worldAt } from "./worlds.js";
 
 /**
@@ -159,5 +160,18 @@ describe("N122 bands on the road", () => {
     // Nearly all are there for it; a band can have a bad road.
     expect(bands.filter((j) => (j.turn?.arrive ?? 0) < on * 1440).length).toBeGreaterThan(bands.length * 0.9);
     expect(new Set(bands.map((j) => j.depart)).size).toBeGreaterThan(bands.length / 2);
+  });
+});
+
+describe("ids are never used twice", () => {
+  it("a place whose counters were read before its people were rolled still gives the next child an id of its own", () => {
+    const { store } = worldAt(1, 1);
+    const rows = store.people.loadSite("ashcross", "full").slice(0, 5) as PersonRow[];
+    const empty = new WorldStore(":memory:");
+    expect(empty.people.seq("ashcross").next_id).toBe(0);
+    empty.people.insertMany(rows);
+    const top = Math.max(...rows.map((r) => Number(r.id.split("_").at(-1))));
+    expect(empty.people.seq("ashcross").next_id).toBe(top + 1);
+    expect(empty.people.seq("ashcross").next_n).toBe(Math.max(...rows.map((r) => r.n)) + 1);
   });
 });
