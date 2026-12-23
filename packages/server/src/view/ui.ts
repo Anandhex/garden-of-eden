@@ -585,7 +585,7 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
   if (r.mount) items.push({ text: `${r.mount.name} (${r.mount.kind}${r.mount.lame ? ", lame" : ""})` });
   const who = st.traveller;
   if (who) {
-    items.push({ text: `${who.name} (${who.kind})`, dim: true });
+    items.push({ text: who.kind === "work" ? `${who.name}, ${who.role}: ${who.purpose}` : `${who.name} (${who.kind})`, dim: true });
     if (JOINABLE.includes(who.kind)) actions.push(button("joinjourney", "Travel with them", act("joinjourney", { journey: who.journey }), { enabled: !busy, why: `Go along with them to ${who.to}: safer, and at their pace` }));
     if (who.kind === "caravan") actions.push(button("rob", "Rob the caravan", act("robask", { journey: who.journey }), { enabled: !busy, style: "danger", why: "A crime. Its guards will fight you." }));
   }

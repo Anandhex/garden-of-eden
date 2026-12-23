@@ -6,7 +6,7 @@
  * round the player.
  */
 import { LAND_LOAD, LAND_PATCH, landFar, type Frame, type Patch } from "@garden-of-eden/shared/view";
-import { CHUNK, type CrowdDay, type CrowdSim, type Snapshot } from "@garden-of-eden/shared";
+import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapshot } from "@garden-of-eden/shared";
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
@@ -71,6 +71,8 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
     const have = new Set(frame.actors.upsert.map((a) => a.id));
     frame.actors.upsert.push(...travellerActors(near, frame.box, undefined, f.host).filter((a) => !have.has(a.id)));
   } else if (place) addPlace(frame, f, o, place, far);
+  // The working mines in view (N26F): each a hill with a timbered mouth, drawn as the mine mouths of N117 are.
+  frame.buildings = [...(frame.buildings ?? []), ...minesIn(o.land, frame.box).map((p) => ({ id: MINE_IDS + o.land.data.places.findIndex((q) => q.id === p.id), ...mineHill(p), color: "#5a5550", kind: "mine", lit: false, label: p.name, tip: p.name, door: { x: p.at.x, y: p.at.y - 1 } }))];
   if (!o.here) frame.signs = [];
   frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
   frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: { x0: o.room.x0, y0: o.room.y0, x1: o.room.x1, y1: o.room.y1 } } : {}) };
@@ -91,6 +93,14 @@ function roomInPlace(frame: Frame, f: FrameInput, o: Outdoors, room: Room, far: 
   frame.buildings = (frame.buildings ?? []).filter((b) => b.x > room.x1 || b.x + b.w - 1 < room.x0 || b.y > room.y1 || b.y + b.h - 1 < room.y0);
   frame.lights = [...lights, ...frame.lights.filter((l) => !inRoom(room, Math.round(l.x), Math.round(l.y)))];
   if (frame.marks) frame.marks = frame.marks.filter((k) => !inRoom(room, Math.round(k.x), Math.round(k.y)));
+}
+
+/** Buildings are numbered as their settlement has them; a mine out on the land is numbered from here. */
+const MINE_IDS = 1_000_000;
+
+/** The working mines whose hill is in (or by) a box. */
+function minesIn(land: Land, b: Box): Land["draw"]["places"] {
+  return land.draw.places.filter((p) => isWorkings(p) && p.at.x >= b.x0 - 6 && p.at.x <= b.x1 + 6 && p.at.y >= b.y0 - 2 && p.at.y <= b.y1 + 5);
 }
 
 /** A frame built in a settlement's own tiles, moved to where it lies. */
@@ -215,6 +225,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
   const x0 = px * LAND_PATCH;
   const y0 = py * LAND_PATCH;
   const fields = host.fieldStages?.(x0, y0, LAND_PATCH, LAND_PATCH);
+  const hills = minesIn(land, { x0, y0, x1: x0 + LAND_PATCH, y1: y0 + LAND_PATCH }).map(mineHill);
   const ground: number[] = [];
   const objects: number[] = [];
   for (let y = y0; y < y0 + LAND_PATCH; y++) {
@@ -227,7 +238,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       }
       const p = placedAt(land, x, y);
       const field = p ? undefined : fields?.get(`${x},${y}`);
-      const [g, o] = p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
+      const [g, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
       ground.push(g);
       objects.push(o);
     }
@@ -252,7 +263,7 @@ function heightsOf(land: Land, x0: number, y0: number, room?: Room): HeightCtx {
     seed: heightSeed(`road:${land.gates.keys().next().value ?? ""}`),
     open: true,
     kind,
-    pads: [...(room ? [{ x: room.x0, y: room.y0, w: room.x1 - room.x0 + 1, h: room.y1 - room.y0 + 1 }] : []), ...near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH && b.x + b.w + p.x0 >= x0 - 1 && b.y + p.y0 <= y0 + LAND_PATCH && b.y + b.h + p.y0 >= y0 - 1).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h })))],
+    pads: [...minesIn(land, { x0: x0 - 1, y0: y0 - 1, x1: x0 + LAND_PATCH + 1, y1: y0 + LAND_PATCH + 1 }).map(mineHill), ...(room ? [{ x: room.x0, y: room.y0, w: room.x1 - room.x0 + 1, h: room.y1 - room.y0 + 1 }] : []), ...near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH && b.x + b.w + p.x0 >= x0 - 1 && b.y + p.y0 <= y0 + LAND_PATCH && b.y + b.h + p.y0 >= y0 - 1).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h })))],
     calm: (x, y) => {
       let c = 0;
       for (const p of near) c = Math.max(c, 1 - Math.max(0, p.x0 - x, x - p.x1, p.y0 - y, y - p.y1) / EASE);
