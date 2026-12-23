@@ -98,14 +98,14 @@ export function castOf(c: CastInput): CrowdCast[] {
     for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && open(x + dx, y + dy)) return { x: x + dx, y: y + dy };
     return null;
   };
-  /** People for a part, by lot: the same ones all day. */
+  /** People for a part, by lot: the same ones all day. Those who are out at the fields, the mine or the woods only when nobody else will do. */
   const draw = (who: Who, n: number, salt: string): Townsperson[] => {
     const room = Math.min(n, cap - used.size);
     if (room <= 0) return [];
     return people
       .filter((p) => !used.has(p.id) && who(p))
       .map((p) => ({ p, k: seedOf(`cast|${salt}|${day}|${p.id}`) >>> 0 }))
-      .sort((a, b) => a.k - b.k || (a.p.id < b.p.id ? -1 : 1))
+      .sort((a, b) => Number(a.p.work.startsWith("out:")) - Number(b.p.work.startsWith("out:")) || a.k - b.k || (a.p.id < b.p.id ? -1 : 1))
       .slice(0, room)
       .map((x) => x.p);
   };
