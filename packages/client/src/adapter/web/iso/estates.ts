@@ -45,7 +45,7 @@ export class IsoEstates extends Scenery {
       this.put(new THREE.TorusGeometry(0.15, 0.02, 4, 10), 0x9a8a62, x + 0.18, y, 0.17);
     }
     const h = this.spot("hunt");
-    if (est.hunt && h) for (const [dx, dy] of [[-1, 1.1], [0.4, 1.3], [1.4, 0.9]] as const) this.beast(h.x + dx, h.y + dy, "wolf", 0.6, 0xb89a70, { tintAll: true });
+    if (est.hunt && h) for (const [dx, dy] of [[-1, 1.1], [0.4, 1.3], [1.4, 0.9]] as const) this.beast(h.x + dx, h.y + dy, "wolf", 0.6, 0xb89a70, { tintAll: true, who: { tip: "A hound of the lord's hunt" } });
     for (const id of est.signs) {
       const d = this.doorOf(id);
       if (d) this.box(d.x, d.y - 0.44, 0.65, 0.32, 0.05, 0x9a7a32, 1.45);

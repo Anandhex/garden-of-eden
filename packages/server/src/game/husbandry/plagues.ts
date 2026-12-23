@@ -4,6 +4,7 @@ import { seasonOf, weatherAtSite } from "../weather.js";
 import { outbreakAt } from "../epidemic/model.js";
 import { FARMING, someone, type HuCtx } from "./ctx.js";
 import { animalsAt } from "./animals.js";
+import { loseCattle, syncHerd } from "./herd.js";
 import { clamp, count, HU, huUnit, note, peekHusbandry, type PestKind } from "./state.js";
 
 const WORDS: Record<PestKind, { start: string; news: string; event: "murrain" | "granary-rats" | "crop-blight" }> = {
@@ -28,6 +29,7 @@ export function plaguesWeek(c: HuCtx): void {
   const want = cattleFor(c);
   if (pl.cattle < 0) pl.cattle = want;
   else if (!pl.pest || pl.pest.kind !== "murrain") pl.cattle = Math.min(want, pl.cattle + 1);
+  syncHerd(c);
   if (pl.pest && pl.pest.until <= day) {
     note(realm, day, s.id, `the ${pl.pest.kind} is over`);
     delete pl.pest;
@@ -58,7 +60,7 @@ export function plaguesWeek(c: HuCtx): void {
   if (!p) return;
   if (p.kind === "murrain") {
     const dead = Math.min(pl.cattle, Math.max(1, Math.round(pl.cattle * 0.2)));
-    pl.cattle -= dead;
+    loseCattle(realm, s.id, dead, day, "the murrain");
     p.dead += dead;
     s.food = clamp(s.food - HU.pestFood() * 0.5, 0, 100);
     // The oxen of the place sicken too: one may die (the household's disaster, told by X2).

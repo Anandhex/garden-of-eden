@@ -37,6 +37,7 @@ import { IsoEstates } from "./estates";
 import { IsoDevotion } from "./devotion";
 import { IsoJustice } from "./justice";
 import { IsoStatecraft } from "./statecraft";
+import type { Who } from "./beasts";
 import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
 import { IsoCommons } from "./commons";
@@ -535,7 +536,8 @@ export class IsoWorld implements WorldView {
     const c = this.canvas!;
     c.addEventListener("pointerdown", (e) => {
       const t = this.pick(e);
-      if (t) this.core.send({ t: "click", x: t.x, y: t.y });
+      if (t?.beast?.id) this.core.send({ t: "select", what: "beast", id: t.beast.id });
+      else if (t) this.core.send({ t: "click", x: t.x, y: t.y });
     });
     c.addEventListener("pointermove", (e) => this.hoverAt(e));
     c.addEventListener("pointerleave", () => {
@@ -556,13 +558,15 @@ export class IsoWorld implements WorldView {
   }
 
   /** The tile under the pointer: a person or beast drawn there first (they stand taller than their tile), else the ground. */
-  private pick(e: PointerEvent): { x: number; y: number; actor?: string } | null {
+  private pick(e: PointerEvent): { x: number; y: number; actor?: string; beast?: Who } | null {
     if (!this.ready || !this.canvas) return null;
     const r = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([...this.actors.values()].map((a) => a.mesh), false);
+    const hits = this.raycaster.intersectObjects([...[...this.actors.values()].map((a) => a.mesh), ...this.scenes.flatMap((s) => s.pickable)]);
     for (const h of hits) {
+      const beast = h.object.userData.who as Who | undefined;
+      if (beast) return { x: Math.floor(h.object.position.x) + this.ctx.origin.x, y: Math.floor(h.object.position.z) + this.ctx.origin.y, beast };
       const id = h.object.userData.actor as string | undefined;
       const d = id ? this.core.frame.actors.get(id) : undefined;
       if (d && id !== "player") return { x: d.x, y: d.y, actor: id };
@@ -591,7 +595,7 @@ export class IsoWorld implements WorldView {
     const was = this.hoverTile;
     this.hoverTile = { x: t.x, y: t.y };
     if (!was || was.x !== t.x || was.y !== t.y) this.labels();
-    const who = t.actor ? m.actors.get(t.actor) : m.actorAt(t.x, t.y);
+    const who = t.beast ?? (t.actor ? m.actors.get(t.actor) : m.actorAt(t.x, t.y));
     const tile = m.tileAt(t.x, t.y);
     const solid = !tile || tile.ground === "terrain/water" || (!!tile.object && !OPEN_OBJECTS.has(tile.object));
     this.canvas!.classList.toggle("on-actor", !!who);

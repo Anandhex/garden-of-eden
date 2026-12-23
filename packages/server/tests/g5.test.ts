@@ -94,7 +94,7 @@ describe("G5 playing through the protocol", () => {
     expect(kinds.slice(0, 3)).toEqual(["hello", "frame", "ui"]);
     const first = c.msgs[1]!.msg;
     expect(first.t === "frame" && first.whole).toBe(true);
-    expect(Object.keys(c.ui).sort()).toEqual(["cast", "chat", "feed", "header", "modal", "realm", "roadbar", "sheet"]);
+    expect(Object.keys(c.ui).sort()).toEqual(["cast", "chart", "chat", "feed", "header", "modal", "realm", "roadbar", "sheet"]);
     c.close();
 
     const old = new ProtocolClient(game.port);

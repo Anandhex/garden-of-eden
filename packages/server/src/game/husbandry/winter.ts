@@ -3,6 +3,7 @@ import { realmNews } from "../realm/log.js";
 import { seasonOf, weatherAtSite } from "../weather.js";
 import { STOCK_KINDS } from "../wild/bands.js";
 import { animalsAt } from "./animals.js";
+import { loseCattle } from "./herd.js";
 import { beastMind, beastName } from "./beasts.js";
 import { coldDecade } from "./climate.js";
 import { byIdOrder, type HuCtx } from "./ctx.js";
@@ -35,7 +36,7 @@ export function winterWeek(c: HuCtx): void {
     const owner = c.households.find((h) => h.key === dog.hh);
     if (owner) c.evt("wolves-at-door", owner.head.id, `door:${s.id}:${day}`, `${name} came to the edge of ${s.name} in the snow and took ${owner.head.name}'s dog ${dog.name}`, 3, { why: "a hard winter" });
   } else {
-    if (pl.cattle > 0) pl.cattle -= 1;
+    loseCattle(realm, s.id, 1, day, `taken by ${name}`);
     s.food = Math.max(0, s.food - 0.5);
     took = "a cow from the byre";
     const herder = c.adults.filter((r) => r.job === "herder" || r.job === "farmer").sort(byIdOrder)[0] ?? c.adults[0];

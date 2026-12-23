@@ -1,6 +1,7 @@
 import type { AdminSection } from "@garden-of-eden/shared";
 import type { AdminContext } from "./context.js";
 import { config } from "../config.js";
+import { herdName, livingHerd } from "../game/husbandry/herd.js";
 import { peekHusbandry } from "../game/husbandry/state.js";
 import { coldDecade, warmDecade } from "../game/husbandry/climate.js";
 
@@ -68,5 +69,15 @@ export function husbandryPlaceRows(ctx: AdminContext, site: string): Row[] {
   if (pl.weather) bits.push(`last week rain ${pl.weather.rain}, snow ${pl.weather.snow}, heat ${pl.weather.hot}`);
   const beasts = Object.values(d.animals).filter((a) => a.site === site && a.died === undefined);
   if (beasts.length > 0) bits.push(`${beasts.length} household beasts`);
-  return [["Land and animals (N102)", bits.join(", ")]];
+  const nameOf = (lot: number) => {
+    const id = pl.owners?.[lot];
+    return (id && ctx.store?.people.get(id)?.name) || (lot < 0 ? "in common" : `lot ${lot}`);
+  };
+  const herd = (kind: "cow" | "sheep") => livingHerd(pl, kind).map((b) => `${herdName(b)} (${b.id}, ${nameOf(b.lot)})`).join("; ") || "none";
+  return [
+    ["Land and animals (N102)", bits.join(", ")],
+    ["Cattle", herd("cow")],
+    ["Sheep", herd("sheep")],
+    ["Household beasts", beasts.map((a) => `${a.name} the ${a.kind} (${a.id}, ${nameOf(a.lot)})`).join("; ") || "none"],
+  ];
 }
