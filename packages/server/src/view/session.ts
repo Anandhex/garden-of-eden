@@ -76,7 +76,7 @@ export class ViewSession {
   recorder: ((msg: ServerMsg) => void) | null = null;
 
   constructor(private readonly host: ViewHost) {
-    this.st = { talking: null, logs: {}, feed: [], modal: null, realmSelected: null, timeFlows: this.loadTimeFlows(), simulate: { speed: "normal", running: false, note: null }, busy: false, traveller: null, crowd: this.crowd, realm: null };
+    this.st = { talking: null, logs: {}, feed: [], modal: null, realmSelected: null, timeFlows: this.loadTimeFlows(), simulate: { speed: "normal", running: false, note: null }, busy: false, traveller: null, crowd: this.crowd, realm: null, chart: null };
     host.onNews(() => void this.push());
     this.timer = setInterval(() => void this.clocks(), 250);
   }
@@ -194,6 +194,7 @@ export class ViewSession {
     } else if (d.held === 0) this.heldFollowUps = 0;
     // The traveller in reach, for the road bar's offers.
     this.st.traveller = s.road ? (travellersNow(this.host, s, 6).sort((a, b) => tileDistance(s.position, a) - tileDistance(s.position, b))[0] ?? null) : null;
+    this.st.chart = this.host.chart?.() ?? null;
     const ui = diffUi(this.sentUi, buildUi(s, this.st), whole);
     if (ui) this.send({ t: "ui", ui });
     this.flushFeed();

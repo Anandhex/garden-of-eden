@@ -511,7 +511,7 @@ export function toolsFor(ctx: ActionContext): ToolDef[] {
       name: "offer_favour",
       description:
         "Call this when the player asks you a favour you're willing to do: lend_gold (a loan), vouch (a good word around the village), " +
-        "hide_item (keep something of theirs hidden; say which item), warn_me (warn them of danger). The game sets the terms; they accept or decline. " +
+        "hide_item (keep something of theirs hidden; say which item), warn_me (warn them of danger), draw_map (draw them a map of the country round here). The game sets the terms; they accept or decline. " +
         "They'll owe you a favour back.",
       parameters: z.toJSONSchema(z.object({ favour: z.enum(favours as [string, ...string[]]), item: z.string().optional() })),
     });

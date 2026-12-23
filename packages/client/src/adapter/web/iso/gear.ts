@@ -72,6 +72,16 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
       pole(1.15, 0.2, 0x8a6a42, 0.025, -0.12);
       box(kind === "pick" ? 0.5 : 0.24, 0.07, 0.06, 0x7a7e86, kind === "pick" ? 0.07 : 0.14, 0.76, 0, -0.12);
       break;
+    case "scythe":
+      pole(1.3, 0.2, 0x8a6a42, 0.022, -0.2);
+      box(0.62, 0.05, 0.03, steel, -0.2, -0.42, 0.03, 0.12);
+      box(0.12, 0.035, 0.05, 0x6a4a2c, 0.06, 0.3, 0.02);
+      break;
+    case "rake":
+      pole(1.25, 0.15, 0x9a7446, 0.02, -0.15);
+      box(0.4, 0.04, 0.04, 0x7a5a36, -0.09, -0.46, 0.02);
+      for (let k = 0; k < 5; k++) box(0.02, 0.09, 0.02, 0x7a5a36, -0.25 + k * 0.08, -0.51, 0.02);
+      break;
     case "hammer":
       pole(0.42, 0.12, 0x8a6a42);
       box(0.2, 0.12, 0.1, 0x7a7e86, 0, 0.34);
@@ -195,6 +205,45 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
       return null;
   }
   return g;
+}
+
+/** How each tool is worked: struck down, swept from side to side, or pushed to and fro (a net is hauled in, slowly). */
+const WORKED: Record<string, "strike" | "sweep" | "push"> = { hoe: "strike", pick: "strike", hammer: "strike", scythe: "sweep", rake: "sweep", broom: "sweep", saw: "push", net: "push" };
+
+/**
+ * Someone standing at their work with a tool works it: raised and brought down, swung, or drawn to and fro, each in their own time.
+ * `seed` is their own; the answer is how far they bend to it (0 upright, 1 at the stroke). Not at work: the tool is held still.
+ */
+export function workTool(g: THREE.Group, kind: string | undefined, atWork: boolean, now: number, seed: number): number {
+  const way = atWork && kind ? WORKED[kind] : undefined;
+  let turn = 0;
+  let push = 0;
+  let bend = 0;
+  if (way) {
+    const beat = (way === "strike" ? 1250 : way === "sweep" ? 1700 : kind === "net" ? 2100 : 800) * (0.88 + (seed % 25) / 100);
+    const k = ((now + (seed % 9973)) % beat) / beat;
+    if (way === "strike") {
+      // Up slowly, down fast, and a moment's rest at the bottom.
+      const up = k < 0.5 ? Math.sin((k / 0.5) * (Math.PI / 2)) : k < 0.64 ? 1 - (k - 0.5) / 0.14 : 0;
+      const down = k < 0.5 ? 1 - k / 0.5 : k < 0.64 ? (k - 0.5) / 0.14 : 1;
+      turn = 0.45 * up - 1.05 * down;
+      bend = down;
+    } else if (way === "sweep") {
+      turn = Math.sin(k * Math.PI * 2) * 0.4;
+      bend = 0.45 + 0.25 * Math.cos(k * Math.PI * 2);
+    } else {
+      push = Math.sin(k * Math.PI * 2) * 0.12;
+      bend = 0.5;
+    }
+  }
+  // About the hand, on whichever side it is.
+  const side = g.scale.x < 0 ? -1 : 1;
+  const a = turn * side;
+  const [hx, hy] = [HAND.x * side, HAND.y];
+  g.rotation.z = a;
+  g.position.x = hx - (hx * Math.cos(a) - hy * Math.sin(a)) + push * side;
+  g.position.y = hy - (hx * Math.sin(a) + hy * Math.cos(a));
+  return bend;
 }
 
 /** Juggled balls, each a third of the way round after the last. */

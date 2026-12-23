@@ -4,6 +4,7 @@
  * view/ reaches into the game any other way, and nothing in view/ changes the game except through these calls.
  */
 import type { CrowdDay, CrowdSim, GameEvent, Journey, RealmView, RoadData, Snapshot, StreamEvent } from "@garden-of-eden/shared";
+import type { Chart } from "@garden-of-eden/shared/view";
 import type { landOf } from "../game/road/ground.js";
 import type { Outdoors, SeenPlace } from "./world.js";
 
@@ -50,7 +51,7 @@ export interface ViewHost {
   /** From inside a settlement: the tile (its own) where the road toward `to` leaves it, or null when the player can't set out for there. */
   wayOut?(to: string): { x: number; y: number } | null;
   /** People walking to work along the road near the player (N26F decision 12): miners, hunters, the ore cart, the watch. */
-  commuters?(radius: number, from?: { x: number; y: number }): Array<{ id: string; x: number; y: number; name: string; role: string; kind: string; purpose: string; from: string; to: string; journey: string }>;
+  commuters?(radius: number, from?: { x: number; y: number }): Array<{ id: string; x: number; y: number; name: string; role: string; kind: string; purpose: string; from: string; to: string; journey: string; gender?: string; cls?: string; hold?: string; cart?: string; facing?: "n" | "e" | "s" | "w" }>;
   /** How the place the player is in is built (G10): its style id (shared styles.ts) and its culture's colours. */
   buildLook?(): { style?: string; colours?: string[] } | null;
   /** The culture template id (highland, river, coastal...) of the place the player is in, for how its buildings are built; null when there is none. */
@@ -78,6 +79,8 @@ export interface ViewHost {
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;
+  /** The player's own map of the country round them (N126), or null without a realm. */
+  chart?(): Chart | null;
   quoteTraining(npc: string, skill: string, hours: number): { ok: boolean; message: string; hours: number; money: number };
   quoteCoach(to: string): { ok: boolean; message: string; price: number };
   /** Try to reach the model again (it may have started after the server). */

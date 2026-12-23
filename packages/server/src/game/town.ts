@@ -40,6 +40,7 @@ import { choicesOf, chooseHour } from "./choice/talker.js";
 import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
 import { feelings } from "./chatter/rel.js";
+import { lookAbout } from "./road/chart.js";
 import { BESIDE, callCast, callLines } from "./live/callers.js";
 import { lookOf, noticeCast, noticeLines, noticeTick } from "./live/notice.js";
 import { liveCast } from "./live/stage.js";
@@ -911,22 +912,26 @@ export class Town {
     const alarm = alarmOf(this.battleAt(site));
     if (alarm) day.alarm = alarm;
     if (!roster) return { sim: null, day };
-    let c = this.seenCrowd;
+    let c = this.seenCrowds.get(site);
     const land = this.world.realm ? landOf(this.world.realm) : null;
     const ground = crowdMapOf(map, land?.placed.get(site), land?.data ?? null);
-    if (!c || c.map !== ground || c.roster.people !== roster.people) this.seenCrowd = c = new CrowdSim(ground, roster);
-    else c.roster = roster;
+    if (!c || c.map !== ground || c.roster.people !== roster.people) {
+      // The few places round the player are all that is asked for.
+      if (this.seenCrowds.size >= 8) this.seenCrowds.clear();
+      this.seenCrowds.set(site, (c = new CrowdSim(ground, roster)));
+    } else c.roster = roster;
     if (this.store && config.choice.mode === "all") {
       const key = `${site}|${this.world.day}|${this.world.hour}`;
-      if (this.seenIntents?.key !== key) this.seenIntents = { key, intents: this.intentsAt(site) };
-      if (this.seenIntents.intents.length > 0) day.intents = this.seenIntents.intents;
+      let seen = this.seenIntents.get(site);
+      if (seen?.key !== key) this.seenIntents.set(site, (seen = { key, intents: this.intentsAt(site) }));
+      if (seen.intents.length > 0) day.intents = seen.intents;
     }
     const cast = this.liveParts(site, c);
     if (cast) day.cast = cast;
     return { sim: c, day };
   }
-  private seenCrowd: CrowdSim | null = null;
-  private seenIntents: { key: string; intents: CrowdIntent[] } | null = null;
+  private readonly seenCrowds = new Map<string, CrowdSim>();
+  private readonly seenIntents = new Map<string, { key: string; intents: CrowdIntent[] }>();
 
   /** Today's conditions, for where the townsfolk go, and those with a part in what goes on live (N108). */
   crowdDay(): CrowdDay {
@@ -1337,6 +1342,16 @@ export class Town {
     const p = this.placedHere();
     const at = this.world.position;
     if (p && at) placeNear(realm, landOf(realm), { x: p.x0 + at.x, y: p.y0 + at.y }, PLACE_REACH);
+  }
+
+  /** The player looks about: the country in sight goes on their map, and the place they stand at is one they have been to (N126). */
+  lookRound(): void {
+    const realm = this.world.realm;
+    if (!realm || this.world.player.inside) return;
+    const road = this.world.player.road;
+    const placed = road ? null : this.placedHere();
+    const at = road ?? (placed && this.world.position ? { x: placed.x0 + this.world.position.x, y: placed.y0 + this.world.position.y } : null);
+    if (at) lookAbout(realm, this.world.player, at, this.world.day, this.world.hour, placed ?? undefined);
   }
 
   /**

@@ -3,6 +3,7 @@ import { config } from "../../config.js";
 import { LEARN, peekLearning } from "../learning/state.js";
 import { pupilsOf } from "../learning/schools.js";
 import { WOUND_WORDS, peekLife } from "../lifecourse/state.js";
+import { oreCarter } from "../road/ore.js";
 import { peekMind } from "../mind/state.js";
 import { SICK_KIND, type SickData } from "../pleas/model.js";
 import { peekStatecraft } from "../statecraft/state.js";
@@ -78,7 +79,10 @@ const PORTERS = 40;
 
 /** The porters' rounds (N123): each load taken on at the gate or the market and pushed on a handcart to the door of whoever sent for it, at their workshop, their house or their stall. */
 function deliveries(c: OccCtx): void {
-  const porters = c.rows.filter((r) => r.job === "porter" && years(r, c.day) >= 14 && years(r, c.day) < 65).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, PORTERS);
+  // One of them drives out to the mine at noon and brings the day's ore home (road/commute.ts has them on the road).
+  const carter = (c.s.buildings.mine ?? 0) > 0 && !c.out.shut.includes("mine") && c.rows.some((r) => r.job === "miner") ? oreCarter(c.rows, c.day) : undefined;
+  if (carter) task(c, { key: `ore:${c.day}`, doing: "fetching the day's ore from the mine", at: "out", ids: [carter.id], from: 12 * H, to: 13 * H, stay: [4 * H, 4 * H] });
+  const porters = c.rows.filter((r) => r.job === "porter" && r !== carter && years(r, c.day) >= 14 && years(r, c.day) < 65).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, PORTERS);
   if (porters.length === 0) return;
   const doors = new Set<string>();
   const wants = c.rows

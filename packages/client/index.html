@@ -22,6 +22,7 @@
     <select id="sim-speed" aria-label="Simulation speed"></select>
     <span id="sim-status" class="pill" hidden></span>
   </span>
+  <button id="chart-btn" class="ghost" title="Your own map of the country round you: what you've seen, where you've been and what's marked on the maps you hold (M)">🗺 Map</button>
   <button id="voice-btn" class="ghost" title="NPC voices (T14): click for voice settings">🔊 Voices</button>
   <button id="view-btn" class="ghost" title="The world view (G7): 2.5D (an isometric diorama: Q/E turn the camera, the wheel zooms) or flat top-down. Click to switch.">🧊 2.5D</button>
   <button id="look-btn" class="ghost" title="Atmosphere (G6): fireflies, dust, fog, light shafts and the near leaves. Click to turn it off or on.">✨ Atmosphere</button>
@@ -34,7 +35,7 @@
   <section id="world">
     <div id="map"><p class="loading">Loading the realm…</p></div>
     <div id="roadbar" hidden></div>
-    <p class="hint">Move: <kbd>WASD</kbd>/arrows or click a tile · Talk: click a villager or press <kbd>E</kbd> next to them · Fight: <kbd>F</kbd>, run: <kbd>R</kbd> · Speak: hold <kbd>V</kbd> or the 🎙 button</p>
+    <p class="hint">Move: <kbd>WASD</kbd>/arrows or click a tile · Talk: click a villager or press <kbd>E</kbd> next to them · Fight: <kbd>F</kbd>, run: <kbd>R</kbd> · Map: <kbd>M</kbd> · Speak: hold <kbd>V</kbd> or the 🎙 button</p>
     <div id="feed" aria-live="polite"></div>
   </section>
   <aside id="side">
@@ -62,6 +63,7 @@
         <button data-tab="quests">Quests</button>
         <button data-tab="world">World</button>
         <button data-tab="realm" title="The kingdoms, towns and villages beyond here">Realm</button>
+        <button data-tab="map" title="What lies round about you, where you've been, and the maps you hold">Map</button>
         <button data-tab="journal" title="What you've heard, the people and places you know, the songs and the chronicle">Journal</button>
         <button data-tab="life" title="Your house, your workshop, your household and your name abroad">Life</button>
       </nav>

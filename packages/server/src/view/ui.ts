@@ -4,8 +4,9 @@
  * only lays it out. It reads the snapshot and never changes the game.
  */
 import { CLASSES, CLASS_WORDS, DEFAULT_VOICE, type NpcView, type RealmView, type Snapshot, type SocietyAction } from "@garden-of-eden/shared";
-import type { Intent, UiAction, UiModel } from "@garden-of-eden/shared/view";
+import type { Chart, Intent, UiAction, UiModel } from "@garden-of-eden/shared/view";
 import { formatMoney as coins } from "../game/money.js";
+import { bearing } from "../game/road/wildPlaces.js";
 import type { CrowdClock, Traveller } from "./frame.js";
 
 type Section = UiModel["sheet"]["tabs"][number]["sections"][number];
@@ -33,6 +34,7 @@ export interface UiState {
   traveller: Traveller | null;
   crowd: CrowdClock;
   realm: RealmView | null;
+  chart: Chart | null;
 }
 
 // ---------- helpers ----------
@@ -133,6 +135,8 @@ function header(s: Snapshot, st: UiState): UiModel["header"] {
 
 // ---------- the conversation ----------
 
+const MAP_FRIENDS = ["friend", "close friend"];
+
 const MODES = [
   { id: "say", label: "Say", placeholder: "Say something…" },
   { id: "persuade", label: "Persuade", placeholder: "Words to persuade with…" },
@@ -179,7 +183,7 @@ function chat(s: Snapshot, st: UiState): UiModel["chat"] {
   if (pend.training) yesNo("training", `Train ${pend.training.skill.replace("_", "-")} for ${pend.training.hours}h, ${coins(pend.training.cost)} (you have ${coins(p.money)}).`);
   if (pend.purchase) yesNo("purchase", `Sell your ${pend.purchase.item} for ${coins(pend.purchase.price)}?`);
   if (pend.offer) yesNo("offer", `Buy ${pend.offer.item} for ${coins(pend.offer.price)}? (you have ${coins(p.money)})`);
-  if (pend.favour) yesNo("favour", `Favour: ${pend.favour.kind.replace("_", " ")}${pend.favour.amount ? ` of ${coins(pend.favour.amount)}` : ""}${pend.favour.item ? ` (${pend.favour.item})` : ""}. You'll owe them one.`);
+  if (pend.favour) yesNo("favour", `Favour: ${pend.favour.kind.replace("_", " ")}${pend.favour.amount ? ` of ${coins(pend.favour.amount)}` : ""}${pend.favour.item ? ` (${pend.favour.item})` : ""}. ${pend.favour.kind === "draw_map" && npc.friendship === "close friend" ? "They want nothing for it." : "You'll owe them one."}`);
   if (pend.amends) yesNo("amends", `Pay ${coins(pend.amends.fine)} to make amends?`);
   if (pend.service) yesNo("service", `${pend.service.kind === "lodging" ? "A room for the night" : "Tend your wounds"} for ${coins(pend.service.price)}?`);
   if (npc.pendingHire) yesNo("hire", `${npc.name} will come with you for ${coins(npc.pendingHire.wage)} a day (first day now).`);
@@ -211,6 +215,7 @@ function chat(s: Snapshot, st: UiState): UiModel["chat"] {
   if (npc.knowsYouAs !== p.name) tool("introduce", "Introduce yourself", on("introduce"));
   tool("give", "Give…", panel("give"));
   tool("favour", "Ask a favour…", panel("favour"));
+  if (!npc.minor) tools.push(button("askmap", "Ask for a map", act("ask", { npc: npc.id, favour: "draw_map" }), { enabled: !busy && MAP_FRIENDS.includes(npc.friendship), why: MAP_FRIENDS.includes(npc.friendship) ? "They'll draw you the country they know" : "They'd do it for a friend" }));
   if (npc.makes.length > 0 && npc.commission === null) tool("order", "Order…", panel("order"));
   if (npc.commission?.status === "ready") tool("collect", "Collect order", on("collect"));
   if (npc.loan) tool("repay", "Repay loan", on("repay"));
@@ -514,6 +519,28 @@ function realmTab(s: Snapshot, st: UiState): Section[] {
   return t.sections;
 }
 
+/** The player's own map in words (N126): what lies near them and whether they have been there. The map itself is drawn from `ui.chart`. */
+const STANDING = { been: "been there", seen: "seen, not visited", map: "on your map, not visited", told: "heard of, not visited" } as const;
+
+function mapTab(s: Snapshot, st: UiState): Section[] {
+  const t = new Sheet().h("Round about you");
+  const c = st.chart;
+  if (!c) return t.p("You have no map of this country.").sections;
+  const far = (p: { x: number; y: number }) => Math.hypot(p.x - c.at.x, p.y - c.at.y);
+  const near = [...c.places].sort((a, b) => far(a) - far(b));
+  const left = near.filter((p) => p.known !== "been");
+  if (left.length === 0) t.p("Nothing marked that you haven't been to. Walk about, or ask someone who likes you to draw you a map.");
+  for (const p of left.slice(0, 12)) t.kv(`${p.name} (${bearing(c.at, p)})`, STANDING[p.known]);
+  const been = near.filter((p) => p.known === "been");
+  if (been.length > 0) t.h(`Places you've been (${been.length} near here)`);
+  for (const p of been.slice(0, 10)) t.kv(`${p.name} (${bearing(c.at, p)})`, p.note);
+  t.h("Maps you hold");
+  const maps = s.player.wilds?.maps ?? [];
+  if (maps.length === 0) t.p("None. A friend will draw you one of the country they know, and some inns on the road sell them.");
+  for (const m of maps) t.p(m);
+  return t.sections;
+}
+
 // ---------- the road bar ----------
 
 const JOINABLE = ["caravan", "pilgrims", "adventurers", "patrol", "migrants", "refugees"];
@@ -558,7 +585,7 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
   if (r.mount) items.push({ text: `${r.mount.name} (${r.mount.kind}${r.mount.lame ? ", lame" : ""})` });
   const who = st.traveller;
   if (who) {
-    items.push({ text: `${who.name} (${who.kind})`, dim: true });
+    items.push({ text: who.kind === "work" ? `${who.name}, ${who.role}: ${who.purpose}` : `${who.name} (${who.kind})`, dim: true });
     if (JOINABLE.includes(who.kind)) actions.push(button("joinjourney", "Travel with them", act("joinjourney", { journey: who.journey }), { enabled: !busy, why: `Go along with them to ${who.to}: safer, and at their pace` }));
     if (who.kind === "caravan") actions.push(button("rob", "Rob the caravan", act("robask", { journey: who.journey }), { enabled: !busy, style: "danger", why: "A crime. Its guards will fight you." }));
   }
@@ -571,7 +598,7 @@ function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
 // ---------- dialogs ----------
 
 const RECIPES = ["horseshoe", "dagger", "iron sword", "ale", "stew", "healing salve"];
-const FAVOURS: Record<string, string> = { lend_gold: "Lend me some gold", vouch: "Put in a good word for me", hide_item: "Hide something for me", warn_me: "Warn me if there's danger" };
+const FAVOURS: Record<string, string> = { lend_gold: "Lend me some gold", vouch: "Put in a good word for me", hide_item: "Hide something for me", warn_me: "Warn me if there's danger", draw_map: "Draw me a map of the country round here" };
 
 function modal(s: Snapshot, st: UiState): UiModel["modal"] {
   const m = st.modal;
@@ -675,12 +702,14 @@ export function buildUi(s: Snapshot, st: UiState): UiModel {
         { id: "quests", label: "Quests", sections: questsTab(s) },
         { id: "world", label: "World", sections: worldTab(s, st) },
         { id: "realm", label: "Realm", sections: realmTab(s, st) },
+        { id: "map", label: "Map", sections: mapTab(s, st) },
         { id: "journal", label: "Journal", sections: knownSections(s.known?.journal, "Nothing yet. What you hear, the people you meet and the places you go are written here.", st.busy) },
         { id: "life", label: "Life", sections: knownSections(s.known?.life, "No home of your own yet. An empty house or a workshop lot can be had in most places.", st.busy) },
       ],
     },
     roadbar: roadbar(s, st),
     realm: st.realm ? ({ ...st.realm, here: s.site.id, selected: st.realmSelected } as unknown as Record<string, unknown>) : null,
+    chart: st.chart,
     modal: modal(s, st),
     cast: cast(s),
   };

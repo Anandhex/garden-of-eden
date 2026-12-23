@@ -94,7 +94,7 @@ describe("G5 playing through the protocol", () => {
     expect(kinds.slice(0, 3)).toEqual(["hello", "frame", "ui"]);
     const first = c.msgs[1]!.msg;
     expect(first.t === "frame" && first.whole).toBe(true);
-    expect(Object.keys(c.ui).sort()).toEqual(["cast", "chat", "feed", "header", "modal", "realm", "roadbar", "sheet"]);
+    expect(Object.keys(c.ui).sort()).toEqual(["cast", "chart", "chat", "feed", "header", "modal", "realm", "roadbar", "sheet"]);
     c.close();
 
     const old = new ProtocolClient(game.port);
@@ -355,8 +355,9 @@ describe("G5 playing through the protocol", () => {
     const from = c.msgs.length;
     c.send(travel.intent);
     expect(c.map?.kind).toBe("road");
-    // The road's own bar names where it leads (dim lines); something going on beside them in the village shows one too, and goes.
-    await c.until(() => c.ui.roadbar?.shown === true && c.ui.roadbar.items.some((i) => i.dim), 90_000, "the road");
+    // The bar shows for a quarrel in the street or a locked door on the way out too; only out on the road has it what they need out there.
+    const onRoad = () => c.ui.roadbar?.shown === true && c.ui.roadbar.items.some((i) => i.need !== undefined);
+    await c.until(onRoad, 90_000, "the road");
     const p0 = { ...c.me() };
     await c.until(() => c.me().x !== p0.x || c.me().y !== p0.y, 10_000, "walking on its own");
     await c.until(() => c.since(from).filter((m) => m.t === "frame" && m.frame.map.kind === "road").length >= 5, 10_000, "a few road frames");
@@ -364,7 +365,7 @@ describe("G5 playing through the protocol", () => {
     const road = c.since(from).filter((m) => m.t === "frame" && m.frame.map.kind === "road");
     expect(road.length).toBeGreaterThan(2);
     expect(road.some((m) => m.t === "frame" && (m.frame.patches?.length ?? 0) > 0 && m.frame.patches!.every((p) => p.key.startsWith("road:") && p.ground.length === p.w * p.h))).toBe(true);
-    expect(c.ui.roadbar?.shown).toBe(true);
+    expect(onRoad()).toBe(true);
     // Out of the village on foot: the client never started over.
     expect(road.every((m) => m.t === "frame" && !m.whole)).toBe(true);
     for (const a of c.actors.values()) if (a.kind === "traveller") expect(Number.isFinite(a.x)).toBe(true);
