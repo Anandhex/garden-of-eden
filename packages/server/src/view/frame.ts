@@ -381,15 +381,22 @@ export interface Near {
   talker: { id: string; name: string; x: number; y: number } | null;
   /** The creature F fights: the one engaged, else the closest in reach. */
   prey: Snapshot["creatures"][number] | null;
+  /** The plant F picks (N125), when there is nothing to fight. */
+  plant: NonNullable<Snapshot["plants"]>[number] | null;
 }
+
+/** From how many tiles off a plant is picked. */
+export const PICK_REACH = 2;
 
 export function nearOf(s: Snapshot, crowd: CrowdClock, travellers: Traveller[]): Near {
   const range = s.map.talkRange;
   const d = (p: { x: number; y: number }) => tileDistance(s.position, p);
-  const prey = s.creatures.find((c) => c.engaged) ?? s.creatures.filter((c) => d(c) <= range).sort((a, b) => d(a) - d(b))[0] ?? null;
+  // A wild animal is hunted from further off than a fight is had (N125); what would fight back comes before it.
+  const prey = s.creatures.find((c) => c.engaged) ?? s.creatures.filter((c) => d(c) <= (s.road ? (c.reach ?? range) : range)).sort((a, b) => Number(!!a.reach) - Number(!!b.reach) || d(a) - d(b))[0] ?? null;
+  const plant = prey || !s.road ? null : ((s.plants ?? []).filter((x) => x.ready && d(x) <= PICK_REACH).sort((a, b) => d(a) - d(b))[0] ?? null);
   if (s.road) {
     const t = travellers.filter((x) => d(x) <= range).sort((a, b) => d(a) - d(b))[0];
-    return { talker: t ? { id: t.id, name: t.name, x: t.x, y: t.y } : null, prey };
+    return { talker: t ? { id: t.id, name: t.name, x: t.x, y: t.y } : null, prey, plant };
   }
   const n = s.npcs.filter((x) => !x.dead && !x.away && d(x) <= range).sort((a, b) => d(a) - d(b))[0];
   let folk: { i: number; d: number } | null = null;
@@ -407,9 +414,9 @@ export function nearOf(s: Snapshot, crowd: CrowdClock, travellers: Traveller[]):
   if (f && sim && f.d < (n ? d(n) : Infinity)) {
     const p = crowd.pos[f.i]!;
     const who = sim.roster.people[f.i]!;
-    return { talker: { id: who.id, name: who.name, x: p.x, y: p.y }, prey };
+    return { talker: { id: who.id, name: who.name, x: p.x, y: p.y }, prey, plant };
   }
-  return { talker: n ? { id: n.id, name: n.name, x: n.x, y: n.y } : null, prey };
+  return { talker: n ? { id: n.id, name: n.name, x: n.x, y: n.y } : null, prey, plant };
 }
 
 // ---------- the frame ----------
@@ -640,7 +647,12 @@ export function buildFrame(f: FrameInput): Frame {
     if (c.engaged) flags.push("engaged");
     // N95 step 5: a kind with a made body is drawn from its base art, tinted and scaled, with its features.
     const form = person ? undefined : formOf(c.kind);
-    actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}), ...(c.herd && c.herd > 1 ? { herd: c.herd } : {}) }, ...(c.growth === "wild" ? { label: c.name, tip: c.name } : { label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}` }), hp: c.hp / Math.max(1, c.maxHp), flags });
+    actors.push({ id: c.uid, kind: "creature", x: c.x, y: c.y, look: { sprite: person ? "people/body" : `creature/${form ? form.base : ["wolf", "bear", "boar", "spider", "horse"].includes(c.kind) ? c.kind : "beast"}`, tint: form?.tint ?? c.color, ...(person ? whoLook({ species: "human", years: c.age, job: c.kind }) : { species: c.kind }), ...(form ? { form, size: form.size } : {}), ...(c.herd && c.herd > 1 ? { herd: c.herd } : {}) }, ...(c.growth === "wild" ? { label: c.name, tip: c.warn ? `${c.name} (${c.warn}: poaching)` : c.name } : { label: `${c.name} [${c.rank}]`, shortLabel: `[${c.rank}]`, tip: `${c.name}, ${c.kind} [${c.rank}], ${c.growth}` }), hp: c.hp / Math.max(1, c.maxHp), flags });
+  }
+  // Herbs, berries, mushrooms and the rest on the land (N125).
+  for (const p of s.plants ?? []) {
+    if (!inBox(box, p.x, p.y)) continue;
+    actors.push({ id: p.id, kind: "plant", x: p.x, y: p.y, look: { sprite: `plant/${p.cls}`, species: p.species, tint: p.ready ? "#7fae4c" : "#6f7f52", size: p.ready ? 1 : 0.8 }, label: p.name, tip: p.ready ? `${p.name}: something to pick` : `${p.name}, nothing to pick now`, flags: [] });
   }
   // A fire in the hearth or the forge of the building the player is in (N32).
   for (const q of s.inside?.furniture ?? []) if (q.kind === "hearth" || q.kind === "forge") lights.push({ id: `in-fire:${q.id}`, x: q.x, y: q.y, kind: "fire", on: true });
@@ -715,10 +727,10 @@ export function buildFrame(f: FrameInput): Frame {
 
   // ---- the prompt under whoever E or F acts on ----
   let prompt: Frame["prompt"] = null;
-  if (near.prey && !f.talking) prompt = { text: near.prey.engaged ? "F: fight · R: run" : "F: fight", target: near.prey.uid, x: near.prey.x, y: near.prey.y, tone: near.prey.engaged ? "danger" : "fight" };
+  if (near.prey && !f.talking) prompt = { text: near.prey.engaged ? "F: fight · R: run" : near.prey.reach ? `F: hunt${near.prey.warn ? " (poaching)" : ""}` : "F: fight", target: near.prey.uid, x: near.prey.x, y: near.prey.y, tone: near.prey.engaged ? "danger" : "fight" };
   else if (near.talker && f.talking !== near.talker.id && !s.npcs.find((n) => n.id === near.talker!.id)?.companion) {
     prompt = { text: `E: talk to ${near.talker.name}`, target: near.talker.id, x: near.talker.x, y: near.talker.y, tone: "talk" };
-  }
+  } else if (near.plant && !f.talking) prompt = { text: `F: pick ${near.plant.name}`, target: near.plant.id, x: near.plant.x, y: near.plant.y, tone: "talk" };
 
   // ---- the place's whole plan: every building, so what is laid out round the town does not follow the view ----
   const plan: NonNullable<Frame["plan"]> = s.road || s.inside ? [] : s.map.buildings.map((b, i) => ({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", door: doorOf(s.map.tiles, b) }));

@@ -697,6 +697,8 @@ export class Town {
   private readonly roadDrawn = new Set<string>();
   /** Territories whose people the player has already been told they see. */
   readonly roadSighted = new Set<string>();
+  /** Bands of the wild that have noticed the player and come on (N125), by territory id. */
+  readonly roadRoused = new Set<string>();
   /** Road creatures holding back (a gang waiting on its toll). */
   readonly roadHeld = new Set<string>();
   /** The game hour hostiles were last rolled for. */

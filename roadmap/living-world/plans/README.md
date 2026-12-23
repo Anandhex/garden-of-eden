@@ -114,6 +114,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N121 | [One clock for the whole world](n121-one-clock.md) | N108, N119 | built 2026-12-22: every place lives by the hour, in the order of the day, whoever is watching |
 | N122 | [The daily round follows the world](n122-the-daily-round.md) | N20, N87, N94, N96, N107, N110, N121 | built 2026-12-23: no fixed hours, preparing, gathering and clearing up in people's own days, things put up and taken down, bands on the road |
 | N123 | [Life in the street](n123-life-in-the-street.md) | N16, N93, N113, N115, N122 | built 2026-12-23: walking pace, tools, lanterns, cloaks, handcarts, births and deaths at their hour, the bier, people noticing blood and blades, stock on show, moving animals, doors, mud and wind |
+| N125 | [The wild worth walking](n125-the-wild-worth-walking.md) | N26F, N28, N79, N106 | built 2026-12-23: click or F to hunt, herbs drawn and picked, the tracked bands of the wild round the player, monsters with pictures of their own |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

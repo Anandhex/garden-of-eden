@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { cumulative, findPath, project, resample, shortestWay, tileDistance, type GameEvent, type NpcVoice, type Snapshot, type StreamEvent, type Tile } from "@garden-of-eden/shared";
 import { LAND_LOAD, PROTOCOL_VERSION, type Frame, type Intent, type ServerMsg } from "@garden-of-eden/shared/view";
-import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, pickChatter, SentFrame, travellersNow } from "./frame.js";
+import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, PICK_REACH, pickChatter, SentFrame, travellersNow } from "./frame.js";
 import { buildWorldFrame, dropFarLand, outdoorsOf, solidHere, solidShown } from "./world.js";
 import type { ViewHost } from "./host.js";
 import { formatMoney as formatCoins } from "../game/money.js";
@@ -34,6 +34,8 @@ export function heldBy(s: Snapshot): string | null {
 const pathBudget = (s: Snapshot): number => Math.max(12000, s.map.w * s.map.h);
 /** Steps walked toward someone before looking again where they are. */
 const APPROACH_LEG = 10;
+/** Steps walked after a beast before looking again where it is (N125). */
+const STALK_LEG = 6;
 
 export class ViewSession {
   private socket: Sock | null = null;
@@ -328,8 +330,9 @@ export class ViewSession {
       case "fight": {
         if (this.st.talking) return;
         const s = this.snap();
-        const prey = nearOf(s, this.crowd, []).prey;
-        if (prey) await this.runAct({ action: "hunt", creature: prey.uid });
+        const near = nearOf(s, this.crowd, []);
+        if (near.prey) await this.runAct({ action: "hunt", creature: near.prey.uid });
+        else if (near.plant) await this.pick(near.plant.id);
         return;
       }
       case "flee": {
@@ -566,6 +569,8 @@ export class ViewSession {
     path = path.map((t) => onLand(t, off0));
     this.walking = true;
     let replans = 4;
+    // Lost in the wilds (N27) a step can go astray: the way is found again from where it took them, for as long as a long walk could need.
+    let astray = 60;
     try {
       let pos = onLand(this.snap().position, off0);
       for (let i = 0; i < path.length; i++) {
@@ -576,6 +581,8 @@ export class ViewSession {
         const began = Date.now();
         if (!(await this.step(next.x - pos.x, next.y - pos.y))) {
           const s = this.snap();
+          // A fight is on them (N125): it stopped the walk, and has said so.
+          if (s.fight) return;
           const off = offOf(s);
           const again = goal && replans-- > 0 ? findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), this.playerBlocked(s), pathBudget(s)) : null;
           if (!again) {
@@ -595,6 +602,13 @@ export class ViewSession {
         // Walked off the edge into the next area (N15): the rest of the route was on the old map.
         if (mapOf(s) !== map) return;
         pos = onLand(s.position, offOf(s));
+        if (goal && (pos.x !== next.x || pos.y !== next.y) && astray-- > 0) {
+          const off = offOf(s);
+          const again = findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), this.playerBlocked(s), pathBudget(s));
+          if (!again) return;
+          path = again.map((t) => onLand(t, off));
+          i = -1;
+        }
         await sleep(Math.max(0, STEP_MS - (Date.now() - began)));
       }
       if (token === this.walkToken) await then?.();
@@ -627,6 +641,13 @@ export class ViewSession {
     if (s.road) {
       const who = travellersNow(this.host, s, 40).find((t) => Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1);
       if (who) return d(who) <= range ? this.openChat(who.id) : this.approach(who.id);
+    }
+    // Something wild, or a beast that means harm (N125): up to within reach of it, and at it. A plant: up to it, and pick it.
+    const wild = s.creatures.find((c) => c.x === x && c.y === y && (c.reach || s.road));
+    if (wild) return this.stalk(wild.uid);
+    const plant = (s.plants ?? []).find((p) => p.x === x && p.y === y);
+    if (plant?.ready) return s.road && d(plant) <= PICK_REACH ? this.pick(plant.id) : goTo((c) => tileDistance(c, plant) <= PICK_REACH, () => this.pick(plant.id));
+    if (s.road) {
       if (blocked(x, y)) return;
       return goTo((c) => c.x === x && c.y === y);
     }
@@ -654,6 +675,28 @@ export class ViewSession {
     }
     if (blocked(x, y)) return;
     goTo((c) => c.x === x && c.y === y);
+  }
+
+  /** Gather from a plant on the land (N125). */
+  private async pick(id: string): Promise<void> {
+    await this.runAct({ action: "roadplace", place: id, op: "gather" });
+  }
+
+  /** Walk up to a beast and go for it (N125). It moves meanwhile: a leg at a time, looking again where it is, until it is in reach or gone. */
+  private stalk(uid: string, tries = 12): void | Promise<void> {
+    const s = this.host.snapshot();
+    this.last = s;
+    const c = s.creatures.find((x) => x.uid === uid);
+    if (!c) return void (this.feed("It's gone."), this.push());
+    const range = c.reach ?? s.map.talkRange;
+    if (s.road && tileDistance(s.position, c) <= range) return this.runAct({ action: "hunt", creature: uid });
+    if (tries <= 0) return void (this.feed("It keeps ahead of you."), this.push());
+    const goal = (t: Tile) => tileDistance(t, c) <= range;
+    const path = findPath(s.position, goal, this.playerBlocked(s), pathBudget(s));
+    if (!path) return void (this.feed("You can't find a way there."), this.push());
+    // In reach but still inside a place's edge: on out of it first, straight at the animal.
+    if (path.length === 0) return void (this.feed("It's out past the last houses. Walk out after it."), this.push());
+    void this.walk(path.slice(0, STALK_LEG), () => this.stalk(uid, tries - 1), goal);
   }
 
   /** Where someone is now: a talker, one of the townsfolk, or a traveller on the road; null when they're not about. */

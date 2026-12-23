@@ -13,7 +13,11 @@ import { spawnCreature, type Creature } from "../creatures.js";
 import type { Realm } from "../realm/types.js";
 import type { Town } from "../town.js";
 import { seasonOf } from "../weather.js";
-import { groundAt, landOf } from "../road/ground.js";
+import { groundAt, landOf, walkableAt } from "../road/ground.js";
+import { placedAt } from "../road/placed.js";
+import { wildNear } from "../road/wild.js";
+import { equippedWeapon } from "../gear.js";
+import { playerUsesSkill } from "../../npc/growth.js";
 import { needsOf } from "../road/needs.js";
 import { statePois } from "../road/wildPlaces.js";
 import { lightAnimals, loadSpecies, plantSpecs, type AnimalDef, type PlantDef } from "./species.js";
@@ -126,10 +130,20 @@ export function fleeFrom(g: AnimalGroup, def: Pick<AnimalDef, "flees">, from: { 
   return { ...g, x: Math.round(from.x + ux * to), y: Math.round(from.y + uy * to) };
 }
 
-/** Plant patches within `radius` tiles, at today's stage. */
-export function plantsNear(town: Town, radius = 6): Array<PlantPatch & { name: string; ready: boolean }> {
+/** Where a patch can be got at: its own tile, or the nearest open one beside it when that is a tree, a rock or water. Null when there is none, or a place stands there. */
+function openSpot(realm: Realm, x: number, y: number): { x: number; y: number } | null {
+  const land = landOf(realm);
+  for (let r = 0; r <= 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    if (walkableAt(land, x + dx, y + dy) && !placedAt(land, x + dx, y + dy)) return { x: x + dx, y: y + dy };
+  }
+  return null;
+}
+
+/** Plant patches within `radius` tiles, at today's stage. `from`: where the player stands when they look out from inside a place. */
+export function plantsNear(town: Town, radius = 6, from?: { x: number; y: number }): Array<PlantPatch & { name: string; ready: boolean }> {
   const realm = town.world.realm;
-  const road = town.world.player.road;
+  const road = town.world.player.road ?? from;
   if (!realm || !road) return [];
   const day = town.world.day;
   const specs = plantSpecs(book());
@@ -142,14 +156,36 @@ export function plantsNear(town: Town, radius = 6): Array<PlantPatch & { name: s
   for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) {
     const ctx = ctxAt(realm, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, day);
     for (const p of plantsInChunk(realm.seed, specs, cx, cy, ctx)) {
-      if (Math.hypot(p.x - road.x, p.y - road.y) > radius) continue;
+      if (Math.hypot(p.x - road.x, p.y - road.y) > radius + 3) continue;
+      const at = openSpot(realm, p.x, p.y);
+      if (!at || Math.hypot(at.x - road.x, at.y - road.y) > radius) continue;
       const def = book().plants[p.species]!;
       const last = gathered[p.id];
       const ready = (last === undefined || day - last >= def.regrowDays) && productsAt(def, p.stage).length > 0;
-      out.push({ ...p, name: def.name, ready });
+      out.push({ ...p, ...at, name: def.name, ready });
     }
   }
   return out;
+}
+
+/** A patch of a plant to draw on the land (N125): what it is, how far on it is, and whether there is anything to pick. */
+export interface PlantSeen {
+  id: string;
+  species: string;
+  name: string;
+  /** herb, shrub, tree, grass, fungus, weed or moss. */
+  cls: string;
+  stage: string;
+  x: number;
+  y: number;
+  ready: boolean;
+}
+
+/** The plants to draw round the player: those with something to pick, and those that show above the ground without. */
+export function plantsSeen(town: Town, radius: number, from?: { x: number; y: number }): PlantSeen[] {
+  return plantsNear(town, radius, from)
+    .filter((p) => p.ready || p.stage !== "dormant")
+    .map((p) => ({ id: p.id, species: p.species, name: p.name, cls: book().plants[p.species]!.class, stage: p.stage, x: p.x, y: p.y, ready: p.ready }));
 }
 
 const productsAt = (def: PlantDef, stage: string) => def.products.filter((x) => x.stage === stage || x.stage === "any");
@@ -174,7 +210,7 @@ export function noteNear(town: Town): string[] {
     if (natureOf(p).seen[g.species]) continue;
     noteSpecies(p, g.species, 1, town.world.day);
     const def = book().animals[g.species]!;
-    lines.push(`You see ${g.n > 1 ? `${g.n} ${def.plural}` : `a ${def.name}`}${skillLevel(p.skills, "hunting") > 0 ? "" : " (new to you)"}.`);
+    lines.push(`You see ${g.n > 1 ? `${g.n} ${def.plural}` : `${/^[aeiou]/i.test(def.name) ? "an" : "a"} ${def.name}`}${skillLevel(p.skills, "hunting") > 0 ? "" : " (new to you)"}.`);
   }
   for (const pl of plantsNear(town, 3)) if (!natureOf(p).seen[pl.species]) noteSpecies(p, pl.species, 1, town.world.day);
   return lines;
@@ -211,23 +247,63 @@ export function isForbidden(realm: Realm, def: AnimalDef, at: { x: number; y: nu
   return null;
 }
 
+/** The road's own animals (N26F) as the species files know them; a boar is none of those, and is fought. */
+const ROAD_SPECIES: Record<string, string> = { deer: "red_deer", hare: "hare", fox: "fox", crow: "crow", heron: "heron", adder: "adder" };
+/** Tiles past an animal's fleeing distance from which it can still be taken, and the reach to what doesn't run. */
+const PAST_FLIGHT = 5;
+const STAND_REACH = 8;
+/** Minutes a hunt takes, from the first stalk to the animal dressed. */
+const HUNT_MINUTES = knob("nature.hunt_minutes", 20, [0, 120], "Minutes a hunt takes, from the first stalk to the animal dressed.", { int: true });
+
 /**
- * Go after an animal group near the player. One with a creature template becomes a creature on the road map (a fight);
- * the rest are a single hunting check that brings home its products. Either way the group is taken for the day. Hunting
- * the lord's game, or out of season, is poaching: a crime if someone sees.
+ * How near the player must come to go after an animal (N125), or null for what isn't hunted. It is always past the distance the animal runs
+ * at: before, a deer ran at ten tiles and could only be hunted from one and a half.
+ */
+export function huntReach(species: string): number | null {
+  const def = book().animals[species];
+  if (species === "boar" || species === "adder") return STAND_REACH;
+  return def?.hunt?.skill === "hunting" ? def.flees + PAST_FLIGHT : null;
+}
+
+/** The species of one of the road's own animals. */
+export const roadSpecies = (kind: string): string => ROAD_SPECIES[kind] ?? kind;
+
+/** A word of warning on an animal that is someone's, or out of season (N125): the player should know before, not after. */
+export function gameWarning(realm: Realm, species: string, at: { x: number; y: number }, day: number): string | null {
+  const def = book().animals[species];
+  return def?.hunt ? isForbidden(realm, def, at, day) : null;
+}
+
+/**
+ * Go after an animal group near the player, one of the road's (`a:`) or of the land's (`n:`), from within its reach. What turns and fights
+ * (a boar, an adder) becomes a creature on the road map; the rest are a single hunting check that brings home its products. Either way the
+ * group is taken for the day. Hunting the lord's game, or out of season, is poaching: a crime if someone sees.
  */
 export function huntAnimal(town: Town, id: string): { creature?: Creature; lines: string[] } {
   const realm = town.world.realm;
   const p = town.world.player;
   if (!realm || !p.road) return { lines: ["You're not out in the country."] };
-  const g = animalsNear(town, 80).find((x) => x.id === id);
+  const beside = id.startsWith("a:") ? wildNear(town, 80).find((x) => x.id === id) : undefined;
+  const g = beside ? { id, species: roadSpecies(beside.kind), n: beside.n, x: beside.x, y: beside.y } : animalsNear(town, 80).find((x) => x.id === id);
   if (!g) return { lines: ["Whatever it was is gone."] };
-  const def = book().animals[g.species]!;
+  if (Math.hypot(g.x - p.road.x, g.y - p.road.y) > (huntReach(g.species) ?? STAND_REACH) + 1) return { lines: ["You're too far off. Get closer."] };
+  const def = book().animals[g.species];
+  if (def && !def.hunt) return { lines: [`You can't hunt ${def.plural}.`] };
   const taken = (p.road.taken ??= {});
   taken[g.id] = town.world.day;
   const lines: string[] = [];
   const day = town.world.day;
   const rng = streamFor(town.world.seed, "hunt", g.id, day);
+  for (const [k, d] of Object.entries(taken)) if (d < day - 2) delete taken[k];
+  const t = town.templates[def?.creature ?? g.species];
+  if (!def || t?.aggressive) {
+    if (!t) return { lines: ["It's gone."] };
+    if (def) noteSpecies(p, def.id, 3, day);
+    const c = spawnCreature(t, g.id, day, rng);
+    c.pos = { x: g.x, y: g.y };
+    town.roadCreatures[c.uid] = c;
+    return { creature: c, lines: [`You go after the ${t.name}, and it turns on you.`] };
+  }
   const banned = isForbidden(realm, def, g, day);
   if (banned) {
     lines.push(`(${banned}: this is poaching.)`);
@@ -237,21 +313,17 @@ export function huntAnimal(town: Town, id: string): { creature?: Creature; lines
     }
   }
   noteSpecies(p, def.id, 3, day);
-  const t = def.creature ? town.templates[def.creature] : undefined;
-  if (t) {
-    const c = spawnCreature(t, g.id, day, rng);
-    c.pos = { x: g.x, y: g.y };
-    town.roadCreatures[c.uid] = c;
-    return { creature: c, lines: [...lines, `You go after the ${def.name}.`] };
-  }
-  if (!def.hunt) return { lines: [...lines, `You can't hunt ${def.plural}.`] };
   const grp = GROUP_OF_SPECIES[def.id];
   if (grp && landShare(town, grp) < BARE()) return { lines: [...lines, `You search for ${def.plural} all morning: this country has been hunted bare.`] };
-  town.walkMinutes(40);
-  const r = check(rng, p.attributes.agility, def.hunt.difficulty, skillLevel(p.skills, "hunting") + (hasPet(p, "dog") ? 2 : 0));
-  if (!r.success) return { lines: [...lines, `You stalk the ${def.plural} for the best part of an hour; they're away before you're close.`] };
+  town.walkMinutes(HUNT_MINUTES());
+  // A dog runs it down, and anything longer than a knife helps.
+  const armed = ["two_handed", "archery"].includes(equippedWeapon(p).skill) ? 2 : 0;
+  const r = check(rng, p.attributes.agility, def.hunt!.difficulty, skillLevel(p.skills, "hunting") + (hasPet(p, "dog") ? 2 : 0) + armed);
+  const rose = playerUsesSkill(p, "hunting", r.success, HUNT_MINUTES() / 60);
+  if (rose) lines.push(rose);
+  if (!r.success) return { lines: [...lines, g.n > 1 ? `You stalk the ${def.plural} a while; they're away before you're close.` : `You stalk the ${def.name} a while; it's away before you're close.`] };
   if (grp) drawFromLand(town, grp, 1);
-  return { lines: [...lines, `You take ${give(p, def.products, rng)}.`] };
+  return { lines: [...lines, `You bring down a ${def.name}, and take ${give(p, def.products, rng)}.`] };
 }
 
 /** Put products in the pack; their words. */
@@ -324,6 +396,8 @@ export function gatherPlant(town: Town, id: string): string[] {
   town.walkMinutes(20);
   const known = (natureOf(p).seen[def.id]?.level ?? 0) >= 4;
   const r = check(rng, p.attributes.perception, def.identify.difficulty, skillLevel(p.skills, "herbalism") + Math.floor(skillLevel(p.skills, "foraging") / 2));
+  const rose = playerUsesSkill(p, "herbalism", r.success, 0.3);
+  const more = rose ? [rose] : [];
   noteSpecies(p, def.id, 3, day);
   const products = productsAt(def, patch.stage);
   // Taken for its lookalike: what they pick is the other plant's, believed to be this one's.
@@ -337,10 +411,10 @@ export function gatherPlant(town: Town, id: string): string[] {
       p.inventory[k] = (p.inventory[k] ?? 0) + n;
       const mis = (natureOf(p).mislabelled[want.item] ??= {});
       mis[fake.item] = (mis[fake.item] ?? 0) + n;
-      return [`You gather ${n} ${want.item}.`];
+      return [`You gather ${n} ${want.item}.`, ...more];
     }
   }
-  if (!r.success && !known) return [`You can't be sure it's ${def.name}, and leave it.`];
+  if (!r.success && !known) return [`You can't be sure it's ${def.name}, and leave it.`, ...more];
   const got: string[] = [];
   for (const x of products) {
     const n = x.qty[0] + Math.floor(rng() * (x.qty[1] - x.qty[0] + 1));
@@ -349,7 +423,7 @@ export function gatherPlant(town: Town, id: string): string[] {
     got.push(`${n} ${x.item}`);
   }
   drawFromLand(town, "herbs", 1);
-  return [`You gather ${got.join(" and ")}.`];
+  return [`You gather ${got.join(" and ")}.`, ...more];
 }
 
 /**

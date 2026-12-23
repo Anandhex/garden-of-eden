@@ -16,10 +16,11 @@ import { HEADROOM, outfitKey, outfitOf, paintOutfit, type Outfit } from "./dress
 import { disposeGroup, heldThing, juggle, Train } from "./gear";
 import { nudgeOut, type Box } from "./massing";
 import { BODY, LOST, NEAR_AFTER_SKIP, Walker, type Pt } from "./walk";
+import { plantArt } from "./plants";
 import { hasWildArt, herdSpots, wildArt, type WildArt } from "./wildlife";
 
 /** Tiles each kind covers in a game minute (`paceOf` in shared crowd.ts for townsfolk; seven on the road). */
-const TILES_A_MINUTE: Record<ActorData["kind"], number> = { player: 7, npc: 5, companion: 7, creature: 3, folk: 5, traveller: 7 };
+const TILES_A_MINUTE: Record<ActorData["kind"], number> = { player: 7, npc: 5, companion: 7, creature: 3, folk: 5, traveller: 7, plant: 7 };
 /** The player's own step, in milliseconds. */
 const PLAYER_STEP = 90;
 const HAIR = [0x3b2a20, 0x6a4428, 0x9a6a3a, 0xc8a060, 0x2a2a30, 0x8a3a24, 0xb0aaa0, 0x5a4a3a];
@@ -139,7 +140,7 @@ export class IsoActor {
   set(a: ActorData): void {
     this.data = a;
     if (a.facing && !this.walking) this.facing = a.facing;
-    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}|${a.look.species ?? ""}|${a.look.sex ?? ""}|${a.look.age ?? ""}|${a.look.cls ?? ""}|${a.look.job ?? ""}|${a.look.herd ?? 1}`;
+    const key = `${a.look.sprite}|${a.look.tint ?? ""}|${a.look.trim ?? ""}|${a.look.kin?.hair ?? ""}|${a.look.species ?? ""}|${a.look.sex ?? ""}|${a.look.age ?? ""}|${a.look.cls ?? ""}|${a.look.job ?? ""}|${a.look.herd ?? 1}|${a.kind === "plant" ? a.look.size : ""}`;
     if (key !== this.look) {
       this.look = key;
       this.build(a);
@@ -183,7 +184,7 @@ export class IsoActor {
     }
     // The room they take: a child less, a horse or a cart more; a bird overhead none. The player and those lying down don't give way.
     const lies = !!a.look.lying || a.look.sprite === "fx/grave";
-    this.walk.body = this.wild?.up ? 0 : a.look.mount || a.look.cart ? 0.6 : BODY * Math.min(1.5, Math.max(0.7, (a.look.size ?? 0.88) / 0.88));
+    this.walk.body = this.wild?.up || a.kind === "plant" ? 0 : a.look.mount || a.look.cart ? 0.6 : BODY * Math.min(1.5, Math.max(0.7, (a.look.size ?? 0.88) / 0.88));
     this.walk.firm = a.kind === "player" || lies;
     this.pose(true);
   }
@@ -194,7 +195,7 @@ export class IsoActor {
     const tint = a.look.tint ? hexColor(a.look.tint) : 0xffffff;
     const frames = framesOf(a.look.sprite);
     const art = frames.length > 0 && frames.every((f) => atlas.frame(f));
-    if (!art) warnMissing(a.look.sprite);
+    if (!art && a.kind !== "plant") warnMissing(a.look.sprite);
     this.material.color.set(0xffffff);
     this.wild = null;
     this.gather(1, 0, null);
@@ -212,6 +213,14 @@ export class IsoActor {
         this.strip = { w: b.w, h: b.h, foot };
         this.setPlane(b.w, b.h, foot);
       }
+    } else if (a.kind === "plant") {
+      this.mode = "wild";
+      const { art: w, n } = plantArt(a.look.sprite, a.look.species ?? "", (a.look.size ?? 1) < 1);
+      this.wild = w;
+      this.material.map = w.map;
+      this.strip = null;
+      this.setPlane(w.w, w.h, [w.w / 2, w.h]);
+      this.gather(n, idHash(a.id), w);
     } else if (a.look.sprite === "creature/beast" && !a.look.form && hasWildArt(a.look.species)) {
       this.mode = "wild";
       const w = (this.wild = wildArt(a.look.species));

@@ -12,7 +12,7 @@ import { DEPTH, sortDepth } from "./depth";
 import { hexColor, ORIGINS, TILE } from "./textures";
 
 /** How long a tile's walk takes on screen, by who's walking. */
-const WALK_MS: Record<ActorData["kind"], number> = { player: 90, npc: 150, companion: 90, creature: 200, folk: 450, traveller: 450 };
+const WALK_MS: Record<ActorData["kind"], number> = { player: 90, npc: 150, companion: 90, creature: 200, folk: 450, traveller: 450, plant: 90 };
 /** Hair colours: a person keeps theirs (a pick by id); it is drawing, not a fact. */
 const HAIR = [0x3b2a20, 0x6a4428, 0x9a6a3a, 0xc8a060, 0x2a2a30, 0x8a3a24, 0xb0aaa0, 0x5a4a3a];
 /** Trim when the server gives none: a leather belt and collar. */
