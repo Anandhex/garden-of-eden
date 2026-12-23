@@ -219,6 +219,30 @@ describe("G5 playing through the protocol", () => {
     c.close();
   });
 
+  it("a step in the village passes a seventh of a minute, as one on the road does", async () => {
+    const c = await fresh();
+    c.send({ t: "time", flow: false });
+    await c.until(() => c.ui.header?.time.flows === false, 5000, "time to stop");
+    const minuteNow = async () => {
+      const t = (await state()).time;
+      return t.day * 1440 + t.hour * 60 + t.minute;
+    };
+    const from = await minuteNow();
+    let steps = 0;
+    for (let i = 0; i < 60 && steps < 21; i++) {
+      const was = c.me();
+      const [x, y] = [was.x, was.y];
+      const [dx, dy] = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const)[i % 4]!;
+      c.send({ t: "step", dx, dy });
+      if (await c.until(() => c.me().x !== x || c.me().y !== y, 1500, "a step").then(() => true, () => false)) steps++;
+    }
+    expect(steps).toBe(21);
+    const passed = (await minuteNow()) - from;
+    expect(passed).toBeGreaterThanOrEqual(2);
+    expect(passed).toBeLessThanOrEqual(4);
+    c.close();
+  });
+
   it("time goes on after a walk is stopped half way", async () => {
     const c = await fresh();
     c.send({ t: "time", flow: true });
