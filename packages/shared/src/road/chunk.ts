@@ -111,6 +111,31 @@ function terrainNear(seed: number, anchors: Anchor[], x: number, y: number): { t
   return best;
 }
 
+/** How the country is drawn on a map (N126): grass, wood, hills, marsh, shore or farmland. */
+export type CountryKind = "g" | "w" | "h" | "m" | "s" | "f";
+
+/** The country at a point, broadly: the same terrain and noise `land` rolls its tiles by, without the rolls. For the player's map, a cell at a time. */
+export function countryKindAt(data: RoadData, x: number, y: number): CountryKind {
+  const seed = data.seed | 0;
+  const here = terrainNear(seed, data.anchors, x, y);
+  const wood = fractal(seed + 11, x, y, 40);
+  const open = here.d < FARMLAND * FARMLAND;
+  switch (here.terrain) {
+    case "forest":
+      return wood > 400 ? "w" : "g";
+    case "hills":
+      return wood > 430 ? "h" : "g";
+    case "marsh":
+      return wood > 380 ? "m" : "g";
+    case "coast":
+      return fractal(seed + 17, x, y, 60) > 420 ? "s" : "g";
+    case "valley":
+      return open && wood > 450 ? "f" : "g";
+    default:
+      return open && wood > 400 ? "f" : "g";
+  }
+}
+
 export function chunkAt(data: RoadData, cx: number, cy: number): Chunk {
   const ix = indexOf(data);
   const seed = data.seed | 0;

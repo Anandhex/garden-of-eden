@@ -3,6 +3,7 @@ import { gateRefusal } from "../repute/day.js";
 import { buildTimeline, graphOf, journeyLine, type JourneyRoad, type RoadData } from "@garden-of-eden/shared";
 import { formatMoney } from "../money.js";
 import type { Town } from "../town.js";
+import { seeAlong } from "./chart.js";
 import { landOf } from "./ground.js";
 import { topUp } from "./needs.js";
 
@@ -96,6 +97,11 @@ export function takeCoach(town: Town, to: string, minute: number): { ok: boolean
   p.money -= q.price;
   const cold = travelCold(town.world, q.cold);
   town.walkMinutes(Math.max(1, Math.round(q.minutes)));
+  // The country goes by the window (N126).
+  if (town.world.realm) {
+    const line = journeyLine(landOf(town.world.realm).data, q.roads, q.path);
+    seeAlong(p, line, line.length);
+  }
   const lines = [`You pay ${formatMoney(q.price)} and take the coach.`, ...cold.lines];
   lines.push(...town.arriveAt(q.path.at(-1)!));
   // Meals and a bed at the inns it sleeps at.

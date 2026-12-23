@@ -54,7 +54,7 @@ gives back the same screen. Nothing in the session is saved except the time-flow
 | `frame` | What to draw. Whole on connect and on a new map, changes after (see below). `seq` counts frames. |
 | `event` | Something happened, for the screen to animate: the typed game events (`GameEvent`, [`events.ts`](../packages/shared/src/events.ts)): moods, trust, items and coin moving, HP, attacks, quests, deaths. |
 | `speech` | An NPC talking: `thinking` (show "…"), then `delta` text as it streams, then `done`. A `filler` is a short line said while the model is slow. `voice` is how they sound (`NpcVoice`). |
-| `ui` | Panels that changed, whole (`header`, `chat`, `sheet`, `roadbar`, `realm`, `modal`, `cast`; `feed` only on connect). |
+| `ui` | Panels that changed, whole (`header`, `chat`, `sheet`, `roadbar`, `realm`, `chart`, `modal`, `cast`; `feed` only on connect). |
 | `feed` | New lines at the end of the feed. |
 | `prompt` | A question for the player (a confirm, a price): answer with `answer { prompt, option }`. |
 | `replaced` | Another window took the session over. |
@@ -112,9 +112,10 @@ style?, input?, intent }`. Pressing it sends `intent` as it is. With `input`, pu
 | `header` | Place, clock, weather, HP, MP, coin, the model's state and banner, `busy` (an action is running: grey the inputs), the header's actions, the time-flow switch, Simulate (speed, the note, the speeds on offer). |
 | `feed` | The last 200 lines. |
 | `chat` | `{ open: false }`, or the NPC's name, role and stats, the log, offers to accept or decline, quick lines, the modes of speech (say, persuade, …) and the tools. |
-| `sheet` | Tabs (Character, Inventory, Quests, World, Realm) of sections of rows: text, an optional value, a progress `bar` (0–1) and buttons. |
+| `sheet` | Tabs (Character, Inventory, Quests, World, Realm, Map and the rest) of sections of rows: text, an optional value, a progress `bar` (0–1) and buttons. |
 | `roadbar` | On the road: where, how far, supplies (`need` 0–100) and what can be done here. |
 | `realm` | The realm map's data (`RealmView` plus `here` and `selected`), for the adapter to draw. Picking a place sends `select { what: "realm", id }`. |
+| `chart` | The player's own map (N126), or `null` in worlds without one: a window of cells round them (`rows`, a letter to a cell: a capital is country they have seen, a small letter country only on a map they hold, a space unknown), the known stretches of roads and rivers, where a road goes on to (`ways`), and the places with how each is known (`been`, `seen`, `map`, `told`). Nothing the player doesn't know is sent. |
 | `modal` | A dialog the server opened (training, wares, repairs, give, favours, orders, steal, abilities, craft, a situation on the road), or `null`. |
 | `cast` | Who speaks, with a sample line and their voice, for voice settings. |
 
