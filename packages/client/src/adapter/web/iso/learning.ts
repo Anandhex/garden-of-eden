@@ -176,7 +176,7 @@ export class IsoLearning extends Scenery {
     }
 
     const vi = this.spot("visitors");
-    if (le.rider && !night && vi) this.horses(vi.x - 0.8, vi.y + 0.4, 1, 0x7a5030);
+    if (le.rider && !night && vi) this.horses(vi.x - 0.8, vi.y + 0.4, 1, 0x7a5030, "The letter rider's horse");
 
     const mm = this.spot("mapmaker");
     if (le.mapmaker && mm) {

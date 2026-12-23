@@ -28,8 +28,10 @@ import { winterWeek } from "../src/game/husbandry/winter.js";
 import { crowdsOf, weatherLifeWeek } from "../src/game/husbandry/weatherlife.js";
 import { nightDanger, nightWeek } from "../src/game/husbandry/night.js";
 import { orchardsWeek, plantingsAt } from "../src/game/husbandry/orchards.js";
-import { husbandryDay } from "../src/game/husbandry/day.js";
-import { husbandryTalkLines, localeHusbandry } from "../src/game/husbandry/view.js";
+import { husbandryDay, husbandryWeek } from "../src/game/husbandry/day.js";
+import { livingHerd } from "../src/game/husbandry/herd.js";
+import { fireWanted } from "../src/view/frame.js";
+import { beastCard, husbandryTalkLines, localeHusbandry } from "../src/game/husbandry/view.js";
 import { worldAt } from "./worlds.js";
 
 /**
@@ -109,6 +111,48 @@ describe("N102 X1 animal plagues and pests", () => {
     expect(placeHu(w.realm, w.site).pest?.kind).toBe("rats");
     expect(w.s.food).toBeLessThan(80);
     expect(kinds(w, "granary-rats").length).toBe(1);
+  });
+});
+
+describe("the herd: every beast has an id and an owner", () => {
+  it("each head of cattle and sheep is named and belongs to a household; the ones a murrain takes are known, and lie till burned", () => {
+    const w = world(1);
+    knob("murrain", 0);
+    husbandryWeek(w.realm, w.store, w.s, w.rowsAt(w.site), 14);
+    const pl = placeHu(w.realm, w.site);
+    const herd = pl.herd!;
+    expect(livingHerd(pl, "cow").length).toBe(pl.cattle);
+    expect(new Set(herd.map((b) => b.id)).size).toBe(herd.length);
+    const nameOf = (id: string) => w.store.people.get(id);
+    const seen = localeHusbandry(w.realm, w.site, 14, nameOf)!;
+    expect(seen.beasts.length).toBeGreaterThan(0);
+    for (const b of seen.beasts) {
+      const card = beastCard(w.realm, b.id, 14, nameOf)!;
+      expect(card.owner, b.id).toBeDefined();
+      expect(card.body).toContain(card.owner!.name);
+      expect(card.body).toContain(b.id);
+      expect(b.tip).toContain(card.owner!.name);
+    }
+    expect(beastCard(w.realm, "cow-nowhere-1", 14)).toBeNull();
+    const before = new Set(livingHerd(pl, "cow").map((b) => b.id));
+    knob("murrain", 1);
+    plaguesWeek(ctx(w, 21));
+    const gone = pl.herd!.filter((b) => b.died === 21);
+    expect(gone.length).toBe(pl.pest!.dead);
+    for (const b of gone) expect(before.has(b.id) || b.born === 21).toBe(true);
+    expect(livingHerd(pl, "cow").length).toBe(pl.cattle);
+    expect(localeHusbandry(w.realm, w.site, 21)!.beasts.some((b) => b.dead)).toBe(true);
+    // Two days on they are burned: no carcasses, no fire, though the murrain runs on.
+    const later = localeHusbandry(w.realm, w.site, 23)!;
+    expect(later.beasts.some((b) => b.dead)).toBe(false);
+    expect(later.pest!.burning).toBe(false);
+  });
+  it("a fire outdoors burns in the dark, the cold and at meals, not on a mild afternoon", () => {
+    expect(fireWanted(14, 1, "summer")).toBe(false);
+    expect(fireWanted(12, 1, "spring")).toBe(false);
+    expect(fireWanted(14, 1, "winter")).toBe(true);
+    expect(fireWanted(18, 1, "summer")).toBe(true);
+    expect(fireWanted(23, 0, "summer")).toBe(true);
   });
 });
 

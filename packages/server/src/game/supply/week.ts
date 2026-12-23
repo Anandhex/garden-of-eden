@@ -4,6 +4,7 @@ import type { WorldStore } from "../db.js";
 import { regionAt } from "../ecology/model.js";
 import { peekEstates, type Purse } from "../estates/state.js";
 import { animalsAt } from "../husbandry/animals.js";
+import { loseCattle } from "../husbandry/herd.js";
 import { coldDecade } from "../husbandry/climate.js";
 import { peekHusbandry } from "../husbandry/state.js";
 import { cultureAt } from "../culture/model.js";
@@ -225,7 +226,7 @@ export function fodderWeek(c: NeedsCtx): number {
     if (owner) evt(c, "beast-starved", owner.head.id, `starve:${a.id}`, `${owner.head.name}'s ${a.kind} ${a.name} starved for want of hay`, 2, "the hay ran out");
   }
   if (hu && cattle > 0 && neUnit(realm, "starve-cattle", s.id, day) < chance) {
-    hu.cattle = cattle - 1;
+    loseCattle(realm, s.id, 1, day, "starved for want of hay");
     count(realm, "cattle-starved");
     starved++;
   }
