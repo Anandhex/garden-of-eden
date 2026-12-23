@@ -337,7 +337,7 @@ export class IsoActor {
       this.life = null;
     }
     this.mesh.rotation.x = 0;
-    this.mesh.userData.stoop = tags.includes("stoop") ? 0.12 : 0;
+    this.mesh.userData.stoop = tags.includes("stoop") ? 0.12 : tags.includes("tired") ? 0.08 : 0;
     this.mesh.userData.limp = tags.includes("crutch") || tags.includes("stick") || tags.includes("blind");
     if (tags.length === 0) return;
     const g = new THREE.Group();
@@ -370,6 +370,19 @@ export class IsoActor {
       box(0.28, 0.4, 0.02, 0x8a1a2a, 0, 0.62);
       box(0.28, 0.04, 0.025, 0xd8b040, 0, 0.84);
     }
+    // N128: what they want for. Arms folded tight and breath in the air when cold, a hand on an empty belly, dark under the eyes when worn out.
+    if (tags.includes("cold")) {
+      box(0.34, 0.07, 0.05, 0xd8b8a0, 0, 0.72);
+      for (const [x, y, s] of [[0.14, 1.06, 0.05], [0.21, 1.11, 0.035]] as const) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(s, 7, 5), new THREE.MeshLambertMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0.6 }));
+        m.position.set(x, y, 0.06);
+        g.add(m);
+      }
+    } else if (tags.includes("hungry")) {
+      box(0.2, 0.06, 0.04, 0xd8b8a0, 0.04, 0.6);
+      box(0.08, 0.08, 0.045, 0xc8a088, -0.04, 0.6);
+    }
+    if (tags.includes("tired")) for (const x of [-0.05, 0.06]) box(0.05, 0.02, 0.02, 0x6a5068, x, 1.08);
     // N123: blood on the front of them, from a fight or a wound.
     if (tags.includes("bloody")) for (const [w, h, x, y] of [[0.13, 0.12, 0.05, 0.74], [0.07, 0.16, 0.1, 0.62], [0.06, 0.05, -0.09, 0.66], [0.05, 0.06, 0.06, 1.1]] as const) box(w, h, 0.02, 0x8a1010, x, y);
     // N123: wrapped up against the weather: a cloak from the shoulders, and a hood over the head in the wet.

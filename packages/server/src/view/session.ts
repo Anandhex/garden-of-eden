@@ -445,7 +445,12 @@ export class ViewSession {
     }
     // Setting out from inside a village on the open land (N106): on foot to where that road leaves it, then on.
     if (action === "travel" && !this.st.busy) {
-      const s = this.host.snapshot();
+      let s = this.host.snapshot();
+      // Indoors: out of the door first. The way out is in the village's tiles, not the room's.
+      if (s.inside && outdoorsOf(this.host, s)?.here && this.host.wayOut?.(String(args.to ?? ""))) {
+        await this.runAct({ action: "leave" });
+        s = this.host.snapshot();
+      }
       this.last = s;
       const way = outdoorsOf(this.host, s)?.here ? this.host.wayOut?.(String(args.to ?? "")) : null;
       // Someone standing where the road leaves: past them, from the tile beside it.

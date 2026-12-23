@@ -461,6 +461,9 @@ export const EVENT_KINDS = [
   "boat-robbed",
   // Neighbours, streets and daily life (N104).
   "quarter-turned",
+  // Where people eat (N127).
+  "eatery-opened",
+  "eatery-shut",
   "ruin-retaken",
   "stones-carted",
   "ruin-searched",

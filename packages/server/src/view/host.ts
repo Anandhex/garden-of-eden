@@ -58,6 +58,10 @@ export interface ViewHost {
   cultureStyle?(): string | null;
   /** Yesterday's weather where the player is, for ground still wet from it (N123). */
   weatherBefore?(): string;
+  /** Days of food in a home (N128). */
+  larderOf?(home: number): number | undefined;
+  /** The signs of the homes that keep a table (N127), by building. */
+  tableSigns?(): ReadonlyMap<number, string>;
   /** Everything needs something (N105) where the player is: the lamps out for want of oil, the forge cold, and a home's wear for its tip. */
   needsHere?(): { noOil: boolean; forgeCold: boolean; homeTip(lot: number): string | null } | null;
   /** One of a place's beasts the player picked out (N102's herd and household beasts): its name, what is known of it, and its owner. */

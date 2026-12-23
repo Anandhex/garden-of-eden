@@ -55,7 +55,7 @@ import { bargainWithDragon, buyOffPrice, dragonTributeAt } from "../peoples/barg
 import { cleanStreets, petitionHead, payForStreets } from "../upkeep/player.js";
 import { careOf, careWords } from "../upkeep/model.js";
 import { LIVE_OPS, liveAct } from "../live/player.js";
-import { bodyAct, BODY_OPS, bodyRows } from "../body/day.js";
+import { bodyAct, BODY_OPS, bodyRows, type BodyHours } from "../body/day.js";
 import { deedAct, deedOffers, DEED_OPS, personDeeds } from "./deeds.js";
 import { startFire } from "../live/tick.js";
 import { isLifeOp, playerWorldAct, playerWorldArrive } from "./playerWorld.js";
@@ -87,6 +87,8 @@ export interface SocietyResult {
   lines: string[];
   /** Hours the deed takes (the caller passes them). */
   hours?: number;
+  /** How the player's body spends them (N113): awake unless said. */
+  how?: BodyHours;
   /** Minutes it takes, for something shorter. */
   minutes?: number;
   /** Where in the place it is done (`front:<building>`): the player is stood there. */

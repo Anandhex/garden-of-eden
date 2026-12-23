@@ -15,6 +15,7 @@ import { ageFrom } from "../game/people/rules.js";
 import { parseDeath } from "../game/people/death.js";
 import type { Realm } from "../game/realm/types.js";
 import { statecraftTalkLines } from "../game/statecraft/view.js";
+import { larderTalkLine } from "../game/table/larder.js";
 import { homeTip } from "../game/supply/view.js";
 import type { PersonRow } from "../store/peopleStore.js";
 
@@ -92,6 +93,7 @@ export function lifeLines(realm: Realm, store: Pick<WorldStore, "people">, row: 
   const from = (topic: LifeTopic, texts: string[]): LifeLine[] => texts.map((text) => ({ topic, text, own: !shared.has(text), weight: weightOf(text) }));
   // ("wattle walls, thatch roof: the frame is worn, 2 beams gone; the roof ...": the worst of it is enough.)
   const house = row.home !== null ? homeTip(realm, row.site, row.home)?.split(": ").slice(1).join(": ").split("; ").slice(0, 2).join(", and ") : null;
+  const larder = larderTalkLine(realm, row, day);
   return [
     ...kinLines(store, row, day).map((text): LifeLine => ({ topic: "kin", text, own: true, weight: weightOf(text) })),
     ...from("self", lifeTalkLines(realm, row, day)),
@@ -103,6 +105,7 @@ export function lifeLines(realm: Realm, store: Pick<WorldStore, "people">, row: 
     ...from("craft", learningTalkLines(realm, row, day)),
     ...from("place", commonsTalkLines(realm, row, day)),
     ...from("rule", statecraftTalkLines(realm, row, day)),
+    ...from("home", larder ? [larder] : []),
     ...from("place", beenLine(realm, row.id, day)),
     ...(house ? [{ topic: "home" as const, text: `Your house wants mending: ${house}.`, own: true, weight: 0 }] : []),
   ];

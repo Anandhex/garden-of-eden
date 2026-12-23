@@ -355,8 +355,8 @@ describe("G5 playing through the protocol", () => {
     const from = c.msgs.length;
     c.send(travel.intent);
     expect(c.map?.kind).toBe("road");
-    // The bar shows for a quarrel in the street or a locked door on the way out too; only out on the road has it what they need out there.
-    const onRoad = () => c.ui.roadbar?.shown === true && c.ui.roadbar.items.some((i) => i.need !== undefined);
+    // The bar is up in a place too (N127); the header says when they are out on the road.
+    const onRoad = () => /^On /.test(c.ui.header?.place ?? "");
     await c.until(onRoad, 90_000, "the road");
     const p0 = { ...c.me() };
     await c.until(() => c.me().x !== p0.x || c.me().y !== p0.y, 10_000, "walking on its own");

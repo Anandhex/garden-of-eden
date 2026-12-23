@@ -546,6 +546,19 @@ function mapTab(s: Snapshot, st: UiState): Section[] {
 const JOINABLE = ["caravan", "pilgrims", "adventurers", "patrol", "migrants", "refugees"];
 
 function roadbar(s: Snapshot, st: UiState): UiModel["roadbar"] {
+  const bar = barOf(s, st);
+  const b = s.player.body;
+  // In a place, as on the road (N127): how the player is, always in sight, and what can be had where they stand.
+  if (s.road || !b) return bar;
+  const needs = [{ text: "food", need: b.food }, { text: "water", need: b.water }, { text: "rest", need: b.rest }, { text: "warmth", need: b.warm }];
+  return {
+    shown: true,
+    items: [...bar.items, ...needs, ...(b.words ? [{ text: `You are ${b.words}` }] : []), ...(b.here ? [{ text: b.here.text, dim: b.here.actions.length === 0 }] : [])],
+    actions: [...bar.actions, ...(b.here?.actions ?? []).map((a) => societyButton(a, st.busy))],
+  };
+}
+
+function barOf(s: Snapshot, st: UiState): UiModel["roadbar"] {
   const r = s.road;
   const busy = st.busy;
   // Inside a building (N32): whose, who's in, what's within reach; search, take, leave.

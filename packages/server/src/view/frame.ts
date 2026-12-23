@@ -25,6 +25,7 @@ import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Ac
 import { groundAt } from "../game/road/ground.js";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
+import { folkNeeds } from "../game/table/view.js";
 import { formOf } from "../game/invent/creatures.js";
 import { catalog } from "../catalog/catalog.js";
 import { TRADES } from "../game/ambition/kinds.js";
@@ -597,6 +598,9 @@ export function buildFrame(f: FrameInput): Frame {
     // A house that is someone's own shop (N40) bears their sign: N31's reserved lots are not built, so a new shop is a house's new use.
     const shops = new Map<number, string>();
     for (const p of sim?.roster.people ?? []) if (p.shop !== undefined && !shops.has(p.shop)) shops.set(p.shop, `${p.name.split(" ")[0]}'s ${TRADES[p.job]?.shop ?? "shop"}`);
+    // A home that keeps a table (N127) has its sign before any shop's; an inn says that it is one.
+    for (const [lot, text] of host.tableSigns?.() ?? []) shops.set(lot, text);
+    s.map.buildings.forEach((b, i) => b.kind === "inn" && b.name && !/\binn\b/i.test(b.name) && shops.set(i, `${b.name}, inn`));
     const style = host.cultureStyle?.() ?? undefined;
     // N105: the lamps are out for want of oil, the forge cold for want of charcoal; and each home's wear for its hover tip.
     const needs = host.needsHere?.() ?? null;
@@ -721,6 +725,13 @@ export function buildFrame(f: FrameInput): Frame {
         const a = actors[actors.length - 1]!;
         if (purse.words.length) a.tip = `${a.tip} · ${purse.words.join(", ")}`;
         if (purse.tags.length) a.look.life = [...(a.look.life ?? []), ...purse.tags];
+      }
+      // Hunger, thirst, tiredness and cold (N128), and what there is to eat at home.
+      const wants = folkNeeds(s.crowd ? sim.needsAt(who, s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day) : null, host.larderOf?.(who.home));
+      if (wants.words.length || wants.tags.length) {
+        const a = actors[actors.length - 1]!;
+        if (wants.words.length) a.tip = `${a.tip} · ${wants.words.join(", ")}`;
+        if (wants.tags.length) a.look.life = [...(a.look.life ?? []), ...wants.tags];
       }
       // Inner life (N98): strain, the drink, madness, a friend, the family face.
       withMind(actors[actors.length - 1]!, host.mindOf?.(who.id, who.name, s.time.hour) ?? null);

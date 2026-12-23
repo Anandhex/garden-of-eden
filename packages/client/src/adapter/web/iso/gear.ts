@@ -146,6 +146,10 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     case "bowl":
       add(new THREE.CylinderGeometry(0.12, 0.07, 0.08, 9), 0x9a7650, -0.08, 0.04, 0.06);
       break;
+    case "bread":
+      add(new THREE.SphereGeometry(0.1, 8, 6).scale(1.3, 0.75, 0.8), 0xb87a3a, -0.06, 0.08, 0.05);
+      add(new THREE.SphereGeometry(0.06, 7, 5).scale(1.2, 0.5, 0.7), 0xe8c890, -0.12, 0.1, 0.09);
+      break;
     case "mug":
       add(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8), 0xb08050, 0, 0.08, 0.03);
       add(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 8), 0xf6f0de, 0, 0.16, 0.03);

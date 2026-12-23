@@ -391,6 +391,17 @@ export const LocaleSchema = z.object({
     })
     .optional(),
   /**
+   * Where people eat and drink besides the inns (N127): homes that keep a table, by what they are, and shut when there is nothing to cook;
+   * how the place loves its food (0 like anywhere, 1 fond of it, 2 famous for it) and the dish it is known for.
+   */
+  table: z
+    .object({
+      love: z.number().int(),
+      dish: z.string(),
+      houses: z.array(z.object({ lot: z.number().int(), kind: z.enum(["alehouse", "cookshop", "tavern", "eating_house"]), shut: z.boolean().optional() })),
+    })
+    .optional(),
+  /**
    * Everything needs something (N105): woodpiles by the doors (home lots, 0..3), hay ricks in the fields (0..4), homes worn, failing or fallen
    * in by part (0 sound .. 3 fallen) with what the roof is (thatch, shingle, slate, tile) and a ladder where a mend is under way; the street
    * lamps out for want of oil, cold hearths in winter, a cold forge, hungry beasts; the pier's deck and piles (planks gone, down), carts

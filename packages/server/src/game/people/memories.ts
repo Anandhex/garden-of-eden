@@ -237,6 +237,8 @@ const VALENCE: Record<string, [number, number, number]> = {
   "boat-sunk": [-1, -1, -1],
   "boat-robbed": [-1, -1, -1],
   "quarter-turned": [0, 0, 0],
+  "eatery-opened": [1, 1, 1],
+  "eatery-shut": [-1, 0, 0],
   "ruin-retaken": [0, 0, 0],
   "stones-carted": [1, 0, 0],
   "ruin-searched": [1, 0, 0],

@@ -6,6 +6,8 @@ import type { Realm } from "../realm/types.js";
 import { after } from "./after.js";
 import { ahead } from "./ahead.js";
 import { daily } from "./daily.js";
+import { larderWeighed } from "../table/larder.js";
+import { peekTable } from "../table/state.js";
 import { standing, type Occasions, type StructureKind } from "./model.js";
 
 const NONE: Occasions = { tasks: [], structures: [], say: [], shut: [] };
@@ -19,7 +21,7 @@ export function occasionsAt(realm: Realm, store: WorldStore | undefined, site: s
   const s = realm.settlements[site];
   if (!s || s.abandoned || s.fallen || s.way) return NONE;
   const soc = realm.society as { disasters?: { list: unknown[] } } | undefined;
-  const key = `${day}|${store?.people.revOf(site) ?? 0}|${realm.journeys.length}|${soc?.disasters?.list.length ?? 0}|${store?.records.open("jail").length ?? 0}`;
+  const key = `${day}|${store?.people.revOf(site) ?? 0}|${realm.journeys.length}|${soc?.disasters?.list.length ?? 0}|${store?.records.open("jail").length ?? 0}|${peekTable(realm, site)?.week ?? ""}|${larderWeighed(realm, site) ?? ""}`;
   const per = memo.get(realm) ?? memo.set(realm, new Map()).get(realm)!;
   const hit = per.get(site);
   if (hit?.key === key) return hit.occ;
@@ -60,5 +62,5 @@ export function withOccasions(day: CrowdDay, occ: Occasions, stage: Stage | null
     grounded.set(occ, (had = { stage, tasks }));
   }
   const tasks = had?.tasks ?? occ.tasks;
-  return { ...day, ...(tasks.length > 0 ? { tasks } : {}), ...(occ.farm ? { farm: occ.farm } : {}), ...(occ.shut.length > 0 ? { shut: [...new Set(occ.shut)] } : {}), ...(occ.say.length > 0 ? { say: occ.say } : {}) };
+  return { ...day, ...(tasks.length > 0 ? { tasks } : {}), ...(occ.farm ? { farm: occ.farm } : {}), ...(occ.shut.length > 0 ? { shut: [...new Set(occ.shut)] } : {}), ...(occ.say.length > 0 ? { say: occ.say } : {}), ...(occ.tables ? { tables: occ.tables } : {}), ...(occ.homes ? { homes: occ.homes } : {}) };
 }

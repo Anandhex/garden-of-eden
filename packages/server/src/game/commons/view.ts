@@ -6,6 +6,7 @@ import { bynameOf } from "./character.js";
 import { CRIES } from "./streets.js";
 import { OVER_THE_HILL } from "./neighbours.js";
 import { ruinNear } from "./ruins.js";
+import { tableTalkLine } from "../table/view.js";
 import { wornBy } from "./fashion.js";
 import { RICH } from "./ctx.js";
 import { coUnit, peekCommons, standingOf, type QuarterKind, type Quarrel, type RuinState } from "./state.js";
@@ -109,6 +110,8 @@ export function commonsTalkLines(realm: Realm | null | undefined, row: Pick<Pers
   else if (friend) out.push(`The folk of ${friend.name} are good people. Half of us have kin there.`);
   const by = bynameOf(realm, row.site);
   if (by) out.push(`You'll know this place as ${by}. Everyone does.`);
+  const table = tableTalkLine(realm, row.site);
+  if (table) out.push(table);
   if (pl.quarrel && fresh(pl.quarrel.day)) out.push(pl.quarrel.how === "judged" ? `The lord found ${pl.quarrel.won ? "for us" : "against us"} over the boundary. ${pl.quarrel.won ? "As he should." : "Bought, I'd say."}` : `Our lads went out with staves over the boundary${pl.quarrel.hurt > 0 ? `; ${pl.quarrel.hurt} came back with broken heads` : ""}.`);
   if (pl.game && fresh(pl.game.day)) out.push(pl.game.won ? `We beat ${realm.settlements[pl.game.with]?.name ?? "them"} at the ${pl.game.kind === "football" ? "football" : "rope"}! They'll not hear the end of it.` : `We lost the ${pl.game.kind === "football" ? "football" : "tug of war"} to ${realm.settlements[pl.game.with]?.name ?? "them"}. Next year.`);
   if (pl.camp && fresh(pl.camp.day)) out.push(`There are folk from ${realm.settlements[pl.camp.from]?.name ?? "away"} camped outside the gate. The council won't let them in: ${pl.gate.why}.`);

@@ -3,6 +3,7 @@ export * from "./chatter.js";
 export * from "./crowd.js";
 export * from "./events.js";
 export * from "./ndjson.js";
+export * from "./needs.js";
 export * from "./path.js";
 export * from "./protocol.js";
 export * from "./sentences.js";

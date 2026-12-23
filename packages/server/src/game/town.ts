@@ -150,6 +150,7 @@ import { leisureOf } from "./leisure/events.js";
 import { stageOf } from "./occasions/ground.js";
 import { occasionsAt, withOccasions } from "./occasions/day.js";
 import { askedOf } from "./occasions/talkers.js";
+import { tableHere } from "./table/week.js";
 import { tavernHour, tavernLines, tavernNight } from "./leisure/tavern.js";
 import { writeBanter } from "./leisure/words.js";
 import { mirrorQuest, syncJobs } from "./market/player.js";
@@ -431,6 +432,8 @@ export class Town {
       // Everyone recalls by meaning.
       for (const id of this.ids) this.hookRecall(id);
     }
+    // Where people eat in the place the player is in is settled before they look about (N127).
+    if (world.realm && this.store) tableHere(world.realm, this.store, this.site(), world.day);
   }
 
   private hookRecall(id: string): void {
@@ -2015,6 +2018,7 @@ export class Town {
     if (realm && this.store) setAsker(realm, (id, day, hour) => askedOf(realm, this.store!, id, day, hour));
     const start = { day: this.world.day, hour: this.world.hour };
     const site = this.site();
+    if (realm && this.store) tableHere(realm, this.store, site, this.world.day);
     const log = passVillage(this.members(), this.world, hours, this.rngFor("village"), { ...(talkingTo ? { talkingTo } : {}), ...this.talkersChoose(talkingTo), partyFor: (id) => this.revengeParty(id) });
     log.push(...passCreatureTime(this.templates, this.creaturesHere(), start, hours, this.rngFor("creatures")).filter(isNotable));
     log.push(...passVillageNights(this.templates, this.creaturesHere(), this.members(), this.world, start, hours, this.rngFor("nights")));

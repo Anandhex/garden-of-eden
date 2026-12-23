@@ -8,6 +8,8 @@ import { peekMind } from "../mind/state.js";
 import { SICK_KIND, type SickData } from "../pleas/model.js";
 import { peekStatecraft } from "../statecraft/state.js";
 import { seasonDays, seasonOf, weatherAtSite } from "../weather.js";
+import { shortToday } from "../table/larder.js";
+import { tablesToday } from "../table/view.js";
 import { H, kinHere, say, task, unit, years, type OccCtx } from "./model.js";
 
 /**
@@ -28,6 +30,27 @@ export function daily(c: OccCtx): void {
   deliveries(c);
   chores(c);
   company(c);
+  tables(c);
+  const homes = shortToday(c.realm, c.s.id, c.day);
+  if (homes) c.out.homes = homes;
+}
+
+/** Who can be spared from a household's day to cook and serve. */
+const TIED = new Set(["guard", "knight", "priest", "acolyte", "innkeeper", "server", "slave", "child", "beggar"]);
+
+/** The eating places (N127): one of the house cooks in the morning, and two serve at dinner and in the evening. */
+function tables(c: OccCtx): void {
+  const today = tablesToday(c.realm, c.s.id);
+  if (!today) return;
+  c.out.tables = today;
+  for (const t of today.at) {
+    const ids = c.rows.filter((r) => r.home === t.b && !TIED.has(r.job) && years(r, c.day) >= 14 && years(r, c.day) < 75).sort((a, b) => a.born_day - b.born_day || (a.id < b.id ? -1 : 1)).slice(0, 2).map((r) => r.id);
+    if (ids.length === 0) continue;
+    const key = `table:${c.s.id}:${t.b}`;
+    task(c, { key: `${key}:cook`, doing: `cooking for ${t.name}`, at: "in", ids: ids.slice(0, 1), from: 9 * H, to: 10 * H, stay: [80, 100], wet: true });
+    task(c, { key: `${key}:noon`, doing: `serving at ${t.name}`, at: `b:${t.b}`, hold: "bowl", ids, from: 11.5 * H, to: 11.75 * H, stay: [130, 160], wet: true });
+    task(c, { key: `${key}:eve`, doing: `serving at ${t.name}`, at: `b:${t.b}`, hold: "mug", ids, from: 17.75 * H, to: 18.25 * H, stay: [170, 220], wet: true });
+  }
 }
 
 /** What the land wants doing, week by week through the year. */
