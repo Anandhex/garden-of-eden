@@ -140,8 +140,9 @@ export class IsoBuildings {
 
   /** Build the buildings again if their shapes changed; false when only their tips or lights did. */
   draw(list: BuildingData[]): boolean {
-    const locale = this.ctx.core.frame.map?.locale ?? null;
-    const shape = JSON.stringify([locale, list.map((b) => [b.id, b.x, b.y, b.w, b.h, b.template, b.door, b.color, b.label])]);
+    const m0 = this.ctx.core.frame;
+    const locale = m0.map?.locale ?? null;
+    const shape = JSON.stringify([locale, m0.ambience.fires, list.map((b) => [b.id, b.x, b.y, b.w, b.h, b.template, b.door, b.color, b.label])]);
     if (shape === this.shape && this.drawn.length === list.length) {
       list.forEach((b, i) => (this.drawn[i]!.b = b));
       return false;
@@ -174,7 +175,7 @@ export class IsoBuildings {
       for (const s of plan.standing) {
         // A box's props stand on it (its pad, or its raised floor when up on the roof); a roofless thing's on the ground where each is.
         const ground = plan.kind === "box" ? base + (s.y > 0.01 ? plan.lift : 0) : this.ctx.height.at(s.x, s.z);
-        const st = { frame: s.frame, x: s.x - o.x, y: ground + s.y, z: s.z - o.y };
+        const st = { frame: s.frame === "buildings/campfire" && m0.ambience.fires === false ? "model/campfire_out" : s.frame, x: s.x - o.x, y: ground + s.y, z: s.z - o.y };
         standing.push(st);
         if (s.frame.startsWith("props/chimney")) d.chimney = { x: st.x, y: st.y + 0.6, z: st.z };
       }

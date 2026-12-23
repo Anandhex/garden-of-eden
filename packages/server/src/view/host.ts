@@ -4,6 +4,7 @@
  * view/ reaches into the game any other way, and nothing in view/ changes the game except through these calls.
  */
 import type { CrowdDay, CrowdSim, GameEvent, Journey, RealmView, RoadData, Snapshot, StreamEvent } from "@garden-of-eden/shared";
+import type { Chart } from "@garden-of-eden/shared/view";
 import type { landOf } from "../game/road/ground.js";
 import type { Outdoors, SeenPlace } from "./world.js";
 
@@ -61,6 +62,8 @@ export interface ViewHost {
   tableSigns?(): ReadonlyMap<number, string>;
   /** Everything needs something (N105) where the player is: the lamps out for want of oil, the forge cold, and a home's wear for its tip. */
   needsHere?(): { noOil: boolean; forgeCold: boolean; homeTip(lot: number): string | null } | null;
+  /** One of a place's beasts the player picked out (N102's herd and household beasts): its name, what is known of it, and its owner. */
+  beast?(id: string): { title: string; body: string; owner?: { id: string; name: string } } | null;
   /** The locale of the place the player is in (G8 locality): culture, land, wealth 0..1 and size; null when there is none. */
   locale?(): import("./locale.js").Locale | null;
   /** The talking people (human, elf, dwarf, halfling, orc) of the place the player is in, for the bodies of its townsfolk; null: human. */
@@ -76,6 +79,8 @@ export interface ViewHost {
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;
+  /** The player's own map of the country round them (N126), or null without a realm. */
+  chart?(): Chart | null;
   quoteTraining(npc: string, skill: string, hours: number): { ok: boolean; message: string; hours: number; money: number };
   quoteCoach(to: string): { ok: boolean; message: string; price: number };
   /** Try to reach the model again (it may have started after the server). */

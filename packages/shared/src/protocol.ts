@@ -189,7 +189,7 @@ export interface PlayerView {
   follows?: Array<{ id: string; name: string; why: string; last: string; news: string[] }>;
   letters?: Array<{ from: string; day: number; text: string }>;
   /** The wilds (N27): how many places off the road they know, and the finds they could report to a place's head. */
-  wilds?: { known: number; lost: boolean; finds: Array<{ id: string; name: string; kind: string }> };
+  wilds?: { known: number; lost: boolean; finds: Array<{ id: string; name: string; kind: string }>; maps?: string[] };
 }
 
 /** The wider realm (N13): kingdoms, settlements, factions, treaties, wars, dungeons, beasts and news. */

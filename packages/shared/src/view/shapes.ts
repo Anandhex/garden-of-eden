@@ -287,6 +287,8 @@ export const LocaleSchema = z.object({
     .object({
       pest: z.object({ kind: z.string(), dead: z.number().int(), burning: z.boolean() }).optional(),
       cattle: z.number().int(),
+      /** The beasts drawn, each a tracked one: its id (picked with `select` "beast"), its home's lot, its hover text, a cow's coat (0..3), dead ones until they are burned. */
+      beasts: z.array(z.object({ id: z.string(), kind: z.enum(["cow", "sheep", "ox", "horse", "dog", "cat"]), lot: z.number().int(), tip: z.string(), coat: z.number().int().optional(), young: z.boolean().optional(), dead: z.boolean().optional() })),
       oxen: z.array(z.number().int()),
       horses: z.number().int(),
       dogs: z.array(z.number().int()),

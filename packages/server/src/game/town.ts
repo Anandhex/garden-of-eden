@@ -40,6 +40,7 @@ import { choicesOf, chooseHour } from "./choice/talker.js";
 import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
 import { feelings } from "./chatter/rel.js";
+import { lookAbout } from "./road/chart.js";
 import { BESIDE, callCast, callLines } from "./live/callers.js";
 import { lookOf, noticeCast, noticeLines, noticeTick } from "./live/notice.js";
 import { liveCast } from "./live/stage.js";
@@ -1340,6 +1341,16 @@ export class Town {
     const p = this.placedHere();
     const at = this.world.position;
     if (p && at) placeNear(realm, landOf(realm), { x: p.x0 + at.x, y: p.y0 + at.y }, PLACE_REACH);
+  }
+
+  /** The player looks about: the country in sight goes on their map, and the place they stand at is one they have been to (N126). */
+  lookRound(): void {
+    const realm = this.world.realm;
+    if (!realm || this.world.player.inside) return;
+    const road = this.world.player.road;
+    const placed = road ? null : this.placedHere();
+    const at = road ?? (placed && this.world.position ? { x: placed.x0 + this.world.position.x, y: placed.y0 + this.world.position.y } : null);
+    if (at) lookAbout(realm, this.world.player, at, this.world.day, this.world.hour, placed ?? undefined);
   }
 
   /**

@@ -80,3 +80,17 @@ here, CI runs them). Left for later: X1 sets off N81 pleas and famine only throu
 read road neighbours in the hills or forest as "upstream" (no river graph); X6 pushes peoples' warbands south but not N79 herds (moving a
 herd between regions would break the stock books); X10 moves the crowds in the view and the purses, not the townsfolk's own schedules; X11's
 empty night roads are the view's (gates and the lone lantern), travellers on the road are not yet made to hurry to an inn.
+
+## The herd by name (2026-12-23)
+
+Anand saw beasts that could not be picked out, that belonged to nobody, and some that looked tripped (a murrain's dead, drawn as a cow
+turned on its end), with a carcass fire burning all afternoon.
+
+- **Every beast is tracked** (`husbandry/herd.ts`). Each cow and sheep has an id, a name, an age and a household (`pl.herd`), kept in step
+  with the count `pl.cattle`. What takes cattle goes through `loseCattle`, so the one that died is known. `pl.owners` names each
+  household's head once a week.
+- **Picking one out.** `locale.husbandry.beasts` lists the beasts drawn. Pointing at one says what it is and whose; a click sends
+  `select "beast"` and the server answers with its card and a way to its owner.
+- **The dead** lie flat on their side (a picture of their own) for two days. They are burned after dark; by day the pit is ashes.
+- **Camp fires** (`fireWanted` in `view/frame.ts`, sent as `ambience.fires`) burn in the dark, in winter and snow, and at meal times.
+- Left: horses at a rail, a carter's horse and the hunt's hounds say what they are, but have no ids of their own.
