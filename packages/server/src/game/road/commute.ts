@@ -9,27 +9,28 @@ import { siteMap } from "../../web/sites.js";
 import { landOf, walkableAt } from "./ground.js";
 import { oreCarter } from "./ore.js";
 import { fieldsRound, placedAt } from "./placed.js";
+import { shoreOf, type Shore } from "./shore.js";
 
 /**
  * People going to work along the road (N26F decision 12). A town's miners walk out to its working mine and back, its
- * hunters to the edge of its woods, the mine watch with the miners (road/watch.ts), and a carter brings the day's ore to
+ * hunters to the edge of its woods, its fishers to the nearest water, the mine watch with the miners (road/watch.ts), and a carter brings the day's ore to
  * town each afternoon. A commute isn't a journey (a town's miners every day would flood `realm.journeys`): it is worked
  * out from the town's own people rows, like the crowd, as a pure function of the day and the minute, only for places
  * near the player, and nothing is saved. To their town's crowd they are "out" (the routines' `out:exit_road` and
  * `out:exit_woods`); this says where on the land they are for just as long as the crowd has them out (`spells`), so nobody is in
  * two places, and a holy day, a storm, a sickbed, a shut mine or the winter's work at home keeps them from the fields and the mine.
- * At work they work: along the rows of their strip, at the rock face and the heap, through the edge of the wood.
+ * At work they work: along the rows of their strip, at the rock face and the heap, through the edge of the wood, at the water's edge.
  */
 export interface Commute {
   person: string;
   name: string;
-  job: "miner" | "hunter" | "herbalist" | "carter" | "guard" | "farmer";
+  job: "miner" | "hunter" | "herbalist" | "fisher" | "carter" | "guard" | "farmer";
   gender: string;
   cls: string;
   // ("carter": a porter of the place driving the ore cart today.)
   /** Their town. */
   from: string;
-  /** The place on the road they work at (a road place id). */
+  /** Where they work: a road place's id, a plot's (`pl:`), or `water:<site>` (shore.ts). */
   to: string;
   /** Minutes of the day: when they leave the gate, and when they leave work to walk home. */
   out: number;
@@ -41,6 +42,8 @@ export interface Commute {
   /** Which of those who work in the same place they are, and how many they are: each has their own row. */
   k?: number;
   crew?: number;
+  /** A fisher's water. */
+  shore?: Shore;
 }
 
 /** Someone on their way to work, at it, or on their way home. */
@@ -52,7 +55,7 @@ export interface CommuterSpot {
   doing?: string;
   hold?: string;
   facing?: "n" | "e" | "s" | "w";
-  /** Down the mine: there, and not to be seen. */
+  /** Down the mine, or out on the water: there, and not to be seen. */
   below?: true;
 }
 
@@ -86,6 +89,7 @@ export function commutesOf(realm: Realm, people: PeopleStore, site: string, day:
       continue;
     }
     if (r.job === "miner" && mine) out.push({ ...who(r), job: "miner", from: site, to: mine.id, out: 360 + jitter(r.id, day, 60), back: 960 + jitter(r.id, day + 1, 60) });
+    else if (r.job === "fisher") out.push({ ...who(r), job: "fisher", from: site, to: `water:${site}`, out: 330 + jitter(r.id, day, 60), back: 900 + jitter(r.id, day + 1, 90) });
     else if ((r.job === "hunter" || r.job === "herbalist") && woods) out.push({ ...who(r), job: r.job, from: site, to: woods.id, out: 330 + jitter(r.id, day, 90), back: 900 + jitter(r.id, day + 1, 120) });
   }
   // The day's ore comes to town on a cart: one carter of the place, the day's output aboard.
@@ -168,21 +172,35 @@ function atWork(c: Commute, to: RoadPlace, plot: Plot | undefined, minute: numbe
   return spot(-1 - ((h >>> 5) % 4), (s < lap / 2 ? s : lap - s) - RANGE);
 }
 
+/** Minutes a fisher keeps to one spot of the bank before they try the next. */
+const CAST = 25;
+
+/** Where a fisher stands at the water, facing it. More than there are banks for are out on it in the boats. */
+function atWater(c: Commute, shore: Shore, minute: number): Pick<CommuterSpot, "x" | "y" | "facing" | "below"> {
+  const bank = shore.banks[c.k ?? 0];
+  if (!bank) return { ...shore.at, below: true };
+  const { x, y, facing } = bank.next && Math.floor((minute + ((seedOf(c.person) >>> 0) % CAST)) / CAST) % 2 === 1 ? bank.next : bank;
+  return { x, y, facing };
+}
+
 /** Where a commuter is at a minute of the day: on the way, at work, or not out (null: at home, or in town). */
 export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plots?: Plot[], land?: Land): CommuterSpot | null {
+  const shore = c.shore;
   const plot = c.to.startsWith("pl:") ? plots?.find((p) => p.id === c.to) : undefined;
-  const to = plot ? ({ at: { x: plot.x + Math.floor(plot.w / 2), y: plot.y + Math.floor(plot.h / 2) } } as RoadPlace) : data.places.find((p) => p.id === c.to);
+  const to = plot ? ({ at: { x: plot.x + Math.floor(plot.w / 2), y: plot.y + Math.floor(plot.h / 2) } } as RoadPlace) : shore ? ({ at: shore.at } as RoadPlace) : data.places.find((p) => p.id === c.to);
   const fp = plot ? data.footprints.find((f) => f.id === c.from) : undefined;
   // To a plot: out of the nearest gate and straight across the fields.
   const gate = fp ? Object.values(fp.gates).sort((a, b) => Math.hypot(a.x - to!.at.x, a.y - to!.at.y) - Math.hypot(b.x - to!.at.x, b.y - to!.at.y))[0] : undefined;
-  const way = plot ? (gate ? [gate, to!.at] : null) : to ? wayTo(data, c.from, to) : null;
+  const own = shore?.banks[c.k ?? 0];
+  const way = plot ? (gate ? [gate, to!.at] : null) : shore ? [shore.gate, ...(own ? own.way : [shore.at])] : to ? wayTo(data, c.from, to) : null;
   if (!to || !way) return null;
   const cum = cumulative(way);
   const len = cum.at(-1)!;
   const walk = len / WALK_PACE;
   const on = (d: number, where: "going" | "coming back", hold?: string): CommuterSpot => {
     const p = pointAt(way, cum, d);
-    return { x: Math.round(p.x), y: Math.round(p.y), where, ...(hold ? { hold } : {}) };
+    const at = { x: Math.round(p.x), y: Math.round(p.y) };
+    return { ...(shore && land && !walkableAt(land, at.x, at.y) ? standable(land, at.x, at.y) : at), where, ...(hold ? { hold } : {}) };
   };
   if (c.spells) {
     const spell = c.spells.find((s) => minuteOfDay >= s.from && minuteOfDay < s.to);
@@ -192,7 +210,7 @@ export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plot
     const part = spell.parts.filter((p) => p.from <= minuteOfDay).at(-1)!;
     // They are due back at the edge when the crowd has them there: they turn for home in time.
     if (Math.min(gone, left) < walk) return on(Math.min(gone, left) * WALK_PACE, gone <= left ? "going" : "coming back", part.hold);
-    const { hold, ...at } = atWork(c, to, plot, minuteOfDay, part.doing, land);
+    const { hold, ...at } = shore ? { ...atWater(c, shore, minuteOfDay), hold: undefined } : atWork(c, to, plot, minuteOfDay, part.doing, land);
     const tool = part.doing === EATING_OUT ? undefined : (hold ?? (c.job === "miner" || c.job === "carter" ? undefined : part.hold));
     return { ...at, where: "working", doing: part.doing, ...(tool ? { hold: tool } : {}) };
   }
@@ -202,7 +220,7 @@ export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plot
   if (minuteOfDay < c.out || minuteOfDay >= leave + walk) return null;
   if (minuteOfDay < there) return on(((minuteOfDay - c.out) / walk) * len, "going");
   if (minuteOfDay >= leave) return on(len - ((minuteOfDay - leave) / walk) * len, "coming back");
-  return { ...atWork(c, to, plot, minuteOfDay, undefined, land), where: "working" };
+  return { ...(shore ? { ...atWater(c, shore, minuteOfDay), hold: "net" } : atWork(c, to, plot, minuteOfDay, undefined, land)), where: "working" };
 }
 
 /** Today's commutes of a place, with the hours its own crowd has each of them out, and their places among those they work with. */
@@ -244,6 +262,7 @@ function commutersOf(town: Town, site: string): Walking[] {
   if (hit?.key === key) return hit.all;
   const plots = realm.settlements[site]?.fields?.kept ? fieldsRound(plotsOf(realm, realm.settlements[site]!, town.world.day), land, site) : undefined;
   const all = commutesToday(town, site, land.draw).flatMap((c) => {
+    if (c.job === "fisher") c.shore = shoreOf(land, site) ?? undefined;
     const at = commuterAt(c, land.draw, minute, plots, land);
     return at ? [{ ...c, ...at }] : [];
   });
@@ -254,10 +273,11 @@ function commutersOf(town: Town, site: string): Walking[] {
 
 /** What someone going to work, or at it, is about, in words. */
 export function commuteWords(c: Walking): string {
-  const place = c.to.startsWith("pl:") ? "field" : c.to.startsWith("woods:") ? "woods" : "mine";
-  if (c.where !== "working") return `${c.where === "going" ? "on the way to" : "coming home from"} the ${place === "field" ? "fields" : place}${c.cargo && c.where === "coming back" ? " with the day's ore" : ""}`;
+  const place = c.to.startsWith("pl:") ? "field" : c.to.startsWith("woods:") ? "woods" : c.to.startsWith("water:") ? "water" : "mine";
+  if (c.where !== "working") return `${c.where === "going" ? "on the way to" : "coming home from"} the ${place === "field" ? "fields" : place}${c.cargo && c.where === "coming back" ? " with the day's ore" : place === "water" && c.where === "coming back" ? " with the day's catch" : ""}`;
   if (c.job === "carter") return "loading the day's ore at the mine";
   if (c.job === "miner" && (c.doing === undefined || c.doing === "down the mine")) return c.hold === "sack" ? "carrying ore out of the mine" : c.hold || c.below ? "cutting ore at the mine" : c.doing ? "going back into the mine for more ore" : "at work at the mine";
+  if (place === "water") return c.doing === EATING_OUT ? `${EATING_OUT} by the water` : "fishing at the water's edge";
   const doing = c.doing ?? "at work";
   return /\b(mine|fields?|hunting)\b/.test(doing) ? doing : `${doing}${place === "woods" ? " in the woods" : place === "mine" ? " at the mine" : ", out in the fields"}`;
 }
@@ -272,8 +292,8 @@ export function commutersNear(town: Town, radius: number, from?: RoadPoint): Wal
   const out: Walking[] = [];
   // Only places whose work places could be in reach.
   const sites = new Set(data.places.filter((p) => (p.id.startsWith("workings:") || p.id.startsWith("woods:")) && Math.hypot(p.at.x - road.x, p.at.y - road.y) <= 1200).map((p) => p.id.split(":")[1]!));
-  // Places whose fields could be in reach.
-  for (const f of data.footprints) if (Math.hypot((f.x0 + f.x1) / 2 - road.x, (f.y0 + f.y1) / 2 - road.y) <= 900 && realm.settlements[f.id]?.fields?.kept) sites.add(f.id);
+  // Places whose fields, or water to fish, could be in reach.
+  for (const f of data.footprints) if (Math.hypot((f.x0 + f.x1) / 2 - road.x, (f.y0 + f.y1) / 2 - road.y) <= 900 && (realm.settlements[f.id]?.fields?.kept || /coast|marsh/.test(realm.settlements[f.id]?.terrain ?? ""))) sites.add(f.id);
   for (const site of sites) {
     for (const c of commutersOf(town, site)) {
       if (c.below) continue;

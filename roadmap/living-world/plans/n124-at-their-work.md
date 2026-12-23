@@ -12,4 +12,6 @@ Anand saw a group of farmers standing still in a field, one of them "at work at 
 
 **A mine to work at** (`road/chunk.ts drawWorkings`). A working mine was one dark tile. It is now a hill with a timbered mouth, a yard, heaps of ore and a path from the road.
 
-**Left.** Fishers go out of the village but are not yet drawn at the water.
+**Fishers at the water** (`road/shore.ts`). Fishers went out of the village and were drawn nowhere. They now walk to the nearest water worth fishing, a pool of the marsh, the shore or a river, found on the land as it is drawn. Each has a spot on the bank, faces the water, hauls a net and tries the next spot along every so often. There is room for two dozen on the banks; the rest of a big crew are out on the water. A place with no water within reach has its fishers out of sight, as before.
+
+**Left.** The boats they go out in are drawn only at the village's quay.

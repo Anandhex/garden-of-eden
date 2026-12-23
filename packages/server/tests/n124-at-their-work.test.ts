@@ -7,7 +7,7 @@ import { chunkAt, CHUNK, Ground, isWorkings, mineHill, minePath } from "@garden-
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { plotsOf } from "../src/game/farm/fields.js";
 import { commutersNear, commuteWords, minersAt, workPlacesOf } from "../src/game/road/commute.js";
-import { landOf, walkableAt } from "../src/game/road/ground.js";
+import { groundAt, landOf, walkableAt } from "../src/game/road/ground.js";
 import { heldSpot, holdNear } from "../src/game/road/hold.js";
 import { fieldsRound, placeNear } from "../src/game/road/placed.js";
 import { newWorld } from "../src/game/save.js";
@@ -78,7 +78,7 @@ describe("N124 at their work", () => {
       for (const c of near(hour)) {
         const p = w.sim.person(c.person)!;
         expect(w.sim.at(p, w.day, hour * 60, w.today).visible, `${c.name} at ${hour}`).toBe(false);
-        expect(c.to.split(":")[0]).toBe({ farmer: "pl", miner: "workings", carter: "workings", hunter: "woods", herbalist: "woods", guard: "workings" }[c.job]);
+        expect(c.to.split(":")[0]).toBe({ farmer: "pl", miner: "workings", carter: "workings", hunter: "woods", herbalist: "woods", fisher: "water", guard: "workings" }[c.job]);
       }
     }
     expect(near(23)).toHaveLength(0);
@@ -101,6 +101,42 @@ describe("N124 at their work", () => {
     holdNear(w.town);
     expect(heldSpot(w.world.player.road, c.person)).toBeNull();
     delete w.world.player.road;
+  });
+
+  it("fishers stand on dry ground with water before them, each at their own spot, and come and go on foot", () => {
+    const { town, world, realm, land } = w;
+    const day = world.day;
+    let seen = 0;
+    for (const s of Object.values(realm.settlements)) {
+      if (!/coast|marsh/.test(s.terrain) || s.abandoned || s.fallen || s.population > 400 || seen >= 2) continue;
+      const f = land.footprints.get(s.id);
+      if (!f || !town.store!.people.loadSite(s.id, "full").some((r) => r.job === "fisher")) continue;
+      const at = { x: (f.x0 + f.x1) >> 1, y: (f.y0 + f.y1) >> 1 };
+      placeNear(realm, land, at, 0);
+      const fishers = (hour: number, minute = 0) => {
+        world.hour = hour;
+        world.minute = minute;
+        return commutersNear(town, 3000, at).filter((c) => c.from === s.id && c.job === "fisher");
+      };
+      for (let d = day; d < day + 4; d++) {
+        world.day = d;
+        const working = fishers(11).filter((c) => c.where === "working");
+        if (working.length === 0) continue;
+        seen++;
+        for (const c of working) {
+          const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[c.facing!] as [number, number];
+          expect(walkableAt(land, c.x, c.y), c.name).toBe(true);
+          expect(groundAt(land, c.x + dx, c.y + dy), c.name).toBe(Ground.water);
+          expect(commuteWords(c)).toMatch(/water/);
+        }
+        expect(new Set(working.map((c) => `${c.x},${c.y}`)).size).toBe(working.length);
+        for (let m = 300; m < 1260; m += 7) for (const c of fishers(Math.floor(m / 60), m % 60)) expect(walkableAt(land, c.x, c.y), `${c.name} at ${m}`).toBe(true);
+        expect(fishers(23)).toHaveLength(0);
+        break;
+      }
+    }
+    world.day = day;
+    expect(seen).toBeGreaterThan(0);
   });
 
   it("a working mine is a hill with its mouth to the south, and the path to it goes round, whichever side the road is on", () => {

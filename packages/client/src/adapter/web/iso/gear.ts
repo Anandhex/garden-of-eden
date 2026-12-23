@@ -207,8 +207,8 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
   return g;
 }
 
-/** How each tool is worked: struck down, swept from side to side, or pushed to and fro. */
-const WORKED: Record<string, "strike" | "sweep" | "push"> = { hoe: "strike", pick: "strike", hammer: "strike", scythe: "sweep", rake: "sweep", broom: "sweep", saw: "push" };
+/** How each tool is worked: struck down, swept from side to side, or pushed to and fro (a net is hauled in, slowly). */
+const WORKED: Record<string, "strike" | "sweep" | "push"> = { hoe: "strike", pick: "strike", hammer: "strike", scythe: "sweep", rake: "sweep", broom: "sweep", saw: "push", net: "push" };
 
 /**
  * Someone standing at their work with a tool works it: raised and brought down, swung, or drawn to and fro, each in their own time.
@@ -220,7 +220,7 @@ export function workTool(g: THREE.Group, kind: string | undefined, atWork: boole
   let push = 0;
   let bend = 0;
   if (way) {
-    const beat = (way === "strike" ? 1250 : way === "sweep" ? 1700 : 800) * (0.88 + (seed % 25) / 100);
+    const beat = (way === "strike" ? 1250 : way === "sweep" ? 1700 : kind === "net" ? 2100 : 800) * (0.88 + (seed % 25) / 100);
     const k = ((now + (seed % 9973)) % beat) / beat;
     if (way === "strike") {
       // Up slowly, down fast, and a moment's rest at the bottom.
