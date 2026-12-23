@@ -433,7 +433,7 @@ interface PlanEntry {
 }
 
 /** What slows whoever carries it. */
-const HEAVY = new Set(["sack", "timber", "plank", "bucket", "crate", "log"]);
+const HEAVY = new Set(["sack", "timber", "plank", "bucket", "crate", "log", "handcart", "bier"]);
 /**
  * Tiles someone walks in a game minute (N123): a grown person nearly keeps up with the player (seven); the small, the old and the laden
  * don't, and snow and storms slow everybody.

@@ -24,6 +24,7 @@ export function daily(c: OccCtx): void {
   helped(c);
   moot(c);
   watchDoubled(c);
+  deliveries(c);
   chores(c);
   company(c);
 }
@@ -63,6 +64,36 @@ function chores(c: OccCtx): void {
     task(c, { key: `beasts:${c.day}:pm`, doing: "shutting the animals in for the night", at: "home", hold: "bucket", homes: beasts, one: true, ages: [8, 99], from: 18 * H, to: 19.5 * H, stay: [15, 30], wet: true });
   }
   task(c, { key: `chores:${c.day}`, doing: "about the household chores", at: "home", hold: "bucket", ages: [8, 13], share: 0.35, from: 13 * H, to: 16 * H, stay: [30, 90] });
+}
+
+/** What a trade is brought, and where it is fetched from. */
+const SUPPLIES: Partial<Record<string, readonly [goods: string, from: "gate" | "market"]>> = {
+  smith: ["charcoal", "gate"], carpenter: ["timber", "gate"], potter: ["clay", "gate"], baker: ["flour", "market"], innkeeper: ["barrels of ale", "market"], weaver: ["wool", "market"], tailor: ["cloth", "market"], cobbler: ["hides", "market"], merchant: ["bales", "gate"], stallholder: ["crates", "gate"],
+};
+const ROUNDS = 4;
+
+/** The porters' rounds (N123): each load taken on at the gate or the market and pushed on a handcart to the door of whoever works there and wants it. */
+function deliveries(c: OccCtx): void {
+  const porters = c.rows.filter((r) => r.job === "porter" && years(r, c.day) >= 14 && years(r, c.day) < 65).sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (porters.length === 0) return;
+  const doors = new Set<string>();
+  const wants = c.rows
+    .filter((r) => {
+      const door = r.work?.startsWith("front:") ? r.work.slice(6) : null;
+      return SUPPLIES[r.job] && door !== null && !doors.has(door) && !!doors.add(door);
+    })
+    .map((r) => ({ r, k: unit(c, "wants", r.id, c.day) }))
+    .sort((a, b) => a.k - b.k || (a.r.id < b.r.id ? -1 : 1))
+    .slice(0, porters.length * ROUNDS);
+  wants.forEach(({ r, k }, i) => {
+    const porter = porters[i % porters.length]!;
+    const round = Math.floor(i / porters.length);
+    const [goods, from] = SUPPLIES[r.job]!;
+    const at = Math.round((8 + round * 2.1 + k * 0.5 + unit(c, "round", porter.id, c.day) * 0.4) * H);
+    const key = `load:${c.day}:${porter.id}:${round}`;
+    task(c, { key, doing: `loading ${goods} for ${r.name}`, at: from, hold: "handcart", ids: [porter.id], from: at, to: at, stay: [32, 38] });
+    task(c, { key: `${key}:to`, doing: `bringing ${goods} to ${r.name}`, at: `b:${r.work!.slice(6)}`, hold: "handcart", ids: [porter.id], from: at + 40, to: at + 40, stay: [40, 55] });
+  });
 }
 
 // ---------- where they are known to be ----------

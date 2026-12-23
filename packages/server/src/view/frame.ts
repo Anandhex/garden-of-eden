@@ -204,8 +204,10 @@ export function doorOf(tiles: string[][], b: { x: number; y: number; w: number; 
 }
 
 /** A tile of the room the player is in (N32), as terrain and object art. */
-export function roomArt(s: Snapshot, x: number, y: number): [number, number] {
+export function roomArt(s: Snapshot, x: number, y: number, stocked?: number): [number, number] {
   const furn = s.inside?.furniture.find((q) => q.x === x && q.y === y);
+  // Where there is a counter, the shelves are a shop's: as full as the place's stalls (N123).
+  if (furn?.kind === "shelf" && stocked !== undefined && s.inside!.furniture.some((q) => q.kind === "counter")) return [T("terrain/yard"), O(stocked < 0.2 ? "props/shelf_bare" : stocked > 0.45 ? "props/shelf_full" : "props/shelf")];
   return furn ? [T("terrain/yard"), O(FURNITURE_ART[furn.kind] ?? "props/table")] : placeArt(s.map.tiles[y]?.[x], false);
 }
 
@@ -449,10 +451,21 @@ function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: 
   return { sprite: "people/body", size: folkSize(who?.age ?? 30, child, species), tint: who?.color ?? "#8a7a5f", ...whoLook({ species, years: child ? 8 : (who?.age ?? 30), culture, ...(who ? { sex: who.gender, cls: who.cls, job: who.job } : {}) }) };
 }
 
+/** The weapon in the player's hand, by its shape (N123); one that is broken is put away. */
+function weaponShown(p: Snapshot["player"]): string | null {
+  const w = p.gear.weapon;
+  if (!w || w.broken) return null;
+  for (const [re, shape] of [[/sword|blade|sabre/i, "sword"], [/dagger|knife/i, "dagger"], [/spear|pike|halberd/i, "spear"], [/bow/i, "bow"], [/pick/i, "pick"], [/hammer|mace/i, "hammer"], [/staff/i, "staff"]] as const) if (re.test(w.item)) return shape;
+  return "club";
+}
+
+/** What follows someone on the ground and is not in their hand: a porter's cart, the bier behind the first of the bearers (N123). */
+const WHEELED = new Set(["handcart", "bier"]);
+
 /** What someone with a part in a scene holds and rides (shared crowd.ts `CrowdCast`). */
 function castLook(at: CrowdPos | undefined): Partial<Actor["look"]> {
   const c = at?.cast;
-  return c ? { ...(c.hold ? { hold: c.hold } : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}) } : {};
+  return c ? { ...(c.hold ? (WHEELED.has(c.hold) ? { cart: c.hold } : { hold: c.hold }) : {}), ...(c.mount ? { mount: true } : {}), ...(c.lying ? { lying: true } : {}), ...(c.fight ? { fight: true } : {}) } : {};
 }
 
 /** How wet the ground lies (N123): soaked while it rains, and drying through the morning after. */
@@ -509,6 +522,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- terrain ----
   const patches: Patch[] = [];
   const heights = heightCtx(s, land, mapId);
+  const stocked = s.inside ? host.locale?.()?.trade?.stalls : undefined;
   for (let py = f.open ? Infinity : Math.floor(box.y0 / PATCH); py <= Math.floor(box.y1 / PATCH); py++) {
     for (let px = Math.floor(box.x0 / PATCH); px <= Math.floor(box.x1 / PATCH); px++) {
       const key = `${mapId}:${px}:${py}`;
@@ -525,7 +539,7 @@ export function buildFrame(f: FrameInput): Frame {
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
-          const [g, o] = s.inside ? roomArt(s, x, y) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
+          const [g, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
           ground.push(g);
           objects.push(o);
         }
@@ -582,7 +596,7 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- actors ----
   const actors: Actor[] = [];
   const p = s.player;
-  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
+  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : weaponShown(p) ? { hold: weaponShown(p)! } : {}), ...(p.bloodied || p.hp < p.maxHp * 0.5 ? { life: ["bloody"] } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
     for (const a of travellerActors(travellers, box, culture, host)) {

@@ -71,6 +71,7 @@ function bare(seed: number): Part[] {
   return out;
 }
 
+const shelf = (): Part[] => [box(0.8, 1.2, 0.04, C.woodDark, 0, 0, -0.16), box(0.04, 1.2, 0.3, C.woodDark, -0.38), box(0.04, 1.2, 0.3, C.woodDark, 0.38), ...[0.05, 0.42, 0.8, 1.16].map((y) => box(0.76, 0.04, 0.3, C.wood, 0, y))];
 const BUILDERS: Record<string, () => Part[]> = {
   "props/rock": () => [part(new THREE.DodecahedronGeometry(0.34, 0).scale(1, 0.62, 0.9), C.stone, 0, 0.24, 0), part(new THREE.DodecahedronGeometry(0.16, 0), C.stoneLight, 0.2, 0.15, 0.12)],
   "props/barrel": () => [cyl(0.26, 0.62, C.wood), cyl(0.27, 0.05, C.woodDarkest, 0, 0.1), cyl(0.27, 0.05, C.woodDarkest, 0, 0.47), cyl(0.22, 0.02, C.woodDark, 0, 0.62)],
@@ -78,7 +79,9 @@ const BUILDERS: Record<string, () => Part[]> = {
   "props/table": () => [box(0.9, 0.07, 0.6, C.woodLight, 0, 0.5), ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => box(0.07, 0.5, 0.07, C.woodDark, sx * 0.38, 0, sz * 0.24)))],
   "props/bench": () => [box(0.8, 0.06, 0.26, C.woodLight, 0, 0.3), box(0.06, 0.3, 0.22, C.woodDark, -0.32), box(0.06, 0.3, 0.22, C.woodDark, 0.32)],
   "props/bed": () => [box(0.62, 0.24, 0.95, C.wood), box(0.56, 0.1, 0.86, C.offWhite, 0, 0.24, 0.02), box(0.5, 0.08, 0.2, C.offWhite, 0, 0.34, -0.3), box(0.56, 0.06, 0.5, C.cloth, 0, 0.34, 0.18), box(0.62, 0.5, 0.06, C.woodDark, 0, 0, -0.47)],
-  "props/shelf": () => [box(0.8, 1.2, 0.04, C.woodDark, 0, 0, -0.16), box(0.04, 1.2, 0.3, C.woodDark, -0.38), box(0.04, 1.2, 0.3, C.woodDark, 0.38), ...[0.05, 0.42, 0.8, 1.16].map((y) => box(0.76, 0.04, 0.3, C.wood, 0, y)), box(0.16, 0.18, 0.16, C.brick, -0.2, 0.46), box(0.12, 0.2, 0.12, C.straw, 0.15, 0.84)],
+  "props/shelf": () => [...shelf(), box(0.16, 0.18, 0.16, C.brick, -0.2, 0.46), box(0.12, 0.2, 0.12, C.straw, 0.15, 0.84)],
+  "props/shelf_full": () => [...shelf(), ...[0.09, 0.46, 0.84, 1.2].flatMap((y, row) => [-0.27, -0.09, 0.09, 0.27].map((x, k) => box(0.13 + ((row + k) % 3) * 0.02, 0.14 + ((row * 2 + k) % 3) * 0.05, 0.16, [C.brick, C.straw, C.offWhite, C.cloth][(row + k) % 4]!, x, y)))],
+  "props/shelf_bare": () => [...shelf(), box(0.12, 0.1, 0.12, C.straw, 0.24, 0.46)],
   "props/counter": () => [box(0.92, 0.6, 0.42, C.wood), box(0.96, 0.06, 0.46, C.woodLight, 0, 0.6)],
   "props/anvil": () => [box(0.22, 0.3, 0.22, C.woodDark), box(0.5, 0.14, 0.22, C.stoneDark, 0, 0.3), part(new THREE.ConeGeometry(0.08, 0.2, 6).rotateZ(Math.PI / 2), C.stoneDark, 0.33, 0.37, 0)],
   "props/altar": () => [box(0.86, 0.6, 0.42, C.stoneLight), box(0.9, 0.05, 0.46, C.lilac, 0, 0.6), box(0.06, 0.24, 0.06, C.gold, 0, 0.65)],

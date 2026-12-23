@@ -1,5 +1,6 @@
 import { armiesAtField } from "../war/march.js";
 import { peekDisasters, mineShut } from "../disaster/model.js";
+import { bornMinute, deathOn, IN_BED } from "../people/events.js";
 import { gatesShut, plagueAt } from "../epidemic/model.js";
 import { peekJustice } from "../justice/state.js";
 import { peekLife } from "../lifecourse/state.js";
@@ -19,6 +20,7 @@ export function after(c: OccCtx): void {
   sickness(c);
   disasters(c);
   raided(c);
+  deathbeds(c);
   burials(c);
   weddings(c);
   births(c);
@@ -37,22 +39,55 @@ const GRIEF: Record<string, number> = { spouse: 6, child: 5, parent: 8, sibling:
 
 // ---------- a death ----------
 
+/** Those a place loses in their beds today, while they still live (N123): they lie there until their hour, with their nearest by them, and the house is a house of mourning only after it. */
+function deathbeds(c: OccCtx): void {
+  if (!c.store) return;
+  const mourn = peekLife(c.realm)?.mourn ?? {};
+  const here = new Set(c.rows.map((r) => r.id));
+  for (const dead of c.store.people.diedAt(c.s.id, c.day).slice(0, 8)) {
+    const d = deathOn(dead, c.day);
+    if (!d || !IN_BED.has(d.cause) || dead.home === null) continue;
+    const at = d.minute;
+    const key = `deathbed:${dead.id}`;
+    task(c, { key, doing: "in bed, dying", at: "in", ids: [dead.id], from: 0, to: 0, stay: [1439, 1439], post: true, wet: true });
+    const kin = Object.entries(mourn).filter(([id, m]) => m.forId === dead.id && m.kind !== "friend" && here.has(id)).map(([id]) => id);
+    if (kin.length === 0 || at < 6 * H) continue;
+    const from = Math.max(6 * H, at - 5 * H);
+    task(c, { key: `${key}:by`, doing: `sitting by ${first(dead.name)}'s bed`, at: `b:${dead.home}`, ids: kin, from, to: from + 20, stay: [at - from, at - from], post: true, wet: true });
+    if (at < 21 * H) task(c, { key: `${key}:after`, doing: `weeping for ${first(dead.name)}`, at: "in", ids: kin, from: at + 1, to: at + 1, stay: [3 * H, 5 * H], post: true, wet: true });
+  }
+}
+
 function burials(c: OccCtx): void {
   const { store, day, s, realm } = c;
   const mourn = peekLife(realm)?.mourn ?? {};
   const here = new Set(c.rows.map((r) => r.id));
   let n = 0;
-  for (const e of store?.eventsAt(s.id, day, ["funeral"]) ?? []) {
+  for (const e of [...(store?.eventsAt(s.id, day, ["funeral"]) ?? []), ...(store?.eventsAt(s.id, day - 1, ["funeral"]) ?? [])]) {
     const dead = store!.people.get(e.actor);
-    if (!dead || n++ >= 5) continue;
+    if (!dead) continue;
     const at = Math.max(9, Math.min(16, e.hour)) * H + Math.floor(unit(c, "burial", e.actor) * 50);
+    // Nobody is in the ground within hours of dying: the body is washed and watched overnight, and carried out the next day.
+    const died = deathOn(dead, e.day);
+    if (e.day + (died && died.minute > at - 4 * H ? 1 : 0) !== day || n++ >= 5) continue;
     const kin = Object.entries(mourn).filter(([id, m]) => m.forId === e.actor && here.has(id)).map(([id]) => id);
     const door = doorOf(c, e.actor);
     const key = `burial:${e.actor}`;
     task(c, { key: `${key}:dig`, doing: `digging ${dead.name}'s grave`, at: "temple", hold: "pick", ids: crewFrom(c, key, 2), from: at - 190, to: at - 150, stay: [90, 130], post: true });
     if (kin.length > 0) {
       task(c, { key: `${key}:wake`, doing: `sitting with ${first(dead.name)}'s body`, at: door ?? "in", ids: kin, from: 6 * H, to: 8 * H, stay: [Math.max(60, at - 8.5 * H), Math.max(70, at - 8 * H)], post: true, wet: true });
-      task(c, { key: `${key}:kin`, doing: `burying ${dead.name}`, at: "temple", ids: kin, from: at - 15, to: at, stay: [70, 100], together: "all", post: true, wet: true });
+      task(c, { key: `${key}:kin`, doing: `burying ${dead.name}`, at: "temple", ids: kin, from: at - 28, to: at - 28, stay: [90, 110], together: "all", post: true, wet: true });
+    }
+    // Four carry them to the churchyard from their own door (N123), the first with the bier.
+    if (door) {
+      const four = crewFrom(c, `${key}:bearers`, 4 + kin.length).filter((id) => !kin.includes(id)).slice(0, 4);
+      const out = { at: door, from: at - 75, to: at - 75, stay: [44, 44] as [number, number], together: "all" as const, post: true, wet: true };
+      const go = { at: "temple", from: at - 30, to: at - 30, stay: [80, 80] as [number, number], together: "all" as const, post: true, wet: true };
+      if (four.length > 0) {
+        task(c, { ...out, key: `${key}:fetch`, doing: `come to carry ${first(dead.name)}`, ids: four });
+        task(c, { ...go, key: `${key}:bear`, doing: `carrying ${first(dead.name)}'s body to the grave`, hold: "bier", ids: four.slice(0, 1) });
+        if (four.length > 1) task(c, { ...go, key: `${key}:bear`, doing: `carrying ${first(dead.name)}'s body to the grave`, ids: four.slice(1) });
+      }
     }
     // The better known they were, the more come; neighbours always do.
     const known = ["noble", "royal", "gentry", "clergy"].includes(dead.cls) || Math.abs(dead.renown ?? 0) > 20 ? 0.35 : 0.08;
@@ -107,13 +142,22 @@ function weddings(c: OccCtx): void {
 }
 
 function births(c: OccCtx): void {
-  const { store, day, s } = c;
+  const { store, day, s, realm } = c;
   let n = 0;
   for (let d = 0; d <= 3; d++) for (const e of store?.eventsAt(s.id, day - d, ["birth"]) ?? []) {
     // The child is one of the two on it.
     const child = [e.actor, e.target].map((id) => store!.people.get(id)).find((r) => r && years(r, day) < 1 && r.death === null);
     if (!child || n++ >= 6) continue;
     const parents = [child.mother, child.father].filter((id): id is string => !!id);
+    // Until its hour there is no child yet (N123): a labour, and a father told to wait outside.
+    const hour = d === 0 ? bornMinute(realm, child.id, day) : 0;
+    if (hour > 6 * H) {
+      const from = Math.max(5 * H, hour - 6 * H);
+      if (child.mother) task(c, { key: `labour:${child.id}`, doing: "in labour", at: "in", ids: [child.mother], from: Math.min(from, 6 * H), to: Math.min(from, 6 * H), stay: [hour - Math.min(from, 6 * H), hour - Math.min(from, 6 * H)], post: true, wet: true });
+      if (child.father) task(c, { key: `labour:${child.id}:wait`, doing: "walking up and down outside, waiting on the birth", at: "home", ids: [child.father], from, to: from, stay: [hour - from, hour - from], post: true, wet: true });
+      if (hour < 21 * H) task(c, { key: `born:${child.id}:${day}`, doing: `at home with little ${first(child.name)}`, at: "in", ids: parents, from: hour + 1, to: hour + 1, stay: [3 * H, 8 * H], post: true, wet: true });
+      continue;
+    }
     task(c, { key: `born:${child.id}:${day}`, doing: `at home with little ${first(child.name)}`, at: "in", ids: parents, from: 7 * H, to: 9 * H, stay: d < 2 ? [7 * H, 9 * H] : [3 * H, 5 * H], post: true, wet: true });
     const door = doorOf(c, child.id);
     if (d > 0 && door) task(c, { key: `see:${child.id}:${day}`, doing: `calling to see little ${first(child.name)}`, at: door, hold: "basket", from: 10 * H, to: 17 * H, stay: [25, 70], share: 0.03 });

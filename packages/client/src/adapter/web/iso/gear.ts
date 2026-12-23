@@ -50,6 +50,14 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     case "staff":
       pole(1.35, 0.22, 0x7a5a36, 0.028);
       break;
+    case "sword":
+    case "dagger": {
+      const len = kind === "sword" ? 0.72 : 0.32;
+      box(0.05, len, 0.02, steel, 0.06, 0.1 + len / 2, 0.02, -0.15);
+      box(0.2, 0.035, 0.05, 0xb8943a, 0.02, 0.09, 0.02, -0.15);
+      box(0.04, 0.14, 0.04, 0x4a3020, 0, 0.01, 0.02, -0.15);
+      break;
+    }
     case "whip":
       pole(0.9, 0.35, 0x7a5a36, 0.015, -0.5, 0.18);
       break;
@@ -246,7 +254,7 @@ export class Train {
     cart: string | null,
     id: number,
   ) {
-    const n = mount ? 1 : cart === "coach" ? 2 : cart === "handcart" ? 0 : 1;
+    const n = mount ? 1 : cart === "coach" ? 2 : cart === "handcart" || cart === "bier" ? 0 : 1;
     for (let k = 0; k < n; k++) this.horses.push(new Horse(ctx.atlas, COATS[(id + k) % COATS.length]!));
     this.wagon = cart ? wagon(cart, id) : null;
     this.root.add(...this.horses.map((h) => h.mesh), ...(this.wagon ? [this.wagon] : []));
@@ -325,6 +333,14 @@ function wagon(kind: string, id: number): THREE.Group {
     for (const z of [-0.48, 0.48]) box(0.5, 0.4, 0.02, 0x2a3a4a, 0, 0.8, z);
     box(0.4, 0.3, 0.8, 0x5a3a28, 0.9, 0.45);
     for (const x of [-0.55, 0.6]) for (const z of [-0.55, 0.55]) wheel(x, z, 0.34);
+  } else if (kind === "bier") {
+    // Two poles and boards, carried at the waist: a body in its shroud, and a sprig of green on it.
+    for (const z of [-0.26, 0.26]) box(2.1, 0.05, 0.05, 0x5a4430, 0, 0.5, z);
+    box(1.4, 0.04, 0.5, 0x8a6a44, 0, 0.55);
+    add(new THREE.CapsuleGeometry(0.17, 0.95, 5, 9).rotateZ(Math.PI / 2).scale(1, 0.75, 1), 0xe9e2d0, 0, 0.72, 0);
+    add(new THREE.SphereGeometry(0.14, 9, 7), 0xe9e2d0, 0.6, 0.72, 0);
+    for (const x of [-0.35, 0.05]) box(0.05, 0.02, 0.38, 0xc8bca0, x, 0.84);
+    box(0.3, 0.03, 0.1, 0x4a7a3a, 0.25, 0.86);
   } else if (kind === "handcart") {
     box(0.9, 0.08, 0.6, 0x8a6a44, 0, 0.32);
     for (const z of [-0.36, 0.36]) wheel(0, z, 0.27);

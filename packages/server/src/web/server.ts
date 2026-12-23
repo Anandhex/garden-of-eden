@@ -112,7 +112,7 @@ import { Scene, sceneTurn } from "../game/scene.js";
 import { folkLife } from "../game/lifecourse/view.js";
 import { folkPurse } from "../game/estates/view.js";
 import { folkMind } from "../game/mind/view.js";
-import { describeNpcAppearance, describePlayerAppearance } from "../npc/appearance.js";
+import { describeNpcAppearance, describePlayerAppearance, isBloodied } from "../npc/appearance.js";
 import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
 import { quoteCommission, balanceDue } from "../game/commissions.js";
@@ -1004,6 +1004,7 @@ function snapshot(): Snapshot {
       hp: p.hp,
       maxHp: p.maxHp,
       body: bodyView(world),
+      ...(isBloodied(p, world) ? { bloodied: true } : {}),
       level: p.level,
       rank: rankForLevel(p.level),
       titles: (p.titles ?? []).map((t) => TITLES[t.id].name),

@@ -324,10 +324,12 @@ export abstract class Scenery {
   }
 
   /** A market stall: a counter of goods under an awning on four posts. */
-  protected stall(x: number, y: number, cloth: number, goods = 0xb05a30, w = 1.5): void {
+  protected stall(x: number, y: number, cloth: number, goods = 0xb05a30, w = 1.5, stock = 0.5): void {
     this.box(x, y, w, 0.62, 0.55, C.wood);
     this.box(x, y, w + 0.08, 0.06, 0.65, C.paleWood, 0.62);
-    for (let k = 0; k < 3; k++) this.ball(x - w / 3 + (k * w) / 3, y, 0.13, k % 2 ? 0x6a8a3a : goods, 0.76);
+    // As much on the counter as there is to sell (N123).
+    const n = Math.max(1, Math.min(6, Math.round(stock * 6)));
+    for (let k = 0; k < n; k++) this.ball(x - w / 3 + ((k % 3) * w) / 3, y + (n > 3 ? (k < 3 ? 0.12 : -0.14) : 0), 0.13, k % 2 ? 0x6a8a3a : goods, 0.76);
     for (const [dx, dy, h] of [[-1, -1, 1.75], [1, -1, 1.75], [-1, 1, 1.5], [1, 1, 1.5]] as const) this.post(x + (dx * w) / 2, y + dy * 0.42, h, C.darkWood, 0.035);
     for (let k = 0; k < 5; k++) this.box(x - w / 2 + (w * (k + 0.5)) / 5, y, w / 5 + 0.03, 0.05, 1.15, k % 2 ? C.linen : cloth, 1.58).rotation.x = 0.27;
   }

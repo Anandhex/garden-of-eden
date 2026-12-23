@@ -41,10 +41,11 @@ import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
 import { feelings } from "./chatter/rel.js";
 import { BESIDE, callCast, callLines } from "./live/callers.js";
+import { lookOf, noticeCast, noticeLines, noticeTick } from "./live/notice.js";
 import { liveCast } from "./live/stage.js";
 import { alarmOf, warCast } from "./live/battle.js";
 import { liveDue, liveTick, settleLive, type LiveEyes } from "./live/tick.js";
-import { liveState, peekLive, type LiveBattle } from "./live/model.js";
+import { heldToday, liveState, peekLive, type LiveBattle } from "./live/model.js";
 import { armiesAtField } from "./war/march.js";
 import { intentsOn } from "./choice/intents.js";
 import { protectedSet } from "./choice/protect.js";
@@ -255,8 +256,16 @@ export class Town {
   private liveMinute(): string[] {
     const realm = this.world.realm;
     const minute = this.world.hour * 60 + (this.world.minute ?? 0);
-    if (!realm || !this.store || !liveDue(realm, this.world.day, minute, this.site())) return [];
-    return liveTick({ realm, store: this.store }, this.world.day, minute, this.eyes());
+    if (!realm || !this.store) return [];
+    const ctx = { realm, store: this.store };
+    const out = liveDue(realm, this.world.day, minute, this.site()) ? liveTick(ctx, this.world.day, minute, this.eyes()) : [];
+    // Whoever is near looks at a player with blood on them, or a blade in their hand (N123).
+    const place = !this.world.player.road && !this.world.player.inside && lookOf(this.world) && heldToday(realm, this.site(), this.world.day) ? peekLive(realm)?.places[this.site()] : undefined;
+    if (place && (place.notices?.next ?? 0) <= minute) {
+      const eyes = this.eyes();
+      if (eyes) out.push(...noticeTick(ctx, eyes, place, minute));
+    }
+    return out;
   }
 
   /** The place the player can see things happen in, and where they stand on its map. */
@@ -274,7 +283,7 @@ export class Town {
     if (p.inside && sim) {
       const { building } = p.inside;
       const there = sim.all(this.world.day, this.world.hour * 60 + (this.world.minute ?? 0), today);
-      const ids = p.inside.trespass ? [] : sim.roster.people.filter((_, i) => there[i]!.inside === building && !/asleep|ill in bed/.test(there[i]!.doing)).map((x) => x.id);
+      const ids = p.inside.trespass ? [] : sim.roster.people.filter((_, i) => there[i]!.inside === building && !/asleep|in bed|in labour/.test(there[i]!.doing)).map((x) => x.id);
       return { site: home, sim, today, world: this.world, home, beside: { on: "inside", ids: ids.slice(0, 40), building } };
     }
     return { site: home, sim, today, world: this.world, ...(sim && at ? { at } : {}) };
@@ -829,7 +838,10 @@ export class Town {
   meetTownsperson(roster: CrowdRoster, p: Townsperson): string | null {
     if (this.personas[p.id] && this.agents[p.id]) return p.id;
     // A visitor's file is of their own place, not the one they are visiting.
-    const home = this.store?.people.get(p.id)?.site;
+    const own = this.store?.people.get(p.id);
+    // The dying are past talking (N123).
+    if (own && own.death !== null) return null;
+    const home = own?.site;
     if (home && home !== roster.site && this.world.realm) roster = homeRoster(this.world.realm, home, this.world.day) ?? roster;
     let templates: Record<string, NpcTemplate>;
     try {
@@ -936,10 +948,10 @@ export class Town {
     const place = lv?.day === this.world.day ? lv.places[site] : undefined;
     if (!sim || !this.store) return null;
     const war = this.warParts(site, sim, place?.battle);
-    if (!place || (!place.fire && place.scenes.every((s) => !s.spot) && !place.calls?.now)) return war;
+    if (!place || (!place.fire && place.scenes.every((s) => !s.spot) && !place.calls?.now && !place.notices?.now)) return war;
     // Made again only when a scene moved on, so the crowd keeps what it worked out.
-    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}|${place.calls?.now ? `${place.calls.now.who}:${place.calls.now.told ? 1 : 0}` : ""}|${war ? this.warMemo?.key : ""}`;
-    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: [...liveCast(place, sim), ...callCast(place, sim), ...(war ?? [])].sort((a, b) => a.from - b.from) };
+    const key = `${site}|${lv!.day}|${sim.roster.people.length}|${sim.map.w}|${place.scenes.map((s) => `${s.at}:${s.until ?? ""}:${s.watching?.length ?? 0}:${s.spot ? 1 : 0}`).join(",")}|${place.fire ? Object.keys(place.fire.lit).join(",") : ""}|${place.calls?.now ? `${place.calls.now.who}:${place.calls.now.told ? 1 : 0}` : ""}|${place.notices?.now ? `${place.notices.now.who}:${place.notices.now.from}` : ""}|${war ? this.warMemo?.key : ""}`;
+    if (this.liveMemo?.key !== key) this.liveMemo = { key, cast: [...liveCast(place, sim), ...callCast(place, sim), ...noticeCast(place, sim), ...(war ?? [])].sort((a, b) => a.from - b.from) };
     return this.liveMemo.cast.length > 0 ? this.liveMemo.cast : null;
   }
 
@@ -1064,7 +1076,7 @@ export class Town {
     const place = lv?.day === this.world.day ? lv.places[this.site()] : undefined;
     if (!place) return [];
     const now = this.world.hour * 60 + (this.world.minute ?? 0);
-    return [...callLines(place, now), ...place.scenes.flatMap((s): LiveLines[] => {
+    return [...callLines(place, now), ...noticeLines(place, now), ...place.scenes.flatMap((s): LiveLines[] => {
       if (s.state !== "on" || !s.spot || !s.target || !s.deeds || s.until! <= now) return [];
       const w = wordsOf(s);
       // Each thing is said once; a quarrel goes on in the same vein, the rest talk on quietly.

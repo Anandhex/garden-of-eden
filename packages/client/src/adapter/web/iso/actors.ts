@@ -360,6 +360,8 @@ export class IsoActor {
       box(0.28, 0.4, 0.02, 0x8a1a2a, 0, 0.62);
       box(0.28, 0.04, 0.025, 0xd8b040, 0, 0.84);
     }
+    // N123: blood on the front of them, from a fight or a wound.
+    if (tags.includes("bloody")) for (const [w, h, x, y] of [[0.13, 0.12, 0.05, 0.74], [0.07, 0.16, 0.1, 0.62], [0.06, 0.05, -0.09, 0.66], [0.05, 0.06, 0.06, 1.1]] as const) box(w, h, 0.02, 0x8a1010, x, y);
     // N123: wrapped up against the weather: a cloak from the shoulders, and a hood over the head in the wet.
     if (tags.includes("cloak") || tags.includes("hood")) {
       const wool = [0x5a4a36, 0x4a5240, 0x6a4a3a, 0x4a4a58, 0x705c40][idHash(this.data.id) % 5]!;

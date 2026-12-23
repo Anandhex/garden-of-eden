@@ -26,14 +26,15 @@ export class IsoRaised extends Scenery {
   draw(l: Locale | undefined, plan: readonly Building[]): void {
     const all = raisedIn(l);
     const fair = !!l?.built?.market?.fair;
-    if (!this.begin(all.length > 0 ? [all, fair] : null, plan)) return;
+    const stock = Math.round((l?.trade?.stalls ?? 0.5) * 6) / 6;
+    if (!this.begin(all.length > 0 ? [all, fair, stock] : null, plan)) return;
     for (const r of all) {
       const at = r.building !== undefined ? this.doorOf(r.building) : r.spot ? this.spot(r.spot) : null;
       if (!at) continue;
       if (r.up < 1) this.timber(at.x + (r.kind === "lists" ? 5 : r.kind === "trestles" ? 1.8 : 3.4), at.y + (r.kind === "trestles" ? 0.6 : 1.7), r.up);
       const { x, y } = at;
       if (r.kind === "stalls") {
-        this.row(4, r.up, (k, up) => this.market(x + (k - 1.5) * 1.8, y - 1.3, k, up));
+        this.row(4, r.up, (k, up) => this.market(x + (k - 1.5) * 1.8, y - 1.3, k, up, stock));
         if (fair && r.up === 1) for (const s of [-1, 1]) this.flag(x + s * 3.6, y - 1.6, CLOTH[s > 0 ? 0 : 1]!, 2.8);
       } else if (r.kind === "feast") this.feast(x, y, (r.what ?? "").split(":")[0]!, (r.what ?? "").endsWith("poor"), r.up);
       else if (r.kind === "tents") this.row(5, r.up, (k, up) => this.fairTent(x + (k % 3) * 2.6 - 2.6 + (k > 2 ? 1.3 : 0), y - 1.3 + (k > 2 ? 2.3 : 0), k, up));
@@ -74,8 +75,8 @@ export class IsoRaised extends Scenery {
     for (const dx of [-0.5, 0.5]) for (const lean of [-0.35, 0.35]) this.box(x + dx, y, 0.07, 0.6, 0.07, C.darkWood).rotation.x = lean;
   }
 
-  private market(x: number, y: number, k: number, up: number): void {
-    if (up >= 1) return this.stall(x, y, CLOTH[k % CLOTH.length]!, k % 2 ? 0xc87a3a : 0xb03a2a, 1.35);
+  private market(x: number, y: number, k: number, up: number, stock: number): void {
+    if (up >= 1) return this.stall(x, y, CLOTH[k % CLOTH.length]!, k % 2 ? 0xc87a3a : 0xb03a2a, 1.35, stock);
     this.posts(x, y, 1.35, 0.84, 1.6);
     this.box(x, y, 1.35, 0.06, 0.55, C.paleWood, 0.62);
   }
