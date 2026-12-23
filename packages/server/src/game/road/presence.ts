@@ -1,7 +1,7 @@
 import { placeAt } from "@garden-of-eden/shared";
 import { parseAway, type PeopleStore, type PersonRow } from "../../store/peopleStore.js";
 import type { Realm } from "../realm/types.js";
-import { soldierAt, soldiersAt } from "../war/march.js";
+import { ofArmy, soldierAt, soldiersAt } from "../war/march.js";
 import type { Army } from "../war/armies.js";
 import { journeyOf } from "./journeys.js";
 
@@ -40,7 +40,7 @@ export function visitorsAt(people: PeopleStore, realm: Realm, site: string, minu
 export function whereNow(people: PeopleStore, realm: Realm, id: string, minute: number): { site: string | null; journey: string; state: string } | null {
   const row = people.get(id);
   const away = row ? parseAway(row.away) : null;
-  const army = away?.purpose === "war" ? ((realm.society?.armies as Army[] | undefined) ?? []).find((a) => a.id === away.journey) : undefined;
+  const army = away?.purpose === "war" ? ((realm.society?.armies as Army[] | undefined) ?? []).find((a) => ofArmy(a.id, away.journey)) : undefined;
   if (row && army) {
     const site = soldierAt(realm, army, row.id, minute);
     return { site, journey: army.id, state: site ? "with the army" : "on the march" };

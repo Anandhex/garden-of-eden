@@ -349,6 +349,7 @@ describe("N33 step 4: news enters with people", () => {
     w = focus(world(2, "all", 10));
     advanceWorld(w.realm, w.store, dies, { live: w.live });
     k = killAt(w, w.start, dies, notable(w));
+    const startFolk = new Set((w.store.people.loadSite(w.start, "full") as PersonRow[]).map((r) => r.id));
     // Day by day: whoever learned it in the liege town that day was told by someone from elsewhere who is out on the road.
     let first: { day: number; rows: ReturnType<typeof holdersAt> } | null = null;
     for (let d = dies + 1; d <= dies + 12 && !first; d++) {
@@ -360,8 +361,8 @@ describe("N33 step 4: news enters with people", () => {
     for (const r of first!.rows) {
       const who = w.store.people.get(r.who);
       const did = w.store.eventsAbout(r.who, 8);
-      // Or someone who heard it in the start town and moved to the liege town since, carrying it with them.
-      if (r.learned_day < first!.day && did.some((e) => e.kind === "migration" && e.site === w.start && e.day > r.learned_day && e.day <= first!.day) && who?.site === w.liege) continue;
+      // Or someone who heard it in the start town and moved to the liege town since, carrying it with them (a household's move is told only of its head, so it's where they lived that says so).
+      if (r.learned_day < first!.day && startFolk.has(r.who) && who?.site === w.liege) continue;
       expect(r.learned_day, JSON.stringify({ holder: r, row: who && { site: who.site, away: who.away, origin: who.origin, job: who.job }, did: did.map((e) => `${e.day} ${e.kind} @${e.site}: ${e.details}`) })).toBe(first!.day);
       // Someone of another place: a traveller (a short trip may be over by the end of the day). Or someone of the liege town who had it
       // from one that same day: a party meets people at its stop before the place's own talk of the day, so it can be passed on at once.

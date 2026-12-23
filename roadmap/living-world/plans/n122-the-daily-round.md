@@ -14,7 +14,7 @@ In a storm a feast is kept at home and at the inn. Guards change shift by the we
 
 **Things put up and taken down.** Stalls, a feast's poles and tables, a fair's tents, a tournament's lists, a platform, a barricade and wedding tables each have a crew and hours of work. `standing` says how far up it is at a minute, and the 2.5D view draws just that much (`locale.raised`, `iso/raised.ts`): timber lying by, then posts, then the thing. Few hands make it slow, and with nobody there is none.
 
-**Bands on the road** (`war/march.ts`, `road/trips/crowds.ts`). Levies walk to the muster from their own towns. The army leaves in bands of up to 24, the lead with its officers first and the rest strung out over the morning. Whoever comes too late to the muster hurries after. At the peace they walk home the same way. People from places up to two days off set out for a feast, a fair or a tournament in small bands and go home after. Every party gets going at its own time each morning.
+**Bands on the road** (`war/march.ts`, `road/trips/crowds.ts`). Levies walk to the muster from their own towns. The army leaves in bands, more of them and bigger the bigger it is (a dozen men go as one, a thousand as 25 bands of 40), with every soldier in one: the lead with its officers first and the rest strung out over the morning. Whoever comes too late to the muster hurries after. At the peace they walk home the same way. People from places up to two days off set out for a feast, a fair or a tournament in small bands and go home after. Every party gets going at its own time each morning.
 
 A feast is paid for over the two days before it.
 

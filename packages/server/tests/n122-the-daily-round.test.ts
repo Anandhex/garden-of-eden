@@ -15,7 +15,7 @@ import { rosterFromStore } from "../src/game/realm/townsfolk.js";
 import { roadDataOf } from "../src/game/road/generateRoads.js";
 import { crowdTrips } from "../src/game/road/trips/crowds.js";
 import { armiesOf, type Army } from "../src/game/war/armies.js";
-import { armyTrips, bandsOf, soldierAt } from "../src/game/war/march.js";
+import { armyTrips, bandOf, bandsOf, soldierAt } from "../src/game/war/march.js";
 import { weatherAtSite } from "../src/game/weather.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
 import { siteMap } from "../src/web/sites.js";
@@ -139,6 +139,14 @@ describe("N122 bands on the road", () => {
     const all = bands.flatMap((j) => j.party.map((t) => t.person));
     expect(new Set(all).size).toBe(all.length);
     expect(near.every((id) => all.includes(id))).toBe(true);
+    expect(bands.every((j) => j.party.every((t) => JSON.parse(store.people.get(t.person)!.away!).journey === j.id))).toBe(true);
+    // A bigger army has more bands and bigger ones; a village's few go as one.
+    expect(bandOf(6)).toBeGreaterThan(5);
+    const count = (men: number) => Math.ceil(men / bandOf(men));
+    expect(count(12)).toBe(1);
+    expect(count(600)).toBeGreaterThan(count(200));
+    expect(count(200)).toBeGreaterThan(count(60));
+    expect(bandOf(200)).toBeGreaterThan(bandOf(60));
   });
 
   it("people from round about set out for a feast in small bands, at their own times", () => {

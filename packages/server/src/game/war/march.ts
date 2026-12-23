@@ -17,9 +17,19 @@ import type { Army } from "./armies.js";
  */
 
 /** The most soldiers in one band on the road, and of one army in its camp. */
-export const BAND = 24;
-export const BANDS = 8;
-export const CAMP = 60;
+export const BAND = 40;
+export const CAMP = 240;
+/** From the first band to the last, however many there are (minutes). */
+const STRUNG = 6 * 60;
+/** How many march together: a village's few go as one, and the bigger the army, the more bands it has and the bigger each is. */
+export const bandOf = (men: number): number => Math.min(BAND, Math.max(12, Math.round(2.2 * Math.sqrt(men))));
+/** People in bands of a size that suits their number. */
+function inBands<T>(xs: readonly T[]): T[][] {
+  const size = bandOf(xs.length);
+  const n = Math.ceil(xs.length / size);
+  // Shared out evenly, so no band is two men at the tail.
+  return Array.from({ length: n }, (_, k) => xs.slice(Math.floor((k * xs.length) / n), Math.floor(((k + 1) * xs.length) / n)));
+}
 
 const armies = (realm: Realm): Army[] => (realm.society?.armies as Army[] | undefined) ?? [];
 
@@ -45,18 +55,21 @@ export function marchPos(data: RoadData, j: Journey, minute: number): { x: numbe
   return { x: Math.round(at.x / TILES_PER_UNIT), y: Math.round(at.y / TILES_PER_UNIT) };
 }
 
+/** Is someone away on this journey with this army: in its camp, or in one of its bands? */
+export const ofArmy = (army: string, journey: string | undefined): boolean => journey === army || !!journey?.startsWith(`${army}/`);
+
 /** An army's soldiers: its officers first, then in order. */
 export function soldiersOf(people: PeopleStore, a: Army): PersonRow[] {
   const lead = new Map((a.officers ?? []).map((o, i) => [o.id, i]));
   return people
     .awayRows()
-    .filter((r) => r.death === null && parseAway(r.away)?.journey === a.id)
+    .filter((r) => r.death === null && ofArmy(a.id, parseAway(r.away)?.journey))
     .sort((x, y) => (lead.get(x.id) ?? 9) - (lead.get(y.id) ?? 9) || (x.id < y.id ? -1 : 1));
 }
 
 /** Send people of an army along the roads as one band. */
 function band(tc: TripCtx, a: Army, id: string, rows: readonly PersonRow[], from: string, to: string, depart: number, purpose: string, rise?: number): boolean {
-  const { realm, data } = tc;
+  const { realm, data, store } = tc;
   const path = from === to ? null : shortest(data, from, to);
   if (!path || rows.length === 0) return false;
   // Yesterday's march of the same band, dealt with already, gives up its name.
@@ -64,8 +77,10 @@ function band(tc: TripCtx, a: Army, id: string, rows: readonly PersonRow[], from
   const rank = new Map((a.officers ?? []).map((o) => [o.id, o.rank]));
   const party = rows.map((r) => ({ person: r.id, name: r.name, role: rank.get(r.id) ?? "soldier", gender: r.gender === "female" ? ("female" as const) : ("male" as const) }));
   const j = launch(realm, data, { kind: "army", party, path, depart, purpose, guards: party.length, ...(rise !== undefined ? { rise } : {}) });
-  if (j) j.id = id;
-  return !!j;
+  if (!j) return false;
+  j.id = id;
+  for (const r of rows) store.people.update(r.id, { away: JSON.stringify({ ...parseAway(r.away), journey: id }) });
+  return true;
 }
 
 /** The levies of each town walk to the muster together, the morning they are called, and whoever gets there after the army has gone follows it. */
@@ -80,19 +95,18 @@ function gather(tc: TripCtx, a: Army): void {
       const fresh = men.filter((r) => r.site === site && !called[r.id]);
       for (const r of fresh) called[r.id] = day;
       if (site === muster) continue;
-      for (let k = 0; k * BAND < fresh.length; k++) {
-        band(tc, a, `${a.id}/gather:${site}:${day}:${k}`, fresh.slice(k * BAND, (k + 1) * BAND), site, muster, departureOn(day, 0.15 + 0.7 * unitFor(realm.seed, "gather", a.id, site, day, k)), `called up, on the way to the muster at ${realm.settlements[muster]?.name ?? "the muster"} for ${sideName(realm, a)}`);
+      for (const [k, group] of inBands(fresh).entries()) {
+        band(tc, a, `${a.id}/gather:${site}:${day}:${k}`, group, site, muster, departureOn(day, 0.15 + 0.7 * unitFor(realm.seed, "gather", a.id, site, day, k)), `called up, on the way to the muster at ${realm.settlements[muster]?.name ?? "the muster"} for ${sideName(realm, a)}`);
       }
     }
     return;
   }
   // Late to the muster: the army has left without them.
   const to = a.camp?.target;
-  if (!to || a.status !== "fighting") return;
+  if (!to || a.status !== "fighting" || !marchOf(realm, a)) return;
   for (const j of bandsOf(realm, a)) {
     if (!j.closed || !j.id.startsWith(`${a.id}/gather:`) || j.path.at(-1) === to) continue;
-    const ids = new Set(j.party.map((t) => t.person));
-    const rows = men.filter((r) => ids.has(r.id));
+    const rows = men.filter((r) => parseAway(r.away)?.journey === j.id);
     realm.journeys = realm.journeys.filter((x) => (x as unknown as Journey).id !== j.id);
     band(tc, a, `${a.id}/late:${j.id.split("gather:")[1]}`, rows, j.path.at(-1)!, to, departureOn(day, 0.2), `hurrying after the army of ${sideName(realm, a)}`);
   }
@@ -105,8 +119,8 @@ function homeward(tc: TripCtx, a: Army): void {
     const from = a.camp?.arrived ? a.camp.target : (a.camp?.at ?? a.camp?.muster);
     const path = from && from !== site ? shortest(data, from, site) : null;
     const rows = ids.map((id) => store.people.get(id)).filter((r): r is PersonRow => !!r && r.death === null && !r.away && r.site === site);
-    if (path) for (let k = 0; k * BAND < rows.length; k++) {
-      const party = rows.slice(k * BAND, (k + 1) * BAND).map((r) => ({ person: r.id, name: r.name, role: "soldier", gender: r.gender === "female" ? ("female" as const) : ("male" as const) }));
+    if (path) for (const [k, group] of inBands(rows).entries()) {
+      const party = group.map((r) => ({ person: r.id, name: r.name, role: "soldier", gender: r.gender === "female" ? ("female" as const) : ("male" as const) }));
       launch(realm, data, { kind: "army", party, path, depart: departureOn(day, unitFor(realm.seed, "homeward", a.id, site, k)), purpose: `going home from the war to ${realm.settlements[site]!.name}` }, store.people);
     }
   }
@@ -134,10 +148,12 @@ export function armyTrips(tc: TripCtx): void {
     const purpose = `marching on ${realm.settlements[c.target]?.name ?? "the enemy"} for ${sideName(realm, a)}`;
     const start = departureOn(day, 0.1);
     let behind = 0;
-    for (let k = 0; k < BANDS && k * BAND < men.length; k++) {
+    const bands = inBands(men);
+    const apart = Math.min(40, STRUNG / bands.length);
+    for (const [k, group] of bands.entries()) {
       // The lead band goes first with the officers; each of the others is a while forming up behind the last.
-      if (k > 0) behind += 12 + Math.floor(unitFor(realm.seed, "band", a.id, day, k) * 30);
-      if (!band(tc, a, k === 0 ? a.id : `${a.id}/${k}`, men.slice(k * BAND, (k + 1) * BAND), from, c.target, start + behind, purpose, Math.min(150, behind))) break;
+      if (k > 0) behind += Math.floor(apart * (0.4 + 0.6 * unitFor(realm.seed, "band", a.id, day, k)));
+      if (!band(tc, a, k === 0 ? a.id : `${a.id}/${k}`, group, from, c.target, start + behind, purpose, Math.round((150 * k) / bands.length))) break;
     }
   }
 }
