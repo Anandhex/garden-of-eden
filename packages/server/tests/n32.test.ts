@@ -4,12 +4,13 @@
  * is rolled the first time anyone touches the building, hidden things and a talker's secret letter among it; going into
  * a home uninvited is trespass, and whoever inside sees it shouts for the guard.
  */
-import { CrowdSim, interiorOf, interiorWalkable } from "@garden-of-eden/shared";
+import { CrowdSim, floorTiles, furnitureOn, interiorOf, interiorWalkable, ITILE, type Snapshot } from "@garden-of-eden/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
-import { checkGoodsBounds, enter, goodsOf, householdOf, interiorAt, lockedNow, peopleInside, search, stepInside, take, type InsideCtx } from "../src/game/interior/inside.js";
+import { roomSigns } from "../src/view/frame.js";
+import { checkGoodsBounds, enter, goodsOf, householdOf, interiorAt, lockedNow, makeWay, peopleInside, search, stepInside, take, type InsideCtx } from "../src/game/interior/inside.js";
 import { syncBeasts } from "../src/game/realm/beasts.js";
 import { figureTalkerId } from "../src/game/realm/notables.js";
 import { newWorld } from "../src/game/save.js";
@@ -247,5 +248,59 @@ describe("N32 step 6: trespass", () => {
     expect(lockedNow({ kind: "house", style: "cottage", cls: "commoner", wealth: 1 }, 2, true)).toBe(true);
     expect(lockedNow({ kind: "house", style: "cottage", cls: "commoner", wealth: 1 }, 12, true)).toBe(false);
     expect(lockedNow({ kind: "inn", wealth: 1 }, 2, true)).toBe(false);
+  });
+});
+
+describe("every room can be walked into", () => {
+  const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  const kinds = [
+    ...["inn", "smithy", "temple", "hall", "manor", "palace", "castle", "guildhall", "barracks", "granary", "market"].map((kind) => ({ kind, cls: "commoner" })),
+    ...([["hovel", "serf"], ["cottage", "commoner"], ["cottage", "serf"], ["cottage", "gentry"], ["craft", "artisan"], ["merchant", "merchant"]] as const).map(([style, cls]) => ({ kind: "house", style, cls })),
+  ];
+
+  it.each(kinds)("$kind $style $cls: from the door, all the floor and every piece of furniture can be reached, upstairs too", (h) => {
+    const cut: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      const int = interiorOf(1, `site:${i}`, i % 40, { ...h, trade: ["smith", "weaver", "baker"][i % 3]!, wealth: i % 4 });
+      expect(int.floors > 1).toBe(["inn", "hall", "manor", "palace", "castle", "guildhall"].includes(h.kind) || ("style" in h && (h.style === "craft" || h.style === "merchant")));
+      for (let floor = 0; floor < int.floors; floor++) {
+        const from = floor ? int.stairs! : { x: int.door.x, y: int.door.y - 1 };
+        // The stairs lead off the floor, so they are no way across it.
+        const open = (x: number, y: number) => interiorWalkable(int, x, y, floor) && floorTiles(int, floor)[y * int.w + x] === ITILE.floor;
+        const seen = new Set([`${from.x},${from.y}`]);
+        const next = [from];
+        while (next.length) {
+          const p = next.pop()!;
+          for (const [dx, dy] of SIDES) {
+            const q = { x: p.x + dx, y: p.y + dy };
+            if (seen.has(`${q.x},${q.y}`) || !open(q.x, q.y)) continue;
+            seen.add(`${q.x},${q.y}`);
+            next.push(q);
+          }
+        }
+        for (let y = 0; y < int.h; y++) for (let x = 0; x < int.w; x++) if (open(x, y) && !seen.has(`${x},${y}`)) cut.push(`${i}/${floor}: floor ${x},${y}`);
+        for (const f of furnitureOn(int, floor)) if (!SIDES.some(([dx, dy]) => seen.has(`${f.x + dx},${f.y + dy}`))) cut.push(`${i}/${floor}: ${f.id}`);
+        if (floor === 0) {
+          expect(open(from.x, from.y)).toBe(true);
+          if (!open(from.x, from.y - 1)) cut.push(`${i}: straight in from the door`);
+        }
+      }
+    }
+    expect(cut).toEqual([]);
+  });
+
+  it("someone standing where the player steps makes way, onto free floor, and nobody else moves", () => {
+    const people = [{ id: "a", x: 3, y: 3 }, { id: "b", x: 4, y: 3 }];
+    const floor = (x: number, y: number) => x > 0 && y > 0 && x < 6 && y < 4;
+    expect(makeWay(people, { x: 3, y: 3 }, floor)).toEqual([{ id: "a", x: 2, y: 3 }, people[1]]);
+    expect(makeWay(people, { x: 1, y: 1 }, floor)).toEqual(people);
+  });
+
+  it("indoors, a sign over the door says what the building is, and each room what it is for", () => {
+    const tiles = [["wall", "wall", "wall"], ["wall", "floor", "wall"], ["wall", "door", "wall"]];
+    const rooms = [{ id: "f0", kind: "hall", x: 1, y: 1, w: 1, h: 1 }, { id: "f1", kind: "store", x: 1, y: 1, w: 1, h: 1 }];
+    const signs = roomSigns({ map: { tiles }, inside: { building: 2, kind: "inn", name: "Old Oak", rooms } } as unknown as Snapshot);
+    expect(signs.map((s) => s.text)).toEqual(["Old Oak (inn)", "Common room", "Storeroom"]);
+    expect(signs[0]).toMatchObject({ x: 1, y: 2 });
   });
 });

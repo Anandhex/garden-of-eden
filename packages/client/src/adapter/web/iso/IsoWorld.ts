@@ -392,8 +392,8 @@ export class IsoWorld implements WorldView {
       m.signs.map((s) => {
         const x = s.x - this.ctx.origin.x + 0.5;
         const z = s.y - this.ctx.origin.y + 0.5;
-        const up = s.kind === "exit" ? 0.4 : 1.6;
-        return { id: s.id, text: s.text, cls: s.kind === "exit" ? "iso-sign exit" : "iso-sign", anchor: () => ({ x, y: this.ctx.height.scene(x, z) + up, z }) };
+        const up = s.kind === "exit" ? 0.4 : s.id.startsWith("in:room:") ? 0.1 : 1.6;
+        return { id: s.id, text: s.text, cls: s.kind === "exit" ? "iso-sign exit" : s.id.startsWith("in:room:") ? "iso-sign room" : "iso-sign", anchor: () => ({ x, y: this.ctx.height.scene(x, z) + up, z }) };
       }),
       "signs",
     );

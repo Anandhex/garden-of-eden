@@ -73,7 +73,7 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
   } else if (place) addPlace(frame, f, o, place, far);
   if (!o.here) frame.signs = [];
   frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
-  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: { x0: o.room.x0, y0: o.room.y0, x1: o.room.x1, y1: o.room.y1 } } : {}) };
+  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: { x0: o.room.x0, y0: o.room.y0, x1: o.room.x1, y1: o.room.y1, ...(f.s.inside?.ground ? { ground: f.s.inside.ground } : {}) } } : {}) };
   frame.patches = landPatches(f, o, frame.box);
   return frame;
 }
