@@ -62,6 +62,8 @@ export interface ViewHost {
   needsHere?(): { noOil: boolean; forgeCold: boolean; homeTip(lot: number): string | null } | null;
   /** One of a place's beasts the player picked out (N102's herd and household beasts): its name, what is known of it, and its owner. */
   beast?(id: string): { title: string; body: string; owner?: { id: string; name: string } } | null;
+  /** The horses someone rides or drives (husbandry/mounts.ts): theirs, `n` of them. */
+  horsesOf?(owner: string, n: number, use: string): Array<{ id: string; tip: string }>;
   /** The locale of the place the player is in (G8 locality): culture, land, wealth 0..1 and size; null when there is none. */
   locale?(): import("./locale.js").Locale | null;
   /** The talking people (human, elf, dwarf, halfling, orc) of the place the player is in, for the bodies of its townsfolk; null: human. */

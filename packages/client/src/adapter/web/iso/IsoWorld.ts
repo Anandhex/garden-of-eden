@@ -563,7 +563,7 @@ export class IsoWorld implements WorldView {
     const r = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([...[...this.actors.values()].map((a) => a.mesh), ...this.scenes.flatMap((s) => s.pickable)]);
+    const hits = this.raycaster.intersectObjects([...[...this.actors.values()].flatMap((a) => [a.mesh, ...a.horses]), ...this.scenes.flatMap((s) => s.pickable)]);
     for (const h of hits) {
       const beast = h.object.userData.who as Who | undefined;
       if (beast) return { x: Math.floor(h.object.position.x) + this.ctx.origin.x, y: Math.floor(h.object.position.z) + this.ctx.origin.y, beast };

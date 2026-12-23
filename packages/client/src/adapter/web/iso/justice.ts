@@ -139,7 +139,7 @@ export class IsoJustice extends Scenery {
     if (jus.court?.arriving) {
       const v = this.spot("visitors");
       if (v) {
-        this.horses(v.x, v.y - 0.3, 2, 0x3a2a1a);
+        this.horses(v.x, v.y - 0.3, 2, 0x3a2a1a, this.mounts("court"));
         this.flag(v.x + 1.7, v.y - 0.8, 0x9a1a1a, 2.6, 1.3);
       }
     } else if (jus.court) {

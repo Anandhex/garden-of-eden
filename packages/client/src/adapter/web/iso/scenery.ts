@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
-import { beast, type BeastKind, type BeastOpts } from "./beasts";
+import { beast, type BeastKind, type BeastOpts, type Who } from "./beasts";
 import type { IsoCtx } from "./ctx";
 import { LEAVES, leavesAt, yearAt } from "./season";
 
@@ -68,7 +68,7 @@ export abstract class Scenery {
   /** Start a redraw: true (with a clean slate) when what is drawn (`what`), the place or its stage changed and there is a stage to draw on. */
   protected begin(what: unknown, plan: readonly Building[]): boolean {
     const f = this.ctx.core.frame;
-    const key = JSON.stringify([what ?? null, plan.length, f.stage ? f.stageKey : -1, this.ctx.origin, f.ambience.season, Math.round((f.ambience.turn ?? 0.5) * 4), this.alight]);
+    const key = JSON.stringify([what ?? null, plan.length, f.stage ? f.stageKey : -1, this.ctx.origin, f.ambience.season, Math.round((f.ambience.turn ?? 0.5) * 4), this.alight, f.map?.locale?.mounts ?? null]);
     if (key === this.key) return false;
     this.key = key;
     this.group.traverse((c) => {
@@ -86,6 +86,11 @@ export abstract class Scenery {
   /** Are camp fires burning now (dark, cold, or a meal to cook: the server says)? */
   protected get alight(): boolean {
     return this.ctx.core.frame.ambience.fires !== false;
+  }
+
+  /** The beasts someone brought to a scene (`locale.mounts`): who each one is. */
+  protected mounts(scene: keyof NonNullable<Locale["mounts"]>): readonly Who[] {
+    return this.ctx.core.frame.map?.locale?.mounts?.[scene] ?? [];
   }
 
   /** What of this scene the pointer can pick out (its beasts: `userData.who`). */
@@ -390,10 +395,13 @@ export abstract class Scenery {
   }
 
   /** A rail with saddled horses tied to it. */
-  protected horses(x: number, y: number, n: number, tint = 0x5a4a3a, tip?: string): void {
+  protected horses(x: number, y: number, n: number, tint = 0x5a4a3a, whose: readonly Who[] = []): void {
     if (n <= 0) return;
     this.fence(x - n * 0.65, y - 0.5, x + n * 0.65, y - 0.5);
-    for (let k = 0; k < n; k++) this.beast(x - ((n - 1) * 1.3) / 2 + k * 1.3, y + 0.1, "horse", 1.35, tint, tip ? { who: { tip } } : {});
+    for (let k = 0; k < n; k++) {
+      const who = whose[k];
+      this.beast(x - ((n - 1) * 1.3) / 2 + k * 1.3, y + 0.1, "horse", 1.35, tint, who ? { who } : {});
+    }
   }
 
   protected beast(x: number, y: number, kind: BeastKind, len: number, tint: number, opts: BeastOpts = {}): THREE.Mesh {

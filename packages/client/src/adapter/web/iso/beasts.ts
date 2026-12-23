@@ -79,6 +79,8 @@ export interface Who {
   tip: string;
   id?: string;
 }
+/** `who` for a beast's options, when it is known. */
+export const whose = (who: Who | undefined): Pick<BeastOpts, "who"> => (who ? { who } : {});
 export interface BeastOpts {
   dead?: boolean;
   tintAll?: boolean;

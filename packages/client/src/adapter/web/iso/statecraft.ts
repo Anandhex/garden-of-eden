@@ -35,7 +35,7 @@ export class IsoStatecraft extends Scenery {
       const flags = [...(sc.envoys?.riding ?? []).map((e) => houseColour(e.colour)), ...(sc.retainers ? [houseColour(sc.retainers.colour)] : [])];
       const royal = sc.procession && !sc.procession.court;
       const n = Math.min(4, flags.length + (sc.retainers ? 2 : 0) + (royal ? 3 : 0));
-      if (n > 0) this.horses(ri.x, ri.y, n, royal ? 0xe8e0d0 : 0x5a4a3a, royal ? "A horse of the royal party" : "A rider's horse");
+      if (n > 0) this.horses(ri.x, ri.y, n, royal ? 0xe8e0d0 : 0x5a4a3a, this.mounts("riders"));
       flags.slice(0, 3).forEach((c, k) => this.flag(ri.x - 2.4 + k * 0.7, ri.y + 1, c, 2.6, 1.3));
       if (royal) this.flag(ri.x + 2.6, ri.y + 0.8, houseColour(sc.procession!.colour), 3.2, 1.8);
     }
