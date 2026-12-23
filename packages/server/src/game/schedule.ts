@@ -1,5 +1,5 @@
 import type { NpcPersona, NpcState, WorldSnapshot } from "../npc/types.js";
-import { EXHAUSTED, STARVING } from "./needs.js";
+import { EXHAUSTED, FROZEN, PARCHED, STARVING } from "./needs.js";
 import { townEventsOn } from "./events-calendar.js";
 import { weatherOn, whereOf } from "./weather.js";
 import { absoluteHour } from "./clock.js";
@@ -142,6 +142,11 @@ export function planHour(
   if (state.needs.hunger >= STARVING() && block.activity !== "sleep" && block.activity !== "eat") {
     const eatsOut = schedule.find((b) => b.activity === "eat" && b.place !== "home");
     return { activity: "eat", place: eatsOut?.place ?? "home", why: "starving" };
+  }
+  // Thirst and cold (N128): to the well, or to a fire (the inn's, for those who can pay), and back to it the hour after.
+  if (block.activity !== "sleep" && block.activity !== "eat") {
+    if ((state.needs.thirst ?? 0) >= PARCHED()) return { activity: "socialise", place: "square", why: "gone to the well for a drink" };
+    if ((state.needs.warm ?? 100) <= FROZEN()) return { activity: "socialise", place: state.money >= brokeBelow(persona) && block.place !== "home" ? "inn" : "home", why: "frozen, and gone to sit by the fire" };
   }
   if (block.activity === "work" && OUTDOOR.has(block.place) && weatherOn(world.day, whereOf(world)) === "storm") {
     return { activity: "socialise", place: "home", why: "storm" };

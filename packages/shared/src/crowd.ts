@@ -16,6 +16,7 @@
  * rank (bows, deference and scorn), their factions (old grudges) and the day.
  */
 
+import { asleep, atMidnight, begins, FELT, lives, type FolkNeeds, type HomeStore, type Stretch } from "./needs.js";
 import { HOSTILE, type ChatterMark, type InteractionKind } from "./chatter.js";
 
 // ---------- who they are ----------
@@ -319,6 +320,8 @@ export interface CrowdDay {
   shut?: Array<"mine" | "gate">;
   /** Where people may sit down to eat and drink besides the inns (N127), by building; how fond of it the place is (0, 1 or 2). */
   tables?: { love: number; at: Array<{ b: number; name: string; dear?: boolean }> };
+  /** What each house is short of (N128), by building: food, coin, a fire. A house not listed wants for nothing. Unset: needs are not followed. */
+  homes?: Record<number, HomeStore>;
   /** What people say to each other of what is coming, going on, or just over. */
   say?: Array<[string, string]>;
 }
@@ -367,6 +370,7 @@ const HOMEWARD = 90;
 /** Ways to scenes kept at once. */
 const SPOT_FIELDS = 60;
 
+const homeSigs = new WeakMap<object, number>();
 const taskSigs = new WeakMap<CrowdTask[], number>();
 /** A short signature of what the day asks of people, for the plan cache. */
 function taskSig(d: CrowdDay): string {
@@ -376,7 +380,13 @@ function taskSig(d: CrowdDay): string {
     if (n === undefined) taskSigs.set(d.tasks, (n = hashStr(JSON.stringify(d.tasks))));
     sig = String(n);
   }
-  return `${sig}|${d.farm ? `${d.farm.work.join(",")}${d.farm.yard ? "!" : ""}` : ""}|${d.shut?.join(",") ?? ""}${d.tables ? `|${d.tables.love}:${d.tables.at.map((t) => t.b).join(",")}` : ""}`;
+  let homes = "";
+  if (d.homes) {
+    let n = homeSigs.get(d.homes);
+    if (n === undefined) homeSigs.set(d.homes, (n = hashStr(JSON.stringify(d.homes))));
+    homes = `|h${n}`;
+  }
+  return `${sig}${homes}|${d.farm ? `${d.farm.work.join(",")}${d.farm.yard ? "!" : ""}` : ""}|${d.shut?.join(",") ?? ""}${d.tables ? `|${d.tables.love}:${d.tables.at.map((t) => t.b).join(",")}` : ""}`;
 }
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
@@ -664,6 +674,21 @@ export class CrowdSim {
     const plan = dayPlan(this, p, day, d);
     this.plans.set(p.id, { key, plan });
     return plan;
+  }
+
+  /** How they are at a minute of a day (N128): what the day so far has done to them. Null where needs are not followed. */
+  needsAt(p: Townsperson, day: number, minute: number, d: CrowdDay): FolkNeeds | null {
+    if (!d.homes || p.age < 1) return null;
+    const plan = this.plan(p, day, d);
+    const house = d.homes[p.home];
+    const n = atMidnight(stretch(plan[0]!, p), d, house);
+    for (let i = 0; i < plan.length && plan[i]!.at <= minute; i++) {
+      const s = stretch(plan[i]!, p);
+      if (i > 0) begins(n, s, asleep(plan[i - 1]!.doing) && !asleep(s.doing), house);
+      const to = Math.min(minute, plan[i + 1]?.at ?? 1440);
+      for (let m = plan[i]!.at; m < to; m += STEP) lives(n, s, m, Math.min(STEP, to - m), d, house);
+    }
+    return n;
   }
 
   private castKey: CrowdCast[] | undefined;
@@ -1217,6 +1242,7 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   const own = d.intents?.some((i) => i.id === p.id) ?? false;
   if (!own && unwell(p, day, d)) return [{ at: 0, t: home, doing: "asleep" }, { at: 7 * H, t: home, doing: "ill in bed" }, { at: 21 * H, t: home, doing: "asleep" }];
   familyDay(sim, p, day, d, out);
+  if (d.homes) tend(sim, p, day, d, out);
   if (d.tasks) dayTasks(sim, p, day, d, out);
   // The festival: the evening in the square for everyone free to go.
   if (d.festival && !d.curfew && p.job !== "slave" && p.job !== "guard" && !out.some((e) => e.doing === "at the festival")) {
@@ -1279,6 +1305,100 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   }
   if (out.length === 0) out.push({ at: 0, t: home, doing: "at home" });
   return out;
+}
+
+/** Needs are followed in steps of this many minutes. */
+const STEP = 30;
+/** How many times a day someone leaves what they are at to see to themselves, and minutes before they try the same again. */
+const TENDS = 5;
+const AGAIN = 3 * H;
+
+function stretch(e: PlanEntry, p: Townsperson): Stretch {
+  const home = (e.t.k === "in" || e.t.k === "front") && e.t.b === p.home;
+  return { doing: e.doing, indoors: e.t.k === "in", home };
+}
+
+/** Things nobody walks away from for a bite to eat. */
+const STAYS = /\b(baby|sickbed|supper|meal|eating|drinking|dining|behind)\b/;
+
+/**
+ * They see to themselves (N128). The day is lived through once with what it does to them, and where a need is felt they do what someone in
+ * their place could: eat what they brought from a full larder where they stand, or go out for a meal when there is nothing at home and there
+ * is coin, or to the church's table or a neighbour's door when there is none; drink at the well; sit by a fire when they are chilled through;
+ * lie down when they are worn out. Whoever has nothing and nowhere to go goes hungry, and is seen to be.
+ */
+function tend(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay, out: PlanEntry[]): void {
+  if (p.age < 6 || out.length === 0) return;
+  const house = d.homes![p.home];
+  const home: Target = { k: "in", b: p.home };
+  const storm = d.weather === "storm";
+  const bound = p.job === "slave";
+  const n = atMidnight(stretch(out[0]!, p), d, house);
+  const tried: Record<string, number> = {};
+  let left = TENDS;
+  const inns = sim.buildingsOf("inn");
+  const temple = sim.buildingsOf("temple");
+  type Visit = { t: Target; doing: string; hold?: string; stay: number };
+
+  /** Somewhere to sit down and pay. */
+  const table = (m: number): Visit | null => {
+    if (house?.broke || p.age < 14) return null;
+    const t = tableOf(sim, p, seeded(mix(p.id, day, "tend", m)), d);
+    if (t.k !== "front" || (inns.length === 0 && !d.tables?.at.length)) return null;
+    const [at, doing, hold] = sitting(sim, p, day, d, t, false, "eating at the inn");
+    return { t: at, doing, ...(hold ? { hold } : {}), stay: 35 };
+  };
+  const charity = (m: number): Visit | null => {
+    const near = [...new Set(sim.roster.people.length > 0 ? [mix(p.home, day, "near") % sim.roster.people.length].map((i) => sim.roster.people[i]!.home) : [])].filter((b) => b !== p.home && !d.homes![b]?.bare && sim.map.buildings[b]?.front);
+    const church = temple.length > 0 && (near.length === 0 || mix(p.home, day, "alms") % 3 > 0);
+    if (church) return { t: frontOf(sim, "temple", seeded(mix(p.id, day, m))), doing: "eating at the church's table", hold: "bowl", stay: 30 };
+    return near.length > 0 ? { t: { k: "front", b: near[0]! }, doing: "eating what a neighbour could spare", hold: "bowl", stay: 25 } : null;
+  };
+
+  const see = (e: PlanEntry, m: number): Visit | null => {
+    const s = stretch(e, p);
+    // Off at the mine, in the woods, at a post or in chains: only what can be done there.
+    const held = bound || e.t.k === "out" || e.doing === "on watch";
+    const due = (key: string) => m - (tried[key] ?? -AGAIN) >= AGAIN && (tried[key] = m) >= 0;
+    if (n.food < FELT && due("food")) {
+      if (!house?.bare || bound) return s.home && s.indoors ? { t: home, doing: "eating at home", hold: "bread", stay: 20 } : { t: e.t, doing: "eating what they brought", hold: "bread", stay: 15 };
+      if (!held && !storm) {
+        const v = table(m) ?? charity(m);
+        if (v) return v;
+      }
+    }
+    if (n.water < FELT && due("water")) {
+      if (held || storm || s.home) return { t: e.t, doing: "drinking from a flask", hold: "mug", stay: 10 };
+      return { t: square(sim), doing: "drinking at the well", hold: "mug", stay: 12 };
+    }
+    if (n.warm < FELT && !held && due("warm")) {
+      if (!house?.cold) return s.home && s.indoors ? null : { t: home, doing: "warming up by the fire at home", stay: 45 };
+      if (!house.broke && p.age >= 14 && inns.length > 0) return { t: { k: "in", b: inns[mix(p.id, day, "fire") % inns.length]! }, doing: "warming up by the fire at the inn", hold: "mug", stay: 70 };
+      if (temple.length > 0) return { t: { k: "in", b: temple[mix(p.home, day) % temple.length]! }, doing: "warming up by the fire in the church", stay: 60 };
+    }
+    if (n.rest < 12 && !held && m < 19 * H && due("rest")) return { t: home, doing: "resting at home", stay: 60 };
+    return null;
+  };
+
+  for (let i = 0; i < out.length; i++) {
+    const e = out[i]!;
+    const s = stretch(e, p);
+    if (i > 0) begins(n, s, asleep(out[i - 1]!.doing) && !asleep(s.doing), house);
+    const to = out[i + 1]?.at ?? 1440;
+    for (let m = e.at; m < to; m += STEP) {
+      if (left > 0 && m > e.at && !asleep(e.doing) && !STAYS.test(e.doing)) {
+        const v = see(e, m);
+        if (v) {
+          left--;
+          // There and back again, if there is time before the next thing; else on to that.
+          const back = m + v.stay;
+          out.splice(i + 1, 0, { at: m, t: v.t, doing: v.doing, ...(v.hold ? { hold: v.hold } : {}) }, ...(back + 10 < to ? [{ ...e, at: back, from: undefined }] : []));
+          break;
+        }
+      }
+      lives(n, s, m, Math.min(STEP, to - m), d, house);
+    }
+  }
 }
 
 /** Why there is no work for someone today: the mine is shut, or their work is outside shut gates. */

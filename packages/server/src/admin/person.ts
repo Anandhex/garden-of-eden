@@ -102,6 +102,8 @@ function castSections(ctx: AdminContext, id: string, persona: NpcPersona, state:
     rows: [
       ["Hunger", `${Math.round(state.needs.hunger)} / 100`],
       ["Energy", `${Math.round(state.needs.energy)} / 100`],
+      ["Thirst", `${Math.round(state.needs.thirst ?? 0)} / 100`],
+      ["Warmth", `${Math.round(state.needs.warm ?? 100)} / 100`],
       ...state.emotions.map((e): [string, string] => [e.kind, `${pct(e.strength)} about ${e.about}${e.aboutPlayer ? " (the player)" : ""}, since day ${e.since}`]),
     ],
   });

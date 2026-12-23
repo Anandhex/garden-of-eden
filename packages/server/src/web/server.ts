@@ -141,6 +141,7 @@ import { PLAYER_PACE } from "../game/road/walk.js";
 import { shortestWay } from "@garden-of-eden/shared";
 import { topUp } from "../game/road/needs.js";
 import { eateryAt } from "../game/table/state.js";
+import { foodAtHome } from "../game/table/larder.js";
 import { eaterySigns } from "../game/table/view.js";
 import { bodyHours, bodySlow, bodyView, type BodyHours } from "../game/body/day.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
@@ -2504,6 +2505,7 @@ const placeView = (site: () => string) => ({
     // What is being put up or taken down there (N122): only the view's, so the day's cast is not chosen again as it goes up.
     return l && world.realm && store ? { ...l, raised: raisedAt(world.realm, store, site(), world.day, world.hour * 60 + (world.minute ?? 0)) } : l;
   },
+  larderOf: (home) => foodAtHome(world.realm, site(), home, world.day),
   tableSigns: () => eaterySigns(world.realm, site()),
   needsHere: () => {
     const realm = world.realm;

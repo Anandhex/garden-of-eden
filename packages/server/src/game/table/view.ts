@@ -1,4 +1,4 @@
-import type { CrowdDay } from "@garden-of-eden/shared";
+import { FELT, feels, type CrowdDay, type FolkNeeds } from "@garden-of-eden/shared";
 import type { Realm } from "../realm/types.js";
 import { EATERY_WORDS, openHouses, peekTable, tbUnit, type EateryKind } from "./state.js";
 
@@ -24,6 +24,15 @@ export function tablesToday(realm: Realm, site: string): NonNullable<CrowdDay["t
   const t = peekTable(realm, site);
   if (!t) return undefined;
   return { love: t.love, at: openHouses(t).map((h) => ({ b: h.lot, name: h.name, ...(h.kind === "eating_house" ? { dear: true } : {}) })) };
+}
+
+/** How a townsperson is (N128), for their hover text and their look: what they feel, and the food there is at home. */
+export function folkNeeds(n: FolkNeeds | null, days: number | undefined): { words: string[]; tags: string[] } {
+  if (!n) return { words: [], tags: [] };
+  const felt = feels(n);
+  const tags = [...(n.warm < FELT ? ["cold"] : []), ...(n.food < FELT ? ["hungry"] : []), ...(n.rest < 20 ? ["tired"] : [])];
+  const larder = days === undefined ? [] : [days < 0.5 ? "nothing to eat at home" : `food at home for ${Math.max(1, Math.round(days))} day${Math.round(days) > 1 ? "s" : ""}`];
+  return { words: [...(felt.length > 0 ? [felt.length > 2 ? `${felt.slice(0, -1).join(", ")} and ${felt.at(-1)}` : felt.join(" and ")] : []), ...larder], tags };
 }
 
 /** What people here say of it. */

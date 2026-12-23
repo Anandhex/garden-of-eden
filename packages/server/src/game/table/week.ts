@@ -5,6 +5,7 @@ import { cultureAt } from "../culture/model.js";
 import { dueToday, homeRows, livedIn } from "../liveness/common.js";
 import { realmNews } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
+import { larderWeek } from "./larder.js";
 import { beat, EATERY_WORDS, openHouses, TABLE, tableOn, tablePart, tbUnit, type Eatery, type EateryKind, type PlaceTable } from "./state.js";
 
 const NAMES: Record<EateryKind, readonly string[]> = {
@@ -116,6 +117,8 @@ export function tableWeek(realm: Realm, store: WorldStore, s: Settlement, rows: 
     }
   }
   t.week = day;
+  // What the households themselves have in the house (N128).
+  larderWeek(c);
 }
 
 /** The realm's day at table: each place on its own day of the week. */

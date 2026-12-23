@@ -1,3 +1,4 @@
+import { foodAtHome } from "../game/table/larder.js";
 import type { AdminSection } from "@garden-of-eden/shared";
 import type { PersonRow } from "../store/peopleStore.js";
 import type { AdminContext } from "./context.js";
@@ -64,7 +65,8 @@ export function estatesSections(ctx: AdminContext): AdminSection[] {
 export function estatesPersonRows(ctx: AdminContext, row: PersonRow): Row[] {
   const realm = ctx.world().realm;
   if (!realm || !peekEstates(realm)) return [];
-  return estatesTalkLines(realm, row, realm.day).map((t): Row => ["Purse and rank (N97)", t]);
+  const days = foodAtHome(realm, row.site, row.home, realm.day);
+  return [...estatesTalkLines(realm, row, realm.day).map((t): Row => ["Purse and rank (N97)", t]), ...(days !== undefined ? [["Larder (N128)", days < 0.5 ? "bare" : `food for ${days} days`] as Row] : [])];
 }
 
 export function estatesPlaceRows(ctx: AdminContext, site: string): Row[] {

@@ -1,6 +1,7 @@
 import type { AdminSection } from "@garden-of-eden/shared";
 import type { AdminContext } from "./context.js";
 import { config } from "../config.js";
+import { shortToday } from "../game/table/larder.js";
 import { EATERY_WORDS, peekTable } from "../game/table/state.js";
 import { peekCommons } from "../game/commons/state.js";
 
@@ -72,6 +73,8 @@ export function commonsPlaceRows(ctx: AdminContext, site: string): Row[] {
   if (Object.keys(pl.immune).length > 0) bits.push(`immune: ${Object.entries(pl.immune).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(", ")}`);
   const t = peekTable(realm, site);
   if (t) bits.push(`eating places: ${t.houses.map((h) => `${h.name} (${EATERY_WORDS[h.kind]}${h.shut !== undefined ? `, shut since day ${h.shut}` : `, took ${h.took}c`})`).join(", ") || "none"}; ${["eats like anywhere", "fond of its food", "famous for its food"][t.love]} (${Math.round(t.renown)}), known for ${t.dish}`);
+  const short = shortToday(realm, site, realm.day);
+  if (short) bits.push(`larders bare in ${Object.values(short).filter((h) => h.bare).length} houses, no coin in ${Object.values(short).filter((h) => h.broke).length}, no fire in ${Object.values(short).filter((h) => h.cold).length}`);
   if (pl.diet) bits.push(`the poor eat ${pl.diet.poor}, the rich ${pl.diet.rich}; lean ${Math.round(pl.diet.lean * 100)}%`);
   const neighbours = Object.entries(d.pairs).filter(([k]) => k.split("|").includes(site)).map(([k, p]) => `${place(k.split("|").find((x) => x !== site)!)} ${p.standing}`);
   if (neighbours.length > 0) bits.push(`neighbours: ${neighbours.join(", ")}`);

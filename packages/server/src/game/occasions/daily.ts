@@ -7,6 +7,7 @@ import { peekMind } from "../mind/state.js";
 import { SICK_KIND, type SickData } from "../pleas/model.js";
 import { peekStatecraft } from "../statecraft/state.js";
 import { seasonDays, seasonOf, weatherAtSite } from "../weather.js";
+import { shortToday } from "../table/larder.js";
 import { tablesToday } from "../table/view.js";
 import { H, kinHere, say, task, unit, years, type OccCtx } from "./model.js";
 
@@ -29,6 +30,8 @@ export function daily(c: OccCtx): void {
   chores(c);
   company(c);
   tables(c);
+  const homes = shortToday(c.realm, c.s.id, c.day);
+  if (homes) c.out.homes = homes;
 }
 
 /** Who can be spared from a household's day to cook and serve. */

@@ -6,6 +6,7 @@ import type { Plan } from "../schedule.js";
 import { rowOfTalker } from "../office/words.js";
 import { weatherAtSite } from "../weather.js";
 import { occasionsAt } from "./day.js";
+import { shortToday } from "../table/larder.js";
 import { years } from "./model.js";
 
 /** Where a talking character is when they are at something; places they have no ground of their own for are the square. */
@@ -37,6 +38,11 @@ export function askedOf(realm: Realm, store: WorldStore, id: string, day: number
   for (const t of occasionsAt(realm, store, r.site, day).tasks) {
     const plan = doing(t);
     if (plan) return plan;
+  }
+  // Nothing at home to eat, and coin for a meal (N128): dinner and supper are at the inn.
+  if ((hour === 12 || hour === 19) && r.home !== null && !["guard", "innkeeper", "server"].includes(r.job)) {
+    const short = shortToday(realm, r.site, day)?.[r.home];
+    if (short?.bare && !short.broke && (realm.settlements[r.site]?.buildings.inn ?? 0) > 0) return { activity: "eat", place: "inn", why: "nothing in the larder at home" };
   }
   return null;
 }
