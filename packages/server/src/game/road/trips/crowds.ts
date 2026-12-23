@@ -7,7 +7,7 @@ import { DAY_TILES, placesWithin, roundPath, shortest } from "../paths.js";
 import { athome, departureOn, go, sendersOf, take, traveller, tripRng, type TripCtx } from "./common.js";
 
 /** How far people walk to a feast, a fair or a tournament (days), what share of a place goes, and how many come to one of them in all. */
-const CROWD = { reach: 2.3, band: 8, bands: 3, most: 120, share: { feast: 0.14, fair: 0.14, tournament: 0.2 } } as const;
+export const CROWD = { reach: 2.3, band: 8, bands: 3, most: 120, share: { feast: 0.14, fair: 0.14, tournament: 0.2 } } as const;
 
 interface Big {
   kind: keyof typeof CROWD.share;

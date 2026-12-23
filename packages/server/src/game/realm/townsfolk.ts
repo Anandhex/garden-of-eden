@@ -360,7 +360,8 @@ function turning(store: PeopleStore, realm: Realm, site: string, day: number): T
     const d = deathOn(row, day);
     return d && IN_BED.has(d.cause) && !row.persona && !row.figure && row.home !== null ? [{ row, minute: d.minute }] : [];
   });
-  const unborn = (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.born_day === day).map((r) => ({ id: r.id, minute: bornMinute(realm, r.id, day) }));
+  // The world begins with babies already in their cradles: nobody is born on its first day.
+  const unborn = day <= 1 ? [] : (store.loadSite(site, "full") as PersonRow[]).filter((r) => r.born_day === day).map((r) => ({ id: r.id, minute: bornMinute(realm, r.id, day) }));
   const out = { key, dying, unborn };
   per.set(site, out);
   return out;

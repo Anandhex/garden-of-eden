@@ -273,6 +273,8 @@ export class IsoGround {
           const leaves = leavesAt(this.year < 0 ? 0.3 : this.year, tileHash(gy + 7, gx), tileHash(gx, gy + 31));
           frame = leaves === "bare" ? `model/bare_${Math.floor(tileHash(gy, gx) * 3)}` : leaves === "green" ? frame : `${frame}#${leaves}`;
         }
+        // A shop's shelves are drawn as full as they are; the flat art has one shelf for all of them.
+        if (what === "props/shelf_full" || what === "props/shelf_bare") frame = what.replace("props/", "model/");
         // Rocks lie any way round; furniture faces the room's front.
         // A sprite's foot is a little forward of the tile's middle (as the flat view draws it); a model stands in it.
         const fz = hasModel(frame ?? "") ? 0.5 : 0.62;
