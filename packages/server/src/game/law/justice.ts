@@ -87,7 +87,8 @@ export function sentencePlayer(realm: Realm, player: PlayerState, crime: string,
 }
 
 /** A person of the table is sentenced and it's carried out. Returns the sentence. */
-export function sentencePerson(realm: Realm, store: WorldStore, row: PersonRow, crime: string, place: string, day: number, rng: Rng, witnesses: string[] = []): Sentence {
+/** `cause`: the crime's event, when one was seen: the sentence (and a hanging) follow from it (N20's chains of consequence). */
+export function sentencePerson(realm: Realm, store: WorldStore, row: PersonRow, crime: string, place: string, day: number, rng: Rng, witnesses: string[] = [], cause?: string): Sentence {
   const priors = store.eventsAbout(row.id, 200).filter((e) => e.kind === "sentence" && e.actor === row.id && e.site === place).length;
   const who: Accused = { kind: "person", id: row.id, name: row.name, priors, cls: row.cls };
   let s = sentence(realm, who, crime, place, day, rng);
@@ -111,13 +112,13 @@ export function sentencePerson(realm: Realm, store: WorldStore, row: PersonRow, 
       jail(store, row, s.until ?? day + 1, day, crimes()[crime]?.words ?? crime);
       break;
     case "hanging":
-      killPerson(realm, store, row.id, { cause: "execution", day, note: `hanged in ${where} for ${crimes()[crime]?.words ?? crime}` });
+      killPerson(realm, store, row.id, { cause: "execution", day, ...(cause ? { event: cause } : {}), note: `hanged in ${where} for ${crimes()[crime]?.words ?? crime}` });
       break;
     default:
       break;
   }
   if (s.kind !== "hanging") guildHearsOfRow(realm, store, row, crime, crimes()[crime]?.weight ?? 0, place, day);
-  recordLifeEvent(realm, store, { kind: "sentence", actor: row.id, target: s.by, site: place, day, details: `${row.name} was ${SENTENCE_WORDS[s.kind]}${s.amount ? ` (${s.amount} copper)` : ""} for ${crimes()[crime]?.words ?? crime}`, importance: s.kind === "hanging" ? 6 : s.kind === "fine" ? 2 : 3, witnesses, why: s.why });
+  recordLifeEvent(realm, store, { kind: "sentence", actor: row.id, target: s.by, ...(cause ? { causedBy: [cause] } : {}), site: place, day, details: `${row.name} was ${SENTENCE_WORDS[s.kind]}${s.amount ? ` (${s.amount} copper)` : ""} for ${crimes()[crime]?.words ?? crime}`, importance: s.kind === "hanging" ? 6 : s.kind === "fine" ? 2 : 3, witnesses, why: s.why });
   tally(realm, `sentence_${s.kind}`);
   if (s.kind !== "fine") realmNews(realm, day, place, "justice", `${row.name} of ${where} was ${SENTENCE_WORDS[s.kind]} for ${crimes()[crime]?.words ?? crime}.`, s.kind === "hanging" ? 6 : 3, [row.name, where], { why: s.why });
   return s;
@@ -150,7 +151,7 @@ export function justiceDay(realm: Realm, store: WorldStore, site: string, day: n
         const v = tryCase({ realm, store }, { id: `case:${e.id}:${row.id}`, crime, accused: row, witnesses, place: site, day, accuser: e.target ? store.people.get(e.target) : null });
         if (!v.guilty) continue;
       }
-      sentencePerson(realm, store, row, crime, site, day, rng, e.witnesses);
+      sentencePerson(realm, store, row, crime, site, day, rng, e.witnesses, e.id);
       n++;
       // A guard who took a bribe and was seen loses the post (N26J step 2).
       if (e.kind === "bribe" && row.job === "guard") {
