@@ -229,11 +229,11 @@ export function roomArt(s: Snapshot, x: number, y: number, stocked?: number): [n
 
 /**
  * A building's lights (G6): one per window of its template, lit after dark while someone is home; and the
- * template's lamps (lit after dark), fires (burning while someone is in, a camp's always) and forge (at work by
+ * template's lamps (lit after dark), fires (burning while someone is in) and forge (at work by
  * day, or while the smith is in after dark). Facts of the simulation, so the server sends them; the glow is the
- * adapter's.
+ * adapter's. A camp's fire burns only while there is a reason for one (`fireWanted`).
  */
-export function buildingLights(i: number, template: string, b: { x: number; y: number; w: number; h: number; door: { x: number; y: number } | null }, st: { lit: boolean; dark: boolean; occupied: boolean; noOil?: boolean; forgeCold?: boolean }): NonNullable<Frame["lights"]> {
+export function buildingLights(i: number, template: string, b: { x: number; y: number; w: number; h: number; door: { x: number; y: number } | null }, st: { lit: boolean; dark: boolean; occupied: boolean; fires?: boolean; noOil?: boolean; forgeCold?: boolean }): NonNullable<Frame["lights"]> {
   const t = templateById(template);
   if (!t) return [];
   const d = dress(t, b);
@@ -241,7 +241,7 @@ export function buildingLights(i: number, template: string, b: { x: number; y: n
     // N105: a lamp burns oil or tallow and goes dark without it; a forge without charcoal stands cold.
     if (kind === "lamp") return st.dark && !st.noOil;
     if (kind === "torch") return st.dark;
-    if (kind === "fire") return template === "camp" || st.occupied;
+    if (kind === "fire") return template === "camp" ? st.fires !== false : st.occupied;
     if (kind === "forge") return !st.forgeCold && (st.lit || !st.dark);
     return st.lit;
   };
@@ -446,6 +446,11 @@ export interface FrameInput {
   open?: boolean;
 }
 
+/** Is there a reason to keep a fire outdoors: the dark, winter's cold or snow, or a meal to cook (morning, before noon, evening)? */
+export function fireWanted(hour: number, light: number, season: string, snow = false): boolean {
+  return light < 0.6 || season === "winter" || snow || (hour >= 6 && hour < 8) || hour === 11 || (hour >= 17 && hour < 21);
+}
+
 /** The daylight (0 night … 1 day) at an hour and minute: the old night overlay's curve. */
 export function daylight(hour: number, minute: number): number {
   const h = hour + minute / 60;
@@ -566,6 +571,7 @@ export function buildFrame(f: FrameInput): Frame {
 
   // ---- buildings, lights and signs ----
   const light = daylight(s.time.hour, s.time.minute);
+  const fires = fireWanted(s.time.hour, light, s.time.season, !!s.time.snow);
   const buildings: NonNullable<Frame["buildings"]> = [];
   const lights: NonNullable<Frame["lights"]> = [];
   const signs: NonNullable<Frame["signs"]> = [];
@@ -596,7 +602,7 @@ export function buildFrame(f: FrameInput): Frame {
       // Smoke from the chimney while someone is in with a fire lit: the cold months, or after dark (N31).
       const smoke = who.length > 0 && (light < 0.6 || s.time.season === "winter" || s.time.season === "autumn");
       buildings.push({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", color: paint(b.color, i, b.kind), lit, label: sign ?? (b.name && b.name !== "Gate" ? b.name : ""), tip, template, door, ...(smoke ? { smoke: true } : {}), ...(style ? { style } : {}) });
-      lights.push(...buildingLights(i, template, { ...b, door }, { lit, dark: light < 0.6, occupied: who.length > 0, ...(needs?.noOil ? { noOil: true } : {}), ...(needs?.forgeCold ? { forgeCold: true } : {}) }));
+      lights.push(...buildingLights(i, template, { ...b, door }, { lit, dark: light < 0.6, occupied: who.length > 0, fires, ...(needs?.noOil ? { noOil: true } : {}), ...(needs?.forgeCold ? { forgeCold: true } : {}) }));
     });
     for (const e of f.open ? [] : s.map.exits) {
       const arrow = e.x === 0 ? "◀" : e.x === s.map.w - 1 ? "▶" : e.y === 0 ? "▲" : "▼";
@@ -760,7 +766,7 @@ export function buildFrame(f: FrameInput): Frame {
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
     player: { id: "player", x: s.position.x, y: s.position.y },
-    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, turn: Math.round(((((s.time.day - 1) * 4) / s.time.daysPerYear) % 1) * 100) / 100, ...(s.time.snow ? { snow: true } : {}), ...wetness(s, host) },
+    ambience: { light, timeOfDay: s.time.timeOfDay, weather: s.time.weather, season: s.time.season, turn: Math.round(((((s.time.day - 1) * 4) / s.time.daysPerYear) % 1) * 100) / 100, ...(s.time.snow ? { snow: true } : {}), ...wetness(s, host), fires },
     prompt,
     fight: s.fight,
     chatter: f.chatter ?? [],

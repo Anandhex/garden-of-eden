@@ -1705,6 +1705,54 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "beasts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "cow",
+                          "sheep",
+                          "ox",
+                          "horse",
+                          "dog",
+                          "cat"
+                        ]
+                      },
+                      "lot": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "tip": {
+                        "type": "string"
+                      },
+                      "coat": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "young": {
+                        "type": "boolean"
+                      },
+                      "dead": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "lot",
+                      "tip"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "oxen": {
                   "type": "array",
                   "items": {
@@ -1910,6 +1958,7 @@
               },
               "required": [
                 "cattle",
+                "beasts",
                 "oxen",
                 "horses",
                 "dogs",
@@ -3943,6 +3992,9 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "fires": {
+          "type": "boolean"
         }
       },
       "required": [

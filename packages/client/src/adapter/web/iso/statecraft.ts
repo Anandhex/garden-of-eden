@@ -35,7 +35,7 @@ export class IsoStatecraft extends Scenery {
       const flags = [...(sc.envoys?.riding ?? []).map((e) => houseColour(e.colour)), ...(sc.retainers ? [houseColour(sc.retainers.colour)] : [])];
       const royal = sc.procession && !sc.procession.court;
       const n = Math.min(4, flags.length + (sc.retainers ? 2 : 0) + (royal ? 3 : 0));
-      if (n > 0) this.horses(ri.x, ri.y, n, royal ? 0xe8e0d0 : 0x5a4a3a);
+      if (n > 0) this.horses(ri.x, ri.y, n, royal ? 0xe8e0d0 : 0x5a4a3a, royal ? "A horse of the royal party" : "A rider's horse");
       flags.slice(0, 3).forEach((c, k) => this.flag(ri.x - 2.4 + k * 0.7, ri.y + 1, c, 2.6, 1.3));
       if (royal) this.flag(ri.x + 2.6, ri.y + 0.8, houseColour(sc.procession!.colour), 3.2, 1.8);
     }
@@ -97,7 +97,7 @@ export class IsoStatecraft extends Scenery {
         const n = Math.min(8, Math.max(3, Math.ceil(sc.camp.men / 12)));
         for (let k = 0; k < n; k++) this.tent(cp.x - 4.2 + (k % 4) * 2.7, cp.y - 2.4 + Math.floor(k / 4) * 4.6, k === 1 ? c : 0x9a8a68);
         this.fire(cp.x, cp.y, 1.2);
-        this.smoke(cp.x, cp.y, 3, 0.9);
+        if (this.alight) this.smoke(cp.x, cp.y, 3, 0.9);
         if (night) this.fire(cp.x + 3.4, cp.y + 0.4);
       }
       this.flag(cp.x - 1.4, cp.y - 3.4, c, 3.6, 2);
@@ -170,7 +170,7 @@ export class IsoStatecraft extends Scenery {
     if (s) {
       for (let k = 0; k < 6; k++) this.tent(s.x + 1 + (k % 3) * 1.9, s.y - 2.2 + Math.floor(k / 3) * 3.6, k === 1 ? 0x8a2a2a : 0x9a8a68);
       this.fire(s.x + 1.9, s.y - 0.2, 1.2);
-      this.smoke(s.x + 1.9, s.y - 0.2, 3, 0.9);
+      if (this.alight) this.smoke(s.x + 1.9, s.y - 0.2, 3, 0.9);
       if (night) this.fire(s.x + 4.5, s.y - 0.2);
       // A trebuchet: a braced frame, its long arm and the weight.
       const x = s.x - 2.6;

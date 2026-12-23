@@ -10,6 +10,7 @@ import { husbandryRealmWeek } from "./realm.js";
 import { HU, husbandryPart } from "./state.js";
 import { plaguesWeek } from "./plagues.js";
 import { animalsWeek } from "./animals.js";
+import { syncHerd, syncOwners } from "./herd.js";
 import { clearingWeek } from "./clearing.js";
 import { fallowWeek } from "./fallow.js";
 import { climateWeek } from "./climate.js";
@@ -31,7 +32,16 @@ export function husbandryDay(realm: Realm, store: WorldStore, day: number): void
   const st = husbandryPart(realm);
   if (day % 7 === 0) timed("husbandry.realm", () => husbandryRealmWeek(realm, day));
   for (const s of livedIn(realm)) {
-    if (!dueToday(s.id, day)) continue;
+    if (!dueToday(s.id, day)) {
+      // A world from before the herd had names gets them the next day, not on the place's next week.
+      const pl = st.places[s.id];
+      if (!pl || pl.cattle < 0 || pl.herd) continue;
+      const c = huCtx(realm, store, s, homeRows(realm, store, s.id, day), day);
+      if (c.rows.length === 0) continue;
+      syncHerd(c);
+      syncOwners(c);
+      continue;
+    }
     const rows = homeRows(realm, store, s.id, day);
     if (rows.length === 0) continue;
     timed("husbandry.week", () => husbandryWeek(realm, store, s, rows, day));
@@ -61,4 +71,5 @@ export function husbandryWeek(realm: Realm, store: WorldStore, s: Settlement, ro
   weatherLifeWeek(c);
   nightWeek(c);
   orchardsWeek(c);
+  syncOwners(c);
 }
