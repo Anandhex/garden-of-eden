@@ -423,6 +423,10 @@ export interface InsideView {
   /** The people and furniture on the player's floor. */
   people: Array<{ id: string; name: string; doing: string; x: number; y: number }>;
   furniture: Array<{ id: string; kind: string; x: number; y: number; keeps: boolean }>;
+  /** The rooms of the player's floor, by what each is for. */
+  rooms?: Array<{ id: string; kind: string; x: number; y: number; w: number; h: number }>;
+  /** What is underfoot: beaten earth in a hovel, a smithy or a barn, flagstones in a great house or a temple, else boards. */
+  ground?: "earth" | "boards" | "stone";
   /** What's in the furniture beside the player that they can see. */
   takeable: Array<{ slot: string; item: string; words: string }>;
 }

@@ -104,6 +104,8 @@ export const ActorSchema = z.object({
     mount: z.boolean().optional(),
     /** What a traveller has with them on the road: a cart, a coach, a hand cart, a pack horse. */
     cart: z.string().optional(),
+    /** The horses under them or before their cart: each one's id (`select` "beast") and hover text. */
+    beasts: z.array(z.object({ id: z.string(), tip: z.string() })).optional(),
     /** Lying down (knocked out, abed, on a bier). */
     lying: z.boolean().optional(),
     /** Trading blows with whoever is in front of them (N110). */
@@ -198,7 +200,7 @@ export const FrameSchema = z.object({
      */
     locale: LocaleSchema.optional(),
     /** The room the player is in (N118), laid on the land where its building stands. */
-    room: z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int() }).optional(),
+    room: z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int(), ground: z.enum(["earth", "boards", "stone"]).optional() }).optional(),
   }),
   box: z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() }),
   patches: z.array(PatchSchema).optional(),

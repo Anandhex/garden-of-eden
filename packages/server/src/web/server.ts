@@ -11,12 +11,13 @@ import { generateRealm } from "../game/realm/generate.js";
 import { maxSkipHours, passUntil, summaryLines, type WakeCondition } from "../game/time/pass.js";
 import { follow, unfollow } from "../game/follow/follow.js";
 import { playerWrites } from "../game/follow/letters.js";
-import { enter, householdOf, interiorAt, lockedNow, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
+import { enter, groundIn, householdOf, interiorAt, lockedNow, makeWay, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
 import type { Stage } from "@garden-of-eden/shared/view";
 import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
+import { keptBy } from "../game/husbandry/mounts.js";
 import { beastCard } from "../game/husbandry/view.js";
 import { roadQualityAt } from "../view/roads.js";
 import { homeTip, lampsDark } from "../game/supply/view.js";
@@ -909,7 +910,9 @@ function insideView(): InsideView | null {
     name: b?.name || (h.owner ? `${h.owner.name}'s house` : "a house"),
     owner: h.owner?.name ?? null,
     trespass: !!ins.trespass,
-    people: besideThem(peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })), ins, (x, y) => interiorWalkable(int, x, y, floor)),
+    people: besideThem(makeWay(peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })), ins, (x, y) => interiorWalkable(int, x, y, floor)), ins, (x, y) => interiorWalkable(int, x, y, floor)),
+    rooms: int.rooms.filter((r) => (r.floor ?? 0) === floor).map((r) => ({ id: r.id, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h })),
+    ground: groundIn(h),
     furniture: furnitureOn(int, floor).map((f) => ({ id: f.id, kind: f.kind, x: f.x, y: f.y, keeps: !!f.slot && (!f.slot.hidden || (ins.found ?? []).includes(f.slot.id)) })),
     takeable: takeable(c).map((t) => ({ slot: t.slot, item: t.item, words: t.words })),
   };
@@ -2511,6 +2514,7 @@ const placeView = (site: () => string) => ({
   buildLook: () => (world.realm ? buildLookOf(world.realm, site()) : null),
   weatherBefore: () => weatherOn(world.day - 1, whereOf(world)),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, site())?.template ?? null : null),
+  horsesOf: (owner, n, use) => (world.realm ? keptBy(world.realm, "horse", owner, n, world.realm.day, use, (who) => store?.people.get(who)) : []),
   beast: (id) => beastCard(world.realm, id, world.realm?.day ?? 0, (who) => store?.people.get(who)),
   locale: () => {
     const l = localeOf(world.realm, site(), store);

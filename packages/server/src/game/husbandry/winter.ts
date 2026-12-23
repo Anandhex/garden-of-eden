@@ -42,7 +42,7 @@ export function winterWeek(c: HuCtx): void {
     const herder = c.adults.filter((r) => r.job === "herder" || r.job === "farmer").sort(byIdOrder)[0] ?? c.adults[0];
     if (herder) c.evt("wolves-at-door", herder.id, `door:${s.id}:${day}`, `${name} came to the edge of ${s.name} in the snow and dragged off a cow from the byre`, 3, { why: "a hard winter" });
   }
-  pl.door = { n: Math.max(1, Math.min(6, p.count)), kind: p.species, took, day };
+  pl.door = { n: Math.max(1, Math.min(6, p.count)), kind: p.species, took, day, pack: p.id };
   realmNews(realm, day, s.id, "beast", `Hungry ${p.species === "bear" ? "bears" : p.species === "wolf" ? "wolves" : "beasts"} came to the edge of ${s.name} in the snow and took ${took}.`, 2, [s.name]);
   count(realm, "beasts-at-door");
   note(realm, day, s.id, `${name} at the door: took ${took}`);

@@ -3,6 +3,7 @@
  * market as full as its stalls are, carts by the gate coming in or going out (one on its side after a raid), planks nailed across the
  * fronts of shops that closed, and a market broken up by a bread riot.
  */
+import { whose } from "./beasts";
 import * as THREE from "three";
 import { C, Scenery, type Building, type Locale } from "./scenery";
 
@@ -41,7 +42,7 @@ export class IsoTrade extends Scenery {
     if (c) up.slice(0, 3).forEach((x, k) => {
       const y = c.y - 2 + k * 2;
       this.cart(c.x - 0.4, y, x.kind === "relief" || x.good === "grain" ? 0xd8c690 : x.good === "iron" ? 0x5a5a62 : 0x9c8462);
-      this.beast(c.x - 1.9, y, "horse", 1.35, 0x5a3a22, { east: x.dir === "in", who: { tip: `The carter's horse, drawing a load of ${x.good ?? "goods"}` } });
+      this.beast(c.x - 1.9, y, "horse", 1.35, 0x5a3a22, { east: x.dir === "in", ...whose(this.mounts("carts")[k]) });
     });
     const w = this.spot("wreck");
     if (w) t.carts.filter((x) => x.wrecked).slice(0, 1).forEach(() => this.cart(w.x, w.y - 1.2, null, "over"));

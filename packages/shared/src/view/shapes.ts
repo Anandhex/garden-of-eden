@@ -18,6 +18,8 @@
  */
 import { z } from "zod";
 
+const Kept = z.array(z.object({ id: z.string(), tip: z.string() })).optional();
+
 export const LocaleSchema = z.object({
   /** The culture's template id (highland, river, coastal, forest, steppe, imperial); an unknown one is styled by its land. */
   culture: z.string(),
@@ -275,6 +277,12 @@ export const LocaleSchema = z.object({
       gang: z.number().int().optional(),
     })
     .optional(),
+  /**
+   * The beasts that stand about with whoever brought them, by the scene each is drawn in: a horse a cart (`trade.carts` without the wrecks),
+   * the horses at the rail by the road, the letter rider's, the inn's, the judge's, the lord's hounds, the wolves at the edge. Each has
+   * an id of its own, picked with `select` "beast".
+   */
+  mounts: z.object({ carts: Kept, riders: Kept, letter: Kept, inn: Kept, court: Kept, hunt: Kept, wolves: Kept }).optional(),
   /**
    * Land and animals (N102): dead cattle and a carcass fire for a murrain, rats at the granary, a blighted crop (X1); oxen at the plough (home
    * lots), horses in a paddock, dogs at their gates and cats on the step (lots, X2); stumps and new fields at the forest edge, scrub on

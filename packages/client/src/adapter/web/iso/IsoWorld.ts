@@ -393,8 +393,8 @@ export class IsoWorld implements WorldView {
       m.signs.map((s) => {
         const x = s.x - this.ctx.origin.x + 0.5;
         const z = s.y - this.ctx.origin.y + 0.5;
-        const up = s.kind === "exit" ? 0.4 : 1.6;
-        return { id: s.id, text: s.text, cls: s.kind === "exit" ? "iso-sign exit" : "iso-sign", anchor: () => ({ x, y: this.ctx.height.scene(x, z) + up, z }) };
+        const up = s.kind === "exit" ? 0.4 : s.id.startsWith("in:room:") ? 0.1 : 1.6;
+        return { id: s.id, text: s.text, cls: s.kind === "exit" ? "iso-sign exit" : s.id.startsWith("in:room:") ? "iso-sign room" : "iso-sign", anchor: () => ({ x, y: this.ctx.height.scene(x, z) + up, z }) };
       }),
       "signs",
     );
@@ -564,7 +564,7 @@ export class IsoWorld implements WorldView {
     const r = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([...[...this.actors.values()].map((a) => a.mesh), ...this.scenes.flatMap((s) => s.pickable)]);
+    const hits = this.raycaster.intersectObjects([...[...this.actors.values()].flatMap((a) => [a.mesh, ...a.horses]), ...this.scenes.flatMap((s) => s.pickable)]);
     for (const h of hits) {
       const beast = h.object.userData.who as Who | undefined;
       if (beast) return { x: Math.floor(h.object.position.x) + this.ctx.origin.x, y: Math.floor(h.object.position.z) + this.ctx.origin.y, beast };

@@ -7,6 +7,7 @@ import { beastName } from "./beasts.js";
 import { coldDecade, snowLies, warmDecade } from "./climate.js";
 import { grownShare, plantingsAt } from "./orchards.js";
 import { beastById, herdCoat, herdName, LIES, livingHerd, type KnownBeast } from "./herd.js";
+import { keptCard, type NameOf } from "./mounts.js";
 import { peekHusbandry } from "./state.js";
 import { crowdsOf } from "./weatherlife.js";
 
@@ -30,9 +31,6 @@ export interface BeastSeen {
   dead?: boolean;
 }
 
-/** Whoever the store knows by an id: enough to name an owner. */
-export type NameOf = (id: string) => { name: string; death?: unknown } | null | undefined;
-
 const YOUNG: Partial<Record<KnownBeast["kind"], string>> = { cow: "calf", sheep: "lamb", horse: "foal" };
 const yearsOf = (b: KnownBeast, day: number): number => Math.max(0, Math.floor(((b.died ?? day) - b.born) / config.daysPerYear));
 const wordOf = (b: KnownBeast, day: number): string => (yearsOf(b, day) < 1 ? YOUNG[b.kind] : undefined) ?? b.kind;
@@ -52,6 +50,7 @@ function beastTip(b: KnownBeast, day: number, nameOf?: NameOf): string {
 
 /** What is said of one beast when the player picks it out: its name, its age, whose it is, and its id. */
 export function beastCard(realm: Realm | null | undefined, id: string, day: number, nameOf?: NameOf): { title: string; body: string; owner?: { id: string; name: string } } | null {
+  if (realm && id.includes("~")) return keptCard(realm, id, day, nameOf);
   const b = config.society.husbandry ? beastById(realm, id) : null;
   if (!b) return null;
   const years = yearsOf(b, day);

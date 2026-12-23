@@ -9,7 +9,7 @@
  * burned (X12). The gates shut at dusk are defences.ts's; the bathers' water is learning.ts's; the people are the place's own.
  */
 import * as THREE from "three";
-import { roam } from "./beasts";
+import { roam, whose } from "./beasts";
 import { C, Scenery, type Building, type Locale } from "./scenery";
 
 type Husbandry = NonNullable<Locale["husbandry"]>;
@@ -160,7 +160,7 @@ export class IsoHusbandry extends Scenery {
     if (hu.door && wo) {
       const big = hu.door.kind === "bear";
       this.patch(wo.x, wo.y, 3.8, 5.6, SNOW);
-      for (let k = 0; k < Math.min(6, hu.door.n); k++) this.beast(wo.x - 0.8 + (k % 2) * 1.5, wo.y - 1.8 + k * 0.8, big ? "bear" : "wolf", big ? 1.5 : 0.95, 0x6a6a6a, { east: k % 2 === 0, who: { tip: `A hungry ${hu.door.kind} from the wild; it belongs to no one` } });
+      for (let k = 0; k < Math.min(6, hu.door.n); k++) this.beast(wo.x - 0.8 + (k % 2) * 1.5, wo.y - 1.8 + k * 0.8, big ? "bear" : "wolf", big ? 1.5 : 0.95, 0x6a6a6a, { east: k % 2 === 0, ...whose(this.mounts("wolves")[k]) });
     }
 
     // ---- X10 the sledding hill ----

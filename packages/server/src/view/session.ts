@@ -21,6 +21,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Actions that start no reply from the NPC (no "…" bubble while they run). */
 const NO_REPLY = ["open", "look", "wait", "turnin", "loot", "society"];
 const STEP_MS = 100;
+/** How many times a walk is planned again from one spot before the player gives up. */
+const REPLANS = 4;
 const CHECK = process.env.VIEW_CHECK === "1";
 
 /** Why time can't pass now (the server won't wait mid-fight), or null. */
@@ -446,14 +448,14 @@ export class ViewSession {
       const s = this.host.snapshot();
       this.last = s;
       const way = outdoorsOf(this.host, s)?.here ? this.host.wayOut?.(String(args.to ?? "")) : null;
-      const goal = (t: Tile) => !!way && t.x === way.x && t.y === way.y;
+      // Someone standing where the road leaves: past them, from the tile beside it.
+      const goal = (t: Tile) => !!way && ((t.x === way.x && t.y === way.y) || (tileDistance(t, way) === 1 && this.villageBlocked(this.snap())(way.x, way.y)));
       // Through the village, not round it over the fields: the search stays on its map.
-      const blocked = this.playerBlocked(s);
-      const path = way ? findPath(s.position, goal, (x, y) => x < 0 || y < 0 || x >= s.map.w || y >= s.map.h || blocked(x, y), pathBudget(s)) : null;
+      const path = way ? findPath(s.position, goal, this.villageBlocked(s), pathBudget(s)) : null;
       if (path && path.length > 0) {
         this.feed("You make for the road out. (Press a key or click to stop.)");
         await this.push(s);
-        void this.walk(path, () => this.setOut(args), goal);
+        void this.walk(path, () => this.setOut(args), goal, (now) => this.villageBlocked(now));
         return;
       }
     }
@@ -556,11 +558,18 @@ export class ViewSession {
     return (x, y) => solid(x, y) || taken.has(`${x},${y}`);
   }
 
+  /** The same, and the fields round the place: for a way that keeps to its streets. */
+  private villageBlocked(s: Snapshot): (x: number, y: number) => boolean {
+    const blocked = this.playerBlocked(s);
+    return (x, y) => x < 0 || y < 0 || x >= s.map.w || y >= s.map.h || blocked(x, y);
+  }
+
   /**
    * Walk a path a step at a time. Someone stepping into the way refuses a step: with `goal`, the way is planned again
-   * from where the player stands (a few times), as a walker would, before giving up.
+   * from where the player stands, as a walker would. They give up after a few tries on one spot, not over the whole walk.
+   * `blocked` is what the way was planned round: planned again without it, the search could run out over the fields.
    */
-  private async walk(path: Tile[], then?: () => Promise<void> | void, goal?: (t: Tile) => boolean): Promise<void> {
+  private async walk(path: Tile[], then?: () => Promise<void> | void, goal?: (t: Tile) => boolean, blocked = (s: Snapshot) => this.playerBlocked(s)): Promise<void> {
     const token = ++this.walkToken;
     const mapOf = (s: Snapshot) => (s.inside ? s.map.id : outdoorsOf(this.host, s) ? "land" : s.road ? "road" : s.map.id);
     const map = mapOf(this.snap());
@@ -570,7 +579,7 @@ export class ViewSession {
     const onLand = (t: Tile, o: { x: number; y: number }): Tile => ({ x: t.x + o.x, y: t.y + o.y });
     path = path.map((t) => onLand(t, off0));
     this.walking = true;
-    let replans = 4;
+    let replans = REPLANS;
     // Lost in the wilds (N27) a step can go astray: the way is found again from where it took them, for as long as a long walk could need.
     let astray = 60;
     try {
@@ -586,7 +595,7 @@ export class ViewSession {
           // A fight is on them (N125): it stopped the walk, and has said so.
           if (s.fight) return;
           const off = offOf(s);
-          const again = goal && replans-- > 0 ? findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), this.playerBlocked(s), pathBudget(s)) : null;
+          const again = goal && replans-- > 0 ? findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), blocked(s), pathBudget(s)) : null;
           if (!again) {
             if (goal) {
               this.feed("Someone's in your way.");
@@ -600,13 +609,14 @@ export class ViewSession {
           await sleep(STEP_MS);
           continue;
         }
+        replans = REPLANS;
         const s = this.snap();
         // Walked off the edge into the next area (N15): the rest of the route was on the old map.
         if (mapOf(s) !== map) return;
         pos = onLand(s.position, offOf(s));
         if (goal && (pos.x !== next.x || pos.y !== next.y) && astray-- > 0) {
           const off = offOf(s);
-          const again = findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), this.playerBlocked(s), pathBudget(s));
+          const again = findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), blocked(s), pathBudget(s));
           if (!again) return;
           path = again.map((t) => onLand(t, off));
           i = -1;

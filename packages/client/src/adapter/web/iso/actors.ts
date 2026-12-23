@@ -182,6 +182,7 @@ export class IsoActor {
       this.train?.destroy();
       this.train = a.look.mount || a.look.cart ? new Train(this.ctx, !!a.look.mount, a.look.mount ? null : a.look.cart!, idHash(a.id)) : null;
     }
+    this.train?.name(a.look.beasts ?? []);
     // The room they take: a child less, a horse or a cart more; a bird overhead none. The player and those lying down don't give way.
     const lies = !!a.look.lying || a.look.sprite === "fx/grave";
     this.walk.body = this.wild?.up || a.kind === "plant" ? 0 : a.look.mount || a.look.cart ? 0.6 : BODY * Math.min(1.5, Math.max(0.7, (a.look.size ?? 0.88) / 0.88));
@@ -429,6 +430,11 @@ export class IsoActor {
     if (g.children.length === 0) return;
     this.mindMarks = g;
     this.mesh.add(g);
+  }
+
+  /** The horses they ride or drive, for the pointer. */
+  get horses(): THREE.Object3D[] {
+    return this.train?.pickable ?? [];
   }
 
   /** The rest of a herd or a flock (N116), sharing the first one's picture. */
