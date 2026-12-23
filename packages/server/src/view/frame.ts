@@ -636,16 +636,18 @@ export function buildFrame(f: FrameInput): Frame {
     const at = new Map(actors.map((a) => [a.id, a]));
     // Those with a part in a scene keep their place in it.
     const placed = new Set(pos.flatMap((q, i) => (q.cast ? [sim.roster.people[i]!.id] : [])));
+    const wall = solidOf(s, land);
+    const open = (x: number, y: number) => inBox(box, x, y) && !wall(x, y);
     for (const a of actors) {
       if (placed.has(a.id)) continue;
       const w = a.look.mind?.with ? at.get(a.look.mind.with) : undefined;
-      if (w && a.id > w.id && Math.abs(w.x - a.x) + Math.abs(w.y - a.y) <= 8 && inBox(box, w.x + 1, w.y)) {
+      if (w && a.id > w.id && Math.abs(w.x - a.x) + Math.abs(w.y - a.y) <= 8 && open(w.x + 1, w.y)) {
         a.x = w.x + 1;
         a.y = w.y;
       }
       if (a.look.mind?.tags.includes("mad") && !a.look.mind.tags.includes("withdrawn")) {
         const k = (s.time.hour * 7 + a.id.length) % 5;
-        if (inBox(box, a.x + k - 2, a.y + 2 - k)) {
+        if (open(a.x + k - 2, a.y + 2 - k)) {
           a.x += k - 2;
           a.y += 2 - k;
         }
@@ -777,17 +779,49 @@ export class SentFrame {
   }
 }
 
-/** A route to draw a walker along between two tiles, or undefined (a step, or too far: the adapter moves them straight). */
-function routeBetween(from: { x: number; y: number }, to: { x: number; y: number }, solid: (x: number, y: number) => boolean, budget: number): Array<{ x: number; y: number }> | undefined {
+/** Can someone walk straight from one tile to another without brushing a wall? (Their own two tiles don't count: a doorway is one.) */
+export function straightWay(from: { x: number; y: number }, to: { x: number; y: number }, solid: (x: number, y: number) => boolean): boolean {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const n = Math.ceil(Math.hypot(dx, dy) * 4);
+  const end = (x: number, y: number) => (x === Math.round(from.x) && y === Math.round(from.y)) || (x === Math.round(to.x) && y === Math.round(to.y));
+  for (let i = 1; i < n; i++) {
+    const x = from.x + (dx * i) / n;
+    const y = from.y + (dy * i) / n;
+    for (const ox of [-0.3, 0.3]) for (const oy of [-0.3, 0.3]) {
+      const tx = Math.round(x + ox);
+      const ty = Math.round(y + oy);
+      if (!end(tx, ty) && solid(tx, ty)) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The way round walls to draw a walker along between two tiles: the corners they turn at and the end. Undefined when the straight way is
+ * clear, or there is none near enough (the adapter moves them straight).
+ */
+export function routeBetween(from: { x: number; y: number }, to: { x: number; y: number }, solid: (x: number, y: number) => boolean, budget: number): Array<{ x: number; y: number }> | undefined {
   const far = Math.abs(from.x - to.x) + Math.abs(from.y - to.y);
-  if (far <= 1 || far > 30 || !Number.isInteger(to.x) || !Number.isInteger(from.x)) return undefined;
+  if (far <= 1 || far > 40 || budget <= 0 || !Number.isInteger(to.x) || !Number.isInteger(to.y) || !Number.isInteger(from.x) || !Number.isInteger(from.y)) return undefined;
+  if (straightWay(from, to, solid)) return undefined;
   const path = findPath(from, (t) => t.x === to.x && t.y === to.y, (x, y) => solid(x, y) && !(x === to.x && y === to.y), budget);
-  return path && path.length <= 40 ? path : undefined;
+  if (!path || path.length > 60) return undefined;
+  // Tile by tile it is all right angles: people walk from corner to corner.
+  const out: Array<{ x: number; y: number }> = [];
+  let at = from;
+  for (let i = 0; i < path.length; i++) {
+    const next = path[i + 1];
+    if (next && straightWay(at, next, solid)) continue;
+    at = path[i]!;
+    out.push({ x: at.x, y: at.y });
+  }
+  return out;
 }
 
 /**
  * Turn a whole frame into what changed since `sent` (and remember it). A new map is sent whole. Actors that only
- * moved go as `move` entries, with a route round walls when they went more than a step.
+ * moved go as `move` entries, with a way round walls (`routes`) when the straight one isn't clear.
  */
 /** Bytes of actors sent whole in one frame, beyond the player and the people one talks to (the rest come next frame). */
 export const WHOLE_ACTOR_BYTES = 4500;
@@ -806,7 +840,15 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const move: NonNullable<Frame["actors"]["move"]> = [];
   const routes: NonNullable<Frame["actors"]["routes"]> = [];
   const seen = new Set<string>();
-  let budget = 4000;
+  // Everyone but the player (who goes a step at a time) gets a way round walls when the straight one isn't clear.
+  let budget = 12_000;
+  const wayOf = (a: Actor, old: { x: number; y: number }) => {
+    if (a.kind === "player" || Math.abs(a.x - old.x) + Math.abs(a.y - old.y) <= 1) return undefined;
+    budget -= 100;
+    const route = routeBetween(old, a, solid, Math.min(1500, budget));
+    if (route) budget -= 200;
+    return route;
+  };
   // Actors sent whole in one frame stay under a byte budget (a step into a busy street, a bell that turns a crowd):
   // the player and the people one talks to always go, the rest past the budget wait for the next frame, which
   // sends them because the client still has their old look.
@@ -823,17 +865,18 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
         // Not this frame: an actor the client already has just moves; a new one comes in next frame.
         if (old && (old.x !== x || old.y !== y)) {
           move.push([a.id, x, y]);
+          const route = wayOf(a, old);
+          if (route) routes.push({ id: a.id, route });
           sent.actors.set(a.id, { json: old.json, x, y });
         }
         held++;
         continue;
       }
       room -= json.length + 16;
-      upsert.push(a);
+      const route = old && (old.x !== x || old.y !== y) ? wayOf(a, old) : undefined;
+      upsert.push(route ? { ...a, route } : a);
     } else if (old.x !== x || old.y !== y) {
-      // NPCs and beasts get a route round walls; townsfolk and travellers move a tile or two and are drawn straight.
-      const route = a.kind === "npc" || a.kind === "companion" || a.kind === "creature" ? routeBetween(old, a, solid, Math.min(800, budget)) : undefined;
-      budget -= 200;
+      const route = wayOf(a, old);
       move.push([a.id, x, y]);
       if (route) routes.push({ id: a.id, route });
     }

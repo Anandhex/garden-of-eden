@@ -219,6 +219,24 @@ describe("G5 playing through the protocol", () => {
     c.close();
   });
 
+  it("time goes on after a walk is stopped half way", async () => {
+    const c = await fresh();
+    c.send({ t: "time", flow: true });
+    const me = c.me();
+    // Somewhere a few steps off that can be walked to; stopped as soon as the walk has begun.
+    for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6]] as const) {
+      c.send({ t: "moveTo", x: me.x + dx, y: me.y + dy });
+      await sleep(400);
+      if (c.me().x !== me.x || c.me().y !== me.y) break;
+    }
+    c.send({ t: "cancel" });
+    await sleep(300);
+    const t0 = c.ui.header!.clock;
+    await c.until(() => c.ui.header!.clock !== t0, 10_000, "the clock to go on");
+    c.send({ t: "time", flow: false });
+    c.close();
+  });
+
   it("a fight holds Simulate and time (heldBy)", () => {
     const s = { engaged: null, creatures: [{ engaged: true }], npcs: [] } as unknown as Snapshot;
     expect(heldBy(s)).toBe("you're in a fight");
