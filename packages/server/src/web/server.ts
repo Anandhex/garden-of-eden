@@ -35,6 +35,7 @@ import { liveOffers } from "../game/live/player.js";
 import { eatTaboo, societyAct, societyView } from "../game/society/player.js";
 import { knownView } from "../game/society/playerWorld.js";
 import { knownRealmView } from "../view/known/map.js";
+import { chartOf } from "../view/known/chart.js";
 import { reportFind, unreported } from "../game/road/wildPlaces.js";
 import { commutersNear } from "../game/road/commute.js";
 import { fieldStagesIn } from "../game/farm/day.js";
@@ -999,7 +1000,7 @@ function snapshot(): Snapshot {
       follows: Object.entries(p.follows ?? {}).map(([id, f]) => ({ id, name: f.name, why: f.why, last: f.lastKnown ? `${f.lastKnown.dead ? "dead, heard" : `last known in ${world.realm?.settlements[f.lastKnown.site ?? ""]?.name ?? "parts unknown"}`} (day ${f.lastKnown.day}, ${f.lastKnown.how})` : "not heard of since", news: f.heard.map((h) => `day ${h.day}: ${h.text} (${h.from})`) })),
       letters: (p.letters ?? []).map((l) => ({ from: l.fromName, day: l.written, text: l.text })),
       nature: natureView(p, town.road.onRoad() ? null : town.site(), town.store ?? null),
-      wilds: { known: Object.keys(p.map?.pois ?? {}).length, lost: !!p.map?.lost, finds: unreported(p).map((f) => ({ id: f.id, name: f.name, kind: f.kind })) },
+      wilds: { known: Object.keys(p.map?.pois ?? {}).length, lost: !!p.map?.lost, finds: unreported(p).map((f) => ({ id: f.id, name: f.name, kind: f.kind })), maps: (p.map?.sheets ?? []).map((m) => `${m.of.charAt(0).toUpperCase()}${m.of.slice(1)}, ${m.who ? `drawn for you by ${m.by}` : "bought at an inn"} on day ${m.day}.`) },
       name: p.name,
       money: p.money,
       hp: p.hp,
@@ -2259,6 +2260,7 @@ function runMove(dx: number, dy: number) {
     journal.record("step", { dx, dy });
     const before = captureFrame(world, agents);
     const r = move(dx, dy);
+    if (r.ok) town.lookRound();
     if (r.ok) persist();
     journalCheck();
     const events: GameEvent[] = turnEvents(before, captureFrame(world, agents));
@@ -2338,6 +2340,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
         if (!llmReady && !offline) emit({ t: "error", text: llmError });
         else await act(body, emit);
         town.clearOfPlaces();
+        town.lookRound();
         persist();
       } catch (err) {
         emit({ t: "error", text: (err as Error).message });
@@ -2414,7 +2417,7 @@ async function playJournal(entries: InputEntry[]): Promise<void> {
     switch (e.kind) {
       case "step":
         await queue.run(() => {
-          move(Number(p!.dx), Number(p!.dy));
+          if (move(Number(p!.dx), Number(p!.dy)).ok) town.lookRound();
           persist();
         });
         break;
@@ -2609,6 +2612,15 @@ const viewHost: ViewHost = {
     const v = realmView(world.realm, { here: town.site(), heard: (id) => town.siteHere().newsSeen.includes(id), sworn: store.people.swornByFaction() });
     // The player's map shows only what they know of (N65); KNOWN_MAP=off shows the whole realm.
     return config.society.knownMap ? knownRealmView(v, world.player) : v;
+  },
+  chart: () => {
+    const realm = world.realm;
+    if (!realm) return null;
+    const placed = world.player.road ? null : town.placedHere();
+    const f = landOf(realm).footprints.get(town.site());
+    const pos = world.position;
+    const at = world.player.road ?? (placed && pos && !world.player.inside ? { x: placed.x0 + pos.x, y: placed.y0 + pos.y } : placed ? { x: (placed.x0 + placed.x1) >> 1, y: (placed.y0 + placed.y1) >> 1 } : f ? { x: (f.x0 + f.x1) >> 1, y: (f.y0 + f.y1) >> 1 } : null);
+    return at ? chartOf(realm, world.player, { x: Math.round(at.x), y: Math.round(at.y) }, world.day, world.hour) : null;
   },
   quoteTraining: (id, skillName, hours) => {
     const skill = parseSkill(skillName);

@@ -155,3 +155,17 @@ button.small {
 @keyframes iso-rise { from { margin-top: 0; opacity: 1; } to { margin-top: -26px; opacity: 0; } }
 @keyframes iso-pop { 0% { margin-top: 6px; opacity: 0; } 20% { margin-top: -8px; opacity: 1; } 80% { opacity: 1; } 100% { margin-top: -12px; opacity: 0; } }
 .iso-error { color: var(--muted); text-align: center; margin-top: 25%; padding: 0 20px; }
+
+/* The player's own map (N126): small in the corner of the world view, big over it on M (chart.ts). */
+.chart-small { position: absolute; right: 10px; bottom: 10px; width: 168px; height: 132px; border: 2px solid #5a4226; border-radius: 6px; box-shadow: 0 2px 8px #0008; cursor: pointer; z-index: 3; opacity: .94; }
+.chart-small[hidden], .chart-big[hidden], .chart-tip[hidden] { display: none !important; }
+.chart-big { position: absolute; inset: 14px; z-index: 6; display: flex; flex-direction: column; background: #e3d3aa; color: #3a2a18; border: 3px solid #5a4226; border-radius: 8px; box-shadow: 0 6px 24px #000a; overflow: hidden; }
+.chart-big > canvas { flex: 1; min-height: 0; width: 100%; cursor: grab; touch-action: none; }
+.chart-big > canvas:active { cursor: grabbing; }
+.chart-bar { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-family: Georgia, serif; border-bottom: 1px solid #5a422666; }
+.chart-bar button { background: transparent; color: inherit; border-color: #5a422688; padding: 1px 9px; }
+.chart-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 4px 8px; font-size: 12px; border-top: 1px solid #5a422666; }
+.chart-key span { display: inline-flex; align-items: center; gap: 4px; }
+.chart-key canvas { width: 22px; height: 22px; }
+.chart-tip { position: absolute; translate: -50% -100%; max-width: 240px; background: #2a1f12ee; color: #f3e9d2; font-size: 12px; line-height: 1.3; padding: 5px 8px; border-radius: 5px; pointer-events: none; }
+.chart-tip strong, .chart-tip span { display: block; }

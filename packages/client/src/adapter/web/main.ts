@@ -8,6 +8,7 @@ import type { Frame, GameEvent, PromptMsg, SpeechMsg, UiModel } from "@garden-of
 import { SoundEngine } from "./audio";
 import { Core, type ConnectionStatus, type EngineAdapter, type FrameChange } from "../../core";
 import { $ } from "../../dom";
+import { ChartMap } from "./chart";
 import { Panels } from "./panels";
 import { speaker } from "./voice/speaker";
 import { saveViewPref, VIEW_BOX, viewPref, type StartView, type WorldView } from "./worldView";
@@ -18,6 +19,7 @@ class WebAdapter implements EngineAdapter {
   private core!: Core;
   private panels!: Panels;
   private world!: WorldView;
+  private chart!: ChartMap;
 
   constructor(private readonly startView: StartView) {}
 
@@ -25,12 +27,14 @@ class WebAdapter implements EngineAdapter {
     this.core = core;
     this.panels = new Panels(core);
     this.world = this.startView($("map"), core);
+    this.chart = new ChartMap($("map"), core, () => (this.world.stepFor ? this.world.stepFor(0, -1) : { dx: 0, dy: -1 }));
     this.panels.setUpMic();
     this.wire();
   }
 
   frame(f: Frame, changed: FrameChange): void {
     this.world.frame(changed, f);
+    this.chart.paint();
     // What there is to hear (N29): only when the facts changed.
     if (f.sound) this.sound.setInput(f.sound);
     if (f.made) this.madeKinds(f.made);
@@ -76,6 +80,7 @@ class WebAdapter implements EngineAdapter {
   ui(u: UiModel, changed: Array<keyof UiModel>): void {
     const wasOpen = !$("chat").hidden;
     this.panels.render(u, changed);
+    if (changed.length === 0 || changed.includes("chart")) this.chart.set(u.chart ?? null);
     if (changed.includes("chat") && u.chat.open && !wasOpen) {
       speaker.stop();
       $("line").focus();
@@ -114,9 +119,13 @@ class WebAdapter implements EngineAdapter {
       if (e.key === "Escape" && chatOpen && !modalOpen) return send({ t: "close" });
       if (e.key === "Escape" && typing) return void (document.activeElement as HTMLElement).blur();
       if (typing || modalOpen) return;
+      if (e.key.toLowerCase() === "m" || (e.key === "Escape" && this.chart.open)) return this.chart.toggle();
       const dir = KEYS[e.key] ?? KEYS[e.key.toLowerCase()];
       const key = e.key.toLowerCase();
-      if (this.world.key?.(key)) return e.preventDefault();
+      if (this.world.key?.(key)) {
+        this.chart.paint();
+        return e.preventDefault();
+      }
       if (dir) {
         e.preventDefault();
         // A view whose camera turns (G7) says which way on the grid "up the screen" is.
@@ -143,6 +152,7 @@ class WebAdapter implements EngineAdapter {
       if (c?.open) $<HTMLInputElement>("line").placeholder = c.modes.find((x) => x.id === m)?.placeholder ?? "";
       $("line").focus();
     });
+    $("chart-btn").onclick = () => this.chart.toggle();
     $("chat-close").onclick = () => send({ t: "close" });
     $("tabs").addEventListener("click", (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]")?.dataset.tab;

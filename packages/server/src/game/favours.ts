@@ -1,4 +1,4 @@
-import { fearOf, respectOf } from "../npc/relationship.js";
+import { fearOf, friendshipOf, respectOf } from "../npc/relationship.js";
 import { npcHasRoom } from "../npc/state.js";
 import { traitsOf } from "../npc/traits.js";
 import type { NpcPersona, NpcState, PlayerState, QuestDef, WorldSnapshot } from "../npc/types.js";
@@ -9,6 +9,7 @@ import { recordEvent } from "./events.js";
 import { itemLabel, parseItem, resolveItem } from "./items.js";
 import { note } from "./journal.js";
 import { formatMoney } from "./money.js";
+import { canDraw, drawMap, mapPlace } from "./road/chart.js";
 import { knob } from "../catalog/tuning.js";
 
 /**
@@ -18,7 +19,7 @@ import { knob } from "../catalog/tuning.js";
  * favour leaves the player owing one back, which the NPC calls in later
  * (npc/initiative.ts) as a small job (callInFavour).
  */
-export const FAVOUR_KINDS = ["lend_gold", "vouch", "hide_item", "warn_me"] as const;
+export const FAVOUR_KINDS = ["lend_gold", "vouch", "hide_item", "warn_me", "draw_map"] as const;
 export type FavourKind = (typeof FAVOUR_KINDS)[number];
 
 export interface OwedFavour {
@@ -35,7 +36,7 @@ export const CALL_IN_AFTER_DAYS = knob("favours.call_in_after_days", 1, [0, 5], 
 
 /** Does the player's line sound like asking a favour? Gates offer_favour. */
 export function isFavourTalk(line: string): boolean {
-  return /\b(favou?r|lend|loan|borrow|hide|stash|keep (this|it) safe|vouch|put in a (good )?word|warn me|tip me off|look out for me)\b/i.test(line);
+  return /\b(favou?r|lend|loan|borrow|hide|stash|keep (this|it) safe|vouch|put in a (good )?word|warn me|tip me off|look out for me|maps?|chart)\b/i.test(line);
 }
 
 /** Trust needed for a loan: 60 for the stingiest NPC, 20 for the most generous. */
@@ -93,6 +94,15 @@ export function quoteFavour(persona: NpcPersona, state: NpcState, world: WorldSn
       if (trust < 20 && fear < 40) return no("Why would you look out for a stranger?");
       if ((player.warnedBy ?? []).includes(persona.name)) return no("You've already said you'll warn them.");
       return { ok: true, message: "warn them if you hear of danger, like bandits on the move" };
+    case "draw_map": {
+      // For friends (N126): the better they know the player, the more they put on it.
+      const how = friendshipOf(state);
+      if (persona.minor || (how !== "friend" && how !== "close friend")) return no("You don't know them well enough to sit down and draw them a map.");
+      const can = canDraw(world, persona, how === "close friend");
+      if (can === "nowhere") return no("You know no country round here to draw.");
+      if (can === "done") return no("You've already drawn them all the country you know.");
+      return { ok: true, message: `draw them a map of ${mapPlace(world)}, as far as you know it` };
+    }
   }
 }
 
@@ -134,14 +144,19 @@ export function grantFavour(persona: NpcPersona, state: NpcState, world: WorldSn
       message = `You took ${player.name}'s ${itemLabel(key)} and hid it away for them.`;
       break;
     }
+    case "draw_map":
+      message = `You drew ${player.name} a map of ${mapPlace(world)}. ${drawMap(world, persona, friendshipOf(state) === "close friend")}`;
+      break;
     case "warn_me":
       (player.warnedBy ??= []).push(persona.name);
       message = `You'll warn ${player.name} if you hear of danger.`;
       break;
   }
-  state.owedFavours.push({ kind: offer.kind, day: world.day });
+  // A map between close friends is nothing to be paid back.
+  const free = offer.kind === "draw_map" && friendshipOf(state) === "close friend";
+  if (!free) state.owedFavours.push({ kind: offer.kind, day: world.day });
   recordEvent(world, { kind: "favour", actor: persona.id, target: "player", details: offer.kind, importance: 5 });
-  note(player, { id: `favour:${persona.id}:${offer.kind}:${world.day}`, day: world.day, npc: persona.id, kind: "favour", text: `${persona.name} did you a favour (${offer.kind.replace("_", " ")}). You owe them one.` });
+  note(player, { id: `favour:${persona.id}:${offer.kind}:${world.day}`, day: world.day, npc: persona.id, kind: "favour", text: `${persona.name} did you a favour (${offer.kind.replace("_", " ")}).${free ? "" : " You owe them one."}` });
   return { ok: true, message };
 }
 

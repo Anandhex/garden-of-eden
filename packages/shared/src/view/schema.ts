@@ -274,6 +274,33 @@ const Row = z.object({ text: z.string(), value: z.string().optional(), bar: z.nu
 const Section = z.object({ title: z.string(), rows: z.array(Row) });
 export const FeedLineSchema = z.object({ id: z.number().int(), kind: z.string(), text: z.string() });
 
+/**
+ * The player's own map of the country round them (N126): only what they have seen, been told of or hold a map of. `rows` is a window of
+ * cells round the player, a letter each: a space where they know nothing, else the country (g grass, w wood, h hills, m marsh, s shore,
+ * f farmland), a capital where they have seen it with their own eyes and a small letter where a map they hold shows it.
+ */
+export const ChartSchema = z.object({
+  /** Tiles to a cell, and the tile at the window's top left. */
+  cell: z.number().int(),
+  x0: z.number().int(),
+  y0: z.number().int(),
+  w: z.number().int(),
+  h: z.number().int(),
+  rows: z.array(z.string()),
+  /** The known stretches of roads and rivers: x, y, x, y… in tiles. */
+  roads: z.array(z.object({ pts: z.array(z.number().int()), main: z.boolean() })),
+  rivers: z.array(z.object({ pts: z.array(z.number().int()), half: z.number() })),
+  /** Where a known road runs off what the player knows, and the place it leads to. */
+  ways: z.array(z.object({ x: z.number().int(), y: z.number().int(), text: z.string() })),
+  /** `been`: visited; `seen`: passed or spotted; `map`: on a map they hold; `told`: heard of. */
+  places: z.array(z.object({ id: z.string(), kind: z.string(), name: z.string(), x: z.number().int(), y: z.number().int(), known: z.enum(["been", "seen", "map", "told"]), note: z.string() })),
+  /** The player, in tiles, as of this map (the frame's player is fresher on the open land). */
+  at: z.object({ x: z.number().int(), y: z.number().int() }),
+  /** They have lost their bearings (N27): the map can't say just where they are. */
+  lost: z.boolean(),
+});
+export type Chart = z.infer<typeof ChartSchema>;
+
 export const UiModelSchema = z.object({
   header: z.object({
     place: z.string(),
@@ -310,6 +337,8 @@ export const UiModelSchema = z.object({
   roadbar: z.object({ shown: z.boolean(), items: z.array(z.object({ text: z.string(), dim: z.boolean().optional(), need: z.number().optional() })), actions: z.array(UiActionSchema) }),
   /** The realm (RealmView), drawn by the adapter as a map; null in worlds without one. */
   realm: z.record(z.string(), z.unknown()).nullable(),
+  /** The player's map of the country round them; null in worlds without one. */
+  chart: ChartSchema.nullable(),
   modal: z.object({ kind: z.string(), title: z.string(), body: z.string(), sections: z.array(Section), actions: z.array(UiActionSchema) }).nullable(),
   /** Who speaks, for the adapter's voice settings ("hear a sample"). */
   cast: z.array(z.object({ id: z.string(), name: z.string(), sample: z.string(), voice: z.record(z.string(), z.unknown()) })),

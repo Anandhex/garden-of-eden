@@ -4,6 +4,7 @@ import { WALK_PACE, buildTimeline, cumulative, describeWalk, journeyLine, pointA
 import { formatMoney } from "../money.js";
 import type { Town } from "../town.js";
 import { weatherOn, whereOf } from "../weather.js";
+import { seeAlong } from "./chart.js";
 import { landOf, nearestRoad, placesNear } from "./ground.js";
 import { describeJourney, journeysNear } from "./journeys.js";
 import { tickMount } from "./mounts.js";
@@ -277,6 +278,7 @@ export function fastTravel(town: Town, minute: number): FastResult {
   for (const s of route.segs) if (s.d1 <= endD + 1 && knownStretch(p, s)) crossed.add(s.id);
   p.walked = [...crossed];
   town.walkMinutes(Math.max(1, Math.round(endMinute - minute)));
+  seeAlong(p, route.line, endD);
   const arrived = !stopped && limit >= route.line.length - 1;
   // The gate at the end of the road (N67): guards who would turn the player away do, and they stop outside.
   const refused = arrived && realm ? gateRefusal(realm, town.store, p, route.dest, town.world.day) : null;
