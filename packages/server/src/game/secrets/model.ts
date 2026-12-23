@@ -35,12 +35,14 @@ export type Secret = Rec<SecretData>;
 export const secretRef = (id: string): string => `s:${id}`;
 
 /** A new secret. The id comes from what it is and when (never from a counter), so a place worked out later makes the same one. */
-export function addSecret(store: Pick<WorldStore, "records">, o: { site: string | null; day: number; data: SecretData; key: string }): Secret {
+export function addSecret(store: Pick<WorldStore, "records"> & Partial<Pick<WorldStore, "linkCause">>, o: { site: string | null; day: number; data: SecretData; key: string }): Secret {
   const id = `sec:${o.data.what}:${o.key}`;
   const have = store.records.get<SecretData>(id);
   if (have) return have;
   const rec: Secret = { id, kind: "secret", site: o.site, a: o.data.about, b: o.data.others?.[0] ?? null, data: o.data, since: o.day, status: "kept", ended: null };
   store.records.put(rec);
+  // What it hides is its cause: a story walks back from its exposure through it to the crime or the night itself (N20's chains).
+  if (o.data.event) store.linkCause?.(id, o.data.event);
   return rec;
 }
 

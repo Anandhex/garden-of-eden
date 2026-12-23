@@ -8,6 +8,8 @@ const MAX_STOPS = 6;
 const FRESH_DAYS = 14;
 /** Crown couriers ride: their pace against a walker's. */
 export const COURIER_PACE = 1.6;
+/** News this grave is carried by any grown townsperson of the post when its couriers are all out. */
+const RIDER_IMPORTANCE = 9;
 
 /**
  * Great news (importance 7 and up) that has reached a capital or a city is sent on by its crown couriers to the
@@ -32,7 +34,11 @@ export function courierTrips(ctx: TripCtx): void {
         .slice(0, MAX_STOPS);
       if (todo.length === 0) continue;
       const rng = tripRng(ctx, post.id, "courier", n.id);
-      const courier = take(rng, athome(ctx, post.id).filter((r) => r.job === "courier"), 1)[0];
+      const home = athome(ctx, post.id);
+      // News of the gravest kind (a ruler dead, a holy war) doesn't wait for the crown's couriers to come back from older errands: with
+      // none at home, a rider is found among the place's grown townsfolk (2026-12-23: seed 1's two couriers of Ashcross were out on
+      // month-long tours with older news when its king died, and a third of the kingdom hadn't heard twelve days on).
+      const courier = take(rng, home.filter((r) => r.job === "courier"), 1)[0] ?? (n.importance >= RIDER_IMPORTANCE ? take(rng, home.filter((r) => r.job !== "child" && !r.faction && !r.figure && !r.persona), 1)[0] : undefined);
       if (!courier) continue;
       // The tour: nearest first, each leg by the shortest road from the last.
       const out = [post.id];

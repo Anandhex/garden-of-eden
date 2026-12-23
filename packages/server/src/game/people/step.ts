@@ -126,7 +126,8 @@ export function stepSite(ctx: LifeCtx, site: string, day: number): SiteStep {
     const notable = r.persona || r.figure ? 4 : 0;
     const station = CLASS_RANK[r.cls as SocialClass] >= 5 ? 2 : 0;
     const violent = rec.cause === "old-age" || rec.cause === "illness" ? 0 : 1;
-    emit({ kind: "death", actor: r.id, target: rec.killer ?? "", site, day, details: `${r.name} died ${rec.cause === "old-age" ? "of old age" : rec.cause === "illness" ? "of an illness" : `(${rec.cause})`}, aged ${ageFrom(r.born_day, day)}`, importance: 2 + notable + station + violent });
+    // A death that came of an event (an ambush, a rising, the lists) follows from it, so the story of what led to it can be told (N20).
+    emit({ kind: "death", actor: r.id, target: rec.killer ?? "", ...(rec.event && store.eventById(rec.event) ? { causedBy: [rec.event] } : {}), site, day, details: `${r.name} died ${rec.cause === "old-age" ? "of old age" : rec.cause === "illness" ? "of an illness" : `(${rec.cause})`}, aged ${ageFrom(r.born_day, day)}`, importance: 2 + notable + station + violent });
   };
 
   // ---- 1. The day's casualties ----

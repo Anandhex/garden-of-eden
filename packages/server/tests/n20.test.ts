@@ -127,7 +127,9 @@ describe("N20 steps 2 and 3: chains and stories", () => {
     expect(all.length).toBeGreaterThan(0);
     for (const s of all) {
       expect(s.refs.length).toBeGreaterThanOrEqual(STORY.minLength);
-      for (let i = 1; i < s.refs.length; i++) expect(store.causesOf(s.refs[i]!).map((c) => c.replace(/^e:/, "")), `${s.id} step ${i}`).toContain(s.refs[i - 1]);
+      // A step may follow from the one before through a ref that isn't an event: an exposure from the secret, the secret from the crime.
+      const back = (ref: string) => store.causesOf(ref).map((c) => c.replace(/^e:/, ""));
+      for (let i = 1; i < s.refs.length; i++) expect([...back(s.refs[i]!), ...back(s.refs[i]!).filter((c) => !store.eventById(c)).flatMap(back)], `${s.id} step ${i}`).toContain(s.refs[i - 1]);
     }
     // Every day has its numbers.
     const m = store.dumpTable("metrics_daily");

@@ -68,7 +68,7 @@ export function killPerson(realm: Realm, store: WorldStore, id: string, rec: Omi
   people.update(id, { death: JSON.stringify(record), expecting: null });
   const spouse = r.spouse ? people.get(r.spouse) : null;
   if (spouse && spouse.death === null) people.update(spouse.id, { spouse: null });
-  recordLifeEvent(realm, store, { kind: "death", actor: id, target: rec.killer ?? "", site: r.site, day: rec.day, details: `${r.name} died (${record.cause}), aged ${ageFrom(r.born_day, rec.day)}`, importance: 4 + (rec.cause === "old-age" || rec.cause === "illness" ? 0 : 1) });
+  recordLifeEvent(realm, store, { kind: "death", actor: id, target: rec.killer ?? "", ...(rec.event && store.eventById(rec.event) ? { causedBy: [rec.event] } : {}), site: r.site, day: rec.day, details: `${r.name} died (${record.cause}), aged ${ageFrom(r.born_day, rec.day)}`, importance: 4 + (rec.cause === "old-age" || rec.cause === "illness" ? 0 : 1) });
   return true;
 }
 

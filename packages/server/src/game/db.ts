@@ -275,6 +275,13 @@ export class WorldStore {
     if (!again) timed("memory.remember", () => rememberLifeEvent(this, e));
   }
 
+  /** N20: a cause for a ref that isn't an event (a secret began with the crime or the night it hides), so a chain walks back through it. */
+  linkCause(ref: string, cause: string): void {
+    if (!cause || cause === ref) return;
+    this.causeRow ??= this.db.prepare("INSERT OR IGNORE INTO event_causes (ref, cause) VALUES (?, ?)");
+    this.causeRow.run(ref, cause);
+  }
+
   /** N20: what an event was caused by, and what it caused (event ids, or other refs a cause may be: a feud, a secret). */
   causesOf(ref: string): string[] {
     this.causesQ ??= this.db.prepare("SELECT cause FROM event_causes WHERE ref = ? ORDER BY cause");

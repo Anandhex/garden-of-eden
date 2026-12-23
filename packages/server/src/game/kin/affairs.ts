@@ -121,6 +121,8 @@ export function affairsDay(ctx: LifeCtx, step: Pick<SiteStep, "site" | "births">
           const e = recordLifeEvent(realm, store, { kind: "affair", actor: a.id, target: lover.id, site, day, key: s.id, details: `${a.name} and ${lover.name} were seen together, though ${a.name} is married to ${spouse.name}`, importance: 5, why: `${witness.name} saw them and told it`, witnesses: [witness.id] });
           learn(ctx, witness.id, eventRef(e.id), { day, source: "saw", accuracy: 1 });
           store.records.patch<AffairData>(s.id, { status: "told", data: { told: e.id, exposed: { day, event: e.id, by: witness.id } } });
+          // Its telling is what anything done with the secret from now on follows from (N20's chains).
+          store.linkCause(s.id, e.id);
           events.push(e.id);
         }
       }
