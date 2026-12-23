@@ -10,6 +10,7 @@ import { commutersNear, commuteWords, minersAt, workPlacesOf } from "../src/game
 import { groundAt, landOf, walkableAt } from "../src/game/road/ground.js";
 import { heldSpot, holdNear } from "../src/game/road/hold.js";
 import { fieldsRound, placeNear } from "../src/game/road/placed.js";
+import { shareOut } from "../src/game/road/shore.js";
 import { newWorld } from "../src/game/save.js";
 import { Town } from "../src/game/town.js";
 import { siteMap } from "../src/web/sites.js";
@@ -137,6 +138,18 @@ describe("N124 at their work", () => {
     }
     world.day = day;
     expect(seen).toBeGreaterThan(0);
+  });
+
+  it("a big crew of fishers spreads over the waters round, a few to each, and nobody shares a spot", () => {
+    const shore = (x: number) => ({ gate: { x: 0, y: 0 }, at: { x, y: 0 }, banks: [0, 1, 2, 3, 4, 5].map((i) => ({ x, y: i * 3, facing: "n" as const, way: [] })) });
+    const shores = [40, 80, 120, 160, 200].map(shore);
+    const crew = (n: number) => Array.from({ length: n }, (_, k) => shareOut(shores, k, n)!);
+    const each = (n: number) => shores.map((s) => crew(n).filter((c) => c.shore === s && c.bank).length);
+    expect(each(3)).toEqual([3, 0, 0, 0, 0]);
+    expect(each(18)).toEqual([4, 4, 4, 3, 3]);
+    expect(each(52)).toEqual([6, 6, 6, 6, 6]);
+    expect(new Set(crew(18).map((c) => c.bank)).size).toBe(18);
+    expect(shareOut([], 0, 4)).toBeNull();
   });
 
   it("a working mine is a hill with its mouth to the south, and the path to it goes round, whichever side the road is on", () => {

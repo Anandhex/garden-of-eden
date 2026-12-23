@@ -9,7 +9,7 @@ import { siteMap } from "../../web/sites.js";
 import { landOf, walkableAt } from "./ground.js";
 import { oreCarter } from "./ore.js";
 import { fieldsRound, placedAt } from "./placed.js";
-import { shoreOf, type Shore } from "./shore.js";
+import { shareOut, shoresOf, type Bank, type Shore } from "./shore.js";
 
 /**
  * People going to work along the road (N26F decision 12). A town's miners walk out to its working mine and back, its
@@ -42,8 +42,8 @@ export interface Commute {
   /** Which of those who work in the same place they are, and how many they are: each has their own row. */
   k?: number;
   crew?: number;
-  /** A fisher's water. */
-  shore?: Shore;
+  /** A fisher's water, and their spot on its bank (none: out on it). */
+  water?: { shore: Shore; bank?: Bank };
 }
 
 /** Someone on their way to work, at it, or on their way home. */
@@ -176,8 +176,7 @@ function atWork(c: Commute, to: RoadPlace, plot: Plot | undefined, minute: numbe
 const CAST = 25;
 
 /** Where a fisher stands at the water, facing it. More than there are banks for are out on it in the boats. */
-function atWater(c: Commute, shore: Shore, minute: number): Pick<CommuterSpot, "x" | "y" | "facing" | "below"> {
-  const bank = shore.banks[c.k ?? 0];
+function atWater(c: Commute, { shore, bank }: NonNullable<Commute["water"]>, minute: number): Pick<CommuterSpot, "x" | "y" | "facing" | "below"> {
   if (!bank) return { ...shore.at, below: true };
   const { x, y, facing } = bank.next && Math.floor((minute + ((seedOf(c.person) >>> 0) % CAST)) / CAST) % 2 === 1 ? bank.next : bank;
   return { x, y, facing };
@@ -185,14 +184,13 @@ function atWater(c: Commute, shore: Shore, minute: number): Pick<CommuterSpot, "
 
 /** Where a commuter is at a minute of the day: on the way, at work, or not out (null: at home, or in town). */
 export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plots?: Plot[], land?: Land): CommuterSpot | null {
-  const shore = c.shore;
+  const water = c.water;
   const plot = c.to.startsWith("pl:") ? plots?.find((p) => p.id === c.to) : undefined;
-  const to = plot ? ({ at: { x: plot.x + Math.floor(plot.w / 2), y: plot.y + Math.floor(plot.h / 2) } } as RoadPlace) : shore ? ({ at: shore.at } as RoadPlace) : data.places.find((p) => p.id === c.to);
+  const to = plot ? ({ at: { x: plot.x + Math.floor(plot.w / 2), y: plot.y + Math.floor(plot.h / 2) } } as RoadPlace) : water ? ({ at: water.shore.at } as RoadPlace) : data.places.find((p) => p.id === c.to);
   const fp = plot ? data.footprints.find((f) => f.id === c.from) : undefined;
   // To a plot: out of the nearest gate and straight across the fields.
   const gate = fp ? Object.values(fp.gates).sort((a, b) => Math.hypot(a.x - to!.at.x, a.y - to!.at.y) - Math.hypot(b.x - to!.at.x, b.y - to!.at.y))[0] : undefined;
-  const own = shore?.banks[c.k ?? 0];
-  const way = plot ? (gate ? [gate, to!.at] : null) : shore ? [shore.gate, ...(own ? own.way : [shore.at])] : to ? wayTo(data, c.from, to) : null;
+  const way = plot ? (gate ? [gate, to!.at] : null) : water ? [water.shore.gate, ...(water.bank?.way ?? [water.shore.at])] : to ? wayTo(data, c.from, to) : null;
   if (!to || !way) return null;
   const cum = cumulative(way);
   const len = cum.at(-1)!;
@@ -200,7 +198,7 @@ export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plot
   const on = (d: number, where: "going" | "coming back", hold?: string): CommuterSpot => {
     const p = pointAt(way, cum, d);
     const at = { x: Math.round(p.x), y: Math.round(p.y) };
-    return { ...(shore && land && !walkableAt(land, at.x, at.y) ? standable(land, at.x, at.y) : at), where, ...(hold ? { hold } : {}) };
+    return { ...(water && land && !walkableAt(land, at.x, at.y) ? standable(land, at.x, at.y) : at), where, ...(hold ? { hold } : {}) };
   };
   if (c.spells) {
     const spell = c.spells.find((s) => minuteOfDay >= s.from && minuteOfDay < s.to);
@@ -210,7 +208,7 @@ export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plot
     const part = spell.parts.filter((p) => p.from <= minuteOfDay).at(-1)!;
     // They are due back at the edge when the crowd has them there: they turn for home in time.
     if (Math.min(gone, left) < walk) return on(Math.min(gone, left) * WALK_PACE, gone <= left ? "going" : "coming back", part.hold);
-    const { hold, ...at } = shore ? { ...atWater(c, shore, minuteOfDay), hold: undefined } : atWork(c, to, plot, minuteOfDay, part.doing, land);
+    const { hold, ...at } = water ? { ...atWater(c, water, minuteOfDay), hold: undefined } : atWork(c, to, plot, minuteOfDay, part.doing, land);
     const tool = part.doing === EATING_OUT ? undefined : (hold ?? (c.job === "miner" || c.job === "carter" ? undefined : part.hold));
     return { ...at, where: "working", doing: part.doing, ...(tool ? { hold: tool } : {}) };
   }
@@ -220,7 +218,7 @@ export function commuterAt(c: Commute, data: RoadData, minuteOfDay: number, plot
   if (minuteOfDay < c.out || minuteOfDay >= leave + walk) return null;
   if (minuteOfDay < there) return on(((minuteOfDay - c.out) / walk) * len, "going");
   if (minuteOfDay >= leave) return on(len - ((minuteOfDay - leave) / walk) * len, "coming back");
-  return { ...(shore ? { ...atWater(c, shore, minuteOfDay), hold: "net" } : atWork(c, to, plot, minuteOfDay, undefined, land)), where: "working" };
+  return { ...(water ? { ...atWater(c, water, minuteOfDay), hold: "net" } : atWork(c, to, plot, minuteOfDay, undefined, land)), where: "working" };
 }
 
 /** Today's commutes of a place, with the hours its own crowd has each of them out, and their places among those they work with. */
@@ -262,7 +260,7 @@ function commutersOf(town: Town, site: string): Walking[] {
   if (hit?.key === key) return hit.all;
   const plots = realm.settlements[site]?.fields?.kept ? fieldsRound(plotsOf(realm, realm.settlements[site]!, town.world.day), land, site) : undefined;
   const all = commutesToday(town, site, land.draw).flatMap((c) => {
-    if (c.job === "fisher") c.shore = shoreOf(land, site) ?? undefined;
+    if (c.job === "fisher") c.water = shareOut(shoresOf(land, site, c.crew ?? 1), c.k ?? 0, c.crew ?? 1) ?? undefined;
     const at = commuterAt(c, land.draw, minute, plots, land);
     return at ? [{ ...c, ...at }] : [];
   });

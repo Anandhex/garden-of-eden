@@ -4,8 +4,8 @@ import { placedAt } from "./placed.js";
 import { wayToWork } from "./leaving.js";
 
 /**
- * Where a place's fishers work (N124): the banks of the water nearest to where its people go out, a pool of the marsh or the shore or a
- * river. Read off the land itself, so whoever is fishing always stands on dry ground with water before them.
+ * Where a place's fishers work (N124): the banks of the waters nearest to where its people go out, pools of the marsh or the shore or a
+ * river, a few of them at each. Read off the land itself, so whoever is fishing always stands on dry ground with water before them.
  */
 type Land = ReturnType<typeof landOf>;
 
@@ -25,10 +25,14 @@ export interface Shore {
   banks: Bank[];
 }
 
-/** How far from the gate they go for water, how far along its banks they spread, and the most banks kept (the rest of a big crew are out on the water). */
+/** How far from the gate they go for water, how far along its banks they spread, and the most who fish from one (the rest of a big crew are out on the water). */
 const FAR = 160;
 const SPREAD = 22;
-const MOST = 24;
+const MOST = 6;
+/** The most waters a place's fishers go to, how far apart they are, and how many go to each before the next is tried. */
+const WATERS = 8;
+const APART = 30;
+const PARTY = 4;
 /** Water tiles within four of a bank for it to be water worth fishing. */
 const WORTH = 14;
 
@@ -79,30 +83,36 @@ function* ring(c: RoadPoint, r: number): Generator<RoadPoint> {
   }
 }
 
-function look(land: Land, site: string): Shore | null {
+function look(land: Land, site: string, want: number): Shore[] {
   const placed = land.placed.get(site);
   const f = land.footprints.get(site);
   // Out by the way their town's crowd has them leave (leaving.ts).
   const gates = placed ? [wayToWork(placed, land.draw, `workings:${site}`)?.out] : Object.values(f?.gates ?? {});
-  let found: { gate: RoadPoint; at: RoadPoint; r: number } | null = null;
+  let found: Array<{ gate: RoadPoint; at: RoadPoint; r: number }> = [];
   for (const gate of gates) {
     if (!gate) continue;
-    search: for (let r = 1; r <= FAR && (!found || r < found.r); r++) {
+    const here: typeof found = [];
+    for (let r = 1; r <= FAR && here.length < want; r++) {
       for (const p of ring(gate, r)) {
-        if (!sideOfWater(land, site, p.x, p.y) || !worthIt(land, p.x, p.y) || !clearWay(land, site, gate, p)) continue;
-        found = { gate, at: p, r };
-        break search;
+        if (here.length >= want) break;
+        if (here.some((o) => Math.hypot(o.at.x - p.x, o.at.y - p.y) < APART)) continue;
+        if (sideOfWater(land, site, p.x, p.y) && worthIt(land, p.x, p.y) && clearWay(land, site, gate, p)) here.push({ gate, at: p, r });
       }
     }
+    // All by the one gate: the one whose water is nearest.
+    if (here.length > 0 && (found.length === 0 || here[0]!.r < found[0]!.r)) found = here;
   }
-  if (!found) return null;
-  const { gate, at } = found;
+  return found.map(({ gate, at }) => ({ gate, at, banks: banksFrom(land, site, at) }));
+}
+
+/** The spots to fish from round a water, nearest first. */
+function banksFrom(land: Land, site: string, at: RoadPoint): Bank[] {
   // On foot from there along the dry ground, nearest first: round a pool, never over it.
   const from = new Map<string, RoadPoint | null>([[`${at.x},${at.y}`, null]]);
   const queue: RoadPoint[] = [at];
   const banks: Bank[] = [];
   // Room between them to throw a net.
-  const crowded = (p: RoadPoint) => banks.some((b) => [b, b.next].some((q) => q && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) < 2));
+  const crowded = (p: RoadPoint) => banks.some((b) => [b, b.next].some((q) => q && Math.max(Math.abs(q.x - p.x), Math.abs(q.y - p.y)) < 3));
   for (let i = 0; i < queue.length && banks.length < MOST; i++) {
     const p = queue[i]!;
     const facing = crowded(p) ? null : sideOfWater(land, site, p.x, p.y);
@@ -128,18 +138,27 @@ function look(land: Land, site: string): Shore | null {
       queue.push(q);
     }
   }
-  return { gate, at, banks };
+  return banks;
 }
 
-const known = new WeakMap<Land, Map<string, { key: string; shore: Shore | null }>>();
+const known = new WeakMap<Land, Map<string, { key: string; want: number; shores: Shore[] }>>();
 
-/** The water a place's fishers go to, or null when there is none in reach. Looked for once, and again when the ground round it changes. */
-export function shoreOf(land: Land, site: string): Shore | null {
+/** The waters a place's fishers go to, nearest first; none when there is none in reach. Looked for once, and again when the ground round it changes. */
+export function shoresOf(land: Land, site: string, crew: number): Shore[] {
+  // No more looked for than the crew will use.
+  const want = Math.min(WATERS, Math.ceil(crew / PARTY));
   const key = [...land.placed.values()].map((p) => `${p.id}:${p.rev}`).sort().join(",");
   const per = known.get(land) ?? known.set(land, new Map()).get(land)!;
   const hit = per.get(site);
-  if (hit?.key === key) return hit.shore;
-  const shore = look(land, site);
-  per.set(site, { key, shore });
-  return shore;
+  if (hit?.key === key && hit.want >= want) return hit.shores;
+  const shores = look(land, site, want);
+  per.set(site, { key, want, shores });
+  return shores;
+}
+
+/** Which water the `k`th of a crew goes to, and which of its banks is theirs (undefined: out on the water). A small crew keeps together. */
+export function shareOut(shores: Shore[], k: number, crew: number): { shore: Shore; bank?: Bank } | null {
+  const n = Math.min(shores.length, Math.ceil(crew / PARTY));
+  const shore = shores[n > 0 ? k % n : 0];
+  return shore ? { shore, bank: shore.banks[Math.floor(k / n)] } : null;
 }
