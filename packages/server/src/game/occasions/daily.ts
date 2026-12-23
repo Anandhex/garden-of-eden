@@ -70,29 +70,39 @@ function chores(c: OccCtx): void {
 const SUPPLIES: Partial<Record<string, readonly [goods: string, from: "gate" | "market"]>> = {
   smith: ["charcoal", "gate"], carpenter: ["timber", "gate"], potter: ["clay", "gate"], baker: ["flour", "market"], innkeeper: ["barrels of ale", "market"], weaver: ["wool", "market"], tailor: ["cloth", "market"], cobbler: ["hides", "market"], merchant: ["bales", "gate"], stallholder: ["crates", "gate"],
 };
+/** What any house sends for now and then. */
+const HOUSEHOLD = ["firewood", "a sack of meal", "a barrel of small beer", "straw for the beds"] as const;
 const ROUNDS = 4;
+/** Porters whose loads are followed from door to door; in a great city the rest haul as they always have. */
+const PORTERS = 40;
 
-/** The porters' rounds (N123): each load taken on at the gate or the market and pushed on a handcart to the door of whoever works there and wants it. */
+/** The porters' rounds (N123): each load taken on at the gate or the market and pushed on a handcart to the door of whoever sent for it, at their workshop, their house or their stall. */
 function deliveries(c: OccCtx): void {
-  const porters = c.rows.filter((r) => r.job === "porter" && years(r, c.day) >= 14 && years(r, c.day) < 65).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const porters = c.rows.filter((r) => r.job === "porter" && years(r, c.day) >= 14 && years(r, c.day) < 65).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, PORTERS);
   if (porters.length === 0) return;
   const doors = new Set<string>();
   const wants = c.rows
-    .filter((r) => {
-      const door = r.work?.startsWith("front:") ? r.work.slice(6) : null;
-      return SUPPLIES[r.job] && door !== null && !doors.has(door) && !!doors.add(door);
+    .filter((r) => years(r, c.day) >= 14 && r.job !== "porter")
+    .map((r) => ({ r, k: unit(c, "wants", r.id, c.day), trade: SUPPLIES[r.job] }))
+    // The trades first; then households, one in ten a day.
+    .filter((x) => x.trade || x.k < 0.1)
+    .sort((a, b) => Number(!a.trade) - Number(!b.trade) || a.k - b.k || (a.r.id < b.r.id ? -1 : 1))
+    .flatMap(({ r, k, trade }) => {
+      const door = trade && r.work?.startsWith("front:") ? `b:${r.work.slice(6)}` : trade && r.work === "zone:market" ? "market" : r.home !== null ? `b:${r.home}` : null;
+      if (!door || (door !== "market" && doors.has(door))) return [];
+      doors.add(door);
+      const [goods, from] = trade ?? [HOUSEHOLD[Math.floor(unit(c, "house-wants", r.id, c.day) * HOUSEHOLD.length)]!, "gate" as const];
+      // What is wanted at the market comes in by the gate.
+      return [{ r, k, door, goods, from: door === "market" ? ("gate" as const) : from }];
     })
-    .map((r) => ({ r, k: unit(c, "wants", r.id, c.day) }))
-    .sort((a, b) => a.k - b.k || (a.r.id < b.r.id ? -1 : 1))
     .slice(0, porters.length * ROUNDS);
-  wants.forEach(({ r, k }, i) => {
+  wants.forEach(({ r, k, door, goods, from }, i) => {
     const porter = porters[i % porters.length]!;
     const round = Math.floor(i / porters.length);
-    const [goods, from] = SUPPLIES[r.job]!;
     const at = Math.round((8 + round * 2.1 + k * 0.5 + unit(c, "round", porter.id, c.day) * 0.4) * H);
     const key = `load:${c.day}:${porter.id}:${round}`;
     task(c, { key, doing: `loading ${goods} for ${r.name}`, at: from, hold: "handcart", ids: [porter.id], from: at, to: at, stay: [32, 38] });
-    task(c, { key: `${key}:to`, doing: `bringing ${goods} to ${r.name}`, at: `b:${r.work!.slice(6)}`, hold: "handcart", ids: [porter.id], from: at + 40, to: at + 40, stay: [40, 55] });
+    task(c, { key: `${key}:to`, doing: `bringing ${goods} to ${r.name}`, at: door, hold: "handcart", ids: [porter.id], from: at + 40, to: at + 40, stay: [40, 55] });
   });
 }
 

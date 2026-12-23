@@ -5,12 +5,13 @@
 import * as THREE from "three";
 import type { IsoCtx } from "./ctx";
 
-/** A door on a building's front (scene units): the middle of its foot. */
+/** A door in a building's wall (scene units): the middle of its foot, and the way it faces (0 is south, a quarter turn east). */
 export interface DoorAt {
   id: number;
   x: number;
   y: number;
   z: number;
+  turn: number;
 }
 
 const W = 0.62;
@@ -49,6 +50,7 @@ export class IsoDoors {
   private make(d: DoorAt): Leaf {
     const root = new THREE.Group();
     root.position.set(d.x, d.y, d.z);
+    root.rotation.y = d.turn;
     const hole = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2, 0), this.dark);
     const hinge = new THREE.Group();
     hinge.position.set(-W / 2, 0, 0.02);
@@ -66,7 +68,7 @@ export class IsoDoors {
   /** `coming`: those on their way in or out (fading, or walking), in scene units. */
   update(doors: readonly DoorAt[], coming: ReadonlyArray<{ x: number; z: number }>, delta: number): void {
     for (const d of doors) {
-      const wanted = coming.some((p) => Math.abs(p.x - d.x) < 0.7 && p.z > d.z - 0.6 && p.z < d.z + NEAR);
+      const wanted = coming.some((p) => Math.hypot(p.x - (d.x + Math.sin(d.turn) * 0.3), p.z - (d.z + Math.cos(d.turn) * 0.3)) < NEAR);
       let l = this.leaves.get(d.id);
       if (!l && !wanted) continue;
       l ??= this.make(d);

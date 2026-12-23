@@ -24,11 +24,17 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
   };
   const pole = (len: number, y: number, color = 0x9a7446, r = 0.022, turn = 0, x = 0) => add(new THREE.CylinderGeometry(r, r, len, 5), color, x, y, 0, turn);
   const box = (w: number, h: number, d: number, color: number, x: number, y: number, z = 0, turn = 0, shine = 0) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, turn, shine);
-  /** The light it throws about it, in rings that fade outwards. */
+  /** The light it throws: a halo about it and a pool on the ground, fading to nothing at the edge (added to what is behind, so black is none). */
   const glow = (y: number, color: number) => {
-    for (const r of [0.35, 0.7, 1.15]) {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending }));
-      m.position.set(HAND.x, HAND.y + y, 0.08);
+    for (const [r, much, flat] of [[0.45, 0.5, false], [1.5, 0.5, true]] as const) {
+      const geo = new THREE.CircleGeometry(r, 28);
+      if (flat) geo.rotateX(-Math.PI / 2);
+      const c = new THREE.Color(color).multiplyScalar(much);
+      const cols = new Float32Array(geo.attributes.position!.count * 3);
+      cols.set([c.r, c.g, c.b], 0);
+      geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+      m.position.set(HAND.x, flat ? 0.04 : HAND.y + y, flat ? 0 : 0.08);
       g.add(m);
     }
   };
