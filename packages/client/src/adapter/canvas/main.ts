@@ -137,7 +137,8 @@ class CanvasAdapter implements EngineAdapter {
     if (x < -T || y < -T || x > W * T + T || y > H * T + T) return;
     c.fillStyle = a.flags.includes("dead") ? "#999" : (a.look.tint ?? "#ccc");
     c.beginPath();
-    if (a.look.sprite.startsWith("creature/")) c.rect(x - 8, y - 6, 16, 12);
+    if (a.kind === "plant") c.arc(x, y, 3, 0, Math.PI * 2);
+    else if (a.look.sprite.startsWith("creature/")) c.rect(x - 8, y - 6, 16, 12);
     else c.arc(x, y, a.kind === "folk" ? 6 : 8, 0, Math.PI * 2);
     c.fill();
     if (a.kind === "player") {
@@ -145,7 +146,7 @@ class CanvasAdapter implements EngineAdapter {
       c.lineWidth = 2;
       c.stroke();
     }
-    const label = a.kind === "folk" && !hl ? null : a.kind === "creature" || a.kind === "traveller" ? (hl ? a.label : a.shortLabel) : a.label;
+    const label = (a.kind === "folk" || a.kind === "plant") && !hl ? null : a.kind === "creature" || a.kind === "traveller" ? (hl ? a.label : a.shortLabel) : a.label;
     if (label) {
       c.fillStyle = hl ? "#ffd27a" : "#fff";
       c.font = "10px sans-serif";

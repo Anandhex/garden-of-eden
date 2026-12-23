@@ -413,6 +413,7 @@ export class IsoWorld implements WorldView {
         folk.push(a);
         this.nameOf(a, null, false);
       } else if (d.kind === "traveller") this.nameOf(a, hl || Math.hypot(d.x - me.x, d.y - me.y) <= 8 ? d.label : (d.shortLabel ?? null), hl);
+      else if (d.kind === "plant") this.nameOf(a, hl ? d.label : null, hl);
       else if (d.kind === "creature") this.nameOf(a, hl || d.flags.includes("engaged") ? d.label : (d.shortLabel ?? null), hl);
       else this.nameOf(a, d.label, hl || d.kind === "player");
     }

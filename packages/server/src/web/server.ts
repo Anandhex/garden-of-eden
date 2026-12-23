@@ -23,9 +23,9 @@ import { roadQualityAt } from "../view/roads.js";
 import { homeTip, lampsDark } from "../game/supply/view.js";
 import { peekNeeds } from "../game/supply/state.js";
 import { marksToDraw } from "../game/marks/rules.js";
-import { animalsNear, huntAnimal, natureView, showToHerbalist, tameStray, useWildItem } from "../game/nature/wild.js";
+import { animalsNear, gameWarning, huntAnimal, huntReach, natureView, plantsSeen, roadSpecies, showToHerbalist, tameStray, useWildItem } from "../game/nature/wild.js";
 import { loadSpecies } from "../game/nature/species.js";
-import { promoteWild, wildNear } from "../game/road/wild.js";
+import { wildNear } from "../game/road/wild.js";
 import { forceGate, offerBribe, onDuty, playerMayEnter, refusal, sneakPast, type Post } from "../game/town/access.js";
 import { districtAt } from "./districtLayout.js";
 import { surrenderToJustice } from "../game/crime.js";
@@ -621,17 +621,33 @@ function wildSeen(): Snapshot["creatures"] {
   const wild = (uid: string, n: number, name: string, kind: string, look: string, x: number, y: number, aggressive: boolean): Snapshot["creatures"][number] =>
     ({ uid, name, kind, x, y, color: CREATURE_COLORS[look] ?? "#8a7a5f", hp: 1, maxHp: 1, rank: "G", age: 0, growth: "wild", titles: [], aggressive, engaged: false, ...(n > 1 ? { herd: n } : {}) });
   const species = loadSpecies().animals;
+  const hunted = (kind: string, x: number, y: number) => {
+    const reach = huntReach(kind);
+    const warn = reach === null ? null : gameWarning(world.realm!, kind, { x, y }, world.day);
+    return { ...(reach === null ? {} : { reach }), ...(warn ? { warn } : {}) };
+  };
   return [
     // The road's wild animals (N26F): drawn where the shared formula puts them; hunting one makes it a creature.
-    ...wildNear(town, 60, from).map((w) => wild(w.id, w.n, w.n > 1 ? `${w.n} ${w.kind === "deer" ? "deer" : `${w.kind}s`}` : w.kind, w.kind, w.kind, w.x, w.y, w.kind === "adder")),
+    ...wildNear(town, 60, from).map((w) => wild(w.id, w.n, w.n > 1 ? `${w.n} ${w.kind === "deer" ? "deer" : `${w.kind}s`}` : w.kind, w.kind, w.kind, w.x, w.y, w.kind === "adder")).map((c) => ({ ...c, ...hunted(roadSpecies(c.kind), c.x, c.y) })),
     // Fauna off the road as well (N28): the species files' animals where the shared formula puts them.
     ...animalsNear(town, 60, from).map((g) => {
       const def = species[g.species]!;
-      return wild(g.id, g.n, g.n > 1 ? `${g.n} ${def.plural}` : def.name, g.species, def.creature ?? g.species, g.x, g.y, false);
+      return { ...wild(g.id, g.n, g.n > 1 ? `${g.n} ${def.plural}` : def.name, g.species, def.creature ?? g.species, g.x, g.y, false), ...hunted(g.species, g.x, g.y) };
     }),
   ]
     .filter((w) => !config.openLand || !placedAt(landOf(world.realm!), w.x, w.y))
     .map((w) => ({ ...w, x: w.x - off.x, y: w.y - off.y }));
+}
+
+/** Tiles round the player in which plants are drawn (N125): past the edge of the widest view. */
+const PLANTS_SEEN = 42;
+
+/** The plants on the land in sight, in the player's own tiles, as the wild animals are. */
+function plantsHere(): NonNullable<Snapshot["plants"]> {
+  const placed = town.road.onRoad() ? null : town.placedHere();
+  if (!town.road.onRoad() && !placed) return [];
+  const off = placed ? { x: placed.x0, y: placed.y0 } : { x: 0, y: 0 };
+  return plantsSeen(town, PLANTS_SEEN, placed ? { x: world.position!.x + off.x, y: world.position!.y + off.y } : undefined).map((p) => ({ ...p, x: p.x - off.x, y: p.y - off.y }));
 }
 
 /** A creature on the map, for the snapshot. */
@@ -1098,6 +1114,7 @@ function snapshot(): Snapshot {
       .concat(
         insideNow ? [] : wildSeen(),
       ),
+    plants: insideNow ? [] : plantsHere(),
     engaged,
     fight: (() => {
       const left = secondsToAct();
@@ -2104,13 +2121,11 @@ function afterCreatureRound(c: Creature, round: CreatureRound): string[] {
 function creatureAction(action: "hunt" | "escape", uid: string, emit: Emit): void {
   // One seen from inside a village (N116) is hunted from the land outside it.
   if (action === "hunt" && /^[an]:/.test(uid) && !creatureById(uid) && !town.road.onRoad()) return void emit({ t: "system", text: "It's out past the last houses. Walk out after it." });
-  // A wild animal by the road (N26F) becomes a creature when the player goes after it.
-  if (action === "hunt" && uid.startsWith("a:") && !creatureById(uid) && town.road.onRoad()) emit({ t: "note", kind: "combat", text: promoteWild(town, uid).line });
-  // An animal of the species files (N28): a fight if it has a creature, else a hunt with a single check.
-  if (action === "hunt" && uid.startsWith("n:") && !creatureById(uid) && town.road.onRoad()) {
-    const r = huntAnimal(town, uid);
-    for (const text of r.lines) emit({ t: "note", kind: "combat", text });
-    if (!r.creature) return;
+  // A wild animal, of the road's (N26F) or the species files' (N28): a hunt from where the player stands. One that turns and fights is a
+  // creature from here on, and comes on by itself.
+  if (action === "hunt" && /^[an]:/.test(uid) && !creatureById(uid)) {
+    for (const text of huntAnimal(town, uid).lines) emit({ t: "note", kind: "combat", text });
+    return;
   }
   const c = creatureById(uid);
   const t = c && creatureTemplates[c.template];

@@ -62,7 +62,7 @@ export type Form = z.infer<typeof FormSchema>;
 
 export const ActorSchema = z.object({
   id: z.string(),
-  kind: z.enum(["player", "npc", "folk", "traveller", "creature", "companion"]),
+  kind: z.enum(["player", "npc", "folk", "traveller", "creature", "companion", "plant"]),
   x: z.number(),
   y: z.number(),
   facing: z.enum(["n", "e", "s", "w"]).optional(),

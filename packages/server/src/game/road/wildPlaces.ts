@@ -12,7 +12,7 @@ import { realmNews } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
 import type { Town } from "../town.js";
 import { weatherOn, whereOf } from "../weather.js";
-import { groundAt, landOf, nearestRoad } from "./ground.js";
+import { groundAt, landOf, nearestRoad, walkableAt } from "./ground.js";
 import { sightAt, stockTerritory } from "./hostiles.js";
 import { pastOf, pastWords } from "../items/pasts.js";
 import { useOldPlace } from "./roadside.js";
@@ -453,7 +453,10 @@ export function driftStep(town: Town, dx: number, dy: number): { dx: number; dy:
   const rng = streamFor(town.world.seed, "drift", p.road.x, p.road.y, town.world.day, town.world.hour, town.world.minute ?? 0);
   const roll = rng();
   if (roll >= 0.3) return { dx, dy, astray: false };
-  return roll < 0.15 ? { dx: -dy, dy: dx, astray: true } : { dx: dy, dy: -dx, astray: true };
+  const off = roll < 0.15 ? { dx: -dy, dy: dx } : { dx: dy, dy: -dx };
+  // Never against a rock or into the water: that would stop them where they stand, not lead them astray (N125).
+  if (!walkableAt(landOf(town.world.realm!), p.road.x + off.dx, p.road.y + off.dy)) return { dx, dy, astray: false };
+  return { ...off, astray: true };
 }
 
 // ---------- reporting finds ----------

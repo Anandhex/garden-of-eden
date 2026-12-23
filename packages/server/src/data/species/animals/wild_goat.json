@@ -19,7 +19,7 @@
     "max": 6
   },
   "active": "day",
-  "flees": 12,
+  "flees": 8,
   "signs": [
     "tracks",
     "droppings",
