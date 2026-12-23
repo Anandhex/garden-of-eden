@@ -29,6 +29,7 @@ beforeAll(() => {
   }
 });
 
+/** A place's week on the day the world has got to: its people are only read up to then. */
 const week = (id: string, day: number) => tableWeek(w.realm, w.store, w.realm.settlements[id]!, homeRows(w.realm, w.store, id, day), day);
 
 describe("N127 eating places", () => {
@@ -61,11 +62,11 @@ describe("N127 eating places", () => {
   it("they shut in a hungry place, and open again when there is food", () => {
     const s = w.realm.settlements[town]!;
     s.food = 5;
-    week(town, w.realm.day + 1);
+    week(town, w.realm.day);
     expect(openHouses(peekTable(w.realm, town))).toHaveLength(0);
     expect(localeTable(w.realm, town)!.houses.every((h) => h.shut)).toBe(true);
     s.food = 60;
-    week(town, w.realm.day + 2);
+    week(town, w.realm.day);
     expect(openHouses(peekTable(w.realm, town)).length).toBeGreaterThan(0);
   });
 
