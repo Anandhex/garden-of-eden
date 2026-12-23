@@ -105,11 +105,17 @@ export interface Plan {
   why?: string;
 }
 
+/** What the day asks of a talking character at an hour (N122, occasions/talkers.ts), looked up for the world they live in. */
+type Asked = (id: string, day: number, hour: number) => Plan | null;
+const askers = new WeakMap<object, Asked>();
+export const setAsker = (realm: object, f: Asked): void => void askers.set(realm, f);
+
 /**
  * What the NPC does this hour. The schedule, unless something more urgent wins:
  * 1. exhausted → sleep at home (unless already asleep)
  * 2. starving → eat (at the inn if their schedule ever eats there, else at home)
  * 3. a storm → no outdoor work: they stay home
+ * 3b. what is on in their place today (N122): a market, a feast to get ready for or be at, a wedding, a burial, a harvest
  * 4. broke → work through eating and socialising time
  * 5. a long working day (8 hours or more) has an hour's break in the middle, to eat
  *    (where they eat out, else at the inn): not for guards on watch, nor for whoever
@@ -140,6 +146,10 @@ export function planHour(
   if (block.activity === "work" && OUTDOOR.has(block.place) && weatherOn(world.day, whereOf(world)) === "storm") {
     return { activity: "socialise", place: "home", why: "storm" };
   }
+  const realm = (world as { realm?: object | null }).realm;
+  const id = (persona as { id?: string }).id;
+  const asked = realm && id && block.activity !== "sleep" ? askers.get(realm)?.(id, world.day, world.hour) : null;
+  if (asked) return asked;
   if ((block.activity === "eat" || block.activity === "socialise") && state.money < brokeBelow(persona)) {
     const work = schedule.find((b) => b.activity === "work");
     if (work) return { activity: "work", place: work.place, why: "broke" };

@@ -55,6 +55,9 @@ export interface Army {
   /** Sellswords the crown pays for, by the (foreign) place they're hired from, and how many came (war/pay.ts). */
   hire?: Record<string, number>;
   hired?: Record<string, number>;
+  /** The day each of its people was called up, and those let go today who have yet to walk home, by their place (N122, war/march.ts). */
+  called?: Record<string, number>;
+  homeward?: Record<string, string[]>;
   /** Its named officers, highest rank first, who give it orders (war/commands.ts). */
   officers?: Officer[];
 }
@@ -266,6 +269,9 @@ export function soldiersSiteDay(
       store.records.end(sol.id, day, "discharged", { status: "discharged" });
       recordLifeEvent(realm, store, { kind: "migration", actor: r.id, site, day, key: `${r.id}:home-from-war`, details: `${r.name} came home from the war, a ${sol.data.rank}`, importance: 3 });
       out.home.push(r.id);
+      // They walk home from wherever the army stood.
+      const from = armies.find((x) => x.id === sol.data.army);
+      if (from) ((from.homeward ??= {})[site] ??= []).push(r.id);
       continue;
     }
     const army = armies.find((x) => x.id === sol.data.army);

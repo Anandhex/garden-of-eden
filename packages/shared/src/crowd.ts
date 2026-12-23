@@ -311,12 +311,71 @@ export interface CrowdDay {
   cast?: CrowdCast[];
   /** A fight at the edge of the place (N110): everyone with no part in it is behind a barred door between these minutes. */
   alarm?: { from: number; to: number };
+  /** What today asks of people besides, or instead of, their usual day (N122), the most pressing first. */
+  tasks?: CrowdTask[];
+  /** What the farm work is at this time of year; `yard`: it is done at home, not in the fields (threshing, mending). */
+  farm?: { work: string[]; yard?: boolean };
+  /** Shut today: the mine after a fall, the gates against a sickness or an army. Whoever works out there has no work. */
+  shut?: Array<"mine" | "gate">;
+  /** What people say to each other of what is coming, going on, or just over. */
+  say?: Array<[string, string]>;
+}
+
+/**
+ * Something people do with part of a day because of what is happening in the world (N122): packing for market, putting up stalls, going to a
+ * feast, clearing burned timber, sitting with the bereaved. It takes the place of whatever they would have been at, each in their own time.
+ */
+export interface CrowdTask {
+  key: string;
+  /** "putting up the market stalls". */
+  doing: string;
+  /** `home` (at the door), `in` (indoors at home), `work`, `square`, `market`, `gate`, `fields`, `temple`, `hall`, `inn`, or `b:<building>`. */
+  at: string;
+  /** The very ground it is done on, when there is some laid out for it. */
+  spot?: { x: number; y: number; w: number; h: number };
+  hold?: string;
+  /** They start somewhere between these minutes, and stay between so many. */
+  from: number;
+  to: number;
+  stay: [number, number];
+  /** These people and nobody else. */
+  ids?: string[];
+  /** Else everyone it suits: living in these houses, of this faction, these trades, this standing, this age (14 and over unless said). */
+  homes?: number[];
+  faction?: string;
+  jobs?: Job[];
+  not?: Job[];
+  cls?: SocialClass[];
+  ages?: [number, number];
+  gender?: "female" | "male";
+  devout?: boolean;
+  /** Only so many of them (0 to 1), by lot; one of each household. */
+  share?: number;
+  one?: boolean;
+  /** A household goes together; or everyone in it at the same time. */
+  together?: "home" | "all";
+  /** Those who keep a post (a counter, a guard, a court) leave it for this too. */
+  post?: boolean;
+  /** Done in any weather. */
+  wet?: boolean;
 }
 
 /** Minutes after a scene in which someone may still be walking back to their day. */
 const HOMEWARD = 90;
 /** Ways to scenes kept at once. */
 const SPOT_FIELDS = 60;
+
+const taskSigs = new WeakMap<CrowdTask[], number>();
+/** A short signature of what the day asks of people, for the plan cache. */
+function taskSig(d: CrowdDay): string {
+  let sig = "";
+  if (d.tasks && d.tasks.length > 0) {
+    let n = taskSigs.get(d.tasks);
+    if (n === undefined) taskSigs.set(d.tasks, (n = hashStr(JSON.stringify(d.tasks))));
+    sig = String(n);
+  }
+  return `${sig}|${d.farm ? `${d.farm.work.join(",")}${d.farm.yard ? "!" : ""}` : ""}|${d.shut?.join(",") ?? ""}`;
+}
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
 /** A short signature of the day's intents, for the plan cache. */
@@ -361,7 +420,7 @@ export interface Chat {
 /** The key a chat is looked up by in the server's marks: the two roster indices (either way round) and the minute bucket. */
 export const markKey = (a: number, b: number, k: number): string => (a < b ? `${a}|${b}|${k}` : `${b}|${a}|${k}`);
 
-type Target = { k: "in"; b: number } | { k: "front"; b: number } | { k: "zone"; z: string } | { k: "out"; z: string } | { k: "spot"; x: number; y: number };
+type Target = { k: "in"; b: number } | { k: "front"; b: number } | { k: "zone"; z: string } | { k: "out"; z: string } | { k: "spot"; x: number; y: number } | { k: "ground"; x: number; y: number; w: number; h: number };
 
 interface PlanEntry {
   at: number;
@@ -462,7 +521,7 @@ export class CrowdSim {
   }
 
   private key(t: Target): string {
-    return t.k === "spot" ? `s${t.x},${t.y}` : t.k === "in" || t.k === "front" ? `b${t.b}` : `z${t.z}`;
+    return t.k === "ground" ? `g${t.x},${t.y},${t.w},${t.h}` : t.k === "spot" ? `s${t.x},${t.y}` : t.k === "in" || t.k === "front" ? `b${t.b}` : `z${t.z}`;
   }
 
   /** The tiles someone can stand on at a target (indices y*w+x). */
@@ -480,6 +539,9 @@ export class CrowdSim {
       }
     } else if (t.k === "spot") {
       for (let r = 0; r <= 3 && out.length === 0; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !this.solid(t.x + dx, t.y + dy)) out.push((t.y + dy) * w + t.x + dx);
+    } else if (t.k === "ground") {
+      // The ground and a step round it.
+      for (let y = t.y - 1; y <= t.y + t.h; y++) for (let x = t.x - 1; x <= t.x + t.w; x++) if (!this.solid(x, y)) out.push(y * w + x);
     } else {
       const z = this.map.zones.find((x) => x.id === t.z);
       if (z) for (let y = z.y0; y <= z.y1; y++) for (let x = z.x0; x <= z.x1; x++) if (!this.solid(x, y)) out.push(y * w + x);
@@ -582,7 +644,7 @@ export class CrowdSim {
 
   /** Their plan for a day (kept until the day or the weather changes). */
   plan(p: Townsperson, day: number, d: CrowdDay): PlanEntry[] {
-    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.ill ?? 0}|${d.service ? 1 : 0}|${d.alarm ? `${d.alarm.from}-${d.alarm.to}` : ""}`;
+    const key = `${day}|${d.weather}|${d.festival}|${d.rise ?? ""}|${d.season ?? ""}|${d.harvest ? 1 : 0}|${d.mood ?? ""}|${intentSig(d)}|${d.curfew ? 1 : 0}|${d.slaveHours ? 1 : 0}|${d.ill ?? 0}|${d.service ? 1 : 0}|${d.alarm ? `${d.alarm.from}-${d.alarm.to}` : ""}|${taskSig(d)}`;
     const hit = this.plans.get(p.id);
     if (hit && hit.key === key) return hit.plan;
     const plan = dayPlan(this, p, day, d);
@@ -670,6 +732,18 @@ export class CrowdSim {
     // Just got there this minute: where they arrived; after that, about their spot.
     const spot = r.left === 0 ? r.at : this.restAt(p, e.t, abs);
     return { ...xy(spot), visible: true, moving: false, doing: e.doing, ...carried(e) };
+  }
+
+  private homeKey: Townsperson[] | null = null;
+  private homeBy = new Map<number, Townsperson[]>();
+  /** Everyone who lives under a roof. */
+  householdOf(home: number): Townsperson[] {
+    if (this.homeKey !== this.roster.people) {
+      this.homeKey = this.roster.people;
+      this.homeBy = new Map();
+      for (const p of this.roster.people) (this.homeBy.get(p.home) ?? this.homeBy.set(p.home, []).get(p.home)!).push(p);
+    }
+    return this.homeBy.get(home) ?? [];
   }
 
   private kinKey: Townsperson[] | null = null;
@@ -786,6 +860,7 @@ const carried = (e: PlanEntry): Pick<CrowdPos, "cast"> => (e.hold ? { cast: { ho
 function headingWords(sim: CrowdSim, e: PlanEntry): string {
   if (e.doing === "asleep" || e.doing === "home for the night") return "heading home";
   if (e.doing === "on a break") return "off for a break";
+  if (e.t.k === "ground") return `on the way: ${e.doing}`;
   if (e.t.k === "out") return "heading out of town";
   const b = e.t.k === "in" || e.t.k === "front" ? sim.map.buildings[e.t.b] : undefined;
   if (b?.kind === "house" || b?.kind === "manor") return "heading home";
@@ -872,15 +947,21 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   const wet = storm || d.weather === "rain" || d.weather === "snow";
   const info = JOB_INFO[p.job];
   const out: PlanEntry[] = [];
-  const push = (at: number, t: Target, doing: string) => {
+  const push = (at: number, t: Target, doing: string, hold?: string) => {
     if (out.length > 0 && at <= out.at(-1)!.at) at = out.at(-1)!.at + 1;
-    if (at < 1440) out.push({ at, t, doing });
+    if (at < 1440) out.push({ at, t, doing, ...(hold ? { hold } : {}) });
   };
 
   // Night watchmen and others who work the small hours start the day at their post.
-  const guardShift = p.job === "guard" ? mix(p.id, "shift") % 3 : -1;
-  const target = workTarget(sim, p);
-  const doingWork = workDoing(p.job);
+  // The watches change round each week, so nobody has the night for life.
+  const guardShift = p.job === "guard" ? (mix(p.id, "shift") + Math.floor(day / 7)) % 3 : -1;
+  const farm = p.job === "farmer" && d.farm && d.farm.work.length > 0 ? d.farm : undefined;
+  const post = workTarget(sim, p);
+  // Farm work goes with the season, and in the dead of winter it is done at home. Whoever works beyond shut gates, or down a shut mine, has none.
+  const idle = noWork(p, d);
+  const target: Target | "streets" = farm?.yard || idle ? homeFront : post;
+  const doingWork = idle ?? (farm ? farm.work[mix(p.home, day) % farm.work.length]! : workDoing(p.job));
+  const chance = (key: string, share: number) => (mix(p.id, day, key) % 1000) / 1000 < share;
 
   /** Work from `from` to `to`: at their post, in and out for indoor trades, door to door for rounds. */
   const work = (from: number, to: number) => {
@@ -903,6 +984,15 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
         push(t, { k: "front", b }, doingWork);
         t += roll(12, 25);
       }
+      return;
+    }
+    // Rain or snow drives those in the open under cover for a while, sooner or later.
+    if (wet && info.outdoor && target.k === "zone" && to - from > 2 * H && chance(`wet${from}`, 0.7)) {
+      const span = mix(p.id, day, "shelter", from);
+      const at = from + 20 + (span % Math.max(1, to - from - 110));
+      push(from, target, doingWork);
+      push(at, homeFront, `sheltering from the ${d.weather}`);
+      push(at + 40 + (span % 50), target, doingWork);
       return;
     }
     push(from, target, doingWork);
@@ -1040,6 +1130,18 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
       break;
     }
     default: {
+      // A holy day is a day of rest (N122): the animals still want feeding, and then the day is their own.
+      if (d.service && !storm && chance("rests", 0.85)) {
+        push(0, home, "asleep");
+        push(roll(6.5 * H, 8.25 * H), homeFront, p.job === "farmer" ? "feeding the animals" : "up and about");
+        push(roll(8.5 * H, 9.5 * H), home, "at home, it being the day of rest");
+        if (!wet) push(roll(10 * H, 11.5 * H), leisure(sim, p, r, false), "at their ease on the day of rest");
+        push(roll(12 * H, 13 * H), home, "at dinner");
+        if (!wet || r() < 0.4) push(roll(14 * H, 15.5 * H), leisure(sim, p, r, r() < 0.5), "at their ease on the day of rest");
+        push(roll(17 * H, 18.5 * H), homeFront, "home for the evening");
+        push(sleepAt(21 * H, 22.5 * H), home, "asleep");
+        break;
+      }
       // The working day: up at dawn, a break at midday, maybe an evening out.
       const early = p.cls === "serf" || p.job === "farmer" || p.job === "smith" || p.job === "baker";
       push(0, home, "asleep");
@@ -1077,6 +1179,7 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   const own = d.intents?.some((i) => i.id === p.id) ?? false;
   if (!own && unwell(p, day, d)) return [{ at: 0, t: home, doing: "asleep" }, { at: 7 * H, t: home, doing: "ill in bed" }, { at: 21 * H, t: home, doing: "asleep" }];
   familyDay(sim, p, day, d, out);
+  if (d.tasks) dayTasks(sim, p, day, d, out);
   // The festival: the evening in the square for everyone free to go.
   if (d.festival && !d.curfew && p.job !== "slave" && p.job !== "guard" && !out.some((e) => e.doing === "at the festival")) {
     const at = roll(18 * H, 19 * H);
@@ -1138,6 +1241,96 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   }
   if (out.length === 0) out.push({ at: 0, t: home, doing: "at home" });
   return out;
+}
+
+/** Why there is no work for someone today: the mine is shut, or their work is outside shut gates. */
+function noWork(p: Townsperson, d: CrowdDay): string | null {
+  if (!d.shut) return null;
+  if (d.shut.includes("mine") && p.job === "miner") return "idle, the mine being shut";
+  if (d.shut.includes("gate") && p.job !== "guard" && (p.work.startsWith("out:") || p.work === "zone:fields" || p.work === "zone:gate")) return "kept in by the shut gates";
+  return null;
+}
+
+/** Could someone take this on at all? Who does, of those, is by lot (`share`, `one`). */
+export function suits(p: Pick<Townsperson, "id" | "age" | "home" | "faction" | "job" | "cls" | "gender" | "devout">, t: CrowdTask): boolean {
+  if (t.ids) return t.ids.includes(p.id);
+  const [lo, hi] = t.ages ?? [14, 200];
+  if (p.age < lo || p.age > hi) return false;
+  if (t.homes && !t.homes.includes(p.home)) return false;
+  if (t.faction && p.faction !== t.faction) return false;
+  if (t.jobs ? !t.jobs.includes(p.job) : !t.post && AT_POST.has(p.job)) return false;
+  if (p.job === "slave" && !t.jobs?.includes("slave") && !t.cls?.includes("slave")) return false;
+  return !t.not?.includes(p.job) && (!t.cls || t.cls.includes(p.cls)) && (!t.gender || t.gender === p.gender) && (!t.devout || !!p.devout);
+}
+
+const lot = (day: number, ...key: Array<string | number>) => (mix(day, ...key) % 9973) / 9973;
+/** Whether someone it suits is among those who do it today. */
+export function takesOn(p: Parameters<typeof suits>[0], t: CrowdTask, day: number, d: Pick<CrowdDay, "weather">): boolean {
+  if (!suits(p, t) || (d.weather === "storm" && !t.wet && t.at !== "in")) return false;
+  return !!t.ids || t.share === undefined || lot(day, t.together === "home" ? p.home : p.id, t.key, "go") < t.share;
+}
+/** When they would be at it: from a minute of their own (or their household's, or everyone's), for as long as they stay. */
+export function taskHours(p: Pick<Townsperson, "id" | "home">, t: CrowdTask, day: number): [number, number] {
+  const whose = t.together === "all" ? t.key : t.together === "home" ? p.home : p.id;
+  const from = Math.round(t.from + lot(day, whose, t.key, "from") * Math.max(0, t.to - t.from));
+  return [from, Math.min(1439, from + Math.round(t.stay[0] + lot(day, whose, t.key, "stay") * (t.stay[1] - t.stay[0])))];
+}
+
+function taskTarget(sim: CrowdSim, p: Townsperson, t: CrowdTask): Target {
+  if (t.spot) return { k: "ground", ...t.spot };
+  const r = seeded(mix(p.id, t.key));
+  switch (t.at) {
+    case "home": return { k: "front", b: p.home };
+    case "in": return { k: "in", b: p.home };
+    case "work": {
+      const w = workTarget(sim, p);
+      return w === "streets" ? square(sim) : w;
+    }
+    case "market": return zoneOr(sim, "market");
+    case "gate": return zoneOr(sim, "gate");
+    case "fields": return zoneOr(sim, "fields");
+    case "temple": return frontOf(sim, "temple", r);
+    case "hall": return sim.buildingsOf("hall").length > 0 ? frontOf(sim, "hall", r) : frontOf(sim, "manor", r);
+    case "inn": return frontOf(sim, "inn", r);
+    default: {
+      const b = t.at.startsWith("b:") ? Number(t.at.slice(2)) : -1;
+      return sim.map.buildings[b]?.front ? { k: "front", b } : square(sim);
+    }
+  }
+}
+
+/**
+ * What the world asks of someone today (N122): each thing takes the place of whatever they would have been at then, at their own minute and
+ * for as long as they stay, and they go on with their day after. The more pressing come first: a later one waits its turn or is left.
+ */
+function dayTasks(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay, out: PlanEntry[]): void {
+  const taken: Array<[number, number]> = [];
+  for (const t of d.tasks!) {
+    if (!takesOn(p, t, day, d)) continue;
+    if (t.one) {
+      const able = sim.householdOf(p.home).filter((k) => suits(k, t) && !unwell(k, day, d));
+      if (able[mix(p.home, day, t.key) % Math.max(1, able.length)] !== p) continue;
+    }
+    let [from, to] = taskHours(p, t, day);
+    // Not out of their sleep: as soon as they are up. (One who works nights is left to sleep.)
+    const at = (m: number) => out.filter((e) => e.at <= m).at(-1);
+    if (at(from)?.doing === "asleep") {
+      const up = out.find((e) => e.at > from && e.doing !== "asleep");
+      if (!up || up.at > t.to + 60) continue;
+      to = Math.min(1439, Math.max(to, up.at + t.stay[0]));
+      from = up.at + 1;
+    }
+    for (const [a, b] of [...taken].sort((x, y) => x[0] - y[0])) if (from < b && to > a) from = b + 1;
+    to = Math.min(to, ...taken.filter(([a]) => a > from).map(([a]) => a - 1));
+    if (to - from < Math.min(20, t.stay[0])) continue;
+    taken.push([from, to]);
+    const back = at(to);
+    const kept = out.filter((e) => e.at < from || e.at > to);
+    kept.push({ at: from, t: taskTarget(sim, p, t), doing: t.doing, ...(t.hold ? { hold: t.hold } : {}) });
+    if (back && !kept.some((e) => e.at === to + 1)) kept.push({ at: to + 1, t: back.t, doing: back.doing, ...(back.hold ? { hold: back.hold } : {}) });
+    kept.sort((a, b) => a.at - b.at);
+    out.splice(0, out.length, ...kept);
+  }
 }
 
 /** Ill in bed: a few days at a time, the very young and the old more often. */
@@ -1539,6 +1732,9 @@ export function chatLines(roster: Pick<CrowdRoster, "place" | "lord" | "ruler" |
       seed,
     );
   }
+
+  // What is coming, or on, or just over (N122): it is on everyone's lips.
+  if (d.say && d.say.length > 0 && r100(s2) < 30) return pickBy(d.say, seed);
 
   // What is really going on: their own family's news, a neighbour's, the place's.
   const street = roster.street ? streetLines(roster.street, a, b, seed) : null;

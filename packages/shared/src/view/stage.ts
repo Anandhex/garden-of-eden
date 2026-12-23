@@ -171,6 +171,10 @@ export const SCENES: ReadonlyArray<readonly [string, Anchor, number, number]> = 
   ["boundary", "wild:w", 3, 7],
   ["relic", "wild:s", 2, 2],
   ["burned", "wild:s", 10, 4],
+  // ---- put up for an occasion and taken down after (N122) ----
+  ["barricade", "gate", 5, 2],
+  ["tents", "edge:e", 8, 5],
+  ["lists", "wild:s", 12, 6],
 ];
 
 /** Scenes that stand for good (or for years) once there: they take their ground first, and nothing is ever laid over them near by. */
@@ -178,6 +182,9 @@ const STANDING = new Set([
   "feast", "stalls", "board", "well", "stocks", "statue", "memorial", "goods", "granary", "court", "gaol", "school", "library", "palace", "shrine",
   "innyard", "kiln", "workbench", "townhall", "bell", "bath",
 ]);
+
+/** Scenes that stay for a season or more once they are there, though they took their ground in turn. */
+const LASTING = ["site0", "site1", "site2", "site3", "site4", "site5", "mill", "tower", "keep", "manor", "cistern", "butts", "orchard0", "orchard1", "orchard2", "orchard3", "mine", "house", "sacred"];
 
 /** Anchors in the thick of the place, where being near matters more than having the ground to itself, and how far away is still near. */
 const CLOSE = new Set(["square", "market", "hall", "temple", "inn", "smithy"]);
@@ -283,6 +290,11 @@ export function layStage(m: StageMap): Stage {
   const spots: Record<string, Spot> = {};
   const rings = [...around(Math.max(w, h))];
   for (const [id, a, sw, sh] of ORDER) {
+    // Neither the ponds and camps out past the edge nor what is put up for a day (N122, last of all) go on top of what stands for a season.
+    if (id === "house" || id === "barricade") for (const k of LASTING) {
+      const q = spots[k];
+      if (q) for (let j = q.y; j < q.y + q.h; j++) for (let i = q.x; i < q.x + q.w; i++) taken[j * w + i] = 4;
+    }
     const p = at(a);
     const paved = a === "square" || a === "market";
     // Free ground near by; else near by over a passing scene (few ever show at once); else the nearest free ground; else, in a place with no

@@ -8,7 +8,7 @@ import { transfer } from "../realm/ledger.js";
 import { realmNews, tally } from "../realm/log.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { bodiesOf, sitting } from "../rule/council.js";
-import { dueToday } from "../liveness/common.js";
+import { MARKET_EVERY, marketOffsetOf } from "../events-calendar.js";
 import { buildOf, builtOf, has, logBuilt, logRealm, peekBuilt, type Site } from "./built.js";
 import { kindCost, sitesAt, startSite, type SiteOpts } from "./sites.js";
 
@@ -29,9 +29,12 @@ export function councilSites(realm: Realm): Set<string> {
   return new Set(bodiesOf(realm).map((b) => b.site));
 }
 
-/** Is it this place's market day (its weekday, with a charter or a market). */
+/** Does a market meet here (by charter, or in its own market place)? */
+export const hasMarket = (s: Settlement): boolean => peekBuilt(s)?.charter !== undefined || (s.buildings.market ?? 0) > 0;
+
+/** Is it this place's market day: the one the sellers walk to, the gossips wait for and the stalls go up for (N122: once there were two). */
 export function marketDay(s: Settlement, day: number): boolean {
-  return (peekBuilt(s)?.charter !== undefined || (s.buildings.market ?? 0) > 0) && dueToday(s.id, day);
+  return hasMarket(s) && (day + marketOffsetOf(s.id)) % MARKET_EVERY() === 0;
 }
 
 /** Is it this place's fair day (a day of its year). */
@@ -75,8 +78,8 @@ export function charterWeek(realm: Realm, s: Settlement, day: number, store?: Wo
       realmNews(realm, day, s.id, "building", `${s.name} has won the right to hold a yearly fair.`, 3, [s.name]);
     }
   }
-  // Market day: the square fills (the day's trade lifts how the place lives a little); a fair day more so, with news.
-  if (marketDay(s, day)) s.prosperity = Math.min(100, s.prosperity + 0.5);
+  // The week's market lifts how the place lives a little; a fair day more so, with news.
+  if (hasMarket(s)) s.prosperity = Math.min(100, s.prosperity + 0.5);
 }
 
 /** The fair, on its day (any day of the week). */

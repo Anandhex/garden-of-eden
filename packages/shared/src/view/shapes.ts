@@ -410,6 +410,12 @@ export const LocaleSchema = z.object({
       shut: z.array(z.number().int()).optional(),
     })
     .optional(),
+  /**
+   * What is put up for an occasion and taken down after it (N122), as far as its crew have got: stalls for the market, trestles and bunting
+   * for a feast, a fair's tents, a tournament's lists, a platform, a barricade, wedding tables. On a scene's ground (`spot`) or before a
+   * building; `up` is how much of it stands (0.25 to 1). Sent, though empty, wherever the server knows; without it things stand on their day.
+   */
+  raised: z.array(z.object({ kind: z.enum(["stalls", "feast", "tents", "lists", "platform", "barricade", "trestles"]), what: z.string().optional(), spot: z.string().optional(), building: z.number().int().optional(), up: z.number() })).optional(),
 });
 export type Locale = z.infer<typeof LocaleSchema>;
 

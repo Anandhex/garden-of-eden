@@ -4,6 +4,7 @@ import { ageOf } from "../liveness/common.js";
 import { lettersOf } from "../people/traits.js";
 import { realmNews } from "../realm/log.js";
 import type { Realm } from "../realm/types.js";
+import type { PersonRow } from "../../store/peopleStore.js";
 import { byIdOrder, HIGH, setLetters, type LeCtx } from "./ctx.js";
 import { count, LEARN, leUnit, note, r2 } from "./state.js";
 
@@ -24,6 +25,18 @@ export const reads = (r: Parameters<typeof lettersOf>[0]): boolean => lettersOf(
  * and do better at their trade for it (skill up now and then: they rise faster). Shown: a schoolroom with children at benches and the
  * master at the front; a reader in the square reading a notice aloud.
  */
+/** Those of school age: the ones whose families always send them, and the rest in the order there is room for them. */
+function byStanding(realm: Realm, ofAge: readonly PersonRow[]): { high: PersonRow[]; common: PersonRow[] } {
+  const high = ofAge.filter((r) => HIGH.has(r.cls) || r.cls === "merchant");
+  return { high, common: ofAge.filter((r) => !high.includes(r)).sort((a, b) => leUnit(realm, "pupil", a.id) - leUnit(realm, "pupil", b.id)) };
+}
+
+/** Who of the children of school age is at a school with so many pupils. */
+export function pupilsOf(realm: Realm, ofAge: readonly PersonRow[], n: number): PersonRow[] {
+  const { high, common } = byStanding(realm, ofAge);
+  return [...high, ...common].slice(0, n);
+}
+
 export function schoolsWeek(c: LeCtx): void {
   const { realm, s, day, pl } = c;
   const house = peekDevotion(realm)?.houses[s.id];
@@ -32,8 +45,7 @@ export function schoolsWeek(c: LeCtx): void {
   const ofAge = c.children.filter((r) => ageOf(r, day) >= LEARN.schoolAge() && ageOf(r, day) < LEARN.schoolEnd()).sort(byIdOrder);
   if (kind) {
     const room = kind === "house" ? Math.max(house!.pupils, Math.ceil(ofAge.length * LEARN.commonSchool() * 1.5)) : Math.ceil(ofAge.length * LEARN.commonSchool());
-    const high = ofAge.filter((r) => HIGH.has(r.cls) || r.cls === "merchant");
-    const common = ofAge.filter((r) => !(HIGH.has(r.cls) || r.cls === "merchant")).sort((a, b) => leUnit(realm, "pupil", a.id) - leUnit(realm, "pupil", b.id));
+    const { high, common } = byStanding(realm, ofAge);
     const pupils = [...high, ...common.slice(0, Math.max(0, room))];
     const master = kind === "guild" ? c.adults.filter((r) => r.job === "clerk" || r.job === "scholar").sort(byIdOrder)[0] : c.adults.filter((r) => r.job === "priest" || r.job === "acolyte" || r.cls === "clergy").sort(byIdOrder)[0];
     pl.school = { kind, pupils: pupils.length, ...(master ? { master: master.name } : {}) };

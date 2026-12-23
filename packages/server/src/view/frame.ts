@@ -63,7 +63,7 @@ function whoLook(w: { species?: string; sex?: string; years?: number; stage?: st
   return out;
 }
 
-export const KIND_COLOR: Record<string, string> = { caravan: "#b5763f", courier: "#d9a441", market: "#9aa86a", kin: "#b58aa0", work: "#a08a6a", officials: "#6a7fa8", patrol: "#4f6fa0", pilgrims: "#c9c3b0", adventurers: "#b5503f", refugees: "#8a7a5f", migrants: "#8a7a5f", coach: "#7a9b57", tourney: "#c0392b", army: "#7a2f2f" };
+export const KIND_COLOR: Record<string, string> = { caravan: "#b5763f", courier: "#d9a441", market: "#9aa86a", kin: "#b58aa0", work: "#a08a6a", officials: "#6a7fa8", patrol: "#4f6fa0", pilgrims: "#c9c3b0", adventurers: "#b5503f", refugees: "#8a7a5f", migrants: "#8a7a5f", coach: "#7a9b57", tourney: "#c0392b", crowd: "#b79a5a", army: "#7a2f2f" };
 
 /** The art each piece of furniture is drawn with (N32): a straw bed is a bed, a desk a table. */
 const FURNITURE_ART: Record<string, NonNullable<(typeof OBJECT_IDS)[number]>> = {
@@ -330,7 +330,7 @@ export interface Traveller {
 /** Kinds of journey ridden, and what the leader of the others brings along. */
 const RIDDEN = new Set(["courier", "patrol", "officials", "tourney"]);
 const CARTS: Record<string, string> = { caravan: "cart", market: "cart", coach: "coach", migrants: "handcart", refugees: "handcart" };
-const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", army: "spear", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
+const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", army: "spear", crowd: "basket", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
 
 /** What a traveller has with them on the road: a horse under them, the party's cart, or something in the hand. */
 export function travelLook(t: Pick<Traveller, "kind" | "k" | "role">): Partial<Actor["look"]> {

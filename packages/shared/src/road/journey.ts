@@ -12,7 +12,7 @@ import type { RoadData, RoadPoint } from "./types.js";
  * and the stops they make.
  */
 
-export const JOURNEY_KINDS = ["market", "caravan", "kin", "work", "pilgrims", "patrol", "officials", "courier", "adventurers", "migrants", "refugees", "coach", "tourney", "army"] as const;
+export const JOURNEY_KINDS = ["market", "caravan", "kin", "work", "pilgrims", "patrol", "officials", "courier", "adventurers", "migrants", "refugees", "coach", "tourney", "army", "crowd"] as const;
 export type JourneyKind = (typeof JOURNEY_KINDS)[number];
 
 /**
@@ -161,15 +161,17 @@ const close = (t: number) => dayStart(t) + DAY_ENDS * 60;
  * day (an inn or a town) if one is within reach and not too near, else in the open. They pause `stay` minutes at the
  * places they pass. Returns the legs and the minute they arrive.
  */
-export function buildTimeline(start: number, line: Pick<JourneyLine, "nodes" | "length">, pace: number, opts: { stay?: number; sleepAt?: boolean } = {}): { timeline: Leg[]; arrive: number } {
+export function buildTimeline(start: number, line: Pick<JourneyLine, "nodes" | "length">, pace: number, opts: { stay?: number; sleepAt?: boolean; rise?: number } = {}): { timeline: Leg[]; arrive: number } {
   const stay = opts.stay ?? 20;
   const sleepAt = opts.sleepAt ?? true;
+  // Nobody sets out on the stroke of the hour: each party is so long about it of a morning.
+  const rise = opts.rise ?? 0;
   const legs: Leg[] = [];
   let t = start;
   let d = 0;
   // Not before morning, not after the day's end.
   if (t < open(t)) t = open(t);
-  else if (t >= close(t)) t = open(t + DAY);
+  else if (t >= close(t)) t = open(t + DAY) + rise;
   const total = line.length;
   const nodes = line.nodes.filter((n) => n.d > 1 && n.d < total - 1);
   let guard = 0;
@@ -188,13 +190,13 @@ export function buildTimeline(start: number, line: Pick<JourneyLine, "nodes" | "
         const furtherToo = nodes.find((n) => n.d > d + 1e-9);
         const sleepHere = sleepAt && (!furtherToo || furtherToo.d - d > left) && left < (DAY_ENDS - DAY_STARTS) * 60 * pace * 0.55;
         if (sleepHere) {
-          const wake = open(t + DAY);
+          const wake = open(t + DAY) + rise;
           legs.push({ t0: t, t1: wake, d0: d, d1: d, at: next.at, site: next.id });
           t = wake;
         } else if (stay > 0) {
           legs.push({ t0: t, t1: t + stay, d0: d, d1: d, at: next.at, site: next.id });
           t += stay;
-          if (t >= close(t)) t = open(t + DAY);
+          if (t >= close(t)) t = open(t + DAY) + rise;
         }
       }
     } else {
@@ -203,7 +205,7 @@ export function buildTimeline(start: number, line: Pick<JourneyLine, "nodes" | "
         legs.push({ t0: t, t1: close(t), d0: d, d1: d + canWalk });
         d += canWalk;
       }
-      const wake = open(t + DAY);
+      const wake = open(t + DAY) + rise;
       legs.push({ t0: close(t), t1: wake, d0: d, d1: d });
       t = wake;
     }
@@ -215,7 +217,7 @@ export function buildTimeline(start: number, line: Pick<JourneyLine, "nodes" | "
  * A round trip: out along the first `turnD` tiles of the line, `stay` minutes (at least) at the turning place, then back.
  * Returns the legs, when they get there and when they set out for home, and when they are home again.
  */
-export function buildRoundTimeline(start: number, line: Pick<JourneyLine, "nodes" | "length">, pace: number, turnD: number, stay: number, opts: { stay?: number; sleepAt?: boolean } = {}): { timeline: Leg[]; arrive: number; turn: { arrive: number; leave: number } } {
+export function buildRoundTimeline(start: number, line: Pick<JourneyLine, "nodes" | "length">, pace: number, turnD: number, stay: number, opts: { stay?: number; sleepAt?: boolean; rise?: number } = {}): { timeline: Leg[]; arrive: number; turn: { arrive: number; leave: number } } {
   const turnNode = line.nodes.find((n) => Math.abs(n.d - turnD) < 1.5);
   const out = buildTimeline(start, { nodes: line.nodes.filter((n) => n.d < turnD - 1.5), length: turnD }, pace, opts);
   const back = buildTimeline(out.arrive + stay, { nodes: line.nodes.filter((n) => n.d > turnD + 1.5).map((n) => ({ ...n, d: n.d - turnD })), length: line.length - turnD }, pace, opts);

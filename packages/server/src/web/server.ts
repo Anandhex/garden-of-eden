@@ -14,7 +14,7 @@ import { playerWrites } from "../game/follow/letters.js";
 import { enter, householdOf, interiorAt, lockedNow, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
-import { layStage, type Stage } from "@garden-of-eden/shared/view";
+import type { Stage } from "@garden-of-eden/shared/view";
 import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
 import { roadQualityAt } from "../view/roads.js";
@@ -172,6 +172,8 @@ import { createHash } from "node:crypto";
 import { InputJournal, RecordingProvider, ReplayProvider, type InputEntry } from "../game/share/inputs.js";
 import { encodeMbWorld, exportWorld } from "../store/exchange.js";
 import { worldHash, worldHashParts } from "../game/hash.js";
+import { raisedAt } from "../game/occasions/day.js";
+import { stageOf as stageFor } from "../game/occasions/ground.js";
 import { groundAt, landOf, walkableAt } from "../game/road/ground.js";
 import { wayToward } from "../game/road/walk.js";
 import { placedAt, placeNear, tileIn } from "../game/road/placed.js";
@@ -246,20 +248,8 @@ function withCast(site: string, map: () => SiteMap, sim: CrowdSim | null, today:
   }
   return { ...today, cast: memo.both! };
 }
-/** Where the scenes of a village are laid out (shared view/stage.ts), worked out once per map. */
-const stages = new WeakMap<object, Stage>();
-function stageOf(site: string, map: SiteMap): Stage {
-  const land = config.openLand && world.realm ? landOf(world.realm) : null;
-  const placed = land?.placed.get(site);
-  // Set down on the open land (N106), its tiles are as they are walked there: lanes in from the roads, the country's own trees along its rim.
-  const set = land && placed?.map === map ? placed : null;
-  const hit = stages.get(set ?? map.tiles);
-  if (hit) return hit;
-  const tiles = set ? map.tiles.map((row, y) => row.map((t, x) => (set.wild[y * map.w + x] ? (groundAt(land!, set.x0 + x, set.y0 + y) === Ground.grass ? "grass" : "tree") : (tileIn(set, x, y) ?? t)))) : map.tiles;
-  const stage = layStage({ ...map, tiles });
-  stages.set(set ?? map.tiles, stage);
-  return stage;
-}
+/** Where the scenes of a village are laid out (game/occasions/ground.ts). */
+const stageOf = (site: string, map: SiteMap): Stage => stageFor(world.realm ?? null, site, map);
 const minuteOfDay = () => world.hour * 60 + (world.minute ?? 0);
 /** Where one of the townsfolk is now, or null if they're not of this village. */
 function townsfolkAt(id: string) {
@@ -2492,7 +2482,11 @@ const OBSERVER = "This is a replay: you can watch, not play.";
 const placeView = (site: () => string) => ({
   buildLook: () => (world.realm ? buildLookOf(world.realm, site()) : null),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, site())?.template ?? null : null),
-  locale: () => localeOf(world.realm, site(), store),
+  locale: () => {
+    const l = localeOf(world.realm, site(), store);
+    // What is being put up or taken down there (N122): only the view's, so the day's cast is not chosen again as it goes up.
+    return l && world.realm && store ? { ...l, raised: raisedAt(world.realm, store, site(), world.day, world.hour * 60 + (world.minute ?? 0)) } : l;
+  },
   needsHere: () => {
     const realm = world.realm;
     const at = site();

@@ -14,6 +14,8 @@ import { heldToday, livePlace, peekLive, type LiveFire, type LivePlace, type Liv
 import { battleNext, battleTick } from "./battle.js";
 import type { SavedWorld } from "../save.js";
 import { callBeside, callDue, callTick, sendCaller, type Beside } from "./callers.js";
+import { minuteFor } from "../hours.js";
+import { LIVE_HOURS } from "./hold.js";
 import { gather, setOut } from "./stage.js";
 import { wordsOf } from "./words.js";
 
@@ -52,9 +54,19 @@ function kindOf(action: string, deeds: readonly Deed[]): string {
   return action;
 }
 
+/** What someone waiting for dark had made up their mind to do, if they and whoever it is about are still here. */
+function waited(ctx: LifeCtx, site: string, sc: LiveScene): { action: string; deeds: Deed[]; settled?: boolean } | null {
+  const here = (id: string | undefined) => {
+    const r = id ? ctx.store.people.get(id) : null;
+    return !!r && r.death === null && r.site === site && !r.away;
+  };
+  return sc.deeds && here(sc.who) && (!sc.target || here(sc.target)) ? { action: sc.action ?? "steal", deeds: sc.deeds, ...(sc.settled !== undefined ? { settled: sc.settled } : {}) } : null;
+}
+
 /** They make up their mind. Set out on the map when it can be seen; else it is simply done. */
 function begin(ctx: LifeCtx, site: string, day: number, minute: number, place: LivePlace, sc: LiveScene, eyes: LiveEyes | null): void {
-  const mind = makeUpMind(ctx, site, sc.who, day, place.fights);
+  // Up since they made up their mind, and now it is dark: unless whoever it was about is no longer there.
+  const mind = sc.dark ? waited(ctx, site, sc) : makeUpMind(ctx, site, sc.who, day, place.fights);
   if (!mind || mind.deeds.length === 0) {
     sc.state = "on";
     sc.until = sc.at;
@@ -66,6 +78,13 @@ function begin(ctx: LifeCtx, site: string, day: number, minute: number, place: L
   sc.settled = mind.settled;
   const other = mind.deeds[0]!.rumour?.hearers[0] ?? mind.deeds[0]!.target;
   if (other) sc.target = other;
+  // A theft waits for the dark, three times in four (N122).
+  const [dark, late] = LIVE_HOURS.dark;
+  if (sc.action === "steal" && !sc.dark && minute < dark && unitFor(ctx.realm.seed, "waits-for-dark", sc.id) < 0.75) {
+    sc.dark = true;
+    sc.at = minuteFor(ctx.realm.seed, dark, late, "theft", sc.id);
+    return;
+  }
   // Someone already in the middle of something, or at it, is not staged twice.
   const busy = place.scenes.some((x) => x !== sc && x.state !== "waiting" && x.until !== undefined && x.until > minute && [x.who, x.target].some((id) => id === sc.who || (id && id === sc.target)));
   if (eyes?.site === site && eyes.sim && !busy && minute - sc.at < 30 && setOut(eyes.sim, eyes.today, day, minute, sc)) return;

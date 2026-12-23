@@ -58,7 +58,7 @@ import { registerNpcGenders, registerNpcNames } from "../world/names.js";
 import { createNpcState } from "../npc/state.js";
 import { familyNight, familyOf, type Kin } from "./family.js";
 import { loadTemplates, writeChildWords, type NpcTemplate, type Where } from "../npc/templates.js";
-import { type AreaId, currentPlan, type PlaceId } from "./schedule.js";
+import { setAsker, type AreaId, currentPlan, type PlaceId } from "./schedule.js";
 import type { DirectorLogEntry } from "../director/validator.js";
 import { addLore, learnLore, useWorldLore, worldLore, type Certainty } from "../npc/knowledge.js";
 import { bindActiveSite, creaturesOf, siteIdOf, siteState, type SiteState } from "./site.js";
@@ -145,7 +145,10 @@ import { ITEM_TIERS, ITEMS, itemKey } from "./items.js";
 import { beginFirstHour, chooseIncident, firstHourTick, incidentView } from "./firsthour/run.js";
 import { writeIncidentLine } from "./firsthour/words.js";
 import { leisureOf } from "./leisure/events.js";
-import { TAVERN, tavernLines, tavernNight } from "./leisure/tavern.js";
+import { stageOf } from "./occasions/ground.js";
+import { occasionsAt, withOccasions } from "./occasions/day.js";
+import { askedOf } from "./occasions/talkers.js";
+import { tavernHour, tavernLines, tavernNight } from "./leisure/tavern.js";
 import { writeBanter } from "./leisure/words.js";
 import { mirrorQuest, syncJobs } from "./market/player.js";
 import { afterPlayerKill, bardSong, deadFigures, notableSweep, recogniseHere } from "./items/player.js";
@@ -892,7 +895,7 @@ export class Town {
   /** The townsfolk of a settlement seen from the road (N106): the same people at the same hours, only looked at. */
   crowdSeen(site: string, map: SiteMap): { sim: CrowdSim | null; day: CrowdDay } {
     const roster = this.rosterAt(site, map, this.world.day, { readOnly: true });
-    const day: CrowdDay = crowdDayAt(this.world, site);
+    const day: CrowdDay = this.occasioned(site, crowdDayAt(this.world, site), map);
     const alarm = alarmOf(this.battleAt(site));
     if (alarm) day.alarm = alarm;
     if (!roster) return { sim: null, day };
@@ -918,6 +921,13 @@ export class Town {
     const day = this.plainDay();
     const cast = this.liveParts(this.site(), this.crowd);
     return cast ? { ...day, cast } : day;
+  }
+
+  /** A day with what is going on in the world made part of it (N122, game/occasions/): what people get ready for, gather at, clear up and mourn. */
+  private occasioned(site: string, day: CrowdDay, map: SiteMap | null): CrowdDay {
+    const realm = this.world.realm;
+    if (!realm || !this.store) return day;
+    return withOccasions(day, occasionsAt(realm, this.store, site, this.world.day), map ? stageOf(realm, site, map) : null);
   }
 
   private liveMemo: { key: string; cast: CrowdCast[] } | null = null;
@@ -949,7 +959,8 @@ export class Town {
   }
 
   private plainDay(): CrowdDay {
-    const day: CrowdDay = crowdDayAt(this.world, this.site());
+    const s = this.world.realm?.settlements[this.site()];
+    const day: CrowdDay = this.occasioned(this.site(), crowdDayAt(this.world, this.site()), s ? siteMap(s, "village", this.world.realm!) : null);
     const alarm = this.world.realm ? alarmOf(this.battleAt(this.site())) : undefined;
     if (alarm) day.alarm = alarm;
     // Townsfolk who chose something other than their day's work (N38), once an hour.
@@ -1970,6 +1981,9 @@ export class Town {
   private passHoursNow(hours: number, { talkingTo, keep = [] }: { talkingTo?: string; keep?: string[] }): string[] {
     // The running lore is this world's, not another Town's in the same process.
     useWorldLore(this.world);
+    // Talking characters take part in what is on in their place too (N122).
+    const { realm } = this.world;
+    if (realm && this.store) setAsker(realm, (id, day, hour) => askedOf(realm, this.store!, id, day, hour));
     const start = { day: this.world.day, hour: this.world.hour };
     const site = this.site();
     const log = passVillage(this.members(), this.world, hours, this.rngFor("village"), { ...(talkingTo ? { talkingTo } : {}), ...this.talkersChoose(talkingTo), partyFor: (id) => this.revengeParty(id) });
@@ -2033,7 +2047,7 @@ export class Town {
     const from = absoluteHour(start);
     for (let h = from + 1; h <= from + hours; h++) {
       const day = Math.floor(h / 24) + 1;
-      if (h % 24 !== TAVERN.hour || done[`tavern:${site}:${day}`]) continue;
+      if (h % 24 !== tavernHour(realm.seed, site, day) || done[`tavern:${site}:${day}`]) continue;
       done[`tavern:${site}:${day}`] = true;
       const night = this.store.social.transaction(() => tavernNight({ realm, store: this.store! }, site, day));
       out.push(...tavernLines(this.store, night, this.world.player.place === "inn"));

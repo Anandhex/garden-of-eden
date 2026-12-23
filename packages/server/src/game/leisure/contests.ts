@@ -5,6 +5,7 @@ import { addGrievance } from "../chatter/grievance.js";
 import { temperOf } from "../chatter/person.js";
 import { adjustRel } from "../chatter/rel.js";
 import { streamFor, unitFor } from "../dice.js";
+import { hourOf } from "../hours.js";
 import { festivalOn, marketOffsetOf, MARKET_EVERY } from "../events-calendar.js";
 import { learn } from "../gossip/knowledge.js";
 import { eventRef } from "../gossip/refs.js";
@@ -101,7 +102,7 @@ export function holdGame(ctx: LifeCtx, site: string, day: number, g: GameDef, ro
   // A champion's job on the board for this game goes to whoever won it (boardjobs/).
   if (config.market) championDecided(ctx, site, day, g.id, p.winner);
   const festival = festivalOn(day);
-  const e = recordLifeEvent(realm, store, { kind: "contest", actor: p.winner, site, day, hour: 14, key: `${g.id}:${site}`, details: `${name(p.winner)} won ${g.name} at ${s.name}${festival ? `'s ${festival} festival` : ""}${p.order[1] ? `, ahead of ${name(p.order[1])}` : ""}`, importance: 1, witnesses: [...crowd, ...all.map((x) => x.id).filter((id) => id !== "player")] });
+  const e = recordLifeEvent(realm, store, { kind: "contest", actor: p.winner, site, day, hour: gameHour(realm, site, day, g.id), key: `${g.id}:${site}`, details: `${name(p.winner)} won ${g.name} at ${s.name}${festival ? `'s ${festival} festival` : ""}${p.order[1] ? `, ahead of ${name(p.order[1])}` : ""}`, importance: 1, witnesses: [...crowd, ...all.map((x) => x.id).filter((id) => id !== "player")] });
   out.event = e.id;
   if (config.gossip) for (const id of [...crowd, ...entrants.map((r) => r.id)]) learn(ctx, id, eventRef(e.id), { day: today, source: "saw", accuracy: 1 });
   // Renown: the winner, and a little for a place.
@@ -124,7 +125,7 @@ export function holdGame(ctx: LifeCtx, site: string, day: number, g: GameDef, ro
   for (const id of p.injuries) {
     if (id === "player") continue;
     const r = store.people.get(id);
-    if (r) recordLifeEvent(realm, store, { kind: "injury", actor: id, site, day, hour: 14, key: `contest-hurt:${id}:${g.id}`, details: `${r.name} was hurt in ${g.name}`, importance: 1, causedBy: [e.id] });
+    if (r) recordLifeEvent(realm, store, { kind: "injury", actor: id, site, day, hour: gameHour(realm, site, day, g.id), key: `contest-hurt:${id}:${g.id}`, details: `${r.name} was hurt in ${g.name}`, importance: 1, causedBy: [e.id] });
   }
   return out;
 }
@@ -148,6 +149,9 @@ export function contestDay(ctx: LifeCtx, site: string, day: number, today = day)
   return res;
 }
 
+/** The hour a game of a contest day is held at: one game after another, from late morning on, at no fixed time. */
+export const gameHour = (realm: Pick<Realm, "seed">, site: string, day: number, game: string): number => hourOf("contest", unitFor(realm.seed, "game-hour", site, day, game));
+
 /** The dancing at a festival: the young and unwed pair off, and warm to each other. */
 function dance(ctx: LifeCtx, site: string, day: number, rows: PersonRow[]): void {
   const { realm, store } = ctx;
@@ -161,6 +165,6 @@ function dance(ctx: LifeCtx, site: string, day: number, rows: PersonRow[]): void
       adjustRel(store, a.id, b.id, { affection: 8, trust: 3 }, day);
       adjustRel(store, b.id, a.id, { affection: 8, trust: 3 }, day);
     }
-    if (i < 2) recordLifeEvent(realm, store, { kind: "courtship", actor: a.id, target: b.id, site, day, hour: 21, key: `dance:${a.id}`, details: `${a.name} and ${b.name} danced the night through at the festival`, importance: 1 });
+    if (i < 2) recordLifeEvent(realm, store, { kind: "courtship", actor: a.id, target: b.id, site, day, hour: hourOf("dance", unitFor(realm.seed, "dance-hour", site, day)), key: `dance:${a.id}`, details: `${a.name} and ${b.name} danced the night through at the festival`, importance: 1 });
   }
 }

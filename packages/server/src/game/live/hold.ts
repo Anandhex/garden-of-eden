@@ -8,8 +8,11 @@ import { livePlace } from "./model.js";
 
 /** What midnight leaves for the day: who will make up their mind at which hour, and the hour a fire breaks out (N108). */
 
-/** Choices are made between these minutes of the day; a fire breaks out between these. */
-export const LIVE_HOURS = { choices: [8.25 * 60, 18.5 * 60], fire: [9 * 60, 20 * 60] } as const;
+/**
+ * Choices are made between these minutes of the day; a fire breaks out between these: a hearth left lit burns at three in the morning as
+ * soon as at noon. A thief who makes up their mind by day mostly waits for dark (tick.ts `begin`), somewhere between the last two.
+ */
+export const LIVE_HOURS = { choices: [7 * 60, 21.5 * 60], fire: [20, 21 * 60], dark: [20.25 * 60, 23.6 * 60] } as const;
 
 export function holdChoices(ctx: LifeCtx, site: string, day: number): void {
   const at = livePlace(ctx.realm, site);
