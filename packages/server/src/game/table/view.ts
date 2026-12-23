@@ -1,6 +1,6 @@
 import type { CrowdDay } from "@garden-of-eden/shared";
 import type { Realm } from "../realm/types.js";
-import { EATERY_WORDS, openHouses, peekTable, type EateryKind } from "./state.js";
+import { EATERY_WORDS, openHouses, peekTable, tbUnit, type EateryKind } from "./state.js";
 
 /** The place's eating places as they are drawn (`locale.table`, the client's iso/table.ts). */
 export interface LocaleTable {
@@ -29,10 +29,13 @@ export function tablesToday(realm: Realm, site: string): NonNullable<CrowdDay["t
 /** What people here say of it. */
 export function tableTalkLine(realm: Realm, site: string): string | null {
   const t = peekTable(realm, site);
-  const e = openHouses(t)[0];
+  const open = openHouses(t);
+  // Not the same door every day, and in a place that eats like any other it is not much talked of.
+  const e = open[Math.floor(tbUnit(realm, "talk", site, realm.day) * open.length)];
   if (!t || (!e && t.houses.length === 0)) return null;
   if (!e) return `Even ${t.houses[0]!.name} is shut. There's nothing left to cook.`;
   if (t.love === 2) return `People come from all over for our ${t.dish}. Ask at ${e.name}.`;
   if (t.love === 1) return `We eat well here. ${e.name} does a good ${t.dish}.`;
+  if (tbUnit(realm, "talk-of-it", site, realm.day) > 0.25) return null;
   return `If you want feeding, there's ${e.name}.`;
 }
