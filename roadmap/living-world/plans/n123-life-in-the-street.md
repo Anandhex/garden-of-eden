@@ -18,6 +18,6 @@ Anand asked for another look at the whole game for what is missing or not real, 
 
 **The place itself.** Cattle, horses, sheep and dogs wander by day, boats drift, doors open for whoever is on the step, trees and cloth move in the wind, and rain leaves mud and puddles that dry through the next day.
 
-**Found on the way.** A two-year-old was at school. People held in a cell were free until they woke, or all day if they slept late. Building crews could include someone ill in bed.
+**Found on the way.** A two-year-old was at school. People held in a cell were never kept there, because the task began while they slept and was dropped. Building crews could include someone ill in bed.
 
 **Left on purpose.** Wages and harvests are still reckoned once a day. The player has one pace, so there is no running to react to.
