@@ -427,7 +427,7 @@ export function choiceDay(ctx: LifeCtx, step: Pick<SiteStep, "site">, day: numbe
   const out: DayChoices = { site, day, chose: 0, deeds: 0, logs: [], intents: [] };
   // The choices are made of what chatter leaves behind (relationships, grievances): without chatter there is nothing to choose from.
   if (config.choice.mode !== "all" || !config.chatter) return out;
-  // Where the player is (or could be before the day is out), people make up their minds through the day, not at midnight (game/live/).
+  // On the day being lived, people make up their minds through the day, not at midnight (game/live/).
   if (heldToday(ctx.realm, site, day)) {
     holdChoices(ctx, site, day);
     return out;
@@ -458,16 +458,35 @@ export function choosersOf(ctx: LifeCtx, site: string, day: number): string[] {
   return whoChooses(ctx, site, day)?.choosers.map((r) => r.id) ?? [];
 }
 
+/** The order of ids a place's people were last put in: with the world on one clock (N121) it is asked for a thousand times a day, and it hardly changes. */
+const idOrder = new Map<string, string[]>();
+function inIdOrder(site: string, rows: PersonRow[]): Pick<Choosing, "rows" | "byId"> {
+  const byId = new Map<string, PersonRow>();
+  for (const r of rows) byId.set(r.id, r);
+  const held = idOrder.get(site);
+  if (held?.length === rows.length) {
+    const out: PersonRow[] = [];
+    for (const id of held) {
+      const r = byId.get(id);
+      if (!r) break;
+      out.push(r);
+    }
+    if (out.length === rows.length) return { rows: out, byId };
+  }
+  rows.sort((a, b) => (a.id < b.id ? -1 : 1));
+  idOrder.set(site, rows.map((r) => r.id));
+  return { rows, byId };
+}
+
 /** What someone makes up their mind to do, without doing it: the deeds, to be done (`doDeed`) when they get there. */
 export function makeUpMind(ctx: LifeCtx, site: string, id: string, day: number, fights: number): { action: string; deeds: Deed[]; settled: boolean; target?: string } | null {
   const { store, realm } = ctx;
-  const everyone = (store.people.loadSite(site, "full") as PersonRow[]).filter(grownUp).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const everyone = (store.people.loadSite(site, "full") as PersonRow[]).filter(grownUp);
   if (everyone.length < 2) return null;
   const at: Choosing = {
     sd: store.people.siteDay<SiteDay>(site, day) ?? NEUTRAL_DAY,
-    rows: everyone,
-    byId: new Map(everyone.map((r) => [r.id, r])),
-    known: config.society.secrets ? secretsHeldAt(store, site) : new Map<string, KnownSecret[]>(),
+    ...inIdOrder(site, everyone),
+    known: config.society.secrets ? secretsHeldAt(store, site, id) : new Map<string, KnownSecret[]>(),
   };
   const deeds: Deed[] = [];
   let settled = false;

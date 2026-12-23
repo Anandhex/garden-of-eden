@@ -15,7 +15,7 @@ import { peekLive, type LiveBattle, type LivePlace } from "./model.js";
 import type { LiveOut } from "./player.js";
 
 /**
- * A battle where the player is (N110). Everywhere else warsDay settles it at midnight; here it is left for its hour. The attackers come out
+ * A battle at its hour (N110; everywhere since N121): warsDay leaves it for the time of day, and the player may be there. The attackers come out
  * of their camp and draw up before the place, the soldiers holding it and its own fighting folk come out to meet them, everyone else bars
  * the door, and for an hour the lines stand against each other. The fight is then settled by the same rules (`battleDay`), with what the
  * player did in it weighed in; the dead lie where they fell until the day is over.

@@ -39,7 +39,6 @@ import { passVillage, type VillageMember } from "./village.js";
 import { choicesOf, chooseHour } from "./choice/talker.js";
 import { explainChoice } from "./choice/words.js";
 import { wordsOf } from "./live/words.js";
-import { distance } from "./realm/generate.js";
 import { feelings } from "./chatter/rel.js";
 import { BESIDE, callCast, callLines } from "./live/callers.js";
 import { liveCast } from "./live/stage.js";
@@ -76,8 +75,6 @@ const NEAR_PLACE = 60;
 const IN_SIGHT = 30;
 
 /** What of a place's lives the player sees happen where they are: births, deaths, weddings, and the turns of careers (N40). */
-/** How many places round the player's own are lived by the clock with it (N108). */
-const LIVE_NEIGHBOURS = 8;
 const LIFE_NEWS = new Set(["birth", "death", "marriage", "opened-shop", "seat-won", "promoted", "knighted", "freed", "bought-land", "apprenticed", "appointed", "caught-stealing", "made-a-name"]);
 import { applyStory, deepen, factsFor, fallbackDepth } from "../npc/depth/index.js";
 import { LifeReviews, shockFromEvent, shocksFromStep } from "./reviews.js";
@@ -255,7 +252,7 @@ export class Town {
   private liveMinute(): string[] {
     const realm = this.world.realm;
     const minute = this.world.hour * 60 + (this.world.minute ?? 0);
-    if (!realm || !this.store || !liveDue(realm, this.world.day, minute)) return [];
+    if (!realm || !this.store || !liveDue(realm, this.world.day, minute, this.site())) return [];
     return liveTick({ realm, store: this.store }, this.world.day, minute, this.eyes());
   }
 
@@ -1633,7 +1630,7 @@ export class Town {
       const before = Object.keys(realm.factions);
       // Where the people are rows (N25) they live their own days after the realm's; elsewhere the realm counts heads.
       const live = this.store ? liveSites(realm, this.world.startSite) : new Set<string>();
-      if (d === this.world.day && this.store && live.size > 0) this.holdDay(d, site);
+      if (d === this.world.day && this.store && live.size > 0) this.holdDay(d, site, live);
       advanceRealm(realm, d, this.fixedRng, { live, ...(this.store ? { store: this.store } : {}) });
       if (this.store && live.size > 0) this.livesDay(d, live);
       // The road (N26): journeys, trips and news are part of everyone's day (people/world.ts); the ones that are done are dropped.
@@ -1723,24 +1720,12 @@ export class Town {
     return log;
   }
 
-  /** Today is lived by the clock here, and in the places the player could walk to before it is out (N108); elsewhere it is settled at once. */
-  private holdDay(day: number, site: string): void {
+  /** Today is lived by the clock, in every place there is (N121): one hour for the whole world, whoever is watching. */
+  private holdDay(day: number, site: string, live: ReadonlySet<string>): void {
     const realm = this.world.realm!;
     const lv = liveState(realm);
-    // On the road, the places round where they are now, and the one they are bound for (N119): not those round where they set out.
-    const road = this.world.player.road;
-    const prints = road && this.openLand ? landOf(realm).footprints : null;
-    const far = (id: string): number => {
-      const f = prints?.get(id);
-      return f ? Math.hypot((f.x0 + f.x1) / 2 - road!.x, (f.y0 + f.y1) / 2 - road!.y) : distance(realm, site, id);
-    };
-    const next = Object.keys(realm.settlements)
-      .filter((id) => id !== site && !realm.settlements[id]!.abandoned)
-      .map((id) => ({ id, d: id === road?.dest ? -1 : far(id) }))
-      .sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1))
-      .slice(0, LIVE_NEIGHBOURS);
     lv.day = day;
-    lv.hold = [site, ...next.map((n) => n.id)];
+    lv.hold = [...new Set([site, ...live])].filter((id) => realm.settlements[id] && !realm.settlements[id]!.abandoned).sort();
     lv.places = {};
   }
 

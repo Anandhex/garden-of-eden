@@ -19,8 +19,8 @@ import { wordsOf } from "./words.js";
 
 /**
  * The clock's part of what goes on live (N108): called each minute the player lives, and once after any longer wait. Whatever has come due
- * happens now, in the order of the day. Only the place the player is in has a map to stage it on; in the others the same things happen at the
- * same hours with nobody watching.
+ * happens now, in the order of the day. Only the place the player is in has a map to stage it on; everywhere else in the world the same things
+ * happen at the same hours with nobody watching (N121).
  */
 export interface LiveEyes {
   /** The place the player can see, its crowd and its day without the live parts. */
@@ -110,6 +110,8 @@ function scenes(ctx: LifeCtx, site: string, day: number, minute: number, place: 
     } else {
       const deeds = due.deeds ?? [];
       finish(ctx, day, place, due);
+      // Nobody saw it, and nobody will ask where they stood: it is not kept for the save.
+      if (!due.spot && eyes?.site !== site) place.scenes.splice(place.scenes.indexOf(due), 1);
       if (deeds.length > 0 && (due.told || near(eyes, due, SEES)) && due.spot && !due.stepped) lines.push(`${deeds[0]!.details}.`);
     }
   }
@@ -177,32 +179,65 @@ export function startFire(ctx: LifeCtx, site: string, day: number, minute: numbe
 /** Will someone be trapped in this building when it burns down (the same die the toll is rolled with)? */
 export const trapped = (seed: number, site: string, day: number, building: number): boolean => unitFor(seed, "fire-dead", site, day, building) < 0.1;
 
-/** Is there anything to do this minute? Asked every step the player takes, so it looks at nothing but the clock. */
-export function liveDue(realm: Realm, day: number, minute: number): boolean {
-  const lv = peekLive(realm);
-  if (!lv || lv.day !== day) return false;
-  return Object.values(lv.places).some((p) => callDue(p) <= minute || p.scenes.some((s) => !over(s) && (s.state === "on" ? s.until! : s.at) <= minute) || (!!p.battle && battleNext(p.battle) <= minute) || (!!p.fire && (p.fire.hour < 0 ? p.fire.at : p.fire.at + 60 * (p.fire.hour + 1)) <= minute));
+/** The minute the next thing happens in a place, whoever is watching: a scene's next turn, a fire's next hour, a battle's. */
+function nextIn(p: LivePlace): number {
+  let t = Infinity;
+  for (const s of p.scenes) if (!over(s)) t = Math.min(t, s.state === "on" ? s.until! : s.at);
+  if (p.battle) t = Math.min(t, battleNext(p.battle));
+  if (p.fire) t = Math.min(t, p.fire.hour < 0 ? p.fire.at : p.fire.at + 60 * (p.fire.hour + 1));
+  return t;
 }
 
-/** What has come due by this minute, everywhere that is lived by the clock. Lines for the player. */
+/** Is there anything to do this minute, anywhere? Asked every step the player takes, so it looks at nothing but the clock. `home`: where the player's callers are counted. */
+export function liveDue(realm: Realm, day: number, minute: number, home?: string): boolean {
+  const lv = peekLive(realm);
+  if (!lv || lv.day !== day) return false;
+  return Object.entries(lv.places).some(([site, p]) => nextIn(p) <= minute || ((site === home || !!p.calls?.now) && callDue(p) <= minute));
+}
+
+/**
+ * Everything due by this minute in the places nobody is watching, one thing after another in the order of the day (N121): the whole world on one
+ * clock, so an evening theft in one town never comes before a morning quarrel in another, however long the player slept.
+ */
+function elsewhere(ctx: LifeCtx, places: Record<string, LivePlace>, day: number, minute: number, watched: string | undefined): void {
+  const next = new Map<string, number>();
+  for (const site of Object.keys(places).sort()) if (site !== watched) next.set(site, nextIn(places[site]!));
+  for (;;) {
+    let site: string | undefined;
+    let t = Infinity;
+    for (const [id, at] of next) if (at < t) [site, t] = [id, at];
+    if (!site || t > minute) return;
+    const place = places[site]!;
+    scenes(ctx, site, day, t, place, null);
+    if (place.fire) fire(ctx, site, day, t, place, place.fire, null);
+    if (place.battle) battleTick(ctx, site, day, t, place.battle, false);
+    next.set(site, nextIn(place));
+  }
+}
+
+/** What has come due by this minute, everywhere. Lines for the player. */
 export function liveTick(ctx: LifeCtx, day: number, minute: number, eyes: LiveEyes | null): string[] {
   const lv = peekLive(ctx.realm);
   if (!lv || lv.day !== day) return [];
   const out: string[] = [];
+  elsewhere(ctx, lv.places, day, minute, eyes?.site);
+  const seen = eyes ? lv.places[eyes.site] : undefined;
+  if (seen) out.push(...scenes(ctx, eyes!.site, day, minute, seen, eyes));
+  const home = eyes?.home ?? eyes?.site;
   for (const site of Object.keys(lv.places).sort()) {
     const place = lv.places[site]!;
-    out.push(...scenes(ctx, site, day, minute, place, eyes));
-    if (callDue(place) <= minute) {
-      const here = (eyes?.home ?? eyes?.site) === site ? eyes : null;
-      if (place.calls!.now) out.push(...callTick(ctx, here?.world, day, minute, place, here?.beside ? undefined : here?.at, here?.beside));
-      else if (here?.world && here.beside) callBeside(ctx, here.world, site, minute, place, here.beside);
-      else if (here?.world && here.at && here.sim) sendCaller(ctx, here.world, site, minute, place, here.sim, here.today, here.at);
-      // Nobody to call on here just now: look again in an hour.
-      else place.calls!.next = minute + 60;
-    }
-    if (place.fire) out.push(...fire(ctx, site, day, minute, place, place.fire, eyes));
-    if (place.battle) out.push(...battleTick(ctx, site, day, minute, place.battle, eyes?.site === site));
+    if (callDue(place) > minute) continue;
+    const here = home === site ? eyes : null;
+    if (place.calls!.now) out.push(...callTick(ctx, here?.world, day, minute, place, here?.beside ? undefined : here?.at, here?.beside));
+    // The player is elsewhere: nobody comes looking until they are here.
+    else if (!here) continue;
+    else if (here.world && here.beside) callBeside(ctx, here.world, site, minute, place, here.beside);
+    else if (here.world && here.at && here.sim) sendCaller(ctx, here.world, site, minute, place, here.sim, here.today, here.at);
+    // Nobody to call on here just now: look again in an hour.
+    else place.calls!.next = minute + 60;
   }
+  if (seen?.fire) out.push(...fire(ctx, eyes!.site, day, minute, seen, seen.fire, eyes));
+  if (seen?.battle) out.push(...battleTick(ctx, eyes!.site, day, minute, seen.battle, true));
   return out;
 }
 
@@ -210,12 +245,7 @@ export function liveTick(ctx: LifeCtx, day: number, minute: number, eyes: LiveEy
 export function settleLive(ctx: LifeCtx): string[] {
   const lv = peekLive(ctx.realm);
   if (!lv) return [];
-  for (const site of Object.keys(lv.places).sort()) {
-    const place = lv.places[site]!;
-    scenes(ctx, site, lv.day, 9999, place, null);
-    if (place.fire) fire(ctx, site, lv.day, 9999, place, place.fire, null);
-    if (place.battle) battleTick(ctx, site, lv.day, 9999, place.battle, false);
-  }
+  elsewhere(ctx, lv.places, lv.day, 9999, undefined);
   lv.places = {};
   lv.hold = [];
   return [];

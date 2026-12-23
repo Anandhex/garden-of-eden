@@ -74,7 +74,7 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
     const bands = bandsBy.get(s.id);
     if (bands) bandArson(realm, s, day, opts, bands);
     if (s.population >= 10 && u("fire") < fireChance(s, day, dry)) {
-      // Where the player could see it, it breaks out at an hour of the day and burns by the clock (game/live/fire.ts).
+      // On the day being lived it breaks out at an hour of the day and burns by the clock (game/live/fire.ts).
       if (heldToday(realm, s.id, day)) holdFire(realm, s.id, day, dry);
       else fire(realm, st, s, day, dry, opts);
     }
