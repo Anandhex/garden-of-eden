@@ -57,6 +57,8 @@ export interface ViewHost {
   cultureStyle?(): string | null;
   /** Yesterday's weather where the player is, for ground still wet from it (N123). */
   weatherBefore?(): string;
+  /** The signs of the homes that keep a table (N127), by building. */
+  tableSigns?(): ReadonlyMap<number, string>;
   /** Everything needs something (N105) where the player is: the lamps out for want of oil, the forge cold, and a home's wear for its tip. */
   needsHere?(): { noOil: boolean; forgeCold: boolean; homeTip(lot: number): string | null } | null;
   /** The locale of the place the player is in (G8 locality): culture, land, wealth 0..1 and size; null when there is none. */

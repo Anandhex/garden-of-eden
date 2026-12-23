@@ -1,6 +1,7 @@
 import type { AdminSection } from "@garden-of-eden/shared";
 import type { AdminContext } from "./context.js";
 import { config } from "../config.js";
+import { EATERY_WORDS, peekTable } from "../game/table/state.js";
 import { peekCommons } from "../game/commons/state.js";
 
 /**
@@ -41,6 +42,10 @@ export function commonsSections(ctx: AdminContext): AdminSection[] {
     ["Servants (D7)", `${servants.length} taken on (${servants.filter((x) => x.cruel).length} at cruel masters, ${servants.filter((x) => x.loyal !== undefined).length} loyal for life); in houses: ${places.reduce((n, [, p]) => n + p.servants, 0)}`],
     ["Immunity (M3)", places.filter(([, p]) => Object.keys(p.immune).length > 0).slice(0, 8).map(([id, p]) => `${place(id)}: ${Object.entries(p.immune).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(", ")}${p.scarred ? `, ${p.scarred} scarred` : ""}`).join("; ") || "none"],
     ["Diet (M4)", `${lean.length} places living lean${lean.length ? `: ${lean.slice(0, 6).map(([id, p]) => `${place(id)} ${Math.round(p.diet!.lean * 100)}%`).join(", ")}` : ""}`],
+    ["Food (N127)", (() => {
+      const ts = Object.keys(realm.settlements).flatMap((id) => { const t = peekTable(realm, id); return t ? [{ id, t }] : []; });
+      return `${ts.reduce((n, x) => n + x.t.houses.length, 0)} eating places in ${ts.length} places; famous for food: ${ts.filter((x) => x.t.love === 2).map((x) => `${place(x.id)} (${x.t.dish})`).join(", ") || "none"}; fond of it: ${ts.filter((x) => x.t.love === 1).map((x) => place(x.id)).join(", ") || "none"}`;
+    })()],
     ["Realm history (A6)", `${d.history.length} years kept${d.history.length ? ` (years ${d.history[0]!.year} to ${d.history.at(-1)!.year})` : ""}`],
     ...d.last.slice(-12).reverse().map((x): Row => [`day ${x.day}, ${place(x.site)}`, x.text]),
   ];
@@ -65,6 +70,8 @@ export function commonsPlaceRows(ctx: AdminContext, site: string): Row[] {
   if (pl.game) bits.push(`last game with ${place(pl.game.with)} (${pl.game.won ? "won" : "lost"})`);
   bits.push(`servants ${pl.servants} (${pl.cruel} at cruel masters)`);
   if (Object.keys(pl.immune).length > 0) bits.push(`immune: ${Object.entries(pl.immune).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(", ")}`);
+  const t = peekTable(realm, site);
+  if (t) bits.push(`eating places: ${t.houses.map((h) => `${h.name} (${EATERY_WORDS[h.kind]}${h.shut !== undefined ? `, shut since day ${h.shut}` : `, took ${h.took}c`})`).join(", ") || "none"}; ${["eats like anywhere", "fond of its food", "famous for its food"][t.love]} (${Math.round(t.renown)}), known for ${t.dish}`);
   if (pl.diet) bits.push(`the poor eat ${pl.diet.poor}, the rich ${pl.diet.rich}; lean ${Math.round(pl.diet.lean * 100)}%`);
   const neighbours = Object.entries(d.pairs).filter(([k]) => k.split("|").includes(site)).map(([k, p]) => `${place(k.split("|").find((x) => x !== site)!)} ${p.standing}`);
   if (neighbours.length > 0) bits.push(`neighbours: ${neighbours.join(", ")}`);

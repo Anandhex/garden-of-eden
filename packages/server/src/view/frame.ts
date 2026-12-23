@@ -562,6 +562,9 @@ export function buildFrame(f: FrameInput): Frame {
     // A house that is someone's own shop (N40) bears their sign: N31's reserved lots are not built, so a new shop is a house's new use.
     const shops = new Map<number, string>();
     for (const p of sim?.roster.people ?? []) if (p.shop !== undefined && !shops.has(p.shop)) shops.set(p.shop, `${p.name.split(" ")[0]}'s ${TRADES[p.job]?.shop ?? "shop"}`);
+    // A home that keeps a table (N127) has its sign before any shop's; an inn says that it is one.
+    for (const [lot, text] of host.tableSigns?.() ?? []) shops.set(lot, text);
+    s.map.buildings.forEach((b, i) => b.kind === "inn" && b.name && !/\binn\b/i.test(b.name) && shops.set(i, `${b.name}, inn`));
     const style = host.cultureStyle?.() ?? undefined;
     // N105: the lamps are out for want of oil, the forge cold for want of charcoal; and each home's wear for its hover tip.
     const needs = host.needsHere?.() ?? null;

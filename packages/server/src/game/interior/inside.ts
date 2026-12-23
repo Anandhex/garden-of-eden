@@ -1,3 +1,4 @@
+import { eateryAt } from "../table/state.js";
 import { interiorOf, interiorWalkable, ITILE, floorTiles, spotFor, type CrowdDay, type CrowdSim, type Furniture, type Household, type Interior } from "@garden-of-eden/shared";
 import type { NpcPersona, NpcSecret, PlayerState } from "../../npc/types.js";
 import { learnSecret } from "../../npc/secrets.js";
@@ -80,7 +81,9 @@ export function householdOf(c: InsideCtx, building: number): Household & { membe
   const adults = members.filter((r) => c.day - r.born_day >= 16 * 48);
   const head = [...adults].sort((a, b) => a.born_day - b.born_day || (a.id < b.id ? -1 : 1))[0];
   const s = c.realm.settlements[c.map.site]!;
-  const kind = b?.kind ?? "house";
+  // A home that keeps a table (N127) is laid out and open like an inn while it trades.
+  const eats = eateryAt(c.realm, c.map.site, building);
+  const kind = eats && eats.shut === undefined ? "inn" : (b?.kind ?? "house");
   const cls = head?.cls ?? (kind === "palace" ? "royal" : kind === "castle" || kind === "manor" || kind === "hall" ? "noble" : kind === "temple" ? "clergy" : "commoner");
   // Better years bring better things; hungry ones bare shelves (N32 decision 3: never the layout).
   const fortune = (s.prosperity >= 70 ? 1 : 0) - (s.prosperity < 30 || s.food < FAMINE() ? 1 : 0);
@@ -153,7 +156,7 @@ export function enter(c: InsideCtx, building: number, pick = false): EnterResult
   const people = peopleInside(c, building, int);
   const mine = (c.player.home?.site === c.map.site && c.player.home.building === building) || false;
   const welcome = mine || invited(c, building, h.members);
-  const name = b.name || (h.owner ? `${h.owner.name}'s house` : "the house");
+  const name = eateryAt(c.realm, c.map.site, building)?.name || b.name || (h.owner ? `${h.owner.name}'s house` : "the house");
   if (!welcome && lockedNow(h, c.hour, people.length > 0)) {
     if (!pick) return { ok: false, locked: true, lines: [`The door of ${name} is locked.`] };
     const rng = streamFor(c.seed, "lock", c.map.site, building, c.day, c.hour);

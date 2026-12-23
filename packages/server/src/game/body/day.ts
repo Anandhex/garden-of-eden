@@ -1,11 +1,15 @@
-import type { SocietyRow } from "@garden-of-eden/shared";
+import type { SocietyAction, SocietyRow } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import type { PlayerState } from "../../npc/types.js";
 import { knob } from "../../catalog/tuning.js";
 import { formatMoney } from "../money.js";
 import { mint } from "../realm/ledger.js";
+import { peekEstates } from "../estates/state.js";
 import type { Realm, Settlement } from "../realm/types.js";
-import { consume, LOW, MEALS, needsOf, needsWords, warmth } from "../road/needs.js";
+import { consume, drink, LOW, MEALS, needsOf, needsWords, stepPenalty, warmth } from "../road/needs.js";
+import { atWell, fareActions, fareAt, nearestTable, tableBeside, tableWords, type Table } from "../table/fare.js";
+import { lodgingHours } from "../services.js";
+import { siteMap, type SiteMap } from "../../web/sites.js";
 import type { SavedWorld } from "../save.js";
 import { priceOf, stockOf, takeStock } from "../trade/model.js";
 import { seasonOf, weatherOn, whereOf } from "../weather.js";
@@ -13,15 +17,17 @@ import { seasonOf, weatherOn, whereOf } from "../weather.js";
 /**
  * A body and a purse (N113). In a place the player used to be fed and rested by being there. Now the clock runs for them as it does for
  * everyone else:
- * - **Meals.** Twice a day they sit down to bread and ale at the place's own prices, out of the place's own market. With no coin they eat
- *   what is in the pack, then at the church's table where there is one, and else go hungry. Where there is no bread, nobody sells them any.
+ * - **Meals.** Walking about, they are hungry and thirsty by the hour as on the road, and eat and drink where they choose to (N127): at an
+ *   inn, an alehouse, a cookshop, from the pack, at the well. When hours go by in one go (a wait, a day's work) they see to themselves,
+ *   twice a day: bread and ale at the place's own prices, out of the place's own market. With no coin they eat what is in the pack, then at
+ *   the church's table where there is one, and else go hungry. Where there is no bread, nobody sells them any.
  * - **A bed.** Waiting through the night is sleeping: at home if they have a house here, at the inn for its price if they can pay it, and
  *   else rough, under a cart. A night rough gives half a night's rest, and it is cold.
  * - **Warmth.** Out of doors in winter, in snow, or on a wet night in spring or autumn they grow cold, slower in a warm cloak. A fire, a
  *   room or a bed warms them. Cold slows the step and spoils the hand; frozen, it costs blood, though never the last of it.
  * - **A light.** A lantern with oil in it burns from dusk to dawn while they are up, and is drawn. Without one the dark road is slow going.
  *
- * Nothing here asks the player for anything: like the townsfolk, they do what a person would. What it costs is coin, and being without it.
+ * Being spent, hungry, thirsty or cold slows the step in a town as it does on the road, and to have none left of any costs blood.
  */
 export type BodyHours = "awake" | "idle" | "sleep" | "bed";
 
@@ -170,7 +176,7 @@ export function bodyHours(h: Host, from: { day: number; hour: number }, hours: n
       if (kept) {
         n.food = Math.max(n.food, 30);
         n.water = Math.max(n.water, 40);
-      } else if (!asleep && hour >= 7 && hour <= 21 && (n.food < 45 || n.water < 35 || ((hour === 8 || hour === 19) && n.food < 78)) && at - (n.ate ?? -99) >= 3) {
+      } else if (!asleep && (how !== "awake" || hours >= 3) && hour >= 7 && hour <= 21 && (n.food < 45 || n.water < 35 || ((hour === 8 || hour === 19) && n.food < 78)) && at - (n.ate ?? -99) >= 3) {
         const r = meal(world, s, minute);
         n.ate = at;
         if (!said || !r.ate) out.push(r.line);
@@ -194,7 +200,7 @@ export function bodyHours(h: Host, from: { day: number; hour: number }, hours: n
     } else n.warm = clamp(warmth(n) + (indoors ? 30 : 12));
     // ---- what it does to them ----
     if (!p.road) {
-      const bad = (n.food <= 0 ? 1 : 0) + (n.warm <= 0 ? 1 : 0);
+      const bad = (n.food <= 0 ? 1 : 0) + (n.water <= 0 ? 1 : 0) + (n.warm <= 0 ? 1 : 0);
       if (bad > 0 && p.hp > 1) p.hp = Math.max(1, p.hp - bad);
     } else if (n.warm <= 0 && p.hp > 1) p.hp = Math.max(1, p.hp - 1);
     const words = needsWords(n);
@@ -256,7 +262,54 @@ export function travelCold(world: SavedWorld, spans: readonly ColdSpan[], o: { d
 
 // ---------- what they can do about it, for the panel ----------
 
-export const BODY_OPS = new Set(["body-eat", "body-fire", "body-buy"]);
+export const BODY_OPS = new Set(["body-eat", "body-fire", "body-buy", "body-dine", "body-bed", "body-well"]);
+/** How much longer a step in a place takes for how the player is. */
+export const bodySlow = (world: Pick<SavedWorld, "player" | "day" | "hour">): number => (config.society.body && world.player.roadNeeds ? stepPenalty(world.player.roadNeeds) : 1);
+
+const bedtime = (hour: number): boolean => hour >= 18 || hour < 5;
+const ownBed = (world: SavedWorld, site: string, map: SiteMap): boolean => {
+  const h = world.player.home;
+  if (h?.site !== site) return false;
+  if (world.player.inside) return world.player.inside.building === h.building;
+  const f = map.buildings[h.building]?.front;
+  return !!f && !!world.position && Math.abs(f.x - world.position.x) + Math.abs(f.y - world.position.y) <= 2;
+};
+
+/** What the player can have where they stand (N127): what the table serves, a bed for the night, the fire, water from the well; or which way the nearest table is. */
+function hereOf(world: SavedWorld, s: Settlement, map: SiteMap): { text: string; actions: SocietyAction[] } | null {
+  const realm = world.realm!;
+  const p = world.player;
+  const n = needsOf(p, ((world.day - 1) * 24 + world.hour) * 60);
+  const actions: SocietyAction[] = [];
+  const t = config.society.table ? tableBeside(world, s, map) : null;
+  const text: string[] = [];
+  if (t) {
+    text.push(`At ${tableWords(t)}`);
+    actions.push(...fareActions(realm, s.id, t, { plain: mealPrice(realm, s.id), money: p.money, bread: breadHere(realm, s), food: n.food, water: n.water }));
+    if (t.beds) {
+      const cost = bedPrice(realm, s.id);
+      actions.push({ id: "body-bed", label: `A bed for the night (${formatMoney(cost)})`, op: "body-bed", args: { lot: t.lot }, enabled: bedtime(world.hour) && p.money >= cost, why: p.money < cost ? `You need ${formatMoney(cost)}` : bedtime(world.hour) ? "Sleep in the common room until morning" : "Beds are let from six in the evening" });
+    }
+    if (warmth(n) < 80) actions.push({ id: "body-fire", label: "Sit by the fire (1 hour)", op: "body-fire", enabled: true, why: "Until you can feel your hands again" });
+  }
+  if (ownBed(world, s.id, map)) {
+    text.push("Your own door");
+    actions.push({ id: "body-bed:own", label: "Sleep in your bed", op: "body-bed", args: { lot: "own" }, enabled: bedtime(world.hour), why: bedtime(world.hour) ? "Until morning, for nothing" : "It is too early for bed" });
+  }
+  if (atWell(world, map)) {
+    text.push("The well");
+    actions.push({ id: "body-well", label: "Drink from the well", op: "body-well", enabled: n.water <= 90, why: n.water > 90 ? "You're not thirsty" : "Free to anyone" });
+  }
+  // Nothing here: where to go for what they want most.
+  if (!t && !p.inside && config.society.table) {
+    const tired = n.rest < 40 && bedtime(world.hour);
+    if (tired || Math.min(n.food, n.water) < 60) {
+      const near = nearestTable(world, s, map, tired);
+      if (near) text.push(`${tired ? "A bed" : "Food"}: ${near}`);
+    }
+  }
+  return text.length > 0 ? { text: text.join(" · "), actions } : null;
+}
 const WARES: Record<string, (realm: Realm, site: string) => number> = {
   "warm cloak": (r, s) => Math.round(priceOf(r, s, "cloth") * 6 + priceOf(r, s, "wool") * 4),
   lantern: (r, s) => Math.round(priceOf(r, s, "iron") * 4),
@@ -296,7 +349,62 @@ export function bodyRows(world: SavedWorld, site: string): SocietyRow[] {
   return rows;
 }
 
-export function bodyAct(world: SavedWorld, site: string, op: string, args: Record<string, unknown>): { ok: boolean; lines: string[]; hours?: number } {
+const tableNamed = (world: SavedWorld, s: Settlement, args: Record<string, unknown>): Table | null => {
+  const t = config.society.table ? tableBeside(world, s, siteMap(s, "village", world.realm!)) : null;
+  return t && String(t.lot) === String(args.lot) ? t : null;
+};
+
+/** A dish or a drink at a table (N127), paid for, and out of the place's market. */
+function dine(world: SavedWorld, s: Settlement, at: number, args: Record<string, unknown>): { ok: boolean; lines: string[]; minutes?: number } {
+  const realm = world.realm!;
+  const p = world.player;
+  const t = tableNamed(world, s, args);
+  const d = t ? fareAt(realm, s.id, t.kind).find((x) => x.id === args.dish) : undefined;
+  if (!t || !d) return { ok: false, lines: ["Nobody serves that here."] };
+  if (d.cooked && !breadHere(realm, s)) return { ok: false, lines: ["There's nothing to cook today, they say, and look away."] };
+  const cost = Math.max(1, Math.round(mealPrice(realm, s.id) * d.worth));
+  if (p.money < cost) return { ok: false, lines: [`That costs ${formatMoney(cost)}.`] };
+  const n = needsOf(p, at * 60);
+  if (d.id === "drink" ? n.water > 90 : n.food > 85) return { ok: false, lines: [d.id === "drink" ? "You're not thirsty." : "You couldn't eat another bite."] };
+  payKeeper(world, s, t, cost, "a traveller's dinner");
+  if (d.cooked) takeStock(realm, s.id, "bread", 0.02);
+  if (d.water >= 40) takeStock(realm, s.id, "ale", 0.02);
+  n.food = clamp(n.food + d.food);
+  n.water = clamp(n.water + d.water);
+  n.warm = clamp(warmth(n) + d.warm);
+  if (d.cooked) n.ate = at;
+  return { ok: true, lines: [`You ${d.cooked ? "eat" : "drink"} ${d.name} at ${t.name}, for ${formatMoney(cost)}.`], minutes: d.cooked ? 20 : 5 };
+}
+
+/** What is paid at a household's table is that household's; at an inn, the place's. */
+function payKeeper(world: SavedWorld, s: Settlement, t: Table, coin: number, why: string): void {
+  const purse = t.kind === "inn" ? undefined : peekEstates(world.realm)?.purses[`hh:${s.id}:${t.lot}`];
+  if (!purse) return pay(world.realm!, world.player, s.id, coin, why);
+  world.player.money -= coin;
+  purse.coin += coin;
+}
+
+/** To bed (N127): at the inn for its price, or in their own; they wake in the morning. */
+function bedDown(world: SavedWorld, s: Settlement, args: Record<string, unknown>): { ok: boolean; lines: string[]; hours?: number; how?: BodyHours } {
+  const p = world.player;
+  if (!bedtime(world.hour)) return { ok: false, lines: ["It is too early for bed."] };
+  const hours = lodgingHours(world.hour);
+  if (args.lot === "own") {
+    if (!ownBed(world, s.id, siteMap(s, "village", world.realm!))) return { ok: false, lines: ["Your bed isn't here."] };
+    (p.society ??= {}).slept = s.id;
+    return { ok: true, lines: ["You bar the door and lie down in your own bed."], hours, how: "bed" };
+  }
+  const t = tableNamed(world, s, args);
+  if (!t?.beds) return { ok: false, lines: ["Nobody lets a bed here."] };
+  const cost = bedPrice(world.realm!, s.id);
+  if (p.money < cost) return { ok: false, lines: [`A bed is ${formatMoney(cost)}.`] };
+  pay(world.realm!, p, s.id, cost, "a traveller's bed");
+  // Where they last slept is where they wake if they die (N49).
+  (p.society ??= {}).slept = s.id;
+  return { ok: true, lines: [`You take a bed in the common room of ${t.name}, for ${formatMoney(cost)}.`], hours, how: "bed" };
+}
+
+export function bodyAct(world: SavedWorld, site: string, op: string, args: Record<string, unknown>): { ok: boolean; lines: string[]; hours?: number; minutes?: number; how?: BodyHours } {
   const realm = world.realm;
   const s = realm?.settlements[site];
   const p = world.player;
@@ -309,6 +417,13 @@ export function bodyAct(world: SavedWorld, site: string, op: string, args: Recor
     if (r.ate) n.ate = at;
     return { ok: r.ate, lines: [r.line] };
   }
+  if (op === "body-well") {
+    if (!atWell(world, siteMap(s, "village", realm))) return { ok: false, lines: ["There's no well here."] };
+    if (n.water > 90) return { ok: false, lines: ["You're not thirsty."] };
+    return { ok: true, lines: [`${drink(p, at * 60).replace(/\.$/, "")} at the well.`], minutes: 5 };
+  }
+  if (op === "body-dine") return dine(world, s, at, args);
+  if (op === "body-bed") return bedDown(world, s, args);
   if (op === "body-fire") {
     n.warm = 100;
     return { ok: true, lines: ["You sit by the fire until you can feel your hands again."], hours: 1 };
@@ -326,8 +441,10 @@ export function bodyAct(world: SavedWorld, site: string, op: string, args: Recor
 }
 
 /** How the player is for the head of the screen: the four numbers, and words when something is wrong. */
-export function bodyView(world: SavedWorld): { food: number; water: number; rest: number; warm: number; words: string | null; lit: boolean } | null {
+export function bodyView(world: SavedWorld, map?: SiteMap): { food: number; water: number; rest: number; warm: number; words: string | null; lit: boolean; here?: { text: string; actions: SocietyAction[] } } | null {
   if (!config.society.body || !world.realm) return null;
   const n = needsOf(world.player, ((world.day - 1) * 24 + world.hour) * 60);
-  return { food: Math.round(n.food), water: Math.round(n.water), rest: Math.round(n.rest), warm: Math.round(warmth(n)), words: needsWords(n), lit: lit(world) };
+  const s = map && !world.player.road && !world.player.chapter ? world.realm.settlements[map.site] : undefined;
+  const here = s ? hereOf(world, s, map!) : null;
+  return { food: Math.round(n.food), water: Math.round(n.water), rest: Math.round(n.rest), warm: Math.round(warmth(n)), words: needsWords(n), lit: lit(world), ...(here ? { here } : {}) };
 }

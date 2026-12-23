@@ -1,0 +1,38 @@
+import type { CrowdDay } from "@garden-of-eden/shared";
+import type { Realm } from "../realm/types.js";
+import { EATERY_WORDS, openHouses, peekTable, type EateryKind } from "./state.js";
+
+/** The place's eating places as they are drawn (`locale.table`, the client's iso/table.ts). */
+export interface LocaleTable {
+  love: number;
+  dish: string;
+  houses: Array<{ lot: number; kind: EateryKind; shut?: boolean }>;
+}
+
+export function localeTable(realm: Realm | null | undefined, site: string): LocaleTable | null {
+  const t = peekTable(realm, site);
+  return t ? { love: t.love, dish: t.dish, houses: t.houses.map((h) => ({ lot: h.lot, kind: h.kind, ...(h.shut !== undefined ? { shut: true } : {}) })) } : null;
+}
+
+/** The sign over a home's door when it is an eating place: "The Pie Corner, cookshop". */
+export function eaterySigns(realm: Realm | null | undefined, site: string): Map<number, string> {
+  return new Map((peekTable(realm, site)?.houses ?? []).map((h) => [h.lot, `${h.name}, ${EATERY_WORDS[h.kind]}${h.shut !== undefined ? " (shut)" : ""}`]));
+}
+
+/** Where the townsfolk may sit down to eat and drink today, and how fond of it they are. */
+export function tablesToday(realm: Realm, site: string): NonNullable<CrowdDay["tables"]> | undefined {
+  const t = peekTable(realm, site);
+  if (!t) return undefined;
+  return { love: t.love, at: openHouses(t).map((h) => ({ b: h.lot, name: h.name, ...(h.kind === "eating_house" ? { dear: true } : {}) })) };
+}
+
+/** What people here say of it. */
+export function tableTalkLine(realm: Realm, site: string): string | null {
+  const t = peekTable(realm, site);
+  const e = openHouses(t)[0];
+  if (!t || (!e && t.houses.length === 0)) return null;
+  if (!e) return `Even ${t.houses[0]!.name} is shut. There's nothing left to cook.`;
+  if (t.love === 2) return `People come from all over for our ${t.dish}. Ask at ${e.name}.`;
+  if (t.love === 1) return `We eat well here. ${e.name} does a good ${t.dish}.`;
+  return `If you want feeding, there's ${e.name}.`;
+}

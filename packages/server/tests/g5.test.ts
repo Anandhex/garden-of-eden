@@ -355,7 +355,7 @@ describe("G5 playing through the protocol", () => {
     const from = c.msgs.length;
     c.send(travel.intent);
     expect(c.map?.kind).toBe("road");
-    await c.until(() => c.ui.roadbar?.shown === true, 90_000, "the road");
+    await c.until(() => /^On /.test(c.ui.header?.place ?? ""), 90_000, "the road");
     const p0 = { ...c.me() };
     await c.until(() => c.me().x !== p0.x || c.me().y !== p0.y, 10_000, "walking on its own");
     await c.until(() => c.since(from).filter((m) => m.t === "frame" && m.frame.map.kind === "road").length >= 5, 10_000, "a few road frames");

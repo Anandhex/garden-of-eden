@@ -106,7 +106,8 @@ describe("game server (G1)", () => {
     // Over the edge, to the first open tile there is outside it.
     const dx = exit.x === 0 ? -1 : exit.x === home.map.w - 1 ? 1 : 0;
     const dy = dx !== 0 ? 0 : exit.y === 0 ? -1 : 1;
-    const outside = () => c.ui.roadbar?.shown === true;
+    // The bar is up in a village too (N127): the header says where they are.
+    const outside = () => /^On /.test(c.ui.header?.place ?? "");
     for (let i = 0; i < 15 && !outside(); i++) {
       const [out, along] = [1 + Math.floor(i / 5), [0, 1, -1, 2, -2][i % 5]!];
       c.send({ t: "moveTo", x: gate.x + (dx ? dx * out : along), y: gate.y + (dy ? dy * out : along) });

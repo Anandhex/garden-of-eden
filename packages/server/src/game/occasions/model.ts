@@ -22,6 +22,8 @@ export interface Occasions {
   say: Array<[string, string]>;
   farm?: CrowdDay["farm"];
   shut: NonNullable<CrowdDay["shut"]>;
+  /** Where people sit down to eat (N127). */
+  tables?: CrowdDay["tables"];
 }
 
 /** Everything the parts read: the place, its people at home (empty where they are only a number), and the day. */

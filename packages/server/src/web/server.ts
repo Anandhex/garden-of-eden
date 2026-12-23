@@ -138,7 +138,9 @@ import { heldSpot, partiesNear } from "../game/road/hold.js";
 import { PLAYER_PACE } from "../game/road/walk.js";
 import { shortestWay } from "@garden-of-eden/shared";
 import { topUp } from "../game/road/needs.js";
-import { bodyHours, bodyView, type BodyHours } from "../game/body/day.js";
+import { eateryAt } from "../game/table/state.js";
+import { eaterySigns } from "../game/table/view.js";
+import { bodyHours, bodySlow, bodyView, type BodyHours } from "../game/body/day.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
 import { ongoing } from "../game/realm/diplomacy.js";
 import { realmView } from "../game/realm/view.js";
@@ -488,7 +490,7 @@ function walkMinutes(minutes: number): string[] {
 
 /** A step in a village or a room takes what one on the road does, about nine seconds: they add up until a minute has gone by. */
 function stepTime(): string[] {
-  const clock = (world.player.stepClock ?? 0) + config.stepMinutes;
+  const clock = (world.player.stepClock ?? 0) + config.stepMinutes * bodySlow(world);
   const minutes = Math.floor(clock + 1e-9);
   world.player.stepClock = Math.max(0, clock - minutes);
   return walkMinutes(minutes);
@@ -888,7 +890,7 @@ function insideView(): InsideView | null {
     floor,
     floors: int.floors,
     kind: b?.kind ?? "house",
-    name: b?.name || (h.owner ? `${h.owner.name}'s house` : "a house"),
+    name: eateryAt(c.realm, c.map.site, ins.building)?.name || b?.name || (h.owner ? `${h.owner.name}'s house` : "a house"),
     owner: h.owner?.name ?? null,
     trespass: !!ins.trespass,
     people: besideThem(peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })), ins, (x, y) => interiorWalkable(int, x, y, floor)),
@@ -946,7 +948,7 @@ function doorBeside(): { building: number; name: string; locked: boolean } | nul
   const h = householdOf(c, i);
   const anyone = peopleInside(c, i).length > 0;
   const welcome = h.members.some((r) => r.persona && (agents[r.persona]?.state.relationship ?? 0) >= 40);
-  return { building: i, name: c.map.buildings[i]!.name || (h.owner ? `${h.owner.name}'s house` : "the house"), locked: !welcome && lockedNow(h, world.hour, anyone) };
+  return { building: i, name: eateryAt(c.realm, c.map.site, i)?.name || c.map.buildings[i]!.name || (h.owner ? `${h.owner.name}'s house` : "the house"), locked: !welcome && lockedNow(h, world.hour, anyone) };
 }
 
 /** Step out of a building to the street before its door. */
@@ -1003,7 +1005,7 @@ function snapshot(): Snapshot {
       money: p.money,
       hp: p.hp,
       maxHp: p.maxHp,
-      body: bodyView(world),
+      body: bodyView(world, !roadView && town.area() === "village" ? here() : undefined),
       ...(isBloodied(p, world) ? { bloodied: true } : {}),
       level: p.level,
       rank: rankForLevel(p.level),
@@ -1453,7 +1455,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     // A day's work is spent where the work is (N120): they are seen there, and come out of the door at the end of it.
     const spot = r.ok && r.spot?.startsWith("front:") ? here().buildings[Number(r.spot.slice(6))]?.front : undefined;
     if (spot && !world.player.inside && town.area() === "village") world.position = { ...world.position, x: spot.x, y: spot.y };
-    if (r.hours) for (const line of passHours(r.hours)) emit({ t: "system", text: line });
+    if (r.hours) for (const line of passHours(r.hours, r.how)) emit({ t: "system", text: line });
     if (r.minutes) for (const line of walkMinutes(r.minutes)) emit({ t: "system", text: line });
     for (const text of town.consequences()) emit({ t: "system", text });
     return;
@@ -2497,6 +2499,7 @@ const placeView = (site: () => string) => ({
     // What is being put up or taken down there (N122): only the view's, so the day's cast is not chosen again as it goes up.
     return l && world.realm && store ? { ...l, raised: raisedAt(world.realm, store, site(), world.day, world.hour * 60 + (world.minute ?? 0)) } : l;
   },
+  tableSigns: () => eaterySigns(world.realm, site()),
   needsHere: () => {
     const realm = world.realm;
     const at = site();

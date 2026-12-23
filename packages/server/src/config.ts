@@ -228,6 +228,8 @@ export const config = {
     supply: (process.env.SUPPLY ?? "on") !== "off",
     /** The player's own body and purse in town (N113): meals, a bed, warmth, a lantern. */
     body: (process.env.BODY ?? "on") !== "off",
+    /** Where people eat and drink (N127, game/table/): alehouses, cookshops, taverns and eating houses kept by households, more of them where a place loves its food. TABLE=off. */
+    table: (process.env.TABLE ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",

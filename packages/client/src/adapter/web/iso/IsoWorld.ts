@@ -41,6 +41,7 @@ import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
 import { IsoCommons } from "./commons";
 import { IsoNeeds } from "./needs";
+import { IsoTable } from "./table";
 import type { Scenery } from "./scenery";
 import { Overlay, type Bubble } from "./overlay";
 import { HeightField } from "./terrain";
@@ -79,6 +80,7 @@ export class IsoWorld implements WorldView {
   private learning!: IsoLearning;
   private commons!: IsoCommons;
   private needs!: IsoNeeds;
+  private table!: IsoTable;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
   private doors!: IsoDoors;
@@ -167,6 +169,7 @@ export class IsoWorld implements WorldView {
     this.learning = new IsoLearning(this.ctx);
     this.commons = new IsoCommons(this.ctx);
     this.needs = new IsoNeeds(this.ctx);
+    this.table = new IsoTable(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.doors = new IsoDoors(this.ctx);
     this.resize();
@@ -330,7 +333,7 @@ export class IsoWorld implements WorldView {
   private unsettled = false;
 
   private get scenes(): Scenery[] {
-    return [this.defences, this.works, this.raised, this.trade, this.life, this.lifecourse, this.mind, this.estates, this.devotion, this.justice, this.statecraft, this.husbandry, this.learning, this.commons, this.needs];
+    return [this.defences, this.works, this.raised, this.trade, this.life, this.lifecourse, this.mind, this.estates, this.devotion, this.justice, this.statecraft, this.husbandry, this.learning, this.commons, this.needs, this.table];
   }
 
   /**
@@ -347,7 +350,8 @@ export class IsoWorld implements WorldView {
     // Ditch, palisade, stone walls and the gate (N91).
     this.defences.draw(l?.defences, { shut, mixed: !!l?.statecraft?.mixed, alarm: !!l?.life?.panic }, plan);
     // Building sites, works, houses, market, inn (N96); the market's own mill, goods and carts (N94).
-    this.works.draw(l?.built, !!l?.learning?.kids?.water || !!l?.mind?.circles.some((c) => c.kind === "well"), plan);
+    // Every place draws its water from the well in the square, the player too (N127).
+    this.works.draw(l?.built, !!l, plan);
     // Stalls, tents, tables and stands, as far as they are up (N122).
     this.raised.draw(l, plan);
     this.trade.draw(l?.trade, !!l?.built?.works.includes("mill") || !!l?.learning?.ways.includes("mill"), plan);
@@ -368,6 +372,7 @@ export class IsoWorld implements WorldView {
     };
     this.learning.draw(l?.learning, shared, plan, night, l?.needs?.pier);
     this.commons.draw(l?.commons, plan, night);
+    this.table.draw(l?.table, plan, night);
     this.needs.draw(l?.needs, plan, this.buildings.roofs);
   }
 

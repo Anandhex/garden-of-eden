@@ -2603,6 +2603,55 @@
               ],
               "additionalProperties": false
             },
+            "table": {
+              "type": "object",
+              "properties": {
+                "love": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "dish": {
+                  "type": "string"
+                },
+                "houses": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "lot": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "alehouse",
+                          "cookshop",
+                          "tavern",
+                          "eating_house"
+                        ]
+                      },
+                      "shut": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "lot",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "love",
+                "dish",
+                "houses"
+              ],
+              "additionalProperties": false
+            },
             "needs": {
               "type": "object",
               "properties": {

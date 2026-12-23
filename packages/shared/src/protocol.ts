@@ -367,6 +367,8 @@ export interface RoadNeedsView {
 export interface BodyView extends RoadNeedsView {
   warm: number;
   lit: boolean;
+  /** In a place (N127): the table, the well or the bed the player is at and what they can have there; else the nearest table. */
+  here?: { text: string; actions: SocietyAction[] };
 }
 
 /** A horse or a cart (N26 D2). */
