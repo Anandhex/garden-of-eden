@@ -5,7 +5,7 @@ import { formatMoney } from "../money.js";
 import { itemKey } from "../items.js";
 import { streamFor } from "../dice.js";
 import type { Town } from "../town.js";
-import { weatherOn, whereOf } from "../weather.js";
+import { WEATHER_SLOW, weatherOn, whereOf } from "../weather.js";
 import { camp, hoursToMorning } from "./camp.js";
 import { robCaravan, travelWith } from "./caravans.js";
 import { quoteCoach, takeCoach } from "./coach.js";
@@ -49,8 +49,6 @@ export interface StepOutcome {
   at?: { x: number; y: number };
 }
 
-/** How much longer a step takes in the day's weather (N26 C3): rain slows, snow slows more, a storm says stay. */
-const WEATHER_SLOW: Record<string, number> = { clear: 1, cloudy: 1, fog: 1.1, rain: 1.2, storm: 1.4, snow: 1.5 };
 
 /** Food a farm will sell, and its price in copper. */
 const FARM_FOOD = 4;

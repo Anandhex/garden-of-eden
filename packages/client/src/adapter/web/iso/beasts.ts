@@ -20,6 +20,47 @@ function plane(w: number, h: number, foot: [number, number]): THREE.PlaneGeometr
   return g;
 }
 
+/** Where something is now, from where it was put (tiles), and whether it heads west. */
+export type Glide = (now: number) => { dx: number; dy: number; up?: number; west?: boolean; walking?: boolean };
+
+/**
+ * An animal about its field (N123): it grazes, ambles to another spot within `r` tiles of its own, and grazes again. `pace`: tiles a second.
+ * The same for the same seed and clock, so a scene drawn anew goes on where it was.
+ */
+export function roam(seed: number, r: number, pace = 0.35, rest = 7): Glide {
+  const spot = (k: number) => {
+    const a = Math.sin((k + 1) * 12.9898 + seed * 78.233) * 43758.5453;
+    const b = Math.sin((k + 1) * 39.3467 + seed * 11.135) * 24634.6345;
+    return { x: (a - Math.floor(a) - 0.5) * 2 * r, y: (b - Math.floor(b) - 0.5) * 2 * r };
+  };
+  const leg = rest + (2.9 * r) / pace;
+  return (now) => {
+    const t = now / 1000 + seed * 3.7;
+    const k = Math.floor(t / leg);
+    const from = spot(k);
+    const to = spot(k + 1);
+    const far = Math.hypot(to.x - from.x, to.y - from.y);
+    const gone = Math.min(1, Math.max(0, t - k * leg - rest) / Math.max(0.1, far / pace));
+    const walking = gone > 0 && gone < 1;
+    return { dx: from.x + (to.x - from.x) * gone, dy: from.y + (to.y - from.y) * gone, up: walking ? Math.abs(Math.sin(t * 5)) * 0.03 : 0, west: gone > 0 ? to.x < from.x : from.x < spot(k - 1).x, walking };
+  };
+}
+
+/** Move a thing of a scene by `g` as it is drawn (scenes are built once and not touched each frame). */
+export function glide(mesh: THREE.Mesh, g: Glide, ctx: IsoCtx): void {
+  const at = { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z };
+  const base = ctx.height.scene(at.x, at.z);
+  const before = mesh.onBeforeRender;
+  mesh.onBeforeRender = (...a) => {
+    const q = g(performance.now());
+    // Its height over the ground there; what settles onto new land keeps that.
+    mesh.position.set(at.x + q.dx, at.y - base + ctx.height.scene(at.x + q.dx, at.z + q.dy) + (q.up ?? 0), at.z + q.dy);
+    if (q.west !== undefined && mesh.userData.east !== undefined) mesh.scale.x = Math.abs(mesh.scale.x) * (q.west === mesh.userData.east ? -1 : 1);
+    before.apply(mesh, a);
+    mesh.updateMatrixWorld();
+  };
+}
+
 /** Keep an animal turned to the camera as it turns (the scenes are built once and not touched each frame). */
 function faceCamera(mesh: THREE.Object3D, ctx: IsoCtx): void {
   mesh.onBeforeRender = () => {
@@ -97,7 +138,7 @@ function farmArt(kind: "ox" | "sheep", coat: number, east: boolean): { map: THRE
  * An animal at tile (x, y) seen from the side, `len` tiles long, in `tint` (the plain beast's coat; the others keep their own colours
  * unless `tintAll`). Lying down (dead, or asleep in the field) turns it on its side. Falls back to a plain body if the art isn't loaded.
  */
-export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean } = {}): THREE.Mesh {
+export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean; roams?: Glide } = {}): THREE.Mesh {
   const o = ctx.origin;
   const farmed = kind === "ox" || kind === "sheep";
   const frame = farmed ? null : ctx.atlas.frame(`creature/${kind}/${opts.east === false ? "w" : "e"}0`);
@@ -121,7 +162,9 @@ export function beast(ctx: IsoCtx, group: THREE.Group, x: number, y: number, kin
   mesh.rotation.y = ctx.yaw;
   if (opts.lying) mesh.rotation.z = Math.PI / 2;
   mesh.castShadow = true;
+  mesh.userData.east = opts.east !== false;
   faceCamera(mesh, ctx);
+  if (opts.roams && !opts.lying) glide(mesh, opts.roams, ctx);
   group.add(mesh);
   return mesh;
 }

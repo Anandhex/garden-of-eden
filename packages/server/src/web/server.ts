@@ -162,7 +162,7 @@ import { ActionQueue } from "./queue.js";
 import { captureFrame, turnEvents } from "../game/turnEvents.js";
 import { setUpVoice } from "../voice/tts.js";
 import { parseTownsfolkId } from "../game/realm/townsfolk.js";
-import { weatherOn } from "../game/weather.js";
+import { weatherOn, whereOf } from "../game/weather.js";
 import { townEventsOn } from "../game/events-calendar.js";
 import type { AdminContext } from "../admin/context.js";
 import { timed } from "../metrics/timing.js";
@@ -2489,6 +2489,7 @@ const OBSERVER = "This is a replay: you can watch, not play.";
 /** The view's questions about a settlement: the one the player is in, or one seen from the road (N106). */
 const placeView = (site: () => string) => ({
   buildLook: () => (world.realm ? buildLookOf(world.realm, site()) : null),
+  weatherBefore: () => weatherOn(world.day - 1, whereOf(world)),
   cultureStyle: () => (world.realm ? cultureAt(world.realm, site())?.template ?? null : null),
   locale: () => {
     const l = localeOf(world.realm, site(), store);

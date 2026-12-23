@@ -7,7 +7,7 @@
  * costs a model call: a person becomes a talking NPC only when the player talks to
  * them.
  *
- * A day: asleep at home, up and out, the walk to work (one tile a minute, by the
+ * A day: asleep at home, up and out, the walk to work (at their own pace, by the
  * shortest way), work (roaming a little about their spot, in and out of the
  * building for indoor trades), a midday break at the inn, the market or the well,
  * errands, an evening out for some, home to bed. Slaves work longer and rest less;
@@ -432,6 +432,17 @@ interface PlanEntry {
   hold?: string;
 }
 
+/** What slows whoever carries it. */
+const HEAVY = new Set(["sack", "timber", "plank", "bucket", "crate", "log"]);
+/**
+ * Tiles someone walks in a game minute (N123): a grown person nearly keeps up with the player (seven); the small, the old and the laden
+ * don't, and snow and storms slow everybody.
+ */
+export function paceOf(p: Pick<Townsperson, "id" | "age">, d?: Pick<CrowdDay, "weather">, hold?: string): number {
+  const own = p.age < 5 ? 2.5 : p.age < 10 ? 4 : p.age < 60 ? 5 + (hashStr(p.id) % 3) / 2 : p.age < 75 ? 4 : 3;
+  return own * (hold && HEAVY.has(hold) ? 0.75 : 1) * (d?.weather === "snow" ? 0.7 : d?.weather === "storm" ? 0.8 : 1);
+}
+
 /** Minutes a person stays at one spot before shifting a step or two. */
 export const WANDER_MINUTES = 4;
 /** Minutes two people keep at one exchange. */
@@ -616,11 +627,12 @@ export class CrowdSim {
     return this.tilesOf(t)[0]!;
   }
 
-  /** Walk `steps` along the shortest way from `from` towards `t`. Returns the tile and whether they got there. */
-  private walk(p: Townsperson, from: number, t: Target, steps: number): { at: number; arrived: boolean; left: number } {
+  /** Walk for `minutes` at `pace` along the shortest way from `from` towards `t`. Returns the tile, whether they got there, and for how many whole minutes they have been there. */
+  private walk(p: Townsperson, from: number, t: Target, minutes: number, pace: number): { at: number; arrived: boolean; left: number } {
     const f = this.field(t);
     const { w, h } = this.map;
-    if (f[from] === undefined || f[from]! < 0) return { at: this.tileOf(t), arrived: true, left: steps };
+    if (f[from] === undefined || f[from]! < 0) return { at: this.tileOf(t), arrived: true, left: minutes };
+    const steps = Math.floor(minutes * pace + 1e-9);
     let cur = from;
     let s = 0;
     const seed = hashStr(p.id);
@@ -639,7 +651,7 @@ export class CrowdSim {
       cur = next[(seed + s) % next.length]!;
       s++;
     }
-    return { at: cur, arrived: f[cur] === 0, left: steps - s };
+    return { at: cur, arrived: f[cur] === 0, left: Math.floor(minutes - s / pace + 1e-9) };
   }
 
   /** Their plan for a day (kept until the day or the weather changes). */
@@ -682,7 +694,7 @@ export class CrowdSim {
       const last = parts.reduce<CrowdCast | undefined>((best, x) => (x !== c && x.from < c.from && x.to >= c.from && (!best || x.from > best.from) ? x : best), undefined);
       const start = last ?? this.dayAt(p, day, c.from, d);
       if (last && last.x === c.x && last.y === c.y) return { x: c.x, y: c.y, visible: true, moving: false, doing: c.doing, cast: castOfPart(c) };
-      const r = this.walk(p, tile(start), { k: "spot", x: c.via[0], y: c.via[1] }, minute - c.from);
+      const r = this.walk(p, tile(start), { k: "spot", x: c.via[0], y: c.via[1] }, minute - c.from, paceOf(p, d, c.hold));
       const extra = castOfPart(c);
       const ax = r.at % w;
       const ay = Math.floor(r.at / w);
@@ -693,7 +705,7 @@ export class CrowdSim {
     const now = this.dayAt(p, day, minute, d);
     if (minute - c.to >= HOMEWARD) return now;
     // Back to wherever their day has them by now.
-    const r = this.walk(p, tile(c), this.plan(p, day, d).reduce((best, e) => (e.at <= minute ? e : best)).t, minute - c.to);
+    const r = this.walk(p, tile(c), this.plan(p, day, d).reduce((best, e) => (e.at <= minute ? e : best)).t, minute - c.to, paceOf(p, d));
     const x = r.at % w;
     const y = Math.floor(r.at / w);
     if (r.arrived || Math.abs(x - now.x) + Math.abs(y - now.y) <= 4) return now;
@@ -704,13 +716,13 @@ export class CrowdSim {
    * Where someone starts a leg of their day from: where the last one took them, or, when they were still on the way there, wherever on
    * the road they had got to (they turn round; they don't start again from where they had set out). Kept on the plan, once worked out.
    */
-  private setsOutFrom(p: Townsperson, plan: PlanEntry[], i: number, day: number): number {
+  private setsOutFrom(p: Townsperson, plan: PlanEntry[], i: number, day: number, d: CrowdDay): number {
     const e = plan[i]!;
     if (e.from !== undefined) return e.from;
     const prev = i > 0 ? plan[i - 1]! : plan.at(-1)!;
     const there = prev.t.k === "in" || prev.t.k === "out" ? this.tileOf(prev.t.k === "in" ? { k: "front", b: prev.t.b } : { k: "zone", z: prev.t.z }) : this.restAt(p, prev.t, day * 1440 + e.at);
     if (i === 0) return (e.from = there);
-    const way = this.walk(p, this.setsOutFrom(p, plan, i - 1, day), prev.t, e.at - prev.at);
+    const way = this.walk(p, this.setsOutFrom(p, plan, i - 1, day, d), prev.t, e.at - prev.at, paceOf(p, d, prev.hold));
     return (e.from = way.arrived ? there : way.at);
   }
 
@@ -722,8 +734,8 @@ export class CrowdSim {
     const e = plan[i]!;
     const abs = day * 1440 + minute;
     const prev = i > 0 ? plan[i - 1]! : plan.at(-1)!;
-    const origin = this.setsOutFrom(p, plan, i, day);
-    const r = this.walk(p, origin, e.t, minute - e.at);
+    const origin = this.setsOutFrom(p, plan, i, day, d);
+    const r = this.walk(p, origin, e.t, minute - e.at, paceOf(p, d, e.hold));
     const { w } = this.map;
     const xy = (i: number) => ({ x: i % w, y: Math.floor(i / w) });
     if (!r.arrived) return { ...xy(r.at), visible: true, moving: true, doing: headingWords(this, e), ...carried(e) };
@@ -963,11 +975,12 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
   const doingWork = idle ?? (farm ? farm.work[mix(p.home, day) % farm.work.length]! : workDoing(p.job));
   const chance = (key: string, share: number) => (mix(p.id, day, key) % 1000) / 1000 < share;
 
+  const tool = idle ? undefined : TOOLS[p.job];
   /** Work from `from` to `to`: at their post, in and out for indoor trades, door to door for rounds. */
   const work = (from: number, to: number) => {
     if (to <= from) return;
     if (target === "streets") {
-      for (let t = from; t < to; t += roll(35, 70)) push(t, rounds(sim, r), doingWork);
+      for (let t = from; t < to; t += roll(35, 70)) push(t, rounds(sim, r), doingWork, tool);
       return;
     }
     if (storm && info.outdoor && target.k === "zone") {
@@ -978,10 +991,10 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
       const b = target.k === "front" ? target.b : target.b;
       for (let t = from; t < to; ) {
         const inside = roll(25, 50);
-        push(t, { k: "in", b }, doingWork);
+        push(t, { k: "in", b }, doingWork, tool);
         t += inside;
         if (t >= to) break;
-        push(t, { k: "front", b }, doingWork);
+        push(t, { k: "front", b }, doingWork, tool);
         t += roll(12, 25);
       }
       return;
@@ -990,17 +1003,17 @@ function dayPlan(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay): PlanE
     if (wet && info.outdoor && target.k === "zone" && to - from > 2 * H && chance(`wet${from}`, 0.7)) {
       const span = mix(p.id, day, "shelter", from);
       const at = from + 20 + (span % Math.max(1, to - from - 110));
-      push(from, target, doingWork);
+      push(from, target, doingWork, tool);
       push(at, homeFront, `sheltering from the ${d.weather}`);
-      push(at + 40 + (span % 50), target, doingWork);
+      push(at + 40 + (span % 50), target, doingWork, tool);
       return;
     }
-    push(from, target, doingWork);
+    push(from, target, doingWork, tool);
     // Errands: a trip to the market or a neighbour's door for some.
     if (to - from > 3 * H && r() < 0.3) {
       const at = roll(from + H, to - H);
       push(at, rounds(sim, r), "on an errand");
-      push(at + roll(15, 30), target, doingWork);
+      push(at + roll(15, 30), target, doingWork, tool);
     }
   };
 
@@ -1469,6 +1482,39 @@ function intentTarget(sim: CrowdSim, i: CrowdIntent): { t: Target; doing: string
   if (i.kind === "dance") return { t: square(sim), doing: "gone to the dancing" };
   return null;
 }
+
+/** What people at their ordinary work have in their hands (N123). */
+const TOOLS: Partial<Record<Job, string>> = {
+  farmer: "hoe",
+  labourer: "sack",
+  porter: "sack",
+  washer: "basket",
+  weaver: "cloth",
+  carpenter: "saw",
+  cobbler: "hammer",
+  tailor: "cloth",
+  potter: "pot",
+  smith: "hammer",
+  apprentice: "hammer",
+  baker: "tray",
+  merchant: "ledger",
+  innkeeper: "mug",
+  server: "tray",
+  guard: "spear",
+  knight: "spear",
+  sellsword: "spear",
+  priest: "book",
+  acolyte: "candle",
+  clerk: "ledger",
+  scholar: "book",
+  courier: "scroll",
+  servant: "broom",
+  slave: "hoe",
+  miner: "pick",
+  hunter: "bow",
+  herbalist: "basket",
+  fisher: "net",
+};
 
 function workDoing(job: Job): string {
   switch (job) {

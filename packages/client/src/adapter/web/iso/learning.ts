@@ -8,6 +8,7 @@
  * Masters, pupils, readers, children, apprentices and the crier are the place's own people.
  */
 import * as THREE from "three";
+import { type Glide, glide } from "./beasts";
 import { C, Scenery, type Building, type Locale } from "./scenery";
 
 type Learning = NonNullable<Locale["learning"]>;
@@ -23,6 +24,12 @@ export interface Shared {
   memorial: boolean;
   bathers: boolean;
 }
+
+/** A boat on the water: working slowly to and fro over the fish (or riding at its rope), and lifting with the swell. */
+const drift = (seed: number, r: number): Glide => (now) => {
+  const t = now / 1000 + seed * 7;
+  return { dx: Math.sin(t / 11) * r, dy: Math.sin(t / 17 + seed) * r * 0.45, up: Math.sin(t * 1.4) * 0.025 };
+};
 
 export class IsoLearning extends Scenery {
   draw(le: Learning | undefined, also: Shared, plan: readonly Building[], night: boolean, pier?: Pier): void {
@@ -236,10 +243,10 @@ export class IsoLearning extends Scenery {
     for (let k = 0; k < Math.min(2, boats.idle ?? 0); k++) this.boat(wx + 6, wy + 1 + k * 1.6, 2, 0x6a4a2a, null);
     for (let k = 0; k < Math.min(6, boats.fishing); k++) {
       if (night) this.boat(wx + 0.3 + (k % 3) * 1.3, wy - 1.7 - Math.floor(k / 3) * 0.8, 1.15, 0x6a4c30, null);
-      else this.boat(wx + 3.2 + (k % 3) * 2, wy - 3 + Math.floor(k / 3) * 1.7 + (k % 2) * 0.6, 1.25, 0x6a4c30, 0xe8dcc0);
+      else for (const m of this.boat(wx + 3.2 + (k % 3) * 2, wy - 3 + Math.floor(k / 3) * 1.7 + (k % 2) * 0.6, 1.25, 0x6a4c30, 0xe8dcc0)) glide(m, drift(k, 0.75), this.ctx);
     }
     for (let k = 0; k < Math.min(2, boats.trade); k++) {
-      this.boat(wx + 1.4 + k * 2.6, wy + 0.9 + k * 0.5, 2, 0x7a5232, k % 2 ? 0xb84a3a : 0xe8dcc0);
+      for (const m of this.boat(wx + 1.4 + k * 2.6, wy + 0.9 + k * 0.5, 2, 0x7a5232, k % 2 ? 0xb84a3a : 0xe8dcc0)) glide(m, drift(k + 9, 0.05), this.ctx);
       this.crate(wx + 0.9 + k * 2.6, wy + 0.9 + k * 0.5, 0.25, 0.32);
     }
     if (boats.ferry) {
@@ -257,13 +264,15 @@ export class IsoLearning extends Scenery {
   private boat(x: number, y: number, len: number, color: number, sail: number | null): THREE.Mesh[] {
     const hull = this.put(new THREE.CylinderGeometry(len * 0.22, len * 0.14, 0.32, 12).scale(2.3, 1, 1), color, x, y, 0.16);
     const deck = this.put(new THREE.CylinderGeometry(len * 0.17, len * 0.17, 0.03, 12).scale(2.3, 1, 1), 0x3e2c1e, x, y, 0.31);
+    const all = [hull, deck];
     if (sail !== null) {
-      this.cyl(x, y, 0.035, len * 1.15, C.darkWood, 0.2, 0.025, 5);
+      const mast = this.cyl(x, y, 0.035, len * 1.15, C.darkWood, 0.2, 0.025, 5);
       const g = new THREE.PlaneGeometry(len * 0.6, len * 0.7).translate(len * 0.05, 0, 0);
       const m = this.put(g, sail, x, y, len * 0.85);
       m.material = new THREE.MeshLambertMaterial({ color: sail, side: THREE.DoubleSide });
       m.rotation.y = 0.5;
+      all.push(mast, m);
     }
-    return [hull, deck];
+    return all;
   }
 }

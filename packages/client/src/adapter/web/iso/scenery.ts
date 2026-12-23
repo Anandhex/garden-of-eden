@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import type { Frame } from "@garden-of-eden/shared/view";
-import { beast, type BeastKind } from "./beasts";
+import { beast, type BeastKind, type Glide } from "./beasts";
 import type { IsoCtx } from "./ctx";
 import { LEAVES, leavesAt, yearAt } from "./season";
 
@@ -381,7 +381,7 @@ export abstract class Scenery {
     for (let k = 0; k < n; k++) this.beast(x - ((n - 1) * 1.3) / 2 + k * 1.3, y + 0.1, "horse", 1.35, tint);
   }
 
-  protected beast(x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean } = {}): THREE.Mesh {
+  protected beast(x: number, y: number, kind: BeastKind, len: number, tint: number, opts: { lying?: boolean; tintAll?: boolean; east?: boolean; roams?: Glide } = {}): THREE.Mesh {
     const m = beast(this.ctx, this.group, x, y, kind, len, tint, opts);
     m.userData.gx = x;
     m.userData.gy = y;

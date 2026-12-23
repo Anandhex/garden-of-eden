@@ -26,11 +26,13 @@ import { IsoLights } from "./lights";
 import { IsoMarks } from "./marks";
 import { IsoDefences } from "./defences";
 import { IsoRaised } from "./raised";
+import { blow } from "./wind";
 import { IsoWorks } from "./works";
 import { IsoTrade } from "./trade";
 import { IsoLife } from "./life";
 import { IsoLifecourse } from "./lifecourse";
 import { IsoMind } from "./mind";
+import { type DoorAt, IsoDoors } from "./doors";
 import { IsoEstates } from "./estates";
 import { IsoDevotion } from "./devotion";
 import { IsoJustice } from "./justice";
@@ -79,6 +81,8 @@ export class IsoWorld implements WorldView {
   private needs!: IsoNeeds;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
+  private doors!: IsoDoors;
+  private doorways: DoorAt[] = [];
   private actors = new Map<string, IsoActor>();
   private bubbles = new Map<string, Bubble>();
   private chatter: Bubble[] = [];
@@ -164,6 +168,7 @@ export class IsoWorld implements WorldView {
     this.commons = new IsoCommons(this.ctx);
     this.needs = new IsoNeeds(this.ctx);
     this.lights = new IsoLights(this.ctx);
+    this.doors = new IsoDoors(this.ctx);
     this.resize();
     this.atmosphere = new IsoAtmosphere(this.ctx, r, this.camera, this.look, this.ground.surface);
     new ResizeObserver(() => this.resize()).observe(this.parent);
@@ -282,6 +287,8 @@ export class IsoWorld implements WorldView {
     }
     if (change.buildings && this.buildings.draw(m.buildings)) {
       this.ground.dressedDoors = this.buildings.doors;
+      this.doors.clear();
+      this.doorways = this.buildings.doorways;
       this.ground.dirty = true;
       change = { ...change, lights: true };
       this.overlay.setPlaces(this.buildings.labels.map((l) => ({ id: `b${l.id}`, text: l.text, cls: "iso-place", anchor: () => l })));
@@ -297,6 +304,7 @@ export class IsoWorld implements WorldView {
     this.lights.setAmbience(m.ambience);
     this.atmosphere.setAmbience(m.ambience);
     this.ground.setSeason(m.ambience);
+    this.ground.setWet(m.ambience.wet ?? 0);
     if (change.lights) this.buildings.setLights(m.lights);
     this.lights.setLights(m.lights, m.player);
     if (f?.chatter?.length) this.showChatter(f.chatter);
@@ -655,6 +663,10 @@ export class IsoWorld implements WorldView {
       }
       this.buildings.update(me ? { x: me.x, y: me.mesh.position.y, z: me.z } : null, delta);
     }
+    // Those walking, coming out or gone in: whoever of them is on a doorstep has the door opened.
+    const coming = [...[...this.actors.values()].filter((a) => a.walk.walking || a.opacity < 0.95), ...this.fading].map((a) => ({ x: a.walk.x, z: a.walk.z }));
+    this.doors.update(this.doorways, coming, delta);
+    blow(now, m.ambience.weather);
     this.lights.update(now, delta, this.target);
     this.marks.update(now);
     this.atmosphere.update(now, delta, this.target, this.lights.ambientColor);

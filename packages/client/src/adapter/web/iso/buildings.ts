@@ -117,6 +117,12 @@ export class IsoBuildings {
     return this.drawn.filter((d) => d.b.label).map((d) => ({ id: d.b.id, text: d.b.label, ...d.top }));
   }
 
+  /** Doors on the fronts of boxed buildings (scene units), for those going in and out (doors.ts). */
+  get doorways(): Array<{ id: number; x: number; y: number; z: number }> {
+    const o = this.ctx.origin;
+    return this.drawn.filter((d) => d.plan.kind === "box" && d.plan.form !== "round" && d.b.door && d.b.door.y === d.b.y + d.b.h - 1).map((d) => ({ id: d.b.id, x: d.b.door!.x + 0.5 - o.x, y: d.base + d.plan.lift, z: d.box.z1 + 0.03 }));
+  }
+
   /** Chimneys smoking now (scene units). */
   get smoke(): Array<{ x: number; y: number; z: number }> {
     return this.drawn.filter((d) => d.b.smoke).map((d) => d.chimney);

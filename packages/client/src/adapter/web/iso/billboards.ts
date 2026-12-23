@@ -9,6 +9,7 @@ import { sheetMaterial, spriteGeometry } from "./atlas";
 import { modelGeometry, modelMaterial } from "./models";
 import type { IsoCtx } from "./ctx";
 import { greenTinted, LEAVES } from "./season";
+import { swaying } from "./wind";
 
 export interface Standing {
   /** An art frame or a model; a tree's crown may be named after a `#` (season.ts LEAVES). */
@@ -30,9 +31,17 @@ const crowns = new Map<string, THREE.MeshLambertMaterial>();
 function crownMaterial(base: THREE.MeshLambertMaterial, crown: string): THREE.MeshLambertMaterial {
   let m = crowns.get(crown);
   if (!m) {
-    m = greenTinted(base.clone(), { value: new THREE.Color(LEAVES[crown] ?? 0x4a8438) }, { value: 1 });
+    m = swaying(greenTinted(base.clone(), { value: new THREE.Color(LEAVES[crown] ?? 0x4a8438) }, { value: 1 }));
     crowns.set(crown, m);
   }
+  return m;
+}
+
+const swayed = new Map<THREE.Material, THREE.MeshLambertMaterial>();
+/** The same sheet, for what bends in the wind. */
+function windy(base: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
+  let m = swayed.get(base);
+  if (!m) swayed.set(base, (m = swaying(base.clone())));
   return m;
 }
 
@@ -70,9 +79,9 @@ export class Billboards {
       const [art, crown] = frame.split("#") as [string, string?];
       const sprite = () => {
         const m = sheetMaterial(this.ctx.atlas, this.ctx.atlas.frame(art)?.sheet ?? "missing");
-        return new THREE.InstancedMesh(spriteGeometry(this.ctx.atlas, art), crown ? crownMaterial(m, crown) : m, cap);
+        return new THREE.InstancedMesh(spriteGeometry(this.ctx.atlas, art), crown ? crownMaterial(m, crown) : art.startsWith("props/tree") ? windy(m) : m, cap);
       };
-      const mesh = model ? new THREE.InstancedMesh(model, modelMaterial(), cap) : sprite();
+      const mesh = model ? new THREE.InstancedMesh(model, frame.startsWith("model/bare") ? windy(modelMaterial()) : modelMaterial(), cap) : sprite();
       mesh.castShadow = this.shadows;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;

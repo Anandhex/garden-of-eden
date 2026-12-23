@@ -14,8 +14,8 @@ const HAND = { x: 0.33, y: 0.45 };
 /** The thing someone holds, or null for one that isn't known. */
 export function heldThing(kind: string, colour: number): THREE.Group | null {
   const g = new THREE.Group();
-  const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z = 0, turn = 0, glow = 0) => {
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, emissive: glow, side: THREE.DoubleSide }));
+  const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z = 0, turn = 0, shine = 0) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, emissive: shine, side: THREE.DoubleSide }));
     m.position.set(HAND.x + x, HAND.y + y, z);
     m.rotation.z = turn;
     m.castShadow = true;
@@ -23,7 +23,15 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     return m;
   };
   const pole = (len: number, y: number, color = 0x9a7446, r = 0.022, turn = 0, x = 0) => add(new THREE.CylinderGeometry(r, r, len, 5), color, x, y, 0, turn);
-  const box = (w: number, h: number, d: number, color: number, x: number, y: number, z = 0, turn = 0, glow = 0) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, turn, glow);
+  const box = (w: number, h: number, d: number, color: number, x: number, y: number, z = 0, turn = 0, shine = 0) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, turn, shine);
+  /** The light it throws about it, in rings that fade outwards. */
+  const glow = (y: number, color: number) => {
+    for (const r of [0.35, 0.7, 1.15]) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending }));
+      m.position.set(HAND.x, HAND.y + y, 0.08);
+      g.add(m);
+    }
+  };
   const steel = 0xa8acb4;
   switch (kind) {
     case "spear":
@@ -60,12 +68,30 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
     case "torch":
       pole(0.6, 0.15, 0x6a4a2c, 0.028);
       add(new THREE.ConeGeometry(0.09, 0.28, 6), 0xff8a2a, 0, 0.56, 0, 0, 0xe05000);
+      glow(0.56, 0xff8a3a);
       break;
     case "lantern":
       add(new THREE.TorusGeometry(0.06, 0.012, 5, 10), 0x4a4a50, 0, 0.02);
       box(0.14, 0.2, 0.14, 0xffc860, 0, -0.12, 0, 0, 0xd07818);
       box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.01);
       box(0.17, 0.03, 0.17, 0x4a4a50, 0, -0.23);
+      glow(-0.12, 0xffb850);
+      break;
+    case "cloth":
+      box(0.42, 0.3, 0.02, 0xb8a4c8, -0.2, 0.02, 0.05, 0.06);
+      box(0.42, 0.04, 0.03, 0x8a6aa0, -0.2, 0.16, 0.05, 0.06);
+      break;
+    case "saw":
+      box(0.5, 0.13, 0.02, steel, 0.12, 0.02, 0.03, -0.15);
+      box(0.12, 0.15, 0.05, 0x8a6a42, -0.14, 0.06, 0.03, -0.15);
+      break;
+    case "pot":
+      add(new THREE.SphereGeometry(0.13, 9, 7), 0xb0663a, -0.1, 0.08, 0.08);
+      add(new THREE.CylinderGeometry(0.08, 0.06, 0.07, 9), 0x9a5630, -0.1, 0.21, 0.08);
+      break;
+    case "broom":
+      pole(1.1, 0.12, 0x9a7446, 0.02, -0.12);
+      add(new THREE.ConeGeometry(0.11, 0.28, 7), 0xc8a860, -0.08, -0.42, 0, -0.12);
       break;
     case "candle":
       box(0.045, 0.2, 0.045, 0xf6f0de, 0, 0.1);

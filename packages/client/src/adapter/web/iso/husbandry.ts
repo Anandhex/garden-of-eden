@@ -9,6 +9,7 @@
  * burned (X12). The gates shut at dusk are defences.ts's; the bathers' water is learning.ts's; the people are the place's own.
  */
 import * as THREE from "three";
+import { roam } from "./beasts";
 import { C, Scenery, type Building, type Locale } from "./scenery";
 
 type Husbandry = NonNullable<Locale["husbandry"]>;
@@ -23,7 +24,7 @@ export class IsoHusbandry extends Scenery {
     const he = this.spot("herd");
     const dead = hu.pest?.kind === "murrain" ? Math.min(hu.pest.dead, 4) : 0;
     if (he) {
-      for (let k = 0; k < Math.min(8, hu.cattle); k++) this.beast(he.x - 2.8 + (k % 4) * 1.8 + (k > 3 ? 0.6 : 0), he.y - 1.4 + Math.floor(k / 4) * 1.4, "ox", 1.4, HIDE[k % HIDE.length]!, { east: k % 3 !== 0 });
+      for (let k = 0; k < Math.min(8, hu.cattle); k++) this.beast(he.x - 2.8 + (k % 4) * 1.8 + (k > 3 ? 0.6 : 0), he.y - 1.4 + Math.floor(k / 4) * 1.4, "ox", 1.4, HIDE[k % HIDE.length]!, { east: k % 3 !== 0, ...(night ? {} : { roams: roam(k + 1, 0.9) }) });
       for (let k = 0; k < dead; k++) this.beast(he.x - 2.8 + k * 1.5, he.y + 2, "ox", 1.4, 0x6a5a4a, { lying: true });
       if (hu.pest?.burning) {
         this.fire(he.x + 3.2, he.y + 1.8, 1.8);
@@ -60,11 +61,11 @@ export class IsoHusbandry extends Scenery {
       this.fence(pa.x + x, pa.y - y, pa.x + x, pa.y + y);
       this.fence(pa.x - x, pa.y - y, pa.x - x, pa.y + y);
       this.fence(pa.x - x, pa.y + y, pa.x + x, pa.y + y);
-      for (let k = 0; k < Math.min(6, hu.horses); k++) this.beast(pa.x - 1.6 + (k % 3) * 1.5, pa.y - 0.7 + Math.floor(k / 3) * 1.5, "horse", 1.4, HORSE[k % HORSE.length]!, { east: k % 2 === 0 });
+      for (let k = 0; k < Math.min(6, hu.horses); k++) this.beast(pa.x - 1.6 + (k % 3) * 1.5, pa.y - 0.7 + Math.floor(k / 3) * 1.5, "horse", 1.4, HORSE[k % HORSE.length]!, { east: k % 2 === 0, ...(night ? {} : { roams: roam(k + 21, 0.6, 0.6, 5) }) });
     }
     for (const lot of hu.dogs) {
       const d = this.doorOf(lot);
-      if (d) this.beast(d.x + 0.9, d.y + 0.8, "wolf", 0.6, 0xa8845c, { tintAll: true });
+      if (d) this.beast(d.x + 0.9, d.y + 0.8, "wolf", 0.6, 0xa8845c, { tintAll: true, roams: roam(lot + 41, night ? 0.3 : 1.3, 1.1, night ? 14 : 4) });
     }
     for (const lot of hu.cats) {
       const d = this.doorOf(lot);
@@ -100,7 +101,7 @@ export class IsoHusbandry extends Scenery {
       for (let k = 0; k < strips; k++) {
         const x = fa.x - 3 + k * 2;
         this.patch(x, fa.y, 1.7, 4.6, k % 2 ? 0x7a9a4a : 0x88a656);
-        for (let j = 0; j < 3; j++) this.beast(x - 0.3 + (j % 2) * 0.6, fa.y - 1.5 + j * 1.4, "sheep", 0.85, 0xf0ece0, { east: (j + k) % 2 === 0 });
+        for (let j = 0; j < 3; j++) this.beast(x - 0.3 + (j % 2) * 0.6, fa.y - 1.5 + j * 1.4, "sheep", 0.85, 0xf0ece0, { east: (j + k) % 2 === 0, ...(night ? {} : { roams: roam(k * 3 + j + 61, 0.55, 0.25, 8) }) });
       }
     }
 

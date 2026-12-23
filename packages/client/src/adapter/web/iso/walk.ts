@@ -245,7 +245,7 @@ export class Walker {
 /** Tiles a second to walk `left` tiles in, so they get there as the next minute comes; never faster than they would walk in the time. */
 export function paceFor(left: number, minute: number, tiles: number): number {
   const secs = (minute * 1.1) / 1000;
-  return Math.max(SLOWEST, Math.min(tiles > 3 ? ROAD_PACE : RUN, Math.max(EASY, (tiles * 1.6) / secs), left / secs));
+  return Math.max(SLOWEST, Math.min(tiles > 6 ? ROAD_PACE : RUN, Math.max(EASY, (tiles * 1.6) / secs), left / secs));
 }
 
 const CELL = 1;
