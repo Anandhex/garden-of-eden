@@ -684,6 +684,8 @@ export interface PlayerState {
   duty?: { site: string; day: number; wage: number; what: string };
   /** In a place's woods, camp or mine entered from the road (N26F decision 9): where on the road they went in, to come back out there. */
   roadBack?: RoadState;
+  /** The part of a minute the player's steps in a village or a room have added up to (web/server.ts). */
+  stepClock?: number;
   /** Road stretches the player has walked end to end, as segment ids (game/road/walk.ts): fast travel runs only along these. */
   walked?: string[];
   /** Food, water and rest on the road (N26 D1). */

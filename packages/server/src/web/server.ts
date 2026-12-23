@@ -102,7 +102,7 @@ import { TITLES } from "../game/titles.js";
 import { speciesOf } from "../world/species.js";
 import { SKILLS, skillLevel, TIERS } from "../npc/skills.js";
 import type { NpcPersona, TurnResult } from "../npc/types.js";
-import { AREA_WALK_MINUTES, CREATURE_COLORS, distance, MINUTES_PER_STEP, PLAYER_START, spriteColor, TALK_RANGE } from "./map.js";
+import { AREA_WALK_MINUTES, CREATURE_COLORS, distance, PLAYER_START, spriteColor, TALK_RANGE } from "./map.js";
 import { bornAge, bornKids, describeFamily, familyOf, propose, spouseOf } from "../game/family.js";
 import { romanceStageFor } from "../npc/relationship.js";
 import { formatMoney } from "../game/money.js";
@@ -484,6 +484,14 @@ function walkMinutes(minutes: number): string[] {
   if (crossed <= 0) return town.firstHourTick();
   advanceMinutes(world, -crossed * 60); // passHours moves the clock itself
   return [...passHours(crossed), ...town.firstHourTick()];
+}
+
+/** A step in a village or a room takes what one on the road does, about nine seconds: they add up until a minute has gone by. */
+function stepTime(): string[] {
+  const clock = (world.player.stepClock ?? 0) + config.stepMinutes;
+  const minutes = Math.floor(clock + 1e-9);
+  world.player.stepClock = Math.max(0, clock - minutes);
+  return walkMinutes(minutes);
 }
 
 /** Where an NPC is (N6), or null when they're not out on the map (asleep, at home, dead or run off). */
@@ -1905,7 +1913,7 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
     const r = stepInside(c, Math.sign(dx), Math.sign(dy));
     if (!r.ok) return { ok: false, log: r.lines };
     if (r.out) leaveBuilding(building);
-    return { ok: true, log: [...r.lines, ...walkMinutes(MINUTES_PER_STEP)] };
+    return { ok: true, log: [...r.lines, ...stepTime()] };
   }
   // Over the edge of the place (N106): the land goes on, and the player with it.
   town.clearOfPlaces();
@@ -1917,7 +1925,7 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
     trail.length = 0;
     crowd = null;
     town.stepOut(out);
-    return { ok: true, log: walkMinutes(MINUTES_PER_STEP) };
+    return { ok: true, log: stepTime() };
   }
   // Onto a building's door: in, if the door opens (N32).
   if (here().tiles[ny]?.[nx] === "door" && town.area() === "village") {
@@ -1926,7 +1934,7 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
     if (c && i >= 0) {
       const r = enter(c, i);
       if (!r.ok) return { ok: false, log: r.lines, reason: r.lines[0] ?? "" };
-      return { ok: true, log: [...r.lines, ...walkMinutes(MINUTES_PER_STEP)] };
+      return { ok: true, log: [...r.lines, ...stepTime()] };
     }
   }
   if (placed ? !walkableAt(landOf(world.realm!), placed.x0 + nx, placed.y0 + ny) : here().isSolid(nx, ny)) return { ok: false, log: [] };
@@ -1965,7 +1973,7 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
     const c = q.objective.type === "escort" && q.escortee ? town.creaturesHere()[q.escortee] : undefined;
     if (c && !c.outcome) c.pos = from;
   }
-  const log = walkMinutes(MINUTES_PER_STEP);
+  const log = stepTime();
   // Wolves and bandits jump anyone who comes close.
   const lurker = presentCreatures().find(
     (c) =>
