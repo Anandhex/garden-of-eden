@@ -1,0 +1,13 @@
+using UnityEngine;
+namespace UnityEngine.InputSystem {
+ public class Btn { public bool isPressed, wasPressedThisFrame, wasReleasedThisFrame; }
+ public class V2 { public Vector2 ReadValue()=>default; }
+ public class Keyboard { public static Keyboard current; public Btn wKey,aKey,sKey,dKey,eKey,rKey,upArrowKey,downArrowKey,leftArrowKey,rightArrowKey,leftShiftKey,rightShiftKey,escapeKey,leftBracketKey,rightBracketKey,backslashKey; }
+ public class Mouse { public static Mouse current; public Btn leftButton,rightButton; public V2 position,delta,scroll; }
+}
+namespace UnityEditor {
+ public class AssetPostprocessor { public string assetPath; public AssetImporter assetImporter; }
+ public class AssetImporter {}
+ public enum TextureImporterType { Default } public enum TextureImporterCompression { Compressed, CompressedHQ }
+ public class TextureImporter : AssetImporter { public TextureImporterType textureType; public bool sRGBTexture,alphaIsTransparency,mipmapEnabled,mipMapsPreserveCoverage; public float alphaTestReferenceValue; public TextureWrapMode wrapMode; public int anisoLevel; public TextureImporterCompression textureCompression; }
+}

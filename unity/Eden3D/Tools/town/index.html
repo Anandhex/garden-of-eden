@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Marlmere in 3D</title>
+<meta name="claude:search" content="A walkable 3D medieval town in the browser, laid out from a recorded game. Walk with the keyboard or a thumb, turn and zoom the camera, change the hour of the day, click townsfolk to see who they are, see twenty-four townspeople side by side, or look at any of them up close; every one has a face of their own. A third-person 3D game trial made with three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#f6efe0;--dim:#d6cbb5;--bg:rgba(33,24,17,.86);--line:rgba(246,239,224,.2);--on:#c4552d}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;overflow:hidden;background:#211811;color:var(--ink);font:16px/1.4 'Alegreya Sans',system-ui,sans-serif}
+[hidden]{display:none!important}#view canvas{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}#view canvas:active{cursor:grabbing}
+header{position:fixed;left:16px;top:12px;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.75);max-width:min(440px,calc(100vw - 32px))}h1{font:700 32px/1.05 Alegreya,Georgia,serif;margin:0 0 4px}header p{margin:0;font-size:15px}
+#ui{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;background:var(--bg);border-radius:12px;padding:8px 12px;width:max-content;max-width:calc(100vw - 20px)}
+button,select{font:500 16px/1 'Alegreya Sans',system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 14px;cursor:pointer}select{background:#33261b;padding:0 8px}button[aria-pressed=true]{background:var(--on);border-color:var(--on)}button:hover{border-color:var(--ink)}:focus-visible{outline:3px solid #ffd58a;outline-offset:2px}
+.g{display:flex;gap:6px;align-items:center}label{color:var(--dim)}input[type=range]{accent-color:var(--on);width:150px;height:44px}#hr{font-variant-numeric:tabular-nums;width:3em}
+.close{display:none}[data-look=close] .close,[data-look=line] .close{display:flex}[data-look=line] #mv,[data-look=line] #fc{display:none}#st,#ct{color:var(--dim);font-size:14px}#st{position:fixed;right:16px;top:14px;text-shadow:0 1px 5px #000;text-align:right;max-width:44vw}
+#who{position:fixed;left:0;top:0;background:var(--bg);border-radius:10px;padding:8px 40px 8px 12px;max-width:300px;font-size:15px}#nm{font:700 18px/1.2 Alegreya,serif;display:block}#x{position:absolute;right:0;top:0;border:0;width:40px;height:40px;padding:0}
+[data-look=close] .t,[data-look=line] .t,[data-walked] .t{display:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#211811;text-align:center;padding:24px}#tr{width:min(320px,70vw);height:6px;border-radius:3px;background:var(--line)}#bar{height:100%;width:0;border-radius:3px;background:var(--on)}
+@media(max-width:700px){h1{font-size:26px}#st{display:none}#ui{gap:6px 10px}input[type=range]{width:120px}}
+</style></head><body data-look="town">
+<div id="view"></div>
+<header><h1>Marlmere in 3D</h1><p class="t">Walk with W A S D or the arrows, Shift to run. Drag to look, scroll to zoom. On a phone, put your thumb at the lower left to walk. Click anyone to see who they are.</p></header>
+<div id="st"></div><div id="who" hidden><span id="nm"></span><span id="ab"></span><button id="x" aria-label="Close">×</button></div>
+<div id="ui"><div class="g"><button id="bt" aria-pressed="true">The town</button><button id="bl" aria-pressed="false">Line-up</button><button id="bp" aria-pressed="false">Up close</button></div>
+<div class="g close"><button id="nx">Next</button><select id="mv" aria-label="What they do"><option value="Idle">Standing</option><option value="Walk">Walking</option><option value="Talk">Talking</option><option value="Work">Working</option></select><button id="fc">Whole body</button><span id="ct"></span></div>
+<div class="g"><label for="time">Hour</label><input id="time" type="range" min="0" max="24" step="0.1" value="9.2"><span id="hr"></span></div></div>
+<div id="load"><h1>Marlmere in 3D</h1><div>Loading the town, its people and their moves</div><div id="tr"><div id="bar"></div></div><div id="pc"></div></div>
+<script type="module" src="main.js"></script></body></html>

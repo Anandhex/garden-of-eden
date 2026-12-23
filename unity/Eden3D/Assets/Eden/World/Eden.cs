@@ -1,0 +1,477 @@
+// The world: it takes what the game server sends, keeps the land, the town and the people in step with it, and lets
+// the player walk. With no server it plays a recorded minute of Marlmere instead, so there is always something to see.
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using GardenOfEden.Net;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace GardenOfEden.World
+{
+    [RequireComponent(typeof(GameClient))]
+    public class Eden : MonoBehaviour
+    {
+        [Tooltip("How long to wait for the game server before playing the recording, in seconds.")]
+        public float waitForServer = 4;
+        [Tooltip("Play the recording even when there is a server.")]
+        public bool recordingOnly;
+        [Header("Walking")]
+        public float walk = 3f;
+        public float run = 6f;
+
+        public GameClient client { get; private set; }
+        public Mirror mirror => client.Mirror;
+        public bool offline { get; private set; }
+        public Camera cam { get; private set; }
+        public Folk folk { get; private set; }
+        public Kit kit { get; private set; }
+        public Copies town { get; private set; }
+        public Folk.One pointed { get; private set; }
+        public Vector3 me => pos;
+        public bool typing;
+        public float hour { get; private set; } = 9.2f;
+        public Vector3 Eye => cam.transform.position;
+        /// <summary>A question the server put to the player.</summary>
+        public PromptMsg asked;
+
+        Land land;
+        Layout layout;
+        Ground ground;
+        Day day;
+        Transform root;
+        Copies beyond;
+        string mapId;
+        bool stale, regrow;
+        float settle, began;
+        int[] block;
+        GameObject floor;
+        Creature horse;
+
+        // the player
+        Person person;
+        Vector3 pos;
+        float face = 180, sent, heard;
+        int sx, sy, ex, ey, ox, oy, refused;
+        // the camera
+        float yaw = 0, pitch = .3f, dist = 6, distNow = 6;
+        bool dragged;
+        Vector2 pressedAt;
+
+        void Awake()
+        {
+            client = GetComponent<GameClient>();
+            client.OnFrame += Framed;
+            client.OnPrompt += p => asked = p;
+            client.OnSpeech += s => folk?.Talk(s.npc, null, s.done ? .6f : 3);
+            mirror.PatchAdded += p => { ground?.Dirty(p); Stale(); };
+            mirror.PatchesCleared += () => Stale();
+            mirror.PlanChanged += Stale;
+            mirror.BuildingsChanged += Stale;
+            mirror.ActorChanged += (a, how) => folk?.Changed(a, how);
+            mirror.ActorRemoved += id => folk?.Gone(id);
+            mirror.AmbienceChanged += Weather;
+            cam = Camera.main;
+            if (cam == null) { var o = new GameObject("Camera") { tag = "MainCamera" }; cam = o.AddComponent<Camera>(); o.AddComponent<AudioListener>(); }
+            cam.fieldOfView = 48; cam.nearClipPlane = .1f; cam.farClipPlane = 1000;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            kit = new Kit();
+            day = new Day(transform, kit);
+            began = Time.time;
+            if (recordingOnly) { client.autoConnect = false; client.Disconnect(); }
+        }
+
+        void OnDestroy() { ground?.Dispose(); }
+
+        void Stale() { stale = true; settle = Time.time + .25f; }
+
+        // ---- what the server says ----
+
+        void Framed(Frame f, FrameChange change)
+        {
+            if (f.map == null || f.player == null) return;
+            int x = Mathf.FloorToInt((float)f.player.x), y = Mathf.FloorToInt((float)f.player.y);
+            bool far = land == null || Mathf.Abs(x - land.ox) > 3000 || Mathf.Abs(y - land.oy) > 3000;
+            if (far || mapId != f.map.id) { mapId = f.map.id; Begin(x, y); }
+            else if (change.whole)
+            {
+                // the same land sent again: people it no longer names have gone
+                var gone = new List<string>();
+                foreach (var id in folk.all.Keys) if (!mirror.actors.ContainsKey(id)) gone.Add(id);
+                foreach (var id in gone) folk.Gone(id);
+            }
+            if (x != sx || y != sy)
+            {
+                sx = x; sy = y;
+                heard = Time.time;
+                // set down somewhere else altogether
+                if (Vector3.Distance(pos, Tile(x, y)) > 15) pos = Tile(x, y);
+            }
+            foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4);
+            bool inside = f.map.room != null;
+            if (inside != (floor != null)) Stale();
+        }
+
+        Vector3 Tile(int x, int y) { var p = new Vector3(land.X(x), 0, land.Z(y)); p.y = land.Height(p.x, p.z); return p; }
+
+        void Begin(int x, int y)
+        {
+            folk?.Clear();
+            person?.Destroy();
+            horse?.Destroy();
+            horse = null;
+            ground?.Dispose();
+            if (root != null) Destroy(root.gameObject);
+            root = new GameObject("World").transform;
+            root.SetParent(transform, false);
+            floor = null;
+           
+            land = new Land(mirror, x, y);
+            layout = new Layout(land, kit.info);
+            ground = new Ground(land, root);
+            town = new Copies(kit);
+            beyond = new Copies(kit);
+            block = null;
+            folk = new Folk(mirror, land, layout, root);
+            foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
+            person = new Person(folk.Cast.Player, root, "You");
+            sx = x; sy = y; ex = ox = x; ey = oy = y;
+            pos = Tile(x, y);
+            Lay();
+            ground.DirtyAll();
+            // the ground underfoot first, the rest over the next frames
+            ground.Work(12);
+            Weather();
+            day.Set(hour);
+        }
+
+        /// <summary>Set everything out again: houses, stalls, trees, and the country past the edge.</summary>
+        void Lay()
+        {
+            stale = false;
+            var all = land.Buildings();
+            var room = mirror.map?.room;
+            // the game's rooms are larger than its houses, so indoors every house the room reaches into is taken away
+            if (room != null) all.RemoveAll(b => b.x <= room.x1 && b.y <= room.y1 && b.x + b.w > room.x0 && b.y + b.h > room.y0);
+            land.MarkBuilt(all);
+            layout.Clear();
+            var puts = new List<Put>();
+            var middle = Vector3.zero;
+            if (layout.Middle(all, out float mx, out float my)) middle = new Vector3(mx, my, 30);
+            if (middle != ground.cobbled) { ground.cobbled = middle; ground.DirtyAll(); }
+            foreach (var b in all) layout.Building(b, puts);
+            layout.Square(all, puts);
+            // people inside with the player are seen, so the house they are in is opened up
+            if (floor != null) { Destroy(floor.GetComponent<MeshFilter>().sharedMesh); Destroy(floor); floor = null; }
+            if (room != null) floor = Floor(room);
+            var now = land.Whole(sx, sy, 9);
+            if (now != null)
+            {
+                for (int j = now[1]; j <= now[3]; j++) for (int i = now[0]; i <= now[2]; i++)
+                    if (mirror.patches.TryGetValue(i + ":" + j, out var p)) layout.Patch(p, puts);
+                if (block == null || block[0] != now[0] || block[1] != now[1] || block[2] != now[2] || block[3] != now[3])
+                {
+                    block = now;
+                    ground.Show(now);
+                    var trees = new List<Put>();
+                    const int P = Mirror.PATCH;
+                    ground.Beyond(now[0] * P, now[1] * P, now[2] * P + P - 1, now[3] * P + P - 1, trees);
+                    beyond.Set(trees);
+                }
+            }
+            layout.Sort();
+            town.Set(puts);
+            regrow = true;
+        }
+
+        GameObject Floor(Room r)
+        {
+            float x0 = land.X(r.x0) - .75f, x1 = land.X(r.x1) + .75f, z1 = land.Z(r.y0) + .75f, z0 = land.Z(r.y1) - .75f, y = land.Height((x0 + x1) / 2, (z0 + z1) / 2);
+            const float w = .18f, h = .5f;   // low walls, so the camera sees in
+            var mesh = Kit.Boxes("floor", new Vector3(x0, y - .6f, z0), new Vector3(x1, y + .04f, z1),
+                new Vector3(x0 - w, y - .6f, z1), new Vector3(x1 + w, y + h, z1 + w), new Vector3(x0 - w, y - .6f, z0 - w), new Vector3(x1 + w, y + h * .2f, z0),
+                new Vector3(x0 - w, y - .6f, z0), new Vector3(x0, y + h, z1), new Vector3(x1, y - .6f, z0), new Vector3(x1 + w, y + h, z1));
+            var o = new GameObject("room");
+            o.transform.SetParent(root, false);
+            o.AddComponent<MeshFilter>().sharedMesh = mesh;
+            o.AddComponent<MeshRenderer>().sharedMaterial = kit.mats[r.ground == "stone" ? "stone" : "planks"];
+            return o;
+        }
+
+        void Weather()
+        {
+            if (day == null) return;
+            var a = mirror.ambience;
+            string w = a.weather ?? "clear";
+            day.dull = w.Contains("storm") ? 1 : w.Contains("fog") ? .9f : w.Contains("rain") ? .75f : w.Contains("snow") ? .6f : w.Contains("cloud") || w.Contains("overcast") ? .4f : 0;
+            day.snow = a.snow == true ? 1 : w.Contains("snow") ? .6f : 0;
+        }
+
+        // ---- the recording, when there is no server ----
+
+        /// <summary>Stop the recording and look for the game server again.</summary>
+        void Retry()
+        {
+            tape = null;
+            offline = false;
+            ownHour = false;
+            foreach (var id in new List<string>(folk.all.Keys)) folk.Gone(id);
+            mapId = null;   // whatever the server sends first is a new world
+            began = Time.time;
+            client.Connect();
+        }
+
+        string[] tape;
+        JObject blank;
+        int line;
+        float tapeFrom;
+
+        void Record()
+        {
+            offline = true;
+            client.Disconnect();
+            var t = Resources.Load<TextAsset>("Eden/Models/recording_marlmere");
+            using (var z = new GZipStream(new MemoryStream(t.bytes), CompressionMode.Decompress))
+            using (var r = new StreamReader(z, Encoding.UTF8)) tape = r.ReadToEnd().Split('\n');
+            var first = (JObject)JArray.Parse(tape[0])[1];
+            client.Play(first.ToString(Newtonsoft.Json.Formatting.None));
+            var f = (JObject)first["frame"];
+            blank = new JObject { ["t"] = "frame", ["whole"] = false, ["frame"] = new JObject { ["map"] = f["map"], ["box"] = f["box"], ["player"] = f["player"], ["ambience"] = f["ambience"], ["stepMs"] = 100, ["actors"] = new JObject { ["upsert"] = new JArray(), ["remove"] = new JArray() } } };
+            line = 1;
+            tapeFrom = Time.time;
+            // no horse was out that morning, so one stands in the inn yard
+            if (mirror.stage != null && mirror.stage.spots.TryGetValue("innyard", out var s))
+            {
+                horse = new Creature(folk.Stable.Get("horse"), root, "horse");
+                horse.root.localPosition = Tile(s.x + 1, s.y + 3);
+                horse.root.localRotation = Quaternion.Euler(0, 60, 0);
+            }
+        }
+
+        void Tape()
+        {
+            if (tape == null) return;
+            while (line < tape.Length)
+            {
+                if (tape[line].Length < 2) { line++; continue; }
+                var l = JArray.Parse(tape[line]);
+                if ((float)l[0] / 1000 > Time.time - tapeFrom) return;
+                line++;
+                if (((JArray)l[1]).Count == 0) continue;
+                ((JObject)blank["frame"]["actors"])["move"] = l[1];
+                client.Play(blank.ToString(Newtonsoft.Json.Formatting.None));
+            }
+            line = 1;
+            tapeFrom = Time.time;
+        }
+
+        // ---- every frame ----
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, .1f);
+            if (mapId == null && !offline && (recordingOnly || (!client.IsOpen && Time.time - began > waitForServer))) Record();
+            if (land == null) return;
+            if (offline && !typing && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) { Retry(); return; }
+            Tape();
+            if (stale && Time.time > settle) Lay();
+            ground.Work(2);
+            Hours(dt);
+            Walk(dt);
+            folk.Tick(dt, cam, pos);
+            horse?.Tick(dt);
+            Look(dt);
+            ground.Grow(pos, regrow);
+            regrow = false;
+            day.Frame(Eye, layout.lamps);
+            ground.Draw();
+            town.Draw(cam, 60, 70);
+            beyond.Draw(cam, 0, 0);
+        }
+
+        float Told => mirror.sound != null ? (float)mirror.sound.minute / 60 : hour;
+        bool ownHour;
+
+        void Hours(float dt)
+        {
+            var k = Keyboard.current;
+            float was = hour;
+            if (!ownHour) hour = Mathf.Abs(Told - hour) > 1 ? Told : Mathf.MoveTowards(hour, Told, dt * .1f);
+            if (k != null && !typing)
+            {
+                float turn = (k.rightBracketKey.isPressed ? 1 : 0) - (k.leftBracketKey.isPressed ? 1 : 0);
+                if (turn != 0) { ownHour = true; hour = Mathf.Repeat(hour + turn * dt * 3, 24); }
+                if (k.backslashKey.wasPressedThisFrame) ownHour = false;
+            }
+            if (was != hour) day.Set(hour);
+        }
+
+        bool Shut(float x, float z)
+        {
+            int tx = land.TileX(x), ty = land.TileY(z);
+            var room = mirror.map?.room;
+            // indoors: walls and furniture are in the way, the door (11) and the stairs (24) are not
+            if (room != null && room.Holds(tx, ty)) { int ob = land.Object(tx, ty); return ob != 0 && ob != 11 && ob != 24; }
+            if (land.Built(tx, ty))
+            {
+                if (offline) return true;
+                // a door is the one way in
+                foreach (var b in mirror.plan) if (b.door != null && (int)b.door.x == tx && (int)b.door.y == ty) return false;
+                return true;
+            }
+            int g = land.Ground(tx, ty);
+            return g == Land.Water || g < 0 || land.Object(tx, ty) == 10;
+        }
+
+        void Walk(float dt)
+        {
+            var k = Keyboard.current;
+            var go = Vector2.zero;
+            bool fast = false;
+            if (k != null && !typing)
+            {
+                if (k.wKey.isPressed || k.upArrowKey.isPressed) go.y += 1;
+                if (k.sKey.isPressed || k.downArrowKey.isPressed) go.y -= 1;
+                if (k.dKey.isPressed || k.rightArrowKey.isPressed) go.x += 1;
+                if (k.aKey.isPressed || k.leftArrowKey.isPressed) go.x -= 1;
+                fast = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
+                if (k.eKey.wasPressedThisFrame) client.Send(Intents.Interact());
+                if (k.escapeKey.wasPressedThisFrame) client.Send(mirror.ui?.chat?.open == true ? Intents.Close() : Intents.Cancel());
+            }
+            var from = pos;
+            Vector3 dir = Vector3.zero;
+            float speed = 0;
+            if (go != Vector2.zero && refused < 3)
+            {
+                dir = Quaternion.Euler(0, yaw, 0) * new Vector3(go.x, 0, go.y).normalized;
+                speed = fast ? run : walk;
+                pos = Slide(pos, dir * speed * dt);
+            }
+            else if (!offline)
+            {
+                // the server has the last word on where the player stands
+                var to = Tile(sx, sy) - pos;
+                to.y = 0;
+                float d = to.magnitude;
+                if (go == Vector2.zero) refused = 0;
+                bool still = Time.time - heard > .35f && Time.time - sent > .35f;
+                if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0 || d > 6 || go == Vector2.zero && Time.time - sent > 1)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
+            }
+            pos.y = land.Height(pos.x, pos.z) + (floor != null ? .04f : 0);
+            if (!offline && go != Vector2.zero) Tell();
+            float moved = new Vector2(pos.x - from.x, pos.z - from.z).magnitude / Mathf.Max(dt, 1e-4f);
+            bool on = moved > .3f;
+            if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
+            person.Play(on ? "Walk" : "Idle", .2f);
+            person.pace = on ? moved / 1.32f * (moved > 4 ? .62f : .72f) : 1;
+            person.root.localPosition = pos;
+            person.root.localRotation = Quaternion.Euler(0, face, 0);
+            person.Detail(distNow < 7 ? 0 : distNow < 28 ? 1 : 2);
+            person.Tick(dt);
+            person.Face(dt);
+        }
+
+        // along a wall rather than stuck on it, and round posts and trees
+        Vector3 Slide(Vector3 p, Vector3 by)
+        {
+            const float r = .3f;
+            bool Hit(float x, float z) => Shut(x + r, z) || Shut(x - r, z) || Shut(x, z + r) || Shut(x, z - r);
+            bool stuck = Hit(p.x, p.z);
+            if (stuck || !Hit(p.x + by.x, p.z)) p.x += by.x;
+            if (stuck || !Hit(p.x, p.z + by.z)) p.z += by.z;
+            // facing a door from beside it: step across to its middle
+            if (!offline && by.sqrMagnitude > 0)
+            {
+                var d = by.normalized;
+                float ax = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? Mathf.Sign(d.x) : 0, az = ax == 0 ? Mathf.Sign(d.z) : 0;
+                int tx = land.TileX(p.x + ax * .8f), ty = land.TileY(p.z + az * .8f);
+                if (land.Built(tx, ty) && !land.Built(land.TileX(p.x), land.TileY(p.z)) && !Shut(land.X(tx), land.Z(ty)))
+                {
+                    float m = by.magnitude;
+                    if (ax == 0) p.x = Mathf.MoveTowards(p.x, land.X(tx), m); else p.z = Mathf.MoveTowards(p.z, land.Z(ty), m);
+                }
+            }
+            foreach (var q in layout.Near(p.x, p.z))
+            {
+                float dx = p.x - q[0], dz = p.z - q[1], m = Mathf.Sqrt(dx * dx + dz * dz), w = q[2] + .25f;
+                if (m < w && m > 1e-3f) { p.x = q[0] + dx / m * w; p.z = q[1] + dz / m * w; }
+            }
+            return p;
+        }
+
+        // the walk is smooth here; the server is told each tile it reaches and walks there itself, round whoever is in the way
+        void Tell()
+        {
+            int tx = land.TileX(pos.x), ty = land.TileY(pos.z);
+            if (tx == sx && ty == sy) { ex = tx; ey = ty; refused = 0; return; }
+            float since = Time.time - sent;
+            bool again = since > .6f;
+            if ((tx == ex && ty == ey && !again) || since < .12f) return;
+            // the server has stood still while the player went on: there is something there it knows and we do not
+            if (again && Time.time - heard > .6f && Mathf.Max(Mathf.Abs(tx - sx), Mathf.Abs(ty - sy)) > 1) refused++;
+            bool door = land.Built(tx, ty) && mirror.map?.room == null;
+            // a door is stepped through; until the server's player stands before it, walk there
+            if (door && Mathf.Abs(tx - sx) + Mathf.Abs(ty - sy) == 1) client.Send(Intents.Step(tx - sx, ty - sy));
+            else if (door) client.Send(Intents.MoveTo(ox, oy));
+            else { client.Send(Intents.MoveTo(tx, ty)); ox = tx; oy = ty; }
+            ex = tx; ey = ty;
+            sent = Time.time;
+        }
+
+        void Look(float dt)
+        {
+            var m = Mouse.current;
+            if (m != null)
+            {
+                var at = m.position.ReadValue();
+                bool free = !Hud.Over(at);
+                if (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame) { pressedAt = at; dragged = !free; }
+                if ((m.leftButton.isPressed || m.rightButton.isPressed) && !(dragged && Hud.Over(pressedAt)))
+                {
+                    if (Vector2.Distance(at, pressedAt) > 5) dragged = true;
+                    if (dragged) { var d = m.delta.ReadValue(); yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .004f, -.25f, 1.35f); }
+                }
+                if (free) dist = Mathf.Clamp(dist * Mathf.Pow(.9988f, Mathf.Clamp(m.scroll.ReadValue().y * (Mathf.Abs(m.scroll.ReadValue().y) < 20 ? 40 : 1), -240, 240)), 1.1f, 60);
+                pointed = free ? folk.At(cam, at) : null;
+                if (m.leftButton.wasReleasedThisFrame && !dragged && !offline) Click(at);
+            }
+            distNow = Mathf.Lerp(distNow, dist, Mathf.Min(1, dt * 8));
+            var target = pos + Vector3.up * Mathf.Lerp(1.5f, 1.15f, Mathf.Clamp01(distNow / 20));
+            var back = Quaternion.Euler(0, yaw, 0) * new Vector3(0, Mathf.Sin(pitch), -Mathf.Cos(pitch));
+            float far = distNow;
+            // in front of a house rather than inside it
+            for (int i = 1; i <= 16; i++)
+            {
+                float e = distNow * i / 16;
+                if (e > 30) break;
+                var p = target + back * e;
+                if (land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, distNow * (i - 1) / 16); break; }
+            }
+            var c = target + back * far;
+            c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
+            cam.transform.position = c;
+            cam.transform.LookAt(target);
+            // leaves between the camera and the player are cut away
+            Shader.SetGlobalVector("_EdenSee", new Vector4(target.x, target.y, target.z, 1));
+        }
+
+        void Click(Vector2 at)
+        {
+            if (pointed != null) { client.Send(Intents.Click(Mathf.FloorToInt((float)pointed.actor.x), Mathf.FloorToInt((float)pointed.actor.y))); return; }
+            var ray = cam.ScreenPointToRay(at);
+            var last = ray.origin;
+            for (float d = .5f; d < 150; d += .5f)
+            {
+                var p = ray.GetPoint(d);
+                int x = land.TileX(p.x), y = land.TileY(p.z);
+                if (p.y > land.Height(p.x, p.z) && !(land.Built(x, y) && floor == null && p.y < land.Height(p.x, p.z) + 4)) { last = p; continue; }
+                client.Send(Intents.Click(x, y));
+                refused = 0;
+                return;
+            }
+        }
+    }
+}
