@@ -11,8 +11,8 @@ export interface RoadState {
   steps: number;
   /** The part of a game minute walked and not yet passed. */
   clock?: number;
-  /** Travellers who stopped as the player came near (hold.ts): where, since when, and when they went on. */
-  held?: Record<string, { x: number; y: number; since: number; journey?: string; freed?: number }>;
+  /** Travellers who stopped as the player came near (hold.ts): where, since when, and when they went on; `work`: they are at their work there. */
+  held?: Record<string, { x: number; y: number; since: number; journey?: string; freed?: number; work?: true }>;
   /** The settlement they set out from, and the one they are bound for (set from the Realm tab). */
   from: string;
   dest?: string;

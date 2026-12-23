@@ -328,6 +328,11 @@ export interface Traveller {
   /** Their place in the party (0 leads it, and has the cart), and what is known of them. */
   k?: number;
   gender?: string;
+  cls?: string;
+  /** Someone at their work, or on the way to it: what they have in their hands, and the cart they drive. */
+  hold?: string;
+  cart?: string;
+  facing?: "n" | "e" | "s" | "w";
 }
 
 /** Kinds of journey ridden, and what the leader of the others brings along. */
@@ -336,7 +341,8 @@ const CARTS: Record<string, string> = { caravan: "cart", market: "cart", coach: 
 const CARRIED: Record<string, string> = { pilgrims: "staff", adventurers: "spear", patrol: "spear", army: "spear", crowd: "basket", tourney: "lance", courier: "scroll", refugees: "sack", migrants: "sack", market: "basket" };
 
 /** What a traveller has with them on the road: a horse under them, the party's cart, or something in the hand. */
-export function travelLook(t: Pick<Traveller, "kind" | "k" | "role">): Partial<Actor["look"]> {
+export function travelLook(t: Pick<Traveller, "kind" | "k" | "role" | "hold" | "cart">): Partial<Actor["look"]> {
+  if (t.kind === "work") return t.cart ? { cart: t.cart } : t.hold ? { hold: t.hold } : {};
   const k = t.k ?? 0;
   const cart = CARTS[t.kind];
   // A caravan has a cart for every four people; the rest walk beside, its guards armed.
@@ -372,7 +378,7 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?
 export function travellerActors(travellers: Traveller[], box: Frame["box"], culture: string | undefined, host: Pick<ViewHost, "speciesOf">): Actor[] {
   return travellers
     .filter((t) => inBox(box, Math.round(t.x), Math.round(t.y)))
-    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: host.speciesOf?.(t.id) ?? "human", ...(t.gender ? { sex: t.gender } : {}), years: 30, job: t.role, culture }), ...travelLook(t) }, label: t.name, shortLabel: `[${t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
+    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: host.speciesOf?.(t.id) ?? "human", ...(t.gender ? { sex: t.gender } : {}), ...(t.cls ? { cls: t.cls } : {}), years: 30, job: t.role, culture }), ...travelLook(t) }, ...(t.facing ? { facing: t.facing } : {}), label: t.name, shortLabel: `[${t.kind === "work" ? t.role : t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
 }
 
 // ---------- who is near ----------
