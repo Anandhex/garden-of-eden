@@ -168,6 +168,37 @@ describe("G5 playing through the protocol", () => {
     again.close();
   });
 
+  it("a locked door says so once, and doesn't blame someone in the way", async () => {
+    const c = await fresh();
+    c.send({ t: "time", flow: false });
+    const s = await state();
+    const off = { x: c.me().x - s.position!.x, y: c.me().y - s.position!.y };
+    const far = (p: { x: number; y: number }) => Math.abs(p.x - s.position!.x) + Math.abs(p.y - s.position!.y);
+    const doors = s.map.buildings
+      .filter((b) => ["house", "manor", "hall"].includes(b.kind ?? ""))
+      .flatMap((b) => s.map.tiles.flatMap((row, y) => row.flatMap((t, x) => (t === "door" && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h ? [{ x, y }] : []))))
+      .sort((p, q) => far(p) - far(q));
+    let locked = 0;
+    for (const d of doors.slice(0, 8)) {
+      const from = c.msgs.length;
+      const said = () => c.since(from).map((m) => JSON.stringify(m)).join("");
+      c.send({ t: "click", x: d.x + off.x, y: d.y + off.y });
+      for (let i = 0; i < 60 && !/ is locked/.test(said()) && !(await state()).inside; i++) await sleep(150);
+      if ((await state()).inside) {
+        c.send({ t: "act", action: "leave" });
+        for (let i = 0; i < 40 && (await state()).inside; i++) await sleep(100);
+        continue;
+      }
+      if (!/ is locked/.test(said())) continue;
+      await sleep(600);
+      expect(said()).not.toMatch(/in your way/);
+      locked++;
+      break;
+    }
+    expect(locked, "no locked door among the nearest eight").toBe(1);
+    c.close();
+  }, 90_000);
+
   it("asks before what can't be undone (a prompt), and does nothing on no", async () => {
     const c = await fresh();
     const before = (await state()).time.text;

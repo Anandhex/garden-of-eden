@@ -517,15 +517,20 @@ export class ViewSession {
     this.walking = false;
   }
 
+  /** Why the last step was refused, when the game said why; null when it went, or someone just stood there. */
+  private refusal: string | null = null;
+
   /** One step; what it says goes to the feed. Walking out of talking range ends the chat. */
   private async step(dx: number, dy: number): Promise<boolean> {
+    this.refusal = null;
     if (this.moving || this.st.busy) return false;
     if (Math.abs(dx) + Math.abs(dy) !== 1) return false;
     this.moving = true;
     try {
       const r = await this.host.move(dx, dy);
+      this.refusal = r.ok ? null : (r.reason ?? null);
       if (r.reason) this.feed(r.reason);
-      for (const line of r.log) this.feed(line);
+      for (const line of r.log) if (line !== r.reason) this.feed(line);
       for (const e of r.events) this.send({ t: "event", event: e as unknown as Record<string, unknown> });
       const s = r.state;
       if (this.st.talking) {
@@ -597,8 +602,8 @@ export class ViewSession {
         const began = Date.now();
         if (!(await this.step(next.x - pos.x, next.y - pos.y))) {
           const s = this.snap();
-          // A fight is on them (N125): it stopped the walk, and has said so.
-          if (s.fight) return;
+          // A fight is on them (N125): it stopped the walk, and has said so. So has a locked door, a guard, a river in flood: no use trying again.
+          if (s.fight || this.refusal) return;
           const off = offOf(s);
           const again = goal && replans-- > 0 ? findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), blocked(s), pathBudget(s)) : null;
           if (!again) {

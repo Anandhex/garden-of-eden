@@ -19,6 +19,10 @@ namespace GardenOfEden.World
             public float dir, seed, busy;
             /// <summary>Seconds before they set off, and how fast they go (metres a second).</summary>
             public float wait, speed = 1.2f;
+            /// <summary>When the server last moved them.</summary>
+            public float heard = -99;
+            /// <summary>How near they have come to the next corner, and for how long they have come no nearer.</summary>
+            public float nearest = 99, held;
             public readonly List<Vector3> path = new List<Vector3>();
             public Vector3 beside;
             /// <summary>Who they are talking to; null for the player.</summary>
@@ -41,8 +45,8 @@ namespace GardenOfEden.World
         /// <summary>The most people drawn whole at once; the rest are the light shape.</summary>
         public int closeUps = 8;
         int turn;
-        /// <summary>How long the server's minute lasts here: everyone's places come at once, that often.</summary>
-        float beat = 2, sinceNews = 9;
+        /// <summary>Seconds this has been going.</summary>
+        float now;
 
         public Folk(Mirror m, Land l, Layout y, Transform root) { mirror = m; land = l; layout = y; this.root = root; }
 
@@ -67,9 +71,9 @@ namespace GardenOfEden.World
             if (Vector3.Distance(end, o.pos) > 40) { o.path.Clear(); o.pos = end; return; }
             var last = o.path.Count > 0 ? o.path[o.path.Count - 1] : o.pos;
             if (Vector3.Distance(last, end) < .2f) return;
-            if (sinceNews > .3f) { if (sinceNews < 12) beat = Mathf.Clamp(Mathf.Lerp(beat, sinceNews, .4f), 2, 8); sinceNews = 0; }
-            // the news comes to all in one moment: each sets off in their own time, or the whole street would start as one
-            if (o.path.Count == 0) o.wait = Random.value * beat;
+            bool resting = o.path.Count == 0;
+            float since = now - o.heard;
+            o.heard = now;
             if (a.route != null && a.route.Count > 0) foreach (var p in a.route) o.path.Add(Spot(o, p.x, p.y));
             else
             {
@@ -78,12 +82,17 @@ namespace GardenOfEden.World
                 else foreach (var p in way) o.path.Add(Spot(o, p[0], p[1]));
             }
             if (o.path.Count > 60) { o.pos = o.path[o.path.Count - 1]; o.path.Clear(); }
-            // as fast as brings them there when the next news is due, so that they neither stop at every tile nor fall behind
             float far = 0;
             var from = o.pos;
             foreach (var p in o.path) { far += Vector3.Distance(from, p); from = p; }
-            float own = .9f + o.seed * .25f;
-            o.speed = Mathf.Clamp(far / beat, .75f, far > 14 ? 2.7f : 1.75f) * own;
+            // The server moves people in one moment: someone about their spot every fourth minute (8 seconds), someone on their way
+            // every minute (2 seconds). Those about their spot spread their few steps over all of the time they have, each in their
+            // own part of it, or the whole street would start as one; those on their way walk on without a stop.
+            bool errand = far > 6 || since < 3;
+            float room = errand ? 2 : Mathf.Clamp(since, 4, 8);
+            if (resting) o.wait = since < 3 ? 0 : Random.value * Mathf.Max(.5f, room - (errand ? 0 : far / .9f));
+            // as fast as brings them there when they are next moved, so that they neither stop at every tile nor fall behind
+            o.speed = errand ? Mathf.Clamp(far / room, .75f, far > 14 ? 2.7f : 1.75f) * (.88f + o.seed * .14f) : .8f + o.seed * .4f;
         }
 
         public void Gone(string id) { if (all.TryGetValue(id, out var o)) { Drop(o); all.Remove(id); } }
@@ -142,7 +151,7 @@ namespace GardenOfEden.World
         public void Tick(float dt, Camera cam, Vector3 me)
         {
             turn++;
-            sinceNews += dt;
+            now += dt;
             near.Clear();
             int made = 0;
             var eye = cam.transform.position;
@@ -211,12 +220,17 @@ namespace GardenOfEden.World
                 var to = o.path[0] - o.pos;
                 to.y = 0;
                 float d = to.magnitude, go = o.speed * dt;
-                if (d < Mathf.Max(.2f, go)) o.path.RemoveAt(0);
+                if (d < o.nearest - .02f) { o.nearest = d; o.held = 0; } else o.held += dt;
+                // a corner is rounded, not marched to the middle of
+                if (d < Mathf.Max(o.path.Count > 1 ? .5f : .2f, go)) { o.path.RemoveAt(0); o.nearest = 99; o.held = 0; }
                 else
                 {
                     var dir = to / d;
                     // round people, stalls and trees rather than through them
-                    foreach (var q in near)
+                    // (shut in by a crowd they push past, and don't tread on the spot)
+                    bool push = o.held > .5f;
+                    if (o.held > 1.5f) { o.held = 0; o.nearest = d; }
+                    if (!push) foreach (var q in near)
                     {
                         if (q == o) continue;
                         var e = o.pos - q.pos;
@@ -224,7 +238,7 @@ namespace GardenOfEden.World
                         float m = e.magnitude;
                         if (m < .9f && m > .01f) dir += e / m * (.9f - m) * 1.6f + new Vector3(e.z, 0, -e.x) / m * .25f;
                     }
-                    foreach (var q in layout.Near(o.pos.x, o.pos.z))
+                    if (!push) foreach (var q in layout.Near(o.pos.x, o.pos.z))
                     {
                         float ex = o.pos.x - q[0], ez = o.pos.z - q[1], m2 = ex * ex + ez * ez, r = q[2] + .5f;
                         if (m2 > r * r || m2 < 1e-4f) continue;
