@@ -37,12 +37,13 @@ Shader "Eden/Creature"
             #include "CoatParts.hlsl"
             #include "EdenToon.hlsl"
             struct A{float4 p:POSITION;float3 n:NORMAL;float4 a:TEXCOORD0;float4 c:TEXCOORD1;float3 b:TEXCOORD2;};
-            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 a:TEXCOORD2;float4 c:TEXCOORD3;float3 b:TEXCOORD4;nointerpolation int r:TEXCOORD5;};
-            V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.a=a.a;o.c=a.c;o.b=a.b;o.r=(int)(a.a.x+.5);return o;}
+            // the palette number travels as a float: looked up from an int input, Unity 6 cannot compile this for Metal
+            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 a:TEXCOORD2;float4 c:TEXCOORD3;float3 b:TEXCOORD4;nointerpolation float r:TEXCOORD5;};
+            V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.a=a.a;o.c=a.c;o.b=a.b;o.r=a.a.x;return o;}
             float4 frag(V i):SV_Target{
                 for(int k=0;k<13;k++)pal[k]=_Pal[k].rgb;
                 vA=i.a;vC=i.c;vB=i.b;float3 alb=1.,tint=1.,n=normalize(i.n),v=normalize(edenEye()-i.w);float ao=1.,glow=0.;
-                coatColour(i.r,alb,ao,tint,glow);
+                coatColour((int)(i.r+.5),alb,ao,tint,glow);
                 float3 dir,ind;edenToon(alb,n,i.w,ao,tint,.55,.20,float2(.68,.76),.50,0.,dir,ind);
                 float h=pow(max(dot(n,normalize(_EdenSunDir.xyz+v)),0.),46.);dir+=smoothstep(.45,.55,h)*sheen*sheen*_EdenSunCol.rgb*edenShadow(i.w)*.09*(alb+.25);
                 float3 c=dir+ind;if(glow>0.){float f=max(dot(v,n),0.);c=lerp(c,pal[8]*(.75+.75*f*f)*max(vA.y,.8),glow);}
