@@ -114,6 +114,8 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | How people move and look in the browser | `iso/walk.ts`, `iso/actors.ts`, `iso/dress.ts` (clothes), `iso/gear.ts` (held things) |
 | Town maps and buildings | [`web/sites.ts`](packages/server/src/web/sites.ts), `web/districtLayout.ts`, `web/streets.ts`, `web/outgrow.ts`; building looks, `shared/src/view/styles.ts` and `shapes.ts` |
 | The open land and roads | [`shared/src/road/`](packages/shared/src/road) (the land itself), [`game/road/`](packages/server/src/game/road) (who and what is on it) |
+| Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) on open land for the 3D one. Only for drawing, no rule reads it |
+| Rock, marble, statues and ivy in 3D | [`Tools/world/make.py`](unity/Eden3D/Tools/world/make.py), which writes the models and pictures; where they stand, `World/Crags.cs` and `Works.cs` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
 | Creatures | `data/creatures/` (stats), `data/peoples/` (body and mind), `data/wild/kinds/` (where they live); `npm run check-npcs` checks the files |
 | Kinds of person | A template in `data/templates/`, mapped in [`realm/notables.ts`](packages/server/src/game/realm/notables.ts) or [`realm/townsfolk.ts`](packages/server/src/game/realm/townsfolk.ts) |
@@ -205,8 +207,9 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 |---|---|
 | `Net/` | Connection and mirror, a hand-kept copy of the protocol in C# |
 | `World/Eden.cs` | Runs everything; plays a recording when there is no server |
-| `World/Land.cs`, `Layout.cs` | What stands where (no Unity types, so it runs outside Unity) |
-| `World/Ground.cs`, `Kit.cs`, `Day.cs`, `Flora*.cs` | Land, town, light, plants |
+| `World/Land.cs`, `Layout.cs`, `Works.cs` | What stands where; `Works` adds columns, statues, fountains, ivy, flags and lanterns (no Unity types, so it runs outside Unity) |
+| `World/Ground.cs`, `Crags.cs`, `Kit.cs`, `Flora*.cs` | Land and water, cliffs and waterfalls, town, plants |
+| `World/Day.cs`, `Glow.cs`, `Film.cs` | Sun and lamps by the hour; light thrown back by ground and walls; clouds, sunbeams, mist and the camera's finish |
 | `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |
 | `Resources/Eden/` | Baked models, textures and shaders. Models are made by [`Tools/`](unity/Eden3D/Tools) ([how](unity/Eden3D/Tools/README.md)), not edited by hand |
 
@@ -232,5 +235,4 @@ The full list, with reasons: [plans README](roadmap/living-world/plans/README.md
 Not in `main` yet; each updates this page or this section when it merges.
 
 - **Pull request 153, moves and held things:** `server/src/view/act.ts` says what each person is doing; `World/Acts.cs`, `Held.cs` and `Grip.cs` show it; moves are made in `Tools/moves/`.
-- **Pull request 155, film look:** cliffs, water, clouds and light in `World/Crags.cs`, `Film.cs`, `Glow.cs`, `Works.cs` and new shaders; hills in `server/src/view/height.ts`; made in `Tools/world/`.
 - **Branch `claude/project-thread-vxsl3k`, new painted people:** built on 153; made in `Tools/villager/`.
