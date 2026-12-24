@@ -101,25 +101,35 @@ def swept(B,m,seed=9):
         for i in range(7):
             u=i/6;w=rs.uniform(-.004,.004);A=g.path([g.d((sd*.092,-.052+.012*u,1.540-.050*u)),g.d((sd*.102,.000,1.550-.050*u)),g.d((sd*.094,.050,1.515-.050*u)),g.d((sd*.080,.078,1.450-.03*u))],[.003,.011,.014,.013],20);p=sm(np.r_[A[:-1],g.free([A[-1],g.rel((sd*.076+w,.080,1.385)),g.rel((sd*.080,.090,1.335)),g.rel((sd*.084-w,.098,1.300))],.010,12,1)],3);g.add(p,.0150,.008,((0,.7),(.2,1),(.7,1),(1,.05)))
     return g.done('hair_swept',m)
-def beard(B,m,ln=.030,full=1,seed=3,N=5200):
-    """short strands rooted in the skin, combed down and in toward the chin, over a thin dark base"""
-    rs=np.random.RandomState(seed);z=B.z;w=beardmask(z);t=obj('t',B.a,B.f);nv=np.zeros(len(B.a)*3);t.data.vertices.foreach_get('normal',nv);nv=nv.reshape(-1,3);bpy.data.objects.remove(t);fr=np.exp(-(z[:,0]/.05)**2);dn=1-ss(1.345,1.40,z[:,2])
-    p=B.a+nv*(-.0012+ss(.6,1,w)*.0026)[:,None];k=w[B.f].min(1)>.6;u=np.unique(B.f[k]);r=np.full(len(z),-1);r[u]=np.arange(len(u));o=obj('beardcap',p[u],r[B.f[k]],m);q=np.full(len(u),.22);o.data.attributes.new('hv','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.c_[q,q,q].astype(np.float32).ravel())
-    must=(z[:,2]>1.393)&(abs(z[:,0])<.045);pb=BVHTree.FromPolygons([V(x) for x in B.a],[tuple(map(int,x)) for x in B.f]);n=14;T=np.linspace(0,1,n)
-    # spread the roots by area, thinner at the edge of the beard
-    c=B.a[B.f].mean(1);wf=w[B.f].mean(1);ar=np.linalg.norm(np.cross(B.a[B.f[:,2]]-B.a[B.f[:,0]],B.a[B.f[:,3]]-B.a[B.f[:,1]]),axis=1);pr=ar*np.clip(wf,0,1)**1.5*(z[B.f].mean(1)[:,2]>1.322);pr*=1+1.2*np.exp(-(z[B.f].mean(1)[:,0]/.03)**2)*(z[B.f].mean(1)[:,2]<1.365);pr/=pr.sum()
-    P=[];U=[];W=[];H=[];tips=[]
-    ix=rs.choice(len(pr),N,p=pr)
-    for f in ix:
-        b=rs.dirichlet([1,1,1,1]);x0=b@B.a[B.f[f]];nn=b@nv[B.f[f]];nn/=np.linalg.norm(nn);x,y,zz=b@z[B.f[f]];mu=zz>1.384 and abs(x)<.045
-        f_=1-ss(0,.065,abs(x));d=1-ss(1.345,1.43,zz)
-        if mu:s=1 if x>0 else -1;L=.013+.008*rs.rand();fl=np.array([s*(1.0+.2*rs.rand()),.12,-.18-.5*ss(.012,.04,abs(x))]);lift=.004
-        else:L=(.011+.012*d+ln*(.35+.75*f_)*d)*rs.uniform(.75,1.1);fl=np.array([-x*4.2*d,-.30*f_*d+(-.25 if abs(x)>.05 else 0),-1.]);lift=.0035+.007*d*f_*full
-        fl/=np.linalg.norm(fl);tg=fl-fl@nn*nn*.8;tg/=np.linalg.norm(tg);q=x0-nn*.001+tg*(L*T)[:,None]+nn*(lift*np.sin(T*1.9))[:,None]+(fl-tg)*(L*T**2*.6)[:,None]
-        P.append(q);U.append(np.tile(nn,(n,1)));sh=rs.uniform(.75,1.35);W.append(.00082*sh*np.interp(T,[0,.15,.6,1],[.5,1,.85,.06]));H.append(np.clip(.22+rs.normal(0,.13)+.32*T+.10*(1-d),.02,1))
-    P=np.array(P);tip=P[:,-1];c0=tip[rs.choice(len(P),150,replace=False)];D=((tip[:,None]-c0[None])**2).sum(2);j=D.argmin(1);far=np.sqrt(D.min(1))<.016;P=P+((c0[j]-tip)*(.62*far)[:,None])[:,None]*(ss(.15,1,T)[None,:,None]);P=P+.0007*np.sin(rs.uniform(0,6,(len(P),1,3))+T[None,:,None]*4)*T[None,:,None]
-    for a in range(P.shape[0]):   # keep them out of the skin
-        for b in range(2,n):
-            h,nn,_,_=pb.find_nearest(V(P[a,b]));e=(V(P[a,b])-h).dot(nn)
-            if e<.0014:P[a,b]+=np.array(nn)*(.0014-e)
-    return fast('beard',P,np.array(U),np.array(W),np.array(W)*.85,np.array(H),m)
+def beard(B,m,ln=.030,full=1,seed=3,N=7500):
+    """a full, trimmed beard: a shaped mass first, then fine hairs combed along it, so no skin shows through and the edge stays soft"""
+    rs=np.random.RandomState(seed);z=B.z;x,y,Z=abs(z[:,0]),z[:,1],z[:,2];d,u=beardfield(z);nv=norms(B.a,B.f)
+    fr=np.exp(-(x/.042)**2);low=1-ss(1.338,1.372,Z);side=ss(-.075,-.045,y)
+    th=(.0095*full*(1-.55*side)*ss(-.001,.020,d)+.0012*ss(.001,.006,d)-.0020*(1-ss(.002,.007,d)))*(1-ss(1.40,1.44,Z)*.5);mu=ss(0,.004,u);th=np.maximum(th,(.0068*np.sqrt(np.clip(u/.0070,0,1))-.0012)*mu-(1-mu)*.0014)
+    hang=ln*(.25+.75*fr)*low*ss(.0,.018,d)*(1-ss(-.085,-.035,y));p=B.a+nv*th[:,None]+np.c_[-z[:,0]*.35*hang/ln*fr,-.22*hang,-hang]
+    k=d[B.f].min(1)>-.004;uq=np.unique(B.f[k]);r=np.full(len(z),-1);r[uq]=np.arange(len(uq));F=r[B.f[k]];q=p[uq];dq=d[uq];E=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,3]],F[:,[3,0]]];E=np.r_[E,E[:,::-1]];ct=np.bincount(E[:,0],minlength=len(q))[:,None]
+    for _ in range(7):
+        a=np.stack([np.bincount(E[:,0],q[E[:,1],i],len(q)) for i in range(3)],1)/ct;q=q+(.55*ss(.002,.007,dq))[:,None]*(a-q)
+    o=obj('beardcap',q,F,m);h=np.full(len(q),.13);o.data.attributes.new('hv','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.c_[h,h,h].astype(np.float32).ravel())
+    beardtint(B,m,d);qn=norms(q,F);bt=BVHTree.FromPolygons([V(v) for v in q],[tuple(map(int,f)) for f in F]);zq=z[uq];uu=u[uq]
+    ar=np.linalg.norm(np.cross(q[F[:,2]]-q[F[:,0]],q[F[:,3]]-q[F[:,1]]),axis=1);pr=ar*ss(-.0030,.004,dq[F].mean(1)+.0010*np.sin(q[F].mean(1)@np.array([310.,270.,390.])))*(1+.8*(1-ss(.002,.010,dq[F].mean(1))));pr/=pr.sum();n=11;T=np.linspace(0,1,n);ix=rs.choice(len(pr),N,p=pr);b=rs.dirichlet([1,1,1,1],N)
+    g_=lambda A:np.einsum('ij,ij...->i...',b,A[F[ix]]);x0=g_(q);nn=g_(qn);zz=g_(zq);dd=g_(dq);mm=g_(uu)>.0004;s=np.sign(zz[:,0]);ax=abs(zz[:,0])
+    fl=np.c_[-zz[:,0]*4.5*(1-ss(1.345,1.39,zz[:,2])),np.where(ax>.05,-.22,-.05),-np.ones(N)];ml=np.c_[s,.25+0*s,-.25-1.9*ss(.012,.042,ax)];fl=np.where(mm[:,None],ml,fl)+rs.normal(0,.10,(N,3));fl/=np.linalg.norm(fl,axis=1)[:,None]
+    ed=ss(.0,.010,dd);L=np.where(mm,rs.uniform(.010,.017,N)*(.6+.4*ss(.004,.020,ax)),rs.uniform(.016,.028,N)*(.42+.58*ed));P=np.zeros((N,n,3));P[:,0]=x0-nn*.0012;c=x0.copy();nq=nn.copy();pv=fl.copy();hh=rs.rand(N)
+    for i in range(1,n):
+        gd=fl-(fl*nq).sum(1)[:,None]*nq*(nq[:,2]>-.45)[:,None];gd/=np.linalg.norm(gd,axis=1)[:,None]+1e-9;pv=.5*pv+.5*gd;pv/=np.linalg.norm(pv,axis=1)[:,None]+1e-9;c=c+pv*(L/(n-1))[:,None]
+        for a in range(N):
+            if nq[a,2]>-.45:
+                h,hn,_,_=bt.find_nearest(V(c[a]));nq[a]=hn[:]
+                if (V(c[a])-h).length<.006:c[a]=h[:]
+        P[:,i]=c+nq*((.0004+.0016*hh)*ed+.0004+.0012*T[i]*hh)[:,None]
+    tip=P[:,-1];c0=tip[rs.choice(N,330,replace=False)];D=np.linalg.norm(tip[:,None]-c0[None],axis=2);j=D.argmin(1);ok=D.min(1)<.010;P=P+((c0[j]-tip)*(.45*ok*ed)[:,None])[:,None]*ss(.2,1,T)[None,:,None]
+    sh=rs.uniform(-.10,.16,330)[j];W=(.00062*rs.uniform(.7,1.35,N)*(.55+.45*ed))[:,None]*np.interp(T,[0,.2,.65,1],[.5,1,.85,.06])[None];H=np.clip((.24+sh+rs.normal(0,.09,N)+.16*hh)[:,None]+.22*T[None],.02,1)
+    return fast('beard',P,np.repeat(nn[:,None],n,1),W,W*.85,H,m)
+def norms(a,f):
+    t=obj('t',a,f);nv=np.zeros(len(a)*3);t.data.vertices.foreach_get('normal',nv);bpy.data.objects.remove(t);return nv.reshape(-1,3)
+def beardtint(B,m,d):
+    """soft shadow of short hairs on the skin at the edge of the beard"""
+    o=bpy.data.objects['body'];at=o.data.color_attributes['Col'];n=len(at.data);c=np.zeros(n*4,np.float32);at.data.foreach_get('color',c);c=c.reshape(-1,4);i=np.arange(n)
+    if n!=len(d):i=np.zeros(len(o.data.loops),int);o.data.loops.foreach_get('vertex_index',i)
+    r=[q for q in m.node_tree.nodes if q.type=='VALTORGB'][0].color_ramp.elements;h=np.array(r[0].color[:3])*.7+np.array(r[1].color[:3])*.3;w=(.75*ss(-.0055,.002,d))[i][:,None];c[:,:3]=c[:,:3]*(1-w)+(c[:,:3]*.3+h*.7)*w;at.data.foreach_set('color',c.ravel())

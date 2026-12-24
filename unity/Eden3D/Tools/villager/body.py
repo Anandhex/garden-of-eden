@@ -12,9 +12,9 @@ class Sc:
     def mv(s,c,r,d):s.p+=s.g(c,r)[:,None]*np.array(d);return s
     def sc(s,c,r,k):s.p+=s.g(c,r)[:,None]*(s.p-s.C(c))*(np.array(k)-1);return s
     def out(s):s.p[abs(CV[:,0])<1e-5,0]=0;o=s.p.copy();o[:,0]*=s.sg;return o
-W_=dict(sex='f',eyein=.0045,eye=1.02,elh=1.00,azw=1.03,tilt=.17,nose=(.54,.70,.78),noseup=.004,muzzle=.008,mouth=(.86,1,.86),smile=.0062,jaw=-.17,chin=(0,-.011,-.010),cheek=.008,brow=.001,ear=.62,head=.93,lidtop=.09)
-MAID=dict(eye=1.07,elh=1.05,lidtop=.06,tilt=.12,cheek=.010,nose=(.52,.66,.74),noseup=.0055,smile=.0075,jaw=-.14)
-M_=dict(sex='m',eye=.94,elh=.84,azw=1.04,tilt=.08,nose=(.76,.80,.92),noseup=.002,muzzle=.003,mouth=(1.05,1,.92),smile=.003,jaw=-.02,chin=(0,-.004,-.006),cheek=.003,brow=-.010,ear=.72,head=.95,lidtop=.10)
+W_=dict(sex='f',bone=1.0,eyein=.0045,eye=1.02,elh=1.00,azw=1.03,tilt=.17,nose=(.54,.70,.78),noseup=.004,muzzle=.008,mouth=(.86,1,.86),smile=.0062,jaw=-.17,chin=(0,-.011,-.010),cheek=.008,brow=.001,ear=.62,head=.93,lidtop=.09)
+MAID=dict(bone=.75,eye=1.07,elh=1.05,lidtop=.06,tilt=.12,cheek=.010,nose=(.52,.66,.74),noseup=.0055,smile=.0075,jaw=-.14)
+M_=dict(sex='m',bone=1.0,eye=.94,elh=.84,azw=1.04,tilt=.08,nose=(.76,.80,.92),noseup=.002,muzzle=.007,mouth=(1.0,1,.84),smile=.003,jaw=-.075,chin=(0,-.004,-.006),cheek=.003,brow=-.010,ear=.72,head=.95,lidtop=.10)
 def make(P):
     m=P['sex']=='m';v=np.load(OUT+'base_m.npz')['v'].astype(float) if m else CV.copy();e0=np.array([.0407,-.0828,1.63]) if m else np.array([.0473,-.0785,1.4633])
     s=Sc(v);z=CX[:,2];x=CX[:,0];y=CX[:,1]
@@ -34,6 +34,22 @@ def make(P):
     o=s.out();X=np.c_[abs(o[:,0]),o[:,1:]];dl=np.linalg.norm(X-e0,axis=1);c=CX
     w=(z>1.32)*(1-ss(-.085,-.045,y))*ss(R0*k*1.18,R0*k*1.42,dl)*(1-np.exp(-(((c-[0,-.15,1.377])/[.045,.05,.026])**2).sum(1)**2))*(1-.95*np.exp(-(((c-[0,-.158,1.418])/[.019,.04,.018])**2).sum(1)**2))
     for _ in range(6 if m else 9):o=o+(.5*w)[:,None]*(nb(o)-o)
+    # facial bones, after the smoothing so they stay readable; the eyes are left alone
+    bo=P.get('bone',0)
+    if bo:
+        s.p=np.c_[abs(o[:,0]),o[:,1:]];p0=s.p.copy()
+        if m:
+            s.mv((.078,-.082,1.434),(.022,.034,.011),(.0042,-.0034,.0012));s.mv((.064,-.100,1.398),(.022,.030,.016),(-.0050,.0046,0))   # cheekbone, hollow under it
+            s.mv((.040,-.138,1.493),(.034,.030,.010),(0,-.0050,-.0010));s.mv((0,-.140,1.478),(.014,.030,.010),(0,.0022,0));s.mv((.088,-.075,1.490),(.018,.030,.020),(-.0030,0,0))   # brow ridge, root of the nose, temple
+            s.sc((0,-.150,1.440),(.020,.040,.020),(.74,1,1));s.mv((0,-.152,1.447),(.009,.030,.014),(0,-.0032,0));s.mv((.015,-.150,1.412),(.007,.020,.007),(.0010,-.0006,0))   # bridge, wings
+            s.mv((.080,-.040,1.366),(.018,.030,.014),(.0022,0,-.0020));s.mv((.052,-.095,1.348),(.026,.030,.010),(.0020,-.0020,-.0020));s.mv((.012,-.132,1.340),(.014,.026,.013),(.0015,-.0045,-.0010));s.mv((0,-.138,1.356),(.022,.026,.006),(0,.0030,0))   # jaw corner, jaw line, chin, dip under the lip
+        else:
+            s.mv((.076,-.084,1.436),(.021,.032,.011),(.0030,-.0030,.0012));s.mv((.064,-.098,1.398),(.022,.030,.016),(-.0052,.0042,0))
+            s.mv((.042,-.136,1.494),(.032,.030,.010),(0,-.0022,0));s.mv((0,-.140,1.478),(.012,.030,.010),(0,.0014,0))
+            s.sc((0,-.150,1.440),(.018,.040,.020),(.76,1,1));s.mv((0,-.152,1.447),(.008,.030,.014),(0,-.0022,0));s.mv((.013,-.150,1.412),(.006,.020,.006),(.0008,-.0005,0))
+            s.mv((.074,-.040,1.366),(.018,.030,.014),(.0002,0,-.0008));s.mv((.050,-.095,1.350),(.024,.030,.012),(-.0024,0,.0006));s.mv((0,-.134,1.340),(.014,.026,.013),(0,-.0030,-.0006));s.mv((0,-.138,1.356),(.020,.026,.006),(0,.0022,0))
+        s.p=p0+(s.p-p0)*(bo*ss(R0*k*1.22,R0*k*1.65,dl))[:,None];o=s.out()
+        for _ in range(1):o=o+(.35*w)[:,None]*(nb(o)-o)
     # body shape
     X=np.c_[abs(o[:,0]),o[:,1:]]
     if not m:
@@ -56,7 +72,7 @@ def lidpaint(B,c):
     e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin('#8a4a3e' if not B.m else '#80513f'),(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
 def person(B,skin_='#e3a988',lip=None,iris=None,hairc='#2a130b',browt=1.0,browh=.86,lash=1,freck=.0,stub=0,look=(0,0),browtilt=.0):
     o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck);
-    if B.m:c0,_=skin(B.z,skin_,'#c9674c',lip,freck);c=c0
+    if B.m:c0,_=skin(B.z,skin_,'#c97a5c',lip,freck);c=c0
     c=lidpaint(B,c)
     if stub:
         x,y,z=abs(B.z[:,0]),B.z[:,1],B.z[:,2];w=beardmask(B.z);c=mix(c,lin('#5b4034'),stub*w)
@@ -84,3 +100,12 @@ def feat(B,hair,bt,bh,lash,btilt):
         tubes('brow',Q,br,8).modifiers.new('s','SUBSURF').render_levels=1
 def beardmask(z):
     x,y,Z=abs(z[:,0]),z[:,1],z[:,2];w=(1-ss(1.385,1.402,Z+.0*x-.30*np.clip(x-.03,0,.04)-.45*np.maximum(x-.07,0)))*ss(1.318,1.335,Z)*(1-ss(-.02,-.008,y));w=np.maximum(w,np.exp(-((Z-1.4015)/.006)**4)*(1-ss(.030,.040,x))*(y<-.11));side=np.exp(-((y+.034)/.012)**4)*ss(1.36,1.38,Z)*(1-ss(1.46,1.47,Z))*(x>.07);w=np.maximum(w,side);lipz=np.exp(-((x/.034)**2+((Z-1.3755)/.0165)**2)**3);return np.clip(w*(1-lipz),0,1)
+def beardfield(z,wide=0):
+    """how far inside the beard a point of the skin is, in metres, below zero outside: (whole, moustache)"""
+    x,y,Z=abs(z[:,0]),z[:,1],z[:,2]
+    top=np.interp(y,[-.140,-.125,-.112,-.095,-.075,-.055,-.042,-.030],[1.356,1.366,1.3835,1.387,1.392,1.405,1.436,1.478])+wide
+    b=np.minimum(top-Z,np.minimum((Z-np.interp(y,[-.12,-.06,-.02],[1.318,1.322,1.345]))*1.0,-.018-y));b=np.where(Z>1.40,np.minimum(b,.0135-abs(y+.034)),b)
+    mo=1-np.sqrt((x/.0385)**2+((Z-1.3745)/np.where(Z>1.3745,.0125,.0160))**2);b=np.minimum(b,-mo*.022)
+    c=np.interp(x,[0,.012,.028,.042,.052],[1.3942,1.3935,1.3880,1.3740,1.3560]);hw=np.interp(x,[0,.004,.015,.035,.052],[.0050,.0060,.0075,.0078,.006]);u=np.minimum(hw-abs(Z-c),(.054-x));u=np.where(y<-.085,u,-1)
+    return np.maximum(b,u),u
+
