@@ -68,6 +68,7 @@ namespace GardenOfEden.World
             client = GetComponent<GameClient>();
             client.OnFrame += Framed;
             client.OnPrompt += p => asked = p;
+            client.OnEvent += Happened;
             client.OnSpeech += s => folk?.Talk(s.npc, null, s.done ? .6f : 3);
             mirror.PatchAdded += p => { ground?.Dirty(p); Stale(); };
             mirror.PatchesCleared += () => Stale();
@@ -114,9 +115,23 @@ namespace GardenOfEden.World
                 if (Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
                 else if (led) trail.Add(Tile(x, y));
             }
-            foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4);
+            foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4, c.hot, c.bow);
             bool inside = f.map.room != null;
-            if (inside != (floor != null)) Stale();
+            if (inside != (floor != null)) { Stale(); person.Do("Door"); }
+        }
+
+        /// <summary>What happens between people, blow by blow and hand to hand (events.ts).</summary>
+        void Happened(JObject e)
+        {
+            if (folk == null) return;
+            string S(string k) => (string)e[k];
+            switch (S("type"))
+            {
+                case "attack": folk.Strike(S("by"), S("target"), (bool?)e["hit"] == true); break;
+                case "npc_died": folk.Dies(S("npc")); break;
+                case "item_moved": case "gold_moved": folk.Do(S("from"), "Give"); break;
+                case "following": if ((bool?)e["on"] == true) folk.Do(S("npc"), "Wave"); break;
+            }
         }
 
         Vector3 Tile(int x, int y) { var p = new Vector3(land.X(x), 0, land.Z(y)); p.y = land.Height(p.x, p.z); return p; }
@@ -142,6 +157,7 @@ namespace GardenOfEden.World
             folk = new Folk(mirror, land, layout, root);
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
             person = new Person(folk.Cast.Player, root, "You");
+            folk.you = person;
             sx = x; sy = y; ex = ox = x; ey = oy = y;
             led = false;
             trail.Clear();
@@ -287,6 +303,8 @@ namespace GardenOfEden.World
             ground.Work(2);
             Hours(dt);
             Walk(dt);
+            folk.hour = hour;
+            folk.cold = mirror.ambience.snow == true || (mirror.ambience.weather ?? "").Contains("snow");
             folk.Tick(dt, cam, pos);
             horse?.Tick(dt);
             Look(dt);
@@ -345,6 +363,7 @@ namespace GardenOfEden.World
                 if (k.aKey.isPressed || k.leftArrowKey.isPressed) go.x -= 1;
                 fast = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
                 if (k.eKey.wasPressedThisFrame) client.Send(Intents.Interact());
+                if (k.fKey.wasPressedThisFrame) client.Send(Intents.Fight());
                 if (k.escapeKey.wasPressedThisFrame) client.Send(mirror.ui?.chat?.open == true ? Intents.Close() : Intents.Cancel());
             }
             var from = pos;
@@ -390,8 +409,12 @@ namespace GardenOfEden.World
             float moved = new Vector2(pos.x - from.x, pos.z - from.z).magnitude / Mathf.Max(dt, 1e-4f);
             bool on = moved > .3f;
             if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
-            person.Play(on ? "Walk" : "Idle", .2f);
-            person.pace = on ? moved / 1.32f * (moved > 4 ? .62f : .72f) : 1;
+            string hold = mirror.actors.TryGetValue("player", out var self) ? self.look?.hold : null;
+            bool talk = mirror.ui?.chat?.open == true;
+            person.holds = hold;
+            string how = on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
+            person.Arm(Acts.Arm(how, hold));
+            if (on) person.Go(how, moved, .2f); else { person.Play(how, .2f); if (!person.busy) person.pace = 1; }
             person.root.localPosition = pos;
             person.root.localRotation = Quaternion.Euler(0, face, 0);
             person.Detail(distNow < 7 ? 0 : distNow < 28 ? 1 : 2);

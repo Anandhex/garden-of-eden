@@ -28,6 +28,14 @@ namespace GardenOfEden.World
             /// <summary>Who they are talking to; null for the player.</summary>
             public One with;
             public bool moving;
+            /// <summary>What they do, from the server's word, and when they last struck or were struck.</summary>
+            public Acts.Act act;
+            public float strikeAt, struck = -99, bowed = -99;
+            public bool hot, opened;
+            /// <summary>Gone for the server, but still to be seen for a moment: falling, or going in at a door.</summary>
+            public float until = -1;
+            /// <summary>The horses under them or before their cart.</summary>
+            public Creature[] horses;
             public Transform Root => person != null ? person.root : beast?.root;
             public float Tall => person != null ? 1.8f * person.plan.tall : 1.4f;
         }
@@ -40,10 +48,20 @@ namespace GardenOfEden.World
         readonly Stable stable = new Stable();
         public readonly Dictionary<string, One> all = new Dictionary<string, One>();
         readonly List<One> near = new List<One>();
+        readonly List<One> passing = new List<One>();
+        /// <summary>What is to happen in a moment: a blow lands a little after the arm has moved.</summary>
+        readonly List<(float at, System.Action what)> soon = new List<(float, System.Action)>();
+        /// <summary>The player, who is moved elsewhere but strikes and is struck here.</summary>
+        public Person you;
+        public Vector3 youAt;
+        public float hour = 12;
+        /// <summary>It snows, or freezes.</summary>
+        public bool cold;
         public Cast Cast => cast;
         public Stable Stable => stable;
         /// <summary>The most people drawn whole at once; the rest are the light shape.</summary>
         public int closeUps = 8;
+        readonly List<One> whole = new List<One>();
         int turn;
         /// <summary>Seconds this has been going.</summary>
         float now;
@@ -57,16 +75,23 @@ namespace GardenOfEden.World
             if (a.id == "player") return;
             if (!all.TryGetValue(a.id, out var o))
             {
+                // back again before they were quite gone
+                for (int i = passing.Count - 1; i >= 0; i--) if (passing[i].actor.id == a.id) { Drop(passing[i]); passing.RemoveAt(i); }
                 int k = Cast.Number(a.id);
                 // the server keeps to whole tiles; people stand a little to one side of the middle
                 all[a.id] = o = new One { seed = Land.Hash(k, 20), beside = new Vector3((Land.Hash(k, 30) - .5f) * .8f, 0, (Land.Hash(k, 31) - .5f) * .8f), dir = Land.Hash(k, 40) * 360 };
                 o.actor = a;
+                o.act = Acts.Of(a.look, o.seed);
                 o.pos = Spot(o, a.x, a.y);
                 return;
             }
             bool other = o.actor.look?.sprite != a.look?.sprite || o.actor.look?.species != a.look?.species;
+            var before = o.actor;
             o.actor = a;
+            // dead: the server shows a grave at once; here they are seen to fall first
+            if (other && Fx(a) && !Fx(before) && o.Root != null && o.Root.gameObject.activeSelf) { o.path.Clear(); Pass(new One { actor = before, person = o.person, beast = o.beast, pos = o.pos, dir = o.dir, seed = o.seed }, true); o.person = null; o.beast = null; }
             if (other) Drop(o);
+            o.act = Acts.Of(a.look, o.seed);
             var end = Spot(o, a.x, a.y);
             if (Vector3.Distance(end, o.pos) > 40) { o.path.Clear(); o.pos = end; return; }
             var last = o.path.Count > 0 ? o.path[o.path.Count - 1] : o.pos;
@@ -95,10 +120,64 @@ namespace GardenOfEden.World
             o.speed = errand ? Mathf.Clamp(far / room, .75f, far > 14 ? 2.7f : 1.75f) * (.88f + o.seed * .14f) : .8f + o.seed * .4f;
         }
 
-        public void Gone(string id) { if (all.TryGetValue(id, out var o)) { Drop(o); all.Remove(id); } }
-        public void Clear() { foreach (var o in all.Values) Drop(o); all.Clear(); }
+        static bool Fx(Actor a) => (a.look?.sprite ?? "").StartsWith("fx/");
+
+        /// <summary>Keep someone who has gone in view for a last moment.</summary>
+        void Pass(One o, bool dies)
+        {
+            if (dies) { float s = o.person != null ? o.person.Do("Fall", .1f, true) : o.beast != null ? o.beast.Do("die") : 0; o.until = now + s + 3; }
+            passing.Add(o);
+        }
+
+        public void Gone(string id)
+        {
+            if (!all.TryGetValue(id, out var o)) return;
+            all.Remove(id);
+            bool seen = o.Root != null && o.Root.gameObject.activeSelf;
+            // struck a moment ago and now gone: that blow was the last
+            if (seen && now - o.struck < 3) { o.path.Clear(); Pass(o, true); return; }
+            // gone in at the door they stood by: they are seen to walk to it and open it
+            if (seen && o.person != null && o.horses == null && mirror.map?.room == null && Door(o, out var at))
+            {
+                o.path.Clear(); o.path.Add(at); o.wait = 0; o.speed = Mathf.Max(o.speed, 1.2f); o.until = now + 7; o.busy = 0; o.with = null;
+                passing.Add(o);
+                return;
+            }
+            Drop(o);
+        }
+
+        /// <summary>The step before the nearest door, if there is one a few steps off.</summary>
+        bool Door(One o, out Vector3 at)
+        {
+            float best = 5.2f;
+            at = Vector3.zero;
+            if (mirror.plan == null) return false;
+            var from = o.path.Count > 0 ? o.path[o.path.Count - 1] : o.pos;
+            foreach (var b in mirror.plan)
+            {
+                if (b.door == null) continue;
+                var p = Before(b);
+                float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(from.x, from.z));
+                if (d < best) { best = d; at = p; }
+            }
+            return best < 5.2f;
+        }
+
+        /// <summary>Where someone stands to open this house's door, and (y aside) the way they face.</summary>
+        Vector3 Before(PlanBuilding b)
+        {
+            float dx = b.door.x <= b.x ? -1 : b.door.x >= b.x + b.w - 1 ? 1 : 0, dy = b.door.y >= b.y + b.h - 1 ? 1 : b.door.y <= b.y ? -1 : 0;
+            if (dy != 0) dx = 0;
+            var p = new Vector3(land.X(b.door.x) + dx * 1.15f, 0, land.Z(b.door.y) - dy * 1.15f);
+            p.y = land.Height(p.x, p.z);
+            return p;
+        }
+
+        public void Clear() { foreach (var o in all.Values) Drop(o); foreach (var o in passing) Drop(o); all.Clear(); passing.Clear(); soon.Clear(); }
         static void Drop(One o)
         {
+            if (o.horses != null) foreach (var c in o.horses) c.Destroy();
+            o.horses = null;
             o.person?.Destroy(); o.beast?.Destroy(); o.person = null; o.beast = null;
             if (o.herd != null) foreach (var c in o.herd) c.Destroy();
             o.herd = null;
@@ -108,6 +187,7 @@ namespace GardenOfEden.World
         {
             o.Root.gameObject.SetActive(on);
             if (o.herd != null) foreach (var c in o.herd) c.root.gameObject.SetActive(on);
+            if (o.horses != null) foreach (var c in o.horses) c.root.gameObject.SetActive(on);
         }
 
         bool Hidden(One o)
@@ -144,18 +224,94 @@ namespace GardenOfEden.World
             else
             {
                 var plan = cast.For(a.id, l.species, l.sex, l.age, l.job);
-                o.person = new Person(plan, root, a.label ?? a.id, plan.name.StartsWith("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f);
+                o.person = new Person(plan, root, a.label ?? a.id, plan.name.StartsWith("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f) { phase = Land.Hash(Cast.Number(a.id), 41) };
+                if (ColorUtility.TryParseHtmlString(l.holdColour ?? "", out var dye)) { dye = dye.linear; o.person.dye = dye; }
+                Mount(o, l);
             }
         }
 
+        /// <summary>A horse under the rider, one before a cart, two before a coach, one led behind.</summary>
+        void Mount(One o, ActorLook l)
+        {
+            bool cart = l.cart == "cart" || l.cart == "coach", led = l.cart != null && !cart && l.cart != "handcart" && l.cart != "bier";
+            int n = l.mount == true || cart || led ? l.cart == "coach" ? 2 : 1 : 0;
+            if ((o.horses?.Length ?? 0) == n) return;
+            if (o.horses != null) foreach (var c in o.horses) c.Destroy();
+            o.horses = n == 0 ? null : new Creature[n];
+            for (int i = 0; i < n; i++) o.horses[i] = new Creature(stable.Get("horse"), root, "horse", .94f + Land.Hash(Cast.Number(o.actor.id), 70 + i) * .1f);
+        }
+
+        // the horse stands under the saddle, between the shafts or a few steps behind
+        void Horses(One o, float dt, bool far)
+        {
+            var l = o.actor.look;
+            bool cart = l.cart == "cart" || l.cart == "coach";
+            var turn = Quaternion.Euler(0, o.dir, 0);
+            for (int i = 0; i < o.horses.Length; i++)
+            {
+                var c = o.horses[i];
+                var p = o.pos + turn * (l.mount == true ? new Vector3(0, 0, .02f) : cart ? new Vector3(o.horses.Length > 1 ? (i - .5f) * .95f : 0, 0, 1.75f) : new Vector3(.75f, 0, -.9f));
+                p.y = l.mount == true ? o.pos.y : land.Height(p.x, p.z);
+                c.root.localPosition = p; c.root.localRotation = turn;
+                c.walking = o.moving; c.running = o.moving && o.speed > 3.4f;
+                c.Tick(dt);
+                c.Far(far);
+            }
+        }
+
+        // ---- blows ----
+
+        /// <summary>One strikes at another ("player" for the player), and it lands or not.</summary>
+        public void Strike(string by, string target, bool hit)
+        {
+            all.TryGetValue(by ?? "", out var a); all.TryGetValue(target ?? "", out var b);
+            var p = by == "player" ? you : a?.person;
+            float when = .4f;
+            if (p != null) { Acts.Strike(p); when = Acts.Reach(p); }
+            else if (a?.beast != null) when = a.beast.Do("attack") * .45f;
+            if (a != null) Turn(a, b, target == "player");
+            if (b != null) { b.struck = now; Turn(b, a, by == "player"); }
+            var q = target == "player" ? you : b?.person;
+            soon.Add((now + when, () => { if (q != null) Acts.Struck(q, hit); else if (hit && b?.beast != null) b.beast.Do("hurt"); }));
+        }
+
+        // they look at whom they fight
+        void Turn(One o, One at, bool player) { o.with = player ? null : at; if (player || at != null) o.busy = Mathf.Max(o.busy, 1.5f); }
+
+        /// <summary>Do a thing once: give, bow, wave.</summary>
+        public void Do(string id, string move) { if (id == "player") you?.Do(move); else if (all.TryGetValue(id ?? "", out var o)) o.person?.Do(move); }
+
+        /// <summary>Someone has died: they fall where they stand.</summary>
+        public void Dies(string id) { if (all.TryGetValue(id ?? "", out var o)) o.struck = now; }
+
         public void Tick(float dt, Camera cam, Vector3 me)
         {
+            youAt = me;
+            for (int i = soon.Count - 1; i >= 0; i--) if (soon[i].at <= now) { var s = soon[i].what; soon.RemoveAt(i); s(); }
             turn++;
             now += dt;
             near.Clear();
             int made = 0;
             var eye = cam.transform.position;
-            foreach (var o in all.Values)
+            for (int i = passing.Count - 1; i >= 0; i--)
+            {
+                var o = passing[i];
+                if (o.path.Count == 0 && !o.opened && o.person != null && o.until - now < 7 && !o.person.busy && o.person.doing != "Fall")
+                {
+                    // at the door
+                    o.opened = true;
+                    o.until = now + o.person.Do("Door") * .92f;
+                    float best = 9;
+                    foreach (var b in mirror.plan) if (b.door != null) { var q = new Vector3(land.X(b.door.x), 0, land.Z(b.door.y)) - o.pos; q.y = 0; if (q.magnitude < best) { best = q.magnitude; o.dir = Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg; } }
+                }
+                if (now < o.until) continue;
+                Drop(o);
+                passing.RemoveAt(i);
+            }
+            whole.Clear();
+            whole.AddRange(all.Values);
+            whole.AddRange(passing);
+            foreach (var o in whole)
             {
                 Step(o, dt, me);
                 float d = Vector3.Distance(o.pos, eye);
@@ -165,7 +321,7 @@ namespace GardenOfEden.World
                 if (r == null) continue;
                 if (!on) { if (r.gameObject.activeSelf) Show(o, false); if (d > 160) Drop(o); continue; }
                 if (!r.gameObject.activeSelf) Show(o, true);
-                r.localPosition = o.pos;
+                r.localPosition = o.pos + Vector3.up * (o.beast != null ? o.beast.Height : o.person.lift);
                 r.localRotation = Quaternion.Euler(0, o.dir, 0);
                 if (o.herd != null)
                     for (int i = 0; i < o.herd.Length; i++)
@@ -186,22 +342,23 @@ namespace GardenOfEden.World
                 float d = Vector3.Distance(o.pos, eye);
                 if (o.beast != null)
                 {
-                    o.beast.walking = o.moving;
-                    o.beast.Tick(dt);
-                    o.beast.Far(d > 40);
-                    if (o.herd != null) foreach (var c in o.herd) { c.walking = o.moving; c.Tick(dt); c.Far(d > 40); }
+                    var act = o.moving || o.busy > 0 || o.actor.HasFlag(ActorFlag.Engaged) ? null : Acts.Beast(o.beast.plan, o.seed, now, hour);
+                    void Go(Creature c, string what)
+                    {
+                        c.walking = o.moving; c.running = o.moving && o.speed > 2.3f; c.act = what;
+                        c.flying = o.moving && (o.speed > 1.5f || o.path.Count > 3) && Acts.Flies(c);
+                        c.Tick(dt);
+                        c.Far(d > 40);
+                    }
+                    Go(o.beast, act);
+                    if (o.herd != null) for (int j = 0; j < o.herd.Length; j++) Go(o.herd[j], o.moving || act == null && o.busy > 0 ? null : Acts.Beast(o.beast.plan, Land.Hash(j, 53), now, hour));
                     continue;
                 }
                 var p = o.person;
                 p.Detail(d < 7 && i < closeUps ? 0 : d < 28 ? 1 : 2);
-                bool work = !o.moving && Works(o.actor.look?.job) && o.seed > .35f;
-                p.talking = o.busy > 0;
+                Behave(o, i);
+                if (o.horses != null) Horses(o, dt, d > 40);
                 o.busy -= dt;
-                if (!o.moving && !work && o.busy <= 0 && o.seed > .4f && (turn + i) % 40 == 0)
-                    foreach (var q in near)
-                        if (q != o && q.person != null && !q.moving && Vector3.Distance(q.pos, o.pos) < 1.9f) { o.with = q; o.busy = 3 + o.seed * 4; break; }
-                p.Play(o.moving ? "Walk" : work ? "Work" : p.talking ? "Talk" : "Idle");
-                p.pace = o.moving ? o.speed * (p.plan.age == "child" ? 1.55f : 1) / 1.32f : 1;
                 // far people move their bones less often
                 int every = d < 22 ? 1 : d < 45 ? 2 : 4;
                 if ((turn + i) % every == 0) p.Tick(dt * every);
@@ -209,7 +366,80 @@ namespace GardenOfEden.World
             }
         }
 
-        static bool Works(string job) => job != null && (job.Contains("carpenter") || job.Contains("labour") || job.Contains("smith") || job.Contains("wash"));
+        /// <summary>The move that fits what they do this moment.</summary>
+        void Behave(One o, int i)
+        {
+            var p = o.person;
+            var l = o.actor.look ?? new ActorLook();
+            Mount(o, l);
+            bool rides = l.mount == true || l.cart == "cart" || l.cart == "coach";
+            p.rides = l.mount == true ? "horse" : l.cart == "handcart" || l.cart == "bier" || l.cart == "cart" || l.cart == "coach" ? l.cart : null;
+            p.lift = l.mount == true ? 1.04f : rides ? .62f : 0;
+            string hold = l.hold;
+            var act = o.moving ? null : o.act;
+            if (hold == null && act?.tool != null) hold = act.tool;
+            if (l.cart == "handcart") hold = act != null && l.act == "lift" ? "sack" : null;
+            if (hold == null && l.life != null && (l.life.Contains("crutch") || l.life.Contains("stick"))) hold = "staff";
+            p.holds = hold;
+            p.talking = o.busy > 0 && !p.busy;
+            if (p.doing == "Fall" && o.until > 0) return;
+            string clip;
+            if (o.actor.HasFlag(ActorFlag.Unconscious)) { p.Arm(null); p.AtEnd("Fall"); return; }
+            if (l.lying == true) { p.Arm(null); p.Play("Sleep"); return; }
+            if (rides) clip = "Drive";
+            else if (o.moving) { clip = Acts.Gait(l, hold, o.speed, o.seed); p.Arm(Acts.Arm(clip, hold)); p.Go(clip, o.speed); return; }
+            else if (l.fight == true || o.actor.HasFlag(ActorFlag.Engaged) || act != null && act.strikes && o.busy <= 0)
+            {
+                clip = "Ready";
+                if (l.fight == true || act != null && act.strikes) Spar(o, act, l.fight == true);
+            }
+            else if (o.busy > 0)
+            {
+                // the one speaks while the other listens, by turns
+                bool mine = o.with == null || ((int)(now / 2.6f) + (o.actor.id.CompareTo(o.with.actor.id) > 0 ? 1 : 0)) % 2 == 0;
+                clip = hold != null && Things.Arms.Contains(hold) && hold != "lute" ? "Tray" : o.hot ? mine ? "Argue" : "Listen" : mine ? o.seed > .5f ? "Talk" : "Talk2" : "Listen";
+            }
+            else
+            {
+                if (o.busy <= 0) o.hot = false;
+                if ((act == null || !act.deep) && o.seed > .4f && (turn + i) % 40 == 0)
+                    foreach (var q in near)
+                        if (q != o && q.person != null && !q.moving && (q.act == null || !q.act.deep) && Vector3.Distance(q.pos, o.pos) < 1.9f) { o.with = q; o.busy = 3 + o.seed * 4; break; }
+                int slice = (int)(now / 9 + o.seed * 40);
+                if (act != null) clip = act.clips[(slice + (int)(o.seed * 97)) % act.clips.Length];
+                else if (l.cart == "handcart") clip = "Rest";
+                else if (hold != null && Things.Arms.Contains(hold) && hold != "lute") clip = "Tray";
+                else
+                {
+                    float k = Land.Hash(slice, 80 + (int)(o.seed * 500));
+                    clip = cold && k < .25f ? "Shiver" : l.life != null && l.life.Contains("sick") && k < .3f ? "Cough" : k > .6f ? "Idle2" : "Idle";
+                }
+            }
+            p.Arm(Acts.Arm(clip, hold));
+            p.Play(clip);
+            if (!p.busy) p.pace = 1;
+        }
+
+        // blow for blow with whoever is nearest, or at the butts and at drill, on their own
+        void Spar(One o, Acts.Act act, bool fight)
+        {
+            if (now < o.strikeAt || o.person.busy) return;
+            float gap = act != null ? 2.2f : 1.1f;
+            bool first = o.strikeAt == 0;
+            o.strikeAt = now + gap + Random.value * 1.6f;
+            if (first) return;
+            float took = Acts.Strike(o.person);
+            o.strikeAt += took;
+            if (!fight) return;
+            One foe = null;
+            float best = 4;
+            foreach (var q in near) if (q != o && q.person != null && q.actor.look?.fight == true) { float d = Vector3.Distance(q.pos, o.pos); if (d < best) { best = d; foe = q; } }
+            if (foe == null) return;
+            Turn(o, foe, false);
+            bool hit = Random.value < .4f;
+            soon.Add((now + Acts.Reach(o.person), () => { if (foe.person != null && !foe.person.busy) Acts.Struck(foe.person, hit); }));
+        }
+
         void Step(One o, float dt, Vector3 me)
         {
             if (o.wait > 0) o.wait -= dt;
@@ -252,17 +482,22 @@ namespace GardenOfEden.World
                     want = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
                 }
             }
+            else if (o.opened || o.until > 0 && o.path.Count == 0) { }
             else if (o.busy > 0) { var q = o.with != null ? o.with.pos : me; want = Mathf.Atan2(q.x - o.pos.x, q.z - o.pos.z) * Mathf.Rad2Deg; }
+            else if (!string.IsNullOrEmpty(o.actor.facing)) want = o.actor.facing == "n" ? 0 : o.actor.facing == "e" ? 90 : o.actor.facing == "s" ? 180 : 270;
             o.pos.y = land.Height(o.pos.x, o.pos.z);
             o.dir = Mathf.LerpAngle(o.dir, want, Mathf.Min(1, dt * 7));
         }
 
         /// <summary>Two people are talking, or (b null) one is talking to the player.</summary>
-        public void Talk(string a, string b, float secs)
+        public void Talk(string a, string b, float secs, bool hot = false, bool bow = false)
         {
             all.TryGetValue(a ?? "", out var p); all.TryGetValue(b ?? "", out var q);
             if (p != null) { p.busy = secs; p.with = q; }
-            if (q != null) { q.busy = secs; q.with = p; }
+            if (q != null) { q.busy = secs; q.with = p; q.hot = hot; }
+            if (p != null) p.hot = hot;
+            // the lower of the two bows, once
+            if (bow && p?.person != null && now - p.bowed > 30) { p.bowed = now; p.person.Do("Bow"); }
         }
 
         /// <summary>Who is nearest a point on the screen, for a click or a name.</summary>

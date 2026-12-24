@@ -80,6 +80,8 @@ export interface ViewHost {
   mindOf?(id: string, name: string, hour: number): import("../game/mind/view.js").FolkMind | null;
   /** N95: the strongest felt feeling of a talker or a townsperson (by id), for its mark over the head; null when none is felt. */
   feelingOf?(id: string): { kind: string; colour: string } | null;
+  /** Is this person a mage who shows it (N51)? A rogue or one who hides the gift is not said to be. */
+  mageAt?(id: string): boolean;
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;

@@ -115,6 +115,7 @@ import { Scene, sceneTurn } from "../game/scene.js";
 import { folkLife } from "../game/lifecourse/view.js";
 import { folkPurse } from "../game/estates/view.js";
 import { folkMind } from "../game/mind/view.js";
+import { giftOf, peekMagic } from "../game/magic/model.js";
 import { describeNpcAppearance, describePlayerAppearance, isBloodied } from "../npc/appearance.js";
 import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
@@ -2636,6 +2637,13 @@ const viewHost: ViewHost = {
     return d ? { kind: d.id, colour: d.colour } : null;
   },
   mindOf: (id, name, hour) => folkMind(world.realm, id, name, hour),
+  mageAt: (id) => {
+    const figure = world.realm ? peekMagic(world.realm)?.mages[id] : undefined;
+    if (figure) return figure.role !== "rogue";
+    const row = town.store?.people.get(id);
+    const g = row ? giftOf(row) : null;
+    return !!g?.role && g.role !== "rogue" && !g.hidden;
+  },
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {
     if (!world.realm) return null;

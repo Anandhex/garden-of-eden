@@ -3933,6 +3933,9 @@
                   },
                   "fight": {
                     "type": "boolean"
+                  },
+                  "act": {
+                    "type": "string"
                   }
                 },
                 "required": [

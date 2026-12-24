@@ -1,4 +1,4 @@
-// Bones, and the moves that turn them. The maker bakes thirty poses a second for each of the seven dressed bodies.
+// Bones, and the moves that turn them, thirty poses a second.
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -64,23 +64,19 @@ namespace GardenOfEden.World
         }
     }
 
+    /// <summary>Every move a person has (Tools/moves/people.py). All bodies share the same bones, so they share the moves; how far the hips go is told as a part of their own height.</summary>
     public class Moves
     {
-        public class Clip { public string name; public float dur; public int poses; public short[] q; public Vector3[] hip; }
+        public class Clip { public string name; public float dur; public int poses; public bool once; public short[] q; public Vector3[] hip; }
 
         public readonly Dictionary<string, Clip> clips = new Dictionary<string, Clip>();
         public readonly int bones;
         public readonly int hips;
-        static readonly Dictionary<string, Moves> had = new Dictionary<string, Moves>();
-
-        public static Moves For(string body)
-        {
-            if (!had.TryGetValue(body, out var m)) had[body] = m = new Moves(Pack.Load("moves_" + body));
-            return m;
-        }
+        static Moves had;
+        public static Moves All => had ?? (had = new Moves(Pack.Load("moves")));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Forget() => had.Clear();
+        static void Forget() => had = null;
 
         Moves(Pack p)
         {
@@ -90,7 +86,7 @@ namespace GardenOfEden.World
             foreach (var c in p.head["clips"])
             {
                 int k = (int)c["k"];
-                clips[(string)c["n"]] = new Clip { name = (string)c["n"], dur = (float)c["dur"], poses = k, q = p.Shorts((int)c["q"], k * bones * 4), hip = p.Points((int)c["hip"], k) };
+                clips[(string)c["n"]] = new Clip { name = (string)c["n"], dur = (float)c["dur"], once = (bool)c["once"], poses = k, q = p.Shorts((int)c["q"], k * bones * 4), hip = p.Points((int)c["hip"], k) };
             }
         }
 
@@ -100,6 +96,7 @@ namespace GardenOfEden.World
             return Quaternion.Slerp(Read(c, a, bone), Read(c, b, bone), f);
         }
 
+        /// <summary>How far the hips are from where they rest, as a part of their height.</summary>
         public Vector3 Hip(Clip c, float at)
         {
             Split(c, at, out int a, out int b, out float f);
@@ -108,7 +105,8 @@ namespace GardenOfEden.World
 
         static void Split(Clip c, float at, out int a, out int b, out float f)
         {
-            float x = Mathf.Repeat(at, c.dur) / c.dur * (c.poses - 1);
+            // a move done once stops at its end; the others go round
+            float x = (c.once ? Mathf.Clamp(at, 0, c.dur) : Mathf.Repeat(at, c.dur)) / c.dur * (c.poses - 1);
             a = Mathf.Min((int)x, c.poses - 1);
             b = Mathf.Min(a + 1, c.poses - 1);
             f = x - a;

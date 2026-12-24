@@ -12,18 +12,24 @@ With no server within four seconds it plays a recorded minute of Marlmere instea
 
 ## Keys
 
-W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, a click walks there or meets someone, Esc stops or leaves a talk. `[` and `]` change the hour, `\` goes back to the game's own.
+W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops or leaves a talk. `[` and `]` change the hour, `\` goes back to the game's own.
 
 ## What is where
 
 - `Assets/Eden/Net`: the connection and the mirror of what the server sent. It knows nothing of looks.
-- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Kit`, `Day` draw the land, the town and the light; `Person`, `Creature`, `Folk` are the living; `Hud` is a plain first screen.
+- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Kit`, `Day` draw the land, the town and the light; `Person`, `Creature`, `Folk` are the living; `Acts` says which move goes with what the game says someone does, `Held` puts the tool, the basket or the cart where it belongs; `Hud` is a plain first screen.
 - `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve, so post-processing stays off.
 - `Tools`: how the models are made and checked.
 
-## What this first step does not have yet
+## How people move
 
-- 22 people (everyone in the game gets the nearest of them) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Birds stand and walk, but don't fly yet. Fish have no model.
+The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones by name. Things are made in code in `Held.cs`. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`.
+
+## What it does not have yet
+
+- 22 people (everyone in the game gets the nearest of them) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
-- The screens are plain text. Fights have no keys.
+- Swords, spears, bows and the other weapons have no model, nor have axes and scythes. Everyone who has one is moved as if they held it; `Assets/Eden/Resources/Eden/Held/README.md` says how to add the models.
+- People open a door with a hand, but the door itself does not swing.
+- The screens are plain text.
 - The land is nearly flat, as the server sends no hills for the open country yet.

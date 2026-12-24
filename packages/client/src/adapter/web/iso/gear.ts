@@ -54,6 +54,7 @@ export function heldThing(kind: string, colour: number): THREE.Group | null {
       box(0.56, 0.05, 0.02, 0xf0d080, 0.29, 0.92, 0.015);
       break;
     case "staff":
+    case "magestaff":
       pole(1.35, 0.22, 0x7a5a36, 0.028);
       break;
     case "sword":
