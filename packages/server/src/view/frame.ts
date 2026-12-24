@@ -123,7 +123,7 @@ export function soundOf(s: Snapshot, sim: CrowdSim | null, pos: CrowdPos[], land
   };
 }
 
-export const ROAD_LAND: Partial<Record<number, LandKind>> = { [Ground.water]: "water", [Ground.ford]: "ford", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.bridge]: "bridge", [Ground.hill]: "hill", [Ground.cave]: "hill", [Ground.ore]: "hill" };
+export const ROAD_LAND: Partial<Record<number, LandKind>> = { [Ground.water]: "water", [Ground.ford]: "ford", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.bridge]: "bridge", [Ground.road]: "road", [Ground.hill]: "hill", [Ground.cave]: "hill", [Ground.ore]: "hill" };
 
 /** How the land's height is made here (G7 Part B): open land, a place's levelled pads, or none inside a building. */
 function heightCtx(s: Snapshot, land: Land | null, mapId: string): HeightCtx | null {

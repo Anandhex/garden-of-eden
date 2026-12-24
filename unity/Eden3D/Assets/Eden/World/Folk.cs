@@ -50,6 +50,8 @@ namespace GardenOfEden.World
 
         public Folk(Mirror m, Land l, Layout y, Transform root) { mirror = m; land = l; layout = y; this.root = root; }
 
+        Vector3 Dry(Vector3 p) { if (land.Aside(ref p.x, ref p.z)) p.y = land.Height(p.x, p.z); return p; }
+
         Vector3 Spot(One o, double x, double y) { var p = new Vector3(land.X(x), 0, land.Z(y)) + o.beside; p.y = land.Height(p.x, p.z); return p; }
 
         public void Changed(Actor a, ActorChange how)
@@ -165,7 +167,7 @@ namespace GardenOfEden.World
                 if (r == null) continue;
                 if (!on) { if (r.gameObject.activeSelf) Show(o, false); if (d > 160) Drop(o); continue; }
                 if (!r.gameObject.activeSelf) Show(o, true);
-                r.localPosition = o.pos;
+                r.localPosition = Dry(o.pos);
                 r.localRotation = Quaternion.Euler(0, o.dir, 0);
                 if (o.herd != null)
                     for (int i = 0; i < o.herd.Length; i++)

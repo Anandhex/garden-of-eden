@@ -19,6 +19,7 @@ Shader "Eden/Kit"
             #pragma fragment frag
             #include "EdenCore.hlsl"
             float4 _Color,_Emis,_Paint; // _Paint: has a picture, has bumps, how bumpy, how much sky
+            float4 _EdenLand; // snow, dry
             TEXTURE2D(_Map);SAMPLER(sampler_Map);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);
             struct A{float4 p:POSITION;float3 n:NORMAL;float2 u:TEXCOORD0;float3 c:TEXCOORD1;UNITY_VERTEX_INPUT_INSTANCE_ID};
             // leaves and grass move in the wind
@@ -48,10 +49,19 @@ Shader "Eden/Kit"
                     #if defined(_LEAF)
                     clip(t0.a-.42);
                     #endif
-                    float3 t=lerp(t1.rgb,t0.rgb,.34);alb*=lerp((float3)edenGrey(t),t,1.28)*1.22;}
+                    float3 t=lerp(t1.rgb,t0.rgb,.55);alb*=lerp((float3)edenGrey(t),t,1.06)*1.15;}
                 if(_Paint.y>.5)n=edenBump(n,i.w,i.u,SAMPLE_TEXTURE2D(_Nm,sampler_Nm,i.u).rgb,_Paint.z);
                 #endif
-                return float4(edenFinish(edenLit(max(alb,0.),n,i.w,_Paint.w)+_Emis.rgb,i.w),1.);}
+                #if defined(_LEAF)
+                return float4(edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,1.,.03,.55),i.w),1.);
+                #else
+                // weather: broad stains, a dark foot where rain splashes, snow on what faces up
+                float st=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,i.w.xz*.06+i.w.y*float2(.05,.09)).r;alb*=.84+.32*st;
+                alb=lerp(alb,(float3).86,_EdenLand.x*smoothstep(.35,.7,normalize(i.n).y));
+                float3 lit=edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,1.,.10,0.),i.w);
+                return float4(lit+_Emis.rgb*.62,1.);   // what glows is brighter than paper white, for the lens to spread
+                #endif
+                }
             ENDHLSL
         }
         Pass
