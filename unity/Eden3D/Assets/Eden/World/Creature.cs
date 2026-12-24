@@ -389,7 +389,8 @@ namespace GardenOfEden.World
             {
                 string n = i == 0 ? "L" : "R";
                 float g = i == 0 ? 1 : -1, e = br * .018f * g;
-                bool jointed = named.ContainsKey("w1" + n);
+                // a wing whose second joint lies back along the body is a folded bird's wing, as the griffon's is
+                bool jointed = named.TryGetValue("w1" + n, out int next) && Mathf.Abs(bones[next].localPosition.x) > Mathf.Abs(bones[next].localPosition.z);
                 if (jointed)
                 {
                     // skin wings, half open at rest: out flat, then up and down, the tips a beat behind
