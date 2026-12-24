@@ -8,7 +8,7 @@ The game as a full 3D world in Unity 6 (6000.3.28f1, URP). The game server still
 2. Start the game server in the repository's root: `npm run web`.
 3. Open `Assets/Eden/Scenes/Town.unity` and press Play.
 
-With no server within four seconds it plays a recorded minute of Marlmere instead (282 people), so there is always something to walk through. Press R to look for the server again. Host and port are on the `Eden` object.
+With no server within four seconds it plays a recorded minute of Marlmere instead (282 people), so there is always something to walk through. Press R to look for the server again. Host and port are on the `Eden` object. A built game takes them as `-edenHost <name> -edenPort <number>`.
 
 ## Keys
 
