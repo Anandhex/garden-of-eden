@@ -86,13 +86,20 @@ namespace GardenOfEden.World
             if (spots == null) return;
             bool At(string k, out float x, out float s, out StageSpot p) { x = s = 0; if (!spots.TryGetValue(k, out p)) return false; x = (p.x + p.w / 2f - land.ox) * T; s = (p.y + p.h / 2f - land.oy) * T; return true; }
             float means = Means;
-            if (Large && means > .4f && At("memorial", out float x, out float z, out _) && Free(x, z))
+            if (Large && means > .4f && At("memorial", out float x, out float z, out _))
             {
-                const float k = .86f;
-                float y = land.Height(x, -z) - .06f;
-                foreach (var n in new[] { "fountain", "fountain_water" }) o.Add(Set(n, x, y, z, 0, k, k, k));
-                solid.Add(new[] { x, -z, 2.7f * k });
-                land.pools.Add(new[] { x, -z, 2.7f * k + .4f });
+                // over the square's own basin, if it has one
+                int mx = land.TileX(x), my = land.TileY(-z), best = 145;
+                for (int j = -12; j <= 12; j++) for (int i = -12; i <= 12; i++)
+                    if (i * i + j * j < best && land.Basin(mx + i, my + j)) { best = i * i + j * j; x = land.X(mx + i); z = -land.Z(my + j); }
+                if (Free(x, z))
+                {
+                    const float k = .86f;
+                    float y = land.Height(x, -z) - .06f;
+                    foreach (var n in new[] { "fountain", "fountain_water" }) o.Add(Set(n, x, y, z, 0, k, k, k));
+                    solid.Add(new[] { x, -z, 2.7f * k });
+                    land.pools.Add(new[] { x, -z, 2.7f * k + .4f });
+                }
             }
             if (means > .3f && At("statue", out x, out z, out _)) Statue(o, x, z, 0, 3 + (int)(means * 7));
             if (Large && means > .55f && At("founder", out x, out z, out _)) Statue(o, x, z, -1.57f, 1);

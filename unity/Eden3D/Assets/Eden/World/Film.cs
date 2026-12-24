@@ -143,7 +143,7 @@ namespace GardenOfEden.World
             // a low sun shines along the dust and shows more of it
             float low1 = Mathf.Clamp01(1 - day.sunDir.y / .5f);
             float dawn = Mathf.Clamp01(1 - Mathf.Abs(hour - 6.6f) / 2.2f), low = Mathf.Max(dawn * .055f, Mathf.Max(day.dull * .02f, day.night * .012f));
-            Shader.SetGlobalVector("_EdenAir", new Vector4(.0165f * (1 + .9f * low1) * (1 - .8f * day.night), 16, low, ground));
+            Shader.SetGlobalVector("_EdenAir", new Vector4(.0165f * (1 + 3.2f * low1) * (1 - .8f * day.night), 16, low, ground));
             Shader.SetGlobalVectorArray("_EdenMist", mist);
             bloom.intensity.Override(Mathf.Lerp(.55f, 1.15f, day.night));
             // far things go a little soft, less so when looking down on the whole town

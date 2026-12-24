@@ -46,7 +46,24 @@ namespace GardenOfEden.World
 
         public bool Built(int x, int y) => built.Contains(Key(x, y));
 
-        public int Ground(int x, int y)
+        /// <summary>What covers a tile. One tile of water by itself among paving is a town's basin, not a pond: the ground there is paving, and a fountain stands on it.</summary>
+        public int Ground(int x, int y) { int g = Cover(x, y); return g == Water && Basin(x, y) ? Town : g; }
+
+        public bool Basin(int x, int y)
+        {
+            if (Cover(x, y) != Water) return false;
+            int paved = 0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
+            {
+                if (i == 0 && j == 0) continue;
+                int g = Cover(x + i, y + j);
+                if (g == Water || g == Ford) return false;
+                if (g == Path || g == Town || g == Road) paved++;
+            }
+            return paved >= 4;
+        }
+
+        int Cover(int x, int y)
         {
             var p = mirror.PatchAt(x, y);
             if (p == null || !p.Contains(x, y)) return -1;

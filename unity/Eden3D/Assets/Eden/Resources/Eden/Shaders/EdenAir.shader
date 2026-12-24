@@ -32,12 +32,12 @@ Shader "Eden/Air"
                         float n=SAMPLE_TEXTURE2D_LOD(_EdenNoise,sampler_EdenNoise,w.xz*.013+w.y*.02+_EdenTone.w*.004,0.).r;
                         float low=_EdenAir.z*exp(-y*.55)*smoothstep(.34,.78,n),mist=low;
                         [unroll] for(int q=0;q<4;q++){float3 c=(w-_EdenMist[q].xyz)*float3(1.,1.35,1.);mist+=.34*step(.01,_EdenMist[q].w)*exp(-dot(c,c)/max(sq(_EdenMist[q].w),.01))*(.45+1.1*n);}
-                        float dust=_EdenAir.x*exp(-y/_EdenAir.y),sun=edenShadow(w);L+=(dust+mist*.16)*sun*h*len;M+=mist*h*len*.42;}
+                        float dust=_EdenAir.x*exp(-y/_EdenAir.y)*saturate(1.35-(z0+h*(j+.5))/38.),sun=edenShadow(w);L+=(dust+mist*.16)*sun*h*len;M+=mist*h*len*.42;}
                     li[k]=L;mi[k]=M;}
                 o.a=float4(li[0],li[1],li[2],li[3]);o.b=float4(li[4],li[5],li[6],li[7]);o.m=float4(mi[0],mi[1],mi[2],mi[3]);o.q=float4(mi[4],mi[5],mi[6],mi[7]);return o;}
             float4 frag(V i):SV_Target{float z=edenDeep(i.p),li[9]={0.,i.a.x,i.a.y,i.a.z,i.a.w,i.b.x,i.b.y,i.b.z,i.b.w},mi[9]={0.,i.m.x,i.m.y,i.m.z,i.m.w,i.q.x,i.q.y,i.q.z,i.q.w};float L=0.,M=0.;
                 for(int k=0;k<8;k++){float f=saturate((z-at[k])/(at[k+1]-at[k]));L+=(li[k+1]-li[k])*f;M+=(mi[k+1]-mi[k])*f;}
-                float c=saturate(dot(normalize(i.d),_EdenSunDir.xyz)),ph=.09+.42*sq(c)+1.1*pow(c,7.);
+                float c=saturate(dot(normalize(i.d),_EdenSunDir.xyz)),ph=.07+.36*sq(c)+1.5*pow(c,7.);
                 float al=1.-exp(-M);float3 fog=lerp(_EdenFog.rgb,(float3)edenGrey(_EdenFog.rgb)*1.08,.4)*.92,ray=_EdenSunCol.rgb*float3(1.,.90,.74)*L*ph;
                 ray=1.-exp(-ray);return float4(ray+fog*al,1.-(1.-al)*(1.-.80*max(ray.r,ray.b)));}
             ENDHLSL
