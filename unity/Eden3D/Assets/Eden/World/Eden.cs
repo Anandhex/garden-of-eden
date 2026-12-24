@@ -319,8 +319,8 @@ namespace GardenOfEden.World
         {
             int tx = land.TileX(x), ty = land.TileY(z);
             var room = mirror.map?.room;
-            // indoors: walls and furniture are in the way, the door (11) and the stairs (24) are not
-            if (room != null && room.Holds(tx, ty)) { int ob = land.Object(tx, ty); return ob != 0 && ob != 11 && ob != 24; }
+            // indoors: walls and furniture are in the way, the door (11) and the stairs (23) are not
+            if (room != null && room.Holds(tx, ty)) { int ob = land.Object(tx, ty); return ob != 0 && ob != 11 && ob != 23; }
             if (land.Built(tx, ty))
             {
                 if (offline) return true;
