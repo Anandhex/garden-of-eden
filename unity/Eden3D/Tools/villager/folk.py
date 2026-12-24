@@ -15,8 +15,25 @@ def slim(o,jaw,neck,long):
     z=CX[:,2];x=CX[:,0];y=CX[:,1];m=x<.13;w=(1-ss(1.375,1.435,z))*ss(1.30,1.345,z)*(1-ss(-.03,.03,y))*m;o[:,0]*=1-jaw*w
     w=np.exp(-((z-1.292)/.036)**4)*(x<.085);c=o[(w>.6)][:,1].mean();o[:,0]*=1-neck*w;o[:,1]=c+(o[:,1]-c)*(1-neck*.8*w)
     o[:,2]-=long*(1-ss(1.345,1.41,z))*ss(1.315,1.345,z)*(1-ss(-.07,-.03,y))*m;return o
-def elfbody(o):return point(slim(broad(o,-.115,-.10),.045,.11,.002),.044,.050,.050)
-def elfwbody(o):return point(slim(broad(o,-.055,-.035),.04,.07,.002),.046,.044,.042)
+def facet(o,man):
+    """the elves' own bones: high cheekbones over a hollow, a clean line from ear to chin, a straight fine nose"""
+    sg=np.where(CV[:,0]<0,-1.,1.);q=np.c_[o[:,0]*sg,o[:,1:]]
+    def mv(c,r,d):
+        w=np.exp(-(((CX-np.array(c))/np.array(r))**2).sum(1));q[:]=q+w[:,None]*np.array(d)*(1 if c[0] else [0,1,1])
+    f=.85 if man else .52
+    mv((.077,-.086,1.434),(.020,.032,.010),(.0052*f,-.0050*f,.0024*f))          # cheekbone
+    mv((.068,-.092,1.388),(.024,.036,.026),(-.0062*f,.0046*f,0))                # the hollow under it
+    mv((.044,-.114,1.366),(.022,.030,.022),(-.0030*f,.0034*f,0))                # no fullness beside the mouth
+    mv((.079,-.040,1.368),(.017,.030,.012),(-.0022 if man else -.0008,0,-.0016*f))   # corner of the jaw
+    mv((.054,-.092,1.347),(.026,.030,.009),(-.0010,-.0024*f,-.0012))            # edge of the jaw
+    mv((0,-.132,1.338),(.015,.030,.014),(0,-.0058*f,-.0052*f))                  # chin
+    mv((0,-.138,1.357),(.022,.026,.006),(0,.0030*f,0))                          # dip under the lip
+    mv((0,-.152,1.450),(.0075,.030,.018),(0,-(.0030 if man else .0040)*f,0));mv((.016,-.146,1.442),(.008,.030,.018),(-.0022*f,.0014*f,0))   # bridge
+    mv((.040,-.138,1.494),(.032,.030,.009),(0,-.0044*f,.0008));mv((.089,-.075,1.490),(.018,.030,.020),(-.0036*f,0,0))    # brow, temple
+    z=CX[:,2];y=CX[:,1];w=(1-ss(1.33,1.372,z))*ss(1.30,1.33,z)*(1-ss(-.10,-.06,y))*(CX[:,0]<.10);q[:,0]*=1-(.07 if man else .04)*w   # narrower to the chin
+    q[:,0]*=sg;return q
+def elfbody(o):return point(slim(facet(broad(o,-.115,-.10),True),.045,.11,.0055),.044,.050,.050)
+def elfwbody(o):return point(slim(facet(broad(o,-.055,-.035),False),.04,.07,.0035),.046,.044,.042)
 def tucked(P,round_):
     """a body that also keeps itself with round ears, for the hair"""
     B=make(P);B.round=make(dict(P,after=round_));return B
@@ -32,8 +49,8 @@ def halfbody(o):return point(feet(broad(o,.05,.08,.020),1.20),.004,.006,.014,.5)
 def halfwbody(o):return point(feet(broad(o,.05,.05,.008),1.18),.004,.006,.014,.5)
 def orcbody(o):return point(broad(o,.13,.12),.026,.024,.016)
 def orcwbody(o):return point(broad(o,.08,.05),.022,.024,.018)
-ELFM=dict(M_,after=elfbody,eye=1.03,elh=.90,azw=1.08,tilt=.13,nose=(.58,.86,1.0),noseup=.001,muzzle=.007,mouth=(.96,1.0,.84),jaw=-.16,chin=(0,-.004,-.008),bone=.40,cheek=.005,brow=-.002,ear=.80,head=.965,lidtop=.09,smile=.0040,blush='#e0a08c',lidc='#b58a74',lid=.5)
-ELFW=dict(W_,after=elfwbody,eye=1.03,elh=1.00,azw=1.06,tilt=.15,nose=(.52,.72,.86),noseup=.003,mouth=(.92,1.05,.98),smile=.0048,jaw=-.17,chin=(0,-.009,-.008),bone=.75,cheek=.006,ear=.74,head=.945,lidtop=.07,blush='#eba694',lidc='#a8705f',lid=.6)
+ELFM=dict(M_,after=elfbody,eye=1.03,elh=.90,azw=1.08,tilt=.13,nose=(.52,.66,.90),noseup=.0025,muzzle=.0125,mouth=(.92,.80,.70),jaw=-.185,chin=(0,-.004,-.008),bone=.60,cheek=.002,brow=-.005,ear=.80,head=.965,lidtop=.09,smile=.0040,blush='#e8b89f',lidc='#b58a74',lid=.5)
+ELFW=dict(W_,after=elfwbody,eye=1.03,elh=1.00,azw=1.06,tilt=.15,nose=(.52,.72,.86),noseup=.003,mouth=(.92,1.05,.98),smile=.0048,jaw=-.17,chin=(0,-.009,-.008),bone=.90,cheek=.003,ear=.74,head=.945,lidtop=.07,blush='#ecb09e',lidc='#a8705f',lid=.6)
 DWM=dict(M_,after=dwarfbody,head=1.22,eye=.86,elh=.80,nose=(1.12,1.02,1.08),noseup=-.001,jaw=.05,cheek=.010,brow=-.015,bone=1.2,ear=.92,lidtop=.14)
 DWW=dict({**W_,**MAID},after=dwarfwbody,head=1.14,nose=(.78,.80,.88),jaw=-.03,cheek=.015,eye=1.0,ear=.74,chin=(0,-.006,-.002))
 HAM=dict(M_,after=halfbody,head=1.20,eye=1.04,elh=.94,nose=(.84,.78,.86),noseup=.005,jaw=-.07,cheek=.014,brow=-.003,bone=.25,ear=1.0,smile=.0085,chin=(0,.002,.002))

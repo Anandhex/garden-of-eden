@@ -6,13 +6,13 @@ k=sys.argv[-1]
 lea=leather('lea','#6a4026');dk=leather('dk','#3f2619','#8f6a48');tan=leather('tan','#94673f','#d0a778');st=steel();gd=gold();thr=cloth_('thr','#d8bf8c');sole=leather('sole','#2a1c15','#5a4334');cream=cloth_('cream','#e2d4b6')
 def boots(top=.35,cuff=.05,a=dk,b=lea,fl=.004):bootfoot(B,a,sole,b);bootleg(B,a,b,top,cuff,flare=fl)
 if k=='elfman':
-    B=tucked(ELFM,lambda o:slim(broad(o,-.115,-.10),.045,.11,.002));person(B,'#f0ccb0',iris=('#0c1a20','#3f7fa0','#a6d8e6'),hairc='#a08656',browt=.85,browh=.86,browtilt=.12,lash=0,lip='#cc8a78');hairon(B,parted,hairmat('hm','#c9ab72','#f6e8c0'));circlet(B,mat('silver',lin('#dfe4ea'),.30,spec=.6));tk('body')
+    B=tucked(ELFM,lambda o:slim(facet(broad(o,-.115,-.10),True),.045,.11,.0055));person(B,'#f0ccb0',iris=('#0c1a20','#3f7fa0','#a6d8e6'),hairc='#a08656',browt=.85,browh=.86,browtilt=.12,lash=0,lip='#cc8a78');hairon(B,parted,hairmat('hm','#c9ab72','#f6e8c0'));circlet(B,mat('silver',lin('#dfe4ea'),.30,spec=.6));tk('body')
     leaf=cloth_('leaf','#4d6b48');gr=cloth_('gr','#4b5148');tr=trousers(B,gr,.335,puff=.008);build(tr,'trousers',gr)
     sh=shirt(B,cream,sl=.290,v=.0,puff=.008,grow=-.12);vs=vest(B,leaf,gd,st,arm=.010,bottom=.945,neckv=.055,gap=.0,closed=True);cover(sh,vs);so=build(sh,'shirt',cream);tk('top')
     W=Waist(B,[tr.o,vs.o]);tunicskirt(B,W,leaf,gd,z0=.965,z1=.46,fl=.075,lift=.010);W=Waist(B,[vs.o]);P,N=beltk(W,.980,.0125,lea,gd,.012,(0,.003),riv=0);pouch(P,N,28,tan,gd,.8)
     baldric(B,Waist(B,[vs.o]),lea,gd,.0110,sd=1,off=.003);bracer(B,lea,dk,gd,.280,.372);boots(.40,.035,lea,dk)
 elif k=='elfwoman':
-    B=tucked(ELFW,lambda o:slim(broad(o,-.055,-.035),.04,.07,.002));person(B,'#f3cfb8',iris=('#0c1c16','#2f8a68','#9fe0bc'),hairc='#9a7244',browt=.72,browh=1.0,browtilt=.05,lip='#cf7a72');hairon(B,parted,hairmat('hm','#c08a48','#f4d594'),True);circlet(B,mat('goldc',lin('#e8c878'),.30,spec=.6));tk('body')
+    B=tucked(ELFW,lambda o:slim(facet(broad(o,-.055,-.035),False),.04,.07,.0035));person(B,'#f3cfb8',iris=('#0c1c16','#2f8a68','#9fe0bc'),hairc='#9a7244',browt=.72,browh=1.0,browtilt=.05,lip='#cf7a72');hairon(B,parted,hairmat('hm','#c08a48','#f4d594'),True);circlet(B,mat('goldc',lin('#e8c878'),.30,spec=.6));tk('body')
     teal=cloth_('teal','#3f6a70');sh=shirt(B,cream,sl=.33,v=.0,puff=.010,grow=-.20);vs=vest(B,teal,gd,st,arm=-.004,bottom=.945,neckv=.075,gap=.0,closed=True);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'blouse',cream);trim(sh,'neck',gd,.0020);tk('top')
     W=Waist(B,[vs.o]);skirt(B,W,teal,gd,z0=.955,z1=.10,fl=.12,folds=15);beltk(W,.952,.0105,gd,gd,.016,(0,.004),riv=0);boots(.30,.03,tan,lea)
 elif k=='dwarfman':
