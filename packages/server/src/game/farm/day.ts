@@ -262,7 +262,7 @@ export function plotTiles(realm: Realm, store: WorldStore, s: Settlement, p: Plo
 export { isMarked };
 
 /** Every plot tile's stage inside a rectangle of the road world, keyed `x,y` (the frame draws the fields from this). */
-export function fieldStagesIn(realm: Realm, store: WorldStore, x0: number, y0: number, w: number, h: number, day: number): Map<string, number> {
+export function fieldStagesIn(realm: Realm, store: WorldStore, x0: number, y0: number, w: number, h: number, day: number, crops?: Map<string, string>): Map<string, number> {
   const out = new Map<string, number>();
   const land = landOf(realm);
   for (const f of land.data.footprints) {
@@ -271,11 +271,13 @@ export function fieldStagesIn(realm: Realm, store: WorldStore, x0: number, y0: n
     for (const p of fieldsRound(plotsOf(realm, s, day), land, s.id)) {
       if (p.x + p.w <= x0 || p.x >= x0 + w || p.y + p.h <= y0 || p.y >= y0 + h) continue;
       const st = plotTiles(realm, store, s, p, day);
+      const crop = crops ? cropFor(p.kind, p.field, yearOf(day, config.daysPerYear), s.terrain, seedOf(p.id) >>> 0) : null;
       for (let i = 0; i < st.length; i++) {
         const x = p.x + (i % p.w);
         const y = p.y + Math.floor(i / p.w);
         if (x < x0 || y < y0 || x >= x0 + w || y >= y0 + h || cropless(land, x, y)) continue;
         out.set(`${x},${y}`, st[i]!);
+        if (crop) crops!.set(`${x},${y}`, crop);
       }
     }
   }

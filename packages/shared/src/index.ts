@@ -14,4 +14,6 @@ export * from "./town/districts.js";
 export * from "./calendar.js";
 export * from "./weather.js";
 export * from "./nature/place.js";
+export * from "./nature/floraKinds.js";
+export * from "./nature/flora.js";
 export * from "./interior/generate.js";

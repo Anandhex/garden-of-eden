@@ -40,6 +40,7 @@ namespace GardenOfEden.World
         Land land;
         Layout layout;
         Ground ground;
+        Flora flora;
         Day day;
         Transform root;
         Copies beyond;
@@ -82,6 +83,7 @@ namespace GardenOfEden.World
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
             kit = new Kit();
+            flora = new Flora(kit);
             day = new Day(transform, kit);
             began = Time.time;
             if (recordingOnly) { client.autoConnect = false; client.Disconnect(); }
@@ -134,7 +136,9 @@ namespace GardenOfEden.World
             floor = null;
            
             land = new Land(mirror, x, y);
-            layout = new Layout(land, kit.info);
+            flora.Begin(land);
+            flora.Season(mirror.ambience);
+            layout = new Layout(land, kit.info) { tree = flora.Tree };
             ground = new Ground(land, root);
             town = new Copies(kit);
             beyond = new Copies(kit);
@@ -150,6 +154,7 @@ namespace GardenOfEden.World
             ground.DirtyAll();
             // the ground underfoot first, the rest over the next frames
             ground.Work(12);
+            flora.Work(4);
             Weather();
             day.Set(hour);
         }
@@ -176,8 +181,11 @@ namespace GardenOfEden.World
             var now = land.Whole(sx, sy, 9);
             if (now != null)
             {
+                var shown = new List<Patch>();
+                flora.Clear();
                 for (int j = now[1]; j <= now[3]; j++) for (int i = now[0]; i <= now[2]; i++)
-                    if (mirror.patches.TryGetValue(i + ":" + j, out var p)) layout.Patch(p, puts);
+                    if (mirror.patches.TryGetValue(i + ":" + j, out var p)) { layout.Patch(p, puts); shown.Add(p); }
+                flora.Show(shown);
                 if (block == null || block[0] != now[0] || block[1] != now[1] || block[2] != now[2] || block[3] != now[3])
                 {
                     block = now;
@@ -185,6 +193,7 @@ namespace GardenOfEden.World
                     var trees = new List<Put>();
                     const int P = Mirror.PATCH;
                     ground.Beyond(now[0] * P, now[1] * P, now[2] * P + P - 1, now[3] * P + P - 1, trees);
+                    flora.Beyond(trees, puts);
                     beyond.Set(trees);
                 }
             }
@@ -213,6 +222,8 @@ namespace GardenOfEden.World
             var a = mirror.ambience;
             string w = a.weather ?? "clear";
             day.dull = w.Contains("storm") ? 1 : w.Contains("fog") ? .9f : w.Contains("rain") ? .75f : w.Contains("snow") ? .6f : w.Contains("cloud") || w.Contains("overcast") ? .4f : 0;
+            // the plants are of the day: when it has turned they are all set out again
+            if (flora.Season(a)) { block = null; Stale(); }
             day.snow = a.snow == true ? 1 : w.Contains("snow") ? .6f : 0;
         }
 
@@ -285,6 +296,7 @@ namespace GardenOfEden.World
             Tape();
             if (stale && Time.time > settle) Lay();
             ground.Work(2);
+            flora.Work(1);
             Hours(dt);
             Walk(dt);
             folk.Tick(dt, cam, pos);
@@ -294,6 +306,7 @@ namespace GardenOfEden.World
             regrow = false;
             day.Frame(Eye, layout.lamps);
             ground.Draw();
+            flora.Draw(cam);
             town.Draw(cam, 60, 70);
             beyond.Draw(cam, 0, 0);
         }
@@ -475,6 +488,8 @@ namespace GardenOfEden.World
                 var p = target + back * e;
                 if (land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, distNow * (i - 1) / 16); break; }
             }
+            // nor in the crown of a tree
+            for (int i = 0; i < 40 && far > 1.6f && floor == null && flora.Inside(target + back * far); i++) far -= .4f;
             var c = target + back * far;
             c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
             // nor inside a post, a stall or a trunk, nor up against a lamp or the roof of the well

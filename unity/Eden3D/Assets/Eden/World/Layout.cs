@@ -233,6 +233,10 @@ namespace GardenOfEden.World
             Set(Trees[(int)(q * 5) % 5], x, y, -z, q * 31, .78f + .45f * (q * 97 % 1), .78f + .45f * (q * 97 % 1), .78f + .45f * (q * 97 % 1));
 
         /// <summary>What grows and lies on one patch of the land, and the town's own wall where it crosses it.</summary>
+        /// <summary>What grows on a tile, when the server says which plant that is (Flora.cs): kind, tile, place, and whether it is before a door.</summary>
+        public delegate Put? Grows(int kind, int x, int y, float X, float Y, float Z, bool atDoor);
+        public Grows tree;
+
         public void Patch(Patch p, List<Put> o)
         {
             for (int j = 0; j < p.h; j++) for (int i = 0; i < p.w; i++)
@@ -246,6 +250,14 @@ namespace GardenOfEden.World
                     // the nearest thing the kit has yet for each piece of furniture
                     string n = ob == 13 || ob == 14 ? "bench" : ob == 21 || ob == 22 ? "bench" : ob == 20 ? "barrel" : ob == 16 || ob == 17 || ob > 24 ? "crates" : null;
                     if (n != null) o.Add(Set(n, X, land.Height(X, -S) + .04f, S, 0, 1, 1, 1));
+                    continue;
+                }
+                // plants the server has named are not guessed at here: the tall ones are set down, the low ones are Flora's own
+                if (tree != null && p.flora != null && k < p.flora.Length && (ob == 0 || ob == 1 || ob == 3))
+                {
+                    if (ob == 1) X += (q - .5f) * .7f;
+                    var t = ob == 1 ? tree(p.flora[k], x, y, X, land.Height(X, -S) - .05f, -S, fore.Contains(Tile(x, y))) : null;
+                    if (t != null) { o.Add(t.Value); solid.Add(new[] { X, -S, .3f }); }
                     continue;
                 }
                 switch (ob)

@@ -119,6 +119,7 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N126 | [A map that fills in](n126-the-players-map.md) | N26, N27, N65, N106 | built 2026-12-23: the player's own map, blank until walked, visited told from merely known, and a map drawn by a friend |
 | N127 | [A place at the table](n127-a-place-at-the-table.md) | N41, N104, N113, N122 | built 2026-12-23: inns with signs, alehouses, cookshops, taverns and eating houses, more where a place loves its food; hunger, thirst, warmth and sleep in towns |
 | N128 | [What people want](n128-what-people-want.md) | N97, N105, N122, N127 | built 2026-12-23: townsfolk hungry, thirsty, tired and cold like the player; larders at home, and going out when they are bare |
+| N129 | [What grows where](n129-what-grows-where.md) | N79, N106, N114 | built 2026-12-24: 213 kinds of plant by land, warmth, people and season, in the web view and the 3D one |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 
