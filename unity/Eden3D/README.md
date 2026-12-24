@@ -17,7 +17,7 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 ## What is where
 
 - `Assets/Eden/Net`: the connection and the mirror of what the server sent. It knows nothing of looks.
-- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Kit`, `Day` draw the land, the town and the light; `Person`, `Creature`, `Folk` are the living; `Acts` says which move goes with what the game says someone does, `Held` puts the tool, the basket or the cart where it belongs; `Hud` is a plain first screen.
+- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Kit`, `Day` draw the land, the town and the light; `Person`, `Creature`, `Folk` are the living; `Acts` says which move goes with what the game says someone does, `Held` puts the tool, the basket or the cart where it belongs, `Grip` closes the hands round it; `Hud` is a plain first screen.
 - `Assets/Eden/World/Flora*.cs`: the plants. `FloraBook` reads the catalog the web view uses (`npm run flora` copies it here) and says how a kind looks on a day, `FloraShape` builds it, `Flora` sets it out. Colours and heights come from the catalog, the leaves and petals from `Textures/flora.png` (`Tools/flora/paint.py`).
 - `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve, so post-processing stays off.
 - `Tools`: how the models are made and checked.
@@ -28,7 +28,7 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 
 ## How people move
 
-The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones by name. Things are made in code in `Held.cs`. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`.
+The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones, in the same order. There are no finger bones: `Grip.cs` measures the hands when a model is loaded and bends the fingers for a half-closed hand, a grip and a fist. Things are made in code in `Held.cs`. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`.
 
 ## What it does not have yet
 

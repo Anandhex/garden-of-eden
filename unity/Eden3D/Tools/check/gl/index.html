@@ -25,7 +25,7 @@ const run=(d,p,shadow)=>{const m=J.meshes[d.mesh],mt=J.mats[d.mat],o=prog(p);g.u
  if(p.blend){g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)}else g.disable(g.BLEND);g.depthMask(!p.nowrite);if(p.offset){g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(-1,-1)}else g.disable(g.POLYGON_OFFSET_FILL);
  if(o.f){o.f.fill(0);for(const[k,off]of Object.entries(o.u)){const v=mt.p[k]??G[k];if(v==null){if(k!=='S_M'&&!self.told?.[k]){(self.told||={})[k]=1;console.log('unset '+k+' '+mt.shader)}continue}if(typeof v==='number')o.f[off/4]=v;else o.f.set(v.slice(0,(o.size-off)/4),off/4)}}
  const at=new Float32Array(B,d.at,d.n*16);for(let i=0;i<d.n;i++){if(o.f){if(o.u.S_M!=null){const q=o.u.S_M/4;o.f.set(at.subarray(i*16,i*16+16),q)}g.bindBufferBase(g.UNIFORM_BUFFER,0,o.b);g.bufferData(g.UNIFORM_BUFFER,o.f,g.STREAM_DRAW)}g.drawElements(g.TRIANGLES,m.i,g.UNSIGNED_INT,0)}};
-const pick=(mt,mode)=>SH[mt.shader].passes.filter(p=>p.mode===mode&&p.key===(SH[mt.shader].passes.some(q=>q.key)?mt.keys.find(k=>/_LEAF|_GRASS/.test(k))||'':''))[0];
+const pick=(mt,mode)=>SH[mt.shader].passes.filter(p=>p.mode===mode&&p.key===(SH[mt.shader].passes.some(q=>q.key)?mt.keys.find(k=>/_LEAF|_GRASS|HERO_FACE/.test(k))||'':''))[0];
 g.enable(g.DEPTH_TEST);g.frontFace(g.CW);g.bindFramebuffer(g.FRAMEBUFFER,sf);g.viewport(0,0,SS,SS);g.depthMask(true);g.clear(g.DEPTH_BUFFER_BIT);
 for(const d of J.draws)if(d.shade){const p=pick(J.mats[d.mat],'ShadowCaster');if(p&&!p.vert.includes('sampler2D S_Sh'))run(d,p,true)}err('shadow');
 g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(0,0,W,H);g.clearColor(0,0,0,1);g.depthMask(true);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);

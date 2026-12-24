@@ -10,7 +10,7 @@ for f in sorted(os.listdir(SH)):
     for m in re.finditer(r'Pass\s*\{(.*?)HLSLPROGRAM(.*?)ENDHLSL',s,re.S):
         head,src=m[1],m[2];mode=(re.search(r'"LightMode"="(\w+)"',head) or [0,'Forward'])[1]
         body='\n'.join(l for l in src.split('\n') if '#pragma' not in l)
-        for loc in (['_LEAF','_GRASS',''] if '_LEAF _GRASS' in src else ['']):
+        for loc in (['_LEAF','_GRASS',''] if '_LEAF _GRASS' in src else ['HERO_FACE',''] if 'HERO_FACE' in src else ['']):
             pre='#define EDEN_SHIM 1\n'+open('shim.hlsl').read()+(f'#define {loc} 1\n' if loc else '')
             open('/tmp/y.hlsl','w').write(pre+body);g={}
             for st in('vert','frag'):

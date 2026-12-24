@@ -353,6 +353,9 @@ namespace GardenOfEden.World
         readonly Transform right, left, chest;
         readonly Matrix4x4 restR, restL, restC;
         readonly float size;
+        readonly Grip grip;
+        /// <summary>How far each hand is closed, from 0 to 1; under 0 when it holds nothing.</summary>
+        public float closeR, closeL;
         readonly Dictionary<string, GameObject> made = new Dictionary<string, GameObject>();
         readonly HashSet<string> now = new HashSet<string>();
         readonly Material dyed;
@@ -368,6 +371,7 @@ namespace GardenOfEden.World
             right = p.Bone("RightHand"); left = p.Bone("LeftHand"); chest = p.Bone("Chest");
             restR = p.Rest("RightHand"); restL = p.Rest("LeftHand"); restC = p.Rest("Chest");
             size = p.HipHeight / .916f;
+            grip = p.plan.grip;
             dyed = Kit.New("EdenKit");
             dyed.SetVector("_Color", dye); dyed.SetVector("_Emis", Vector4.zero); dyed.SetVector("_Paint", new Vector4(0, 0, .45f, .44f));
         }
@@ -416,20 +420,22 @@ namespace GardenOfEden.World
 
         // a hand at rest points down and out; the thumb looks ahead
         static readonly Vector3 OutR = new Vector3(.68f, -.73f, 0).normalized;
-        const float Palm = .075f;
 
         void Hand(bool r, out Vector3 at, out Vector3 up, out Vector3 ahead)
         {
             var m = In(r ? right : left) * (r ? restR : restL).inverse;
             var rest = (r ? restR : restL).GetColumn(3);
             var o = r ? OutR : new Vector3(-OutR.x, OutR.y, 0);
-            at = m.MultiplyPoint3x4((Vector3)rest + o * Palm * size + Vector3.forward * .012f);
+            at = m.MultiplyPoint3x4((Vector3)rest + (r ? grip.middle : Grip.Flip(grip.middle)));
             up = m.MultiplyVector(Vector3.forward).normalized;
             ahead = m.MultiplyVector(o).normalized;
         }
 
+        void Close(bool r, float k = 1) { if (r) closeR = k; else closeL = k; }
+
         void InHand(string n, bool r = true, float along = 0)
         {
+            Close(r);
             Hand(r, out var at, out var up, out var ahead);
             Put(n, at - up * along * size, Quaternion.LookRotation(ahead, up), size);
         }
@@ -454,9 +460,25 @@ namespace GardenOfEden.World
 
         void Between(string n, Quaternion q, Vector3 off)
         {
+            Close(true, .4f); Close(false, .4f);
             Hand(true, out var a, out _, out _); Hand(false, out var b, out _, out _);
             var m = (In(chest) * restC.inverse).rotation;
             Put(n, (a + b) / 2 + m * off * size, m * q, size);
+        }
+
+        /// <summary>Against the chest, the neck turned to run through the left hand while they play.</summary>
+        void Lute(bool plays)
+        {
+            var at = new Vector3(.05f, 1.17f, .20f);
+            Before("lute", at, Quaternion.identity);
+            if (!plays || !made.TryGetValue("lute", out var o) || o == null) return;
+            Close(false, .7f);
+            Hand(false, out var l, out _, out _);
+            var t = o.transform;
+            // it turns about the middle of its belly
+            Vector3 belly = new Vector3(.11f, -.05f, 0), neck = new Vector3(-.31f, .16f, .03f) - belly, mid = t.localPosition + t.localRotation * belly * size;
+            t.localRotation = Quaternion.FromToRotation(t.localRotation * neck, l - mid) * t.localRotation;
+            t.localPosition = mid - t.localRotation * belly * size;
         }
 
         void Before(string n) => Put(n, Vector3.zero, Quaternion.identity, size);
@@ -467,15 +489,16 @@ namespace GardenOfEden.World
         public void Place(string clip, float at, bool walking)
         {
             now.Clear();
+            closeR = closeL = -1;
             string t = thing;
             // what the work itself calls for, whatever the game says is in the hand
             switch (clip)
             {
                 case "Forge": Before("anvil"); InHand("tongs", false); t = "hammer"; break;
                 case "Hammer": Before("bench"); t = "hammer"; break;
-                case "Saw": Before("trestle"); { Hand(true, out var h, out _, out _); Put("saw", h, Quaternion.Euler(8, 0, 0), size); } t = null; break;
+                case "Saw": Before("trestle"); { Close(true); Hand(true, out var h, out _, out _); Put("saw", h, Quaternion.Euler(8, 0, 0), size); } t = null; break;
                 case "Knead": Before("table"); t = null; break;
-                case "Stir": { Before("cauldron"); Hand(true, out var h, out _, out _); Along("ladle", h, h - new Vector3(0, .56f, .60f) * size, Vector3.forward, 0); t = null; break; }
+                case "Stir": { Before("cauldron"); Close(true); Hand(true, out var h, out _, out _); Along("ladle", h, h - new Vector3(0, .56f, .60f) * size, Vector3.forward, 0); t = null; break; }
                 case "Wash": Before("tub"); Between("cloth", Quaternion.identity, new Vector3(0, -.02f, 0)); t = null; break;
                 case "Sew": Before("stool"); InHand("needle"); Before("cloth", new Vector3(-.05f, 1.06f, .25f), Quaternion.identity); t = null; break;
                 case "Weave": Before("stool"); Before("loom"); t = null; break;
@@ -483,7 +506,7 @@ namespace GardenOfEden.World
                 case "Write": Before("stool"); Before("desk"); InHand("quill"); t = null; break;
                 case "Sit": Before("stool"); if (t != null && (Things.Arms.Contains(t) || Things.Shaft.ContainsKey(t))) t = null; break;
                 case "Chop": Before("stump"); t = "axe"; break;
-                case "Read": case "Proclaim": if (clip == "Proclaim") { Hand(false, out var h, out _, out _); Put("openscroll", h + new Vector3(.05f, .10f, .02f) * size, Quaternion.Euler(-14, -20, 0), size); } else Between(t == "scroll" ? "openscroll" : "openbook", Quaternion.Euler(t == "scroll" ? 40 : -40, 0, 0), new Vector3(0, .02f, .03f)); t = null; break;
+                case "Read": case "Proclaim": if (clip == "Proclaim") { Close(false, .7f); Hand(false, out var h, out _, out _); Put("openscroll", h + new Vector3(.05f, .03f, .02f) * size, Quaternion.Euler(-14, -20, 0), size); } else Between(t == "scroll" ? "openscroll" : "openbook", Quaternion.Euler(t == "scroll" ? 40 : -40, 0, 0), new Vector3(0, .05f, t == "scroll" ? -.01f : .02f)); t = null; break;
                 case "Count": InHand("ledger", false); InHand("quill"); t = null; break;
                 case "Juggle": Balls(at); t = null; break;
                 case "Lute": t = "lute"; break;
@@ -505,17 +528,18 @@ namespace GardenOfEden.World
             if (t == "sack")
             {
                 if (clip == "Lift" || clip == "Carry") Before("sack", new Vector3(0, 1.12f, .36f), Quaternion.Euler(0, 0, 90));
-                else Before("sack", new Vector3(.15f, 1.56f, -.10f), Quaternion.Euler(-68, -8, 0));
+                else Before("sack", new Vector3(.21f, 1.51f, -.14f), Quaternion.Euler(-68, -8, 0));
             }
             else if (t != null && Things.Arms.Contains(t))
             {
-                if (t == "lute") Before(t, new Vector3(.05f, 1.17f, .20f), Quaternion.identity);
+                if (t == "lute") Lute(clip == "Lute");
                 else if (t == "baby") Before(t, new Vector3(0, 1.13f, .22f), Quaternion.Euler(0, 0, -10));
                 else if (t == "cloth" && clip != "Carry") Before(t, new Vector3(-.12f, 1.10f, .27f), Quaternion.identity);
                 else Between(t, Quaternion.identity, new Vector3(0, t == "pot" ? .03f : t == "net" ? 0 : .015f, t == "net" ? .02f : .04f));
             }
             else if (t != null && Things.Shaft.TryGetValue(t, out float len))
             {
+                Close(true); if (Two.Contains(clip)) Close(false);
                 Hand(true, out var r, out var up, out var ahead); Hand(false, out var l, out _, out _);
                 if (clip == "Pickaxe" || clip == "Chop" || clip == "Overhead") Along(t, l, r - l, Vector3.down + Vector3.back * .3f, .1f);
                 else if (Two.Contains(clip)) Along(t, r, l - r, Vector3.down + Vector3.back * .3f, t == "rod" ? .25f : .3f);
@@ -531,9 +555,10 @@ namespace GardenOfEden.World
                 if (t == "banner") { var b = made["banner"].transform; Put("flag", b.localPosition, b.localRotation, size); }
                 if (t == "rod" && clip == "Fish") { var b = made["rod"].transform; Put("line", b.localPosition + b.localRotation * new Vector3(0, 2.3f, -.05f) * size, Quaternion.identity, size); }
             }
-            else if (t == "bucket" || t == "lantern") { Hand(true, out var r, out _, out _); Put(t, r, Quaternion.Euler(walking ? Mathf.Sin(at * 6.28f) * 7 : 0, 0, 0), size); }
+            else if (t == "bucket" || t == "lantern") { Close(true); Hand(true, out var r, out _, out _); Put(t, r, Quaternion.Euler(walking ? Mathf.Sin(at * 6.28f) * 7 : 0, 0, 0), size); }
             else if (t != null) InHand(t);
             float up1 = who.lift / root.localScale.y;
+            if (rides != null) { if (closeR < 0) Close(true, .9f); if (closeL < 0) Close(false, .9f); }
             if (rides == "handcart" || rides == "bier") Before(rides);
             else if (rides == "horse") Put("saddle", new Vector3(0, .43f, 0) * size, Quaternion.identity, size);
             else if (rides != null) Put(rides, new Vector3(0, -up1, 0), Quaternion.identity);

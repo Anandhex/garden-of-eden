@@ -56,6 +56,9 @@ namespace GardenOfEden.World
             return o;
         }
 
+        /// <summary>What to do with the full model of a person before it is handed over: the mesh, its points and which way they face.</summary>
+        public Action<Mesh, Vector3[], Vector3[]> near;
+
         /// <summary>Extra numbers per point go into the mesh's uv channels, in the order the shader reads them.</summary>
         public Mesh Mesh(JToken m, Matrix4x4[] binds = null, bool keep = false)
         {
@@ -97,6 +100,7 @@ namespace GardenOfEden.World
                 for (int i = 0; i < n; i++) pos[i].x = -pos[i].x;
                 mesh.SetUVs(2, pos);
             }
+            if (mesh.name == "near") near?.Invoke(mesh, pos, nor);
             mesh.UploadMeshData(!keep);
             return mesh;
         }

@@ -13,6 +13,8 @@ namespace GardenOfEden.World
         public RigPlan rig;
         public Moves moves;
         public Vector4[] pal;
+        /// <summary>How their hands close.</summary>
+        public Grip grip;
         public Vector4 hL, hM;
         public JToken look;
         /// <summary>The name of their painted pictures, for the people built from parts (Tools/villager); null for the drawn ones.</summary>
@@ -26,6 +28,7 @@ namespace GardenOfEden.World
             var h = p.head;
             name = (string)h["name"]; body = (string)h["body"]; sex = (string)h["sex"]; age = (string)h["age"]; folk = (string)h["folk"]; job = (string)h["job"];
             tall = (float)h["tall"]; broad = (float)h["broad"];
+            p.near = (m, at, to) => grip = Grip.Shape(m, at, to, rig);
             rig = new RigPlan(h["bones"]);
             near = p.Mesh(h["meshes"][0], rig.bind); far = p.Mesh(h["meshes"][1], rig.bind); face = p.Mesh(h["meshes"][2], rig.bind);
             moves = Moves.All;
@@ -214,9 +217,10 @@ namespace GardenOfEden.World
             bones[m.hips].localPosition = plan.rig.pos[m.hips] + h * hipRest;
             if (lod > 1) { if (held != null) { held.Hide(); } return; }
             if (held == null && (holds != null || rides != null || Held.Needs(now.name))) held = new Held(this, dye);
-            if (held == null) return;
+            if (held == null) { Hands(dt); return; }
             held.thing = holds; held.rides = rides;
             held.Place(now.name, at, now.name != "Idle" && Walks.ContainsKey(now.name));
+            Hands(dt);
         }
 
         /// <summary>How fast each way of going carries them, metres a second, for a grown man at its own pace.</summary>
@@ -229,6 +233,20 @@ namespace GardenOfEden.World
         {
             Play(how, over);
             if (once == null) pace = Mathf.Clamp(speed / Walks[how] / Mathf.Max(.4f, root.localScale.y * hipRest / .916f), .5f, 2.5f);
+        }
+
+        static readonly HashSet<string> Flat = new HashSet<string> { "Wave", "Clap", "Pray", "Preach", "Beg", "Cast", "Channel", "Give", "Door", "Warm", "Dodge", "Hurt" },
+            Fist = new HashSet<string> { "Punch", "Kick", "Block", "Ready", "Slash", "Backslash", "Overhead", "Thrust", "Loose", "Knock", "Tug", "Drive", "Jeer", "Cheer" };
+        float closeR, closeL;
+        /// <summary>Hands close round what they hold; else they hang loose, lie flat or make a fist, as the move needs.</summary>
+        void Hands(float dt)
+        {
+            if (!plan.grip.shaped || lod > 0) return;
+            float free = Flat.Contains(now.name) ? 0 : Fist.Contains(now.name) ? 1.5f : now.name == "Run" ? .8f : .3f;
+            float r = held != null && held.closeR >= 0 ? held.closeR : free, l = held != null && held.closeL >= 0 ? held.closeL : free;
+            if (closeR == r && closeL == l) return;
+            closeR = Mathf.MoveTowards(closeR, r, dt * 7); closeL = Mathf.MoveTowards(closeL, l, dt * 7);
+            near.SetBlendShapeWeight(0, closeR * 100); near.SetBlendShapeWeight(1, closeL * 100);
         }
 
         public void Face(float dt)
