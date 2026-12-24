@@ -12,6 +12,8 @@ import { SHEET_ART, type SheetArt } from "../art";
 import { pixelTexture, tileHash } from "./atlas";
 import { Billboards, type Standing } from "./billboards";
 import type { IsoCtx } from "./ctx";
+import { plantAt } from "../flora/pictures";
+import { IsoFlora, type Plant } from "./flora";
 import { grassAt, greenTinted, leavesAt, yearAt } from "./season";
 import { hasModel } from "./models";
 
@@ -151,6 +153,7 @@ export class IsoGround {
   private grassK = { value: 0 };
   private year = -1;
   readonly props: Billboards;
+  private readonly flora: IsoFlora;
   private walls: THREE.InstancedMesh;
   private wallCap = 0;
   private wallTiles: Array<{ x: number; z: number; lo: number; hi: number }> = [];
@@ -181,6 +184,7 @@ export class IsoGround {
     this.puddles.visible = false;
     ctx.scene.add(this.puddles);
     this.props = new Billboards(ctx);
+    this.flora = new IsoFlora(ctx);
     this.walls = this.makeWalls(64);
     this.floor = new QuadMesh(new THREE.MeshLambertMaterial({ map: this.paintFloors() }), 512, 0.006);
     ctx.scene.add(this.floor.mesh);
@@ -334,6 +338,8 @@ export class IsoGround {
     const off = (gx: number, gy: number) => m.map?.kind === "place" && (gx < 0 || gy < 0 || gx >= (m.map.w ?? 0) || gy >= (m.map.h ?? 0));
     const groundAt = (gx: number, gy: number) => (off(gx, gy) ? null : (m.tileAt(gx, gy)?.ground ?? GRASS));
     const standing: Standing[] = [];
+    const plants: Plant[] = [];
+    const year = this.year < 0 ? 0.3 : this.year;
     this.wallTiles = [];
     const room = this.room();
     this.roomParts = [];
@@ -369,6 +375,20 @@ export class IsoGround {
           standing.push({ frame: "model/bridge", x: gx - o.x + 0.5, y: H.at(gx + 0.5, gy + 0.5), z: gy - o.y + 0.5, rot: across ? 0 : Math.PI / 2 });
         }
         const what = t?.object;
+        // The plant here (N129): it is the tree of a tree tile and the reeds of a reeds tile, and grows beside whatever else stands.
+        const grows = inside ? undefined : m.floraAt(gx, gy);
+        const plant = grows ? plantAt(grows, gx, gy, year) : null;
+        if (plant) {
+          const tall = plant.kind.h >= 1.5;
+          const beside = what === "props/rock";
+          const fx = beside ? (plant.own < 0.5 ? 0.12 : 0.88) : 0.5 + (tall ? 0.16 : 0.34) * (plant.own - 0.5);
+          const fz = beside ? 0.86 : 0.6 + (tall ? 0.16 : 0.34) * (((plant.own * 7.3) % 1) - 0.5);
+          plants.push({ key: plant.key, pic: plant.pic, x: gx - o.x + fx, y: H.at(gx + fx, gy + fz), z: gy - o.y + fz, flip: (plant.own * 13) % 1 < 0.5, scale: 1 });
+        }
+        if (grows !== undefined && (what === "props/tree" || what === "props/reeds")) {
+          if (what === "props/tree") this.trees.push({ x: gx, y: gy });
+          continue;
+        }
         if (!what || (what === "buildings/door" && this.dressedDoors.has(`${gx},${gy}`))) continue;
         if (what === "buildings/wall" && inside) {
           this.roomParts.push(...this.wallsOf(room, gx, gy, Math.min(...h)));
@@ -423,6 +443,7 @@ export class IsoGround {
     }
     this.blends.end();
     this.props.set(standing);
+    this.flora.set(plants);
     if (this.wallTiles.length > this.wallCap) {
       this.ctx.scene.remove(this.walls);
       this.walls.dispose();
@@ -478,6 +499,7 @@ export class IsoGround {
 
   update(): void {
     this.props.update();
+    this.flora.update();
   }
 
   /** The land's mesh (clicks hit it; snow lies on it). */

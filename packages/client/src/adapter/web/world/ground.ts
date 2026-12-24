@@ -7,6 +7,7 @@
 import * as Phaser from "phaser";
 import type { Core } from "../../../core";
 import { pickArt, pickFrame, SHEET_ART, type Pick } from "../art";
+import { plantAt, yearAt, type PlantHere } from "../flora/pictures";
 import { DEPTH, sortDepth } from "./depth";
 import { TILE, tileHash } from "./textures";
 
@@ -17,6 +18,22 @@ const WATER_MS = 900;
 
 function setPick(img: Phaser.GameObjects.Image, p: Pick): Phaser.GameObjects.Image {
   return img.setTexture(p.sheet ?? p.frame, p.sheet ? p.frame : undefined).setOrigin(p.ox, p.oy).setScale(p.scale);
+}
+
+/** A plant's picture as a Phaser texture (N129), made once. */
+function plantTexture(scene: Phaser.Scene, p: PlantHere): string {
+  const key = `flora/${p.key}`;
+  if (!scene.textures.exists(key)) {
+    const c = document.createElement("canvas");
+    c.width = p.pic.w;
+    c.height = p.pic.h;
+    const g = c.getContext("2d")!;
+    const img = g.createImageData(p.pic.w, p.pic.h);
+    img.data.set(p.pic.px);
+    g.putImageData(img, 0, 0);
+    scene.textures.addCanvas(key, c)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+  return key;
 }
 
 export interface GroundScene extends Phaser.Scene {
@@ -72,6 +89,7 @@ export class GroundLayer {
     const off = (gx: number, gy: number) => m.map?.kind === "place" && (gx < 0 || gy < 0 || gx >= (m.map.w ?? 0) || gy >= (m.map.h ?? 0));
     const groundAt = (gx: number, gy: number) => (off(gx, gy) ? null : (m.tileAt(gx, gy)?.ground ?? GRASS));
     this.trees = [];
+    const year = yearAt(m.ambience);
     for (let j = 0; j < this.h; j++) {
       for (let i = 0; i < this.w; i++) {
         const gx = x0 + i;
@@ -89,6 +107,14 @@ export class GroundLayer {
         setPick(this.tiles[k]!, g).setOrigin(0).setPosition(sx, sy).setVisible(!gone);
         const obj = this.objects[k]!;
         const what = t?.object;
+        const grows = gone ? undefined : m.floraAt(gx, gy);
+        if (grows !== undefined && (!what || what === "props/tree" || what === "props/reeds")) {
+          if (what === "props/tree") this.trees.push({ x: gx, y: gy });
+          const plant = plantAt(grows, gx, gy, year);
+          if (plant) obj.setTexture(plantTexture(this.scene, plant)).setOrigin(0.5, 1).setScale(TILE / 16).setPosition(sx + TILE / 2, sy + TILE).setDepth(sortDepth(gy - o.y + 0.9));
+          obj.setVisible(!!plant);
+          continue;
+        }
         if (!what || gone || (what === "buildings/door" && this.dressedDoors.has(`${gx},${gy}`))) {
           obj.setVisible(false);
           continue;

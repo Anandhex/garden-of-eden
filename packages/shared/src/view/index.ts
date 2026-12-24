@@ -17,5 +17,8 @@ export { SentenceSplitter, findSentenceEnd, speakable } from "../sentences.js";
 export { DEFAULT_VOICE, MAX_SPEAK_CHARS, type NpcVoice, type VoiceInfo } from "../voice.js";
 /** The realm map's data (`ui.realm`), drawn by the adapter. */
 export type { RealmView } from "../protocol.js";
+/** What grows on the land (N129): every kind of plant, and how it looks on a day of the year. */
+export * from "../nature/floraKinds.js";
+export { floraLook, during, mixHex, type FloraLook } from "../nature/flora.js";
 /** The stage: where each scene laid out in a place has its ground. */
 export * from "./stage.js";

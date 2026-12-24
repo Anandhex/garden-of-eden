@@ -5,16 +5,9 @@
  * the art is recoloured, so a path, a stone or a trunk keeps its own colour.
  */
 import * as THREE from "three";
-import type { Frame } from "@garden-of-eden/shared/view";
 
-type Ambience = Frame["ambience"];
+export { yearAt } from "../flora/pictures.js";
 const SEASONS = ["spring", "summer", "autumn", "winter"];
-
-/** Where in the year, 0 (the first day of spring) to 1. */
-export function yearAt(a: Ambience): number {
-  const i = Math.max(0, SEASONS.indexOf(a.season));
-  return (i + Math.max(0, Math.min(0.999, a.turn ?? 0.5))) / 4;
-}
 
 /** The grass over the year: when, its colour, and how far the art's green is moved to it. */
 const GRASS: Array<[at: number, color: number, k: number]> = [

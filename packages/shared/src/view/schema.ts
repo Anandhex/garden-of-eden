@@ -136,6 +136,8 @@ export const PatchSchema = z.object({
   height: z.array(z.number().int().min(0).max(40)).optional(),
   /** The land's relief for the 3D client: the same unit as `height` but up to 255 (valleys, hills of tens of metres). Absent: use `height`. */
   relief: z.array(z.number().int().min(0).max(255)).optional(),
+  /** The plant on each tile (N129), row by row: a kind's place in FLORA from 1, or 0. It says which tree a tree is, which crop the reeds of a field are, and what grows on open ground. Absent: draw the plain tree and reeds. */
+  flora: z.array(z.number().int().min(0)).optional(),
 });
 export type Patch = z.infer<typeof PatchSchema>;
 

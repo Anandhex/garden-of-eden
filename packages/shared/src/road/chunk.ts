@@ -111,6 +111,9 @@ function terrainNear(seed: number, anchors: Anchor[], x: number, y: number): { t
   return best;
 }
 
+/** The country at a tile, as `land` has it: the terrain of the nearest settlement, with a wandering border. */
+export const countryTerrain = (data: Pick<RoadData, "seed" | "anchors">, x: number, y: number): string => terrainNear(data.seed | 0, data.anchors, x, y).terrain;
+
 /** How the country is drawn on a map (N126): grass, wood, hills, marsh, shore or farmland. */
 export type CountryKind = "g" | "w" | "h" | "m" | "s" | "f";
 
