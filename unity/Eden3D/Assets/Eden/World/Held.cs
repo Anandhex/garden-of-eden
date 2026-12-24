@@ -104,7 +104,7 @@ namespace GardenOfEden.World
         /// <summary>How long the shaft is, for tools held in both hands.</summary>
         public static readonly Dictionary<string, float> Shaft = new Dictionary<string, float> { ["hoe"] = 1.45f, ["pick"] = .95f, ["rake"] = 1.65f, ["broom"] = 1.45f, ["shovel"] = 1.3f, ["staff"] = 1.7f, ["magestaff"] = 1.75f, ["crook"] = 1.65f, ["rod"] = 2.3f, ["banner"] = 2.5f, ["scythe"] = 1.6f, ["axe"] = .9f, ["spear"] = 2f, ["lance"] = 2.6f, ["plank"] = 2.2f };
         /// <summary>Carried before the body in both arms.</summary>
-        public static readonly HashSet<string> Arms = new HashSet<string> { "basket", "pot", "tray", "chest", "crate", "net", "cloth", "baby", "lute", "logs", "openbook", "openscroll" };
+        public static readonly HashSet<string> Arms = new HashSet<string> { "basket", "pot", "tray", "chest", "washing", "net", "cloth", "baby", "lute", "logs", "openbook", "openscroll" };
         /// <summary>What someone else has to make: looked for among the models that were added.</summary>
         public static readonly HashSet<string> Added = new HashSet<string> { "sword", "spear", "lance", "bow", "axe", "dagger", "mace", "club", "whip", "scythe", "shield", "crossbow" };
 

@@ -117,7 +117,7 @@ namespace GardenOfEden.World
             }
             foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4, c.hot, c.bow);
             bool inside = f.map.room != null;
-            if (inside != (floor != null)) { Stale(); person.Do("Door"); }
+            if (inside != (floor != null)) Stale();
         }
 
         /// <summary>What happens between people, blow by blow and hand to hand (events.ts).</summary>
@@ -462,7 +462,7 @@ namespace GardenOfEden.World
             if (again && Time.time - heard > .6f && Mathf.Max(Mathf.Abs(tx - sx), Mathf.Abs(ty - sy)) > 1) refused++;
             bool door = land.Built(tx, ty) && mirror.map?.room == null;
             // a door is stepped through; until the server's player stands before it, walk there
-            if (door && Mathf.Abs(tx - sx) + Mathf.Abs(ty - sy) == 1) client.Send(Intents.Step(tx - sx, ty - sy));
+            if (door && Mathf.Abs(tx - sx) + Mathf.Abs(ty - sy) == 1) { client.Send(Intents.Step(tx - sx, ty - sy)); if (!person.busy) person.Do("Door"); }
             else if (door) client.Send(Intents.MoveTo(ox, oy));
             else { client.Send(Intents.MoveTo(tx, ty)); ox = tx; oy = ty; }
             ex = tx; ey = ty;

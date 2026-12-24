@@ -259,7 +259,7 @@ namespace GardenOfEden.World
             if (eat > 0)
             {
                 // the nose to the ground; those that stand on two legs stoop for it
-                if (P == "quad") { var g = Grazing(); M("neck0", eat * (g.x + nibble)); M("neck1", eat * g.y); M("head", eat * (g.z + nibble)); }
+                if (P == "quad") { var g = Grazing() * (Maned.Contains(plan.name) ? .5f : 1); M("neck0", eat * (g.x + nibble)); M("neck1", eat * g.y); M("head", eat * (g.z + nibble)); }
                 else if (P == "bird") { float peck = eat * Mathf.Max(0, S(t * 1.1f)) > .2f ? .5f + .5f * Mathf.Abs(S(t * 8)) : 0; M("hips", peck * .55f); Both("l0", -peck * .55f); M("neck0", peck * .5f); M("neck1", peck * .4f); }
                 else { M("spine", eat * .7f); M("neck0", eat * .3f); }
             }
@@ -330,6 +330,8 @@ namespace GardenOfEden.World
         }
 
         static readonly HashSet<string> Horned = new HashSet<string> { "aurochs", "boar", "cow", "deer", "elk", "goat", "red_deer", "roe_deer", "sheep", "wild_goat", "unicorn", "pig" };
+        // a long mane is stiff and would stand up from a neck bent all the way down, so these only lower it
+        static readonly HashSet<string> Maned = new HashSet<string> { "horse", "kelpie", "unicorn" };
         static readonly HashSet<string> Hooved = new HashSet<string> { "horse", "kelpie" };
         static readonly HashSet<string> Clawed = new HashSet<string> { "bear", "badger", "cat", "wildcat", "lynx", "griffon", "dragon", "weasel", "otter" };
 

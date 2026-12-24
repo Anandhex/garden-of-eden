@@ -194,13 +194,13 @@ namespace GardenOfEden.World
         /// <summary>How fast each way of going carries them, metres a second, for a grown man at its own pace.</summary>
         public static readonly Dictionary<string, float> Walks = new Dictionary<string, float>
         {
-            ["Walk"] = 1.23f, ["Run"] = 3.76f, ["Stroll"] = .90f, ["Carry"] = .95f, ["Shoulder"] = .95f, ["Push"] = 1.01f, ["Pull"] = 1.01f, ["Stoop"] = .83f, ["Stagger"] = .83f, ["Skip"] = 1.5f, ["Creep"] = .56f,
+            ["Walk"] = 1.23f, ["Run"] = 3.76f, ["Stroll"] = .90f, ["Carry"] = .95f, ["Shoulder"] = .95f, ["Push"] = 1.01f, ["Pull"] = 1.01f, ["Stoop"] = .83f, ["Stagger"] = .83f, ["Skip"] = 1.3f, ["Creep"] = .56f,
         };
         /// <summary>Go on foot in this way, the feet keeping up with the ground.</summary>
         public void Go(string how, float speed, float over = .25f)
         {
             Play(how, over);
-            if (once == null) pace = Mathf.Clamp(speed / Walks[how] / Mathf.Max(.4f, root.localScale.y * hipRest / .916f), .5f, 2.2f);
+            if (once == null) pace = Mathf.Clamp(speed / Walks[how] / Mathf.Max(.4f, root.localScale.y * hipRest / .916f), .5f, 2.5f);
         }
 
         public void Face(float dt)
