@@ -260,6 +260,7 @@ namespace GardenOfEden.World
         {
             "man11", "man24", "man37", "man53", "man68", "woman12", "woman25", "woman38", "woman54", "woman69", "guard71", "guard72", "priest81", "farmer91",
             "hero_woman", "hero_fighter", "hero_man", "hero_trader", "hero_smith",
+            "hero_boy", "hero_girl", "hero_gaffer", "hero_granny", "hero_guard", "hero_priest",
             "boy31", "girl32", "elder41", "elder43", "elf61", "dwarf62", "halfling63",
         };
         readonly Dictionary<string, PersonPlan> had = new Dictionary<string, PersonPlan>();
@@ -271,6 +272,9 @@ namespace GardenOfEden.World
             return p;
         }
 
+        /// <summary>The new model where it has been built, and the old one until then.</summary>
+        PersonPlan Get(string n, string old) => Get(had.ContainsKey(n) || Resources.Load<TextAsset>("Eden/Models/person_" + n) != null ? n : old);
+
         public static int Number(string s) { unchecked { int h = 7; foreach (char c in s ?? "") h = h * 31 + c; return h & 0x7fffffff; } }
 
         /// <summary>The same person always gets the same face.</summary>
@@ -279,15 +283,14 @@ namespace GardenOfEden.World
             int k = Number(id);
             if (species == "elf" || species == "dwarf" || species == "halfling") foreach (var f in Files) if (f.StartsWith(species)) return Get(f);
             if (string.IsNullOrEmpty(sex)) sex = Land.Hash(k, 1) < .5f ? "f" : "m";
-            if (age == "child") return Get(sex == "f" ? "girl32" : "boy31");
-            if (age == "elder" || age == "venerable") return Get(sex == "f" ? "elder43" : "elder41");
+            if (age == "child") return sex == "f" ? Get("hero_girl", "girl32") : Get("hero_boy", "boy31");
+            if (age == "elder" || age == "venerable") return sex == "f" ? Get("hero_granny", "elder43") : Get("hero_gaffer", "elder41");
             job = job ?? "";
             bool Is(params string[] of) { foreach (var o in of) if (job.Contains(o)) return true; return false; }
             float roll = Land.Hash(k, 2);
             if (sex == "f") return Get(Is("guard", "watch", "soldier", "hunt", "mercenar") || roll > .72f ? "hero_fighter" : "hero_woman");
-            // guards in armour and priests in robes keep the old models until they have new ones
-            if (Is("guard", "watch", "soldier")) return Get(roll < .5f ? "guard71" : "guard72");
-            if (Is("priest", "acolyte", "clerk")) return Get("priest81");
+            if (Is("guard", "watch", "soldier")) return Get("hero_guard", roll < .5f ? "guard71" : "guard72");
+            if (Is("priest", "acolyte", "clerk")) return Get("hero_priest", "priest81");
             if (Is("smith", "armour", "tanner")) return Get("hero_smith");
             if (Is("merchant", "trader", "inn", "noble", "steward")) return Get("hero_trader");
             return Get(roll < .5f ? "hero_man" : roll < .86f ? "hero_trader" : "hero_smith");

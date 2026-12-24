@@ -77,7 +77,7 @@ else:
         me=o.data;n=len(me.polygons);c=np.zeros(n*3);me.polygons.foreach_get('center',c);c=c.reshape(-1,3);nr=np.zeros(n*3);me.polygons.foreach_get('normal',nr);nr=nr.reshape(-1,3);keep=np.zeros(n,bool);step=1
         lim=.30
         if kd_=='skin':keep|=np.linalg.norm(np.c_[abs(c[:,0]),c[:,1:]]-D['e'],axis=1)<float(D['R'])*1.45
-        if o.name.startswith(('L_apron','L_skirt','L_bibstrap')):keep[:]=True   # they dip into each other at rest
+        if o.name.startswith(('L_apron','L_skirt','L_bibstrap','L_helm')):keep[:]=True   # they dip into each other at rest
         if o.name.startswith('L_trousers'):keep|=(c[:,2]>nk0*.45)&(c[:,2]<nk0*.80)   # seen when they sit or stride
         idx=range(n) if n<60000 else np.arange(0,n)
         for i in idx:
@@ -128,7 +128,7 @@ say('total',sum(len(tris(o.data)) for o,q in low))
 # --- one object, with the kind of each corner kept
 ks=['skin','cloth','hair','beard','eye','line']
 for o,q in low:
-    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'))[k]) and 'edge' not in nm)));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 4 if nm in('blouse','shirt','tunic') else 0))
+    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'),boy=('tunic','tunicskirt'),lass=('skirt','vest'),gaffer=('tunic','tunicskirt'),granny=('skirt','cowl'),guard=('tunicskirt','vest'),priest=('skirt','tunic'))[k]) and 'edge' not in nm)));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt','mailskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 8 if nm.startswith('helm') else 4 if nm in('blouse','shirt','tunic') else 0))
     for ly in list(o.data.uv_layers):o.data.uv_layers.remove(ly)
     o.data.materials.clear();o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
 bpy.ops.object.select_all(action='DESELECT')

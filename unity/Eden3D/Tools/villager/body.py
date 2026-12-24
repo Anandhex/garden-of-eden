@@ -54,6 +54,7 @@ def make(P):
     X=np.c_[abs(o[:,0]),o[:,1:]]
     if not m:
         leg=(1-ss(.72,.84,z));hz=np.exp(-((z-.80)/.13)**2)*(x<.19);o[:,0]*=1-.05*hz
+    if P.get('after'):o=P['after'](o)
     hc=np.array([0,-.005,np.interp(1.352,[1.288,1.364],[1.432,1.524]) if m else 1.352]);w=ss(1.325,1.375,z)*np.where(x<.17,1,0);h=P['head'];o=hc+(o-hc)*(1+(h-1)*w)[:,None]
     B=type('B',(),{})();B.P=P;B.m=m;B.v=o;B.e=hc+(e0-hc)*h;B.R=R0*k*h;B.a,B.f=subd(o,FQ,2);B.z,_=subd(CV,FQ,2);B.a1,B.f1=subd(o,FQ,1);B.c1,_=subd(CV,FQ,1);B.fs1=np.repeat(FS,4)
     t=(x<.125)&(z>.80)&(z<1.33)&(abs(y)<.13);i=np.argsort(z[t]);zz=z[t][i];aa=o[t][i,2];bz=np.linspace(.80,1.32,40);B.zt=(bz,np.array([aa[abs(zz-q)<.012].mean() for q in bz]));B.zm=lambda q:np.interp(q,B.zt[0],B.zt[1])+np.minimum(np.asarray(q)-B.zt[0][0],0)

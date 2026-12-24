@@ -10,7 +10,8 @@ from wear import arm_s,AS,AD
 k=sys.argv[-1];OUT=HERO+'game/';t0=time.time();MOD=UN+'Assets/Eden/Resources/Eden/Models/';TEX=UN+'Assets/Eden/Resources/Eden/Textures/'
 def say(*a):print('>>',round(time.time()-t0,1),*a)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
-D=np.load(OUT+k+'.npz');b=D['a1'];c=D['c1'];f1=D['f1'];ax=abs(c[:,0]);man=bool(D['m']);WHO=dict(girl=('hero_fighter','f','guard'),maid=('hero_woman','f',''),man=('hero_man','m',''),smith=('hero_smith','m','smith'),trader=('hero_trader','m','trader'))[k]
+D=np.load(OUT+k+'.npz');b=D['a1'];c=D['c1'];f1=D['f1'];ax=abs(c[:,0]);man=bool(D['m']);WHO=dict(girl=('hero_fighter','f','guard'),maid=('hero_woman','f',''),man=('hero_man','m',''),smith=('hero_smith','m','smith'),trader=('hero_trader','m','trader'),boy=('hero_boy','m',''),lass=('hero_girl','f',''),gaffer=('hero_gaffer','m',''),granny=('hero_granny','f',''),guard=('hero_guard','m','guard'),priest=('hero_priest','m','priest'))[k]
+TALL=dict(boy=.70,lass=.68,gaffer=.97,granny=.95).get(k,1.);LONG=('maid','granny','priest','lass')
 bpy.ops.wm.open_mainfile(filepath=OUT+k+'_low.blend');L=bpy.data.objects['LOW'];me=L.data
 # --- weights on the bare body: each point belongs to one bone, then the borders are softened
 R=Rig();N=R.n;I={n:i for i,n in enumerate(N)};s=arm_s(c);C_=np.c_[ax,c[:,1:]];off=np.linalg.norm((C_-AS)-s[:,None]*AD,axis=1);arm=(s>.018)&(off<np.where(s>.30,.115,.085))&(ax>.128)&~((c[:,2]<1.0)&(ax<.20))
@@ -63,7 +64,7 @@ for a in np.nonzero(cn)[0]:
     for i in q:
         h=K_.find_n(V(P[i]),6);d=np.array([1/(t[2]+2e-3)**2 for t in h]);w[i]=(d/d.sum())@W[[t[1] for t in h]]
 def only(m,ws):w[m]=0;[w.__setitem__((m,I[a]),v[m] if np.ndim(v) else v) for a,v in ws.items()]
-nk=J['Neck'][2];hw=ss(nk-.10,nk+.03,P[:,2]);hairy=np.isin(pt,[2,3]);only(hairy,{'Head':hw,'Chest':1-hw});only(np.isin(pt,[4,5]),{'Head':1.})
+nk=J['Neck'][2];hw=ss(nk-.10,nk+.03,P[:,2]);hairy=np.isin(pt,[2,3]);only(hairy,{'Head':hw,'Chest':1-hw});only(np.isin(pt,[4,5])|(how==8),{'Head':1.})
 # skirts hang from the hips and go with the thighs, evenly round
 x=P[:,0];zc=P[:,2]/J['Neck'][2]*1.285;inn=np.array([kd.find(V(p))[2] for p in P]);sk=(pt==1)&np.isin(how,(1,6))
 armj=[i for a,i in I.items() if 'Arm' in a or 'Hand' in a or 'Shoulder' in a];legj=[i for a,i in I.items() if 'Leg' in a or 'Foot' in a]
@@ -127,16 +128,16 @@ def add(a):
     at=len(data);data.extend(a.tobytes());data.extend(b'\0'*(-len(data)%4));return at
 def mesh(name,F,deltas,at=None,nn=None):
     use,ix=np.unique(F,return_inverse=True);ix=ix.reshape(-1,3);v=vi[use];m=len(use);top=np.argsort(-w[v],1)[:,:4];tw=np.take_along_axis(w[v],top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
-    o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add((Q[v] if at is None else at[use]).astype('<f4')),nor=add(np.c_[np.round((Qn[v] if nn is None else nn[use])*127),np.zeros(m)].astype(np.int8)),ch=[]);
+    o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(((Q[v] if at is None else at[use])*TALL).astype('<f4')),nor=add(np.c_[np.round((Qn[v] if nn is None else nn[use])*127),np.zeros(m)].astype(np.int8)),ch=[]);
     def ch(n_,a):o['ch'].append(dict(k=n_,c=a.shape[1],o=add(a.astype('<f4'))))
     ch('uv',np.c_[uu[use],pt[v]+.4*np.where(pt[v]==0,gapm[v],dye[v])] if at is None else np.c_[uu[use],lab[0][use]+.4*(lab[1][use]>0)*(lab[0][use]==1)])
-    if deltas:[ch(a,d[v]) for a,d in(('blink',bl),('open',op),('smile',sm_),('look',lk))]
+    if deltas:[ch(a,d[v]*TALL) for a,d in(('blink',bl),('open',op),('smile',sm_),('look',lk))]
     o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(ix.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say(name,m,'points',len(ix),'triangles')
 # winding: Unity shows a face whose corners go clockwise; ours are mirrored on the way, so check against the normals
 a_,b_,c_=(Q[vi[F[:,i]]] for i in range(3));fn=np.cross(b_-a_,c_-a_);sg=((fn*Qn[vi[F]].mean(1)).sum(1)>0).mean();say('corners the way of the normal',sg.round(3))
 if sg<.5:F=F[:,[0,2,1]]
 # nobody sees her thighs under so long a skirt, and they would come through it when she runs
-zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k=='maid')&(pt==0)&(zn>.50)&(zn<.90)&(w[:,armw].sum(1)<.3);body_=~ftag&~thigh[lv].reshape(-1,3).all(1)
+zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.62 if k=='lass' else .50))&(zn<.90)&(w[:,armw].sum(1)<.3);body_=~ftag&~thigh[lv].reshape(-1,3).all(1)
 mesh('near',F[body_],False);FA=F[ftag]
 # far: the same model with a sixth of the triangles
 fo=L.copy();fo.data=me.copy();bpy.context.scene.collection.objects.link(fo);import bmesh
@@ -167,9 +168,9 @@ fh=kept('how',how[nv]);FQ=out(FQ,fh,.006,0);FQ=clear(clear(FQ,fh,6,.012),fh,7,.0
 FF=FF[~thigh[vi[FF]].all(1)];lab=(kept('part',pt[nv])[l2[fs]],kept('dye',dye[nv])[l2[fs]]);mesh('far',FF,False,FQQ,FN_[l2[fs]]);vi,uu,Q=S;mesh('face',FA,True)
 HB=load('person_player.bytes')[0]['bones'];BO=[]
 for i,a in enumerate(N):
-    p=par[i];lp=NP[a] if p<0 else R.W[p].T@(NP[a]-NP[N[p]]);M=np.eye(4);M[:3,:3]=R.W[i];M[:3,3]=NP[a];BO.append(dict(n=a,par=p,p=[float(q) for q in lp],q=HB[i]['q'],s=HB[i]['s'],bind=[float(q) for q in np.linalg.inv(M).T.ravel()]))
+    p=par[i];lp=NP[a] if p<0 else R.W[p].T@(NP[a]-NP[N[p]]);M=np.eye(4);M[:3,:3]=R.W[i];M[:3,3]=NP[a]*TALL;BO.append(dict(n=a,par=p,p=[float(q)*TALL for q in lp],q=HB[i]['q'],s=HB[i]['s'],bind=[float(q) for q in np.linalg.inv(M).T.ravel()]))
 _c=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_s=_c.shape[0];_u=np.clip((uu*_s).astype(int),0,_s-1);_g=_c[_u[:,1],_u[:,0]]@np.array([.3,.6,.1]);md=lambda m:float(np.mean(_g[m])) if m.any() else .2
-hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age='adult',folk='human',body='hero',job=WHO[2],tall=1,broad=1,hero=WHO[0],bones=BO,meshes=ME);h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
+hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age=dict(boy='child',lass='child',gaffer='elder',granny='elder').get(k,'adult'),folk='human',body='hero',job=WHO[2],tall=1,broad=1,hero=WHO[0],bones=BO,meshes=ME);h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
 open(MOD+'person_'+WHO[0]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0));say('file',len(h),len(data)//1024,'KB')
 # --- pictures: colour with the pressed shade in alpha; bumps in red and green, metal in blue, roughness in alpha
 a=np.load(OUT+k+'_maps.npz');mk=a['m'];S_=mk.shape[0];col=a['col'].astype(np.float32);mr=a['mr'].astype(np.float32);no=a['nor'].astype(np.float32);ao=a['ao'].astype(np.float32);hit=mk&(no.sum(2)>.05);c2=a['col2'].astype(np.float32);no[mk&~hit]=(.5,.5,1);z2=mk&~hit&(c2.sum(2)>.001);col[z2]=c2[z2];mr[z2]=(0,.7);hit=hit|z2;# a triangle no ray found a colour for takes that of its nearest neighbour of the same kind
