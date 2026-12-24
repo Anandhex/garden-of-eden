@@ -12,6 +12,9 @@ namespace GardenOfEden.World
             public Actor actor;
             public Person person;
             public Creature beast;
+            /// <summary>The rest of a herd or a flock, which the server moves as one, and where each keeps to.</summary>
+            public Creature[] herd;
+            public Vector3[] apart;
             public Vector3 pos;
             public float dir, seed, busy;
             public readonly List<Vector3> path = new List<Vector3>();
@@ -72,7 +75,18 @@ namespace GardenOfEden.World
 
         public void Gone(string id) { if (all.TryGetValue(id, out var o)) { Drop(o); all.Remove(id); } }
         public void Clear() { foreach (var o in all.Values) Drop(o); all.Clear(); }
-        static void Drop(One o) { o.person?.Destroy(); o.beast?.Destroy(); o.person = null; o.beast = null; }
+        static void Drop(One o)
+        {
+            o.person?.Destroy(); o.beast?.Destroy(); o.person = null; o.beast = null;
+            if (o.herd != null) foreach (var c in o.herd) c.Destroy();
+            o.herd = null;
+        }
+
+        static void Show(One o, bool on)
+        {
+            o.Root.gameObject.SetActive(on);
+            if (o.herd != null) foreach (var c in o.herd) c.root.gameObject.SetActive(on);
+        }
 
         bool Hidden(One o)
         {
@@ -88,7 +102,23 @@ namespace GardenOfEden.World
             var l = a.look ?? new ActorLook();
             bool animal = ArtIds.IsCreature(l.sprite) || a.kind == ActorKind.Creature && !ArtIds.IsPeople(l.sprite);
             if (animal && l.form?.body == "person") animal = false;
-            if (animal) o.beast = new Creature(stable.For(l.species, l.sprite, l.form?.@base), root, a.label ?? a.id, (float)(l.form?.size ?? 1));
+            if (animal)
+            {
+                var kind = stable.For(l.species, l.sprite, l.form?.@base);
+                float size = (float)(l.form?.size ?? 1);
+                o.beast = new Creature(kind, root, a.label ?? a.id, size);
+                int more = Mathf.Min(l.herd ?? 1, 8) - 1;
+                if (more < 1) return;
+                o.herd = new Creature[more];
+                o.apart = new Vector3[more];
+                for (int i = 0; i < more; i++)
+                {
+                    // round and out by the golden angle, the same for the same herd
+                    float turn = (i + 1) * 2.4f + o.seed * 6.28f, far = (.6f + kind.len * .9f * size) * Mathf.Sqrt(i + 1) * (.85f + Land.Hash(i, 50) * .3f);
+                    o.herd[i] = new Creature(kind, root, a.label ?? a.id, size * (.88f + Land.Hash(i, 51) * .2f));
+                    o.apart[i] = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * far;
+                }
+            }
             else
             {
                 var plan = cast.For(a.id, l.species, l.sex, l.age, l.job);
@@ -110,10 +140,20 @@ namespace GardenOfEden.World
                 if (on && o.Root == null) { if (made >= 2) on = false; else { Make(o); made++; } }
                 var r = o.Root;
                 if (r == null) continue;
-                if (!on) { if (r.gameObject.activeSelf) r.gameObject.SetActive(false); if (d > 160) Drop(o); continue; }
-                if (!r.gameObject.activeSelf) r.gameObject.SetActive(true);
+                if (!on) { if (r.gameObject.activeSelf) Show(o, false); if (d > 160) Drop(o); continue; }
+                if (!r.gameObject.activeSelf) Show(o, true);
                 r.localPosition = o.pos;
                 r.localRotation = Quaternion.Euler(0, o.dir, 0);
+                if (o.herd != null)
+                    for (int i = 0; i < o.herd.Length; i++)
+                    {
+                        var p = o.pos + o.apart[i];
+                        p.y = land.Height(p.x, p.z);
+                        o.herd[i].root.localPosition = p;
+                        // on the move they all go one way; at rest each looks its own
+                        float own = (Land.Hash(i, 52) - .5f) * 200, to = o.dir + (o.moving ? own * .08f : own);
+                        o.herd[i].root.localRotation = Quaternion.Slerp(o.herd[i].root.localRotation, Quaternion.Euler(0, to, 0), Mathf.Min(1, dt * 3));
+                    }
                 near.Add(o);
             }
             near.Sort((p, q) => (p.pos - eye).sqrMagnitude.CompareTo((q.pos - eye).sqrMagnitude));
@@ -121,7 +161,14 @@ namespace GardenOfEden.World
             {
                 var o = near[i];
                 float d = Vector3.Distance(o.pos, eye);
-                if (o.beast != null) { o.beast.walking = o.moving; o.beast.Tick(dt); o.beast.Far(d > 40); continue; }
+                if (o.beast != null)
+                {
+                    o.beast.walking = o.moving;
+                    o.beast.Tick(dt);
+                    o.beast.Far(d > 40);
+                    if (o.herd != null) foreach (var c in o.herd) { c.walking = o.moving; c.Tick(dt); c.Far(d > 40); }
+                    continue;
+                }
                 var p = o.person;
                 p.Detail(d < 7 && i < closeUps ? 0 : d < 28 ? 1 : 2);
                 bool work = !o.moving && Works(o.actor.look?.job) && o.seed > .35f;

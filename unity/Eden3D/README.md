@@ -23,7 +23,7 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 
 ## What this first step does not have yet
 
-- 22 people (everyone in the game gets the nearest of them) and 5 creatures (horse, wolf, bear, boar, spider; any other animal shows as a boar).
+- 22 people (everyone in the game gets the nearest of them) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Birds stand and walk, but don't fly yet. Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - The screens are plain text. Fights have no keys.
 - The land is nearly flat, as the server sends no hills for the open country yet.

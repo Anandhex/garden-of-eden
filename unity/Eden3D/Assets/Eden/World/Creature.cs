@@ -11,6 +11,8 @@ namespace GardenOfEden.World
         public string name, plan, upper, tail;
         public float real, leg, gape, wing, hunch, girth, len;
         public Mesh body, eyes;
+        /// <summary>A person's head, on those that have one (a centaur, a harpy, a dryad).</summary>
+        public PersonPlan head;
         public RigPlan rig;
         readonly JObject h;
 
@@ -28,6 +30,7 @@ namespace GardenOfEden.World
             rig = new RigPlan(h["bones"]);
             body = p.Mesh(h["meshes"][0], rig.bind);
             if (((JArray)h["meshes"]).Count > 1) eyes = p.Mesh(h["meshes"][1], rig.bind);
+            if (h["bust"] != null) head = new PersonPlan(p, h["bust"], rig.bind);
         }
 
         public void Dress(Material m)
@@ -44,7 +47,7 @@ namespace GardenOfEden.World
         public readonly CreaturePlan plan;
         readonly Transform[] bones;
         readonly Dictionary<string, int> named = new Dictionary<string, int>();
-        readonly Material coat, eye;
+        readonly Material coat, eye, skin, face;
         readonly SkinnedMeshRenderer mesh, eyes;
         Vector4 lids;
         float t = Random.value * 9, blink = 2, look;
@@ -62,9 +65,20 @@ namespace GardenOfEden.World
             plan.Dress(coat);
             mesh = RigPlan.Skin(root, "body", plan.body, bones, coat, true, 2f);
             if (plan.eyes != null) { eye = Kit.New("EdenCreatureEye"); plan.Dress(eye); lids = eye.GetVector("el"); eyes = RigPlan.Skin(root, "eyes", plan.eyes, bones, eye, false, 2f); }
+            if (plan.head == null) return;
+            skin = Kit.New("EdenPerson");
+            plan.head.Dress(skin, plan.head.pal);
+            face = Kit.New("EdenFace");
+            plan.head.Draw(face);
+            RigPlan.Skin(root, "head", plan.head.near, bones, skin, true, 2f);
+            RigPlan.Skin(root, "face", plan.head.face, bones, face, false, 2f);
         }
 
-        public void Far(bool far) => coat.SetShaderPassEnabled("SRPDefaultUnlit", !far);
+        public void Far(bool far)
+        {
+            coat.SetShaderPassEnabled("SRPDefaultUnlit", !far);
+            if (skin != null) skin.SetShaderPassEnabled("SRPDefaultUnlit", !far);
+        }
 
         void R(string n, float x = 0, float y = 0, float z = 0)
         {
@@ -173,7 +187,7 @@ namespace GardenOfEden.World
             }
         }
 
-        public void Destroy() { Object.Destroy(root.gameObject); Object.Destroy(coat); if (eye != null) Object.Destroy(eye); }
+        public void Destroy() { Object.Destroy(root.gameObject); Object.Destroy(coat); if (eye != null) Object.Destroy(eye); if (skin != null) { Object.Destroy(skin); Object.Destroy(face); } }
     }
 
     /// <summary>The creatures the maker has baked, and which one stands for each of the game's kinds.</summary>
@@ -186,12 +200,20 @@ namespace GardenOfEden.World
             return p;
         }
 
-        /// <summary>The kind itself if it has been baked, else the nearest to what the game draws it from.</summary>
+        static readonly HashSet<string> baked = new HashSet<string>((
+            "adder aurochs badger basilisk bat bear black_dog boar buzzard cat centaur cormorant cow crow deer dog dragon dryad elk fox frog frost_giant ghoul " +
+            "gnoll goat goblin goose grass_snake griffon gull hare harpy hawk hedgehog hen heron hill_giant hobgoblin horse kelpie kobold lark lizardfolk lynx " +
+            "mallard marsh_serpent minotaur nightingale ogre orc otter owl partridge pheasant pig pigeon rabbit rat raven red_deer river_wyrm robin roe_deer rook " +
+            "sea_serpent seal sheep skeleton spider squirrel stone_giant stray_dog swan toad troll unicorn weasel wight wild_goat wildcat wisp wolf wood_pigeon " +
+            "wren wyvern").Split(' '));
+
+        /// <summary>The kind itself if it has been baked, else the nearest to it the server names; a hound for something never heard of.</summary>
         public CreaturePlan For(string species, string sprite, string formBase)
         {
+            if (species == "giant") species = "hill_giant";
             foreach (var s in new[] { species, formBase, sprite?.Replace("creature/", "") })
-                if (s == "horse" || s == "wolf" || s == "bear" || s == "boar" || s == "spider") return Get(s);
-            return Get("boar");
+                if (s != null && baked.Contains(s)) return Get(s);
+            return Get("dog");
         }
     }
 }

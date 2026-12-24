@@ -6,8 +6,9 @@ namespace UnityEngine.InputSystem {
  public class Mouse { public static Mouse current; public Btn leftButton,rightButton; public V2 position,delta,scroll; }
 }
 namespace UnityEditor {
- public class AssetPostprocessor { public string assetPath; public AssetImporter assetImporter; }
+ public class AssetPostprocessor { public virtual uint GetVersion() => 0; public string assetPath; public AssetImporter assetImporter; }
  public class AssetImporter {}
  public enum TextureImporterType { Default } public enum TextureImporterCompression { Compressed, CompressedHQ }
- public class TextureImporter : AssetImporter { public TextureImporterType textureType; public bool sRGBTexture,alphaIsTransparency,mipmapEnabled,mipMapsPreserveCoverage; public float alphaTestReferenceValue; public TextureWrapMode wrapMode; public int anisoLevel; public TextureImporterCompression textureCompression; }
+ public enum TextureImporterShape { Texture2D = 1, TextureCube = 2 }
+ public class TextureImporter : AssetImporter { public TextureImporterShape textureShape; public TextureImporterType textureType; public bool sRGBTexture,alphaIsTransparency,mipmapEnabled,mipMapsPreserveCoverage; public float alphaTestReferenceValue; public TextureWrapMode wrapMode; public int anisoLevel; public TextureImporterCompression textureCompression; }
 }

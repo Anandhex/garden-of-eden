@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { cumulative, findPath, project, resample, shortestWay, tileDistance, type GameEvent, type NpcVoice, type Snapshot, type StreamEvent, type Tile } from "@garden-of-eden/shared";
 import { LAND_LOAD, PROTOCOL_VERSION, type Frame, type Intent, type ServerMsg } from "@garden-of-eden/shared/view";
-import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, PICK_REACH, pickChatter, SentFrame, travellersNow } from "./frame.js";
+import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, PICK_REACH, pickChatter, SentFrame, solidWithFurniture, travellersNow } from "./frame.js";
 import { buildWorldFrame, dropFarLand, outdoorsOf, solidHere, solidShown } from "./world.js";
 import type { ViewHost } from "./host.js";
 import { formatMoney as formatCoins } from "../game/money.js";
@@ -555,9 +555,9 @@ export class ViewSession {
     }
   }
 
-  /** Tiles the player can't walk onto: walls and water, and anyone standing there. */
+  /** Tiles the player can't walk onto: walls and water, the furniture of a room, and anyone standing there. */
   private playerBlocked(s: Snapshot): (x: number, y: number) => boolean {
-    const solid = solidHere(this.host, s);
+    const solid = solidWithFurniture(s, solidHere(this.host, s));
     if (s.road) return solid;
     const taken = new Set([...s.npcs.filter((n) => !n.away && !n.companion).map((n) => `${n.x},${n.y}`), ...s.creatures.map((c) => `${c.x},${c.y}`)]);
     return (x, y) => solid(x, y) || taken.has(`${x},${y}`);
@@ -690,6 +690,8 @@ export class ViewSession {
       if (npc.dead) return;
       return this.approach(npc.id);
     }
+    // A chest, a table (N32): up to it, since nobody walks over it.
+    if (s.inside?.furniture.some((f) => f.x === x && f.y === y)) return goTo((c) => Math.abs(c.x - x) + Math.abs(c.y - y) === 1);
     if (blocked(x, y)) return;
     goTo((c) => c.x === x && c.y === y);
   }

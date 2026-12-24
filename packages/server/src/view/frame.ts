@@ -286,6 +286,13 @@ export function solidOf(s: Snapshot, land: Land | null): (x: number, y: number) 
   };
 }
 
+/** `solid`, and in a room (N32) the furniture too: a step onto it is refused, so a way must be planned round it. The map calls those tiles floor. */
+export function solidWithFurniture(s: { inside?: { furniture: Array<{ x: number; y: number }> } | null }, solid: (x: number, y: number) => boolean): (x: number, y: number) => boolean {
+  if (!s.inside) return solid;
+  const taken = new Set(s.inside.furniture.map((f) => `${f.x},${f.y}`));
+  return (x, y) => solid(x, y) || taken.has(`${x},${y}`);
+}
+
 // ---------- the townsfolk ----------
 
 /** The townsfolk's places this minute, worked out once per map and minute. */

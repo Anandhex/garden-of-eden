@@ -30,6 +30,18 @@ namespace GardenOfEden.World
             moves = Moves.For(body);
         }
 
+        /// <summary>Only a head, for a creature that has a person's.</summary>
+        public PersonPlan(Pack p, JToken h, Matrix4x4[] bind)
+        {
+            near = p.Mesh(h["meshes"][0], bind); face = p.Mesh(h["meshes"][1], bind);
+            pal = Pack.Vecs(h["pal"]);
+            hL = Pack.Vec(h["hL"]); hM = Pack.Vec(h["hM"]);
+            look = h["face"];
+        }
+
+        /// <summary>The colours of the skin, hair and clothes.</summary>
+        public void Dress(Material m, Vector4[] colours) { m.SetVectorArray("_Pal", colours); m.SetVector("hL", hL); m.SetVector("hM", hM); }
+
         float F(string k) => (float)look[k];
 
         /// <summary>The numbers a face is drawn from (Face.hlsl).</summary>
@@ -72,8 +84,7 @@ namespace GardenOfEden.World
             skin = Kit.New("EdenPerson");
             var pal = (Vector4[])plan.pal.Clone();
             if (cloth.HasValue) pal[1] = cloth.Value;
-            skin.SetVectorArray("_Pal", pal);
-            skin.SetVector("hL", plan.hL); skin.SetVector("hM", plan.hM);
+            plan.Dress(skin, pal);
             drawn = Kit.New("EdenFace");
             plan.Draw(drawn);
             near = RigPlan.Skin(root, "near", plan.near, bones, skin, true, 1.9f);
