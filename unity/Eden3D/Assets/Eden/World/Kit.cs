@@ -58,6 +58,175 @@ namespace GardenOfEden.World
             }
             prims["window_lit"] = System.Array.ConvertAll(prims["window"], x => new Part { mesh = x.mesh, mat = x.mat == mats["glass"] ? glassLit : x.mat });
             prims["townwall"] = new[] { new Part { mesh = Boxes("townwall", new Vector3(-.75f, -1f, -.75f), new Vector3(.75f, 3.1f, .75f), new Vector3(-.75f, 3.1f, -.86f), new Vector3(.75f, 3.4f, .86f)), mat = mats["stone"] } };
+            Stones();
+            Cloths();
+        }
+
+        // ---- stone, marble, ivy and cloth ----
+
+        Material marble, clothA, clothB, clothC;
+
+        void Stones()
+        {
+            var p = Pack.Load("world");
+            Material rock = New("EdenStone");
+            marble = New("EdenStone");
+            marble.EnableKeyword("_MARBLE");
+            foreach (var m in new[] { rock, marble }) { m.enableInstancing = true; m.SetVector("_Color", Vector4.one); Earth(m); }
+            marble.SetTexture("_RA", Pic("world_marble"));
+            var ivy = New("EdenKit");
+            ivy.enableInstancing = true;
+            ivy.EnableKeyword("_LEAF");
+            ivy.SetFloat("_Cull", (float)CullMode.Off);
+            ivy.SetTexture("_Map", Pic("flora"));
+            ivy.SetVector("_Color", Lin("#6f9a45"));
+            ivy.SetVector("_Emis", Vector4.zero);
+            ivy.SetVector("_Paint", new Vector4(1, 0, 0, .5f));
+            mats["rock"] = rock; mats["marble"] = marble; mats["ivy"] = ivy;
+            var meshes = (JArray)p.head["meshes"];
+            foreach (var q in (JObject)p.head["prims"])
+            {
+                var l = new List<Part>();
+                foreach (var a in q.Value) l.Add(new Part { mesh = p.Mesh(meshes[(int)a[0]]), mat = mats[(string)a[1]] });
+                prims[q.Key] = l.ToArray();
+            }
+        }
+
+        /// <summary>The pictures of grass, earth and rock that ground, rocks and grass blades share.</summary>
+        public static void Earth(Material m)
+        {
+            foreach (var k in new[] { "_GA:ground_grass", "_EA:ground_earth", "_RA:world_rock", "_RN:world_rock_n" }) { var a = k.Split(':'); m.SetTexture(a[0], Pic(a[1])); }
+        }
+
+        /// <summary>The stone and the cloth of a place are its people's own.</summary>
+        public void Dye(string culture, List<string> colours)
+        {
+            marble.SetVector("_Color", Lin(culture == "highland" ? "#aeb3bb" : culture == "forest" ? "#c3b494" : culture == "steppe" ? "#e0c092" : culture == "imperial" || culture == "coastal" ? "#fbf7ee" : "#f0e6d2"));
+            // the place's colours as it dyes its wool, made strong enough for a flag
+            Color Strong(string hex, string or)
+            {
+                if (!ColorUtility.TryParseHtmlString(hex ?? or, out var c)) ColorUtility.TryParseHtmlString(or, out c);
+                float hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), up = .72f / Mathf.Max(hi, .05f), more = 1.7f, mid = (hi + lo) / 2;
+                return new Color(Mathf.Clamp01((mid + (c.r - mid) * more) * up), Mathf.Clamp01((mid + (c.g - mid) * more) * up), Mathf.Clamp01((mid + (c.b - mid) * more) * up)).linear;
+            }
+            string At(int i) => colours != null && i < colours.Count ? colours[i] : null;
+            Color a = Strong(At(1), "#3f6f9a"), b = Strong(At(2), "#a8392e");
+            int sign = culture == "imperial" ? 1 : culture == "highland" || culture == "steppe" ? 2 : culture == "river" || culture == "coastal" ? 4 : 3;
+            Vector4 gold = Lin("#e8c878"); gold.w = sign;
+            clothA.SetVector("_Color", a); clothA.SetVector("_Trim", gold);
+            clothB.SetVector("_Color", b); clothB.SetVector("_Trim", gold);
+            clothC.SetVector("_Color", Color.Lerp(b, Color.white, .1f)); clothC.SetVector("_Trim", Vector4.zero);
+        }
+
+        void Cloths()
+        {
+            Material Cloth() { var m = New("EdenCloth"); m.enableInstancing = true; return m; }
+            clothA = Cloth(); clothB = Cloth(); clothC = Cloth();
+            var clothD = Cloth();
+            clothD.SetVector("_Color", Lin("#efe2c0")); clothD.SetVector("_Trim", Vector4.zero);
+            Dye("river", null);
+            // a sheet held at one side (or at the top), w by h, in the plane that faces z
+            Mesh Sheet(string n, float w, float h, float x, float y, bool hangs, bool tail)
+            {
+                const int A = 9, B = 7;
+                var v = new Vector3[(A + 1) * (B + 1)]; var u = new Vector4[v.Length]; var no = new Vector3[v.Length]; var t = new List<int>();
+                for (int j = 0; j <= B; j++) for (int i = 0; i <= A; i++)
+                {
+                    int k = j * (A + 1) + i;
+                    float a = i / (float)A, b = j / (float)B, cut = tail ? hangs ? (1 - b) * .16f * (1 - Mathf.Abs(a * 2 - 1)) : 0 : 0;
+                    v[k] = new Vector3(x + a * w, y + b * h + cut * h * (hangs ? 1 : 0), 0);
+                    u[k] = new Vector4(a, b, hangs ? (1 - b) * .8f : a, h / w); no[k] = Vector3.forward;
+                    if (i < A && j < B) t.AddRange(new[] { k, k + A + 1, k + 1, k + 1, k + A + 1, k + A + 2 });
+                }
+                var m = new Mesh { name = n };
+                m.SetVertices(v); m.SetNormals(no); m.SetUVs(0, u); m.SetTriangles(t, 0);
+                m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one * .6f);
+                return m;
+            }
+            Part Wood(Mesh m) => new Part { mesh = m, mat = mats["timber"] };
+            var pole = Boxes("pole", new Vector3(-.05f, 0, -.05f), new Vector3(.05f, 6.2f, .05f), new Vector3(-.09f, 6.2f, -.09f), new Vector3(.09f, 6.38f, .09f));
+            var rod = Boxes("rod", new Vector3(-.56f, -.03f, -.03f), new Vector3(.56f, .03f, .03f));
+            var flag = Sheet("flag", 1.95f, 1.2f, .05f, 4.9f, false, false);
+            var banner = Sheet("banner", .95f, 2.5f, -.475f, -2.5f, true, true);
+            prims["flag_a"] = new[] { Wood(pole), new Part { mesh = flag, mat = clothA } };
+            prims["flag_b"] = new[] { Wood(pole), new Part { mesh = flag, mat = clothB } };
+            prims["banner_a"] = new[] { Wood(rod), new Part { mesh = banner, mat = clothA } };
+            prims["banner_b"] = new[] { Wood(rod), new Part { mesh = banner, mat = clothB } };
+            prims["post"] = new[] { Wood(Boxes("post", new Vector3(-.06f, 0, -.06f), new Vector3(.06f, 4.55f, .06f))) };
+            prims["lantern"] = new[]
+            {
+                new Part { mesh = Boxes("lantern", new Vector3(-.02f, .0f, -.34f), new Vector3(.02f, .04f, .02f), new Vector3(-.11f, -.12f, -.11f), new Vector3(.11f, -.08f, .11f), new Vector3(-.10f, -.42f, -.10f), new Vector3(.10f, -.39f, .10f)), mat = mats["iron"] },
+                new Part { mesh = Boxes("flame", new Vector3(-.075f, -.39f, -.075f), new Vector3(.075f, -.12f, .075f)), mat = glow },
+            };
+            // bunting: little flags along a hanging line eight metres long, every other one of another colour
+            Mesh Line(string n, int odd)
+            {
+                var v = new List<Vector3>(); var u = new List<Vector4>(); var no = new List<Vector3>(); var t = new List<int>();
+                float Sag(float x) => -.85f * (1 - x * x / 16);
+                for (int i = 0; i < 20; i++)
+                {
+                    if (i % 2 != odd) continue;
+                    float x = -3.9f + i * .4f; int k = v.Count;
+                    v.Add(new Vector3(x, Sag(x), 0)); v.Add(new Vector3(x + .32f, Sag(x + .32f), 0)); v.Add(new Vector3(x + .16f, Sag(x + .16f) - .40f, 0));
+                    u.Add(new Vector4(.2f, 1, 0, 1)); u.Add(new Vector4(.8f, 1, 0, 1)); u.Add(new Vector4(.5f, 0, .7f, 1));
+                    for (int q = 0; q < 3; q++) no.Add(Vector3.forward);
+                    t.AddRange(new[] { k, k + 1, k + 2 });
+                    if (odd == 0) for (int q = 0; q < 2; q++)
+                    {
+                        // the line itself
+                        float a = x + q * .4f, b = a + .4f; k = v.Count;
+                        foreach (var p in new[] { new Vector3(a, Sag(a) + .012f, 0), new Vector3(b, Sag(b) + .012f, 0), new Vector3(b, Sag(b) - .012f, 0), new Vector3(a, Sag(a) - .012f, 0) }) { v.Add(p); u.Add(new Vector4(.5f, .5f, 0, 1)); no.Add(Vector3.forward); }
+                        t.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+                    }
+                }
+                var m = new Mesh { name = n };
+                m.SetVertices(v); m.SetNormals(no); m.SetUVs(0, u.ToArray()); m.SetTriangles(t, 0);
+                m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one * .6f);
+                return m;
+            }
+            prims["bunting"] = new[] { new Part { mesh = Line("bunting", 0), mat = clothC }, new Part { mesh = Line("bunting too", 1), mat = clothD } };
+            Fountain();
+        }
+
+        // the water of the fountain: still in its two bowls, and falling from one to the other all round
+        void Fountain()
+        {
+            Mesh Disc(string n, params Vector2[] ring)   // how wide, how high
+            {
+                var v = new List<Vector3>(); var u = new List<Vector4>(); var t = new List<int>();
+                foreach (var r in ring)
+                {
+                    int k = v.Count;
+                    v.Add(new Vector3(0, r.y, 0)); u.Add(new Vector4(0, 0, 1, 0));
+                    for (int i = 0; i <= 28; i++)
+                    {
+                        float a = i * Mathf.PI / 14;
+                        for (int q = 0; q < 2; q++) { float w = r.x * (q == 0 ? .7f : 1); v.Add(new Vector3(Mathf.Cos(a) * w, r.y, Mathf.Sin(a) * w)); u.Add(new Vector4(Mathf.Cos(a) * .3f, Mathf.Sin(a) * .3f, q == 0 ? .8f : .35f, q == 0 ? .35f : 0)); }
+                        if (i == 28) continue;
+                        int e = k + 1 + i * 2;
+                        t.AddRange(new[] { k, e + 2, e, e, e + 2, e + 1, e + 1, e + 2, e + 3 });
+                    }
+                }
+                var m = new Mesh { name = n };
+                m.SetVertices(v); m.SetUVs(0, u.ToArray()); m.SetTriangles(t, 0); m.RecalculateNormals();
+                return m;
+            }
+            var pool = New("EdenWater"); pool.enableInstancing = true;
+            var fall = New("EdenFall"); fall.enableInstancing = true;
+            var v2 = new List<Vector3>(); var u2 = new List<Vector4>(); var t2 = new List<int>();
+            for (int s = 0; s < 2; s++)
+                for (int i = 0; i <= 28; i++) for (int j = 0; j <= 6; j++)
+                {
+                    float a = i * Mathf.PI / 14, q = j / 6f, r = s == 0 ? .98f + .34f * Mathf.Sqrt(q) : .05f + .30f * q, y = s == 0 ? Mathf.Lerp(1.64f, .62f, q * q) : 1.62f + .75f * (1 - Mathf.Pow(q * 1.55f - .55f, 2)) - (q < .35f ? 0 : 0);
+                    int k = v2.Count;
+                    v2.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+                    // four times round, away from the edges of the sheet where it would thin out
+                    u2.Add(new Vector4(.5f + .22f * Mathf.Sin(a * 4), .4f + q * 1.1f, .25f + q * .6f, s));
+                    if (i < 28 && j < 6) t2.AddRange(new[] { k, k + 1, k + 7, k + 7, k + 1, k + 8 });
+                }
+            var sheet = new Mesh { name = "fountain fall" };
+            sheet.SetVertices(v2); sheet.SetUVs(0, u2.ToArray()); sheet.SetTriangles(t2, 0); sheet.RecalculateNormals();
+            prims["fountain_water"] = new[] { new Part { mesh = Disc("fountain pool", new Vector2(2.2f, .62f), new Vector2(.98f, 1.62f)), mat = pool }, new Part { mesh = sheet, mat = fall } };
         }
 
         static Material Dress(string name, JToken j)

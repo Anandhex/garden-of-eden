@@ -12,7 +12,7 @@ import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
 import { floraTile, patchFlora } from "./flora.js";
 import type { FloraTile } from "@garden-of-eden/shared";
-import { heightSeed, patchHeights, type HeightCtx, type LandKind } from "./height.js";
+import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 
 /** Where the player is on the open land. */
@@ -252,7 +252,8 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       grown.push(floraTile(g, o, own && p.area === "village", built));
     }
   }
-  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, ...patchFlora(host, { x0, y0, w: LAND_PATCH, h: LAND_PATCH }, grown, fields, crops), height: patchHeights(heightsOf(land, x0, y0, room), x0, y0, LAND_PATCH, LAND_PATCH) };
+  const heights = heightsOf(land, x0, y0, room);
+  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, ...patchFlora(host, { x0, y0, w: LAND_PATCH, h: LAND_PATCH }, grown, fields, crops), height: patchHeights(heights, x0, y0, LAND_PATCH, LAND_PATCH), relief: patchRelief(heights, x0, y0, LAND_PATCH, LAND_PATCH) };
 }
 
 /** Tiles over which the open country's roll eases into a settlement's gentler one. */
@@ -272,7 +273,7 @@ function heightsOf(land: Land, x0: number, y0: number, room?: Room): HeightCtx {
     seed: heightSeed(`road:${land.gates.keys().next().value ?? ""}`),
     open: true,
     kind,
-    pads: [...minesIn(land, { x0: x0 - 1, y0: y0 - 1, x1: x0 + LAND_PATCH + 1, y1: y0 + LAND_PATCH + 1 }).map(mineHill), ...(room ? [{ x: room.x0, y: room.y0, w: room.x1 - room.x0 + 1, h: room.y1 - room.y0 + 1 }] : []), ...near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH && b.x + b.w + p.x0 >= x0 - 1 && b.y + p.y0 <= y0 + LAND_PATCH && b.y + b.h + p.y0 >= y0 - 1).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h })))],
+    pads: [...minesIn(land, { x0: x0 - 1, y0: y0 - 1, x1: x0 + LAND_PATCH + 1, y1: y0 + LAND_PATCH + 1 }).map(mineHill), ...(room ? [{ x: room.x0, y: room.y0, w: room.x1 - room.x0 + 1, h: room.y1 - room.y0 + 1 }] : []), ...near.flatMap((p) => p.map.buildings.filter((b) => b.x + p.x0 <= x0 + LAND_PATCH + 4 && b.x + b.w + p.x0 >= x0 - 5 && b.y + p.y0 <= y0 + LAND_PATCH + 4 && b.y + b.h + p.y0 >= y0 - 5).map((b) => ({ x: b.x + p.x0, y: b.y + p.y0, w: b.w, h: b.h })))],
     calm: (x, y) => {
       let c = 0;
       for (const p of near) c = Math.max(c, 1 - Math.max(0, p.x0 - x, x - p.x1, p.y0 - y, y - p.y1) / EASE);

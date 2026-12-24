@@ -7,7 +7,7 @@ bad=0
 for f in sorted(os.listdir(SH)):
     if not f.endswith('.shader'):continue
     for i,m in enumerate(re.finditer(r'HLSLPROGRAM(.*?)ENDHLSL',open(SH+f).read(),re.S)):
-        src=m[1];locs=['_LEAF','_GRASS',''] if '_LEAF _GRASS' in src else ['']
+        src=m[1];locs=(re.search(r'multi_compile_local _ ([^\n]*)',src) or [0,''])[1].split()+['']
         for loc,sh in itertools.product(locs,['','_MAIN_LIGHT_SHADOWS_CASCADE'] if '_MAIN_LIGHT' in src else ['']):
             print(f,i,loc,sh,end=' ')
             body='\n'.join(l for l in src.split('\n') if '#pragma' not in l)

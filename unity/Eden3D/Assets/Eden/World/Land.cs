@@ -46,7 +46,24 @@ namespace GardenOfEden.World
 
         public bool Built(int x, int y) => built.Contains(Key(x, y));
 
-        public int Ground(int x, int y)
+        /// <summary>What covers a tile. One tile of water by itself among paving is a town's basin, not a pond: the ground there is paving, and a fountain stands on it.</summary>
+        public int Ground(int x, int y) { int g = Cover(x, y); return g == Water && Basin(x, y) ? Town : g; }
+
+        public bool Basin(int x, int y)
+        {
+            if (Cover(x, y) != Water) return false;
+            int paved = 0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
+            {
+                if (i == 0 && j == 0) continue;
+                int g = Cover(x + i, y + j);
+                if (g == Water || g == Ford) return false;
+                if (g == Path || g == Town || g == Road) paved++;
+            }
+            return paved >= 4;
+        }
+
+        int Cover(int x, int y)
         {
             var p = mirror.PatchAt(x, y);
             if (p == null || !p.Contains(x, y)) return -1;
@@ -100,8 +117,39 @@ namespace GardenOfEden.World
             return 0;
         }
 
-        /// <summary>The land's height at a point, in metres, rounded between tile middles.</summary>
+        /// <summary>Stone floors laid on the ground before a temple or a hall, with steps all round: middle x, z, half as wide and deep, how high.</summary>
+        public readonly List<float[]> floors = new List<float[]>();
+
+        /// <summary>How high one stands at a point: the land, or the stone floor laid on it.</summary>
         public float Height(float X, float Z)
+        {
+            float h = Bare(X, Z);
+            foreach (var f in floors)
+            {
+                float d = Math.Min(f[2] - Math.Abs(X - f[0]), f[3] - Math.Abs(Z - f[1]));
+                if (d > 0) h = Math.Max(h, f[5] - f[4] + f[4] * Clamp(d / .62f, .34f, 1));
+            }
+            return h;
+        }
+
+        /// <summary>Basins of water nobody stands in: middle x, z and how far to keep off. The server knows the square but not its fountain.</summary>
+        public readonly List<float[]> pools = new List<float[]>();
+        /// <summary>Moves a place that lies in a basin out to its rim.</summary>
+        public bool Aside(ref float X, ref float Z)
+        {
+            foreach (var p in pools)
+            {
+                float dx = X - p[0], dz = Z - p[1], d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d >= p[2]) continue;
+                if (d < .01f) { dx = 0; dz = -1; d = 1; }
+                X = p[0] + dx / d * p[2]; Z = p[1] + dz / d * p[2];
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The land's own height at a point, in metres, rounded between tile middles.</summary>
+        public float Bare(float X, float Z)
         {
             float fx = X / Tile - .5f, fy = -Z / Tile - .5f;
             int x = (int)Math.Floor(fx), y = (int)Math.Floor(fy);

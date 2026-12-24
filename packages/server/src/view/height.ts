@@ -10,7 +10,7 @@
 import { fractal, seedOf, valueNoise } from "@garden-of-eden/shared";
 
 export const HEIGHT_MAX = 40;
-export type LandKind = "water" | "ford" | "marsh" | "bridge" | "hill" | "land";
+export type LandKind = "water" | "ford" | "marsh" | "bridge" | "hill" | "road" | "land";
 
 const WATER = 2;
 /** How far (tiles) the land slopes down to water, and to the foot of a hill. */
@@ -108,9 +108,16 @@ const sm = (a: number, b: number, x: number): number => {
 const n01 = (seed: number, x: number, y: number, cell: number): number => valueNoise(seed, x, y, cell) / 1023;
 const reliefClamp = (v: number) => Math.max(0, Math.min(RELIEF_MAX, Math.round(v)));
 
-/** The land's own shape at a tile, before water and pads. */
-function reliefRise(c: HeightCtx, x: number, y: number): number {
+/** How high one ledge of a crag stands (5 m), and how far (tiles) crags and gorges keep from a road. */
+const LEDGE = 34;
+const ROAD_CLEAR = 9;
+
+/** The land's own shape at a tile, before water and pads. `wild` is 1 far from roads and settlements, where the ground may break into crags. */
+function reliefRise(c: HeightCtx, x: number, y: number, wild: number): number {
   if (c.open) {
+    const calm = c.calm?.(x, y) ?? 0;
+    const town = 24 + 16 * n01(c.seed ^ 0x6a5, x, y, 34) + 6 * n01(c.seed ^ 0x1c3, x, y, 13);
+    if (calm >= 1) return town;
     const big = n01(c.seed ^ 0x9e37, x, y, 64);
     const mid = n01(c.seed ^ 0x51ed, x, y, 19);
     const small = n01(c.seed ^ 0x07a1, x, y, 7);
@@ -119,7 +126,15 @@ function reliefRise(c: HeightCtx, x: number, y: number): number {
     let n = 0;
     for (let dy = -HILL_R; dy <= HILL_R; dy++) for (let dx = -HILL_R; dx <= HILL_R; dx++) if (c.kind(x + dx, y + dy) === "hill") n++;
     h += (n / (2 * HILL_R + 1) ** 2) * (30 + 24 * n01(c.seed ^ 0x2b, x, y, 5));
-    return h;
+    // Crags: here and there the slope breaks into ledges with a rock face between them.
+    const crag = wild * sm(0.42, 0.58, n01(c.seed ^ 0x0c4a6, x, y, 70));
+    if (crag > 0) {
+      const k = Math.floor(h / LEDGE);
+      const f = h / LEDGE - k;
+      const ledges = (k + 0.12 * f + 0.88 * sm(0.4, 0.6, f)) * LEDGE;
+      h += (ledges - h) * crag;
+    }
+    return h + (town - h) * sm(0, 1, calm);
   }
   // A place: a gentle roll a few metres across, and the rim lifting into hills.
   let h = 22 + 24 * n01(c.seed ^ 0x6a5, x, y, 30) + 8 * n01(c.seed ^ 0x1c3, x, y, 11) + 2 * n01(c.seed ^ 0x77, x, y, 4);
@@ -130,45 +145,56 @@ function reliefRise(c: HeightCtx, x: number, y: number): number {
   return h;
 }
 
-/** Distance (tiles) to the nearest tile of a low kind within RELIEF_BANK, and which kind it is. */
-function nearLow(c: HeightCtx, x: number, y: number): { d: number; low: number } {
+/** Distances (tiles) to the nearest low ground (water, marsh, ford) within RELIEF_BANK and how low it is, and to the nearest road. */
+interface Near { d: number; low: number; road: number }
+
+/** Every low or road tile that could matter to a box, and the nearest to a tile of it. */
+function nearIn(c: HeightCtx, x0: number, y0: number, x1: number, y1: number): (x: number, y: number) => Near {
   const R = RELIEF_BANK;
-  // A coarse look first: most land has no water near, and that is the common case.
-  let any = false;
-  for (let dy = -R; dy <= R && !any; dy += 2)
-    for (let dx = -R; dx <= R; dx += 2) {
-      const k = c.kind(x + dx, y + dy);
-      if (k === "water" || k === "marsh" || k === "ford") { any = true; break; }
+  const lows: number[] = [];
+  const roads: number[] = [];
+  for (let y = y0 - R; y <= y1 + R; y++) for (let x = x0 - R; x <= x1 + R; x++) {
+    const k = c.kind(x, y);
+    if (k === "water") lows.push(x, y, WATER + 1);
+    else if (k === "marsh" || k === "ford") lows.push(x, y, WATER + 3);
+    else if (k === "road" || k === "bridge") roads.push(x, y);
+  }
+  return (x, y) => {
+    let d = (R + 1) ** 2;
+    let low = 0;
+    for (let i = 0; i < lows.length; i += 3) {
+      const q = (lows[i]! - x) ** 2 + (lows[i + 1]! - y) ** 2;
+      if (q < d) { d = q; low = lows[i + 2]!; }
     }
-  if (!any) return { d: R + 1, low: 0 };
-  let d = R + 1;
-  let low = 0;
-  for (let dy = -R; dy <= R; dy++)
-    for (let dx = -R; dx <= R; dx++) {
-      const dd = Math.hypot(dx, dy);
-      if (dd >= d) continue;
-      const k = c.kind(x + dx, y + dy);
-      if (k === "water") { d = dd; low = WATER + 1; } else if (k === "marsh" || k === "ford") { d = dd; low = WATER + 3; }
+    let road = (ROAD_CLEAR + 4) ** 2;
+    for (let i = 0; i < roads.length; i += 2) {
+      const q = (roads[i]! - x) ** 2 + (roads[i + 1]! - y) ** 2;
+      if (q < road) road = q;
     }
-  return { d, low };
+    return { d: Math.sqrt(d), low, road: Math.sqrt(road) };
+  };
 }
 
-function reliefLand(c: HeightCtx, x: number, y: number): number {
+function reliefLand(c: HeightCtx, x: number, y: number, near: (x: number, y: number) => Near = nearIn(c, x, y, x, y)): number {
   const k = c.kind(x, y);
   if (k === "water") return WATER;
   if (k === "ford") return WATER + 1;
   if (k === "bridge") return WATER + 4;
   if (k === "marsh") return WATER + 3;
-  let h = reliefRise(c, x, y);
-  const { d, low } = nearLow(c, x, y);
-  // The land eases down to the water over the bank's width, as gently as the hills allow.
-  if (d <= RELIEF_BANK) h = low + (h - low) * sm(0, RELIEF_BANK + 1, d);
+  const { d, low, road } = near(x, y);
+  const wild = c.open ? sm(ROAD_CLEAR * 0.5, ROAD_CLEAR + 3, road) * (1 - sm(0, 0.5, c.calm?.(x, y) ?? 0)) : 0;
+  let h = reliefRise(c, x, y, wild);
+  // The land eases down to the water over the bank's width; in a gorge the bank is short and steep, and the rock stands over the water.
+  const gorge = wild * sm(0.5, 0.64, n01(c.seed ^ 0x90e6, x, y, 80));
+  const bank = RELIEF_BANK - (RELIEF_BANK - 5) * gorge;
+  if (gorge > 0) h += gorge * 38;
+  if (d <= bank) h = low + (h - low) * sm(0.12 * gorge, 1, d / (bank + 1));
   return h;
 }
 
 /** The relief of one tile (eighths of a tile, 0 … RELIEF_MAX). */
-export function reliefAt(c: HeightCtx, x: number, y: number): number {
-  const land = reliefLand(c, x, y);
+export function reliefAt(c: HeightCtx, x: number, y: number, landAt: (x: number, y: number) => number = (px, py) => reliefLand(c, px, py)): number {
+  const land = landAt(x, y);
   if (!c.pads || c.pads.length === 0) return reliefClamp(land);
   // Pads: a building's rectangle and a tile round it are level at the height of its middle; beyond, the pad fades into
   // the land over PAD_BLEND tiles (weights from every pad near, so a street between two houses has no seam).
@@ -179,7 +205,7 @@ export function reliefAt(c: HeightCtx, x: number, y: number): number {
     const dy = Math.max(b.y - 1 - y, 0, y - (b.y + b.h));
     const d = Math.hypot(dx, dy);
     if (d > PAD_BLEND) continue;
-    const padH = reliefLand(c, Math.floor(b.x + b.w / 2), Math.floor(b.y + b.h / 2));
+    const padH = landAt(Math.floor(b.x + b.w / 2), Math.floor(b.y + b.h / 2));
     if (d === 0) return reliefClamp(padH);
     const w = (1 - sm(0, PAD_BLEND, d)) ** 3;
     wsum += w;
@@ -205,6 +231,16 @@ export function patchRelief(c: HeightCtx | null, x0: number, y0: number, w: numb
       return k;
     },
   };
-  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push(reliefAt(cc, x, y));
+  const near = nearIn(cc, x0, y0, x0 + w - 1, y0 + h - 1);
+  const pads = new Map<string, number>();
+  const landAt = (x: number, y: number): number => {
+    if (x >= x0 && y >= y0 && x < x0 + w && y < y0 + h) return reliefLand(cc, x, y, near);
+    // The middle of a building over the patch's edge.
+    const key = `${x},${y}`;
+    let v = pads.get(key);
+    if (v === undefined) pads.set(key, (v = reliefLand(cc, x, y)));
+    return v;
+  };
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push(reliefAt(cc, x, y, landAt));
   return out;
 }

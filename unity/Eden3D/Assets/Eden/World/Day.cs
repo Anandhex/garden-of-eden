@@ -26,6 +26,9 @@ namespace GardenOfEden.World
         public float night;
         /// <summary>0 clear to 1 heavy: rain, storm, snow and fog dull the sun and thicken the air.</summary>
         public float dull, snow;
+        /// <summary>For the light worked out here rather than in the shaders (Glow.cs).</summary>
+        public Vector3 sunDir;
+        public Color sunCol, skyCol;
 
         public Day(Transform root, Kit kit)
         {
@@ -67,11 +70,14 @@ namespace GardenOfEden.World
             bool day = hour > 5.7f && hour < 20;
             float u = day ? (hour - 5.7f) / 14.3f : Mathf.Repeat(hour + 4, 24) / 9.7f;
             float el = Mathf.Sin(u * Mathf.PI) * (day ? 1.02f : .8f) + .09f, az = Mathf.Lerp(-1.9f, 1.9f, u) + .35f;
-            // as in the trial, with north turned round
-            var sd = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), -Mathf.Cos(az) * Mathf.Cos(el) * .8f).normalized;
+            // up in the east, over the south, down in the west
+            var sd = new Vector3(-Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), -Mathf.Cos(az) * Mathf.Cos(el) * .8f).normalized;
             sun.transform.rotation = Quaternion.LookRotation(-sd);
             sun.color = Color.white;
             sun.intensity = 1;
+            sunDir = sd;
+            sunCol = new Color(sc.r * power, sc.g * power, sc.b * power);
+            skyCol = Color.Lerp(top, hor, .55f) * sky;
             Shader.SetGlobalVector("_EdenSunDir", sd);
             Shader.SetGlobalVector("_EdenSunCol", (Vector4)sc * power);
             Shader.SetGlobalVector("_EdenHor", hor);
@@ -80,14 +86,14 @@ namespace GardenOfEden.World
             ColorUtility.TryParseHtmlString("#6b5f45", out var g);
             Shader.SetGlobalVector("_EdenHemiGround", (Vector4)g.linear * (day ? 1 : .4f) * sky * .95f);
             var fog = (Vector4)Color.Lerp(hor, top, .12f);
-            fog.w = Mathf.Lerp(.0050f, .013f, dull);
+            fog.w = Mathf.Lerp(.0036f, .012f, dull);
             Shader.SetGlobalVector("_EdenFog", fog);
             var glow = (Vector4)sc * (day ? 1 - dull : .12f);
             glow.w = night;
             Shader.SetGlobalVector("_EdenSunTint", glow);
             Shader.SetGlobalVector("_EdenLand", new Vector4(snow, 0, 0, 0));
             kit.glassLit.SetVector("_Emis", Kit.Lin("#ff9a3c") * night * 2.6f);
-            kit.glow.SetVector("_Emis", new Vector4(1, .55f, .2f) * (.15f + night * 5));
+            kit.glow.SetVector("_Emis", new Vector4(1, .55f, .2f) * (.15f + night * 6));
         }
 
         readonly Vector4[] at = new Vector4[4], col = new Vector4[4];

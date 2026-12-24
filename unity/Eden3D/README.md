@@ -17,9 +17,9 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 ## What is where
 
 - `Assets/Eden/Net`: the connection and the mirror of what the server sent. It knows nothing of looks.
-- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Kit`, `Day` draw the land, the town and the light; `Person`, `Creature`, `Folk` are the living; `Hud` is a plain first screen.
+- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Crags`, `Kit`, `Works`, `Day` draw the land, the cliffs and waterfalls, the town, its fountains, statues, porticos and flags, and the light; `Glow` works out the light that the ground and walls throw back, `Film` the clouds, the sunbeams, the mist and the lens; `Person`, `Creature`, `Folk` are the living; `Hud` is a plain first screen.
 - `Assets/Eden/World/Flora*.cs`: the plants. `FloraBook` reads the catalog the web view uses (`npm run flora` copies it here) and says how a kind looks on a day, `FloraShape` builds it, `Flora` sets it out. Colours and heights come from the catalog, the leaves and petals from `Textures/flora.png` (`Tools/flora/paint.py`).
-- `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve, so post-processing stays off.
+- `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve; post-processing (`Film.cs`) only adds glow, a soft distance, colour and grain, and no second film curve.
 - `Tools`: how the models are made and checked.
 
 ## What this first step does not have yet
@@ -27,4 +27,3 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 - 22 people (everyone in the game gets the nearest of them) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Birds stand and walk, but don't fly yet. Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - The screens are plain text. Fights have no keys.
-- The land is nearly flat, as the server sends no hills for the open country yet.
