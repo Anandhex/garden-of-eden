@@ -2,7 +2,7 @@ using UnityEngine;
 namespace UnityEngine.InputSystem {
  public class Btn { public bool isPressed, wasPressedThisFrame, wasReleasedThisFrame; }
  public class V2 { public Vector2 ReadValue()=>default; }
- public class Keyboard { public static Keyboard current; public Btn wKey,aKey,sKey,dKey,eKey,rKey,upArrowKey,downArrowKey,leftArrowKey,rightArrowKey,leftShiftKey,rightShiftKey,escapeKey,leftBracketKey,rightBracketKey,backslashKey; }
+ public class Keyboard { public static Keyboard current; public Btn wKey,aKey,sKey,dKey,eKey,fKey,rKey,upArrowKey,downArrowKey,leftArrowKey,rightArrowKey,leftShiftKey,rightShiftKey,escapeKey,leftBracketKey,rightBracketKey,backslashKey; }
  public class Mouse { public static Mouse current; public Btn leftButton,rightButton; public V2 position,delta,scroll; }
 }
 namespace UnityEditor {

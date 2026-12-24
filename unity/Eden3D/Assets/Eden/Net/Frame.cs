@@ -152,6 +152,12 @@ namespace GardenOfEden.Net
         public string colour;
     }
 
+    public class Mind
+    {
+        public double strain;
+        public List<string> tags;
+    }
+
     public class ActorLook
     {
         /// <summary>An art id (people/body, creature/wolf, fx/grave...).</summary>
@@ -182,6 +188,14 @@ namespace GardenOfEden.Net
         public bool? lying;
         /// <summary>Trading blows (N110).</summary>
         public bool? fight;
+        /// <summary>What they hold (sword, basket, lantern...), and the colour of the banner or cloth they carry.</summary>
+        public string hold, holdColour;
+        /// <summary>What they push, pull or drive: handcart, bier, cart, coach, a pack horse.</summary>
+        public string cart;
+        /// <summary>The move that goes with what they do (server view/act.ts): forge, wash, sell, sit...</summary>
+        public string act;
+        /// <summary>Inner life (N98): drunk, mad and the like.</summary>
+        public Mind mind;
     }
 
     public static class ActorKind

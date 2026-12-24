@@ -1,3 +1,5 @@
+#define CBUFFER_START(n)
+#define CBUFFER_END
 float4x4 S_VP;float4x4 S_V;float4x4 S_LVP;float4x4 S_M;float4 S_Eye;
 #define TEXTURE2D(t) Texture2D t
 #define SAMPLER(s) SamplerState s
