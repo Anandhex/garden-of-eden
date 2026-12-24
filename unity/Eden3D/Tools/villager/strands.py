@@ -59,4 +59,5 @@ def fur(B,m,line,flow,L=(.030,.045),lift=.0035,N=6500,rad=.00095,seed=5,clumps=1
         P[:,i]=q+nq*(.0012+lift*np.sin(T[i]*2.1)*(rs.rand(N)*.9+.35 if i==1 else hh))[:,None]
         if i==1:hh=rs.rand(N)*.9+.35
     c0=P[rs.choice(N,clumps,replace=False),-1];D=np.linalg.norm(P[:,-1][:,None]-c0[None],axis=2);j=D.argmin(1);ok=(D.min(1)<.014)*(1-.85*edge[ix]);P+=((c0[j]-P[:,-1])*(.55*ok)[:,None])[:,None]*ss(.2,1,T)[None,:,None]
+    seg=np.linalg.norm(np.diff(P,axis=1),axis=2).max(1);bad=seg>.0065;tipe=np.array([e[bt.find_nearest(V(p))[2]] for p in P[:,-1]]);bad|=(tipe<-.010)&(cz[ix][:,1]<.03);P[bad]=P[bad][:,:1]+(P[bad]-P[bad][:,:1])*.02
     W=rad*(rs.uniform(.7,1.4,N)*(1-.52*edge[ix]))[:,None]*np.interp(T,[0,.3,.65,1],[.12,1,.85,.05])[None];H=np.clip(shade+rs.normal(0,.12,N)[:,None]+.28*T[None],.02,1);return fast('hairshort',P,np.repeat(nn[:,None],n,1),W,W*.85,H,m)

@@ -60,8 +60,8 @@ def skin(z,base='#e8b090',blush='#e07a66',lip='#c0504a',freck=.5):
     c=mix(c,B,.55*G((.060,-.115,1.412),(.030,.05,.021)));c=mix(c,B,.42*G((0,-.16,1.418),(.022,.02,.014)));c=mix(c,B,.2*G((0,-.13,1.335),(.022,.03,.014)));c=mix(c,B,.55*G((.115,-.01,1.45),(.03,.04,.05)))
     c=mix(c,lin('#a8604f'),.40*np.exp(-(np.linalg.norm(p*[1,1,1]*np.where(p[:,:1]<0,[[-1,1,1]],1)-E0,axis=1)/.044)**6)*(y<-.09))
     front=y<-.115
-    q=np.clip(x/.0315,0,1);mz=1.3762+2.5*x**2;top=mz+(.0165-.003*np.exp(-(x/.0045)**2))*(1-q**2.4);bot=mz-.0150*(1-q**2.2)
-    m=ss(0,.0016,top-Z)*ss(0,.0016,Z-bot)*(1-ss(.0315,.0325,x))*front;c=mix(c,lin(lip),.75*m)
+    q=np.clip(x/.0315,0,1);mz=1.3762+2.5*x**2;top=mz+(.0165-.003*np.exp(-(x/.0045)**2))*(1-q**2.4);bot=mz-.0138*(1-q**2.6)
+    m=ss(0,.0016,top-Z)*ss(0,.0016,Z-bot)*(1-ss(.0315,.0325,x))*front;c=mix(c,lin(lip),.62*m)
     rs=np.random.RandomState(5)
     if freck:
         for i in range(70):

@@ -12,13 +12,14 @@ class Sc:
     def mv(s,c,r,d):s.p+=s.g(c,r)[:,None]*np.array(d);return s
     def sc(s,c,r,k):s.p+=s.g(c,r)[:,None]*(s.p-s.C(c))*(np.array(k)-1);return s
     def out(s):s.p[abs(CV[:,0])<1e-5,0]=0;o=s.p.copy();o[:,0]*=s.sg;return o
-W_=dict(sex='f',eyein=.0045,eye=1.02,elh=1.00,azw=1.03,tilt=.17,nose=(.54,.70,.78),noseup=.004,muzzle=.008,mouth=(.86,1,.86),smile=.0062,jaw=-.17,chin=(0,-.011,-.010),cheek=.008,brow=.001,ear=.62,head=.93,lidtop=.09)
-MAID=dict(eye=1.07,elh=1.05,lidtop=.06,tilt=.12,cheek=.010,nose=(.52,.66,.74),noseup=.0055,smile=.0075,jaw=-.14)
-M_=dict(sex='m',eye=.94,elh=.84,azw=1.04,tilt=.08,nose=(.76,.80,.92),noseup=.002,muzzle=.003,mouth=(1.05,1,.92),smile=.003,jaw=-.02,chin=(0,-.004,-.006),cheek=.003,brow=-.010,ear=.72,head=.95,lidtop=.10)
+# clean medieval faces: grown-up proportions, smaller eyes, a longer face, clear nose, cheek and jaw planes
+W_=dict(sex='f',eyein=.0055,eye=.84,elh=.94,azw=1.08,tilt=.19,nose=(.60,.78,.80),noseup=.003,muzzle=.009,mouth=(.90,1,.74),smile=.0040,jaw=-.21,chin=(0,-.009,-.005),cheek=.005,brow=-.003,ear=.56,head=.90,lidtop=.10,slim=.085,long=.007,plane=.7,bridge=.003,soft=6)
+MAID=dict(eye=.88,elh=1.0,tilt=.15,nose=(.57,.72,.74),noseup=.0045,smile=.0058,slim=.065,long=.003,plane=.4,jaw=-.19)
+M_=dict(sex='m',eyein=.005,eye=.82,elh=.84,azw=1.10,tilt=.09,nose=(.58,.64,.74),noseup=.002,muzzle=.012,mouth=(.86,1,.60),smile=.0030,jaw=-.14,chin=(0,-.005,-.004),cheek=.003,brow=-.010,ear=.62,head=.93,lidtop=.11,slim=.055,long=.004,plane=.30,bridge=.001,soft=7)
 def make(P):
     m=P['sex']=='m';v=np.load(OUT+'base_m.npz')['v'].astype(float) if m else CV.copy();e0=np.array([.0407,-.0828,1.63]) if m else np.array([.0473,-.0785,1.4633])
     s=Sc(v);z=CX[:,2];x=CX[:,0];y=CX[:,1]
-    ear=np.zeros(len(v));ear[np.unique(FQ[FS==29])]=1;a=s.C((.092,-.012,1.44));w=ear*ss(.078,.100,x);k=P['ear'];s.p+=w[:,None]*((s.p-a)*(np.array([k*.85,k,k])-1)+np.array([0,.004,-.004]))
+    ear=np.zeros(len(v));ear[np.unique(FQ[FS==29])]=1;a=s.C((.092,-.012,1.44));w=ear*ss(.078,.100,x);k=P['ear'];s.p+=w[:,None]*((s.p-a)*(np.array([k*.62,k,k])-1)+np.array([0,.004,-.004]))
     s.sc((0,0,1.52),(.16,.17,.10),(1.04,1.02,1.02));s.mv((0,0,1.60),(.12,.14,.06),(0,0,.006))
     jaw=(1-ss(1.345,1.425,z))*ss(1.30,1.335,z)*(1-ss(-.06,-.02,y));s.p[:,0]*=1+P['jaw']*jaw
     if not m:s.mv((.066,-.055,1.368),(.022,.03,.018),(.004,.0,-.001));s.mv((.055,-.105,1.375),(.02,.03,.018),(-.004,.003,0))
@@ -27,13 +28,21 @@ def make(P):
     s.mv((0,-.146,1.378),(.034,.03,.026),(0,P['muzzle'],0));s.sc((0,-.14,1.377),(.05,.04,.022),P['mouth']);s.mv((.030,-.13,1.378),(.012,.02,.014),(.003,.001,P['smile']))
     s.mv((.045,-.135,1.505),(.045,.03,.018),(0,P['brow'],P['brow']*.6));s.mv((0,-.14,1.545),(.07,.05,.04),(0,-.003,0))
     if m:s.mv((.072,-.055,1.362),(.028,.045,.028),(.009,-.002,-.005));s.mv((.022,-.125,1.338),(.02,.03,.02),(.006,-.002,0));s.sc((0,-.02,1.33),(.10,.10,.05),(1.03,1.0,1))
+    pl=P.get('plane',0);hd=ss(1.30,1.34,z)
+    if pl:
+        s.p[:,2]+=.0  # planes of the cheek, jaw, temple and nose
+        s.mv((.082,-.070,1.432),(.022,.035,.013),(.0050*pl,-.0030*pl,.001));s.mv((.064,-.098,1.388),(.020,.030,.020),(-.0075*pl,.0055*pl,0));s.mv((.080,-.040,1.372),(.016,.035,.014),((.004 if m else .001)*pl,0,-.002*pl))
+        b_=P['bridge'];s.mv((0,-.150,1.452),(.010,.03,.022),(0,-b_,0));s.mv((0,-.146,1.475),(.012,.03,.014),(0,-b_*.6,0));s.sc((0,-.150,1.440),(.020,.04,.022),(.80,1,1));s.mv((.012,-.150,1.414),(.008,.015,.007),(-.0015,.001,.001))
+    sl=P.get('slim',0)*hd*(1-ss(-.045,.03,y))*(1-ss(1.50,1.57,z));s.p[:,0]*=1-sl
+    ln=P.get('long',0);s.p[:,2]-=ln*hd*np.clip((1.435-z)/.085,0,1.1)*(1-ss(-.03,.03,y))
+    e0=e0*np.array([1-P.get('slim',0)*(1-ss(-.045,.03,-.0785)),1,1])
     q=s.p-e0;r=np.linalg.norm(q,axis=1);az=np.arctan2(q[:,0],-q[:,1]);el=np.arcsin(np.clip(q[:,2]/np.maximum(r,1e-6),-1,1));w=np.exp(-((az/1.25)**4+(el/1.0)**4))*(1-ss(R0*1.35,R0*2.1,r))*(q[:,1]<.01)*(z>1.36)
     e=P['elh'];el2=el*(1+(np.where(el>0,e,1+(e-1)*.75)-1)*w)+P['tilt']*w*np.clip(az,-1,1)-P['lidtop']*w*ss(.05,.5,el)*(1-ss(.8,1.2,el));az2=az*(1+(P['azw']-1)*w)
     s.p=e0+np.c_[r*np.cos(el2)*np.sin(az2),-r*np.cos(el2)*np.cos(az2),r*np.sin(el2)];k=P['eye'];d=np.linalg.norm(s.p-e0,axis=1);w=(1-ss(R0*1.15,R0*2.3,d))*(z>1.34);s.p=e0+(s.p-e0)*(1+(k-1)*w)[:,None]
     ei=P.get('eyein',0);w=np.exp(-((np.linalg.norm(s.p-e0,axis=1)/(R0*1.9))**4))*(z>1.36);s.p[:,0]-=ei*w;e0=e0-np.array([ei,0,0])
     o=s.out();X=np.c_[abs(o[:,0]),o[:,1:]];dl=np.linalg.norm(X-e0,axis=1);c=CX
     w=(z>1.32)*(1-ss(-.085,-.045,y))*ss(R0*k*1.18,R0*k*1.42,dl)*(1-np.exp(-(((c-[0,-.15,1.377])/[.045,.05,.026])**2).sum(1)**2))*(1-.95*np.exp(-(((c-[0,-.158,1.418])/[.019,.04,.018])**2).sum(1)**2))
-    for _ in range(6 if m else 9):o=o+(.5*w)[:,None]*(nb(o)-o)
+    for _ in range(P.get('soft',6)):o=o+(.5*w)[:,None]*(nb(o)-o)
     # body shape
     X=np.c_[abs(o[:,0]),o[:,1:]]
     if not m:
@@ -55,8 +64,8 @@ def ao(m,dist=.03,col='#3a1c18',amt=.55):
 def lidpaint(B,c):
     e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin('#8a4a3e' if not B.m else '#80513f'),(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
 def person(B,skin_='#e3a988',lip=None,iris=None,hairc='#2a130b',browt=1.0,browh=.86,lash=1,freck=.0,stub=0,look=(0,0),browtilt=.0):
-    o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck);
-    if B.m:c0,_=skin(B.z,skin_,'#c9674c',lip,freck);c=c0
+    o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#dc9079' if not B.m else '#c9785c',lip,freck);
+    if B.m:c0,_=skin(B.z,skin_,'#c9785c',lip,freck);c=c0
     c=lidpaint(B,c)
     if stub:
         x,y,z=abs(B.z[:,0]),B.z[:,1],B.z[:,2];w=beardmask(B.z);c=mix(c,lin('#5b4034'),stub*w)
@@ -73,7 +82,7 @@ def feat(B,hair,bt,bh,lash,btilt):
         rim=sm(np.clip(np.array(rim),R*1.02,R*1.30),6)+R*.012
         p=onball(sd,a,ue+.012,rim);w=R*((.016+.040*ss(.1,.85,u)) if lash else np.full(n,.022))*np.clip((1-u)*12,.3,1)*np.clip(u*7,.12,1);L.append((p,w,w*.7,p-e*S))
         if lash:   # one swept wing and three soft clumps, drawn as shapes rather than single hairs
-            for i0,ln,dr in((n-1,.24,.42),(int(.91*n),.18,.62),(int(.80*n),.12,.85)):
+            for i0,ln,dr in((n-1,.30,.42),(int(.92*n),.18,.60)):
                 t=np.linspace(0,1,8);aa=a[i0]-.03+ln*t*.9;ee=ue[i0]+.02+ln*dr*t**1.6;q=onball(sd,aa,ee,rim[i0]+R*.20*np.sin(t*1.5));ww=R*.036*(1-t)**.8+1e-5;L.append((q,ww,ww*.5,q-e*S))
         tubes('lash',L,dk);rs=np.random.RandomState(3);Q=[]
         def surf(x,z):
