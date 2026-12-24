@@ -116,7 +116,7 @@ def cover(P,Q,gap=.006):
             if side<.009 and e>-gap:P.p[i]=np.array(V(x)-h[1]*(e+gap))
 def loftpiece(G):
     P=Piece();n,k=G.shape[:2];P.p=G.reshape(-1,3);P.F=np.array([(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(n-1) for j in range(k)]);return P
-def baldric(B,W,m,mm,hw=.014,z0=1.275,z1=.985,off=.006,sd=1):
+def baldric(B,W,m,mm,hw=.014,z0=1.275,z1=.985,off=.006,sd=1,under=None):
     """a strap from one shoulder to the other hip"""
     k=120;A=np.arange(k)/k*2*math.pi;u=(1-np.sin(A)*sd)/2;P=[];N=[]
     ce=np.array([0,-.005,B.zm(1.13)]);tilt=(B.zm(z0)-B.zm(z1))/2;hx=.115*(1.25 if B.m else 1)
@@ -127,7 +127,7 @@ def baldric(B,W,m,mm,hw=.014,z0=1.275,z1=.985,off=.006,sd=1):
             h=t.ray_cast(V(ce),d,.27);
             if h[0]:best=max(best,h[3])
         P.append(best or .15);N.append(np.array(d))
-    r=np.max([np.roll(P,j) for j in range(-3,4)],0);r=wsm(r,5)+off;N=np.array(N);C=ce+N*r[:,None];G=np.array([C-ax*hw,C+N*.001,C+ax*hw]);grid('baldric',G,m,True,.004,2);j=9;buckle(C[j]+N[j]*.0075,N[j],np.cross(ax,N[j]),hw*.95,hw*1.35,mm,.0024);idx=np.arange(20,k,9);rivets(C[idx]+N[idx]*.0048,N[idx],mm,.0028);return C,N,ax
+    r=np.max([np.roll(P,j) for j in range(-3,4)],0);r=wsm(r,5)+off;N=np.array(N);hi=ss(B.zm(under)-.02,B.zm(under)+.01,(ce+N*r[:,None])[:,2]) if under else 0*r;r=r-hi*.009;C=ce+N*r[:,None];G=np.array([C-ax*hw,C+N*.001,C+ax*hw]);grid('baldric',G,m,True,.004,2);j=9;buckle(C[j]+N[j]*.0075,N[j],np.cross(ax,N[j]),hw*.95,hw*1.35,mm,.0024);idx=np.arange(20,k,9);idx=idx[hi[idx]<.05];rivets(C[idx]+N[idx]*.0048,N[idx],mm,.0028);return C,N,ax
 def pauldron(B,m,edge,mm,sd=1,n=3,over=None):
     """leather plates stepped down the shoulder"""
     L=Limb(B,'arm',sd,over)

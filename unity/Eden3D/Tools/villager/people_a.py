@@ -5,7 +5,7 @@ for q in list(bpy.data.objects):bpy.data.objects.remove(q)
 k=sys.argv[-1];views=(0,38,180)
 lea=leather('lea','#6a4026');dk=leather('dk','#3f2619','#8f6a48');tan=leather('tan','#94673f','#d0a778');st=steel();gd=gold();thr=cloth_('thr','#d8bf8c');sole=leather('sole','#2a1c15','#5a4334')
 if k=='man':
-    B=make(M_);person(B,'#cf9470',iris=('#0d1216','#2f4c5c','#7c9fae'),hairc='#2b160c',browt=1.9,browh=.58,browtilt=.22,lash=0);hm=hairmat('hm','#2c150a','#8a4f28');quiff(B,hm);beard(B,hm,.022);tk('body')
+    B=make(M_);person(B,'#cf9470',iris=('#0d1216','#2f4c5c','#7c9fae'),hairc='#2b160c',browt=1.7,browh=.58,browtilt=.16,lash=0);hm=hairmat('hm','#2c150a','#8a4f28');quiff(B,hm);beard(B,hm,.022);tk('body')
     navy=cloth_('navy','#3a4356');sand=cloth_('sand','#b89a6c');rust=cloth_('rust','#96452f')
     tr=trousers(B,navy,.335,puff=.013);build(tr,'trousers',navy);tk('trousers')
     sh=shirt(B,sand,sl=.085,v=.045,puff=0,grow=-.10,bottom=.90);so=build(sh,'tunic',sand);trim(sh,'tunicedge',tan,.0028);tk('tunic')
@@ -15,7 +15,7 @@ if k=='man':
     bracer(B,lea,dk,gd,.275,.372,(1,),st)
     ov=(tr.p,tr.F);bootfoot(B,dk,sole,lea);bootleg(B,lea,dk,.36,.06);straps(B,(-.27,-.20,-.135),tan,gd,None,.0075,.0145);ankle(B,tan if B.m else lea,gd);tk('boots')
 else:
-    B=make(dict(W_,ear=.40));person(B,'#d9a07c',hairc='#241a26',browt=1.35,browh=.72,browtilt=.20);loose(B,hairmat('hm','#15101b','#54436a'));tk('body')
+    B=make(dict(W_,ear=.40));person(B,'#d9a07c',hairc='#241a26',browt=.86,browh=.80,browtilt=.10);loose(B,hairmat('hm','#15101b','#54436a'));tk('body')
     linen=cloth_('linen','#d9c9a8');brown=cloth_('brown','#5d4a38');teal=cloth_('teal','#2f6a6c');red=cloth_('red','#9b3b34')
     tr=trousers(B,brown,.40,-.07,puff=.004);build(tr,'trousers',brown);tk('trousers')
     sh=shirt(B,linen,sl=.235,v=.03,puff=.018,grow=-.24);vs=vest(B,lea,gd,st,arm=.004,bottom=.945,neckv=.10,gap=.014);cover(sh,vs);so=build(sh,'blouse',linen);trim(sh,'neck',red,.0026);tk('top')
