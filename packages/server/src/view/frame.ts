@@ -32,6 +32,7 @@ import { formOf } from "../game/invent/creatures.js";
 import { catalog } from "../catalog/catalog.js";
 import { TRADES } from "../game/ambition/kinds.js";
 import { npcGender } from "../world/names.js";
+import { actOf, armEveryone } from "./act.js";
 
 export const PATCH = 16;
 /** Tiles drawn beyond the adapter's viewport on each side. */
@@ -399,11 +400,17 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?
   return host.covered ? out.filter((t) => !host.covered!(Math.round(t.x), Math.round(t.y))) : out;
 }
 
+/** The move that goes with what someone does (act.ts), as a part of their look. */
+function acting(doing: string | undefined, hold?: string): { act?: string } {
+  const act = actOf(doing, hold);
+  return act ? { act } : {};
+}
+
 /** The travellers in the box, as actors. */
 export function travellerActors(travellers: Traveller[], box: Frame["box"], culture: string | undefined, host: Pick<ViewHost, "speciesOf">): Actor[] {
   return travellers
     .filter((t) => inBox(box, Math.round(t.x), Math.round(t.y)))
-    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: host.speciesOf?.(t.id) ?? "human", ...(t.gender ? { sex: t.gender } : {}), ...(t.cls ? { cls: t.cls } : {}), years: 30, job: t.role, culture }), ...travelLook(t) }, ...(t.facing ? { facing: t.facing } : {}), label: t.name, shortLabel: `[${t.kind === "work" ? t.role : t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
+    .map((t) => ({ id: t.id, kind: "traveller", x: t.x, y: t.y, look: { sprite: "people/body", tint: KIND_COLOR[t.kind] ?? "#8a7a5f", ...whoLook({ species: host.speciesOf?.(t.id) ?? "human", ...(t.gender ? { sex: t.gender } : {}), ...(t.cls ? { cls: t.cls } : {}), years: 30, job: t.role, culture }), ...travelLook(t), ...(t.kind === "work" ? acting(t.purpose, t.hold) : {}) }, ...(t.facing ? { facing: t.facing } : {}), label: t.name, shortLabel: `[${t.kind === "work" ? t.role : t.kind}]`, tip: `${t.name}, ${t.role} of ${t.from}: ${t.purpose}`, flags: [] }));
 }
 
 // ---------- who is near ----------
@@ -675,7 +682,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: n.companion ? "companion" : "npc",
         x: n.x,
         y: n.y,
-        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead), ...(n.dead ? {} : castLook(posOf(n.id))), ...(n.unconscious && !n.dead ? { lying: true } : {}) },
+        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead), ...(n.dead ? {} : { ...castLook(posOf(n.id)), ...acting(n.doing, posOf(n.id)?.cast?.hold) }), ...(n.unconscious && !n.dead ? { lying: true } : {}) },
         label: n.dead ? `${n.name} †` : (nLife?.byname ?? n.name),
         tip: `${n.name} — ${n.role} · ${n.doing}${nLife?.words.length ? ` · ${nLife.words.join(", ")}` : ""}`,
         hp: n.dead ? 1 : n.hp / Math.max(1, n.maxHp),
@@ -710,7 +717,7 @@ export function buildFrame(f: FrameInput): Frame {
   // The player's own lantern, alight (N113).
   if (p.body?.lit) lights.push({ id: "player", x: s.position.x, y: s.position.y, kind: "torch", on: true });
   // The people inside the building the player is in (N32): where the interior puts them by what they're doing.
-  for (const q of s.inside?.people ?? []) actors.push({ id: q.id, kind: "folk", x: q.x, y: q.y, look: indoorLook(host.crowd(), q.id, townSpecies, culture), label: q.name.split(" ")[0]!, tip: `${q.name}: ${q.doing}`, flags: [] });
+  for (const q of s.inside?.people ?? []) actors.push({ id: q.id, kind: "folk", x: q.x, y: q.y, look: { ...indoorLook(host.crowd(), q.id, townSpecies, culture), ...acting(q.doing) }, label: q.name.split(" ")[0]!, tip: `${q.name}: ${q.doing}`, flags: [] });
   if (sim) {
     pos.forEach((at, i) => {
       if (!at.visible || !inBox(box, at.x, at.y)) return;
@@ -726,7 +733,7 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", folk(who.id)), ...whoLook({ species: folk(who.id), sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at) },
+        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", folk(who.id)), ...whoLook({ species: folk(who.id), sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at), ...acting(at.doing, at.cast?.hold) },
         label: life?.byname ?? who.name.split(" ")[0]!,
         ...(at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
@@ -774,6 +781,7 @@ export function buildFrame(f: FrameInput): Frame {
     }
   }
 
+  armEveryone(actors, host.mageAt, !!s.inside);
   dressForHour(actors, s, light);
 
   // In a conversation the two face each other (the rest face the way they walk, the adapter's to draw).

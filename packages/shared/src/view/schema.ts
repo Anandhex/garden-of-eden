@@ -110,6 +110,8 @@ export const ActorSchema = z.object({
     lying: z.boolean().optional(),
     /** Trading blows with whoever is in front of them (N110). */
     fight: z.boolean().optional(),
+    /** What they are seen to do, one word for the move (server view/act.ts): forge, wash, hoe, sell, sit, sleep, juggle... Absent: nothing in particular. */
+    act: z.string().optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */

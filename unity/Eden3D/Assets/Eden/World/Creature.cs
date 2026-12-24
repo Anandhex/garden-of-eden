@@ -52,6 +52,34 @@ namespace GardenOfEden.World
         Vector4 lids;
         float t = Random.value * 9, blink = 2, look;
         public bool walking;
+        /// <summary>Running flat out, not walking.</summary>
+        public bool running;
+        /// <summary>What it does while it stands: graze, sleep, howl, sit, or null for nothing.</summary>
+        public string act;
+        /// <summary>In the air, for those with wings.</summary>
+        public bool flying;
+        float aloft, rest, eat, howl, sit;
+        // a thing done once: attack, hurt or die, how long it has gone on and how long it takes
+        string once;
+        float onceAt, onceFor;
+        int turnAbout;
+        public bool busy => once != null;
+        public bool dead => once == "die";
+        public bool winged => plan.plan == "bird" || named.ContainsKey("w0L");
+        /// <summary>How high it is off the ground, in metres.</summary>
+        public float Height => aloft * Mathf.Max(1.6f, plan.real * 1.6f);
+        readonly Dictionary<string, Vector3> more = new Dictionary<string, Vector3>();
+        readonly float hipHigh;
+
+        /// <summary>Attack, hurt or die, once and now. Gives how long it takes.</summary>
+        public float Do(string what)
+        {
+            if (dead) return 0;
+            once = what; onceAt = 0; turnAbout++;
+            float big = Mathf.Clamp(Mathf.Sqrt(plan.real), .7f, 1.8f);
+            onceFor = what == "attack" ? .85f * big : what == "hurt" ? .45f : 1.1f * big;
+            return onceFor;
+        }
 
         public Creature(CreaturePlan plan, Transform parent, string name, float size = 1)
         {
@@ -61,6 +89,8 @@ namespace GardenOfEden.World
             root.localScale = Vector3.one * plan.real * size;
             bones = plan.rig.Build(root);
             for (int i = 0; i < bones.Length; i++) named[plan.rig.names[i]] = i;
+            var hip = System.Array.IndexOf(plan.rig.names, "hips");
+            hipHigh = hip < 0 ? .4f : plan.rig.bind[hip].inverse.GetColumn(3).y;
             coat = Kit.New("EdenCreature");
             plan.Dress(coat);
             mesh = RigPlan.Skin(root, "body", plan.body, bones, coat, true, 2f);
@@ -84,6 +114,7 @@ namespace GardenOfEden.World
         {
             if (!named.TryGetValue(n, out int i)) return;
             // turned in the maker's order (x, then y, then z), with y and z the other way round for Unity's directions
+            if (more.TryGetValue(n, out var e)) { x += e.x; y += e.y; z += e.z; }
             Quaternion a = Quaternion.AngleAxis(x * Mathf.Rad2Deg, Vector3.right), b = Quaternion.AngleAxis(-y * Mathf.Rad2Deg, Vector3.up), c = Quaternion.AngleAxis(-z * Mathf.Rad2Deg, Vector3.forward);
             bones[i].localRotation = a * b * c;
         }
@@ -109,33 +140,40 @@ namespace GardenOfEden.World
             float br = S(t * 2), w = W ? t * 7.2f / Mathf.Sqrt(Mathf.Max(.35f, plan.leg)) * speed : 0;
             var up = 0f;
             if (named.TryGetValue("chest", out int ch)) bones[ch].localScale = Vector3.one * (1 + br * .010f);
-            R("head", S(t * .6f) * .05f + (W ? S(w * 2) * .04f : 0), look * .35f, S(t * .43f) * .05f);
+            float down = Extra(dt, ref W, out float lean, out float ahead, out float sink);
+            if (rest > .3f || dead && onceAt > onceFor * .6f) { lids.z = Mathf.Max(lids.z, dead ? 1 : rest); if (eye != null) eye.SetVector("el", lids); }
+            // asleep nobody looks about
+            float wake = 1 - rest;
+            R("head", S(t * .6f) * .05f + (W ? S(w * 2) * .04f : 0), look * .35f * wake * (1 - eat), S(t * .43f) * .05f * wake);
             R("neck0", S(t * .7f) * .03f + (W ? S(w * 2 + 1) * .05f : 0) + (P == "bird" && W ? S(w * 2.6f) * .12f : 0), look * .12f);
             R("neck1", S(t * .7f + 1) * .03f, look * .12f);
-            R("jaw", plan.gape > .05f ? S(t * 1.3f) * .05f : 0);
+            R("jaw", (plan.gape > .05f ? S(t * 1.3f) * .05f : 0) + eat * Mathf.Max(0, S(t * 7)) * .12f);
             R("earL", 0, 0, S(t * 3) > .985f ? .35f : 0);
             R("earR", 0, 0, S(t * 2.6f + 2) > .985f ? -.35f : 0);
             for (int i = 0; i < 6; i++)
                 R("tail" + i, S(t * 1.1f + i * .5f) * .03f, S(t * (P == "fish" ? 5 : 1.7f) - i * .55f) * (P == "fish" ? .22f : .11f) * (1 + i * .12f) * (P == "bird" && plan.tail == "fan" ? .3f : 1));
             if (P == "quad")
             {
-                float A = W ? .42f / Mathf.Pow(Mathf.Max(.5f, plan.leg), .3f) : 0;
+                bool gallop = W && running;
+                if (gallop) w *= 1.35f;
+                float A = W ? (gallop ? .72f : .42f) / Mathf.Pow(Mathf.Max(.5f, plan.leg), .3f) : 0;
                 for (int k = 0; k < 4; k++)
                 {
                     string n = k % 2 == 0 ? "L" : "R";
-                    float q = w + new[] { 0, Mathf.PI, Mathf.PI * .5f, Mathf.PI * 1.5f }[k], sw = S(q), li = Mathf.Max(0, C(q));
+                    float q = w + (gallop ? new[] { 0, .7f, Mathf.PI * .85f, Mathf.PI * .85f + .6f } : new[] { 0, Mathf.PI, Mathf.PI * .5f, Mathf.PI * 1.5f })[k], sw = S(q), li = Mathf.Max(0, C(q));
                     if (k < 2) { R("f0" + n, -sw * A); R("f1" + n, -li * A * 1.1f); R("f2" + n, li * A * 2); }
                     else { R("h0" + n, -sw * A); R("h1" + n, li * A * 1.1f); R("h2" + n, -li * A); }
                 }
-                if (W) up += Mathf.Abs(S(w)) * .012f;
-                R("spine", 0, W ? S(w) * .04f : 0);
-                R("hips", 0, W ? -S(w) * .03f : 0, W ? S(w) * .03f : 0);
+                if (W) up += gallop ? Mathf.Max(0, S(w + 1.2f)) * .09f : Mathf.Abs(S(w)) * .012f;
+                R("spine", gallop ? S(w + .4f) * .10f : 0, W && !gallop ? S(w) * .04f : 0);
+                R("hips", gallop ? -S(w + .4f) * .10f : 0, W ? -S(w) * .03f : 0, W ? S(w) * .03f : 0);
                 if (plan.upper == "person") Arms(w, W);
             }
             else if (P == "biped" || P == "bird")
             {
                 bool two = P == "biped";
-                float A = W ? two ? .52f : .55f : 0;
+                float A = W && aloft < .3f ? (two ? .52f : .55f) * (running ? 1.35f : 1) : 0;
+                if (two && running) w *= 1.25f;
                 for (int k = 0; k < 2; k++)
                 {
                     string n = k == 0 ? "L" : "R";
@@ -172,8 +210,160 @@ namespace GardenOfEden.World
                 up += h * .16f;
                 foreach (var n in new[] { "L", "R" }) { R("h0" + n, h * .9f); R("h1" + n, h * .9f); R("f0" + n, h * .6f); }
             }
-            foreach (var n in new[] { "L", "R" }) { float e = br * .018f * (n == "L" ? 1 : -1); R("w0" + n, 0, 0, e); R("w1" + n, 0, 0, e); }
-            if (named.TryGetValue("root", out int r)) bones[r].localPosition = plan.rig.pos[r] + Vector3.up * up;
+            Wings(br);
+            if (named.TryGetValue("root", out int r))
+            {
+                bones[r].localPosition = plan.rig.pos[r] + new Vector3(0, up - sink, ahead);
+                // over on its side, about the ground beside it
+                bones[r].localRotation = Quaternion.Euler(lean * Mathf.Rad2Deg, 0, down * 88);
+                if (down > 0) bones[r].localPosition += new Vector3(hipHigh * .55f * down, plan.girth * .16f * down, 0);
+            }
+        }
+
+        static readonly Dictionary<CreaturePlan, Vector3> grazing = new Dictionary<CreaturePlan, Vector3>();
+
+        /// <summary>How far neck0, neck1 and head turn to bring the nose to the ground: as much as this one's neck needs, and never so far that the head folds back under it.</summary>
+        Vector3 Grazing()
+        {
+            if (grazing.TryGetValue(plan, out var g)) return g;
+            Vector3 At(string n) => named.TryGetValue(n, out int i) ? (Vector3)plan.rig.bind[i].inverse.GetColumn(3) : Vector3.zero;
+            if (!named.ContainsKey("head") || !named.ContainsKey("neck0")) return grazing[plan] = new Vector3(.9f, .5f, 0);
+            Vector3 a = At("neck0"), c = At("head"), b = named.ContainsKey("neck1") ? At("neck1") : (a + c) / 2;
+            // standing, the nose is the foremost of it
+            var nose = new Vector3(0, c.y, Mathf.Max(c.z, plan.body.bounds.max.z));
+            const float nod = 1.05f;
+            float most = Mathf.Atan2(c.y - a.y, c.z - a.z) + 1.15f, all = 0;
+            for (; all < most; all += .03f)
+            {
+                Quaternion q0 = Quaternion.Euler(all * .6f * Mathf.Rad2Deg, 0, 0), q1 = Quaternion.Euler(all * Mathf.Rad2Deg, 0, 0), q2 = Quaternion.Euler(Mathf.Max(all * .5f, nod) * Mathf.Rad2Deg, 0, 0);
+                if ((a + q0 * (b - a) + q1 * (c - b) + q2 * (nose - c)).y < .015f) break;
+            }
+            return grazing[plan] = new Vector3(all * .6f, all * .4f, Mathf.Max(all * .5f, nod) - all);
+        }
+
+        static float Bump(float p, float from, float top, float to) => p <= from || p >= to ? 0 : Mathf.SmoothStep(0, 1, p < top ? (p - from) / (top - from) : (to - p) / (to - top));
+
+        // what lies over the standing and walking: attacks, hurt, death, sleep, grazing, howling. Gives how far it has fallen on its side.
+        float Extra(float dt, ref bool W, out float lean, out float ahead, out float sink)
+        {
+            void E(ref float v, bool on, float r) => v = Mathf.MoveTowards(v, on ? 1 : 0, dt * r);
+            string P = plan.plan;
+            bool still = !walking && once == null;
+            E(ref rest, still && act == "sleep", .8f); E(ref eat, still && act == "graze", 1.4f); E(ref howl, still && act == "howl", 1.6f); E(ref sit, still && act == "sit", 1.2f);
+            E(ref aloft, flying && winged && !dead, .9f);
+            more.Clear();
+            void M(string n, float x, float y = 0, float z = 0) { more.TryGetValue(n, out var v); more[n] = v + new Vector3(x, y, z); }
+            void Both(string n, float x, float y = 0, float z = 0) { M(n + "L", x, y, z); M(n + "R", x, -y, -z); }
+            lean = 0; ahead = 0; sink = 0;
+            float down = 0, nibble = S(t * 2.3f) * .05f;
+            if (eat > 0)
+            {
+                // the nose to the ground; those that stand on two legs stoop for it
+                if (P == "quad") { var g = Grazing() * (Maned.Contains(plan.name) ? .5f : 1); M("neck0", eat * (g.x + nibble)); M("neck1", eat * g.y); M("head", eat * (g.z + nibble)); }
+                else if (P == "bird") { float peck = eat * Mathf.Max(0, S(t * 1.1f)) > .2f ? .5f + .5f * Mathf.Abs(S(t * 8)) : 0; M("hips", peck * .55f); Both("l0", -peck * .55f); M("neck0", peck * .5f); M("neck1", peck * .4f); }
+                else { M("spine", eat * .7f); M("neck0", eat * .3f); }
+            }
+            if (howl > 0) { float h = howl * (.75f + .25f * S(t * 1.2f)); M("neck0", -h * .35f); M("neck1", -h * .35f); M("head", -h * .5f); M("jaw", h * .35f); }
+            if (sit > 0 && P == "quad") { M("hips", -sit * .62f); Both("f0", sit * .62f); Both("h0", -sit * .75f); Both("h1", sit * 1.75f); Both("h2", -sit * .55f); M("neck0", sit * .45f); sink += sit * hipHigh * .33f; }
+            if (rest > 0)
+            {
+                if (P == "quad")
+                {
+                    sink += rest * hipHigh * .66f;
+                    Both("f0", -rest * 1.15f); Both("f1", rest * 2.35f); Both("f2", -rest * .5f);
+                    Both("h0", -rest * 1.05f); Both("h1", rest * 2.0f); Both("h2", -rest * 1.0f);
+                    M("neck0", rest * .85f); M("neck1", rest * .55f); M("head", -rest * .55f, rest * .35f);
+                }
+                else if (P == "bird") { sink += rest * hipHigh * .55f; Both("l0", -rest * .9f); Both("l1", rest * 1.7f); Both("l2", -rest * .9f); M("neck0", -rest * .3f); M("neck1", rest * .1f, rest * .8f); M("head", rest * .3f, rest * 1.2f); }
+                else if (P == "biped") { lean -= rest * Mathf.PI / 2; sink -= rest * plan.girth * .10f; }
+                else if (P == "spider") { sink += rest * .12f; }
+            }
+            if (once != null)
+            {
+                onceAt += dt;
+                float p = onceAt / onceFor;
+                if (once == "attack")
+                {
+                    if (p >= 1) once = null;
+                    float back = Bump(p, 0, .28f, .46f), hit = Bump(p, .30f, .46f, .95f);
+                    ahead += (hit * .22f - back * .10f) * Mathf.Max(.5f, plan.leg);
+                    bool other = turnAbout % 2 == 0;
+                    string side = other ? "L" : "R";
+                    float g = other ? -1 : 1;
+                    if (plan.upper == "person" || P == "biped")
+                    {
+                        // small ones claw with one hand and then the other; the big bring both down
+                        bool both = plan.real > 2;
+                        if (both) { Both("a0", -back * 2.7f - hit * 1.0f, 0, back * .2f); Both("a1", -back * .7f + hit * .3f); }
+                        else { M("a0" + side, -back * 2.3f - hit * 1.25f, g * hit * .5f, -g * back * .5f); M("a1" + side, -back * .9f + hit * .1f); M("chest", 0, g * (back * .35f - hit * .45f)); }
+                        M("spine", hit * (both ? .55f : .3f) - back * .22f); M("jaw", (back + hit) * .3f); M("neck0", -hit * .25f);
+                    }
+                    else if (P == "quad" && Horned.Contains(plan.name)) { M("neck0", back * .55f + hit * .15f); M("neck1", back * .35f - hit * .35f); M("head", back * .45f - hit * .5f); Both("f0", back * .25f - hit * .35f); Both("h0", back * .2f + hit * .3f); }
+                    else if (P == "quad" && Hooved.Contains(plan.name)) { lean -= (back + hit * .35f) * .55f; Both("f0", -back * 1.0f - hit * .5f); Both("f1", back * 1.3f); Both("h0", back * .45f); }
+                    else if (P == "quad" && Clawed.Contains(plan.name) && turnAbout % 3 != 0) { lean -= back * .30f; M("f0" + side, -back * 1.5f - hit * .55f, g * hit * .4f); M("f1" + side, back * .9f - hit * .2f); M("neck0", -back * .1f); M("jaw", (back + hit) * .3f); M("spine", 0, g * hit * .15f); }
+                    else if (P == "quad") { M("neck0", -back * .35f + hit * .35f); M("neck1", -back * .2f - hit * .1f); M("head", -back * .15f - hit * .2f); M("jaw", Bump(p, .12f, .36f, .50f) * .75f); Both("f0", back * .2f - hit * .4f); Both("h0", back * .25f + hit * .4f); }
+                    else if (P == "bird") { M("hips", -back * .35f + hit * .3f); Both("l0", back * .35f - hit * .3f); M("neck0", -back * .4f + hit * .7f); M("neck1", -back * .3f + hit * .3f); M("jaw", Bump(p, .15f, .36f, .5f) * .5f); }
+                    else if (P == "serpent") { for (int i = 1; i < 5; i++) M("u" + i, -back * .22f + hit * (i < 3 ? .34f : .1f)); M("head", -back * .3f - hit * .1f); M("jaw", Bump(p, .1f, .36f, .55f) * .8f); ahead += hit * .12f; }
+                    else if (P == "spider") { lean -= back * .3f; foreach (var n in new[] { "L0", "R0" }) M("p1" + n, -back * .9f + hit * .4f); M("jaw", back * .5f); ahead += hit * .12f; }
+                    else { M("head", -back * .3f + hit * .2f); M("jaw", Bump(p, .1f, .36f, .55f) * .7f); ahead += hit * .1f; }
+                }
+                else if (once == "hurt")
+                {
+                    if (p >= 1) once = null;
+                    float k = Bump(p, 0, .25f, 1), g = turnAbout % 2 == 0 ? -1 : 1;
+                    ahead -= k * .09f; M("neck0", -k * .35f, g * k * .3f); M("head", k * .25f, g * k * .4f); M("jaw", k * .4f); M("spine", -k * .18f, g * k * .12f); M("chest", 0, 0, g * k * .1f); sink += k * hipHigh * .06f;
+                    Both("a0", -k * .5f); 
+                }
+                else
+                {
+                    onceAt = Mathf.Min(onceAt, onceFor);
+                    float k = Mathf.Clamp01(p), fall = k * k;
+                    W = false;
+                    float buckle = Bump(p, 0, .5f, 1.6f);
+                    if (P == "biped") { lean -= fall * Mathf.PI / 2; sink -= fall * plan.girth * .10f; Both("a0", -buckle * .5f, 0, fall * .8f); Both("l1", fall * .25f); }
+                    else if (P == "serpent" || P == "fish" || P == "frog" || P == "wisp" || P == "seal") { for (int i = 1; i < 6; i++) { M("u" + i, k * .20f); } M("head", k * .3f); sink += P == "wisp" ? k * .5f : 0; down = P == "serpent" ? 0 : fall; }
+                    else if (P == "spider") { sink += fall * .22f; for (int i = 0; i < 4; i++) { M("p0L" + i, 0, 0, -fall * .5f); M("p0R" + i, 0, 0, fall * .5f); M("p1L" + i, 0, 0, fall * 1.3f); M("p1R" + i, 0, 0, -fall * 1.3f); } }
+                    else { down = fall; Both("f0", -fall * .3f); Both("f1", fall * .7f); Both("h0", fall * .25f); Both("h1", -fall * .2f); Both("l0", -fall * .4f); M("neck0", fall * .5f); M("head", fall * .2f); M("jaw", fall * .25f); }
+                }
+            }
+            return down;
+        }
+
+        static readonly HashSet<string> Horned = new HashSet<string> { "aurochs", "boar", "cow", "deer", "elk", "goat", "red_deer", "roe_deer", "sheep", "wild_goat", "unicorn", "pig" };
+        // a long mane is stiff and would stand up from a neck bent all the way down, so these only lower it
+        static readonly HashSet<string> Maned = new HashSet<string> { "horse", "kelpie", "unicorn" };
+        static readonly HashSet<string> Hooved = new HashSet<string> { "horse", "kelpie" };
+        static readonly HashSet<string> Clawed = new HashSet<string> { "bear", "badger", "cat", "wildcat", "lynx", "griffon", "dragon", "weasel", "otter" };
+
+        void Wings(float br)
+        {
+            float beat = t * Mathf.Clamp(11 / Mathf.Sqrt(Mathf.Max(.05f, plan.real)) * .55f, 4.5f, 26), flap = S(beat), glide = plan.real > .4f && S(t * .7f + turnAbout) > .35f ? .25f : 1;
+            for (int i = 0; i < 2; i++)
+            {
+                string n = i == 0 ? "L" : "R";
+                float g = i == 0 ? 1 : -1, e = br * .018f * g;
+                bool jointed = named.ContainsKey("w1" + n);
+                if (jointed)
+                {
+                    // skin wings, half open at rest: out flat, then up and down, the tips a beat behind
+                    float a = aloft, cower = once == "attack" ? Mathf.Sin(Mathf.Clamp01(onceAt / onceFor) * Mathf.PI) * .35f : 0;
+                    R("w0" + n, 0, 0, e + g * (a * (.55f - flap * .62f * glide) - cower)); R("w1" + n, 0, 0, e + g * a * (.25f - S(beat - .9f) * .35f * glide)); R("w2" + n, 0, 0, g * a * (.1f - S(beat - 1.6f) * .25f * glide));
+                    continue;
+                }
+                R("w0" + n, 0, 0, e);
+                if (aloft <= 0 || !named.TryGetValue("w0" + n, out int w)) { if (named.TryGetValue("w0" + n, out int z)) bones[z].localScale = Vector3.one; continue; }
+                // a folded wing lies back along the body: it is swung out to the side, laid flat and drawn out to its length
+                var open = Quaternion.AngleAxis(g * (flap * 38 * glide - 6), Vector3.forward) * Quaternion.LookRotation(i == 0 ? Vector3.right : Vector3.left, Vector3.back);
+                bones[w].localRotation = Quaternion.Slerp(bones[w].localRotation, open, Mathf.Clamp01(aloft * 3));
+                bones[w].localScale = new Vector3(1, 1 + .35f * Mathf.Clamp01(aloft * 3), 1 + .85f * Mathf.Clamp01(aloft * 3));
+            }
+            if (aloft <= 0) return;
+            foreach (var n in new[] { "L", "R" })
+            {
+                // legs drawn up behind
+                R("l0" + n, aloft * 1.1f); R("l1" + n, aloft * .5f); R("l2" + n, aloft * .6f);
+                if (plan.plan == "quad") { R("f0" + n, -aloft * .5f); R("f1" + n, aloft * 1.2f); R("h0" + n, aloft * .8f); R("h1" + n, aloft * .3f); }
+            }
         }
 
         void Arms(float w, bool W)

@@ -1,4 +1,4 @@
-// A person: one of the faces and heads the maker baked, on one of seven dressed bodies, who walks, talks and blinks.
+// A person: one of the faces and heads the maker baked, on one of seven dressed bodies, who does every move in moves.bytes, talks and blinks.
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -27,7 +27,7 @@ namespace GardenOfEden.World
             pal = Pack.Vecs(h["pal"]);
             hL = Pack.Vec(h["hL"]); hM = Pack.Vec(h["hM"]);
             look = h["face"];
-            moves = Moves.For(body);
+            moves = Moves.All;
         }
 
         /// <summary>Only a head, for a creature that has a person's.</summary>
@@ -66,9 +66,22 @@ namespace GardenOfEden.World
         readonly Transform[] bones;
         readonly SkinnedMeshRenderer near, far, face;
         readonly Material skin, drawn;
-        Moves.Clip now, was;
-        float at, wasAt, blend = 1, blendFor = .3f, clock;
+        Moves.Clip now, was, arm, once;
+        float at, wasAt, blend = 1, blendFor = .3f, clock, armOn, onceFor;
         public float pace = 1;
+        /// <summary>Where in a move they start, 0 to 1, so that two at the same work are not one.</summary>
+        public float phase;
+        /// <summary>How high they are set above the ground: in a saddle or on a cart.</summary>
+        public float lift;
+        readonly bool[] isArm;
+        readonly float hipRest;
+        Held held;
+        /// <summary>What they hold (the game's own word for it), what they push or drive, and the colour of their cloth or banner.</summary>
+        public string holds, rides;
+        public Vector4 dye = new Vector4(.6f, .2f, .15f, 1);
+        /// <summary>A move done once is under way.</summary>
+        public bool busy => once != null;
+        public string doing => now.name;
         int lod = -1;
         // the living face
         float blink, open, smile, look, blinkAt;
@@ -81,6 +94,9 @@ namespace GardenOfEden.World
             root.SetParent(parent, false);
             root.localScale = new Vector3(plan.tall * plan.broad, plan.tall, plan.tall * plan.broad) * size;
             bones = plan.rig.Build(root);
+            isArm = new bool[bones.Length];
+            for (int i = 0; i < bones.Length; i++) { string n = plan.rig.names[i]; isArm[i] = n.StartsWith("Right") && (n.Contains("Arm") || n.Contains("Hand") || n.Contains("Shoulder")); }
+            hipRest = plan.rig.pos[plan.moves.hips].y;
             skin = Kit.New("EdenPerson");
             var pal = (Vector4[])plan.pal.Clone();
             if (cloth.HasValue) pal[1] = cloth.Value;
@@ -106,27 +122,85 @@ namespace GardenOfEden.World
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
         }
 
+        /// <summary>Go on with this move until told otherwise. One done once is let finish first.</summary>
         public void Play(string name, float over = .3f)
+        {
+            if (once != null) return;
+            Start(name, over);
+        }
+
+        /// <summary>Do this once, now, and then go back to what they were at. Gives how long it takes.</summary>
+        public float Do(string name, float over = .12f, bool stay = false)
+        {
+            if (!plan.moves.clips.TryGetValue(name, out var c)) return 0;
+            if (now == c) now = null;
+            Start(name, over);
+            once = c; onceFor = stay ? 1e9f : c.dur; pace = 1;
+            return c.dur;
+        }
+
+        /// <summary>Already at the end of it: someone found lying where they fell.</summary>
+        public void AtEnd(string name) { if (now.name == name) return; Start(name, .3f); at = now.dur; }
+
+        void Start(string name, float over)
         {
             if (now != null && now.name == name) return;
             if (!plan.moves.clips.TryGetValue(name, out var c)) return;
-            was = now; wasAt = at;
-            now = c; at = 0;
+            was = now ?? c; wasAt = at;
+            now = c; at = c.once ? 0 : phase * c.dur;
             blend = over > 0 && was != null ? 0 : 1; blendFor = Mathf.Max(.01f, over);
+        }
+
+        /// <summary>The right arm does something of its own (holds up a torch, plants a staff) while the rest goes on; null for nothing.</summary>
+        public void Arm(string name) { if (name == null) armFor = 0; else if (plan.moves.clips.TryGetValue(name, out var c)) { arm = c; armFor = 1; } }
+        float armFor;
+
+        public Transform Bone(string n) => bones[System.Array.IndexOf(plan.rig.names, n)];
+        /// <summary>Where a bone is when the body stands at rest.</summary>
+        public Matrix4x4 Rest(string n) => plan.rig.bind[System.Array.IndexOf(plan.rig.names, n)].inverse;
+        public float HipHeight => Rest("Hips").GetColumn(3).y;
+        /// <summary>Where a bone is now, in the body's own space.</summary>
+        public Matrix4x4 In(Transform b)
+        {
+            var m = Matrix4x4.identity;
+            for (; b != root; b = b.parent) m = Matrix4x4.TRS(b.localPosition, b.localRotation, b.localScale) * m;
+            return m;
         }
 
         public void Tick(float dt)
         {
-            at += dt * pace; wasAt += dt;
+            at += dt * (once != null ? 1 : pace); wasAt += dt;
             blend = Mathf.Min(1, blend + dt / blendFor);
+            if (once != null && (onceFor -= dt) <= 0) once = null;
+            armOn = Mathf.MoveTowards(armOn, once != null ? 0 : armFor, dt * 5);
             var m = plan.moves;
             for (int i = 0; i < bones.Length; i++)
             {
                 var q = m.Turn(now, i, at);
-                bones[i].localRotation = blend < 1 ? Quaternion.Slerp(m.Turn(was, i, wasAt), q, blend) : q;
+                if (blend < 1) q = Quaternion.Slerp(m.Turn(was, i, wasAt), q, blend);
+                if (armOn > 0 && isArm[i]) q = Quaternion.Slerp(q, m.Turn(arm, i, clock), armOn);
+                bones[i].localRotation = q;
             }
             var h = m.Hip(now, at);
-            bones[m.hips].localPosition = blend < 1 ? Vector3.Lerp(m.Hip(was, wasAt), h, blend) : h;
+            if (blend < 1) h = Vector3.Lerp(m.Hip(was, wasAt), h, blend);
+            bones[m.hips].localPosition = plan.rig.pos[m.hips] + h * hipRest;
+            if (lod > 1) { if (held != null) { held.Hide(); } return; }
+            if (held == null && (holds != null || rides != null || Held.Needs(now.name))) held = new Held(this, dye);
+            if (held == null) return;
+            held.thing = holds; held.rides = rides;
+            held.Place(now.name, at, now.name != "Idle" && Walks.ContainsKey(now.name));
+        }
+
+        /// <summary>How fast each way of going carries them, metres a second, for a grown man at its own pace.</summary>
+        public static readonly Dictionary<string, float> Walks = new Dictionary<string, float>
+        {
+            ["Walk"] = 1.23f, ["Run"] = 3.76f, ["Stroll"] = .90f, ["Carry"] = .95f, ["Shoulder"] = .95f, ["Push"] = 1.01f, ["Pull"] = 1.01f, ["Stoop"] = .83f, ["Stagger"] = .83f, ["Skip"] = 1.3f, ["Creep"] = .56f,
+        };
+        /// <summary>Go on foot in this way, the feet keeping up with the ground.</summary>
+        public void Go(string how, float speed, float over = .25f)
+        {
+            Play(how, over);
+            if (once == null) pace = Mathf.Clamp(speed / Walks[how] / Mathf.Max(.4f, root.localScale.y * hipRest / .916f), .5f, 2.5f);
         }
 
         public void Face(float dt)
@@ -135,16 +209,18 @@ namespace GardenOfEden.World
             void E(ref float v, float x, float r) => v += (x - v) * Mathf.Min(1, dt * r);
             blink = b < .16f ? Mathf.Sin(b / .16f * Mathf.PI) : 0;
             float s = t + blinkAt;
+            bool glad = now.name == "Laugh" || now.name == "Dance" || now.name == "Cheer" || now.name == "Clap" || now.name == "Skip" || now.name == "Play" || now.name == "Wave", shut = now.name == "Sleep" || now.name == "Fall" || now.name == "Pray";
             E(ref open, talking && Mathf.Sin(s * 2.1f) > -.35f ? .35f + .55f * Mathf.Abs(Mathf.Sin(s * 9) * Mathf.Sin(s * 5.3f)) : 0, 18);
-            E(ref smile, (!talking && now.name == "Idle" && s % 17 > 14.6f) || (talking && s % 9 > 7) ? 1 : 0, 7);
+            E(ref smile, (!talking && now.name == "Idle" && s % 17 > 14.6f) || (talking && s % 9 > 7) || glad ? 1 : 0, 7);
             if (smile > .75f && b > .16f) blink = Mathf.Max(blink, Mathf.SmoothStep(0, 1, (smile - .75f) / .25f));
+            if (shut) blink = 1;
             float l = Mathf.Sin(s * .7f);
             E(ref look, Mathf.Abs(l) > .75f ? Mathf.Sign(l) : 0, 8);
             // the maker looks out of the page the other way round
             drawn.SetVector("lv", new Vector4(blink, open, smile, look));
         }
 
-        public void Destroy() { Object.Destroy(root.gameObject); Object.Destroy(skin); Object.Destroy(drawn); }
+        public void Destroy() { held?.Destroy(); Object.Destroy(root.gameObject); Object.Destroy(skin); Object.Destroy(drawn); }
     }
 
     /// <summary>The people the maker has baked, and who in the game looks like which of them.</summary>
