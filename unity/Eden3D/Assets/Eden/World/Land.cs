@@ -115,6 +115,22 @@ namespace GardenOfEden.World
             return h;
         }
 
+        /// <summary>Basins of water nobody stands in: middle x, z and how far to keep off. The server knows the square but not its fountain.</summary>
+        public readonly List<float[]> pools = new List<float[]>();
+        /// <summary>Moves a place that lies in a basin out to its rim.</summary>
+        public bool Aside(ref float X, ref float Z)
+        {
+            foreach (var p in pools)
+            {
+                float dx = X - p[0], dz = Z - p[1], d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d >= p[2]) continue;
+                if (d < .01f) { dx = 0; dz = -1; d = 1; }
+                X = p[0] + dx / d * p[2]; Z = p[1] + dz / d * p[2];
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>The land's own height at a point, in metres, rounded between tile middles.</summary>
         public float Bare(float X, float Z)
         {

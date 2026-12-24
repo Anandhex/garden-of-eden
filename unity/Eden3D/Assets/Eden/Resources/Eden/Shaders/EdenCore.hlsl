@@ -28,7 +28,9 @@ float3 edenFilm(float3 c){
     return saturate(float3(dot(c,float3(1.60475,-.53108,-.07367)),dot(c,float3(-.10208,1.10813,-.00605)),dot(c,float3(-.00327,-.07276,1.07602))));
 }
 // air between here and there: blue away from the sun, gold towards it, thinner higher up
-float3 edenHaze(float3 c,float3 w){float3 q=w-edenEye();float l=length(q),d=l*_EdenFog.w*lerp(1.,.62,saturate(q.y/90.));float s=saturate(dot(q/max(l,.01),_EdenSunDir.xyz));float3 far=_EdenFog.rgb*float3(.93,.97,1.02)+_EdenSunTint.rgb*(.04+.19*sq(sq(s)));return lerp(saturate(far),c,exp(-d*(.35+d)));}
+// what far things fade into in a direction; under heavy cloud it darkens upwards as the sky does, or mountains would look like holes in it
+float3 edenFar(float3 v){float s=saturate(dot(v,_EdenSunDir.xyz));return (_EdenFog.rgb*float3(.93,.97,1.02)+_EdenSunTint.rgb*(.04+.19*sq(sq(s))))*lerp((float3)1.,float3(.28,.26,.25),saturate(_EdenWind.z*2.5-1.5)*smoothstep(-.02,.16,v.y));}
+float3 edenHaze(float3 c,float3 w){float3 q=w-edenEye();float l=length(q),d=l*_EdenFog.w*lerp(1.,.62,saturate(q.y/90.));return lerp(saturate(edenFar(q/max(l,.01))),c,exp(-d*(.35+d)));}
 float3 edenFinish(float3 c,float3 w){return edenHaze(edenFilm(max(c,0.)),w);}
 float3 edenHemi(float3 n){return lerp(_EdenHemiGround.rgb,_EdenHemiSky.rgb,n.y*.5+.5);}
 // what the open sky throws on a surface facing n
@@ -48,7 +50,7 @@ void edenAround(float3 w,float3 n,out float sky,out float3 bounce){
 float3 edenLitBy(float3 alb,float3 n,float3 w,float skyK,float ao,float gloss,float thin){
     float cast=edenShadow(w),nl=dot(n,_EdenSunDir.xyz),sky;float3 bounce;edenAround(w,n,sky,bounce);
     float3 L=_EdenSunCol.rgb*cast*(saturate(nl*.92+.08)+thin*saturate(-nl*.6+.25));
-    [unroll] for(int i=0;i<4;i++){float3 v=_EdenLampPos[i].xyz-w;L+=_EdenLampCol[i].rgb*saturate(dot(n,normalize(v))*.85+.15)*edenLampFall(v);}
+    [branch] if(_EdenSunTint.w>.05)[unroll] for(int i=0;i<4;i++){float3 v=_EdenLampPos[i].xyz-w;L+=_EdenLampCol[i].rgb*saturate(dot(n,normalize(v))*.85+.15)*edenLampFall(v);}
     float3 shut=pow(max(ao,.02),1.25-.6*alb);   // light that bounces about in a bright corner keeps its colour
     float3 c=alb*(L*EPI*lerp(1.,ao,.35)+(edenHemi(n)*EPI+edenSky(n)*skyK)*(sky*shut)+bounce*shut);
     float3 v=normalize(edenEye()-w),h=normalize(v+_EdenSunDir.xyz);float p=exp2(3.+7.*gloss),f=.04+.96*pow(1.-saturate(dot(n,v)),5.);

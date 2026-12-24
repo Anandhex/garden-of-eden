@@ -27,8 +27,8 @@ Shader "Eden/Air"
             static const float at[9]={.4,3.,7.,13.,21.,32.,46.,66.,110.};
             V vert(A a){V o;float2 s=a.p.xy*2.-1.;float3 e=edenEye(),d=_EdenCamF.xyz+_EdenCamR.xyz*s.x+_EdenCamU.xyz*s.y;o.d=d;o.p=TransformWorldToHClip(e+d);o.p.z=.5*o.p.w;
                 float li[8],mi[8];float L=0.,M=0.,len=length(d);
-                for(int k=0;k<8;k++){float z0=at[k],z1=at[k+1],h=(z1-z0)/3.;
-                    for(int j=0;j<3;j++){float3 w=e+d*(z0+h*(j+.5));float y=max(w.y-_EdenAir.w,0.);
+                for(int k=0;k<8;k++){float z0=at[k],z1=at[k+1],h=(z1-z0)*.5;
+                    for(int j=0;j<2;j++){float3 w=e+d*(z0+h*(j+.5));float y=max(w.y-_EdenAir.w,0.);
                         float n=SAMPLE_TEXTURE2D_LOD(_EdenNoise,sampler_EdenNoise,w.xz*.013+w.y*.02+_EdenTone.w*.004,0.).r;
                         float low=_EdenAir.z*exp(-y*.55)*smoothstep(.34,.78,n),mist=low;
                         [unroll] for(int q=0;q<4;q++){float3 c=(w-_EdenMist[q].xyz)*float3(1.,1.35,1.);mist+=.34*step(.01,_EdenMist[q].w)*exp(-dot(c,c)/max(sq(_EdenMist[q].w),.01))*(.45+1.1*n);}

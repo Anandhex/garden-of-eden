@@ -92,6 +92,7 @@ namespace GardenOfEden.World
                 float y = land.Height(x, -z) - .06f;
                 foreach (var n in new[] { "fountain", "fountain_water" }) o.Add(Set(n, x, y, z, 0, k, k, k));
                 solid.Add(new[] { x, -z, 2.7f * k });
+                land.pools.Add(new[] { x, -z, 2.7f * k + .4f });
             }
             if (means > .3f && At("statue", out x, out z, out _)) Statue(o, x, z, 0, 3 + (int)(means * 7));
             if (Large && means > .55f && At("founder", out x, out z, out _)) Statue(o, x, z, -1.57f, 1);

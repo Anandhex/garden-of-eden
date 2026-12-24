@@ -18,3 +18,5 @@ float4 edenShadowClip(float3 w,float3 n){return mul(S_LVP,float4(w-n*.02,1.));}
 float edenCast(float3 w){float4 p=mul(S_LVP,float4(w,1.));float3 q=p.xyz*.5+.5;if(any(q<0.)||any(q>1.))return 1.;float s=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=S_Sh.SampleLevel(sampler_S_Sh,q.xy+float2(i,j)/4096.,0.).r<q.z-.0006?0.:1.;return s/9.;}
 Texture2D S_Deep;SamplerState sampler_S_Deep;float4 S_Size;
 float edenDeep(float4 p){float d=S_Deep.SampleLevel(sampler_S_Deep,p.xy/S_Size.xy,0.).r;return .2*1000./(1000.1-(d*2.-1.)*999.9)*1.;}
+
+#define SAMPLE_TEXTURE2D_GRAD(t,s,u,x,y) t.SampleGrad(s,u,x,y)

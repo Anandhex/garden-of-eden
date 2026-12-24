@@ -7,14 +7,14 @@ namespace GardenOfEden.World.Editing
     public class Pictures : AssetPostprocessor
     {
         // Raise this when the settings below change, so Unity brings the pictures in again.
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
             if (!assetPath.Contains("/Eden/Textures/")) return;
             var t = (TextureImporter)assetImporter;
             string n = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            bool bump = n.EndsWith("_n"), cut = n.StartsWith("leaf") || n.Contains("blades");
+            bool bump = n.EndsWith("_n"), cut = n.StartsWith("leaf") || n.Contains("blades") || n == "flora";
             t.textureType = TextureImporterType.Default;
             // left alone, Unity 6 brought these in as cube maps, which load as nothing
             t.textureShape = TextureImporterShape.Texture2D;

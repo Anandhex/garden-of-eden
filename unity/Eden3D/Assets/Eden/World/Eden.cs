@@ -326,7 +326,7 @@ namespace GardenOfEden.World
             glow.Work(pos, day, layout.lamps, false);
             ground.Draw();
             flora.Draw(cam);
-            town.Draw(cam, 60, 70);
+            town.Draw(cam, 48, 55);
             rocks.Draw(cam, 26, 50);
             beyond.Draw(cam, 0, 0);
         }

@@ -45,7 +45,7 @@ Shader "Eden/Clouds"
                         float3 li=sun*b*ph*pw+lerp(low,top,saturate(h*1.5+.1))*(.60+.25*(1.-d));float a=1.-exp(-d*st*.0085);L+=T*a*li;T*=1.-a;if(T<.015)break;}
                     t+=st;}
                 float far=exp(-sq(t0/21000.));float3 hz=lerp(_EdenHor.rgb,L/max(1.-T,.001),far);float al=(1.-T)*smoothstep(.012,.075,v.y);
-                hz=hz/(1.+.32*max(hz.r,max(hz.g,hz.b)));return float4(hz*lerp(1.,.72,_Rows.w)*lerp(1.,.30,_EdenSunTint.w)*al,al);}
+                hz=hz/(1.+.32*max(hz.r,max(hz.g,hz.b)));return float4(hz*lerp(1.,.95,_Rows.w)*lerp(1.,.30,_EdenSunTint.w)*al,al);}
             ENDHLSL
         }
     }

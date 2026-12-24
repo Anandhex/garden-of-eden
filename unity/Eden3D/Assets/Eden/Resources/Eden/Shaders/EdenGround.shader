@@ -30,7 +30,8 @@ Shader "Eden/Ground"
                 float wet=smoothstep(.2,.8,i.k.a+(nz-.2)*.3);col=lerp(col,ea*float3(.50,.50,.46),wet);
                 float3 nn=TAP(_GN,u*.45)*wt.x+TAP(_EN,u*.34)*wt.y+TAP(_CN,u*.42)*wt.z;nn=nn*2.-1.;
                 float3 n=normalize(n0+(normalize(float3(nn.x*.8,1.4,nn.y*.8))-float3(0.,1.,0.))*(.35+.35*wt.z));
-                float3 rn,ro=edenRock(i.w,n0,rn);float st=smoothstep(.80,.66,n0.y+(nz-.2)*.16)*(1.-.6*wt.y);col=lerp(col,ro,st);n=normalize(lerp(n,rn,st));
+                float st=smoothstep(.80,.66,n0.y+(nz-.2)*.16)*(1.-.6*wt.y);float3 wx=ddx(i.w),wy=ddy(i.w);
+                [branch] if(st>.004){float3 rn,ro=edenRockBy(i.w,n0,wx,wy,rn);col=lerp(col,ro,st);n=normalize(lerp(n,rn,st));}   // rock is dear to paint, so only where the land is steep
                 col=edenSnow(col,n,nz-.35*wt.y);
                 return float4(edenFinish(edenLitBy(col,n,i.w,.50,1.-.35*gap*wt.z,.10*wt.z+.5*wet,0.),i.w),1.);}
             ENDHLSL
