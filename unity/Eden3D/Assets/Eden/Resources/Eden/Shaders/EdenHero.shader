@@ -32,7 +32,7 @@ Shader "Eden/Hero"
             #include "Hero.hlsl"
             struct A{float4 p:POSITION;float3 n:NORMAL;float3 uv:TEXCOORD0;
             #ifdef HERO_FACE
-                float3 blink:TEXCOORD1;float3 open:TEXCOORD2;float3 smile:TEXCOORD3;float3 look:TEXCOORD4;
+                float3 blink:TEXCOORD1;float3 open:TEXCOORD2;float3 smile:TEXCOORD3;float3 look:TEXCOORD5; // not 4: Unity writes there itself
             #endif
             };
             struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float3 uv:TEXCOORD2;};
