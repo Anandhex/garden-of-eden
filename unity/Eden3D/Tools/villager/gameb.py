@@ -1,8 +1,8 @@
 """a sculpted creature made light: mesh, weights, pictures, and the game's file. usage: b.sh gameb.py wolf[,coat triangles[,skin triangles[,picture size]]]"""
-import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/';sys.path.insert(0,HERO)
+import sys,time,json,gzip;HERO='/private/tmp/claude-501/s/218368021492/scratchpad/hero/';sys.path.insert(0,HERO)
 import bpy,bmesh,numpy as np,math
 from mathutils import Vector as V,kdtree
-UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/'
+UN='/Users/anandpatil/Documents/Projects/web/game/llm-game/.claude/worktrees/better-models/unity/Eden3D/Assets/Eden/Resources/Eden/'
 a_=sys.argv[-1].split(',');k=a_[0];NC=int(a_[1]) if len(a_)>1 else 9000;NS=int(a_[2]) if len(a_)>2 else 6500;SZ=int(a_[3]) if len(a_)>3 else 1024;S=2048;t0=time.time()
 def say(*a):print('>>',round(time.time()-t0,1),*a,flush=True)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
@@ -37,7 +37,12 @@ if furs:
     B=bpy.data.objects['body'];tb=np.concatenate([np.array([f for f in sf])]);PP.append(toB(sv));q=sf+b
     v=np.concatenate(PP);f=np.concatenate(FF);bq=[tuple(p.vertices) for p in B.data.polygons];me=bpy.data.meshes.new('c');me.from_pydata(v.tolist(),[],f.tolist()+[tuple(b+i for i in x) for x in bq]);o=new('L_coat',me);m=o.modifiers.new('r','REMESH');m.mode='VOXEL';m.voxel_size=float(np.ptp(sv,0).max())/420;nm=ev(o);o.modifiers.clear();o.data=nm;del v,f,PP,FF
     s=o.modifiers.new('s','SMOOTH');s.factor=.5;s.iterations=3;nm=ev(o);o.modifiers.clear();o.data=nm;c=np.zeros(len(nm.polygons)*3);nm.polygons.foreach_get('center',c);c=toG(c.reshape(-1,3))
-    fl=np.array([ln[ks.find(V(p))[1]] for p in c]);say('coat skin',len(c));cutf(o,fl>LONGF*.80)
+    fl=np.array([ln[ks.find(V(p))[1]] for p in c]);ok_=fl>LONGF*.80
+    # manes, forelocks and tails hang over a short coat: those stay wherever they are
+    mn=[arr(q.data).reshape(-1,36,3).reshape(-1,9,4,3).mean(2)[::2].reshape(-1,3) for q in furs if q.name.startswith(('fur_long_m','fur_long_f','fur_long_t'))]
+    if mn:
+        mn=np.concatenate(mn);tk=kdtree.KDTree(len(mn));[tk.insert(V(p),i) for i,p in enumerate(mn)];tk.balance();rr=2.6*float(np.ptp(sv,0).max())/420;cb=toB(c);ok_|=np.array([tk.find(V(p))[2] for p in cb])<rr;say('mane kept',ok_.mean().round(3))
+    say('coat skin',len(c));cutf(o,ok_)
     # crumbs away
     bm=bmesh.new();bm.from_mesh(o.data);seen=set();big=[]
     for v0 in bm.verts:
@@ -197,6 +202,8 @@ def fill(A,ok):
     if ok.all() or A.shape[0]<=2:return A
     n_=A.shape[0]//2;o=ok.astype(np.float32);w=o.reshape(n_,2,n_,2).sum((1,3));B=(A*o[...,None]).reshape(n_,2,n_,2,-1).sum((1,3))/np.maximum(w,1)[...,None];B=fill(B,w>0);U=B.repeat(2,0).repeat(2,1);return np.where(ok[...,None],A,U)
 okp=grow(mk[...,None].astype(np.float32),mk,20)[...,0]>.5;full=fill(full,(okp[::r_,::r_] if r_==1 else okp.reshape(SZ,r_,SZ,r_).all((1,3))))
+# where one part sinks into another its shade is black, and that black would show as a line along the join: the seen shade goes on into it
+sh=full[...,3:4].copy();full[...,3:4]=np.maximum(fill(grow(sh,sh[...,0]>=.42,12),grow(sh.copy(),sh[...,0]>=.42,12)[...,0]>=.42),.42)
 # a small empty square for the eyelids: their colour, dark at the edge
 LQ=None;LC=np.array([.2,.2,.2])
 if eyes:
