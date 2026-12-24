@@ -21,11 +21,23 @@ class Gr:
     def tuft(g,j,flow,ln,lift,w,th,curl=0,n=12,sink=.004):
         p0=g.B.a1[j]-g.B.n1[j]*sink;nv=g.B.n1[j];fl=np.array(flow,float);fl-=fl@nv*nv*.85;fl/=np.linalg.norm(fl);t=np.linspace(0,1,n)[:,None];p=p0+fl*ln*t+nv*(lift*np.sin(t*2.2)+sink)+np.cross(nv,fl)*curl*t*t;p=np.array([g.S.off(q,th*.5+.001) if i>1 else q for i,q in enumerate(p)]);g.add(p,w,th,((0,.55),(.25,1),(.6,.9),(1,.04)),np.tile(nv,(n,1)))
     def done(g,name,m,strands=9,**k):return groom(name,g.L,g.G,m,HR.SK,**k)
-FL=lambda y,x:np.interp(y,[-.15,-.11,-.085,-.06,-.042,-.02,.012,.03,.045,.1],[1.574,1.568,1.552,1.520,1.482,1.488,1.487,1.455,1.395,1.385])
-ML=lambda y,x:np.interp(y,[-.15,-.11,-.085,-.06,-.050,-.034,-.02,.012,.03,.045,.1],[1.572,1.566,1.552,1.530,1.50,1.455,1.487,1.487,1.455,1.390,1.375])
+def _front(y):return 1-ss(-.085,-.055,y)
+def _wob(x,y):return .0016*np.sin(x*310+1)+.0012*np.sin(x*570+y*200)
+FL0=lambda y:np.interp(y,[-.15,-.11,-.085,-.06,-.042,-.02,.012,.03,.045,.1],[1.570,1.565,1.549,1.518,1.482,1.488,1.487,1.455,1.395,1.385])
+ML0=lambda y:np.interp(y,[-.15,-.11,-.085,-.06,-.050,-.034,-.02,.012,.03,.045,.1],[1.572,1.566,1.552,1.530,1.50,1.455,1.487,1.487,1.455,1.390,1.375])
+# the line dips a little in the middle and climbs at the temples, as real hairlines do
+FL=lambda y,x:FL0(y)+_front(y)*(-.0045*np.exp(-(x/.016)**2)+.0055*np.exp(-((x-.045)/.020)**2))+_wob(x,y)
+ML=lambda y,x:ML0(y)+_front(y)*(-.0050*np.exp(-(x/.017)**2)+.0110*np.exp(-((x-.050)/.018)**2))+_wob(x,y)
+def face(g,part,sides,h0,h1):
+    """locks that frame the face: thin sheets whose roots are buried in the hair along the parting"""
+    for sd,s,xo,ze in sides:
+        g.grp=('face',sd)
+        for j in range(6):
+            u=j/5;y0=-.098+.050*u;o=.004*(u-.5)
+            p=g.free([g.S.at(g.d((part+sd*.001,y0,1.600+.012*u)),h0-.008*(1-u)),g.S.at(g.d((part+sd*.030,y0-.006,1.602+.010*u)),h1-.004*(1-u)),g.S.at(g.d((sd*.072,-.108+.030*u,1.575+.012*u)),h1+.002),g.rel((sd*(xo-.004),-.094+.016*u,1.515+.008*u)),g.rel((sd*xo,-.092+.010*u,1.455)),g.rel((sd*(xo-.007),-.096+.006*u+o,ze+.045+.020*u)),g.rel((sd*(xo+.001),-.099+.004*u,ze+.045*u))],.008,32,3);g.add(p,.0085*s,.0042,((0,.6),(.3,1),(.7,1),(1,.05)))
 def loose(B,m,seed=4,part=-.03):
     """thick side-swept hair that falls behind the shoulders"""
-    g=Gr(B,seed);cap(B.a,B.f,B.z,m,FL);rs=g.rs;fur(B,m,FL,lambda c:np.c_[np.sign(c[:,0]-part)*1.0,.25+0*c[:,0]+.5*(c[:,1]>.03),-.6*ss(.02,.08,abs(c[:,0]))],(.04,.06),.004)
+    g=Gr(B,seed);cap(B.a,B.f,B.z,m,FL);rs=g.rs;fur(B,m,FL,lambda c:np.c_[np.tanh((c[:,0]-part)/.02)*1.0,1.1*(1-ss(-.10,-.03,c[:,1]))+.3,.9*(1-ss(-.115,-.08,c[:,1]))-.5*ss(.03,.08,abs(c[:,0]))],(.04,.06),.004)
     for sd in(-1,1):
         for lay in(0,1):
             K=11-lay*2;g.grp=('side',sd,lay)
@@ -39,9 +51,7 @@ def loose(B,m,seed=4,part=-.03):
     for i in range(13):
         a_=math.radians(-80+160*i/12);A=g.path([g.d((part,.03,1.62)),np.array([math.sin(a_)*.8,math.cos(a_)*.8,.45]),np.array([math.sin(a_)*.95,math.cos(a_)*.95,-.18])],[.008,.022,.020],18);x=.085*math.sin(a_);w=rs.uniform(-.006,.006)
         p=np.r_[A[:-1],g.free([A[-1],g.rel((x*1.05,.082,1.40)),g.rel((x*1.1+w,.080,1.33)),g.rel((x*1.1,.092,1.26)),g.rel((x*1.2-w,.080,1.17+.03*rs.rand()))],.014,22,8)];p=sm(p,8);g.add(p,.0175*rs.uniform(.85,1.15),.010,((0,.4),(.12,1),(.7,1.05),(1,.05)))
-    g.grp=None
-    for sd,w in((-1,.0075),(1,.0085)):   # locks by the face
-        p=g.free([g.S.at(g.d((part+sd*.01,-.10,1.60)),.012),g.S.at(g.d((sd*.055,-.105,1.585)),.030),g.S.at(g.d((sd*.095,-.085,1.545)),.028),g.rel((sd*.119,-.082,1.47)),g.rel((sd*.108,-.088,1.41)),g.rel((sd*.116,-.092,1.35))],.007,30,2);g.add(p,w,w*.6,((0,.5),(.2,1.15),(.6,1),(1,.04)))
+    face(g,part,((-1,1.0,.119,1.35),(1,1.05,.119,1.34)),.016,.030)
     return g.done('hair_loose',m)
 def tail(B,m,tie,seed=5):
     """swept up into a high tail, with short pieces left loose in front"""
@@ -58,12 +68,11 @@ def tail(B,m,tie,seed=5):
         p=g.free([c+o*.7-B_*.4,c+B_+o*1.7,c+[o[0]*2.8,.070,.012+o[2]*2],c+[o[0]*3.2+wv,.092+o[2]*.6,-.060*L],c+[o[0]*2.4-wv,.080+o[2],-.145*L],c+[o[0]*3+wv,.100+o[2]*.4,-.205*L]],.012,28,1);g.add(p,.014*rs.uniform(.8,1.15),.0095,((0,.6),(.2,1),(.65,1),(1,.04)))
     an=np.linspace(0,2*math.pi,25)
     tubes('tie',[(c+[0,.004+.007*j,.002*j]+np.c_[np.cos(an)*.0195,0*an,np.sin(an)*.0195],np.full(25,.0045),np.full(25,.0035),np.c_[np.cos(an),0*an,np.sin(an)]) for j in range(3)],tie,8).modifiers.new('s','SUBSURF').render_levels=1
-    for sd,x,ln,w in((-1,.030,.10,.0085),(-1,.055,.13,.006),(1,.040,.12,.0095),(1,.065,.10,.006),(1,.012,.055,.006)):
-        p=g.free([g.S.at(g.d((sd*x*.5,-.095,1.60)),.012),g.S.at(g.d((sd*x*1.1,-.12,1.585)),.030),g.S.at(g.d((sd*(x*1.1+.030),-.11,1.545)),.026),g.rel((sd*(x*.6+.074),-.108,1.545-ln*.7)),g.rel((sd*(x*.6+.066),-.112,1.545-ln*1.1))],.007,26,2);g.add(p,w,w*.6,((0,.4),(.25,1.15),(.6,1),(1,.04)))
+    face(g,-.006,((-1,1.0,.112,1.415),(1,1.0,.112,1.400)),.030,.034)
     return g.done('hair_tail',m)
 def quiff(B,m,seed=7):
     """short sides, a thick swept top"""
-    g=Gr(B,seed);cap(B.a,B.f,B.z,m,ML);rs=g.rs;c=B.c1;fur(B,m,ML,lambda c:(lambda t:np.c_[.35*t,.35+.55*t,-1*(1-t)+.5*t])(ss(1.555,1.59,c[:,2])),(.020,.034),.0042,N=5200,clumps=260);hair=c[:,2]-ML(c[:,1],0)>.002
+    g=Gr(B,seed);cap(B.a,B.f,B.z,m,ML);rs=g.rs;c=B.c1;fur(B,m,ML,lambda c:(lambda t:np.c_[.35*t,.35+.55*t,-1*(1-t)+.5*t])(ss(1.555,1.59,c[:,2])),(.020,.034),.0042,N=7500,clumps=260);hair=c[:,2]-ML(c[:,1],0)>.002
     for lay in(0,1):   # short sides and back, combed down
         g.grp=('short',lay)
         for i in range(26):
@@ -80,7 +89,7 @@ def quiff(B,m,seed=7):
     return g.done('hair_quiff',m)
 def swept(B,m,seed=9):
     """long hair combed straight back to the collar"""
-    g=Gr(B,seed);cap(B.a,B.f,B.z,m,ML);rs=g.rs;fur(B,m,ML,lambda c:np.c_[.0*c[:,0],1.+0*c[:,0],.35-1.0*ss(.0,.06,c[:,1])-.15*(c[:,2]<1.53)],(.035,.055),.0045,N=5000)
+    g=Gr(B,seed);cap(B.a,B.f,B.z,m,ML);rs=g.rs;fur(B,m,ML,lambda c:np.c_[.0*c[:,0],1.+0*c[:,0],.35-1.0*ss(.0,.06,c[:,1])-.15*(c[:,2]<1.53)],(.035,.055),.0045,N=7500)
     for lay in(0,1):
         g.grp=('back',lay)
         for i in range(21-lay*3):
