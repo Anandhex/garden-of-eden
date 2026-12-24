@@ -15,6 +15,10 @@ namespace GardenOfEden.World
         public Vector4[] pal;
         public Vector4 hL, hM;
         public JToken look;
+        /// <summary>The name of their painted pictures, for the people built from parts (Tools/villager); null for the drawn ones.</summary>
+        public string hero;
+        Texture2D colour, bumps;
+        Vector4 mid, own;
 
         public PersonPlan(string file)
         {
@@ -24,10 +28,12 @@ namespace GardenOfEden.World
             tall = (float)h["tall"]; broad = (float)h["broad"];
             rig = new RigPlan(h["bones"]);
             near = p.Mesh(h["meshes"][0], rig.bind); far = p.Mesh(h["meshes"][1], rig.bind); face = p.Mesh(h["meshes"][2], rig.bind);
+            moves = Moves.All;
+            hero = (string)h["hero"];
+            if (hero != null) { colour = Kit.Pic(hero + "_c"); bumps = Kit.Pic(hero + "_n"); mid = Pack.Vec(h["mid"]); own = Pack.Vec(h["flesh"]); return; }
             pal = Pack.Vecs(h["pal"]);
             hL = Pack.Vec(h["hL"]); hM = Pack.Vec(h["hM"]);
             look = h["face"];
-            moves = Moves.All;
         }
 
         /// <summary>Only a head, for a creature that has a person's.</summary>
@@ -37,6 +43,18 @@ namespace GardenOfEden.World
             pal = Pack.Vecs(h["pal"]);
             hL = Pack.Vec(h["hL"]); hM = Pack.Vec(h["hM"]);
             look = h["face"];
+        }
+
+        /// <summary>A painted person's material, for the body or the face that moves.</summary>
+        public Material Painted(bool face, Vector4? cloth, Vector4 hair, Vector4 flesh)
+        {
+            var m = Kit.New("EdenHero");
+            m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetVector("_Base", mid);
+            // these are darker cloths than the drawn people wear, wool and leather
+            if (cloth is Vector4 c) { float g = c.x * .3f + c.y * .6f + c.z * .1f; c = Vector4.Lerp(c, new Vector4(g, g, g), .38f) * .36f; c.w = 1; m.SetVector("_Dye", c); }
+            m.SetVector("_Hair", hair); if (flesh.w > 0) m.SetVector("_Skin", new Vector4(flesh.x / own.x, flesh.y / own.y, flesh.z / own.z, 1));
+            if (face) m.EnableKeyword("HERO_FACE");
+            return m;
         }
 
         /// <summary>The colours of the skin, hair and clothes.</summary>
@@ -75,6 +93,8 @@ namespace GardenOfEden.World
         public float lift;
         readonly bool[] isArm;
         readonly float hipRest;
+        readonly Transform headNow;
+        readonly Matrix4x4 headRest;
         Held held;
         /// <summary>What they hold (the game's own word for it), what they push or drive, and the colour of their cloth or banner.</summary>
         public string holds, rides;
@@ -87,7 +107,7 @@ namespace GardenOfEden.World
         float blink, open, smile, look, blinkAt;
         public bool talking;
 
-        public Person(PersonPlan plan, Transform parent, string name, Vector4? cloth = null, float size = 1)
+        public Person(PersonPlan plan, Transform parent, string name, Vector4? cloth = null, float size = 1, Vector4 hair = default, Vector4 flesh = default)
         {
             this.plan = plan;
             root = new GameObject(name).transform;
@@ -97,15 +117,21 @@ namespace GardenOfEden.World
             isArm = new bool[bones.Length];
             for (int i = 0; i < bones.Length; i++) { string n = plan.rig.names[i]; isArm[i] = n.StartsWith("Right") && (n.Contains("Arm") || n.Contains("Hand") || n.Contains("Shoulder")); }
             hipRest = plan.rig.pos[plan.moves.hips].y;
-            skin = Kit.New("EdenPerson");
-            var pal = (Vector4[])plan.pal.Clone();
-            if (cloth.HasValue) pal[1] = cloth.Value;
-            plan.Dress(skin, pal);
-            drawn = Kit.New("EdenFace");
-            plan.Draw(drawn);
+            if (plan.hero != null) { skin = plan.Painted(false, cloth, hair, flesh); drawn = plan.Painted(true, cloth, hair, flesh); }
+            else
+            {
+                skin = Kit.New("EdenPerson");
+                var pal = (Vector4[])plan.pal.Clone();
+                if (cloth.HasValue) pal[1] = cloth.Value;
+                plan.Dress(skin, pal);
+                drawn = Kit.New("EdenFace");
+                plan.Draw(drawn);
+            }
             near = RigPlan.Skin(root, "near", plan.near, bones, skin, true, 1.9f);
             far = RigPlan.Skin(root, "far", plan.far, bones, skin, true, 1.9f);
-            face = RigPlan.Skin(root, "face", plan.face, bones, drawn, false, 1.9f);
+            face = RigPlan.Skin(root, "face", plan.face, bones, drawn, plan.hero != null, 1.9f);
+            int hd = System.Array.IndexOf(plan.rig.names, "Head");
+            headNow = bones[hd]; headRest = plan.rig.bind[hd];
             blinkAt = Random.value * 4;
             Play("Idle", 0);
             at = Random.value * now.dur;
@@ -118,6 +144,8 @@ namespace GardenOfEden.World
             lod = l;
             near.enabled = l == 0;
             far.enabled = l > 0;
+            // a painted person's far model has its own face
+            face.enabled = plan.hero == null || l == 0;
             // from far off an ink line would swallow the person
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
         }
@@ -212,12 +240,14 @@ namespace GardenOfEden.World
             bool glad = now.name == "Laugh" || now.name == "Dance" || now.name == "Cheer" || now.name == "Clap" || now.name == "Skip" || now.name == "Play" || now.name == "Wave", shut = now.name == "Sleep" || now.name == "Fall" || now.name == "Pray";
             E(ref open, talking && Mathf.Sin(s * 2.1f) > -.35f ? .35f + .55f * Mathf.Abs(Mathf.Sin(s * 9) * Mathf.Sin(s * 5.3f)) : 0, 18);
             E(ref smile, (!talking && now.name == "Idle" && s % 17 > 14.6f) || (talking && s % 9 > 7) || glad ? 1 : 0, 7);
-            if (smile > .75f && b > .16f) blink = Mathf.Max(blink, Mathf.SmoothStep(0, 1, (smile - .75f) / .25f));
+            if (smile > .75f && b > .16f) blink = Mathf.Max(blink, Mathf.SmoothStep(0, plan.hero != null ? .3f : 1, (smile - .75f) / .25f));
             if (shut) blink = 1;
             float l = Mathf.Sin(s * .7f);
             E(ref look, Mathf.Abs(l) > .75f ? Mathf.Sign(l) : 0, 8);
             // the maker looks out of the page the other way round
             drawn.SetVector("lv", new Vector4(blink, open, smile, look));
+            // a painted face moves by shifting its points, and those shifts turn with the head
+            if (plan.hero != null) { var h = headNow.localToWorldMatrix * headRest; drawn.SetVector("_HeadX", h.GetRow(0)); drawn.SetVector("_HeadY", h.GetRow(1)); drawn.SetVector("_HeadZ", h.GetRow(2)); }
         }
 
         public void Destroy() { held?.Destroy(); Object.Destroy(root.gameObject); Object.Destroy(skin); Object.Destroy(drawn); }
@@ -229,10 +259,11 @@ namespace GardenOfEden.World
         static readonly string[] Files =
         {
             "man11", "man24", "man37", "man53", "man68", "woman12", "woman25", "woman38", "woman54", "woman69", "guard71", "guard72", "priest81", "farmer91",
+            "hero_woman", "hero_fighter", "hero_man", "hero_trader", "hero_smith",
             "boy31", "girl32", "elder41", "elder43", "elf61", "dwarf62", "halfling63",
         };
         readonly Dictionary<string, PersonPlan> had = new Dictionary<string, PersonPlan>();
-        public PersonPlan Player => Get("player");
+        public PersonPlan Player => Get("hero_man");
 
         PersonPlan Get(string n)
         {
@@ -251,12 +282,24 @@ namespace GardenOfEden.World
             if (age == "child") return Get(sex == "f" ? "girl32" : "boy31");
             if (age == "elder" || age == "venerable") return Get(sex == "f" ? "elder43" : "elder41");
             job = job ?? "";
-            string want = sex == "f" ? "woman" : job.Contains("guard") || job.Contains("watch") || job.Contains("soldier") ? "guard" : job.Contains("priest") || job.Contains("acolyte") || job.Contains("clerk") ? "priest"
-                : job.Contains("farm") || job.Contains("shepherd") ? "farmer" : "man";
-            var may = new List<string>();
-            foreach (var f in Files) if (f.StartsWith(want) || (want == "farmer" && f.StartsWith("man"))) may.Add(f);
-            return Get(may[(int)(Land.Hash(k, 2) * may.Count) % may.Count]);
+            bool Is(params string[] of) { foreach (var o in of) if (job.Contains(o)) return true; return false; }
+            float roll = Land.Hash(k, 2);
+            if (sex == "f") return Get(Is("guard", "watch", "soldier", "hunt", "mercenar") || roll > .72f ? "hero_fighter" : "hero_woman");
+            // guards in armour and priests in robes keep the old models until they have new ones
+            if (Is("guard", "watch", "soldier")) return Get(roll < .5f ? "guard71" : "guard72");
+            if (Is("priest", "acolyte", "clerk")) return Get("priest81");
+            if (Is("smith", "armour", "tanner")) return Get("hero_smith");
+            if (Is("merchant", "trader", "inn", "noble", "steward")) return Get("hero_trader");
+            return Get(roll < .5f ? "hero_man" : roll < .86f ? "hero_trader" : "hero_smith");
         }
+
+        static readonly string[] Hairs = { "#2a1a12", "#120d0b", "#5a3218", "#7d4a20", "#a5652a", "#c79a4c", "#73361d", "#3a2c26", "#6d655e" };
+        static readonly string[] Fleshes = { "#e8b594", "#dba27c", "#c98c63", "#a8693f", "#7d4a2b", "#5b3421" };
+        static Vector4 Paint(string c) { ColorUtility.TryParseHtmlString(c, out var q); Vector4 v = q.linear; v.w = 1; return v; }
+        /// <summary>Their own hair, the same every time; one in four keeps the colour the model was painted with.</summary>
+        public static Vector4 Hair(string id) { float r = Land.Hash(Number(id), 11); return r < .25f ? Vector4.zero : Paint(Hairs[(int)((r - .25f) / .75f * Hairs.Length) % Hairs.Length]); }
+        /// <summary>Their own skin, the same every time; two in five keep the painted one.</summary>
+        public static Vector4 Flesh(string id) { float r = Land.Hash(Number(id), 12); return r < .4f ? Vector4.zero : Paint(Fleshes[(int)((r - .4f) / .6f * Fleshes.Length) % Fleshes.Length]); }
 
         /// <summary>The game's clothes colour, made a little brighter and moved round the wheel so a street is not all one brown.</summary>
         public static Vector4 Cloth(string tint, string id)

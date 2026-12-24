@@ -22,13 +22,17 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 - `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve, so post-processing stays off.
 - `Tools`: how the models are made and checked.
 
+## Pictures of people without playing
+
+`Editor/People.cs` takes pictures of any person in any move, from the command line; how is written at the top of it.
+
 ## How people move
 
 The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones by name. Things are made in code in `Held.cs`. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`.
 
 ## What it does not have yet
 
-- 22 people (everyone in the game gets the nearest of them) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Fish have no model.
+- 27 people (everyone in the game gets the nearest of them; grown men and women get one of the five new painted ones, with their own hair, skin and cloth colours, while children, elders, guards, priests and other folk still have the drawn models) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - Swords, spears, bows and the other weapons have no model, nor have axes and scythes. Everyone who has one is moved as if they held it; `Assets/Eden/Resources/Eden/Held/README.md` says how to add the models.
 - People open a door with a hand, but the door itself does not swing.

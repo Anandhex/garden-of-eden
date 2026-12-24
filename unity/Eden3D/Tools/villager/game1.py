@@ -1,0 +1,219 @@
+"""game version, step 1: a light mesh with weights and pictures' places. usage: b.sh game1.py girl"""
+import os,sys,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import bpy,bmesh,numpy as np,math,mathutils
+from mathutils import Vector as V,kdtree
+from mathutils.bvhtree import BVHTree
+k=sys.argv[-1].split(',')[0];OUT=os.path.dirname(os.path.abspath(__file__))+'/game/';t0=time.time()
+def say(*a):print('>>',round(time.time()-t0,1),*a)
+bpy.ops.wm.open_mainfile(filepath=OUT+k+'.blend');sc=bpy.context.scene;D=np.load(OUT+k+'.npz')
+BUD=dict(face=6500,skin=4500,cloth=14500,hair=5200,beard=2200)
+SKIP=('bg','st1','st2','hole','rivet','COL','stitch')
+def kind(n):
+    if n.startswith(('hair','cap')):return 'hair'
+    if n.startswith('beard'):return 'beard'
+    if n.startswith(('eye','iris','cornea')):return 'eye'
+    if n.startswith(('brow','lash')):return 'line'
+    return 'skin' if n.split('.')[0]=='body' else 'cloth'
+obs=[o for o in bpy.data.objects if o.type=='MESH' and not o.name.startswith(('bg','COL'))]
+lowc=bpy.data.collections.new('low');sc.collection.children.link(lowc)
+def ev(o,lv=1):
+    old=[]
+    for m in o.modifiers:
+        if m.type=='SUBSURF':old.append((m,m.levels));m.levels=min(m.levels,lv)
+    dg=bpy.context.evaluated_depsgraph_get();dg.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),depsgraph=dg);me.transform(o.matrix_world)
+    for m,l in old:m.levels=l
+    return me
+def arr(me):
+    v=np.zeros(len(me.vertices)*3);me.vertices.foreach_get('co',v);return v.reshape(-1,3)
+def tris(me):me.calc_loop_triangles();t=np.zeros(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',t);return t.reshape(-1,3)
+# --- hair and beard: one skin round all the strands
+def shell(name,srcs,rad,shrink,vox=.0028):
+    P=np.concatenate([arr(ev(o)) for o in srcs]);me=bpy.data.meshes.new(name);me.vertices.add(len(P));me.vertices.foreach_set('co',P.ravel());me.update();o=bpy.data.objects.new(name,me);lowc.objects.link(o)
+    g=bpy.data.node_groups.new('g','GeometryNodeTree');g.interface.new_socket('G',in_out='INPUT',socket_type='NodeSocketGeometry');g.interface.new_socket('G',in_out='OUTPUT',socket_type='NodeSocketGeometry');N=g.nodes;a=N.new('NodeGroupInput');z=N.new('NodeGroupOutput');p=N.new('GeometryNodeMeshToPoints');q=N.new('GeometryNodePointsToVolume');r=N.new('GeometryNodeVolumeToMesh')
+    q.resolution_mode='VOXEL_SIZE';q.inputs['Voxel Size'].default_value=vox;q.inputs['Radius'].default_value=rad;r.inputs['Threshold'].default_value=.1;L=g.links;L.new(a.outputs[0],p.inputs[0]);L.new(p.outputs[0],q.inputs[0]);L.new(q.outputs[0],r.inputs[0]);L.new(r.outputs[0],z.inputs[0])
+    m=o.modifiers.new('g','NODES');m.node_group=g;nm=ev(o);o.modifiers.clear();o.data=nm
+    bm=bmesh.new();bm.from_mesh(nm)   # drop crumbs
+    seen=set();big=[]
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        if v.index in seen:continue
+        st=[v];seen.add(v.index);c=[]
+        while st:
+            x=st.pop();c.append(x)
+            for e in x.link_edges:
+                y=e.other_vert(x)
+                if y.index not in seen:seen.add(y.index);st.append(y)
+        big.append(c)
+    mx=max(map(len,big));bmesh.ops.delete(bm,geom=[v for c in big if len(c)<mx*.02 for v in c],context='VERTS');bm.to_mesh(nm);bm.free()
+    m=o.modifiers.new('s','SMOOTH');m.factor=.5;m.iterations=4;d=o.modifiers.new('d','DISPLACE');d.strength=-shrink;d.mid_level=0;s=o.modifiers.new('s2','SMOOTH');s.factor=.5;s.iterations=2;nm=ev(o);o.modifiers.clear();o.data=nm;say(name,len(nm.vertices));return o
+low=[];hs=[o for o in obs if kind(o.name)=='hair'];bs=[o for o in obs if kind(o.name)=='beard']
+if hs:low.append((shell('L_hair',hs,.0068,.0042),'hair'))
+if bs:
+    o=shell('L_beard',bs,.0046,.0028,.0022);low.append((o,'beard'))
+    # the lips stay clear: there the beard sinks behind the skin
+    C1=D['c1'];lp=D['a1'][(abs(C1[:,2]-1.3762)<.002)&(abs(C1[:,0])<.004)&(C1[:,1]<-.10)];lp=lp[np.argmin(lp[:,1])];cr=D['a1'][(abs(C1[:,2]-1.3762)<.002)&(abs(C1[:,0]-.0315)<.002)&(C1[:,1]<-.09)][:,0].max()
+    v=arr(o.data);u=np.sqrt((v[:,0]/(cr*.98))**2+((v[:,2]-lp[2]+.001)/(cr*.40))**2);t=np.clip((1.32-u)/.42,0,1);t=t*t*(3-2*t)*(v[:,1]<lp[1]+.05);v[:,1]+=.016*t;o.data.vertices.foreach_set('co',v.ravel());o.data.update();say('lips',lp.round(3),cr.round(3),int((t>0).sum()))
+for o in obs:
+    kd_=kind(o.name)
+    if kd_ in('hair','beard') or o.name.startswith(SKIP):continue
+    me=ev(o,1);q=bpy.data.objects.new('L_'+o.name,me);lowc.objects.link(q);low.append((q,kd_))
+say('parts',len(low))
+CA=OUT+k+'_seen.npz'
+import os
+if os.path.exists(CA) and 'again' not in sys.argv[-1]:
+    Z=np.load(CA)
+    for o,q in low:
+        if o.name in Z.files:
+            bm=bmesh.new();bm.from_mesh(o.data);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in np.nonzero(~Z[o.name])[0]],context='FACES');bm.to_mesh(o.data);bm.free()
+else:
+    Z={}
+    # --- take away what nobody can see
+    VS=[];FS_=[];n0=0;R=[]
+    for o,kd_ in low:v=arr(o.data);f=tris(o.data);VS.append(v);FS_.append(f+n0);R.append((n0,len(v)));n0+=len(v)
+    VV=np.concatenate(VS);FF=np.concatenate(FS_);bv=BVHTree.FromPolygons([tuple(p) for p in VV],[tuple(map(int,f)) for f in FF]);say('tree',len(FF))
+    nk0=D['a1'][(abs(D['c1'][:,2]-1.318)<.01)&(abs(D['c1'][:,0])<.09)][:,2].mean();rs=np.random.RandomState(1);dirs=rs.normal(size=(26,3));dirs/=np.linalg.norm(dirs,axis=1)[:,None]
+    for (o,kd_),v in zip(low,VS):
+        if kd_ in('eye','line'):continue
+        me=o.data;n=len(me.polygons);c=np.zeros(n*3);me.polygons.foreach_get('center',c);c=c.reshape(-1,3);nr=np.zeros(n*3);me.polygons.foreach_get('normal',nr);nr=nr.reshape(-1,3);keep=np.zeros(n,bool);step=1
+        lim=.30
+        if kd_=='skin':keep|=np.linalg.norm(np.c_[abs(c[:,0]),c[:,1:]]-D['e'],axis=1)<float(D['R'])*1.45
+        if o.name.startswith(('L_apron','L_skirt','L_bibstrap')):keep[:]=True   # they dip into each other at rest
+        if o.name.startswith('L_trousers'):keep|=(c[:,2]>nk0*.45)&(c[:,2]<nk0*.80)   # seen when they sit or stride
+        idx=range(n) if n<60000 else np.arange(0,n)
+        for i in idx:
+            if keep[i]:continue
+            p=V(c[i]+nr[i]*.0006)
+            for d in dirs:
+                s=d@nr[i];q=d if s>.05 else (-d if s<-.05 else None)
+                if q is None:continue
+                if bv.ray_cast(p,V(q),lim)[0] is None:keep[i]=True;break
+        vk=np.zeros(len(me.vertices),bool);lv=np.zeros(len(me.loops),int);me.loops.foreach_get('vertex_index',lv);ls=np.zeros(n,int);me.polygons.foreach_get('loop_start',ls);lt=np.zeros(n,int);me.polygons.foreach_get('loop_total',lt);pf=np.repeat(np.arange(n),lt)
+        for _ in range(5 if kd_=='skin' else 2):
+            vk[:]=False;np.logical_or.at(vk,lv,keep[pf]);kk=np.zeros(n,bool);np.logical_or.at(kk,pf,vk[lv]);keep=kk
+        Z[o.name]=keep.copy();bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in np.nonzero(~keep)[0]],context='FACES');bm.to_mesh(me);bm.free()
+    np.savez(CA,**Z)
+low=[(o,q) for o,q in low if len(o.data.polygons)];say('hidden parts gone',sum(len(o.data.polygons) for o,q in low))
+# --- fewer triangles
+def dec(o,want,grp=None):
+    t=len(tris(o.data))
+    if t<=want:return
+    m=o.modifiers.new('d','DECIMATE');m.ratio=want/t;m.use_collapse_triangulate=True
+    if grp is not None:
+        g=o.vertex_groups.new(name='g')
+        for w in np.unique(grp.round(1)):
+            if w>0:g.add([int(i) for i in np.nonzero(grp.round(1)==w)[0]],float(w),'REPLACE')
+        m.vertex_group='g';m.vertex_group_factor=1.0
+    me=ev(o);o.modifiers.clear();o.vertex_groups.clear();o.data=me
+area=lambda o:sum(p.area for p in o.data.polygons)
+cl=[o for o,q in low if q=='cloth'];A=np.array([area(o) for o in cl])**.62;A/=A.sum()
+for o,a in zip(cl,A):dec(o,max(24,int(a*BUD['cloth'])))
+nk=D['a1'][(abs(D['c1'][:,2]-1.318)<.01)&(abs(D['c1'][:,0])<.09)][:,2].mean();e=D['e'];Rr=float(D['R'])
+for o,q in low:
+    if q=='skin':
+        dec(o,22000);v=arr(o.data);X=np.c_[abs(v[:,0]),v[:,1:]];de=np.linalg.norm(X-e,axis=1)/Rr;hd=v[:,2]>nk;z=v[:,2]
+        w=np.where(hd,.55,.85);w=np.where((v[:,1]<-.02)&hd,.25,w);w=np.where(de<1.75,.0,w);mth=np.linalg.norm((X-[0,-.14*1,e[2]-.081])/[.045,.06,.022],axis=1);w=np.where((mth<1)&hd,.05,w);w=np.where((X[:,1]<e[1]-.05)&hd,np.minimum(w,.15),w)
+        dec(o,BUD['face']+BUD['skin'],np.clip(w,.2,1))
+    elif q=='eye':   # a clean ball, front half only, of the same size and bulge
+        v=arr(o.data);ce=D['e']*[np.sign(np.median(v[:,0])),1,1];th=np.r_[0,np.linspace(.13,.66,6),np.linspace(.82,1.75,7)];A=24;T,W=np.meshgrid(th[1:],np.arange(A)/A*2*np.pi,indexing='ij');g=np.stack([np.sin(T)*np.cos(W),-np.cos(T),np.sin(T)*np.sin(W)],-1)*(1+.035*np.maximum(0,1-(T/.66)**2))[...,None]
+        P=np.r_[[[0,-1.035,0]],g.reshape(-1,3)]*float(D['R'])+ce;rg_=len(th)-1;ff=[(0,1+(j+1)%A,1+j) for j in range(A)]+[(1+i*A+j,1+i*A+(j+1)%A,1+(i+1)*A+(j+1)%A,1+(i+1)*A+j) for i in range(rg_-1) for j in range(A)]
+        m=bpy.data.meshes.new('e');m.from_pydata([tuple(p) for p in P],[],ff);m.update();n0=m.polygons[0].normal
+        if n0.y>0:m.flip_normals()
+        bm=bmesh.new();bm.from_mesh(m);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bmesh.ops.triangulate(bm,faces=bm.faces);bm.to_mesh(m);bm.free();m.update()
+        if min(m.polygons,key=lambda p:p.center.y).normal.y>0:m.flip_normals()
+        o.data=m
+    elif q=='line':dec(o,340 if 'brow' in o.name else 420)
+    elif q in BUD:dec(o,BUD[q])
+for o,q in low:print('>>',o.name,q,len(tris(o.data)))
+say('total',sum(len(tris(o.data)) for o,q in low))
+# --- one object, with the kind of each corner kept
+ks=['skin','cloth','hair','beard','eye','line']
+for o,q in low:
+    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'))[k]) and 'edge' not in nm)));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 4 if nm in('blouse','shirt','tunic') else 0))
+    for ly in list(o.data.uv_layers):o.data.uv_layers.remove(ly)
+    o.data.materials.clear();o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
+bpy.ops.object.select_all(action='DESELECT')
+for o,q in low:o.select_set(True)
+bpy.context.view_layer.objects.active=low[0][0];bpy.ops.object.join();L=bpy.context.view_layer.objects.active;L.name='LOW';L.data.name='LOW'
+L.data.uv_layers.new(name='uv');me=L.data;v=arr(me);pt=np.zeros(len(v),int);me.attributes['part'].data.foreach_get('value',pt)
+# cut into few, large pieces: grow each from its flattest place, then give crumbs to a neighbour
+bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();nf=len(bm.faces);FN=np.array([f.normal[:] for f in bm.faces]);FC=np.array([f.calc_center_median()[:] for f in bm.faces]);FA=np.array([f.calc_area() for f in bm.faces]);NB=[[g.index for e in f.edges for g in e.link_faces if g!=f] for f in bm.faces];fp=np.array([pt[f.verts[0].index] for f in bm.faces])
+reg=np.full(nf,-1);headf=(fp==0)&(FC[:,2]>nk+.004);rad=np.c_[FC[:,0],np.minimum(FC[:,1]-.02,-.02)];rad/=np.linalg.norm(rad,axis=1)[:,None];out=(FN[:,:2]*rad).sum(1);front=headf&(out>.10)&(FC[:,1]<.02)&(abs(FC[:,0])<.088*(D['hs'] if 'hs' in D else 1)+.004);r=0
+def flood(a,ok,co,add):
+    global r
+    st=[a];reg[a]=r;m=FN[a]*FA[a]
+    import heapq
+    h=[(0,a)];
+    while h:
+        _,x=heapq.heappop(h)
+        for y in NB[x]:
+            if reg[y]>=0 or not ok[y] or fp[y]!=fp[a]:continue
+            u=m/(np.linalg.norm(m)+1e-12);d=FN[y]@u
+            if d>co:
+                reg[y]=r
+                if add:m=m+FN[y]*FA[y]
+                heapq.heappush(h,(1-d,y))
+    r+=1
+al=np.ones(nf,bool)
+if front.any():
+    a=np.nonzero(front)[0][np.argmin(FC[front][:,1])];flood(a,front,-2,False)
+for a in np.argsort(-FA):
+    if reg[a]<0:flood(a,~front,.52 if fp[a] in(0,1) else .35,True)
+# whatever ended up facing away from its piece starts one of its own, or the picture would fold over itself
+for _ in range(6):
+    mn=np.stack([np.bincount(reg,FA*FN[:,i],minlength=r) for i in range(3)],1);mn/=np.linalg.norm(mn,axis=1)[:,None]+1e-12;bad=((FN*mn[reg]).sum(1)<.12)&(reg!=0)
+    if not bad.any():break
+    bad&=np.bincount(reg,minlength=r)[reg]>1;reg[bad]=-1
+    for a in np.nonzero(bad)[0][np.argsort(-FA[bad])]:
+        if reg[a]<0:flood(a,bad,.52,True)
+say('pieces before joining',r)
+def merge(lim):
+    cnt=np.bincount(reg);mn=np.stack([np.bincount(reg,FA*FN[:,i]) for i in range(3)],1);mn/=np.linalg.norm(mn,axis=1)[:,None]+1e-12
+    for q in np.argsort(cnt):
+        if cnt[q]==0 or cnt[q]>=lim or q==0:continue
+        fs=np.nonzero(reg==q)[0];nb_={}
+        for f in fs:
+            for y in NB[f]:
+                if reg[y]!=q and reg[y]!=0 and fp[y]==fp[f] and mn[q]@mn[reg[y]]>(.05 if cnt[q]>3 else -2):nb_[reg[y]]=nb_.get(reg[y],0)+1
+        if nb_:t=max(nb_,key=nb_.get);reg[fs]=t;cnt[t]+=cnt[q];cnt[q]=0
+for lim in(4,8,14,20):merge(lim)
+bm.to_mesh(me);bm.free();rg=np.unique(reg);say('pieces',len(rg))
+n=len(me.loops);lv=np.zeros(n,int);me.loops.foreach_get('vertex_index',lv);LV=lv.reshape(-1,3);uv=np.zeros((n,2));isl=np.repeat(reg,3);rf=reg[front][0] if front.any() else -1
+def lay(q):
+    fs=np.nonzero(reg==q)[0];li=(fs[:,None]*3+np.arange(3)).ravel();p=v[LV[fs].ravel()]
+    if q==rf:uv[li]=np.c_[np.arctan2(p[:,0],-(p[:,1]-.02))*.088,p[:,2]];return fs
+    m=(FN[fs]*FA[fs][:,None]).sum(0);m=m/np.linalg.norm(m) if np.linalg.norm(m)>1e-12 else np.array([1.,0,0]);t=np.cross([0,0,1.],m) if abs(m[2])<.9 else np.cross([0,1.,0],m);t/=np.linalg.norm(t);uv[li]=np.c_[p@t,p@np.cross(m,t)];return fs
+def folds(fs,g=.0016):
+    """faces that lie over another of the same piece in the picture"""
+    T=uv[(fs[:,None]*3+np.arange(3))]/g;ar=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);sg=1 if np.sum(ar)>0 else -1;cell={};hit={}
+    for i in np.argsort(-FA[fs]):
+        if abs(ar[i])<1e-6:continue
+        a,b,c=T[i];x0,y0=np.ceil(T[i].min(0)).astype(int);x1,y1=np.floor(T[i].max(0)).astype(int)
+        if x1<x0 or y1<y0:continue
+        X,Y=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1));E=lambda p,q_:((q_[0]-p[0])*(Y-p[1])-(q_[1]-p[1])*(X-p[0]))/ar[i]
+        ins=(E(a,b)>.02)&(E(b,c)>.02)&(E(c,a)>.02)
+        for x,y in zip(X[ins],Y[ins]):
+            if (x,y) in cell:hit[i]=1
+            else:cell[(x,y)]=i
+    return fs[list(hit)] if hit else fs[:0]
+todo=list(rg);tot=0
+for turn_ in range(6):
+    new=[]
+    for q in todo:
+        fs=lay(q)
+        if len(fs)<4:continue
+        b_=folds(fs)
+        if len(b_):
+            tot+=len(b_);bad=np.zeros(nf,bool);bad[b_]=True;reg[b_]=-1;new.append(q)
+            for a in b_[np.argsort(-FA[b_])]:
+                if reg[a]<0:new.append(r);flood(a,bad,.52,True)
+    todo=new
+    if not todo:break
+for q in todo:lay(q)
+isl=np.repeat(reg,3);say('folded faces moved',tot,'pieces',len(np.unique(reg)))
+# the head gets more of the picture
+s=np.where((v[:,2]>nk)&(pt==0),1.75,np.where(pt==4,1.9,np.where(pt==5,1.6,np.where(pt==3,1.1,np.where(pt==2,1.0,1.)))))
+u_,iv=np.unique(isl,return_inverse=True);cnt=np.bincount(iv);cx=np.c_[np.bincount(iv,uv[:,0]),np.bincount(iv,uv[:,1])]/cnt[:,None];sm_=np.bincount(iv,s[lv])/cnt;uv=cx[iv]+(uv-cx[iv])*sm_[iv][:,None];me.uv_layers[0].data.foreach_set('uv',uv.ravel());say('islands',len(u_));L.data.update()
+bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(margin=.0016,rotate=True,scale=True,shape_method='CONCAVE');bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.wm.save_as_mainfile(filepath=OUT+k+'_low.blend',compress=True);say('done',len(tris(L.data)))
+
+uv=np.zeros(n*2);me.uv_layers[0].data.foreach_get('uv',uv);uv=uv.reshape(-1,3,2);ar_=abs(np.cross(uv[:,1]-uv[:,0],uv[:,2]-uv[:,0]))/2;f_=uv[front].reshape(-1,2) if front.any() else uv.reshape(-1,2);say('used',ar_.sum().round(3),'range',uv.min().round(3),uv.max().round(3),'face size',((f_.max(0)-f_.min(0))*2048).round())
