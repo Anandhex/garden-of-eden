@@ -54,6 +54,17 @@ namespace GardenOfEden.Net
 
         GameConnection connection;
 
+        // A built game can be pointed at another server: -edenHost <name> -edenPort <number>.
+        void Awake()
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < a.Length; i++)
+            {
+                if (a[i] == "-edenHost") host = a[i + 1];
+                else if (a[i] == "-edenPort" && int.TryParse(a[i + 1], out int p)) port = p;
+            }
+        }
+
         void OnEnable()
         {
             if (autoConnect) Connect();
