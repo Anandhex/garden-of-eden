@@ -61,7 +61,21 @@ if not np.allclose(v,toB(sv),atol=1e-4):say('the skin has moved?')
 v+=toB(sn)*(np.clip(ln,0,.02)*.16*(eR>1.7))[:,None];o.data.vertices.foreach_set('co',v.ravel());keep=np.array([min(ln[i] for i in p.vertices)<LONGF*1.25 for p in o.data.polygons]);w=np.ones(len(sv))*.7;hd=SW[:,[i for i,a in enumerate(N) if a in('head','jaw')]].sum(1)
 w=np.where(hd>.5,.25,w);w=np.where(eR<2.0,.0,w);used=np.zeros(len(sv),bool);[used.__setitem__(list(p.vertices),True) for p,q in zip(o.data.polygons,keep) if q]
 if not furs:keep[:]=True;used[:]=True
-cutf(o,keep);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.delete(bm,geom=[x for x in bm.verts if not x.link_faces],context='VERTS');n1=len(bm.verts);bm.to_mesh(o.data);bm.free();w=w[used] if used.sum()==n1 else np.full(n1,.5);dec(o,NS,np.clip(w,.1,1));low.append((o,0))
+cutf(o,keep);bm=bmesh.new();bm.from_mesh(o.data);
+if k!='skeleton':   # specks that hang loose at the edge of a wing
+    seen=set();lost=[]
+    for v0 in bm.verts:
+        if v0 in seen:continue
+        st=[v0];seen.add(v0);c=[]
+        while st:
+            x=st.pop();c.append(x)
+            for e in x.link_edges:
+                y=e.other_vert(x)
+                if y not in seen:seen.add(y);st.append(y)
+        if len(c)<len(bm.verts)*.0015 and any(x.link_faces for x in c) and not furs or len(c)<24:lost+=c
+    say('specks',len(lost));gone_=set(x.index for x in lost)
+else:gone_=set()
+bm.verts.ensure_lookup_table();used[[i for i in gone_ if i<len(used)]]=False;bmesh.ops.delete(bm,geom=[x for x in bm.verts if not x.link_faces or x.index in gone_],context='VERTS');n1=len(bm.verts);bm.to_mesh(o.data);bm.free();w=w[used] if used.sum()==n1 else np.full(n1,.5);dec(o,NS,np.clip(w,.1,1));low.append((o,0))
 for h in hard:
     q=h.copy();q.data=ev(h);q.name='L_'+h.name;sc.collection.objects.link(q);q.modifiers.clear();dec(q,int(h.get('tris',1200)));low.append((q,0))
 # --- the eyes: a clean front half each
