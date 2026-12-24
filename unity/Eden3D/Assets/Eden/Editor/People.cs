@@ -91,6 +91,7 @@ namespace GardenOfEden.World.Editing
             {
                 if (!EditorApplication.isPlaying || Time.time < 1) return;
                 Application.runInBackground = true;
+                if (k.Length > 2) Clock(F(k[2].Split(',')[Mathf.Min(shot, k[2].Split(',').Length - 1)]));
                 if (Time.time < end * (.5f + .15f * shot)) return;
                 var eden = UnityEngine.Object.FindFirstObjectByType<Eden>();
                 Snap(eden, k[0] + "/town" + shot + ".png", shot);
@@ -99,6 +100,17 @@ namespace GardenOfEden.World.Editing
                 SessionState.EraseString("town");
                 EditorApplication.Exit(0);
             };
+        }
+
+        // holds the town at one hour, as the player's own keys do
+        static void Clock(float to)
+        {
+            var eden = UnityEngine.Object.FindFirstObjectByType<Eden>(); if (eden == null) return;
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(Eden).GetField("ownHour", own).SetValue(eden, true);
+            if (Mathf.Abs(eden.hour - to) < .001f) return;
+            typeof(Eden).GetProperty("hour").GetSetMethod(true).Invoke(eden, new object[] { to });
+            ((Day)typeof(Eden).GetField("day", own | System.Reflection.BindingFlags.Public).GetValue(eden)).Set(to);
         }
 
         // first as the player sees it, then close to where most people stand together
