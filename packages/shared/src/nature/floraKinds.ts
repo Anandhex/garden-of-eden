@@ -218,7 +218,7 @@ export const FLORA: readonly FloraKind[] = [
   kind("moss", "moss", "moss", 0.12, { forest: 3, marsh: 1.5, hills: 1 }, [0, 0.65], "wood rock bog", "#6c9440", "ever"),
   kind("reindeer_lichen", "reindeer lichen", "moss", 0.14, { forest: 2.5, hills: 2.5 }, [0, 0.28], "wood hill rock", "#c4ccb4", "ever"),
   kind("twinflower", "twinflowers", "bell", 0.14, { forest: 1.8 }, [0, 0.35], "wood", "#5a8c48", "ever", { flower: show([0.28, 0.44], "#f4c4d4") }),
-  kind("fireweed", "rosebay willowherb", "spike", 1.4, { forest: 2.2, hills: 1.2 }, [0, 0.55], "wood verge open", "#5e8c4c", "gone", { flower: show([0.32, 0.52], "#d4509c"), autumn: ["#c0402c"] }),
+  kind("fireweed", "rosebay willowherb", "spike", 1.4, { forest: 2.2, hills: 1.2 }, [0, 0.55], "wood verge open", "#5e8c4c", "gone", { flower: show([0.32, 0.52], "#d4509c"), autumn: ["#a85c40"] }),
   kind("lupin", "wolf lupins", "spike", 0.9, { hills: 1, forest: 0.5, coast: 0.4 }, [0.1, 0.9], "open verge", "#5e9050", "gone", { flower: show([0.18, 0.34], "#6060c4", "#a060b4") }),
   kind("chanterelle", "chanterelles", "shroom", 0.12, { forest: 1.2 }, [0, 0.65], "wood", "#e8a42c", "gone", { up: [0.45, 0.66] }),
   kind("fly_agaric", "fly agarics", "shroom", 0.2, { forest: 1.8, hills: 0.5 }, [0, 0.6], "wood", "#cc2a22", "gone", { up: [0.5, 0.7] }),

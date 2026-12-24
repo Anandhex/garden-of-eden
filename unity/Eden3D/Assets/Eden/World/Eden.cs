@@ -182,6 +182,7 @@ namespace GardenOfEden.World
             if (now != null)
             {
                 var shown = new List<Patch>();
+                flora.Clear();
                 for (int j = now[1]; j <= now[3]; j++) for (int i = now[0]; i <= now[2]; i++)
                     if (mirror.patches.TryGetValue(i + ":" + j, out var p)) { layout.Patch(p, puts); shown.Add(p); }
                 flora.Show(shown);
@@ -487,6 +488,8 @@ namespace GardenOfEden.World
                 var p = target + back * e;
                 if (land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, distNow * (i - 1) / 16); break; }
             }
+            // nor in the crown of a tree
+            for (int i = 0; i < 40 && far > 1.6f && floor == null && flora.Inside(target + back * far); i++) far -= .4f;
             var c = target + back * far;
             c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
             // nor inside a post, a stall or a trunk, nor up against a lamp or the roof of the well

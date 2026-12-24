@@ -132,7 +132,7 @@
 {"id":"moss","name":"moss","form":"moss","h":0.12,"on":["wood","rock","bog"],"leaf":"#6c9440","winter":"ever"},
 {"id":"reindeer_lichen","name":"reindeer lichen","form":"moss","h":0.14,"on":["wood","hill","rock"],"leaf":"#c4ccb4","winter":"ever"},
 {"id":"twinflower","name":"twinflowers","form":"bell","h":0.14,"on":["wood"],"leaf":"#5a8c48","winter":"ever","flower":{"c":["#f4c4d4"],"at":[0.28,0.44]}},
-{"id":"fireweed","name":"rosebay willowherb","form":"spike","h":1.4,"on":["wood","verge","open"],"leaf":"#5e8c4c","winter":"gone","flower":{"c":["#d4509c"],"at":[0.32,0.52]},"autumn":["#c0402c"]},
+{"id":"fireweed","name":"rosebay willowherb","form":"spike","h":1.4,"on":["wood","verge","open"],"leaf":"#5e8c4c","winter":"gone","flower":{"c":["#d4509c"],"at":[0.32,0.52]},"autumn":["#a85c40"]},
 {"id":"lupin","name":"wolf lupins","form":"spike","h":0.9,"on":["open","verge"],"leaf":"#5e9050","winter":"gone","flower":{"c":["#6060c4","#a060b4"],"at":[0.18,0.34]}},
 {"id":"chanterelle","name":"chanterelles","form":"shroom","h":0.12,"on":["wood"],"leaf":"#e8a42c","winter":"gone","up":[0.45,0.66]},
 {"id":"fly_agaric","name":"fly agarics","form":"shroom","h":0.2,"on":["wood"],"leaf":"#cc2a22","winter":"gone","up":[0.5,0.7]},

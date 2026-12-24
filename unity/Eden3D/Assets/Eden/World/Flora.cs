@@ -22,6 +22,10 @@ namespace GardenOfEden.World
         /// <summary>Shapes made, by name, and those of the low plants (their numbers, to be laid into a patch).</summary>
         readonly HashSet<string> made = new HashSet<string>();
         readonly Dictionary<string, FloraShape> low = new Dictionary<string, FloraShape>();
+        readonly Dictionary<string, List<float[]>> crowns = new Dictionary<string, List<float[]>>();
+        readonly Dictionary<Vector2Int, List<Put>> stood = new Dictionary<Vector2Int, List<Put>>();
+        /// <summary>Shapes of the last season: still drawn until the land is set out again (Show).</summary>
+        readonly List<Mesh> old = new List<Mesh>();
         class Bed { public Mesh mesh; public Bounds box; public Matrix4x4[] at; public Patch from; }
         readonly Dictionary<string, Bed> beds = new Dictionary<string, Bed>();
         readonly Queue<string> todo = new Queue<string>();
@@ -53,8 +57,8 @@ namespace GardenOfEden.World
             double y = System.Math.Floor(FloraBook.YearAt(a.season, a.turn) * 96) / 96 + 1 / 192.0;
             if (y == year) return false;
             year = y;
-            foreach (var k in made) if (kit.prims.TryGetValue(k, out var p)) { foreach (var q in p) Gone(q.mesh); kit.prims.Remove(k); }
-            made.Clear(); low.Clear();
+            foreach (var k in made) if (kit.prims.TryGetValue(k, out var p)) { foreach (var q in p) old.Add(q.mesh); kit.prims.Remove(k); }
+            made.Clear(); low.Clear(); crowns.Clear();
             foreach (var b in beds) b.Value.from = null;
             return true;
         }
@@ -73,7 +77,32 @@ namespace GardenOfEden.World
             // before a door nothing may stand tall: a young one
             if (atDoor) s *= Mathf.Min(1, 1.3f / (float)k.h);
             int shape = (int)(FloraBook.Own(x, y, 3) * 3);
-            return new Put { prim = Prim(k, l, shape), x = X, y = Y, z = Z, yaw = q * 360, sx = s, sy = s, sz = s };
+            var put = new Put { prim = Prim(k, l, shape), x = X, y = Y, z = Z, yaw = q * 360, sx = s, sy = s, sz = s };
+            var at = new Vector2Int(Mathf.FloorToInt(X / 12), Mathf.FloorToInt(Z / 12));
+            if (!stood.TryGetValue(at, out var some)) stood[at] = some = new List<Put>();
+            some.Add(put);
+            return put;
+        }
+
+        /// <summary>The trees are about to be set out again.</summary>
+        public void Clear() => stood.Clear();
+
+        /// <summary>Whether a place is inside the leaves of a tree, where the camera would see nothing else.</summary>
+        public bool Inside(Vector3 p)
+        {
+            int bx = Mathf.FloorToInt(p.x / 12), bz = Mathf.FloorToInt(p.z / 12);
+            for (int i = bx - 1; i <= bx + 1; i++) for (int j = bz - 1; j <= bz + 1; j++)
+            {
+                if (!stood.TryGetValue(new Vector2Int(i, j), out var some)) continue;
+                foreach (var t in some)
+                {
+                    if (!crowns.TryGetValue(t.prim, out var c)) continue;
+                    // into the tree's own space: turned back and shrunk
+                    float a = t.yaw * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), dx = (p.x - t.x) / t.sx, dy = (p.y - t.y) / t.sy, dz = (p.z - t.z) / t.sz, x = dx * ca - dz * sa, z = dx * sa + dz * ca;
+                    foreach (var q in c) { float u = (x - q[0]) / (q[3] + .3f), v = (dy - q[1]) / (q[4] + .3f), w = (z - q[2]) / (q[3] + .3f); if (u * u + v * v + w * w < 1) return true; }
+                }
+            }
+            return false;
         }
 
         string Prim(FloraKind k, FloraLook l, int shape)
@@ -85,6 +114,7 @@ namespace GardenOfEden.World
             {
                 var f = new FloraShape();
                 f.Build(k, l, shape, far);
+                if (!far) crowns[name] = f.crown;
                 kit.prims[far ? name + "_far" : name] = new[] { new Kit.Part { mesh = Mesh(name, f), mat = mat } };
             }
             return name;
@@ -112,6 +142,8 @@ namespace GardenOfEden.World
         /// <summary>These patches are what is shown now: the beds of the rest go, and theirs are made over the next frames.</summary>
         public void Show(List<Patch> shown)
         {
+            foreach (var m in old) Gone(m);
+            old.Clear();
             var keep = new HashSet<string>();
             todo.Clear();
             foreach (var p in shown) { string k = Mirror.PatchKey(p.x0, p.y0); keep.Add(k); if (p.flora != null) todo.Enqueue(k); }
