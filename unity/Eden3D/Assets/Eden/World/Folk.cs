@@ -68,6 +68,8 @@ namespace GardenOfEden.World
 
         public Folk(Mirror m, Land l, Layout y, Transform root) { mirror = m; land = l; layout = y; this.root = root; }
 
+        Vector3 Dry(Vector3 p) { if (land.Aside(ref p.x, ref p.z)) p.y = land.Height(p.x, p.z); return p; }
+
         Vector3 Spot(One o, double x, double y) { var p = new Vector3(land.X(x), 0, land.Z(y)) + o.beside; p.y = land.Height(p.x, p.z); return p; }
 
         public void Changed(Actor a, ActorChange how)
@@ -250,8 +252,9 @@ namespace GardenOfEden.World
             for (int i = 0; i < o.horses.Length; i++)
             {
                 var c = o.horses[i];
-                var p = o.pos + turn * (l.mount == true ? new Vector3(0, 0, .02f) : cart ? new Vector3(o.horses.Length > 1 ? (i - .5f) * .95f : 0, 0, 1.75f) : new Vector3(.75f, 0, -.9f));
-                p.y = l.mount == true ? o.pos.y : land.Height(p.x, p.z);
+                var here = Dry(o.pos);
+                var p = here + turn * (l.mount == true ? new Vector3(0, 0, .02f) : cart ? new Vector3(o.horses.Length > 1 ? (i - .5f) * .95f : 0, 0, 1.75f) : new Vector3(.75f, 0, -.9f));
+                p.y = l.mount == true ? here.y : land.Height(p.x, p.z);
                 c.root.localPosition = p; c.root.localRotation = turn;
                 c.walking = o.moving; c.running = o.moving && o.speed > 3.4f;
                 c.Tick(dt);
@@ -321,7 +324,7 @@ namespace GardenOfEden.World
                 if (r == null) continue;
                 if (!on) { if (r.gameObject.activeSelf) Show(o, false); if (d > 160) Drop(o); continue; }
                 if (!r.gameObject.activeSelf) Show(o, true);
-                r.localPosition = o.pos + Vector3.up * (o.beast != null ? o.beast.Height : o.person.lift);
+                r.localPosition = Dry(o.pos) + Vector3.up * (o.beast != null ? o.beast.Height : o.person.lift);
                 r.localRotation = Quaternion.Euler(0, o.dir, 0);
                 if (o.herd != null)
                     for (int i = 0; i < o.herd.Length; i++)
