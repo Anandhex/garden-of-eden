@@ -95,7 +95,11 @@ def lids(bvh,side,R):
     A=[a for a in np.linspace(-1.1,1.3,97) if any(vis(a,e) for e in np.linspace(-.35,.45,17))]
     up=[];lo=[]
     for a in A:
-        es=np.linspace(-.8,1.0,181);k=[e for e in es if vis(a,e)];up.append((a,max(k)));lo.append((a,min(k)))
+        es=np.linspace(-.8,1.0,181);vs=np.array([vis(a,e) for e in es]);g=np.nonzero(vs)[0];i=g[abs(es[g]-.05).argmin()];j=i
+        while j+1<len(es) and vs[j+1]:j+=1
+        while i>0 and vs[i-1]:i-=1
+        if j-i<3:continue
+        up.append((a,es[j]));lo.append((a,es[i]))
     return np.array(up),np.array(lo)
 def onball(side,az,el,r):return E0*np.array([side,1,1])+np.asarray(r)[...,None]*np.stack([side*np.cos(el)*np.sin(az),-np.cos(el)*np.cos(az),np.sin(el)*np.ones_like(az)],-1)
 def sm(a,n=3):

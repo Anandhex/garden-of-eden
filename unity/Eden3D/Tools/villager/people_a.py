@@ -15,7 +15,7 @@ if k=='man':
     bracer(B,lea,dk,gd,.275,.372,(1,),st)
     ov=(tr.p,tr.F);bootfoot(B,dk,sole,lea);bootleg(B,lea,dk,.36,.06);straps(B,(-.27,-.20,-.135),tan,gd,None,.0075,.0145);ankle(B,tan if B.m else lea,gd);tk('boots')
 else:
-    B=make(dict(W_,ear=.40));person(B,'#d9a07c',hairc='#1c1210',browt=1.15,browtilt=.10);loose(B,hairmat('hm','#15101b','#54436a'));tk('body')
+    B=make(dict(W_,ear=.40));person(B,'#d9a07c',hairc='#241a26',browt=.86,browh=.80,browtilt=.10);loose(B,hairmat('hm','#15101b','#54436a'));tk('body')
     linen=cloth_('linen','#d9c9a8');brown=cloth_('brown','#5d4a38');teal=cloth_('teal','#2f6a6c');red=cloth_('red','#9b3b34')
     tr=trousers(B,brown,.40,-.07,puff=.004);build(tr,'trousers',brown);tk('trousers')
     sh=shirt(B,linen,sl=.235,v=.03,puff=.018,grow=-.24);vs=vest(B,lea,gd,st,arm=.004,bottom=.945,neckv=.10,gap=.014);cover(sh,vs);so=build(sh,'blouse',linen);trim(sh,'neck',red,.0026);tk('top')

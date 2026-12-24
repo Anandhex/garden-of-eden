@@ -13,7 +13,7 @@ if k=='smith':
     P0=tunicskirt(B,W,lea,dk,z0=.965,z1=.50,front=(-1.0,1.0),fl=.045,lift=.006,name='apronlow');W=Waist(B,[so,bb.o]);P,N=beltk(W,.975,.0175,dk,gd,.013,(0,.004),riv=6);pouch(P,N,-26,tan,gd,.9);tk('apron')
     glove(B,dk,tan);bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.35,.055);straps(B,(-.24,-.17),lea,gd);ankle(B,lea,gd)
 elif k=='maid':
-    B=make(dict(W_,eye=1.10,cheek=.009,nose=(.56,.70,.76),smile=.006));person(B,'#e8b291',hairc='#6a3214',iris=('#0c1418','#2c5668','#7fb0bd'),browt=.95,freck=.5);tie=cloth_('tie','#2f6a6c');tail(B,hairmat('hm','#5a200b','#cf7434'),tie);tk('body')
+    B=make(dict(W_,**MAID));person(B,'#e8b291',hairc='#6a3214',iris=('#0c1418','#2c5668','#7fb0bd'),browt=.72,browh=.86,freck=.5);tie=cloth_('tie','#2f6a6c');tail(B,hairmat('hm','#5a200b','#cf7434'),tie);tk('body')
     cream=cloth_('cream','#e2d4b6');moss=cloth_('moss','#5d6b38');plum=cloth_('plum','#7a3b46');lin_=cloth_('lin','#cdb890')
     sh=shirt(B,cream,sl=.20,v=.0,puff=.020,grow=-.25);vs=vest(B,plum,gd,st,arm=-.004,bottom=.945,neckv=.085,gap=.010);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'blouse',cream);trim(sh,'neck',tan,.0024)
     pi=[]

@@ -23,7 +23,7 @@ class Gr:
     def done(g,name,m,strands=9,**k):return groom(name,g.L,g.G,m,HR.SK,**k)
 def _front(y):return 1-ss(-.085,-.055,y)
 def _wob(x,y):return .0016*np.sin(x*310+1)+.0012*np.sin(x*570+y*200)
-FL0=lambda y:np.interp(y,[-.15,-.11,-.085,-.06,-.042,-.02,.012,.03,.045,.1],[1.570,1.565,1.549,1.518,1.482,1.488,1.487,1.455,1.395,1.385])
+FL0=lambda y:np.interp(y,[-.15,-.11,-.085,-.06,-.042,-.02,.012,.03,.045,.1],[1.564,1.559,1.545,1.516,1.482,1.488,1.487,1.455,1.395,1.385])
 ML0=lambda y:np.interp(y,[-.15,-.11,-.085,-.06,-.050,-.034,-.02,.012,.03,.045,.1],[1.572,1.566,1.552,1.530,1.50,1.455,1.487,1.487,1.455,1.390,1.375])
 # the line dips a little in the middle and climbs at the temples, as real hairlines do
 FL=lambda y,x:FL0(y)+_front(y)*(-.0045*np.exp(-(x/.016)**2)+.0055*np.exp(-((x-.045)/.020)**2))+_wob(x,y)
