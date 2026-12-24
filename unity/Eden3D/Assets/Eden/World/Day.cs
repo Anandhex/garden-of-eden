@@ -1,0 +1,111 @@
+// The light of the day: where the sun is, what colour the sky is, lamps and lit windows after dark.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace GardenOfEden.World
+{
+    public class Day
+    {
+        class Key { public float h; public Color top, hor, sun; public float power, sky, night; }
+        static Key K(float h, string t, string r, string s, float p, float k, float n)
+        {
+            ColorUtility.TryParseHtmlString(t, out var a); ColorUtility.TryParseHtmlString(r, out var b); ColorUtility.TryParseHtmlString(s, out var c);
+            return new Key { h = h, top = a.linear, hor = b.linear, sun = c.linear, power = p, sky = k, night = n };
+        }
+        static readonly Key[] Keys =
+        {
+            K(0, "#0a1226", "#18233c", "#8fa8d8", .35f, .30f, 1), K(5, "#0f1a33", "#2a3350", "#8fa8d8", .35f, .34f, 1), K(6.4f, "#3b5a8c", "#e3a57c", "#ffb070", 1.5f, .6f, .45f),
+            K(8, "#2f86dc", "#cfe8f2", "#ffe0b0", 3.1f, .85f, 0), K(12.5f, "#2479d8", "#bfe2f4", "#fff3dd", 3.7f, 1, 0), K(17, "#3a7fc8", "#f2dcb4", "#ffd9a0", 3.1f, .85f, 0),
+            K(19.2f, "#354a7c", "#ef9a5e", "#ff8a45", 1.8f, .55f, .35f), K(20.4f, "#1a2548", "#5a4a62", "#9fb0d8", .4f, .38f, .85f), K(24, "#0a1226", "#18233c", "#8fa8d8", .35f, .30f, 1),
+        };
+
+        readonly Light sun;
+        readonly Kit kit;
+        readonly Transform dome;
+        public float night;
+        /// <summary>0 clear to 1 heavy: rain, storm, snow and fog dull the sun and thicken the air.</summary>
+        public float dull, snow;
+
+        public Day(Transform root, Kit kit)
+        {
+            this.kit = kit;
+            var o = new GameObject("Sun");
+            o.transform.SetParent(root, false);
+            sun = o.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
+            RenderSettings.fog = false;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.black;
+            RenderSettings.skybox = null;
+            var d = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(d.GetComponent<Collider>());
+            d.name = "Sky";
+            dome = d.transform;
+            dome.SetParent(root, false);
+            dome.localScale = Vector3.one * 1500;
+            var r = d.GetComponent<MeshRenderer>();
+            r.sharedMaterial = Kit.New("EdenSky");
+            r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        public void Set(float hour)
+        {
+            hour = Mathf.Repeat(hour, 24);
+            int i = 0;
+            while (i < Keys.Length - 2 && Keys[i + 1].h < hour) i++;
+            Key a = Keys[i], b = Keys[i + 1];
+            float t = (hour - a.h) / (b.h - a.h);
+            float N(float x, float y) => Mathf.Lerp(x, y, t);
+            Color top = Color.Lerp(a.top, b.top, t), hor = Color.Lerp(a.hor, b.hor, t), sc = Color.Lerp(a.sun, b.sun, t);
+            float power = N(a.power, b.power), sky = N(a.sky, b.sky);
+            night = N(a.night, b.night);
+            var grey = new Color(.42f, .47f, .52f) * Mathf.Lerp(1, .08f, night);
+            top = Color.Lerp(top, grey * .8f, dull * .8f); hor = Color.Lerp(hor, grey * 1.2f, dull * .7f); power *= 1 - dull * .75f;
+            bool day = hour > 5.7f && hour < 20;
+            float u = day ? (hour - 5.7f) / 14.3f : Mathf.Repeat(hour + 4, 24) / 9.7f;
+            float el = Mathf.Sin(u * Mathf.PI) * (day ? 1.02f : .8f) + .09f, az = Mathf.Lerp(-1.9f, 1.9f, u) + .35f;
+            // as in the trial, with north turned round
+            var sd = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), -Mathf.Cos(az) * Mathf.Cos(el) * .8f).normalized;
+            sun.transform.rotation = Quaternion.LookRotation(-sd);
+            sun.color = Color.white;
+            sun.intensity = 1;
+            Shader.SetGlobalVector("_EdenSunDir", sd);
+            Shader.SetGlobalVector("_EdenSunCol", (Vector4)sc * power);
+            Shader.SetGlobalVector("_EdenHor", hor);
+            Shader.SetGlobalVector("_EdenTop", top);
+            Shader.SetGlobalVector("_EdenHemiSky", (Vector4)Color.Lerp(top, hor, .55f) * sky * .95f);
+            ColorUtility.TryParseHtmlString("#6b5f45", out var g);
+            Shader.SetGlobalVector("_EdenHemiGround", (Vector4)g.linear * (day ? 1 : .4f) * sky * .95f);
+            var fog = (Vector4)Color.Lerp(hor, top, .12f);
+            fog.w = Mathf.Lerp(.0050f, .013f, dull);
+            Shader.SetGlobalVector("_EdenFog", fog);
+            var glow = (Vector4)sc * (day ? 1 - dull : .12f);
+            glow.w = night;
+            Shader.SetGlobalVector("_EdenSunTint", glow);
+            Shader.SetGlobalVector("_EdenLand", new Vector4(snow, 0, 0, 0));
+            kit.glassLit.SetVector("_Emis", Kit.Lin("#ff9a3c") * night * 2.6f);
+            kit.glow.SetVector("_Emis", new Vector4(1, .55f, .2f) * (.15f + night * 5));
+        }
+
+        readonly Vector4[] at = new Vector4[4], col = new Vector4[4];
+        public void Frame(Vector3 eye, List<float[]> lamps)
+        {
+            dome.position = eye;
+            Shader.SetGlobalVector("_EdenTone", new Vector4(Mathf.Lerp(1.02f, 1.35f, night), Mathf.Lerp(1, .22f, night), Mathf.Lerp(1, .35f, night), Time.time));
+            var warm = Kit.Lin("#ffa050") * night * 34;
+            for (int i = 0; i < 4; i++) { at[i] = new Vector4(0, -9999, 0); col[i] = Vector4.zero; }
+            if (night > .05f && lamps.Count > 0)
+            {
+                lamps.Sort((p, q) => Far(p, eye).CompareTo(Far(q, eye)));
+                for (int i = 0; i < 4 && i < lamps.Count; i++) { at[i] = new Vector4(lamps[i][0], lamps[i][1], lamps[i][2]); col[i] = warm; }
+            }
+            Shader.SetGlobalVectorArray("_EdenLampPos", at);
+            Shader.SetGlobalVectorArray("_EdenLampCol", col);
+        }
+
+        static float Far(float[] p, Vector3 e) => (p[0] - e.x) * (p[0] - e.x) + (p[2] - e.z) * (p[2] - e.z);
+    }
+}

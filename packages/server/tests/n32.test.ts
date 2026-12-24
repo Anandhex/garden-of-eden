@@ -4,12 +4,12 @@
  * is rolled the first time anyone touches the building, hidden things and a talker's secret letter among it; going into
  * a home uninvited is trespass, and whoever inside sees it shouts for the guard.
  */
-import { CrowdSim, floorTiles, furnitureOn, interiorOf, interiorWalkable, ITILE, type Snapshot } from "@garden-of-eden/shared";
+import { CrowdSim, findPath, floorTiles, furnitureOn, interiorOf, interiorWalkable, ITILE, type Snapshot } from "@garden-of-eden/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
 import { WorldStore } from "../src/game/db.js";
-import { roomSigns } from "../src/view/frame.js";
+import { roomSigns, solidWithFurniture } from "../src/view/frame.js";
 import { checkGoodsBounds, enter, goodsOf, householdOf, interiorAt, lockedNow, makeWay, peopleInside, search, stepInside, take, type InsideCtx } from "../src/game/interior/inside.js";
 import { syncBeasts } from "../src/game/realm/beasts.js";
 import { figureTalkerId } from "../src/game/realm/notables.js";
@@ -287,6 +287,25 @@ describe("every room can be walked into", () => {
       }
     }
     expect(cut).toEqual([]);
+  });
+
+  it("a way across a room goes round the furniture, so no step of it is refused", () => {
+    for (let i = 0; i < 40; i++) {
+      const int = interiorOf(1, `site:${i}`, i % 40, { kind: ["market", "inn", "hall", "guildhall"][i % 4]!, cls: "commoner", trade: "baker", wealth: i % 4 });
+      const wall = (x: number, y: number) => floorTiles(int)[y * int.w + x] === undefined || x < 0 || x >= int.w || floorTiles(int)[y * int.w + x] === ITILE.wall;
+      const furniture = furnitureOn(int);
+      const blocked = solidWithFurniture({ inside: { furniture } }, wall);
+      const from = { x: int.door.x, y: int.door.y - 1 };
+      expect(furniture.every((f) => blocked(f.x, f.y))).toBe(true);
+      for (const f of furniture) {
+        // Up to each piece, as a click on it walks.
+        const path = findPath(from, (t) => Math.abs(t.x - f.x) + Math.abs(t.y - f.y) === 1, blocked);
+        expect(path, `${i}: ${f.id}`).not.toBeNull();
+        expect(path!.filter((t) => !interiorWalkable(int, t.x, t.y))).toEqual([]);
+      }
+    }
+    const open = () => false;
+    expect(solidWithFurniture({ inside: null }, open)).toBe(open);
   });
 
   it("someone standing where the player steps makes way, onto free floor, and nobody else moves", () => {

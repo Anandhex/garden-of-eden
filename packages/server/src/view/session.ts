@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { cumulative, findPath, project, resample, shortestWay, tileDistance, type GameEvent, type NpcVoice, type Snapshot, type StreamEvent, type Tile } from "@garden-of-eden/shared";
 import { LAND_LOAD, PROTOCOL_VERSION, type Frame, type Intent, type ServerMsg } from "@garden-of-eden/shared/view";
-import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, PICK_REACH, pickChatter, SentFrame, travellersNow } from "./frame.js";
+import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, PICK_REACH, pickChatter, SentFrame, solidWithFurniture, travellersNow } from "./frame.js";
 import { buildWorldFrame, dropFarLand, outdoorsOf, solidHere, solidShown } from "./world.js";
 import type { ViewHost } from "./host.js";
 import { formatMoney as formatCoins } from "../game/money.js";
@@ -517,15 +517,20 @@ export class ViewSession {
     this.walking = false;
   }
 
+  /** Why the last step was refused, when the game said why; null when it went, or someone just stood there. */
+  private refusal: string | null = null;
+
   /** One step; what it says goes to the feed. Walking out of talking range ends the chat. */
   private async step(dx: number, dy: number): Promise<boolean> {
+    this.refusal = null;
     if (this.moving || this.st.busy) return false;
     if (Math.abs(dx) + Math.abs(dy) !== 1) return false;
     this.moving = true;
     try {
       const r = await this.host.move(dx, dy);
+      this.refusal = r.ok ? null : (r.reason ?? null);
       if (r.reason) this.feed(r.reason);
-      for (const line of r.log) this.feed(line);
+      for (const line of r.log) if (line !== r.reason) this.feed(line);
       for (const e of r.events) this.send({ t: "event", event: e as unknown as Record<string, unknown> });
       const s = r.state;
       if (this.st.talking) {
@@ -555,9 +560,9 @@ export class ViewSession {
     }
   }
 
-  /** Tiles the player can't walk onto: walls and water, and anyone standing there. */
+  /** Tiles the player can't walk onto: walls and water, the furniture of a room, and anyone standing there. */
   private playerBlocked(s: Snapshot): (x: number, y: number) => boolean {
-    const solid = solidHere(this.host, s);
+    const solid = solidWithFurniture(s, solidHere(this.host, s));
     if (s.road) return solid;
     const taken = new Set([...s.npcs.filter((n) => !n.away && !n.companion).map((n) => `${n.x},${n.y}`), ...s.creatures.map((c) => `${c.x},${c.y}`)]);
     return (x, y) => solid(x, y) || taken.has(`${x},${y}`);
@@ -597,8 +602,8 @@ export class ViewSession {
         const began = Date.now();
         if (!(await this.step(next.x - pos.x, next.y - pos.y))) {
           const s = this.snap();
-          // A fight is on them (N125): it stopped the walk, and has said so.
-          if (s.fight) return;
+          // A fight is on them (N125): it stopped the walk, and has said so. So has a locked door, a guard, a river in flood: no use trying again.
+          if (s.fight || this.refusal) return;
           const off = offOf(s);
           const again = goal && replans-- > 0 ? findPath(s.position, (t) => goal({ x: t.x + off.x - off0.x, y: t.y + off.y - off0.y }), blocked(s), pathBudget(s)) : null;
           if (!again) {
@@ -690,6 +695,8 @@ export class ViewSession {
       if (npc.dead) return;
       return this.approach(npc.id);
     }
+    // A chest, a table (N32): up to it, since nobody walks over it.
+    if (s.inside?.furniture.some((f) => f.x === x && f.y === y)) return goTo((c) => Math.abs(c.x - x) + Math.abs(c.y - y) === 1);
     if (blocked(x, y)) return;
     goTo((c) => c.x === x && c.y === y);
   }
