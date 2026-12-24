@@ -220,6 +220,27 @@ namespace GardenOfEden.World
             }
         }
 
+        static readonly Dictionary<CreaturePlan, Vector3> grazing = new Dictionary<CreaturePlan, Vector3>();
+
+        /// <summary>How far neck0, neck1 and head turn to bring the nose to the ground: as much as this one's neck needs, and never so far that the head folds back under it.</summary>
+        Vector3 Grazing()
+        {
+            if (grazing.TryGetValue(plan, out var g)) return g;
+            Vector3 At(string n) => named.TryGetValue(n, out int i) ? (Vector3)plan.rig.bind[i].inverse.GetColumn(3) : Vector3.zero;
+            if (!named.ContainsKey("head") || !named.ContainsKey("neck0")) return grazing[plan] = new Vector3(.9f, .5f, 0);
+            Vector3 a = At("neck0"), c = At("head"), b = named.ContainsKey("neck1") ? At("neck1") : (a + c) / 2;
+            // standing, the nose is the foremost of it
+            var nose = new Vector3(0, c.y, Mathf.Max(c.z, plan.body.bounds.max.z));
+            const float nod = 1.05f;
+            float most = Mathf.Atan2(c.y - a.y, c.z - a.z) + 1.15f, all = 0;
+            for (; all < most; all += .03f)
+            {
+                Quaternion q0 = Quaternion.Euler(all * .6f * Mathf.Rad2Deg, 0, 0), q1 = Quaternion.Euler(all * Mathf.Rad2Deg, 0, 0), q2 = Quaternion.Euler(Mathf.Max(all * .5f, nod) * Mathf.Rad2Deg, 0, 0);
+                if ((a + q0 * (b - a) + q1 * (c - b) + q2 * (nose - c)).y < .015f) break;
+            }
+            return grazing[plan] = new Vector3(all * .6f, all * .4f, Mathf.Max(all * .5f, nod) - all);
+        }
+
         static float Bump(float p, float from, float top, float to) => p <= from || p >= to ? 0 : Mathf.SmoothStep(0, 1, p < top ? (p - from) / (top - from) : (to - p) / (to - top));
 
         // what lies over the standing and walking: attacks, hurt, death, sleep, grazing, howling. Gives how far it has fallen on its side.
@@ -238,7 +259,7 @@ namespace GardenOfEden.World
             if (eat > 0)
             {
                 // the nose to the ground; those that stand on two legs stoop for it
-                if (P == "quad") { M("neck0", eat * (.75f + .25f * Mathf.Min(1.3f, plan.leg) + nibble)); M("neck1", eat * (.45f + .2f * Mathf.Min(1.3f, plan.leg))); M("head", eat * (.05f + nibble)); }
+                if (P == "quad") { var g = Grazing(); M("neck0", eat * (g.x + nibble)); M("neck1", eat * g.y); M("head", eat * (g.z + nibble)); }
                 else if (P == "bird") { float peck = eat * Mathf.Max(0, S(t * 1.1f)) > .2f ? .5f + .5f * Mathf.Abs(S(t * 8)) : 0; M("hips", peck * .55f); Both("l0", -peck * .55f); M("neck0", peck * .5f); M("neck1", peck * .4f); }
                 else { M("spine", eat * .7f); M("neck0", eat * .3f); }
             }
