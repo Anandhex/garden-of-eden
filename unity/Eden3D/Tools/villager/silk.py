@@ -35,4 +35,8 @@ mr=M['mr'].astype(np.float32);r=draw(mr[y,x],20);r[:,1]=np.clip(.50-.05*fine-.04
 ao=M['ao'].astype(np.float32);ao[y,x]=draw(ao[y,x][nb].mean(1),8)
 # the nose: no stray dark in its folds
 s=np.nonzero(pt==0)[0];s=s[(abs(P[s][:,:,0]).max(1)<.03)&(P[s][:,:,2].min(1)>P[...,2].max()-.30)];tip=P[s].reshape(-1,3);tip=tip[np.argmin(tip[:,1])];s=s[np.linalg.norm(P[s].mean(1)-tip,axis=1)<.032];X,Q=lay(s);y,x=X.T;c=col[y,x];m=np.median(c,0);b=c.mean(1)<.80*m.mean();c[b]=m;col[y,x]=c;M['col']=col.astype(np.float16);ao[y,x]=np.maximum(ao[y,x],.82);v=nor[y,x];v[v.sum(1)<.05]=(.5,.5,1);v[:,:2]=.5+(v[:,:2]-.5)*.5;nor[y,x]=v;M['ao']=ao.astype(np.float16);M['nor']=nor.astype(np.float16)
+# the circlet: one clean metal, no smudges from the hair it lies on
+s=np.nonzero((pt==1)&(P[...,2].min(1)>tip[2]+.05))[0]
+if len(s):
+    X,Q=lay(s);y,x=X.T;c=col[y,x];lit=c.sum(1)>.05;col[y,x]=np.quantile(c[lit],.6,axis=0);ao[y,x]=np.maximum(ao[y,x],.9);nor[y,x]=(.5,.5,1);r=M['mr'].astype(np.float32);r[y,x]=(.35,.38);M['mr']=r.astype(np.float16);M['col']=col.astype(np.float16);M['ao']=ao.astype(np.float16);M['nor']=nor.astype(np.float16);print('circlet dots',len(X))
 np.savez(O+k+'_maps.npz',**M);print('nose at',tip.round(3),'freed',int(b.sum()));print('done',round(time.time()-t0,1))
