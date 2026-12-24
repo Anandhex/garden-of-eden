@@ -9,6 +9,8 @@ namespace GardenOfEden.World
     {
         public string name, body, sex, age, folk, job;
         public float tall, broad;
+        /// <summary>From the ground to the top of the head, as the model was made.</summary>
+        public float high = 1.8f;
         public Mesh near, far, face;
         public RigPlan rig;
         public Moves moves;
@@ -27,7 +29,7 @@ namespace GardenOfEden.World
             var p = Pack.Load(file);
             var h = p.head;
             name = (string)h["name"]; body = (string)h["body"]; sex = (string)h["sex"]; age = (string)h["age"]; folk = (string)h["folk"]; job = (string)h["job"];
-            tall = (float)h["tall"]; broad = (float)h["broad"];
+            tall = (float)h["tall"]; broad = (float)h["broad"]; if (h["high"] != null) high = (float)h["high"];
             p.near = (m, at, to) => grip = Grip.Shape(m, at, to, rig);
             rig = new RigPlan(h["bones"]);
             near = p.Mesh(h["meshes"][0], rig.bind); far = p.Mesh(h["meshes"][1], rig.bind); face = p.Mesh(h["meshes"][2], rig.bind);
@@ -296,6 +298,16 @@ namespace GardenOfEden.World
         bool Has(string n) => had.ContainsKey(n) || Resources.Load<TextAsset>("Eden/Models/person_" + n) != null;
 
         public static int Number(string s) { unchecked { int h = 7; foreach (char c in s ?? "") h = h * 31 + c; return h & 0x7fffffff; } }
+
+        static readonly HashSet<string> shaped = new HashSet<string> { "goblin", "hobgoblin", "ogre", "hill_giant", "frost_giant", "stone_giant", "ghoul", "wight", "dryad", "orc" };
+
+        /// <summary>One of those that are no people but are shaped as people are; null for a beast.</summary>
+        public PersonPlan Like(string species, string formBase, string sprite)
+        {
+            foreach (var s in new[] { species == "giant" ? "hill_giant" : species, formBase, sprite?.Replace("creature/", "") })
+                if (s != null && shaped.Contains(s) && Has("hero_" + (s == "orc" ? "orc_man" : s))) return Get("hero_" + (s == "orc" ? "orc_man" : s));
+            return null;
+        }
 
         /// <summary>The same person always gets the same face.</summary>
         public PersonPlan For(string id, string species, string sex, string age, string job)

@@ -15,6 +15,8 @@ namespace GardenOfEden.World
             /// <summary>The rest of a herd or a flock, which the server moves as one, and where each keeps to.</summary>
             public Creature[] herd;
             public Vector3[] apart;
+            /// <summary>The rest of a band of those shaped like people: goblins, ghouls and the like.</summary>
+            public Person[] band;
             public Vector3 pos;
             public float dir, seed, busy;
             /// <summary>Seconds before they set off, and how fast they go (metres a second).</summary>
@@ -37,7 +39,7 @@ namespace GardenOfEden.World
             /// <summary>The horses under them or before their cart.</summary>
             public Creature[] horses;
             public Transform Root => person != null ? person.root : beast?.root;
-            public float Tall => person != null ? 1.8f * person.plan.tall : 1.4f;
+            public float Tall => person != null ? person.plan.high * person.plan.tall : 1.4f;
         }
 
         readonly Mirror mirror;
@@ -181,12 +183,15 @@ namespace GardenOfEden.World
             o.person?.Destroy(); o.beast?.Destroy(); o.person = null; o.beast = null;
             if (o.herd != null) foreach (var c in o.herd) c.Destroy();
             o.herd = null;
+            if (o.band != null) foreach (var c in o.band) c.Destroy();
+            o.band = null;
         }
 
         static void Show(One o, bool on)
         {
             o.Root.gameObject.SetActive(on);
             if (o.herd != null) foreach (var c in o.herd) c.root.gameObject.SetActive(on);
+            if (o.band != null) foreach (var c in o.band) c.root.gameObject.SetActive(on);
             if (o.horses != null) foreach (var c in o.horses) c.root.gameObject.SetActive(on);
         }
 
@@ -204,7 +209,20 @@ namespace GardenOfEden.World
             var l = a.look ?? new ActorLook();
             bool animal = ArtIds.IsCreature(l.sprite) || a.kind == ActorKind.Creature && !ArtIds.IsPeople(l.sprite);
             if (animal && l.form?.body == "person") animal = false;
-            if (animal)
+            var like = animal ? cast.Like(l.species, l.form?.@base, l.sprite) : null;
+            if (like != null)
+            {
+                // walks, fights and speaks as people do, in a body of its own
+                float size = (float)(l.form?.size ?? 1);
+                Person Body(string id, float k) => new Person(like, root, a.label ?? a.id, null, size * k) { phase = Land.Hash(Cast.Number(id), 41) };
+                o.person = Body(a.id, .95f + o.seed * .1f);
+                int more = Mathf.Min(l.herd ?? 1, 8) - 1;
+                if (more < 1) return;
+                o.band = new Person[more];
+                o.apart = new Vector3[more];
+                for (int i = 0; i < more; i++) { o.band[i] = Body(a.id + i, .88f + Land.Hash(i, 51) * .2f); o.apart[i] = Round(o, i, (.7f + .6f * like.high * like.tall) * size); }
+            }
+            else if (animal)
             {
                 var kind = stable.For(l.species, l.sprite, l.form?.@base);
                 float size = (float)(l.form?.size ?? 1);
@@ -215,10 +233,8 @@ namespace GardenOfEden.World
                 o.apart = new Vector3[more];
                 for (int i = 0; i < more; i++)
                 {
-                    // round and out by the golden angle, the same for the same herd
-                    float turn = (i + 1) * 2.4f + o.seed * 6.28f, far = (.6f + kind.len * .9f * size) * Mathf.Sqrt(i + 1) * (.85f + Land.Hash(i, 50) * .3f);
                     o.herd[i] = new Creature(kind, root, a.label ?? a.id, size * (.88f + Land.Hash(i, 51) * .2f));
-                    o.apart[i] = new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * far;
+                    o.apart[i] = Round(o, i, .6f + kind.len * .9f * size);
                 }
             }
             else
@@ -228,6 +244,13 @@ namespace GardenOfEden.World
                 if (ColorUtility.TryParseHtmlString(l.holdColour ?? "", out var dye)) { dye = dye.linear; o.person.dye = dye; }
                 Mount(o, l);
             }
+        }
+
+        // round and out by the golden angle, the same for the same herd
+        static Vector3 Round(One o, int i, float gap)
+        {
+            float turn = (i + 1) * 2.4f + o.seed * 6.28f;
+            return new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * (gap * Mathf.Sqrt(i + 1) * (.85f + Land.Hash(i, 50) * .3f));
         }
 
         /// <summary>A horse under the rider, one before a cart, two before a coach, one led behind.</summary>
@@ -323,16 +346,17 @@ namespace GardenOfEden.World
                 if (!r.gameObject.activeSelf) Show(o, true);
                 r.localPosition = o.pos + Vector3.up * (o.beast != null ? o.beast.Height : o.person.lift);
                 r.localRotation = Quaternion.Euler(0, o.dir, 0);
-                if (o.herd != null)
-                    for (int i = 0; i < o.herd.Length; i++)
-                    {
-                        var p = o.pos + o.apart[i];
-                        p.y = land.Height(p.x, p.z);
-                        o.herd[i].root.localPosition = p;
-                        // on the move they all go one way; at rest each looks its own
-                        float own = (Land.Hash(i, 52) - .5f) * 200, to = o.dir + (o.moving ? own * .08f : own);
-                        o.herd[i].root.localRotation = Quaternion.Slerp(o.herd[i].root.localRotation, Quaternion.Euler(0, to, 0), Mathf.Min(1, dt * 3));
-                    }
+                int others = o.herd?.Length ?? o.band?.Length ?? 0;
+                for (int i = 0; i < others; i++)
+                {
+                    var c = o.herd != null ? o.herd[i].root : o.band[i].root;
+                    var p = o.pos + o.apart[i];
+                    p.y = land.Height(p.x, p.z);
+                    c.localPosition = p;
+                    // on the move they all go one way; at rest each looks its own
+                    float own = (Land.Hash(i, 52) - .5f) * 200, to = o.dir + (o.moving ? own * .08f : own);
+                    c.localRotation = Quaternion.Slerp(c.localRotation, Quaternion.Euler(0, to, 0), Mathf.Min(1, dt * 3));
+                }
                 near.Add(o);
             }
             near.Sort((p, q) => (p.pos - eye).sqrMagnitude.CompareTo((q.pos - eye).sqrMagnitude));
@@ -363,6 +387,17 @@ namespace GardenOfEden.World
                 int every = d < 22 ? 1 : d < 45 ? 2 : 4;
                 if ((turn + i) % every == 0) p.Tick(dt * every);
                 if (d < 20) p.Face(dt);
+                if (o.band != null)
+                    for (int j = 0; j < o.band.Length; j++)
+                    {
+                        // they walk when the first one walks, and stand ready when it does
+                        var q = o.band[j];
+                        q.Detail(d < 28 ? 1 : 2);
+                        if (o.moving) { var gait = Acts.Gait(o.actor.look ?? new ActorLook(), null, o.speed, Land.Hash(j, 54)); q.Go(gait, o.speed); }
+                        else { q.Play(p.doing == "Ready" || p.busy ? "Ready" : Land.Hash((int)(now / 9) + j, 55) > .6f ? "Idle2" : "Idle"); q.pace = 1; }
+                        if ((turn + i + j) % every == 0) q.Tick(dt * every);
+                        if (d < 12) q.Face(dt);
+                    }
             }
         }
 

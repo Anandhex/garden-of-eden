@@ -11,6 +11,11 @@ namespace GardenOfEden.World
         public string name, plan, upper, tail;
         public float real, leg, gape, wing, hunch, girth, len;
         public Mesh body, eyes;
+        /// <summary>On those sculpted and painted (Tools/villager/beast.py): the part round the eyes, which moves, and the whole of it for far off.</summary>
+        public Mesh lively, far;
+        public readonly bool painted;
+        Texture2D colour, bumps;
+        Vector4 mid;
         /// <summary>A person's head, on those that have one (a centaur, a harpy, a dryad).</summary>
         public PersonPlan head;
         public RigPlan rig;
@@ -29,8 +34,24 @@ namespace GardenOfEden.World
             len = ((float)h["hi"][2] - (float)h["lo"][2]) * real;
             rig = new RigPlan(h["bones"]);
             body = p.Mesh(h["meshes"][0], rig.bind);
+            painted = h["hero"] != null;
+            if (painted)
+            {
+                lively = p.Mesh(h["meshes"][1], rig.bind); far = p.Mesh(h["meshes"][2], rig.bind);
+                colour = Kit.Pic((string)h["hero"] + "_c"); bumps = Kit.Pic((string)h["hero"] + "_n"); mid = Pack.Vec(h["mid"]);
+                return;
+            }
             if (((JArray)h["meshes"]).Count > 1) eyes = p.Mesh(h["meshes"][1], rig.bind);
             if (h["bust"] != null) head = new PersonPlan(p, h["bust"], rig.bind);
+        }
+
+        /// <summary>The material of a painted one, for the body or for the eyes and lids.</summary>
+        public Material Painted(bool face)
+        {
+            var m = Kit.New("EdenHero");
+            m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetVector("_Base", mid);
+            if (face) m.EnableKeyword("HERO_FACE");
+            return m;
         }
 
         public void Dress(Material m)
@@ -49,6 +70,11 @@ namespace GardenOfEden.World
         readonly Dictionary<string, int> named = new Dictionary<string, int>();
         readonly Material coat, eye, skin, face;
         readonly SkinnedMeshRenderer mesh, eyes;
+        // of a painted one
+        readonly SkinnedMeshRenderer lively, distant;
+        readonly Material live;
+        readonly Transform headNow;
+        readonly Matrix4x4 headRest;
         Vector4 lids;
         float t = Random.value * 9, blink = 2, look;
         public bool walking;
@@ -91,6 +117,16 @@ namespace GardenOfEden.World
             for (int i = 0; i < bones.Length; i++) named[plan.rig.names[i]] = i;
             var hip = System.Array.IndexOf(plan.rig.names, "hips");
             hipHigh = hip < 0 ? .4f : plan.rig.bind[hip].inverse.GetColumn(3).y;
+            if (plan.painted)
+            {
+                coat = plan.Painted(false); live = plan.Painted(true);
+                mesh = RigPlan.Skin(root, "body", plan.body, bones, coat, true, 2f);
+                lively = RigPlan.Skin(root, "face", plan.lively, bones, live, false, 2f);
+                distant = RigPlan.Skin(root, "far", plan.far, bones, coat, true, 2f);
+                distant.enabled = false;
+                headNow = bones[named["head"]]; headRest = plan.rig.bind[named["head"]];
+                return;
+            }
             coat = Kit.New("EdenCreature");
             plan.Dress(coat);
             mesh = RigPlan.Skin(root, "body", plan.body, bones, coat, true, 2f);
@@ -106,8 +142,18 @@ namespace GardenOfEden.World
 
         public void Far(bool far)
         {
+            if (plan.painted) { mesh.enabled = lively.enabled = !far; distant.enabled = far; return; }
             coat.SetShaderPassEnabled("SRPDefaultUnlit", !far);
             if (skin != null) skin.SetShaderPassEnabled("SRPDefaultUnlit", !far);
+        }
+
+        /// <summary>The lids and eyes of a painted one, turned as its head has turned.</summary>
+        void Eyes()
+        {
+            if (live == null || !lively.enabled) return;
+            live.SetVector("lv", new Vector4(Mathf.Clamp01(lids.z), 0, 0, Mathf.Clamp(look, -1, 1)));
+            var h = headNow.localToWorldMatrix * headRest;
+            live.SetVector("_HeadX", h.GetRow(0)); live.SetVector("_HeadY", h.GetRow(1)); live.SetVector("_HeadZ", h.GetRow(2));
         }
 
         void R(string n, float x = 0, float y = 0, float z = 0)
@@ -129,9 +175,9 @@ namespace GardenOfEden.World
             if (blink < -.16f) blink = 1.6f + Random.value * 4;
             float lx = S(t * .37f) * .6f + S(t * .91f) * .4f;
             look += ((Mathf.Abs(lx) > .35f ? lx : 0) - look) * Mathf.Min(1, dt * 5);
+            lids.z = blink < 0 ? 1 - Mathf.Abs(blink / .08f + 1) : 0;
             if (eye != null)
             {
-                lids.z = blink < 0 ? 1 - Mathf.Abs(blink / .08f + 1) : 0;
                 eye.SetVector("el", lids);
                 eye.SetVector("lk", new Vector4(look, S(t * .5f) * .3f));
             }
@@ -218,6 +264,7 @@ namespace GardenOfEden.World
                 bones[r].localRotation = Quaternion.Euler(lean * Mathf.Rad2Deg, 0, down * 88);
                 if (down > 0) bones[r].localPosition += new Vector3(hipHigh * .55f * down, plan.girth * .16f * down, 0);
             }
+            Eyes();
         }
 
         static readonly Dictionary<CreaturePlan, Vector3> grazing = new Dictionary<CreaturePlan, Vector3>();
@@ -377,7 +424,7 @@ namespace GardenOfEden.World
             }
         }
 
-        public void Destroy() { Object.Destroy(root.gameObject); Object.Destroy(coat); if (eye != null) Object.Destroy(eye); if (skin != null) { Object.Destroy(skin); Object.Destroy(face); } }
+        public void Destroy() { Object.Destroy(root.gameObject); Object.Destroy(coat); if (live != null) Object.Destroy(live); if (eye != null) Object.Destroy(eye); if (skin != null) { Object.Destroy(skin); Object.Destroy(face); } }
     }
 
     /// <summary>The creatures the maker has baked, and which one stands for each of the game's kinds.</summary>

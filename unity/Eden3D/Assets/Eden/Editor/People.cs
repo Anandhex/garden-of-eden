@@ -38,6 +38,19 @@ namespace GardenOfEden.World.Editing
             {
                 var q = k[i + 2].Split(':');
                 string G(int j) => q.Length > j && q[j] != "" ? q[j] : null;
+                if (q[0].StartsWith("beast_"))
+                {
+                    // the same words for a creature: walk, run, fly, attack, hurt, die, or what it does standing; how far is in seconds
+                    var b = new Creature(new CreaturePlan(q[0]), root, q[0]);
+                    b.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0); b.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
+                    string w = G(1);
+                    b.walking = w == "walk" || w == "run"; b.running = w == "run"; b.flying = w == "fly";
+                    if (w == "attack" || w == "hurt" || w == "die") b.Do(w); else b.act = w;
+                    for (float s = G(2) == null ? .1f : F(q[2]); s > 0; s -= .05f) b.Tick(Mathf.Min(s, .05f));
+                    if (b.plan.painted) b.Far(G(6) != null && q[6] != "0");
+                    if (G(4) != null) { var v = Array.ConvertAll(q[4].Split(','), F); foreach (var r in b.root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == "face") r.sharedMaterial.SetVector("lv", new Vector4(v[0], v[1], v[2], v[3])); }
+                    continue;
+                }
                 var p = new Person(new PersonPlan("person_" + q[0]), root, q[0], G(7) == null ? (Vector4?)null : Cast.Cloth("#8b734f", q[7]), 1, G(7) == null ? default : Cast.Hair(q[7]), G(7) == null ? default : Cast.Flesh(q[7])) { holds = G(5) };
                 p.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0);
                 p.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
