@@ -477,11 +477,11 @@ namespace GardenOfEden.World
             }
             var c = target + back * far;
             c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
-            // nor inside a post, a stall or a trunk
-            for (int i = 0; i < 12 && far > 1 && c.y < pos.y + 3 && floor == null; i++)
+            // nor inside a post, a stall or a trunk, nor up against a lamp or the roof of the well
+            for (int i = 0; i < 12 && far > 1 && c.y < pos.y + 4.2f && floor == null; i++)
             {
                 bool hit = false;
-                foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q[2] + .55f; if (x * x + z * z < r * r) { hit = true; break; } }
+                foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) { hit = true; break; } }
                 if (!hit) break;
                 far = Mathf.Max(1, far - .35f);
                 c = target + back * far;

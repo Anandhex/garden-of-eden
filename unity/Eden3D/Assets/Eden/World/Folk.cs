@@ -86,11 +86,11 @@ namespace GardenOfEden.World
             var from = o.pos;
             foreach (var p in o.path) { far += Vector3.Distance(from, p); from = p; }
             // The server moves people in one moment: someone about their spot every fourth minute (8 seconds), someone on their way
-            // every minute (2 seconds). Those about their spot spread their few steps over all of the time they have, each in their
-            // own part of it, or the whole street would start as one; those on their way walk on without a stop.
+            // every minute (2 seconds). Those about their spot set off at any moment of the time they have, or the whole street would
+            // start as one and then stand as one; still walking when they are next moved, they go straight on, as do those on their way.
             bool errand = far > 6 || since < 3;
             float room = errand ? 2 : Mathf.Clamp(since, 4, 8);
-            if (resting) o.wait = since < 3 ? 0 : Random.value * Mathf.Max(.5f, room - (errand ? 0 : far / .9f));
+            if (resting) o.wait = since < 3 ? 0 : Random.value * room;
             // as fast as brings them there when they are next moved, so that they neither stop at every tile nor fall behind
             o.speed = errand ? Mathf.Clamp(far / room, .75f, far > 14 ? 2.7f : 1.75f) * (.88f + o.seed * .14f) : .8f + o.seed * .4f;
         }

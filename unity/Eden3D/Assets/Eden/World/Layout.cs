@@ -28,7 +28,7 @@ namespace GardenOfEden.World
         static readonly int[] OX = { 0, 1, 0, -1 }, OY = { 1, 0, -1, 0 };   // south, east, north, west in the game's tiles
         readonly Dictionary<string, HouseInfo> info;
         readonly Land land;
-        /// <summary>Round things to walk round: x, z and how wide.</summary>
+        /// <summary>Round things to walk round: x, z and how wide; then, for one with a roof, how far the camera keeps from it.</summary>
         public readonly List<float[]> solid = new List<float[]>();
         readonly Dictionary<long, List<float[]>> cells = new Dictionary<long, List<float[]>>();
         static readonly List<float[]> None = new List<float[]>();
@@ -44,9 +44,14 @@ namespace GardenOfEden.World
             cells.Clear();
             foreach (var q in solid)
             {
-                float r = q[2] + .6f;
-                var keys = new HashSet<long> { CellAt(q[0] - r, q[1] - r), CellAt(q[0] + r, q[1] - r), CellAt(q[0] - r, q[1] + r), CellAt(q[0] + r, q[1] + r) };
-                foreach (var k in keys) { if (!cells.TryGetValue(k, out var l)) cells[k] = l = new List<float[]>(); l.Add(q); }
+                float r = Math.Max(q[2] + .6f, q.Length > 3 ? q[3] : 0);
+                for (int i = (int)Math.Floor((q[0] - r) / Cell); i <= (int)Math.Floor((q[0] + r) / Cell); i++)
+                    for (int j = (int)Math.Floor((q[1] - r) / Cell); j <= (int)Math.Floor((q[1] + r) / Cell); j++)
+                    {
+                        long k = CellAt((i + .5f) * Cell, (j + .5f) * Cell);
+                        if (!cells.TryGetValue(k, out var l)) cells[k] = l = new List<float[]>();
+                        l.Add(q);
+                    }
             }
         }
 
@@ -157,11 +162,11 @@ namespace GardenOfEden.World
 
         bool Free(float x, float south) => !land.Built(land.TileX(x), land.TileY(-south));
 
-        void Prop(List<Put> o, string n, float x, float south, float ry = 0, float wide = .6f, float sc = 1)
+        void Prop(List<Put> o, string n, float x, float south, float ry = 0, float wide = .6f, float sc = 1, float roof = 0)
         {
             if (!Free(x, south)) return;
             o.Add(Set(n, x, land.Height(x, -south), south, ry, sc, sc, sc));
-            solid.Add(new[] { x, -south, wide });
+            solid.Add(roof > 0 ? new[] { x, -south, wide, roof } : new[] { x, -south, wide });
         }
 
         /// <summary>The middle of the place, in tiles: its stalls, else the middle of its buildings.</summary>
@@ -198,7 +203,7 @@ namespace GardenOfEden.World
                 Prop(o, "stall_blue", x + 1.2f * T, z + 3.4f * T, P, 1.35f);
                 Prop(o, "stall_red", x + 5f * T, z + 3.5f * T, P + .06f, 1.35f);
             }
-            if (At("well", 1, 1, out x, out z)) Prop(o, "well", x, z, .4f, 1.15f);
+            if (At("well", 1, 1, out x, out z)) Prop(o, "well", x, z, .4f, 1.15f, 1, 2.8f);
             if (At("goods", 1, 1, out x, out z))
             {
                 Prop(o, "crates", x, z, .3f, .9f);
@@ -218,7 +223,7 @@ namespace GardenOfEden.World
                 for (int q = 0; q < 6 && land.Built(lx, ly); q++) ly++;
                 float X = (lx - land.ox + .5f) * T, S = (ly - land.oy + .5f) * T, ry = Land.Hash(lx - (int)mx, ly - (int)my) * 6.28f;
                 if (!Free(X, S)) continue;
-                Prop(o, "lamp", X, S, ry, .2f);
+                Prop(o, "lamp", X, S, ry, .2f, 1, 1.3f);
                 lamps.Add(new[] { X + (float)Math.Sin(ry) * .5f, land.Height(X, -S) + 2.4f, -(S + (float)Math.Cos(ry) * .5f) });
             }
         }
