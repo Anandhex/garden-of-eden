@@ -4,6 +4,9 @@ import bpy,numpy as np
 k=sys.argv[-1].split(',')[0];DV='CPU' if 'cpu' in sys.argv[-1] else 'GPU';OUT=os.path.dirname(os.path.abspath(__file__))+'/game/';t0=time.time();S=2048
 def say(*a):print('>>',round(time.time()-t0,1),*a)
 bpy.ops.wm.open_mainfile(filepath=OUT+k+'_low.blend');sc=bpy.context.scene
+# where every corner of the light model lies in the picture, for silk.py
+_m=bpy.data.objects['LOW'].data;_m.calc_loop_triangles();_t=np.zeros(len(_m.loop_triangles)*3,int);_m.loop_triangles.foreach_get('loops',_t);_l=np.zeros(len(_m.loops),int);_m.loops.foreach_get('vertex_index',_l);_v=np.zeros(len(_m.vertices)*3);_m.vertices.foreach_get('co',_v);_u=np.zeros(len(_m.loops)*2);_m.uv_layers.active.data.foreach_get('uv',_u);_p=np.zeros(len(_m.vertices),int);_m.attributes['part'].data.foreach_get('value',_p)
+np.savez(OUT+k+'_corners.npz',p=_v.reshape(-1,3)[_l[_t]],uv=_u.reshape(-1,2)[_t],part=_p[_l[_t]])
 p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.render.engine='CYCLES';sc.cycles.device=DV;sc.cycles.samples=6;sc.cycles.use_denoising=False;sc.view_settings.view_transform='Standard'
 L=bpy.data.objects['LOW'];ks=['skin','cloth','hair','beard','eye','line']
 def kind(n):

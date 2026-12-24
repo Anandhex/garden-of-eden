@@ -60,7 +60,10 @@ for o in obs:
 say('parts',len(low))
 CA=OUT+k+'_seen.npz'
 import os
-if os.path.exists(CA) and 'again' not in sys.argv[-1]:
+def fits():   # what was hidden on an older sculpt says nothing about this one
+    if not os.path.exists(CA) or os.path.getmtime(CA)<os.path.getmtime(OUT+k+'.blend'):return False
+    z=np.load(CA);return all(len(z[o.name])==len(o.data.polygons) for o,q in low if o.name in z.files)
+if 'again' not in sys.argv[-1] and fits():
     Z=np.load(CA)
     for o,q in low:
         if o.name in Z.files:
@@ -90,6 +93,11 @@ else:
         vk=np.zeros(len(me.vertices),bool);lv=np.zeros(len(me.loops),int);me.loops.foreach_get('vertex_index',lv);ls=np.zeros(n,int);me.polygons.foreach_get('loop_start',ls);lt=np.zeros(n,int);me.polygons.foreach_get('loop_total',lt);pf=np.repeat(np.arange(n),lt)
         for _ in range(5 if kd_=='skin' else 2):
             vk[:]=False;np.logical_or.at(vk,lv,keep[pf]);kk=np.zeros(n,bool);np.logical_or.at(kk,pf,vk[lv]);keep=kk
+        if o.name.startswith(('L_shirt','L_blouse')):   # the lining of a sleeve would come through its cloth once both are made light
+            for sd in(-1,1):
+                m=c[:,0]*sd>.19;t=c[m]
+                if len(t)<50:continue
+                ax_=np.linalg.svd(t-t.mean(0),full_matrices=False)[2][0];w=(t-t.mean(0))@ax_;j=np.clip(((w-w.min())/.012).astype(int),0,99);nj=np.maximum(np.bincount(j,minlength=100),1);ce=np.stack([np.bincount(j,t[:,q],100)/nj for q in range(3)],1)[j];r_=t-ce;r_-=np.outer(r_@ax_,ax_);r_/=np.linalg.norm(r_,axis=1)[:,None]+1e-9;inn=(r_*nr[m]).sum(1)<-.12;keep[np.nonzero(m)[0][inn]]=False;say('lining',o.name,sd,int(inn.sum()),'of',int(m.sum()))
         Z[o.name]=keep.copy();bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in np.nonzero(~keep)[0]],context='FACES');bm.to_mesh(me);bm.free()
     np.savez(CA,**Z)
 low=[(o,q) for o,q in low if len(o.data.polygons)];say('hidden parts gone',sum(len(o.data.polygons) for o,q in low))
