@@ -1,9 +1,9 @@
 from head import *
 def hairmat(name,a,b,scale=1):
-    m=mat(name,rough=.38,spec=.45);n=m.node_tree.nodes;l=m.node_tree.links;B=n['Principled BSDF'];B.inputs['Anisotropic'].default_value=.6
+    m=mat(name,rough=.50,spec=.35);n=m.node_tree.nodes;l=m.node_tree.links;B=n['Principled BSDF'];B.inputs['Anisotropic'].default_value=.6
     at=n.new('ShaderNodeAttribute');at.attribute_name='hv';no=n.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1;no.inputs['Detail'].default_value=3;l.new(at.outputs['Vector'],no.inputs['Vector'])
-    r=n.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.28;r.color_ramp.elements[1].position=.75;r.color_ramp.elements[0].color=(*lin(a),1);r.color_ramp.elements[1].color=(*lin(b),1);l.new(no.outputs[0],r.inputs[0]);l.new(r.outputs[0],B.inputs['Base Color'])
-    bu=n.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.55;bu.inputs['Distance'].default_value=.0016;l.new(no.outputs[0],bu.inputs['Height']);l.new(bu.outputs[0],B.inputs['Normal']);return m
+    r=n.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.15;r.color_ramp.elements[1].position=.90;r.color_ramp.elements[0].color=(*lin(a),1);r.color_ramp.elements[1].color=(*lin(b),1);l.new(no.outputs[0],r.inputs[0]);l.new(r.outputs[0],B.inputs['Base Color'])
+    bu=n.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.5;bu.inputs['Distance'].default_value=.0016;l.new(no.outputs[0],bu.inputs['Height']);l.new(bu.outputs[0],B.inputs['Normal']);return m
 def spline(P,n):
     P=np.asarray(P,float);k=len(P);d=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(P,axis=0),axis=1)))];t=np.linspace(0,d[-1],n);M=np.gradient(P,d,axis=0);i=np.clip(np.searchsorted(d,t,'right')-1,0,k-2);h=(d[i+1]-d[i]);u=((t-d[i])/h)[:,None];h=h[:,None]
     return (2*u**3-3*u**2+1)*P[i]+(u**3-2*u**2+u)*h*M[i]+(-2*u**3+3*u**2)*P[i+1]+(u**3-u**2)*h*M[i+1]

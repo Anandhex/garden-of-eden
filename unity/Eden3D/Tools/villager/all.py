@@ -1,4 +1,4 @@
-import sys,time;sys.path.insert(0,'/private/tmp/claude-501/s/218368021492/scratchpad/hero')
+import sys,time;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from cloth import *
 T0=time.time();tk=lambda s:print('>>',s,round(time.time()-T0,1),flush=True)
 for q in list(bpy.data.objects):bpy.data.objects.remove(q)

@@ -1,4 +1,4 @@
-import sys;sys.path.insert(0,'/private/tmp/claude-501/s/218368021492/scratchpad/hero')
+import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from studio import *
 o=bpy.data.objects['GEO-body_female_stylized'];e=[bpy.data.objects[o.name+'.eye.'+s] for s in 'LR']
 bpy.context.view_layer.update()

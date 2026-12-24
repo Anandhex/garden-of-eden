@@ -19,15 +19,15 @@ def obj(name,v,f,m=None,smooth=True):
 def area(loc,at,e,s,c):
     l=bpy.data.lights.new('l','AREA');l.energy=e;l.size=s;l.color=c;o=bpy.data.objects.new('l',l);o.location=loc;o.rotation_euler=(V(at)-V(loc)).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(o);return o
 def studio(cycles=True,samples=48):
-    w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(.20,.17,.20,1);b.inputs[1].default_value=.55
-    bg=mat('bg',lin('#5a4a4e'),.95,spec=0);n=40;P=[];F=[]
+    w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(.24,.23,.23,1);b.inputs[1].default_value=.55
+    bg=mat('bg',lin('#8b7f78'),.95,spec=0);n=40;P=[];F=[]
     for i in range(n):
         t=i/(n-1);y,z=(-4+t*8,0) if t<.75 else (2+1.6*math.sin((t-.75)*4*math.pi/2),1.6*(1-math.cos((t-.75)*4*math.pi/2))) 
         P+=[(-9,y,z),(9,y,z)]
     P+=[(-9,3.6,9),(9,3.6,9)]
     for i in range(n):F.append((2*i,2*i+1,2*i+3,2*i+2))
     obj('bg',P,F,bg)
-    area((-1.7,-2.6,2.7),(0,0,1.2),75,1.1,(1,.90,.80));area((2.4,-1.6,1.4),(0,0,1.1),16,2,(.80,.80,1));area((1.5,1.6,2.5),(0,0,1.3),110,.7,(.62,.62,1));area((-1.8,1.5,2.0),(0,0,1.2),45,.8,(1,.62,.62))
+    area((-1.7,-2.6,2.7),(0,0,1.2),75,1.1,(1,.90,.80));area((2.4,-1.6,1.4),(0,0,1.1),16,2,(.80,.80,1));area((1.5,1.6,2.5),(0,0,1.3),95,.7,(.78,.80,1));area((-1.8,1.5,2.0),(0,0,1.2),45,.8,(1,.78,.62))
     sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=.35
     if cycles:
         sc.render.engine='CYCLES';p=bpy.context.preferences.addons['cycles'].preferences;sc.render.use_persistent_data=True;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.cycles.device='GPU';sc.cycles.samples=samples;sc.cycles.use_denoising=True;sc.cycles.max_bounces=5
