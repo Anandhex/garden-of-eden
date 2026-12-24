@@ -1,0 +1,312 @@
+/**
+ * What grows on the land (N129): every kind of plant the world is dressed in, as data. A kind says where it grows (its country, how warm, on
+ * what sort of ground, beside whose houses), its shape and size, and how it looks through the year. Placing is `flora.ts`; each view draws a
+ * `form` its own way (iso/flora.ts on the web, World/Flora*.cs in Unity), so a kind added here shows in both.
+ *
+ * Patches carry a kind as its place in this list, from 1: add new kinds at the end.
+ */
+
+/** A plant's build. Trees, then shrubs, then what grows low, in water and in fields. */
+export const FLORA_FORMS = [
+  "round", "dome", "column", "cone", "spire", "scots", "umbrella", "birch", "weeping", "gnarled", "palm", "fruit", "multi", "larch", "snag", "pollard",
+  "bush", "mound", "spiny", "arch", "mat",
+  "daisy", "spike", "umbel", "bell", "cup", "ball", "star", "fern", "leafy", "tuft", "plume", "reed", "cattail", "cotton", "iris", "pads", "cushion", "moss", "shroom",
+  "ears", "heads", "vine",
+] as const;
+export type FloraForm = (typeof FLORA_FORMS)[number];
+
+/** The countries plants know: the realm's six, and the dry grass of the steppe peoples. */
+export const FLORA_LANDS = ["valley", "hills", "forest", "plains", "coast", "marsh", "steppe"] as const;
+export type FloraLand = (typeof FLORA_LANDS)[number];
+
+/**
+ * The ground a kind takes: `tree` a tile nobody walks through; `open` grass; `wood` the floor under trees; `verge` beside a road; `bank` by
+ * water; `reeds` the water's edge; `water` on it; `sand`; `hill` rough upland; `bog` wet ground; `rock` at a stone's foot; `weed` among the
+ * corn; `yard` a tree planted in a settlement; `bed` a garden by a house; `crop` sown.
+ */
+export const FLORA_SPOTS = ["tree", "open", "wood", "verge", "bank", "reeds", "water", "sand", "hill", "bog", "rock", "weed", "yard", "bed", "crop"] as const;
+export type FloraSpot = (typeof FLORA_SPOTS)[number];
+
+/** Something on a plant for part of the year: its colours (a plant has one of them) and from when to when, in shares of a year from the first day of spring. */
+export interface FloraShow {
+  c: string[];
+  at: [number, number];
+}
+
+export interface FloraKind {
+  id: string;
+  name: string;
+  form: FloraForm;
+  /** Metres tall, as the 3D view builds it. */
+  h: number;
+  /** How much it likes each country (none: it grows only where it is planted). */
+  land: Partial<Record<FloraLand, number>>;
+  /** How warm it wants it, 0 (the far north) to 1 (the far south). */
+  warm: [number, number];
+  on: FloraSpot[];
+  /** The peoples who plant it (culture templates), for `yard` and `bed`. */
+  folk?: Partial<Record<string, number>>;
+  /** The leaf in summer. */
+  leaf: string;
+  /** The leaf as it comes out; without it, a paler summer green. */
+  young?: string;
+  /** What the leaves turn to. */
+  autumn?: string[];
+  /** In winter: `ever` keeps its leaves, `bare` stands without, `dry` stands as straw, `gone` dies back into the ground. */
+  winter: "ever" | "bare" | "dry" | "gone";
+  /** For what dies back: when it is up. */
+  up?: [number, number];
+  flower?: FloraShow;
+  fruit?: FloraShow;
+  bark?: string;
+}
+
+type Lands = FloraKind["land"];
+type More = Partial<Pick<FloraKind, "folk" | "young" | "autumn" | "up" | "flower" | "fruit" | "bark">>;
+const kind = (id: string, name: string, form: FloraForm, h: number, land: Lands, warm: [number, number], on: string, leaf: string, winter: FloraKind["winter"], more: More = {}): FloraKind => ({
+  id, name, form, h, land, warm, on: on.split(" ") as FloraSpot[], leaf, winter, ...more,
+});
+const show = (at: [number, number], ...c: string[]): FloraShow => ({ c, at });
+
+const GOLD = ["#d2a634", "#c98f2c"];
+const RUST = ["#c4702c", "#96482a", "#b5582a"];
+const GREY = "#8d8578";
+const BROWN = "#6b4d36";
+
+export const FLORA: readonly FloraKind[] = [
+  // ---- broadleaf trees of the temperate lands ----
+  kind("oak", "an oak", "round", 9, { forest: 5, valley: 4, plains: 3, hills: 1 }, [0.25, 0.85], "tree", "#4f7a32", "bare", { young: "#a3a848", autumn: ["#b5762c", "#9a6a30", "#8a5228"], fruit: show([0.55, 0.7], "#9a7a3a") }),
+  kind("beech", "a beech", "dome", 10, { forest: 4, valley: 2, hills: 1 }, [0.3, 0.7], "tree", "#4a7d34", "bare", { young: "#9cc850", autumn: ["#c8762a", "#b0602a"], bark: "#9a968c" }),
+  kind("copper_beech", "a copper beech", "dome", 9.5, { valley: 0.4, forest: 0.3 }, [0.35, 0.7], "tree yard", "#6e3436", "bare", { folk: { river: 0.5, imperial: 0.3 }, young: "#a5524a", autumn: ["#b0602a"], bark: "#9a968c" }),
+  kind("ash", "an ash", "round", 10, { forest: 2, valley: 3, hills: 1, plains: 1 }, [0.2, 0.7], "tree", "#6c9048", "bare", { autumn: ["#d8c04a", "#c8b850"], bark: "#8f8c78" }),
+  kind("elm", "an elm", "dome", 10.5, { valley: 3, plains: 3 }, [0.3, 0.75], "tree yard", "#55803a", "bare", { folk: { river: 1 }, autumn: ["#d4b03a"] }),
+  kind("lime", "a lime tree", "dome", 9.5, { valley: 2, forest: 1.5 }, [0.25, 0.7], "tree yard", "#6a9a3c", "bare", { folk: { river: 2, forest: 1 }, autumn: ["#dcc048"], flower: show([0.28, 0.38], "#e8e0a0") }),
+  kind("sycamore", "a sycamore", "dome", 10, { valley: 1.5, hills: 1.5, coast: 1 }, [0.2, 0.7], "tree yard", "#4c7638", "bare", { folk: { highland: 1 }, autumn: ["#c89a34", "#a8702c"] }),
+  kind("field_maple", "a field maple", "round", 6.5, { valley: 2, plains: 1.5, forest: 1 }, [0.35, 0.8], "tree", "#64903a", "bare", { autumn: ["#e8b02c", "#e09a28"] }),
+  kind("hornbeam", "a hornbeam", "round", 8, { forest: 2, valley: 1 }, [0.3, 0.7], "tree", "#567f36", "bare", { autumn: ["#c8a03a"], bark: "#87857a" }),
+  kind("sweet_chestnut", "a sweet chestnut", "dome", 9.5, { forest: 2, valley: 1.5, hills: 1 }, [0.55, 0.95], "tree yard", "#5c8838", "bare", { folk: { imperial: 1 }, autumn: ["#cc9a30"], flower: show([0.3, 0.4], "#e6dca0"), fruit: show([0.55, 0.68], "#a8b850") }),
+  kind("wild_cherry", "a wild cherry", "fruit", 7, { forest: 1.5, valley: 2, hills: 0.7 }, [0.25, 0.75], "tree yard", "#5a8a3c", "bare", { folk: { river: 1.5, forest: 1 }, autumn: ["#c8442e", "#d8702c"], flower: show([0.08, 0.19], "#f8eef0", "#f4d8e0"), fruit: show([0.3, 0.42], "#b8202c"), bark: "#7a4a40" }),
+  kind("rowan", "a rowan", "fruit", 6, { hills: 4, forest: 1.5 }, [0, 0.55], "tree yard", "#5a8644", "bare", { folk: { highland: 4 }, autumn: ["#c8482c", "#d87a30"], flower: show([0.2, 0.3], "#f2eedc"), fruit: show([0.42, 0.72], "#d6402a"), bark: GREY }),
+  kind("aspen", "an aspen", "birch", 8.5, { forest: 2, hills: 1.5, steppe: 1.5, plains: 0.6 }, [0, 0.55], "tree", "#7ba450", "bare", { autumn: ["#ecc030", "#e8a82c"], bark: "#b8b8a0" }),
+  kind("birch", "a silver birch", "birch", 9, { forest: 4, hills: 3, marsh: 2, steppe: 1 }, [0, 0.55], "tree", "#86a850", "bare", { autumn: ["#e6c23a", "#dcae34"], bark: "#e8e4da" }),
+  kind("dwarf_birch", "dwarf birch", "bush", 1.1, { hills: 2, marsh: 1.5, forest: 0.5 }, [0, 0.25], "tree hill bog", "#6c8c40", "bare", { autumn: ["#c8542c", "#d88a30"], bark: "#7a5a48" }),
+  kind("alder", "an alder", "multi", 7.5, { marsh: 4, valley: 1, forest: 1 }, [0.1, 0.75], "tree", "#4a7038", "bare", { fruit: show([0.6, 0.98], "#4a3828"), bark: "#5a5048" }),
+  kind("willow", "a willow", "weeping", 7.5, { marsh: 4, valley: 1.2, steppe: 0.4 }, [0.2, 0.85], "tree", "#94a868", "bare", { young: "#c0cc70", autumn: ["#d8cc5a"], bark: "#7a6a4c" }),
+  kind("pollard_willow", "a pollard willow", "pollard", 4.5, { marsh: 1.5, valley: 0.5 }, [0.3, 0.7], "tree yard", "#8ea85c", "bare", { folk: { river: 2 }, autumn: ["#d0c04c"], bark: "#75664a" }),
+  kind("goat_willow", "a goat willow", "multi", 4.5, { marsh: 3, hills: 1, forest: 1 }, [0, 0.6], "tree", "#7c9858", "bare", { flower: show([0, 0.09], "#e8e0a0"), autumn: ["#c8b448"] }),
+  kind("black_poplar", "a black poplar", "round", 11, { valley: 1.2, marsh: 1, plains: 1 }, [0.35, 0.8], "tree", "#66903c", "bare", { young: "#b89448", autumn: ["#e0c23c"] }),
+  kind("hazel", "a hazel", "multi", 4.5, { forest: 2.5, valley: 2, hills: 1 }, [0.15, 0.7], "tree", "#6a9440", "bare", { flower: show([0.86, 1], "#d8cc70"), autumn: ["#d8b840"], fruit: show([0.5, 0.65], "#a8743a") }),
+  // ---- the north: pine, spruce and larch ----
+  kind("spruce", "a spruce", "cone", 11, { forest: 7, hills: 2 }, [0, 0.45], "tree yard", "#2f5a3c", "ever", { folk: { forest: 2 }, fruit: show([0.5, 1], "#8a5a34") }),
+  kind("fir", "a silver fir", "cone", 11, { forest: 2, hills: 2 }, [0.25, 0.65], "tree", "#3a6848", "ever", { bark: GREY }),
+  kind("scots_pine", "a Scots pine", "scots", 10, { hills: 4, forest: 3, coast: 1, marsh: 0.6 }, [0, 0.6], "tree yard", "#4a7050", "ever", { folk: { highland: 2, forest: 1 }, bark: "#b06a44" }),
+  kind("arolla_pine", "a stone-hill pine", "cone", 7.5, { hills: 2 }, [0, 0.3], "tree", "#3f6650", "ever", { bark: "#7c5a44" }),
+  kind("larch", "a larch", "larch", 10.5, { forest: 2.5, hills: 2.5 }, [0, 0.5], "tree yard", "#6c9c50", "bare", { folk: { forest: 1 }, young: "#a8d068", autumn: ["#e2b034", "#d89a2c"] }),
+  kind("yew", "a yew", "dome", 6, { forest: 0.7, hills: 0.6, valley: 0.5 }, [0.3, 0.7], "tree yard", "#2c4c2e", "ever", { folk: { highland: 0.6, river: 0.8 }, fruit: show([0.5, 0.75], "#c8382c"), bark: "#7a4434" }),
+  kind("holly", "a holly", "spire", 5, { forest: 1.5, valley: 0.7, hills: 0.5 }, [0.3, 0.7], "tree", "#2e5630", "ever", { fruit: show([0.6, 1], "#cc2a26"), bark: GREY }),
+  kind("juniper", "a juniper", "spire", 3, { hills: 2, steppe: 1, coast: 0.6 }, [0, 0.8], "tree", "#50705c", "ever", { fruit: show([0.5, 1], "#4a5a80") }),
+  kind("snag", "a dead tree", "snag", 6.5, { marsh: 1.2, forest: 0.4, hills: 0.4 }, [0, 0.9], "tree", "#7a7060", "bare", { bark: "#8c8272" }),
+  // ---- the south ----
+  kind("stone_pine", "a stone pine", "umbrella", 9, { coast: 4, hills: 2, valley: 1.5, plains: 1 }, [0.62, 1], "tree yard", "#4f7a40", "ever", { folk: { coastal: 2, imperial: 2 }, bark: "#a8704c" }),
+  kind("aleppo_pine", "an Aleppo pine", "scots", 8, { coast: 3, hills: 3 }, [0.7, 1], "tree", "#6e9450", "ever", { bark: "#9a7460" }),
+  kind("cypress", "a cypress", "column", 9.5, { valley: 1.5, hills: 1.5, coast: 1 }, [0.62, 1], "tree yard", "#2f5236", "ever", { folk: { imperial: 5, coastal: 1 } }),
+  kind("olive", "an olive tree", "gnarled", 4.8, { hills: 3, valley: 3, coast: 2.5, plains: 2 }, [0.66, 1], "tree yard", "#8a9c78", "ever", { folk: { imperial: 3, coastal: 3 }, flower: show([0.2, 0.28], "#eeeed0"), fruit: show([0.58, 0.8], "#4a3a52", "#6a7a3a"), bark: "#8a8070" }),
+  kind("holm_oak", "a holm oak", "round", 7.5, { forest: 5, hills: 3, valley: 2, coast: 1, plains: 1.5 }, [0.65, 1], "tree", "#466640", "ever", { young: "#8c9c70", bark: "#5c5248" }),
+  kind("cork_oak", "a cork oak", "round", 7, { forest: 3, plains: 1.5 }, [0.75, 1], "tree", "#567448", "ever", { bark: "#a86a48" }),
+  kind("plane", "a plane tree", "dome", 10.5, { valley: 1.5, marsh: 0.8 }, [0.55, 1], "tree yard", "#6c983c", "bare", { folk: { imperial: 3, coastal: 1.5 }, autumn: ["#cc9c40", "#b8843a"], bark: "#c0b898" }),
+  kind("fig", "a fig tree", "fruit", 4.2, { coast: 1, valley: 0.7 }, [0.65, 1], "tree yard", "#5c8c40", "bare", { folk: { coastal: 3, imperial: 2 }, fruit: show([0.36, 0.55], "#5a3a5c"), bark: "#a09a90" }),
+  kind("almond", "an almond tree", "fruit", 4.5, { hills: 1.5, valley: 1, steppe: 0.4 }, [0.62, 1], "tree yard", "#7c9c50", "bare", { folk: { imperial: 1.5, coastal: 1 }, flower: show([0.93, 1.06], "#f8d8e2", "#f6eef0"), autumn: GOLD }),
+  kind("lemon", "a lemon tree", "fruit", 3.6, {}, [0.75, 1], "yard", "#467c34", "ever", { folk: { coastal: 2.5 }, flower: show([0.1, 0.3], "#fbf8f0"), fruit: show([0, 1], "#f0d030") }),
+  kind("pomegranate", "a pomegranate", "fruit", 3.6, { coast: 0.5, steppe: 0.3 }, [0.7, 1], "tree yard", "#5a8a3a", "bare", { folk: { coastal: 1.5, steppe: 1 }, flower: show([0.22, 0.42], "#e84a24"), fruit: show([0.5, 0.68], "#c83c34"), autumn: ["#e2bc3c"] }),
+  kind("fan_palm", "a fan palm", "palm", 5, { coast: 1.6 }, [0.82, 1], "tree yard", "#6c9444", "ever", { folk: { coastal: 1.5 }, bark: "#8a7050" }),
+  kind("tamarisk", "a tamarisk", "multi", 3.8, { coast: 3, steppe: 0.8, marsh: 0.8 }, [0.55, 1], "tree yard", "#86a282", "bare", { folk: { coastal: 1 }, flower: show([0.12, 0.42], "#e8a8c0"), autumn: ["#d0b060"] }),
+  kind("bay", "a bay tree", "spire", 5, { valley: 1, coast: 0.8, forest: 0.8 }, [0.65, 1], "tree yard", "#3e6a38", "ever", { folk: { imperial: 2, coastal: 1 } }),
+  kind("strawberry_tree", "a strawberry tree", "multi", 4.2, { hills: 1.5, coast: 1.5, forest: 1.5 }, [0.7, 1], "tree", "#447038", "ever", { flower: show([0.6, 0.8], "#f4ecd8"), fruit: show([0.6, 0.85], "#dc4a28", "#e8902c"), bark: "#a05a3c" }),
+  kind("judas_tree", "a redbud", "fruit", 5, { hills: 0.8, valley: 0.8 }, [0.65, 1], "tree yard", "#6e9850", "bare", { folk: { imperial: 1.5 }, flower: show([0.05, 0.18], "#d458a0"), autumn: ["#dcb440"] }),
+  // ---- the steppe ----
+  kind("siberian_elm", "a steppe elm", "round", 6.5, { steppe: 3 }, [0.1, 0.9], "tree yard", "#6c8c40", "bare", { folk: { steppe: 2 }, autumn: ["#d8bc44"] }),
+  kind("lombardy_poplar", "a tall poplar", "column", 11.5, { steppe: 1 }, [0.3, 1], "tree yard", "#6e9840", "bare", { folk: { steppe: 3, imperial: 1 }, autumn: ["#e8c638"] }),
+  kind("saxaul", "a saxaul", "gnarled", 3.2, { steppe: 2.5 }, [0.35, 1], "tree", "#8c9870", "ever", { bark: "#a89c88" }),
+  kind("russian_olive", "an oleaster", "gnarled", 4.4, { steppe: 2 }, [0.2, 1], "tree yard", "#a4b094", "bare", { folk: { steppe: 1 }, flower: show([0.22, 0.32], "#ecd85a"), fruit: show([0.5, 0.7], "#c8a050") }),
+  kind("wild_apricot", "a wild apricot", "fruit", 4.6, { steppe: 1.5 }, [0.3, 1], "tree yard", "#6a9444", "bare", { folk: { steppe: 3 }, flower: show([0.05, 0.14], "#fae4ea", "#f4c8d4"), fruit: show([0.32, 0.42], "#eca03a"), autumn: ["#e09030"] }),
+  kind("pea_shrub", "a pea shrub", "spiny", 1.9, { steppe: 3 }, [0, 0.9], "tree open", "#86a048", "bare", { flower: show([0.14, 0.27], "#f0cc34"), autumn: GOLD }),
+  // ---- fruit trees people plant ----
+  kind("apple", "an apple tree", "fruit", 4.8, { valley: 0.6, forest: 0.3 }, [0.2, 0.75], "tree yard", "#5e9040", "bare", { folk: { river: 5, highland: 0.8, forest: 1.5 }, flower: show([0.13, 0.22], "#fae8ec", "#f6d4dc"), fruit: show([0.45, 0.64], "#c83a2c", "#d8b83c"), autumn: ["#d2b040"] }),
+  kind("pear", "a pear tree", "column", 6, { valley: 0.4 }, [0.3, 0.8], "yard", "#588a3c", "bare", { folk: { river: 2.5, imperial: 1 }, flower: show([0.1, 0.18], "#fbf8f2"), fruit: show([0.48, 0.62], "#c0b040"), autumn: ["#c8742c"] }),
+  kind("plum", "a plum tree", "fruit", 4.5, { valley: 0.4, steppe: 0.3 }, [0.25, 0.8], "tree yard", "#5a8440", "bare", { folk: { river: 2, steppe: 1, forest: 1 }, flower: show([0.05, 0.14], "#fbf6f4"), fruit: show([0.44, 0.58], "#54306a"), autumn: ["#c89a38"] }),
+  kind("quince", "a quince", "fruit", 3.8, {}, [0.45, 0.95], "yard", "#7a9858", "bare", { folk: { river: 1, imperial: 1.5 }, flower: show([0.15, 0.24], "#f8e0e4"), fruit: show([0.54, 0.7], "#e8c638"), autumn: ["#d8b444"] }),
+  kind("mulberry", "a mulberry", "round", 5.5, {}, [0.5, 1], "yard", "#548440", "bare", { folk: { imperial: 1.5, coastal: 1, steppe: 1.5 }, fruit: show([0.32, 0.5], "#4c1f3a"), autumn: ["#e2c03c"] }),
+  kind("medlar", "a medlar", "fruit", 3.8, { valley: 0.3 }, [0.35, 0.8], "yard", "#648c40", "bare", { folk: { river: 1.2 }, flower: show([0.18, 0.27], "#faf6ee"), fruit: show([0.55, 0.75], "#a0703c"), autumn: ["#c8602c", "#d89034"] }),
+  kind("walnut", "a walnut tree", "dome", 9, { valley: 0.5, steppe: 0.4 }, [0.45, 0.95], "tree yard", "#6a9444", "bare", { folk: { river: 0.8, steppe: 1, imperial: 0.8 }, autumn: ["#c8a03c"], bark: "#9c968a" }),
+  // ---- hedge and heath ----
+  kind("hawthorn", "a hawthorn", "round", 4, { plains: 5, valley: 3, hills: 1.5, coast: 0.8 }, [0.15, 0.8], "tree", "#4e7c36", "bare", { flower: show([0.15, 0.27], "#fbf4f0"), fruit: show([0.52, 0.78], "#b8262a"), autumn: ["#c08034", "#a85030"] }),
+  kind("blackthorn", "a blackthorn", "multi", 3, { plains: 2, valley: 1.5, coast: 1 }, [0.2, 0.75], "tree", "#54783c", "bare", { flower: show([0, 0.1], "#fafaf4"), fruit: show([0.52, 0.76], "#2f3560"), autumn: GOLD, bark: "#3c3430" }),
+  kind("elder", "an elder", "multi", 3.8, { valley: 1.5, forest: 1.2, plains: 1 }, [0.25, 0.75], "tree yard", "#5c8a3e", "bare", { folk: { river: 0.7 }, flower: show([0.23, 0.36], "#f2eccf"), fruit: show([0.46, 0.62], "#2a1c34"), autumn: ["#d0b858"] }),
+  kind("spindle", "a spindle", "multi", 3, { valley: 0.6, forest: 0.6 }, [0.35, 0.75], "tree", "#588440", "bare", { fruit: show([0.54, 0.76], "#e0568c"), autumn: ["#d2404c"] }),
+  kind("dog_rose", "a dog rose", "arch", 1.6, { valley: 1, plains: 1.4, hills: 0.7, steppe: 0.8 }, [0.15, 0.85], "tree", "#5a8440", "bare", { flower: show([0.23, 0.38], "#f4bccc", "#fae6ea"), fruit: show([0.5, 0.88], "#d8382a") }),
+  kind("bramble", "brambles", "arch", 1.2, { forest: 1.5, valley: 1.5, plains: 1 }, [0.2, 0.75], "tree wood", "#4c7434", "bare", { flower: show([0.25, 0.45], "#f0e4ea"), fruit: show([0.44, 0.64], "#43204a", "#9a2c3c"), autumn: ["#a84a34", "#c88a3a"] }),
+  kind("gorse", "gorse", "spiny", 1.6, { hills: 2.5, coast: 2, plains: 0.8 }, [0.2, 0.7], "tree hill", "#5c7a34", "ever", { flower: show([0.88, 1.28], "#f0ca22") }),
+  kind("broom", "broom", "spiny", 1.7, { hills: 2, plains: 0.8, coast: 1 }, [0.3, 1], "tree hill", "#64863a", "ever", { flower: show([0.14, 0.32], "#f4d22c") }),
+  kind("heather", "heather", "mound", 0.45, { hills: 6, marsh: 1.5, forest: 0.4 }, [0, 0.55], "hill open rock", "#6a6a48", "ever", { flower: show([0.37, 0.6], "#a45a9c", "#b878b0") }),
+  kind("bell_heather", "bell heather", "mound", 0.35, { hills: 3, coast: 1 }, [0.1, 0.6], "hill rock", "#4c6844", "ever", { flower: show([0.28, 0.5], "#c0447c") }),
+  kind("bilberry", "bilberry", "mound", 0.4, { hills: 2, forest: 3 }, [0, 0.45], "hill wood", "#6c9444", "bare", { fruit: show([0.35, 0.52], "#3d4a92"), autumn: ["#c04434"] }),
+  kind("lingonberry", "lingonberry", "mat", 0.2, { forest: 3.5, hills: 1.5, marsh: 0.7 }, [0, 0.35], "wood hill", "#3e6838", "ever", { flower: show([0.24, 0.34], "#fae8ea"), fruit: show([0.45, 0.66], "#cc2430") }),
+  kind("crowberry", "crowberry", "mat", 0.2, { hills: 2, marsh: 1.5, coast: 0.6 }, [0, 0.3], "hill bog", "#4c6838", "ever", { fruit: show([0.38, 0.6], "#1f1c26") }),
+  kind("labrador_tea", "marsh tea", "mound", 0.7, { marsh: 2.5, forest: 0.8 }, [0, 0.35], "bog wood", "#56704a", "ever", { flower: show([0.22, 0.36], "#f8f8ee") }),
+  kind("bog_myrtle", "bog myrtle", "bush", 0.9, { marsh: 2.5, hills: 0.4 }, [0.1, 0.6], "bog bank", "#7c9458", "bare", { flower: show([0.05, 0.18], "#c8743c"), autumn: ["#c8a844"] }),
+  // ---- garrigue and maquis ----
+  kind("lavender", "lavender", "mound", 0.6, { hills: 3, valley: 1, coast: 1 }, [0.62, 1], "hill open bed", "#8a9a80", "ever", { folk: { imperial: 3, coastal: 2 }, flower: show([0.27, 0.46], "#7a62b8", "#8a72c8") }),
+  kind("rosemary", "rosemary", "bush", 0.9, { coast: 2.5, hills: 2 }, [0.65, 1], "hill rock bed", "#5c7a64", "ever", { folk: { imperial: 1.5, coastal: 2 }, flower: show([0.92, 1.24], "#8a9cd8") }),
+  kind("rockrose", "rockrose", "bush", 0.9, { hills: 3, coast: 2.5, forest: 1 }, [0.65, 1], "hill open wood", "#7c9068", "ever", { flower: show([0.11, 0.3], "#e07ab0", "#fbf6f0") }),
+  kind("lentisk", "a mastic bush", "bush", 1.6, { coast: 3, hills: 2, plains: 0.6 }, [0.7, 1], "tree", "#48683a", "ever", { fruit: show([0.5, 0.8], "#b83a34") }),
+  kind("myrtle", "myrtle", "bush", 1.5, { coast: 1.5, valley: 0.8 }, [0.7, 1], "tree bed", "#3c6834", "ever", { folk: { imperial: 1, coastal: 1 }, flower: show([0.28, 0.44], "#fbf8f0"), fruit: show([0.6, 0.85], "#2c2c50") }),
+  kind("oleander", "an oleander", "multi", 2.6, { valley: 1, coast: 0.8, marsh: 0.8 }, [0.75, 1], "tree yard bed", "#56804a", "ever", { folk: { coastal: 3, imperial: 1 }, flower: show([0.24, 0.56], "#e8709a", "#faf0f0") }),
+  kind("spurge_bush", "tree spurge", "mound", 1, { coast: 2, hills: 1.5 }, [0.75, 1], "hill rock", "#8cac50", "dry", { flower: show([0.98, 1.2], "#dce04c"), autumn: ["#c8603c"] }),
+  kind("wild_thyme", "wild thyme", "mat", 0.14, { hills: 3, plains: 0.8, coast: 1, steppe: 1.5 }, [0.15, 1], "hill open rock", "#6c8458", "ever", { flower: show([0.26, 0.5], "#c07cb4") }),
+  kind("sage", "sage", "bush", 0.6, { hills: 1.2, steppe: 1.5, plains: 0.5 }, [0.5, 1], "hill open bed", "#8c9c82", "ever", { folk: { imperial: 1, river: 1, steppe: 0.7 }, flower: show([0.2, 0.36], "#7c70b0") }),
+  // ---- meadow flowers ----
+  kind("ox_eye_daisy", "ox-eye daisies", "daisy", 0.55, { valley: 4, plains: 3, hills: 1 }, [0.2, 0.75], "open verge", "#5c8c40", "gone", { flower: show([0.2, 0.44], "#fbf8f0") }),
+  kind("common_daisy", "daisies", "star", 0.12, { valley: 2, plains: 2, coast: 1 }, [0.2, 0.75], "open", "#5c9440", "ever", { flower: show([0.03, 0.6], "#fbf6f4") }),
+  kind("buttercup", "buttercups", "cup", 0.5, { valley: 4, plains: 2.5, marsh: 1, hills: 1 }, [0.1, 0.7], "open bank", "#5a9040", "gone", { flower: show([0.15, 0.4], "#f2ce22") }),
+  kind("poppy", "poppies", "cup", 0.5, { plains: 3, valley: 1.5, steppe: 0.8, hills: 0.7 }, [0.35, 1], "open weed verge", "#6a9050", "gone", { flower: show([0.2, 0.42], "#d8281e"), up: [0.05, 0.55] }),
+  kind("cornflower", "cornflowers", "daisy", 0.6, { plains: 2.5, valley: 1 }, [0.25, 0.8], "weed open", "#7c9870", "gone", { flower: show([0.25, 0.48], "#3a62c8"), up: [0.08, 0.6] }),
+  kind("corncockle", "corncockle", "cup", 0.75, { plains: 1.2, valley: 0.8 }, [0.3, 0.85], "weed", "#7c9868", "gone", { flower: show([0.24, 0.42], "#c0569c"), up: [0.08, 0.55] }),
+  kind("corn_marigold", "corn marigolds", "daisy", 0.45, { plains: 1.2, valley: 0.8, coast: 0.6 }, [0.3, 0.9], "weed", "#6c9458", "gone", { flower: show([0.26, 0.52], "#f0b81c"), up: [0.08, 0.6] }),
+  kind("cowslip", "cowslips", "bell", 0.25, { valley: 2, plains: 2 }, [0.25, 0.65], "open", "#6c9848", "gone", { flower: show([0.08, 0.2], "#f0cc3c"), up: [0, 0.5] }),
+  kind("red_clover", "red clover", "ball", 0.3, { valley: 2.5, plains: 2 }, [0.15, 0.75], "open", "#4f8a3c", "gone", { flower: show([0.2, 0.55], "#c4588c") }),
+  kind("knapweed", "knapweed", "ball", 0.7, { plains: 2, valley: 1.5, hills: 1, steppe: 1 }, [0.2, 0.85], "open verge", "#64864c", "gone", { flower: show([0.32, 0.55], "#9c4a9c") }),
+  kind("scabious", "scabious", "ball", 0.6, { hills: 1.2, plains: 1.5, steppe: 0.8 }, [0.2, 0.85], "open hill", "#6c8c54", "gone", { flower: show([0.34, 0.58], "#8a94d4") }),
+  kind("harebell", "harebells", "bell", 0.3, { hills: 2.5, plains: 0.8, steppe: 0.7 }, [0, 0.55], "hill open rock", "#6c8c50", "gone", { flower: show([0.32, 0.58], "#7a90dc") }),
+  kind("yarrow", "yarrow", "umbel", 0.5, { plains: 2, valley: 1.5, hills: 1, steppe: 1.2 }, [0.05, 0.8], "open verge", "#6a8a4c", "gone", { flower: show([0.26, 0.58], "#f2eee2") }),
+  kind("cow_parsley", "cow parsley", "umbel", 1, { valley: 3, plains: 2, forest: 1 }, [0.2, 0.65], "verge wood", "#5c8c3c", "gone", { flower: show([0.12, 0.28], "#f6f6ee"), up: [0, 0.5] }),
+  kind("ragwort", "ragwort", "umbel", 0.8, { plains: 1, coast: 1.5, valley: 0.6 }, [0.2, 0.75], "verge open sand", "#5a7c3c", "gone", { flower: show([0.33, 0.58], "#eebf1e") }),
+  kind("mullein", "mullein", "spike", 1.5, { hills: 0.8, plains: 1, steppe: 1.5, coast: 0.5 }, [0.35, 1], "verge open", "#98a888", "gone", { flower: show([0.28, 0.5], "#f0d448") }),
+  kind("vipers_bugloss", "viper's bugloss", "spike", 0.7, { coast: 1.2, hills: 0.8, steppe: 1.2, plains: 0.8 }, [0.35, 1], "verge open sand", "#6c8860", "gone", { flower: show([0.25, 0.5], "#4060c8") }),
+  kind("thistle", "thistles", "ball", 1, { plains: 1.3, valley: 1, hills: 1, steppe: 1, coast: 0.6 }, [0.1, 1], "verge open", "#7a9468", "dry", { flower: show([0.32, 0.55], "#a8489c") }),
+  kind("teasel", "teasels", "ball", 1.5, { valley: 0.8, plains: 0.7 }, [0.35, 0.8], "verge bank", "#74925a", "dry", { flower: show([0.35, 0.48], "#b494c8") }),
+  kind("dandelion", "dandelions", "star", 0.2, { valley: 2, plains: 2, forest: 0.4 }, [0.1, 0.8], "verge open", "#5a9038", "gone", { flower: show([0.05, 0.3], "#f0c81e"), up: [0, 0.65] }),
+  kind("chicory", "chicory", "daisy", 0.9, { plains: 1.2, valley: 0.8, steppe: 1 }, [0.45, 1], "verge", "#64884c", "gone", { flower: show([0.32, 0.55], "#6c94e4") }),
+  kind("dock", "docks", "leafy", 0.7, { valley: 1.2, plains: 1, marsh: 0.7 }, [0.1, 0.8], "verge bank", "#5c8038", "dry", { autumn: ["#a04a2c"], fruit: show([0.35, 0.7], "#9a4a2c") }),
+  kind("nettle", "nettles", "leafy", 0.9, { valley: 1.5, forest: 1, plains: 0.7 }, [0.1, 0.8], "verge wood", "#4a7a38", "gone"),
+  // ---- grasses ----
+  kind("meadow_grass", "long grass", "tuft", 0.5, { valley: 5, plains: 6, hills: 2, forest: 1.5, coast: 2, marsh: 2 }, [0, 0.8], "open verge wood", "#6f9a42", "dry", { autumn: ["#b8a458"] }),
+  kind("quaking_grass", "quaking grass", "plume", 0.45, { hills: 1.2, plains: 1.5, valley: 1 }, [0.25, 0.8], "open", "#8a9c58", "dry", { flower: show([0.25, 0.5], "#c8a878"), autumn: ["#c0a868"] }),
+  kind("moor_grass", "moor grass", "tuft", 0.7, { hills: 3.5, marsh: 2 }, [0, 0.5], "hill bog", "#8a9850", "dry", { autumn: ["#c89a48", "#c0803a"] }),
+  kind("feather_grass", "feather grass", "plume", 0.75, { steppe: 7 }, [0.1, 1], "open hill verge", "#96a468", "dry", { flower: show([0.18, 0.48], "#f2ecd8"), autumn: ["#d0bc80"] }),
+  kind("fescue", "blue fescue", "tuft", 0.35, { steppe: 3.5, hills: 1.2, coast: 0.8 }, [0, 1], "open hill", "#8ca48c", "dry", { autumn: ["#c0b080"] }),
+  kind("wormwood", "wormwood", "bush", 0.6, { steppe: 4, coast: 0.4 }, [0.1, 1], "open verge", "#a4ac94", "dry", { autumn: ["#b8b090"], flower: show([0.42, 0.6], "#d0c868") }),
+  kind("esparto", "esparto grass", "tuft", 0.9, { hills: 1.5, coast: 1.5, plains: 2.5 }, [0.75, 1], "open hill", "#a4a864", "dry", { autumn: ["#ccb068"] }),
+  kind("wild_oats", "wild oats", "plume", 0.8, { plains: 3, valley: 2, hills: 1 }, [0.68, 1], "open verge", "#9ca458", "dry", { flower: show([0.15, 0.5], "#dcc488"), autumn: ["#d4bc78"] }),
+  // ---- steppe flowers ----
+  kind("steppe_tulip", "wild tulips", "cup", 0.3, { steppe: 4 }, [0.15, 1], "open", "#8aa474", "gone", { flower: show([0.06, 0.2], "#e03a24", "#f0c42c", "#f6ece0"), up: [0, 0.32] }),
+  kind("pheasants_eye", "yellow pheasant's eye", "star", 0.3, { steppe: 2 }, [0.05, 0.7], "open", "#6c9850", "gone", { flower: show([0.04, 0.17], "#f4d020"), up: [0, 0.4] }),
+  kind("steppe_peony", "steppe peonies", "cup", 0.45, { steppe: 2 }, [0.2, 0.9], "open", "#588448", "gone", { flower: show([0.13, 0.23], "#b81e3a"), up: [0, 0.55] }),
+  kind("dwarf_iris", "dwarf irises", "iris", 0.25, { steppe: 2, hills: 0.4 }, [0.2, 1], "open hill", "#7c9c68", "gone", { flower: show([0.07, 0.18], "#6a4cb0", "#ecd860"), up: [0, 0.55] }),
+  kind("steppe_sage", "violet sage", "spike", 0.55, { steppe: 3 }, [0.2, 1], "open verge", "#6c8c54", "gone", { flower: show([0.22, 0.42], "#6644b0") }),
+  kind("sea_lavender", "statice", "umbel", 0.4, { steppe: 1.2, coast: 1.5 }, [0.2, 1], "open sand", "#74905c", "dry", { flower: show([0.35, 0.56], "#a48cd4") }),
+  // ---- the woodland floor ----
+  kind("bluebell", "bluebells", "bell", 0.35, { forest: 6, valley: 2.5 }, [0.3, 0.65], "wood", "#4c8a3e", "gone", { flower: show([0.11, 0.23], "#5a60c8"), up: [0, 0.38] }),
+  kind("wood_anemone", "wood anemones", "star", 0.18, { forest: 4, valley: 1.2 }, [0.1, 0.65], "wood", "#5a9044", "gone", { flower: show([0.02, 0.14], "#fbf8fa"), up: [0, 0.3] }),
+  kind("snowdrop", "snowdrops", "bell", 0.16, { forest: 1.2, valley: 1.2 }, [0.25, 0.65], "wood bed", "#6c9c70", "gone", { folk: { river: 1.5 }, flower: show([0.86, 1.04], "#ffffff"), up: [0.84, 1.15] }),
+  kind("primrose", "primroses", "star", 0.16, { forest: 2, valley: 2, hills: 0.4 }, [0.25, 0.7], "wood bank bed", "#6c9c48", "gone", { folk: { river: 1.5, highland: 1 }, flower: show([0.98, 1.17], "#f4eaa0"), up: [0.95, 1.65] }),
+  kind("wild_garlic", "wild garlic", "ball", 0.35, { forest: 2.5, valley: 1 }, [0.25, 0.65], "wood", "#4c8a3c", "gone", { flower: show([0.12, 0.25], "#fbfbf6"), up: [0, 0.36] }),
+  kind("foxglove", "foxgloves", "spike", 1.3, { forest: 2.5, hills: 1, valley: 0.8 }, [0.2, 0.7], "wood verge bed", "#5c8a48", "gone", { folk: { river: 1.2, highland: 1 }, flower: show([0.24, 0.42], "#b8487e", "#f0e4e8") }),
+  kind("lily_of_the_valley", "lily of the valley", "bell", 0.2, { forest: 1.6 }, [0.1, 0.6], "wood", "#4a8444", "gone", { flower: show([0.16, 0.27], "#fcfcf6"), fruit: show([0.4, 0.55], "#d84a2c"), up: [0.06, 0.58] }),
+  kind("bracken", "bracken", "fern", 1, { forest: 4, hills: 2.5 }, [0.15, 0.7], "wood hill", "#5c8c3a", "dry", { young: "#98b850", autumn: ["#b06a2c", "#c08a3c"] }),
+  kind("male_fern", "ferns", "fern", 0.7, { forest: 4, valley: 1, marsh: 0.6, hills: 0.7 }, [0, 0.8], "wood bank rock", "#4a8038", "gone", { young: "#90b850" }),
+  kind("ivy", "ivy", "mat", 0.18, { forest: 1.6, valley: 1 }, [0.3, 0.85], "wood rock bed", "#36602e", "ever", { folk: { river: 0.6, imperial: 0.8 } }),
+  kind("moss", "moss", "moss", 0.12, { forest: 3, marsh: 1.5, hills: 1 }, [0, 0.65], "wood rock bog", "#6c9440", "ever"),
+  kind("reindeer_lichen", "reindeer lichen", "moss", 0.14, { forest: 2.5, hills: 2.5 }, [0, 0.28], "wood hill rock", "#c4ccb4", "ever"),
+  kind("twinflower", "twinflowers", "bell", 0.14, { forest: 1.8 }, [0, 0.35], "wood", "#5a8c48", "ever", { flower: show([0.28, 0.44], "#f4c4d4") }),
+  kind("fireweed", "rosebay willowherb", "spike", 1.4, { forest: 2.2, hills: 1.2 }, [0, 0.55], "wood verge open", "#5e8c4c", "gone", { flower: show([0.32, 0.52], "#d4509c"), autumn: ["#c0402c"] }),
+  kind("lupin", "wolf lupins", "spike", 0.9, { hills: 1, forest: 0.5, coast: 0.4 }, [0.1, 0.9], "open verge", "#5e9050", "gone", { flower: show([0.18, 0.34], "#6060c4", "#a060b4") }),
+  kind("chanterelle", "chanterelles", "shroom", 0.12, { forest: 1.2 }, [0, 0.65], "wood", "#e8a42c", "gone", { up: [0.45, 0.66] }),
+  kind("fly_agaric", "fly agarics", "shroom", 0.2, { forest: 1.8, hills: 0.5 }, [0, 0.6], "wood", "#cc2a22", "gone", { up: [0.5, 0.7] }),
+  kind("cyclamen", "cyclamen", "star", 0.14, { forest: 2, hills: 0.7 }, [0.6, 1], "wood rock", "#5c7c58", "gone", { flower: show([0.48, 0.68], "#e078a8"), up: [0.46, 1.2] }),
+  kind("butchers_broom", "butcher's broom", "bush", 0.7, { forest: 2.5, valley: 0.6 }, [0.6, 1], "wood", "#3a5e30", "ever", { fruit: show([0.6, 1], "#d02c26") }),
+  kind("acanthus", "acanthus", "spike", 1, { forest: 1, valley: 1, hills: 0.5 }, [0.65, 1], "wood verge bed", "#4a7a3c", "gone", { folk: { imperial: 3 }, flower: show([0.2, 0.4], "#c8a8c4") }),
+  // ---- southern meadow ----
+  kind("asphodel", "asphodel", "spike", 1, { hills: 2, plains: 2, coast: 1.2 }, [0.65, 1], "open hill", "#74985c", "gone", { flower: show([0.02, 0.2], "#fbf2ee"), up: [0.9, 1.5] }),
+  kind("crown_anemone", "crown anemones", "cup", 0.3, { plains: 2, valley: 2, hills: 1.5, coast: 1 }, [0.65, 1], "open", "#6c9850", "gone", { flower: show([0.92, 1.12], "#d42a3c", "#6a52c0", "#f4eef4"), up: [0.86, 1.3] }),
+  kind("crown_daisy", "crown daisies", "daisy", 0.7, { plains: 2.5, valley: 2, coast: 2 }, [0.65, 1], "open verge weed", "#6c9c50", "gone", { flower: show([0.04, 0.26], "#f4d030", "#f8ecb8"), up: [0, 0.45] }),
+  kind("gladiolus", "wild gladioli", "spike", 0.7, { plains: 1.2, valley: 1 }, [0.6, 1], "open weed", "#70985c", "gone", { flower: show([0.08, 0.24], "#c83a88"), up: [0, 0.4] }),
+  kind("fennel", "wild fennel", "umbel", 1.6, { coast: 1.5, plains: 1, valley: 1 }, [0.6, 1], "verge bed", "#8caa54", "dry", { folk: { imperial: 1, coastal: 1.2 }, flower: show([0.32, 0.54], "#dccc40"), autumn: ["#c0ac64"] }),
+  // ---- upland and rock ----
+  kind("cloudberry", "cloudberries", "leafy", 0.18, { marsh: 2, hills: 1 }, [0, 0.28], "bog", "#6c8c44", "gone", { flower: show([0.22, 0.3], "#fbf8f2"), fruit: show([0.37, 0.5], "#eca038") }),
+  kind("gentian", "gentians", "cup", 0.14, { hills: 1.5 }, [0, 0.5], "hill rock", "#5c8c4c", "gone", { flower: show([0.18, 0.42], "#2848c0") }),
+  kind("mountain_avens", "mountain avens", "star", 0.12, { hills: 1.5 }, [0, 0.3], "hill rock", "#4e7a40", "ever", { flower: show([0.22, 0.38], "#fbf8ea") }),
+  kind("purple_saxifrage", "purple saxifrage", "cushion", 0.1, { hills: 1.5, coast: 0.5 }, [0, 0.3], "rock hill", "#64844c", "ever", { flower: show([0.03, 0.2], "#c050a8") }),
+  kind("stonecrop", "stonecrop", "cushion", 0.1, { hills: 1.5, coast: 1.2, valley: 0.8, plains: 0.8, steppe: 1.2, forest: 0.4 }, [0.25, 1], "rock", "#8ca858", "ever", { flower: show([0.25, 0.42], "#f0d432") }),
+  // ---- marsh and water ----
+  kind("reed", "reeds", "reed", 2, { marsh: 5, coast: 1.5, valley: 3, plains: 2, forest: 2, hills: 1, steppe: 3 }, [0.1, 1], "reeds bank", "#8a9a4c", "dry", { flower: show([0.42, 1.05], "#8a6a5c"), autumn: ["#c8ac64"] }),
+  kind("cattail", "bulrushes", "cattail", 1.8, { marsh: 4, valley: 2.5, plains: 2, forest: 1, steppe: 2 }, [0.15, 1], "reeds bank", "#6c9050", "dry", { flower: show([0.3, 1], "#6b4426"), autumn: ["#c0a45c"] }),
+  kind("sedge", "sedges", "tuft", 0.8, { marsh: 5, hills: 2, forest: 2, valley: 1.5, coast: 0.6 }, [0, 0.8], "reeds bog bank", "#76944a", "dry", { autumn: ["#b89a50"] }),
+  kind("soft_rush", "rushes", "reed", 0.8, { marsh: 3, hills: 3, valley: 1 }, [0, 0.7], "reeds bog bank", "#5c8440", "dry", { flower: show([0.3, 0.6], "#8a6c3c"), autumn: ["#a89450"] }),
+  kind("yellow_flag", "yellow flags", "iris", 1, { marsh: 3, valley: 2, forest: 1, plains: 1 }, [0.2, 0.85], "reeds bank bog", "#5e9048", "gone", { flower: show([0.19, 0.34], "#f0ce20") }),
+  kind("purple_loosestrife", "purple loosestrife", "spike", 1.2, { marsh: 2.5, valley: 2, plains: 1, steppe: 0.7 }, [0.2, 0.85], "reeds bank", "#5e8a48", "gone", { flower: show([0.31, 0.52], "#b0409c"), autumn: ["#c0482c"] }),
+  kind("meadowsweet", "meadowsweet", "umbel", 1, { marsh: 2.5, valley: 2, hills: 0.7, forest: 0.7 }, [0.05, 0.65], "bank bog", "#4e8040", "gone", { flower: show([0.28, 0.5], "#f6eed4") }),
+  kind("marsh_marigold", "marsh marigolds", "cup", 0.3, { marsh: 3, valley: 1.5, forest: 1, hills: 0.6 }, [0, 0.6], "bank bog", "#4c8c3c", "gone", { flower: show([0.02, 0.2], "#f4c81c") }),
+  kind("butterbur", "butterbur", "leafy", 0.8, { valley: 1.5, forest: 0.8, hills: 0.6 }, [0.1, 0.65], "bank", "#6c9850", "gone", { flower: show([0, 0.09], "#d8a0b4") }),
+  kind("cotton_grass", "cotton grass", "cotton", 0.45, { marsh: 4, hills: 2 }, [0, 0.45], "bog", "#7c9450", "dry", { flower: show([0.17, 0.4], "#fdfcf6"), autumn: ["#c0643c"] }),
+  kind("bogbean", "bogbean", "leafy", 0.3, { marsh: 2 }, [0, 0.6], "bog", "#5c9048", "gone", { flower: show([0.16, 0.3], "#fbeaf0") }),
+  kind("sphagnum", "bog moss", "moss", 0.14, { marsh: 3, hills: 1 }, [0, 0.6], "bog", "#a8a848", "ever", { autumn: ["#b85c40"] }),
+  kind("sundew", "sundews", "cushion", 0.08, { marsh: 1.4 }, [0, 0.6], "bog", "#b8503c", "gone", { flower: show([0.28, 0.42], "#fbf6f4") }),
+  kind("snakes_head", "snake's-head fritillaries", "bell", 0.3, { valley: 1.2, marsh: 0.7 }, [0.3, 0.65], "bank", "#74986c", "gone", { flower: show([0.07, 0.17], "#8c3a6a", "#f6f0f0"), up: [0, 0.35] }),
+  kind("water_lily", "water lilies", "pads", 0.1, { marsh: 4, valley: 2, plains: 2, forest: 2, steppe: 1 }, [0.1, 1], "water", "#4c8a48", "gone", { flower: show([0.26, 0.54], "#fbf6f6", "#f4c8d4"), up: [0.12, 0.7] }),
+  kind("yellow_water_lily", "brandy-bottle lilies", "pads", 0.12, { marsh: 2, valley: 1.5, forest: 1.5, hills: 1 }, [0, 0.7], "water", "#5c943c", "gone", { flower: show([0.26, 0.5], "#f0cc24"), up: [0.12, 0.7] }),
+  kind("lotus", "lotus", "pads", 0.7, { marsh: 1.5, valley: 0.6 }, [0.85, 1], "water", "#7cac78", "gone", { flower: show([0.3, 0.52], "#f0a4c0"), up: [0.15, 0.68] }),
+  kind("papyrus", "papyrus", "reed", 2.4, { marsh: 3, valley: 0.6 }, [0.85, 1], "reeds", "#6c9c40", "ever", { flower: show([0, 1], "#a8b858") }),
+  kind("giant_reed", "giant reeds", "reed", 3, { marsh: 2, coast: 2, valley: 2, plains: 1 }, [0.68, 1], "reeds", "#84a45c", "dry", { flower: show([0.48, 0.95], "#d8c8a0"), autumn: ["#ccb470"] }),
+  // ---- the shore ----
+  kind("marram", "marram grass", "tuft", 0.85, { coast: 7 }, [0, 1], "sand reeds", "#9aa870", "dry", { autumn: ["#ccbc80"] }),
+  kind("sea_holly", "sea holly", "ball", 0.45, { coast: 3 }, [0.2, 1], "sand", "#a0bcb4", "dry", { flower: show([0.33, 0.52], "#6c94cc") }),
+  kind("thrift", "thrift", "cushion", 0.18, { coast: 4, hills: 0.5 }, [0, 0.7], "sand rock open bed", "#5c8450", "ever", { folk: { highland: 1, coastal: 0.7 }, flower: show([0.1, 0.34], "#e890b4") }),
+  kind("sea_campion", "sea campion", "cushion", 0.18, { coast: 2.5 }, [0, 0.65], "rock sand", "#7c9c84", "ever", { flower: show([0.18, 0.42], "#fbf8f6") }),
+  kind("horned_poppy", "horned poppies", "cup", 0.5, { coast: 2.5 }, [0.35, 1], "sand", "#9cb0a0", "gone", { flower: show([0.25, 0.5], "#f4cc28") }),
+  kind("sea_kale", "sea kale", "leafy", 0.55, { coast: 2 }, [0.15, 0.65], "sand", "#7c9c8c", "gone", { flower: show([0.22, 0.38], "#f8f8ee") }),
+  kind("lyme_grass", "lyme grass", "tuft", 0.95, { coast: 2.5 }, [0, 0.5], "sand reeds", "#8caaa4", "dry", { autumn: ["#c4b88c"] }),
+  kind("samphire", "samphire", "mat", 0.2, { coast: 1.5 }, [0.2, 0.9], "sand", "#6c9a48", "gone", { autumn: ["#c04a34"] }),
+  kind("sea_buckthorn", "sea buckthorn", "multi", 2.4, { coast: 2.5 }, [0.05, 0.65], "tree", "#96a88c", "bare", { fruit: show([0.45, 0.85], "#f09024"), autumn: ["#b8b080"] }),
+  kind("sea_daffodil", "sea daffodils", "star", 0.4, { coast: 1.8 }, [0.7, 1], "sand", "#84a884", "gone", { flower: show([0.36, 0.55], "#fefcf8") }),
+  // ---- gardens ----
+  kind("rose_red", "red roses", "bush", 1.1, {}, [0.25, 1], "bed", "#4a7a38", "bare", { folk: { river: 3, imperial: 3, coastal: 1 }, flower: show([0.22, 0.45], "#b81e34", "#d8486a") }),
+  kind("rose_white", "white roses", "bush", 1.2, {}, [0.2, 1], "bed", "#4e8040", "bare", { folk: { river: 2, highland: 1.5, imperial: 1 }, flower: show([0.23, 0.42], "#fbf6ee") }),
+  kind("hollyhock", "hollyhocks", "spike", 1.9, {}, [0.3, 1], "bed", "#6c9850", "gone", { folk: { river: 3, coastal: 1, steppe: 1.2 }, flower: show([0.3, 0.52], "#d84a7c", "#f4d4dc", "#6a1e34", "#f0d880") }),
+  kind("madonna_lily", "white lilies", "spike", 1.1, {}, [0.3, 1], "bed", "#64944c", "gone", { folk: { river: 1.5, imperial: 2 }, flower: show([0.25, 0.35], "#ffffff") }),
+  kind("garden_iris", "irises", "iris", 0.8, {}, [0.3, 1], "bed", "#74986c", "gone", { folk: { river: 1.2, imperial: 1.5, steppe: 2, coastal: 1 }, flower: show([0.16, 0.28], "#5c48b0", "#e8dcf0") }),
+  kind("columbine", "columbines", "bell", 0.7, { forest: 0.5, hills: 0.4 }, [0.1, 0.7], "bed wood", "#6c9860", "gone", { folk: { river: 1.5, forest: 2, highland: 1.5 }, flower: show([0.17, 0.3], "#5a54b4", "#c86c9c", "#f4eef0") }),
+  kind("pot_marigold", "marigolds", "daisy", 0.4, {}, [0.2, 1], "bed", "#6a9c48", "gone", { folk: { river: 2, forest: 1.5, imperial: 1, steppe: 1.5, coastal: 1.2 }, flower: show([0.2, 0.64], "#f0901c", "#f4b828") }),
+  kind("peony", "peonies", "cup", 0.8, {}, [0.2, 0.9], "bed", "#4c7c3e", "gone", { folk: { imperial: 1.5, river: 1, steppe: 2 }, flower: show([0.16, 0.27], "#c8285c", "#f4c4d4") }),
+  kind("tansy", "tansy", "umbel", 0.9, { valley: 0.4, plains: 0.4 }, [0.05, 0.7], "bed verge", "#548a40", "gone", { folk: { river: 1, highland: 2, forest: 2 }, flower: show([0.34, 0.56], "#ecbc20") }),
+  kind("bee_balm", "lemon balm", "leafy", 0.55, {}, [0.3, 1], "bed", "#8cb450", "gone", { folk: { river: 1.2, coastal: 1, imperial: 0.7 } }),
+  kind("kale_bed", "kale", "heads", 0.5, {}, [0, 0.8], "bed", "#6c9c74", "ever", { folk: { highland: 4, river: 2, forest: 3, coastal: 1 } }),
+  kind("leeks", "leeks", "iris", 0.5, {}, [0, 0.8], "bed", "#7ca888", "ever", { folk: { highland: 2, river: 1.5, forest: 1.5, steppe: 1.5 } }),
+  kind("currants", "currant bushes", "bush", 1.1, { forest: 0.6 }, [0, 0.55], "bed", "#5c8c3c", "bare", { folk: { forest: 3, highland: 1 }, fruit: show([0.3, 0.46], "#c8202c"), autumn: ["#c89a3c"] }),
+  kind("box", "clipped box", "bush", 0.8, {}, [0.4, 1], "bed", "#3a6a30", "ever", { folk: { imperial: 4, river: 0.7 } }),
+  kind("grape_vine", "a grape vine", "vine", 1.6, {}, [0.5, 1], "bed", "#6c9c3c", "bare", { folk: { imperial: 2.5, coastal: 2, river: 0.5 }, fruit: show([0.45, 0.62], "#4c2454", "#b0b850"), autumn: ["#d8902c", "#b84430"] }),
+  kind("hops", "hops", "vine", 2.2, { valley: 0 }, [0.15, 0.6], "bed", "#6ca03c", "gone", { folk: { river: 1.5, forest: 2.5 }, fruit: show([0.45, 0.6], "#c0d068") }),
+  kind("caper", "capers", "mat", 0.3, { coast: 1 }, [0.75, 1], "rock bed", "#6c9458", "gone", { folk: { coastal: 1.5 }, flower: show([0.24, 0.5], "#f8ecf4") }),
+  // ---- sown ----
+  kind("shoots", "young corn", "tuft", 0.18, {}, [0, 1], "crop", "#7cb04c", "dry"),
+  kind("wheat", "green wheat", "ears", 0.9, {}, [0, 1], "crop", "#7c9c44", "dry", { flower: show([0, 1], "#a0b058") }),
+  kind("wheat_ripe", "ripe wheat", "ears", 0.9, {}, [0, 1], "crop", "#d0a848", "dry", { flower: show([0, 1], "#e4c060") }),
+  kind("rye", "green rye", "ears", 1.2, {}, [0, 1], "crop", "#8aa468", "dry", { flower: show([0, 1], "#a0b080") }),
+  kind("rye_ripe", "ripe rye", "ears", 1.2, {}, [0, 1], "crop", "#c4b078", "dry", { flower: show([0, 1], "#d8c890") }),
+  kind("barley", "green barley", "ears", 0.8, {}, [0, 1], "crop", "#90b050", "dry", { flower: show([0, 1], "#c0cc78") }),
+  kind("barley_ripe", "ripe barley", "ears", 0.8, {}, [0, 1], "crop", "#dcbc68", "dry", { flower: show([0, 1], "#f0dc98") }),
+  kind("oats", "green oats", "plume", 0.95, {}, [0, 1], "crop", "#86a858", "dry", { flower: show([0, 1], "#a8bc70") }),
+  kind("oats_ripe", "ripe oats", "plume", 0.95, {}, [0, 1], "crop", "#d8c484", "dry", { flower: show([0, 1], "#ecdca8") }),
+  kind("beans", "beans", "leafy", 1, {}, [0, 1], "crop", "#64904c", "dry", { flower: show([0, 1], "#f4eef0") }),
+  kind("beans_ripe", "bean haulm", "leafy", 0.9, {}, [0, 1], "crop", "#8c7c4c", "dry", { fruit: show([0, 1], "#4a3c2c") }),
+  kind("flax", "flax in flower", "star", 0.7, {}, [0, 1], "crop", "#7ca46c", "dry", { flower: show([0, 1], "#6c9cec") }),
+  kind("flax_ripe", "ripe flax", "ball", 0.7, {}, [0, 1], "crop", "#c0a860", "dry", { flower: show([0, 1], "#a88848") }),
+  kind("cabbages", "cabbages", "heads", 0.4, {}, [0, 1], "crop", "#84b084", "ever"),
+  kind("turnips", "turnips", "leafy", 0.4, {}, [0, 1], "crop", "#5c9440", "dry", { fruit: show([0, 1], "#d8b0c8") }),
+  kind("hay", "standing hay", "tuft", 0.75, {}, [0, 1], "crop", "#96a850", "dry", { flower: show([0.2, 0.5], "#c0588c", "#f4f0e4") }),
+  kind("hay_ripe", "hay ready to cut", "plume", 0.75, {}, [0, 1], "crop", "#c0b060", "dry", { flower: show([0, 1], "#d8c088") }),
+];
+export const FLORA_IDS: readonly string[] = FLORA.map((k) => k.id);
+/** A kind's place in patches (from 1); 0 when there is no such kind. */
+export const floraIndex = (id: string): number => FLORA_IDS.indexOf(id) + 1;
+/** The kind a patch's number names, or null for nothing. */
+export const floraKind = (n: number | undefined): FloraKind | null => (n ? (FLORA[n - 1] ?? null) : null);

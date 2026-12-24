@@ -36,7 +36,7 @@ no pathfinding, no "can I talk to them", no clocks, no sentences about the game.
    - **The feed.** `feed` messages append to `ui.feed.lines` (keep the last 200).
 4. **Draw.**
    - **Ground.** From the patches: `TERRAIN_IDS[ground[i]]` and `OBJECT_IDS[objects[i]]` are art ids
-     (`terrain/grass`, `props/tree`).
+     (`terrain/grass`, `props/tree`). `flora[i]` is the plant there (N129); draw a plain tree or bush if you have none for it.
    - **Actors.** Draw each one at its tile. `look.sprite` is an art id (`people/body`, `creature/wolf`,
      `fx/grave`), `look.tint` the clothes colour, `look.trim` a highlight (nobles), `look.size` a scale (children).
    - **Art you don't have yet.** Keep your own manifest from art ids to your assets, with a fallback per family
