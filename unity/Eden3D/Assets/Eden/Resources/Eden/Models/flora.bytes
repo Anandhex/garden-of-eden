@@ -151,7 +151,7 @@
 {"id":"stonecrop","name":"stonecrop","form":"cushion","h":0.1,"on":["rock"],"leaf":"#8ca858","winter":"ever","flower":{"c":["#f0d432"],"at":[0.25,0.42]}},
 {"id":"reed","name":"reeds","form":"reed","h":2,"on":["reeds","bank"],"leaf":"#8a9a4c","winter":"dry","flower":{"c":["#8a6a5c"],"at":[0.42,1.05]},"autumn":["#c8ac64"]},
 {"id":"cattail","name":"bulrushes","form":"cattail","h":1.8,"on":["reeds","bank"],"leaf":"#6c9050","winter":"dry","flower":{"c":["#6b4426"],"at":[0.3,1]},"autumn":["#c0a45c"]},
-{"id":"sedge","name":"sedges","form":"tuft","h":0.8,"on":["reeds","bog","bank"],"leaf":"#76944a","winter":"dry","autumn":["#b89a50"]},
+{"id":"sedge","name":"sedges","form":"tuft","h":0.8,"on":["reeds","bog","bank","open"],"leaf":"#76944a","winter":"dry","autumn":["#b89a50"]},
 {"id":"soft_rush","name":"rushes","form":"reed","h":0.8,"on":["reeds","bog","bank"],"leaf":"#5c8440","winter":"dry","flower":{"c":["#8a6c3c"],"at":[0.3,0.6]},"autumn":["#a89450"]},
 {"id":"yellow_flag","name":"yellow flags","form":"iris","h":1,"on":["reeds","bank","bog"],"leaf":"#5e9048","winter":"gone","flower":{"c":["#f0ce20"],"at":[0.19,0.34]}},
 {"id":"purple_loosestrife","name":"purple loosestrife","form":"spike","h":1.2,"on":["reeds","bank"],"leaf":"#5e8a48","winter":"gone","flower":{"c":["#b0409c"],"at":[0.31,0.52]},"autumn":["#c0482c"]},
