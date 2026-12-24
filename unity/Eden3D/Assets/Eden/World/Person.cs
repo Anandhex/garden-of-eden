@@ -279,6 +279,7 @@ namespace GardenOfEden.World
             "man11", "man24", "man37", "man53", "man68", "woman12", "woman25", "woman38", "woman54", "woman69", "guard71", "guard72", "priest81", "farmer91",
             "hero_woman", "hero_fighter", "hero_man", "hero_trader", "hero_smith",
             "hero_boy", "hero_girl", "hero_gaffer", "hero_granny", "hero_guard", "hero_priest",
+            "hero_elf_man", "hero_elf_woman", "hero_dwarf_man", "hero_dwarf_woman", "hero_half_man", "hero_half_woman", "hero_orc_man", "hero_orc_woman",
             "boy31", "girl32", "elder41", "elder43", "elf61", "dwarf62", "halfling63",
         };
         readonly Dictionary<string, PersonPlan> had = new Dictionary<string, PersonPlan>();
@@ -291,7 +292,8 @@ namespace GardenOfEden.World
         }
 
         /// <summary>The new model where it has been built, and the old one until then.</summary>
-        PersonPlan Get(string n, string old) => Get(had.ContainsKey(n) || Resources.Load<TextAsset>("Eden/Models/person_" + n) != null ? n : old);
+        PersonPlan Get(string n, string old) => Get(Has(n) ? n : old);
+        bool Has(string n) => had.ContainsKey(n) || Resources.Load<TextAsset>("Eden/Models/person_" + n) != null;
 
         public static int Number(string s) { unchecked { int h = 7; foreach (char c in s ?? "") h = h * 31 + c; return h & 0x7fffffff; } }
 
@@ -299,8 +301,9 @@ namespace GardenOfEden.World
         public PersonPlan For(string id, string species, string sex, string age, string job)
         {
             int k = Number(id);
-            if (species == "elf" || species == "dwarf" || species == "halfling") foreach (var f in Files) if (f.StartsWith(species)) return Get(f);
             if (string.IsNullOrEmpty(sex)) sex = Land.Hash(k, 1) < .5f ? "f" : "m";
+            if (species == "elf" || species == "dwarf" || species == "halfling" || species == "orc" && Has("hero_orc_man"))
+                return Get("hero_" + (species == "halfling" ? "half" : species) + (sex == "f" ? "_woman" : "_man"), species == "elf" ? "elf61" : species == "dwarf" ? "dwarf62" : "halfling63");
             if (age == "child") return sex == "f" ? Get("hero_girl", "girl32") : Get("hero_boy", "boy31");
             if (age == "elder" || age == "venerable") return sex == "f" ? Get("hero_granny", "elder43") : Get("hero_gaffer", "elder41");
             job = job ?? "";

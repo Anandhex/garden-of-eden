@@ -70,10 +70,10 @@ def ao(m,dist=.03,col='#3a1c18',amt=.55):
     else:x.inputs[6].default_value=i.default_value
     x.inputs[7].default_value=(*lin(col),1);l.new(x.outputs[2],i);return m
 def lidpaint(B,c):
-    e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin('#8a4a3e' if not B.m else '#80513f'),B.P.get('lid',1)*(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
+    e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin(B.P.get('lidc','#8a4a3e' if not B.m else '#80513f')),B.P.get('lid',1)*(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
 def person(B,skin_='#e3a988',lip=None,iris=None,hairc='#2a130b',browt=1.0,browh=.86,lash=1,freck=.0,stub=0,look=(0,0),browtilt=.0):
     o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck);
-    if B.m:c0,_=skin(B.z,skin_,'#c97a5c',lip,freck);c=c0
+    if B.m or B.P.get('blush'):c0,_=skin(B.z,skin_,B.P.get('blush','#c97a5c'),lip,freck);c=c0
     c=lidpaint(B,c)
     if stub:
         x,y,z=abs(B.z[:,0]),B.z[:,1],B.z[:,2];w=beardmask(B.z);c=mix(c,lin('#5b4034'),stub*w)
