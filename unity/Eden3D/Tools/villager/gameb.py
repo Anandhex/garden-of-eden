@@ -37,7 +37,7 @@ if furs:
     B=bpy.data.objects['body'];tb=np.concatenate([np.array([f for f in sf])]);PP.append(toB(sv));q=sf+b
     v=np.concatenate(PP);f=np.concatenate(FF);bq=[tuple(p.vertices) for p in B.data.polygons];me=bpy.data.meshes.new('c');me.from_pydata(v.tolist(),[],f.tolist()+[tuple(b+i for i in x) for x in bq]);o=new('L_coat',me);m=o.modifiers.new('r','REMESH');m.mode='VOXEL';m.voxel_size=float(np.ptp(sv,0).max())/420;nm=ev(o);o.modifiers.clear();o.data=nm;del v,f,PP,FF
     s=o.modifiers.new('s','SMOOTH');s.factor=.5;s.iterations=3;nm=ev(o);o.modifiers.clear();o.data=nm;c=np.zeros(len(nm.polygons)*3);nm.polygons.foreach_get('center',c);c=toG(c.reshape(-1,3))
-    fl=np.array([ln[ks.find(V(p))[1]] for p in c]);ok_=fl>LONGF*.80
+    kf=[ks.find(V(p)) for p in c];fl=np.array([ln[q[1]] for q in kf]);far_=np.array([q[2] for q in kf]);ok_=(fl>LONGF*.80)|(far_>max(LONGF*1.3,.03*min(1,float(np.ptp(sv,0).max())/2)))   # what stands well off the skin is a feather or long hair, whatever lies under it
     # manes, forelocks and tails hang over a short coat: those stay wherever they are
     mn=[arr(q.data).reshape(-1,36,3).reshape(-1,9,4,3).mean(2)[::2].reshape(-1,3) for q in furs if q.name.startswith(('fur_long_m','fur_long_f','fur_long_t'))]
     if mn:
@@ -152,6 +152,13 @@ hdv=w[:,HI].sum(1);sc_=np.where(pt==4,2.4,1+.75*(hdv>.5));isl=np.repeat(reg,3);_
 bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(margin=.0018,rotate=True,scale=True,shape_method='CONCAVE');bpy.ops.object.mode_set(mode='OBJECT');me=L.data;uv=np.zeros(nl*2);me.uv_layers[0].data.foreach_get('uv',uv);uv=uv.reshape(-1,2);q=uv.reshape(-1,3,2);say('used',abs(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])).sum().round(3)/2)
 # --- paint
 p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.render.engine='CYCLES';sc.cycles.device='GPU';sc.cycles.use_denoising=False
+# above some six million points the graphics chip gives up and paints black: a very hairy beast loses some of its short hairs
+tot_=sum(len(o.data.vertices) for o in bpy.data.objects if o.type=='MESH');so=bpy.data.objects.get('fur_short')
+if tot_>5.9e6 and so and len(so.data.vertices)*20==len(so.data.polygons)*24:
+    od=so.data;n0=len(od.vertices)//24;kp=np.sort(np.random.RandomState(1).permutation(n0)[:max(1000,n0-int((tot_-5.7e6)/24))]);n1=len(kp);at=od.color_attributes['Col']
+    co=np.zeros(n0*72,np.float32);od.vertices.foreach_get('co',co);lp=np.zeros(len(od.loops),np.int32);od.loops.foreach_get('vertex_index',lp);lp=lp.reshape(n0,-1);cl=np.zeros(len(at.data)*4,np.float32);at.data.foreach_get('color',cl);cl=cl.reshape(n0,-1);sm=np.ones(n1*20,bool)
+    nw=bpy.data.meshes.new('thin');nw.vertices.add(n1*24);nw.loops.add(n1*80);nw.polygons.add(n1*20);nw.vertices.foreach_set('co',co.reshape(n0,-1)[kp].ravel());nw.loops.foreach_set('vertex_index',(lp[kp]-kp[:,None]*24+np.arange(n1)[:,None]*24).ravel().astype(np.int32));nw.polygons.foreach_set('loop_start',np.arange(n1*20,dtype=np.int32)*4);nw.polygons.foreach_set('use_smooth',sm)
+    nc=nw.color_attributes.new('Col',at.data_type,at.domain);nc.data.foreach_set('color',cl[kp].ravel());nw.color_attributes.active_color=nc;[nw.materials.append(m) for m in od.materials];nw.update(calc_edges=True);so.data=nw;bpy.data.meshes.remove(od);say('hairs thinned',n0,n1);del co,lp,cl
 H={0:[],4:[]}
 for o in list(bpy.data.objects):
     if o.type=='LIGHT':bpy.data.objects.remove(o)
@@ -185,7 +192,9 @@ for i,(o,g,cg) in G.items():
 sc.world=sc.world or bpy.data.worlds.new('w');sc.world.light_settings.distance=.25*f_;bake('ao','AO',L,smp=24);e2=bk.node_tree.nodes.new('ShaderNodeEmission');bk.node_tree.links.new(e2.outputs[0],next(x for x in bk.node_tree.nodes if x.type=='OUTPUT_MATERIAL').inputs[0]);bk.node_tree.nodes.active=tn;bake('m','EMIT',L,smp=1);say('shade')
 P_={}
 for q,i in IM.items():b=np.zeros(S*S*4,np.float32);i.pixels.foreach_get(b);P_[q]=b.reshape(S,S,4)
-mk=P_['m'][...,0]>.5;hit=mk&(P_['nor'][...,:3].sum(2)>.05);say('covered',mk.mean().round(3),'missed',((mk&~hit).sum()/mk.sum()).round(4));full=np.concatenate([P_['col'][...,:3],P_['ao'][...,:1],P_['nor'][...,:2],np.zeros((S,S,1),np.float32),np.full((S,S,1),.72,np.float32)],2)
+mk=P_['m'][...,0]>.5;
+if P_['nor'][mk][:,:2].std()<.004 or P_['col'][mk][:,:3].std()<.002:say('Error: the pictures came out blank');sys.stdout.flush();os._exit(3)
+hit=mk&(P_['nor'][...,:3].sum(2)>.05);say('covered',mk.mean().round(3),'missed',((mk&~hit).sum()/mk.sum()).round(4));full=np.concatenate([P_['col'][...,:3],P_['ao'][...,:1],P_['nor'][...,:2],np.zeros((S,S,1),np.float32),np.full((S,S,1),.72,np.float32)],2)
 for f,(t,) in ((None,(0,)),):pass
 full[mk&~hit,4:6]=.5
 def grow(A,ok,nn_):

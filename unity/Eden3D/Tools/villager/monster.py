@@ -1,5 +1,5 @@
 """the stranger ones: those that walk on two legs, dragons, serpents, spider, frogs, seal, bat. usage: b.sh monster.py troll"""
-import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import sys;sys.path.insert(0,'/private/tmp/claude-501/s/218368021492/scratchpad/hero')
 from small import *
 import small
 def hand(B,p,b,s,claw=1,d=(0,-1,.18)):
@@ -39,11 +39,13 @@ def biped(name,o):
     # a skirt of hide and a belt
     sk=o.get('skirt')
     if sk:
-        y0,y1,r0,r1=sk;rm=max((r0+r1)/2,lx+b0+.014);r1=max(r1,lx+b0*1.02+.026);B.tube([(0,y0,zc(y0),r0,r0*o.get('flat',.80)),(0,(y0+y1)/2,0,rm,rm*.90),(0,y1,0,r1,r1*.90)],[(0,'hips')],.012,'cloth',16);B.carve(B.B_((0,y1-r1*.62,0),(r1*1.3,r1*.62,r1*1.3)),.01,'cloth')
-        for g in range(18):
-            t=g/18*2*math.pi+.1
+        y0,y1,r0,r1=sk;rm=max((r0+r1)/2,lx+b0+.014);r1=max(r1,lx+b0*1.02+.026);r0=max(r0,lx+b0*.82);y0+=.012;yh=min(y0-.022,hy+.012);rh=max(lx+b0+.024,r0);ym=min((y0+y1)/2,yh-.05);kz=K[2] if K[1]<y1 else K[2]*.8;ft_=b0*1.15+.030;B.tube([(0,y0,zc(y0),r0,r0*o.get('flat',.80)),(0,yh,zc(yh)*.8,rh,max(rh*.82,b0*1.25+.022)),(0,ym,kz*.35,max(rm,rh)+.006,max(max(rm,rh)*.88,ft_+abs(kz)*.42)),(0,y1,kz*.35,X1:=max(r1,rh)*1.07,Z1:=max(r1*.88,ft_+abs(kz)*.55)*1.07)],[(0,'hips')],.012,'cloth',16);B.carve(B.B_((0,y1-r1*.62,0),(r1*1.3,r1*.62,r1*1.3)),.01,'cloth')
+        zf=kz*.35
+        for g in range(26):   # a torn hem, and folds that open towards it
+            t=g/26*2*math.pi+.1;q=.5+.5*math.sin(g*5.3)
             if math.sin(t)<-.02:continue
-            B.carve(B.T([(r1*1.02*math.sin(t),y1-.01,r1*.90*math.cos(t),.014,.010),(r1*.98*math.sin(t),y1+.05*(1+.5*math.sin(g*5)),r1*.88*math.cos(t),.003,.003)],6),.004,'cloth')
+            B.carve(B.T([((X1+.004)*math.sin(t),y1-.012,zf+(Z1+.004)*math.cos(t),.013,.018),((X1-.002)*math.sin(t),y1+.018+.030*q,zf+(Z1-.002)*math.cos(t),.003,.014)],6),.004,'cloth')
+            if g%2==0:t+=.12;k_=.010+.006*q;B.carve(B.T([((X1+.004)*math.sin(t),y1-.01,zf+(Z1+.004)*math.cos(t),k_,k_),((rh+.007)*math.sin(t),yh-.02,zf*.8+(max(rh*.82,b0*1.25+.022)+.009)*math.cos(t),.005,.005)],8),.010,'cloth')
         bz=r0*o.get('flat',.80);B.tube([(0,y0-.008,zc(y0),r0*1.035,bz*1.04),(0,y0-.040,zc(y0)*.8,r0*1.045,bz*1.05)],'hips',.004,'belt',6);B.tube([(0,y0-.024,bz*1.02+zc(y0),.020,.022),(0,y0-.024,bz*1.02+zc(y0)+.014,.017,.019)],'hips',.003,'buckle',4)
     if o.get('cuffs'):
         for q in o['cuffs']:P=E*(1-q)+W*q;P2=E*(1-q-.22)+W*(q+.22);r=a1*(1.02-.35*q);B.tube([(*P,r*1.18,r*1.24),(*P2,r*1.05,r*1.12)],'a1*',.004,'belt',8)

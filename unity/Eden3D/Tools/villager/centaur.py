@@ -2,8 +2,8 @@
 usage: python3 centaur.py [person] ; both light models must be there already"""
 import gzip,json,sys,os,numpy as np
 from PIL import Image
-H=os.path.dirname(os.path.abspath(__file__))+'/';UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/'
-WHO=sys.argv[1] if len(sys.argv)>1 else 'hero_man';S=.76;AT=np.array([0,.985,.435]);CUT=.70   # how big the man is, where his hips stand, how much of his skirt stays
+H=os.path.dirname(os.path.abspath(__file__))+'/';UN='/Users/anandpatil/Documents/Projects/web/game/llm-game/.claude/worktrees/better-models/unity/Eden3D/Assets/Eden/Resources/Eden/'
+WHO=sys.argv[1] if len(sys.argv)>1 else 'hero_man';S=.76;AT=np.array([0,1.035,.475]);CUT=.84;HEM=.915   # how big the man is, where his hips stand, how much of his skirt stays
 def load(f):
     b=gzip.open(UN+'Models/'+f+'.bytes').read();n=int.from_bytes(b[4:8],'little');h=json.loads(b[8:8+n]);d=b[8+n:]
     for m in h['meshes']:
@@ -44,14 +44,16 @@ MP['Neck']=bone('neck0','bust',place(A('Neck')));MP['Head']=bone('head','neck0',
 def cut(m,ok):
     T=m['T'][ok[m['T']].all(1)];u=np.unique(T);r=np.zeros(m['n'],int);r[u]=np.arange(len(u));return dict(P=m['P'][u],N=m['N'][u],SI=m['SI'][u],SW=m['SW'][u],C={k:c[u].copy() for k,c in m['C'].items()},T=r[T])
 def horse(m):
-    g=sum(m['SW'][:,j]*np.isin(m['SI'][:,j],gone) for j in range(4));q=cut(m,(g<.62)&(m['P'][:,1]<1.30));z=np.array([new.get(i,new[hn.index('chest')]) for i in range(len(hn))]);q['SI']=z[q['SI']];q['C']['uv'][:,0]*=.5
-    # what is left of the neck closes under his belt
-    p=q['P'];g=sum(m['SW'][:,j]*np.isin(m['SI'][:,j],gone) for j in range(4));return q
+    g=sum(m['SW'][:,j]*np.isin(m['SI'][:,j],gone) for j in range(4));p=m['P']
+    m['C']['g_']=np.repeat(g[:,None],3,1);q=cut(m,(g<.80)&(p[:,1]<1.42));m['C'].pop('g_');g=q['C'].pop('g_')[:,0];z=np.array([new.get(i,new[hn.index('chest')]) for i in range(len(hn))]);q['SI']=z[q['SI']];q['C']['uv'][:,0]*=.5
+    # the root of the neck closes to a collar just inside his tunic
+    p=q['P'];a=np.arctan2(p[:,0],p[:,2]-AT[2]);t=np.clip((g-.03)/.42,0,1);t=(t*t*(3-2*t))[:,None];ring=np.c_[RX*np.sin(a),np.full(len(p),place(np.array([0,HEM+.035,0]))[1]),AT[2]+RZ*np.cos(a)];q['P']=p*(1-t)+ring*t
+    _,iv=np.unique(np.round(p,4),axis=0,return_inverse=True);iv=iv.ravel();T=q['T'];fn=np.cross(q['P'][T[:,1]]-q['P'][T[:,0]],q['P'][T[:,2]]-q['P'][T[:,0]]);sn=np.zeros((iv.max()+1,3));[np.add.at(sn,iv[T[:,j]],fn) for j in range(3)];sn/=np.maximum(np.linalg.norm(sn,axis=1,keepdims=True),1e-9);nn=sn[iv];nn*=np.sign((nn*q['N']).sum(1).mean() or 1);w=np.clip(t*4,0,1);q['N']=q['N']*(1-w)+nn*w;q['N']/=np.maximum(np.linalg.norm(q['N'],axis=1,keepdims=True),1e-9);return q
 def man(m):
-    q=cut(m,np.ones(m['n'],bool) if m['name']=='face' else (m['P'][:,1]>CUT)&~((m['C']['uv'][:,2]!=99)&(sum(m['SW'][:,j]*np.isin(m['SI'][:,j],[i for i,n in enumerate(mn) if n.endswith(('LowerLeg','Foot'))]) for j in range(4))>.3)))
+    arm=sum(m['SW'][:,j]*np.isin(m['SI'][:,j],[i for i,n in enumerate(mn) if 'Arm' in n or 'Hand' in n]) for j in range(4))>.3
+    q=cut(m,np.ones(m['n'],bool) if m['name']=='face' else ((m['P'][:,1]>CUT)|arm)&~(sum(m['SW'][:,j]*np.isin(m['SI'][:,j],[i for i,n in enumerate(mn) if n.endswith(('LowerLeg','Foot'))]) for j in range(4))>.3))
+    if m['name']!='face':a_=sum(q['SW'][:,j]*np.isin(q['SI'][:,j],[i for i,n in enumerate(mn) if 'Arm' in n or 'Hand' in n]) for j in range(4))>.3;q['P'][:,1]=np.where(a_,q['P'][:,1],np.maximum(q['P'][:,1],HEM))
     P,No=posed(q['P'],q['N'],q['SI'],q['SW'])
-    # the skirt of his tunic spreads over the horse's shoulders
-    y=P[:,1];t=np.clip((.93-y)/.25,0,1);arm=sum(q['SW'][:,j]*np.isin(q['SI'][:,j],[i for i,n in enumerate(mn) if 'Arm' in n or 'Hand' in n]) for j in range(4))>.3;t=np.where(arm,0,t);P[:,0]*=1+.30*t;P[:,2]=.02+(P[:,2]-.02)*(1+.40*t)
     q['P']=place(P);q['N']=No;q['SI']=mp[q['SI']];q['C']['uv'][:,0]=.5+q['C']['uv'][:,0]*.5
     for k in q['C']:
         if k!='uv':q['C'][k]*=S
@@ -59,6 +61,7 @@ def man(m):
 def join(a,b):
     n=len(a['P']);return dict(P=np.r_[a['P'],b['P']],N=np.r_[a['N'],b['N']],SI=np.r_[a['SI'],b['SI']],SW=np.r_[a['SW'],b['SW']],C={k:np.r_[a['C'][k],b['C'][k]] for k in a['C']},T=np.r_[a['T'],b['T']+n])
 hm={m['name']:m for m in ho['meshes']};mm={m['name']:m for m in ma['meshes']}
+w_=mm['near'];b_=w_['P'][(abs(w_['P'][:,1]-HEM-.03)<.02)&(abs(w_['P'][:,0])<.24)];RX=np.quantile(abs(b_[:,0]),.85)*S*.90;RZ=np.quantile(abs(b_[:,2]-.02),.85)*S*.90;print('>> collar',RX.round(3),RZ.round(3))
 ms=dict(body=join(horse(hm['body']),man(mm['near'])),face=man(mm['face']),far=join(horse(hm['far']),man(mm['far'])))
 data=bytearray()
 def add(a):
