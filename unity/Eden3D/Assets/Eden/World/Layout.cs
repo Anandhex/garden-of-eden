@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); cells.Clear(); }
+        public void Clear() { solid.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -49,6 +49,10 @@ namespace GardenOfEden.World
                 foreach (var k in keys) { if (!cells.TryGetValue(k, out var l)) cells[k] = l = new List<float[]>(); l.Add(q); }
             }
         }
+
+        /// <summary>The ground before each door, where nothing tall may stand and hide it.</summary>
+        readonly HashSet<long> fore = new HashSet<long>();
+        static long Tile(int x, int y) => ((long)x << 32) ^ (uint)y;
 
         public readonly List<float[]> lamps = new List<float[]>();
 
@@ -92,7 +96,7 @@ namespace GardenOfEden.World
             var I = info[nm];
             float kx = (float)A / I.w, kz = (float)B / I.d;
             o.Add(Set(nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
-            bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal), market = nm.StartsWith("market", StringComparison.Ordinal);
+            bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
             float doorAt = 0;
             if (b.door != null)
@@ -110,13 +114,23 @@ namespace GardenOfEden.World
                 bool ew = OX[s] != 0;
                 float dist = (ew ? ex : ez) - (inset > 0 && (ew ? turn : !turn) ? inset : 0);
                 float X = cx + (ew ? OX[s] * dist : t), Z = cz + (OY[s] != 0 ? OY[s] * dist : t);
-                float Y = g + (name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
+                float Y = g + (name == "porch" ? 0 : name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
                 o.Add(Set(name, X, Y, Z, (float)Math.Atan2(OX[s], OY[s]), sc, sc, sc));
             }
 
-            if (side >= 0 && !market)
+            if (side >= 0)
             {
+                bool porch = inset > 0 && (OX[side] != 0 ? turn : !turn);
+                if (porch)
+                {
+                    // past the buttresses of a temple's long side
+                    Wall(side, doorAt, false, "porch", 1);
+                    inset -= 1.05f;
+                }
                 Wall(side, doorAt, false, "door", temple || hall ? 1.35f : 1f);
+                for (int far = 1; far < 5; far++)
+                    for (int by = -2; by < 3; by++)
+                        fore.Add(Tile((int)b.door.x + OX[side] * far + OY[side] * by, (int)b.door.y + OY[side] * far + OX[side] * by));
                 // beside the door: a barrel, wood, a bench, a bush
                 float t2 = doorAt + (Land.Hash(id, 3) > .5f ? 1.5f : -1.5f), D2 = (side % 2 == 1 ? w : h) * T / 2 + .55f;
                 float px = cx + (OX[side] != 0 ? OX[side] * D2 : t2), pz = cz + (OY[side] != 0 ? OY[side] * D2 : t2);
@@ -127,7 +141,7 @@ namespace GardenOfEden.World
                     solid.Add(new[] { px, -pz, .45f });
                 }
             }
-            if (temple || market) return;
+            if (temple) return;
             for (int s = 0; s < 4; s++)
             {
                 int n = s % 2 == 1 ? h : w;
@@ -232,6 +246,7 @@ namespace GardenOfEden.World
                 switch (ob)
                 {
                     case 1:
+                        if (fore.Contains(Tile(x, y))) { Prop(o, "bush", X, S, q * 6, .4f, 1.1f); break; }
                         X += (q - .5f) * .7f;
                         o.Add(Tree(X, land.Height(X, -S) - .05f, -S, q));
                         solid.Add(new[] { X, -S, .3f });

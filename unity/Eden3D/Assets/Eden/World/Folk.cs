@@ -17,6 +17,8 @@ namespace GardenOfEden.World
             public Vector3[] apart;
             public Vector3 pos;
             public float dir, seed, busy;
+            /// <summary>Seconds before they set off, and how fast they go (metres a second).</summary>
+            public float wait, speed = 1.2f;
             public readonly List<Vector3> path = new List<Vector3>();
             public Vector3 beside;
             /// <summary>Who they are talking to; null for the player.</summary>
@@ -39,6 +41,8 @@ namespace GardenOfEden.World
         /// <summary>The most people drawn whole at once; the rest are the light shape.</summary>
         public int closeUps = 8;
         int turn;
+        /// <summary>How long the server's minute lasts here: everyone's places come at once, that often.</summary>
+        float beat = 2, sinceNews = 9;
 
         public Folk(Mirror m, Land l, Layout y, Transform root) { mirror = m; land = l; layout = y; this.root = root; }
 
@@ -63,6 +67,9 @@ namespace GardenOfEden.World
             if (Vector3.Distance(end, o.pos) > 40) { o.path.Clear(); o.pos = end; return; }
             var last = o.path.Count > 0 ? o.path[o.path.Count - 1] : o.pos;
             if (Vector3.Distance(last, end) < .2f) return;
+            if (sinceNews > .3f) { if (sinceNews < 12) beat = Mathf.Clamp(Mathf.Lerp(beat, sinceNews, .4f), 2, 8); sinceNews = 0; }
+            // the news comes to all in one moment: each sets off in their own time, or the whole street would start as one
+            if (o.path.Count == 0) o.wait = Random.value * beat;
             if (a.route != null && a.route.Count > 0) foreach (var p in a.route) o.path.Add(Spot(o, p.x, p.y));
             else
             {
@@ -71,6 +78,12 @@ namespace GardenOfEden.World
                 else foreach (var p in way) o.path.Add(Spot(o, p[0], p[1]));
             }
             if (o.path.Count > 60) { o.pos = o.path[o.path.Count - 1]; o.path.Clear(); }
+            // as fast as brings them there when the next news is due, so that they neither stop at every tile nor fall behind
+            float far = 0;
+            var from = o.pos;
+            foreach (var p in o.path) { far += Vector3.Distance(from, p); from = p; }
+            float own = .9f + o.seed * .25f;
+            o.speed = Mathf.Clamp(far / beat, .75f, far > 14 ? 2.7f : 1.75f) * own;
         }
 
         public void Gone(string id) { if (all.TryGetValue(id, out var o)) { Drop(o); all.Remove(id); } }
@@ -129,6 +142,7 @@ namespace GardenOfEden.World
         public void Tick(float dt, Camera cam, Vector3 me)
         {
             turn++;
+            sinceNews += dt;
             near.Clear();
             int made = 0;
             var eye = cam.transform.position;
@@ -178,7 +192,7 @@ namespace GardenOfEden.World
                     foreach (var q in near)
                         if (q != o && q.person != null && !q.moving && Vector3.Distance(q.pos, o.pos) < 1.9f) { o.with = q; o.busy = 3 + o.seed * 4; break; }
                 p.Play(o.moving ? "Walk" : work ? "Work" : p.talking ? "Talk" : "Idle");
-                p.pace = o.moving ? Pace(o) * (p.plan.age == "child" ? 1.55f : 1) / 1.32f : 1;
+                p.pace = o.moving ? o.speed * (p.plan.age == "child" ? 1.55f : 1) / 1.32f : 1;
                 // far people move their bones less often
                 int every = d < 22 ? 1 : d < 45 ? 2 : 4;
                 if ((turn + i) % every == 0) p.Tick(dt * every);
@@ -187,17 +201,16 @@ namespace GardenOfEden.World
         }
 
         static bool Works(string job) => job != null && (job.Contains("carpenter") || job.Contains("labour") || job.Contains("smith") || job.Contains("wash"));
-        float Pace(One o) => (1.05f + o.seed * .45f) * (o.path.Count > 8 ? 1.8f : 1);
-
         void Step(One o, float dt, Vector3 me)
         {
-            o.moving = o.path.Count > 0;
+            if (o.wait > 0) o.wait -= dt;
+            o.moving = o.path.Count > 0 && o.wait <= 0;
             float want = o.dir;
             if (o.moving)
             {
                 var to = o.path[0] - o.pos;
                 to.y = 0;
-                float d = to.magnitude, go = Pace(o) * dt;
+                float d = to.magnitude, go = o.speed * dt;
                 if (d < Mathf.Max(.2f, go)) o.path.RemoveAt(0);
                 else
                 {

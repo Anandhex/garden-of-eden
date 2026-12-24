@@ -161,8 +161,12 @@ def market():
             for s in(-1,1):
                 if 0<=i+s<=3: b.beam((x,sg*(d/2-.35),2.5),(x+s*.8,sg*(d/2-.35),3.25),.16)
             b.beam((x,sg*(d/2-.35),2.4),(x,sg*(d/2-1.2),3.25),.16)
+    # filled in between the posts, so that there is a wall for the door and windows to hang on
+    e=.22; walls(b,w-2*e,d-2*e,.15,3.1,'plaster',0,0,0,7)
+    for z in(.35,3.1):
+        for sg in(-1,1): b.beam((-w/2+e,sg*(d/2-e),z),(w/2-e,sg*(d/2-e),z),.16); b.beam((sg*(w/2-e),-d/2+e,z),(sg*(w/2-e),d/2-e,z),.16)
     top=3.3; b.face([(-w/2,d/2,top),(w/2,d/2,top),(w/2,-d/2,top),(-w/2,-d/2,top)],[(0,0),(w/1.4,0),(w/1.4,d/1.4),(0,d/1.4)],'planks',.5)
-    walls(b,w,d,top,1.9,'plaster',2,0,0,3,False); p=math.radians(48); gable(b,w,d,top+1.9,p,'plaster'); roof(b,w,d,top+1.9,'shingle',p,seed=12); done(b,'market_6x5',w=6,d=5,two=1,wall=[w/2,d/2],up=[w/2,d/2])
+    walls(b,w,d,top,1.9,'plaster',2,0,0,3,False); p=math.radians(48); gable(b,w,d,top+1.9,p,'plaster'); roof(b,w,d,top+1.9,'shingle',p,seed=12); done(b,'market_6x5',w=6,d=5,two=1,wall=[w/2-.2,d/2-.2],up=[w/2,d/2])
 hall();temple();market()
 # ---- parts put on walls at run time; back at y=0, facing -y
 def door():
@@ -178,7 +182,14 @@ def window():
     b.box((0,-.05,0),(.05,.05,.9),'timber'); b.box((0,-.05,.05),(.74,.05,.05),'timber')
     for s in(-1,1): b.box((s*.70,-.08,0),(.44,.045,.98),'planks',rot=rz(-s*.16),col=.8); b.box((s*.70,-.115,.28),(.40,.02,.06),'iron',rot=rz(-s*.16)); b.box((s*.70,-.115,-.28),(.40,.02,.06),'iron',rot=rz(-s*.16))
     done(b,'window')
-door();window()
+def porch():
+    # stands out from a temple's long side, past its buttresses; the door hangs on its front (y=-1.05)
+    b=MB(); b.box((0,.55,1.75),(2.5,3.2,3.9),'stone'); b.box((0,-.02,.0),(2.7,2.2,.7),'stone',col=.85)
+    for sg in(-1,1): b.face([(sg*1.5,-1.3,3.35),(sg*1.5,2.1,3.35),(0,2.1,4.75),(0,-1.3,4.75)][::sg],[(0,0),(2.2,0),(2.2,1.3),(0,1.3)][::sg],'shingle',.95)
+    b.face([(-1.25,-1.05,3.6),(1.25,-1.05,3.6),(0,-1.05,4.7)],[(-.8,0),(.8,0),(0,.7)],'stone',.95)
+    for sg in(-1,1): b.beam((sg*1.5,-1.3,3.33),(0,-1.3,4.76),.14)
+    done(b,'porch')
+door();window();porch()
 # ---- things about the town
 def barrel(b,x,y,z,h=.95,r=.34):
     zz=np.linspace(0,1,7); b.tube([(x,y,z+h*q) for q in zz],[r*(.8+.2*math.sin(math.pi*q)) for q in zz],'planks',14)
