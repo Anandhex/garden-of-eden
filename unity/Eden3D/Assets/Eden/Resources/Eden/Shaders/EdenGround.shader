@@ -1,7 +1,7 @@
-// The land: grass, trodden earth, cobbles, ploughed soil, wet banks and snow, blended by the game's own tiles.
+// The land: grass, trodden earth, cobbles, ploughed soil, wet banks and snow, blended by the game's own tiles; bare rock where it is steep.
 Shader "Eden/Ground"
 {
-    Properties { _GA("Grass",2D)="white"{} _EA("Earth",2D)="white"{} _CA("Cobble",2D)="white"{} _GN("Grass bumps",2D)="gray"{} _EN("Earth bumps",2D)="gray"{} _CN("Cobble bumps",2D)="gray"{} }
+    Properties { _GA("Grass",2D)="white"{} _EA("Earth",2D)="white"{} _CA("Cobble",2D)="white"{} _RA("Rock",2D)="white"{} _GN("Grass bumps",2D)="gray"{} _EN("Earth bumps",2D)="gray"{} _CN("Cobble bumps",2D)="gray"{} _RN("Rock bumps",2D)="gray"{} }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -15,26 +15,24 @@ Shader "Eden/Ground"
             #pragma vertex vert
             #pragma fragment frag
             #include "EdenCore.hlsl"
-            TEXTURE2D(_GA);TEXTURE2D(_EA);TEXTURE2D(_CA);TEXTURE2D(_GN);TEXTURE2D(_EN);TEXTURE2D(_CN);SAMPLER(sampler_GA);
-            float4 _EdenLand; // snow, dry
+            #include "EdenEarth.hlsl"
+            TEXTURE2D(_CA);TEXTURE2D(_GN);TEXTURE2D(_EN);TEXTURE2D(_CN);
             struct A{float4 p:POSITION;float3 n:NORMAL;float4 k:COLOR;};
             struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 k:TEXCOORD2;};
             V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.k=a.k;return o;}
-            #define TAP(t,u) SAMPLE_TEXTURE2D(t,sampler_GA,u).rgb
-            #define TAPB(t,u,b) SAMPLE_TEXTURE2D_BIAS(t,sampler_GA,u,b).rgb
-            #define TWO(t,u) lerp(lerp(TAP(t,u),TAPB(t,u,2.4),.62),TAPB(t,(u)*.231+.37,1.5),.38)
             float4 frag(V i):SV_Target{
-                float2 u=i.w.xz;float nz=TAP(_EA,u*.21).r*.6+TAP(_GA,u*.5).g*.5-.30;
-                float e=smoothstep(.38,.62,i.k.r+(nz-.2)*.55),c=smoothstep(.35,.6,i.k.g+(nz-.2)*.6);float3 wt=float3(1.-e,e*(1.-c),e*c);
-                float3 gr=lerp(float3(.17,.33,.055),float3(.36,.50,.09),smoothstep(.15,.5,TAP(_EA,u*.017).r+TWO(_GA,u*.45).g*.6-.12));
-                float3 ea=TWO(_EA,u*.34)*float3(1.35,1.18,.98);
-                float3 col=gr*wt.x+ea*wt.y+TWO(_CA,u*.42)*float3(1.35,1.25,1.12)*wt.z;
-                float f=smoothstep(.35,.65,i.k.b+(nz-.2)*.3),row=smoothstep(-.3,.5,sin(u.x*5.2+nz*1.5));col=lerp(col,lerp(ea*float3(.62,.55,.50),gr*1.05,row*.75),f);
-                float wet=smoothstep(.2,.8,i.k.a+(nz-.2)*.3);col=lerp(col,ea*float3(.55,.56,.52),wet);
-                col=lerp(col,(float3).86,_EdenLand.x*smoothstep(.1,.5,i.n.y-.35+nz)*(1.-.35*wt.y));
+                float2 u=i.w.xz;float3 n0=normalize(i.n);float nz=TAP(_EA,u*.21).r*.6+TAP(_GA,u*.5).g*.5-.30;
+                float e=smoothstep(.36,.64,i.k.r+(nz-.2)*.6),c=smoothstep(.35,.6,i.k.g+(nz-.2)*.6);float3 wt=float3(1.-e,e*(1.-c),e*c);
+                float3 gr=edenGrass(u)*(.72+.56*TWO(_GA,u*.45).g),ea=TWO(_EA,u*.34)*float3(1.02,.90,.76)*(.8+.4*NOISE(u*.031).r),co=TWO(_CA,u*.42);co=lerp((float3)edenGrey(co),co,.55)*float3(1.10,1.00,.86)*(1.02+.42*NOISE(u*.05).r)+.018;
+                float gap=1.-smoothstep(.16,.34,edenGrey(TAP(_CA,u*.42)));co=lerp(co,gr*.55,gap*.55*NOISE(u*.09+.4).r);   // moss between the stones
+                float3 col=gr*wt.x+ea*wt.y+co*wt.z;
+                float flat_=smoothstep(.72,.90,n0.y),f=smoothstep(.35,.65,i.k.b+(nz-.2)*.3)*flat_,row=smoothstep(-.6,.8,sin(u.x*7.6+nz*2.2+NOISE(u*.02).r*3.));float3 till=lerp((float3)edenGrey(ea),ea,.62);col=lerp(col,lerp(till*float3(.62,.55,.47),lerp(till*float3(.80,.72,.60),gr,.62),row),f);
+                float wet=smoothstep(.2,.8,i.k.a+(nz-.2)*.3);col=lerp(col,ea*float3(.50,.50,.46),wet);
                 float3 nn=TAP(_GN,u*.45)*wt.x+TAP(_EN,u*.34)*wt.y+TAP(_CN,u*.42)*wt.z;nn=nn*2.-1.;
-                float3 n=normalize(normalize(i.n)+(normalize(float3(nn.x*.8,1.4,nn.y*.8))-float3(0.,1.,0.))*.4);
-                return float4(edenFinish(edenLit(col,n,i.w,.55),i.w),1.);}
+                float3 n=normalize(n0+(normalize(float3(nn.x*.8,1.4,nn.y*.8))-float3(0.,1.,0.))*(.35+.35*wt.z));
+                float3 rn,ro=edenRock(i.w,n0,rn);float st=smoothstep(.80,.66,n0.y+(nz-.2)*.16)*(1.-.6*wt.y);col=lerp(col,ro,st);n=normalize(lerp(n,rn,st));
+                col=edenSnow(col,n,nz-.35*wt.y);
+                return float4(edenFinish(edenLitBy(col,n,i.w,.50,1.-.35*gap*wt.z,.10*wt.z+.5*wet,0.),i.w),1.);}
             ENDHLSL
         }
         Pass

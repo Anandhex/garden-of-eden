@@ -42,8 +42,11 @@ namespace GardenOfEden.World
         Ground ground;
         Flora flora;
         Day day;
+        Film film;
+        Glow glow;
+        Crags crags;
         Transform root;
-        Copies beyond;
+        Copies beyond, rocks;
         string mapId;
         bool stale, regrow;
         float settle, began;
@@ -85,11 +88,12 @@ namespace GardenOfEden.World
             kit = new Kit();
             flora = new Flora(kit);
             day = new Day(transform, kit);
+            film = new Film(cam, transform);
             began = Time.time;
             if (recordingOnly) { client.autoConnect = false; client.Disconnect(); }
         }
 
-        void OnDestroy() { ground?.Dispose(); }
+        void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); }
 
         void Stale() { stale = true; settle = Time.time + .25f; }
 
@@ -129,7 +133,7 @@ namespace GardenOfEden.World
             person?.Destroy();
             horse?.Destroy();
             horse = null;
-            ground?.Dispose();
+            ground?.Dispose(); glow?.Dispose(); crags?.Dispose();
             if (root != null) Destroy(root.gameObject);
             root = new GameObject("World").transform;
             root.SetParent(transform, false);
@@ -140,8 +144,12 @@ namespace GardenOfEden.World
             flora.Season(mirror.ambience);
             layout = new Layout(land, kit.info) { tree = flora.Tree };
             ground = new Ground(land, root);
+            glow = new Glow(land);
+            crags = new Crags(land, root);
+            kit.Dye(mirror.map?.locale?.culture, mirror.map?.locale?.colours);
             town = new Copies(kit);
             beyond = new Copies(kit);
+            rocks = new Copies(kit);
             block = null;
             folk = new Folk(mirror, land, layout, root);
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
@@ -157,6 +165,8 @@ namespace GardenOfEden.World
             flora.Work(4);
             Weather();
             day.Set(hour);
+            film.Fresh(day);
+            glow.Work(pos, day, layout.lamps, true);
         }
 
         /// <summary>Set everything out again: houses, stalls, trees, and the country past the edge.</summary>
@@ -186,6 +196,9 @@ namespace GardenOfEden.World
                 for (int j = now[1]; j <= now[3]; j++) for (int i = now[0]; i <= now[2]; i++)
                     if (mirror.patches.TryGetValue(i + ":" + j, out var p)) { layout.Patch(p, puts); shown.Add(p); }
                 flora.Show(shown);
+                var stones = new List<Put>();
+                crags.Set(now, stones, layout.solid);
+                rocks.Set(stones);
                 if (block == null || block[0] != now[0] || block[1] != now[1] || block[2] != now[2] || block[3] != now[3])
                 {
                     block = now;
@@ -197,6 +210,9 @@ namespace GardenOfEden.World
                     beyond.Set(trees);
                 }
             }
+            var roofs = new List<Glow.PlanBuildingBox>();
+            foreach (var b in all) roofs.Add(new Glow.PlanBuildingBox { x = (int)b.x, y = (int)b.y, w = Mathf.Max(1, Mathf.RoundToInt((float)b.w)), h = Mathf.Max(1, Mathf.RoundToInt((float)b.h)), high = b.kind == "temple" || b.kind == "hall" ? 8 : b.w * b.h > 14 ? 6 : 4 });
+            glow.Houses(roofs);
             layout.Sort();
             town.Set(puts);
             regrow = true;
@@ -305,9 +321,13 @@ namespace GardenOfEden.World
             ground.Grow(pos, regrow);
             regrow = false;
             day.Frame(Eye, layout.lamps);
+            film.mist = crags.Nearest(pos);
+            film.Frame(dt, day, land.Height(Eye.x, Eye.z), hour, distNow);
+            glow.Work(pos, day, layout.lamps, false);
             ground.Draw();
             flora.Draw(cam);
             town.Draw(cam, 60, 70);
+            rocks.Draw(cam, 26, 50);
             beyond.Draw(cam, 0, 0);
         }
 
@@ -484,9 +504,11 @@ namespace GardenOfEden.World
             for (int i = 1; i <= 16; i++)
             {
                 float e = distNow * i / 16;
-                if (e > 30) break;
-                var p = target + back * e;
-                if (land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, distNow * (i - 1) / 16); break; }
+                                var p = target + back * e;
+                if (e <= 30 && land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, distNow * (i - 1) / 16); break; }
+                // nor inside a hill
+                float hill = land.Height(p.x, p.z);
+                if (floor == null && hill > pos.y + .8f && hill > p.y - .3f) { far = Mathf.Max(1.2f, distNow * (i - 1) / 16); break; }
             }
             // nor in the crown of a tree
             for (int i = 0; i < 40 && far > 1.6f && floor == null && flora.Inside(target + back * far); i++) far -= .4f;

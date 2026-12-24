@@ -22,7 +22,7 @@ namespace GardenOfEden.World
         public float[] wall, up;
     }
 
-    public class Layout
+    public partial class Layout
     {
         const float T = Land.Tile;
         static readonly int[] OX = { 0, 1, 0, -1 }, OY = { 1, 0, -1, 0 };   // south, east, north, west in the game's tiles
@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -112,6 +112,9 @@ namespace GardenOfEden.World
             }
             float inset = temple ? B * T * .17f : 0;
 
+            bool fronted = side >= 0 && (temple || hall || nm.StartsWith("inn", StringComparison.Ordinal))
+                && Front(o, b, cx, cz, g, side, doorAt, side % 2 == 1 ? (turn ? I.wall[1] * kz : I.wall[0] * kx) : (turn ? I.wall[0] * kx : I.wall[1] * kz), (side % 2 == 1 ? h : w) * T / 2, temple, hall);
+
             void Wall(int s, float t, bool upper, string name, float sc)
             {
                 var hw = upper ? I.up : I.wall;
@@ -119,7 +122,7 @@ namespace GardenOfEden.World
                 bool ew = OX[s] != 0;
                 float dist = (ew ? ex : ez) - (inset > 0 && (ew ? turn : !turn) ? inset : 0);
                 float X = cx + (ew ? OX[s] * dist : t), Z = cz + (OY[s] != 0 ? OY[s] * dist : t);
-                float Y = g + (name == "porch" ? 0 : name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
+                float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
                 o.Add(Set(name, X, Y, Z, (float)Math.Atan2(OX[s], OY[s]), sc, sc, sc));
             }
 
@@ -129,7 +132,7 @@ namespace GardenOfEden.World
                 if (porch)
                 {
                     // past the buttresses of a temple's long side
-                    Wall(side, doorAt, false, "porch", 1);
+                    if (!fronted) Wall(side, doorAt, false, "porch", 1);
                     inset -= 1.05f;
                 }
                 Wall(side, doorAt, false, "door", temple || hall ? 1.35f : 1f);
@@ -139,7 +142,7 @@ namespace GardenOfEden.World
                 // beside the door: a barrel, wood, a bench, a bush
                 float t2 = doorAt + (Land.Hash(id, 3) > .5f ? 1.5f : -1.5f), D2 = (side % 2 == 1 ? w : h) * T / 2 + .55f;
                 float px = cx + (OX[side] != 0 ? OX[side] * D2 : t2), pz = cz + (OY[side] != 0 ? OY[side] * D2 : t2);
-                if (Math.Abs(t2) < (side % 2 == 1 ? h : w) * T / 2 - .3f && Free(px, pz))
+                if (!fronted && Math.Abs(t2) < (side % 2 == 1 ? h : w) * T / 2 - .3f && Free(px, pz))
                 {
                     string[] by = { "barrel", "woodpile", "bench", "crates", "bush", "barrel", "sacks" };
                     o.Add(Set(by[(int)(Land.Hash(id, 4) * 7)], px, land.Height(px, -pz), pz, (float)Math.Atan2(OX[side], OY[side]), 1, 1, 1));
@@ -147,6 +150,7 @@ namespace GardenOfEden.World
                 }
             }
             if (temple) return;
+            bool grown = Land.Hash(id, 11) < .42f;
             for (int s = 0; s < 4; s++)
             {
                 int n = s % 2 == 1 ? h : w;
@@ -154,7 +158,10 @@ namespace GardenOfEden.World
                 {
                     float t = (i + .5f - n / 2f) * T;
                     bool isDoor = s == side && Math.Abs(t - doorAt) < 1.2f, braced = (i == 0 || i == n - 1) && n > 2;
-                    if (!isDoor && !braced && Land.Hash(id * 31 + s, i) < .62f) Wall(s, t, false, Land.Hash(id * 7 + s, i) < .55f ? "window_lit" : "window", 1);
+                    bool lit = !isDoor && !braced && Land.Hash(id * 31 + s, i) < .62f;
+                    // old walls have ivy on them, most of all at the corners
+                    if (grown && !isDoor && !lit && Land.Hash(id * 13 + s, i) < (braced ? .6f : .35f)) Wall(s, t, false, Land.Hash(id, i * 5 + s) < .6f ? "ivy_climb_a" : "ivy_climb_b", .9f + .35f * Land.Hash(id + s, i));
+                    if (lit) Wall(s, t, false, Land.Hash(id * 7 + s, i) < .55f ? "window_lit" : "window", 1);
                     if (I.two && !braced && Land.Hash(id * 17 + s, i) < .66f) Wall(s, t, true, Land.Hash(id * 5 + s, i) < .5f ? "window_lit" : "window", 1);
                 }
             }
@@ -184,7 +191,6 @@ namespace GardenOfEden.World
         /// <summary>The market square and the street lamps, on the ground the server keeps free for them.</summary>
         public void Square(List<PlanBuilding> all, List<Put> o)
         {
-            lamps.Clear();
             var spots = land.mirror.stage?.spots;
             bool At(string k, int i, int j, out float a, out float b)
             {
@@ -226,6 +232,7 @@ namespace GardenOfEden.World
                 Prop(o, "lamp", X, S, ry, .2f, 1, 1.3f);
                 lamps.Add(new[] { X + (float)Math.Sin(ry) * .5f, land.Height(X, -S) + 2.4f, -(S + (float)Math.Cos(ry) * .5f) });
             }
+            Dressing(o);
         }
 
         static readonly string[] Trees = { "oak_a", "oak_b", "birch_a", "oak_a", "fir_a" };
@@ -268,9 +275,9 @@ namespace GardenOfEden.World
                         o.Add(Tree(X, land.Height(X, -S) - .05f, -S, q));
                         solid.Add(new[] { X, -S, .3f });
                         break;
-                    case 2: Prop(o, q < .5f ? "rock_a" : "rock_b", X, S, q * 6, .55f, .45f + q * .6f); break;
+                    case 2: Prop(o, "boulder_" + "abc"[(int)(q * 7) % 3], X, S, q * 60, .55f, .38f + q * .45f); break;
                     case 3: o.Add(Set("bush", X, land.Height(X, -S), S, q * 6, .5f, .9f, .5f)); break;
-                    case 4: Prop(o, "rock_b", X, S, q * 6, .3f, .35f); break;
+                    case 4: Prop(o, "boulder_" + "abc"[(int)(q * 7) % 3], X, S, q * 60, .3f, .26f); break;
                     case 5: Prop(o, "signpost", X, S, q, .3f); break;
                     case 6: Prop(o, "well", X, S, q, 1f, .8f); break;
                     case 8: Prop(o, "fence", X, S, 0, .5f); break;

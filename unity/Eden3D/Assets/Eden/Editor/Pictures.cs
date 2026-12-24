@@ -7,7 +7,7 @@ namespace GardenOfEden.World.Editing
     public class Pictures : AssetPostprocessor
     {
         // Raise this when the settings below change, so Unity brings the pictures in again.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         void OnPreprocessTexture()
         {
@@ -25,7 +25,8 @@ namespace GardenOfEden.World.Editing
             t.alphaTestReferenceValue = .45f;
             t.wrapMode = n.Contains("blades") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.anisoLevel = 8;
-            t.textureCompression = bump ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed;
+            // the noise is looked at for its slopes, where squeezing shows as squares on the water
+            t.textureCompression = n.Contains("noise") ? TextureImporterCompression.Uncompressed : bump ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed;
         }
     }
 }

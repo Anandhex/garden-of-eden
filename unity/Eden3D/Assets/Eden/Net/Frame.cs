@@ -69,6 +69,8 @@ namespace GardenOfEden.Net
         /// <summary>valley, hills, forest, plains, coast or marsh.</summary>
         public string terrain;
         public double wealth;
+        /// <summary>The colours its people dye their cloth.</summary>
+        public List<string> colours;
         /// <summary>hamlet, village, town, city or capital.</summary>
         public string size;
     }

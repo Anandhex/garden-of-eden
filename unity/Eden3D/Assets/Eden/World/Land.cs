@@ -100,8 +100,23 @@ namespace GardenOfEden.World
             return 0;
         }
 
-        /// <summary>The land's height at a point, in metres, rounded between tile middles.</summary>
+        /// <summary>Stone floors laid on the ground before a temple or a hall, with steps all round: middle x, z, half as wide and deep, how high.</summary>
+        public readonly List<float[]> floors = new List<float[]>();
+
+        /// <summary>How high one stands at a point: the land, or the stone floor laid on it.</summary>
         public float Height(float X, float Z)
+        {
+            float h = Bare(X, Z);
+            foreach (var f in floors)
+            {
+                float d = Math.Min(f[2] - Math.Abs(X - f[0]), f[3] - Math.Abs(Z - f[1]));
+                if (d > 0) h = Math.Max(h, f[5] - f[4] + f[4] * Clamp(d / .62f, .34f, 1));
+            }
+            return h;
+        }
+
+        /// <summary>The land's own height at a point, in metres, rounded between tile middles.</summary>
+        public float Bare(float X, float Z)
         {
             float fx = X / Tile - .5f, fy = -Z / Tile - .5f;
             int x = (int)Math.Floor(fx), y = (int)Math.Floor(fy);
