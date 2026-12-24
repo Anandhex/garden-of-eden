@@ -114,7 +114,7 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | How people move and look in the browser | `iso/walk.ts`, `iso/actors.ts`, `iso/dress.ts` (clothes), `iso/gear.ts` (held things) |
 | Town maps and buildings | [`web/sites.ts`](packages/server/src/web/sites.ts), `web/districtLayout.ts`, `web/streets.ts`, `web/outgrow.ts`; building looks, `shared/src/view/styles.ts` and `shapes.ts` |
 | The open land and roads | [`shared/src/road/`](packages/shared/src/road) (the land itself), [`game/road/`](packages/server/src/game/road) (who and what is on it) |
-| Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) on open land for the 3D one. Only for drawing, no rule reads it |
+| Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) for the 3D one. Only for drawing, no rule reads it |
 | Rock, marble, statues and ivy in 3D | [`Tools/world/make.py`](unity/Eden3D/Tools/world/make.py), which writes the models and pictures; where they stand, `World/Crags.cs` and `Works.cs` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
 | Creatures | `data/creatures/` (stats), `data/peoples/` (body and mind), `data/wild/kinds/` (where they live); `npm run check-npcs` checks the files |
