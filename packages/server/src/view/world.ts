@@ -10,6 +10,8 @@ import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapsho
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
+import { floraTile, patchFlora } from "./flora.js";
+import type { FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 
@@ -224,26 +226,33 @@ function landPatches(f: FrameInput, o: Outdoors, box: Box): Patch[] {
 function landPatch(host: ViewHost, land: Land, px: number, py: number, key: string, room?: Room, s?: Snapshot): Patch {
   const x0 = px * LAND_PATCH;
   const y0 = py * LAND_PATCH;
-  const fields = host.fieldStages?.(x0, y0, LAND_PATCH, LAND_PATCH);
+  const crops = new Map<string, string>();
+  const fields = host.fieldStages?.(x0, y0, LAND_PATCH, LAND_PATCH, crops);
   const hills = minesIn(land, { x0, y0, x1: x0 + LAND_PATCH, y1: y0 + LAND_PATCH }).map(mineHill);
   const ground: number[] = [];
   const objects: number[] = [];
+  const grown: FloraTile[] = [];
   for (let y = y0; y < y0 + LAND_PATCH; y++) {
     for (let x = x0; x < x0 + LAND_PATCH; x++) {
       if (room && s && inRoom(room, x, y)) {
         const [g, o] = roomArt(s, x - room.x0, y - room.y0);
         ground.push(g);
         objects.push(o);
+        grown.push("none");
         continue;
       }
       const p = placedAt(land, x, y);
       const field = p ? undefined : fields?.get(`${x},${y}`);
-      const [g, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : p && !p.wild[(y - p.y0) * p.map.w + x - p.x0] ? placeArt(tileIn(p, x - p.x0, y - p.y0), p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
+      const own = !!p && !p.wild[(y - p.y0) * p.map.w + x - p.x0];
+      const built = own && p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0;
+      const [g, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : own ? placeArt(tileIn(p, x - p.x0, y - p.y0), built) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
       ground.push(g);
       objects.push(o);
+      // A settlement's woods and camps (an area of it) are country, not its gardens.
+      grown.push(floraTile(g, o, own && p.area === "village", built));
     }
   }
-  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, height: patchHeights(heightsOf(land, x0, y0, room), x0, y0, LAND_PATCH, LAND_PATCH) };
+  return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, ...patchFlora(host, { x0, y0, w: LAND_PATCH, h: LAND_PATCH }, grown, fields, crops), height: patchHeights(heightsOf(land, x0, y0, room), x0, y0, LAND_PATCH, LAND_PATCH) };
 }
 
 /** Tiles over which the open country's roll eases into a settlement's gentler one. */

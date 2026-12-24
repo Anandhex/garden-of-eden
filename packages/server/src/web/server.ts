@@ -15,6 +15,7 @@ import { enter, groundIn, householdOf, interiorAt, lockedNow, makeWay, peopleIns
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
 import type { Stage } from "@garden-of-eden/shared/view";
+import { floraCountry } from "../view/flora.js";
 import { castOf } from "../view/cast.js";
 import { localeOf } from "../view/locale.js";
 import { keptBy } from "../game/husbandry/mounts.js";
@@ -2601,7 +2602,8 @@ const viewHost: ViewHost = {
     const way = wayToward(placed, landOf(world.realm).footprints.get(placed.site)!, dest);
     return way ? { x: way.at.x - placed.x0, y: way.at.y - placed.y0 } : null;
   },
-  fieldStages: (x0, y0, w, h) => (world.realm && town.store ? fieldStagesIn(world.realm, town.store, x0, y0, w, h, world.day) : new Map()),
+  fieldStages: (x0, y0, w, h, crops) => (world.realm && town.store ? fieldStagesIn(world.realm, town.store, x0, y0, w, h, world.day, crops) : new Map()),
+  country: (at) => (world.realm ? floraCountry(world.realm, at) : null),
   commuters: (radius, from) => {
     const minute = minuteOfDay();
     // Whoever is called to a part in a scene in their town (view/cast.ts) is drawn there.

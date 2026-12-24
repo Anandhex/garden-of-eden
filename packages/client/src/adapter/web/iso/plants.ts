@@ -4,6 +4,8 @@
  * says what sort of thing it is, the bright pixels what is on it to pick.
  */
 import * as THREE from "three";
+import { floraKind, FLORA_IDS } from "@garden-of-eden/shared/view";
+import { paintFlora } from "../flora/paint";
 import type { WildArt } from "./wildlife";
 
 /** g leaf, d leaf in shade, t stem or bark, f flower, fruit or cap, p its light part. */
@@ -96,6 +98,24 @@ export function plantArt(sprite: string, species: string, bare: boolean): { art:
   const shape = shapeOf(sprite);
   const key = `${shape}|${species}|${bare ? 1 : 0}`;
   let art = painted.get(key);
+  // A tree or bush the catalog of plants knows (N129) is drawn like the others of its kind that stand about, with what there is to pick on it.
+  const kind = shape === "tree" || shape === "shrub" ? floraKind(FLORA_IDS.indexOf(species) + 1) : null;
+  if (!art && kind) {
+    const pic = paintFlora(kind, { state: "leaf", leaf: kind.leaf, flower: null, fruit: bare ? null : (COLOURS[species]?.f ?? null) }, 0);
+    const c = document.createElement("canvas");
+    c.width = pic.w;
+    c.height = pic.h;
+    const g = c.getContext("2d")!;
+    const img = g.createImageData(pic.w, pic.h);
+    img.data.set(pic.px);
+    g.putImageData(img, 0, 0);
+    const map = new THREE.CanvasTexture(c);
+    map.magFilter = map.minFilter = THREE.NearestFilter;
+    map.generateMipmaps = false;
+    map.colorSpace = THREE.SRGBColorSpace;
+    art = { map, w: c.width, h: c.height, scale: 1, up: 0 };
+    painted.set(key, art);
+  }
   if (!art) {
     const rows = SHAPES[shape];
     const c = document.createElement("canvas");

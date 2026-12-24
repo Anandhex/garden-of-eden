@@ -1,0 +1,81 @@
+/**
+ * What grows on a patch of land (N129): the art says what each tile is, the host says what country it lies in and whose, and the shared rules
+ * (nature/flora.ts) say which plant that makes it. A settlement's own trees and gardens are its people's; the fields grow what is sown.
+ */
+import { countryTerrain, cropFlora, floraFor, floraIndex, tileOf, valueNoise, warmthAt, type FloraLand, type FloraTile } from "@garden-of-eden/shared";
+import { OBJECT_IDS, TERRAIN_IDS } from "@garden-of-eden/shared/view";
+import { cultureAt } from "../game/culture/model.js";
+import { REALM_H } from "../game/realm/generate.js";
+import type { Realm } from "../game/realm/types.js";
+import { roadDataOf } from "../game/road/generateRoads.js";
+import type { ViewHost } from "./host.js";
+
+/** The country at a place, as plants feel it. */
+export interface FloraCountry {
+  seed: number;
+  land: FloraLand;
+  /** 0 the far north to 1 the far south. */
+  warm: number;
+  /** The nearest people's way (a culture template). */
+  folk?: string;
+}
+
+/** The country at a tile of the land; a settlement's id asks for the country it stands in. */
+export function floraCountry(realm: Realm, at: { x: number; y: number } | string): FloraCountry {
+  const own = typeof at === "string" ? realm.settlements[at] : undefined;
+  const x = own ? tileOf(own.pos.x) : typeof at === "string" ? 0 : at.x;
+  const y = own ? tileOf(own.pos.y) : typeof at === "string" ? 0 : at.y;
+  // Whose country: the nearest settlement's, its border wandering.
+  let site = own?.id;
+  if (!site) {
+    const wx = x + ((valueNoise(realm.seed + 41, x, y, 500) - 512) * 300) / 512;
+    const wy = y + ((valueNoise(realm.seed + 43, x, y, 500) - 512) * 300) / 512;
+    let best = Infinity;
+    for (const s of Object.values(realm.settlements)) {
+      const d = (tileOf(s.pos.x) - wx) ** 2 + (tileOf(s.pos.y) - wy) ** 2;
+      if (d < best) (best = d), (site = s.id);
+    }
+  }
+  const folk = site ? cultureAt(realm, site)?.template : undefined;
+  const terrain = own?.terrain ?? countryTerrain(roadDataOf(realm), x, y);
+  const land = (terrain === "plains" && folk === "steppe" ? "steppe" : terrain) as FloraLand;
+  return { seed: realm.seed, land, warm: warmthAt(y, tileOf(REALM_H), land, folk), ...(folk ? { folk } : {}) };
+}
+
+const T = (id: string) => (TERRAIN_IDS as readonly string[]).indexOf(id);
+const O = (id: string) => (OBJECT_IDS as readonly (string | null)[]).indexOf(id);
+const GROUND = new Map<number, FloraTile>([
+  [T("terrain/grass"), "grass"], [T("terrain/hill"), "hill"], [T("terrain/marsh"), "marsh"], [T("terrain/sand"), "sand"], [T("terrain/water"), "water"], [T("terrain/field"), "field"],
+  [T("terrain/path"), "way"], [T("terrain/road"), "way"], [T("terrain/bridge"), "way"], [T("terrain/ford"), "way"],
+]);
+const OBJECT = new Map<number, FloraTile>([[O("props/tree"), "tree"], [O("props/rock"), "rock"], [O("props/reeds"), "reeds"], [O("buildings/wall"), "house"], [O("buildings/door"), "way"]]);
+
+/** A tile of the art as plants see it: `town` on a settlement's own map, `built` under a building. */
+export function floraTile(ground: number, object: number, town = false, built = false): FloraTile {
+  if (built) return "house";
+  const o = object ? (OBJECT.get(object) ?? "none") : undefined;
+  const t = o ?? GROUND.get(ground) ?? "none";
+  return !town ? t : t === "tree" ? "towntree" : t === "grass" ? "town" : t;
+}
+
+/** The plants of a patch, or nothing where the host knows of no country. `crops` holds what is sown by "x,y", `stages` how it stands. */
+export function patchFlora(host: Pick<ViewHost, "country">, at: { x0: number; y0: number; w: number; h: number; site?: string }, tiles: FloraTile[], stages?: ReadonlyMap<string, number>, crops?: ReadonlyMap<string, string>): { flora?: number[] } {
+  const c = host.country?.(at.site ?? { x: at.x0 + (at.w >> 1), y: at.y0 + (at.h >> 1) });
+  if (!c || tiles.every((t) => t === "none")) return {};
+  const crop = (x: number, y: number): number | undefined => {
+    const stage = stages?.get(`${x},${y}`);
+    if (stage === undefined) return undefined;
+    const what = crops?.get(`${x},${y}`);
+    // An orchard: its trees in rows, grass between them.
+    if (what === "fruit") return x % 4 === 0 && y % 4 === 0 && stage < 10 ? orchardTree(c, x, y) : 0;
+    return cropFlora(what, stage);
+  };
+  return { flora: floraFor({ ...c, x0: at.x0, y0: at.y0, w: at.w, h: at.h, tiles, crop }) };
+}
+
+/** What a plot of fruit is planted with, by how warm it is. */
+const ORCHARDS: Array<[warmTo: number, trees: string[]]> = [[0.62, ["apple", "apple", "pear", "plum"]], [0.75, ["pear", "quince", "almond", "plum"]], [2, ["olive", "fig", "almond", "olive"]]];
+function orchardTree(c: FloraCountry, x: number, y: number): number {
+  const row = ORCHARDS.find((o) => c.warm < o[0])![1];
+  return floraIndex(row[valueNoise(c.seed + 47, x, y, 24) >> 8]!);
+}

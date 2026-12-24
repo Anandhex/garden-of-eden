@@ -28,8 +28,10 @@ export interface ViewHost {
   /** The land between places (N26), or null in a world without a realm. */
   land(): Land | null;
   roadData(): RoadData | null;
-  /** The fields in a rectangle of the road world (N26G): each plot tile's stage (0..7 growing, 10+ a mark), keyed "x,y". */
-  fieldStages?(x0: number, y0: number, w: number, h: number): Map<string, number>;
+  /** The fields in a rectangle of the road world (N26G): each plot tile's stage (0..7 growing, 10+ a mark), keyed "x,y"; `crops` is filled with what is sown on it. */
+  fieldStages?(x0: number, y0: number, w: number, h: number, crops?: Map<string, string>): Map<string, number>;
+  /** The country at a tile of the land, or round a settlement, as plants feel it (N129); null: not known, and no plants are sent. */
+  country?(at: { x: number; y: number } | string): import("./flora.js").FloraCountry | null;
   /** The marks on the place the player is in (N31): burned houses, scaffolding, graves, banners, empty stalls. */
   marks?(): import("@garden-of-eden/shared/view").Mark[];
   /** The stage (N31-N105's scenes): the free ground for each scene laid out in the place the player is in, or null off its village map. */

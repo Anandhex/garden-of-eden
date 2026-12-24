@@ -23,6 +23,8 @@ import {
 } from "@garden-of-eden/shared";
 import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
 import { groundAt } from "../game/road/ground.js";
+import { floraTile, patchFlora } from "./flora.js";
+import type { FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 import { folkNeeds } from "../game/table/view.js";
@@ -582,18 +584,22 @@ export function buildFrame(f: FrameInput): Frame {
       const h = s.road ? PATCH : Math.min(PATCH, s.map.h - y0);
       if (w <= 0 || h <= 0) continue;
       // The fields in this patch (N26G): drawn by crop and stage, damage where it happened.
-      const fields = s.road ? host.fieldStages?.(x0, y0, w, h) : undefined;
+      const crops = new Map<string, string>();
+      const fields = s.road ? host.fieldStages?.(x0, y0, w, h, crops) : undefined;
+      const grown: FloraTile[] = [];
       const ground: number[] = [];
       const objects: number[] = [];
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
-          const [g, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));
+          const built = !s.inside && !s.road && s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+          const [g, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], built);
           ground.push(g);
           objects.push(o);
+          grown.push(s.inside ? "none" : floraTile(g, o, !s.road, built));
         }
       }
-      patches.push({ key, x0, y0, w, h, ground, objects, height: patchHeights(heights, x0, y0, w, h), ...(heights ? { relief: patchRelief(heights, x0, y0, w, h) } : {}) });
+      patches.push({ key, x0, y0, w, h, ground, objects, ...patchFlora(host, { x0, y0, w, h, ...(s.road ? {} : { site: s.map.id.split(":")[0]! }) }, grown, fields, crops), height: patchHeights(heights, x0, y0, w, h), ...(heights ? { relief: patchRelief(heights, x0, y0, w, h) } : {}) });
     }
   }
 

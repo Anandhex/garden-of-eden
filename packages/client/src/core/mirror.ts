@@ -115,6 +115,13 @@ export class Mirror {
     return { ground: TERRAIN_IDS[p.ground[i]!] ?? "terrain/grass", object: OBJECT_IDS[p.objects[i]!] ?? null };
   }
 
+  /** The plant on a tile (N129): a kind's number, 0 for none, undefined where the patch says nothing of plants (or has not come). */
+  floraAt(x: number, y: number): number | undefined {
+    const p = this.patches.get(this.patchKey(x, y));
+    if (!p?.flora || x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;
+    return p.flora[(y - p.y0) * p.w + (x - p.x0)];
+  }
+
   /** The land's height at a tile in tiles (G7 Part B), if its patch has come; a patch without heights is flat. */
   heightAt(x: number, y: number): number | undefined {
     const p = this.patches.get(this.patchKey(x, y));

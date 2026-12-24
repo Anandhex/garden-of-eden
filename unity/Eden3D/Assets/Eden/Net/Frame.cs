@@ -90,6 +90,8 @@ namespace GardenOfEden.Net
         public int[] height;
         /// <summary>Land relief in eighths of a tile (0..255) for this 3D client; null means use <see cref="height"/>.</summary>
         public int[] relief;
+        /// <summary>The plant on each tile, row by row: a kind's place in the catalog (FloraBook) from 1, or 0; null when the server says nothing of plants.</summary>
+        public int[] flora;
 
         /// <summary>The land's height at index i in eighths of a tile (relief when the server sent it, else height, else flat).</summary>
         public int EighthsAt(int i)

@@ -18,6 +18,7 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 
 - `Assets/Eden/Net`: the connection and the mirror of what the server sent. It knows nothing of looks.
 - `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Kit`, `Day` draw the land, the town and the light; `Person`, `Creature`, `Folk` are the living; `Acts` says which move goes with what the game says someone does, `Held` puts the tool, the basket or the cart where it belongs; `Hud` is a plain first screen.
+- `Assets/Eden/World/Flora*.cs`: the plants. `FloraBook` reads the catalog the web view uses (`npm run flora` copies it here) and says how a kind looks on a day, `FloraShape` builds it, `Flora` sets it out. Colours and heights come from the catalog, the leaves and petals from `Textures/flora.png` (`Tools/flora/paint.py`).
 - `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve, so post-processing stays off.
 - `Tools`: how the models are made and checked.
 
