@@ -72,7 +72,7 @@ m=np.nonzero((how==2))[0];w[np.ix_(m,armj+legj)]=0;w[m,I['Hips']]+=np.where(w[m]
 m=np.nonzero(how==3)[0]
 for sd,g in(('Left',1),('Right',-1)):q=m[P[m,0]*g>0];only(np.isin(np.arange(n),q),{sd+'Foot':1.})
 if sk.any():
-    r=ss(-.075,.075,x);dn=.82*(1-ss(.60,.90,zc));kn=.38*(1-ss(.20,.46,zc));only(sk,{'Hips':1-dn,'LeftUpperLeg':dn*r*(1-kn),'RightUpperLeg':dn*(1-r)*(1-kn),'LeftLowerLeg':dn*r*kn,'RightLowerLeg':dn*(1-r)*kn})
+    r=ss(-.075,.075,x);long_=k in LONG or k=='gaffer';dn=(.95 if long_ else .82)*(1-ss(.60,.90,zc));kn=(.70*(1-ss(.26,.52,zc)) if long_ else .38*(1-ss(.20,.46,zc)));only(sk,{'Hips':1-dn,'LeftUpperLeg':dn*r*(1-kn),'RightUpperLeg':dn*(1-r)*(1-kn),'LeftLowerLeg':dn*r*kn,'RightLowerLeg':dn*(1-r)*kn})
 if (how==7).any():   # braces lie on the shirt and go where it goes
     t=np.nonzero(how==4)[0];kt=kdtree.KDTree(len(t));[kt.insert(V(P[a]),i) for i,a in enumerate(t)];kt.balance()
     for i in np.nonzero(how==7)[0]:w[i]=w[t[[h[1] for h in kt.find_n(V(P[i]),8)]]].mean(0)
@@ -103,8 +103,8 @@ def clear(Q_,h_,top,by):   # what lies on top stands clear of everything under i
         h=[ru[t[1]] for t in ku.find_range((a[i]*.2,Q_[m[i],1],0),.022)];h=[g for g in h if g<r[i]+.035];need[i]=max(0,max(h)+by-r[i]) if h else 0
     km=kdtree.KDTree(len(m));[km.insert(V(Q_[j]),i) for i,j in enumerate(m)];km.balance();nb=[[t[1] for t in km.find_range(V(Q_[j]),.035)] for j in m]
     s_=np.array([need[b].max() for b in nb]);s_=np.array([s_[b].mean() for b in nb]);d=np.c_[np.sin(a),0*a,np.cos(a)];Q_[m]+=d*s_[:,None];say('clear',top,s_.max().round(4),s_.mean().round(4));return Q_
-Q=out(Q,how,.004,0)
-Q=clear(clear(Q,how,6,.007),how,7,.004)
+Q=out(Q,how,dict(gaffer=.016,guard=.008).get(k,.004),0)
+Q=clear(clear(Q,how,6,.014 if k in('priest','granny') else .007),how,7,.004)
 say('hips',NP['Hips'].round(3),'tall',Q[:,1].max().round(3),'arm',[round(float(np.linalg.norm(NP['LeftHand']-NP['LeftLowerArm'])),3),round(float(np.linalg.norm(NP['LeftLowerArm']-NP['LeftUpperArm'])),3)],'shoulder',NP['LeftUpperArm'].round(3),'hand',NP['LeftHand'].round(3))
 # --- the living face: how each point goes when they blink, speak, smile and look aside (all in the head's own rest)
 hz=D['z'];ha=D['a'];e=D['e'];Rr=float(D['R']);bl=np.zeros((n,3));op=bl.copy();sm_=bl.copy();lk=bl.copy();B0=P@U;face=np.isin(pt,[4,5])|((pt==0)&(P[:,1]>J['Neck'][1]+.005))|(pt==3)
@@ -137,7 +137,10 @@ def mesh(name,F,deltas,at=None,nn=None):
 a_,b_,c_=(Q[vi[F[:,i]]] for i in range(3));fn=np.cross(b_-a_,c_-a_);sg=((fn*Qn[vi[F]].mean(1)).sum(1)>0).mean();say('corners the way of the normal',sg.round(3))
 if sg<.5:F=F[:,[0,2,1]]
 # nobody sees her thighs under so long a skirt, and they would come through it when she runs
-zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.62 if k=='lass' else .50))&(zn<.90)&(w[:,armw].sum(1)<.3);body_=~ftag&~thigh[lv].reshape(-1,3).all(1)
+zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.52 if k=='lass' else .40))&(zn<.90)&(w[:,armw].sum(1)<.3);
+# nor the seat of the trousers under a back panel, which comes through it on a chair
+if k not in LONG:thigh|=(pt==1)&(how==0)&(dye==0)&(zn>.64)&(zn<.925)&(P[:,2]<J['Hips'][2]-.015)&(w[:,armw].sum(1)<.3)
+body_=~ftag&~thigh[lv].reshape(-1,3).any(1)
 mesh('near',F[body_],False);FA=F[ftag]
 # far: the same model with a sixth of the triangles
 fo=L.copy();fo.data=me.copy();bpy.context.scene.collection.objects.link(fo);import bmesh
@@ -152,7 +155,7 @@ for f in bm.faces:
 say('linings left out',len(gone));bmesh.ops.delete(bm,geom=gone,context='FACES');bm.to_mesh(fo.data);bm.free()
 vg=fo.data.attributes.new('vid','INT','POINT')
 hf=np.zeros(len(fo.data.vertices),int);fo.data.attributes['how'].data.foreach_get('value',hf);g_=fo.vertex_groups.new(name='thin');g_.add([int(i) for i in np.nonzero(hf!=7)[0]],1.,'REPLACE')   # braces are too thin to thin further
-m=fo.modifiers.new('d','DECIMATE');m.ratio=.28;m.vertex_group='thin';m.use_collapse_triangulate=True;dgp=bpy.context.evaluated_depsgraph_get();fm=bpy.data.meshes.new_from_object(fo.evaluated_get(dgp),depsgraph=dgp)
+m=fo.modifiers.new('d','DECIMATE');m.ratio=.15;m.vertex_group='thin';m.use_collapse_triangulate=True;dgp=bpy.context.evaluated_depsgraph_get();fm=bpy.data.meshes.new_from_object(fo.evaluated_get(dgp),depsgraph=dgp)
 fn_=len(fm.vertices);fp=np.zeros(fn_*3);fm.vertices.foreach_get('co',fp);fp=fp.reshape(-1,3);k2=kdtree.KDTree(n);[k2.insert(V(p),i) for i,p in enumerate(B0)];k2.balance();fnr=np.zeros(fn_*3);fm.vertices.foreach_get('normal',fnr);fnr=fnr.reshape(-1,3);nr0=np.zeros(n*3);me.vertices.foreach_get('normal',nr0);nr0=nr0.reshape(-1,3)
 def like(p,q):   # the nearest point that looks the same way: a lining lies close under its cloth
     h=k2.find_n(V(p),12);return next((a[1] for a in h if nr0[a[1]]@q>.35),h[0][1])
@@ -164,8 +167,8 @@ def kept(name,was):
     a=fm.attributes.get(name);b_=np.zeros(fn_,int)
     if a is None:return was
     a.data.foreach_get('value',b_);r_=was.copy();return b_
-fh=kept('how',how[nv]);FQ=out(FQ,fh,.006,0);FQ=clear(clear(FQ,fh,6,.012),fh,7,.007);FQQ=FQ[l2[fs]];
-FF=FF[~thigh[vi[FF]].all(1)];lab=(kept('part',pt[nv])[l2[fs]],kept('dye',dye[nv])[l2[fs]]);mesh('far',FF,False,FQQ,FN_[l2[fs]]);vi,uu,Q=S;mesh('face',FA,True)
+fh=kept('how',how[nv]);FQ=out(FQ,fh,dict(gaffer=.018,guard=.010).get(k,.006),0);FQ=clear(clear(FQ,fh,6,.020 if k in('priest','granny') else .012),fh,7,.007);FQQ=FQ[l2[fs]];
+FF=FF[~thigh[vi[FF]].any(1)];lab=(kept('part',pt[nv])[l2[fs]],kept('dye',dye[nv])[l2[fs]]);mesh('far',FF,False,FQQ,FN_[l2[fs]]);vi,uu,Q=S;mesh('face',FA,True)
 HB=load('person_player.bytes')[0]['bones'];BO=[]
 for i,a in enumerate(N):
     p=par[i];lp=NP[a] if p<0 else R.W[p].T@(NP[a]-NP[N[p]]);M=np.eye(4);M[:3,:3]=R.W[i];M[:3,3]=NP[a]*TALL;BO.append(dict(n=a,par=p,p=[float(q)*TALL for q in lp],q=HB[i]['q'],s=HB[i]['s'],bind=[float(q) for q in np.linalg.inv(M).T.ravel()]))

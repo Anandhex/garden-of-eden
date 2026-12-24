@@ -12,8 +12,8 @@ def childbody(o):
     o[:,1]-=.007*np.exp(-((z-.98)/.07)**2)*(y<0)*(x<.12);return o                          # a small round belly
 def elderbody(o):
     z=CX[:,2];x=CX[:,0];y=CX[:,1];o[:,1]-=.016*np.exp(-((z-.98)/.08)**2)*(y<0)*(x<.14);return o
-CHILD=dict(W_,after=childbody,head=1.17,bone=.12,eyein=.003,eye=1.06,elh=1.06,azw=1.0,tilt=.07,lidtop=.03,nose=(.56,.60,.70),noseup=.006,muzzle=.009,mouth=(.80,1,.88),smile=.0075,jaw=-.02,chin=(0,.004,.004),cheek=.012,brow=.003,ear=.72)
-BOY=dict(CHILD,jaw=.0,tilt=.04,ear=.80,nose=(.60,.62,.74))
+CHILD=dict(W_,after=childbody,head=1.30,neck=.026,lid=.25,wing=0,bone=.12,eyein=.003,eye=1.06,elh=1.06,azw=1.0,tilt=.07,lidtop=.03,nose=(.56,.60,.70),noseup=.006,muzzle=.009,mouth=(.72,1,.74),smile=.0070,jaw=-.01,chin=(0,.004,.004),cheek=.012,brow=.003,ear=.72)
+BOY=dict(CHILD,jaw=.02,tilt=.0,ear=.84,nose=(.66,.64,.80),eye=1.0,elh=1.0,brow=-.002)
 OLDM=dict(M_,after=elderbody,eye=.86,elh=.80,lidtop=.20,tilt=-.06,nose=(.90,.94,1.04),noseup=-.003,mouth=(1.0,1,.66),smile=.0045,jaw=-.03,cheek=.005,brow=-.013,ear=.88,bone=1.25)
 OLDW=dict(W_,after=elderbody,eye=.92,elh=.86,lidtop=.17,tilt=.00,nose=(.68,.80,.88),noseup=.0,mouth=(.90,1,.62),smile=.0080,jaw=-.06,cheek=.009,ear=.74,bone=1.15,chin=(0,-.006,-.008))
 GUARD=dict(M_,nose=(.80,.90,.96),jaw=-.02,eye=.92,elh=.80,bone=1.15)
@@ -59,7 +59,7 @@ def bun(B,m,seed=5):
     c=g.rel((0,.122,1.553));T=np.linspace(0,1,40)
     for j in range(7):   # locks wound round the knot
         g.grp=('knot',j%2);ph=j*2*math.pi/7;t=T*2*math.pi*1.15+ph;r=.026-.017*T;p=c+np.c_[np.cos(t)*r,-.010+.030*T+0*t,np.sin(t)*r];g.add(p*1.0,.0125,.010,((0,.4),(.15,1),(.8,.9),(1,.25)),np.c_[np.cos(t),.5+0*t,np.sin(t)])
-    face(g,.0,((-1,.75,.108,1.425),(1,.75,.108,1.435)),.018,.024);return g.done('hair_bun',m)
+    return g.done('hair_bun',m)
 def plaits(B,m,tie,seed=6):
     """a middle parting and two plaits"""
     g=Gr(B,seed);cap(B.a,B.f,B.z,m,FL);rs=g.rs;fur(B,m,FL,lambda c:np.c_[np.tanh(c[:,0]/.015)*1.0,.55+0*c[:,0],-.35-.4*ss(.03,.08,abs(c[:,0]))],(.035,.055),.004)
@@ -76,7 +76,7 @@ def plaits(B,m,tie,seed=6):
         g.grp=('tuft',sd);e=path[-1]
         for j in range(6):q=rs.uniform(-1,1,2)*.007;g.add(spline([e,e+[q[0],q[1],-.018],e+[q[0]*1.4,q[1]*1.2,-.040-.01*rs.rand()]],10),.0075,.006,((0,.7),(.4,1),(1,.05)),np.tile([0,-1.,.1],(10,1)))
         an=np.linspace(0,2*math.pi,21);tubes('tie',[(e+[0,0,.004-.006*k]+np.c_[np.cos(an)*.0115,np.sin(an)*.0115,0*an],np.full(21,.0038),np.full(21,.003),np.c_[np.cos(an),np.sin(an),0*an]) for k in range(2)],tie,8).modifiers.new('s','SUBSURF').render_levels=1
-    face(g,.0,((-1,.7,.108,1.455),(1,.7,.108,1.450)),.012,.018);return g.done('hair_plaits',m)
+    return g.done('hair_plaits',m)
 # ---------- clothes
 def mail():
     """rings, drawn as rows of small bright arcs"""

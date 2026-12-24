@@ -55,10 +55,10 @@ def make(P):
     if not m:
         leg=(1-ss(.72,.84,z));hz=np.exp(-((z-.80)/.13)**2)*(x<.19);o[:,0]*=1-.05*hz
     if P.get('after'):o=P['after'](o)
-    hc=np.array([0,-.005,np.interp(1.352,[1.288,1.364],[1.432,1.524]) if m else 1.352]);w=ss(1.325,1.375,z)*np.where(x<.17,1,0);h=P['head'];o=hc+(o-hc)*(1+(h-1)*w)[:,None]
-    B=type('B',(),{})();B.P=P;B.m=m;B.v=o;B.e=hc+(e0-hc)*h;B.R=R0*k*h;B.a,B.f=subd(o,FQ,2);B.z,_=subd(CV,FQ,2);B.a1,B.f1=subd(o,FQ,1);B.c1,_=subd(CV,FQ,1);B.fs1=np.repeat(FS,4)
+    hc=np.array([0,-.005,np.interp(1.352,[1.288,1.364],[1.432,1.524]) if m else 1.352]);w=ss(1.325,1.375,z)*np.where(x<.17,1,0);h=P['head'];o=hc+(o-hc)*(1+(h-1)*w)[:,None];nk=P.get('neck',0);o[:,2]-=nk*ss(1.270,1.335,z)*(x<.17)
+    B=type('B',(),{})();B.P=P;B.m=m;B.v=o;B.e=hc+(e0-hc)*h-[0,0,nk];B.R=R0*k*h;B.a,B.f=subd(o,FQ,2);B.z,_=subd(CV,FQ,2);B.a1,B.f1=subd(o,FQ,1);B.c1,_=subd(CV,FQ,1);B.fs1=np.repeat(FS,4)
     t=(x<.125)&(z>.80)&(z<1.33)&(abs(y)<.13);i=np.argsort(z[t]);zz=z[t][i];aa=o[t][i,2];bz=np.linspace(.80,1.32,40);B.zt=(bz,np.array([aa[abs(zz-q)<.012].mean() for q in bz]));B.zm=lambda q:np.interp(q,B.zt[0],B.zt[1])+np.minimum(np.asarray(q)-B.zt[0][0],0)
-    B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.hs=h;B.c2b=lambda q:(lambda i:B.a1[i]+(np.array(q,float)-B.c1[i]))(np.linalg.norm(B.c1-np.array(q,float),axis=1).argmin());B.sk=hc+((np.array([0,-.012,1.678]) if m else np.array([0,-.012,1.50]))-hc)*h
+    B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.hs=h;B.c2b=lambda q:(lambda i:B.a1[i]+(np.array(q,float)-B.c1[i]))(np.linalg.norm(B.c1-np.array(q,float),axis=1).argmin());B.sk=hc+((np.array([0,-.012,1.678]) if m else np.array([0,-.012,1.50]))-hc)*h-[0,0,nk]
     tmp=obj('tmp',B.a1,B.f1);n=np.zeros(len(B.a1)*3);tmp.data.vertices.foreach_get('normal',n);B.n1=n.reshape(-1,3);bpy.data.objects.remove(tmp);return B
 def skinmat():
     m=mat('skin',vc='Col',rough=.55,sss=.14,spec=.35);return m
@@ -70,7 +70,7 @@ def ao(m,dist=.03,col='#3a1c18',amt=.55):
     else:x.inputs[6].default_value=i.default_value
     x.inputs[7].default_value=(*lin(col),1);l.new(x.outputs[2],i);return m
 def lidpaint(B,c):
-    e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin('#8a4a3e' if not B.m else '#80513f'),(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
+    e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin('#8a4a3e' if not B.m else '#80513f'),B.P.get('lid',1)*(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
 def person(B,skin_='#e3a988',lip=None,iris=None,hairc='#2a130b',browt=1.0,browh=.86,lash=1,freck=.0,stub=0,look=(0,0),browtilt=.0):
     o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck);
     if B.m:c0,_=skin(B.z,skin_,'#c97a5c',lip,freck);c=c0
@@ -88,8 +88,8 @@ def feat(B,hair,bt,bh,lash,btilt):
         for aa_,ee_ in zip(a,ue):
             dd=V((sd*math.cos(ee_+.05)*math.sin(aa_),-math.cos(ee_+.05)*math.cos(aa_),math.sin(ee_+.05)));hh=bvh.ray_cast(V(e*S)+dd*R*2.2,-dd);rim.append((hh[0]-V(e*S)).length if hh[0] else R*1.05)
         rim=sm(np.clip(np.array(rim),R*1.02,R*1.30),6)+R*.012
-        p=onball(sd,a,ue+.012,rim);w=R*((.016+.040*ss(.1,.85,u)) if lash else np.full(n,.022))*np.clip((1-u)*12,.3,1)*np.clip(u*7,.12,1);L.append((p,w,w*.7,p-e*S))
-        if lash:   # one swept wing and three soft clumps, drawn as shapes rather than single hairs
+        p=onball(sd,a,ue+.012,rim);w=R*((.016+.040*B.P.get('wing',1)*ss(.1,.85,u)) if lash else np.full(n,.022))*np.clip((1-u)*12,.3,1)*np.clip(u*7,.12,1);L.append((p,w,w*.7,p-e*S))
+        if lash and B.P.get('wing',1):   # one swept wing and three soft clumps, drawn as shapes rather than single hairs
             for i0,ln,dr in((n-1,.24,.42),(int(.91*n),.18,.62),(int(.80*n),.12,.85)):
                 t=np.linspace(0,1,8);aa=a[i0]-.03+ln*t*.9;ee=ue[i0]+.02+ln*dr*t**1.6;q=onball(sd,aa,ee,rim[i0]+R*.20*np.sin(t*1.5));ww=R*.036*(1-t)**.8+1e-5;L.append((q,ww,ww*.5,q-e*S))
         tubes('lash',L,dk);rs=np.random.RandomState(3);Q=[]

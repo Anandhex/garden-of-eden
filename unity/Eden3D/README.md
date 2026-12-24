@@ -32,7 +32,7 @@ The server sends one word with each person (`look.act`, from `packages/server/sr
 
 ## What it does not have yet
 
-- 27 people (everyone in the game gets the nearest of them; grown men and women get one of the five new painted ones, with their own hair, skin and cloth colours, while children, elders, guards, priests and other folk still have the drawn models) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Fish have no model.
+- 33 people (everyone in the game gets the nearest of them; humans get one of the eleven painted ones, by age, sex and work, with their own skin and mostly their own hair and cloth colours; elves, dwarves and other folk still have the drawn models) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - Swords, spears, bows and the other weapons have no model, nor have axes and scythes. Everyone who has one is moved as if they held it; `Assets/Eden/Resources/Eden/Held/README.md` says how to add the models.
 - People open a door with a hand, but the door itself does not swing.

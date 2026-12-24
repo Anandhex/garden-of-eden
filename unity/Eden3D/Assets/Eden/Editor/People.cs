@@ -73,18 +73,16 @@ namespace GardenOfEden.World.Editing
             string to = SessionState.GetString("town", "");
             if (to == "" || !Application.isBatchMode) return;
             var k = to.Split(';');
-            float end = F(k[1]), spent = 0; int frames = 0, shot = 0; float last = 0;
+            float end = F(k[1]); int shot = 0;
             EditorApplication.update += () =>
             {
                 if (!EditorApplication.isPlaying || Time.time < 1) return;
                 Application.runInBackground = true;
-                if (Time.time > end * .4f && Time.unscaledTime > last) { spent += Time.unscaledTime - last; frames++; }
-                last = Time.unscaledTime;
                 if (Time.time < end * (.5f + .15f * shot)) return;
                 var eden = UnityEngine.Object.FindFirstObjectByType<Eden>();
                 Snap(eden, k[0] + "/town" + shot + ".png", shot);
                 if (++shot < 4) return;
-                Debug.Log("PICTURE town, frames " + frames + ", each " + (spent / frames * 1000).ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+                
                 SessionState.EraseString("town");
                 EditorApplication.Exit(0);
             };
@@ -111,7 +109,37 @@ namespace GardenOfEden.World.Editing
                 Debug.Log("PEOPLE " + all.Count + " models " + string.Join(" ", System.Linq.Enumerable.Select(all, p => p.plan.name)));
             }
             Take(c, file);
+            // how long the picture takes to draw, with the people and without them
+            var seen = new System.Collections.Generic.List<Renderer>();
+            foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) seen.AddRange(o.person.root.GetComponentsInChildren<Renderer>());
+            // by turns, as the machine itself runs faster and slower; the best of each counts
+            float with = 1e9f, without = 1e9f;
+            for (int turn = 0; turn < 6; turn++)
+            {
+                with = Mathf.Min(with, Time1(c)); foreach (var g in seen) g.forceRenderingOff = true;
+                without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false;
+            }
+            Debug.Log("PICTURE " + Path.GetFileName(file) + " drawn in " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without its people " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
             c.transform.SetPositionAndRotation(p0, q0); c.fieldOfView = f0;
+        }
+
+        /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>
+        static float Time1(Camera cam)
+        {
+            var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            var t = new Texture2D(1, 1, TextureFormat.RGB24, false);
+            var w = new System.Diagnostics.Stopwatch();
+            var all = new float[24];
+            for (int i = -4; i < all.Length; i++)
+            {
+                w.Restart();
+                RenderPipeline.SubmitRenderRequest(cam, new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt });
+                RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null;
+                if (i >= 0) all[i] = (float)w.Elapsed.TotalMilliseconds;
+            }
+            rt.Release();
+            Array.Sort(all);
+            return all[all.Length / 2];
         }
 
         static void Take(Camera cam, string file)
