@@ -55,6 +55,9 @@ namespace GardenOfEden.World
         Vector3 pos;
         float face = 180, sent, heard;
         int sx, sy, ex, ey, ox, oy, refused;
+        // after a click the server walks the player: the tiles it took, still to be walked here
+        bool led;
+        readonly List<Vector3> trail = new List<Vector3>();
         // the camera
         float yaw = 0, pitch = .3f, dist = 6, distNow = 6;
         bool dragged;
@@ -108,7 +111,8 @@ namespace GardenOfEden.World
                 sx = x; sy = y;
                 heard = Time.time;
                 // set down somewhere else altogether
-                if (Vector3.Distance(pos, Tile(x, y)) > 15) pos = Tile(x, y);
+                if (Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
+                else if (led) trail.Add(Tile(x, y));
             }
             foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4);
             bool inside = f.map.room != null;
@@ -139,6 +143,8 @@ namespace GardenOfEden.World
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
             person = new Person(folk.Cast.Player, root, "You");
             sx = x; sy = y; ex = ox = x; ey = oy = y;
+            led = false;
+            trail.Clear();
             pos = Tile(x, y);
             Lay();
             ground.DirtyAll();
@@ -344,11 +350,30 @@ namespace GardenOfEden.World
             var from = pos;
             Vector3 dir = Vector3.zero;
             float speed = 0;
+            if (go != Vector2.zero) { led = false; trail.Clear(); }
             if (go != Vector2.zero && refused < 3)
             {
                 dir = Quaternion.Euler(0, yaw, 0) * new Vector3(go.x, 0, go.y).normalized;
                 speed = fast ? run : walk;
                 pos = Slide(pos, dir * speed * dt);
+            }
+            else if (trail.Count > 0)
+            {
+                // the server's own way, tile by tile: straight for where it stands now would go through walls and furniture
+                float left = 0;
+                var at = pos;
+                foreach (var p in trail) { left += new Vector2(p.x - at.x, p.z - at.z).magnitude; at = p; }
+                speed = Mathf.Clamp(left * 1.4f, walk, 14);
+                for (float step = speed * dt; step > 0 && trail.Count > 0;)
+                {
+                    var to = trail[0] - pos;
+                    to.y = 0;
+                    float d = to.magnitude;
+                    if (d > .01f) dir = to / d;
+                    pos += dir * Mathf.Min(d, step);
+                    if (d <= step) trail.RemoveAt(0);
+                    step -= d;
+                }
             }
             else if (!offline)
             {
@@ -460,6 +485,7 @@ namespace GardenOfEden.World
 
         void Click(Vector2 at)
         {
+            led = true;
             if (pointed != null) { client.Send(Intents.Click(Mathf.FloorToInt((float)pointed.actor.x), Mathf.FloorToInt((float)pointed.actor.y))); return; }
             var ray = cam.ScreenPointToRay(at);
             var last = ray.origin;
