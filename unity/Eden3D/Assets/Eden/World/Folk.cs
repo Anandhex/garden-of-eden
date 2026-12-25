@@ -419,6 +419,7 @@ namespace GardenOfEden.World
             if (l.cart == "handcart") hold = act != null && l.act == "lift" ? "sack" : null;
             if (hold == null && l.life != null && (l.life.Contains("crutch") || l.life.Contains("stick"))) hold = "staff";
             p.holds = hold;
+            p.Wear(l.wear, l.life != null && l.life.Contains("hood"));
             p.talking = o.busy > 0 && !p.busy;
             if (p.doing == "Fall" && o.until > 0) return;
             string clip;

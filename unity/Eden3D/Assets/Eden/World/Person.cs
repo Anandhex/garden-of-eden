@@ -21,6 +21,7 @@ namespace GardenOfEden.World
         public JToken look;
         /// <summary>The name of their painted pictures, for the people built from parts (Tools/villager); null for the drawn ones.</summary>
         public string hero;
+        readonly int[][] tris;
         Texture2D colour, bumps;
         Vector4 mid, own;
 
@@ -32,7 +33,10 @@ namespace GardenOfEden.World
             tall = (float)h["tall"]; broad = (float)h["broad"]; if (h["high"] != null) high = (float)h["high"];
             p.near = (m, at, to) => grip = Grip.Shape(m, at, to, rig);
             rig = new RigPlan(h["bones"]);
-            near = p.Mesh(h["meshes"][0], rig.bind); far = p.Mesh(h["meshes"][1], rig.bind); face = p.Mesh(h["meshes"][2], rig.bind);
+            // a painted person's meshes stay readable, so that they can be drawn without what a coat covers
+            bool painted = h["hero"] != null;
+            near = p.Mesh(h["meshes"][0], rig.bind, painted); far = p.Mesh(h["meshes"][1], rig.bind, painted); face = p.Mesh(h["meshes"][2], rig.bind, painted);
+            if (painted) tris = new[] { p.Triangles(h["meshes"][0]), p.Triangles(h["meshes"][1]), p.Triangles(h["meshes"][2]) };
             moves = Moves.All;
             hero = (string)h["hero"];
             if (hero != null) { colour = Kit.Pic(hero + "_c"); bumps = Kit.Pic(hero + "_n"); mid = Pack.Vec(h["mid"]); own = Pack.Vec(h["flesh"]); return; }
@@ -40,6 +44,8 @@ namespace GardenOfEden.World
             hL = Pack.Vec(h["hL"]); hM = Pack.Vec(h["hM"]);
             look = h["face"];
         }
+
+        public int[] Triangles(int which) => tris[which];
 
         /// <summary>Only a head, for a creature that has a person's.</summary>
         public PersonPlan(Pack p, JToken h, Matrix4x4[] bind)
@@ -56,11 +62,14 @@ namespace GardenOfEden.World
             var m = Kit.New("EdenHero");
             m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetVector("_Base", mid);
             // these are darker cloths than the drawn people wear, wool and leather
-            if (cloth is Vector4 c) { float g = c.x * .3f + c.y * .6f + c.z * .1f; c = Vector4.Lerp(c, new Vector4(g, g, g), .38f) * .36f; c.w = 1; m.SetVector("_Dye", c); }
+            if (cloth is Vector4 c) m.SetVector("_Dye", Worn(c));
             m.SetVector("_Hair", hair); if (flesh.w > 0) m.SetVector("_Skin", new Vector4(flesh.x / own.x, flesh.y / own.y, flesh.z / own.z, 1));
             if (face) m.EnableKeyword("HERO_FACE");
             return m;
         }
+
+        /// <summary>A clothes colour as wool and leather take it: darker, and less bright.</summary>
+        public static Vector4 Worn(Vector4 c) { float g = c.x * .3f + c.y * .6f + c.z * .1f; c = Vector4.Lerp(c, new Vector4(g, g, g), .38f) * .36f; c.w = 1; return c; }
 
         /// <summary>The colours of the skin, hair and clothes.</summary>
         public void Dress(Material m, Vector4[] colours) { m.SetVectorArray("_Pal", colours); m.SetVector("hL", hL); m.SetVector("hM", hM); }
@@ -132,6 +141,7 @@ namespace GardenOfEden.World
                 drawn = Kit.New("EdenFace");
                 plan.Draw(drawn);
             }
+            dyed = cloth;
             near = RigPlan.Skin(root, "near", plan.near, bones, skin, true, 1.9f);
             far = RigPlan.Skin(root, "far", plan.far, bones, skin, true, 1.9f);
             face = RigPlan.Skin(root, "face", plan.face, bones, drawn, plan.hero != null, 1.9f);
@@ -149,11 +159,49 @@ namespace GardenOfEden.World
             lod = l;
             near.enabled = l == 0;
             far.enabled = l > 0;
+            foreach (var w in worn) { w.near.enabled = l == 0; w.far.enabled = l > 0; }
             // a painted person's far model has its own face
             face.enabled = plan.hero == null || l == 0;
             // from far off an ink line would swallow the person
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
         }
+
+        class Worn { public string kind; public SkinnedMeshRenderer near, far; public Material mat; }
+        readonly List<Worn> worn = new List<Worn>();
+        readonly Vector4? dyed;
+        string outfit = "";
+        static readonly Vector4 Linen = new Vector4(.52f, .47f, .37f, 1);
+
+        /// <summary>Puts on the clothes for the season: linen, wool, cloak or fur, or null for what they always wear; a hood goes up in the rain.</summary>
+        public void Wear(string what, bool hood = false)
+        {
+            if (what != "linen" && what != "wool" && what != "cloak" && what != "fur") what = null;
+            string key = what + (hood ? "+" : "");
+            if (key == outfit || plan.hero == null) return;
+            outfit = key;
+            foreach (var w in worn) { Gone(w.near.gameObject); Gone(w.far.gameObject); Gone(w.mat); }
+            worn.Clear();
+            var fits = WearPlan.For(plan);
+            int bits = 0;
+            void On(string kind)
+            {
+                if (fits == null || !fits.sets.TryGetValue(kind, out var s)) return;
+                bits |= WearPlan.Bit(kind);
+                var m = Kit.New("EdenHero");
+                m.SetTexture("_Col", s.colour); m.SetTexture("_Nm", s.bumps); m.SetVector("_Base", new Vector4(s.mid, s.mid, 0, 0));
+                if (dyed is Vector4 c && kind != "fur") m.SetVector("_Dye", PersonPlan.Worn(c));
+                worn.Add(new Worn { kind = kind, mat = m, near = RigPlan.Skin(root, kind, s.near, bones, m, true, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, true, 1.9f) });
+            }
+            if (what == "wool" || what == "fur" || what == "cloak") On(what);
+            if (hood && what != "linen") On("hood"); else if (what == "cloak") On("hooddown");
+            if (fits != null) { near.sharedMesh = fits.Bare(plan, 0, bits); far.sharedMesh = fits.Bare(plan, 1, bits); face.sharedMesh = fits.Bare(plan, 2, bits); }
+            // linen is what they have on already, undyed and bleached by the sun, with a little of its colour left
+            var d = what == "linen" ? Vector4.Lerp(Linen, dyed ?? Linen, .22f) : dyed is Vector4 e ? PersonPlan.Worn(e) : Vector4.zero;
+            skin.SetVector("_Dye", d); drawn.SetVector("_Dye", d);
+            int l = lod; lod = -1; Detail(l);
+        }
+
+        static void Gone(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
 
         /// <summary>Go on with this move until told otherwise. One done once is let finish first.</summary>
         public void Play(string name, float over = .3f)
@@ -270,7 +318,7 @@ namespace GardenOfEden.World
             if (plan.hero != null) { var h = headNow.localToWorldMatrix * headRest; drawn.SetVector("_HeadX", h.GetRow(0)); drawn.SetVector("_HeadY", h.GetRow(1)); drawn.SetVector("_HeadZ", h.GetRow(2)); }
         }
 
-        public void Destroy() { held?.Destroy(); Object.Destroy(root.gameObject); Object.Destroy(skin); Object.Destroy(drawn); }
+        public void Destroy() { held?.Destroy(); foreach (var w in worn) Object.Destroy(w.mat); Object.Destroy(root.gameObject); Object.Destroy(skin); Object.Destroy(drawn); }
     }
 
     /// <summary>The people the maker has baked, and who in the game looks like which of them.</summary>

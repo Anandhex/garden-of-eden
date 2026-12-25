@@ -106,6 +106,8 @@ export const ActorSchema = z.object({
     cart: z.string().optional(),
     /** The horses under them or before their cart: each one's id (`select` "beast") and hover text. */
     beasts: z.array(z.object({ id: z.string(), tip: z.string() })).optional(),
+    /** The clothes they have put on, one word for the outfit: linen, wool, cloak, fur. Absent: what they always wear. */
+    wear: z.string().optional(),
     /** Lying down (knocked out, abed, on a bier). */
     lying: z.boolean().optional(),
     /** Trading blows with whoever is in front of them (N110). */

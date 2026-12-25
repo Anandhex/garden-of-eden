@@ -54,6 +54,8 @@ namespace GardenOfEden.World.Editing
                 var p = new Person(new PersonPlan("person_" + q[0]), root, q[0], G(7) == null ? (Vector4?)null : Cast.Cloth("#8b734f", q[7]), 1, G(7) == null ? default : Cast.Hair(q[7]), G(7) == null ? default : Cast.Flesh(q[7])) { holds = G(5) };
                 p.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0);
                 p.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
+                // the ninth word: what they have put on, with a + after it for the hood
+                if (G(8) != null) p.Wear(q[8].TrimEnd('+'), q[8].EndsWith("+"));
                 p.Detail(G(6) == null ? 0 : int.Parse(q[6]));
                 p.phase = 0; p.pace = 1;
                 p.Play(G(1) ?? "Idle", 0);

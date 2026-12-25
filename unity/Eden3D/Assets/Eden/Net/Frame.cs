@@ -190,6 +190,8 @@ namespace GardenOfEden.Net
         public bool? fight;
         /// <summary>What they hold (sword, basket, lantern...), and the colour of the banner or cloth they carry.</summary>
         public string hold, holdColour;
+        /// <summary>The clothes they have put on, one word for the outfit: linen, wool, cloak, fur. Null: what they always wear.</summary>
+        public string wear;
         /// <summary>What they push, pull or drive: handcart, bier, cart, coach, a pack horse.</summary>
         public string cart;
         /// <summary>The move that goes with what they do (server view/act.ts): forge, wash, sell, sit...</summary>
