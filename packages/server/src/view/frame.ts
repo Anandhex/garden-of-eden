@@ -24,7 +24,7 @@ import {
 import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
 import { groundAt } from "../game/road/ground.js";
 import { floraTile, landGround, patchFlora } from "./flora.js";
-import { countryTerrain, isNewLand, type FloraTile } from "@garden-of-eden/shared";
+import { countryTerrain, isNewLand, landOfKind, type FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 import { folkNeeds } from "../game/table/view.js";
@@ -544,12 +544,18 @@ const own = (id: string, salt: number): number => {
   return (Math.imul(h, 2654435761) >>> 0) / 2 ** 32;
 };
 
+/** Whether people dress for the cold or for the heat in a land all year round: furs in the snows and the high mountains, linen in the desert and the jungle. */
+export function countryFor(land: string | undefined): "cold" | "hot" | undefined {
+  const cold = land === undefined ? 0 : landOfKind(land).cold;
+  return cold >= 0.4 ? "cold" : cold <= -0.3 ? "hot" : undefined;
+}
+
 /**
  * What someone puts on for the season, the weather and the country they live in: linen in the heat, a wool coat or a cloak when it turns
  * cold, furs when snow lies. The same person makes the same choice every time, and not everyone has every kind. Undefined: what they
  * always wear. A guard keeps to the uniform, with a cloak over it.
  */
-export function outfitFor(id: string, job: string | undefined, time: Pick<Snapshot["time"], "season" | "weather" | "snow">, country?: "cold" | "hot"): string | undefined {
+export function outfitFor(id: string, job: string | undefined, time: Pick<Snapshot["time"], "season" | "weather" | "snow">, country?: ReturnType<typeof countryFor>): string | undefined {
   const r = own(id, 9);
   const wet = time.weather === "rain" || time.weather === "storm";
   const seasons: Record<string, number> = { summer: 0, spring: 1, autumn: 2, winter: 3 };
@@ -567,10 +573,11 @@ export function outfitFor(id: string, job: string | undefined, time: Pick<Snapsh
  * hood when it rains or snows. Not everyone has one. Coats and cloaks come off indoors; summer linen stays on. The player wears what they
  * have put on themselves.
  */
-export function dressForHour(actors: Actor[], s: Pick<Snapshot, "time" | "inside">, light: number): void {
+export function dressForHour(actors: Actor[], s: Pick<Snapshot, "time" | "inside">, light: number, land?: string): void {
+  const country = countryFor(land);
   for (const a of actors) {
     if (a.look.sprite !== "people/body" || a.kind === "player" || a.look.lying || a.flags.includes("dead")) continue;
-    const wear = outfitFor(a.id, a.look.job, s.time);
+    const wear = outfitFor(a.id, a.look.job, s.time, country);
     if (wear && (!s.inside || wear === "linen")) a.look.wear = wear;
   }
   if (s.inside) return;
@@ -816,7 +823,7 @@ export function buildFrame(f: FrameInput): Frame {
   }
 
   armEveryone(actors, { mage: host.mageAt, school: host.schoolAt, own: ownArm }, !!s.inside);
-  dressForHour(actors, s, light);
+  dressForHour(actors, s, light, host.country?.(s.road ? { x: s.position.x, y: s.position.y } : s.map.id.split(":")[0]!)?.land);
 
   // In a conversation the two face each other (the rest face the way they walk, the adapter's to draw).
   const other = f.talking ? actors.find((a) => a.id === f.talking) : undefined;

@@ -15,6 +15,9 @@ namespace GardenOfEden.World
         public readonly Dictionary<string, Set> sets = new Dictionary<string, Set>();
         // for each of the body's meshes (near, far, face) and each of its triangles, a bit for every garment that covers it
         readonly byte[][] under = new byte[3][];
+        // how far each point of the body's skirt is drawn in under a coat, and how far forward the middle is that it is drawn to
+        readonly byte[][] pull = new byte[3][];
+        readonly float axis;
         readonly Dictionary<int, Mesh> bare = new Dictionary<int, Mesh>();
         static readonly Dictionary<string, WearPlan> had = new Dictionary<string, WearPlan>();
 
@@ -38,7 +41,8 @@ namespace GardenOfEden.World
                 sets[(string)s["k"]] = new Set { kind = (string)s["k"], pic = pic, mid = (float)s["mid"], near = p.Mesh(s["meshes"][0], of.rig.bind), far = p.Mesh(s["meshes"][1], of.rig.bind), colour = Kit.Pic(pic + "_c"), bumps = Kit.Pic(pic + "_n") };
             }
             var h = (JArray)p.head["hide"];
-            for (int i = 0; i < 3 && i < h.Count; i++) under[i] = p.Bytes((int)h[i]["o"], (int)h[i]["n"]);
+            axis = (float)p.head["axis"];
+            for (int i = 0; i < 3 && i < h.Count; i++) { under[i] = p.Bytes((int)h[i]["o"], (int)h[i]["n"]); pull[i] = p.Bytes((int)h[i]["pull"], (int)h[i]["v"]); }
         }
 
         public static int Bit(string kind) => 1 << System.Array.IndexOf(Order, kind);
@@ -57,6 +61,16 @@ namespace GardenOfEden.World
             for (int i = 0; i < u.Length; i++) if ((u[i] & bits) == 0) { left.Add(t[i * 3]); left.Add(t[i * 3 + 1]); left.Add(t[i * 3 + 2]); }
             m = Object.Instantiate(whole);
             m.name = whole.name;
+            if ((bits & (Bit("wool") | Bit("fur"))) != 0)
+            {
+                var v = m.vertices;
+                for (int i = 0; i < v.Length && i < pull[which].Length; i++)
+                {
+                    float k = 1 - pull[which][i] / 255f * .34f;
+                    v[i] = new Vector3(v[i].x * k, v[i].y, axis + (v[i].z - axis) * k);
+                }
+                m.vertices = v;
+            }
             m.SetTriangles(left, 0, false);
             m.UploadMeshData(true);
             return bare[key] = m;

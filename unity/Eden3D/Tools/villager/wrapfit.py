@@ -3,7 +3,7 @@ then stands clear of what that person wears, and what it covers is marked so it 
 import os,sys,json,gzip,os,numpy as np
 from scipy.spatial import cKDTree as KT
 H=os.path.dirname(os.path.abspath(__file__))+'/game/';MOD=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/Models/'
-WHO=dict(girl='fighter',maid='woman',man='man',smith='smith',trader='trader',boy='boy',lass='girl',gaffer='gaffer',granny='granny',guard='guard',priest='priest',elfman='elf_man',elfwoman='elf_woman',dwarfman='dwarf_man',dwarfwoman='dwarf_woman',halfman='half_man',halfwoman='half_woman',orcman='orc_man',orcwoman='orc_woman')
+WHO=dict(girl='fighter',maid='woman',man='man',smith='smith',trader='trader',boy='boy',boyb='boy2',boyc='boy3',lassb='girl2',lassc='girl3',lass='girl',gaffer='gaffer',granny='granny',guard='guard',priest='priest',elfman='elf_man',elfwoman='elf_woman',dwarfman='dwarf_man',dwarfwoman='dwarf_woman',halfman='half_man',halfwoman='half_woman',orcman='orc_man',orcwoman='orc_woman')
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);AS=np.array([.135,.01,1.235]);AE=np.array([.325,-.012,.875]);AD=(AE-AS)/np.linalg.norm(AE-AS);KINDS=('wool','fur','cloak','hood','hooddown')
 class Body:
@@ -92,7 +92,9 @@ def hide(T,F,hem):
         in_=(~arm&(c[:,2]>.66)&(c[:,2]<1.215)&~skirt&(pt<=1))|(arm&(s<.285)&(s>-1)&(pt<=1))|(skirt&(y>hem[k]+.05))|(cloth&np.isin(how,(2,7)))|scarf;h|=bit*(in_&~boots)
     low=(pt==2)&(y<neck-.045)&(p[:,2]<T.J['Neck'][2]+.05);h|=np.where(low,7|8|16,0);h|=np.where(scarf,4|8|16,0)
     o=np.array([0,0,T.J['Head'][2]+.005]);an=abs(np.arctan2(p[:,0]-o[0],p[:,2]-o[2]));ey=T.y(1.45);brow=T.y(1.500)
-    up=((pt==2)&((an>1.0)|(y>brow+.035)))|((pt==0)&(abs(c[:,0])>.080)&(c[:,2]>1.36)&(abs(p[:,0])>.075)&(an>1.25));h|=np.where(up,8,0);tr=F['t'];return h[tr[:,0]]&h[tr[:,1]]&h[tr[:,2]]
+    up=((pt==2)&((an>1.0)|(y>brow+.035)))|((pt==0)&(abs(c[:,0])>.080)&(c[:,2]>1.36)&(abs(p[:,0])>.075)&(an>1.25));h|=np.where(up,8,0);tr=F['t']
+    # a skirt that goes on below a coat's hem is drawn in under the coat, so that a long triangle from belt to hem cannot come through it in a stride
+    top=max(hem.values()) if hem else 0;pull=np.round(255*ss(top-.015,top+.10,y)*(skirt&(y<T.J['Hips'][1]*1.12))).astype(np.uint8);return h[tr[:,0]]&h[tr[:,1]]&h[tr[:,2]],pull
 ks=[k for k in sys.argv[1:]] or list(WHO);M={'m':Body('man'),'f':Body('maid')}
 for k in ks:
     T=Body(k);sx='m' if T.man else 'f';B=M[sx];AX=axes(T);data=bytearray();sets=[];hem={}
@@ -111,5 +113,5 @@ for k in ks:
             o=dict(name=kind,n=m,i=int(F.size),big=m>65535,skin=True,pos=add((q[vi]*T.tall).astype('<f4')),nor=add(np.c_[np.round(nr*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uu,1+.4*G[pre+'dye'][vi]].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(F.astype('<u4' if o['big'] else '<u2').ravel());st['meshes'].append(o)
         sets.append(st);print(k,kind,'points',st['meshes'][0]['n'],'pushed',s_.max().round(3))
     hd=[]
-    for F in file(k):h=hide(T,F,hem) if len(hem)==2 else np.zeros(len(F['t']),int);hd.append(dict(name=F['name'],n=len(h),o=add(h.astype(np.uint8))));print('  ',F['name'],len(h),'left with wool',int(((h&1)==0).sum()),'cloak',int(((h&4)==0).sum()),'hood',int(((h&8)==0).sum()))
-    h=json.dumps(dict(kind='wear',who='hero_'+WHO[k],sets=sets,hide=hd),separators=(',',':')).encode();h+=b' '*(-len(h)%4);open(MOD+'wear_hero_'+WHO[k]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0))
+    for F in file(k):h,pull=hide(T,F,hem) if len(hem)==2 else (np.zeros(len(F['t']),int),np.zeros(len(F['p']),np.uint8));hd.append(dict(name=F['name'],n=len(h),o=add(h.astype(np.uint8)),v=len(pull),pull=add(pull)));print('  ',F['name'],len(h),'left with wool',int(((h&1)==0).sum()),'cloak',int(((h&4)==0).sum()),'hood',int(((h&8)==0).sum()))
+    h=json.dumps(dict(kind='wear',axis=round(float(T.J['Hips'][2]*T.tall),4),who='hero_'+WHO[k],sets=sets,hide=hd),separators=(',',':')).encode();h+=b' '*(-len(h)%4);open(MOD+'wear_hero_'+WHO[k]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0))

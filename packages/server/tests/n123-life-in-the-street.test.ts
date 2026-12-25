@@ -9,7 +9,7 @@ import { stageOf } from "../src/game/occasions/ground.js";
 import { bornMinute, deathOn, recordLifeEvent } from "../src/game/people/events.js";
 import { rosterFromStore } from "../src/game/realm/townsfolk.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
-import { dressForHour, outfitFor, roomArt } from "../src/view/frame.js";
+import { countryFor, dressForHour, outfitFor, roomArt } from "../src/view/frame.js";
 import { siteMap } from "../src/web/sites.js";
 import { worldAt } from "./worlds.js";
 
@@ -150,6 +150,7 @@ describe("N123 the street", () => {
     expect(share("linen", winter)).toBe(0);
     expect(share("fur", { ...winter, snow: true })).toBeGreaterThan(share("fur", winter));
     expect(share("cloak", { season: "autumn", weather: "rain" })).toBeGreaterThan(share("cloak", { season: "autumn", weather: "clear" }));
+    expect(["snow", "mountain", "desert", "jungle", "plains", undefined].map(countryFor)).toEqual(["cold", "cold", "hot", "hot", undefined, undefined]);
     // The same person dresses the same way every time, and a guard keeps to the uniform.
     expect(ids.map((id) => outfitFor(id, undefined, winter as never))).toEqual(ids.map((id) => outfitFor(id, undefined, winter as never)));
     expect(outfitFor("t_1", "guard", { ...winter, snow: true } as never)).toBe("cloak");
