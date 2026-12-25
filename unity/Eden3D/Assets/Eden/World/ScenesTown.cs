@@ -145,7 +145,7 @@ namespace GardenOfEden.World
                     Level(x, y, () =>
                     {
                         s.On("stone", "#cfc8bc", .8f).At(P(x, y, -.1f), Turn(0, 0, 0)).Turned(0, 0, 0, 16, 1.02f * T, 0, .95f * T, .4f * T, .82f * T, 3.8f * T, 1.05f * T, 4.05f * T, 1.05f * T, 4.3f * T, .9f * T, 4.3f * T, .9f * T, 4.1f * T, 0, 4.1f * T);
-                        for (int k = 0; k < 8; k++) Box(x + Mathf.Cos(k * .785f) * .97f, y + Mathf.Sin(k * .785f) * .97f, .32f, .3f, .2f, Stone, 4.18f, k * .785f + Mathf.PI / 2);
+                        for (int k = 0; k < 8; k++) Box(x + Mathf.Cos(k * .785f) * .97f, y + Mathf.Sin(k * .785f) * .97f, .32f, .3f, .2f, Stone, 4.18f, -k * .785f - Mathf.PI / 2);
                         Box(x, y + .93f, .5f, 1, .1f, DoorWood); foreach (float up in new[] { 1.7f, 2.8f }) Box(x, y + .87f, .1f, .45f, .12f, Dark, up);
                         Cyl(x, y, .3f, .28f, Iron, 4.05f, .4f);
                         if (On(L, "built.beacon")) Burn(x, y, 4.3f, 1.8f); else for (int k = 0; k < 5; k++) Rod(x - .3f + k * .15f, y - .25f, 4.35f, x + .3f - k * .15f, y + .25f, 4.42f, .05f, DarkWood);
@@ -712,7 +712,7 @@ namespace GardenOfEden.World
                 foreach (var (dx, dy) in new[] { (-3f, -2.8f), (-1.2f, -3f), (.8f, -2.7f), (2.8f, -2.4f), (-3.1f, -.8f), (3.1f, 0f), (-2.9f, 1.8f), (2.8f, 2.2f) }) Pine(g.x + dx, g.y + dy, 2.6f);
                 Tent(g.x - 1.2f, g.y - 1, 0x4a5a3a); if (Num(j, "outlaws.n") > 3) Tent(g.x + 1.3f, g.y - .8f, 0x5a5a42);
                 Fire(g.x, g.y + .9f); Pot(g.x, g.y + .9f); Crate(g.x + 1.7f, g.y + 1.1f); if (On(j, "outlaws.hero")) Sack(g.x + 1.2f, g.y + 1.4f);
-                foreach (var a in new[] { 2.6f, 4.2f }) Roll(g.x + Mathf.Cos(a) * 1.1f, g.y + .9f + Mathf.Sin(a) * .9f, .13f, .9f, Wood, .13f, a + 1.57f);
+                foreach (var a in new[] { 2.6f, 4.2f }) Roll(g.x + Mathf.Cos(a) * 1.1f, g.y + .9f + Mathf.Sin(a) * .9f, .13f, .9f, Wood, .13f, -a - 1.57f);
             });
             if (On(j, "road.gibbet")) At("gibbet", g =>
             {

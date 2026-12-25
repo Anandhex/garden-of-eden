@@ -28,7 +28,7 @@ namespace GardenOfEden.World
         }
         void RoundBench(float x, float y, float r)
         {
-            for (int k = 0; k < 8; k++) { float a = k * .785f + .39f; Box(x + Mathf.Cos(a) * r, y + Mathf.Sin(a) * r, .6f, .05f, .28f, PaleWood, .28f, a + 1.571f); Box(x + Mathf.Cos(a + .39f) * r, y + Mathf.Sin(a + .39f) * r, .07f, .28f, .22f, DarkWood, 0, a + 1.96f); }
+            for (int k = 0; k < 8; k++) { float a = k * .785f + .39f; Box(x + Mathf.Cos(a) * r, y + Mathf.Sin(a) * r, .6f, .05f, .28f, PaleWood, .28f, -a - 1.571f); Box(x + Mathf.Cos(a + .39f) * r, y + Mathf.Sin(a + .39f) * r, .07f, .28f, .22f, DarkWood, 0, -a - 1.96f); }
         }
         /// <summary>A small cooking fire with its pot, by a door.</summary>
         void Hearthpot(float x, float y, bool lit = true) { Fire(x, y, .7f, lit); Pot(x, y); }
@@ -188,7 +188,7 @@ namespace GardenOfEden.World
             if (oxen.Count > 0) At("plough", g =>
             {
                 Field(g.x, g.y, 7.6f, 2.4f, 4);
-                for (int k = 0; k < Math.Min(2, oxen.Count); k++) { float x = g.x - 1.6f + k * 4; Animal(Str(oxen[k], "id"), x, g.y, "aurochs", 90, .82f); Plough(x - 1.9f, g.y); Rod(x - 1.2f, g.y, .42f, x - .5f, g.y, .5f, .02f, 0xc8b488); }
+                for (int k = 0; k < Math.Min(2, oxen.Count); k++) { float x = g.x - 1.6f + k * 4; Animal(Str(oxen[k], "id"), x, g.y, "cow", 90, 1.12f); Plough(x - 1.9f, g.y); Rod(x - 1.2f, g.y, .42f, x - .5f, g.y, .5f, .02f, 0xc8b488); }
             });
             var horses = Of("horse");
             if (horses.Count > 0) At("paddock", g =>
@@ -230,7 +230,7 @@ namespace GardenOfEden.World
             if (wary > 0) At("traps", g =>
             {
                 Hoop(g.x, g.y, .3f, .022f, 0x8a8a92, .05f, true, 14); for (int k = 0; k < 12; k++) Cone(g.x + Mathf.Cos(k * .524f) * .3f, g.y + Mathf.Sin(k * .524f) * .3f, .022f, .09f, 0x8a8a92, .06f, 4); Cyl(g.x, g.y, .09f, .015f, Iron, .05f); Rod(g.x + .3f, g.y, .04f, g.x + .8f, g.y + .2f, .02f, .014f, Iron); Post(g.x + .85f, g.y + .22f, .22f, DarkWood, .035f);
-                for (int r = 0; r < Math.Min(2, wary); r++) for (int k = 0; k < 14; k++) { float a = k / 14f * Mathf.PI * 2, e = 1.3f + r * .7f + .07f * (k % 2); Heap(g.x + Mathf.Cos(a) * e, g.y + Mathf.Sin(a) * e, .06f, .008f, .045f, 0x3a3028, .006f, a); }
+                for (int r = 0; r < Math.Min(2, wary); r++) for (int k = 0; k < 14; k++) { float a = k / 14f * Mathf.PI * 2, e = 1.3f + r * .7f + .07f * (k % 2); Heap(g.x + Mathf.Cos(a) * e, g.y + Mathf.Sin(a) * e, .06f, .008f, .045f, 0x3a3028, .006f, -a); }
             });
             if (On(h, "bold") && night) At("wolves", g => { for (int k = 0; k < 3; k++) foreach (float dx in new[] { 0, .09f }) Shine(g.x - 1 + k * .9f + dx, g.y - 1 + k % 2 * 1.4f, .02f, 0xffe060, .5f); });
             if (On(h, "mine")) At("mine", g => Mine(g, h["mine"]));
@@ -243,7 +243,7 @@ namespace GardenOfEden.World
             if (sled > 0) At("sled", g =>
             {
                 s.Paint("#f0f2f6").At(P(g.x, g.y, -.1f), Turn(0, 0, 0)).Turned(0, 0, 0, 28, 3 * T, 0, 2.2f * T, .3f * T, 1.2f * T, .72f * T, .5f * T, .88f * T, 0, .9f * T);
-                for (int k = 0; k < Math.Min(4, sled); k++) { float a = k * 1.7f, x = g.x + Mathf.Cos(a) * 2.8f, y = g.y + Mathf.Sin(a) * 2.8f; for (int i = -1; i < 2; i++) Box(x - Mathf.Sin(a) * i * .11f, y + Mathf.Cos(a) * i * .11f, .7f, .03f, .1f, Wood, .11f, a); foreach (float e in new[] { -.13f, .13f }) Box(x - Mathf.Sin(a) * e, y + Mathf.Cos(a) * e, .8f, .06f, .035f, DarkWood, .04f, a); }
+                for (int k = 0; k < Math.Min(4, sled); k++) { float a = k * 1.7f, x = g.x + Mathf.Cos(a) * 2.8f, y = g.y + Mathf.Sin(a) * 2.8f; for (int i = -1; i < 2; i++) Box(x - Mathf.Sin(a) * i * .11f, y + Mathf.Cos(a) * i * .11f, .7f, .03f, .1f, Wood, .11f, -a); foreach (float e in new[] { -.13f, .13f }) Box(x - Mathf.Sin(a) * e, y + Mathf.Cos(a) * e, .8f, .06f, .035f, DarkWood, .04f, -a); }
             });
             if (On(h, "night") && night && Num(h, "night.danger") >= .3f) Door(new[] { "inn", "tavern" }, () => { Post(1.2f, .7f, 1.7f, DarkWood, .035f); Rod(1.2f, .7f, 1.68f, 1.2f, 1, 1.68f, .02f, DarkWood); Shine(1.2f, 1, .06f, 0xffd070, 1.5f); foreach (float up in new[] { 1.4f, 1.6f }) Box(1.2f, 1, .17f, .025f, .17f, Iron, up); Lamp(1.2f, 1.3f, 1.5f); });
             int n = 0;
@@ -281,8 +281,8 @@ namespace GardenOfEden.World
             float x = g.x - .6f, y = g.y - 1.8f; string state = Str(m, "state");
             Level(g.x, y, () =>
             {
-                for (int k = 0; k < 9; k++) { float a = k * .698f; Of(DarkStone); s.On("rock", "#b8b0a0", .5f).At(P(x + Mathf.Cos(a) * 1.3f, y - .7f + Mathf.Sin(a) * .7f, .5f), Turn(0, 0, 0)).Rock(0, 0, 0, (.95f + .3f * Land.Hash(k, 2)) * T, k * 7); }
-                s.On("rock", "#b8b0a0", .5f).At(P(x, y - .7f, 1.2f), Turn(0, 0, 0)).Rock(0, 0, 0, 1.25f * T, 5);
+                for (int k = 0; k < 9; k++) { float a = k * .698f; Of(DarkStone); s.On("rock", "#7c766a", .5f).At(P(x + Mathf.Cos(a) * 1.3f, y - .7f + Mathf.Sin(a) * .7f, .5f), Turn(0, 0, 0)).Rock(0, 0, 0, (.95f + .3f * Land.Hash(k, 2)) * T, k * 7); }
+                s.On("rock", "#7c766a", .5f).At(P(x, y - .7f, 1.2f), Turn(0, 0, 0)).Rock(0, 0, 0, 1.25f * T, 5);
                 Box(x, y + .82f, 1.25f, 1.5f, .5f, 0x100c0a); foreach (float dx in new[] { -.68f, .68f }) Box(x + dx, y + 1.05f, .2f, 1.55f, .22f, DarkWood); Box(x, y + 1.05f, 1.75f, .2f, .26f, DarkWood, 1.53f); foreach (int e in new[] { -1, 1 }) Rod(x + e * .6f, y + 1.1f, 1.2f, x + e * .3f, y + 1.1f, 1.55f, .05f, DarkWood);
                 if (state == "out") foreach (var (up, r) in new[] { (.25f, .12f), (.65f, -.1f), (1.05f, .15f) }) Box(x, y + 1.2f, 1.6f, .16f, .05f, Wood, up, 0, 0, r);
                 else
@@ -323,7 +323,7 @@ namespace GardenOfEden.World
                     float x = g.x - 1.6f + k * 1.1f, y = g.y - 1.2f;
                     foreach (float dx in new[] { -.42f, .42f }) Post(x + dx, y, 1.3f, Wood, .03f); foreach (float up in new[] { .15f, 1.2f }) Rod(x - .46f, y, up, x + .46f, y, up, .028f, Wood);
                     // a hide, laced out by its edges
-                    s.Paint(k % 2 == 0 ? "#b89068" : "#a07a54").At(P(x, y, .68f), Turn(0, 0, 0)); int N = 14; Vector3 V(int i) { float a = i * Mathf.PI * 2 / N, r = (.31f + .07f * Mathf.Cos(a * 4)) * T; return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 1.2f, 0); } for (int i = 0; i < N; i++) s.Sheet(Vector3.zero, V(i), V(i + 1), V(i + 1));
+                    s.Paint(k % 2 == 0 ? "#b89068" : "#a07a54").At(P(x, y, .68f), Turn(0, 0, 0)); int N = 28; Vector3 V(int i) { float a = i * Mathf.PI * 2 / N, r = (.31f + .05f * Mathf.Cos(a * 4 + Mathf.PI)) * T; return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 1.2f, 0); } for (int i = 0; i < N; i++) s.Sheet(Vector3.zero, V(i), V(i + 1), V(i + 1));
                     for (int i = 0; i < 8; i++) { float a = i * .785f + .39f; Rod(x + Mathf.Cos(a) * .27f, y, .68f + Mathf.Sin(a) * .33f, x + Mathf.Sign(Mathf.Cos(a)) * .42f, y, .68f + Mathf.Sin(a) * .5f, .005f, 0xc8b488); }
                 }
             });
