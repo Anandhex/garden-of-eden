@@ -1,7 +1,7 @@
 """step 2b, for smooth long hair: the painted hair is drawn out along the way it runs, so it lies in clean streaks instead of dots; and the nose is freed of stray dark. usage: python3 silk.py elfman"""
 import sys,time,os,numpy as np
 from scipy.spatial import cKDTree as KD
-k=sys.argv[1];O='/private/tmp/claude-501/s/218368021492/scratchpad/hero/game/';t0=time.time()
+k=sys.argv[1];O=os.path.dirname(os.path.abspath(__file__))+'/game/';t0=time.time()
 if not os.path.exists(O+k+'_flow.npz'):sys.exit()
 M=dict(np.load(O+k+'_maps.npz'));C=np.load(O+k+'_corners.npz');S=M['m'].shape[0];P=C['p'].reshape(-1,3,3);U=C['uv'].reshape(-1,3,2)*S;pt=C['part'].reshape(-1,3)[:,0]
 def lay(ts):

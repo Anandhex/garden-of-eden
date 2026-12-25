@@ -1,5 +1,5 @@
-import bpy,sys,math,mathutils
-k=sys.argv[-1];O='/private/tmp/claude-501/s/218368021492/scratchpad/hero/game/';bpy.ops.wm.open_mainfile(filepath=O+k+'.blend');sc=bpy.context.scene
+import os;import bpy,sys,math,mathutils
+k=sys.argv[-1];O=os.path.dirname(os.path.abspath(__file__))+'/game/';bpy.ops.wm.open_mainfile(filepath=O+k+'.blend');sc=bpy.context.scene
 import numpy as np
 D=np.load(O+k+'.npz');e=D['e'];top=D['a1'][:,2].max()
 c=bpy.data.objects.new('cc',bpy.data.cameras.new('cc'));sc.collection.objects.link(c);sc.camera=c
