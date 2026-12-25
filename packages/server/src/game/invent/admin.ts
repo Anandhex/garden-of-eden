@@ -1,5 +1,6 @@
 import type { AdminCatalog, AdminDef, AdminDefRequest, AdminDefResponse } from "@garden-of-eden/shared";
 import { catalog, type Def } from "../../catalog/catalog.js";
+import { WEAPON_TYPE } from "../../catalog/weapons.js";
 import { INVENT_TYPES, isInventKind, madeCounts, MAX_MADE, PER_KINGDOM_SEASON, PER_SEASON, propose } from "./gate.js";
 
 /**
@@ -9,7 +10,7 @@ import { INVENT_TYPES, isInventKind, madeCounts, MAX_MADE, PER_KINGDOM_SEASON, P
  * its queue and the input journal, so a replay does it at the same moment.
  */
 
-const TYPES_OF_KINDS: ReadonlySet<string> = new Set(Object.values(INVENT_TYPES));
+const TYPES_OF_KINDS: ReadonlySet<string> = new Set([...Object.values(INVENT_TYPES), WEAPON_TYPE]);
 
 function view(d: Def): AdminDef {
   let name = d.id;
@@ -61,13 +62,13 @@ export function adminDef(req: AdminDefRequest, day: number): AdminDefResponse {
   }
   const type = String(req.type ?? "");
   const id = String(req.id ?? "");
-  if (!TYPES_OF_KINDS.has(type)) return { ok: false, message: "Only feelings (emotions) and traits can be retired or undone here so far." };
+  if (!TYPES_OF_KINDS.has(type)) return { ok: false, message: "Only feelings (emotions), traits and weapons can be retired or undone here so far." };
   const d = catalog.any(type, id);
   if (!d) return { ok: false, message: `The world has no ${type}/${id}.` };
   if (req.action === "retire") {
     // The starting kinds are read by the game's own code (grief, temper...): only kinds the world made can go.
     if (d.origin === "base" || d.born === 0) return { ok: false, message: `${type}/${id} came with the world; only kinds the world made can be retired.` };
-    return catalog.retire(type, id, day, "admin", why) ? { ok: true, message: `Retired ${type}/${id}: nobody takes it on from now, and those who carry it let it go.` } : { ok: false, message: `${type}/${id} is retired already.` };
+    return catalog.retire(type, id, day, "admin", why) ? { ok: true, message: type === WEAPON_TYPE ? `Retired ${type}/${id}: nobody makes it from now, and the ones about stay as they are.` : `Retired ${type}/${id}: nobody takes it on from now, and those who carry it let it go.` } : { ok: false, message: `${type}/${id} is retired already.` };
   }
   if (req.action === "undo") {
     const h = catalog.history(type, id);

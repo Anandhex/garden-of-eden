@@ -610,7 +610,6 @@ function barOf(s: Snapshot, st: UiState): UiModel["roadbar"] {
 
 // ---------- dialogs ----------
 
-const RECIPES = ["horseshoe", "dagger", "iron sword", "ale", "stew", "healing salve"];
 const FAVOURS: Record<string, string> = { lend_gold: "Lend me some gold", vouch: "Put in a good word for me", hide_item: "Hide something for me", warn_me: "Warn me if there's danger", draw_map: "Draw me a map of the country round here" };
 
 function modal(s: Snapshot, st: UiState): UiModel["modal"] {
@@ -632,8 +631,21 @@ function modal(s: Snapshot, st: UiState): UiModel["modal"] {
   const t = new Sheet();
   const done = (kind: string, title: string, body = "", actions: UiAction[] = []) => ({ kind, title, body, sections: t.sections, actions });
   if (m.kind === "craft") {
+    const making = s.making;
+    const takes = (needs: Array<{ item: string; qty: number; have: number }>) => needs.map((n) => `${n.qty} ${n.item}, you have ${n.have}`).join("; ");
+    // A base type picked: what each material would make of it, and a name to give it (N130).
+    const base = making?.bases.find((b) => b.id === m.arg);
+    if (base) {
+      t.h("").p("Pick what it is made of and give it a name. How strong it comes out is up to the metal and your hand at the forge.");
+      for (const x of base.materials)
+        t.kv(`${x.label}: ${x.words}. 1d${x.die}, usually ${x.tier}, ${x.durability} blows`, takes(x.needs), [
+          button(`invent:${base.id}:${x.id}`, x.cost > 0 ? `Forge it, ore ${coins(x.cost)}` : "Forge it", act("invent", { base: base.id, material: x.id }), { enabled: !busy && !x.why, input: { arg: "name", placeholder: "its name" }, ...(x.why ? { why: x.why } : {}) }),
+        ]);
+      return done("craft", `A new kind of ${base.label.toLowerCase()}`, "", [button("craft:back", "Back", panel("craft"))]);
+    }
     t.h("").p("Smithing needs the forge; brewing, salves and cooking the inn's kitchen. Better materials make better work.");
-    for (const r of RECIPES) t.kv(r, "", [button(`craft:${r}`, "Make", act("craft", { item: r }), { enabled: !busy })]);
+    for (const r of making?.rows ?? []) t.kv(`${r.item}${r.by ? ` (${r.by})` : ""}`, `${r.qty > 1 ? `makes ${r.qty}: ` : ""}${takes(r.needs)}`, [button(`craft:${r.item}`, "Make", act("craft", { item: r.item }), { enabled: !busy && !r.why, ...(r.why ? { why: r.why } : {}) })]);
+    if (making && making.bases.length > 0) t.h("Invent a weapon").p("A type of your own, from one people know.").row({ text: "Start from", actions: making.bases.map((b) => button(`invent:${b.id}`, b.label, panel("craft", b.id), { enabled: !busy })) });
     return done("craft", "Make something");
   }
   if (!npc) return null;

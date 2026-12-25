@@ -164,7 +164,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `estates/`, `office/`, `roles/` | Purses, rent, debts and class; posts, treasuries and renown; guild members' real jobs |
 | `works/`, `upkeep/`, `supply/` | Building and defences; how well streets are kept; wear, fuel, lamp oil, fodder |
 | `farm/`, `husbandry/`, `table/` | Fields; animals, pests and climate; eating places and larders |
-| `items/` | Items with a history |
+| `items/`, `arms/` | Items with a history; weapon types smiths and the player invent (`design.ts` holds the base types and materials) |
 
 **Power, law and faith**
 

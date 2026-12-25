@@ -42,6 +42,7 @@ import { commonsDay } from "../commons/day.js";
 import { tableDay } from "../table/week.js";
 import { needsDay } from "../supply/day.js";
 import { inventDay } from "../invent/day.js";
+import { armsDay } from "../arms/day.js";
 import { config } from "../../config.js";
 
 /**
@@ -136,6 +137,8 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   if (opts.store && config.society.supply) timed("society.supply", () => needsDay(realm, opts.store!, day));
   // The director makes new kinds of feeling and trait from the week's news, and the places that lived it take them on (N95 step 4).
   if (opts.store && config.society.invent) timed("society.invent", () => inventDay(realm, day, { store: opts.store! }));
+  // Smiths invent weapon types, copy those made down the road, and sell them to those who live by arms (N130).
+  if (opts.store && config.society.arms) timed("society.arms", () => armsDay(realm, opts.store!, day));
   // The realm remembers: legends from the biggest news, songs made, sung and drifting, eras named (N68).
   if (config.society.legends) timed("society.legends", () => legendsDay(realm, day, opts.store ? { store: opts.store } : {}));
   // Reading the world (N92): heartbeats counted, the news kept for good, places sampled, the year reviewed. Reads; writes only its records.
