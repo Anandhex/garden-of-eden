@@ -1,116 +1,175 @@
-// A plain first screen: where you are, who that is, what the game asks, and how fast it runs. Not the game's look yet.
+// The screens over the world: this makes them, tells them what changed, and shares out the keys. What each one shows is in ../Screens:
+// Front (always there), Talk (a conversation), Book (the menu: pack, character, quests, journal, maps), Ask (dialogs and questions).
+// The game's words and buttons come from the server; nothing here knows a rule.
+using System.Collections.Generic;
 using GardenOfEden.Net;
+using GardenOfEden.Screens;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 namespace GardenOfEden.World
 {
     [RequireComponent(typeof(Eden))]
     public class Hud : MonoBehaviour
     {
-        Eden eden;
-        float frames, since, fps, slowest, slow;
-        string line = "";
-        Vector2 scroll;
-        static Rect panel;
-        static float scale = 1;
+        static Hud the;
 
-        void Awake() => eden = GetComponent<Eden>();
+        public Eden eden { get; private set; }
+        public GameClient client => eden.client;
+        public UiModel ui => eden.mirror.ui;
+        public Book book { get; private set; }
+
+        VisualElement root;
+        Front front;
+        Talk talk;
+        Ask ask;
+        Label tip;
+        readonly HashSet<string> changed = new HashSet<string>();
+        PromptMsg asked;
+
+        void Awake()
+        {
+            the = this;
+            eden = GetComponent<Eden>();
+        }
+
+        void Start()
+        {
+            var doc = gameObject.AddComponent<UIDocument>();
+            doc.panelSettings = Panel();
+            root = doc.rootVisualElement;
+            root.styleSheets.Add(Resources.Load<StyleSheet>("Eden/Screens/screens"));
+            Make.With(root, "eden");
+            root.pickingMode = PickingMode.Ignore;
+            root.Add(front = new Front(this));
+            root.Add(talk = new Talk(this));
+            root.Add(book = new Book(this));
+            root.Add(ask = new Ask(this));
+            root.Add(tip = Make.Text("", "tip"));
+            Show(tip, false);
+            eden.mirror.UiChanged += keys => { foreach (var k in keys) changed.Add(k); };
+            client.OnSpeech += talk.Speech;
+            if (ui != null) foreach (var k in new[] { UiKeys.Header, UiKeys.Feed, UiKeys.Chat, UiKeys.Sheet, UiKeys.Roadbar, UiKeys.Realm, UiKeys.Chart, UiKeys.Modal }) changed.Add(k);
+        }
+
+        static PanelSettings Panel()
+        {
+            var p = Resources.Load<PanelSettings>("Eden/Screens/panel");
+            if (p == null) p = ScriptableObject.CreateInstance<PanelSettings>();
+            p.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Eden/Screens/eden");
+            p.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            p.referenceResolution = new Vector2Int(1600, 900);
+            p.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            p.match = .5f;
+            return p;
+        }
+
+        void OnDestroy() { if (the == this) the = null; }
 
         /// <summary>Whether a point on the screen is over a panel, so a click there does not also move the player.</summary>
-        public static bool Over(Vector2 p) => panel.width > 0 && panel.Contains(new Vector2(p.x / scale, (Screen.height - p.y) / scale));
+        public static bool Over(Vector2 p)
+        {
+            var panel = the != null ? the.root?.panel : null;
+            return panel != null && panel.Pick(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.x, Screen.height - p.y))) != null;
+        }
+
+        public static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+
+        /// <summary>A place in the world as a place on the screens; false when it is behind the camera.</summary>
+        public bool At(Vector3 world, out Vector2 at)
+        {
+            var v = eden.cam.WorldToScreenPoint(world);
+            at = root.panel != null ? RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(v.x, Screen.height - v.y)) : Vector2.zero;
+            return v.z > 0;
+        }
+
+        /// <summary>Words that show while the pointer is on something.</summary>
+        public void Hint(VisualElement e, string words)
+        {
+            if (string.IsNullOrEmpty(words)) return;
+            e.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                tip.text = words;
+                var b = e.worldBound;
+                float w = root.layout.width;
+                // above it, or under it near the top; from its left edge, or up to its right edge past the middle
+                bool under = b.yMin < 120, left = b.center.x < w / 2;
+                tip.style.top = under ? b.yMax + 8 : StyleKeyword.Auto;
+                tip.style.bottom = under ? StyleKeyword.Auto : root.layout.height - b.yMin + 8;
+                tip.style.left = left ? b.xMin : StyleKeyword.Auto;
+                tip.style.right = left ? StyleKeyword.Auto : w - b.xMax;
+                Show(tip, true);
+            });
+            e.RegisterCallback<PointerLeaveEvent>(_ => Show(tip, false));
+            e.RegisterCallback<DetachFromPanelEvent>(_ => Show(tip, false));
+        }
+
+        // ---- every frame ----
 
         void Update()
         {
-            frames++;
-            since += Time.unscaledDeltaTime;
-            slow = Mathf.Max(slow, Time.unscaledDeltaTime);
-            if (since < .5f) return;
-            fps = frames / since; slowest = slow * 1000;
-            frames = since = slow = 0;
-        }
-
-        void OnGUI()
-        {
-            scale = Mathf.Max(1, Screen.height / 900f);
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
-            float W = Screen.width / scale, H = Screen.height / scale;
-            var m = eden.client.Mirror;
-            var small = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
-            var mid = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-            panel = Rect.zero;
-
-            string place = m.ui?.header?.place ?? m.map?.name ?? "";
-            string clock = m.ui?.header?.clock ?? Mathf.FloorToInt(eden.hour).ToString("00") + ":" + Mathf.FloorToInt(eden.hour * 60 % 60).ToString("00");
-            GUI.Box(new Rect(10, 10, 330, 76), "");
-            GUI.Label(new Rect(20, 14, 310, 22), place + "   " + clock, new GUIStyle(small) { fontStyle = FontStyle.Bold });
-            GUI.Label(new Rect(20, 36, 310, 22), eden.offline ? "No game server: a recorded minute (R to look again)" : "Game server: " + eden.client.Status, small);
-            GUI.Label(new Rect(20, 58, 310, 22), Mathf.RoundToInt(fps) + " frames a second, slowest " + slowest.ToString("0") + " ms", small);
-            GUI.Label(new Rect(10, H - 28, W - 20, 22), "WASD walk, Shift run, drag to look, wheel to move closer, [ and ] change the hour" + (eden.offline ? "" : ", E talk, Esc stop, click to go or meet"), small);
-
-            var p = eden.pointed;
-            if (p != null && p.Root != null)
+            if (root == null) return;
+            if (eden.asked != asked) { asked = eden.asked; ask.Question(asked); }
+            if (changed.Count > 0 && ui != null)
             {
-                var v = eden.cam.WorldToScreenPoint(p.pos + Vector3.up * (p.Tall + .25f));
-                if (v.z > 0) Shaded(new Rect(v.x / scale - 160, H - v.y / scale - 14, 320, 26), p.actor.label ?? "", mid);
+                bool Has(string k) => changed.Contains(k);
+                front.Fresh(ui, Has);
+                if (Has(UiKeys.Chat) || Has(UiKeys.Header)) talk.Fresh(ui);
+                if (Has(UiKeys.Modal)) ask.Fresh(ui.modal);
+                if (Has(UiKeys.Sheet) || Has(UiKeys.Realm) || Has(UiKeys.Chart) || Has(UiKeys.Header)) book.Fresh();
+                changed.Clear();
             }
-            if (m.prompt != null && !string.IsNullOrEmpty(m.prompt.text)) Shaded(new Rect(W / 2 - 250, H - 90, 500, 28), m.prompt.text, mid);
-
-            if (eden.asked != null) Ask(W, H, small);
-            else if (m.ui?.chat != null && m.ui.chat.open) Chat(m.ui.chat, W, H, small);
-            else { eden.typing = false; Feed(m, H, small); }
+            Keys();
+            front.Tick(Time.unscaledDeltaTime);
+            book.Tick();
         }
 
-        static void Shaded(Rect r, string text, GUIStyle s)
+        // after the world has read its keys, so the key that closes a page does not also move or stop the player
+        void LateUpdate()
         {
-            var was = GUI.color;
-            GUI.color = new Color(0, 0, 0, .75f);
-            GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), text, s);
-            GUI.color = was;
-            GUI.Label(r, text, s);
+            if (root == null) return;
+            eden.typing = book.open || ask.open || Writing;
+            eden.posing = book.open && book.tab == "inv" && !ask.open;
+            // a page or a question over the world: what lies under it steps back
+            root.EnableInClassList("reading", book.open);
+            Show(front, !book.open);
+            Show(talk, talk.open && !book.open);
         }
 
-        void Feed(Mirror m, float H, GUIStyle s)
+        /// <summary>Whether a box to type in has the keys.</summary>
+        bool Writing
         {
-            var l = m.ui?.feed?.lines;
-            if (l == null || l.Count == 0) return;
-            string t = "";
-            for (int i = Mathf.Max(0, l.Count - 4); i < l.Count; i++) t += (t == "" ? "" : "\n") + l[i].text;
-            float h = Mathf.Min(150, s.CalcHeight(new GUIContent(t), 420));
-            GUI.Box(new Rect(10, H - 44 - h, 440, h + 10), "");
-            GUI.Label(new Rect(20, H - 40 - h, 420, h), t, s);
+            get
+            {
+                var f = root.panel?.focusController?.focusedElement as VisualElement;
+                return f != null && (f is TextField || f.GetFirstAncestorOfType<TextField>() != null);
+            }
         }
 
-        void Ask(float W, float H, GUIStyle s)
+        void Keys()
         {
-            var q = eden.asked;
-            panel = new Rect(W / 2 - 240, H / 2 - 120, 480, 90 + q.options.Count * 34 + s.CalcHeight(new GUIContent(q.body ?? ""), 440));
-            GUI.Box(panel, q.title ?? "");
-            GUILayout.BeginArea(new Rect(panel.x + 20, panel.y + 30, panel.width - 40, panel.height - 40));
-            GUILayout.Label(q.body ?? "", s);
-            foreach (var o in q.options)
-                if (GUILayout.Button(o.label, GUILayout.Height(30))) { eden.client.Send(Intents.Answer(q.id, o.id)); eden.asked = null; }
-            GUILayout.EndArea();
-        }
-
-        void Chat(ChatPanel c, float W, float H, GUIStyle s)
-        {
-            panel = new Rect(W - 420, H - 440, 410, 400);
-            GUI.Box(panel, (c.name ?? "") + (string.IsNullOrEmpty(c.role) ? "" : ", " + c.role));
-            GUILayout.BeginArea(new Rect(panel.x + 12, panel.y + 26, panel.width - 24, panel.height - 36));
-            scroll = GUILayout.BeginScrollView(new Vector2(0, 1e6f), GUILayout.ExpandHeight(true));
-            foreach (var l in c.log) GUILayout.Label(l.text ?? "", s);
-            GUILayout.EndScrollView();
-            GUI.SetNextControlName("say");
-            bool enter = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter) && GUI.GetNameOfFocusedControl() == "say";
-            line = GUILayout.TextField(line, 500);
-            eden.typing = GUI.GetNameOfFocusedControl() == "say";
-            GUILayout.BeginHorizontal();
-            bool say = GUILayout.Button("Say") || enter;
-            bool leave = GUILayout.Button("Leave (Esc)");
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
-            if (say && line.Trim() != "") { eden.client.Send(Intents.Say(c.modes.Count > 0 ? c.modes[0].id : "say", line.Trim())); line = ""; }
-            if (leave) { eden.client.Send(Intents.Close()); GUI.FocusControl(null); eden.typing = false; }
+            var k = Keyboard.current;
+            if (k == null) return;
+            if (k.f3Key.wasPressedThisFrame) front.Speed();
+            if (k.escapeKey.wasPressedThisFrame)
+            {
+                if (ask.open) ask.Back();
+                else if (book.open) book.Close();
+                else if (talk.open && Writing) client.Send(Intents.Close());
+                return;
+            }
+            if (Writing) return;
+            if (talk.open && !book.open && !ask.open && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) { talk.Write(); return; }
+            if (ask.open) return;
+            if (k.tabKey.wasPressedThisFrame) book.Toggle(null);
+            else if (k.iKey.wasPressedThisFrame) book.Toggle("inv");
+            else if (k.cKey.wasPressedThisFrame) book.Toggle("skills");
+            else if (k.qKey.wasPressedThisFrame) book.Toggle("quests");
+            else if (k.jKey.wasPressedThisFrame) book.Toggle("journal");
+            else if (k.mKey.wasPressedThisFrame) book.Toggle("map");
+            else if (k.gKey.wasPressedThisFrame) client.Send(Intents.Panel("craft"));
+            else if (k.rKey.wasPressedThisFrame && eden.mirror.fight != null && !eden.offline) client.Send(Intents.Flee());
         }
     }
 }
