@@ -87,7 +87,7 @@ Shader "Eden/Kit"
                 float3 o=TransformObjectToWorld((float3)0.);float a=_EdenTone.w*1.6+o.x*.6-o.z*.45;p.x+=sin(a)*.07*u.y;p.z+=cos(a*.8)*.05*u.y;
                 #endif
                 return p;}
-            static const float _EdenGap=.52; // how much of a crown is closed
+            static const float _EdenGap=.50; // how much of a crown is closed
             struct V{float4 p:SV_POSITION;float2 u:TEXCOORD0;float3 w:TEXCOORD1;float h:TEXCOORD2;};
             V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.u=a.u;o.h=a.p.y;o.w=TransformObjectToWorld(edenSway(a.p.xyz,a.u));o.p=edenShadowClip(o.w,TransformObjectToWorldNormal(a.n));return o;}
             float4 frag(V i):SV_Target{

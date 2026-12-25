@@ -33,4 +33,5 @@ What was slow, and what was done:
 The floor of a jungle or a thick wood was nearly black at noon in the 3D view, because crowns were as solid as walls.
 
 - `EdenKit.shader`, shadow pass: crowns have gaps, the same ones all along a line to the sun, so beams reach the floor through several crowns and show in the air. Only what stands more than 1.6 m high in its own shape has them.
-- `Glow.cs`: about half the sky is seen through a crown, and leaves in sunlight throw a soft green light on what is under them.
+- `Glow.cs`: a good part of the sky is seen through a crown, and leaves in sunlight throw a soft green light on what is under them.
+- It costs about 2 ms a picture in thick jungle (editor, 1920x1080, 8 GB MacBook Air: 17.2 ms before, 19.4 ms after, runs vary by up to 3 ms).

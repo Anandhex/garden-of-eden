@@ -83,7 +83,7 @@ namespace GardenOfEden.World
 
         float Top(float i, float j) { int a = Mathf.RoundToInt(i), b = Mathf.RoundToInt(j); return a < 0 || b < 0 || a >= N || b >= N ? -99 : top[b * N + a]; }
 
-        float Thin(float i, float j) { int a = Mathf.RoundToInt(i), b = Mathf.RoundToInt(j); return a >= 0 && b >= 0 && a < N && b < N && leaf[b * N + a] ? .55f : 1; }
+        float Thin(float i, float j) { int a = Mathf.RoundToInt(i), b = Mathf.RoundToInt(j); return a >= 0 && b >= 0 && a < N && b < N && leaf[b * N + a] ? .4f : 1; }
 
         // whether the sun reaches the ground, or the roof, of each tile
         void Sun(int j)
@@ -140,7 +140,7 @@ namespace GardenOfEden.World
                 }
                 float m = W > 0 ? .30f / W : 0;
                 r *= m; g *= m; b_ *= m;
-                through *= W > 0 ? .8f * Mathf.Max(0, sun.y) / W : 0;
+                through *= W > 0 ? 1.3f * Mathf.Max(0, sun.y) / W : 0;
                 r += sunCol.r * through * .30f; g += sunCol.g * through * .42f; b_ += sunCol.b * through * .13f;
                 if (night > .05f)
                 {
