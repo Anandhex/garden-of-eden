@@ -5,8 +5,8 @@ import { seasonOf, weatherAtSite } from "../weather.js";
 import { someone, type HuCtx } from "./ctx.js";
 import { clamp, count, HU, huUnit, note, peekHusbandry, r2 } from "./state.js";
 
-const LOW: ReadonlySet<string> = new Set(["valley", "marsh", "coast", "plains"]);
-const HIGH: ReadonlySet<string> = new Set(["hills", "forest"]);
+const LOW: ReadonlySet<string> = new Set(["valley", "marsh", "coast", "plains", "lakeland", "steppe"]);
+const HIGH: ReadonlySet<string> = new Set(["hills", "forest", "mountain", "moor", "jungle", "volcanic", "snow"]);
 
 /**
  * X3 clearing and regrowth (N102). A place that grows past what it has been clears a piece of its forest for a new field (not in winter):

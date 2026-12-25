@@ -114,6 +114,11 @@ export const ActorSchema = z.object({
     fight: z.boolean().optional(),
     /** What they are seen to do, one word for the move (server view/act.ts): forge, wash, hoe, sell, sit, sleep, juggle... Absent: nothing in particular. */
     act: z.string().optional(),
+    /**
+     * What the weapon, tool or staff in their hand is like, where the game knows: the kind of item ("iron sword"), its tier (G..SSS), how worn it
+     * is (0..1), the colour of its material when that is not the plain metal of its tier, the school worked into it and how strongly (1..3), and its name once it has earned one.
+     */
+    make: z.object({ item: z.string(), tier: z.string().optional(), worn: z.number().optional(), metal: z.string().optional(), school: z.string().optional(), power: z.number().optional(), name: z.string().optional() }).optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */
@@ -142,6 +147,10 @@ export const PatchSchema = z.object({
   relief: z.array(z.number().int().min(0).max(255)).optional(),
   /** The plant on each tile (N129), row by row: a kind's place in FLORA from 1, or 0. It says which tree a tree is, which crop the reeds of a field are, and what grows on open ground. Absent: draw the plain tree and reeds. */
   flora: z.array(z.number().int().min(0)).optional(),
+  /** A second plant or thing lying on each tile (ferns under a tree, a log, stones), numbered as `flora` is. It stops nobody. */
+  under: z.array(z.number().int().min(0)).optional(),
+  /** The kind of land the patch lies in (LAND_LOOKS), for the colour of its grass and soil. */
+  land: z.string().optional(),
 });
 export type Patch = z.infer<typeof PatchSchema>;
 
@@ -187,7 +196,7 @@ export const MarkSchema = z.object({ id: z.string(), kind: z.enum(MARK_KINDS), x
 export type Mark = z.infer<typeof MarkSchema>;
 export const ChatterSchema = z.object({ a: z.string(), b: z.string(), lines: z.tuple([z.string(), z.string()]), hot: z.boolean(), bow: z.boolean() });
 
-/** A kind the world made (N95): its type (emotions, traits, creatures), id, name, the day it appeared and why. */
+/** A kind the world made (N95): its type (emotions, traits, creatures, weapons), id, name, the day it appeared and why. */
 export const MadeKindSchema = z.object({ type: z.string(), id: z.string(), name: z.string(), born: z.number(), cause: z.string() });
 export type MadeKind = z.infer<typeof MadeKindSchema>;
 

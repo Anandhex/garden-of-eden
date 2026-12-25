@@ -9,7 +9,9 @@
   "terrains": {
     "valley": 0.8,
     "marsh": 1,
-    "forest": 0.6
+    "forest": 0.6,
+    "jungle": 1,
+    "lakeland": 0.8
   },
   "needs": [
     "river"

@@ -1,3 +1,4 @@
+import { landLike } from "@garden-of-eden/shared";
 import { z } from "zod";
 import { catalogJson, memoCatalog } from "../../catalog/catalog.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -98,7 +99,7 @@ export function magicAt(realm: Realm, site: string, school: string): number {
   if (!s) return 1;
   const sc = schoolById(school);
   let m = 1;
-  for (const k of sc?.strongAt ?? []) if ((s.buildings as Record<string, number>)[k] || s.terrain === k) m += 0.3;
+  for (const k of sc?.strongAt ?? []) if ((s.buildings as Record<string, number>)[k] || s.terrain === k || landLike(s.terrain) === k) m += 0.3;
   if (Object.values(realm.dungeons).some((d) => d.near === site)) m += 0.2;
   m += placeMagic(realm, site, school);
   return Math.max(0.5, Math.min(2, m));

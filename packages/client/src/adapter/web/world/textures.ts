@@ -112,6 +112,12 @@ export function makeTextures(scene: Phaser.Scene): void {
     g.fillStyle(0xd2bf8a).fillRect(0, 0, TILE, TILE);
     speckle(6, 2, 0x8a7a50, 0.18, 2);
   });
+  // The ground of the lands that came later (N131): a colour and its flecks.
+  for (const [key, ground, fleck] of [["snow", 0xeef2f4, 0xc4d4e2], ["scree", 0x7c7a78, 0xb4aea6], ["ash", 0x3b3739, 0x6e6866], ["heath", 0x77805a, 0x7c6090], ["dry", 0xb9a866, 0x8c7c3c], ["red", 0xa4573a, 0xc4805a]] as const)
+    bake(`${key}ground`, TILE, TILE, () => {
+      g.fillStyle(ground).fillRect(0, 0, TILE, TILE);
+      speckle(7, 3, fleck, 0.6, 3);
+    });
   bake("hill", TILE, TILE, () => {
     g.fillStyle(0x5f7a45).fillRect(0, 0, TILE, TILE);
     g.fillStyle(0x000000, 0.1).fillEllipse(16, 22, 30, 12);

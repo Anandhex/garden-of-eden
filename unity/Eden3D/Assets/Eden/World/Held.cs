@@ -12,15 +12,17 @@ namespace GardenOfEden.World
     {
         readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(), c = new List<Vector3>();
         readonly List<int> t = new List<int>();
+        readonly List<Vector2> of = new List<Vector2>();
         Vector3 col;
-        public Make Colour(string hex) { Vector4 q = Kit.Lin(hex); col = new Vector3(q.x, q.y, q.z); return this; }
+        float metal;   // 1 for iron and steel, 2 for brass: what a better make of the thing changes
+        public Make Colour(string hex) { Vector4 q = Kit.Lin(hex); col = new Vector3(q.x, q.y, q.z); metal = hex == Things.Iron || hex == Things.Steel ? 1 : hex == Things.Brass ? 2 : 0; return this; }
 
         void Tri(int a, int b, int d)
         {
             if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[d] - v[a]), n[a] + n[b] + n[d]) < 0) { int e = b; b = d; d = e; }
             t.Add(a); t.Add(b); t.Add(d);
         }
-        int Add(Vector3 p, Vector3 q) { v.Add(p); n.Add(q); c.Add(col); return v.Count - 1; }
+        int Add(Vector3 p, Vector3 q) { v.Add(p); n.Add(q); c.Add(col); of.Add(new Vector2(metal, 0)); return v.Count - 1; }
 
         public Make Box(Vector3 mid, Vector3 size, Quaternion? turn = null)
         {
@@ -85,7 +87,7 @@ namespace GardenOfEden.World
         public Mesh Done(string name)
         {
             var m = new Mesh { name = name };
-            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, new List<Vector2>(new Vector2[v.Count])); m.SetUVs(1, c); m.SetTriangles(t, 0);
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, of); m.SetUVs(1, c); m.SetTriangles(t, 0);
             m.UploadMeshData(true);
             return m;
         }
@@ -98,7 +100,8 @@ namespace GardenOfEden.World
     /// </summary>
     public static class Things
     {
-        const string Wood = "#a8784a", Dark = "#6b4a30", Pale = "#d9b98a", Iron = "#7d838f", Steel = "#aab2bd", Brass = "#d9a441", Cloth = "#e9dcc0", Sacking = "#c2a574", Paper = "#f1e4c3", Clay = "#c07a52", Red = "#b8453c", Blue = "#4a6fa8", Green = "#6f9a4e", Straw = "#e0c070";
+        public const string Iron = "#7d838f", Steel = "#aab2bd", Brass = "#d9a441";
+        const string Wood = "#a8784a", Dark = "#6b4a30", Pale = "#d9b98a", Cloth = "#e9dcc0", Sacking = "#c2a574", Paper = "#f1e4c3", Clay = "#c07a52", Red = "#b8453c", Blue = "#4a6fa8", Green = "#6f9a4e", Straw = "#e0c070";
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         /// <summary>How long the shaft is, for tools held in both hands.</summary>
@@ -225,6 +228,7 @@ namespace GardenOfEden.World
                     o.Colour(Brass).Rod(V(0, 1.42f, 0), V(0, 1.46f, 0), .026f, .030f);
                     break;
                 case "magestaff*": o.Colour("#8fd6ff").Rod(V(0, 1.53f, 0), V(0, 1.61f, 0), .006f, .042f, 6).Rod(V(0, 1.61f, 0), V(0, 1.75f, 0), .042f, .002f, 6); break;
+                case "motes": o.Colour("#ffffff"); for (int i = 0; i < 7; i++) { float w = i * 2.4f; o.Ball(V(Mathf.Cos(w) * .11f, (i - 3) * .06f, Mathf.Sin(w) * .11f), Vector3.one * (.005f + .002f * (i % 3)), 0, 1, 5); } break;
                 case "crook": o.Colour(Wood).Line(.017f, V(0, 0, 0), V(0, 1.45f, 0), V(0, 1.58f, .03f), V(0, 1.65f, .10f), V(0, 1.62f, .18f), V(0, 1.53f, .20f), V(0, 1.47f, .16f)); break;
                 case "rod": o.Colour(Pale).Rod(V(0, 0, 0), V(0, 1.2f, 0), .015f, .010f, 6).Rod(V(0, 1.2f, 0), V(0, 2.3f, -.05f), .010f, .003f, 6).Colour(Dark).Rod(V(0, .1f, 0), V(0, .36f, 0), .018f, .018f, 6); break;
                 case "line": o.Colour("#e8eef2").Rod(V(0, 0, 0), V(0, -1.7f, 0), .002f, .002f, 4).Colour(Red).Ball(V(0, -1.7f, 0), .03f); break;
@@ -376,28 +380,55 @@ namespace GardenOfEden.World
             dyed.SetVector("_Color", dye); dyed.SetVector("_Emis", Vector4.zero); dyed.SetVector("_Paint", new Vector4(0, 0, .45f, .44f));
         }
 
+        /// <summary>What the thing in hand is like; a change of it is a new thing.</summary>
+        public Net.Made make { get => like; set { string k = Finish.Key(value); if (k == key) return; key = k; like = value; if (dressed != null && made.TryGetValue(dressed, out var o)) { if (o != null) Object.Destroy(o); made.Remove(dressed); } dressed = null; motes = null; } }
+        Net.Made like;
+        string key = "", dressed;
+        Transform motes;
+
         GameObject Show(string n)
         {
             now.Add(n);
-            if (made.TryGetValue(n, out var o)) { if (o != null && !o.activeSelf) o.SetActive(true); return o; }
-            if (Things.Added.Contains(n))
+            if (made.TryGetValue(n, out var o))
             {
-                var model = Resources.Load<GameObject>("Eden/Held/" + n);
-                if (model != null) { o = Object.Instantiate(model); o.name = n; }
+                // the same tool may come out in a move first and be the one with a make of its own later
+                if (like == null || n != thing || dressed == n) { if (o != null && !o.activeSelf) o.SetActive(true); return o; }
+                if (o != null) Object.Destroy(o);
+                o = null;
             }
-            else
+            var mine = like != null && n == thing ? like : null;
+            if (mine != null) dressed = n;
+            var model = Things.Added.Contains(n) || mine != null ? Models.Find(n, mine, who.own) : null;
+            if (model != null) { o = Object.Instantiate(model); o.name = n; Finish.Dress(o, mine); }
+            else if (!Things.Added.Contains(n))
             {
                 var m = Things.Get(n);
                 if (m != null)
                 {
-                    o = One(n, m, n == "cloth" || n == "flag" ? dyed : Things.Paint);
+                    o = One(n, m, mine != null ? Finish.Of(mine, null) : n == "cloth" || n == "flag" ? dyed : Things.Paint);
                     var lit = Things.Get(n + "*");
-                    if (lit != null) { var g = One(n + "*", lit, Things.Glow); g.transform.SetParent(o.transform, false); }
+                    if (lit != null) { var g = One(n + "*", lit, mine?.school != null ? Finish.Stone(mine.school) : Things.Glow); g.transform.SetParent(o.transform, false); }
                 }
+            }
+            if (o != null && mine?.school != null && (mine.power ?? 1) > 1.5)
+            {
+                var q = One("motes", Things.Get("motes"), Finish.Stone(mine.school));
+                motes = q.transform;
+                motes.SetParent(o.transform, false);
+                motes.localPosition = new Vector3(0, Things.Shaft.TryGetValue(n, out var up) ? up * .92f : .2f, 0);
             }
             made[n] = o;
             if (o != null) o.transform.SetParent(root, false);
             return o;
+        }
+
+        /// <summary>The sparks round a strongly enchanted thing go slowly about it.</summary>
+        void Drift()
+        {
+            if (motes == null) return;
+            float t = Time.time + (who.own & 63);
+            motes.localRotation = Quaternion.Euler(0, t * 40 % 360, 0);
+            motes.localScale = Vector3.one * (1 + .18f * Mathf.Sin(t * 1.7f));
         }
 
         static GameObject One(string n, Mesh m, Material mat)
@@ -490,6 +521,7 @@ namespace GardenOfEden.World
         {
             now.Clear();
             closeR = closeL = -1;
+            Drift();
             string t = thing;
             // what the work itself calls for, whatever the game says is in the hand
             switch (clip)

@@ -15,7 +15,10 @@
   "cleverShare": 0.03,
   "living": "nomadic",
   "habitat": [
-    "plains"
+    "plains",
+    "desert",
+    "steppe",
+    "badlands"
   ],
   "climate": "warm",
   "temperament": {

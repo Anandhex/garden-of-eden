@@ -5,13 +5,13 @@
  "name": "terrain",
  "image": "terrain.png",
  "imagewidth": 1024,
- "imageheight": 384,
+ "imageheight": 768,
  "tilewidth": 64,
  "tileheight": 64,
  "margin": 0,
  "spacing": 0,
  "columns": 16,
- "tilecount": 86,
+ "tilecount": 184,
  "tiles": [
   {
    "id": 0,
@@ -1512,6 +1512,1786 @@
      "value": "terrain/bank_1"
     }
    ]
+  },
+  {
+   "id": 86,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/snow_0"
+    }
+   ]
+  },
+  {
+   "id": 87,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/scree_0"
+    }
+   ]
+  },
+  {
+   "id": 88,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/ash_0"
+    }
+   ]
+  },
+  {
+   "id": 89,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/heath_0"
+    }
+   ]
+  },
+  {
+   "id": 90,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/dry_0"
+    }
+   ]
+  },
+  {
+   "id": 91,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/red_0"
+    }
+   ]
+  },
+  {
+   "id": 92,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/snow_1"
+    }
+   ]
+  },
+  {
+   "id": 93,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/scree_1"
+    }
+   ]
+  },
+  {
+   "id": 94,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/ash_1"
+    }
+   ]
+  },
+  {
+   "id": 95,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/heath_1"
+    }
+   ]
+  },
+  {
+   "id": 96,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/dry_1"
+    }
+   ]
+  },
+  {
+   "id": 97,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/red_1"
+    }
+   ]
+  },
+  {
+   "id": 98,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/snow_2"
+    }
+   ]
+  },
+  {
+   "id": 99,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/scree_2"
+    }
+   ]
+  },
+  {
+   "id": 100,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/ash_2"
+    }
+   ]
+  },
+  {
+   "id": 101,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/heath_2"
+    }
+   ]
+  },
+  {
+   "id": 102,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/dry_2"
+    }
+   ]
+  },
+  {
+   "id": 103,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/red_2"
+    }
+   ]
+  },
+  {
+   "id": 104,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_0"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": 105,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_1"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": 106,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_2"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "2"
+    }
+   ]
+  },
+  {
+   "id": 107,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_3"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "3"
+    }
+   ]
+  },
+  {
+   "id": 108,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_4"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "4"
+    }
+   ]
+  },
+  {
+   "id": 109,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_5"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "id": 110,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_6"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "6"
+    }
+   ]
+  },
+  {
+   "id": 111,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_7"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "7"
+    }
+   ]
+  },
+  {
+   "id": 112,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_8"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "8"
+    }
+   ]
+  },
+  {
+   "id": 113,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_9"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "9"
+    }
+   ]
+  },
+  {
+   "id": 114,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_10"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "10"
+    }
+   ]
+  },
+  {
+   "id": 115,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_11"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "11"
+    }
+   ]
+  },
+  {
+   "id": 116,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_12"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "12"
+    }
+   ]
+  },
+  {
+   "id": 117,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_13"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "13"
+    }
+   ]
+  },
+  {
+   "id": 118,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_14"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "14"
+    }
+   ]
+  },
+  {
+   "id": 119,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/snow_15"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/snow"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "15"
+    }
+   ]
+  },
+  {
+   "id": 120,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_0"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": 121,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_1"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": 122,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_2"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "2"
+    }
+   ]
+  },
+  {
+   "id": 123,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_3"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "3"
+    }
+   ]
+  },
+  {
+   "id": 124,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_4"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "4"
+    }
+   ]
+  },
+  {
+   "id": 125,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_5"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "id": 126,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_6"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "6"
+    }
+   ]
+  },
+  {
+   "id": 127,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_7"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "7"
+    }
+   ]
+  },
+  {
+   "id": 128,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_8"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "8"
+    }
+   ]
+  },
+  {
+   "id": 129,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_9"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "9"
+    }
+   ]
+  },
+  {
+   "id": 130,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_10"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "10"
+    }
+   ]
+  },
+  {
+   "id": 131,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_11"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "11"
+    }
+   ]
+  },
+  {
+   "id": 132,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_12"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "12"
+    }
+   ]
+  },
+  {
+   "id": 133,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_13"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "13"
+    }
+   ]
+  },
+  {
+   "id": 134,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_14"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "14"
+    }
+   ]
+  },
+  {
+   "id": 135,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/heath_15"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/heath"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "15"
+    }
+   ]
+  },
+  {
+   "id": 136,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_0"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": 137,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_1"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": 138,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_2"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "2"
+    }
+   ]
+  },
+  {
+   "id": 139,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_3"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "3"
+    }
+   ]
+  },
+  {
+   "id": 140,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_4"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "4"
+    }
+   ]
+  },
+  {
+   "id": 141,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_5"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "id": 142,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_6"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "6"
+    }
+   ]
+  },
+  {
+   "id": 143,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_7"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "7"
+    }
+   ]
+  },
+  {
+   "id": 144,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_8"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "8"
+    }
+   ]
+  },
+  {
+   "id": 145,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_9"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "9"
+    }
+   ]
+  },
+  {
+   "id": 146,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_10"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "10"
+    }
+   ]
+  },
+  {
+   "id": 147,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_11"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "11"
+    }
+   ]
+  },
+  {
+   "id": 148,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_12"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "12"
+    }
+   ]
+  },
+  {
+   "id": 149,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_13"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "13"
+    }
+   ]
+  },
+  {
+   "id": 150,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_14"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "14"
+    }
+   ]
+  },
+  {
+   "id": 151,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/dry_15"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/dry"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "15"
+    }
+   ]
+  },
+  {
+   "id": 152,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_0"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": 153,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_1"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": 154,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_2"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "2"
+    }
+   ]
+  },
+  {
+   "id": 155,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_3"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "3"
+    }
+   ]
+  },
+  {
+   "id": 156,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_4"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "4"
+    }
+   ]
+  },
+  {
+   "id": 157,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_5"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "id": 158,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_6"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "6"
+    }
+   ]
+  },
+  {
+   "id": 159,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_7"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "7"
+    }
+   ]
+  },
+  {
+   "id": 160,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_8"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "8"
+    }
+   ]
+  },
+  {
+   "id": 161,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_9"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "9"
+    }
+   ]
+  },
+  {
+   "id": 162,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_10"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "10"
+    }
+   ]
+  },
+  {
+   "id": 163,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_11"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "11"
+    }
+   ]
+  },
+  {
+   "id": 164,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_12"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "12"
+    }
+   ]
+  },
+  {
+   "id": 165,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_13"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "13"
+    }
+   ]
+  },
+  {
+   "id": 166,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_14"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "14"
+    }
+   ]
+  },
+  {
+   "id": 167,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/red_15"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/red"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "15"
+    }
+   ]
+  },
+  {
+   "id": 168,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_0"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "id": 169,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_1"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "1"
+    }
+   ]
+  },
+  {
+   "id": 170,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_2"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "2"
+    }
+   ]
+  },
+  {
+   "id": 171,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_3"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "3"
+    }
+   ]
+  },
+  {
+   "id": 172,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_4"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "4"
+    }
+   ]
+  },
+  {
+   "id": 173,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_5"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "id": 174,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_6"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "6"
+    }
+   ]
+  },
+  {
+   "id": 175,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_7"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "7"
+    }
+   ]
+  },
+  {
+   "id": 176,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_8"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "8"
+    }
+   ]
+  },
+  {
+   "id": 177,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_9"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "9"
+    }
+   ]
+  },
+  {
+   "id": 178,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_10"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "10"
+    }
+   ]
+  },
+  {
+   "id": 179,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_11"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "11"
+    }
+   ]
+  },
+  {
+   "id": 180,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_12"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "12"
+    }
+   ]
+  },
+  {
+   "id": 181,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_13"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "13"
+    }
+   ]
+  },
+  {
+   "id": 182,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_14"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "14"
+    }
+   ]
+  },
+  {
+   "id": 183,
+   "properties": [
+    {
+     "name": "art",
+     "type": "string",
+     "value": "terrain/wang/ash_15"
+    },
+    {
+     "name": "wang",
+     "type": "string",
+     "value": "terrain/wang/ash"
+    },
+    {
+     "name": "mask",
+     "type": "string",
+     "value": "15"
+    }
+   ]
   }
  ],
  "wangsets": [
@@ -2418,6 +4198,1151 @@
     },
     {
      "tileid": 83,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grass-snow",
+   "type": "corner",
+   "tile": 119,
+   "colors": [
+    {
+     "name": "grass",
+     "color": "#4a823a",
+     "tile": 104,
+     "probability": 1
+    },
+    {
+     "name": "snow",
+     "color": "#b49668",
+     "tile": 119,
+     "probability": 1
+    }
+   ],
+   "wangtiles": [
+    {
+     "tileid": 104,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 105,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 106,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 107,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 108,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 109,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 110,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 111,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 112,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 113,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 114,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 115,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 116,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 117,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 118,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 119,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grass-heath",
+   "type": "corner",
+   "tile": 135,
+   "colors": [
+    {
+     "name": "grass",
+     "color": "#4a823a",
+     "tile": 120,
+     "probability": 1
+    },
+    {
+     "name": "heath",
+     "color": "#b49668",
+     "tile": 135,
+     "probability": 1
+    }
+   ],
+   "wangtiles": [
+    {
+     "tileid": 120,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 121,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 122,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 123,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 124,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 125,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 126,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 127,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 128,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 129,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 130,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 131,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 132,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 133,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 134,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 135,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grass-dry",
+   "type": "corner",
+   "tile": 151,
+   "colors": [
+    {
+     "name": "grass",
+     "color": "#4a823a",
+     "tile": 136,
+     "probability": 1
+    },
+    {
+     "name": "dry",
+     "color": "#b49668",
+     "tile": 151,
+     "probability": 1
+    }
+   ],
+   "wangtiles": [
+    {
+     "tileid": 136,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 137,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 138,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 139,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 140,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 141,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 142,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 143,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 144,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 145,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 146,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 147,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 148,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 149,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 150,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 151,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grass-red",
+   "type": "corner",
+   "tile": 167,
+   "colors": [
+    {
+     "name": "grass",
+     "color": "#4a823a",
+     "tile": 152,
+     "probability": 1
+    },
+    {
+     "name": "red",
+     "color": "#b49668",
+     "tile": 167,
+     "probability": 1
+    }
+   ],
+   "wangtiles": [
+    {
+     "tileid": 152,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 153,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 154,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 155,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 156,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 157,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 158,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 159,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 160,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 161,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 162,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 163,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 164,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 165,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 166,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 167,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grass-ash",
+   "type": "corner",
+   "tile": 183,
+   "colors": [
+    {
+     "name": "grass",
+     "color": "#4a823a",
+     "tile": 168,
+     "probability": 1
+    },
+    {
+     "name": "ash",
+     "color": "#b49668",
+     "tile": 183,
+     "probability": 1
+    }
+   ],
+   "wangtiles": [
+    {
+     "tileid": 168,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 169,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 170,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 171,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 172,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 173,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 174,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 175,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 176,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 177,
+     "wangid": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 178,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 179,
+     "wangid": [
+      0,
+      2,
+      0,
+      1,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 180,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 181,
+     "wangid": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      2,
+      0,
+      2
+     ]
+    },
+    {
+     "tileid": 182,
+     "wangid": [
+      0,
+      2,
+      0,
+      2,
+      0,
+      2,
+      0,
+      1
+     ]
+    },
+    {
+     "tileid": 183,
      "wangid": [
       0,
       2,

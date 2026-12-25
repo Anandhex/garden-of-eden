@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { policyDef } from "../realm/policy.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { cultureAt } from "../culture/model.js";
@@ -11,7 +12,7 @@ export function lawReach(realm: Realm, s: Settlement): number {
   if (!k || !cap) return 0;
   if (cap.id === s.id) return 1;
   const far = Math.hypot(s.pos.x - cap.pos.x, s.pos.y - cap.pos.y);
-  const rough = s.terrain === "hills" || s.terrain === "forest" || s.terrain === "marsh" ? 0.5 : 1;
+  const rough = landOfKind(s.terrain).rough ? 0.5 : 1;
   const small = s.kind === "hamlet" || s.kind === "village" ? 0.7 : 1;
   return (SC.lawReach() * rough * small) / (1 + far / 100);
 }
@@ -23,7 +24,7 @@ export function firstCrown(realm: Realm, s: Settlement): number {
   if (!k || !cap) return 0.5;
   if (cap.id === s.id) return 1;
   const far = Math.hypot(s.pos.x - cap.pos.x, s.pos.y - cap.pos.y);
-  const rough = s.terrain === "hills" || s.terrain === "forest" || s.terrain === "marsh" ? 0.2 : 0;
+  const rough = landOfKind(s.terrain).rough ? 0.2 : 0;
   const small = s.kind === "hamlet" || s.kind === "village" ? 0.1 : 0;
   return r2(clamp(0.9 - far / 400 - rough - small, 0.1, 1));
 }

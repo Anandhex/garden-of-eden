@@ -195,6 +195,8 @@ export const config = {
     rivals: (process.env.RIVALS ?? "on") !== "off",
     /** The director makes new kinds of feeling and trait from what happens (N95 step 4, game/invent/). INVENT=off. */
     invent: (process.env.INVENT ?? "on") !== "off",
+    /** Townsfolk smiths invent weapon types, copy each other's and sell them (N130, game/arms/). ARMS=off (the player can still invent). */
+    arms: (process.env.ARMS ?? "on") !== "off",
     /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
     pleas: (process.env.PLEAS ?? "on") !== "off",
     // Reading the world (N92, game/chronicle/): admin tools that only read, and the few small records they need kept.
@@ -246,6 +248,8 @@ export const config = {
   fields: (process.env.FIELDS ?? "on") !== "off",
   /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
   openLand: (process.env.OPEN_LAND ?? "on") !== "off",
+  /** Newly made worlds get deserts, snow, high mountains and more (N131, game/realm/lands.ts). Off: only the six old lands. A saved world keeps its own either way. */
+  lands: (process.env.LANDS ?? "on") !== "off",
   /**
    * Game minutes a step of the player's passes, in a village, a room or on the road: a seventh (about nine seconds), the pace of everyone
    * on the road (N111), so a day's walk is a day's walk for the player too. One press of a direction key in open country is a stride of

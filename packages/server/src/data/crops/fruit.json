@@ -10,10 +10,16 @@
   "yield": 1.6,
   "likes": [
     "valley",
-    "plains"
+    "plains",
+    "volcanic",
+    "desert",
+    "jungle",
+    "lakeland"
   ],
   "dislikes": [
-    "marsh"
+    "marsh",
+    "snow",
+    "moor"
   ],
   "eatenBy": [
     "deer",

@@ -24,6 +24,7 @@ import { justicePlaceRows, justiceSections } from "./justice.js";
 import { statecraftPlaceRows, statecraftSections } from "./statecraft.js";
 import { husbandryPlaceRows, husbandrySections } from "./husbandry.js";
 import { needsPlaceRows, needsSections } from "./needs.js";
+import { armsSections } from "./arms.js";
 import { learningPlaceRows, learningSections } from "./learning.js";
 import { commonsPlaceRows, commonsSections } from "./commons.js";
 import { worksSections } from "./works.js";
@@ -431,6 +432,7 @@ export function societyCard(ctx: AdminContext): AdminCard | null {
   sections.push(...husbandrySections(ctx));
   sections.push(...needsSections(ctx));
   sections.push(...learningSections(ctx));
+  sections.push(...armsSections(ctx));
   sections.push(...commonsSections(ctx));
   if (store) {
     const causes = [...store.people.deathsByCause()].sort((x, y) => x[0].localeCompare(y[0]));

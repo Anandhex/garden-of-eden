@@ -1,0 +1,50 @@
+{
+  "id": "camel",
+  "kind": "animal",
+  "name": "camel",
+  "plural": "camels",
+  "class": "beast",
+  "biomes": {
+    "desert": 0.7,
+    "badlands": 0.1
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.3,
+  "group": {
+    "min": 2,
+    "max": 6
+  },
+  "active": "day",
+  "flees": 6,
+  "signs": [
+    "tracks",
+    "droppings"
+  ],
+  "products": [
+    {
+      "item": "camel hide",
+      "qty": [
+        1,
+        1
+      ]
+    },
+    {
+      "item": "camel meat",
+      "qty": [
+        2,
+        4
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 11
+  },
+  "lore": {}
+}

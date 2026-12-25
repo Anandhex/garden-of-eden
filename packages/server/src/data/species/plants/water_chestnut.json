@@ -1,0 +1,51 @@
+{
+  "id": "water_chestnut",
+  "kind": "plant",
+  "name": "water chestnut",
+  "class": "weed",
+  "biomes": {
+    "lakeland": 0.9
+  },
+  "calendar": {
+    "bud": [
+      0.05,
+      0.25
+    ],
+    "flower": [
+      0.25,
+      0.5
+    ],
+    "fruit": [
+      0.5,
+      0.75
+    ],
+    "dormant": [
+      0.75,
+      1.05
+    ]
+  },
+  "cover": 0.3,
+  "products": [
+    {
+      "stage": "fruit",
+      "item": "water chestnuts",
+      "qty": [
+        2,
+        5
+      ]
+    }
+  ],
+  "identify": {
+    "skill": "herbalism",
+    "difficulty": 8
+  },
+  "regrowDays": 8,
+  "rarity": "common",
+  "effects": [
+    {
+      "when": "eaten",
+      "food": 8
+    }
+  ],
+  "lore": {}
+}

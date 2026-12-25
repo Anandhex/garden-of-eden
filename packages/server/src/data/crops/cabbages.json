@@ -10,9 +10,15 @@
   "yield": 2.1,
   "likes": [
     "coast",
-    "valley"
+    "valley",
+    "lakeland",
+    "jungle",
+    "moor"
   ],
-  "dislikes": [],
+  "dislikes": [
+    "desert",
+    "badlands"
+  ],
   "eatenBy": [
     "deer",
     "boar"

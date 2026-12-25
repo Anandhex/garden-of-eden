@@ -1,4 +1,4 @@
-import { hash2, seedOf, tileOf } from "@garden-of-eden/shared";
+import { hash2, seedOf, tileOf, landOfKind } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import { hasLand, regionIdAt, WILD_CELL } from "../ecology/model.js";
 import { REALM_H, REALM_W } from "../realm/generate.js";
@@ -51,10 +51,10 @@ function terrainAt(realm: Realm, x: number, y: number): Terrain {
 }
 
 /** Lakes and pools by country (a share of cells). */
-const LAKE: Record<Terrain, number> = { forest: 0.25, valley: 0.3, hills: 0.2, plains: 0.12, coast: 0.1, marsh: 0.5 };
+const LAKE: Record<Terrain, number> = { forest: 0.25, valley: 0.3, hills: 0.2, plains: 0.12, coast: 0.1, marsh: 0.5, desert: 0.06, snow: 0.3, mountain: 0.2, steppe: 0.1, moor: 0.35, jungle: 0.3, volcanic: 0.25, badlands: 0.03, lakeland: 0.95 };
 /** Barrows and old battlefields: plains and hills hold the most. */
-const BARROW: Record<Terrain, number> = { plains: 0.14, hills: 0.12, valley: 0.06, forest: 0.05, marsh: 0.06, coast: 0.05 };
-const CAVES: Record<Terrain, number> = { hills: 0.55, coast: 0.25, forest: 0.15, valley: 0.1, plains: 0.05, marsh: 0.03 };
+const BARROW: Record<Terrain, number> = { plains: 0.14, hills: 0.12, valley: 0.06, forest: 0.05, marsh: 0.06, coast: 0.05, desert: 0.14, snow: 0.08, mountain: 0.06, steppe: 0.2, moor: 0.18, jungle: 0.1, volcanic: 0.05, badlands: 0.12, lakeland: 0.05 };
+const CAVES: Record<Terrain, number> = { hills: 0.55, coast: 0.25, forest: 0.15, valley: 0.1, plains: 0.05, marsh: 0.03, desert: 0.18, snow: 0.2, mountain: 0.65, steppe: 0.04, moor: 0.12, jungle: 0.15, volcanic: 0.5, badlands: 0.6, lakeland: 0.05 };
 
 /** Every cell of the realm, made from the seed and the settlements (no dice spent from any other stream). */
 export function makeCells(realm: Realm): Record<string, Cell> {
@@ -90,10 +90,10 @@ export function makeCells(realm: Realm): Record<string, Cell> {
       if (terrain === "marsh") waters.push("marsh");
       if (terrain === "coast") waters.push("coast");
       // Brooks run through most country; a place always has one at least (its people fish somewhere).
-      if (!waters.includes("river") && terrain !== "coast" && (owner || u("stream") < 0.5)) waters.push("stream");
+      if (!waters.includes("river") && terrain !== "coast" && (owner || u("stream") < (landOfKind(terrain).dry ? 0.15 : 0.5))) waters.push("stream");
       const features: Feature[] = [...waters];
       if (waters.length > 0) features.push("water");
-      if (terrain === "hills" && u("peaks") < 0.4) features.push("peaks");
+      if (landOfKind(terrain).high && u("peaks") < (terrain === "mountain" ? 0.8 : 0.4)) features.push("peaks");
       if (u("caves") < CAVES[terrain]) features.push("caves");
       if (u("barrow") < BARROW[terrain]) features.push("barrow");
       out[id] = { id, cx, cy, terrain, region: owner && region.startsWith("wild:") ? owner : region, owner, places, waters, features };
@@ -104,7 +104,7 @@ export function makeCells(realm: Realm): Record<string, Cell> {
     const near = neighbours(out, c).some((n) => n.owner !== null);
     if (c.owner === null && !near) {
       c.features.push("deep");
-      if (c.terrain === "forest" && unitFor(realm.seed, "wild-cell", c.id, "oldwood") < 0.6) c.features.push("oldwood");
+      if ((c.terrain === "forest" || c.terrain === "jungle") && unitFor(realm.seed, "wild-cell", c.id, "oldwood") < 0.6) c.features.push("oldwood");
     }
   }
   return out;

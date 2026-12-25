@@ -5,7 +5,11 @@
   "class": "herb",
   "biomes": {
     "hills": 0.6,
-    "valley": 0.6
+    "valley": 0.6,
+    "desert": 0.5,
+    "badlands": 1,
+    "steppe": 0.8,
+    "volcanic": 0.5
   },
   "calendar": {
     "bud": [

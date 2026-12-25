@@ -94,6 +94,10 @@ namespace GardenOfEden.Net
         public int[] relief;
         /// <summary>The plant on each tile, row by row: a kind's place in the catalog (FloraBook) from 1, or 0; null when the server says nothing of plants.</summary>
         public int[] flora;
+        /// <summary>A second plant or thing lying on each tile, numbered as flora is; null when there is none.</summary>
+        public int[] under;
+        /// <summary>The kind of land the patch lies in (LandLooks), or null.</summary>
+        public string land;
 
         /// <summary>The land's height at index i in eighths of a tile (relief when the server sent it, else height, else flat).</summary>
         public int EighthsAt(int i)
@@ -158,6 +162,19 @@ namespace GardenOfEden.Net
         public List<string> tags;
     }
 
+    /// <summary>What the thing in someone's hand is like, where the game knows.</summary>
+    public class Made
+    {
+        /// <summary>The kind of item ("iron sword"), its tier (G, F, E, D, C, B, A, S, SS, SSS), the school of magic worked into it, and its own name.</summary>
+        public string item, tier, school, name;
+        /// <summary>The colour of its material ("#b08d57"), when that is not the plain metal of its tier.</summary>
+        public string metal;
+        /// <summary>How worn it is, 0 to 1.</summary>
+        public double? worn;
+        /// <summary>How strong the magic is, 1 to 3.</summary>
+        public double? power;
+    }
+
     public class ActorLook
     {
         /// <summary>An art id (people/body, creature/wolf, fx/grave...).</summary>
@@ -196,6 +213,8 @@ namespace GardenOfEden.Net
         public string cart;
         /// <summary>The move that goes with what they do (server view/act.ts): forge, wash, sell, sit...</summary>
         public string act;
+        /// <summary>What the thing they hold is like: its tier, wear, enchantment and name.</summary>
+        public Made make;
         /// <summary>Inner life (N98): drunk, mad and the like.</summary>
         public Mind mind;
     }

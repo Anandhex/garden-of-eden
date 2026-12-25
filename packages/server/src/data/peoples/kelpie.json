@@ -17,7 +17,9 @@
   "habitat": [
     "marsh",
     "valley",
-    "coast"
+    "coast",
+    "lakeland",
+    "moor"
   ],
   "climate": "any",
   "temperament": {

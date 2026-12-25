@@ -10,7 +10,9 @@ namespace GardenOfEden.World
     {
         /// <summary>A tile's side, and the height of one eighth of a tile of the server's land.</summary>
         public const float Tile = 1.5f, Eighth = .15f;
-        public const int Grass = 0, Path = 1, Water = 2, Sand = 3, Hill = 4, Marsh = 5, Field = 6, Ford = 7, Bridge = 8, Town = 9, Yard = 10, Road = 11;
+        public const int Grass = 0, Path = 1, Water = 2, Sand = 3, Hill = 4, Marsh = 5, Field = 6, Ford = 7, Bridge = 8, Town = 9, Yard = 10, Road = 11, Snow = 12, Scree = 13, Ash = 14, Heath = 15, Dry = 16, Red = 17;
+        /// <summary>Whether grass grows on a ground: any the client does not know is taken for grass.</summary>
+        public static bool Green(int g) => g == Grass || g == Hill || g == Marsh || g == Heath || g == Dry || g > Red;
 
         public readonly Mirror mirror;
         /// <summary>The tile that sits at Unity's origin: the open land runs to tens of thousands of tiles, far past what a float holds well.</summary>

@@ -8,7 +8,11 @@
     "forest": 1,
     "hills": 0.4,
     "plains": 0.2,
-    "valley": 0.5
+    "valley": 0.5,
+    "moor": 0.6,
+    "snow": 0.3,
+    "mountain": 0.3,
+    "volcanic": 0.4
   },
   "seasons": {
     "spring": 1,

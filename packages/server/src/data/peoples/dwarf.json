@@ -15,7 +15,9 @@
   "cleverShare": 1,
   "living": "settled",
   "habitat": [
-    "hills"
+    "hills",
+    "mountain",
+    "volcanic"
   ],
   "climate": "any",
   "underMountain": true,

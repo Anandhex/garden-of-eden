@@ -46,6 +46,9 @@ export interface Scape {
   spots: SpotRule[];
 }
 
+/** Country with nothing to stop the wind. */
+const WINDY: ReadonlySet<string> = new Set(["hills", "coast", "mountain", "moor", "steppe", "desert", "snow", "badlands", "volcanic"]);
+
 const band = (minute: number): "dawn" | "day" | "dusk" | "night" => {
   const h = minute / 60;
   return h >= 4 && h < 7 ? "dawn" : h >= 7 && h < 18 ? "day" : h >= 18 && h < 21 ? "dusk" : "night";
@@ -78,7 +81,7 @@ export function soundscape(i: ScapeInput): Scape {
     }
   }
   if (i.weather === "snow" && outdoors) beds.snow_hush = 0.4;
-  beds.wind = outdoors ? (i.weather === "storm" ? 0.7 : i.where.biome === "hills" || i.where.biome === "coast" ? 0.35 : i.weather === "snow" ? 0.3 : 0.12) : 0.05;
+  beds.wind = outdoors ? (i.weather === "storm" ? 0.7 : i.where.biome && WINDY.has(i.where.biome) ? 0.35 : i.weather === "snow" ? 0.3 : 0.12) : 0.05;
   if (i.water === "river" && outdoors) beds.river = 0.4;
   if ((i.water === "sea" || i.where.biome === "coast") && outdoors) beds.sea = 0.45;
 
@@ -101,10 +104,10 @@ export function soundscape(i: ScapeInput): Scape {
     if (b === "dawn") beds.birds_dawn = clamp(0.7 * hushed * (i.season === "winter" ? 0.4 : 1));
     if (b === "day") beds.birds_day = clamp((i.where.kind === "road" ? 0.5 : 0.25) * hushed * (i.season === "winter" ? 0.4 : 1));
     if (b === "night" || b === "dusk") beds.insects_night = clamp((i.season === "summer" ? 0.5 : i.season === "winter" ? 0 : 0.3) * (b === "night" ? 1 : 0.5));
-    if ((b === "night" || b === "dusk") && (i.where.biome === "marsh" || i.water === "river") && i.season !== "winter") beds.frogs = 0.4;
+    if ((b === "night" || b === "dusk") && (i.where.biome === "marsh" || i.where.biome === "jungle" || i.water === "river") && i.season !== "winter") beds.frogs = 0.4;
     if (b === "night" && (i.where.biome === "forest" || i.where.area === "woods" || i.where.kind === "site")) spots.push({ id: "owl", source: "owl", every: [25, 70], gain: 0.5, d: 15, dx: -6 });
     if (b === "day" && i.where.biome === "forest" && !i.predatorsNear) spots.push({ id: "woodpecker", source: "woodpecker", every: [30, 90], gain: 0.4, d: 18, dx: 5 });
-    if (b === "day" && i.where.biome === "hills") spots.push({ id: "hawk", source: "hawk", every: [40, 120], gain: 0.4, d: 25, dx: 0 });
+    if (b === "day" && (i.where.biome === "hills" || i.where.biome === "mountain" || i.where.biome === "badlands")) spots.push({ id: "hawk", source: "hawk", every: [40, 120], gain: 0.4, d: 25, dx: 0 });
     if (i.predatorsNear && (b === "night" || b === "dusk")) spots.push({ id: "wolf_howl", source: "wolf_howl", every: [30, 80], gain: 0.5, d: 30, dx: 8 });
   }
   for (const w of i.wildlife ?? []) if (w.species.includes("crow") && w.d < 25) spots.push({ id: `crow:${Math.round(w.dx)}`, source: "crow", every: [15, 45], gain: 0.4 * fall(w.d, 25), d: w.d, dx: w.dx });

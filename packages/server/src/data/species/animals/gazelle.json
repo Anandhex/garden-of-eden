@@ -1,0 +1,51 @@
+{
+  "id": "gazelle",
+  "kind": "animal",
+  "name": "gazelle",
+  "plural": "gazelles",
+  "class": "beast",
+  "biomes": {
+    "desert": 0.9,
+    "badlands": 0.4,
+    "steppe": 0.2
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.4,
+  "group": {
+    "min": 3,
+    "max": 9
+  },
+  "active": "dawn-dusk",
+  "flees": 14,
+  "signs": [
+    "tracks",
+    "droppings"
+  ],
+  "products": [
+    {
+      "item": "gazelle hide",
+      "qty": [
+        1,
+        1
+      ]
+    },
+    {
+      "item": "venison",
+      "qty": [
+        1,
+        2
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 14
+  },
+  "lore": {}
+}

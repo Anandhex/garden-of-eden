@@ -1,5 +1,6 @@
 import type { WeaponSkill } from "../npc/skills.js";
 import { knob } from "../catalog/tuning.js";
+import { madeWeapon } from "../catalog/weapons.js";
 
 /** Item tiers, worst to best. */
 export const ITEM_TIERS = ["G", "F", "E", "D", "C", "B", "A", "S", "SS", "SSS"] as const;
@@ -18,6 +19,10 @@ export interface ItemDef {
   armor?: number;
   /** Set for gear (weapons, armour): hits it lasts at its base tier before breaking. Higher tiers last longer. */
   durability?: number;
+  /** An invented weapon (N130): the item it was made from ("spear"), which says how it is held, drawn and sold. */
+  like?: string;
+  /** Its metal's colour, when that isn't said by the tier: "#rrggbb". */
+  metal?: string;
 }
 
 /** Every kind of item in the game, at its base tier. NPC files may only mention these (checked by a test). */
@@ -152,6 +157,40 @@ export const ITEMS: Record<string, ItemDef> = {
   "kelpie mane": { value: 350, tier: "D" },
   heartwood: { value: 500, tier: "D" },
   "serpent scale": { value: 300, tier: "D" },
+  // From the later lands (N131): the sand, the snow, the crags, the steppe, the moor, the jungle, the red rock and the lakes.
+  "camel hide": { value: 90, tier: "F" },
+  "camel meat": { value: 30, tier: "F" },
+  "gazelle hide": { value: 65, tier: "F" },
+  "jackal pelt": { value: 45, tier: "F" },
+  "reindeer hide": { value: 100, tier: "F" },
+  "snow hare pelt": { value: 65, tier: "F" },
+  "snow fox pelt": { value: 220, tier: "D" },
+  "ptarmigan meat": { value: 18, tier: "F" },
+  "white bear pelt": { value: 700, tier: "C" },
+  "ibex horn": { value: 60, tier: "F" },
+  "marmot fat": { value: 25, tier: "F", heal: 4 },
+  "snow leopard pelt": { value: 800, tier: "C" },
+  "saiga horn": { value: 80, tier: "F" },
+  "bustard meat": { value: 28, tier: "F" },
+  "grouse meat": { value: 18, tier: "F" },
+  "bright feathers": { value: 40, tier: "F" },
+  "tapir hide": { value: 80, tier: "F" },
+  "jaguar pelt": { value: 500, tier: "D" },
+  snakeskin: { value: 60, tier: "F" },
+  "bighorn hide": { value: 60, tier: "F" },
+  mutton: { value: 25, tier: "F" },
+  "beaver pelt": { value: 130, tier: "E" },
+  dates: { value: 8, tier: "G" },
+  aloe: { value: 12, tier: "G", heal: 7 },
+  "prickly pears": { value: 5, tier: "G" },
+  cloudberries: { value: 9, tier: "G" },
+  edelweiss: { value: 60, tier: "F" },
+  wormwood: { value: 9, tier: "G" },
+  "bog myrtle": { value: 7, tier: "G" },
+  ginger: { value: 18, tier: "F" },
+  plantains: { value: 4, tier: "G" },
+  fireweed: { value: 4, tier: "G" },
+  "water chestnuts": { value: 4, tier: "G" },
   // What the land gives up (N79): stone, clay, ores and the rest, by the load.
   "building stone": { value: 6, tier: "G" },
   clay: { value: 3, tier: "G" },
@@ -167,6 +206,18 @@ export const ITEMS: Record<string, ItemDef> = {
   "rough gem": { value: 600, tier: "D" },
   timber: { value: 8, tier: "G" },
 };
+
+const invented = new WeakMap<object, ItemDef>();
+/** An item's definition by its name: the game's own (ITEMS), or a weapon type somebody invented (N130, catalog/weapons.ts). */
+export function itemDef(name: string): ItemDef | undefined {
+  const own = ITEMS[name];
+  if (own) return own;
+  const w = madeWeapon(name);
+  if (!w) return undefined;
+  let def = invented.get(w);
+  if (!def) invented.set(w, (def = { value: w.value, tier: w.tier as ItemTier, weapon: { die: w.die, skill: w.skill }, durability: w.durability, like: w.like, metal: w.metal }));
+  return def;
+}
 
 /**
  * Inventories hold item *keys*: the name plus a tier, e.g. "iron sword [B]".
@@ -204,8 +255,8 @@ export function maxDurability(def: ItemDef, tier: ItemTier): number | undefined 
  * With `durability` below the maximum: "iron sword [B] (12/112)". A notable item (N43) carries its id: "iron sword [B] #i12".
  */
 export function itemKey(name: string, tier?: ItemTier, durability?: number, id?: string): ItemKey {
-  const t = tier ?? ITEMS[name]?.tier ?? "G";
-  const def = ITEMS[name];
+  const def = itemDef(name);
+  const t = tier ?? def?.tier ?? "G";
   const max = def ? maxDurability(def, t) : undefined;
   const worn = max !== undefined && durability !== undefined && durability < max;
   return `${name} [${t}]${worn ? ` (${Math.max(0, durability)}/${max})` : ""}${id ? ` #${id}` : ""}`;
@@ -220,7 +271,7 @@ export function parseItem(keyOrName: string): ParsedItem | undefined {
   const bare = id ? keyOrName.trim().replace(/\s#i\d+$/, "") : keyOrName;
   const m = bare.trim().match(/^(.*?)\s*\[(\w+)\](?:\s*\((\d+)\/\d+\))?$/);
   const name = (m ? m[1]! : bare).trim();
-  const def = ITEMS[name];
+  const def = itemDef(name);
   if (!def) return undefined;
   const tier = (m ? m[2]! : def.tier) as ItemTier;
   if (!ITEM_TIERS.includes(tier)) return undefined;

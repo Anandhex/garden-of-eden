@@ -6,7 +6,8 @@
   "class": "beast",
   "biomes": {
     "marsh": 1,
-    "valley": 0.6
+    "valley": 0.6,
+    "lakeland": 0.6
   },
   "seasons": {
     "spring": 1,
