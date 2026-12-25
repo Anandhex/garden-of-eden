@@ -2,6 +2,8 @@ import type { SocietyAction, SocietyRow } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import type { PlayerState } from "../../npc/types.js";
 import { knob } from "../../catalog/tuning.js";
+import { warmthWorn } from "../gear.js";
+import { itemKey, parseItem } from "../items.js";
 import { formatMoney } from "../money.js";
 import { mint } from "../realm/ledger.js";
 import { peekEstates } from "../estates/state.js";
@@ -23,7 +25,7 @@ import { countryOf, seasonOf, weatherOn, whereOf } from "../weather.js";
  *   the church's table where there is one, and else go hungry. Where there is no bread, nobody sells them any.
  * - **A bed.** Waiting through the night is sleeping: at home if they have a house here, at the inn for its price if they can pay it, and
  *   else rough, under a cart. A night rough gives half a night's rest, and it is cold.
- * - **Warmth.** Out of doors in winter, in snow, or on a wet night in spring or autumn they grow cold, slower in a warm cloak. A fire, a
+ * - **Warmth.** Out of doors in winter, in snow, or on a wet night in spring or autumn they grow cold, slower in warm clothes. A fire, a
  *   room or a bed warms them. Cold slows the step and spoils the hand; frozen, it costs blood, though never the last of it.
  * - **A light.** A lantern with oil in it burns from dusk to dawn while they are up, and is drawn. Without one the dark road is slow going.
  *
@@ -59,7 +61,8 @@ export function chillOf(world: object, day: number, hour: number): number {
   return season === "summer" ? 0 : c < 1 ? 0 : c;
 }
 
-const cloaked = (p: PlayerState): boolean => Object.keys(p.inventory).some((k) => k.startsWith("warm cloak") && (p.inventory[k] ?? 0) > 0);
+/** Do they own this, worn or in the pack? */
+const owns = (p: PlayerState, item: string): boolean => [...Object.keys(p.inventory).filter((k) => (p.inventory[k] ?? 0) > 0), p.equipment?.clothes ?? ""].some((k) => k.startsWith(item));
 export const hasLantern = (p: PlayerState): boolean => Object.keys(p.inventory).some((k) => k.startsWith("lantern") && (p.inventory[k] ?? 0) > 0);
 
 /** Is the player's lantern alight now: after dark, out of doors, with oil in it or in the pack? */
@@ -199,7 +202,7 @@ export function bodyHours(h: Host, from: { day: number; hour: number }, hours: n
     const indoors = !p.road && (!!p.inside || (asleep ? n.bed?.kind !== "rough" : how !== "awake"));
     if (cold > 0 && !indoors) {
       // Between houses there is some shelter from the wind; under a cart in the straw, more.
-      const k = (p.road ? 1 : asleep ? 0.45 : 0.7) * (cloaked(p) ? 0.45 : 1);
+      const k = (p.road ? 1 : asleep ? 0.45 : 0.7) * (1 - warmthWorn(p));
       n.warm = clamp(warmth(n) - BODY.chill() * cold * k);
     } else n.warm = clamp(warmth(n) + (indoors ? 30 : 12));
     // ---- what it does to them ----
@@ -246,7 +249,7 @@ export function travelCold(world: SavedWorld, spans: readonly ColdSpan[], o: { d
     for (let t = s.t0; t < s.t1; t += 60) {
       const h = Math.min(60, s.t1 - t) / 60;
       const cold = s.wind > 0 ? chillOf(world, Math.floor(t / 1440) + 1, Math.floor((t % 1440) / 60)) : 0;
-      warm = cold > 0 ? clamp(warm - BODY.chill() * cold * s.wind * (cloaked(p) ? 0.45 : 1) * h) : clamp(warm + (s.wind > 0 ? 12 : 30) * h);
+      warm = cold > 0 ? clamp(warm - BODY.chill() * cold * s.wind * (1 - warmthWorn(p)) * h) : clamp(warm + (s.wind > 0 ? 12 : 30) * h);
       if (warm <= 0) lost += h;
       lowest = Math.min(lowest, warm);
       if (mayStop && stopAt === undefined && warm < STOPS_COLD && s.d0 !== undefined && s.d1 !== undefined) stopAt = s.d0 + ((s.d1 - s.d0) * Math.min(s.t1 - s.t0, t + 60 - s.t0)) / Math.max(1, s.t1 - s.t0);
@@ -315,11 +318,17 @@ function hereOf(world: SavedWorld, s: Settlement, map: SiteMap): { text: string;
   return text.length > 0 ? { text: text.join(" · "), actions } : null;
 }
 const WARES: Record<string, (realm: Realm, site: string) => number> = {
+  "linen clothes": (r, s) => Math.max(1, Math.round(priceOf(r, s, "cloth") * 4)),
+  "wool coat": (r, s) => Math.max(1, Math.round(priceOf(r, s, "cloth") * 3 + priceOf(r, s, "wool") * 4)),
+  "fur coat": (r, s) => Math.round(priceOf(r, s, "cloth") * 6 + priceOf(r, s, "wool") * 4 + (parseItem("wolf pelt")?.def.value ?? 100) * 2),
   "warm cloak": (r, s) => Math.round(priceOf(r, s, "cloth") * 6 + priceOf(r, s, "wool") * 4),
   lantern: (r, s) => Math.round(priceOf(r, s, "iron") * 4),
   "lamp oil": (r, s) => Math.max(1, Math.round(priceOf(r, s, "oil") * 2)),
 };
-const TAKES = { "warm cloak": "cloth", lantern: "iron", "lamp oil": "oil" } as const;
+/** The clothes the stalls lay out, by the season. */
+const CLOTHES_FOR: Record<string, readonly string[]> = { spring: ["linen clothes", "wool coat", "warm cloak"], summer: ["linen clothes"], autumn: ["wool coat", "warm cloak"], winter: ["wool coat", "warm cloak", "fur coat"] };
+const CLOTHES_WHY: Record<string, string> = { "linen clothes": "Light, for warm days: no help against the cold", "wool coat": "Takes the edge off the cold", "warm cloak": "Worn over everything: the cold bites half as fast", "fur coat": "The warmest there is: the cold hardly gets through" };
+const TAKES = { "linen clothes": "cloth", "wool coat": "wool", "fur coat": "cloth", "warm cloak": "cloth", lantern: "iron", "lamp oil": "oil" } as const;
 
 /** How the player is, in words, and what they could do about it here. */
 export function bodyRows(world: SavedWorld, site: string): SocietyRow[] {
@@ -340,14 +349,14 @@ export function bodyRows(world: SavedWorld, site: string): SocietyRow[] {
       ...(warmth(n) < 80 ? [act("body-fire", "Sit by a fire (1 hour)", {}, innHere(s) ? "The inn's hearth is free to those who sit quiet" : "Someone lets you in to their hearth")] : []),
     ],
   });
-  const wares = Object.keys(WARES).filter((k) => (k === "warm cloak" ? !cloaked(p) && seasonOf(world.day) !== "summer" : k === "lantern" ? !hasLantern(p) : hasLantern(p) && (p.inventory["lamp oil"] ?? 0) < 3));
+  const wares = Object.keys(WARES).filter((k) => (k in CLOTHES_WHY ? !owns(p, k) && CLOTHES_FOR[seasonOf(world.day)]!.includes(k) : k === "lantern" ? !hasLantern(p) : hasLantern(p) && (p.inventory["lamp oil"] ?? 0) < 3));
   if (s.kind !== "hamlet" && wares.length > 0)
     rows.push({
-      text: "Against the cold and the dark, at the market's stalls:",
+      text: "Clothes for the season, and light for the dark, at the market's stalls:",
       actions: wares.map((k) => {
         const c = WARES[k]!(realm, site);
         const has = stockOf(realm, site, TAKES[k as keyof typeof TAKES]) >= 0.3;
-        return act("body-buy", `Buy ${k === "lamp oil" ? "lamp oil" : `a ${k}`} (${formatMoney(c)})`, { item: k }, !has ? "None to be had here today" : p.money < c ? `You need ${formatMoney(c)}` : k === "warm cloak" ? "Worn over everything: the cold bites half as fast" : k === "lantern" ? "Lit after dark while there is oil: the road is easier, and you can be seen" : "Ten hours of light", has && p.money >= c);
+        return act("body-buy", `Buy ${k === "lamp oil" || k === "linen clothes" ? k : `a ${k}`} (${formatMoney(c)})`, { item: k }, !has ? "None to be had here today" : p.money < c ? `You need ${formatMoney(c)}` : k in CLOTHES_WHY ? CLOTHES_WHY[k]! : k === "lantern" ? "Lit after dark while there is oil: the road is easier, and you can be seen" : "Ten hours of light", has && p.money >= c);
       }),
     });
   return rows;
@@ -440,8 +449,9 @@ export function bodyAct(world: SavedWorld, site: string, op: string, args: Recor
   if (stockOf(realm, site, good) < 0.3) return { ok: false, lines: ["There's none to be had here today."] };
   takeStock(realm, site, good, 0.3);
   pay(realm, p, site, cost, `${item} sold to a traveller`);
-  p.inventory[item] = (p.inventory[item] ?? 0) + 1;
-  return { ok: true, lines: [`You buy ${item === "lamp oil" ? "a jar of lamp oil" : `a ${item}`} for ${formatMoney(cost)}.`] };
+  const key = item in CLOTHES_WHY ? itemKey(item) : item;
+  p.inventory[key] = (p.inventory[key] ?? 0) + 1;
+  return { ok: true, lines: [`You buy ${item === "lamp oil" ? "a jar of lamp oil" : item === "linen clothes" ? item : `a ${item}`} for ${formatMoney(cost)}.`] };
 }
 
 /** How the player is for the head of the screen: the four numbers, and words when something is wrong. */
