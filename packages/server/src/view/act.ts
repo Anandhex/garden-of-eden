@@ -4,6 +4,7 @@
  * one has made their own. Both only change what is drawn.
  */
 import type { Actor } from "@garden-of-eden/shared/view";
+import { parseItem } from "../game/items.js";
 
 /** The first that fits is the one. Most look at how the words begin, for names of people and inns come after. */
 const ACTS: ReadonlyArray<readonly [RegExp, string]> = [
@@ -95,34 +96,111 @@ const own = (id: string): number => {
 const TRAINED: Record<string, ReadonlyArray<readonly [string, number]>> = {
   guard: [["spear", 1], ["sword", 0.5], ["bow", 0.2]],
   soldier: [["spear", 1], ["sword", 0.5], ["bow", 0.2]],
-  sellsword: [["sword", 1], ["bow", 0.35], ["dagger", 0.12]],
+  sellsword: [["sword", 1], ["spear", 0.62], ["axe", 0.47], ["bow", 0.35], ["dagger", 0.12]],
   knight: [["sword", 1]],
-  adventurer: [["sword", 1], ["bow", 0.35], ["dagger", 0.12]],
+  adventurer: [["sword", 1], ["spear", 0.7], ["bow", 0.47], ["axe", 0.27], ["club", 0.17], ["dagger", 0.1]],
 };
+/** What a free fighter of a people reaches for first: half of them do. */
+const FOLKWAYS: Record<string, string> = { dwarf: "axe", elf: "bow", orc: "club" };
+/** How well made the arms of each are, when the game keeps no piece of their own for them (items.ts tiers). */
+const ISSUED: Record<string, string> = { guard: "E", soldier: "E", sellsword: "D", knight: "C", adventurer: "D" };
+
+const fighter = (job: string | undefined): string | undefined => Object.keys(TRAINED).find((k) => job?.toLowerCase().includes(k));
 
 /** The weapon someone who fights for a living has made their own: the same person always the same one. Null for everyone else. */
-export function armOf(id: string, job: string | undefined): string | null {
-  const kind = Object.keys(TRAINED).find((k) => job?.toLowerCase().includes(k));
+export function armOf(id: string, job: string | undefined, species?: string): string | null {
+  const kind = fighter(job);
   if (!kind) return null;
   const k = own(id);
+  const ways = species && (kind === "adventurer" || kind === "sellsword") ? FOLKWAYS[species] : undefined;
+  if (ways && own(`${id}:folk`) < 0.5) return ways;
   return [...TRAINED[kind]!].reverse().find(([, share]) => k < share)![0];
 }
 
+/** Words in a weapon's name that say its shape. The first that fits is taken, so "crossbow" and "pickaxe" stand before "bow" and "axe". */
+const SHAPES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/sword|blade|sabre|saber|falchion|rapier|scimitar|cutlass/i, "sword"],
+  [/dagger|knife|dirk|stiletto/i, "dagger"],
+  [/lance\b/i, "lance"],
+  [/spear|pike\b|halberd|glaive|trident|javelin|partisan/i, "spear"],
+  [/bow\b/i, "bow"],
+  [/scythe/i, "scythe"],
+  [/pick/i, "pick"],
+  [/hammer|mace\b|maul/i, "hammer"],
+  [/axe\b|hatchet/i, "axe"],
+  [/staff/i, "staff"],
+  [/whip|flail/i, "whip"],
+];
+/** The nearest shape for a weapon whose name says nothing, by how it is fought with. */
+const BY_SKILL: Record<string, string> = { one_handed: "sword", two_handed: "spear", archery: "bow", blunt: "club" };
+
+/** The shape a weapon or tool is drawn as (N123): by what it was made after, its name, or else the skill it takes, so a kind that is added later is never without one. */
+export function shapeOf(item: string): string {
+  const def = parseItem(item)?.def;
+  const name = def?.like ?? item.replace(/\s*[[(#].*$/, "");
+  return SHAPES.find(([re]) => re.test(name))?.[1] ?? BY_SKILL[def?.weapon?.skill ?? ""] ?? "club";
+}
+
+/** A weapon or tool of someone's own: its key ("iron sword [B] (12/112) #i12"), its name if it has one, and what is worked into it. */
+export interface OwnArm {
+  item: string;
+  name?: string | null;
+  school?: string;
+  power?: number;
+}
+
+/** How a piece is made (`look.make`): its tier, how worn it is, the magic in it, its name. */
+export function makeOf(arm: OwnArm): NonNullable<Actor["look"]["make"]> {
+  const tier = /\[(\w+)\]/.exec(arm.item)?.[1];
+  const left = /\((\d+)\/(\d+)\)/.exec(arm.item);
+  const metal = parseItem(arm.item)?.def.metal;
+  const worn = left ? Math.round((1 - Number(left[1]) / Math.max(1, Number(left[2]))) * 4) / 4 : 0;
+  return { item: arm.item.replace(/\s*[[(#].*$/, ""), ...(tier ? { tier } : {}), ...(worn > 0 ? { worn } : {}), ...(metal ? { metal } : {}), ...(arm.school ? { school: arm.school, power: arm.power ?? 1 } : {}), ...(arm.name ? { name: arm.name } : {}) };
+}
+
+/** Said of what they carry, when there is something to say: a name, or an enchantment. */
+function toldOf(arm: OwnArm): string | null {
+  const plain = arm.item.replace(/\s*[[(#].*$/, "");
+  if (arm.name) return `carries ${arm.name}${arm.school ? `, an enchanted ${plain}` : ""}`;
+  return arm.school ? `carries an enchanted ${plain}` : null;
+}
+
+/** What the last touches ask of the game: who shows themselves a mage and in which school, and each one's own weapon or tool. */
+export interface Arms {
+  mage?: ((id: string) => boolean) | undefined;
+  school?: ((id: string) => { school: string; power: number } | null) | undefined;
+  own?: ((id: string) => OwnArm | null) | undefined;
+}
+
 /**
- * The last touches to what everyone has in hand: a plain "spear" becomes the weapon its bearer is trained to, whoever lives by a weapon has
- * it by them when their hands are free, and a mage has a staff.
+ * The last touches to what everyone has in hand: a plain "spear" becomes the weapon its bearer owns or is trained to, whoever lives by a
+ * weapon has it by them when their hands are free, and a mage has a staff. What someone's own piece is like goes with it.
  */
-export function armEveryone(actors: Actor[], mage: ((id: string) => boolean) | undefined, inside: boolean): void {
+export function armEveryone(actors: Actor[], by: Arms, inside: boolean): void {
   for (const a of actors) {
     const l = a.look;
     if (a.kind === "player" || a.kind === "creature" || l.lying || l.cart || l.sprite !== "people/body" || a.flags.includes("dead")) continue;
-    if (l.hold && l.hold !== "spear") continue;
-    const arm = armOf(a.id, l.job);
-    if (l.hold === "spear") {
-      if (arm) l.hold = arm;
-    } else if (!inside && (!l.act || l.act === "watch" || l.act === "listen" || l.act === "talk")) {
-      if (arm) l.hold = arm;
-      else if (l.age !== "child" && mage?.(a.id)) l.hold = "magestaff";
+    const kind = fighter(l.job);
+    const has = kind || l.hold ? (by.own?.(a.id) ?? null) : null;
+    const shape = has ? shapeOf(has.item) : null;
+    if (!l.hold || l.hold === "spear") {
+      const arm = kind && shape ? shape : armOf(a.id, l.job, l.species);
+      if (l.hold === "spear") {
+        if (arm) l.hold = arm;
+      } else if (!inside && (!l.act || l.act === "watch" || l.act === "listen" || l.act === "talk")) {
+        if (arm) l.hold = arm;
+        else if (l.age !== "child" && by.mage?.(a.id)) {
+          l.hold = "magestaff";
+          const art = by.school?.(a.id);
+          if (art) l.make = { item: "staff", school: art.school, power: art.power };
+        }
+      }
     }
+    if (!l.hold || l.make) continue;
+    if (has && shape === l.hold) {
+      l.make = makeOf(has);
+      const told = toldOf(has);
+      if (told) a.tip = `${a.tip} · ${told}`;
+    } else if (kind && l.hold === armOf(a.id, l.job, l.species)) l.make = { item: l.hold, tier: ISSUED[kind]! };
   }
 }

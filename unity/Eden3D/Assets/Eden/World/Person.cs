@@ -103,6 +103,9 @@ namespace GardenOfEden.World
         Held held;
         /// <summary>What they hold (the game's own word for it), what they push or drive, and the colour of their cloth or banner.</summary>
         public string holds, rides;
+        /// <summary>What the thing they hold is like, and a number of their own to choose among models by.</summary>
+        public Net.Made make;
+        public int own;
         public Vector4 dye = new Vector4(.6f, .2f, .15f, 1);
         /// <summary>A move done once is under way.</summary>
         public bool busy => once != null;
@@ -220,7 +223,7 @@ namespace GardenOfEden.World
             if (lod > 1) { if (held != null) { held.Hide(); } return; }
             if (held == null && (holds != null || rides != null || Held.Needs(now.name))) held = new Held(this, dye);
             if (held == null) { Hands(dt); return; }
-            held.thing = holds; held.rides = rides;
+            held.thing = holds; held.make = make; held.rides = rides;
             held.Place(now.name, at, now.name != "Idle" && Walks.ContainsKey(now.name));
             Hands(dt);
         }
