@@ -11,7 +11,12 @@
     "plains": 0.8,
     "forest": 0.6,
     "marsh": 0.3,
-    "valley": 0.4
+    "valley": 0.4,
+    "steppe": 1,
+    "badlands": 1,
+    "mountain": 0.5,
+    "snow": 0.4,
+    "moor": 0.3
   },
   "avoidsPeople": 0.2,
   "perCell": 0.07,

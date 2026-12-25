@@ -11,9 +11,15 @@
   "likes": [
     "hills",
     "forest",
-    "marsh"
+    "marsh",
+    "moor",
+    "snow",
+    "mountain"
   ],
-  "dislikes": [],
+  "dislikes": [
+    "desert",
+    "jungle"
+  ],
   "eatenBy": [
     "deer",
     "crows"

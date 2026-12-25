@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { animalsAt } from "../husbandry/animals.js";
 import { stockOf, takeStock, tradeOn } from "../trade/model.js";
@@ -26,7 +27,7 @@ export function pestsWeek(c: NeedsCtx): void {
   const { realm, s, day, pl } = c;
   const season = seasonOf(day);
   const warm = season === "summer" ? 1.5 : season === "spring" || season === "autumn" ? 1 : 0.3;
-  const damp = s.terrain === "coast" || s.terrain === "marsh" || s.terrain === "forest" ? 1.4 : 1;
+  const damp = landOfKind(s.terrain).damp ? 1.4 : landOfKind(s.terrain).dry ? 0.7 : 1;
   pl.tar = r1(Math.min(30, (pl.tar ?? 0) + (pl.coaled ?? 0) * NE.tarPer()));
   const wet = wetDays(realm, s, day);
   // Herbs for the chests and oil for the tools: what the place can find this week.

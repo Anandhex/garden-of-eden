@@ -72,7 +72,12 @@ export interface TickOpts {
   resting?: boolean;
   /** Weather of the day: rain and storms soak and tire. */
   weather?: string;
+  /** The land they cross: thirst comes fast in the desert and dry hills, and faster in the steaming jungle than at home. */
+  land?: string;
 }
+
+/** How fast a land parches a walker, against the green country. */
+const THIRST: Partial<Record<string, number>> = { desert: 1.7, badlands: 1.35, steppe: 1.15, jungle: 1.25, volcanic: 1.1, snow: 0.9 };
 
 /** Let `minutes` pass on the road. Returns lines for the log when a need crosses into "low" or something gives. */
 export function tickNeeds(player: PlayerState, minutes: number, minute: number, o: TickOpts = {}): string[] {
@@ -82,7 +87,7 @@ export function tickNeeds(player: PlayerState, minutes: number, minute: number, 
   const rate = o.resting ? IDLE_FALL : FALL;
   const wet = o.weather === "rain" || o.weather === "storm" ? 1.25 : o.weather === "snow" ? 1.35 : 1;
   n.food = clamp(n.food - rate.food * hours);
-  n.water = clamp(n.water - rate.water * hours * (o.weather === "clear" ? 1.1 : 1));
+  n.water = clamp(n.water - rate.water * hours * (o.weather === "clear" ? 1.1 : 1) * (THIRST[o.land ?? ""] ?? 1));
   n.rest = clamp(n.rest - rate.rest * hours * (rate.rest > 0 ? wet : 1));
   n.at = minute;
   const lines: string[] = [];

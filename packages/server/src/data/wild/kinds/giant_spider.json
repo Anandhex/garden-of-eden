@@ -8,7 +8,10 @@
   "creature": "spider",
   "terrains": {
     "marsh": 1,
-    "forest": 0.6
+    "forest": 0.6,
+    "jungle": 1,
+    "desert": 0.3,
+    "badlands": 0.4
   },
   "avoidsPeople": 0.5,
   "perCell": 0.08,

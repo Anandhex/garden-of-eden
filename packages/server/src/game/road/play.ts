@@ -5,7 +5,7 @@ import { formatMoney } from "../money.js";
 import { itemKey } from "../items.js";
 import { streamFor } from "../dice.js";
 import type { Town } from "../town.js";
-import { WEATHER_SLOW, weatherOn, whereOf } from "../weather.js";
+import { WEATHER_SLOW, weatherOn, whereOf, countryOf } from "../weather.js";
 import { camp, hoursToMorning } from "./camp.js";
 import { robCaravan, travelWith } from "./caravans.js";
 import { quoteCoach, takeCoach } from "./coach.js";
@@ -122,10 +122,10 @@ export class RoadPlay {
     // What the walk takes out of them goes by the distance, not the clock.
     if (r.tired) {
       const m = this.minute();
-      log.push(...tickNeeds(p, 1, m, { weather: weatherOn(this.world.day, whereOf(this.world)) }));
+      log.push(...tickNeeds(p, 1, m, { weather: weatherOn(this.world.day, whereOf(this.world)), land: countryOf(whereOf(this.world)) }));
       // The wilds are harder going than the road (N27): needs fall a quarter faster off it.
       const wild = inWilds(this.town);
-      if (wild && m % 4 === 0) log.push(...tickNeeds(p, 1, m, { weather: weatherOn(this.world.day, whereOf(this.world)) }));
+      if (wild && m % 4 === 0) log.push(...tickNeeds(p, 1, m, { weather: weatherOn(this.world.day, whereOf(this.world)), land: countryOf(whereOf(this.world)) }));
       log.push(...tickMount(p, 1 / 60, { riding: true, rng: streamFor(this.world.seed, "mount", this.world.day, this.world.hour, m) }));
       if (needsOf(p, m).rest <= 0) log.push("You can't go another step.", ...this.camp(6));
     }

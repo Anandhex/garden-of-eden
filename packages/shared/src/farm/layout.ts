@@ -19,7 +19,10 @@ export const VERGE = 3;
 /** Rings at most (a capital's fields reach a long way, but not for ever). */
 const MAX_RINGS = 60;
 
-export const PER_HEAD: Record<string, number> = { plains: 0.5, valley: 0.48, coast: 0.4, forest: 0.34, hills: 0.3, marsh: 0.3 };
+/** Lands where the fields are closes and gardens from the first ring, not strips. */
+const CLOSES: ReadonlySet<string> = new Set(["hills", "forest", "mountain", "moor", "jungle", "volcanic", "badlands", "desert", "snow"]);
+
+export const PER_HEAD: Record<string, number> = { plains: 0.5, valley: 0.48, coast: 0.4, forest: 0.34, hills: 0.3, marsh: 0.3, lakeland: 0.42, volcanic: 0.38, steppe: 0.36, jungle: 0.3, moor: 0.3, badlands: 0.28, mountain: 0.26, snow: 0.3, desert: 0.26 };
 
 export interface FieldsInput {
   site: string;
@@ -134,7 +137,7 @@ export function fieldsOf(o: FieldsInput, data: RoadData): Plot[] {
   };
   const taken: Rect[] = [];
   const overlaps = (r: Rect) => taken.some((t) => r.x < t.x + t.w + GAP && r.x + r.w + GAP > t.x && r.y < t.y + t.h + GAP && r.y + r.h + GAP > t.y);
-  const hills = o.terrain === "hills" || o.terrain === "forest";
+  const hills = CLOSES.has(o.terrain);
   const orchard = o.kind !== "hamlet";
   let n = 0;
   /** How far out from the footprint the rings looked. */

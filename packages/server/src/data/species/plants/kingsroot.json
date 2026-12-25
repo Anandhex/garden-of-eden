@@ -4,7 +4,9 @@
   "name": "kingsroot",
   "class": "herb",
   "biomes": {
-    "hills": 1
+    "hills": 1,
+    "mountain": 1,
+    "snow": 0.5
   },
   "calendar": {
     "bud": [

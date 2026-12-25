@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { WorldStore } from "../db.js";
@@ -81,11 +82,17 @@ export function needsCtx(realm: Realm, store: WorldStore, s: Settlement, rows: P
   return { realm, store, s, rows, adults, households, day, pl, purse: (hh) => purses[hh] };
 }
 
+/** Lands with a cold of their own, against the plains (the hills are 1.2). */
+const LAND_COLD: Partial<Record<string, number>> = { snow: 1.45, mountain: 1.35, moor: 1.2, steppe: 1.15, volcanic: 0.9, desert: 0.6, badlands: 0.85, jungle: 0.35 };
+/** Lands where the wet gets into roof and wall. */
+const DAMP_HOMES: ReadonlySet<string> = new Set(["coast", "marsh", "moor", "jungle", "lakeland"]);
+
 /** How cold the week is, 0..1.3: the season (cooking all year), high or northern land, a cold decade, snow lying. */
 export function coldOf(realm: Realm, s: Settlement, day: number): number {
   const season = seasonOf(day);
   let c = season === "winter" ? 1 : season === "autumn" ? 0.45 : season === "spring" ? 0.4 : 0.2;
-  if (s.terrain === "hills" || cultureAt(realm, s.id)?.template === "highland") c *= 1.2;
+  if (LAND_COLD[s.terrain]) c = Math.max(0.1, c * LAND_COLD[s.terrain]!);
+  else if (s.terrain === "hills" || cultureAt(realm, s.id)?.template === "highland") c *= 1.2;
   const lean = peekHusbandry(realm)?.climate.lean ?? 0;
   if (coldDecade(lean) && season !== "summer") c *= 1.15;
   const snow = [1, 2, 3, 4, 5, 6, 7].filter((k) => weatherAtSite(realm, s.id, day - k) === "snow").length;
@@ -239,7 +246,7 @@ export function fodderWeek(c: NeedsCtx): number {
 export function homesWeek(c: NeedsCtx): Set<number> {
   const { realm, s, day, pl } = c;
   const wet = wetDays(realm, s, day);
-  const damp = s.terrain === "coast" || s.terrain === "marsh" ? 1.3 : 1;
+  const damp = DAMP_HOMES.has(s.terrain) ? 1.3 : landOfKind(s.terrain).dry ? 0.75 : 1;
   const weather = 0.7 + wet * 0.12 + (seasonOf(day) === "winter" ? 0.2 : 0);
   const leaking = new Set<number>();
   const seen = new Set<string>();

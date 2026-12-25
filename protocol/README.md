@@ -72,6 +72,9 @@ Positions are **tiles** (world units), not pixels. Travellers on the road may st
   `flora` (N129, optional) names the plant on each tile: a place in `FLORA`
   ([`floraKinds.ts`](../packages/shared/src/nature/floraKinds.ts)) counted from 1, 0 = none. `floraLook()` says how a kind looks on a
   day of the year. Where a patch has it, it says which tree the `props/tree` on a tile is.
+  `under` (N132, optional) is a second plant or thing on each tile, numbered the same: long grass, saplings, a fallen log, stones. It stops nobody.
+  `land` (N132, optional) names the kind of land the patch lies in; [`landLooks.ts`](../packages/shared/src/nature/landLooks.ts) says how its
+  grass, soil and rock are coloured. Drawing only.
 - `buildings`, `lights`, `signs`: the ones in the box, sent whole whenever they change. Whether a window is `lit`
   is a fact (someone is home after dark); how it glows is up to the adapter. A building names its `template`
   (G6: how it is dressed, from [`templates.json`](../packages/shared/src/view/templates.json); `dress()` in

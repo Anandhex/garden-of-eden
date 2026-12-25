@@ -17,7 +17,7 @@ interface View {
 
 const INK = "#3a2a18";
 const PAPER = "#cdb98f";
-const COUNTRY: Record<string, [number, number, number]> = { g: [156, 168, 104], w: [88, 122, 72], h: [158, 138, 100], m: [112, 134, 112], s: [214, 196, 142], f: [196, 178, 92] };
+const COUNTRY: Record<string, [number, number, number]> = { g: [156, 168, 104], w: [88, 122, 72], h: [158, 138, 100], m: [112, 134, 112], s: [214, 196, 142], f: [196, 178, 92], d: [226, 202, 140], n: [232, 236, 238], k: [146, 140, 134], a: [92, 86, 84], e: [138, 122, 128], y: [200, 184, 118], r: [186, 112, 78], l: [112, 152, 176] };
 const TOWNS: Record<string, number> = { hamlet: 7, village: 8, town: 10, city: 12, capital: 14 };
 const KNOWN: Record<Place["known"], string> = { been: "Visited", seen: "Seen, not visited", map: "On your map, not visited", told: "Heard of, not visited" };
 const LEGEND_ORDER: Array<Place["known"]> = ["been", "seen", "map", "told"];

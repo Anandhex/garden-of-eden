@@ -49,6 +49,8 @@ namespace GardenOfEden.World
         Film film;
         Glow glow;
         Crags crags;
+        Lands lands;
+        Mites mites;
         Transform root;
         Copies beyond, rocks;
         string mapId;
@@ -100,7 +102,7 @@ namespace GardenOfEden.World
             if (recordingOnly) { client.autoConnect = false; client.Disconnect(); }
         }
 
-        void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); }
+        void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); mites?.Dispose(); }
 
         void Stale() { stale = true; settle = Time.time + .25f; }
 
@@ -167,6 +169,10 @@ namespace GardenOfEden.World
             ground = new Ground(land, root);
             glow = new Glow(land);
             crags = new Crags(land, root);
+            lands = new Lands();
+            lands.Lead(mirror.PatchAt(x, y)?.land, 0);
+            mites?.Dispose();
+            mites = new Mites(land);
             kit.Dye(mirror.map?.locale?.culture, mirror.map?.locale?.colours);
             town = new Copies(kit);
             beyond = new Copies(kit);
@@ -344,12 +350,16 @@ namespace GardenOfEden.World
             Look(dt);
             ground.Grow(pos, regrow);
             regrow = false;
+            string under = mirror.PatchAt(land.TileX(pos.x), land.TileY(pos.z))?.land;
+            lands.Lead(under, dt);
+            mites.Frame(pos, Lands.Of(under), day, flora.Year, mirror.map?.room != null);
             day.Frame(Eye, layout.lamps);
             film.mist = crags.Nearest(pos);
             film.Frame(dt, day, land.Height(Eye.x, Eye.z), hour, distNow);
             glow.Work(pos, day, layout.lamps, false);
             ground.Draw();
             flora.Draw(cam);
+            mites.Draw();
             town.Draw(cam, 48, 55);
             rocks.Draw(cam, 26, 50);
             beyond.Draw(cam, 0, 0);

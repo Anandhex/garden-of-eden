@@ -14,6 +14,9 @@ const WORDS: Record<PestKind, { start: string; news: string; event: "murrain" | 
   locusts: { start: "Locusts came down on the fields", news: "Locusts have come down on the fields of", event: "crop-blight" },
 };
 
+/** Open warm country where locusts swarm. */
+const LOCUST_LANDS: ReadonlySet<string> = new Set(["plains", "valley", "desert", "steppe", "badlands"]);
+
 /** The cattle a place keeps, by its farming households (two head a farming household, a few for a hamlet). */
 export const cattleFor = (c: HuCtx): number => Math.max(2, c.households.filter((h) => h.rows.some((r) => FARMING.has(r.job))).length * 2);
 
@@ -43,7 +46,7 @@ export function plaguesWeek(c: HuCtx): void {
     if (pl.caught && pl.caught.day < day && (!crop(pl.caught.kind) || season === "summer" || season === "autumn")) kind = pl.caught.kind;
     else if (huUnit(realm, "murrain", s.id, day) < HU.murrain()) kind = "murrain";
     else if (s.food > 60 && huUnit(realm, "rats", s.id, day) < HU.rats() * (cats > 0 ? 0.3 : 1)) kind = "rats";
-    else if ((season === "summer" || season === "autumn") && huUnit(realm, "blight", s.id, day) < HU.blight() * (wet >= 4 ? 3 : 1)) kind = huUnit(realm, "locust", s.id, day) < 0.2 && (s.terrain === "plains" || s.terrain === "valley") ? "locusts" : "blight";
+    else if ((season === "summer" || season === "autumn") && huUnit(realm, "blight", s.id, day) < HU.blight() * (wet >= 4 ? 3 : 1)) kind = huUnit(realm, "locust", s.id, day) < 0.2 && LOCUST_LANDS.has(s.terrain) ? "locusts" : "blight";
     const from = pl.caught?.from;
     delete pl.caught;
     if (!kind) return;

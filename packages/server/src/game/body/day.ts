@@ -14,7 +14,7 @@ import { lodgingHours } from "../services.js";
 import { siteMap, type SiteMap } from "../../web/sites.js";
 import type { SavedWorld } from "../save.js";
 import { priceOf, stockOf, takeStock } from "../trade/model.js";
-import { seasonOf, weatherOn, whereOf } from "../weather.js";
+import { countryOf, seasonOf, weatherOn, whereOf } from "../weather.js";
 
 /**
  * A body and a purse (N113). In a place the player used to be fed and rested by being there. Now the clock runs for them as it does for
@@ -46,13 +46,17 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const nightHour = (h: number): boolean => h >= 22 || h < 6;
 export const darkHour = (h: number): boolean => h >= 20 || h < 5;
 
+/** What a land adds to the cold of the season, all day and after dark: the desert's nights are cold, the jungle's never. */
+const LAND_CHILL: Partial<Record<string, { all: number; night: number }>> = { snow: { all: 0.7, night: 0.2 }, mountain: { all: 0.4, night: 0.4 }, moor: { all: 0.2, night: 0 }, steppe: { all: 0, night: 0.3 }, badlands: { all: -0.3, night: 0.4 }, desert: { all: -0.8, night: 0.9 }, volcanic: { all: -0.2, night: 0 }, jungle: { all: -1.5, night: -0.6 } };
+
 /** How cold it is out of doors, in steps: 0 mild, 1 a wet night in autumn, 4 a snowstorm in a winter night. */
 export function chillOf(world: object, day: number, hour: number): number {
   const season = seasonOf(day);
   const w = weatherOn(day, whereOf(world));
-  const base = season === "winter" ? 1.5 : 0;
+  const at = LAND_CHILL[countryOf(whereOf(world))];
+  const base = Math.max(0, (season === "winter" ? 1.5 : 0) + (at?.all ?? 0));
   const wet = w === "snow" ? 1.2 : w === "storm" ? 1 : w === "rain" ? 0.6 : 0;
-  const night = darkHour(hour) ? 0.8 : 0;
+  const night = darkHour(hour) ? 0.8 + (at?.night ?? 0) : 0;
   const c = base + wet + night;
   return season === "summer" ? 0 : c < 1 ? 0 : c;
 }

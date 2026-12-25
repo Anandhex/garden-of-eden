@@ -5,7 +5,8 @@
   "class": "fungus",
   "biomes": {
     "plains": 1,
-    "valley": 0.6
+    "valley": 0.6,
+    "steppe": 0.5
   },
   "calendar": {
     "bud": [

@@ -8,7 +8,8 @@
   "terrains": {
     "valley": 1,
     "plains": 0.9,
-    "marsh": 0.8
+    "marsh": 0.8,
+    "lakeland": 1
   },
   "waters": [
     "lake",

@@ -1,4 +1,4 @@
-import { tileOf } from "@garden-of-eden/shared";
+import { tileOf, landOfKind } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import type { Pack, Realm, Settlement, Terrain } from "../realm/types.js";
 import { packsNear } from "../realm/packIndex.js";
@@ -34,6 +34,15 @@ export const CAPACITY: Record<Terrain, Record<Group, number>> = {
   plains: { deer: 70, small_game: 160, fish: 40, wolves: 4, bears: 1, boar: 14, foxes: 12, timber: 100, herbs: 40 },
   coast: { deer: 40, small_game: 100, fish: 200, wolves: 2, bears: 1, boar: 8, foxes: 6, timber: 100, herbs: 40 },
   marsh: { deer: 40, small_game: 90, fish: 120, wolves: 2, bears: 1, boar: 24, foxes: 5, timber: 200, herbs: 100 },
+  desert: { deer: 45, small_game: 80, fish: 12, wolves: 2, bears: 0, boar: 3, foxes: 8, timber: 60, herbs: 25 },
+  snow: { deer: 110, small_game: 100, fish: 60, wolves: 9, bears: 3, boar: 4, foxes: 9, timber: 600, herbs: 30 },
+  mountain: { deer: 90, small_game: 90, fish: 30, wolves: 5, bears: 5, boar: 6, foxes: 7, timber: 250, herbs: 45 },
+  steppe: { deer: 110, small_game: 150, fish: 20, wolves: 7, bears: 0, boar: 4, foxes: 12, timber: 50, herbs: 40 },
+  moor: { deer: 70, small_game: 130, fish: 40, wolves: 3, bears: 1, boar: 4, foxes: 9, timber: 90, herbs: 50 },
+  jungle: { deer: 90, small_game: 150, fish: 90, wolves: 4, bears: 1, boar: 40, foxes: 4, timber: 1100, herbs: 140 },
+  volcanic: { deer: 60, small_game: 90, fish: 25, wolves: 4, bears: 3, boar: 16, foxes: 7, timber: 220, herbs: 55 },
+  badlands: { deer: 50, small_game: 90, fish: 12, wolves: 4, bears: 2, boar: 2, foxes: 9, timber: 60, herbs: 30 },
+  lakeland: { deer: 70, small_game: 110, fish: 260, wolves: 5, bears: 1, boar: 20, foxes: 7, timber: 260, herbs: 80 },
 };
 
 /** Which pack species is which predator stock (N13's packs are the part of the stock that lives by people). Boars are a prey stock whose pack follows it; spiders aren't in the model. */
@@ -143,7 +152,7 @@ export function fillGroups(realm: Realm, r: Region, cap: Record<Group, number>):
 /** A mine's deposit: big enough that most last a few decades of work (a level-3 mine digs 3 a day), seeded by the place. Hills hold more. */
 export function newDeposit(realm: Realm, s: Settlement): Deposit {
   const u = unitFor(realm.seed, "eco-ore", s.id);
-  const start = Math.round((s.terrain === "hills" ? 12000 : 6000) * (0.6 + 0.8 * u));
+  const start = Math.round((landOfKind(s.terrain).ore ? 12000 : 6000) * (0.6 + 0.8 * u));
   return { site: s.id, start, ore: start };
 }
 

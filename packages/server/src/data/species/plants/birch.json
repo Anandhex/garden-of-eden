@@ -5,7 +5,10 @@
   "class": "tree",
   "biomes": {
     "forest": 0.8,
-    "hills": 0.6
+    "hills": 0.6,
+    "snow": 0.8,
+    "moor": 0.5,
+    "mountain": 0.4
   },
   "calendar": {
     "bud": [

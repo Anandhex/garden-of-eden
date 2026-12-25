@@ -117,7 +117,9 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) for the 3D one. Only for drawing, no rule reads it |
 | What people do and hold in 3D | [`view/act.ts`](packages/server/src/view/act.ts) says which move, whose weapon and what it is like (`look.act`, `look.make`); `World/Acts.cs`, `Held.cs`, `Grip.cs` and `Finish.cs` show it. Models to add: [`Resources/Eden/Held`](unity/Eden3D/Assets/Eden/Resources/Eden/Held/README.md) |
 | Rock, marble, statues and ivy in 3D | [`Tools/world/make.py`](unity/Eden3D/Tools/world/make.py), which writes the models and pictures; where they stand, `World/Crags.cs` and `Works.cs` |
+| Kinds of country (desert, snow, hills, marsh…) | [`shared/src/land/lands.ts`](packages/shared/src/land/lands.ts): the list and what is true of each; which places of a new world get the later ones, [`realm/lands.ts`](packages/server/src/game/realm/lands.ts). Tables by land elsewhere are found by searching for `lakeland` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
+| How a kind of land looks (grass, soil, rock, butterflies) | [`landLooks.ts`](packages/shared/src/nature/landLooks.ts), then `npm run flora`. Snow, ash and other grounds: [`Lands.cs`](unity/Eden3D/Assets/Eden/World/Lands.cs) in Unity, [`iso/skin.ts`](packages/client/src/adapter/web/iso/skin.ts) in the web view |
 | Creatures | `data/creatures/` (stats), `data/peoples/` (body and mind), `data/wild/kinds/` (where they live); `npm run check-npcs` checks the files |
 | Kinds of person | A template in `data/templates/`, mapped in [`realm/notables.ts`](packages/server/src/game/realm/notables.ts) or [`realm/townsfolk.ts`](packages/server/src/game/realm/townsfolk.ts) |
 | Pixel art | `art/sprites/*.txt`, then `npm run art`; ids in `shared/src/view/art.ts`, mapped in [`adapter/web/art.ts`](packages/client/src/adapter/web/art.ts) |
@@ -222,7 +224,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 - Tests: [`packages/server/tests`](packages/server/tests), named by N-number (`n105.test.ts`) or subject; a few in `client/tests` and `shared/tests`. Start from a ready-made world with `worldAt(seed, day)` ([`worlds.ts`](packages/server/tests/worlds.ts)); long runs go in `longOnly` ([`long.ts`](packages/server/tests/long.ts)). Fakes are in [`helpers.ts`](packages/server/tests/helpers.ts).
 - Scripts: [`packages/server/scripts`](packages/server/scripts); every `npm run` command is in [`package.json`](package.json).
 - CI: [`ci.yml`](.github/workflows/ci.yml) on each pull request and push to main (typecheck, data check, build, quick tests); [`nightly.yml`](.github/workflows/nightly.yml) for years-long balance runs. CI does not build or check the Unity projects.
-- Made by a command, so never edit by hand: `protocol/schema/` (`npm run schema`), the packed art and `shared/src/view/templates.json` (`npm run art`), Unity's `flora.bytes` (`npm run flora`). Tests fail when they are out of date.
+- Made by a command, so never edit by hand: `protocol/schema/` (`npm run schema`), the packed art and `shared/src/view/templates.json` (`npm run art`), Unity's `flora.bytes` and `lands.bytes` (`npm run flora`), the plants in Unity's recorded minute (`npm run recording`). Tests fail when they are out of date.
 
 ## Rules that are easy to break
 

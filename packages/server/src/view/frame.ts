@@ -24,8 +24,8 @@ import {
 import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
 import { outfitOf } from "../game/gear.js";
 import { groundAt } from "../game/road/ground.js";
-import { floraTile, patchFlora } from "./flora.js";
-import type { FloraTile } from "@garden-of-eden/shared";
+import { floraTile, landGround, patchFlora } from "./flora.js";
+import { countryTerrain, isNewLand, type FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 import { folkNeeds } from "../game/table/view.js";
@@ -108,7 +108,9 @@ export function soundOf(s: Snapshot, sim: CrowdSim | null, pos: CrowdPos[], land
   } else if (!s.road && !s.inside) {
     for (let dy = -8; dy <= 8 && !water; dy += 2) for (let dx = -8; dx <= 8 && !water; dx += 2) if (s.map.tiles[me.y + dy]?.[me.x + dx] === "water") water = "river";
   }
-  const biome = s.road ? (land ? ({ [Ground.tree]: "forest", [Ground.hill]: "hills", [Ground.rock]: "hills", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.sand]: "coast" } as Record<number, string>)[groundAt(land, me.x, me.y)] : undefined) : undefined;
+  // The later lands sound as themselves wherever one stands in them; the older ones by the ground underfoot.
+  const country = s.road && land ? countryTerrain(land.data, me.x, me.y) : undefined;
+  const biome = country && isNewLand(country) ? country : s.road ? (land ? ({ [Ground.tree]: "forest", [Ground.hill]: "hills", [Ground.rock]: "hills", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.sand]: "coast" } as Record<number, string>)[groundAt(land, me.x, me.y)] : undefined) : undefined;
   const events = [...s.time.events, ...(s.time.festival ? ["festival"] : [])];
   return {
     where: s.inside ? { kind: "interior", building: s.inside.kind } : s.road ? { kind: "road", ...(biome ? { biome } : {}) } : { kind: "site", area: s.site.area.id },
@@ -125,7 +127,7 @@ export function soundOf(s: Snapshot, sim: CrowdSim | null, pos: CrowdPos[], land
   };
 }
 
-export const ROAD_LAND: Partial<Record<number, LandKind>> = { [Ground.water]: "water", [Ground.ford]: "ford", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.bridge]: "bridge", [Ground.road]: "road", [Ground.hill]: "hill", [Ground.cave]: "hill", [Ground.ore]: "hill" };
+export const ROAD_LAND: Partial<Record<number, LandKind>> = { [Ground.water]: "water", [Ground.ford]: "ford", [Ground.marsh]: "marsh", [Ground.reeds]: "marsh", [Ground.bridge]: "bridge", [Ground.road]: "road", [Ground.hill]: "hill", [Ground.cave]: "hill", [Ground.ore]: "hill", [Ground.scree]: "hill", [Ground.red]: "hill" };
 
 /** How the land's height is made here (G7 Part B): open land, a place's levelled pads, or none inside a building. */
 function heightCtx(s: Snapshot, land: Land | null, mapId: string): HeightCtx | null {
@@ -175,6 +177,12 @@ export function roadArt(g: number, x: number, y: number, host: Pick<ViewHost, "r
     case Ground.herbs: return [T("terrain/field"), O("props/reeds")];
     case Ground.ore: return [T("terrain/hill"), O("props/rock")];
     case Ground.path: return [T("terrain/path"), 0];
+    case Ground.snow: return [T("terrain/snow"), 0];
+    case Ground.scree: return [T("terrain/scree"), 0];
+    case Ground.ash: return [T("terrain/ash"), 0];
+    case Ground.heath: return [T("terrain/heath"), 0];
+    case Ground.dry: return [T("terrain/dry"), 0];
+    case Ground.red: return [T("terrain/red"), 0];
     default: return [T("terrain/grass"), 0];
   }
 }
@@ -587,13 +595,15 @@ export function buildFrame(f: FrameInput): Frame {
       const crops = new Map<string, string>();
       const fields = s.road ? host.fieldStages?.(x0, y0, w, h, crops) : undefined;
       const grown: FloraTile[] = [];
+      const under = landGround(host, s.road ? { x: x0 + (w >> 1), y: y0 + (h >> 1) } : s.map.id.split(":")[0]!);
       const ground: number[] = [];
       const objects: number[] = [];
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
           const built = !s.inside && !s.road && s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
-          const [g, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], built);
+          const [art, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], built);
+          const g = s.inside ? art : under(art, o, !s.road);
           ground.push(g);
           objects.push(o);
           grown.push(s.inside ? "none" : floraTile(g, o, !s.road, built));

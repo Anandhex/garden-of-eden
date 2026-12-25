@@ -6,7 +6,7 @@
  * gives HD-2D its look: a soft bloom on lights and a tilt-shift blur that keeps the band round the player sharp.
  */
 import * as THREE from "three";
-import type { Frame } from "@garden-of-eden/shared/view";
+import { landLook, type Frame } from "@garden-of-eden/shared/view";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -21,6 +21,9 @@ const RAIN = 700;
 const SNOW = 700;
 const FLIES = 40;
 const MOTES = 70;
+/** Butterflies over the grass on fair days, at most; how many there are is the land's (LAND_LOOKS). */
+const WINGS = 34;
+const WING_COLORS = ["#f4f0dc", "#e8c840", "#e07830", "#7fa8e4", "#f0e8a0"];
 /** The box round the camera's target that weather falls in (tiles). */
 const BOX = { w: 40, h: 14 };
 const HAZE = new THREE.Color(0.74, 0.8, 0.88);
@@ -61,13 +64,14 @@ export class IsoAtmosphere {
   private snow: THREE.Points;
   private flies: THREE.Points;
   private motes: THREE.Points;
+  private wings: THREE.Points;
   private cover: THREE.Mesh;
   private smoke: THREE.Sprite[] = [];
   private chimneys: Array<{ x: number; y: number; z: number }> = [];
   private a: Frame["ambience"] = { light: 1, timeOfDay: "day", weather: "clear", season: "spring" };
   private on: boolean;
   private blur: boolean;
-  private fade = { flies: 0, motes: 0, fog: 0 };
+  private fade = { flies: 0, motes: 0, fog: 0, wings: 0 };
 
   constructor(
     private readonly ctx: IsoCtx,
@@ -103,7 +107,9 @@ export class IsoAtmosphere {
     this.cover = new THREE.Mesh(surface.geometry, new THREE.MeshLambertMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     this.cover.position.y = 0.006;
     this.cover.receiveShadow = true;
-    for (const o of [this.rain, this.snow, this.flies, this.motes, this.cover]) {
+    this.wings = points(WINGS, new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, transparent: true, vertexColors: true, depthWrite: false }), 26, 1.2);
+    this.wings.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(Array.from({ length: WINGS }, (_, i) => new THREE.Color(WING_COLORS[i % WING_COLORS.length]!).toArray()).flat()), 3));
+    for (const o of [this.rain, this.snow, this.flies, this.motes, this.wings, this.cover]) {
       o.visible = false;
       ctx.scene.add(o);
     }
@@ -163,11 +169,12 @@ export class IsoAtmosphere {
     const warm = a.season === "summer" || a.season === "spring";
     const want = {
       flies: this.on && clear && warm && a.light < 0.5,
+      wings: clear && !a.snow && (a.season === "spring" || a.season === "summer") && a.light >= 0.7 && !this.ctx.core.frame.map?.room,
       motes: this.on && clear && (a.season === "summer" || a.season === "autumn") && a.light >= 0.8,
       fog: this.on && (rainy || a.weather === "fog" || ((a.season === "autumn" || a.season === "winter") && a.timeOfDay === "morning") || (a.timeOfDay === "night" && a.season !== "summer")),
     };
     const k = Math.min(1, delta / 1500);
-    for (const key of ["flies", "motes", "fog"] as const) this.fade[key] += ((want[key] ? 1 : 0) - this.fade[key]) * k;
+    for (const key of ["flies", "motes", "fog", "wings"] as const) this.fade[key] += ((want[key] ? 1 : 0) - this.fade[key]) * k;
     const dt = delta / 1000;
     // Rain and snow fall round the target, whatever the setting.
     this.rain.visible = rainy && !this.roofed;
@@ -204,6 +211,14 @@ export class IsoAtmosphere {
     // Fireflies wander low; motes drift in the sun.
     this.drift(this.flies, this.fade.flies, target, time, 0.6, 2);
     (this.flies.material as THREE.PointsMaterial).opacity = this.fade.flies * (0.55 + 0.45 * Math.sin(time / 300));
+    const me = this.ctx.core.frame.player;
+    const look = landLook(this.ctx.core.frame.landAt(Math.floor(me.x), Math.floor(me.y)));
+    this.flies.geometry.setDrawRange(0, Math.round(FLIES * (0.25 + 0.75 * look.firefly)));
+    this.wings.geometry.setDrawRange(0, Math.round(WINGS * look.flutter));
+    this.drift(this.wings, this.fade.wings, target, time, 4, 1.4);
+    // A wing seen flat, then edge on.
+    (this.wings.material as THREE.PointsMaterial).size = 3.4 + 1.4 * Math.sin(time / 55);
+    (this.wings.material as THREE.PointsMaterial).opacity = this.fade.wings;
     this.drift(this.motes, this.fade.motes, target, time, 0.25, 4);
     (this.motes.material as THREE.PointsMaterial).opacity = this.fade.motes * 0.5;
     // The haze: always a little with distance, thick in fog; its colour is the sky's in the ambient light.

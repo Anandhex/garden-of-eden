@@ -5,6 +5,7 @@
  *
  * Plants keep company: a wood is mostly two or three sorts of tree that change from stand to stand, and flowers come in drifts.
  */
+import { landOfKind } from "../land/lands.js";
 import { hash2, valueNoise } from "../road/noise.js";
 import { FLORA, floraIndex, type FloraKind, type FloraLand, type FloraSpot } from "./floraKinds.js";
 
@@ -28,7 +29,7 @@ export interface FloraAsk {
 }
 
 /** `town`: grass inside a settlement; `house`: a building or its yard. */
-export type FloraTile = "grass" | "town" | "hill" | "marsh" | "sand" | "water" | "field" | "way" | "house" | "tree" | "towntree" | "rock" | "reeds" | "none";
+export type FloraTile = "grass" | "town" | "hill" | "snow" | "scree" | "ash" | "heath" | "dry" | "red" | "marsh" | "sand" | "water" | "field" | "way" | "house" | "tree" | "towntree" | "rock" | "reeds" | "none";
 
 const u01 = (h: number) => h / 4294967296;
 /** How well a warmth suits a kind: 1 inside its range, fading to 0 just outside it. */
@@ -86,8 +87,8 @@ function inDrift(p: Pool, cell: number, h: number, own: number, second: number):
 }
 
 /** How thickly small plants grow on a ground, out of 1. */
-const THICK: Partial<Record<FloraTile, number>> = { grass: 0.42, town: 0.2, hill: 0.42, marsh: 0.48, sand: 0.2, field: 0.1 };
-const SPOT_OF: Partial<Record<FloraTile, FloraSpot>> = { grass: "open", town: "open", hill: "hill", marsh: "bog", sand: "sand", field: "weed" };
+const THICK: Partial<Record<FloraTile, number>> = { grass: 0.6, town: 0.26, hill: 0.6, marsh: 0.66, sand: 0.3, field: 0.1, snow: 0.1, scree: 0.22, ash: 0.17, heath: 0.75, dry: 0.6, red: 0.2 };
+const SPOT_OF: Partial<Record<FloraTile, FloraSpot>> = { grass: "open", town: "open", hill: "hill", marsh: "bog", sand: "sand", field: "weed", snow: "hill", scree: "rock", ash: "rock", heath: "hill", dry: "open", red: "rock" };
 
 /** The plant on each tile of a patch: a kind's place in the list, from 1, or 0. */
 export function floraFor(a: FloraAsk): number[] {
@@ -147,15 +148,66 @@ export function floraFor(a: FloraAsk): number[] {
       let spot = SPOT_OF[t]!;
       let thick = THICK[t]!;
       if (t === "grass" || t === "town" || t === "hill") {
-        if (near(i, j, 1, (q) => q === "tree")) (spot = "wood"), (thick = Math.max(thick, 0.45));
-        else if (near(i, j, 2, (q) => q === "water" || q === "marsh" || q === "reeds")) (spot = "bank"), (thick = Math.max(thick, 0.34));
-        else if (near(i, j, 1, (q) => q === "way") && t === "grass") (spot = "verge"), (thick = 0.4);
+        if (near(i, j, 1, (q) => q === "tree")) (spot = "wood"), (thick = Math.max(thick, 0.7));
+        else if (near(i, j, 2, (q) => q === "water" || q === "marsh" || q === "reeds")) (spot = "bank"), (thick = Math.max(thick, 0.7));
+        else if (near(i, j, 1, (q) => q === "way") && t === "grass") (spot = "verge"), (thick = 0.6);
       }
       if (t === "marsh" && near(i, j, 1, (q) => q === "water" || q === "reeds")) spot = "bank";
       // Drifts: thick here, bare there.
       const lush = valueNoise(seed + 31, x, y, 9) / 1024;
       if (u01(roll) >= thick * (0.35 + 1.5 * lush * lush + 0.35 * lush)) continue;
       out[n] = inDrift(pool(spot), cellAt(seed + 16, x, y, 7), sort, 0.55, 0.22) || pick(pool("open"), u01(sort));
+    }
+  }
+  return out;
+}
+
+/** The second layer on a ground: how thickly, and which shares of it are things lying about and thickets; the rest is more of what grows there. */
+const UNDER: Partial<Record<FloraTile | "wood", [thick: number, litter: number, shrub: number]>> = {
+  tree: [0.95, 0.3, 0.12], wood: [0.85, 0.26, 0.3], grass: [0.52, 0.12, 0.13], hill: [0.6, 0.3, 0.2], marsh: [0.62, 0.2, 0.14], sand: [0.34, 0.5, 0.12], town: [0.1, 0.1, 0],
+};
+
+/**
+ * A second plant or thing on a tile, beside the first (`main`, from `floraFor`): what makes a wood a thicket and a meadow deep. Ferns and
+ * fallen boughs under trees, saplings at a wood's edge, long grass, stones, driftwood. It stops nobody: no rule knows of it.
+ */
+export function underFor(a: FloraAsk, main: readonly number[]): number[] {
+  const { x0, y0, w, h, tiles, land, warm } = a;
+  const seed = (a.seed ^ 0x5f10a) | 0;
+  const at = (i: number, j: number): FloraTile => (i < 0 || j < 0 || i >= w || j >= h ? "none" : tiles[j * w + i]!);
+  const near = (i: number, j: number, r: number, is: (t: FloraTile) => boolean): boolean => {
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if ((di || dj) && is(at(i + di, j + dj))) return true;
+    return false;
+  };
+  const pool = (s: FloraSpot) => poolOf(s, land, warm, undefined);
+  const out: number[] = new Array(w * h).fill(0);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const t = at(i, j);
+      const wood = t === "tree" || ((t === "grass" || t === "hill") && near(i, j, 1, (q) => q === "tree"));
+      const how = UNDER[t !== "tree" && wood ? "wood" : t];
+      if (!how) continue;
+      const x = x0 + i;
+      const y = y0 + j;
+      const lush = valueNoise(seed + 33, x, y, 13) / 1024;
+      if (u01(hash2(seed + 2, x, y)) >= how[0] * (0.45 + 1.1 * lush)) continue;
+      const u = u01(hash2(seed + 3, x, y));
+      const sort = hash2(seed + 4, x, y);
+      const n = j * w + i;
+      if (u < how[1]) {
+        out[n] = inDrift(pool("litter"), cellAt(seed + 18, x, y, 11), sort, 0.35, 0.25);
+        continue;
+      }
+      // A thicket keeps clear of the road and of walls, so nothing hides a way or a door.
+      if (u < how[1] + how[2] && !near(i, j, 1, (q) => q === "way" || q === "house" || q === "field")) {
+        out[n] = inDrift(pool("shrub"), cellAt(seed + 19, x, y, 12), sort, 0.5, 0.25);
+        if (out[n]) continue;
+      }
+      const wet = t !== "marsh" && t !== "tree" && near(i, j, 2, (q) => q === "water" || q === "marsh" || q === "reeds");
+      const spot: FloraSpot = wood ? "wood" : wet ? "bank" : t === "grass" && near(i, j, 1, (q) => q === "way") ? "verge" : (SPOT_OF[t] ?? "open");
+      out[n] = inDrift(pool(spot), cellAt(seed + 17, x, y, 6), sort, 0.45, 0.25) || (t === "sand" ? 0 : pick(pool("open"), u01(sort)));
+      // Not the same plant twice on one tile while there is another to be had.
+      if (out[n] === main[n]) out[n] = pick(pool(spot), u01(hash2(sort, 5, 6)));
     }
   }
   return out;
@@ -189,8 +241,8 @@ export function mixHex(a: string, b: string, k: number): string {
   return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, "0")}`;
 }
 
-/** When what dies back is up: its own stretch, or from early spring to the end of autumn, and always while it flowers. */
-const UP: [number, number] = [0.02, 0.72];
+/** When what dies back is up: its own stretch, or from the last days of winter to the end of autumn, and always while it flowers. */
+const UP: [number, number] = [0.97, 1.72];
 const TURNED = ["#d2a634", "#c98f2c"];
 const STRAW = "#b8a468";
 
@@ -213,27 +265,28 @@ export function floraLook(k: FloraKind, at: number, u: number, v: number): Flora
     case "ever":
       return look(year < 0.14 && k.young ? "young" : "leaf", year < 0.14 ? (k.young ?? k.leaf) : year > 0.55 && turned ? turned : k.leaf);
     case "bare":
-      if (year < 0.05 || year > 0.71) return look("bare", k.leaf);
-      if (year < 0.16) return look("young", young);
+      // The buds break as spring begins, so the first morning of a new world is already green.
+      if (year > 0.71 && year < 0.985) return look("bare", k.leaf);
+      if (year < 0.16 || year >= 0.985) return look("young", young);
       if (year > 0.54) return look("turned", turned ?? TURNED[Math.floor(v * 2)]!);
       return look("leaf", k.leaf);
     case "dry":
-      if (year < 0.06 || year > 0.7) return look("turned", mixHex(turned ?? STRAW, "#a89878", 0.35));
-      if (year < 0.16) return look("young", young);
+      if (year > 0.7 && year < 0.985) return look("turned", mixHex(turned ?? STRAW, "#a89878", 0.35));
+      if (year < 0.16 || year >= 0.985) return look("young", young);
       if (year > 0.5) return look("turned", turned ?? STRAW);
       return look("leaf", k.leaf);
     default:
       if (!during(k.up ?? UP, t) && !flower) return null;
       if (k.up) return look("leaf", k.leaf);
-      return year < 0.12 ? look("young", young) : year > 0.58 ? look("turned", turned ?? mixHex(k.leaf, STRAW, 0.6)) : look("leaf", k.leaf);
+      return year < 0.12 || year >= 0.97 ? look("young", young) : year > 0.58 ? look("turned", turned ?? mixHex(k.leaf, STRAW, 0.6)) : look("leaf", k.leaf);
   }
 }
 
 /** The people's own corner of the climate: the ways of the north and of the south lean the country round them that way. */
 export const FOLK_WARMTH: Record<string, number> = { highland: -0.12, forest: -0.14, river: 0, steppe: 0.02, imperial: 0.16, coastal: 0.18 };
 
-/** The warmth of a place: from the realm's north edge (0) to its south (`span` tiles), leaning to its people's own climate; the hills are colder. */
+/** The warmth of a place: from the realm's north edge (0) to its south (`span` tiles), leaning to its people's own climate, and the land's (the hills are colder, the desert hotter). */
 export function warmthAt(y: number, span: number, land: FloraLand, folk?: string): number {
-  const base = 0.06 + (0.88 * y) / Math.max(1, span) + (FOLK_WARMTH[folk ?? ""] ?? 0) + (land === "hills" ? -0.06 : land === "coast" ? 0.03 : 0);
+  const base = 0.06 + (0.88 * y) / Math.max(1, span) + (FOLK_WARMTH[folk ?? ""] ?? 0) + landOfKind(land).warm;
   return Math.max(0, Math.min(1, base));
 }

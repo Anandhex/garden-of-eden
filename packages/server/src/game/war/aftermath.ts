@@ -1,3 +1,4 @@
+import { journeysOf } from "../road/journeys.js";
 import type { PersonRow } from "../../store/peopleStore.js";
 import type { Rec } from "../../store/recordStore.js";
 import { siteMap } from "../../web/sites.js";
@@ -55,6 +56,15 @@ function ransomPayer(realm: Realm, w: War, pr: Rec<PrisonerData>): string | null
   return pr.site ? `s:${pr.site}` : null;
 }
 
+/** Someone who quits the army on the road is no longer one of the band walking on; a band nobody is left in stops. */
+export function leavesBand(realm: Realm, id: string): void {
+  for (const j of journeysOf(realm)) {
+    if (j.kind !== "army" || j.closed || !j.party.some((t) => t.person === id)) continue;
+    j.party = j.party.filter((t) => t.person !== id);
+    if (j.party.length === 0) j.closed = true;
+  }
+}
+
 /**
  * A prisoner's side tries to buy them back (every RANSOM_EVERY days from their capture, while the war lasts). Returns true when the ransom
  * was paid: the caller sends them home.
@@ -73,6 +83,7 @@ export function tryRansom(ctx: LifeCtx, pr: Rec<PrisonerData>, r: PersonRow, w: 
   if (paid < ransom) return false;
   store.records.end(pr.id, day, "ransomed", { data: { ...pr.data, paid } });
   store.people.update(r.id, { away: null });
+  leavesBand(realm, r.id);
   store.careers.endJob(r.id, `soldier:${pr.data.rank}`, day);
   const by = payer === `s:${pr.site}` ? `${realm.settlements[pr.site!]?.name ?? "home"}` : `the crown of ${realm.kingdoms[realm.settlements[payer.slice(2)]?.kingdom ?? ""]?.name ?? "their kingdom"}`;
   recordLifeEvent(realm, store, { kind: "migration", actor: r.id, site: pr.site!, day, key: `${r.id}:ransomed:${pr.data.war}`, details: `${r.name} came home from the enemy's hands: ${by} paid ${ransom} copper in ransom`, importance: 4, witnesses: [r.spouse, r.mother, r.father].filter((x): x is string => !!x) });

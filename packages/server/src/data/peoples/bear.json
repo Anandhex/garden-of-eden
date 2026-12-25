@@ -16,7 +16,9 @@
   "living": "wild",
   "habitat": [
     "forest",
-    "hills"
+    "hills",
+    "mountain",
+    "snow"
   ],
   "climate": "any",
   "temperament": {

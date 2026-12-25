@@ -1,0 +1,17 @@
+{
+"valley":{"grass":[1,1.06,0.95],"soil":[1,0.97,0.92],"rock":[1,1,1],"dry":0,"tall":1.15,"thick":1,"flutter":1,"dragon":0.5,"firefly":0.7},
+"hills":{"grass":[0.98,0.94,0.94],"soil":[0.98,0.98,0.98],"rock":[1,1,1],"dry":0.12,"tall":0.85,"thick":0.9,"flutter":0.6,"dragon":0.1,"firefly":0.1},
+"forest":{"grass":[0.8,0.95,0.82],"soil":[0.84,0.78,0.7],"rock":[1,1,1],"dry":0,"tall":0.95,"thick":0.85,"flutter":0.6,"dragon":0.2,"firefly":1},
+"plains":{"grass":[1.12,1.06,0.88],"soil":[1.06,1,0.9],"rock":[1,1,1],"dry":0.14,"tall":1.45,"thick":1,"flutter":1,"dragon":0.2,"firefly":0.4},
+"coast":{"grass":[1.02,1,1.04],"soil":[1.3,1.24,1.12],"rock":[1.14,1.1,1.04],"dry":0.18,"tall":0.9,"thick":0.8,"flutter":0.5,"dragon":0.1,"firefly":0},
+"marsh":{"grass":[0.86,0.94,0.78],"soil":[0.62,0.62,0.58],"rock":[1,1,1],"dry":0.08,"tall":1.6,"thick":1,"flutter":0.5,"dragon":1,"firefly":0.9},
+"steppe":{"grass":[1.24,1.08,0.8],"soil":[1.14,1.04,0.88],"rock":[1,1,1],"dry":0.45,"tall":1.35,"thick":0.9,"flutter":0.7,"dragon":0,"firefly":0},
+"desert":{"grass":[1.35,1.12,0.8],"soil":[1.5,1.22,0.88],"rock":[1.35,1.08,0.76],"dry":0.8,"tall":0.7,"thick":0.18,"flutter":0.15,"dragon":0,"firefly":0},
+"snow":{"grass":[0.86,0.98,1.02],"soil":[0.92,0.96,1.02],"rock":[0.86,0.94,1.06],"dry":0.15,"tall":0.7,"thick":0.5,"flutter":0.15,"dragon":0,"firefly":0},
+"mountain":{"grass":[0.92,0.96,0.92],"soil":[1,1,1.02],"rock":[0.92,0.96,1.04],"dry":0.2,"tall":0.55,"thick":0.6,"flutter":0.5,"dragon":0,"firefly":0},
+"moor":{"grass":[0.92,0.84,0.8],"soil":[0.6,0.55,0.52],"rock":[0.8,0.8,0.8],"dry":0.28,"tall":1.1,"thick":0.95,"flutter":0.4,"dragon":0.3,"firefly":0},
+"jungle":{"grass":[0.72,1.06,0.7],"soil":[0.95,0.7,0.52],"rock":[0.7,0.72,0.62],"dry":0,"tall":1.6,"thick":1,"flutter":1,"dragon":0.6,"firefly":1},
+"volcanic":{"grass":[0.92,1,0.8],"soil":[0.42,0.4,0.42],"rock":[0.42,0.4,0.43],"dry":0.1,"tall":0.7,"thick":0.4,"flutter":0.2,"dragon":0,"firefly":0},
+"badlands":{"grass":[1.2,1,0.72],"soil":[1.5,0.86,0.62],"rock":[1.5,0.84,0.6],"dry":0.6,"tall":0.8,"thick":0.35,"flutter":0.3,"dragon":0,"firefly":0},
+"lakeland":{"grass":[0.92,1.04,0.94],"soil":[0.88,0.88,0.84],"rock":[1,1,1],"dry":0,"tall":1.1,"thick":1,"flutter":0.8,"dragon":1,"firefly":0.7}
+}

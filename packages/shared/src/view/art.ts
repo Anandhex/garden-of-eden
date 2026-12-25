@@ -17,6 +17,13 @@ export const TERRAIN_IDS = [
   "terrain/town",
   "terrain/yard",
   "terrain/road",
+  // The ground of the lands that came later (N131). Patches carry a place in this list: add new ground at the end.
+  "terrain/snow",
+  "terrain/scree",
+  "terrain/ash",
+  "terrain/heath",
+  "terrain/dry",
+  "terrain/red",
 ] as const;
 
 /** What stands on the ground: patch `objects` values index this list (0 is nothing). */

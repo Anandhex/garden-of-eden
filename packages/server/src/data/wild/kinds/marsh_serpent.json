@@ -7,7 +7,9 @@
   "species": "marsh_serpent",
   "creature": "marsh_serpent",
   "terrains": {
-    "marsh": 1
+    "marsh": 1,
+    "jungle": 0.7,
+    "lakeland": 0.4
   },
   "needs": [
     "water"

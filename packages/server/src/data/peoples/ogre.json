@@ -16,7 +16,9 @@
   "living": "solitary",
   "habitat": [
     "hills",
-    "forest"
+    "forest",
+    "mountain",
+    "moor"
   ],
   "climate": "any",
   "temperament": {

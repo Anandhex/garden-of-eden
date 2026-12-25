@@ -563,6 +563,48 @@ function herb(p: Pic, a: Ask): void {
       if (look.fruit) for (let i = 0; i < 5; i++) { const x = cx + p.b(-half, half) * 0.9; const y = foot - H * p.b(0.35, 0.7); p.put(x, y, look.fruit), p.put(x + 1, y, look.fruit), p.put(x, y + 1, look.fruit), p.put(x, y - 1, mixHex(look.fruit, "#ffffff", 0.35)); }
       break;
     }
+    case "log": {
+      const moss = k.bark ? ramp(k.bark) : null;
+      if (k.h < 0.2) {
+        // Fallen boughs: a few crossed sticks.
+        for (let i = 0; i < 4; i++) { const x = cx + p.b(-half, half) * 0.5, l = half * p.b(0.4, 0.8), y = foot - p.b(0, 3), up = p.b(-2, 2); p.line(x - l, y, x + l, y - up, leaf[i % 3]!), p.line(x, y - up / 2, x + l * 0.5, y - 3, leaf[1]!); }
+        break;
+      }
+      const r = Math.max(2, Math.round(H * 0.45));
+      for (let x = -half; x <= half - 1; x++) for (let y = 0; y < r * 2; y++) p.put(cx + x, foot - y, leaf[y >= r * 2 - 1 ? 3 : y > r * 0.6 ? 2 : y > 0 ? 1 : 0]!);
+      for (let y = 0; y < r * 2; y++) p.put(cx + half, foot - y, mixHex(look.leaf, "#f0d8a8", y % 2 ? 0.55 : 0.35)), p.put(cx + half - 1, foot - y, mixHex(look.leaf, "#f0d8a8", 0.3));
+      p.line(cx - half * 0.3, foot - r * 2, cx - half * 0.5, foot - r * 2 - 3, leaf[1]!, 2);
+      if (moss) for (let i = 0; i < 9; i++) p.clump(cx + p.b(-half, half * 0.7), foot - r * 2 + p.b(0, 1.4), 1.8, 1.1, moss, 0.2);
+      break;
+    }
+    case "stump": {
+      const w = Math.max(3, Math.round(half * 0.6)), top = Math.round(H * 0.85), moss = ramp(k.bark ?? "#5c8040");
+      for (let y = 0; y < top; y++) for (let x = -w - (y < 2 ? 1 : 0); x <= w + (y < 2 ? 1 : 0); x++) p.put(cx + x, foot - y, leaf[x < -w * 0.4 ? 3 : x > w * 0.5 ? 0 : (x * 3 + y) % 4 === 0 ? 1 : 2]!);
+      for (let x = -w; x <= w; x++) p.put(cx + x, foot - top, mixHex(look.leaf, "#f0d8a8", 0.5)), Math.abs(x) < w && p.put(cx + x, foot - top - 1, mixHex(look.leaf, "#f0d8a8", Math.abs(x) < 2 ? 0.3 : 0.6));
+      for (let i = 0; i < 4; i++) p.clump(cx + p.b(-w, w) * 1.2, foot - p.b(0, 2), 1.8, 1.2, moss, 0.2);
+      break;
+    }
+    case "stones": {
+      const small = k.h < 0.16, moss = k.bark ? ramp(k.bark) : null;
+      for (let i = small ? 7 : 3; i >= 0; i--) {
+        const r = small ? p.b(0.9, 1.7) : i === 0 ? half * 0.5 : half * p.b(0.18, 0.34), x = cx + (i === 0 ? p.b(-2, 2) : p.b(-half, half) * 0.8), y = foot - r * 0.55 - (i === 0 ? 0 : p.b(0, 2.5));
+        p.clump(x, y, r, r * 0.68, leaf, 0.14);
+        if (moss && i < 2) p.clump(x - 0.6, y - r * 0.45, r * 0.6, 0.9, moss, 0.2);
+      }
+      break;
+    }
+    case "shells":
+      for (let i = 0; i < 7; i++) { const x = cx + p.b(-half, half), y = foot - p.b(0, 6), c = ["#f4ece0", "#d8a090", "#c8bcb0"][i % 3]!; p.put(x, y, c), p.put(x + 1, y, mixHex(c, "#806050", 0.3)); }
+      break;
+    case "litter":
+      for (let i = 0; i < 26; i++) { const x = cx + p.b(-half, half), y = foot - p.b(0, 8), c = leaf[1 + Math.floor(p.r() * 3)]!; p.put(x, y, c), p.r() < 0.6 && p.put(x + 1, y, c); }
+      break;
+    case "hummock": {
+      const top = Math.max(3, Math.round(H * 0.8));
+      p.clump(cx, foot - top * 0.45, half * 0.75, top * 0.62, leaf, 0.12), p.clump(cx + half * 0.55, foot - top * 0.22, half * 0.42, top * 0.36, leaf, 0.12);
+      if (k.id !== "molehills") blades(6, H * 1.15, half * 0.6);
+      break;
+    }
     default:
       blades(12, H, half);
   }

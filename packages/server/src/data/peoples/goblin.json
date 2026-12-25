@@ -15,7 +15,10 @@
   "cleverShare": 0.05,
   "living": "settled",
   "habitat": [
-    "hills"
+    "hills",
+    "mountain",
+    "badlands",
+    "moor"
   ],
   "climate": "any",
   "temperament": {

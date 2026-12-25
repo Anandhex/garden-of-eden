@@ -1,0 +1,52 @@
+{
+  "id": "plantain_tree",
+  "kind": "plant",
+  "name": "wild plantain",
+  "class": "tree",
+  "biomes": {
+    "jungle": 0.9
+  },
+  "calendar": {
+    "bud": [
+      0.0,
+      0.1
+    ],
+    "flower": [
+      0.1,
+      0.3
+    ],
+    "fruit": [
+      0.3,
+      0.95
+    ],
+    "dormant": [
+      0.95,
+      1.0
+    ]
+  },
+  "cover": 0.3,
+  "products": [
+    {
+      "stage": "fruit",
+      "item": "plantains",
+      "qty": [
+        1,
+        4
+      ]
+    }
+  ],
+  "identify": {
+    "skill": "herbalism",
+    "difficulty": 6
+  },
+  "regrowDays": 8,
+  "rarity": "common",
+  "effects": [
+    {
+      "when": "eaten",
+      "food": 12,
+      "water": 2
+    }
+  ],
+  "lore": {}
+}

@@ -17,7 +17,11 @@
   "habitat": [
     "forest",
     "hills",
-    "plains"
+    "plains",
+    "snow",
+    "steppe",
+    "moor",
+    "mountain"
   ],
   "climate": "any",
   "temperament": {
