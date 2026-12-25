@@ -13,3 +13,17 @@ N131 made desert, snow, mountain, steppe, moor, jungle, volcanic, badlands and l
 ## How full
 
 Share of tiles with nothing on them, on open land at middle warmth: desert 40%, snow 34%, mountain 32%, badlands and volcanic 30%, lakeland 29% (much of it open water), steppe 19%, moor 13%, jungle 9%. Deserts and snows are meant to keep open ground.
+
+## What it costs in Unity
+
+Measured in the editor on an 8 GB MacBook Air at 1920x1080, a capital's market with 732 people (seed 22, Salthurst):
+
+- **Standing still**, a picture takes about 20 ms. Without the people it takes about 11 ms; without all the grass, or without all the low plants, the change is within a millisecond.
+- **Walking there**, the longest stop was 247 ms and is now 28 ms; the middle frame's own work went from 4.1 to about 1.4 ms (this is without waiting for the picture to be drawn).
+
+What was slow, and what was done:
+
+- `Mirror.PatchAt` made a piece of text for every tile asked for. It now tries the last patch first, and finds others by number. Everything that asks about the land gains, the people's walking too.
+- `Ground.Grow` set out all the near grass in one frame every 3 m. It now does 12 rows a frame, and the old grass stands until the new is done.
+- `Copies.Set` made every house and tree again whenever a patch came. A block where nothing has changed is now kept.
+- The country beyond is laid on the frame after the rest.

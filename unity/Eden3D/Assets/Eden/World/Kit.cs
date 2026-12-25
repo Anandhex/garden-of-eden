@@ -280,7 +280,7 @@ namespace GardenOfEden.World
     {
         const float Block = 36;
         class Batch { public Kit.Part part; public Matrix4x4[] at; public Bounds box; }
-        class Lot { public Vector3 mid; public List<Batch> near = new List<Batch>(), far; }
+        class Lot { public Vector2Int key; public long sum; public Vector3 mid; public List<Batch> near = new List<Batch>(), far; }
         readonly Kit kit;
         List<Lot> lots = new List<Lot>();
         public int count, triangles;
@@ -290,34 +290,66 @@ namespace GardenOfEden.World
 
         public void Set(IEnumerable<Put> all)
         {
-            var by = new Dictionary<Vector2Int, Dictionary<string, List<Matrix4x4>>>();
+            var blocks = new Dictionary<Vector2Int, List<Put>>();
             count = 0;
             foreach (var p in all)
             {
                 if (!kit.prims.ContainsKey(p.prim)) continue;
                 var k = new Vector2Int(Mathf.FloorToInt(p.x / Block), Mathf.FloorToInt(p.z / Block));
-                if (!by.TryGetValue(k, out var d)) by[k] = d = new Dictionary<string, List<Matrix4x4>>();
-                if (!d.TryGetValue(p.prim, out var l)) d[p.prim] = l = new List<Matrix4x4>();
-                l.Add(Matrix4x4.TRS(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.sx, p.sy, p.sz)));
+                if (!blocks.TryGetValue(k, out var some)) blocks[k] = some = new List<Put>();
+                some.Add(p);
                 count++;
             }
+            // a block where nothing has changed is kept as it was: walking on changes only the edges
+            var before = lots;
             lots = new List<Lot>();
-            foreach (var b in by)
+            foreach (var b in blocks)
             {
-                var lot = new Lot { mid = new Vector3((b.Key.x + .5f) * Block, 0, (b.Key.y + .5f) * Block) };
-                foreach (var d in b.Value)
-                {
-                    Fill(lot.near, d.Key, d.Value);
-                    // trees have a lighter shape for far off
-                    string far = d.Key + "_far";
-                    if (!kit.prims.ContainsKey(far)) continue;
-                    if (lot.far == null) lot.far = new List<Batch>();
-                    Fill(lot.far, far, d.Value);
-                }
-                if (lot.far != null)
-                    foreach (var d in b.Value) if (!kit.prims.ContainsKey(d.Key + "_far")) Fill(lot.far, d.Key, d.Value);
-                lots.Add(lot);
+                long sum = Sum(b.Value);
+                var lot = before.Find(l => l.key == b.Key && l.sum == sum);
+                lots.Add(lot ?? Make(b.Key, sum, b.Value));
             }
+        }
+
+        /// <summary>A number that is another one when any copy of a block, or the shape it is a copy of, is another one.</summary>
+        long Sum(List<Put> some)
+        {
+            unchecked
+            {
+                long h = some.Count;
+                void Add(int v) => h = (h ^ v) * 1099511628211L + (h >> 29);
+                foreach (var p in some)
+                {
+                    Add(p.prim.GetHashCode());
+                    // the plants of another season can have the old name
+                    foreach (var q in kit.prims[p.prim]) { Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(q.mesh)); Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(q.mat)); }
+                    Add(p.x.GetHashCode()); Add(p.y.GetHashCode()); Add(p.z.GetHashCode()); Add(p.yaw.GetHashCode()); Add(p.sx.GetHashCode()); Add(p.sy.GetHashCode()); Add(p.sz.GetHashCode());
+                }
+                return h;
+            }
+        }
+
+        Lot Make(Vector2Int key, long sum, List<Put> some)
+        {
+            var by = new Dictionary<string, List<Matrix4x4>>();
+            foreach (var p in some)
+            {
+                if (!by.TryGetValue(p.prim, out var l)) by[p.prim] = l = new List<Matrix4x4>();
+                l.Add(Matrix4x4.TRS(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.sx, p.sy, p.sz)));
+            }
+            var lot = new Lot { key = key, sum = sum, mid = new Vector3((key.x + .5f) * Block, 0, (key.y + .5f) * Block) };
+            foreach (var d in by)
+            {
+                Fill(lot.near, d.Key, d.Value);
+                // trees have a lighter shape for far off
+                string far = d.Key + "_far";
+                if (!kit.prims.ContainsKey(far)) continue;
+                if (lot.far == null) lot.far = new List<Batch>();
+                Fill(lot.far, far, d.Value);
+            }
+            if (lot.far != null)
+                foreach (var d in by) if (!kit.prims.ContainsKey(d.Key + "_far")) Fill(lot.far, d.Key, d.Value);
+            return lot;
         }
 
         void Fill(List<Batch> into, string prim, List<Matrix4x4> at)
@@ -329,7 +361,12 @@ namespace GardenOfEden.World
                     var box = new Bounds(some[0].GetColumn(3), Vector3.zero);
                     var b = part.mesh.bounds;
                     float r = b.extents.magnitude + b.center.magnitude;
-                    foreach (var m in some) box.Encapsulate(new Bounds(m.GetColumn(3), Vector3.one * r * 2 * Mathf.Max(m.lossyScale.x, m.lossyScale.y)));
+                    // the size of a copy is the length of its columns: asking the matrix for its scale takes it apart, which is slow for thousands
+                    foreach (var m in some)
+                    {
+                        float w = Mathf.Sqrt(Mathf.Max(m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21));
+                        box.Encapsulate(new Bounds(new Vector3(m.m03, m.m13, m.m23), Vector3.one * (r * 2 * w)));
+                    }
                     into.Add(new Batch { part = part, at = some, box = box });
                 }
         }

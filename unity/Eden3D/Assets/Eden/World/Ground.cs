@@ -19,7 +19,7 @@ namespace GardenOfEden.World
         readonly HashSet<string> waiting = new HashSet<string>();
         GameObject beyond;
         readonly Mesh blade, bladeFar;
-        readonly List<Matrix4x4[]> grass = new List<Matrix4x4[]>(), grassFar = new List<Matrix4x4[]>();
+        List<Matrix4x4[]> grass = new List<Matrix4x4[]>(), grassFar = new List<Matrix4x4[]>(), next = new List<Matrix4x4[]>(), nextFar = new List<Matrix4x4[]>();
         List<Matrix4x4[]> out0 = new List<Matrix4x4[]>(), out1 = new List<Matrix4x4[]>();
         Vector3 grassAt = Vector3.one * 1e9f, farAt = Vector3.one * 1e9f, farNow;
         int farRow = int.MaxValue;
@@ -320,17 +320,19 @@ namespace GardenOfEden.World
 
         bool Steep(float X, float Z) => Mathf.Abs(land.Bare(X + .5f, Z) - land.Bare(X - .5f, Z)) + Mathf.Abs(land.Bare(X, Z + .5f) - land.Bare(X, Z - .5f)) > .75f;
 
-        /// <summary>Grass round a point, where the tile is grass: every tuft near by, and thinner, broader ones as far as the eye picks them out.</summary>
-        public void Grow(Vector3 p, bool again)
+        readonly List<Matrix4x4> l = new List<Matrix4x4>(500), lf = new List<Matrix4x4>(500);
+        int nearRow = int.MaxValue, tufts;
+        /// <summary>Grass round a point, where the tile is grass: every tuft near by, and thinner, broader ones as far as the eye picks them out.
+        /// A few rows are done a frame, so that walking has no stops in it; the old stands until the new is done.</summary>
+        public void Grow(Vector3 at, bool again)
         {
-            Afar(p, again);
-            if (!again && Vector3.Distance(p, grassAt) < 3) return;
-            grassAt = p;
-            grass.Clear(); grassFar.Clear();
-            const float R = Near, st = .42f;
-            List<Matrix4x4> l = new List<Matrix4x4>(500), lf = new List<Matrix4x4>(500);
-            int cx = Mathf.RoundToInt(p.x / st), cz = Mathf.RoundToInt(p.z / st), k = Mathf.CeilToInt(R / st), n = 0;
-            for (int j = -k; j <= k && n < 14000; j++) for (int i = -k; i <= k && n < 14000; i++)
+            Afar(at, again);
+            const float R = Near, st = .42f; int k = Mathf.CeilToInt(R / st);
+            if (again || Vector3.Distance(at, grassAt) >= 3 && nearRow > k) { grassAt = at; nearRow = -k; tufts = 0; next.Clear(); nextFar.Clear(); l.Clear(); lf.Clear(); }
+            if (nearRow > k) return;
+            var p = grassAt;
+            int cx = Mathf.RoundToInt(p.x / st), cz = Mathf.RoundToInt(p.z / st);
+            for (int rows = 12; rows > 0 && nearRow <= k; rows--, nearRow++) for (int i = -k, j = nearRow; i <= k && tufts < 14000; i++)
             {
                 int gx = cx + i, gz = cz + j;
                 float h1 = Land.Hash(gx, gz), X = (gx + h1 * .9f) * st, Z = (gz + Land.Hash(gz, gx) * .9f) * st, d = Mathf.Sqrt((X - p.x) * (X - p.x) + (Z - p.z) * (Z - p.z));
@@ -345,11 +347,13 @@ namespace GardenOfEden.World
                 float drift = Drift(X * .14f + 3, Z * .14f), e = (.6f + .75f * Land.Hash(gx * 3, gz)) * (1 - .45f * Mathf.Max(0, d / R - .55f) / .45f), tall = e * Mathf.Lerp(.8f, look.tall * (.7f + 1.1f * drift * drift), edge ? .3f : 1);
                 var some = d < 13 ? l : lf;
                 some.Add(Matrix4x4.TRS(new Vector3(X, land.Bare(X, Z) - .02f, Z), Quaternion.Euler(0, h1 * 1146, 0), new Vector3(e, tall, e)));
-                n++;
-                if (some.Count == 500) { (d < 13 ? grass : grassFar).Add(some.ToArray()); some.Clear(); }
+                tufts++;
+                if (some.Count == 500) { (d < 13 ? next : nextFar).Add(some.ToArray()); some.Clear(); }
             }
-            if (l.Count > 0) grass.Add(l.ToArray());
-            if (lf.Count > 0) grassFar.Add(lf.ToArray());
+            if (nearRow <= k) return;
+            if (l.Count > 0) next.Add(l.ToArray());
+            if (lf.Count > 0) nextFar.Add(lf.ToArray());
+            (grass, next) = (next, grass); (grassFar, nextFar) = (nextFar, grassFar);
         }
 
         const float Near = 34, Out = 84;
