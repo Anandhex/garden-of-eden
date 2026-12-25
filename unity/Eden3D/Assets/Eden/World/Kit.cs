@@ -120,8 +120,8 @@ namespace GardenOfEden.World
                 if (m == mats["stone"] && !to.StartsWith("stone") && l.tint == null) return m;
                 string key = pic + "#" + to.Split('#')[1];
                 if (mats.TryGetValue(key, out var made)) return made;
-                made = new Material(mats.TryGetValue(pic, out var from) ? from : mats["plaster"]) { name = key };
-                made.enableInstancing = true;
+                made = Like(mats.TryGetValue(pic, out var from) ? from : mats["plaster"], Vector4.one);
+                made.name = key;
                 if (from == null) { made.SetTexture("_Map", Pic(pic)); made.SetVector("_Paint", new Vector4(1, 0, .45f, .44f)); }
                 var c = Lin("#" + to.Split('#')[1]); var mid = Goods.Mid(pic);
                 made.SetVector("_Color", new Vector4(Mathf.Min(4, c.x / (mid.x * 1.15f)), Mathf.Min(4, c.y / (mid.y * 1.15f)), Mathf.Min(4, c.z / (mid.z * 1.15f)), 1));
@@ -262,6 +262,20 @@ namespace GardenOfEden.World
             prims["fountain_water"] = new[] { new Part { mesh = Disc("fountain pool", new Vector2(2.2f, .62f), new Vector2(.98f, 1.62f)), mat = pool }, new Part { mesh = sheet, mat = fall } };
         }
 
+        static readonly Dictionary<Material, Vector4> paints = new Dictionary<Material, Vector4>();
+        /// <summary>
+        /// A material like another, with its own colour. Unity's own copy keeps only what the shader lists as its properties, and these three
+        /// are not listed: without them a copied wall has no picture and comes out plain white.
+        /// </summary>
+        public static Material Like(Material from, Vector4 colour)
+        {
+            var m = new Material(from) { enableInstancing = true };
+            m.SetVector("_Color", colour);
+            m.SetVector("_Emis", Vector4.zero);
+            m.SetVector("_Paint", paints.TryGetValue(from, out var p) ? p : Vector4.zero);
+            return m;
+        }
+
         static Material Dress(string name, JToken j)
         {
             var m = New("EdenKit");
@@ -271,7 +285,9 @@ namespace GardenOfEden.World
             bool leaf = name.StartsWith("leaf");
             m.SetVector("_Color", Paint.TryGetValue(name, out var hex) ? Lin(hex) : Pack.Vec(j["c"], 1));
             m.SetVector("_Emis", name == "glow" ? Pack.Vec(j["e"]) * .15f : Vector4.zero);
-            m.SetVector("_Paint", new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f));
+            var paint = new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f);
+            m.SetVector("_Paint", paint);
+            paints[m] = paint;
             if (map != null) m.SetTexture("_Map", Pic(map));
             if (nm != null) m.SetTexture("_Nm", Pic(nm));
             if (leaf) { m.EnableKeyword("_LEAF"); m.SetFloat("_Cull", (float)CullMode.Off); }

@@ -36,7 +36,7 @@ namespace GardenOfEden.World
             {
                 Material of = null;
                 if (Pictures[i] != null) kit.mats.TryGetValue(Pictures[i], out of);
-                mats[i] = of != null ? new Material(of) : Kit.New("EdenKit");
+                mats[i] = of != null ? Kit.Like(of, Vector4.one) : Kit.New("EdenKit");
                 mats[i].name = "goods " + (Pictures[i] ?? "plain");
                 mats[i].enableInstancing = true;
                 mats[i].SetVector("_Color", Vector4.one);
