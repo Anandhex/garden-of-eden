@@ -145,6 +145,7 @@ import { killFigure, titled } from "./realm/figures.js";
 import { realmNews } from "./realm/log.js";
 import type { Figure, RealmNews } from "./realm/types.js";
 import { ITEM_TIERS, ITEMS, itemKey } from "./items.js";
+import { stockDesigns } from "./arms/talkers.js";
 import { beginFirstHour, chooseIncident, firstHourTick, incidentView } from "./firsthour/run.js";
 import { writeIncidentLine } from "./firsthour/words.js";
 import { leisureOf } from "./leisure/events.js";
@@ -1704,6 +1705,8 @@ export class Town {
       }
       // Herbalists and fishers who talk bring home the day's gathering or catch to sell (N28).
       this.landHauls(site, d);
+      // Smiths who talk put the weapon types known here on their price list (N130).
+      if (config.society.arms) for (const id of this.talkersAt(site)) stockDesigns(realm, site, this.agents[id]!.persona);
       // Following people (N34): friends write when something big happens to them; letters and news of them reach the player.
       log.push(...this.followDay(site, d));
       // A nemesis lives their day (N44): chosen, prepared, rising, striking, coming for the player.

@@ -4,7 +4,7 @@ import type { PlayerState } from "../npc/types.js";
 import { check, type Rng } from "./dice.js";
 import { hasInputs, inputBonus, RECIPES, type Recipe, rollOutputTier, takeItems } from "./crafting.js";
 import { playerHasRoom } from "./gear.js";
-import { ITEM_TIERS, ITEMS, itemKey, itemLabel } from "./items.js";
+import { ITEM_TIERS, itemDef, ITEMS, itemKey, itemLabel } from "./items.js";
 import { recordCraft, recordGather } from "./quests.js";
 import type { PlaceId } from "./schedule.js";
 import { knob } from "../catalog/tuning.js";
@@ -78,16 +78,16 @@ export function forage(player: PlayerState, rng: Rng, day = 0): WorkResult {
 /** Where each craft needs to be done: a smith's work needs the forge, brewing and cooking the inn's kitchen. */
 export const WORKPLACE: Partial<Record<Skill, PlaceId>> = { smithing: "forge", alchemy: "inn", foraging: "inn" };
 
-/** Find a recipe by id or output name. */
-export function findRecipe(text: string): Recipe | undefined {
+/** Find a recipe by id or output name, among the game's own and `more` (invented weapon types, N130). */
+export function findRecipe(text: string, more: readonly Recipe[] = []): Recipe | undefined {
   const t = text.trim().toLowerCase().replace(/s$/, "");
-  return RECIPES.find((r) => r.id === t.replace(/\s+/g, "_") || r.output === t || r.output.replace(/s$/, "") === t);
+  return [...RECIPES, ...more].find((r) => r.id === t.replace(/\s+/g, "_") || r.output === t || r.output.replace(/s$/, "") === t);
 }
 
 /** The player makes something (/craft): their skill, the right place, the materials. Better materials, better work. */
-export function playerCraft(player: PlayerState, what: string, rng: Rng, day = 0): WorkResult {
-  const recipe = findRecipe(what);
-  if (!recipe) return { ok: false, hours: 0, notes: [], message: `You don't know how to make that. Recipes: ${RECIPES.map((r) => r.output).join(", ")}.` };
+export function playerCraft(player: PlayerState, what: string, rng: Rng, day = 0, designs: readonly Recipe[] = []): WorkResult {
+  const recipe = findRecipe(what, designs);
+  if (!recipe) return { ok: false, hours: 0, notes: [], message: `You don't know how to make that. Recipes: ${[...RECIPES, ...designs].map((r) => r.output).join(", ")}.` };
   const level = skillLevel(player.skills, recipe.skill);
   if (level < recipe.minLevel) return { ok: false, hours: 0, notes: [], message: `Making ${recipe.output} takes ${recipe.skill} at ${recipe.minLevel}; you're at ${level}. Train first.` };
   const where = WORKPLACE[recipe.skill];
@@ -102,7 +102,7 @@ export function playerCraft(player: PlayerState, what: string, rng: Rng, day = 0
   if (player.crafted.length > 50) player.crafted.shift();
   const notes: string[] = [];
   for (let i = 0; i < recipe.qty; i++) notes.push(...recordCraft(player, key));
-  const fine = ITEM_TIERS.indexOf(tier) > ITEM_TIERS.indexOf(ITEMS[recipe.output]!.tier);
+  const fine = ITEM_TIERS.indexOf(tier) > ITEM_TIERS.indexOf(itemDef(recipe.output)!.tier);
   const rose = playerUsesSkill(player, recipe.skill, fine, recipe.hours / 2);
   if (rose) notes.push(rose);
   return { ok: true, hours: recipe.hours, notes, message: `You spend ${recipe.hours} hour${recipe.hours > 1 ? "s" : ""} and make ${recipe.qty > 1 ? `${recipe.qty} ` : "a "}${itemLabel(key)}.` };

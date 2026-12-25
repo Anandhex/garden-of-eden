@@ -52,7 +52,7 @@ class WebAdapter implements EngineAdapter {
       if (known.has(key)) continue;
       known.add(key);
       if (first) continue;
-      const what = k.type === "creatures" ? "a new kind of creature" : k.type === "traits" ? "a new way of being" : "a new feeling";
+      const what = k.type === "creatures" ? "a new kind of creature" : k.type === "weapons" ? "a new kind of weapon" : k.type === "traits" ? "a new way of being" : "a new feeling";
       const el = document.createElement("div");
       el.className = "made-kind";
       el.innerHTML = `<strong></strong><span></span>`;
