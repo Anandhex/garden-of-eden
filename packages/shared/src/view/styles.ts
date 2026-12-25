@@ -73,6 +73,9 @@ const CULTURE: Record<(typeof CULTURE_STYLES)[number], Part & { walls?: Swap; fi
   imperial: { swap: ROOF.tile, walls: { ...WALL.ochre, ...WALL.brick }, fine: ROOF.tile, words: "tiled roofs, ochre stucco houses and brick halls" },
 };
 
+/** A flat roof of beaten earth: the palest covering there is. */
+const EARTHEN = { "buildings/thatch_": "buildings/felt_", "buildings/shingle_": "buildings/felt_" } satisfies Swap;
+
 /** What the land gives for ordinary walls. */
 const TERRAIN: Record<(typeof TERRAIN_STYLES)[number], Part & { insists?: Swap }> = {
   valley: { swap: {}, words: "timber and plaster" },
@@ -82,15 +85,15 @@ const TERRAIN: Record<(typeof TERRAIN_STYLES)[number], Part & { insists?: Swap }
   coast: { swap: WALL.white, words: "whitewashed walls" },
   marsh: { swap: { ...WALL.daub, ...ROOF.reed }, words: "wattle and daub under reed thatch" },
   // The hard lands leave little choice: `insists` goes over the culture's own walls and roofs (N133).
-  desert: { swap: {}, insists: { ...WALL.daub, ...WALL.sand, "buildings/plank_": "buildings/daub_" }, words: "thick mud-brick walls under flat roofs" },
+  desert: { swap: {}, insists: { ...WALL.sand, ...EARTHEN, "buildings/plaster_": "buildings/sand_", "buildings/plank_": "buildings/sand_", "buildings/door_wood": "buildings/sand_door" }, words: "thick mud-brick walls under flat roofs" },
   snow: { swap: {}, insists: { ...WALL.log, ...ROOF.turf, ...ROOF.bark }, words: "log walls under steep turf roofs" },
-  mountain: { swap: {}, insists: { ...WALL.stone, "buildings/shingle_": "buildings/slate_", "buildings/tile_": "buildings/slate_" }, words: "stone laid with timber on high footings, under slate" },
-  steppe: { swap: { ...WALL.daub, ...WALL.sand, ...ROOF.turf }, words: "turf and sun-dried brick" },
-  moor: { swap: {}, insists: { ...WALL.stone, ...ROOF.reed }, words: "low dry-stone walls under heather thatch" },
+  mountain: { swap: {}, insists: { ...WALL.stone, ...ROOF.slate }, words: "stone laid with timber on high footings, under slate" },
+  steppe: { swap: {}, insists: { ...WALL.daub, ...WALL.sand, ...ROOF.turf, "buildings/shingle_": "buildings/turf_" }, words: "turf and sun-dried brick" },
+  moor: { swap: {}, insists: { ...WALL.stone, ...ROOF.reed, "buildings/shingle_": "buildings/slate_" }, words: "low dry-stone walls under heather thatch" },
   jungle: { swap: {}, insists: { ...WALL.daub, "buildings/plank_": "buildings/daub_", ...ROOF.reed, "buildings/shingle_": "buildings/reed_" }, words: "woven walls on posts under great leaf roofs" },
   volcanic: { swap: {}, insists: WALL.dark, words: "dark walls of lava stone" },
-  badlands: { swap: {}, insists: { ...WALL.sand, "buildings/plaster_": "buildings/sand_", "buildings/plank_": "buildings/sand_", "buildings/door_wood": "buildings/sand_door" }, words: "red stone cut from the cliffs, under flat roofs" },
-  lakeland: { swap: { ...WALL.log, ...ROOF.reed }, words: "log houses on piles under reed" },
+  badlands: { swap: {}, insists: { ...WALL.sand, ...EARTHEN, "buildings/plaster_": "buildings/sand_", "buildings/plank_": "buildings/sand_", "buildings/door_wood": "buildings/sand_door" }, words: "red stone cut from the cliffs, under flat roofs" },
+  lakeland: { swap: {}, insists: { ...WALL.log, ...ROOF.reed, "buildings/shingle_": "buildings/bark_" }, words: "log houses on piles under reed" },
 };
 
 const PEOPLE: Record<(typeof PEOPLE_STYLES)[number], Part> = {

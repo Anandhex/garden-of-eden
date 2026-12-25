@@ -103,7 +103,8 @@ namespace GardenOfEden.World
             string nm = Model(b.kind, A, B, id);
             var I = info[nm];
             // the kit's own model, in the materials of the place; or one put together the way its people build
-            bool own = nm.StartsWith("house", StringComparison.Ordinal) && !Houses.Kits(b.look), round = own && b.look.form == "round";
+            // (a hall or an inn too where roofs are flat: the kit has none)
+            bool own = (nm.StartsWith("house", StringComparison.Ordinal) || b.look?.form == "flat" && b.kind != "temple" && b.kind != "market") && !Houses.Kits(b.look), round = own && b.look.form == "round";
             string country = land.mirror.map?.locale?.terrain ?? "";
             float lift = 0, tall = 9;
             if (own)
@@ -116,7 +117,7 @@ namespace GardenOfEden.World
             float kx = (float)A / I.w, kz = (float)B / I.d;
             if (!own) o.Add(Set(Clad != null && b.look != null ? Clad(nm, b.look) : nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
             Walls(x, y, w, h, w * T / 2 - (turn ? I.wall[1] * kz : I.wall[0] * kx), h * T / 2 - (turn ? I.wall[0] * kx : I.wall[1] * kz));
-            bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
+            bool hall = !own && nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
             float doorAt = 0;
             if (b.door != null)
@@ -127,7 +128,7 @@ namespace GardenOfEden.World
             }
             float inset = temple ? B * T * .17f : 0;
 
-            bool fronted = side >= 0 && (temple || hall || nm.StartsWith("inn", StringComparison.Ordinal))
+            bool fronted = side >= 0 && !own && (temple || hall || nm.StartsWith("inn", StringComparison.Ordinal))
                 && Front(o, b, cx, cz, g, side, doorAt, side % 2 == 1 ? (turn ? I.wall[1] * kz : I.wall[0] * kx) : (turn ? I.wall[0] * kx : I.wall[1] * kz), (side % 2 == 1 ? h : w) * T / 2, temple, hall);
 
             void Wall(int s, float t, bool upper, string name, float sc)

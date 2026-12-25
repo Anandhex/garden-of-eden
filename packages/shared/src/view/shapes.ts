@@ -517,6 +517,8 @@ const BY_NEED: Record<string, { form?: RoofForm; wallH?: number; pitch?: number;
   moor: { form: "hip", wallH: -0.4, pitch: 0.1, overhang: 0.02, walls: "stone", roof: "thatch", thatch: "#a08a66" },
   // Off the wet ground, under a roof as big again as the house.
   jungle: { form: "hip", wallH: -0.1, pitch: 0.55, overhang: 0.32, stilts: 0.7, walls: "plank", roof: "thatch", thatch: "#a9b070" },
+  // Sun-dried brick and sods: low, with a shallow roof the grass grows over.
+  steppe: { form: "gable", wallH: -0.15, pitch: -0.2, overhang: 0.02 },
   volcanic: { plinth: 0.3, overhang: -0.04, walls: "stone", wall: "#7a747c" },
   lakeland: { overhang: 0.08, stilts: 0.5 },
 };
