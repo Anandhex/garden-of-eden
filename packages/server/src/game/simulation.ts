@@ -25,8 +25,8 @@ import { refreshNeedQuests } from "./quests.js";
 import { lifeContext, npcGainXp, npcOvercome, npcSlots, statsOf } from "../npc/state.js";
 import { canWorkIll, FORGE_ACCIDENT_CHANCE, healOvernight, illnessDrain, injure, maybeFallIll, ILLNESSES } from "./health.js";
 import { addSkillXp, growthEvent, skillTrial } from "../npc/growth.js";
-import { RECIPES } from "./crafting.js";
-import { ITEMS } from "./items.js";
+import { allRecipes } from "./crafting.js";
+import { itemDef } from "./items.js";
 import { pickDemanded } from "./economy.js";
 import { isDebtFree } from "./debts.js";
 import { fadeRevenge, wantRevenge } from "../director/revenge.js";
@@ -106,11 +106,11 @@ export function passMinutes(
       // A piece at their own rank or better is a challenge overcome.
       log.push(...npcOvercome(persona, state, { kind: "craft", rank: tier, what: `making a ${itemLabel(done.output)}` }, world.day));
       // Growth (N9): practice at the skill; a piece above the usual tier is the trial; and file challenges.
-      const recipe = RECIPES.find((r) => r.id === done.recipeId);
+      const recipe = allRecipes().find((r) => r.id === done.recipeId);
       if (recipe) {
         const ready = addSkillXp(persona, state, recipe.skill, 5);
         if (ready) log.push(ready);
-        const fine = ITEM_TIERS.indexOf(tier) > ITEM_TIERS.indexOf(ITEMS[recipe.output]!.tier);
+        const fine = ITEM_TIERS.indexOf(tier) > ITEM_TIERS.indexOf(itemDef(recipe.output)!.tier);
         const rose = skillTrial(persona, state, recipe.skill, fine, world.day);
         if (rose) log.push(rose);
       }

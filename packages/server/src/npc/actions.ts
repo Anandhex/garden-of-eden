@@ -206,6 +206,9 @@ export function workMaterials(persona: NpcPersona): Set<string> {
   return new Set(tradeRecipes(persona).flatMap((r) => Object.keys(r.inputs)));
 }
 
+/** Do they buy this? An invented weapon (N130) goes where the kind it was made from does. */
+const dealsIn = (persona: NpcPersona, item: { name: string; def: { like?: string } }): boolean => persona.buys.includes(item.name) || (item.def.like !== undefined && persona.buys.includes(item.def.like));
+
 /**
  * What the NPC asks for one copy, or undefined if it isn't for sale.
  * - Listed goods: their price, scaled by tier (an iron sword [B] costs 2.25x an iron sword [D]).
@@ -226,7 +229,7 @@ export function npcPrice(
   const factor = (world ? priceFactor(parsed.name, world) : 1) * (state ? stockFactor(persona, state, parsed.name) : 1);
   const base = persona.prices[parsed.name];
   if (base !== undefined) return Math.max(1, Math.round(base * tierMultiplier(parsed.tier, parsed.def.tier) * wearFactor(parsed.key) * factor));
-  if (persona.buys.includes(parsed.name) && !workMaterials(persona).has(parsed.name)) return Math.round(itemValue(parsed.key)! * factor);
+  if (dealsIn(persona, parsed) && !workMaterials(persona).has(parsed.name)) return Math.round(itemValue(parsed.key)! * factor);
   return undefined;
 }
 
@@ -302,7 +305,7 @@ const TRUST_FROM_SELLING = knob("npc.trust_from_selling", 2, [0, 8], "TRUST_FROM
 export function maxBuyPrice(persona: NpcPersona, state: NpcState, item: string, world?: Pick<WorldSnapshot, "day" | "recentEvents" | "lastRaidDay">): number | undefined {
   const parsed = parseItem(item);
   const value = itemValue(item);
-  if (!parsed || value === undefined || !persona.buys.includes(parsed.name)) return undefined;
+  if (!parsed || value === undefined || !dealsIn(persona, parsed)) return undefined;
   const trustShare = Math.max(0, Math.min(100, state.relationship)) / 100;
   const greedCut = 1 - GREED_BUY_CUT() * effectiveGreed(persona, state) * (1 - trustShare);
   const demand = world ? priceFactor(parsed.name, world) : 1;

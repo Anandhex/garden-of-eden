@@ -3,7 +3,9 @@ import { type Skill, skillLevel } from "../npc/skills.js";
 import type { CraftJob, NpcPersona, NpcState } from "../npc/types.js";
 import { type Rng, rollDie } from "./dice.js";
 import { fitsIn } from "./gear.js";
-import { ITEM_TIERS, ITEMS, itemKey, parseItem } from "./items.js";
+import { memoCatalog } from "../catalog/catalog.js";
+import { madeWeapons, type WeaponKind } from "../catalog/weapons.js";
+import { ITEM_TIERS, itemDef, itemKey, parseItem } from "./items.js";
 
 /**
  * What NPCs can make. Inputs are plain item names (any tier is used up);
@@ -31,6 +33,12 @@ export const RECIPES: Recipe[] = [
   { id: "stew", output: "stew", qty: 2, inputs: { "bread loaf": 1, "wild herbs": 1 }, skill: "foraging", minLevel: 1, hours: 1, doing: "cooking stew" },
   { id: "healing_salve", output: "healing salve", qty: 1, inputs: { "wild herbs": 2 }, skill: "alchemy", minLevel: 2, hours: 2, doing: "mixing a healing salve" },
 ];
+
+/** How to make a weapon type somebody invented (N130). */
+export const recipeOf = (w: WeaponKind): Recipe => ({ id: w.id, output: w.name, qty: 1, inputs: w.inputs, skill: "smithing", minLevel: w.minLevel, hours: w.hours, doing: `forging ${/^[aeiou]/.test(w.name) ? "an" : "a"} ${w.name}` });
+
+/** Every recipe there is: the game's own, then the invented types still made. Who may use an invented one is said by their prices (NPCs) or by what they have seen (the player, game/arms/). */
+export const allRecipes = memoCatalog((): readonly Recipe[] => [...RECIPES, ...madeWeapons().map(recipeOf)]);
 
 /** How many of an item (any tier) are in an inventory. */
 export function countItem(inventory: Record<string, number>, name: string): number {
@@ -84,13 +92,18 @@ export function knownRecipes(persona: NpcPersona): Recipe[] {
   return RECIPES.filter((r) => skillLevel(persona.skills, r.skill) >= r.minLevel);
 }
 
+/** The invented types an NPC could make, if they have the design. */
+function knownDesigns(persona: NpcPersona): Recipe[] {
+  return allRecipes().slice(RECIPES.length).filter((r) => skillLevel(persona.skills, r.skill) >= r.minLevel);
+}
+
 /**
  * Recipes for the NPC's trade: ones they know whose output they sell. These are
  * what they actually make in their working hours, and what their needs come from.
  * (A smith knows how to cook stew, but she's a smith: she doesn't sell it.)
  */
 export function tradeRecipes(persona: NpcPersona): Recipe[] {
-  return knownRecipes(persona).filter((r) => persona.prices[r.output] !== undefined);
+  return [...knownRecipes(persona), ...knownDesigns(persona)].filter((r) => persona.prices[r.output] !== undefined);
 }
 
 export function hasInputs(inventory: Record<string, number>, recipe: Recipe): boolean {
@@ -102,7 +115,7 @@ export function hasInputs(inventory: Record<string, number>, recipe: Recipe): bo
  * plus 2 if ≥ 25. A master smith (skill 5, +10) often makes iron sword [C] or [B].
  */
 export function rollOutputTier(recipe: Recipe, skill: number, rng: Rng, materials = 0) {
-  const base = ITEMS[recipe.output]!.tier;
+  const base = itemDef(recipe.output)!.tier;
   const roll = rollDie(rng, 20) + 2 * skill;
   const bump = roll >= 25 ? 2 : roll >= 18 ? 1 : 0;
   return ITEM_TIERS[Math.max(0, Math.min(ITEM_TIERS.length - 1, ITEM_TIERS.indexOf(base) + bump + materials))]!;

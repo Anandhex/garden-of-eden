@@ -190,7 +190,7 @@ export const MarkSchema = z.object({ id: z.string(), kind: z.enum(MARK_KINDS), x
 export type Mark = z.infer<typeof MarkSchema>;
 export const ChatterSchema = z.object({ a: z.string(), b: z.string(), lines: z.tuple([z.string(), z.string()]), hot: z.boolean(), bow: z.boolean() });
 
-/** A kind the world made (N95): its type (emotions, traits, creatures), id, name, the day it appeared and why. */
+/** A kind the world made (N95): its type (emotions, traits, creatures, weapons), id, name, the day it appeared and why. */
 export const MadeKindSchema = z.object({ type: z.string(), id: z.string(), name: z.string(), born: z.number(), cause: z.string() });
 export type MadeKind = z.infer<typeof MadeKindSchema>;
 

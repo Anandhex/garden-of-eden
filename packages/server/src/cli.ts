@@ -79,6 +79,8 @@ import { bindTuning, setTuning, type TuneRequest } from "./catalog/tuning.js";
 import { pickEmbedder } from "./game/embeddings.js";
 import { OllamaEmbedder } from "./llm/ollama.js";
 import { forage, playerCraft } from "./game/gathering.js";
+import { designRecipes, playerInvent } from "./game/arms/player.js";
+import { forgeCtx } from "./game/arms/forge.js";
 import { lootBody } from "./game/loot.js";
 import { sneak } from "./game/stealth.js";
 import { bountyOf, payFine, surrender } from "./game/crime.js";
@@ -237,7 +239,7 @@ console.log(
     `/attack, /flee, /train <skill> [hours], /skills, /gear, /equip <item>, /unequip <weapon|armor>, /repair <weapon|armor|item>, ` +
     `/creatures, /hunt <creature>, /escape <creature>, /state, /save, /trust <-100..100>, /quit\n` +
     `  Social web: /steal <item>, /sneak, /loot <npc> [item], /choose <option>, /incident <n> (the first hour), /gamble [game] [stake] [cheat], /contest [game] [bet n|watch], /organise, /rematch <name>, /board, /claim <n>, /joinparty <n>, /payfine, /surrender, /join <faction>, /factions, /reputation\n` +
-    `  Fighting: /subdue, /ability <name>, /dismiss (a companion), /party. Work: /forage, /craft <item>, /raise <attribute>. The world: /chronicle, /family, /propose\n` +
+    `  Fighting: /subdue, /ability <name>, /dismiss (a companion), /party. Work: /forage, /craft <item>, /invent <material> <base> <name>, /raise <attribute>. The world: /chronicle, /family, /propose\n` +
     `  The realm: /realm [place], /factions all, /news, /joinguild, /delve [dungeon], /routes, /travel <place>\n` +
     `  The townsfolk: /people [class|job|name] (who lives here and who's out), /meet <name> (talk to one of them)\n` +
     `  Society: /society (what can be done here), /society <op> [key=value…] [words]: pry, sellsecret secret=<id>, blackmail secret=<id>, expose secret=<id>, market, buy offer=<id>, joinguild, inform, breakout, bribejudge case=<id> amount=<n>, learn spell=<id>, cast spell=<id>, plant <who> <claim>, voice <who> <claim>, frame <who>, custom custom=<id>, taboo taboo=<id>, enlist, escape, ransom, recover\n`,
@@ -1091,15 +1093,16 @@ while (!world.player.death) {
     for (const l of lore) console.log(`  - ${l.text}`);
     continue;
   }
-  if (line === "/forage" || line.startsWith("/craft")) {
+  if (line === "/forage" || line.startsWith("/craft") || line.startsWith("/invent")) {
     if (fighting) {
       console.log("  Not in the middle of a fight.");
       continue;
     }
     const craft = line.match(/^\/craft\s+(.+)$/);
-    const r = craft ? playerCraft(world.player, craft[1]!, town.actionRng(), world.day) : line === "/forage" ? forage(world.player, town.actionRng(), world.day) : null;
+    const idea = line.match(/^\/invent\s+(\S+)\s+(\S+)\s+(.+)$/);
+    const r = idea ? playerInvent(world.player, { material: idea[1]!, base: idea[2]!, name: idea[3]! }, forgeCtx(town)) : craft ? playerCraft(world.player, craft[1]!, town.actionRng(), world.day, designRecipes(world.realm ?? null, town.site())) : line === "/forage" ? forage(world.player, town.actionRng(), world.day) : null;
     if (!r) {
-      console.log("  Usage: /craft <item>");
+      console.log(line.startsWith("/invent") ? "  Usage: /invent <material> <base type> <name>, such as /invent steel spear moon glaive" : "  Usage: /craft <item>");
       continue;
     }
     console.log(`  ${r.message}`);

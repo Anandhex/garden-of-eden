@@ -38,7 +38,7 @@ export const VILLAGE_DEMAND: Record<string, number> = {
   "iron ore": 0.3,
 };
 
-export const demandOf = (name: string) => VILLAGE_DEMAND[name] ?? 1;
+export const demandOf = (name: string) => VILLAGE_DEMAND[name] ?? VILLAGE_DEMAND[parseItem(name)?.def.like ?? ""] ?? 1;
 
 /** Price factors from stock: a pile of it is cheaper; the last copies, with nothing to make more from, dearer. */
 export const SCARCE = { atOrBelow: 1, factor: 1.25 } as const;
