@@ -111,7 +111,8 @@ export function styleIdFor(o: { culture?: string | null; terrain?: string | null
   if (o.species && o.species !== "human") return isOf(PEOPLE_STYLES, o.species) ? o.species : undefined;
   if (!isOf(CULTURE_STYLES, o.culture ?? undefined)) return undefined;
   // A later land (N131) without walls of its own yet builds as the old land it is most like.
-  const near = isOf(TERRAIN_STYLES, o.terrain ?? undefined) ? o.terrain : landLike(o.terrain ?? "plains");
+  const land = o.terrain ?? "plains";
+  const near = isOf(TERRAIN_STYLES, land) ? land : landLike(land);
   const terrain = isOf(TERRAIN_STYLES, near) ? near : "plains";
   const rich = o.kind === "city" || o.kind === "capital";
   return `${o.culture}.${terrain}${rich ? ".rich" : ""}`;
