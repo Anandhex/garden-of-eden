@@ -24,7 +24,7 @@ def hoofed(name,o):
         for x_,z_,b_ in((.098,.420,'f2*'),(.097,-.510,'h2*')):B.tube([(x_,.075,z_-.004,.0235*hf,.0245*hf),(x_,.045,z_+.006,.0275*hf,.030*hf),(x_,.006,z_+.014,.0325*hf,.037*hf)],b_,.004,'hoof',10)
     else:cloven(B,.098,.420,.052,'f2*',1.05*hf);cloven(B,.097,-.510,.052,'h2*',1.05*hf)
     if o.get('udder'):B.ball((0,.735,-.33),(.075,.060,.095),'hips',.03,'udder');[B.tube([(.026,.70,z_,.011,.011),(.028,.665,z_,.009,.009)],'hips',.008,'udder',5) for z_ in(-.30,-.37)]
-    if o.get('hump'):hc_,hr_=o['hump'] if o['hump']!=1 else ((0,1.10,.36),(.060,.075,.17));B.ball(hc_,hr_,'chest',.10,'coat')
+    if o.get('hump'):hc_,hr_=o['hump'] if o['hump']!=1 else ((0,1.10,.36),(.060,.075,.17));B.ball(hc_,hr_,o.get('humpb','chest'),.10,'coat')
     if o.get('belly'):B.ball((0,.86,-.05),(.150,.150,.30),'spine',.08,'coat')
     # head, drawn with the middle of the skull at (0,1.52,.80)
     HF=(A([0,1.52,.80]),1.16*o.get('head',1.),B.pre.to(A(nk[4][:3])+[0,.045,.010]),o.get('nod',4));B.xf=HF
@@ -44,6 +44,7 @@ def hoofed(name,o):
     if hr:
         for P in hr:B.tube(P,'head',.010,'antler',max(14,6*len(P)));ends.append(P[-1][:3])
         if o.get('burr',1):B.tube([(.024,1.566,.797,.019,.019),(.027,1.578,.791,.019,.019)],'head',.006,'antler',4)
+    if o.get('headx'):o['headx'](B)
     if o.get('beard'):B.ball((0,1.415,.955),(.010,.020,.022),'jaw',.02,'jaw')
     HX=B.X;HS=B.Z();fine=[(HX(p),A(r)*HS,j) for p,r,j in(((.02,1.48,.93),(.09,.13,.21),1),((.02,1.445,1.03),(.05,.05,.07),1),((.045,1.524,.866),(.036,.036,.040),2),((.10,1.58,.75),(.09,.07,.05),1))];B.xf=None
     B.ball(tl[0],(.030,.045,.035),'hips',.03,'coat');tr=o.get('tailr',1.);nl=len(tl);B.tube([(*p,(.026-.010*i/(nl-1))*tr,(.022-.008*i/(nl-1))*tr) for i,p in enumerate(tl)],[(i/nt,f'tail{i}') for i in range(nt)],.02,'tail',14)
