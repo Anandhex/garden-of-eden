@@ -3,7 +3,8 @@ import type { SiteMap } from "../../web/sites.js";
 import { peekEstates } from "../estates/state.js";
 import { ITEMS } from "../items.js";
 import { formatMoney } from "../money.js";
-import type { Settlement } from "../realm/types.js";
+import type { PlayerState } from "../../npc/types.js";
+import type { Realm, Settlement } from "../realm/types.js";
 import type { SavedWorld } from "../save.js";
 import { NEAR_DOOR } from "../table/fare.js";
 import { stockOf, takeStock } from "../trade/model.js";
@@ -53,17 +54,17 @@ export function fineActions(world: SavedWorld, s: Settlement, map: SiteMap): { t
 const purseOf = (world: SavedWorld, s: Settlement, x: FineShop): number => peekEstates(world.realm)?.purses[`hh:${s.id}:${x.lot}`]?.coin ?? 0;
 
 export const FINE_OPS = new Set(["fine-buy", "fine-sell"]);
-export function fineAct(world: SavedWorld, s: Settlement, map: SiteMap, op: string, args: Record<string, unknown>): { ok: boolean; lines: string[]; minutes?: number } {
+export function fineAct(world: SavedWorld, s: Settlement, map: SiteMap, op: string, args: Record<string, unknown>, pay: (realm: Realm, p: PlayerState, site: string, coin: number, why: string) => void): { ok: boolean; lines: string[]; minutes?: number } {
   const x = fineBeside(world, s, map);
   const p = world.player;
   const item = String(args.item ?? "");
   const purse = x ? peekEstates(world.realm)?.purses[`hh:${s.id}:${x.lot}`] : undefined;
-  if (!x || String(x.lot) !== String(args.lot) || !purse) return { ok: false, lines: ["There's no such shop here."] };
+  if (!x || String(x.lot) !== String(args.lot)) return { ok: false, lines: ["There's no such shop here."] };
   if (!openAt(world.hour)) return { ok: false, lines: [`${x.name} is shut until morning.`] };
   if (op === "fine-sell") {
     const pays = Math.max(1, Math.round(priceOf(item) * PAYS));
     if (x.kind !== "jeweller" || !sellable(world).includes(item)) return { ok: false, lines: ["They have no use for that."] };
-    if (purse.coin < pays) return { ok: false, lines: ["They haven't the coin for it."] };
+    if (!purse || purse.coin < pays) return { ok: false, lines: ["They haven't the coin for it."] };
     purse.coin -= pays;
     p.money += pays;
     p.inventory[item]! -= 1;
@@ -75,8 +76,10 @@ export function fineAct(world: SavedWorld, s: Settlement, map: SiteMap, op: stri
   if (p.money < cost) return { ok: false, lines: [`That costs ${formatMoney(cost)}.`] };
   if (stockOf(world.realm!, s.id, "luxuries") < 0.05) return { ok: false, lines: ["There's nothing in the window but dust."] };
   takeStock(world.realm!, s.id, "luxuries", 0.05);
-  p.money -= cost;
-  purse.coin += cost;
+  if (purse) p.money -= cost;
+  // Before the place's first reckoning a household has no purse yet; the town has the coin.
+  if (purse) purse.coin += cost;
+  else pay(world.realm!, p, s.id, cost, x.name);
   p.inventory[item] = (p.inventory[item] ?? 0) + 1;
   return { ok: true, lines: [`You buy a ${item} at ${x.name} for ${formatMoney(cost)}.`], minutes: 5 };
 }

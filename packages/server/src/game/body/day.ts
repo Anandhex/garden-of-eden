@@ -436,7 +436,7 @@ export function bodyAct(world: SavedWorld, site: string, op: string, args: Recor
     if (n.water > 90) return { ok: false, lines: ["You're not thirsty."] };
     return { ok: true, lines: [`${drink(p, at * 60).replace(/\.$/, "")} at the well.`], minutes: 5 };
   }
-  if (FINE_OPS.has(op)) return fineAct(world, s, siteMap(s, "village", realm), op, args);
+  if (FINE_OPS.has(op)) return fineAct(world, s, siteMap(s, "village", realm), op, args, pay);
   if (op === "great-use") return greatAct(world, s, siteMap(s, "village", realm), args, pay);
   if (op === "body-dine") return dine(world, s, at, args);
   if (op === "body-bed") return bedDown(world, s, args);

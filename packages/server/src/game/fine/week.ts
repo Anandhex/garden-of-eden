@@ -33,7 +33,7 @@ export function nextTrade(realm: Realm, s: Pick<Settlement, "id" | "calling">, h
     .sort((a, b) => a.v - b.v || (a.k < b.k ? -1 : 1))[0]!.k;
 }
 
-function open(c: CoCtx, t: PlaceFine): void {
+function open(c: CoCtx, t: PlaceFine, only?: FineKind): void {
   const { realm, s, day } = c;
   const map = siteMap(s, "village", realm);
   const taken = new Set([...t.shops.map((x) => x.lot), ...(peekTable(realm, s.id)?.houses.map((x) => x.lot) ?? [])]);
@@ -41,11 +41,18 @@ function open(c: CoCtx, t: PlaceFine): void {
     const at = GOOD.indexOf(map.buildings[lot]?.district ?? "");
     return at < 0 ? GOOD.length : at;
   };
+  // The trades keep together, as the goldsmiths of Cheapside did: near the shops already there, before a better street far off.
+  const off = (lot: number) => {
+    const b = map.buildings[lot]!;
+    return t.shops.length === 0 ? 0 : Math.min(...t.shops.map((x) => Math.abs(map.buildings[x.lot]!.x - b.x) + Math.abs(map.buildings[x.lot]!.y - b.y))) / 12;
+  };
+  const worth = new Map<number, number>();
+  const score = (lot: number) => worth.get(lot) ?? worth.set(lot, rank(lot) + off(lot) + fiUnit(realm, "opens", s.id, lot) * 2).get(lot)!;
   const h = c.households
     .filter((x) => !taken.has(x.lot) && map.buildings[x.lot]?.kind === "house" && rank(x.lot) < GOOD.length && KEEPS.has(x.head.cls) && x.rows.some((r) => c.adults.includes(r) && !BUSY.has(r.job)))
-    .sort((a, b) => rank(a.lot) + fiUnit(realm, "opens", s.id, a.lot) * 2 - (rank(b.lot) + fiUnit(realm, "opens", s.id, b.lot) * 2) || a.lot - b.lot)[0];
+    .sort((a, b) => score(a.lot) - score(b.lot) || a.lot - b.lot)[0];
   if (!h) return;
-  const kind = nextTrade(realm, s, t.shops.map((x) => x.kind));
+  const kind = only ?? nextTrade(realm, s, t.shops.map((x) => x.kind));
   const used = new Set(t.shops.map((x) => x.name));
   const free = FINE[kind].names.filter((n) => !used.has(n));
   if (free.length === 0) return;
@@ -78,6 +85,7 @@ export function fineWeek(realm: Realm, store: WorldStore, s: Settlement, rows: P
     else x.keeper = h.head.id;
   }
   if (t.week === 0) for (let k = t.shops.length; k < n; k++) open(c, t);
+  else if (mages && n > 0 && t.shops.length <= n && !t.shops.some((x) => x.kind === "enchanter")) open(c, t, "enchanter");
   else if (t.shops.length < n) open(c, t);
 
   // The well-off buy, as long as there is something fine to be had; what they pay goes from their purse to the keeper's.

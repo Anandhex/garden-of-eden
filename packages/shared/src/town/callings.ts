@@ -65,7 +65,7 @@ export const callingLine = (c: Calling, kind: string): string => (c === "court" 
  * (Paris paved only its main ways in the 1180s and left the side streets to the mud.)
  */
 const UNPAVED = new Set(["slums", "poor_end", "farmsteads"]);
-const TOWN_PAVED = new Set(["market", "high_street", "castle", "temple_close"]);
+const TOWN_PAVED = new Set(["gate", "market", "high_street", "castle", "temple_close"]);
 export function pavedQuarter(size: string, district: string | null): boolean {
   if (size === "city" || size === "capital") return district !== null && !UNPAVED.has(district);
   return size === "town" && district !== null && TOWN_PAVED.has(district);
