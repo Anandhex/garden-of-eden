@@ -1,4 +1,4 @@
-import { homeDistrict, type District } from "@garden-of-eden/shared";
+import { homeDistrict, type District, landOfKind } from "@garden-of-eden/shared";
 import { CLASS_COLORS, CLASS_RANK, CLASS_WORDS, type CrowdRoster, hashStr, honorific, JOB_INFO, type Job, seeded, type SocialClass, type Townsperson } from "@garden-of-eden/shared";
 import { parsePersona } from "../../npc/personaSchema.js";
 import { assemblePersona, fallbackIdentity, rollTemplate, type NpcTemplate, type Where } from "../../npc/templates.js";
@@ -500,7 +500,7 @@ function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slav
       if (!post && job === "labourer") {
         const k = hashStr(`${s.id}:${n}:land`) % 100;
         if (k < 12 && zone("exit_woods")) job = "herbalist";
-        else if (k >= 88 && (s.terrain === "coast" || s.terrain === "marsh")) job = "fisher";
+        else if (k >= 88 && landOfKind(s.terrain).watery) job = "fisher";
       }
       // No more at one door than could work there: the rest find other work.
       const full = (j: Job, per: number, at: number[]) => (jobs[j] ?? 0) >= per * Math.max(at.length, 0);

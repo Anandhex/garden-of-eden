@@ -7,7 +7,11 @@
   "biomes": {
     "plains": 1,
     "valley": 0.8,
-    "hills": 0.5
+    "hills": 0.5,
+    "steppe": 1,
+    "moor": 0.6,
+    "volcanic": 0.4,
+    "badlands": 0.3
   },
   "seasons": {
     "spring": 1,

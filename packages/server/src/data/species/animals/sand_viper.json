@@ -1,0 +1,29 @@
+{
+  "id": "sand_viper",
+  "kind": "animal",
+  "name": "sand viper",
+  "plural": "sand vipers",
+  "class": "beast",
+  "biomes": {
+    "desert": 0.8,
+    "badlands": 0.5
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 0.3
+  },
+  "abundance": 0.15,
+  "group": {
+    "min": 1,
+    "max": 1
+  },
+  "active": "night",
+  "flees": 2,
+  "signs": [],
+  "products": [],
+  "rarity": "uncommon",
+  "small": true,
+  "lore": {}
+}

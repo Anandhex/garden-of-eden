@@ -119,7 +119,7 @@ export function placeWorks(realm: Realm, s: Settlement, day: number, opts: SiteO
   if (s.kind !== "hamlet" && lacks("butts") && tryKind("butts", "for the militia to practise", () => townsfolk(s))) return;
   // A mill by a family or the town.
   // A mill by a family or the town, where the market (N94) has none of its own.
-  if (s.kind !== "hamlet" && lacks("mill") && !peekTrade(realm)?.mills[s.id] && (s.buildings.farms ?? 0) >= 1 && s.terrain !== "marsh" && tryKind("mill", "to grind the place's grain", (c) => richFamily(realm, s, c * 0.5) ?? townBuilder(s))) return;
+  if (s.kind !== "hamlet" && lacks("mill") && !peekTrade(realm)?.mills[s.id] && (s.buildings.farms ?? 0) >= 1 && s.terrain !== "marsh" && s.terrain !== "snow" && tryKind("mill", "to grind the place's grain", (c) => richFamily(realm, s, c * 0.5) ?? townBuilder(s))) return;
   if (!big) return;
   if (lacks("drain") && tryKind("drain", "to carry off the filth", () => townBuilder(s))) return;
   if (lacks("cistern") && tryKind("cistern", "against fire and drought", () => townBuilder(s))) return;

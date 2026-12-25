@@ -9,7 +9,9 @@
     "hills": 0.6,
     "valley": 0.8,
     "forest": 0.6,
-    "coast": 0.5
+    "coast": 0.5,
+    "moor": 0.7,
+    "snow": 0.5
   },
   "waters": [
     "river"

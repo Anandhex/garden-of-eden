@@ -1,4 +1,4 @@
-import { CHUNK, Ground, animalsInChunk, countryAt, plantsInChunk, seedOf, stageOf, tileOf, yearFraction, type AnimalGroup, type NatureCtx, type PlantPatch } from "@garden-of-eden/shared";
+import { CHUNK, Ground, animalsInChunk, countryAt, plantsInChunk, seedOf, stageOf, tileOf, yearFraction, type AnimalGroup, type NatureCtx, type PlantPatch, TERRAINS } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { check, streamFor, unitFor } from "../dice.js";
 import { abundanceAt, regionAtPoint, type Group } from "../ecology/model.js";
@@ -698,7 +698,7 @@ export const HERBALIST_DAY_MAX = knob("nature.herbalist_day_max", 120, [0, 480],
 export function checkNatureBounds(realm: Realm): Array<{ name: string; ok: boolean; detail: string }> {
   const specs = lightAnimals(book());
   const empty: string[] = [];
-  for (const terrain of ["valley", "hills", "forest", "plains", "coast", "marsh"]) {
+  for (const terrain of TERRAINS) {
     for (const [season, frac] of [["spring", 0.1], ["summer", 0.35], ["autumn", 0.6], ["winter", 0.85]] as const) {
       let n = 0;
       for (let cy = 0; cy < 10; cy++) for (let cx = 0; cx < 10; cx++) n += animalsInChunk(realm.seed, specs, cx, cy, 3, 8 * 60, { terrain, season, frac, water: () => true }).length;

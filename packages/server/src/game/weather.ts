@@ -94,6 +94,13 @@ export function weatherOn(day: number, where?: WeatherWhere | null): Weather {
   return forcedWeather(day) ?? baseWeather(day, config.daysPerYear);
 }
 
+/** The land a day is spent in: the place's, or that of the country round the tile; "" in a world with no realm. */
+export function countryOf(where?: WeatherWhere | null): string {
+  const realm = where?.realm;
+  if (realm && where.tile) return terrainNear(realm, { x: where.tile.x / TILES_PER_UNIT, y: where.tile.y / TILES_PER_UNIT });
+  return (realm && where.site && realm.settlements[where.site]?.terrain) || "";
+}
+
 /** Winter, or a snowy day: everyone gets hungrier (needs.ts) and pelts are in demand. */
 export function isCold(day: number, where?: WeatherWhere | null): boolean {
   return seasonOf(day) === "winter" || weatherOn(day, where) === "snow";

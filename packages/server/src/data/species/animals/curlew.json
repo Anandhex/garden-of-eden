@@ -1,0 +1,28 @@
+{
+  "id": "curlew",
+  "kind": "animal",
+  "name": "curlew",
+  "plural": "curlews",
+  "class": "bird",
+  "biomes": {
+    "moor": 1,
+    "lakeland": 0.4
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 0.2
+  },
+  "abundance": 0.4,
+  "group": {
+    "min": 1,
+    "max": 4
+  },
+  "active": "day",
+  "flees": 14,
+  "signs": [],
+  "products": [],
+  "rarity": "common",
+  "lore": {}
+}

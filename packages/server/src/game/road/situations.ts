@@ -11,7 +11,7 @@ import { speciesOf } from "../../world/species.js";
 import type { PeopleStore, PersonRow } from "../../store/peopleStore.js";
 import { journeysNear } from "./journeys.js";
 import { fightOnRoad, type Foe } from "../realm/travel.js";
-import { weatherOn, whereOf } from "../weather.js";
+import { weatherOn, whereOf, countryOf } from "../weather.js";
 import type { Realm } from "../realm/types.js";
 import type { Town } from "../town.js";
 import { groundAt, landOf } from "./ground.js";
@@ -170,7 +170,7 @@ function country(realm: Realm, p: { x: number; y: number }): string[] {
       const g = groundAt(land, Math.round(p.x) + dx, Math.round(p.y) + dy);
       if (g === Ground.marsh || g === Ground.reeds) marsh++;
       else if (g === Ground.tree) trees++;
-      else if (g === Ground.hill || g === Ground.rock) hill++;
+      else if (g === Ground.hill || g === Ground.rock || g === Ground.scree || g === Ground.red || g === Ground.ash) hill++;
     }
   }
   const out = ["road"];
@@ -363,7 +363,7 @@ function apply(c: Ctx, e: EffectDef): void {
       break;
     case "time":
       if (e.minutes) {
-        c.lines.push(...tickNeeds(p, e.minutes, c.now, { weather: weatherOn(world.day, whereOf(world)) }));
+        c.lines.push(...tickNeeds(p, e.minutes, c.now, { weather: weatherOn(world.day, whereOf(world)), land: countryOf(whereOf(world)) }));
         c.town.walkMinutes(e.minutes);
       }
       break;

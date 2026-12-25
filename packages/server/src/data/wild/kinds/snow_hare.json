@@ -1,0 +1,27 @@
+{
+  "id": "snow_hare",
+  "name": "snow hare",
+  "plural": "snow hares",
+  "group": "game",
+  "tracked": "herd",
+  "species": "hare",
+  "creature": "hare",
+  "stock": "small_game",
+  "terrains": {
+    "snow": 1,
+    "mountain": 0.7
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 2,
+  "size": [
+    4,
+    16
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "snow hare pelt",
+    "hare meat"
+  ],
+  "lore": ""
+}

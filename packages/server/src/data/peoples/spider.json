@@ -16,7 +16,9 @@
   "living": "wild",
   "habitat": [
     "forest",
-    "marsh"
+    "marsh",
+    "jungle",
+    "desert"
   ],
   "climate": "any",
   "temperament": {

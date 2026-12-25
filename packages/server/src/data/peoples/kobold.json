@@ -15,7 +15,10 @@
   "cleverShare": 0.08,
   "living": "hive",
   "habitat": [
-    "hills"
+    "hills",
+    "volcanic",
+    "mountain",
+    "badlands"
   ],
   "climate": "any",
   "underMountain": true,

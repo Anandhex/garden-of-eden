@@ -7,7 +7,9 @@
   "species": "wyvern",
   "creature": "wyvern",
   "terrains": {
-    "hills": 1
+    "hills": 1,
+    "mountain": 1,
+    "volcanic": 1
   },
   "needs": [
     "peaks"

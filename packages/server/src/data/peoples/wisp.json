@@ -15,7 +15,8 @@
   "cleverShare": 0.0,
   "living": "wild",
   "habitat": [
-    "marsh"
+    "marsh",
+    "moor"
   ],
   "climate": "any",
   "temperament": {

@@ -1,9 +1,11 @@
 import { DAY_WALK_UNITS } from "@garden-of-eden/shared";
+import { config } from "../../config.js";
 import { seededRng, type Rng } from "../dice.js";
 import type { Tier } from "../life.js";
 import { leaderRole, makeFigure, takenNames } from "./figures.js";
 import { freezeHouses } from "./houses.js";
 import { addWaystations } from "../road/waystations.js";
+import { settleLands } from "./lands.js";
 import { COLORS, dungeonName, factionName, kingdomName, pick, placeName } from "./names.js";
 import type { BuildingId, Figure, Kingdom, Realm, RealmFaction, Role, Settlement, SettlementKind, Terrain } from "./types.js";
 
@@ -142,6 +144,9 @@ export function generateRealm(seed: number, day = 1): Realm {
   // How the kingdoms feel about each other.
   for (const a of kingdoms) for (const b of kingdoms) if (a !== b) a.opinion[b.id] = Math.round(-30 + rng() * 50);
 
+  // Some of it is desert, snow, high mountain and more (N131), on dice of its own.
+  if (config.lands) settleLands(realm);
+
   // Heads of every settlement, from the crown down: each answers to the head of their liege.
   const order: SettlementKind[] = ["capital", "city", "town", "village", "hamlet"];
   for (const kind of order) {
@@ -224,8 +229,9 @@ export function generateRealm(seed: number, day = 1): Realm {
     const s = wild.splice(Math.floor(rng() * wild.length), 1)[0]!;
     addDungeon(s, pick(rng, ["F", "E", "D", "C"] as Tier[]), 1 + Math.floor(rng() * 4));
   }
+  // Every land but the coast has its own, or the dice below would fall differently.
   // Beast packs: wolves in the forests and hills, bears in the hills, boars on the plains, spiders in the marshes.
-  const packFor: Partial<Record<Terrain, [string, Tier, number]>> = { forest: ["wolf", "F", 10], hills: ["bear", "E", 4], plains: ["boar", "G", 8], marsh: ["spider", "E", 6], valley: ["wolf", "F", 8] };
+  const packFor: Partial<Record<Terrain, [string, Tier, number]>> = { forest: ["wolf", "F", 10], hills: ["bear", "E", 4], plains: ["boar", "G", 8], marsh: ["spider", "E", 6], valley: ["wolf", "F", 8], desert: ["spider", "E", 6], snow: ["wolf", "E", 10], mountain: ["bear", "E", 4], steppe: ["wolf", "F", 10], moor: ["wolf", "F", 8], jungle: ["spider", "E", 8], volcanic: ["spider", "E", 5], badlands: ["spider", "E", 5], lakeland: ["boar", "G", 8] };
   for (const s of Object.values(realm.settlements)) {
     const kind = packFor[s.terrain];
     if (!kind || s.kind === "capital" || s.kind === "city" || rng() < 0.45) continue;

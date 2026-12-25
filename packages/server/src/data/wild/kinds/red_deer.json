@@ -13,7 +13,10 @@
     "hills": 0.6,
     "plains": 0.3,
     "marsh": 0.2,
-    "coast": 0.2
+    "coast": 0.2,
+    "moor": 0.8,
+    "volcanic": 0.4,
+    "mountain": 0.2
   },
   "avoidsPeople": 0.0,
   "perCell": 2.2,

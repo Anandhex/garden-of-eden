@@ -64,7 +64,7 @@ export function orchardsWeek(c: HuCtx): void {
     })
     .sort((a, b) => huUnit(realm, "planter", a.key, day) - huUnit(realm, "planter", b.key, day))[0];
   if (!h) return;
-  const kind: Planting["kind"] = (s.terrain === "hills" || s.terrain === "valley") && huUnit(realm, "vine", h.key, day) < 0.3 ? "vineyard" : huUnit(realm, "hedge", h.key, day) < 0.25 ? "hedge" : "orchard";
+  const kind: Planting["kind"] = (s.terrain === "hills" || s.terrain === "valley" || s.terrain === "volcanic") && huUnit(realm, "vine", h.key, day) < 0.3 ? "vineyard" : huUnit(realm, "hedge", h.key, day) < 0.25 ? "hedge" : "orchard";
   c.purseOf(h.key)!.coin -= HU.plantCost();
   const p: Planting = { id: nextId(realm, "pt"), kind, site: s.id, hh: h.key, lot: h.lot, by: h.head.id, planted: day, bears: day + (kind === "hedge" ? 2 : HU.bearYears()) * config.daysPerYear };
   st.plantings[p.id] = p;

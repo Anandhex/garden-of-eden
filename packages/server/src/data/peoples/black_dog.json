@@ -17,7 +17,8 @@
   "habitat": [
     "plains",
     "valley",
-    "hills"
+    "hills",
+    "moor"
   ],
   "climate": "any",
   "temperament": {

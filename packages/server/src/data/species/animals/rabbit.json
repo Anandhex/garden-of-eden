@@ -8,7 +8,10 @@
     "plains": 1,
     "valley": 1,
     "forest": 0.4,
-    "coast": 0.4
+    "coast": 0.4,
+    "lakeland": 0.6,
+    "moor": 0.3,
+    "volcanic": 0.5
   },
   "seasons": {
     "spring": 1,

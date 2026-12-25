@@ -5,7 +5,10 @@
   "class": "herb",
   "biomes": {
     "plains": 1,
-    "valley": 1
+    "valley": 1,
+    "lakeland": 0.6,
+    "mountain": 0.3,
+    "volcanic": 0.4
   },
   "calendar": {
     "bud": [

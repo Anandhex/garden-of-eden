@@ -17,7 +17,7 @@ import { note, type WildState } from "./state.js";
  * back as birch. Each year's turn the stands age. Rare herbs (kingsroot, mandrake) grow in a few patches of the realm, in old wood and
  * marsh far from people. A sick place's herb-gatherers strip the patches round it (N61): `ecology/step.ts` gathers more there.
  */
-export type TreeKind = "oak" | "pine" | "ash" | "yew" | "willow" | "hazel" | "birch" | "beech" | "alder";
+export type TreeKind = "oak" | "pine" | "ash" | "yew" | "willow" | "hazel" | "birch" | "beech" | "alder" | "fir" | "palm" | "acacia" | "teak";
 export type Age = "young" | "grown" | "old" | "ancient";
 const AGES: readonly Age[] = ["young", "grown", "old", "ancient"];
 
@@ -32,6 +32,10 @@ export const TREE_USE: Record<TreeKind, string> = {
   birch: "fuel and bark",
   beech: "fuel and furniture",
   alder: "piles and charcoal",
+  fir: "masts and beams",
+  palm: "rafters, mats and dates",
+  acacia: "charcoal and tanning",
+  teak: "ships and doors",
 };
 
 const TREES: Record<Terrain, Partial<Record<TreeKind, number>>> = {
@@ -41,6 +45,15 @@ const TREES: Record<Terrain, Partial<Record<TreeKind, number>>> = {
   plains: { oak: 1, ash: 1, hazel: 1, birch: 1 },
   coast: { pine: 2, birch: 1, willow: 1 },
   marsh: { willow: 3, alder: 3, birch: 1 },
+  desert: { palm: 3, acacia: 2 },
+  snow: { fir: 4, birch: 2, pine: 2 },
+  mountain: { fir: 3, pine: 3, birch: 0.5 },
+  steppe: { birch: 1, willow: 1, acacia: 0.5 },
+  moor: { birch: 2, pine: 1, alder: 0.5, yew: 0.2 },
+  jungle: { teak: 4, palm: 2 },
+  volcanic: { pine: 2, birch: 1, oak: 1 },
+  badlands: { pine: 2, acacia: 1 },
+  lakeland: { willow: 3, alder: 3, ash: 1, oak: 1 },
 };
 
 /** Herbs, by item (game/items.ts), and where they grow. */
@@ -51,6 +64,15 @@ const HERBS: Record<Terrain, Record<string, number>> = {
   plains: { "wild herbs": 2, yarrow: 2, feverfew: 1, mint: 0.5 },
   coast: { "wild herbs": 2, sage: 1, yarrow: 1 },
   marsh: { "wild herbs": 1, "willow bark": 2, mint: 2, comfrey: 1 },
+  desert: { "wild herbs": 1, sage: 2 },
+  snow: { "wild herbs": 2, yarrow: 1, feverfew: 0.3 },
+  mountain: { "wild herbs": 2, yarrow: 2, sage: 1, feverfew: 0.5 },
+  steppe: { "wild herbs": 2, yarrow: 2, sage: 2 },
+  moor: { "wild herbs": 2, yarrow: 1, comfrey: 0.5 },
+  jungle: { "wild herbs": 4, mint: 1, feverfew: 1, comfrey: 1 },
+  volcanic: { "wild herbs": 2, sage: 1.5, yarrow: 1.5 },
+  badlands: { "wild herbs": 1, sage: 3 },
+  lakeland: { "wild herbs": 2, mint: 2, "willow bark": 1.5, comfrey: 1 },
 };
 /** Herbs that grow in a few patches of the realm only, where they grow. */
 const RARE: Record<string, { count: number; where: (c: Cell) => boolean }> = {

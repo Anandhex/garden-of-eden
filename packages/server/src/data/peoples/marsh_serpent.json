@@ -15,7 +15,9 @@
   "cleverShare": 0.0,
   "living": "wild",
   "habitat": [
-    "marsh"
+    "marsh",
+    "jungle",
+    "lakeland"
   ],
   "climate": "any",
   "temperament": {

@@ -5,7 +5,10 @@
   "plural": "wild goats",
   "class": "beast",
   "biomes": {
-    "hills": 1
+    "hills": 1,
+    "mountain": 0.6,
+    "volcanic": 0.8,
+    "badlands": 0.3
   },
   "seasons": {
     "spring": 1,

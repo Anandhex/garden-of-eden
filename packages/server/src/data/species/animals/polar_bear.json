@@ -1,0 +1,43 @@
+{
+  "id": "polar_bear",
+  "kind": "animal",
+  "name": "white bear",
+  "plural": "white bears",
+  "class": "beast",
+  "biomes": {
+    "snow": 0.3
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.02,
+  "group": {
+    "min": 1,
+    "max": 1
+  },
+  "active": "always",
+  "flees": 0,
+  "signs": [
+    "tracks",
+    "a seal half eaten"
+  ],
+  "products": [
+    {
+      "item": "white bear pelt",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "rarity": "rare",
+  "creature": "bear",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 19
+  },
+  "lore": {}
+}

@@ -10,7 +10,9 @@
   "terrains": {
     "forest": 0.8,
     "hills": 0.5,
-    "marsh": 0.6
+    "marsh": 0.6,
+    "snow": 1,
+    "lakeland": 0.5
   },
   "avoidsPeople": 0.5,
   "perCell": 0.6,

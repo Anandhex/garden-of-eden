@@ -19,7 +19,7 @@ import { hasModel } from "./models";
 
 /** Tiles each way from the player that are drawn. */
 export const POOL_R = 24;
-const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand" };
+const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand", "terrain/snow": "snow", "terrain/heath": "heath", "terrain/dry": "dry", "terrain/red": "red", "terrain/ash": "ash" };
 const GRASS = "terrain/grass";
 const WATER_MS = 900;
 const WALL_H = 1.5;

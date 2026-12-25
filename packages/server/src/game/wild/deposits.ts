@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { unitFor } from "../dice.js";
 import { peekEcology } from "../ecology/model.js";
@@ -85,6 +86,15 @@ const BY_TERRAIN: Record<Terrain, Partial<Record<DepositKind, Roll>>> = {
   forest: { clay: [0.3, 8000, 20000, 1], stone: [0.2, 10000, 30000, 1], iron: [0.05, 2000, 6000, 2] },
   marsh: { peat: [0.9, 8000, 20000, 1], clay: [0.4, 8000, 20000, 1], iron: [0.1, 1500, 4000, 1] },
   coast: { salt: [0.6, 5000, 15000, 1], sand: [0.6, 5000, 20000, 1], stone: [0.2, 10000, 30000, 1] },
+  desert: { sand: [1, 20000, 60000, 1], salt: [0.45, 5000, 15000, 1], stone: [0.35, 15000, 40000, 1], copper: [0.08, 2000, 6000, 2], gold: [0.02, 100, 500, 2] },
+  snow: { stone: [0.3, 10000, 30000, 1], clay: [0.2, 6000, 15000, 1], iron: [0.08, 2000, 7000, 2], peat: [0.2, 4000, 12000, 1] },
+  mountain: { stone: [1, 30000, 80000, 1], iron: [0.35, 4000, 14000, 2], copper: [0.15, 3000, 8000, 2], tin: [0.1, 2000, 5000, 2], lead: [0.12, 2000, 6000, 2], silver: [0.07, 500, 2500, 3], gold: [0.03, 100, 600, 3] },
+  steppe: { clay: [0.5, 8000, 25000, 1], stone: [0.2, 10000, 30000, 1], salt: [0.2, 3000, 10000, 1] },
+  moor: { peat: [0.8, 8000, 20000, 1], stone: [0.6, 15000, 40000, 1], tin: [0.1, 2000, 5000, 2], lead: [0.1, 2000, 6000, 2], iron: [0.1, 1500, 5000, 2] },
+  jungle: { clay: [0.6, 10000, 30000, 1], stone: [0.2, 8000, 25000, 1], gold: [0.03, 100, 500, 1] },
+  volcanic: { stone: [0.9, 20000, 60000, 1], iron: [0.2, 3000, 9000, 2], copper: [0.25, 3000, 9000, 2], silver: [0.05, 500, 2000, 3], gold: [0.03, 100, 600, 3] },
+  badlands: { stone: [0.9, 20000, 60000, 1], clay: [0.4, 8000, 25000, 1], iron: [0.2, 3000, 9000, 2], copper: [0.25, 3000, 9000, 2], silver: [0.05, 500, 2000, 3], coal: [0.1, 4000, 12000, 3] },
+  lakeland: { clay: [0.7, 10000, 30000, 1], sand: [0.4, 5000, 20000, 1], peat: [0.4, 5000, 15000, 1] },
 };
 const BY_FEATURE: Partial<Record<string, Partial<Record<DepositKind, Roll>>>> = {
   peaks: { stone: [1, 30000, 80000, 1], iron: [0.2, 4000, 12000, 2], silver: [0.04, 500, 2000, 3], gold: [0.02, 100, 600, 3] },
@@ -222,12 +232,15 @@ export function materialCost(realm: Realm, site: string): number {
 /** Copper of building that a load of stone or clay goes into. */
 export const COPPER_A_LOAD = knob("wild.copper_a_load", 25, [0, 100], "Copper of building that a load of stone or clay goes into.", { int: true });
 
+/** Low lands that build in stone. */
+const STONY: ReadonlySet<string> = new Set(["coast", "moor", "badlands"]);
+
 /** A place builds: the stone (in the hills) or clay (elsewhere) is dug from its own deposits, by the load. Returns loads dug. */
 export function digForBuilding(realm: Realm, s: Settlement, cost: number, what: string, day: number): number {
   if (!config.society.wild) return 0;
   const st = peekWild(realm);
   if (!st || landStateOf(st).made === undefined) return 0;
-  const order: DepositKind[] = s.terrain === "hills" || s.terrain === "coast" ? ["stone", "clay"] : ["clay", "stone"];
+  const order: DepositKind[] = landOfKind(s.terrain).high || STONY.has(s.terrain) ? ["stone", "clay"] : ["clay", "stone"];
   let want = Math.max(1, Math.round(cost / COPPER_A_LOAD()));
   let dug = 0;
   for (const k of order) {
@@ -259,7 +272,7 @@ export function depositCounts(st: WildState): Record<string, { known: number; un
 // ---- Soil ----
 
 /** A field's fertility to begin with, by the country. */
-const SOIL_START: Record<Terrain, number> = { valley: 0.85, plains: 0.75, forest: 0.7, coast: 0.65, marsh: 0.65, hills: 0.6 };
+const SOIL_START: Record<Terrain, number> = { valley: 0.85, plains: 0.75, forest: 0.7, coast: 0.65, marsh: 0.65, hills: 0.6, volcanic: 0.95, lakeland: 0.8, steppe: 0.7, jungle: 0.6, moor: 0.5, mountain: 0.5, snow: 0.55, badlands: 0.45, desert: 0.5 };
 /** What a harvest of each crop takes from the soil (beans give back). */
 const SOIL_DRAW: Record<string, number> = { wheat: 0.06, rye: 0.04, barley: 0.05, oats: 0.04, beans: -0.03, turnips: 0.03, cabbages: 0.04, flax: 0.06, hay: 0.01, fruit: 0.01 };
 /** What a year of fallow, stubble grazing and the beasts' muck gives back. */

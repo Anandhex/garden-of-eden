@@ -17,7 +17,9 @@
   "habitat": [
     "valley",
     "marsh",
-    "forest"
+    "forest",
+    "jungle",
+    "lakeland"
   ],
   "climate": "any",
   "temperament": {

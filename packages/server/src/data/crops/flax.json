@@ -10,10 +10,16 @@
   "yield": 0.8,
   "likes": [
     "coast",
-    "valley"
+    "valley",
+    "lakeland",
+    "volcanic",
+    "steppe"
   ],
   "dislikes": [
-    "hills"
+    "hills",
+    "snow",
+    "mountain",
+    "desert"
   ],
   "eatenBy": [
     "deer"

@@ -4,6 +4,9 @@ import type { Realm, Settlement } from "../realm/types.js";
 import type { WeekCtx } from "./ctx.js";
 import { count, creedOf, DEV, devotionPart, devUnit, note, saintsAt, type Sacred } from "./state.js";
 
+/** Lands whose holy places are trees; elsewhere it is water, and most of all in the desert. */
+const GROVES: ReadonlySet<string> = new Set(["forest", "hills", "jungle", "snow", "moor"]);
+
 /**
  * H8 sacred places in the wild (N99). A place may have one old holy place in its country: the standing stones on a ley line near it
  * (N51's magical places), else (by the seed) a spring in a valley, marsh or coast, or an old grove in forest and hills. Folk of the old
@@ -17,7 +20,7 @@ export function sacredOf(realm: Realm, s: Pick<Settlement, "id" | "name" | "terr
   if (had) return had;
   const stones = magicPlacesNear(realm, s.id).find((m) => m.kind === "ley");
   let kind: Sacred["kind"] | null = stones ? "stones" : null;
-  if (!kind && devUnit(realm, "sacred-place", s.id) < 0.4) kind = s.terrain === "forest" || s.terrain === "hills" ? "grove" : "spring";
+  if (!kind && devUnit(realm, "sacred-place", s.id) < 0.4) kind = GROVES.has(s.terrain) ? "grove" : "spring";
   if (!kind) return null;
   const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(devUnit(realm, "sacred-name", s.id) * xs.length)]!;
   const name = kind === "stones" ? pick(["the Old Stones", "the Nine Maidens", "the Giants' Ring", "the Whispering Stones"]) : kind === "grove" ? pick(["the Hollow Oak", "the Old Grove", "the Hanging Yew", "the Lady's Wood"]) : pick(["the Lady's Spring", "the Bright Well", "the Healing Spring", "the Wishing Well"]);

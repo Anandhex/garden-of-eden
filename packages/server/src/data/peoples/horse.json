@@ -16,7 +16,9 @@
   "living": "wild",
   "habitat": [
     "plains",
-    "valley"
+    "valley",
+    "steppe",
+    "desert"
   ],
   "climate": "any",
   "temperament": {

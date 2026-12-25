@@ -13,7 +13,12 @@
     "plains": 0.8,
     "hills": 0.7,
     "coast": 0.5,
-    "marsh": 0.5
+    "marsh": 0.5,
+    "steppe": 0.8,
+    "moor": 0.6,
+    "lakeland": 0.6,
+    "volcanic": 0.5,
+    "badlands": 0.4
   },
   "avoidsPeople": 0.0,
   "perCell": 1.4,
