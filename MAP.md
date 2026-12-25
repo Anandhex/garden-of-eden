@@ -213,6 +213,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |
 | `World/Acts.cs`, `Held.cs`, `Grip.cs` | What each person is doing, what they hold, and hands closing round it (from `server/src/view/act.ts`; moves made in `Tools/moves/`) |
 | `Resources/Eden/` | Baked models, textures and shaders. Models are made by [`Tools/`](unity/Eden3D/Tools) ([how](unity/Eden3D/Tools/README.md)), not edited by hand |
+| `Tools/villager/` | How the painted people of every folk, giants, undead and all kinds of creature are made |
 
 ## Tests, scripts and CI
 
@@ -235,4 +236,4 @@ The full list, with reasons: [plans README](roadmap/living-world/plans/README.md
 
 Not in `main` yet; each updates this page or this section when it merges.
 
-- **Branch `claude/project-thread-vxsl3k`, new painted people and creatures:** people of every folk, giants and undead, and all 85 kinds of creature, made in `unity/Eden3D/Tools/villager/` and loaded by `World/Person.cs`, `Creature.cs` and `Folk.cs`.
+- Nothing at the moment.
