@@ -1,5 +1,5 @@
 import { CALLINGS, isGreat, pavedQuarter } from "@garden-of-eden/shared";
-import { houseLook, layCity, layStage, layYards, pavedTiles, PROPS, ringOf, squareThings, type CityNow } from "@garden-of-eden/shared/view";
+import { houseLook, layCity, layDressing, layStage, layYards, pavedTiles, PROPS, ringOf, squareThings, type CityNow } from "@garden-of-eden/shared/view";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ITEMS } from "../src/game/items.js";
 import { FINE, FINE_KINDS, finePart, peekFine } from "../src/game/fine/state.js";
@@ -96,6 +96,17 @@ describe("N135 walls, moat and streets", () => {
     expect(new Set(lamps(0).map((p) => p.k))).toEqual(new Set(["streetlamp"]));
     expect(new Set(lamps(1).map((p) => p.k))).toEqual(new Set(["magelamp"]));
     for (const p of lamps(1)) expect(m.tiles[Math.floor(p.y)]![Math.floor(p.x)]).toBe("grass");
+  });
+
+  it("a drain runs only down a stone street", () => {
+    const s = known("fortress");
+    const m = mapOf(s.id);
+    const p = { culture: "river", terrain: s.terrain, size: s.kind, wealth: 0.7, care: 0.8, season: "summer", snow: false };
+    const stone = pavedTiles(m as never, s.kind);
+    const stage = layStage(m as never);
+    const drains = layDressing(m as never, stage, layYards(m as never, stage, p), p).filter((q) => q.k === "gutter");
+    expect(drains.length).toBeGreaterThan(0);
+    for (const q of drains) expect(stone.has(Math.floor(q.y) * m.w + Math.floor(q.x))).toBe(true);
   });
 
   it("a castle is stone whatever the country builds in", () => {

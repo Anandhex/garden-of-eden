@@ -9,7 +9,7 @@
  * `layDressing` adds what comes and goes with wealth, care, season and snow, none of which is ever in the way.
  * Pure: the same place gives the same answer. The server works it out and sends it (`frame.dressing`); clients only draw it.
  */
-import { layCity, squareThings, type CityNow } from "./city.js";
+import { layCity, pavedTiles, squareThings, type CityNow } from "./city.js";
 import type { PropId } from "./propKinds.js";
 import { PROPS } from "./propKinds.js";
 import { LASTING, STANDING, type Stage, type StageMap } from "./stage.js";
@@ -445,6 +445,8 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
   const add = (k: PropId, x: number, y: number, turn = 0, sz = 1) => out.push({ k, x, y, turn, size: sz });
 
   const paved = p.size === "city" || p.size === "capital" || (p.size === "town" && p.wealth > 0.45);
+  // The drain runs down stone streets only: on an earth street it reads as a very narrow paved road.
+  const stone = pavedTiles(m, p.size);
 
   // The yards as they are today: a better fence where people can pay for one, bare beds in winter.
   for (const q of yards.props) {
@@ -551,7 +553,7 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
     const turn = flat ? 0 : Math.PI / 2;
     if (land.middle) add(land.middle, x + 0.5, y + 0.5, turn);
     else if (paved && way.fence[1] === "wall_white" && (flat ? x : y) % 14 === 0) add("crossing", x + 0.5, y + 0.5, turn);
-    else if (paved) add("gutter", x + 0.5, y + 0.5, turn);
+    else if (paved && stone.has(y * m.w + x)) add("gutter", x + 0.5, y + 0.5, turn);
     if (land.over && (flat ? s + n : e + we) <= 3 && (flat ? x : y) % 4 === 0 && roll(x, y, 65) < 0.75) add(land.over, x + 0.5, y + 0.5, turn);
   }
   if (p.city) out.push(...layCity(m, p.size, p.wealth, p.city, new Set([...yards.blocked, ...yards.taken])));
