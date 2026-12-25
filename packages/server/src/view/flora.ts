@@ -62,7 +62,7 @@ export function floraTile(ground: number, object: number, town = false, built = 
 /** What lies between a settlement's houses, whatever its land's ground (N131). */
 const GREEN: ReadonlySet<FloraTile> = new Set<FloraTile>(["grass", "sand", "snow", "dry"]);
 /** The ground trees and stones stand on out in a land (N131), and what lies between the houses of its places; where a land says nothing, grass. */
-const STANDS_ON: Partial<Record<FloraLand, number>> = { desert: T("terrain/sand"), snow: T("terrain/snow"), mountain: T("terrain/hill"), moor: T("terrain/heath"), volcanic: T("terrain/ash"), badlands: T("terrain/red") };
+const STANDS_ON: Partial<Record<FloraLand, number>> = { desert: T("terrain/sand"), snow: T("terrain/snow"), mountain: T("terrain/hill"), moor: T("terrain/heath"), volcanic: T("terrain/ash"), badlands: T("terrain/red"), steppe: T("terrain/dry") };
 const VILLAGE_GREEN: Partial<Record<FloraLand, number>> = { desert: T("terrain/sand"), snow: T("terrain/snow"), badlands: T("terrain/dry") };
 const GRASS = T("terrain/grass");
 
@@ -73,6 +73,34 @@ export function landGround(host: Pick<ViewHost, "country">, at: { x: number; y: 
   const home = land && VILLAGE_GREEN[land];
   if (!out && !home) return (g) => g;
   return (g, o, own) => (g !== GRASS ? g : own ? (home ?? g) : o !== 0 ? (out ?? g) : g);
+}
+
+const WILD_GROUND: ReadonlySet<number> = new Set(["terrain/grass", "terrain/hill", "terrain/sand", "terrain/snow", "terrain/scree", "terrain/ash", "terrain/heath", "terrain/dry", "terrain/red"].map(T));
+const LAND_GROUND: ReadonlySet<number> = new Set(Object.values(STANDS_ON));
+const STANDING: ReadonlySet<number> = new Set([O("props/tree"), O("props/rock")]);
+
+/**
+ * Trees and stones take the ground they stand among (N134): the most of what lies open round them in the patch, so a birch on the heath has no
+ * square of snow under it. Only where `landGround` gave them their land's own.
+ */
+export function seatGround(ground: number[], objects: readonly number[], w: number): void {
+  const was = [...ground];
+  const h = ground.length / w;
+  was.forEach((g, n) => {
+    if (!STANDING.has(objects[n]!) || !LAND_GROUND.has(g)) return;
+    for (let r = 1; r <= 2; r++) {
+      const seen = new Map<number, number>();
+      for (let j = Math.max(0, ((n / w) | 0) - r); j <= Math.min(h - 1, ((n / w) | 0) + r); j++)
+        for (let i = Math.max(0, (n % w) - r); i <= Math.min(w - 1, (n % w) + r); i++) {
+          const q = j * w + i;
+          if (!objects[q] && WILD_GROUND.has(was[q]!)) seen.set(was[q]!, (seen.get(was[q]!) ?? 0) + 1);
+        }
+      if (seen.size === 0) continue;
+      const most = Math.max(...seen.values());
+      if (seen.get(g) !== most) ground[n] = [...seen].find(([, k]) => k === most)![0];
+      return;
+    }
+  });
 }
 
 /** The plants of a patch, or nothing where the host knows of no country. `crops` holds what is sown by "x,y", `stages` how it stands. */

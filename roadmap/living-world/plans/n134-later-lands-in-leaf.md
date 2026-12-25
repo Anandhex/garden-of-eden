@@ -8,6 +8,7 @@ N131 made desert, snow, mountain, steppe, moor, jungle, volcanic, badlands and l
 - **Older second-layer kinds** that suit these lands have weights in `WIDER` (young spruce in the snows, tussock on the moor, grey willow by the lakes).
 - **`UNDER` rows** in `nature/flora.ts` for snow, broken rock, ash, heath, dry grass and red earth, and more in the first layer there. Under trees and beside water these grounds grow a wood's floor or a bank's plants (`SOIL`).
 - **Web view**: sand, paths and water now meet hill grass, dry grass, snow and the other covers with a soft edge.
+- **Trees and stones stand on the ground round them** (`seatGround` in `view/flora.ts`): a birch on the heath no longer has a square of snow under it. This holds within a patch; the old lands are as they were.
 
 ## How full
 

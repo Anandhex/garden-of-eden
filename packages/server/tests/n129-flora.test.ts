@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, underFor, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
+import { OBJECT_IDS, TERRAIN_IDS } from "@garden-of-eden/shared/view";
 import { describe, expect, it } from "vitest";
 import { FLORA_SHAPES, paintFlora } from "../../client/src/adapter/web/flora/paint.js";
 import { FLORA_COPY, floraText, LANDS_COPY, landsText } from "../../shared/scripts/flora.js";
-import { floraCountry, floraTile, patchFlora } from "../src/view/flora.js";
+import { floraCountry, floraTile, patchFlora, seatGround } from "../src/view/flora.js";
 import { worldAt } from "./worlds.js";
 
 /** N129: what grows where, for whom and when. */
@@ -50,6 +51,21 @@ describe("N129 where it grows", () => {
     const wood = (land: FloraAsk["land"], warm: number) => kinds(meadow({ land, warm, w: 96, h: 96 }, () => "tree"));
     expect(shared(wood("forest", 0.1), wood("coast", 0.9))).toBeLessThan(0.35);
     expect(shared(kinds(meadow({ land: "marsh", warm: 0.2 })), kinds(meadow({ land: "steppe", warm: 0.8 })))).toBeLessThan(0.5);
+  });
+
+  it("stands a tree on the ground round it (N134)", () => {
+    const [snow, heath, grass] = ["terrain/snow", "terrain/heath", "terrain/grass"].map((id) => (TERRAIN_IDS as readonly string[]).indexOf(id)) as [number, number, number];
+    const tree = (OBJECT_IDS as readonly (string | null)[]).indexOf("props/tree");
+    const alone = (round: number, under: number) => {
+      const ground = new Array<number>(25).fill(round);
+      ground[12] = under;
+      seatGround(ground, ground.map((_, n) => (n === 12 ? tree : 0)), 5);
+      return ground[12];
+    };
+    expect(alone(heath, snow)).toBe(heath);
+    expect(alone(snow, snow)).toBe(snow);
+    // An old land's tree keeps its grass, whatever lies by it.
+    expect(alone(heath, grass)).toBe(grass);
   });
 
   it("gives a people's gardens their own plants", () => {
