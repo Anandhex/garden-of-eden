@@ -91,7 +91,7 @@ namespace GardenOfEden.World
             var glow = (Vector4)sc * (day ? 1 - dull : .12f);
             glow.w = night;
             Shader.SetGlobalVector("_EdenSunTint", glow);
-            Shader.SetGlobalVector("_EdenLand", new Vector4(snow, 0, 0, 0));
+            Shader.SetGlobalVector("_EdenLand", new Vector4(snow, Lands.Dry, 0, 0));
             kit.glassLit.SetVector("_Emis", Kit.Lin("#ff9a3c") * night * 2.6f);
             kit.glow.SetVector("_Emis", new Vector4(1, .55f, .2f) * (.15f + night * 6));
         }

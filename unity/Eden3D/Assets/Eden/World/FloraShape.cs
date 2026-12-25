@@ -366,8 +366,75 @@ namespace GardenOfEden.World
                     for (int i = 0; i < 26; i++) { var o = new Vector3(0, .3f, i % 2 == 0 ? 1 : -1).normalized; Card(Spray, new Vector3(B(-.62f, .62f), H * B(.38f, 1), o.z * B(.04f, .14f)), new Vector3(.17f, 0, B(-.05f, .05f)), Vector3.up * .17f, o, Warm(leaf, .8f), Warm(leaf, 1.1f)); }
                     if (fruit != null) for (int i = 0; i < 9; i++) { float x = B(-.6f, .6f), y = H * B(.4f, .8f), z = (i % 2 == 0 ? 1 : -1) * .16f; for (int j = 0; j < 3; j++) Puff(new Vector3(x, y - j * .05f, z), .05f - j * .012f, .04f, Times(fruit.Value, 1.3f), 5, 3, .1f); }
                     break;
+                case "log":
+                {
+                    // a trunk on its side, a broken bough or two, moss along the top; boughs are only sticks
+                    bool sticks = H < .2f; var moss = k.bark != null ? Lin(k.bark) : (Vector3?)null; int many = sticks ? 5 : 1;
+                    for (int i = 0; i < many; i++)
+                    {
+                        float a = sticks ? B(0, 6.3f) : B(-.4f, .4f), len = sticks ? B(.3f, .75f) : B(.75f, 1.15f), rr = sticks ? H * B(.12f, .28f) : H * .46f; var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var at = sticks ? new Vector3(B(-.4f, .4f), rr * .6f, B(-.4f, .4f)) : new Vector3(0, rr * .72f, 0);
+                        Vector3 e0 = at - o * len, e1 = at + o * len + Vector3.up * (sticks ? H * B(0, .6f) : 0);
+                        Limb(e0, e1, rr, rr * (sticks ? .4f : .82f), leaf, sticks ? 4 : 9);
+                        if (sticks) { Limb(Vector3.Lerp(e0, e1, .5f), e1 + new Vector3(-o.z, .3f, o.x) * len * .4f, rr * .5f, rr * .2f, Times(leaf, .9f), 3); continue; }
+                        foreach (float end in new[] { -1f, 1f }) Disc(at + o * len * end, o * end, rr * (end > 0 ? .82f : 1), Warm(leaf, 1.55f), 9);
+                        Limb(at + o * len * .3f, at + o * len * .5f + new Vector3(-o.z * .3f, H * .95f, o.x * .3f), rr * .3f, rr * .16f, Times(leaf, .9f), 5);
+                        if (moss == null) continue;
+                        for (int j = 0; j < 4; j++) Puff(at + o * len * B(-.8f, .8f) + Vector3.up * rr * .72f, rr * B(.5f, .85f), rr * .36f, Times(moss.Value, 1.1f), 7, 4, .1f);
+                        for (int j = 0; j < 3; j++) { float f0 = B(-.7f, .7f); Card(Frond, at + o * len * f0 + Vector3.up * H * .7f, Turn(H * .3f), Vector3.up * H * .4f, Vector3.up, Warm(moss.Value, .7f), Warm(moss.Value, 1.2f)); }
+                    }
+                    break;
+                }
+                case "stump":
+                {
+                    float rr = H * .62f; var moss = Lin(k.bark ?? "#5c8040");
+                    Limb(new Vector3(0, -.05f, 0), new Vector3(0, H * .35f, 0), rr * 1.35f, rr, leaf, 10); Limb(new Vector3(0, H * .35f, 0), new Vector3(0, H, 0), rr, rr * .92f, leaf, 10);
+                    Disc(new Vector3(0, H, 0), Vector3.up, rr * .92f, Warm(leaf, 1.7f), 10);
+                    for (int i = 0; i < 4; i++) { float a = i * 1.6f + B(0, .6f); var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); Limb(o * rr * .7f + Vector3.up * H * .22f, o * rr * 2.1f - Vector3.up * .04f, rr * .3f, rr * .1f, Times(leaf, .9f), 5); Puff(o * rr * 1.1f + Vector3.up * H * .1f, rr * .42f, H * .2f, moss, 6, 3, .1f); }
+                    Tufts(Frond, 3, rr * 1.3f, H * .22f, H * .8f, moss, .5f);
+                    break;
+                }
+                case "stones":
+                {
+                    int many = H < .16f ? 9 : 5; var moss = k.bark != null ? Lin(k.bark) : (Vector3?)null;
+                    for (int i = 0; i < many; i++)
+                    {
+                        float a = i * 2.4f + B(-.4f, .4f), s = S * 1.1f * Mathf.Sqrt((i + .2f) / many), e = H * (i == 0 ? 1 : B(.3f, .75f)); var at = new Vector3(Mathf.Cos(a) * s, e * .22f, Mathf.Sin(a) * s);
+                        Stone(at, e * B(.7f, 1.15f), e * B(.5f, .72f), Times(leaf, B(.8f, 1.12f)));
+                        if (moss != null && i < 3) Puff(at + Vector3.up * e * .34f, e * .55f, e * .24f, moss.Value, 6, 3, .15f);
+                    }
+                    break;
+                }
+                case "shells":
+                    for (int i = 0; i < 9; i++) { float s = B(.025f, .055f); var tint = Vector3.Lerp(leaf, Lin(i % 3 == 0 ? "#d8a090" : i % 3 == 1 ? "#a89c94" : "#f4ece0"), .6f); Puff(new Vector3(B(-S, S), s * .3f, B(-S, S)), s, s * .6f, Times(tint, 1.3f), 6, 3, .2f); }
+                    break;
+                case "litter":
+                    for (int i = 0; i < 9; i++) { float w = B(.12f, .2f); Card(i % 2 == 0 ? Spray : Narrow, new Vector3(B(-.65f, .65f), .012f + i * .003f, B(-.65f, .65f)), Turn(w), Vector3.zero, Vector3.up, Warm(leaf, B(.75f, 1)), Warm(leaf, B(.95f, 1.25f))); FlatLast(w); }
+                    break;
+                case "hummock":
+                    for (int i = 0; i < 3; i++) { float a = i * 2.1f + B(0, 1), s = i == 0 ? 0 : S * .75f, e = i == 0 ? 1 : B(.45f, .7f); Puff(new Vector3(Mathf.Cos(a) * s, 0, Mathf.Sin(a) * s), H * 1.05f * e + .08f, H * e, Times(leaf, 1.15f), 10, 6, .1f); }
+                    if (k.id != "molehills") Tufts(Grass, 5, S * .7f, .16f, H * 1.25f, Warm(leaf, 1.05f), .5f);
+                    break;
                 default: Tufts(Grass, 6, S, .3f, H, leaf); break;
             }
+        }
+
+        /// <summary>The sawn or broken end of a trunk.</summary>
+        void Disc(Vector3 at, Vector3 d, float r, Vector3 col, int sides)
+        {
+            var x = Vector3.Cross(d, Mathf.Abs(d.y) > .9f ? Vector3.right : Vector3.up).normalized; var z = Vector3.Cross(x, d); int k = v.Count;
+            Point(at, d, Flat.x, Flat.y, Times(col, 1.05f));
+            for (int i = 0; i <= sides; i++) { float q = Mathf.PI * 2 * i / sides; Point(at + (x * Mathf.Cos(q) + z * Mathf.Sin(q)) * r, d, Flat.x, Flat.y, Times(col, .8f)); }
+            for (int i = 0; i < sides; i++) { t.Add(k); t.Add(k + 1 + i); t.Add(k + 2 + i); }
+        }
+
+        /// <summary>A stone: few faces, each with its own light, flat underneath.</summary>
+        void Stone(Vector3 at, float r, float h, Vector3 col)
+        {
+            const int A = 6; float a0 = B(0, 6.3f); var low = new Vector3[A]; var up = new Vector3[A];
+            for (int i = 0; i < A; i++) { float a = a0 + i * 1.047f; var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); low[i] = at + o * r * B(.85f, 1.12f) - Vector3.up * h * .5f; up[i] = at + o * r * B(.45f, .72f) + Vector3.up * h * B(.45f, .7f); }
+            var top = at + Vector3.up * h * .8f;
+            void Face(Vector3 p, Vector3 q, Vector3 s) { var nn = Vector3.Cross(q - p, s - p).normalized; if (Vector3.Dot(nn, (p + q + s) / 3 - at) < 0) nn = -nn; int k = v.Count; float e = .86f + .14f * nn.y; Point(p, nn, Flat.x, Flat.y, Times(col, e)); Point(q, nn, Flat.x, Flat.y, Times(col, e)); Point(s, nn, Flat.x, Flat.y, Times(col, e)); t.Add(k); t.Add(k + 1); t.Add(k + 2); }
+            for (int i = 0; i < A; i++) { int j = (i + 1) % A; Face(low[i], up[i], up[j]); Face(low[i], up[j], low[j]); Face(up[i], top, up[j]); }
         }
 
         /// <summary>Lays the card just made flat on the water.</summary>

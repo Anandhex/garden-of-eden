@@ -17,15 +17,18 @@ Shader "Eden/Ground"
             #include "EdenCore.hlsl"
             #include "EdenEarth.hlsl"
             TEXTURE2D(_CA);TEXTURE2D(_GN);TEXTURE2D(_EN);TEXTURE2D(_CN);
-            struct A{float4 p:POSITION;float3 n:NORMAL;float4 k:COLOR;};
-            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 k:TEXCOORD2;};
-            V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.k=a.k;return o;}
+            struct A{float4 p:POSITION;float3 n:NORMAL;float4 k:COLOR;float4 q:TEXCOORD0;};
+            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float4 k:TEXCOORD2;float4 q:TEXCOORD3;};
+            V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.k=a.k;o.q=a.q;return o;}
             float4 frag(V i):SV_Target{
                 float2 u=i.w.xz;float3 n0=normalize(i.n);float nz=TAP(_EA,u*.21).r*.6+TAP(_GA,u*.5).g*.5-.30;
                 float e=smoothstep(.36,.64,i.k.r+(nz-.2)*.6),c=smoothstep(.35,.6,i.k.g+(nz-.2)*.6);float3 wt=float3(1.-e,e*(1.-c),e*c);
-                float3 gr=edenGrass(u)*(.72+.56*TWO(_GA,u*.45).g),ea=TWO(_EA,u*.34)*float3(1.02,.90,.76)*(.8+.4*NOISE(u*.031).r),co=TWO(_CA,u*.42);co=lerp((float3)edenGrey(co),co,.55)*float3(1.10,1.00,.86)*(1.02+.42*NOISE(u*.05).r)+.018;
+                float3 gr=edenGrass(u)*(.72+.56*TWO(_GA,u*.45).g),ea=TWO(_EA,u*.34)*float3(1.02,.90,.76)*(1.+_EdenSoilTint.rgb)*(.8+.4*NOISE(u*.031).r),co=TWO(_CA,u*.42);co=lerp((float3)edenGrey(co),co,.55)*float3(1.10,1.00,.86)*(1.02+.42*NOISE(u*.05).r)+.018;
                 float gap=1.-smoothstep(.16,.34,edenGrey(TAP(_CA,u*.42)));co=lerp(co,gr*.55,gap*.55*NOISE(u*.09+.4).r);   // moss between the stones
                 float3 col=gr*wt.x+ea*wt.y+co*wt.z;
+                // a ground of its own colour (snow, sand, broken rock, ash, heath): the grain of earth in that colour, broken at the edge
+                float qa=smoothstep(.12,.88,i.q.a+(nz-.2)*.5)*(1.-wt.y*.75)*saturate(i.q.a*3.);float3 qc=i.q.rgb/max(i.q.a,.01);float grain=edenGrey(TWO(_EA,u*.52));
+                col=lerp(col,qc*lerp(.62+1.5*grain,1.,smoothstep(.5,.75,edenGrey(qc)))*(.86+.28*NOISE(u*.027).r),qa);
                 float flat_=smoothstep(.72,.90,n0.y),f=smoothstep(.35,.65,i.k.b+(nz-.2)*.3)*flat_,row=smoothstep(-.6,.8,sin(u.x*7.6+nz*2.2+NOISE(u*.02).r*3.));float3 till=lerp((float3)edenGrey(ea),ea,.62);col=lerp(col,lerp(till*float3(.62,.55,.47),lerp(till*float3(.80,.72,.60),gr,.62),row),f);
                 float wet=smoothstep(.2,.8,i.k.a+(nz-.2)*.3);col=lerp(col,ea*float3(.50,.50,.46),wet);
                 float3 nn=TAP(_GN,u*.45)*wt.x+TAP(_EN,u*.34)*wt.y+TAP(_CN,u*.42)*wt.z;nn=nn*2.-1.;
