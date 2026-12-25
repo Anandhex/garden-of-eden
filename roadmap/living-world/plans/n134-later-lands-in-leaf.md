@@ -35,3 +35,4 @@ The floor of a jungle or a thick wood was nearly black at noon in the 3D view, b
 - `EdenKit.shader`, shadow pass: crowns have gaps, the same ones all along a line to the sun, so beams reach the floor through several crowns and show in the air. Only what stands more than 1.6 m high in its own shape has them.
 - `Glow.cs`: a good part of the sky is seen through a crown, and leaves in sunlight throw a soft green light on what is under them.
 - It costs about 2 ms a picture in thick jungle (editor, 1920x1080, 8 GB MacBook Air: 17.2 ms before, 19.4 ms after, runs vary by up to 3 ms).
+- **The camera keeps out of trunks.** Every trunk used to count as 30 cm wide and only up to about 3 m; now its real shape counts (`FloraShape.stem`, `Flora.Inside`, `Eden.Blocked`). The check tool's `trunks=60` command counts views from inside a trunk beside 60 trees: 48 of about 16,000 before, in forest, jungle, plains and mountain together, and 1 after.

@@ -604,26 +604,25 @@ namespace GardenOfEden.World
                 float hill = land.Height(p.x, p.z);
                 if (floor == null && hill > pos.y + .8f && hill > p.y - .3f) { far = Mathf.Max(1.2f, off * (i - 1) / 16); break; }
             }
-            // nor in the crown of a tree
-            for (int i = 0; i < 40 && far > 1.6f && floor == null && flora.Inside(target + back * far); i++) far -= .4f;
-            var c = target + back * far;
-            c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
-            // nor inside a post, a stall or a trunk, nor up against a lamp or the roof of the well
-            for (int i = 0; i < 12 && far > 1 && c.y < pos.y + 4.2f && floor == null; i++)
-            {
-                bool hit = false;
-                foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) { hit = true; break; } }
-                if (!hit) break;
-                far = Mathf.Max(1, far - .35f);
-                c = target + back * far;
-                c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
-            }
+            // nor in the crown or the trunk of a tree, nor inside a post or a stall, nor up against a lamp or the roof of the well: nearer until it is clear of them all
+            Vector3 Eyes(float e) { var at = target + back * e; at.y = Mathf.Max(at.y, land.Height(at.x, at.z) + .25f); return at; }
+            var c = Eyes(far);
+            for (int i = 0; i < 60 && far > .7f && floor == null && Blocked(c, far > 1.6f); i++) { far = Mathf.Max(.7f, far - .35f); c = Eyes(far); }
             cam.transform.position = c;
             cam.transform.LookAt(target);
             // the pages of the pack take the left of the screen
             if (front > 0) cam.transform.position -= cam.transform.rotation * Vector3.right * (front * .62f * far * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2) * cam.aspect);
             // leaves between the camera and the player are cut away
             Shader.SetGlobalVector("_EdenSee", new Vector4(target.x, target.y, target.z, 1));
+        }
+
+        /// <summary>Whether the camera would be inside something at a point. Close to the player leaves do not count: they are cut away there.</summary>
+        bool Blocked(Vector3 c, bool leaves)
+        {
+            if (flora.Inside(c, leaves)) return true;
+            if (c.y >= pos.y + 4.2f) return false;
+            foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) return true; }
+            return false;
         }
 
         void Click(Vector2 at)
