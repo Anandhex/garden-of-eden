@@ -26,6 +26,7 @@ namespace GardenOfEden.Net
     {
         public const int PATCH = 16;
         const int FeedMax = 200;
+        static readonly string[] FeedOnly = { UiKeys.Feed };
 
         static readonly Stopwatch Clock = Stopwatch.StartNew();
         /// <summary>Seconds since the process started on a monotonic clock (engine-free stand-in for performance.now).</summary>
@@ -261,6 +262,7 @@ namespace GardenOfEden.Net
                     case UiKeys.Sheet: ui.sheet = p.sheet; break;
                     case UiKeys.Roadbar: ui.roadbar = p.roadbar; break;
                     case UiKeys.Realm: ui.realm = p.realm; break;
+                    case UiKeys.Chart: ui.chart = p.chart; break;
                     case UiKeys.Modal: ui.modal = p.modal; break;
                     case UiKeys.Cast: ui.cast = p.cast; break;
                 }
@@ -277,6 +279,7 @@ namespace GardenOfEden.Net
             all.AddRange(lines);
             if (all.Count > FeedMax) all.RemoveRange(0, all.Count - FeedMax);
             ui.feed = new FeedPanel { lines = all };
+            UiChanged?.Invoke(FeedOnly);
         }
 
         /// <summary>A list with `gone` taken out and `upsert` put in by id (in place where it was, at the end if new).</summary>
