@@ -2601,6 +2601,10 @@ const viewHost: ViewHost = {
       host: { ...placeView(() => site), stage: () => stageOf(site, m), dressing: (now) => dressingOf(realm, site, m, now), paved: () => pavedOf(realm, site, m), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
     };
   },
+  pavedLand: (x, y) => {
+    const p = world.realm ? placedAt(landOf(world.realm), x, y) : undefined;
+    return !!p && p.area === "village" && pavedOf(world.realm!, p.site, p.map).has((y - p.y0) * p.map.w + x - p.x0);
+  },
   covered: (x, y) => config.openLand && !!world.realm && !!placedAt(landOf(world.realm), x, y),
   wayOut: (to) => {
     const placed = town.placedHere();

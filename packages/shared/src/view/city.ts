@@ -132,7 +132,7 @@ export function layCity(m: StageMap, size: string, wealth: number, city: CityNow
   buildings.forEach((b, n) => {
     const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
     if (b.kind === "castle" || b.kind === "palace") {
-      for (const [x, y] of [[b.x + 0.5, b.y + 0.5], [b.x + b.w - 0.5, b.y + 0.5], [b.x + 0.5, b.y + b.h - 0.5], [b.x + b.w - 0.5, b.y + b.h - 0.5]] as const) add("turret", x, y, 0, b.kind === "castle" ? 1.15 : 0.95);
+      for (const [x, y] of [[b.x + 0.5, b.y + 0.5], [b.x + b.w - 0.5, b.y + 0.5], [b.x + 0.5, b.y + b.h - 0.5], [b.x + b.w - 0.5, b.y + b.h - 0.5]] as const) add("turret", x, y, 0, b.kind === "castle" ? 1.4 : 1.25);
       if (b.kind === "palace") add("dome", cx, cy, 0, 1.25);
       else add("gatetower", cx, cy, 0, 1.7);
       const c = b.compound;

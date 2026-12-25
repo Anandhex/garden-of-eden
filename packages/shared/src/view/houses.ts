@@ -84,6 +84,8 @@ export function houseLook(locale: Locale | null | undefined, b: { id: number | s
   if (locale.terrain === "badlands" && look.wall !== "felt") look.tint = "#c98458";
   if (locale.terrain === "jungle" && (look.roof === "reed" || look.roof === "thatch")) look.roofTint = "#8f9a58";
   if (locale.terrain === "moor" && look.roof === "reed") look.roofTint = "#8d7a5e";
+  // Stone under slate (N135), and always built up from its own look, not a timbered hall.
+  if (b.kind === "castle" || b.kind === "palace") Object.assign(look, { wall: look.wall === "sand" ? "sand" : "stone", roof: "slate", h: 3.4, two: true, plinth: Math.max(0.4, look.plinth), stilts: 0, form: look.form === "round" ? "hip" : look.form });
   for (const k of ["h", "pitch", "eave", "plinth", "stilts"] as const) look[k] = Math.round(look[k] * 100) / 100;
   return look;
 }

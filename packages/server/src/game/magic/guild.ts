@@ -54,11 +54,13 @@ const FOUND_EVERY = knob("magic.found_every", 6, [0, 24], "How often the realm l
  * for it. Where neither is at hand (a place whose people are a number has no townsfolk to raise), nobody founds one.
  */
 export function foundMageGuilds(realm: Realm, day: number): RealmFaction[] {
-  if (!config.society.magic || day % FOUND_EVERY() !== 0) return [];
+  if (!config.society.magic) return [];
+  const looks = day % FOUND_EVERY() === 0;
   const st = magicOf(realm);
   const made: RealmFaction[] = [];
   for (const s of Object.values(realm.settlements).sort((a, b) => a.id.localeCompare(b.id))) {
-    if (!wantsMageGuild(realm, s, day) || mageGuildAt(realm, s.id) || charterFailedLately(realm, s.id, "mages", day)) continue;
+    // A place known for its mages does not wait to be asked (N135).
+    if ((!looks && s.calling !== "arcane") || !wantsMageGuild(realm, s, day) || mageGuildAt(realm, s.id) || charterFailedLately(realm, s.id, "mages", day)) continue;
     const ruler = s.kingdom ? realm.kingdoms[s.kingdom]?.ruler : undefined;
     let founder: Figure | null =
       Object.values(realm.figures)

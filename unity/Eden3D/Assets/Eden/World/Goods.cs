@@ -15,7 +15,7 @@ namespace GardenOfEden.World
         static readonly Dictionary<string, int> Of = new Dictionary<string, int>
         {
             ["wood"] = 0, ["dark"] = 0, ["pale"] = 0, ["logs"] = 0, ["cut"] = 0, ["stone"] = 1, ["darkstone"] = 1, ["palestone"] = 1, ["brick"] = 1, ["redstone"] = 1,
-            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["glow"] = Lit, ["ember"] = Lit + 1, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["tile"] = 8, ["turf"] = 9, ["moss"] = 9,
+            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["glow"] = Lit, ["ember"] = Lit + 1, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["slate"] = 7, ["tile"] = 8, ["turf"] = 9, ["moss"] = 9,
         };
 
         class Heap { public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(), c = new List<Vector3>(); public readonly List<Vector2> u = new List<Vector2>(); public readonly List<int> t = new List<int>(); }

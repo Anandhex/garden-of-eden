@@ -39,6 +39,8 @@ export interface ViewHost {
   /** What stands about in that place today (N133), or null off its village map. */
   /** Tiles (y * w + x) of the place's streets laid with stone (N135). */
   paved?(): ReadonlySet<number> | null;
+  /** The same for a tile of the open land: is it a paved street of the place that lies there? */
+  pavedLand?(x: number, y: number): boolean;
   dressing?(now: { season: string; snow: boolean }): import("@garden-of-eden/shared/view").PackedDressing | null;
   /** How good the road is at a tile of the road world (0 overgrown .. 3 paved), and whether the crossing there is down or being built. */
   roadQuality?(x: number, y: number): { quality: number; crossing?: "broken" | "building" } | null;
