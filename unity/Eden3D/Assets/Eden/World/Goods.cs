@@ -1,5 +1,5 @@
 // Draws what stands about in the yards, lanes and squares (Yards.cs): every block of land has one mesh for wood, one for stone, one for plaster, one for
-// straw, one for leaves, one for soil and one for the rest, so a town full of fences, woodpiles and pots costs a few draws. Blocks are made one at a time as the walker comes near.
+// straw, one for leaves, one for soil, one each for slates, tiles and turf, and one for the rest, so a town full of fences, woodpiles and pots costs a few draws. Blocks are made one at a time as the walker comes near.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -8,14 +8,14 @@ namespace GardenOfEden.World
 {
     public class Goods
     {
-        const float Block = 24, Near = 78, Shade = 45;
-        static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth" };
+        readonly float Block, Near, Shade;
+        static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth", "shingle", "tile", "ground_grass" };
         /// <summary>The middle colour of each picture, in linear light: a thing's own colour is laid over the picture's grain, not over its colour.</summary>
-        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f) };
+        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f), new Vector3(.151f, .071f, .036f), new Vector3(.234f, .057f, .022f), new Vector3(.14f, .214f, .031f) };
         static readonly Dictionary<string, int> Of = new Dictionary<string, int>
         {
             ["wood"] = 0, ["dark"] = 0, ["pale"] = 0, ["logs"] = 0, ["cut"] = 0, ["stone"] = 1, ["darkstone"] = 1, ["palestone"] = 1, ["brick"] = 1, ["redstone"] = 1,
-            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6,
+            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["tile"] = 8, ["turf"] = 9,
         };
 
         class Heap { public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(), c = new List<Vector3>(); public readonly List<Vector2> u = new List<Vector2>(); public readonly List<int> t = new List<int>(); }
@@ -28,9 +28,10 @@ namespace GardenOfEden.World
         readonly Plane[] planes = new Plane[6];
         Land land;
 
-        public Goods(Kit kit, PropBook book)
+        /// <summary>`near`: how far off it is still drawn; `shade`: how far off it still throws a shadow; both in metres.</summary>
+        public Goods(Kit kit, PropBook book, float block = 24, float near = 78, float shade = 45)
         {
-            this.book = book;
+            this.book = book; Block = block; Near = near; Shade = shade;
             for (int i = 0; i < mats.Length; i++)
             {
                 Material of = null;
@@ -76,7 +77,7 @@ namespace GardenOfEden.World
 
         static void Drop(Lot l) { if (l.made != null) foreach (var m in l.made) if (m != null) Object.Destroy(m); l.made = null; }
 
-        static float Away(Lot l, Vector3 p) => Mathf.Max(Mathf.Abs(l.mid.x - p.x), Mathf.Abs(l.mid.z - p.z)) - Block / 2;
+        float Away(Lot l, Vector3 p) => Mathf.Max(Mathf.Abs(l.mid.x - p.x), Mathf.Abs(l.mid.z - p.z)) - Block / 2;
 
         /// <summary>Make the nearest blocks that are not made yet, and let go of the ones left behind.</summary>
         public void Work(Vector3 p, int blocks)
@@ -93,6 +94,18 @@ namespace GardenOfEden.World
                 if (next == null) return;
                 Make(next);
             }
+        }
+
+        public static Vector3 Mid(string picture) => Middle[System.Array.IndexOf(Pictures, picture)];
+        static int Group(string stuff) => Of.TryGetValue(stuff.Split('#')[0], out int g) ? g : 4;
+
+        /// <summary>A stuff's colour over its picture; `stuff#rrggbb` is that stuff in a colour of its own.</summary>
+        Vector3 Colour(string stuff)
+        {
+            if (colour.TryGetValue(stuff, out var c)) return c;
+            Vector4 l = Kit.Lin("#" + stuff.Split('#')[1]);
+            var m = Middle[Group(stuff)];
+            return colour[stuff] = new Vector3(Mathf.Min(4, l.x / (m.x * 1.15f)), Mathf.Min(4, l.y / (m.y * 1.15f)), Mathf.Min(4, l.z / (m.z * 1.15f)));
         }
 
         void Make(Lot l)
@@ -118,13 +131,14 @@ namespace GardenOfEden.World
         void Build(Heap[] heaps, Good q, Vector3 mid)
         {
             const float T = Land.Tile;
-            float sin = Mathf.Sin(q.turn), cos = Mathf.Cos(q.turn), k = T * q.size, ground = land.Height(q.x, q.z);
+            float sin = Mathf.Sin(q.turn), cos = Mathf.Cos(q.turn), k = T * q.size, ground = q.set ? q.y : land.Height(q.x, q.z);
             foreach (var p in q.kind.parts)
             {
-                int g = Of.TryGetValue(p.stuff, out int w) ? w : 4;
+                int g = Group(p.stuff);
                 var h = heaps[g] ?? (heaps[g] = new Heap());
-                var c = colour[p.stuff];
+                var c = Colour(p.stuff);
                 int from = h.v.Count;
+                wood = g == 0;
                 if (g == 5) Leaves(h, p); else Solid(h, p);
                 float s1 = Mathf.Sin(p.tilt), c1 = Mathf.Cos(p.tilt), s2 = Mathf.Sin(p.turn), c2 = Mathf.Cos(p.turn);
                 // leaning, turning, set in its place in the thing; then the thing is turned and set on the ground. x east, y up, z south until the last.
@@ -177,11 +191,16 @@ namespace GardenOfEden.World
                 case 'b': Box(h, p.w, p.h, p.d); break;
                 case 'q': Box(h, p.w, p.h, .012f); break;
                 case 'c': Drum(h, p.w / 2, p.d / 2, p.h, p.w > .6f ? 14 : p.w > .15f ? 9 : 5); break;
-                case 's': Ball(h, p.w / 2, p.h / 2, p.d / 2, Of.TryGetValue(p.stuff, out int g) && g == 6 ? .3f : 0); break;
+                case 's': Ball(h, p.w / 2, p.h / 2, p.d / 2, Group(p.stuff) == 6 ? .3f : 0); break;
+                case 'o': Oval(h, p.w / 2, p.d / 2, p.h, p.end); break;
+                case 'f': Hip(h, p.w / 2, p.h, p.d / 2, p.end); break;
                 case 'r': Gable(h, p.w / 2, p.h, p.d / 2); break;
                 default: Drum(h, p.w / 2, p.w / 2, .012f, 12); break;
             }
         }
+
+        /// <summary>What is being made is of wood.</summary>
+        static bool wood;
 
         static void Tri(Heap h, int a, int b, int c)
         {
@@ -195,7 +214,8 @@ namespace GardenOfEden.World
             int k = h.v.Count;
             float w = Vector3.Distance(a, b) * .75f, l = Vector3.Distance(b, c) * .75f;
             // the grain runs the long way
-            bool turn = l > w;
+            // (boards are drawn standing up in their picture, straw and slates lying in rows)
+            bool turn = l > w != wood;
             foreach (var q in new[] { a, b, c, d }) { h.v.Add(q); h.n.Add(n); }
             var u = new[] { new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, l), new Vector2(0, l) };
             var off = new Vector2(k * .137f % 1, k * .291f % 1);
@@ -212,6 +232,44 @@ namespace GardenOfEden.World
             Quad(h, P(1, 0, -1), P(1, 0, 1), P(1, 1, 1), P(1, 1, -1), Vector3.right);
             Quad(h, P(-1, 0, -1), P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1), Vector3.left);
             Quad(h, P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), Vector3.up);
+        }
+
+        /// <summary>A hipped block: four sides leaning in by `e` at the top.</summary>
+        static void Hip(Heap h, float x, float high, float z, float e)
+        {
+            float X = Mathf.Max(0, x - e), Z = Mathf.Max(0, z - e);
+            float l = Mathf.Sqrt(high * high + e * e); l = Mathf.Max(l, .001f); var n = new Vector2(high / l, e / l);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Quad(h, new Vector3(-x, 0, s * z), new Vector3(x, 0, s * z), new Vector3(X, high, s * Z), new Vector3(-X, high, s * Z), new Vector3(0, n.y, s * n.x));
+                Quad(h, new Vector3(s * x, 0, -z), new Vector3(s * x, 0, z), new Vector3(s * X, high, Z), new Vector3(s * X, high, -Z), new Vector3(s * n.x, n.y, 0));
+            }
+            if (Z > .01f) Quad(h, new Vector3(-X, high, -Z), new Vector3(X, high, -Z), new Vector3(X, high, Z), new Vector3(-X, high, Z), Vector3.up);
+        }
+
+        /// <summary>An oval drum, `e` of its width at the top.</summary>
+        static void Oval(Heap h, float x, float z, float high, float e)
+        {
+            const int N = 24;
+            int k = h.v.Count;
+            for (int i = 0; i <= N; i++)
+            {
+                float a = i * Mathf.PI * 2 / N, c = Mathf.Cos(a), s = Mathf.Sin(a), u = a * (x + z) * .5f * .75f;
+                var n = new Vector3(c / x, (1 - e) / Mathf.Max(high, .01f), s / z).normalized;
+                h.v.Add(new Vector3(c * x, 0, s * z)); h.v.Add(new Vector3(c * x * e, high, s * z * e)); h.n.Add(n); h.n.Add(n);
+                h.u.Add(new Vector2(u, 0)); h.u.Add(new Vector2(u, Mathf.Sqrt(high * high + (1 - e) * (1 - e) * z * z) * .75f));
+                if (i == 0) continue;
+                int q = k + i * 2 - 2;
+                Tri(h, q, q + 1, q + 3); Tri(h, q, q + 3, q + 2);
+            }
+            int m = h.v.Count;
+            h.v.Add(new Vector3(0, high, 0)); h.n.Add(Vector3.up); h.u.Add(Vector2.zero);
+            for (int i = 0; i <= N; i++)
+            {
+                float a = i * Mathf.PI * 2 / N; var q = new Vector3(Mathf.Cos(a) * x * e, high, Mathf.Sin(a) * z * e);
+                h.v.Add(q); h.n.Add(Vector3.up); h.u.Add(new Vector2(q.x, q.z) * .75f);
+                if (i > 0) Tri(h, m, m + i, m + i + 1);
+            }
         }
 
         static void Gable(Heap h, float x, float high, float z)
@@ -238,7 +296,13 @@ namespace GardenOfEden.World
                 h.v.Add(new Vector3(c * below, 0, s * below)); h.v.Add(new Vector3(c * above, high, s * above));
                 h.n.Add(n); h.n.Add(n);
                 float u = i * Mathf.PI * 2 / sides * Mathf.Max(below, above) * .75f;
-                h.u.Add(new Vector2(0, u)); h.u.Add(new Vector2(high * .75f, u));
+                if (wood)
+                {
+                    // round a pole goes the picture of one board, so that no seam runs along it
+                    u = (k % 6 + .1f + .8f * Mathf.Abs(i * 2f / sides - 1)) / 6;
+                    h.u.Add(new Vector2(u, k * .37f % 1)); h.u.Add(new Vector2(u, k * .37f % 1 + high * .75f));
+                }
+                else { h.u.Add(new Vector2(0, u)); h.u.Add(new Vector2(high * .75f, u)); }
                 if (i == 0) continue;
                 int q = k + i * 2 - 2;
                 Tri(h, q, q + 1, q + 3); Tri(h, q, q + 3, q + 2);

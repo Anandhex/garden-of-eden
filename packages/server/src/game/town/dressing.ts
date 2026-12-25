@@ -7,7 +7,7 @@ import type { Realm } from "../realm/types.js";
 import { careOf } from "../upkeep/model.js";
 
 /**
- * What stands about in a place (N131): the yards behind its houses, which are there for good and which its people walk round, and what comes
+ * What stands about in a place (N133): the yards behind its houses, which are there for good and which its people walk round, and what comes
  * and goes with its wealth, the upkeep of its streets (N71) and the season. Worked out by the shared view/dressing.ts from the map and the
  * settlement; for drawing, but for the one thing the crowd is told: which tiles a fence or a woodpile stands on.
  */

@@ -146,7 +146,7 @@ const PUDDLES = 160;
 /** Grounds rain turns to mud and lies on. */
 const SOAKS: Record<string, number> = { "terrain/path": 0.3, "terrain/road": 0.24, "terrain/town": 0.16, "terrain/yard": 0.2, "terrain/farm": 0.12, [GRASS]: 0.02 };
 
-/** Ways that show how they are kept (N131): what a neglected one is trodden to, and how much of each kind shows it. */
+/** Ways that show how they are kept (N133): what a neglected one is trodden to, and how much of each kind shows it. */
 const FILTH = new THREE.Color(0x6e5a40);
 const TRODDEN: Record<string, number> = { "terrain/path": 0.75, "terrain/road": 0.6, "terrain/town": 0.85, "terrain/yard": 0.8, [GRASS]: 0.18 };
 
@@ -306,9 +306,9 @@ export class IsoGround {
     this.dirty = true;
   }
 
-  /** How well the place's streets are kept, 0 to 1 (N131), or null out of a place: neglected ones are brown with muck, in patches. */
+  /** How well the place's streets are kept, 0 to 1 (N133), or null out of a place: neglected ones are brown with muck, in patches. */
   private care: number | null = null;
-  /** Tiles something of the place stands on (N131), as "x,y": nothing grows wild there. */
+  /** Tiles something of the place stands on (N133), as "x,y": nothing grows wild there. */
   private kept: ReadonlySet<string> = new Set();
   setKept(kept: ReadonlySet<string>): void {
     if (kept === this.kept) return;

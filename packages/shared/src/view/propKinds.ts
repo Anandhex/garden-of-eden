@@ -1,9 +1,9 @@
 /**
- * What stands about in a settlement's yards, lanes and squares (N131), as shapes both clients build for themselves: the browser from here,
+ * What stands about in a settlement's yards, lanes and squares (N133), as shapes both clients build for themselves: the browser from here,
  * Unity from a copy (`npm run props`). A thing is a short list of plain solids, each in a named stuff; the stuff has a colour here and a
  * picture in Unity. Lengths are in tiles (a tile is 1.5 m), the foot at 0, its front to the south (+y), so what hangs on a wall has the
  * wall behind it at y 0. Which of them a place has, and where, is dressing.ts's; why each people has what it has is in the plan,
- * roadmap/living-world/plans/n131-places-with-lives-in-them.md.
+ * roadmap/living-world/plans/n133-places-with-lives-in-them.md.
  */
 
 /** b box, c drum (w wide at the foot, d at the top), s ball (w wide, h high, d deep), r gable roof (ridge along w), q a hanging sheet (w by h), g a flat round patch on the ground (w by d). */

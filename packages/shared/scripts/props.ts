@@ -1,4 +1,4 @@
-/** Copies the things that stand about in a place (N131) to the Unity client, which reads them as data. Run after changing propKinds.ts; a test fails while they differ. */
+/** Copies the things that stand about in a place (N133) to the Unity client, which reads them as data. Run after changing propKinds.ts; a test fails while they differ. */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PROPS, PROP_IDS, PROP_LIES, STUFF } from "../src/view/propKinds.js";

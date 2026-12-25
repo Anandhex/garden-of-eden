@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); houses.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -66,6 +66,9 @@ namespace GardenOfEden.World
         // the plan is worked out with z running south, like the game's rows; this turns it round for Unity
         static Put Set(string prim, float x, float y, float south, float ry, float sx, float sy, float sz) =>
             new Put { prim = prim, x = x, y = y, z = -south, yaw = 180f - ry * 57.29578f, sx = sx, sy = sy, sz = sz };
+
+        /// <summary>The name of a kit model in a place's own materials (Kit.cs).</summary>
+        public Func<string, HouseLook, string> Clad;
 
         public string Model(string kind, int A, int B, int id)
         {
@@ -99,8 +102,19 @@ namespace GardenOfEden.World
             g /= w * h;
             string nm = Model(b.kind, A, B, id);
             var I = info[nm];
+            // the kit's own model, in the materials of the place; or one put together the way its people build
+            bool own = nm.StartsWith("house", StringComparison.Ordinal) && !Houses.Kits(b.look), round = own && b.look.form == "round";
+            string country = land.mirror.map?.locale?.terrain ?? "";
+            float lift = 0, tall = 9;
+            if (own)
+            {
+                lift = Houses.Lift(b.look) * T; tall = Houses.High(b.look) * T;
+                I = new HouseInfo { w = A, d = B, two = b.look.two, wall = new[] { (A / 2f - Houses.In) * T, (B / 2f - Houses.In) * T } };
+                I.up = I.wall;
+                houses.Add(new Good { kind = Houses.Make(b.look, A, B, id, country), x = cx, z = -cz, turn = turn ? (float)Math.PI / 2 : 0, size = 1, set = true, y = g });
+            }
             float kx = (float)A / I.w, kz = (float)B / I.d;
-            o.Add(Set(nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
+            if (!own) o.Add(Set(Clad != null && b.look != null ? Clad(nm, b.look) : nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
             Walls(x, y, w, h, w * T / 2 - (turn ? I.wall[1] * kz : I.wall[0] * kx), h * T / 2 - (turn ? I.wall[0] * kx : I.wall[1] * kz));
             bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
@@ -121,9 +135,11 @@ namespace GardenOfEden.World
                 var hw = upper ? I.up : I.wall;
                 float ex = turn ? hw[1] * kz : hw[0] * kx, ez = turn ? hw[0] * kx : hw[1] * kz;
                 bool ew = OX[s] != 0;
-                float dist = (ew ? ex : ez) - (inset > 0 && (ew ? turn : !turn) ? inset : 0);
+                // a round wall falls away from the middle of its side
+                float bend = round ? (float)Math.Sqrt(Math.Max(.1f, 1 - t * t / ((ew ? ez * ez : ex * ex)))) : 1;
+                float dist = (ew ? ex : ez) * bend - (inset > 0 && (ew ? turn : !turn) ? inset : 0);
                 float X = cx + (ew ? OX[s] * dist : t), Z = cz + (OY[s] != 0 ? OY[s] * dist : t);
-                float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
+                float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (own ? lift : hall ? .5f : .32f) : own ? (upper ? lift + 4.05f : lift + Math.Min(1.45f, tall - .72f)) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
                 o.Add(Set(name, X, Y, Z, (float)Math.Atan2(OX[s], OY[s]), sc, sc, sc));
             }
 
@@ -137,6 +153,11 @@ namespace GardenOfEden.World
                     inset -= 1.05f;
                 }
                 Wall(side, doorAt, false, "door", temple || hall ? 1.35f : 1f);
+                if (own && lift > .2f)
+                {
+                    float edge = (OX[side] != 0 ? (turn ? I.wall[1] : I.wall[0]) : turn ? I.wall[0] : I.wall[1]) + .1f;
+                    houses.Add(new Good { kind = Houses.Steps(lift / T, b.look.stilts > 0), x = cx + (OX[side] != 0 ? OX[side] * edge : doorAt), z = -(cz + (OY[side] != 0 ? OY[side] * edge : doorAt)), turn = (float)Math.Atan2(OX[side], OY[side]), size = 1, set = true, y = g });
+                }
                 for (int far = 1; far < 5; far++)
                     for (int by = -2; by < 3; by++)
                         fore.Add(Tile((int)b.door.x + OX[side] * far + OY[side] * by, (int)b.door.y + OY[side] * far + OX[side] * by));
@@ -150,8 +171,10 @@ namespace GardenOfEden.World
                     solid.Add(new[] { px, -pz, .45f });
                 }
             }
-            if (temple) return;
-            bool grown = Land.Hash(id, 11) < .42f;
+            if (temple || round) return;
+            bool grown = Land.Hash(id, 11) < .42f && (!own || b.look.stilts <= 0 && (b.look.wall == "stone" || b.look.wall == "darkstone" || b.look.wall == "brick") && country != "snow" && country != "badlands");
+            // small and few against great heat or great cold
+            float open = country == "desert" ? .3f : country == "snow" || country == "moor" ? .4f : .62f;
             for (int s = 0; s < 4; s++)
             {
                 int n = s % 2 == 1 ? h : w;
@@ -159,7 +182,7 @@ namespace GardenOfEden.World
                 {
                     float t = (i + .5f - n / 2f) * T;
                     bool isDoor = s == side && Math.Abs(t - doorAt) < 1.2f, braced = (i == 0 || i == n - 1) && n > 2;
-                    bool lit = !isDoor && !braced && Land.Hash(id * 31 + s, i) < .62f;
+                    bool lit = !isDoor && !braced && Land.Hash(id * 31 + s, i) < open;
                     // old walls have ivy on them, most of all at the corners
                     if (grown && !isDoor && !lit && Land.Hash(id * 13 + s, i) < (braced ? .6f : .35f)) Wall(s, t, false, Land.Hash(id, i * 5 + s) < .6f ? "ivy_climb_a" : "ivy_climb_b", .9f + .35f * Land.Hash(id + s, i));
                     if (lit) Wall(s, t, false, Land.Hash(id * 7 + s, i) < .55f ? "window_lit" : "window", 1);

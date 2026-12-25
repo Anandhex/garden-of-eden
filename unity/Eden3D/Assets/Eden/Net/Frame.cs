@@ -44,6 +44,17 @@ namespace GardenOfEden.Net
         public double x, y, w, h;
         public string kind;
         public Point door;
+        /// <summary>How it is built; null for what is no house, or from a server that does not say.</summary>
+        public HouseLook look;
+    }
+
+    /// <summary>What a house is built of and how: names of wall and roof, gable, hip, flat or round, and lengths in tiles.</summary>
+    public class HouseLook
+    {
+        public string wall, roof, form;
+        public float h, pitch, eave, plinth, stilts;
+        public bool two;
+        public string tint, roofTint;
     }
 
     /// <summary>The free ground each of the place's scenes is laid out on.</summary>
@@ -77,7 +88,7 @@ namespace GardenOfEden.Net
         public double? care;
     }
 
-    /// <summary>What stands about in the place (N131): the names of the things once, then for each thing which name, x, y, turn and size.</summary>
+    /// <summary>What stands about in the place (N133): the names of the things once, then for each thing which name, x, y, turn and size.</summary>
     public class Dressing
     {
         public List<string> kinds = new List<string>();

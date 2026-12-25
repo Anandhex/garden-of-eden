@@ -1,5 +1,5 @@
 /**
- * What stands about in the yards, lanes and squares of a place (N131), as the server laid it out (`frame.dressing`): each kind of thing is
+ * What stands about in the yards, lanes and squares of a place (N133), as the server laid it out (`frame.dressing`): each kind of thing is
  * one shape (propMesh.ts) drawn many times over, in the place's own colours, only as far out as the ground is drawn. Nothing is decided here.
  */
 import * as THREE from "three";

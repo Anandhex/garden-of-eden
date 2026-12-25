@@ -1,4 +1,4 @@
-// The things that stand about in a place's yards, lanes and squares (N131): what each is put together from. The catalog is the one the web view
+// The things that stand about in a place's yards, lanes and squares (N133): what each is put together from. The catalog is the one the web view
 // draws (packages/shared/src/view/propKinds.ts), copied here as Resources/Eden/Models/props.bytes by `npm run props`. Lengths are in tiles, y runs
 // south and a turn of 0 faces south, as the server has them. No Unity types, so it can be checked anywhere.
 using System.Collections.Generic;
@@ -8,10 +8,10 @@ namespace GardenOfEden.World
 {
     public struct PropPart
     {
-        /// <summary>b box, c cylinder (w across below, d above), s ball, r gable roof, q sheet, g flat round on the ground.</summary>
+        /// <summary>b box, c cylinder (w across below, d above), s ball, r gable roof, q sheet, g flat round on the ground; and for houses (Houses.cs) o an oval drum, w by d across, `end` of that at the top, and f a hipped block, drawn in by `end` at the top.</summary>
         public char solid;
         public string stuff;
-        public float x, up, y, w, h, d, turn, tilt;
+        public float x, up, y, w, h, d, turn, tilt, end;
     }
 
     public class PropKind

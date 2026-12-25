@@ -1,8 +1,8 @@
 /**
- * What makes a settlement look lived in (N131): fenced yards behind the houses with what the household grows, burns and stores in them; what
+ * What makes a settlement look lived in (N133): fenced yards behind the houses with what the household grows, burns and stores in them; what
  * leans on its walls; shop fronts, gutters, boardwalks and shade in the lanes; goods on the ground round the market; and how well its streets
  * are kept, from swept doorsteps to heaps of refuse. Which things, by three tables: the people (`WAYS`), the land (`LANDS`) and the size of
- * the place. The shapes are propKinds.ts's; the reasons are in the plan, n131-places-with-lives-in-them.md.
+ * the place. The shapes are propKinds.ts's; the reasons are in the plan, n133-places-with-lives-in-them.md.
  *
  * Two layers. `layYards` is what stands for good: it depends on the map, the people and the land alone, so it never moves, and the
  * townsfolk walk round it (`blocked`, given to the crowd). It never shuts anybody in: every tile that could be reached still can.

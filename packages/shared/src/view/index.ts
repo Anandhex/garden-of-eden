@@ -11,6 +11,8 @@ export * from "./templates.js";
 export * from "./styles.js";
 /** Regional building shapes (G10): roof forms, heights, footings and stilts from a place's culture, land and wealth. */
 export * from "./shapes.js";
+/** The same answer in plain words (N133), for a client that builds its own models. */
+export * from "./houses.js";
 export type { GameEvent } from "../events.js";
 /** Speech (T14): voices and splitting a reply into sentences to speak, for any adapter that plays `speech`. */
 export { SentenceSplitter, findSentenceEnd, speakable } from "../sentences.js";
@@ -22,6 +24,6 @@ export * from "../nature/floraKinds.js";
 export { floraLook, during, mixHex, type FloraLook } from "../nature/flora.js";
 /** The stage: where each scene laid out in a place has its ground. */
 export * from "./stage.js";
-/** What stands about in yards, lanes and squares (N131), and where. */
+/** What stands about in yards, lanes and squares (N133), and where. */
 export * from "./propKinds.js";
 export * from "./dressing.js";

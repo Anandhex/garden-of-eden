@@ -502,7 +502,24 @@ const CULTURES: Record<string, Base> = {
 /** The cultures whose poorer homes go thatched. */
 const THATCHED = new Set(["highland", "river", "forest", "coastal"]);
 
-const BY_LAND: Record<string, string> = { hills: "highland", forest: "forest", coast: "coastal", marsh: "coastal", plains: "river", valley: "river" };
+const BY_LAND: Record<string, string> = { hills: "highland", forest: "forest", coast: "coastal", marsh: "coastal", plains: "river", valley: "river", desert: "steppe", snow: "forest", mountain: "highland", steppe: "steppe", moor: "highland", jungle: "forest", volcanic: "imperial", badlands: "steppe", lakeland: "river" };
+
+/** What the harder lands make of every people's houses (N133): a form, more or less of each measure, and the colour of the stone or earth to hand. */
+const BY_NEED: Record<string, { form?: RoofForm; wallH?: number; pitch?: number; overhang?: number; plinth?: number; stilts?: number; walls?: WallMaterial; roof?: RoofMaterial; wall?: string; thatch?: string; shingle?: string }> = {
+  // Flat roofs to sleep on, no eaves, high blank walls that shade the lane.
+  desert: { form: "flat", wallH: 0.25, overhang: -1, walls: "plaster", wall: "#e2b478" },
+  badlands: { form: "flat", wallH: 0.1, overhang: -1, plinth: 0.2, walls: "stone", wall: "#d08a5c" },
+  // Roofs that snow slides off, low walls that keep the warmth.
+  snow: { form: "gable", wallH: -0.15, pitch: 0.4, overhang: 0.14, plinth: 0.2, walls: "plank" },
+  // A high stone footing against the slope and the drifts, wide eaves over the hay.
+  mountain: { form: "gable", wallH: 0.1, pitch: -0.15, overhang: 0.18, plinth: 0.45, walls: "stone" },
+  // Low, thick and rounded against the wind.
+  moor: { form: "hip", wallH: -0.4, pitch: 0.1, overhang: 0.02, walls: "stone", roof: "thatch", thatch: "#a08a66" },
+  // Off the wet ground, under a roof as big again as the house.
+  jungle: { form: "hip", wallH: -0.1, pitch: 0.55, overhang: 0.32, stilts: 0.7, walls: "plank", roof: "thatch", thatch: "#a9b070" },
+  volcanic: { plinth: 0.3, overhang: -0.04, walls: "stone", wall: "#7a747c" },
+  lakeland: { overhang: 0.08, stilts: 0.5 },
+};
 
 export const SHAPE_STYLES = Object.keys(CULTURES);
 
@@ -585,6 +602,8 @@ export function shapeFor(locale: Locale | null | undefined, b: StyledBuilding, k
     s.pitch = Math.max(0.35, s.pitch - 0.05);
   }
 
+  const need = BY_NEED[locale.terrain];
+
   // ---- what the building is for, and how well the place lives ----
   if (role === "home") {
     if (id === "steppe") {
@@ -626,11 +645,29 @@ export function shapeFor(locale: Locale | null | undefined, b: StyledBuilding, k
     if (b.kind === "farm" || b.kind === "granary") s.wallTint = id === "steppe" ? s.wallTint : shade(s.wallTint, 0.95);
   }
 
+  // ---- what a hard land leaves no choice in (a felt tent goes anywhere) ----
+  if (need && s.form !== "round") {
+    s.form = need.form ?? s.form;
+    s.wallH += need.wallH ?? 0;
+    s.pitch = Math.max(s.form === "flat" ? 0 : 0.35, s.pitch + (need.pitch ?? 0));
+    if (s.form !== "flat" && s.pitch < 0.5) s.pitch = 0.5;
+    s.overhang = Math.max(0, s.overhang + (need.overhang ?? 0));
+    s.plinth = Math.max(s.plinth, need.plinth ?? 0);
+    if (need.stilts) s.stilts = role === "civic" ? need.stilts * 0.5 : need.stilts;
+    if (need.walls && !(role === "civic" && need.walls === "plank")) s.walls = need.walls;
+    if (need.roof && role !== "civic") s.roof = need.roof;
+    if (need.wall) s.wallTint = need.wall;
+    if (need.thatch) s.thatchTint = need.thatch;
+    if (need.shingle) s.shingleTint = need.shingle;
+    s.base = null;
+  }
+
   // ---- each building its own: a little taller or lower, steeper or shallower, darker or lighter ----
   const u = (k: string) => hash(`${key}:${k}`) - 0.5;
   if (role === "home") s.wallH += u("h") * 0.24;
   if (s.form === "gable" || s.form === "hip") s.pitch = Math.max(0.3, s.pitch + u("p") * 0.16);
   const tone = 1 + u("t") * 0.14;
+  const stone = need?.wall && s.form !== "round" ? shade(need.wall, tone) : null;
   s.wallTint = shade(s.wallTint, tone);
   s.shingleTint = shade(s.shingleTint, 1 + u("r") * 0.18);
   s.thatchTint = shade(s.thatchTint, 1 + u("r") * 0.12);
@@ -638,7 +675,8 @@ export function shapeFor(locale: Locale | null | undefined, b: StyledBuilding, k
   if (!s.materials && s.form !== "round") {
     // styles.ts chose the materials: no tile swaps, and only the per-building tone, never the culture's tints.
     s.walls = s.roof = s.base = null;
-    s.wallTint = shade("#ffffff", Math.min(1, tone));
+    // But for a land whose earth or stone has a colour of its own.
+    s.wallTint = locale.terrain === "badlands" && stone ? stone : shade("#ffffff", Math.min(1, tone));
     s.wallGain = 1;
     s.shingleTint = s.thatchTint = shade("#ffffff", Math.min(1, 1 + u("r") * 0.18));
   }

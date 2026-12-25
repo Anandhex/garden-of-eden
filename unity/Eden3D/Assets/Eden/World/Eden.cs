@@ -41,7 +41,8 @@ namespace GardenOfEden.World
         Layout layout;
         Ground ground;
         Flora flora;
-        Goods goods;
+        Goods goods, houses;
+        float housed;
         PropBook book;
         Dressing dressed;
         Day day;
@@ -92,6 +93,7 @@ namespace GardenOfEden.World
             kit = new Kit();
             flora = new Flora(kit);
             goods = new Goods(kit, book = PropBook.Read(System.Text.Encoding.UTF8.GetString(Resources.Load<TextAsset>("Eden/Models/props").bytes)));
+            houses = new Goods(kit, book, 36, 420, 90);
             day = new Day(transform, kit);
             film = new Film(cam, transform);
             began = Time.time;
@@ -161,12 +163,13 @@ namespace GardenOfEden.World
             land = new Land(mirror, x, y);
             flora.Begin(land);
             flora.Season(mirror.ambience);
-            layout = new Layout(land, kit.info) { tree = flora.Tree };
+            layout = new Layout(land, kit.info) { tree = flora.Tree, Clad = kit.Clad };
             ground = new Ground(land, root);
             glow = new Glow(land);
             crags = new Crags(land, root);
             kit.Dye(mirror.map?.locale?.culture, mirror.map?.locale?.colours);
             goods.Clear();
+            houses.Clear(); housed = 0;
             dressed = null;
             town = new Copies(kit);
             beyond = new Copies(kit);
@@ -212,6 +215,10 @@ namespace GardenOfEden.World
             layout.Yards(book, puts);
             if (middle != ground.cobbled || mirror.dressing != dressed) { ground.cobbled = middle; ground.DirtyAll(); flora.Again(); goods.Set(land, layout.goods, mirror.map?.locale?.colours); }
             else goods.Again();
+            // the houses again only when one has come or gone, or the ground under one has
+            float all_ = layout.houses.Count;
+            foreach (var q in layout.houses) all_ = all_ * .97f + q.x * 1.3f + q.z * .7f + q.y * 5 + q.kind.parts.Length;
+            if (all_ != housed) { housed = all_; houses.Set(land, layout.houses, mirror.map?.locale?.colours); }
             dressed = mirror.dressing;
             // people inside with the player are seen, so the house they are in is opened up
             if (floor != null) { Destroy(floor.GetComponent<MeshFilter>().sharedMesh); Destroy(floor); floor = null; }
@@ -342,6 +349,7 @@ namespace GardenOfEden.World
             ground.Work(2);
             flora.Work(1);
             goods.Work(pos, 1);
+            houses.Work(pos, 2);
             Hours(dt);
             Walk(dt);
             folk.hour = hour;
@@ -359,6 +367,7 @@ namespace GardenOfEden.World
             flora.Draw(cam);
             town.Draw(cam, 48, 55);
             goods.Draw(cam);
+            houses.Draw(cam);
             rocks.Draw(cam, 26, 50);
             beyond.Draw(cam, 0, 0);
         }

@@ -1,4 +1,4 @@
-// What stands about in the place today (N131), as the server laid it out: which of it the kit has a model for, what is only the state of the ground,
+// What stands about in the place today (N133), as the server laid it out: which of it the kit has a model for, what is only the state of the ground,
 // and what is in a walker's way. No Unity types, so it can be checked anywhere.
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ using GardenOfEden.Net;
 namespace GardenOfEden.World
 {
     /// <summary>One thing set down: metres, z north; `turn` as the server has it (0 faces south, a quarter turn east).</summary>
-    public struct Good { public PropKind kind; public float x, z, turn, size; }
+    public struct Good { public PropKind kind; public float x, z, turn, size; /** It stands at this height, whatever the ground does. */ public bool set; public float y; }
 
     public partial class Layout
     {
@@ -19,6 +19,8 @@ namespace GardenOfEden.World
         };
         /// <summary>What the kit has no model of, for Goods.cs to build.</summary>
         public readonly List<Good> goods = new List<Good>();
+        /// <summary>Houses the kit has no model of, for another Goods.cs to build.</summary>
+        public readonly List<Good> houses = new List<Good>();
         /// <summary>How far a house's walls stand in from the edge of its tiles, in metres: east and west, then north and south.</summary>
         readonly Dictionary<long, float[]> inset = new Dictionary<long, float[]>();
 

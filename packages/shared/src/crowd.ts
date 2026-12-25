@@ -247,7 +247,7 @@ export interface CrowdMap {
   tiles: string[][];
   buildings: CrowdBuilding[];
   zones: CrowdZone[];
-  /** Tiles (y * w + x) a fence, a woodpile or a bed stands on (N131, view/dressing.ts): people go round them. */
+  /** Tiles (y * w + x) a fence, a woodpile or a bed stands on (N133, view/dressing.ts): people go round them. */
   blocked?: ReadonlySet<number>;
 }
 

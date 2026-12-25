@@ -17,7 +17,7 @@
 import { TEMPLATES, templateFor, type BuildingTemplate } from "./templates.js";
 
 export const CULTURE_STYLES = ["highland", "river", "coastal", "forest", "steppe", "imperial"] as const;
-export const TERRAIN_STYLES = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
+export const TERRAIN_STYLES = ["valley", "hills", "forest", "plains", "coast", "marsh", "desert", "snow", "mountain", "steppe", "moor", "jungle", "volcanic", "badlands", "lakeland"] as const;
 /** Other peoples build their own way wherever they live. */
 export const PEOPLE_STYLES = ["dwarf", "orc", "goblin", "elf", "centaur", "lizardfolk", "ogre"] as const;
 
@@ -74,13 +74,23 @@ const CULTURE: Record<(typeof CULTURE_STYLES)[number], Part & { walls?: Swap; fi
 };
 
 /** What the land gives for ordinary walls. */
-const TERRAIN: Record<(typeof TERRAIN_STYLES)[number], Part> = {
+const TERRAIN: Record<(typeof TERRAIN_STYLES)[number], Part & { insists?: Swap }> = {
   valley: { swap: {}, words: "timber and plaster" },
   plains: { swap: {}, words: "timber and plaster" },
   hills: { swap: WALL.stone, words: "fieldstone walls" },
   forest: { swap: WALL.log, words: "log walls" },
   coast: { swap: WALL.white, words: "whitewashed walls" },
   marsh: { swap: { ...WALL.daub, ...ROOF.reed }, words: "wattle and daub under reed thatch" },
+  // The hard lands leave little choice: `insists` goes over the culture's own walls and roofs (N133).
+  desert: { swap: {}, insists: { ...WALL.daub, ...WALL.sand, "buildings/plank_": "buildings/daub_" }, words: "thick mud-brick walls under flat roofs" },
+  snow: { swap: {}, insists: { ...WALL.log, ...ROOF.turf, ...ROOF.bark }, words: "log walls under steep turf roofs" },
+  mountain: { swap: {}, insists: { ...WALL.stone, "buildings/shingle_": "buildings/slate_", "buildings/tile_": "buildings/slate_" }, words: "stone laid with timber on high footings, under slate" },
+  steppe: { swap: { ...WALL.daub, ...WALL.sand, ...ROOF.turf }, words: "turf and sun-dried brick" },
+  moor: { swap: {}, insists: { ...WALL.stone, ...ROOF.reed }, words: "low dry-stone walls under heather thatch" },
+  jungle: { swap: {}, insists: { ...WALL.daub, "buildings/plank_": "buildings/daub_", ...ROOF.reed, "buildings/shingle_": "buildings/reed_" }, words: "woven walls on posts under great leaf roofs" },
+  volcanic: { swap: {}, insists: WALL.dark, words: "dark walls of lava stone" },
+  badlands: { swap: {}, insists: { ...WALL.sand, "buildings/plaster_": "buildings/sand_", "buildings/plank_": "buildings/sand_", "buildings/door_wood": "buildings/sand_door" }, words: "red stone cut from the cliffs, under flat roofs" },
+  lakeland: { swap: { ...WALL.log, ...ROOF.reed }, words: "log houses on piles under reed" },
 };
 
 const PEOPLE: Record<(typeof PEOPLE_STYLES)[number], Part> = {
@@ -128,7 +138,7 @@ export function archStyle(id: string): ArchStyle | null {
     const cu = CULTURE[a];
     const te = TERRAIN[b];
     // The land's walls, then what the culture insists on, then its roofs (the fine roof in a rich place).
-    out = { id, swap: { ...te.swap, ...(cu.walls ?? {}), ...cu.swap, ...(c === "rich" ? cu.fine : {}) }, kinds: { ...(cu.kinds ?? {}) }, words: `${cu.words}; ${te.words}${c === "rich" ? ", and the fine roofs of a rich place" : ""}` };
+    out = { id, swap: { ...te.swap, ...(cu.walls ?? {}), ...cu.swap, ...(c === "rich" ? cu.fine : {}), ...(te.insists ?? {}) }, kinds: { ...(cu.kinds ?? {}) }, words: `${cu.words}; ${te.words}${c === "rich" ? ", and the fine roofs of a rich place" : ""}` };
   }
   cache.set(id, out);
   return out;
