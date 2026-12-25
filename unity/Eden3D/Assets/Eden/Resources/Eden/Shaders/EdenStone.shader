@@ -29,10 +29,10 @@ Shader "Eden/Stone"
                 float3 b=edenWeights(n0),q=i.w;col=TAP(_RA,q.zy*.33+.1)*b.x+TAP(_RA,q.xz*.33)*b.y+TAP(_RA,q.xy*.33+.4)*b.z;col*=_Color.rgb;
                 float rain=NOISE(float2((q.x+q.z)*.55,q.y*.09)).r;col*=lerp(1.,.72,smoothstep(.45,.75,rain)*(1.-saturate(n0.y))*.7);   // years of rain run down it
                 col=lerp(col,col*float3(.60,.57,.50),(1.-smoothstep(.30,.85,ao))*.8);col*=.93+.16*smoothstep(.50,.72,edge);
-                float moss=smoothstep(.62,.9,n0.y*.5+nz*.5+(1.-ao)*.35)*smoothstep(.9,.2,i.o.y)*.55;col=lerp(col,edenGrass(i.w.xz)*.8,moss);gloss=.34*(1.-moss);
+                float moss=smoothstep(.62,.9,n0.y*.5+nz*.5+(1.-ao)*.35)*smoothstep(.9,.2,i.o.y)*.55*(1.-_EdenLand.z);col=lerp(col,edenGrass(i.w.xz)*.8,moss);gloss=.34*(1.-moss);
                 #else
                 col=edenRock(i.w,n0,n)*_Color.rgb;col*=lerp(.66,1.12,smoothstep(.28,.62,edge));
-                float top=smoothstep(.66,.84,n0.y+(nz-.5)*.75);float3 mo=edenGrass(i.w.xz);col=lerp(col,lerp((float3)edenGrey(mo),mo,.80)*(.55+.62*nz),top);
+                float top=smoothstep(.66,.84,n0.y+(nz-.5)*.75)*(1.-_EdenLand.z);float3 mo=edenGrass(i.w.xz);col=lerp(col,lerp((float3)edenGrey(mo),mo,.80)*(.55+.62*nz),top);
                 float lichen=smoothstep(.60,.72,NOISE(i.w.xy*.31+i.w.zz*.23).g)*(1.-top);col=lerp(col,col*float3(.95,1.02,.70)+float3(.02,.03,0.),lichen*.45);gloss=.06;
                 #endif
                 col=edenSnow(col,n0,nz-.35);

@@ -3131,6 +3131,17 @@
               "minimum": 0,
               "maximum": 9007199254740991
             }
+          },
+          "under": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "land": {
+            "type": "string"
           }
         },
         "required": [

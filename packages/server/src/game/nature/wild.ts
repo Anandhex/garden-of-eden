@@ -47,6 +47,9 @@ export const natureOf = (p: PlayerState): NatureState => (p.nature ??= { seen: {
 
 const book = () => loadSpecies();
 
+/** What a heron or a duck takes for water: a marsh is wet all over, though little of it is open water. */
+const WET: ReadonlySet<number> = new Set([Ground.water, Ground.marsh, Ground.reeds, Ground.ford]);
+
 /** The country, season and water the placement functions need at a point. */
 function ctxAt(realm: Realm, x: number, y: number, day: number): NatureCtx {
   const land = landOf(realm);
@@ -55,7 +58,7 @@ function ctxAt(realm: Realm, x: number, y: number, day: number): NatureCtx {
     season: seasonOf(day),
     frac: yearFraction(day, config.daysPerYear),
     water: (wx, wy) => {
-      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (groundAt(land, wx + dx, wy + dy) === Ground.water) return true;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (WET.has(groundAt(land, wx + dx, wy + dy))) return true;
       return false;
     },
   };

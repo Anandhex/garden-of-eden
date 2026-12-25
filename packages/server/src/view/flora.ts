@@ -2,7 +2,7 @@
  * What grows on a patch of land (N129): the art says what each tile is, the host says what country it lies in and whose, and the shared rules
  * (nature/flora.ts) say which plant that makes it. A settlement's own trees and gardens are its people's; the fields grow what is sown.
  */
-import { countryTerrain, cropFlora, floraFor, floraIndex, tileOf, valueNoise, warmthAt, type FloraLand, type FloraTile } from "@garden-of-eden/shared";
+import { countryTerrain, cropFlora, floraFor, floraIndex, underFor, tileOf, valueNoise, warmthAt, type FloraLand, type FloraTile } from "@garden-of-eden/shared";
 import { OBJECT_IDS, TERRAIN_IDS } from "@garden-of-eden/shared/view";
 import { cultureAt } from "../game/culture/model.js";
 import { REALM_H } from "../game/realm/generate.js";
@@ -76,7 +76,7 @@ export function landGround(host: Pick<ViewHost, "country">, at: { x: number; y: 
 }
 
 /** The plants of a patch, or nothing where the host knows of no country. `crops` holds what is sown by "x,y", `stages` how it stands. */
-export function patchFlora(host: Pick<ViewHost, "country">, at: { x0: number; y0: number; w: number; h: number; site?: string }, tiles: FloraTile[], stages?: ReadonlyMap<string, number>, crops?: ReadonlyMap<string, string>): { flora?: number[] } {
+export function patchFlora(host: Pick<ViewHost, "country">, at: { x0: number; y0: number; w: number; h: number; site?: string }, tiles: FloraTile[], stages?: ReadonlyMap<string, number>, crops?: ReadonlyMap<string, string>): { flora?: number[]; under?: number[]; land?: string } {
   const c = host.country?.(at.site ?? { x: at.x0 + (at.w >> 1), y: at.y0 + (at.h >> 1) });
   if (!c || tiles.every((t) => t === "none")) return {};
   const crop = (x: number, y: number): number | undefined => {
@@ -87,7 +87,9 @@ export function patchFlora(host: Pick<ViewHost, "country">, at: { x0: number; y0
     if (what === "fruit") return x % 4 === 0 && y % 4 === 0 && stage < 10 ? orchardTree(c, x, y) : 0;
     return cropFlora(what, stage);
   };
-  return { flora: floraFor({ ...c, x0: at.x0, y0: at.y0, w: at.w, h: at.h, tiles, crop }) };
+  const ask = { ...c, x0: at.x0, y0: at.y0, w: at.w, h: at.h, tiles, crop };
+  const flora = floraFor(ask);
+  return { flora, under: underFor(ask, flora), land: c.land };
 }
 
 /** What a plot of fruit is planted with, by how warm it is. */

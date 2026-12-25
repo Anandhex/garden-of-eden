@@ -445,23 +445,26 @@ namespace GardenOfEden.World
             "sea_serpent seal sheep skeleton spider squirrel stone_giant stray_dog swan toad troll unicorn weasel wight wild_goat wildcat wisp wolf wood_pigeon " +
             "wren wyvern").Split(' '));
 
-        /// <summary>The animals of the later lands (N131) until they are baked themselves: the nearest there is.</summary>
-        static readonly Dictionary<string, string> likest = new Dictionary<string, string>
+        /// <summary>Animals of the later lands that have no body of their own yet: whose they borrow, and how big it is made. Baking one ends its loan.</summary>
+        static readonly Dictionary<string, (string body, float big)> loan = new Dictionary<string, (string, float)>
         {
-            ["camel"] = "horse", ["gazelle"] = "roe_deer", ["jackal"] = "fox", ["sand_viper"] = "adder", ["vulture"] = "buzzard", ["reindeer"] = "red_deer",
-            ["snow_hare"] = "hare", ["snow_fox"] = "fox", ["ptarmigan"] = "partridge", ["polar_bear"] = "bear", ["ibex"] = "wild_goat", ["marmot"] = "badger",
-            ["golden_eagle"] = "buzzard", ["snow_leopard"] = "lynx", ["saiga"] = "wild_goat", ["bustard"] = "goose", ["red_grouse"] = "partridge", ["curlew"] = "heron",
-            ["monkey"] = "squirrel", ["parrot"] = "pigeon", ["tapir"] = "boar", ["jaguar"] = "lynx", ["python"] = "grass_snake", ["bighorn_sheep"] = "wild_goat",
-            ["rattlesnake"] = "adder", ["crane"] = "heron", ["beaver"] = "otter",
+            ["camel"] = ("horse", 1.1f), ["gazelle"] = ("roe_deer", .95f), ["saiga"] = ("wild_goat", 1.05f), ["ibex"] = ("wild_goat", 1.15f), ["bighorn_sheep"] = ("wild_goat", 1.2f), ["reindeer"] = ("red_deer", .95f),
+            ["polar_bear"] = ("bear", 1.15f), ["snow_leopard"] = ("lynx", 1.25f), ["jaguar"] = ("lynx", 1.4f), ["jackal"] = ("fox", 1.15f), ["snow_fox"] = ("fox", .9f), ["snow_hare"] = ("hare", 1),
+            ["marmot"] = ("badger", .7f), ["beaver"] = ("otter", 1.05f), ["tapir"] = ("pig", 1.2f), ["monkey"] = ("squirrel", 1.8f),
+            ["sand_viper"] = ("adder", 1), ["rattlesnake"] = ("adder", 1.4f), ["python"] = ("grass_snake", 2.4f),
+            ["vulture"] = ("buzzard", 1.4f), ["golden_eagle"] = ("buzzard", 1.5f), ["ptarmigan"] = ("partridge", 1.1f), ["red_grouse"] = ("partridge", 1.15f), ["bustard"] = ("goose", 1.15f), ["curlew"] = ("heron", .55f), ["crane"] = ("heron", 1.25f), ["parrot"] = ("pigeon", 1),
         };
+
+        /// <summary>How much bigger than the body it borrows; 1 for one with its own.</summary>
+        public static float Big(string species) => species != null && !baked.Contains(species) && loan.TryGetValue(species, out var l) ? l.big : 1;
 
         /// <summary>The kind itself if it has been baked, else the nearest to it the server names; a hound for something never heard of.</summary>
         public CreaturePlan For(string species, string sprite, string formBase)
         {
             if (species == "giant") species = "hill_giant";
+            if (species != null && !baked.Contains(species) && loan.TryGetValue(species, out var l)) return Get(l.body);
             foreach (var s in new[] { species, formBase, sprite?.Replace("creature/", "") })
                 if (s != null && baked.Contains(s)) return Get(s);
-            if (species != null && likest.TryGetValue(species, out var near)) return Get(near);
             return Get("dog");
         }
     }

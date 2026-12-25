@@ -12,13 +12,15 @@ namespace GardenOfEden.World
     public class Flora
     {
         const float T = Land.Tile;
-        /// <summary>How far off the low plants are drawn, and how far off they have shadows, in metres.</summary>
-        public float lowTo = 62, shadeTo = 22;
+        /// <summary>How far off the low plants are drawn, how far off with every leaf, and how far off they have shadows, in metres.</summary>
+        public float lowTo = 105, fullTo = 30, shadeTo = 22;
         readonly Kit kit;
         readonly List<FloraKind> kinds;
         readonly Material mat;
         Land land;
         double year = -1;
+        /// <summary>The day of the year the plants are of, 0 the first of spring.</summary>
+        public double Year => year;
         /// <summary>Shapes made, by name, and those of the low plants (their numbers, to be laid into a patch).</summary>
         readonly HashSet<string> made = new HashSet<string>();
         readonly Dictionary<string, FloraShape> low = new Dictionary<string, FloraShape>();
@@ -26,7 +28,7 @@ namespace GardenOfEden.World
         readonly Dictionary<Vector2Int, List<Put>> stood = new Dictionary<Vector2Int, List<Put>>();
         /// <summary>Shapes of the last season: still drawn until the land is set out again (Show).</summary>
         readonly List<Mesh> old = new List<Mesh>();
-        class Bed { public Mesh mesh; public Bounds box; public Matrix4x4[] at; public Patch from; }
+        class Bed { public Mesh mesh, far; public Bounds box; public Matrix4x4[] at; public Patch from; }
         readonly Dictionary<string, Bed> beds = new Dictionary<string, Bed>();
         readonly Queue<string> todo = new Queue<string>();
         readonly Plane[] planes = new Plane[6];
@@ -48,7 +50,7 @@ namespace GardenOfEden.World
         }
 
         /// <summary>A new world: nothing of the last one is kept.</summary>
-        public void Begin(Land land) { this.land = land; foreach (var b in beds.Values) Gone(b.mesh); beds.Clear(); todo.Clear(); }
+        public void Begin(Land land) { this.land = land; foreach (var b in beds.Values) Gone(b); beds.Clear(); todo.Clear(); }
 
         /// <summary>The day of the year. True when the plants have changed and must be set out again.</summary>
         public bool Season(Ambience a)
@@ -64,6 +66,7 @@ namespace GardenOfEden.World
         }
 
         static void Gone(Mesh m) { if (m != null) Object.Destroy(m); }
+        static void Gone(Bed b) { Gone(b.mesh); Gone(b.far); }
         FloraKind Kind(int n) => n > 0 && n <= kinds.Count ? kinds[n - 1] : null;
 
         /// <summary>The tree or big bush on a tile as a copy to set down, or null when there is none that tall.</summary>
@@ -147,7 +150,7 @@ namespace GardenOfEden.World
             var keep = new HashSet<string>();
             todo.Clear();
             foreach (var p in shown) { string k = Mirror.PatchKey(p.x0, p.y0); keep.Add(k); if (p.flora != null) todo.Enqueue(k); }
-            foreach (var k in new List<string>(beds.Keys)) if (!keep.Contains(k)) { Gone(beds[k].mesh); beds.Remove(k); }
+            foreach (var k in new List<string>(beds.Keys)) if (!keep.Contains(k)) { Gone(beds[k]); beds.Remove(k); }
         }
 
         /// <summary>Make a few beds. All of them are looked at again after each setting out, since a house may have come where one was.</summary>
@@ -158,48 +161,85 @@ namespace GardenOfEden.World
                 string k = todo.Dequeue();
                 if (!land.mirror.patches.TryGetValue(k, out var p) || p.flora == null) continue;
                 if (beds.TryGetValue(k, out var b) && ReferenceEquals(b.from, p)) continue;
-                if (b != null) Gone(b.mesh);
+                if (b != null) Gone(b);
                 beds.Remove(k);
                 Lay(k, p);
                 count--;
             }
         }
 
+        /// <summary>What lies or grows small enough to stand several to a tile: a drift, not a single flower.</summary>
+        static int Many(FloraKind k)
+        {
+            if (k.Is("crop") || k.Is("bed") || k.h > .8) return 1;
+            switch (k.form) { case "pads": case "vine": case "heads": case "log": case "stump": case "hummock": case "stones": case "litter": case "shells": case "reed": case "cattail": return 1; }
+            return k.h < .35 ? 3 : 2;
+        }
+
         void Lay(string key, Patch p)
         {
-            var all = new FloraShape();
+            var all = new FloraShape(); var thin = new FloraShape();
             var mid = new Vector3((p.x0 + p.w * .5f - land.ox) * T, 0, -(p.y0 + p.h * .5f - land.oy) * T);
             for (int j = 0; j < p.h; j++) for (int i = 0; i < p.w; i++)
             {
                 int n = j * p.w + i, x = p.x0 + i, y = p.y0 + j;
-                var k = n < p.flora.Length ? Kind(p.flora[n]) : null;
-                if (k == null || land.Built(x, y) || land.mirror.map?.room?.Holds(x, y) == true) continue;
+                int one = n < p.flora.Length ? p.flora[n] : 0, two = p.under != null && n < p.under.Length ? p.under[n] : 0;
+                if (one == 0 && two == 0 || land.Built(x, y) || land.mirror.map?.room?.Holds(x, y) == true) continue;
+                int ob = n < p.objects.Length ? p.objects[n] : 0;
+                var k = Kind(one);
                 // a tree tile's own plant is a copy; what is low there is a bush like any other
-                if (k.Tall && n < p.objects.Length && p.objects[n] == 1) continue;
-                var l = FloraBook.Look(k, year, FloraBook.Own(x, y, 1), FloraBook.Own(x, y, 2));
-                if (l == null) continue;
-                int shape = (int)(FloraBook.Own(x, y, 3) * 3);
-                string name = k.id + l.Key + shape;
-                if (!low.TryGetValue(name, out var f)) { low[name] = f = new FloraShape(); f.Build(k, l, shape); }
-                float q = (float)FloraBook.Own(x, y, 4), s = .85f + .3f * (float)FloraBook.Own(x, y, 5), a = k.form == "vine" ? 0 : q * 6.283f, X = land.X(x) + (q - .5f) * .5f, Z = land.Z(y) + ((q * 7.3f) % 1 - .5f) * .5f;
-                if (n < p.objects.Length && p.objects[n] == 2) { X = land.X(x) + (q < .5f ? -.55f : .55f); Z -= .3f; }
-                float ca = Mathf.Cos(a) * s, sa = Mathf.Sin(a) * s, cn = Mathf.Cos(a), sn = Mathf.Sin(a);
-                bool pads = k.form == "pads";
-                float ground = land.Height(X, Z) - (pads ? .2f : land.Wet(X, Z) * .5f + .02f);
-                int b0 = all.v.Count;
-                for (int e = 0; e < f.v.Count; e++)
-                {
-                    var o = f.v[e]; var m = f.n[e];
-                    float px = X + o.x * ca + o.z * sa, pz = Z - o.x * sa + o.z * ca;
-                    all.v.Add(new Vector3(px - mid.x, ground + o.y * s, pz - mid.z)); all.n.Add(new Vector3(m.x * cn + m.z * sn, m.y, -m.x * sn + m.z * cn));
-                }
-                all.u.AddRange(f.u); all.c.AddRange(f.c);
-                foreach (int e in f.t) all.t.Add(b0 + e);
+                if (k != null && !(k.Tall && ob == 1)) Sow(all, thin, k, x, y, ob, 0, mid);
+                if ((k = Kind(two)) != null) Sow(all, thin, k, x, y, ob, 1, mid);
             }
             if (all.v.Count == 0) { beds[key] = new Bed { from = p }; return; }
             var mesh = Mesh("bed " + key, all);
             var box = mesh.bounds;
-            beds[key] = new Bed { from = p, mesh = mesh, at = new[] { Matrix4x4.TRS(mid, Quaternion.identity, Vector3.one) }, box = new Bounds(box.center + mid, box.size + Vector3.one * .3f) };
+            beds[key] = new Bed { from = p, mesh = mesh, far = thin.v.Count > 0 ? Mesh("bed far " + key, thin) : null, at = new[] { Matrix4x4.TRS(mid, Quaternion.identity, Vector3.one) }, box = new Bounds(box.center + mid, box.size + Vector3.one * .3f) };
+        }
+
+        /// <summary>Set one tile's plant into the patch's mesh, and into the light one for a distance. `layer` 1: the second plant of the tile, to one side of the first.</summary>
+        void Sow(FloraShape all, FloraShape thin, FloraKind k, int x, int y, int ob, int layer, Vector3 mid)
+        {
+            int own = layer * 10, many = Many(k);
+            var l = FloraBook.Look(k, year, FloraBook.Own(x, y, 1 + own), FloraBook.Own(x, y, 2 + own));
+            if (l == null) return;
+            bool pads = k.form == "pads", vine = k.form == "vine", lies = k.form == "stones" || k.form == "log" || k.form == "litter" || k.form == "shells";
+            for (int e = 0; e < many; e++)
+            {
+                int o = own + e * 100;
+                int shape = (int)(FloraBook.Own(x, y, 3 + o) * 3);
+                float q = (float)FloraBook.Own(x, y, 4 + o), s = (.85f + .3f * (float)FloraBook.Own(x, y, 5 + o)) * (e == 0 ? 1 : .8f), a = vine ? 0 : q * 6.283f, wide = layer == 0 && e == 0 ? .5f : 1.15f;
+                float X = land.X(x) + (q - .5f) * wide, Z = land.Z(y) + ((q * 7.3f) % 1 - .5f) * wide;
+                // beside a stone or a trunk rather than in it
+                if (ob == 2 || ob == 1) { X = land.X(x) + (q < .5f ? -.55f : .55f); Z = land.Z(y) + ((q * 7.3f) % 1 - .7f) * .8f; }
+                float ground = land.Height(X, Z) - (pads ? .2f : land.Wet(X, Z) * .5f + .02f);
+                Into(all, Low(k, l, shape, false), X, ground, Z, a, s, mid, lies);
+                // far off, one stands for the drift, and what lies flat is not seen
+                if (e == 0 && k.form != "litter" && k.form != "shells" && k.form != "moss") Into(thin, Low(k, l, shape, true), X, ground, Z, a, s * (many > 1 ? 1.25f : 1), mid, lies);
+            }
+        }
+
+        FloraShape Low(FloraKind k, FloraLook l, int shape, bool far)
+        {
+            string name = k.id + l.Key + shape + (far ? "far" : "");
+            if (!low.TryGetValue(name, out var f)) { low[name] = f = new FloraShape(); f.Build(k, l, shape, far); }
+            return f;
+        }
+
+        void Into(FloraShape all, FloraShape f, float X, float ground, float Z, float turn, float s, Vector3 mid, bool lies)
+        {
+            float ca = Mathf.Cos(turn) * s, sa = Mathf.Sin(turn) * s, cn = Mathf.Cos(turn), sn = Mathf.Sin(turn), dx = 0, dz = 0;
+            // what lies on a slope lies along it
+            if (lies) { dx = Mathf.Clamp(land.Height(X + .4f, Z) - land.Height(X - .4f, Z), -.8f, .8f) / .8f; dz = Mathf.Clamp(land.Height(X, Z + .4f) - land.Height(X, Z - .4f), -.8f, .8f) / .8f; }
+            int b0 = all.v.Count;
+            for (int e = 0; e < f.v.Count; e++)
+            {
+                var o = f.v[e]; var m = f.n[e];
+                float ox = o.x * ca + o.z * sa, oz = -o.x * sa + o.z * ca;
+                all.v.Add(new Vector3(X + ox - mid.x, ground + o.y * s + ox * dx + oz * dz, Z + oz - mid.z)); all.n.Add(new Vector3(m.x * cn + m.z * sn, m.y, -m.x * sn + m.z * cn));
+            }
+            all.u.AddRange(f.u); all.c.AddRange(f.c);
+            foreach (int e in f.t) all.t.Add(b0 + e);
         }
 
         public void Draw(Camera cam)
@@ -210,8 +250,8 @@ namespace GardenOfEden.World
             {
                 if (b.mesh == null) continue;
                 float dx = Mathf.Max(0, Mathf.Abs(eye.x - b.box.center.x) - b.box.extents.x), dz = Mathf.Max(0, Mathf.Abs(eye.z - b.box.center.z) - b.box.extents.z), d = Mathf.Sqrt(dx * dx + dz * dz);
-                if (d > lowTo || !GeometryUtility.TestPlanesAABB(planes, b.box)) continue;
-                Graphics.RenderMeshInstanced(new RenderParams(mat) { worldBounds = b.box, receiveShadows = true, shadowCastingMode = d < shadeTo ? ShadowCastingMode.On : ShadowCastingMode.Off }, b.mesh, 0, b.at);
+                if (d > lowTo || d >= fullTo && b.far == null || !GeometryUtility.TestPlanesAABB(planes, b.box)) continue;
+                Graphics.RenderMeshInstanced(new RenderParams(mat) { worldBounds = b.box, receiveShadows = true, shadowCastingMode = d < shadeTo ? ShadowCastingMode.On : ShadowCastingMode.Off }, d < fullTo ? b.mesh : b.far, 0, b.at);
             }
         }
     }

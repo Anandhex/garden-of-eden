@@ -107,7 +107,9 @@ export class GroundLayer {
         setPick(this.tiles[k]!, g).setOrigin(0).setPosition(sx, sy).setVisible(!gone);
         const obj = this.objects[k]!;
         const what = t?.object;
-        const grows = gone ? undefined : m.floraAt(gx, gy);
+        // One picture a tile in this view: where no plant stands, what lies there (N132).
+        const main = gone ? undefined : m.floraAt(gx, gy);
+        const grows = main === 0 ? (m.underAt(gx, gy) ?? 0) : main;
         if (grows !== undefined && (!what || what === "props/tree" || what === "props/reeds")) {
           if (what === "props/tree") this.trees.push({ x: gx, y: gy });
           const plant = plantAt(grows, gx, gy, year);

@@ -17,4 +17,5 @@ export * from "./weather.js";
 export * from "./nature/place.js";
 export * from "./nature/floraKinds.js";
 export * from "./nature/flora.js";
+export * from "./nature/landLooks.js";
 export * from "./interior/generate.js";
