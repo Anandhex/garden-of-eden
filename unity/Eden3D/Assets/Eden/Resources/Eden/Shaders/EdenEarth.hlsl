@@ -2,7 +2,7 @@
 #ifndef EDEN_EARTH
 #define EDEN_EARTH
 TEXTURE2D(_GA);TEXTURE2D(_EA);TEXTURE2D(_RA);TEXTURE2D(_RN);
-float4 _EdenLand; // snow, dry
+float4 _EdenLand; // snow, dry, how bare its stones are of moss
 float4 _EdenGrassTint,_EdenSoilTint,_EdenRockTint; // what this kind of land does to each colour, as a distance from 1
 // a shader that never looks at the grass picture says which other picture lends its sampler, as Unity drops the unused one
 #ifndef EDEN_TILE

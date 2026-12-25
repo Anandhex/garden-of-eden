@@ -28,11 +28,17 @@ Shader "Eden/Ground"
                 float3 col=gr*wt.x+ea*wt.y+co*wt.z;
                 // a ground of its own colour (snow, sand, broken rock, ash, heath): the grain of earth in that colour, broken at the edge
                 float qa=smoothstep(.12,.88,i.q.a+(nz-.2)*.5)*(1.-wt.y*.75)*saturate(i.q.a*3.);float3 qc=i.q.rgb/max(i.q.a,.01);float grain=edenGrey(TWO(_EA,u*.52));
+                // loose sand lies in ripples the wind has left, and in broad swells
+                float sand=smoothstep(.47,.54,qc.r)*smoothstep(.62,.42,qc.b)*qa,wv=NOISE(u*.035).r*9.+NOISE(u*.21).g*1.6,rp=u.x*13.+u.y*19.+wv*5.;sand*=smoothstep(.25,.6,NOISE(u*.013+.6).r+.15);
                 col=lerp(col,qc*lerp(.62+1.5*grain,1.,smoothstep(.5,.75,edenGrey(qc)))*(.86+.28*NOISE(u*.027).r),qa);
                 float flat_=smoothstep(.72,.90,n0.y),f=smoothstep(.35,.65,i.k.b+(nz-.2)*.3)*flat_,row=smoothstep(-.6,.8,sin(u.x*7.6+nz*2.2+NOISE(u*.02).r*3.));float3 till=lerp((float3)edenGrey(ea),ea,.62);col=lerp(col,lerp(till*float3(.62,.55,.47),lerp(till*float3(.80,.72,.60),gr,.62),row),f);
                 float wet=smoothstep(.2,.8,i.k.a+(nz-.2)*.3);col=lerp(col,ea*float3(.50,.50,.46),wet);
                 float3 nn=TAP(_GN,u*.45)*wt.x+TAP(_EN,u*.34)*wt.y+TAP(_CN,u*.42)*wt.z;nn=nn*2.-1.;
                 float3 n=normalize(n0+(normalize(float3(nn.x*.8,1.4,nn.y*.8))-float3(0.,1.,0.))*(.35+.35*wt.z));
+                n=normalize(n+float3(.56,0.,.83)*cos(rp)*.30*sand);col*=1.+.10*sin(rp+.8)*sand;
+                // deep snow lies in long low drifts, blue in their hollows, and glints
+                float deep=smoothstep(.6,.72,qc.b)*qa,dr=u.x*.9+u.y*.55+wv*1.3;n=normalize(n+float3(.85,0.,.52)*(cos(dr)*.26+cos(dr*2.7+wv)*.12)*deep);
+                col*=lerp((float3)1.,lerp(float3(.70,.80,.96),(float3)1.04,smoothstep(-.9,.6,sin(dr)+.4*nz)),deep);col+=deep*.5*step(.93,TAP(_EA,u*3.7).r*1.25);
                 float st=smoothstep(.80,.66,n0.y+(nz-.2)*.16)*(1.-.6*wt.y);float3 wx=ddx(i.w),wy=ddy(i.w);
                 [branch] if(st>.004){float3 rn,ro=edenRockBy(i.w,n0,wx,wy,rn);col=lerp(col,ro,st);n=normalize(lerp(n,rn,st));}   // rock is dear to paint, so only where the land is steep
                 col=edenSnow(col,n,nz-.35*wt.y);

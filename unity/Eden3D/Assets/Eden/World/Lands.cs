@@ -20,6 +20,9 @@ namespace GardenOfEden.World
         /// <summary>How far the grass round the player is gone to straw; Day hands it to the shaders beside the snow.</summary>
         public static float Dry { get; private set; }
 
+        /// <summary>How green the tops of stones are: little where little grows.</summary>
+        public static float Bare { get; private set; }
+
         Vector4 grass, soil, rock;
         bool begun;
 
@@ -43,7 +46,7 @@ namespace GardenOfEden.World
             begun = true;
             Vector4 Off(float[] c) => new Vector4(c[0] - 1, c[1] - 1, c[2] - 1, 0);
             grass = Vector4.Lerp(grass, Off(l.grass), k); soil = Vector4.Lerp(soil, Off(l.soil), k); rock = Vector4.Lerp(rock, Off(l.rock), k);
-            Dry = Mathf.Lerp(Dry, l.dry, k);
+            Dry = Mathf.Lerp(Dry, l.dry, k); Bare = Mathf.Lerp(Bare, Mathf.Clamp01((.85f - l.thick) / .4f), k);
             // as distances from 1, so that nothing set means nothing changed
             Shader.SetGlobalVector("_EdenGrassTint", grass); Shader.SetGlobalVector("_EdenSoilTint", soil); Shader.SetGlobalVector("_EdenRockTint", rock);
         }
@@ -54,7 +57,7 @@ namespace GardenOfEden.World
             switch (g)
             {
                 case Land.Sand: return new Vector4(.56f, .45f, .28f, .85f);
-                case Land.Snow: return new Vector4(.80f, .84f, .90f, 1);
+                case Land.Snow: return new Vector4(.64f, .69f, .77f, 1);
                 case Land.Scree: return new Vector4(.36f, .345f, .325f, .92f);
                 case Land.Ash: return new Vector4(.075f, .07f, .072f, .95f);
                 case Land.Heath: return new Vector4(.17f, .125f, .10f, .62f);

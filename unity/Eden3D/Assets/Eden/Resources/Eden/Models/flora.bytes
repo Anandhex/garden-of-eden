@@ -66,7 +66,7 @@
 {"id":"bramble","name":"brambles","form":"arch","h":1.2,"on":["tree","wood","shrub"],"leaf":"#4c7434","winter":"bare","flower":{"c":["#f0e4ea"],"at":[0.25,0.45]},"fruit":{"c":["#43204a","#9a2c3c"],"at":[0.44,0.64]},"autumn":["#a84a34","#c88a3a"]},
 {"id":"gorse","name":"gorse","form":"spiny","h":1.6,"on":["tree","hill","shrub"],"leaf":"#5c7a34","winter":"ever","flower":{"c":["#f0ca22"],"at":[0.88,1.28]}},
 {"id":"broom","name":"broom","form":"spiny","h":1.7,"on":["tree","hill","shrub"],"leaf":"#64863a","winter":"ever","flower":{"c":["#f4d22c"],"at":[0.14,0.32]}},
-{"id":"heather","name":"heather","form":"mound","h":0.45,"on":["hill","open","rock"],"leaf":"#6a6a48","winter":"ever","flower":{"c":["#a45a9c","#b878b0"],"at":[0.37,0.6]}},
+{"id":"heather","name":"heather","form":"mound","h":0.45,"on":["hill","open","rock"],"leaf":"#62734a","winter":"ever","flower":{"c":["#a45a9c","#b878b0"],"at":[0.37,0.6]}},
 {"id":"bell_heather","name":"bell heather","form":"mound","h":0.35,"on":["hill","rock"],"leaf":"#4c6844","winter":"ever","flower":{"c":["#c0447c"],"at":[0.28,0.5]}},
 {"id":"bilberry","name":"bilberry","form":"mound","h":0.4,"on":["hill","wood"],"leaf":"#6c9444","winter":"bare","fruit":{"c":["#3d4a92"],"at":[0.35,0.52]},"autumn":["#c04434"]},
 {"id":"lingonberry","name":"lingonberry","form":"mat","h":0.2,"on":["wood","hill"],"leaf":"#3e6838","winter":"ever","flower":{"c":["#fae8ea"],"at":[0.24,0.34]},"fruit":{"c":["#cc2430"],"at":[0.45,0.66]}},

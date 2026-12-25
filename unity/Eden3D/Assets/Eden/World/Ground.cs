@@ -252,7 +252,11 @@ namespace GardenOfEden.World
             m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]); m.SetUVs(0, qs);
             m.RecalculateNormals(); m.RecalculateBounds();
             trees.Clear();
-            for (int i = 0; i < 900; i++)
+            // as many trees as this land has: a wood goes on, a desert stays empty
+            int wood = 0, all = 0;
+            for (int y = y0; y <= y1; y += 2) for (int x = x0; x <= x1; x += 2) { all++; if (land.Object(x, y) == 1) wood++; }
+            int many = Mathf.RoundToInt(900 * Mathf.Clamp(wood / (float)Mathf.Max(1, all) / .05f, .02f, 1));
+            for (int i = 0; i < many; i++)
             {
                 float a = Land.Hash(i, 1) * 6.283f, d = hz + 20 + Mathf.Pow(Land.Hash(i, 2), .7f) * 230, X = Mathf.Cos(a) * d * 1.15f, Z = Mathf.Sin(a) * d;
                 if (Mathf.Abs(X) < hx + 3 && Mathf.Abs(Z) < hz + 3) continue;
