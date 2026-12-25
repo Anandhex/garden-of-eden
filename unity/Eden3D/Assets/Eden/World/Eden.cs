@@ -34,6 +34,10 @@ namespace GardenOfEden.World
         public bool typing;
         public float hour { get; private set; } = 9.2f;
         public Vector3 Eye => cam.transform.position;
+        /// <summary>The way the camera looks, in degrees from north, clockwise.</summary>
+        public float turned => yaw;
+        /// <summary>The pack is open: the camera comes round to face the player, who stands to the right of it, so what they put on shows.</summary>
+        public bool posing;
         /// <summary>A question the server put to the player.</summary>
         public PromptMsg asked;
 
@@ -66,6 +70,8 @@ namespace GardenOfEden.World
         readonly List<Vector3> trail = new List<Vector3>();
         // the camera
         float yaw = 0, pitch = .3f, dist = 6, distNow = 6;
+        // how far the camera has come round to the front, 0 to 1, and how far the player has turned the figure
+        float pose, spun;
         bool dragged;
         Vector2 pressedAt;
 
@@ -524,25 +530,28 @@ namespace GardenOfEden.World
                 if ((m.leftButton.isPressed || m.rightButton.isPressed) && !(dragged && Hud.Over(pressedAt)))
                 {
                     if (Vector2.Distance(at, pressedAt) > 5) dragged = true;
-                    if (dragged) { var d = m.delta.ReadValue(); yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .004f, -.25f, 1.35f); }
+                    if (dragged) { var d = m.delta.ReadValue(); if (posing) spun += d.x * .4f; else { yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .004f, -.25f, 1.35f); } }
                 }
-                if (free) dist = Mathf.Clamp(dist * Mathf.Pow(.9988f, Mathf.Clamp(m.scroll.ReadValue().y * (Mathf.Abs(m.scroll.ReadValue().y) < 20 ? 40 : 1), -240, 240)), 1.1f, 60);
-                pointed = free ? folk.At(cam, at) : null;
-                if (m.leftButton.wasReleasedThisFrame && !dragged && !offline) Click(at);
+                if (free && !posing) dist = Mathf.Clamp(dist * Mathf.Pow(.9988f, Mathf.Clamp(m.scroll.ReadValue().y * (Mathf.Abs(m.scroll.ReadValue().y) < 20 ? 40 : 1), -240, 240)), 1.1f, 60);
+                pointed = free && !posing ? folk.At(cam, at) : null;
+                if (m.leftButton.wasReleasedThisFrame && !dragged && !offline && !posing) Click(at);
             }
             distNow = Mathf.Lerp(distNow, dist, Mathf.Min(1, dt * 8));
-            var target = pos + Vector3.up * Mathf.Lerp(1.5f, 1.15f, Mathf.Clamp01(distNow / 20));
-            var back = Quaternion.Euler(0, yaw, 0) * new Vector3(0, Mathf.Sin(pitch), -Mathf.Cos(pitch));
-            float far = distNow;
+            pose = Mathf.MoveTowards(pose, posing ? 1 : 0, dt * 2.5f);
+            if (pose == 0) spun = 0;
+            float front = Mathf.SmoothStep(0, 1, pose), way = Mathf.LerpAngle(yaw, face + 180 + spun, front), tilt = Mathf.Lerp(pitch, .06f, front), off = Mathf.Lerp(distNow, 3.3f, front);
+            var target = pos + Vector3.up * Mathf.Lerp(Mathf.Lerp(1.5f, 1.15f, Mathf.Clamp01(distNow / 20)), 1, front);
+            var back = Quaternion.Euler(0, way, 0) * new Vector3(0, Mathf.Sin(tilt), -Mathf.Cos(tilt));
+            float far = off;
             // in front of a house rather than inside it
             for (int i = 1; i <= 16; i++)
             {
-                float e = distNow * i / 16;
-                                var p = target + back * e;
-                if (e <= 30 && land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, distNow * (i - 1) / 16); break; }
+                float e = off * i / 16;
+                var p = target + back * e;
+                if (e <= 30 && land.Built(land.TileX(p.x), land.TileY(p.z)) && floor == null && p.y < pos.y + 7) { far = Mathf.Max(.8f, off * (i - 1) / 16); break; }
                 // nor inside a hill
                 float hill = land.Height(p.x, p.z);
-                if (floor == null && hill > pos.y + .8f && hill > p.y - .3f) { far = Mathf.Max(1.2f, distNow * (i - 1) / 16); break; }
+                if (floor == null && hill > pos.y + .8f && hill > p.y - .3f) { far = Mathf.Max(1.2f, off * (i - 1) / 16); break; }
             }
             // nor in the crown of a tree
             for (int i = 0; i < 40 && far > 1.6f && floor == null && flora.Inside(target + back * far); i++) far -= .4f;
@@ -560,6 +569,8 @@ namespace GardenOfEden.World
             }
             cam.transform.position = c;
             cam.transform.LookAt(target);
+            // the pages of the pack take the left of the screen
+            if (front > 0) cam.transform.position -= cam.transform.rotation * Vector3.right * (front * .62f * far * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2) * cam.aspect);
             // leaves between the camera and the player are cut away
             Shader.SetGlobalVector("_EdenSee", new Vector4(target.x, target.y, target.z, 1));
         }
