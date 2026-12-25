@@ -37,7 +37,7 @@ export const mageGuildAt = (realm: Realm, site: string): RealmFaction | undefine
 
 /** A place that would have a guild: a city or capital of people, where the open schools aren't banned. */
 export function wantsMageGuild(realm: Realm, s: Settlement, day: number): boolean {
-  if (s.abandoned || s.fallen || (s.kind !== "city" && s.kind !== "capital")) return false;
+  if (s.abandoned || s.fallen || (s.kind !== "city" && s.kind !== "capital" && s.calling !== "arcane")) return false;
   if (s.species && s.species !== "human") return false;
   const shut = (sc: string) => ["banned", "burned"].includes(lawOfSchool(realm, s.id, sc, day));
   return !(shut("healing") && shut("fire"));

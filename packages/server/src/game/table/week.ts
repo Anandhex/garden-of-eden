@@ -13,6 +13,7 @@ const NAMES: Record<EateryKind, readonly string[]> = {
   cookshop: ["The Pie Corner", "The Hot Pot", "The Copper Pan", "The Smoking Chimney", "The Turned Spit", "The Full Bowl", "The Onion", "The Salt Pig"],
   tavern: ["The Vine", "The Three Cups", "The Painted Jug", "The Laughing Fox", "The Moon and Bottle", "The Bishop's Thirst", "The Cork", "The Red Cap"],
   eating_house: ["The Long Table", "The Silver Ladle", "The Goose and Gridiron", "The Peacock", "The White Cloth", "The Carving Knife", "The Pheasant", "The Good Company"],
+  coffee_house: ["The Copper Cup", "The Rainbow", "The Quiet Word", "The Brass Pot", "The Penny University", "The Morning News", "The Little Cup"],
 };
 /** What opens next, in a small place and in a big one. */
 const SMALL: readonly EateryKind[] = ["alehouse", "cookshop", "alehouse", "tavern", "cookshop"];
@@ -38,11 +39,16 @@ export function wanted(s: Pick<Settlement, "kind" | "population">, love: number,
 
 const first = (name: string): string => name.split(" ")[0]!;
 
+/** Coffee houses (N135): only where there are people with money and time to talk, more where scholars and merchants meet. */
+export const coffeeWanted = (s: Pick<Settlement, "kind" | "prosperity" | "calling">): number =>
+  s.prosperity < 35 ? 0 : (s.kind === "capital" ? 2 : s.kind === "city" ? 1 : 0) + (s.calling && ["academy", "arcane", "trade", "port", "court"].includes(s.calling) ? 1 : 0);
+
 function open(c: CoCtx, t: PlaceTable): void {
   const { realm, s, day } = c;
   const big = s.kind !== "hamlet" && s.kind !== "village";
   const list = big ? BIG : SMALL;
-  const kind = list[t.houses.length % list.length]!;
+  const cups = t.houses.filter((h) => h.kind === "coffee_house").length;
+  const kind = t.houses.length > 1 && cups < coffeeWanted(s) ? "coffee_house" : list[(t.houses.length - cups) % list.length]!;
   const taken = new Set(t.houses.map((h) => h.lot));
   // A household with someone free to cook. Houses fill a place from the middle outward, so the low numbers are the ones on the busy streets.
   const reach = Math.max(8, Math.ceil(c.households.length * 0.5));
@@ -101,7 +107,7 @@ export function tableWeek(realm: Realm, store: WorldStore, s: Settlement, rows: 
     if (s.food < TABLE.hungry()) e.shut ??= day;
     else if (s.food >= TABLE.hungry() + 8) delete e.shut;
   }
-  const n = wanted(s, t.love, c.households.length);
+  const n = wanted(s, t.love, c.households.length) + coffeeWanted(s);
   if (t.week === 0) for (let k = t.houses.length; k < n; k++) open(c, t);
   else if (t.houses.length < n && s.food >= TABLE.hungry() + 8) open(c, t);
   else if (t.houses.length > n + 1) close(c, t, [...t.houses].sort((a, b) => a.took - b.took || b.since - a.since || a.lot - b.lot)[0]!, "too few came");

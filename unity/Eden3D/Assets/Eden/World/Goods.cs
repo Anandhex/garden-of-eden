@@ -9,17 +9,25 @@ namespace GardenOfEden.World
     public class Goods
     {
         readonly float Block, Near, Shade;
-        static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth", "shingle", "tile", "ground_grass" };
+        static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth", "shingle", "tile", "ground_grass", null, null };
         /// <summary>The middle colour of each picture, in linear light: a thing's own colour is laid over the picture's grain, not over its colour.</summary>
-        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f), new Vector3(.151f, .071f, .036f), new Vector3(.234f, .057f, .022f), new Vector3(.14f, .214f, .031f) };
+        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f), new Vector3(.151f, .071f, .036f), new Vector3(.234f, .057f, .022f), new Vector3(.14f, .214f, .031f), Vector3.one / 1.15f, Vector3.one / 1.15f };
         static readonly Dictionary<string, int> Of = new Dictionary<string, int>
         {
             ["wood"] = 0, ["dark"] = 0, ["pale"] = 0, ["logs"] = 0, ["cut"] = 0, ["stone"] = 1, ["darkstone"] = 1, ["palestone"] = 1, ["brick"] = 1, ["redstone"] = 1,
-            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["tile"] = 8, ["turf"] = 9, ["moss"] = 9,
+            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["glow"] = Lit, ["ember"] = Lit + 1, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["tile"] = 8, ["turf"] = 9, ["moss"] = 9,
         };
 
         class Heap { public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(), c = new List<Vector3>(); public readonly List<Vector2> u = new List<Vector2>(); public readonly List<int> t = new List<int>(); }
         class Lot { public bool old; public List<Good> of = new List<Good>(); public Vector3 mid; public Mesh[] made; public Matrix4x4[] at; public Bounds[] box; }
+
+        /// <summary>What shines of itself: the mages' light, and the flame in a street lamp after dark (N135).</summary>
+        const int Lit = 10;
+        public void Night(float night)
+        {
+            mats[Lit].SetVector("_Emis", new Vector4(.25f, .62f, 1) * (.25f + night * 2.6f));
+            mats[Lit + 1].SetVector("_Emis", new Vector4(1, .5f, .16f) * (night * 3.2f));
+        }
 
         readonly Material[] mats = new Material[Pictures.Length];
         readonly Dictionary<Vector2Int, Lot> lots = new Dictionary<Vector2Int, Lot>();

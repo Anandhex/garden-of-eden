@@ -5,6 +5,7 @@
  * template fits a 3×2 cottage and a 5×4 manor. Templates only dress: the map's tiles (walls, the door) and so where
  * anyone can walk are the town generator's, never a template's.
  */
+import { isGreat } from "../town/callings.js";
 import data from "./templates.json" with { type: "json" };
 
 export interface TemplateObject {
@@ -59,7 +60,7 @@ function hash(s: string): number {
  */
 export function templateFor(kind: string | undefined, name: string, key: string): string {
   const k = kind ?? NAMED.find(([re]) => re.test(name))?.[1] ?? "hut";
-  const list = TEMPLATE_KINDS[k] ?? TEMPLATE_KINDS.house!;
+  const list = TEMPLATE_KINDS[k] ?? (isGreat(k) ? TEMPLATE_KINDS.guildhall : undefined) ?? TEMPLATE_KINDS.house!;
   return list[hash(key) % list.length]!;
 }
 

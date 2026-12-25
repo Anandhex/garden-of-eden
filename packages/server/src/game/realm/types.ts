@@ -1,4 +1,4 @@
-import { TERRAINS, type Terrain } from "@garden-of-eden/shared";
+import { CALLINGS, TERRAINS, type Terrain } from "@garden-of-eden/shared";
 import { z } from "zod";
 import { ITEM_TIERS } from "../items.js";
 import { DeathRecordSchema } from "../people/death.js";
@@ -238,6 +238,8 @@ export const SettlementSchema = z.object({
   mapFrozen: z.object({ buildings: z.partialRecord(z.enum(BUILDINGS), z.number().int().min(0).max(5)), seat: z.boolean(), kind: z.enum(SETTLEMENT_KINDS).optional() }).optional(),
   /** How far its map has grown past its first one (N106, web/outgrow.ts): where the first map's corner lies now, and the size of the whole. */
   mapGrown: z.object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() }).optional(),
+  /** What a great place is known for (N135, realm/callings.ts): set when a world is made, absent in older ones; its map is laid out with it. */
+  calling: z.enum(CALLINGS).optional(),
   /** A waystation inn (N26): a hamlet beside a road, `t` tiles along it. */
   way: z.object({ road: z.string(), t: z.number() }).optional(),
   /**

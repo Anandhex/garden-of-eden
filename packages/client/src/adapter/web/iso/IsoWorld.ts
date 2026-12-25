@@ -6,6 +6,7 @@
  * zooms. Keys follow the screen (W is always up-right). A click is a tile sent to the server; what it means is the
  * server's to decide.
  */
+import { darkness } from "../world/lightPlan";
 import * as THREE from "three";
 import type { Frame, GameEvent } from "@garden-of-eden/shared/view";
 import type { Core, FrameChange } from "../../../core";
@@ -315,6 +316,7 @@ export class IsoWorld implements WorldView {
     this.ground.setCare(m.stage ? (m.map?.locale?.care ?? null) : null);
     if (change.lights) this.buildings.setLights(m.lights);
     this.lights.setLights(m.lights, m.player);
+    this.dressing.setNight(darkness(m.ambience.light), m.lights.some((l) => l.on && l.kind === "lamp" && l.id.startsWith("street:")));
     if (f?.chatter?.length) this.showChatter(f.chatter);
     for (const g of f?.gossip ?? []) this.say(g.who, g.text, 0, 5200, false);
     this.labels();

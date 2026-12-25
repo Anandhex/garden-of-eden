@@ -9,6 +9,7 @@ import { loseCattle } from "../husbandry/herd.js";
 import { coldDecade } from "../husbandry/climate.js";
 import { peekHusbandry } from "../husbandry/state.js";
 import { cultureAt } from "../culture/model.js";
+import { mageLight } from "../magic/light.js";
 import { grown } from "../liveness/common.js";
 import { recordLifeEvent } from "../people/events.js";
 import { realmNews } from "../realm/log.js";
@@ -180,7 +181,8 @@ export function fuelWeek(c: NeedsCtx, leaking: Set<number>): void {
   if (oily) pl.oil += NE.oilMake() * Math.max(5, s.population) * 0.1;
   const cattle = Math.max(0, peekHusbandry(realm)?.places[s.id]?.cattle ?? Math.round(s.population / 12));
   pl.tallow += cattle * NE.tallowHead() * (season === "autumn" ? 1 : 0.15);
-  const lamps = LAMPS[s.kind];
+  // Where the mages light the streets, the lamps burn no oil (N135).
+  const lamps = mageLight(realm, s.id) > 0 ? 0 : LAMPS[s.kind];
   if (lamps > 0) {
     const want = lamps * NE.lampOil();
     const fromOil = Math.min(pl.oil, want);

@@ -32,6 +32,7 @@ import { formOf } from "../game/invent/creatures.js";
 import { catalog } from "../catalog/catalog.js";
 import { TRADES } from "../game/ambition/kinds.js";
 import { npcGender } from "../world/names.js";
+import { streetLights } from "../game/town/dressing.js";
 import { actOf, armEveryone, makeOf, shapeOf } from "./act.js";
 
 export const PATCH = 16;
@@ -597,11 +598,13 @@ export function buildFrame(f: FrameInput): Frame {
       const under = landGround(host, s.road ? { x: x0 + (w >> 1), y: y0 + (h >> 1) } : s.map.id.split(":")[0]!);
       const ground: number[] = [];
       const objects: number[] = [];
+      // The streets laid with stone (N135).
+      const paved = s.road || s.inside ? null : host.paved?.();
       for (let y = y0; y < y0 + h; y++) {
         for (let x = x0; x < x0 + w; x++) {
           const field = fields?.get(`${x},${y}`);
           const built = !s.inside && !s.road && s.map.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
-          const [art, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : placeArt(s.map.tiles[y]?.[x], built);
+          const [art, o] = s.inside ? roomArt(s, x, y, stocked) : field !== undefined ? fieldArt(field) : land ? roadArt(groundAt(land, x, y), x, y, host) : paved?.has(y * s.map.w + x) ? [T("terrain/town"), 0] : placeArt(s.map.tiles[y]?.[x], built);
           const g = s.inside ? art : under(art, o, !s.road);
           ground.push(g);
           objects.push(o);
@@ -649,6 +652,10 @@ export function buildFrame(f: FrameInput): Frame {
       const smoke = who.length > 0 && (light < 0.6 || s.time.season === "winter" || s.time.season === "autumn");
       buildings.push({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", color: paint(b.color, i, b.kind), lit, label: sign ?? (b.name && b.name !== "Gate" ? b.name : ""), tip, template, door, ...(smoke ? { smoke: true } : {}), ...(style ? { style } : {}) });
       lights.push(...buildingLights(i, template, { ...b, door }, { lit, dark: light < 0.6, occupied: who.length > 0, fires, ...(needs?.noOil ? { noOil: true } : {}), ...(needs?.forgeCold ? { forgeCold: true } : {}) }));
+    });
+    // The lamps in the streets (N135): oil, which can run out, or the mages', which cannot.
+    if (!s.inside) streetLights(host.dressing?.({ season: s.time.season, snow: !!s.time.snow }) ?? null).forEach((l, k) => {
+      if (inBox(box, Math.floor(l.x), Math.floor(l.y))) lights.push({ id: `street:${k}`, x: l.x, y: l.y, kind: l.kind, on: light < 0.6 && (l.kind === "magic" || !needs?.noOil) });
     });
     for (const e of f.open ? [] : s.map.exits) {
       const arrow = e.x === 0 ? "◀" : e.x === s.map.w - 1 ? "▶" : e.y === 0 ? "▲" : "▼";

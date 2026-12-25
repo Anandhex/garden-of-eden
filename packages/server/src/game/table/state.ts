@@ -12,9 +12,9 @@ import type { Realm } from "../realm/types.js";
  * building is added to a map people already live in, and it belongs to people who are really there. The inns are the map's own buildings;
  * they are not listed here.
  */
-export const EATERY_KINDS = ["alehouse", "cookshop", "tavern", "eating_house"] as const;
+export const EATERY_KINDS = ["alehouse", "cookshop", "tavern", "eating_house", "coffee_house"] as const;
 export type EateryKind = (typeof EATERY_KINDS)[number];
-export const EATERY_WORDS: Record<EateryKind, string> = { alehouse: "alehouse", cookshop: "cookshop", tavern: "tavern", eating_house: "eating house" };
+export const EATERY_WORDS: Record<EateryKind, string> = { alehouse: "alehouse", cookshop: "cookshop", tavern: "tavern", eating_house: "eating house", coffee_house: "coffee house" };
 
 export interface Eatery {
   /** The home it is (its building on the place's map). */

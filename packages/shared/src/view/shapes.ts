@@ -17,6 +17,7 @@
  * Each building then varies a little by a stable hash of its id, so a street is never a row of copies.
  */
 import { z } from "zod";
+import { isGreat } from "../town/callings.js";
 
 const Kept = z.array(z.object({ id: z.string(), tip: z.string() })).optional();
 
@@ -400,7 +401,7 @@ export const LocaleSchema = z.object({
     .object({
       love: z.number().int(),
       dish: z.string(),
-      houses: z.array(z.object({ lot: z.number().int(), kind: z.enum(["alehouse", "cookshop", "tavern", "eating_house"]), shut: z.boolean().optional() })),
+      houses: z.array(z.object({ lot: z.number().int(), kind: z.enum(["alehouse", "cookshop", "tavern", "eating_house", "coffee_house"]), shut: z.boolean().optional() })),
     })
     .optional(),
   /**
@@ -531,7 +532,7 @@ export type BuildingRole = "home" | "civic" | "work" | "other";
 export function roleOf(kind: string | undefined): BuildingRole {
   const k = kind ?? "house";
   if (k === "house" || k === "hut") return "home";
-  if (["hall", "palace", "temple", "guildhall", "barracks", "manor", "inn"].includes(k)) return "civic";
+  if (["hall", "palace", "temple", "guildhall", "barracks", "manor", "inn"].includes(k) || isGreat(k)) return "civic";
   if (["smithy", "farm", "granary", "mine"].includes(k)) return "work";
   return "other";
 }

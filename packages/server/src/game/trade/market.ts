@@ -30,7 +30,7 @@ export function makes(realm: Realm, s: Settlement, g: Good, day: number): number
     case "salt": return ({ coast: 3, marsh: 2, desert: 3 } as Record<string, number>)[t] ?? 0.15;
     case "herbs": return ({ forest: 1.8, marsh: 1.8, jungle: 2.6, lakeland: 1.4, desert: 0.4 } as Record<string, number>)[t] ?? 0.6;
     case "horses": return ({ plains: 2.2, valley: 1.3, steppe: 3.2, desert: 1.4 } as Record<string, number>)[t] ?? 0.3;
-    case "luxuries": return s.kind === "capital" ? 1.6 : s.kind === "city" ? 1.1 : (({ coast: 0.8, jungle: 0.8, desert: 0.7, snow: 0.6 } as Record<string, number>)[t] ?? 0);
+    case "luxuries": return (s.calling === "craft" || s.calling === "port" ? 0.8 : s.calling === "trade" ? 0.4 : 0) + (s.kind === "capital" ? 1.6 : s.kind === "city" ? 1.1 : (({ coast: 0.8, jungle: 0.8, desert: 0.7, snow: 0.6 } as Record<string, number>)[t] ?? 0));
     default: return 0;
   }
 }

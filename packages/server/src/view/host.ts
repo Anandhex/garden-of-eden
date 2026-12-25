@@ -37,6 +37,8 @@ export interface ViewHost {
   /** The stage (N31-N105's scenes): the free ground for each scene laid out in the place the player is in, or null off its village map. */
   stage?(): import("@garden-of-eden/shared/view").Stage | null;
   /** What stands about in that place today (N133), or null off its village map. */
+  /** Tiles (y * w + x) of the place's streets laid with stone (N135). */
+  paved?(): ReadonlySet<number> | null;
   dressing?(now: { season: string; snow: boolean }): import("@garden-of-eden/shared/view").PackedDressing | null;
   /** How good the road is at a tile of the road world (0 overgrown .. 3 paved), and whether the crossing there is down or being built. */
   roadQuality?(x: number, y: number): { quality: number; crossing?: "broken" | "building" } | null;

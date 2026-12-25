@@ -44,7 +44,8 @@ export function schoolsWeek(c: LeCtx): void {
   const kind: "house" | "church" | "guild" | null = house && house.members.length > 0 ? "house" : (s.buildings.temple ?? 0) > 0 ? "church" : guilds.length > 0 ? "guild" : null;
   const ofAge = c.children.filter((r) => ageOf(r, day) >= LEARN.schoolAge() && ageOf(r, day) < LEARN.schoolEnd()).sort(byIdOrder);
   if (kind) {
-    const room = kind === "house" ? Math.max(house!.pupils, Math.ceil(ofAge.length * LEARN.commonSchool() * 1.5)) : Math.ceil(ofAge.length * LEARN.commonSchool());
+    // An academy town teaches far more of its own children (N135).
+    const room = s.calling === "academy" ? Math.ceil(ofAge.length * Math.min(1, LEARN.commonSchool() * 3)) : kind === "house" ? Math.max(house!.pupils, Math.ceil(ofAge.length * LEARN.commonSchool() * 1.5)) : Math.ceil(ofAge.length * LEARN.commonSchool());
     const { high, common } = byStanding(realm, ofAge);
     const pupils = [...high, ...common.slice(0, Math.max(0, room))];
     const master = kind === "guild" ? c.adults.filter((r) => r.job === "clerk" || r.job === "scholar").sort(byIdOrder)[0] : c.adults.filter((r) => r.job === "priest" || r.job === "acolyte" || r.cls === "clergy").sort(byIdOrder)[0];

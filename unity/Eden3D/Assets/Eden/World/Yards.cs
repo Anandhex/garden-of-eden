@@ -66,9 +66,20 @@ namespace GardenOfEden.World
                     o.Add(Set(fine.Key, x + sin * off, land.Height(x + sin * off, -south - cos * off), south + cos * off, turn, fine.Value * size, fine.Value * size, fine.Value * size));
                     continue;
                 }
+                // a lamp in the street, and what the mages have lit (N135)
+                if (Lights.TryGetValue(k, out var up)) lamps.Add(new[] { x + sin * .3f, land.Height(x, -south) + up * T, -(south + cos * .3f), k == "streetlamp" ? 0 : 1 });
+                // towers and spires are seen from as far off as the houses are, and stand on the ground the building does
+                if (kind.High > 3)
+                {
+                    houses.Add(new Good { kind = kind, x = x, z = -south, turn = turn, size = size, set = true, y = land.High(tx, ty, tx, ty) });
+                    continue;
+                }
                 goods.Add(new Good { kind = kind, x = x, z = -south, turn = turn, size = size });
             }
         }
+
+        /// <summary>What gives light, and how high up it does (tiles).</summary>
+        static readonly Dictionary<string, float> Lights = new Dictionary<string, float> { ["streetlamp"] = 2.05f, ["magelamp"] = 1.95f, ["wardstone"] = 1.3f, ["magefountain"] = 1.6f, ["bay_enchanter"] = 1.7f };
 
         static bool OnEdge(double v, float way) => Math.Abs(way) > .7f && Math.Abs(v - Math.Round(v)) < .02;
     }

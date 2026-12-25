@@ -131,6 +131,9 @@ export function foodRatio(realm: Realm, s: Settlement, day: number): number {
 /** Points of prosperity a place at full squalor loses (N71). */
 export const SQUALOR_PROSPERITY = knob("realm.squalor_prosperity", 8, [0, 32], "Points of prosperity a place at full squalor loses (N71).", { int: true });
 
+/** What a name for something is worth to a place: people come for it, and pay. */
+export const CALLING_PROSPERITY = knob("callings.prosperity", 4, [0, 30], "N135 callings: Points of prosperity a place with a calling gains.");
+
 /** Where prosperity is heading: food, coin, safety, taxes, buildings and how well it is kept. */
 export function prosperityTarget(realm: Realm, s: Settlement, day: number): number {
   const perHead = s.population > 0 ? income(realm, s, day) / s.population : 0;
@@ -140,7 +143,7 @@ export function prosperityTarget(realm: Realm, s: Settlement, day: number): numb
   const neglected = unrun(realm, s) ? 5 : 0;
   // Filthy streets drive trade and the better-off away (N71).
   const squalid = SQUALOR_PROSPERITY() * squalorOf(s);
-  return Math.max(0, Math.min(100, 28 + s.food * 0.25 + Math.min(20, perHead * 15) - unsafe - war - neglected - squalid - s.taxRate * 40 + Math.min(15, sumLevels(s) * 1.5)));
+  return Math.max(0, Math.min(100, 28 + s.food * 0.25 + Math.min(20, perHead * 15) - unsafe - war - neglected - squalid - s.taxRate * 40 + Math.min(15, sumLevels(s) * 1.5) + (s.calling ? CALLING_PROSPERITY() : 0)));
 }
 
 /** What a settlement would build next, and why (null: nothing needed). */

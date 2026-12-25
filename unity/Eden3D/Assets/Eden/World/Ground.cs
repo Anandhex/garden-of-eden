@@ -212,7 +212,8 @@ namespace GardenOfEden.World
                 bool way = g == Land.Path || g == Land.Road || g == Land.Town || g == Land.Bridge;
                 path += w * (way ? 1 : g == Land.Yard ? .78f : land.Worn(x, y));
                 muck += w * land.Muck(x, y, way);
-                if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
+                if (g == Land.Town) cob += w;   // a street the place has had laid with stone (N135)
+                else if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
                 if (g == Land.Field) field += w;
                 if (g == Land.Water || g == Land.Ford || g == Land.Marsh) bank += w * (g == Land.Marsh ? .55f : 1);
             }

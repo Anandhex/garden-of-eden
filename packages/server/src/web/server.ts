@@ -133,7 +133,7 @@ import { fearOf, friendshipOf, holdsGrudge, respectOf } from "../npc/relationshi
 import { strongestEmotion } from "../npc/emotions.js";
 import { OFFERED_SERVICES } from "../game/services.js";
 import { Town } from "../game/town.js";
-import { dressingOf } from "../game/town/dressing.js";
+import { dressingOf, pavedOf } from "../game/town/dressing.js";
 import { WorldStore } from "../game/db.js";
 import { bindCatalog } from "../catalog/catalog.js";
 import { emotionDef } from "../catalog/kinds.js";
@@ -152,6 +152,7 @@ import { shortestWay } from "@garden-of-eden/shared";
 import { topUp } from "../game/road/needs.js";
 import { eateryAt } from "../game/table/state.js";
 import { foodAtHome } from "../game/table/larder.js";
+import { fineSigns } from "../game/fine/view.js";
 import { eaterySigns } from "../game/table/view.js";
 import { bodyHours, bodySlow, bodyView, type BodyHours } from "../game/body/day.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
@@ -2535,7 +2536,7 @@ const placeView = (site: () => string) => ({
     return l && world.realm && store ? { ...l, raised: raisedAt(world.realm, store, site(), world.day, world.hour * 60 + (world.minute ?? 0)) } : l;
   },
   larderOf: (home) => foodAtHome(world.realm, site(), home, world.day),
-  tableSigns: () => eaterySigns(world.realm, site()),
+  tableSigns: () => new Map([...fineSigns(world.realm, site()), ...eaterySigns(world.realm, site())]),
   needsHere: () => {
     const realm = world.realm;
     const at = site();
@@ -2597,7 +2598,7 @@ const viewHost: ViewHost = {
       crowd: c.sim,
       day,
       ...aboutSeen(site, m, c.sim, day),
-      host: { ...placeView(() => site), stage: () => stageOf(site, m), dressing: (now) => dressingOf(realm, site, m, now), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
+      host: { ...placeView(() => site), stage: () => stageOf(site, m), dressing: (now) => dressingOf(realm, site, m, now), paved: () => pavedOf(realm, site, m), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
     };
   },
   covered: (x, y) => config.openLand && !!world.realm && !!placedAt(landOf(world.realm), x, y),
@@ -2628,6 +2629,7 @@ const viewHost: ViewHost = {
   },
   heldSpot: (id) => heldSpot(world.player.road, id),
   stage: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? stageOf(town.site(), here()) : null),
+  paved: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? pavedOf(world.realm, town.site(), here()) : null),
   dressing: (now) => (world.realm && !town.road.onRoad() && town.area() === "village" ? dressingOf(world.realm, town.site(), here(), now) : null),
   roadQuality: (x, y) => (world.realm ? roadQualityAt(world.realm, x, y) : null),
   speciesOf: (id) => {

@@ -3,6 +3,7 @@ import type { Realm } from "../realm/types.js";
 import { seasonOf } from "../weather.js";
 import { kitShares, kitWords } from "./kit.js";
 import { qualityWords } from "./quality.js";
+import { mageLight } from "../magic/light.js";
 import { band, homeWords, LAMPS } from "./model.js";
 import { NE, peekNeeds } from "./state.js";
 
@@ -110,7 +111,7 @@ export function localeNeeds(realm: Realm | null | undefined, site: string | null
 export function lampsDark(realm: Realm | null | undefined, site: string | null | undefined): boolean {
   if (!config.society.supply || !realm || !site) return false;
   const pl = peekNeeds(realm)?.places[site];
-  return !!pl && pl.lit < 0.5;
+  return !!pl && pl.lit < 0.5 && mageLight(realm, site) === 0;
 }
 
 /** A home's state for its hover tip, or null when it is sound or not counted. */

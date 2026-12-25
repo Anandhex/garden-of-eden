@@ -468,6 +468,8 @@ export const EVENT_KINDS = [
   // Where people eat (N127).
   "eatery-opened",
   "eatery-shut",
+  "fine-opened",
+  "fine-shut",
   "ruin-retaken",
   "stones-carted",
   "ruin-searched",

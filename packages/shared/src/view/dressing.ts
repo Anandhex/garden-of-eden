@@ -9,6 +9,7 @@
  * `layDressing` adds what comes and goes with wealth, care, season and snow, none of which is ever in the way.
  * Pure: the same place gives the same answer. The server works it out and sends it (`frame.dressing`); clients only draw it.
  */
+import { layCity, squareThings, type CityNow } from "./city.js";
 import type { PropId } from "./propKinds.js";
 import { PROPS } from "./propKinds.js";
 import { LASTING, STANDING, type Stage, type StageMap } from "./stage.js";
@@ -19,6 +20,8 @@ export interface PlaceKind {
   terrain: string;
   /** hamlet, village, town, city or capital. */
   size: string;
+  /** What a great place is known for (N135). */
+  calling?: CityNow["calling"];
 }
 
 export interface PlaceNow extends PlaceKind {
@@ -29,6 +32,8 @@ export interface PlaceNow extends PlaceKind {
   season: string;
   /** Snow lies on the ground. */
   snow: boolean;
+  /** What a town or a city has to show (N135, city.ts). */
+  city?: CityNow;
 }
 
 /** Where a thing stands: which, its middle in tiles, its turn (0: facing south) and its size. */
@@ -383,6 +388,7 @@ export function layYards(m: StageMap, stage: Stage, p: PlaceKind): Yards {
     for (const [i, j] of tiles) taken.add(j! * w + i!);
     lane.push({ props: [{ k, x: x + (wide && flat ? 1 : 0.5), y: y + (wide && !flat ? 1 : 0.5), turn, size: 1 }], blocked: PROPS[k].round > 0.2 ? tiles.map(([i, j]) => j! * w + i!) : [], box: { x0: x, y0: y, x1: x, y1: y } });
   };
+  for (const t of squareThings(m, p.size, p.calling)) single(t.k, t.x, t.y, 0);
   const things = [...wayOf(p).lane, ...landOf(p).lane];
   for (let y = 2; y < m.h - 2; y++) for (let x = 2; x < w - 2; x++) {
     if (!g.open(x, y) || taken.has(y * w + x) || roll(x, y, 21) > 6 / size.lane) continue;
@@ -456,10 +462,11 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
   const reach = p.size === "capital" ? 75 : p.size === "city" ? 60 : 32;
   const walls = [...way.wall, ...(land.share > 0.3 ? [...land.wall, ...land.wall] : land.wall)];
   m.buildings.forEach((b, n) => {
-    if (b.kind === "castle" || b.kind === "market" || b.kind === "camp") return;
+    if (b.kind === "castle" || b.kind === "palace" || b.kind === "market" || b.kind === "camp") return;
     const home = HOMES.has(b.kind);
     const front = frontSide(b);
-    const shop = home && b.kind !== "manor" && Math.hypot(b.x - mx, b.y - my) < reach && roll(n, 3, 51) < size.shops;
+    const fine = !!p.city && (p.city.coffee.includes(n) || p.city.shops.some((x) => x.b === n));
+    const shop = home && !fine && b.kind !== "manor" && Math.hypot(b.x - mx, b.y - my) < reach && roll(n, 3, 51) < size.shops;
     const door = b.front ?? { x: b.x + (b.w >> 1), y: b.y + b.h };
     if (b.front && !paved) add("trodden", b.front.x + 0.5, b.front.y + 0.5, roll(n, 9, 71) * 6.28, 1.15);
     SIDES.forEach((s, side) => {
@@ -475,7 +482,7 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
         const off = side === front ? Math.abs(along ? tx - door.x : ty - door.y) : 99;
         const r = roll(n, side * 40 + a, 52);
         const one = roll(n, side * 40 + a, 53);
-        if (off === 0) continue;
+        if (off === 0 || (fine && side === front && off <= 3)) continue;
         if (off === 1) {
           // Beside the door: a broom where people sweep, a shop's sign, flowers.
           const right = (along ? tx > door.x : ty > door.y) === (roll(n, 9, 54) < 0.5);
@@ -547,6 +554,7 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
     else if (paved) add("gutter", x + 0.5, y + 0.5, turn);
     if (land.over && (flat ? s + n : e + we) <= 3 && (flat ? x : y) % 4 === 0 && roll(x, y, 65) < 0.75) add(land.over, x + 0.5, y + 0.5, turn);
   }
+  if (p.city) out.push(...layCity(m, p.size, p.wealth, p.city, new Set([...yards.blocked, ...yards.taken])));
   return out;
 }
 

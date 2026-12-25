@@ -48,6 +48,7 @@ export function fareAt(realm: Realm, site: string, kind: Table["kind"]): Dish[] 
     case "cookshop": return [{ id: "pie", name: "a hot pie", worth: 1.2, food: 42, water: 4, warm: 25, cooked: true }, own];
     case "tavern": return [own, cup];
     case "eating_house": return [own, { id: "table", name: `a full table: ${dish}, bread, cheese and ${drink}`, worth: 3.5, food: Math.round(80 * good), water: 55, warm: 40, cooked: true }];
+    case "coffee_house": return [{ id: "drink", name: "a cup of coffee", worth: 1.5, food: 2, water: 25, warm: 25, cooked: false }, { id: "cake", name: "a spiced cake", worth: 1.4, food: 26, water: 0, warm: 5, cooked: true }];
     default: return [pottage, own, cup];
   }
 }

@@ -322,6 +322,8 @@ export interface CrowdDay {
   shut?: Array<"mine" | "gate">;
   /** Where people may sit down to eat and drink besides the inns (N127), by building; how fond of it the place is (0, 1 or 2). */
   tables?: { love: number; at: Array<{ b: number; name: string; dear?: boolean }> };
+  /** The fine shops of the place (N135), by building: where the well-off spend an hour. */
+  fine?: number[];
   /** What each house is short of (N128), by building: food, coin, a fire. A house not listed wants for nothing. Unset: needs are not followed. */
   homes?: Record<number, HomeStore>;
   /** What people say to each other of what is coming, going on, or just over. */
@@ -388,7 +390,7 @@ function taskSig(d: CrowdDay): string {
     if (n === undefined) homeSigs.set(d.homes, (n = hashStr(JSON.stringify(d.homes))));
     homes = `|h${n}`;
   }
-  return `${sig}${homes}|${d.farm ? `${d.farm.work.join(",")}${d.farm.yard ? "!" : ""}` : ""}|${d.shut?.join(",") ?? ""}${d.tables ? `|${d.tables.love}:${d.tables.at.map((t) => t.b).join(",")}` : ""}`;
+  return `${sig}${homes}|${d.farm ? `${d.farm.work.join(",")}${d.farm.yard ? "!" : ""}` : ""}|${d.shut?.join(",") ?? ""}${d.fine ? `|f${d.fine.join(",")}` : ""}${d.tables ? `|${d.tables.love}:${d.tables.at.map((t) => t.b).join(",")}` : ""}`;
 }
 
 const intentSigs = new WeakMap<CrowdIntent[], string>();
@@ -1001,6 +1003,12 @@ function sitting(sim: CrowdSim, p: Townsperson, day: number, d: CrowdDay, t: Tar
 function leisure(sim: CrowdSim, p: Townsperson, r: () => number, evening: boolean, d?: CrowdDay): Target {
   const roll = r();
   const rank = CLASS_RANK[p.cls];
+  // What a great place has besides (N135): a play or the baths of an evening, the shop windows by day for those who can pay. On the same roll.
+  const part = (roll * 1000) % 1;
+  const shows = [...sim.buildingsOf("theatre"), ...sim.buildingsOf("baths")];
+  if (evening && shows.length > 0 && rank >= 2 && part < 0.3) return { k: "front", b: shows[Math.floor((part / 0.3) * shows.length)]! };
+  const windows = evening ? [] : (d?.fine ?? []).filter((b) => sim.map.buildings[b]?.front);
+  if (windows.length > 0 && (rank >= 4 || p.cls === "merchant") && part < 0.45) return { k: "front", b: windows[Math.floor((part / 0.45) * windows.length)]! };
   if (p.cls === "clergy") return frontOf(sim, "temple", r);
   if (rank >= 6) return roll < 0.4 ? frontOf(sim, "temple", r) : roll < 0.7 ? zoneOr(sim, "market") : frontOf(sim, sim.buildingsOf("palace").length > 0 ? "palace" : "hall", r);
   // More of them eat out where the food is good (N127).

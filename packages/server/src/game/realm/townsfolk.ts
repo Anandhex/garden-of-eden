@@ -1,4 +1,4 @@
-import { homeDistrict, type District, landOfKind } from "@garden-of-eden/shared";
+import { GREAT, type GreatKind, homeDistrict, isGreat, type District, landOfKind } from "@garden-of-eden/shared";
 import { CLASS_COLORS, CLASS_RANK, CLASS_WORDS, type CrowdRoster, hashStr, honorific, JOB_INFO, type Job, seeded, type SocialClass, type Townsperson } from "@garden-of-eden/shared";
 import { parsePersona } from "../../npc/personaSchema.js";
 import { assemblePersona, fallbackIdentity, rollTemplate, type NpcTemplate, type Where } from "../../npc/templates.js";
@@ -379,6 +379,7 @@ function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slav
   const barracks = of("barracks");
   const guildhalls = of("guildhall");
   const markets = of("market");
+  const greats = buildings.map((b, i) => ({ b, i })).filter((x) => isGreat(x.b.kind) && x.b.front).map((x) => x.i);
   const anyHome = houses.length > 0 ? houses : buildings.map((_, i) => i).slice(0, 1);
   const crown = facs.find((f) => f.kind === "crown");
   const guild = (trade: string) => facs.find((f) => (f.kind === "guild" || f.kind === "association") && f.trade === trade);
@@ -497,6 +498,8 @@ function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slav
       }
       // Some labourers live off the land (N28): herbalists where there are woods, fishers on the coast and in the marsh.
       // By a hash of who they are, not the roll, so nobody else's lot changes.
+      // An academy town is full of the young who came to study; the halls of any other calling take on hands of their own (N135).
+      if (!post && s.calling === "academy" && age < 30 && ["labourer", "porter", "washer", "adventurer"].includes(job) && hashStr(`${s.id}:${n}:gown`) % 100 < 60) job = "scholar";
       if (!post && job === "labourer") {
         const k = hashStr(`${s.id}:${n}:land`) % 100;
         if (k < 12 && zone("exit_woods")) job = "herbalist";
@@ -509,6 +512,12 @@ function rollPeople(realm: Realm, site: Site, facs: RealmFaction[], laws: { slav
       if ((job === "priest" && full(job, 3, temples)) || (job === "acolyte" && full(job, 5, temples))) work = "streets";
       if (job === "innkeeper" && full(job, 1, inns)) job = "merchant";
       if (work !== "streets" || cls !== "clergy") work = workOf(job, { inns, smithies, temples, halls, barracks, guildhalls, markets, zone }, rng);
+      // The great buildings of the place's calling have first call on those whose work they are.
+      const mine = greats.filter((i) => (GREAT[buildings[i]!.kind as GreatKind].jobs as readonly string[]).includes(job));
+      if (!post && mine.length > 0) {
+        const k = hashStr(`${s.id}:${n}:great`);
+        if (k % 100 < 70) work = `front:${mine[(k >>> 8) % mine.length]!}`;
+      }
     }
     jobs[job] = (jobs[job] ?? 0) + 1;
     // Home: royals in the palace, nobles and gentry in manors, clergy at the temple, guards in barracks; bondsmen with their master.
