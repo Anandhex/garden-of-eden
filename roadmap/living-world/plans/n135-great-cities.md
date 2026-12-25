@@ -38,6 +38,10 @@ A fine shop is a household's own home in the good streets with its trade in the 
 
 Where a mages' guild works and fire magic is lawful, the street lamps are the mages' and use no oil. If the guild goes or its magic is banned, they are oil lamps again, and go dark when the oil runs out.
 
+## Paved streets
+
+The good quarters and the road up to each gate are paved; the poor quarters and the rest of the suburbs are earth. A drain runs down the middle of stone streets only: on earth it looks like a very narrow paved road.
+
 ## From real places
 
 | Here | From |

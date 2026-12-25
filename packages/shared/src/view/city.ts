@@ -48,12 +48,25 @@ export function ringOf(m: StageMap): { x0: number; y0: number; x1: number; y1: n
   return n > (x1 - x0) * 0.7 && x1 - x0 > 40 ? { x0, y0, x1, y1 } : null;
 }
 
+/** How far out from a gate its road is paved, in tiles. */
+const GATE_WAY = 26;
 /** Which tiles of a place's streets are laid with stone. */
 export function pavedTiles(m: StageMap, size: string): Set<number> {
   const out = new Set<number>();
   if (!BIG.has(size)) return out;
   const zones = m.zones.filter((z) => z.kind.startsWith("district:") && pavedQuarter(size, z.kind.slice(9)));
   for (const z of zones) for (let y = Math.max(0, z.y0); y <= Math.min(m.h - 1, z.y1); y++) for (let x = Math.max(0, z.x0); x <= Math.min(m.w - 1, z.x1); x++) if (m.tiles[y]![x] === "path") out.add(y * m.w + x);
+  // The way up to each gate is paved too, so a traveller comes to the walls on stone.
+  const r = ringOf(m);
+  if (r) {
+    const way = (x: number, y: number) => m.tiles[y]?.[x] === "path";
+    const lead = (x: number, y: number, dx: number, dy: number) => {
+      if (!way(x, y)) return;
+      for (let k = 1; k <= GATE_WAY; k++) if (way(x + dx * k, y + dy * k)) out.add((y + dy * k) * m.w + x + dx * k);
+    };
+    for (let x = r.x0; x <= r.x1; x++) { lead(x, r.y0, 0, -1); lead(x, r.y1, 0, 1); }
+    for (let y = r.y0; y <= r.y1; y++) { lead(r.x0, y, -1, 0); lead(r.x1, y, 1, 0); }
+  }
   return out;
 }
 
