@@ -2,7 +2,7 @@
 // Unity -batchmode -projectPath . -executeMethod GardenOfEden.World.Editing.Events.Shoot -events "folder|step|step..."
 // A step is words parted by blanks: a name for the picture, then any of
 //   hour=21  yaw=0  pitch=.3  dist=6  room=file.json[=x,y] (from Tools/check/roomof.ts)  door=house[=2] (before the nth house of a kind)
-//   scene=scenes.json=raised,trade.stalls (parts of a scene file)  spot=feast=8 (so many metres before it)  mark=burning=12 (the nearest house)
+//   scene=scenes.json=raised,trade.stalls (parts of a scene file)  spot=feast=8 (so many metres before it)  mark=burning=12 (the nearest house)  page=inv (open that page of the menu)  shut (close it)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -92,6 +92,8 @@ namespace GardenOfEden.World.Editing
                     case "yaw": Set(e, "yaw", F(k[1])); Set(e, "face", F(k[1])); break;
                     case "pitch": Set(e, "pitch", F(k[1])); break;
                     case "dist": Set(e, "dist", F(k[1])); Set(e, "distNow", F(k[1])); break;
+                    case "page": e.GetComponent<Hud>().book.Open(k[1]); break;
+                    case "shut": e.GetComponent<Hud>().book.Close(); break;
                     case "scene":
                     {
                         var from = JObject.Parse(File.ReadAllText(k[1]))["locale"]; var to = new JObject();
