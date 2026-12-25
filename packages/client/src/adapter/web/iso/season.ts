@@ -11,7 +11,7 @@ const SEASONS = ["spring", "summer", "autumn", "winter"];
 
 /** The grass over the year: when, its colour, and how far the art's green is moved to it. */
 const GRASS: Array<[at: number, color: number, k: number]> = [
-  [0, 0x7f7a50, 0.7],
+  [0, 0x6f8a45, 0.5],
   [0.08, 0x74963f, 0.55],
   [0.17, 0x5f9c3a, 0.35],
   [0.3, 0x4a8438, 0],
@@ -19,7 +19,8 @@ const GRASS: Array<[at: number, color: number, k: number]> = [
   [0.52, 0x948a42, 0.55],
   [0.66, 0x8f7f48, 0.7],
   [0.77, 0x7d7352, 0.82],
-  [1, 0x7f7a50, 0.8],
+  [0.95, 0x7f7a50, 0.8],
+  [1, 0x6f8a45, 0.5],
 ];
 
 export function grassAt(at: number): { color: number; k: number } {

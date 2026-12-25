@@ -122,6 +122,18 @@ export class Mirror {
     return p.flora[(y - p.y0) * p.w + (x - p.x0)];
   }
 
+  /** The second plant or thing lying on a tile (N131), numbered as `floraAt`'s; undefined where there is none. */
+  underAt(x: number, y: number): number | undefined {
+    const p = this.patches.get(this.patchKey(x, y));
+    if (!p?.under || x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;
+    return p.under[(y - p.y0) * p.w + (x - p.x0)] || undefined;
+  }
+
+  /** The kind of land a tile's patch lies in (LAND_LOOKS), if it says. */
+  landAt(x: number, y: number): string | undefined {
+    return this.patches.get(this.patchKey(x, y))?.land;
+  }
+
   /** The land's height at a tile in tiles (G7 Part B), if its patch has come; a patch without heights is flat. */
   heightAt(x: number, y: number): number | undefined {
     const p = this.patches.get(this.patchKey(x, y));
