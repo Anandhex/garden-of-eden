@@ -918,6 +918,9 @@ function insideView(): InsideView | null {
     people: besideThem(makeWay(peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })), ins, (x, y) => interiorWalkable(int, x, y, floor)), ins, (x, y) => interiorWalkable(int, x, y, floor)),
     rooms: int.rooms.filter((r) => (r.floor ?? 0) === floor).map((r) => ({ id: r.id, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h })),
     ground: groundIn(h),
+    ...(h.style ? { style: h.style } : {}),
+    ...(h.trade ? { trade: h.trade } : {}),
+    wealth: h.wealth,
     furniture: furnitureOn(int, floor).map((f) => ({ id: f.id, kind: f.kind, x: f.x, y: f.y, keeps: !!f.slot && (!f.slot.hidden || (ins.found ?? []).includes(f.slot.id)) })),
     takeable: takeable(c).map((t) => ({ slot: t.slot, item: t.item, words: t.words })),
   };

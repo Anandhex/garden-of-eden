@@ -204,7 +204,20 @@ export const FrameSchema = z.object({
      */
     locale: LocaleSchema.optional(),
     /** The room the player is in (N118), laid on the land where its building stands. */
-    room: z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int(), ground: z.enum(["earth", "boards", "stone"]).optional() }).optional(),
+    room: z
+      .object({
+        x0: z.number().int(),
+        y0: z.number().int(),
+        x1: z.number().int(),
+        y1: z.number().int(),
+        ground: z.enum(["earth", "boards", "stone"]).optional(),
+        /** What the building is (house, inn, smithy, temple...), its trade, how well it lives (0 poor .. 3 rich) and which floor this is: for a view that furnishes it. */
+        house: z.object({ kind: z.string(), style: z.string().optional(), trade: z.string().optional(), wealth: z.number().int(), floor: z.number().int() }).optional(),
+        /** Its rooms by what each is for, and every piece of furniture by its own kind (generate.ts; the patches only say what it looks most like), in the room's own tiles. */
+        rooms: z.array(z.object({ kind: z.string(), x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() })).optional(),
+        things: z.array(z.object({ kind: z.string(), x: z.number().int(), y: z.number().int() })).optional(),
+      })
+      .optional(),
   }),
   box: z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() }),
   patches: z.array(PatchSchema).optional(),

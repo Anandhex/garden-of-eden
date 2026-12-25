@@ -429,6 +429,10 @@ export interface InsideView {
   rooms?: Array<{ id: string; kind: string; x: number; y: number; w: number; h: number }>;
   /** What is underfoot: beaten earth in a hovel, a smithy or a barn, flagstones in a great house or a temple, else boards. */
   ground?: "earth" | "boards" | "stone";
+  /** How it lives, for how it is furnished: a house's style, its household's trade, 0 poor .. 3 rich. */
+  style?: string;
+  trade?: string;
+  wealth?: number;
   /** What's in the furniture beside the player that they can see. */
   takeable: Array<{ slot: string; item: string; words: string }>;
 }

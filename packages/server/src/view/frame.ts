@@ -74,6 +74,7 @@ const FURNITURE_ART: Record<string, NonNullable<(typeof OBJECT_IDS)[number]>> = 
   bed: "props/bed", straw: "props/bed", table: "props/table", desk: "props/table", loom: "props/table", hearth: "props/hearth", forge: "props/hearth",
   chest: "props/chest", strongbox: "props/chest", shelf: "props/shelf", rack: "props/shelf", anvil: "props/anvil", altar: "props/altar",
   barrel: "props/barrel", counter: "props/counter", bench: "props/bench", pew: "props/bench", throne: "props/bench", cell: "props/bar",
+  cupboard: "props/shelf", wardrobe: "props/shelf", workbench: "props/table", oven: "props/hearth", sacks: "props/barrel", crates: "props/chest", candles: "props/altar", lectern: "props/altar", font: "props/altar",
 };
 
 /**

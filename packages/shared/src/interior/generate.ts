@@ -13,10 +13,13 @@ import { hash2, seedOf } from "../road/noise.js";
  *
  * Every room can be walked into and round: a piece of furniture (or the stairs) never stands where it would cut a part of
  * the floor off from the door, or be out of reach itself.
+ *
+ * What fills a room out (more tables in an inn, pews in rows, crates in a store, a cupboard, a font) is put in last, after the
+ * stairs and the upper floor, so that the pieces there were before keep their places, their ids and what is kept in them.
  */
 export const ITILE = { floor: 0, wall: 1, door: 2, stairs: 3 } as const;
 
-export const FURNITURE_KINDS = ["bed", "straw", "table", "hearth", "chest", "strongbox", "desk", "shelf", "anvil", "forge", "loom", "altar", "pew", "counter", "barrel", "cell", "throne", "rack", "bench"] as const;
+export const FURNITURE_KINDS = ["bed", "straw", "table", "hearth", "chest", "strongbox", "desk", "shelf", "anvil", "forge", "loom", "altar", "pew", "counter", "barrel", "cell", "throne", "rack", "bench", "cupboard", "wardrobe", "workbench", "oven", "sacks", "crates", "candles", "lectern", "font"] as const;
 export type FurnitureKind = (typeof FURNITURE_KINDS)[number];
 
 export type RoomKind = "main" | "bed" | "work" | "hall" | "store" | "cell" | "chapel" | "shop";
@@ -174,14 +177,17 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
   let floorNo = 0;
   // Where a floor is come onto: inside the door, or the stairs.
   let from = { x: door.x, y: door.y - 1 };
+  // The stairs, once they stand on the floor being furnished: in nobody's way, and never boxed in.
+  let steps: Array<{ x: number; y: number }> = [];
   let placed = 0;
-  const put = (room: Interior["rooms"][number], kind: FurnitureKind, where: "wall" | "middle" | "corner", slot?: { hidden: boolean }) => {
+  const put = (room: Interior["rooms"][number], kind: FurnitureKind, where: "wall" | "middle" | "corner" | "beside", slot?: { hidden: boolean }) => {
     const spots: Array<[number, number]> = [];
     for (let y = room.y; y < room.y + room.h; y++)
       for (let x = room.x; x < room.x + room.w; x++) {
         const edge = x === room.x || y === room.y || x === room.x + room.w - 1 || y === room.y + room.h - 1;
         const corner = (x === room.x || x === room.x + room.w - 1) && (y === room.y || y === room.y + room.h - 1);
-        if (where === "wall" ? edge : where === "corner" ? corner : !edge) spots.push([x, y]);
+        // Beside: end to end with one of its own kind, to make a long table or a row of pews.
+        if (where === "beside" ? furniture.some((f) => f.kind === kind && f.room === room.id && f.y === y && Math.abs(f.x - x) === 1) : where === "wall" ? edge : where === "corner" ? corner : !edge) spots.push([x, y]);
       }
     const free = spots.filter(([x, y]) => !taken.has(`${x},${y}`) && floorTiles[y * w + x] === ITILE.floor && !nextToDoorway(floorTiles, w, H, x, y));
     if (free.length === 0) return;
@@ -189,7 +195,7 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
     // no such place is left out, and still counts, so the others keep their ids.
     const no = placed++;
     const at = rng(`${room.id}|${kind}|${no}`) % free.length;
-    const open = ([x, y]: [number, number]) => staysOpen(floorTiles, w, H, furniture.filter((f) => (f.floor ?? 0) === floorNo), { x, y }, from);
+    const open = ([x, y]: [number, number]) => staysOpen(floorTiles, w, H, [...furniture.filter((f) => (f.floor ?? 0) === floorNo), ...steps], { x, y }, from);
     const spot = [...free.slice(at), ...free.slice(0, at)].find(open) ?? roomTiles(room).filter(([x, y]) => !taken.has(`${x},${y}`) && floorTiles[y * w + x] === ITILE.floor && !nextToDoorway(floorTiles, w, H, x, y)).find(open);
     if (!spot) return;
     const [x, y] = spot;
@@ -252,11 +258,79 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
     }
   };
   for (const room of rooms) furnish(room);
+  /** The rest of what a room of its kind has, the more the bigger it is. */
+  const fill = (room: Interior["rooms"][number]) => {
+    const area = room.w * room.h;
+    const many = (per: number, most: number) => Math.min(most, Math.floor(area / per));
+    const add = (kind: FurnitureKind, where: Parameters<typeof put>[2], n = 1) => {
+      for (let k = 0; k < n; k++) put(room, kind, where);
+    };
+    const great = h.kind === "palace" || h.kind === "castle" || h.kind === "hall" || h.kind === "manor";
+    switch (room.kind) {
+      case "main":
+        add(poor ? "sacks" : "cupboard", "wall");
+        if (rich || great) (add("table", "beside"), add("candles", "corner"), add("wardrobe", "wall"));
+        else add("barrel", "corner");
+        add("bench", "wall", many(18, 2));
+        break;
+      case "bed":
+        if (h.kind === "barracks") (add("bed", "wall", many(6, 6)), add("rack", "wall"), add("table", "middle"));
+        else {
+          add(poor ? "sacks" : "wardrobe", "wall");
+          if (h.kind === "inn" && area >= 12) add("bed", "wall");
+          if (rich || great) add("candles", "corner");
+        }
+        break;
+      case "hall":
+        if (h.kind === "inn") {
+          // The bar with its casks behind it, and tables for the company.
+          (add("counter", "wall"), add("counter", "beside"), add("barrel", "wall", 2), add("shelf", "wall"));
+          add("table", "middle", many(10, 5));
+        } else {
+          (add("table", "beside", 2), add("candles", "corner", 2), add("bench", "wall", 2));
+          add(h.kind === "guildhall" ? "lectern" : "cupboard", "wall");
+        }
+        break;
+      case "work":
+        if (h.kind === "smithy" || h.trade === "smith") (add("barrel", "wall"), add("workbench", "wall"), add("crates", "corner"));
+        else if (h.trade === "baker" || h.trade === "cook") (add("oven", "wall"), add("workbench", "wall"), add("sacks", "corner", 2));
+        else (add("workbench", "wall"), add("crates", "corner"), add("sacks", "wall"));
+        break;
+      case "shop":
+        (add("counter", "beside"), add("crates", "corner"), add("sacks", "wall"), add("barrel", "corner"));
+        break;
+      case "store":
+        add(h.kind === "granary" ? "sacks" : "crates", "wall", many(9, 5));
+        add(h.kind === "granary" ? "crates" : "sacks", "wall", many(14, 3));
+        add("barrel", "wall", many(16, 3));
+        break;
+      case "chapel":
+        (add("candles", "wall", 2), add("lectern", "wall"), add("font", "corner"));
+        for (let k = 0; k < 2; k++) add("pew", "middle");
+        add("pew", "beside", many(18, 6));
+        break;
+      case "cell":
+        (add("bench", "wall"), add("barrel", "corner"));
+        break;
+    }
+  };
   const out: Interior = { w, h: H, tiles, rooms, furniture, door, floors: 1 };
 
   // An upper floor: its rooms in one row, then stairs on a tile free on both floors, then its furniture.
   const upperRooms = upperOf(h);
-  if (!upperRooms) return out;
+  const ground = { taken, from };
+  const fillAll = () => {
+    const [up, down] = [rooms.filter((r) => r.floor), rooms.filter((r) => !r.floor)];
+    for (const room of up) fill(room);
+    // Back down: the same floor as before, with the stairs on it.
+    [taken, floorTiles, floorNo, from] = [ground.taken, tiles, 0, ground.from];
+    steps = out.stairs ? [out.stairs] : [];
+    for (const room of down) fill(room);
+  };
+  if (!upperRooms) {
+    fillAll();
+    return out;
+  }
   const upper = new Array<number>(w * H).fill(ITILE.floor);
   const setUp = (x: number, y: number, t: number) => {
     if (x >= 0 && y >= 0 && x < w && y < H) upper[y * w + x] = t;
@@ -268,6 +342,7 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
   const stairs = stairsSpot(tiles, upper, w, H, furniture, door, rng("stairs"));
   if (!stairs) {
     rooms.length = before;
+    fillAll();
     return out;
   }
   tiles[stairs.y * w + stairs.x] = ITILE.stairs;
@@ -277,7 +352,9 @@ export function interiorOf(seed: number, site: string, index: number, h: Househo
   floorNo = 1;
   from = stairs;
   for (const room of rooms.slice(before)) furnish(room);
-  return { ...out, floors: 2, upper, stairs };
+  Object.assign(out, { floors: 2, upper, stairs });
+  fillAll();
+  return out;
 }
 
 /**
