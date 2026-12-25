@@ -195,6 +195,8 @@ export const config = {
     rivals: (process.env.RIVALS ?? "on") !== "off",
     /** The director makes new kinds of feeling and trait from what happens (N95 step 4, game/invent/). INVENT=off. */
     invent: (process.env.INVENT ?? "on") !== "off",
+    /** Townsfolk smiths invent weapon types, copy each other's and sell them (N130, game/arms/). ARMS=off (the player can still invent). */
+    arms: (process.env.ARMS ?? "on") !== "off",
     /** Asking for help up the chain of authority (N81, game/pleas/): troubles, doors, answers, petitions. PLEAS=off. */
     pleas: (process.env.PLEAS ?? "on") !== "off",
     // Reading the world (N92, game/chronicle/): admin tools that only read, and the few small records they need kept.

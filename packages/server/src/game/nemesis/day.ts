@@ -4,6 +4,7 @@ import type { WorldStore } from "../db.js";
 import { unitFor } from "../dice.js";
 import { follow } from "../follow/follow.js";
 import { makeNotable } from "../items/notable.js";
+import { parseItem } from "../items.js";
 import { recordLifeEvent } from "../people/events.js";
 import { addDeed, figureOvercomes, figurePower, makeFigure } from "../realm/figures.js";
 import { travelDays } from "../realm/generate.js";
@@ -287,6 +288,7 @@ function usedWeapon(p: PlayerState): { weapon?: string; skill?: string } {
   const key = p.equipment?.weapon;
   const m = key ? /^(.*?)\s*\[/.exec(key) : null;
   const name = m?.[1] ?? (key ? key : "fists");
-  const skill = name === "spear" ? "two_handed" : name === "bow" ? "archery" : name === "fists" ? "unarmed" : name === "cudgel" || name.includes("hammer") ? "blunt" : "one_handed";
+  const made = parseItem(name)?.def;
+  const skill = made?.like ? made.weapon!.skill : name === "spear" ? "two_handed" : name === "bow" ? "archery" : name === "fists" ? "unarmed" : name === "cudgel" || name.includes("hammer") ? "blunt" : "one_handed";
   return { weapon: name, skill };
 }

@@ -1,5 +1,6 @@
 import type { WeaponSkill } from "../npc/skills.js";
 import { knob } from "../catalog/tuning.js";
+import { madeWeapon } from "../catalog/weapons.js";
 
 /** Item tiers, worst to best. */
 export const ITEM_TIERS = ["G", "F", "E", "D", "C", "B", "A", "S", "SS", "SSS"] as const;
@@ -18,6 +19,10 @@ export interface ItemDef {
   armor?: number;
   /** Set for gear (weapons, armour): hits it lasts at its base tier before breaking. Higher tiers last longer. */
   durability?: number;
+  /** An invented weapon (N130): the item it was made from ("spear"), which says how it is held, drawn and sold. */
+  like?: string;
+  /** Its metal's colour, when that isn't said by the tier: "#rrggbb". */
+  metal?: string;
 }
 
 /** Every kind of item in the game, at its base tier. NPC files may only mention these (checked by a test). */
@@ -202,6 +207,18 @@ export const ITEMS: Record<string, ItemDef> = {
   timber: { value: 8, tier: "G" },
 };
 
+const invented = new WeakMap<object, ItemDef>();
+/** An item's definition by its name: the game's own (ITEMS), or a weapon type somebody invented (N130, catalog/weapons.ts). */
+export function itemDef(name: string): ItemDef | undefined {
+  const own = ITEMS[name];
+  if (own) return own;
+  const w = madeWeapon(name);
+  if (!w) return undefined;
+  let def = invented.get(w);
+  if (!def) invented.set(w, (def = { value: w.value, tier: w.tier as ItemTier, weapon: { die: w.die, skill: w.skill }, durability: w.durability, like: w.like, metal: w.metal }));
+  return def;
+}
+
 /**
  * Inventories hold item *keys*: the name plus a tier, e.g. "iron sword [B]".
  * So an ordinary iron sword [D] and a masterwork iron sword [B] are different
@@ -238,8 +255,8 @@ export function maxDurability(def: ItemDef, tier: ItemTier): number | undefined 
  * With `durability` below the maximum: "iron sword [B] (12/112)". A notable item (N43) carries its id: "iron sword [B] #i12".
  */
 export function itemKey(name: string, tier?: ItemTier, durability?: number, id?: string): ItemKey {
-  const t = tier ?? ITEMS[name]?.tier ?? "G";
-  const def = ITEMS[name];
+  const def = itemDef(name);
+  const t = tier ?? def?.tier ?? "G";
   const max = def ? maxDurability(def, t) : undefined;
   const worn = max !== undefined && durability !== undefined && durability < max;
   return `${name} [${t}]${worn ? ` (${Math.max(0, durability)}/${max})` : ""}${id ? ` #${id}` : ""}`;
@@ -254,7 +271,7 @@ export function parseItem(keyOrName: string): ParsedItem | undefined {
   const bare = id ? keyOrName.trim().replace(/\s#i\d+$/, "") : keyOrName;
   const m = bare.trim().match(/^(.*?)\s*\[(\w+)\](?:\s*\((\d+)\/\d+\))?$/);
   const name = (m ? m[1]! : bare).trim();
-  const def = ITEMS[name];
+  const def = itemDef(name);
   if (!def) return undefined;
   const tier = (m ? m[2]! : def.tier) as ItemTier;
   if (!ITEM_TIERS.includes(tier)) return undefined;
