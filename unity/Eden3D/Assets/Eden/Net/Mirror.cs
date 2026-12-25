@@ -45,6 +45,8 @@ namespace GardenOfEden.Net
         /// <summary>The place's whole plan and the ground its scenes stand on.</summary>
         public List<PlanBuilding> plan = new List<PlanBuilding>();
         public Stage stage;
+        /// <summary>What stands about in its yards, lanes and squares today, or null.</summary>
+        public Dressing dressing;
         public PlayerPos player = new PlayerPos();
         public Ambience ambience = new Ambience();
         public FramePrompt prompt;
@@ -96,6 +98,7 @@ namespace GardenOfEden.Net
                 sound = null;
                 plan = new List<PlanBuilding>();
                 stage = null;
+                dressing = null;
             }
             map = f.map;
             box = f.box;
@@ -143,9 +146,10 @@ namespace GardenOfEden.Net
                 if (f.buildings != null) buildings = f.buildings;
                 if (f.lights != null) lights = f.lights;
             }
-            bool planned = f.plan != null || f.hasStage;
+            bool planned = f.plan != null || f.hasStage || f.hasDressing;
             if (f.plan != null) plan = f.plan;
             if (f.hasStage) stage = f.stage;
+            if (f.hasDressing) dressing = f.dressing;
             if (f.signs != null) signs = f.signs;
             if (f.marks != null) marks = f.marks;
             if (f.sound != null) sound = f.sound;

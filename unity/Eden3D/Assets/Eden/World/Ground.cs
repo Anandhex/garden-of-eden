@@ -92,7 +92,7 @@ namespace GardenOfEden.World
         {
             int nx = p.w * Fine + 1, ny = p.h * Fine + 1;
             var mid = new Vector3((p.x0 + p.w * .5f - land.ox) * T, 0, -(p.y0 + p.h * .5f - land.oy) * T);
-            var v = new Vector3[nx * ny]; var n = new Vector3[nx * ny]; var c = new Color[nx * ny];
+            var v = new Vector3[nx * ny]; var n = new Vector3[nx * ny]; var c = new Color[nx * ny]; var foul = new Vector2[nx * ny];
             float s = T / Fine;
             bool anyWater = false;
             for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++)
@@ -103,7 +103,7 @@ namespace GardenOfEden.World
                 v[j * nx + i] = new Vector3(X, y, Z) - mid;
                 float dx = land.Bare(X + .4f, Z) - land.Bare(X - .4f, Z), dz = land.Bare(X, Z + .4f) - land.Bare(X, Z - .4f);
                 n[j * nx + i] = new Vector3(-dx, .8f, -dz).normalized;
-                c[j * nx + i] = Cover(X, Z, wet);
+                c[j * nx + i] = Cover(X, Z, wet, out foul[j * nx + i].x);
             }
             var idx = new int[(nx - 1) * (ny - 1) * 6];
             int q = 0;
@@ -121,7 +121,7 @@ namespace GardenOfEden.World
             g[0].transform.localPosition = mid;
             var m = g[0].GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
-            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(idx, 0);
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, foul); m.SetTriangles(idx, 0);
             if (g[1] != null) { Object.Destroy(g[1].GetComponent<MeshFilter>().sharedMesh); Object.Destroy(g[1]); g[1] = null; }
             if (anyWater) g[1] = Pond(key, p);
             Shown(key, g);
@@ -195,22 +195,24 @@ namespace GardenOfEden.World
         }
 
         // how much path, cobble, ploughed field and wet bank there is at a point, softened over the tiles round it
-        Color Cover(float X, float Z, float wet)
+        Color Cover(float X, float Z, float wet, out float foul)
         {
             float fx = X / T - .5f, fy = -Z / T - .5f;
             int bx = Mathf.RoundToInt(fx), by = Mathf.RoundToInt(fy);
-            float W = 0, path = 0, cob = 0, field = 0, bank = 0;
+            float W = 0, path = 0, cob = 0, field = 0, bank = 0, muck = 0;
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
             {
                 float d = (bx + i - fx) * (bx + i - fx) + (by + j - fy) * (by + j - fy), w = Mathf.Exp(-d / .52f);
                 int x = bx + i + land.ox, y = by + j + land.oy, g = land.Ground(x, y);
                 W += w;
                 bool way = g == Land.Path || g == Land.Road || g == Land.Town || g == Land.Bridge;
-                path += w * (way ? 1 : g == Land.Yard || g == Land.Sand ? .78f : 0);
+                path += w * (way ? 1 : g == Land.Yard || g == Land.Sand ? .78f : land.Worn(x, y));
+                muck += w * land.Muck(x, y, way);
                 if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
                 if (g == Land.Field) field += w;
                 if (g == Land.Water || g == Land.Ford || g == Land.Marsh) bank += w * (g == Land.Marsh ? .55f : 1);
             }
+            foul = muck / W;
             return new Color(path / W, cob / W, field / W, Mathf.Max(bank / W, wet));
         }
 
@@ -242,7 +244,7 @@ namespace GardenOfEden.World
             beyond.transform.localPosition = mid;
             var m = beyond.GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
-            m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]);
+            m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]); m.SetUVs(0, new Vector2[v.Length]);
             m.RecalculateNormals(); m.RecalculateBounds();
             trees.Clear();
             for (int i = 0; i < 900; i++)
@@ -308,7 +310,7 @@ namespace GardenOfEden.World
                 float h1 = Land.Hash(gx, gz), X = (gx + h1 * .9f) * st, Z = (gz + Land.Hash(gz, gx) * .9f) * st, d = Mathf.Sqrt((X - p.x) * (X - p.x) + (Z - p.z) * (Z - p.z));
                 if (d > R || h1 > .92f - d / R * .45f) continue;
                 int x = land.TileX(X), y = land.TileY(Z), g = land.Ground(x, y);
-                if (land.Built(x, y) || land.mirror.map?.room?.Holds(x, y) == true || !(g == Land.Grass || g == Land.Hill || g == Land.Marsh)) continue;
+                if (land.Built(x, y) || land.Kept(x, y) || (land.Worn(x, y) > 0 && h1 > .12f) || land.mirror.map?.room?.Holds(x, y) == true || !(g == Land.Grass || g == Land.Hill || g == Land.Marsh)) continue;
                 if (h1 > .35f && (land.Ground(x + 1, y) == Land.Path || land.Ground(x - 1, y) == Land.Path || land.Ground(x, y + 1) == Land.Path || land.Ground(x, y - 1) == Land.Path)) continue;
                 // none on rock, less where it is trodden
                 float slope = Mathf.Abs(land.Bare(X + .5f, Z) - land.Bare(X - .5f, Z)) + Mathf.Abs(land.Bare(X, Z + .5f) - land.Bare(X, Z - .5f));

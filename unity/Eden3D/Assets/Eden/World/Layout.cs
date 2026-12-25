@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); land.pools.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -101,6 +101,7 @@ namespace GardenOfEden.World
             var I = info[nm];
             float kx = (float)A / I.w, kz = (float)B / I.d;
             o.Add(Set(nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
+            Walls(x, y, w, h, w * T / 2 - (turn ? I.wall[1] * kz : I.wall[0] * kx), h * T / 2 - (turn ? I.wall[0] * kx : I.wall[1] * kz));
             bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
             float doorAt = 0;
@@ -142,7 +143,7 @@ namespace GardenOfEden.World
                 // beside the door: a barrel, wood, a bench, a bush
                 float t2 = doorAt + (Land.Hash(id, 3) > .5f ? 1.5f : -1.5f), D2 = (side % 2 == 1 ? w : h) * T / 2 + .55f;
                 float px = cx + (OX[side] != 0 ? OX[side] * D2 : t2), pz = cz + (OY[side] != 0 ? OY[side] * D2 : t2);
-                if (!fronted && Math.Abs(t2) < (side % 2 == 1 ? h : w) * T / 2 - .3f && Free(px, pz))
+                if (land.mirror.dressing == null && !fronted && Math.Abs(t2) < (side % 2 == 1 ? h : w) * T / 2 - .3f && Free(px, pz))
                 {
                     string[] by = { "barrel", "woodpile", "bench", "crates", "bush", "barrel", "sacks" };
                     o.Add(Set(by[(int)(Land.Hash(id, 4) * 7)], px, land.Height(px, -pz), pz, (float)Math.Atan2(OX[side], OY[side]), 1, 1, 1));
@@ -259,6 +260,7 @@ namespace GardenOfEden.World
                     if (n != null) o.Add(Set(n, X, land.Height(X, -S) + .04f, S, 0, 1, 1, 1));
                     continue;
                 }
+                if (ob == 0 && land.Kept(x, y)) continue;
                 // plants the server has named are not guessed at here: the tall ones are set down, the low ones are Flora's own
                 if (tree != null && p.flora != null && k < p.flora.Length && (ob == 0 || ob == 1 || ob == 3))
                 {

@@ -53,7 +53,7 @@ namespace GardenOfEden.Net
                 case "hello": m = o.ToObject<HelloMsg>(Serializer); break;
                 case "frame":
                     var f = o.ToObject<FrameMsg>(Serializer);
-                    if (f.frame != null) f.frame.hasStage = o["frame"]["stage"] != null;
+                    if (f.frame != null) { f.frame.hasStage = o["frame"]["stage"] != null; f.frame.hasDressing = o["frame"]["dressing"] != null; }
                     m = f;
                     break;
                 case "event": m = new EventMsg { @event = o["event"] as JObject }; break;

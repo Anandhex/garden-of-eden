@@ -17,7 +17,7 @@ export const STUFF = {
   stone: 0x9a948a, darkstone: 0x68666a, palestone: 0xcac3b4, brick: 0xa8583c, tile: 0xb75a38, white: 0xf0eadb, mudwall: 0xc09a68, clay: 0xb8683c, moss: 0x6d7d3e,
   iron: 0x4a4a52, linen: 0xece6d4, sack: 0xb89a6a, hide: 0xa9805a, felt: 0xddd2ba, dyeA: 0x4a7a9a, dyeB: 0xa84032, dyeC: 0xc8a24a, rope: 0x9a8560,
   leaf: 0x5a8a3c, darkleaf: 0x3c6432, flowerA: 0xd8587a, flowerB: 0xe8c048, fruit: 0xc84a28, cabbage: 0x8db46a, grain: 0xd9bf78, fish: 0xa9b4ba, peat: 0x3e2c20,
-  earth: 0x6a5238, mud: 0x4a3a2a, dung: 0x4e3d22, filth: 0x5a5038, water: 0x4f7d92, ash: 0x8d8880, soot: 0x25211f, bone: 0xe4dcc6, gold: 0xd8b040, ember: 0xf08a30, snow: 0xf2f6fa, redstone: 0xb0603c, cane: 0x9aa04e,
+  earth: 0x6a5238, mud: 0x4a3a2a, dung: 0x4e3d22, filth: 0x5a5038, water: 0x4f7d92, ash: 0x6f6a62, soot: 0x25211f, bone: 0xe4dcc6, gold: 0xd8b040, ember: 0xf08a30, snow: 0xf2f6fa, redstone: 0xb0603c, cane: 0x9aa04e,
 } as const satisfies Record<string, number>;
 export type Stuff = keyof typeof STUFF;
 
@@ -36,6 +36,15 @@ const of = (round: number, ...parts: Array<PropPart | PropPart[]>): PropKind => 
 const legs = (w: number, d: number, h: number, t = 0.06, m: Stuff = "dark"): PropPart[] => [-1, 1].flatMap((a) => [-1, 1].map((b): PropPart => ["b", m, (a * w) / 2, 0, (b * d) / 2, t, h, t]));
 const barrel = (x: number, y: number, s = 1, up = 0): PropPart[] => [["c", "wood", x, up, y, 0.42 * s, 0.28 * s, 0.5 * s], ["c", "wood", x, up + 0.28 * s, y, 0.5 * s, 0.28 * s, 0.42 * s], ["c", "iron", x, up + 0.12 * s, y, 0.49 * s, 0.04 * s, 0.5 * s], ["c", "iron", x, up + 0.42 * s, y, 0.5 * s, 0.04 * s, 0.48 * s]];
 const basket = (x: number, y: number, of_: Stuff, s = 1, up = 0): PropPart[] => [["c", "wicker", x, up, y, 0.28 * s, 0.2 * s, 0.38 * s], ["s", of_, x, up + 0.1 * s, y, 0.34 * s, 0.2 * s, 0.34 * s]];
+
+/** A pile of what was tipped out: clods round and over each other, `wide` tiles from its middle to its edge and `high` in the middle. */
+const clods = (n: number, wide: number, high: number, of_: readonly Stuff[]): PropPart[] =>
+  row(n, (k) => {
+    const out = Math.sqrt((k + 0.3) / n);
+    const size = wide * (0.75 - 0.32 * out) * (1 + 0.5 * j(k, 3));
+    return ["s", of_[k % of_.length]!, Math.cos(k * 2.4) * wide * out, high * (1 - out * out) - size * 0.3, Math.sin(k * 2.4) * wide * out * 0.85, size, size * 0.62, size * 0.9];
+  });
+const SCRAPS = ["wood", "bone", "clay", "straw", "sack", "cabbage", "dark"] as const satisfies readonly Stuff[];
 
 export const PROPS = {
   // ---- fences and yard walls, a tile long, along x ----
@@ -74,7 +83,7 @@ export const PROPS = {
   trough: of(0.5, ["b", "stone", 0, 0, 0, 1, 0.34, 0.42], ["b", "water", 0, 0.3, 0, 0.86, 0.05, 0.28]),
   washtub: of(0.35, ["c", "wood", 0, 0, 0, 0.5, 0.28, 0.58], ["c", "water", 0, 0.24, 0, 0.5, 0.05, 0.5], ["b", "linen", 0.2, 0.26, 0.1, 0.26, 0.06, 0.2, 0.4], ["b", "pale", 0.42, 0.02, 0.2, 0.2, 0.5, 0.03, 0.3, 0.3]),
   washline: of(0, ["c", "wood", -0.95, 0, 0, 0.06, 1.2, 0.05], ["c", "wood", 0.95, 0, 0, 0.06, 1.2, 0.05], ["b", "rope", 0, 1.12, 0, 1.9, 0.015, 0.015], ["q", "linen", -0.55, 0.52, 0, 0.5, 0.6, 0], ["q", "dyeA", 0.02, 0.66, 0, 0.36, 0.46, 0], ["q", "linen", 0.5, 0.46, 0, 0.42, 0.66, 0]),
-  midden: of(0.5, ["s", "dung", 0, -0.22, 0, 1.1, 0.62, 1], ["s", "straw", 0.22, -0.1, 0.12, 0.6, 0.34, 0.5], ["s", "earth", -0.3, -0.12, -0.1, 0.6, 0.36, 0.6], ["c", "pale", 0.3, 0.1, -0.12, 0.04, 0.75, 0.04, 0, -0.35]),
+  midden: of(0.5, clods(13, 0.5, 0.34, ["dung", "earth", "straw", "dung"]), ["c", "pale", 0.3, 0.1, -0.12, 0.04, 0.75, 0.04, 0, -0.35]),
 
   // ---- by land and by people ----
   stabbur: of(0.9, row(4, (k) => ["c", "stone", k % 2 ? 0.5 : -0.5, 0, k < 2 ? -0.45 : 0.45, 0.22, 0.34, 0.16]), row(4, (k) => ["c", "darkstone", k % 2 ? 0.5 : -0.5, 0.34, k < 2 ? -0.45 : 0.45, 0.36, 0.06, 0.36]), ["b", "logs", 0, 0.4, 0, 1.25, 0.72, 1.15], ["b", "dark", 0, 1.12, 0, 1.55, 0.5, 1.4], ["r", "moss", 0, 1.62, 0, 1.85, 0.68, 1.75], ["b", "dark", 0, 0.46, 0.585, 0.34, 0.6, 0.02], ["b", "wood", 0, 0, 0.92, 0.5, 0.16, 0.24]),
@@ -146,8 +155,8 @@ export const PROPS = {
   clothrack: of(0.55, ["b", "wood", -0.52, 0, 0, 0.05, 1.15, 0.05], ["b", "wood", 0.52, 0, 0, 0.05, 1.15, 0.05], ["b", "wood", 0, 1.1, 0, 1.1, 0.05, 0.05], ["b", "dyeA", -0.33, 0.35, 0, 0.26, 0.76, 0.05], ["b", "dyeC", -0.02, 0.45, 0, 0.26, 0.66, 0.05], ["b", "dyeB", 0.3, 0.3, 0, 0.26, 0.81, 0.05]),
 
   // ---- the state of the streets ----
-  rubbish: of(0, ["s", "filth", 0, -0.12, 0, 0.75, 0.36, 0.6], row(7, (k) => ["b", (["wood", "bone", "clay", "straw", "linen", "cabbage", "dark"] as const)[k]!, 0.42 * j(k, 2), 0.12 + 0.04 * (k % 3), 0.4 * j(k, 5), 0.2, 0.05, 0.08, k * 1.3, 0.5 * j(k)])),
-  heap: of(0.45, ["s", "filth", 0, -0.25, 0, 1.15, 0.85, 0.95], ["s", "dung", 0.35, -0.12, 0.2, 0.6, 0.42, 0.6], row(12, (k) => ["b", (["wood", "bone", "clay", "straw", "linen", "cabbage", "dark"] as const)[k % 7]!, 0.75 * j(k, 2), 0.3 - 0.5 * Math.abs(j(k, 2)), 0.6 * j(k, 5), 0.24, 0.05, 0.1, k * 1.3, 0.8 * j(k)])),
+  rubbish: of(0, clods(7, 0.3, 0.12, ["filth", "ash", "earth"]), row(9, (k) => ["b", SCRAPS[k % 7]!, 0.55 * j(k, 2), 0.05 + 0.03 * (k % 3), 0.5 * j(k, 5), 0.13, 0.03, 0.06, k * 1.3, 0.5 * j(k)])),
+  heap: of(0.45, clods(17, 0.52, 0.42, ["filth", "dung", "ash", "earth", "straw"]), row(14, (k) => ["b", SCRAPS[k % 7]!, 0.7 * j(k, 2), 0.36 - 0.55 * Math.max(Math.abs(j(k, 2)), Math.abs(j(k, 5))), 0.65 * j(k, 5), 0.15, 0.035, 0.07, k * 1.3, 0.8 * j(k)])),
   dung: of(0, row(3, (k) => ["s", "dung", 0.14 * j(k, 2), -0.02, 0.14 * j(k, 4), 0.15, 0.09, 0.14])),
   // Ground worn bare by feet, before a door and all over a yard; and the flags a square is laid with, two tiles each way.
   trodden: of(0, ["g", "earth", 0, 0.004, 0, 1.3, 0, 1.0], ["g", "earth", 0.42, 0.005, 0.2, 0.8, 0, 0.7], ["g", "earth", -0.4, 0.006, -0.18, 0.75, 0, 0.8]),

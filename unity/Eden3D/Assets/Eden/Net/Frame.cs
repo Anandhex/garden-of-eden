@@ -73,6 +73,15 @@ namespace GardenOfEden.Net
         public List<string> colours;
         /// <summary>hamlet, village, town, city or capital.</summary>
         public string size;
+        /// <summary>How well its streets are kept, 0 (filthy) to 1 (swept every day); null where nobody is said to keep them.</summary>
+        public double? care;
+    }
+
+    /// <summary>What stands about in the place (N131): the names of the things once, then for each thing which name, x, y, turn and size.</summary>
+    public class Dressing
+    {
+        public List<string> kinds = new List<string>();
+        public List<double[]> at = new List<double[]>();
     }
 
     public class Box
@@ -343,6 +352,9 @@ namespace GardenOfEden.Net
         /// <summary>Whole when it changes. An explicit null in the message clears it, so ask <see cref="hasStage"/>.</summary>
         public Stage stage;
         [JsonIgnore] public bool hasStage;
+        /// <summary>Whole when it changes; an explicit null clears it, so ask <see cref="hasDressing"/>.</summary>
+        public Dressing dressing;
+        [JsonIgnore] public bool hasDressing;
         public ScapeInput sound;
         public List<Mark> marks;
         public ActorsDelta actors = new ActorsDelta();
