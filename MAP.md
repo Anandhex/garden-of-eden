@@ -115,6 +115,7 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | Town maps and buildings | [`web/sites.ts`](packages/server/src/web/sites.ts), `web/districtLayout.ts`, `web/streets.ts`, `web/outgrow.ts`; building looks, `shared/src/view/styles.ts` and `shapes.ts` |
 | The open land and roads | [`shared/src/road/`](packages/shared/src/road) (the land itself), [`game/road/`](packages/server/src/game/road) (who and what is on it) |
 | Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) for the 3D one. Only for drawing, no rule reads it |
+| What people do and hold in 3D | [`view/act.ts`](packages/server/src/view/act.ts) says which move, whose weapon and what it is like (`look.act`, `look.make`); `World/Acts.cs`, `Held.cs`, `Grip.cs` and `Finish.cs` show it. Models to add: [`Resources/Eden/Held`](unity/Eden3D/Assets/Eden/Resources/Eden/Held/README.md) |
 | Rock, marble, statues and ivy in 3D | [`Tools/world/make.py`](unity/Eden3D/Tools/world/make.py), which writes the models and pictures; where they stand, `World/Crags.cs` and `Works.cs` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
 | Creatures | `data/creatures/` (stats), `data/peoples/` (body and mind), `data/wild/kinds/` (where they live); `npm run check-npcs` checks the files |
@@ -234,5 +235,4 @@ The full list, with reasons: [plans README](roadmap/living-world/plans/README.md
 
 Not in `main` yet; each updates this page or this section when it merges.
 
-- **Pull request 153, moves and held things:** `server/src/view/act.ts` says what each person is doing; `World/Acts.cs`, `Held.cs` and `Grip.cs` show it; moves are made in `Tools/moves/`.
-- **Branch `claude/project-thread-vxsl3k`, new painted people:** built on 153; made in `Tools/villager/`.
+- **Branch `claude/project-thread-vxsl3k`, new painted people:** made in `Tools/villager/`.

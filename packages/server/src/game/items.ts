@@ -18,6 +18,10 @@ export interface ItemDef {
   armor?: number;
   /** Set for gear (weapons, armour): hits it lasts at its base tier before breaking. Higher tiers last longer. */
   durability?: number;
+  /** The item a new kind of weapon was made after ("spear"): it is drawn in that one's shape (view/act.ts `shapeOf`). */
+  like?: string;
+  /** The colour of what it is made of ("#b08d57"), when that is not the plain metal of its tier. */
+  metal?: string;
 }
 
 /** Every kind of item in the game, at its base tier. NPC files may only mention these (checked by a test). */

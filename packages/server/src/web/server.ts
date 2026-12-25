@@ -117,6 +117,10 @@ import { folkLife } from "../game/lifecourse/view.js";
 import { folkPurse } from "../game/estates/view.js";
 import { folkMind } from "../game/mind/view.js";
 import { giftOf, peekMagic } from "../game/magic/model.js";
+import { enchantmentOf } from "../game/magic/enchant.js";
+import { historyOf, keyOf } from "../game/items/notable.js";
+import { ITEM_TIERS, type ItemTier, notableIdOf, weaponFor } from "../game/items.js";
+import type { NotableRow } from "../store/notableStore.js";
 import { describeNpcAppearance, describePlayerAppearance, isBloodied } from "../npc/appearance.js";
 import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
@@ -2645,6 +2649,42 @@ const viewHost: ViewHost = {
     const row = town.store?.people.get(id);
     const g = row ? giftOf(row) : null;
     return !!g?.role && g.role !== "rogue" && !g.hidden;
+  },
+  schoolAt: (id) => {
+    const row = town.store?.people.get(id);
+    const known = (world.realm ? peekMagic(world.realm)?.mages[id]?.schools : undefined) ?? (row ? giftOf(row)?.schools : undefined) ?? {};
+    const best = Object.entries(known).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+    return best ? { school: best[0], power: Math.max(1, Math.min(3, Math.round(best[1]))) } : null;
+  },
+  ownArms: () => {
+    const realm = world.realm;
+    const magic = (key: string) => {
+      const e = realm ? enchantmentOf(realm, key) : undefined;
+      return e ? { school: e.school, power: e.power } : {};
+    };
+    // The best piece each person holds, by its tier; read when first asked for.
+    let best: Map<string, NotableRow> | undefined;
+    const bestOf = (id: string): NotableRow | undefined => {
+      if (!best) {
+        best = new Map();
+        for (const r of town.store?.notables.list((x) => !!x.holder && !!weaponFor(x.base)) ?? []) {
+          const had = best.get(r.holder!);
+          if (!had || ITEM_TIERS.indexOf(r.tier as ItemTier) > ITEM_TIERS.indexOf(had.tier as ItemTier)) best.set(r.holder!, r);
+        }
+      }
+      return best.get(id);
+    };
+    // A stolen piece is not named: seeing it does not tell a stranger whose it was (notable.ts `recognise`).
+    const named = (r: NotableRow | undefined) => (r && !historyOf(r).some((e) => e.kind === "stolen") ? r.name : null);
+    return (id) => {
+      const key = id === "player" ? world.player.equipment?.weapon : agents[id]?.state.equipment.weapon;
+      if (key) {
+        const n = notableIdOf(key);
+        return { item: key, name: n ? named(town.store?.notables.get(n)) : null, ...magic(key) };
+      }
+      const r = bestOf(id);
+      return r ? { item: keyOf(r), name: named(r), ...magic(r.id) } : null;
+    };
   },
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {

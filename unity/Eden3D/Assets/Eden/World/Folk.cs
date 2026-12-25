@@ -226,7 +226,7 @@ namespace GardenOfEden.World
             else
             {
                 var plan = cast.For(a.id, l.species, l.sex, l.age, l.job);
-                o.person = new Person(plan, root, a.label ?? a.id, plan.name.StartsWith("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f) { phase = Land.Hash(Cast.Number(a.id), 41) };
+                o.person = new Person(plan, root, a.label ?? a.id, plan.name.StartsWith("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f) { phase = Land.Hash(Cast.Number(a.id), 41), own = Cast.Number(a.id) };
                 if (ColorUtility.TryParseHtmlString(l.holdColour ?? "", out var dye)) { dye = dye.linear; o.person.dye = dye; }
                 Mount(o, l);
             }
@@ -383,7 +383,7 @@ namespace GardenOfEden.World
             if (hold == null && act?.tool != null) hold = act.tool;
             if (l.cart == "handcart") hold = act != null && l.act == "lift" ? "sack" : null;
             if (hold == null && l.life != null && (l.life.Contains("crutch") || l.life.Contains("stick"))) hold = "staff";
-            p.holds = hold;
+            p.holds = hold; p.make = hold == l.hold ? l.make : null;
             p.talking = o.busy > 0 && !p.busy;
             if (p.doing == "Fall" && o.until > 0) return;
             string clip;
