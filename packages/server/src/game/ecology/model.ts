@@ -34,7 +34,7 @@ export const CAPACITY: Record<Terrain, Record<Group, number>> = {
   plains: { deer: 70, small_game: 160, fish: 40, wolves: 4, bears: 1, boar: 14, foxes: 12, timber: 100, herbs: 40 },
   coast: { deer: 40, small_game: 100, fish: 200, wolves: 2, bears: 1, boar: 8, foxes: 6, timber: 100, herbs: 40 },
   marsh: { deer: 40, small_game: 90, fish: 120, wolves: 2, bears: 1, boar: 24, foxes: 5, timber: 200, herbs: 100 },
-  desert: { deer: 45, small_game: 80, fish: 12, wolves: 2, bears: 0, boar: 0, foxes: 8, timber: 60, herbs: 25 },
+  desert: { deer: 45, small_game: 80, fish: 12, wolves: 2, bears: 0, boar: 3, foxes: 8, timber: 60, herbs: 25 },
   snow: { deer: 110, small_game: 100, fish: 60, wolves: 9, bears: 3, boar: 4, foxes: 9, timber: 600, herbs: 30 },
   mountain: { deer: 90, small_game: 90, fish: 30, wolves: 5, bears: 5, boar: 6, foxes: 7, timber: 250, herbs: 45 },
   steppe: { deer: 110, small_game: 150, fish: 20, wolves: 7, bears: 0, boar: 4, foxes: 12, timber: 50, herbs: 40 },

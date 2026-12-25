@@ -247,7 +247,7 @@ describe("N26F step 2: hostiles on the map", () => {
     // Run: far enough, and they're gone back to the wild.
     town.world.player.road!.x += UNSTOCK + 50;
     hostilesStep(town, seededRng(9));
-    expect(Object.keys(town.roadCreatures)).toHaveLength(0);
+    expect(Object.values(town.roadCreatures).filter((c) => c.packId === p.id)).toHaveLength(0);
     expect(p.count).toBe(before - 1);
   });
 

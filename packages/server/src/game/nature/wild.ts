@@ -255,13 +255,16 @@ const STAND_REACH = 8;
 /** Minutes a hunt takes, from the first stalk to the animal dressed. */
 const HUNT_MINUTES = knob("nature.hunt_minutes", 20, [0, 120], "Minutes a hunt takes, from the first stalk to the animal dressed.", { int: true });
 
+/** What stands its ground, or lies still, sooner than run. */
+const STANDS: ReadonlySet<string> = new Set(["boar", "adder", "polar_bear", "python", "rattlesnake"]);
+
 /**
  * How near the player must come to go after an animal (N125), or null for what isn't hunted. It is always past the distance the animal runs
  * at: before, a deer ran at ten tiles and could only be hunted from one and a half.
  */
 export function huntReach(species: string): number | null {
   const def = book().animals[species];
-  if (species === "boar" || species === "adder") return STAND_REACH;
+  if (STANDS.has(species)) return STAND_REACH;
   return def?.hunt?.skill === "hunting" ? def.flees + PAST_FLIGHT : null;
 }
 

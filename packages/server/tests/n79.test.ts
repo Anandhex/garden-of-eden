@@ -1,3 +1,4 @@
+import { OLD_LANDS } from "@garden-of-eden/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
@@ -73,7 +74,9 @@ describe("N79 step 1: land cells and the roster", () => {
       }
       // Water, peaks, caves, barrows and old woods all appear somewhere.
       for (const f of ["water", "caves", "barrow", "deep"]) expect(cells.some((c) => c.features.includes(f as never)), `seed ${seed} ${f}`).toBe(true);
-      for (const k of kindsList()) expect(cells.some((c) => canLive(k, c)), `seed ${seed}: ${k.id} has nowhere to live`).toBe(true);
+      // A kind of the later lands (N131) lives where a world has that land: not every world has a jungle.
+      const lands = new Set<string>(cells.map((c) => c.terrain));
+      for (const k of kindsList()) if (Object.keys(k.terrains).some((t) => lands.has(t) || (OLD_LANDS as readonly string[]).includes(t))) expect(cells.some((c) => canLive(k, c)), `seed ${seed}: ${k.id} has nowhere to live`).toBe(true);
     }
   });
 
