@@ -3987,6 +3987,36 @@
                           },
                           "act": {
                             "type": "string"
+                          },
+                          "make": {
+                            "type": "object",
+                            "properties": {
+                              "item": {
+                                "type": "string"
+                              },
+                              "tier": {
+                                "type": "string"
+                              },
+                              "worn": {
+                                "type": "number"
+                              },
+                              "metal": {
+                                "type": "string"
+                              },
+                              "school": {
+                                "type": "string"
+                              },
+                              "power": {
+                                "type": "number"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "item"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [

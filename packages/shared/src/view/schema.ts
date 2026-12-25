@@ -114,6 +114,11 @@ export const ActorSchema = z.object({
     fight: z.boolean().optional(),
     /** What they are seen to do, one word for the move (server view/act.ts): forge, wash, hoe, sell, sit, sleep, juggle... Absent: nothing in particular. */
     act: z.string().optional(),
+    /**
+     * What the weapon, tool or staff in their hand is like, where the game knows: the kind of item ("iron sword"), its tier (G..SSS), how worn it
+     * is (0..1), the colour of its material when that is not the plain metal of its tier, the school worked into it and how strongly (1..3), and its name once it has earned one.
+     */
+    make: z.object({ item: z.string(), tier: z.string().optional(), worn: z.number().optional(), metal: z.string().optional(), school: z.string().optional(), power: z.number().optional(), name: z.string().optional() }).optional(),
   }),
   label: z.string().nullable(),
   /** What to show when the actor is far (e.g. "[caravan]"), or null to show nothing. */
