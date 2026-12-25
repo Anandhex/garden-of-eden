@@ -9,7 +9,10 @@
   "stock": "deer",
   "terrains": {
     "hills": 1,
-    "coast": 0.3
+    "coast": 0.3,
+    "volcanic": 0.9,
+    "mountain": 0.4,
+    "badlands": 0.3
   },
   "avoidsPeople": 0.0,
   "perCell": 1.4,

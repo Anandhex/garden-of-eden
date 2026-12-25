@@ -11,9 +11,15 @@
   "likes": [
     "coast",
     "marsh",
-    "valley"
+    "valley",
+    "snow",
+    "moor",
+    "lakeland",
+    "mountain"
   ],
-  "dislikes": [],
+  "dislikes": [
+    "desert"
+  ],
   "eatenBy": [
     "deer",
     "boar"

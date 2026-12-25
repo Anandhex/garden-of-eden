@@ -1,5 +1,5 @@
 import type { PersonRow } from "../../store/peopleStore.js";
-import { CLASS_RANK, type SocialClass } from "@garden-of-eden/shared";
+import { CLASS_RANK, type SocialClass, landLike } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import type { WorldStore } from "../db.js";
 import { addGrievance } from "../chatter/grievance.js";
@@ -390,7 +390,7 @@ export function estatesWeek(realm: Realm, store: WorldStore, s: Settlement, rows
   if ((pl.revolt ?? 0) > day) pl.take = 0.85;
 
   // ---- X5: poachers in the lord's woods ----
-  const forest = policyOf(realm, s.kingdom, "forest_law") === "royal" || (leader?.alive && (s.terrain === "forest" || s.terrain === "hills"));
+  const forest = policyOf(realm, s.kingdom, "forest_law") === "royal" || (leader?.alive && ["forest", "hills"].includes(landLike(s.terrain)));
   if (forest) {
     for (const h of hhs) {
       const p = purses.get(h.key)!;

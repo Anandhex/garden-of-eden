@@ -5,6 +5,7 @@
  *
  * Plants keep company: a wood is mostly two or three sorts of tree that change from stand to stand, and flowers come in drifts.
  */
+import { landOfKind } from "../land/lands.js";
 import { hash2, valueNoise } from "../road/noise.js";
 import { FLORA, floraIndex, type FloraKind, type FloraLand, type FloraSpot } from "./floraKinds.js";
 
@@ -28,7 +29,7 @@ export interface FloraAsk {
 }
 
 /** `town`: grass inside a settlement; `house`: a building or its yard. */
-export type FloraTile = "grass" | "town" | "hill" | "marsh" | "sand" | "water" | "field" | "way" | "house" | "tree" | "towntree" | "rock" | "reeds" | "none";
+export type FloraTile = "grass" | "town" | "hill" | "snow" | "scree" | "ash" | "heath" | "dry" | "red" | "marsh" | "sand" | "water" | "field" | "way" | "house" | "tree" | "towntree" | "rock" | "reeds" | "none";
 
 const u01 = (h: number) => h / 4294967296;
 /** How well a warmth suits a kind: 1 inside its range, fading to 0 just outside it. */
@@ -86,8 +87,8 @@ function inDrift(p: Pool, cell: number, h: number, own: number, second: number):
 }
 
 /** How thickly small plants grow on a ground, out of 1. */
-const THICK: Partial<Record<FloraTile, number>> = { grass: 0.42, town: 0.2, hill: 0.42, marsh: 0.48, sand: 0.2, field: 0.1 };
-const SPOT_OF: Partial<Record<FloraTile, FloraSpot>> = { grass: "open", town: "open", hill: "hill", marsh: "bog", sand: "sand", field: "weed" };
+const THICK: Partial<Record<FloraTile, number>> = { grass: 0.42, town: 0.2, hill: 0.42, marsh: 0.48, sand: 0.2, field: 0.1, snow: 0.07, scree: 0.16, ash: 0.12, heath: 0.62, dry: 0.42, red: 0.14 };
+const SPOT_OF: Partial<Record<FloraTile, FloraSpot>> = { grass: "open", town: "open", hill: "hill", marsh: "bog", sand: "sand", field: "weed", snow: "hill", scree: "rock", ash: "rock", heath: "hill", dry: "open", red: "rock" };
 
 /** The plant on each tile of a patch: a kind's place in the list, from 1, or 0. */
 export function floraFor(a: FloraAsk): number[] {
@@ -232,8 +233,8 @@ export function floraLook(k: FloraKind, at: number, u: number, v: number): Flora
 /** The people's own corner of the climate: the ways of the north and of the south lean the country round them that way. */
 export const FOLK_WARMTH: Record<string, number> = { highland: -0.12, forest: -0.14, river: 0, steppe: 0.02, imperial: 0.16, coastal: 0.18 };
 
-/** The warmth of a place: from the realm's north edge (0) to its south (`span` tiles), leaning to its people's own climate; the hills are colder. */
+/** The warmth of a place: from the realm's north edge (0) to its south (`span` tiles), leaning to its people's own climate, and the land's (the hills are colder, the desert hotter). */
 export function warmthAt(y: number, span: number, land: FloraLand, folk?: string): number {
-  const base = 0.06 + (0.88 * y) / Math.max(1, span) + (FOLK_WARMTH[folk ?? ""] ?? 0) + (land === "hills" ? -0.06 : land === "coast" ? 0.03 : 0);
+  const base = 0.06 + (0.88 * y) / Math.max(1, span) + (FOLK_WARMTH[folk ?? ""] ?? 0) + landOfKind(land).warm;
   return Math.max(0, Math.min(1, base));
 }

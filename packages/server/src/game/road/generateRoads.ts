@@ -1,4 +1,4 @@
-import { POI_NAMES, markHighRoads, roadsidePlaces } from "@garden-of-eden/shared";
+import { POI_NAMES, markHighRoads, roadsidePlaces, landOfKind } from "@garden-of-eden/shared";
 import {
   type Anchor,
   type Crossing,
@@ -23,6 +23,9 @@ import {
 } from "@garden-of-eden/shared";
 import { seededRng } from "../dice.js";
 import type { Realm, Settlement } from "../realm/types.js";
+
+/** Country rivers rise in: high, or wooded and wet. */
+const RIVER_HEADS: ReadonlySet<string> = new Set(["hills", "forest", "mountain", "snow", "moor", "jungle", "volcanic"]);
 
 /**
  * The land between places, as data (N26 decision 4). `buildRoadData(realm)` turns the realm into what `chunkAt`
@@ -221,7 +224,7 @@ export function buildRoadData(realm: Realm, opts: { roadsOnly?: boolean } = {}):
 
   // Rivers: from the hills to the coast, never through a place.
   const rng = seededRng(seedOf(`${seed}:rivers`));
-  const hills = ordinary.filter((s) => first(s) && (s.terrain === "hills" || s.terrain === "forest"));
+  const hills = ordinary.filter((s) => first(s) && RIVER_HEADS.has(s.terrain));
   const coasts = ordinary.filter((s) => first(s) && s.terrain === "coast");
   const rivers: RiverPath[] = [];
   const sources = [...hills].sort((a, b) => seedOf(`${seed}:${a.id}`) - seedOf(`${seed}:${b.id}`)).slice(0, Math.min(5, Math.max(2, Math.floor(hills.length / 2))));
@@ -312,7 +315,7 @@ export function buildRoadData(realm: Realm, opts: { roadsOnly?: boolean } = {}):
     if (a.kingdom && b.kingdom && a.kingdom !== b.kingdom) add("tollgate", `the border post of ${realm.kingdoms[b.kingdom]?.name ?? "the next kingdom"}`, road.length / 2, 3, 1, { toll: TOLL.border, kingdom: b.kingdom });
   }
   // A place's surroundings on the road out of it (N26F decision 9): its woods, its old mine (the dungeon) and its working mine.
-  const WOODED: Record<string, number> = { forest: 4, hills: 3, marsh: 2, valley: 2, coast: 1, plains: 0 };
+  const WOODED: Record<string, number> = { forest: 4, hills: 3, marsh: 2, valley: 2, coast: 1, plains: 0, jungle: 5, snow: 3, lakeland: 2, mountain: 2, volcanic: 1, moor: 1, badlands: 0, steppe: 0, desert: 0 };
   for (const s of ordinary) {
     const out = roads.filter((r) => !r.id.startsWith("spur:") && (r.a === s.id || r.b === s.id));
     if (out.length === 0) continue;
@@ -338,7 +341,7 @@ export function buildRoadData(realm: Realm, opts: { roadsOnly?: boolean } = {}):
     }
     // The working mine: the place's own, out in the hills nearest it (its miners walk out to it).
     if ((s.buildings.mine ?? 0) > 0) {
-      const hillsRoad = [...out].sort((x, y) => (other(y).terrain === "hills" ? 1 : 0) - (other(x).terrain === "hills" ? 1 : 0) || x.id.localeCompare(y.id))[0]!;
+      const hillsRoad = [...out].sort((x, y) => (landOfKind(other(y).terrain).ore ? 1 : 0) - (landOfKind(other(x).terrain).ore ? 1 : 0) || x.id.localeCompare(y.id))[0]!;
       putOn(hillsRoad, "mine", `${s.name}'s mine`, 300 + Math.round(r() * 500), 14, { site: s.id, id: `workings:${s.id}` });
     }
   }

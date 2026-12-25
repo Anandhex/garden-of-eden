@@ -13,7 +13,11 @@
     "hills": 0.6,
     "coast": 0.5,
     "forest": 0.3,
-    "marsh": 0.3
+    "marsh": 0.3,
+    "steppe": 1,
+    "moor": 0.7,
+    "volcanic": 0.4,
+    "badlands": 0.4
   },
   "avoidsPeople": 0.0,
   "perCell": 2.0,

@@ -1,0 +1,52 @@
+{
+  "id": "date_palm",
+  "kind": "plant",
+  "name": "date palm",
+  "class": "tree",
+  "biomes": {
+    "desert": 0.8
+  },
+  "calendar": {
+    "bud": [
+      0.0,
+      0.15
+    ],
+    "flower": [
+      0.15,
+      0.4
+    ],
+    "fruit": [
+      0.4,
+      0.75
+    ],
+    "dormant": [
+      0.75,
+      1.0
+    ]
+  },
+  "cover": 0.15,
+  "products": [
+    {
+      "stage": "fruit",
+      "item": "dates",
+      "qty": [
+        2,
+        5
+      ]
+    }
+  ],
+  "identify": {
+    "skill": "herbalism",
+    "difficulty": 6
+  },
+  "regrowDays": 12,
+  "rarity": "common",
+  "effects": [
+    {
+      "when": "eaten",
+      "food": 14,
+      "water": 2
+    }
+  ],
+  "lore": {}
+}

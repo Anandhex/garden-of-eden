@@ -117,6 +117,7 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) for the 3D one. Only for drawing, no rule reads it |
 | What people do and hold in 3D | [`view/act.ts`](packages/server/src/view/act.ts) says which move, whose weapon and what it is like (`look.act`, `look.make`); `World/Acts.cs`, `Held.cs`, `Grip.cs` and `Finish.cs` show it. Models to add: [`Resources/Eden/Held`](unity/Eden3D/Assets/Eden/Resources/Eden/Held/README.md) |
 | Rock, marble, statues and ivy in 3D | [`Tools/world/make.py`](unity/Eden3D/Tools/world/make.py), which writes the models and pictures; where they stand, `World/Crags.cs` and `Works.cs` |
+| Kinds of country (desert, snow, hills, marsh…) | [`shared/src/land/lands.ts`](packages/shared/src/land/lands.ts): the list and what is true of each; which places of a new world get the later ones, [`realm/lands.ts`](packages/server/src/game/realm/lands.ts). Tables by land elsewhere are found by searching for `lakeland` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
 | Creatures | `data/creatures/` (stats), `data/peoples/` (body and mind), `data/wild/kinds/` (where they live); `npm run check-npcs` checks the files |
 | Kinds of person | A template in `data/templates/`, mapped in [`realm/notables.ts`](packages/server/src/game/realm/notables.ts) or [`realm/townsfolk.ts`](packages/server/src/game/realm/townsfolk.ts) |

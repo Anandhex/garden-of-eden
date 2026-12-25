@@ -1,0 +1,29 @@
+{
+  "id": "crane",
+  "kind": "animal",
+  "name": "crane",
+  "plural": "cranes",
+  "class": "bird",
+  "biomes": {
+    "lakeland": 1,
+    "steppe": 0.2
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 0.1
+  },
+  "abundance": 0.4,
+  "group": {
+    "min": 2,
+    "max": 8
+  },
+  "active": "day",
+  "flees": 16,
+  "signs": [],
+  "products": [],
+  "rarity": "common",
+  "water": true,
+  "lore": {}
+}

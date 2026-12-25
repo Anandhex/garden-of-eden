@@ -36,12 +36,23 @@ export const Ground = {
   ore: 26,
   // The way into a village's woods, its mine and a gang's camp (N26F decision 9).
   path: 27,
+  // The ground of the lands that came later (N131).
+  snow: 28,
+  scree: 29,
+  ash: 30,
+  heath: 31,
+  dry: 32,
+  red: 33,
 } as const;
 export type GroundKind = (typeof Ground)[keyof typeof Ground];
 
 /** A tile a walker can't enter. */
 const SOLID = new Set<number>([Ground.tree, Ground.rock, Ground.water, Ground.wall, Ground.milestone, Ground.signpost, Ground.shrine, Ground.farmhouse, Ground.bar, Ground.thatch, Ground.stones, Ground.ruin, Ground.ore]);
 export const isSolidGround = (g: number): boolean => SOLID.has(g);
+
+/** Open ground a tree can stand on and a scene be laid out: grass, and what lies in its place in the later lands (N131). */
+const OPEN = new Set<number>([Ground.grass, Ground.snow, Ground.heath, Ground.dry, Ground.red, Ground.ash]);
+export const isOpenGround = (g: number): boolean => OPEN.has(g);
 
 /** Names of tiles for hover text. */
 export const GROUND_NAMES: Record<number, string> = {
@@ -73,6 +84,12 @@ export const GROUND_NAMES: Record<number, string> = {
   [Ground.herbs]: "herbs",
   [Ground.ore]: "an ore outcrop",
   [Ground.path]: "a path",
+  [Ground.snow]: "snow",
+  [Ground.scree]: "loose stones",
+  [Ground.ash]: "black ash",
+  [Ground.heath]: "heath",
+  [Ground.dry]: "dry grass",
+  [Ground.red]: "red earth",
 };
 
 export interface RoadPoint {

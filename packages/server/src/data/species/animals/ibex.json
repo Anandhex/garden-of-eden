@@ -1,0 +1,51 @@
+{
+  "id": "ibex",
+  "kind": "animal",
+  "name": "ibex",
+  "plural": "ibex",
+  "class": "beast",
+  "biomes": {
+    "mountain": 1,
+    "desert": 0.2,
+    "badlands": 0.3
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.4,
+  "group": {
+    "min": 3,
+    "max": 10
+  },
+  "active": "day",
+  "flees": 12,
+  "signs": [
+    "tracks",
+    "droppings"
+  ],
+  "products": [
+    {
+      "item": "ibex horn",
+      "qty": [
+        1,
+        2
+      ]
+    },
+    {
+      "item": "goat meat",
+      "qty": [
+        1,
+        3
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 14
+  },
+  "lore": {}
+}

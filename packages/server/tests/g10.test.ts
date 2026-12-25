@@ -4,6 +4,7 @@
  * fine roof. Every styled template wears only frames the packed art has, and the server sends the place's style.
  */
 import { describe, expect, it } from "vitest";
+import { landLike } from "@garden-of-eden/shared";
 import { archStyle, CULTURE_STYLES, dress, PEOPLE_STYLES, styledFrame, styleIdFor, TEMPLATE_IDS, TEMPLATES, templateById, templateFor, templateForStyle, TERRAIN_STYLES, WINDOW_TILES } from "@garden-of-eden/shared/view";
 import sheets from "../../client/src/adapter/web/art/sheets.json" with { type: "json" };
 import { buildLookOf } from "../src/game/culture/look.js";
@@ -108,7 +109,7 @@ describe("G10 regional building styles", () => {
       }
       const [culture, terrain, rich] = style.split(".");
       expect(culture).toBe(cultureAt(realm, site)!.template);
-      expect(terrain).toBe(s.terrain);
+      expect(terrain).toBe(landLike(s.terrain));
       expect(rich === "rich").toBe(s.kind === "city" || s.kind === "capital");
     }
     // Another people's hold (N54) builds its own way, without the human culture's paint.

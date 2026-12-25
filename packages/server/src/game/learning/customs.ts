@@ -1,10 +1,11 @@
+import { LANDS } from "@garden-of-eden/shared";
 import { cultureAt } from "../culture/model.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { byIdOrder, neighbours, type LeCtx } from "./ctx.js";
 import { clamp, count, LEARN, leUnit, note, peekLearning, r2 } from "./state.js";
 
 /** What neighbours call a place's people, by its land. */
-export const FOLK: Record<string, string> = { hills: "hill folk", marsh: "marsh folk", coast: "fish-eaters", forest: "wood folk", plains: "flatlanders", valley: "valley folk" };
+export const FOLK: Record<string, string> = Object.fromEntries(Object.entries(LANDS).map(([land, l]) => [land, l.folk]));
 
 /** How far a place lies from its crown's seat, 0 (the seat) .. 1 (far off). */
 export function farFromSeat(realm: Realm, s: Settlement): number {

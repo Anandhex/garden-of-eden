@@ -1,4 +1,5 @@
 import { DAYS_PER_YEAR, daysInSeason, seasonAt, seasonDay, type SeasonName } from "./calendar.js";
+import { landOfKind } from "./land/lands.js";
 import { hash2 } from "./road/noise.js";
 
 /**
@@ -26,12 +27,8 @@ export interface Climate {
 /** The climate of a point on the realm map (map units) with the terrain around it. */
 export function climateOf(pos: { x: number; y: number }, terrain = "plains"): Climate {
   const north = 1 - Math.max(0, Math.min(1, pos.y / REALM_MAP.h));
-  const high = terrain === "hills" ? 0.25 : 0;
-  return {
-    cold: Math.max(0, Math.min(1, north * 0.85 + high)),
-    wet: terrain === "coast" || terrain === "marsh" ? 0.8 : terrain === "forest" || terrain === "valley" ? 0.5 : 0.35,
-    foggy: terrain === "marsh" || terrain === "coast" || terrain === "valley",
-  };
+  const land = landOfKind(terrain);
+  return { cold: Math.max(0, Math.min(1, north * 0.85 + land.cold)), wet: land.wet, foggy: !!land.foggy };
 }
 
 /** 0..1 from a hash of the seed, the day and a cell (-1 for the realm-wide roll). */
@@ -143,7 +140,8 @@ export function overrideWeather(fn: Override | null): void {
  * The weather at a point on a day. `seed` is the realm's; `dpy` the length of the year. The realm's base roll leant a
  * little by the region; then the climate: in the cold north rain falls as snow in winter, at
  * the end of autumn and the start of spring; in the warm south snow falls as rain; fog lies on clear autumn and winter
- * days by marsh, coast and river valley.
+ * days by marsh, coast and river valley. Last, what the land itself makes of the day (N131): most of the desert's rain never falls, the high
+ * mountains' falls as snow.
  */
 export function weatherAt(seed: number, day: number, pos: { x: number; y: number }, terrain = "plains", dpy = DAYS_PER_YEAR): WeatherKind {
   const forced = override?.(day, pos);
@@ -161,6 +159,11 @@ export function weatherAt(seed: number, day: number, pos: { x: number; y: number
   if (w === "snow" && c.cold < (ch === "hard" ? 0.2 : 0.35)) w = "rain";
   else if (w === "rain" && c.cold > 0.7 && (season === "winter" || (season === "autumn" && sd > spd - Math.max(1, Math.round(spd / 4))) || (season === "spring" && sd <= Math.max(1, Math.round(spd / 6))))) w = "snow";
   if (w === "clear" && c.foggy && (season === "autumn" || season === "winter") && unit(seed, day, region, 0xf06) < 0.25) w = "fog";
+  const turns = landOfKind(terrain).turns;
+  if (turns) for (let i = 0; i < turns.length; i++) {
+    const t = turns[i]!;
+    if (t.from === w && (!t.in || t.in.includes(season)) && unit(seed, day, region, 0x1a4d + i) < t.chance) return t.to;
+  }
   return w;
 }
 

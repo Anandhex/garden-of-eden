@@ -1,0 +1,25 @@
+{
+  "id": "tapir",
+  "name": "tapir",
+  "plural": "tapirs",
+  "group": "game",
+  "tracked": "herd",
+  "species": "deer",
+  "creature": "deer",
+  "stock": "deer",
+  "terrains": {
+    "jungle": 1
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.2,
+  "size": [
+    1,
+    5
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "tapir hide"
+  ],
+  "lore": ""
+}

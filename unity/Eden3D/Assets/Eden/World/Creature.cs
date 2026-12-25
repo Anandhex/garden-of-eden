@@ -445,12 +445,23 @@ namespace GardenOfEden.World
             "sea_serpent seal sheep skeleton spider squirrel stone_giant stray_dog swan toad troll unicorn weasel wight wild_goat wildcat wisp wolf wood_pigeon " +
             "wren wyvern").Split(' '));
 
+        /// <summary>The animals of the later lands (N131) until they are baked themselves: the nearest there is.</summary>
+        static readonly Dictionary<string, string> likest = new Dictionary<string, string>
+        {
+            ["camel"] = "horse", ["gazelle"] = "roe_deer", ["jackal"] = "fox", ["sand_viper"] = "adder", ["vulture"] = "buzzard", ["reindeer"] = "red_deer",
+            ["snow_hare"] = "hare", ["snow_fox"] = "fox", ["ptarmigan"] = "partridge", ["polar_bear"] = "bear", ["ibex"] = "wild_goat", ["marmot"] = "badger",
+            ["golden_eagle"] = "buzzard", ["snow_leopard"] = "lynx", ["saiga"] = "wild_goat", ["bustard"] = "goose", ["red_grouse"] = "partridge", ["curlew"] = "heron",
+            ["monkey"] = "squirrel", ["parrot"] = "pigeon", ["tapir"] = "boar", ["jaguar"] = "lynx", ["python"] = "grass_snake", ["bighorn_sheep"] = "wild_goat",
+            ["rattlesnake"] = "adder", ["crane"] = "heron", ["beaver"] = "otter",
+        };
+
         /// <summary>The kind itself if it has been baked, else the nearest to it the server names; a hound for something never heard of.</summary>
         public CreaturePlan For(string species, string sprite, string formBase)
         {
             if (species == "giant") species = "hill_giant";
             foreach (var s in new[] { species, formBase, sprite?.Replace("creature/", "") })
                 if (s != null && baked.Contains(s)) return Get(s);
+            if (species != null && likest.TryGetValue(species, out var near)) return Get(near);
             return Get("dog");
         }
     }

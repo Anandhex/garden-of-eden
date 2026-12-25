@@ -6,7 +6,9 @@
   "class": "bird",
   "biomes": {
     "forest": 0.8,
-    "hills": 0.4
+    "hills": 0.4,
+    "snow": 0.5,
+    "volcanic": 0.4
   },
   "seasons": {
     "spring": 1,

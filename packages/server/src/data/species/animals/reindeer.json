@@ -1,0 +1,58 @@
+{
+  "id": "reindeer",
+  "kind": "animal",
+  "name": "reindeer",
+  "plural": "reindeer",
+  "class": "beast",
+  "biomes": {
+    "snow": 1,
+    "mountain": 0.2
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.45,
+  "group": {
+    "min": 4,
+    "max": 12
+  },
+  "active": "day",
+  "flees": 10,
+  "signs": [
+    "tracks",
+    "droppings",
+    "rubbed bark"
+  ],
+  "products": [
+    {
+      "item": "reindeer hide",
+      "qty": [
+        1,
+        1
+      ]
+    },
+    {
+      "item": "venison",
+      "qty": [
+        2,
+        4
+      ]
+    },
+    {
+      "item": "antler",
+      "qty": [
+        1,
+        2
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 12
+  },
+  "lore": {}
+}

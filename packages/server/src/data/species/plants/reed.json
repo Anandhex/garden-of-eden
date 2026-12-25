@@ -5,7 +5,9 @@
   "class": "grass",
   "biomes": {
     "marsh": 1,
-    "coast": 0.5
+    "coast": 0.5,
+    "lakeland": 1,
+    "desert": 0.2
   },
   "calendar": {
     "bud": [

@@ -48,20 +48,25 @@ export const MENDER: Record<Material, string> = { timber: "carpenter", wattle: "
 
 const pick = <T>(u: number, xs: readonly T[]): T => xs[Math.min(xs.length - 1, Math.floor(u * xs.length))]!;
 
+/** Where stone is what lies to hand; where a poor wall is reed and earth; where a good roof is slate. */
+const STONE_LANDS: ReadonlySet<string> = new Set(["hills", "mountain", "moor", "volcanic", "badlands"]);
+const EARTH_LANDS: ReadonlySet<string> = new Set(["marsh", "desert", "steppe", "jungle", "lakeland"]);
+const SLATE_LANDS: ReadonlySet<string> = new Set(["hills", "mountain", "moor"]);
+
 /** A new home's stuff, for a household at a place: its land and culture first, then what it can afford (`rich`, 0..1). */
 export function buildHome(realm: Realm, s: Settlement, rich: number, u: number): Home {
   const culture = cultureAt(realm, s.id)?.template ?? "";
   const land = s.terrain;
   let walls: Material;
   if (rich > 0.7 && (culture === "imperial" || culture === "river")) walls = "brick";
-  else if (land === "hills" || culture === "highland" || (culture === "imperial" && rich > 0.4)) walls = rich > 0.25 ? "stone" : "wattle";
-  else if (land === "forest" || culture === "forest") walls = "timber";
-  else if (land === "marsh" || culture === "steppe") walls = "wattle";
+  else if (STONE_LANDS.has(land) || culture === "highland" || (culture === "imperial" && rich > 0.4)) walls = rich > 0.25 ? "stone" : "wattle";
+  else if (land === "forest" || land === "snow" || culture === "forest") walls = "timber";
+  else if (EARTH_LANDS.has(land) || culture === "steppe") walls = "wattle";
   else walls = rich > 0.5 ? "timber" : pick(u, ["wattle", "timber"] as const);
   let roof: Material;
-  if (land === "hills" || culture === "highland") roof = rich > 0.3 ? "slate" : "thatch";
+  if (SLATE_LANDS.has(land) || culture === "highland") roof = rich > 0.3 ? "slate" : "thatch";
   else if (culture === "imperial" || culture === "coastal") roof = rich > 0.5 ? "tile" : "thatch";
-  else if (land === "forest" || culture === "forest") roof = "shingle";
+  else if (land === "forest" || land === "snow" || culture === "forest") roof = "shingle";
   else roof = rich > 0.75 ? "tile" : "thatch";
   const size = 0.8 + rich * 0.6;
   const n = (m: Material, base: number) => Math.round(base * size * (m === "shingle" || m === "slate" || m === "tile" ? 10 : 1));

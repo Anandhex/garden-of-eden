@@ -1,0 +1,40 @@
+{
+  "id": "parrot",
+  "kind": "animal",
+  "name": "parrot",
+  "plural": "parrots",
+  "class": "bird",
+  "biomes": {
+    "jungle": 1
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.7,
+  "group": {
+    "min": 2,
+    "max": 9
+  },
+  "active": "day",
+  "flees": 8,
+  "signs": [],
+  "products": [
+    {
+      "item": "bright feathers",
+      "qty": [
+        1,
+        3
+      ]
+    }
+  ],
+  "rarity": "common",
+  "small": true,
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 13
+  },
+  "lore": {}
+}

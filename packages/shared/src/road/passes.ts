@@ -1,4 +1,5 @@
 import { DAYS_PER_YEAR } from "../calendar.js";
+import { landOfKind } from "../land/lands.js";
 import { weatherAt } from "../weather.js";
 import { cumulative, pointAt } from "./geometry.js";
 import { TILES_PER_UNIT } from "./scale.js";
@@ -33,7 +34,7 @@ export function markHighRoads(roads: RoadPath[], anchors: Anchor[]): void {
           best = a;
         }
       }
-      if (best?.terrain === "hills") hills++;
+      if (best && landOfKind(best.terrain).high) hills++;
     }
     if (hills / n < HIGH_SHARE) continue;
     const mid = pointAt(r.pts, cum, r.length / 2);

@@ -20,7 +20,16 @@
     "coast",
     "forest",
     "hills",
-    "marsh"
+    "marsh",
+    "desert",
+    "snow",
+    "mountain",
+    "steppe",
+    "moor",
+    "jungle",
+    "volcanic",
+    "badlands",
+    "lakeland"
   ],
   "climate": "any",
   "temperament": {

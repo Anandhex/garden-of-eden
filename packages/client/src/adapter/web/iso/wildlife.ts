@@ -371,10 +371,38 @@ const KINDS: Record<string, Kind> = {
   pike: { shape: "fish", coat: "#66743e", light: "#c0c08c" },
   salmon: { shape: "fish", coat: "#a07c78", light: "#dcd0cc" },
   trout: { shape: "fish", coat: "#8a7a52", light: "#d4c8a0" },
+  // Of the later lands (N131).
+  camel: { shape: "steed", coat: "#c49a5c", light: "#e0c48c", hard: "#a8804a" },
+  gazelle: { shape: "deer", coat: "#c8925a", light: "#f4ead8", hard: "#3a2c22" },
+  jackal: { shape: "fox", coat: "#b08a58", light: "#e0d0ac", hard: "#2e2824" },
+  sand_viper: { shape: "snake", coat: "#cfae78" },
+  vulture: { shape: "aloft", coat: "#5a4636", up: 4.4 },
+  reindeer: { shape: "deer", coat: "#7c6c5c", light: "#e8e2d6", hard: "#8a745a" },
+  snow_hare: { shape: "hare", coat: "#eef0f2", light: "#ffffff", hard: "#c8ccd0" },
+  snow_fox: { shape: "fox", coat: "#eceef2", light: "#ffffff", hard: "#8c949c" },
+  ptarmigan: { shape: "fowl", coat: "#e8eaea", light: "#ffffff", hard: "#4a4440" },
+  polar_bear: { shape: "badger", coat: "#ece6d4", light: "#fbf8ee", hard: "#d8d0bc" },
+  ibex: { shape: "goat", coat: "#8c7054", hard: "#4c3c2c" },
+  marmot: { shape: "badger", coat: "#a07c4c", light: "#d0b484", hard: "#6c5234" },
+  golden_eagle: { shape: "aloft", coat: "#6a4824", up: 4.6 },
+  snow_leopard: { shape: "cat", coat: "#c4c2b8" },
+  saiga: { shape: "goat", coat: "#cca46c", hard: "#e0c898" },
+  bustard: { shape: "goose", coat: "#b07c48", light: "#ece4d4", hard: "#a89878" },
+  red_grouse: { shape: "fowl", coat: "#7a3c24", light: "#a85c38", hard: "#c83a2c" },
+  curlew: { shape: "heron", coat: "#9c8460", light: "#d8c8a8", hard: "#6c5a44" },
+  monkey: { shape: "small", coat: "#6e4e34", light: "#d0a880", hard: "#3c2a1e" },
+  parrot: { shape: "bird", coat: "#d03c30", light: "#3a78c8", hard: "#e8e0d0", up: 1.6 },
+  tapir: { shape: "badger", coat: "#4a4244", light: "#c8c4c0", hard: "#2c2628" },
+  jaguar: { shape: "cat", coat: "#d09a3c" },
+  python: { shape: "snake", coat: "#7c6a34" },
+  bighorn_sheep: { shape: "goat", coat: "#94785c", hard: "#c8b088" },
+  rattlesnake: { shape: "snake", coat: "#a8845c" },
+  crane: { shape: "heron", coat: "#a4acb4", light: "#f0f0ee", hard: "#b84a3c" },
+  beaver: { shape: "badger", coat: "#6c4a2c", light: "#8c6840", hard: "#3a3028" },
 };
 
 /** How much smaller than drawn the littlest birds are, and how much bigger the monsters. */
-const LITTLE: Record<string, number> = { goblin: 1.05, kobold: 0.95, ghoul: 1.35, dryad: 1.4, skeleton: 1.3, wight: 1.4, hobgoblin: 1.2, orc: 1.35, gnoll: 1.35, lizardfolk: 1.3, minotaur: 1.7, ogre: 1.9, troll: 2, giant: 2.6, unicorn: 1.35, kelpie: 1.45, centaur: 1.4, elk: 1.4, aurochs: 1.8, black_dog: 1.5, griffon: 1.6, wyvern: 2, harpy: 1.2, dragon: 3, basilisk: 1.4, marsh_serpent: 1.5, river_wyrm: 2.2, sea_serpent: 2.6, robin: 0.65, wren: 0.5, lark: 0.7, nightingale: 0.65, bat: 0.6, squirrel: 0.8, weasel: 0.8, rat: 0.7, hedgehog: 0.8, frog: 0.7, toad: 0.7, hen: 0.9, partridge: 0.8, lynx: 1.4, grass_snake: 0.9, hawk: 0.9, gull: 0.9 };
+const LITTLE: Record<string, number> = { goblin: 1.05, kobold: 0.95, ghoul: 1.35, dryad: 1.4, skeleton: 1.3, wight: 1.4, hobgoblin: 1.2, orc: 1.35, gnoll: 1.35, lizardfolk: 1.3, minotaur: 1.7, ogre: 1.9, troll: 2, giant: 2.6, unicorn: 1.35, kelpie: 1.45, centaur: 1.4, elk: 1.4, aurochs: 1.8, black_dog: 1.5, griffon: 1.6, wyvern: 2, harpy: 1.2, dragon: 3, basilisk: 1.4, marsh_serpent: 1.5, river_wyrm: 2.2, sea_serpent: 2.6, robin: 0.65, wren: 0.5, lark: 0.7, nightingale: 0.65, bat: 0.6, squirrel: 0.8, weasel: 0.8, rat: 0.7, hedgehog: 0.8, frog: 0.7, toad: 0.7, hen: 0.9, partridge: 0.8, lynx: 1.4, grass_snake: 0.9, hawk: 0.9, gull: 0.9, camel: 1.5, reindeer: 1.1, polar_bear: 2, golden_eagle: 1.3, vulture: 1.3, ptarmigan: 0.8, snow_leopard: 1.5, jaguar: 1.6, tapir: 1.4, monkey: 1.1, parrot: 0.9, python: 1.5, bustard: 1.1, crane: 1.1 };
 
 /** The most of a flock drawn: a rookery of twelve reads as many at eight. */
 const MOST = 8;

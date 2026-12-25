@@ -46,6 +46,7 @@ const T = (id: string) => (TERRAIN_IDS as readonly string[]).indexOf(id);
 const O = (id: string) => (OBJECT_IDS as readonly (string | null)[]).indexOf(id);
 const GROUND = new Map<number, FloraTile>([
   [T("terrain/grass"), "grass"], [T("terrain/hill"), "hill"], [T("terrain/marsh"), "marsh"], [T("terrain/sand"), "sand"], [T("terrain/water"), "water"], [T("terrain/field"), "field"],
+  [T("terrain/snow"), "snow"], [T("terrain/scree"), "scree"], [T("terrain/ash"), "ash"], [T("terrain/heath"), "heath"], [T("terrain/dry"), "dry"], [T("terrain/red"), "red"],
   [T("terrain/path"), "way"], [T("terrain/road"), "way"], [T("terrain/bridge"), "way"], [T("terrain/ford"), "way"],
 ]);
 const OBJECT = new Map<number, FloraTile>([[O("props/tree"), "tree"], [O("props/rock"), "rock"], [O("props/reeds"), "reeds"], [O("buildings/wall"), "house"], [O("buildings/door"), "way"]]);
@@ -55,7 +56,23 @@ export function floraTile(ground: number, object: number, town = false, built = 
   if (built) return "house";
   const o = object ? (OBJECT.get(object) ?? "none") : undefined;
   const t = o ?? GROUND.get(ground) ?? "none";
-  return !town ? t : t === "tree" ? "towntree" : t === "grass" ? "town" : t;
+  return !town ? t : t === "tree" ? "towntree" : GREEN.has(t) ? "town" : t;
+}
+
+/** What lies between a settlement's houses, whatever its land's ground (N131). */
+const GREEN: ReadonlySet<FloraTile> = new Set<FloraTile>(["grass", "sand", "snow", "dry"]);
+/** The ground trees and stones stand on out in a land (N131), and what lies between the houses of its places; where a land says nothing, grass. */
+const STANDS_ON: Partial<Record<FloraLand, number>> = { desert: T("terrain/sand"), snow: T("terrain/snow"), mountain: T("terrain/hill"), moor: T("terrain/heath"), volcanic: T("terrain/ash"), badlands: T("terrain/red") };
+const VILLAGE_GREEN: Partial<Record<FloraLand, number>> = { desert: T("terrain/sand"), snow: T("terrain/snow"), badlands: T("terrain/dry") };
+const GRASS = T("terrain/grass");
+
+/** The ground of a patch in its own land: the art's grass under trees, stones and houses becomes the land's. `own`: the tile is a settlement's. */
+export function landGround(host: Pick<ViewHost, "country">, at: { x: number; y: number } | string): (ground: number, object: number, own: boolean) => number {
+  const land = host.country?.(at)?.land;
+  const out = land && STANDS_ON[land];
+  const home = land && VILLAGE_GREEN[land];
+  if (!out && !home) return (g) => g;
+  return (g, o, own) => (g !== GRASS ? g : own ? (home ?? g) : o !== 0 ? (out ?? g) : g);
 }
 
 /** The plants of a patch, or nothing where the host knows of no country. `crops` holds what is sown by "x,y", `stages` how it stands. */

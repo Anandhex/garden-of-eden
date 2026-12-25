@@ -8,7 +8,10 @@
   "creature": "kobold",
   "terrains": {
     "hills": 1,
-    "forest": 0.3
+    "forest": 0.3,
+    "volcanic": 1,
+    "mountain": 0.8,
+    "badlands": 0.8
   },
   "avoidsPeople": 0.3,
   "perCell": 0.08,

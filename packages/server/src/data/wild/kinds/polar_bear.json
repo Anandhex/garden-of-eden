@@ -1,0 +1,25 @@
+{
+  "id": "polar_bear",
+  "name": "white bear",
+  "plural": "white bears",
+  "group": "predator",
+  "tracked": "band",
+  "species": "bear",
+  "creature": "bear",
+  "terrains": {
+    "snow": 1
+  },
+  "avoidsPeople": 0.7,
+  "perCell": 0.06,
+  "size": [
+    1,
+    2
+  ],
+  "tier": "D",
+  "realmMax": 6,
+  "raids": true,
+  "products": [
+    "white bear pelt"
+  ],
+  "lore": "comes down with the ice, and is afraid of nothing"
+}

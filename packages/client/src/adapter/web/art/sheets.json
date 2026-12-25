@@ -190,6 +190,168 @@
     16
    ]
   },
+  "terrain/snow_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/scree_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/ash_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/heath_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/dry_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/red_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/snow_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/scree_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/ash_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/heath_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/dry_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/red_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/snow_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/scree_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/ash_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/heath_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/dry_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
+  "terrain/red_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ]
+  },
   "terrain/wang/path_0": {
    "sheet": "terrain",
    "w": 16,
@@ -1019,6 +1181,1046 @@
    ],
    "props": {
     "wang": "terrain/wang/sand",
+    "mask": "15"
+   }
+  },
+  "terrain/wang/snow_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "0"
+   }
+  },
+  "terrain/wang/snow_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "1"
+   }
+  },
+  "terrain/wang/snow_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "2"
+   }
+  },
+  "terrain/wang/snow_3": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "3"
+   }
+  },
+  "terrain/wang/snow_4": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "4"
+   }
+  },
+  "terrain/wang/snow_5": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "5"
+   }
+  },
+  "terrain/wang/snow_6": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "6"
+   }
+  },
+  "terrain/wang/snow_7": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "7"
+   }
+  },
+  "terrain/wang/snow_8": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "8"
+   }
+  },
+  "terrain/wang/snow_9": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "9"
+   }
+  },
+  "terrain/wang/snow_10": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "10"
+   }
+  },
+  "terrain/wang/snow_11": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "11"
+   }
+  },
+  "terrain/wang/snow_12": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "12"
+   }
+  },
+  "terrain/wang/snow_13": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "13"
+   }
+  },
+  "terrain/wang/snow_14": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "14"
+   }
+  },
+  "terrain/wang/snow_15": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/snow",
+    "mask": "15"
+   }
+  },
+  "terrain/wang/heath_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "0"
+   }
+  },
+  "terrain/wang/heath_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "1"
+   }
+  },
+  "terrain/wang/heath_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "2"
+   }
+  },
+  "terrain/wang/heath_3": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "3"
+   }
+  },
+  "terrain/wang/heath_4": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "4"
+   }
+  },
+  "terrain/wang/heath_5": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "5"
+   }
+  },
+  "terrain/wang/heath_6": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "6"
+   }
+  },
+  "terrain/wang/heath_7": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "7"
+   }
+  },
+  "terrain/wang/heath_8": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "8"
+   }
+  },
+  "terrain/wang/heath_9": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "9"
+   }
+  },
+  "terrain/wang/heath_10": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "10"
+   }
+  },
+  "terrain/wang/heath_11": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "11"
+   }
+  },
+  "terrain/wang/heath_12": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "12"
+   }
+  },
+  "terrain/wang/heath_13": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "13"
+   }
+  },
+  "terrain/wang/heath_14": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "14"
+   }
+  },
+  "terrain/wang/heath_15": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/heath",
+    "mask": "15"
+   }
+  },
+  "terrain/wang/dry_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "0"
+   }
+  },
+  "terrain/wang/dry_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "1"
+   }
+  },
+  "terrain/wang/dry_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "2"
+   }
+  },
+  "terrain/wang/dry_3": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "3"
+   }
+  },
+  "terrain/wang/dry_4": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "4"
+   }
+  },
+  "terrain/wang/dry_5": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "5"
+   }
+  },
+  "terrain/wang/dry_6": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "6"
+   }
+  },
+  "terrain/wang/dry_7": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "7"
+   }
+  },
+  "terrain/wang/dry_8": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "8"
+   }
+  },
+  "terrain/wang/dry_9": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "9"
+   }
+  },
+  "terrain/wang/dry_10": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "10"
+   }
+  },
+  "terrain/wang/dry_11": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "11"
+   }
+  },
+  "terrain/wang/dry_12": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "12"
+   }
+  },
+  "terrain/wang/dry_13": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "13"
+   }
+  },
+  "terrain/wang/dry_14": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "14"
+   }
+  },
+  "terrain/wang/dry_15": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/dry",
+    "mask": "15"
+   }
+  },
+  "terrain/wang/red_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "0"
+   }
+  },
+  "terrain/wang/red_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "1"
+   }
+  },
+  "terrain/wang/red_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "2"
+   }
+  },
+  "terrain/wang/red_3": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "3"
+   }
+  },
+  "terrain/wang/red_4": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "4"
+   }
+  },
+  "terrain/wang/red_5": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "5"
+   }
+  },
+  "terrain/wang/red_6": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "6"
+   }
+  },
+  "terrain/wang/red_7": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "7"
+   }
+  },
+  "terrain/wang/red_8": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "8"
+   }
+  },
+  "terrain/wang/red_9": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "9"
+   }
+  },
+  "terrain/wang/red_10": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "10"
+   }
+  },
+  "terrain/wang/red_11": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "11"
+   }
+  },
+  "terrain/wang/red_12": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "12"
+   }
+  },
+  "terrain/wang/red_13": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "13"
+   }
+  },
+  "terrain/wang/red_14": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "14"
+   }
+  },
+  "terrain/wang/red_15": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/red",
+    "mask": "15"
+   }
+  },
+  "terrain/wang/ash_0": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "0"
+   }
+  },
+  "terrain/wang/ash_1": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "1"
+   }
+  },
+  "terrain/wang/ash_2": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "2"
+   }
+  },
+  "terrain/wang/ash_3": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "3"
+   }
+  },
+  "terrain/wang/ash_4": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "4"
+   }
+  },
+  "terrain/wang/ash_5": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "5"
+   }
+  },
+  "terrain/wang/ash_6": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "6"
+   }
+  },
+  "terrain/wang/ash_7": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "7"
+   }
+  },
+  "terrain/wang/ash_8": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "8"
+   }
+  },
+  "terrain/wang/ash_9": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "9"
+   }
+  },
+  "terrain/wang/ash_10": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "10"
+   }
+  },
+  "terrain/wang/ash_11": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "11"
+   }
+  },
+  "terrain/wang/ash_12": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "12"
+   }
+  },
+  "terrain/wang/ash_13": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "13"
+   }
+  },
+  "terrain/wang/ash_14": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
+    "mask": "14"
+   }
+  },
+  "terrain/wang/ash_15": {
+   "sheet": "terrain",
+   "w": 16,
+   "h": 16,
+   "foot": [
+    8,
+    16
+   ],
+   "props": {
+    "wang": "terrain/wang/ash",
     "mask": "15"
    }
   },

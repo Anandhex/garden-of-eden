@@ -1,0 +1,50 @@
+{
+  "id": "snow_hare",
+  "kind": "animal",
+  "name": "snow hare",
+  "plural": "snow hares",
+  "class": "beast",
+  "biomes": {
+    "snow": 1,
+    "mountain": 0.6
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.5,
+  "group": {
+    "min": 1,
+    "max": 2
+  },
+  "active": "dawn-dusk",
+  "flees": 10,
+  "signs": [
+    "tracks",
+    "droppings"
+  ],
+  "products": [
+    {
+      "item": "snow hare pelt",
+      "qty": [
+        1,
+        1
+      ]
+    },
+    {
+      "item": "hare meat",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 11
+  },
+  "lore": {}
+}

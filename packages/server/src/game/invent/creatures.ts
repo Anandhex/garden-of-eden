@@ -37,6 +37,15 @@ const PREFIX: Record<string, { word: string; tint: string; glow?: string; featur
   marsh: { word: "bog", tint: "#4a6a5a", glow: "#9adf6a", features: ["glow", "eyes"] },
   hills: { word: "stone", tint: "#8a8a80", features: ["horns"] },
   mountains: { word: "stone", tint: "#8a8a80", features: ["horns"] },
+  mountain: { word: "crag", tint: "#8f959c", features: ["horns"] },
+  snow: { word: "frost", tint: "#c8dce8", glow: "#bfe6ff", features: ["frost"] },
+  desert: { word: "sand", tint: "#d8b878", glow: "#ffd27a", features: ["horns", "eyes"] },
+  steppe: { word: "wind", tint: "#b8a468", features: ["horns"] },
+  moor: { word: "mist", tint: "#8a8494", glow: "#c8c0e0", features: ["glow", "eyes"] },
+  jungle: { word: "vine", tint: "#3f7a3a", glow: "#b0f060", features: ["thorns", "eyes"] },
+  volcanic: { word: "ember", tint: "#3a3234", glow: "#ff7a30", features: ["glow", "eyes"] },
+  badlands: { word: "red-rock", tint: "#a4573a", features: ["horns"] },
+  lakeland: { word: "lake", tint: "#4a7080", glow: "#90e0d8", features: ["glow", "eyes"] },
   tundra: { word: "frost", tint: "#c8dce8", glow: "#bfe6ff", features: ["frost"] },
 };
 const SHADOW = { word: "shadow", tint: "#3a3448", glow: "#d04040", features: ["eyes", "glow"] as Form["features"] };

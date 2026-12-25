@@ -5,7 +5,8 @@
   "class": "tree",
   "biomes": {
     "marsh": 1,
-    "valley": 1
+    "valley": 1,
+    "lakeland": 1
   },
   "calendar": {
     "bud": [

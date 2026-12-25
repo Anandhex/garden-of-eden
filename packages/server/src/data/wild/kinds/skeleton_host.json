@@ -12,7 +12,16 @@
     "marsh": 0.6,
     "forest": 0.4,
     "valley": 0.4,
-    "coast": 0.3
+    "coast": 0.3,
+    "desert": 1,
+    "badlands": 0.7,
+    "steppe": 0.6,
+    "snow": 0.5,
+    "moor": 0.8,
+    "jungle": 0.5,
+    "volcanic": 0.3,
+    "mountain": 0.3,
+    "lakeland": 0.2
   },
   "needs": [
     "barrow"
