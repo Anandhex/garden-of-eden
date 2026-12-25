@@ -308,7 +308,7 @@ namespace GardenOfEden.World
                 float h1 = Land.Hash(gx, gz), X = (gx + h1 * .9f) * st, Z = (gz + Land.Hash(gz, gx) * .9f) * st, d = Mathf.Sqrt((X - p.x) * (X - p.x) + (Z - p.z) * (Z - p.z));
                 if (d > R || h1 > .92f - d / R * .45f) continue;
                 int x = land.TileX(X), y = land.TileY(Z), g = land.Ground(x, y);
-                if (land.Built(x, y) || land.mirror.map?.room?.Holds(x, y) == true || !(g == Land.Grass || g == Land.Hill || g == Land.Marsh)) continue;
+                if (land.Built(x, y) || land.Trodden(x, y) || land.mirror.map?.room?.Holds(x, y) == true || !(g == Land.Grass || g == Land.Hill || g == Land.Marsh)) continue;
                 if (h1 > .35f && (land.Ground(x + 1, y) == Land.Path || land.Ground(x - 1, y) == Land.Path || land.Ground(x, y + 1) == Land.Path || land.Ground(x, y - 1) == Land.Path)) continue;
                 // none on rock, less where it is trodden
                 float slope = Mathf.Abs(land.Bare(X + .5f, Z) - land.Bare(X - .5f, Z)) + Mathf.Abs(land.Bare(X, Z + .5f) - land.Bare(X, Z - .5f));

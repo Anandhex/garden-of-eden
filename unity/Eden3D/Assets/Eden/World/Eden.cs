@@ -52,6 +52,7 @@ namespace GardenOfEden.World
         float settle, began;
         int[] block;
         Doors doors;
+        Scenes scenes;
         Rooms floor;
         string floorKey;
         int inX, inY, inFloor;
@@ -130,6 +131,7 @@ namespace GardenOfEden.World
             bool inside = f.map.room != null;
             // in, out, up the stairs or into another house
             if (inside != (floor != null) || inside && (f.map.room.x0 != inX || f.map.room.y0 != inY || (f.map.room.house?.floor ?? 0) != inFloor)) Stale();
+            else if (scenes.News()) Stale();
         }
 
         /// <summary>What happens between people, blow by blow and hand to hand (events.ts).</summary>
@@ -158,6 +160,7 @@ namespace GardenOfEden.World
             if (root != null) Destroy(root.gameObject);
             root = new GameObject("World").transform;
             root.SetParent(transform, false);
+            scenes?.Destroy();
             floor?.Destroy();
             floor = null;
             land = new Land(mirror, x, y);
@@ -173,6 +176,7 @@ namespace GardenOfEden.World
             rocks = new Copies(kit);
             block = null;
             folk = new Folk(mirror, land, layout, root);
+            scenes = new Scenes(kit, land, layout, root, k => folk.Stable.Get(k));
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
             person = new Person(folk.Cast.Player, root, "You");
             folk.you = person;
@@ -207,6 +211,7 @@ namespace GardenOfEden.World
             if (middle != ground.cobbled) { ground.cobbled = middle; ground.DirtyAll(); }
             foreach (var b in all) layout.Building(b, puts);
             layout.Square(all, puts);
+            scenes.Set(puts);
             // people inside with the player are seen, so the house they are in is opened up
             string key = room != null ? Rooms.Key(room, land) : null;
             if (floor != null && key != floorKey) { floor.Destroy(); floor = null; }
@@ -353,6 +358,7 @@ namespace GardenOfEden.World
             doors.Tick(dt, pos, face);
             doors.Draw(cam);
             town.Draw(cam, 48, 55);
+            scenes.Tick(dt, cam);
             rocks.Draw(cam, 26, 50);
             beyond.Draw(cam, 0, 0);
         }

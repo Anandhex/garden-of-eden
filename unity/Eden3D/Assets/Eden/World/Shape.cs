@@ -41,10 +41,11 @@ namespace GardenOfEden.World
         public Shape At(Vector3 p, float yaw = 0, float scale = 1) => At(p, Quaternion.Euler(0, yaw, 0), scale);
         public Shape At(Vector3 p, Quaternion q, float scale = 1) { at = p; turn = q; big = scale; return this; }
         /// <summary>Make something at a place within the place set now, and come back.</summary>
-        public Shape In(Vector3 p, float yaw, System.Action<Shape> make, float scale = 1)
+        public Shape In(Vector3 p, float yaw, System.Action<Shape> make, float scale = 1) => In(p, Quaternion.Euler(0, yaw, 0), make, scale);
+        public Shape In(Vector3 p, Quaternion lean, System.Action<Shape> make, float scale = 1)
         {
             var (a, q, s) = (at, turn, big);
-            at = a + q * (p * s); turn = q * Quaternion.Euler(0, yaw, 0); big = s * scale;
+            at = a + q * (p * s); turn = q * lean; big = s * scale;
             make(this);
             (at, turn, big) = (a, q, s);
             return this;

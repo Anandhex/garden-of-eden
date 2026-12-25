@@ -48,7 +48,8 @@ namespace GardenOfEden.World
                 foreach (var a in q.Value)
                 {
                     var j = meshes[(int)a[0]];
-                    var mesh = p.Mesh(j);
+                    // houses are kept in memory too, to find where their roofs are when one is patched (Scenes.cs)
+                    var mesh = p.Mesh(j, null, info.ContainsKey(q.Key));
                     bool hasUv = false;
                     foreach (var c in j["ch"]) hasUv |= (string)c["k"] == "uv";
                     if (!hasUv) Debug.LogWarning("no picture places on " + (string)j["name"]);

@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); land.floors.Clear(); land.pools.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); stands.Clear(); land.bare.Clear(); land.floors.Clear(); land.pools.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -62,6 +62,8 @@ namespace GardenOfEden.World
         public readonly List<float[]> lamps = new List<float[]>();
         /// <summary>The leaves of the doors, which move (Doors.cs).</summary>
         public readonly List<Hinge> doors = new List<Hinge>();
+        /// <summary>Where each building stands and which model it is, by its id.</summary>
+        public readonly Dictionary<int, Put> stands = new Dictionary<int, Put>();
 
         public Layout(Land land, Dictionary<string, HouseInfo> info) { this.land = land; this.info = info; }
 
@@ -103,6 +105,7 @@ namespace GardenOfEden.World
             var I = info[nm];
             float kx = (float)A / I.w, kz = (float)B / I.d;
             o.Add(Set(nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
+            stands[id] = o[o.Count - 1];
             bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
             float doorAt = 0;

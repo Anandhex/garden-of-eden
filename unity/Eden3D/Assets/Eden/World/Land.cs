@@ -44,6 +44,15 @@ namespace GardenOfEden.World
                 for (int y = (int)b.y; y < b.y + b.h; y++) for (int x = (int)b.x; x < b.x + b.w; x++) built.Add(Key(x, y));
         }
 
+        /// <summary>Ground that scenes are laid out on (Scenes.cs), where nothing grows: its middle, and half its width and depth.</summary>
+        public readonly List<float[]> bare = new List<float[]>();
+        public bool Trodden(int x, int y)
+        {
+            float a = X(x), b = Z(y);
+            foreach (var q in bare) if (Math.Abs(a - q[0]) < q[2] && Math.Abs(b - q[1]) < q[3]) return true;
+            return false;
+        }
+
         public bool Built(int x, int y) => built.Contains(Key(x, y));
 
         /// <summary>What covers a tile. One tile of water by itself among paving is a town's basin, not a pond: the ground there is paving, and a fountain stands on it.</summary>
