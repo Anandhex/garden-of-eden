@@ -106,6 +106,8 @@ export const ActorSchema = z.object({
     cart: z.string().optional(),
     /** The horses under them or before their cart: each one's id (`select` "beast") and hover text. */
     beasts: z.array(z.object({ id: z.string(), tip: z.string() })).optional(),
+    /** The clothes they have put on, one word for the outfit: linen, wool, cloak, fur. Absent: what they always wear. */
+    wear: z.string().optional(),
     /** Lying down (knocked out, abed, on a bier). */
     lying: z.boolean().optional(),
     /** Trading blows with whoever is in front of them (N110). */
@@ -298,7 +300,23 @@ export const UiActionSchema: z.ZodType<UiAction> = z.object({
   intent: IntentSchema,
 });
 
-const Row = z.object({ text: z.string(), value: z.string().optional(), bar: z.number().optional(), actions: z.array(UiActionSchema).optional() });
+/** The thing a row is about, for an adapter that draws it: a picture, a tier, how worn it is. The row's own text says it in words. */
+const RowItem = z.object({
+  name: z.string(),
+  kind: z.enum(["weapon", "armor", "clothes", "food", "drink", "medicine", "herb", "hide", "ore", "light", "coin", "other"]),
+  tier: z.string().optional(),
+  /** How whole it is, 0 (broken) to 1. Absent: it doesn't wear. */
+  whole: z.number().optional(),
+  qty: z.number().int().optional(),
+  /** The slot this row stands for, on the rows of what is put on (`name` is empty when the slot is). */
+  slot: z.enum(["weapon", "armor", "clothes"]).optional(),
+  /** Its enchantment, in words. */
+  enchant: z.string().optional(),
+  /** An invented weapon (N130): the known one it was made from, whose picture it takes. */
+  like: z.string().optional(),
+});
+export type RowItem = z.infer<typeof RowItem>;
+const Row = z.object({ item: RowItem.optional(), text: z.string(), value: z.string().optional(), bar: z.number().optional(), actions: z.array(UiActionSchema).optional() });
 const Section = z.object({ title: z.string(), rows: z.array(Row) });
 export const FeedLineSchema = z.object({ id: z.number().int(), kind: z.string(), text: z.string() });
 
