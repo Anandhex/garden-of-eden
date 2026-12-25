@@ -32,7 +32,7 @@ import { formOf } from "../game/invent/creatures.js";
 import { catalog } from "../catalog/catalog.js";
 import { TRADES } from "../game/ambition/kinds.js";
 import { npcGender } from "../world/names.js";
-import { actOf, armEveryone } from "./act.js";
+import { actOf, armEveryone, makeOf, shapeOf } from "./act.js";
 
 export const PATCH = 16;
 /** Tiles drawn beyond the adapter's viewport on each side. */
@@ -514,8 +514,7 @@ function indoorLook(sim: CrowdSim | null, id: string, species: string, culture: 
 function weaponShown(p: Snapshot["player"]): string | null {
   const w = p.gear.weapon;
   if (!w || w.broken) return null;
-  for (const [re, shape] of [[/sword|blade|sabre/i, "sword"], [/dagger|knife/i, "dagger"], [/spear|pike|halberd/i, "spear"], [/bow/i, "bow"], [/pick/i, "pick"], [/hammer|mace/i, "hammer"], [/staff/i, "staff"]] as const) if (re.test(w.item)) return shape;
-  return "club";
+  return shapeOf(w.item);
 }
 
 /** What follows someone on the ground and is not in their hand: a porter's cart, the bier behind the first of the bearers (N123). */
@@ -665,7 +664,8 @@ export function buildFrame(f: FrameInput): Frame {
   // ---- actors ----
   const actors: Actor[] = [];
   const p = s.player;
-  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : weaponShown(p) ? { hold: weaponShown(p)! } : {}), ...(p.bloodied || p.hp < p.maxHp * 0.5 ? { life: ["bloody"] } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
+  const ownArm = host.ownArms?.();
+  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : weaponShown(p) ? { hold: weaponShown(p)!, make: makeOf(ownArm?.("player") ?? { item: p.gear.weapon!.item }) } : {}), ...(p.bloodied || p.hp < p.maxHp * 0.5 ? { life: ["bloody"] } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
     for (const a of travellerActors(travellers, box, culture, host)) {
@@ -791,7 +791,7 @@ export function buildFrame(f: FrameInput): Frame {
     }
   }
 
-  armEveryone(actors, host.mageAt, !!s.inside);
+  armEveryone(actors, { mage: host.mageAt, school: host.schoolAt, own: ownArm }, !!s.inside);
   dressForHour(actors, s, light);
 
   // In a conversation the two face each other (the rest face the way they walk, the adapter's to draw).
