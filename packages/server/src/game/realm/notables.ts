@@ -74,7 +74,7 @@ export function roleWords(realm: Realm, f: Figure, s: Settlement): string {
     case "adventurer":
       return `an adventurer${fac ? ` of ${fac.name}` : ""}, based in ${s.name}`;
     default:
-      return `a ${f.role} of ${s.name}`;
+      return `${/^[aeiou]/i.test(f.role) ? "an" : "a"} ${f.role} of ${s.name}`;
   }
 }
 

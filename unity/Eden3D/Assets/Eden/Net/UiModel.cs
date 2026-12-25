@@ -27,8 +27,28 @@ namespace GardenOfEden.Net
         public JObject intent;
     }
 
+    /// <summary>The thing a row is about: what to draw beside its words.</summary>
+    public class UiItem
+    {
+        public string name;
+        /// <summary>weapon, armor, clothes, food, drink, medicine, herb, hide, ore, light, coin or other.</summary>
+        public string kind;
+        /// <summary>G (worst) to SSS, or null.</summary>
+        public string tier;
+        /// <summary>How whole it is, 0 (broken) to 1; null when it doesn't wear.</summary>
+        public double? whole;
+        public int? qty;
+        /// <summary>weapon, armor or clothes on the rows of what is put on (the name is empty when nothing is); else null.</summary>
+        public string slot;
+        /// <summary>Its enchantment in words, or null.</summary>
+        public string enchant;
+        /// <summary>An invented weapon: the known one it was made from, whose picture it takes; else null.</summary>
+        public string like;
+    }
+
     public class UiRow
     {
+        public UiItem item;
         public string text;
         public string value;
         /// <summary>0..1, or null.</summary>
@@ -111,6 +131,39 @@ namespace GardenOfEden.Net
         public List<UiAction> actions = new List<UiAction>();
     }
 
+    /// <summary>The player's own map (N126): only what they have seen, been told of or hold a map of.</summary>
+    public class Chart
+    {
+        /// <summary>Tiles to a cell, and the tile at the window's top left.</summary>
+        public int cell, x0, y0, w, h;
+        /// <summary>A letter a cell: g grass, w wood, h hills, m marsh, s shore, f farmland; a space where they know nothing; small letters where only a map shows it.</summary>
+        public List<string> rows = new List<string>();
+        public List<ChartLine> roads = new List<ChartLine>(), rivers = new List<ChartLine>();
+        public List<ChartWay> ways = new List<ChartWay>();
+        public List<ChartPlace> places = new List<ChartPlace>();
+        public ChartAt at = new ChartAt();
+        /// <summary>They have lost their bearings: the map can't say just where they are.</summary>
+        public bool lost;
+    }
+    public class ChartLine
+    {
+        /// <summary>x, y, x, y... in tiles.</summary>
+        public int[] pts = new int[0];
+        /// <summary>Roads: a main road.</summary>
+        public bool main;
+        /// <summary>Rivers: half its width in tiles.</summary>
+        public double half;
+    }
+    public class ChartWay { public int x, y; public string text; }
+    public class ChartAt { public int x, y; }
+    public class ChartPlace
+    {
+        public string id, kind, name, note;
+        public int x, y;
+        /// <summary>been, seen, map or told.</summary>
+        public string known;
+    }
+
     public class CastEntry
     {
         public string id, name, sample;
@@ -127,6 +180,8 @@ namespace GardenOfEden.Net
         public RoadbarPanel roadbar;
         /// <summary>The realm view (RealmView plus here and selected), free-form; null in worlds without one.</summary>
         public JObject realm;
+        /// <summary>The player's map of the country round them; null in worlds without one.</summary>
+        public Chart chart;
         /// <summary>A dialog the server opened, or null.</summary>
         public ModalPanel modal;
         public List<CastEntry> cast;
@@ -134,6 +189,6 @@ namespace GardenOfEden.Net
 
     public static class UiKeys
     {
-        public const string Header = "header", Feed = "feed", Chat = "chat", Sheet = "sheet", Roadbar = "roadbar", Realm = "realm", Modal = "modal", Cast = "cast";
+        public const string Header = "header", Feed = "feed", Chat = "chat", Sheet = "sheet", Roadbar = "roadbar", Realm = "realm", Chart = "chart", Modal = "modal", Cast = "cast";
     }
 }

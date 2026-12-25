@@ -168,12 +168,12 @@ export interface PlayerView {
   titles: string[];
   xp: number;
   xpNext: number;
-  gear: Record<string, { item: string; broken: boolean; repairCost: number } | null>;
+  gear: Record<string, { item: string; broken: boolean; repairCost: number; enchant?: string } | null>;
   fightingWith: string;
   armorValue: number;
   gearTier: string;
   pack: { used: number; slots: number };
-  items: Array<{ item: string; qty: number; slot: string | null; needs: string | null; repairCost: number }>;
+  items: Array<{ item: string; qty: number; slot: string | null; needs: string | null; repairCost: number; enchant?: string }>;
   attributes: Record<string, number>;
   inventory: Record<string, number>;
   skills: Array<{ skill: string; level: number; tier: string; progress: number; needed: number }>;

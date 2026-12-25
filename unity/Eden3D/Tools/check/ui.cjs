@@ -1,0 +1,11 @@
+// ui.cjs measure|shot <page>: open the page that Ui.cs wrote; write down where everything is, or take its picture (page.png)
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+(async()=>{const [how,page]=process.argv.slice(2);const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:900},deviceScaleFactor:+(process.env.DPR||1)});p.on('pageerror',e=>console.log(String(e)));await p.goto('file://'+path.resolve(page+'.html'));await p.evaluate(()=>document.fonts.ready);
+await p.evaluate(()=>{for(const v of document.querySelectorAll('.sv-row')){const port=v.children[0],i=port.children[0],bar=v.children[1],over=i.scrollHeight>port.clientHeight+1;bar.style.display=over?'':'none';if(over)bar.children[0].style.height=100*port.clientHeight/i.scrollHeight+'%';}});
+if(how==='measure'){const r=await p.evaluate(()=>{const o={};for(const e of document.querySelectorAll('[id^=e]')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(r.width)o[e.id.slice(1)]=[r.x,r.y,r.width,r.height];}return o;});fs.writeFileSync(page+'.rects.json',JSON.stringify(r));}
+else{await p.evaluate(()=>{const D=devicePixelRatio;
+for(const c of document.querySelectorAll('canvas.pic')){const w=+c.dataset.w,h=+c.dataset.h,s=atob(c.dataset.px),im=new ImageData(w,h);for(let i=0;i<s.length;i++)im.data[i]=s.charCodeAt(i);c.width=w;c.height=h;c.getContext('2d').putImageData(im,0,0);}
+for(const c of document.querySelectorAll('canvas[data-ops]')){const e=c.parentElement;c.width=c.clientWidth*D;c.height=c.clientHeight*D;const g=c.getContext('2d');g.scale(D,D);const cur=getComputedStyle(e).color.match(/[\d.]+/g).slice(0,3);const col=s=>s.startsWith('cur:')?`rgba(${cur},${s.slice(4)})`:s;
+for(const o of JSON.parse(c.dataset.ops)){const [k,...a]=o;if(k==='b')g.beginPath();else if(k==='m')g.moveTo(...a);else if(k==='l')g.lineTo(...a);else if(k==='z')g.closePath();else if(k==='c')g.bezierCurveTo(...a);else if(k==='q')g.quadraticCurveTo(...a);else if(k==='a')g.arc(...a);else if(k==='F'){g.fillStyle=col(a[0]);g.fill();}else{g.strokeStyle=col(a[0]);g.lineWidth=a[1];g.lineJoin=a[2];g.lineCap=a[3];g.stroke();}}}});
+await p.screenshot({path:page+'.png'});}
+await b.close();})().catch(e=>{console.log(e);process.exit(1)});
