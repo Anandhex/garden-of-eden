@@ -5,7 +5,7 @@ from scipy.spatial import cKDTree as KT
 H=os.path.dirname(os.path.abspath(__file__))+'/game/';MOD=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/Models/'
 WHO=dict(girl='fighter',maid='woman',man='man',smith='smith',trader='trader',boy='boy',boyb='boy2',boyc='boy3',lassb='girl2',lassc='girl3',lass='girl',gaffer='gaffer',granny='granny',guard='guard',priest='priest',elfman='elf_man',elfwoman='elf_woman',dwarfman='dwarf_man',dwarfwoman='dwarf_woman',halfman='half_man',halfwoman='half_woman',orcman='orc_man',orcwoman='orc_woman')
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
-U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);AS=np.array([.135,.01,1.235]);AE=np.array([.325,-.012,.875]);AD=(AE-AS)/np.linalg.norm(AE-AS);KINDS=('wool','fur','cloak','hood','hooddown')
+U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);AS=np.array([.135,.01,1.235]);AE=np.array([.325,-.012,.875]);AD=(AE-AS)/np.linalg.norm(AE-AS);SW=((14,28,42),(9,18));KINDS=('wool','fur','cloak','hood','hooddown')
 class Body:
     def __init__(s,k):
         d=np.load(H+k+'_rest.npz');s.k=k;s.r=d['r'];s.W=d['W'];s.c=d['c'];s.q=d['q'];s.pt=d['pt'];s.how=d['how'];s.tr=d['tr'];s.N=[str(a) for a in d['names']];s.J=dict(zip(s.N,d['J']));s.tall=float(d['tall']);s.man=bool(d['man'])
@@ -47,19 +47,29 @@ def fit(M,T,G,pre,kind,AX):
     m=bit==2;only(m,{'Hips':.75,'Spine':.25})
     m=(bit==3)
     if m.any():   # hangs from the shoulders; the legs push it a little
-        a=W.copy();mv=a[:,arms].sum(1)*.65;a[:,arms]*=.35;a[:,I['Chest']]+=mv;lo=ss(ny-.10,ny-.42,h);rr=ss(-.12,.12,x);dn=.42*(1-ss(hy*.45,hy*.95,h));tr=np.zeros_like(W);mid=ss(hy,ny-.15,h);tr[:,I['Chest']]=mid;tr[:,I['Hips']]=(1-mid)*(1-dn);tr[:,I['LeftUpperLeg']]=(1-mid)*dn*rr;tr[:,I['RightUpperLeg']]=(1-mid)*dn*(1-rr);W[m]=(a*(1-lo)[:,None]+tr*lo[:,None])[m]
+        a=W.copy();mv=a[:,arms].sum(1)*.2;a[:,arms]*=.8;a[:,I['Chest']]+=mv;lo=ss(ny-.10,ny-.42,h);rr=ss(-.12,.12,x);dn=.66*(1-ss(hy*.40,hy*.98,h));tr=np.zeros_like(W);mid=ss(hy,ny-.15,h);tr[:,I['Chest']]=mid;tr[:,I['Hips']]=(1-mid)*(1-dn);tr[:,I['LeftUpperLeg']]=(1-mid)*dn*rr;tr[:,I['RightUpperLeg']]=(1-mid)*dn*(1-rr);W[m]=(a*(1-lo)[:,None]+tr*lo[:,None])[m]
     only(bit==4,{'Chest':1.});hw=ss(ny-.045,ny+.055,h);only(bit==5,{'Head':hw,'Chest':1-hw});only(bit==6,{'Chest':.8,'Neck':.2})
     W/=W.sum(1,keepdims=True)
     # --- clear of what is worn below
     tri=T.tr;pz=T.pt;cz=T.c[T.kt.query(T.q)[1]];Pq=np.concatenate([T.q]+[(T.q[tri[:,a]]*u+T.q[tri[:,b]]*(1-u)) for a,b in((0,1),(1,2),(2,0)) for u in(.33,.67)]+[T.q[tri].mean(1)]);src=np.concatenate([np.arange(len(T.q))]+[tri[:,0]]*7);ba=T.kt.query(Pq)[1];ua=T.arm[ba];uz=T.c[ba][:,2];up_=pz[src];uh=T.how[src]
     body=(up_<=1)&(uh!=2)&(uh!=7)&~((up_==1)&(uz>1.232)&(uh!=4));need=np.zeros(nv);dirn=np.zeros((nv,3))
+    if kind=='cloak':   # clear of an arm and a leg swung back in a stride as well, not only of someone standing still
+        def turn(p,o,z,x):
+            p=p-o;c_,s_=np.cos(z),np.sin(z);p=np.c_[p[:,0]*c_-p[:,1]*s_,p[:,0]*s_+p[:,1]*c_,p[:,2]];c_,s_=np.cos(x),np.sin(x);return np.c_[p[:,0],p[:,1]*c_-p[:,2]*s_,p[:,2]*c_+p[:,1]*s_]+o
+        ex=[];hyp=T.J['Hips'][1]
+        for sd in('Left','Right'):
+            sg=np.sign(T.J[sd+'Hand'][0]);d=T.J[sd+'Hand']-T.J[sd+'UpperArm'];lean=np.arctan2(abs(d[0]),-d[1])-np.radians(12);m=ua&(np.sign(Pq[:,0])==sg)&(T.s[ba]>.02)&(T.s[ba]<.36)&(up_<=1)
+            for a in SW[0]:ex.append(turn(Pq[m],T.J[sd+'UpperArm'],-sg*lean,np.radians(a)))
+            m=~ua&(np.sign(Pq[:,0])==sg)&(Pq[:,1]<hyp*.92)&(uz>.12)&(up_<=1)
+            for a in SW[1]:ex.append(turn(Pq[m],T.J[sd+'UpperLeg'],0,np.radians(a)))
+        ex=np.concatenate(ex);ex=ex[(ex[:,2]<T.J['Hips'][2]-.02)&(ex[:,1]>q[bit==3,1].min()-.02)];swung=ex
     for g in('trunk','Left','Right','head'):
         ax=AX[g]
         if g=='head':mine=bit==5;un=((up_==0)|(up_==2))&(uz>1.29);gap=.012;reach=.05
         elif g=='trunk':mine=(bit!=5)&~((bit==0)&arm);un=body&~ua&(uz>.12)&(uz<1.30) if kind not in('cloak',) else body&(uz>.12)&(uz<1.30)&(~ua|(T.s[ba]<.09));gap=.010 if kind!='hooddown' else .004;reach=.075
         else:sg=np.sign(T.J[g+'Hand'][0]);mine=(bit==0)&arm&(np.sign(q[:,0])==sg);un=body&ua&(T.s[ba]>.02)&(T.s[ba]<.36)&(np.sign(Pq[:,0])==sg);gap=.009;reach=.05
         if not mine.any() or not un.any():continue
-        o,d,X,Y=ax;a,l,r=polar(q[mine],ax);au,lu,ru=polar(Pq[un],ax);R=.15 if g in('trunk','head') else .06
+        o,d,X,Y=ax;a,l,r=polar(q[mine],ax);over=np.concatenate([Pq[un],swung]) if kind=='cloak' and g=='trunk' else Pq[un];reach=.16 if over is not Pq and kind=='cloak' and g=='trunk' else reach;au,lu,ru=polar(over,ax);R=.15 if g in('trunk','head') else .06
         f=lambda a,l:np.c_[np.sin(a)*R,np.cos(a)*R,l];tr_=KT(f(au,lu));got=tr_.query_ball_point(f(a,l),.024 if R>.1 else .016);nd=np.array([max((ru[j]-r[i]+gap*sc for j in js if ru[j]<r[i]+reach),default=0) for i,js in enumerate(got)]);need[mine]=np.maximum(nd,0);dirn[mine]=np.sin(a)[:,None]*X+np.cos(a)[:,None]*Y
     s_=need
     for _ in range(2):s_=far(s_)
@@ -91,6 +101,7 @@ def hide(T,F,hem):
     for bit,k in((1,'wool'),(2,'fur')):
         in_=(~arm&(c[:,2]>.66)&(c[:,2]<1.215)&~skirt&(pt<=1))|(arm&(s<.285)&(s>-1)&(pt<=1))|(skirt&(y>hem[k]+.05))|(cloth&np.isin(how,(2,7)))|scarf;h|=bit*(in_&~boots)
     low=(pt==2)&(y<neck-.045)&(p[:,2]<T.J['Neck'][2]+.05);h|=np.where(low,7|8|16,0);h|=np.where(scarf,4|8|16,0)
+    back=abs(np.arctan2(p[:,0],-(p[:,2]-T.J['Hips'][2])));h|=np.where(skirt&(back<.95)&(y<T.J['Hips'][1]*.95),4,0)   # the back of a skirt is never seen under a cloak
     o=np.array([0,0,T.J['Head'][2]+.005]);an=abs(np.arctan2(p[:,0]-o[0],p[:,2]-o[2]));ey=T.y(1.45);brow=T.y(1.500)
     up=((pt==2)&((an>1.0)|(y>brow+.035)))|((pt==0)&(abs(c[:,0])>.080)&(c[:,2]>1.36)&(abs(p[:,0])>.075)&(an>1.25));h|=np.where(up,8,0);tr=F['t']
     # a skirt that goes on below a coat's hem is drawn in under the coat, so that a long triangle from belt to hem cannot come through it in a stride

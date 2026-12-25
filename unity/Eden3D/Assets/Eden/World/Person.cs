@@ -347,7 +347,7 @@ namespace GardenOfEden.World
         {
             "man11", "man24", "man37", "man53", "man68", "woman12", "woman25", "woman38", "woman54", "woman69", "guard71", "guard72", "priest81", "farmer91",
             "hero_woman", "hero_fighter", "hero_man", "hero_trader", "hero_smith",
-            "hero_boy", "hero_girl", "hero_gaffer", "hero_granny", "hero_guard", "hero_priest",
+            "hero_boy", "hero_boy2", "hero_boy3", "hero_girl", "hero_girl2", "hero_girl3", "hero_gaffer", "hero_granny", "hero_guard", "hero_priest",
             "hero_elf_man", "hero_elf_woman", "hero_dwarf_man", "hero_dwarf_woman", "hero_half_man", "hero_half_woman", "hero_orc_man", "hero_orc_woman",
             "boy31", "girl32", "elder41", "elder43", "elf61", "dwarf62", "halfling63",
         };
@@ -383,7 +383,12 @@ namespace GardenOfEden.World
             if (string.IsNullOrEmpty(sex)) sex = Land.Hash(k, 1) < .5f ? "f" : "m";
             if (species == "elf" || species == "dwarf" || species == "halfling" || species == "orc" && Has("hero_orc_man"))
                 return Get("hero_" + (species == "halfling" ? "half" : species) + (sex == "f" ? "_woman" : "_man"), species == "elf" ? "elf61" : species == "dwarf" ? "dwarf62" : "halfling63");
-            if (age == "child") return sex == "f" ? Get("hero_girl", "girl32") : Get("hero_boy", "boy31");
+            if (age == "child")
+            {
+                string one = sex == "f" ? "hero_girl" : "hero_boy", old = sex == "f" ? "girl32" : "boy31";
+                int which = 1 + (int)(Land.Hash(k, 4) * 3);
+                return which > 1 && Has(one + which) ? Get(one + which) : Get(one, old);
+            }
             if (age == "elder" || age == "venerable") return sex == "f" ? Get("hero_granny", "elder43") : Get("hero_gaffer", "elder41");
             job = job ?? "";
             bool Is(params string[] of) { foreach (var o in of) if (job.Contains(o)) return true; return false; }

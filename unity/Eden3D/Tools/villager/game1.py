@@ -157,7 +157,7 @@ for o,q in low:o.select_set(True)
 bpy.context.view_layer.objects.active=low[0][0];bpy.ops.object.join();L=bpy.context.view_layer.objects.active;L.name='LOW';L.data.name='LOW'
 L.data.uv_layers.new(name='uv');me=L.data;v=arr(me);pt=np.zeros(len(v),int);me.attributes['part'].data.foreach_get('value',pt)
 # cut into few, large pieces: grow each from its flattest place, then give crumbs to a neighbour
-bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();nf=len(bm.faces);FN=np.array([f.normal[:] for f in bm.faces]);FC=np.array([f.calc_center_median()[:] for f in bm.faces]);FA=np.array([f.calc_area() for f in bm.faces]);NB=[[g.index for e in f.edges for g in e.link_faces if g!=f] for f in bm.faces];fp=np.array([pt[f.verts[0].index] for f in bm.faces])
+bm=bmesh.new();bm.from_mesh(me);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3]);bm.faces.index_update();bm.faces.ensure_lookup_table();nf=len(bm.faces);FN=np.array([f.normal[:] for f in bm.faces]);FC=np.array([f.calc_center_median()[:] for f in bm.faces]);FA=np.array([f.calc_area() for f in bm.faces]);NB=[[g.index for e in f.edges for g in e.link_faces if g!=f] for f in bm.faces];fp=np.array([pt[f.verts[0].index] for f in bm.faces])
 reg=np.full(nf,-1);headf=(fp==0)&(FC[:,2]>nk+.004);rad=np.c_[FC[:,0],np.minimum(FC[:,1]-.02,-.02)];rad/=np.linalg.norm(rad,axis=1)[:,None];out=(FN[:,:2]*rad).sum(1);front=headf&(out>.10)&(FC[:,1]<.02)&(abs(FC[:,0])<.088*(D['hs'] if 'hs' in D else 1)+.004);r=0
 def flood(a,ok,co,add):
     global r
