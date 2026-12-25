@@ -115,3 +115,4 @@ for k in ks:
     hd=[]
     for F in file(k):h,pull=hide(T,F,hem) if len(hem)==2 else (np.zeros(len(F['t']),int),np.zeros(len(F['p']),np.uint8));hd.append(dict(name=F['name'],n=len(h),o=add(h.astype(np.uint8)),v=len(pull),pull=add(pull)));print('  ',F['name'],len(h),'left with wool',int(((h&1)==0).sum()),'cloak',int(((h&4)==0).sum()),'hood',int(((h&8)==0).sum()))
     h=json.dumps(dict(kind='wear',axis=round(float(T.J['Hips'][2]*T.tall),4),who='hero_'+WHO[k],sets=sets,hide=hd),separators=(',',':')).encode();h+=b' '*(-len(h)%4);open(MOD+'wear_hero_'+WHO[k]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0))
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import wearjoin;wearjoin.all_()

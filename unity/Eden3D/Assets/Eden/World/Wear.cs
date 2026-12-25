@@ -46,6 +46,8 @@ namespace GardenOfEden.World
         }
 
         public static int Bit(string kind) => 1 << System.Array.IndexOf(Order, kind);
+        /// <summary>What this piece covers: a cloak has its hood on it, lying back or up (Tools/villager/wearjoin.py).</summary>
+        public static int Bits(string kind) => kind == "cloak" ? Bit("cloak") | Bit("hooddown") : kind == "cloakhood" ? Bit("cloak") | Bit("hood") : Bit(kind);
 
         /// <summary>The body without what these clothes cover. Kept, since many wear the same.</summary>
         public Mesh Bare(PersonPlan p, int which, int bits)

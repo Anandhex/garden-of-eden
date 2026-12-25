@@ -202,14 +202,15 @@ namespace GardenOfEden.World
             void On(string kind)
             {
                 if (fits == null || !fits.sets.TryGetValue(kind, out var s)) return;
-                bits |= WearPlan.Bit(kind);
+                bits |= WearPlan.Bits(kind);
                 var m = Kit.New("EdenHero");
                 m.SetTexture("_Col", s.colour); m.SetTexture("_Nm", s.bumps); m.SetVector("_Base", new Vector4(s.mid, s.mid, 0, 0));
                 if (dyed is Vector4 c && kind != "fur") m.SetVector("_Dye", PersonPlan.Worn(c));
                 worn.Add(new Worn { kind = kind, mat = m, near = RigPlan.Skin(root, kind, s.near, bones, m, shaded, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, shaded, 1.9f) });
             }
-            if (what == "wool" || what == "fur" || what == "cloak") On(what);
-            if (hood && what != "linen") On("hood"); else if (what == "cloak") On("hooddown");
+            // a cloak and its hood, up or lying back, are one piece
+            if (what == "cloak") On(hood ? "cloakhood" : "cloak");
+            else { if (what == "wool" || what == "fur") On(what); if (hood && what != "linen") On("hood"); }
             if (fits != null) { near.sharedMesh = fits.Bare(plan, 0, bits); far.sharedMesh = fits.Bare(plan, 1, bits); face.sharedMesh = fits.Bare(plan, 2, bits); }
             // linen is what they have on already, undyed and bleached by the sun, with a little of its colour left
             var d = what == "linen" ? Vector4.Lerp(Linen, dyed ?? Linen, .22f) : dyed is Vector4 e ? PersonPlan.Worn(e) : Vector4.zero;
