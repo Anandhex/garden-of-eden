@@ -106,39 +106,36 @@ export class Mirror {
     return `${Math.floor(x0 / PATCH)}:${Math.floor(y0 / PATCH)}`;
   }
 
+  /** The patch a tile lies in and its place there, if the patch has come. */
+  private spot(x: number, y: number, p = this.patches.get(this.patchKey(x, y))) {
+    return p && x >= p.x0 && y >= p.y0 && x < p.x0 + p.w && y < p.y0 + p.h ? { p, i: (y - p.y0) * p.w + (x - p.x0) } : undefined;
+  }
+
   /** The art at a tile, if its patch has come (undefined until then). */
   tileAt(x: number, y: number): { ground: (typeof TERRAIN_IDS)[number]; object: (typeof OBJECT_IDS)[number] } | undefined {
-    const p = this.patches.get(this.patchKey(x, y));
-    if (!p) return undefined;
-    const i = (y - p.y0) * p.w + (x - p.x0);
-    if (x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;
-    return { ground: TERRAIN_IDS[p.ground[i]!] ?? "terrain/grass", object: OBJECT_IDS[p.objects[i]!] ?? null };
+    const at = this.spot(x, y);
+    return at && { ground: TERRAIN_IDS[at.p.ground[at.i]!] ?? "terrain/grass", object: OBJECT_IDS[at.p.objects[at.i]!] ?? null };
   }
 
   /** The plant on a tile (N129): a kind's number, 0 for none, undefined where the patch says nothing of plants (or has not come). */
-  floraAt(x: number, y: number): number | undefined {
-    const p = this.patches.get(this.patchKey(x, y));
-    if (!p?.flora || x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;
-    return p.flora[(y - p.y0) * p.w + (x - p.x0)];
+  floraAt(x: number, y: number, at = this.spot(x, y)): number | undefined {
+    return at?.p.flora?.[at.i];
   }
 
   /** The second plant or thing lying on a tile (N132), numbered as `floraAt`'s; undefined where there is none. */
-  underAt(x: number, y: number): number | undefined {
-    const p = this.patches.get(this.patchKey(x, y));
-    if (!p?.under || x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;
-    return p.under[(y - p.y0) * p.w + (x - p.x0)] || undefined;
+  underAt(x: number, y: number, at = this.spot(x, y)): number | undefined {
+    return at?.p.under?.[at.i] || undefined;
   }
 
   /** The kind of land a tile's patch lies in (LAND_LOOKS), if it says. */
   landAt(x: number, y: number): string | undefined {
-    return this.patches.get(this.patchKey(x, y))?.land;
+    return this.spot(x, y)?.p.land;
   }
 
   /** The land's height at a tile in tiles (G7 Part B), if its patch has come; a patch without heights is flat. */
   heightAt(x: number, y: number): number | undefined {
-    const p = this.patches.get(this.patchKey(x, y));
-    if (!p || x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;
-    return (p.height?.[(y - p.y0) * p.w + (x - p.x0)] ?? 0) / 8;
+    const at = this.spot(x, y);
+    return at && (at.p.height?.[at.i] ?? 0) / 8;
   }
 
   /** A mark on a tile, if any (its words go in the hover). */

@@ -28,7 +28,7 @@ namespace GardenOfEden.World
                 m.SetVector("_Color", Vector4.one); m.SetVector("_Emis", glow); m.SetVector("_Paint", new Vector4(0, 0, 0, .5f)); m.SetFloat("_Cull", (float)CullMode.Off);
                 return m;
             }
-            mat = Plain(Vector4.zero); spark = Plain(new Vector4(1.6f, 2.4f, .5f, 1));
+            mat = Plain(Vector4.zero); spark = Plain(new Vector4(3.2f, 4.6f, .9f, 1));
             for (int i = 0; i < 6; i++)
             {
                 Vector3 c = Kit.Lin(Wings[i]);
@@ -39,7 +39,7 @@ namespace GardenOfEden.World
             Vector3 blue = Kit.Lin("#2f7fa8"), clear = Kit.Lin("#cfdde0");
             dart = Shape("dart", new[] { -.004f, 0, .03f, .004f, 0, .03f, 0, .002f, -.05f, .002f, .003f, .016f, .055f, .004f, .026f, .052f, .004f, .012f, -.002f, .003f, .016f, -.055f, .004f, .026f, -.052f, .004f, .012f, .002f, .003f, .006f, .048f, .004f, .002f, .044f, .004f, -.010f, -.002f, .003f, .006f, -.048f, .004f, .002f, -.044f, .004f, -.010f },
                 new[] { blue, blue, blue * .6f, clear, clear, clear, clear, clear, clear, clear, clear, clear, clear, clear, clear }, new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 });
-            dot = Kit.Boxes("spark", new Vector3(-.011f, -.011f, -.011f), new Vector3(.011f, .011f, .011f));
+            dot = Kit.Boxes("spark", new Vector3(-.02f, -.02f, -.02f), new Vector3(.02f, .02f, .02f));
         }
 
         static Mesh Shape(string name, float[] p, Vector3[] c, int[] t)
@@ -75,7 +75,7 @@ namespace GardenOfEden.World
                 if (land.Built(land.TileX(X), land.TileY(Z))) continue;
                 if (!light)
                 {
-                    if (had > look.firefly * .75f || !(Land.Green(g) || g == Land.Water)) continue;
+                    if (had > look.firefly * 1.5f || !(Land.Green(g) || g == Land.Water)) continue;
                     float on = Mathf.Sin(now * (1.1f + q) + a); if (on < .1f) continue;
                     X += Mathf.Sin(now * .31f + a) * 1.3f; Z += Mathf.Cos(now * .23f + a * 2) * 1.3f;
                     dots.Add(Matrix4x4.TRS(new Vector3(X, land.Bare(X, Z) + .5f + .9f * r + .2f * Mathf.Sin(now * .7f + a), Z), Quaternion.identity, Vector3.one * Mathf.Min(1, on * 1.6f)));

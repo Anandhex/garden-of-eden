@@ -38,6 +38,9 @@ namespace GardenOfEden.World
         }
 
         static readonly Vector2 Flat = new Vector2(.375f, .375f);
+        /// <summary>What shows between the leaves: shade from near, but from far off the lump is most of what is seen, so it keeps its colour.</summary>
+        static Vector3 Inside(Vector3 col, bool far) => far ? col : Times(col, .5f);
+
         /// <summary>A soft lump of leaf: dark underneath, sunlit on top.</summary>
         void Puff(Vector3 at, float rx, float ry, Vector3 col, int across, int down, float lump = .12f)
         {
@@ -172,7 +175,7 @@ namespace GardenOfEden.World
             foreach (var q in lumps)
             {
                 var at = new Vector3(q.x, q.y, q.z);
-                var core = flower != null && dense ? Vector3.Lerp(leaf, flower.Value, .6f) : leaf;
+                var core = Inside(flower != null && dense ? Vector3.Lerp(leaf, flower.Value, far ? .6f : .25f) : leaf, far);
                 crown.Add(new[] { q.x, q.y, q.z, q.rx, q.ry });
                 Puff(at, q.rx * .86f, q.ry * .86f, core, far ? 5 : 9, far ? 3 : 6);
                 int cards = far ? 4 : Mathf.Clamp((int)(q.rx * q.ry * 26 / (size * size)) / 5, 10, 38);
@@ -207,7 +210,7 @@ namespace GardenOfEden.World
                 if (bare) { for (int j = 0; j < (far ? 3 : 6); j++) { float a = j * 1.05f + i * .6f; Limb(new Vector3(0, y, 0), new Vector3(Mathf.Cos(a) * w, y + w * .12f, Mathf.Sin(a) * w), r * .22f, r * .04f, bark, 3); } continue; }
                 // the dark inside of a tier, then its boughs hanging over the one below
                 crown.Add(new[] { 0, y, 0, w * .85f, hgt });
-                Skirt(y - drop * .4f, y + hgt * (airy ? .5f : 1.1f), w * (airy ? .5f : far ? .8f : .62f), w * .16f, leaf, far ? 6 : 12);
+                Skirt(y - drop * .4f, y + hgt * (airy ? .5f : 1.1f), w * (airy ? .5f : far ? .8f : .46f), w * .16f, Inside(leaf, far), far ? 6 : 12);
                 int n = far ? 6 : Mathf.Max(6, (int)(12 - f * 6));
                 for (int j = 0; j < n; j++)
                 {
@@ -271,8 +274,8 @@ namespace GardenOfEden.World
             foreach (var q in lumps)
             {
                 var at = new Vector3(q.x, q.y, q.z);
-                Puff(at, q.rx * .8f, q.ry * .8f, flower != null && thick ? Vector3.Lerp(leaf, flower.Value, .35f) : leaf, far ? 5 : 7, far ? 3 : 4);
-                Leaves(cell, at, q.rx, q.ry, far ? 3 : 9, far ? size * 1.7f : size, leaf, mid);
+                Puff(at, q.rx * .8f, q.ry * .8f, Inside(far && flower != null && thick ? Vector3.Lerp(leaf, flower.Value, .35f) : leaf, far), far ? 5 : 7, far ? 3 : 4);
+                Leaves(cell, at, q.rx, q.ry, far ? 3 : 13, far ? size * 1.7f : size, leaf, mid);
                 if (flower != null && heath) for (int i = 0; i < (far ? 2 : 7); i++) { float a = i * 2.4f, s = q.rx * .8f * Mathf.Sqrt((i + .5f) / 7); Card(Spike, at + new Vector3(Mathf.Cos(a) * s, q.ry * .95f, Mathf.Sin(a) * s), Turn(H * .11f), Vector3.up * H * .26f, Vector3.up, Warm(flower.Value, .8f), Warm(flower.Value, 1.1f)); }
                 else if (flower != null) Leaves(k.id.StartsWith("rose", StringComparison.Ordinal) || k.id == "rockrose" ? Open : Blossom, at, q.rx * 1.12f, q.ry * 1.1f, far ? 2 : thick ? 9 : 5, k.id.StartsWith("ro", StringComparison.Ordinal) ? .09f : size * .8f, flower.Value, mid);
                 if (fruit != null && !far) Leaves(Berries, at, q.rx * 1.1f, q.ry * 1.08f, 4, size * .75f, fruit.Value, mid);
@@ -349,8 +352,8 @@ namespace GardenOfEden.World
                     for (int i = 0; i < (k.form == "cushion" ? 4 : 6); i++)
                     {
                         float a = i * 2.4f, s = S * .8f * Mathf.Sqrt((i + .3f) / 5), w = B(.2f, .32f); var at = new Vector3(Mathf.Cos(a) * s, 0, Mathf.Sin(a) * s);
-                        Puff(at, w, H * .85f, Times(leaf, 1.15f), 8, 4, .08f);
-                        if (k.form != "moss") Leaves(k.id == "ivy" ? Spray : Narrow, at, w, H * .8f, 8, Mathf.Max(.07f, H * .5f), leaf, at + Vector3.down);
+                        Puff(at, w, H * .85f, Times(leaf, k.form == "moss" ? .7f : 1.15f), 8, 4, .08f);
+                        Leaves(k.id == "ivy" ? Spray : Narrow, at, w, H * .8f, 8, Mathf.Max(.07f, H * .5f), leaf, at + Vector3.down);
                         if (flower != null) { if (k.id == "thrift") for (int j = 0; j < 5; j++) { float x = at.x + B(-w, w) * .7f, z = at.z + B(-w, w) * .7f, h = H + B(.03f, .1f); Head(Blossom, x, z, h, .04f, .03f, stem, f); Puff(new Vector3(x, h, z), .026f, .02f, Times(f, 1.3f), 5, 3, 0); } else Leaves(Blossom, at, w * 1.02f, H * 1.05f, 9, .085f, f, at + Vector3.down, 1); }
                         if (fruit != null) Leaves(Berries, at, w, H, 5, .07f, fruit.Value, at + Vector3.down, 1);
                     }
