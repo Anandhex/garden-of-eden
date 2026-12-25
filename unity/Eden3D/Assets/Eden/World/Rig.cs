@@ -90,6 +90,14 @@ namespace GardenOfEden.World
             }
         }
 
+        /// <summary>Sets every bone to the pose nearest to this moment.</summary>
+        public void Pose(Clip c, float at, Transform[] to)
+        {
+            Split(c, at, out int a, out int b, out float f);
+            if (f > .5f) a = b;
+            for (int i = 0; i < to.Length; i++) to[i].localRotation = Read(c, a, i);
+        }
+
         public Quaternion Turn(Clip c, int bone, float at)
         {
             Split(c, at, out int a, out int b, out float f);

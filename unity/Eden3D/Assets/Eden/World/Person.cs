@@ -169,6 +169,18 @@ namespace GardenOfEden.World
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
         }
 
+        bool shaded = true;
+        /// <summary>Whether they throw a shadow; from far off nobody sees it, and it costs as much as the person.</summary>
+        public void Shade(bool on)
+        {
+            if (on == shaded) return;
+            shaded = on;
+            var how = on ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+            near.shadowCastingMode = far.shadowCastingMode = how;
+            if (plan.hero != null) face.shadowCastingMode = how;
+            foreach (var w in worn) w.near.shadowCastingMode = w.far.shadowCastingMode = how;
+        }
+
         class Worn { public string kind; public SkinnedMeshRenderer near, far; public Material mat; }
         readonly List<Worn> worn = new List<Worn>();
         readonly Vector4? dyed;
@@ -194,7 +206,7 @@ namespace GardenOfEden.World
                 var m = Kit.New("EdenHero");
                 m.SetTexture("_Col", s.colour); m.SetTexture("_Nm", s.bumps); m.SetVector("_Base", new Vector4(s.mid, s.mid, 0, 0));
                 if (dyed is Vector4 c && kind != "fur") m.SetVector("_Dye", PersonPlan.Worn(c));
-                worn.Add(new Worn { kind = kind, mat = m, near = RigPlan.Skin(root, kind, s.near, bones, m, true, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, true, 1.9f) });
+                worn.Add(new Worn { kind = kind, mat = m, near = RigPlan.Skin(root, kind, s.near, bones, m, shaded, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, shaded, 1.9f) });
             }
             if (what == "wool" || what == "fur" || what == "cloak") On(what);
             if (hood && what != "linen") On("hood"); else if (what == "cloak") On("hooddown");
@@ -259,7 +271,9 @@ namespace GardenOfEden.World
             if (once != null && (onceFor -= dt) <= 0) once = null;
             armOn = Mathf.MoveTowards(armOn, once != null ? 0 : armFor, dt * 5);
             var m = plan.moves;
-            for (int i = 0; i < bones.Length; i++)
+            // from far off the nearest of the thirty poses a second will do
+            if (lod > 1 && blend >= 1 && armOn <= 0) m.Pose(now, at, bones);
+            else for (int i = 0; i < bones.Length; i++)
             {
                 var q = m.Turn(now, i, at);
                 if (blend < 1) q = Quaternion.Slerp(m.Turn(was, i, wasAt), q, blend);

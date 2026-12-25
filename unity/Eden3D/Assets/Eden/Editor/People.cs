@@ -147,6 +147,20 @@ namespace GardenOfEden.World.Editing
                 without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false;
             }
             Debug.Log("PICTURE " + Path.GetFileName(file) + " drawn in " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without its people " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+            // the same picture with everyone in what they always wear, and in winter coats
+            void Wear(string what) { foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) o.person.Wear(what); }
+            string line = "CLOTHES " + Path.GetFileName(file);
+            foreach (var what in new[] { null, "wool", "cloak", null, "wool", "cloak" })
+            {
+                Wear(what); Time1(c);
+                float best = 1e9f; for (int t = 0; t < 6; t++) best = Mathf.Min(best, Time1(c));
+                line += "  " + (what ?? "own") + " " + best.ToString("0.0", CultureInfo.InvariantCulture);
+            }
+            Debug.Log(line);
+            // and how long everyone takes to move, a frame
+            var watch = new System.Diagnostics.Stopwatch(); var took = new System.Collections.Generic.List<double>();
+            for (int t = 0; t < 60; t++) { watch.Restart(); eden.folk.Tick(1 / 60f, c, eden.folk.youAt); took.Add(watch.Elapsed.TotalMilliseconds); }
+            took.Sort(); Debug.Log("MOVING " + Path.GetFileName(file) + " " + eden.folk.all.Count + " people " + took[30].ToString("0.00", CultureInfo.InvariantCulture) + " ms, worst " + took[59].ToString("0.0", CultureInfo.InvariantCulture));
             c.transform.SetPositionAndRotation(p0, q0); c.fieldOfView = f0;
         }
 
