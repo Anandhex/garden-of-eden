@@ -244,10 +244,10 @@ describe("N26F step 2: hostiles on the map", () => {
     town.settleRoad();
     expect(p.count).toBe(before - 1);
     expect(town.store!.beasts.get(one.beast!)!.died).not.toBeNull();
-    // Run: far enough, and they're gone back to the wild.
-    town.world.player.road!.x += UNSTOCK + 50;
+    // Run: far enough, and they're gone back to the wild (one may have stood some way off on the side run to).
+    town.world.player.road!.x += UNSTOCK * 2;
     hostilesStep(town, seededRng(9));
-    expect(Object.values(town.roadCreatures).filter((c) => c.packId === p.id)).toHaveLength(0);
+    expect(Object.keys(town.roadCreatures)).toHaveLength(0);
     expect(p.count).toBe(before - 1);
   });
 
