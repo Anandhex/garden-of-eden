@@ -6,7 +6,7 @@ import { knownNameWords, unknownNames, worldLore } from "../npc/knowledge.js";
 import { TRAITS } from "../npc/traits.js";
 import type { NpcPersona, NpcState, QuestDef, WorldSnapshot } from "../npc/types.js";
 import type { GameEvent } from "../game/events.js";
-import { ITEMS, itemValue, itemKey } from "../game/items.js";
+import { itemDef, itemValue, itemKey } from "../game/items.js";
 import { compareTiers, type QuestTier } from "../game/levels.js";
 import type { CreatureTemplate } from "../game/creatures.js";
 import { TIERS, tierIndex } from "../game/life.js";
@@ -151,7 +151,7 @@ export function validateQuest(ctx: ValidatorContext, raw: unknown, event: GameEv
   let value: number;
   let who: Who[] | undefined;
   if (a.goal === "deliver") {
-    if (!a.item || !ITEMS[a.item.toLowerCase()]) return reject(`no such item "${a.item}"`);
+    if (!a.item || !itemDef(a.item.toLowerCase())) return reject(`no such item "${a.item}"`);
     const item = a.item.toLowerCase();
     value = (itemValue(itemKey(item)) ?? 0) * a.qty;
     objective = { type: "deliver", item, qty: a.qty };

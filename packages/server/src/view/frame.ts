@@ -834,7 +834,7 @@ export function buildFrame(f: FrameInput): Frame {
 }
 
 /** Types of made kinds the view tells of (N95 step 7). */
-const MADE_TYPES = new Set(["emotions", "traits", "creatures"]);
+const MADE_TYPES = new Set(["emotions", "traits", "creatures", "weapons"]);
 /** How many of the newest made kinds a frame carries. */
 const MADE_SHOWN = 8;
 

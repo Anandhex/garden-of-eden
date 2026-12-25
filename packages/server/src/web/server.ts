@@ -123,6 +123,8 @@ import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
 import { quoteCommission, balanceDue } from "../game/commissions.js";
 import { tradeRecipes } from "../game/crafting.js";
+import { designRecipes, makingView, playerInvent } from "../game/arms/player.js";
+import { forgeCtx, smithHere } from "../game/arms/forge.js";
 import { todayInfo, describeToday } from "../game/events-calendar.js";
 import { fearOf, friendshipOf, holdsGrudge, respectOf } from "../npc/relationship.js";
 import { strongestEmotion } from "../npc/emotions.js";
@@ -1025,6 +1027,7 @@ function snapshot(): Snapshot {
     faith: faithView(town),
     board: config.market ? boardView(town) : null,
     items: itemsView(town),
+    making: makingView(p, { realm: world.realm ?? null, site: town.site(), smith: smithHere(town) }, p.place === "forge"),
     society: insideNow ? null : societyView(town, local().filter((id) => !agents[id]!.state.dormant)),
     known: knownView(town, local().filter((id) => !agents[id]!.state.dormant)),
     player: {
@@ -1274,9 +1277,9 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     const a = agents[String(body.npc ?? "")] ?? town.companions()[0];
     return void emit({ t: "note", kind: "action", text: a ? dismiss(a.persona, a.state, world).message : "Nobody's with you." });
   }
-  if (action === "forage" || action === "craft") {
+  if (action === "forage" || action === "craft" || action === "invent") {
     if (currentFight()) return void emit({ t: "system", text: "Not in the middle of a fight." });
-    const r = action === "craft" ? playerCraft(world.player, String(body.item ?? ""), town.actionRng(), world.day) : forage(world.player, town.actionRng(), world.day);
+    const r = action === "invent" ? playerInvent(world.player, { base: String(body.base ?? ""), material: String(body.material ?? ""), name: String(body.name ?? "") }, forgeCtx(town)) : action === "craft" ? playerCraft(world.player, String(body.item ?? ""), town.actionRng(), world.day, designRecipes(world.realm ?? null, town.site())) : forage(world.player, town.actionRng(), world.day);
     emit({ t: "note", kind: r.ok ? "action" : "fail", text: r.message });
     for (const text of r.notes) emit({ t: "note", kind: "quest", text });
     if (r.ok && r.hours > 0) for (const line of passHours(r.hours)) emit({ t: "system", text: line });
@@ -2366,7 +2369,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
       turnActions = [];
       try {
         // Waiting, opening a chat and fighting creatures need no model.
-        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
+        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "invent", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
         if (!llmReady && !offline) await checkLlm();
         if (!llmReady && !offline) emit({ t: "error", text: llmError });
         else await act(body, emit);

@@ -9,6 +9,7 @@ import { estatesTalkLines } from "../game/estates/view.js";
 import { husbandryTalkLines } from "../game/husbandry/view.js";
 import { justiceTalkLines } from "../game/justice/view.js";
 import { learningTalkLines } from "../game/learning/view.js";
+import { armsTalkLines } from "../game/arms/talkers.js";
 import { lifeTalkLines } from "../game/lifecourse/view.js";
 import { mindTalkLines } from "../game/mind/view.js";
 import { ageFrom } from "../game/people/rules.js";
@@ -49,7 +50,7 @@ const TOPICS: Array<[LifeTopic, RegExp]> = [
   ["faith", /\b(god\w*|temple|church|priest\w*|pray\w*|faith|saint\w*|bishop|monk\w*|nuns?|holy|preacher\w*)\b/i],
   ["law", /\b(law\w*|judge|court|gangs?|thie\w*|crime\w*|watch|guards?|outlaws?|bandits?|safe|danger\w*|strike|roads?)\b/i],
   ["land", /\b(harvest|fields?|farm\w*|plough\w*|ox|oxen|cattle|sheep|dogs?|horses?|animals?|crops?|land|woods?|river)\b/i],
-  ["craft", /\b(work\w*|craft|trade|guild|appren\w*|school|read\w*|books?|learn\w*|invent\w*)\b/i],
+  ["craft", /\b(work\w*|craft|trade|guild|appren\w*|school|read\w*|books?|learn\w*|invent\w*|forge\w*|smiths?|weapons?)\b/i],
   ["place", /\b(village|town|city|here|neighbours?|neighbors?|people|folk|food|eat\w*|meal|refugees?|sick\w*)\b/i],
   ["rule", /\b(war|army|soldiers?|siege|king|queen|crown|lords?|lad(y|ies)|council|vote|rebel\w*|knights?|enemy|court)\b/i],
   ["home", /\b(house|home|roof|firewood|fuel|cold|winter|warm|shoes|clothes|lamps?)\b/i],
@@ -103,6 +104,7 @@ export function lifeLines(realm: Realm, store: Pick<WorldStore, "people">, row: 
     ...from("law", justiceTalkLines(realm, row, day)),
     ...from("land", husbandryTalkLines(realm, row, day)),
     ...from("craft", learningTalkLines(realm, row, day)),
+    ...from("craft", armsTalkLines(realm, row, day)),
     ...from("place", commonsTalkLines(realm, row, day)),
     ...from("rule", statecraftTalkLines(realm, row, day)),
     ...from("home", larder ? [larder] : []),
