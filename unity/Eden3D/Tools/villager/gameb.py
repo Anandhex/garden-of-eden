@@ -1,8 +1,8 @@
 """a sculpted creature made light: mesh, weights, pictures, and the game's file. usage: b.sh gameb.py wolf[,coat triangles[,skin triangles[,picture size]]]"""
-import sys,time,json,gzip;HERO='/private/tmp/claude-501/s/218368021492/scratchpad/hero/';sys.path.insert(0,HERO)
+import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/';sys.path.insert(0,HERO)
 import bpy,bmesh,numpy as np,math
 from mathutils import Vector as V,kdtree
-UN='/Users/anandpatil/Documents/Projects/web/game/llm-game/.claude/worktrees/better-models/unity/Eden3D/Assets/Eden/Resources/Eden/'
+UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/'
 a_=sys.argv[-1].split(',');k=a_[0];NC=int(a_[1]) if len(a_)>1 else 9000;NS=int(a_[2]) if len(a_)>2 else 6500;SZ=int(a_[3]) if len(a_)>3 else 1024;S=2048;t0=time.time()
 def say(*a):print('>>',round(time.time()-t0,1),*a,flush=True)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))

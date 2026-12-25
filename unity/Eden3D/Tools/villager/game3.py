@@ -139,7 +139,12 @@ if sg<.5:F=F[:,[0,2,1]]
 # nobody sees her thighs under so long a skirt, and they would come through it when she runs
 zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.52 if k=='lass' else .40))&(zn<.90)&(w[:,armw].sum(1)<.3);
 # nor the seat of the trousers under a back panel, which comes through it on a chair
-if k not in LONG:thigh|=(pt==1)&(how==0)&(dye==0)&(zn>.64)&(zn<.925)&(P[:,2]<J['Hips'][2]-.015)&(w[:,armw].sum(1)<.3)
+# (only if there is such a panel: a man in a short vest keeps his seat)
+if k not in LONG:
+    seat=(pt==1)&(how==0)&(dye==0)&(zn>.64)&(zn<.925)&(P[:,2]<J['Hips'][2]-.015)&(w[:,armw].sum(1)<.3);mv=np.zeros(n*3);me.vertices.foreach_get('co',mv);mv=mv.reshape(-1,3);mn=np.zeros(n*3);me.vertices.foreach_get('normal',mn);mn=mn.reshape(-1,3);tf=lv.reshape(-1,3);tf=tf[(pt[tf[:,0]]==1)&((how[tf[:,0]]!=0)|(dye[tf[:,0]]!=0))]
+    tb=BVHTree.FromPolygons([tuple(p) for p in mv],[tuple(map(int,f)) for f in tf]) if len(tf) else None;cov=np.zeros(n,bool)
+    for i in np.nonzero(seat)[0]:cov[i]=tb is not None and sum(tb.ray_cast(V(mv[i]+mn[i]*.001),V(d_).normalized(),.12)[0] is not None for d_ in (mn[i],mn[i]+[0,0,.5],mn[i]-[0,0,.5],[0,1,0]))>=3
+    thigh|=seat&(cov.sum()>.15*max(1,seat.sum()));say('seat left out',int(cov.sum()),'of',int(seat.sum()))
 body_=~ftag&~thigh[lv].reshape(-1,3).any(1)
 mesh('near',F[body_],False);FA=F[ftag]
 # far: the same model with a sixth of the triangles
