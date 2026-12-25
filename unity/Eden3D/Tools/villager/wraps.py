@@ -1,0 +1,118 @@
+"""clothes for the seasons that go over whatever someone wears: a wool coat, a fur coat, a cloak and its hood, made on the bare man or woman in the game's own rest pose. usage: b.sh wraps.py wool_m   (then wrapfit.py hangs them on everyone)"""
+import os,sys,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from pose import *
+from parts import *
+T0=time.time();tk=lambda s:print('>>',s,round(time.time()-T0,1),flush=True)
+for q in list(bpy.data.objects):bpy.data.objects.remove(q)
+key=sys.argv[-1];kind_,sx=key.split('_');G=os.path.dirname(os.path.abspath(__file__))+'/game/';D=np.load(G+('man' if sx=='m' else 'maid')+'_rest.npz')
+U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]])
+class Bd:pass
+B=Bd();SEE=D["q"]@U;B.m=sx=='m';B.a1=D['r']@U;B.f1=D['f'];B.c1=D['c'];B.fs1=D['fs']
+_o=obj('n',B.a1,B.f1);nn=np.zeros(len(B.a1)*3);_o.data.vertices.foreach_get('normal',nn);B.n1=nn.reshape(-1,3);bpy.data.objects.remove(_o)
+B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);z=B.c1[:,2];x=abs(B.c1[:,0]);y=B.c1[:,1];t=(x<.125)&(abs(y)<.13);bz=np.linspace(.12,1.32,70);ty=np.where(z<.8,x<.2,t);B.zt=(bz,np.array([B.a1[ty.astype(bool)&(abs(z-q)<.014)][:,2].mean() for q in bz]));B.zm=lambda q:np.interp(q,*B.zt)
+wool=cloth_('wool','#6d6a63');woold=cloth_('woold','#4a4640');hide=wearmat('hide','#6e4d34',.80,'#a07c56',.45,.5,220);lea=leather('lea','#4a2f1e');horn=leather('horn','#cdb48a','#efe0bd');gd=gold();cape=cloth_('cape','#5a6a52');caped=cloth_('caped','#3c4838')
+fur=cloth_('furm','#5b412c');fur1=cloth_('fur1','#8f6d4c');fur2=cloth_('fur2','#bd9c74');bone_=arm_s(B.c1)
+def smooth(P,n,k=.5,m=None):
+    for _ in range(n):
+        q=nb(P.p,P.E,P.dg);i=np.ones(len(P.p),bool) if m is None else m;P.p[i]+=k*(q-P.p)[i]
+def normals(P):
+    t=obj('t',P.p,P.F);n=np.zeros(len(P.p)*3);t.data.vertices.foreach_get('normal',n);bpy.data.objects.remove(t);return n.reshape(-1,3)
+def coat(m,sl=.340,out=.013):
+    P=shirt(B,m,sl=sl,bottom=.93,puff=.012,grow=-.13,frames=26,v=.01);smooth(P,2,.4);P.p+=normals(P)*out*(ss(0,2,P.edge)*.7+.3)[:,None];o=build(P,'coat',m,.006,2);return P,o
+def tuft(pts,nor,down,ln,wd,m,name,seed=0):
+    """short locks of fur: a leaf of six faces each, laid along the skin and curling off it"""
+    rs=np.random.RandomState(seed);v=[];f=[]
+    for p,n,d in zip(pts,nor,down):
+        d=d+rs.normal(0,.20,3);d-=n*(d@n);d/=np.linalg.norm(d)+1e-9;s=np.cross(n,d);L=ln*rs.uniform(.7,1.3);w=wd*rs.uniform(.8,1.2);b=len(v)
+        for t,ww,h in((0,.8,.0),(.35,1.,.20),(.75,.70,.22),(1.,.05,.08)):
+            c=p+d*L*t+n*L*h;v+=[c-s*w*ww,c+n*w*.55*(1-t*.6),c+s*w*ww]
+        for i in range(3):
+            for j in(0,1):f.append((b+i*3+j,b+i*3+j+1,b+i*3+4+j,b+i*3+3+j))
+        f.append((b+0,b+3,b+6,b+9));f.append((b+2,b+5,b+8,b+11))
+    return obj(name,np.array(v),f,m)
+def furry(name,Gd,m,wrap=True,ln=.030,wd=.0065,dens=1,seed=1,fat=.012,down=None):
+    """a band of fur over a grid of points"""
+    n,k=Gd.shape[:2];du=np.gradient(Gd,axis=0);dv=(np.roll(Gd,-1,1)-np.roll(Gd,1,1)) if wrap else np.gradient(Gd,axis=1);N=np.cross(dv,du);N/=np.linalg.norm(N,axis=2)[...,None]+1e-9;ce=Gd.mean((0,1));sg=np.sign(((Gd-ce)*N).sum());N*=sg or 1
+    prof=np.sin(np.linspace(.12,1,n)*math.pi)**.5 if n>2 else np.ones(n);Gf=Gd+N*(fat*prof)[:,None,None];grid(name,Gf,m,wrap,.004,1);rs=np.random.RandomState(seed);A=np.linalg.norm(du,axis=2)*np.linalg.norm(dv,axis=2)/2;pr=(A/A.sum()).ravel();wd=wd*.50;ln=ln*1.15;c=int(A.sum()/(wd*wd*5.5)*dens);i=rs.choice(n*k,c,p=pr);D_=du.reshape(-1,3)[i];D_=D_/np.linalg.norm(D_,axis=1)[:,None]
+    if down is not None:D_=D_*.5+np.array(down)
+    j=rs.uniform(-.5,.5,(c,1))*dv.reshape(-1,3)[i]*.5+rs.uniform(-.5,.5,(c,1))*du.reshape(-1,3)[i];P_=Gf.reshape(-1,3)[i]+j;N_=N.reshape(-1,3)[i];w_=wsm(rs.normal(0,1,n*k),3)[i]*2;hi=rs.uniform(0,1,c)+.35*w_>.62;tuft(P_[~hi],N_[~hi],D_[~hi],ln,wd,fur1,name+'locks',seed);tuft(P_[hi]+N_[hi]*.002,N_[hi],D_[hi],ln*1.05,wd*.9,fur2,name+'tips',seed+1);return Gf
+def envelope(objs,k,zs,far=.40,arms=True,oy=-.01):
+    W=Waist(B,objs);A=np.arange(k)/k*2*math.pi;R=np.zeros((len(zs),k))
+    for i,zz in enumerate(zs):
+        for j,a in enumerate(A):
+            d=V((math.sin(a),-math.cos(a),0));best=0
+            for t in W.t:
+                o=V((0,oy,zz));r=0;h=t.ray_cast(o,d,far)
+                while h[0] is not None:
+                    r+=h[3]
+                    if arms or r<.21:best=max(best,r)
+                    r+=.001;h=t.ray_cast(o+d*r,d,far-r)
+            R[i,j]=best
+    return A,R
+def front(o,zs,x0,off):   # points on the coat's front, seen from ahead
+    dg=bpy.context.evaluated_depsgraph_get();ts=[BVHTree.FromObject(q,dg) for q in o];r=[]
+    for zz in zs:
+        h=[t.ray_cast(V((x0,-1,zz)),V((0,1,0)),2) for t in ts];h=[q for q in h if q[0] is not None];b=min(h,key=lambda q:q[3]);r.append((np.array(b[0])+[0,-off,0],np.array(b[1])))
+    return np.array([a for a,_ in r]),np.array([b if b[1]<0 else -b for _,b in r])
+def collar(m,r0,h,w,n=16,k=96,oy=0,drop=.05,name='collar'):
+    c=B.a1[(abs(z-1.30)<.008)&(x<.07)].mean(0);A=np.arange(k)/k*2*math.pi;C=np.zeros((n,k,3));zb=B.zm(1.262)
+    for i in range(n):
+        u=i/(n-1);up=np.sin(min(u*2.1,1)*math.pi/2);rr=r0+w*max(0,(u-.42)/.58)**1.0+.010*u;zz=zb+h*up-drop*max(0,(u-.5)/.5)**1.4;f=np.maximum(np.cos(A),0);C[i]=np.c_[np.sin(A)*rr*1.10,c[1]+oy-np.cos(A)*rr*(.98+.10*f),zz-.020*f**2-.006*np.sin(3*A)*u]
+    return C
+obs0=set(bpy.data.objects)
+if kind_ in('wool','fur'):
+    m=wool if kind_=='wool' else hide;P,o=coat(m);tk('coat');W=Waist(B,[o]);z1=.47 if kind_=='wool' else .50
+    S=skirt(B,W,m,None,z0=.985,z1=z1,fl=.085 if B.m else .115,folds=9,lift=.007,seed=4,name='coatskirt',grow=.75);so=bpy.data.objects['coatskirt'];W2=Waist(B,[o,so]);beltk(W2,.985,.019,lea,gd,.007,(0,.004),riv=0);tk('skirt')
+    ov=(P.p,P.F);zf=np.linspace(B.zm(1.235),B.zm(z1+.012),60)
+    if kind_=='wool':
+        for xx in(.006,.050):q,n_=front([o,so],zf,xx,.0022);tubes('placket',[(q,np.full(60,.0030),np.full(60,.0026),n_)],woold,8).modifiers.new('s','SUBSURF').render_levels=1
+        zt=np.linspace(B.zm(1.205),B.zm(1.02),5);q,n_=front([o],zt,.028,.008)
+        for p in q:
+            tubes('toggle',[(np.array([p+[-.017,0,.001],p+[0,-.004,0],p+[.017,0,-.001]]),[.0035,.0058,.0035],[.0035,.0058,.0035],np.tile([0,-1.,0],(3,1)))],horn,8).modifiers.new('s','SUBSURF').render_levels=1
+            for sg in(-1,1):tubes('loop',[(np.array([p+[sg*.006,.001,0],p+[sg*.030,.003,.004],p+[sg*.046,.005,0],p+[sg*.030,.003,-.004],p+[sg*.006,.001,0]]),[.0022]*5,[.0022]*5,np.tile([0,-1.,0],(5,1)))],lea,6).modifiers.new('s','SUBSURF').render_levels=1
+        C=collar(wool,.066 if B.m else .056,.052,.052);grid('collar',C,wool,True,.006,2);nn_=C[-1]-C[-1].mean(0);nn_/=np.linalg.norm(nn_,axis=1)[:,None];ring(C[-1],nn_,woold,'collaredge',.0034)
+        for sd in(-1,1):
+            C=Limb(B,'arm',sd,ov).loft([(.292,.006),(.294,.013),(.315,.015),(.338,.016),(.342,.009)],56);grid('cuff',C,woold,True,.004,2)
+        ring(S[-1]*[1,1,1]+0,np.c_[S[-1][:,:2]-S[-1][:,:2].mean(0),0*S[-1][:,2]]/.25,woold,'hem',.0050,.5)
+    else:
+        C=collar(fur,.070 if B.m else .060,.046,.088,n=18,drop=.075);furry('furcollar',C,fur,True,.040,.0085,1.0,2,.016)
+        for sd in(-1,1):
+            C=Limb(B,'arm',sd,ov).loft([(t,.006) for t in np.linspace(.285,.345,7)],56);furry('furcuff',C,fur,True,.024,.0062,1.0,3+sd,.010)
+        k_=S.shape[1];H=np.array([S[-6]*(1-u)+S[-1]*u for u in np.linspace(0,1.05,6)]);furry('furhem',H,fur,True,.028,.0078,.9,7,.011)
+        q0,n0=front([o,so],zf,.004,.001);Gp=np.stack([front([o,so],zf,xx,.002)[0] for xx in(-.014,.002,.018,.034,.048)],1);furry('furfront',Gp.transpose(1,0,2)[:, :, :],fur,False,.024,.0062,.9,9,.008,down=(0,0,-1.))
+elif kind_=='cloak':
+    k,n=150,44;zs=np.linspace(B.zm(1.285),B.zm(.24),n);A,R=envelope([],240,zs,.34);As=A
+    Gd=np.zeros((n,k,3));prev=np.zeros(k);rs=np.random.RandomState(3);jit=sm(rs.normal(0,1,k),10);jit/=abs(jit).max()
+    for i,zz in enumerate(zs):
+        t=i/(n-1);e0=.36+1.36*ss(.02,.30,t)**.8+.14*t;a=np.linspace(e0,2*math.pi-e0,k);r=np.interp(a,np.r_[As,2*math.pi],np.r_[R[i],R[i][0]]);r=np.maximum(sm(r,5),0);r=np.maximum(r,.058)
+        r=np.maximum(r+.018,prev*.992+.0008+.0030*t);r=sm(r,4);prev=r.copy();u=np.linspace(0,1,k);am=(.002+.020*t**.8);ph=(u-.5)*2*math.pi*6.5+1.4*jit;fo=am*(np.sin(ph)+.3*np.sin(2*ph+1))*ss(.12,.4,t);r=r+fo+am*.5
+        Gd[i]=np.c_[np.sin(a)*r,-.01-np.cos(a)*r,zz+.006*np.sin(ph)*t*0+.010*jit*t**4]
+    Gd[1:-1]=(Gd[:-2]+2*Gd[1:-1]+Gd[2:])/4;grid('cape',Gd,cape,False,.005,2);bd=np.r_[Gd[:,0],Gd[-1,1:-1],Gd[:,-1][::-1]];nn_=bd-[0,-.01,0];nn_[:,2]=0;nn_/=np.linalg.norm(nn_,axis=1)[:,None];tubes('capehem',[(bd+nn_*.002,np.full(len(bd),.0075),np.full(len(bd),.0042),nn_)],caped,8).modifiers.new('s','SUBSURF').render_levels=1;tk('cape')
+    a,b=Gd[2,0],Gd[2,-1];mid_=(a+b)/2+[0,-.010,-.012];tubes('chain',[(np.array([a+[0,-.006,0],a*.6+b*.4+[0,-.012,-.016],b*.6+a*.4+[0,-.012,-.016],b+[0,-.006,0]]),[.0032]*4,[.0032]*4,np.tile([0,-1.,0],(4,1)))],gd,8).modifiers.new('s','SUBSURF').render_levels=2
+    rivets(np.array([a+[0,-.007,0],b+[0,-.007,0]]),np.array([[0,-1.,.1]]*2),gd,.015,'brooch')
+elif kind_ in('hood','hooddown'):
+    if kind_=='hooddown':
+        C=cowl(B,cape,None,1.05,seed=5,vpt=.010);
+    else:
+        q=D['q']@U;pt=D['pt'];tr=D['tr'];hd=BVHTree.FromPolygons([V(p) for p in q],[tuple(map(int,f)) for f in tr[np.isin(pt[tr[:,0]],[0,2])]]);k,n=70,46;hz_=q[np.isin(pt,[0,2])][:,2].max()+.016;z0=B.zm(1.245);brow=B.a1[(abs(z-1.500)<.006)&(x<.02)&(y<-.1)][:,2].mean() if ((abs(z-1.500)<.006)&(x<.02)&(y<-.1)).any() else hz_-.10;oy=-.005;Gd=np.zeros((n,k,3));tt=np.linspace(0,1,n);R_=np.zeros((n,k));Z_=np.zeros(n)
+        for i,t_ in enumerate(tt):   # from the shoulders up to the crown, open before the face
+            zz=z0+(hz_-z0)*np.sin(t_*math.pi/2)**1.0;Z_[i]=zz;f=(zz-z0)/(hz_-z0);a0=.10+1.02*ss(.06,.30,f)*(1-ss((brow-z0)/(hz_-z0)+.03,(brow-z0)/(hz_-z0)+.17,f));A=np.linspace(a0,2*math.pi-a0,k)
+            for j,a in enumerate(A):
+                d=V((math.sin(a),-math.cos(a),0));o_=V((0,oy,min(zz,hz_-.022)));r=0;best=.05;h=hd.ray_cast(o_,d,.3)
+                while h[0] is not None:
+                    r+=h[3]
+                    if r<.20:best=max(best,r)
+                    r+=.001;h=hd.ray_cast(o_+d*r,d,.3-r)
+                R_[i,j]=min(best,.165)
+            bk=np.maximum(-np.cos(A),0);cap_=np.sqrt(np.clip(1-((zz-(hz_-.105))/.106)**2,0,1)) if zz>hz_-.105 else 1.;R_[i]=(np.maximum(sm(R_[i],3),.084)+.020+.026*bk**2*ss(.30,.62,f)*(1-ss(.80,1,f)))*max(cap_,.03)
+        for i in range(n-2,-1,-1):R_[i]=np.maximum(R_[i],R_[i+1]*.994)   # cloth hangs down from where it is widest
+        for i in range(n):
+            f=(Z_[i]-z0)/(hz_-z0);a0=.10+1.02*ss(.06,.30,f)*(1-ss((brow-z0)/(hz_-z0)+.03,(brow-z0)/(hz_-z0)+.17,f));A=np.linspace(a0,2*math.pi-a0,k);R_[i]+=.040*(1-ss(0,.30,f))*(.55+.45*abs(np.sin(A)));Gd[i]=np.c_[np.sin(A)*R_[i],oy-np.cos(A)*R_[i],np.full(k,Z_[i])]
+        for _ in range(5):Gd[1:-1]=(Gd[:-2]+2*Gd[1:-1]+Gd[2:])/4;Gd[:,1:-1]=(Gd[:,:-2]+2*Gd[:,1:-1]+Gd[:,2:])/4
+        ax_=Gd-np.array([0,oy,0]);ax_[...,2]=0;ax_/=np.linalg.norm(ax_,axis=2)[...,None]+1e-9;uu=np.linspace(-1,1,k);fo=.0050*np.sin(tt[:,None]*15+3.2*abs(uu)[None]+.8*np.sin(uu*4)[None])*(ss(.05,.2,tt)*(1-ss(.62,.85,tt)))[:,None]*(abs(uu)<.93);Gd+=ax_*fo[...,None]
+        grid('hood',Gd,cape,True,.005,2);top_=int(np.argmax(Z_>brow+.075));bd=np.r_[Gd[:top_+1,0],Gd[:top_+1,-1][::-1]];nn_=np.tile([0,-1.,0],(len(bd),1));tubes('hoodrim',[(bd,np.full(len(bd),.0068),np.full(len(bd),.0055),nn_)],caped,8).modifiers.new('s','SUBSURF').render_levels=1
+tk('made');new=[q for q in bpy.data.objects if q not in obs0 and q.type=='MESH' and q.name!='COL']
+if getattr(B,'col',None):bpy.data.objects.remove(B.col)
+for q in new:q['wrap']=1
+bm_=obj('body',D['q']@U,D['tr'],mat('grey',lin('#b98a6a'),.8));bpy.ops.wm.save_as_mainfile(filepath=G+'w_'+key+'.blend',compress=True)
+studio(True,20);H_=1.80 if B.m else 1.62;sheet('w_'+key,(0,40,180),H_*.505,5.2 if B.m else 4.75,460,960);tk('done')

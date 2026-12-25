@@ -176,6 +176,7 @@ namespace GardenOfEden.World
         public void Wear(string what, bool hood = false)
         {
             if (what != "linen" && what != "wool" && what != "cloak" && what != "fur") what = null;
+            if (plan.name.Contains("guard")) hood = false;   // a helmet does as well
             string key = what + (hood ? "+" : "");
             if (key == outfit || plan.hero == null) return;
             outfit = key;

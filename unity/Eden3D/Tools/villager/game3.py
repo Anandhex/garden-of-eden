@@ -90,6 +90,10 @@ for i,a in enumerate(N):p=par[i];NP[a]=J[a] if p<0 else NP[N[p]]+G[N[p]]@(J[a]-J
 Q=np.zeros_like(P);Qn=np.zeros_like(P)
 for i,a in enumerate(N):Q+=w[:,i:i+1]*((P-J[a])@G[a].T+NP[a]);Qn+=w[:,i:i+1]*(nr@G[a].T)
 gd=Q[:,1].min();Q[:,1]-=gd;NP={a:p-[0,gd,0] for a,p in NP.items()};Qn/=np.linalg.norm(Qn,axis=1)[:,None]
+import os
+if os.environ.get('REST'):   # only the bare body in the game's own rest, for clothes that go over everything (wraps.py)
+    Pb=b@U.T;Qb=sum(W[:,i:i+1]*((Pb-J[a])@G[a].T+NP[a]+[0,gd,0]) for i,a in enumerate(N))-[0,gd,0];me.calc_loop_triangles();tr_=np.zeros(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',tr_)
+    np.savez(OUT+k+'_rest.npz',r=Qb,W=W,c=c,f=f1,fs=D['fs1'],q=Q,qn=Qn,qw=w,pt=pt,how=how,tr=tr_.reshape(-1,3),names=np.array(N),J=np.array([NP[a] for a in N]),tall=TALL,man=man);say('rest saved');sys.exit()
 def out(Q_,h_,a,b_):   # skirts stand a little further off the legs, and an apron off the skirt; none of it at the belt
     lo=1-ss(.70,.86,Q_[:,1]/NP['Hips'][1]);d=Q_*[1,0,1]-[0,0,NP['Hips'][2]];d/=np.linalg.norm(d,axis=1)[:,None]+1e-9;return Q_+d*(np.where(h_==1,a,0)*lo)[:,None]
 def clear(Q_,h_,top,by):   # what lies on top stands clear of everything under it, however the folds run
