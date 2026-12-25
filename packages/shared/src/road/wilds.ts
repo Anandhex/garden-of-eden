@@ -37,6 +37,15 @@ const BY_COUNTRY: Record<string, Array<[WildPlaceKind, number]>> = {
   coast: [["cave", 2], ["ruin", 2], ["stones", 2], ["herbs", 1]],
   valley: [["herbs", 3], ["grove", 2], ["stones", 2], ["ruin", 2], ["ore", 1], ["hut", 1]],
   plains: [["stones", 3], ["ruin", 3], ["grove", 2], ["herbs", 2], ["cave", 1]],
+  desert: [["ruin", 4], ["cave", 2], ["stones", 2], ["grove", 1], ["hut", 1]],
+  snow: [["grove", 3], ["cave", 2], ["hut", 2], ["stones", 2], ["ruin", 1]],
+  mountain: [["cave", 5], ["ore", 4], ["hut", 2], ["stones", 1], ["ruin", 1]],
+  steppe: [["stones", 5], ["herbs", 2], ["ruin", 1], ["hut", 1]],
+  moor: [["stones", 5], ["ruin", 2], ["herbs", 2], ["hut", 1]],
+  jungle: [["grove", 4], ["herbs", 4], ["ruin", 4], ["cave", 1], ["hut", 1]],
+  volcanic: [["cave", 4], ["ore", 4], ["stones", 2], ["herbs", 1]],
+  badlands: [["cave", 5], ["ore", 3], ["ruin", 2], ["stones", 2]],
+  lakeland: [["herbs", 4], ["grove", 2], ["hut", 2], ["stones", 1], ["ruin", 1]],
 };
 
 const HIDDEN: Record<WildPlaceKind, number> = { cave: 0.35, ruin: 0.1, stones: 0, grove: 0.15, herbs: 0.45, ore: 0.4, hut: 0.2 };

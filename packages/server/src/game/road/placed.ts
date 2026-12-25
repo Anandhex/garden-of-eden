@@ -262,7 +262,7 @@ function leaveWild(p: PlacedMap, seed: number, least = 4, more = 12): void {
 }
 
 /** What the country's tile is on a place's rim: its grass, crops and trees run on; roads, water and what stands by them do not. */
-const RUNS_ON = new Set<number>([Ground.tree, Ground.reeds, Ground.sand, Ground.field, Ground.hill, Ground.marsh]);
+const RUNS_ON = new Set<number>([Ground.tree, Ground.reeds, Ground.sand, Ground.field, Ground.hill, Ground.marsh, Ground.snow, Ground.scree, Ground.ash, Ground.heath, Ground.dry, Ground.red]);
 export const groundAtRim = (g: number): number => (RUNS_ON.has(g) ? g : Ground.grass);
 
 /** The ring of trees round a map becomes open ground, a tree left here and there. */

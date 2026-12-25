@@ -93,6 +93,58 @@ function land(seed: number, terrain: string, x: number, y: number, open: boolean
     }
     case "valley":
       return r < 70 ? Ground.tree : r < 78 ? Ground.rock : open && wood > 450 ? Ground.field : Ground.grass;
+    case "desert": {
+      // Dunes and stony flats; now and then a spring with palms round it, and gardens near a place.
+      const spring = fractal(seed + 13, x, y, 30);
+      if (spring > 850) return r < 620 ? Ground.water : Ground.reeds;
+      if (spring > 800) return r < 330 ? Ground.tree : r < 480 ? Ground.reeds : Ground.grass;
+      if (r < 9) return Ground.rock;
+      if (r < 16) return Ground.tree;
+      return open && wood > 620 ? Ground.field : wood < 330 ? Ground.dry : Ground.sand;
+    }
+    case "snow": {
+      const chance = Math.max(0, ((wood - 480) * 60) / 100);
+      if (r < chance) return Ground.tree;
+      if (r > 1006) return Ground.rock;
+      return open && wood > 380 && wood < 440 ? Ground.field : wood > 330 ? Ground.snow : Ground.heath;
+    }
+    case "mountain": {
+      if (r < 95) return Ground.rock;
+      if (r < 95 + Math.max(0, (480 - wood) >> 1)) return Ground.tree;
+      return wood > 640 ? Ground.snow : wood > 400 ? Ground.scree : wood > 320 ? Ground.hill : Ground.grass;
+    }
+    case "steppe":
+      return r < 5 ? Ground.tree : r < 9 ? Ground.rock : open && wood > 560 ? Ground.field : wood > 330 ? Ground.dry : Ground.grass;
+    case "moor": {
+      const pool = fractal(seed + 13, x, y, 30);
+      if (pool > 830 && r < 700) return Ground.water;
+      if (pool > 720) return r < 90 ? Ground.reeds : Ground.marsh;
+      if (r < 24) return Ground.rock;
+      if (r < 34) return Ground.tree;
+      return wood > 320 ? Ground.heath : Ground.grass;
+    }
+    case "jungle": {
+      const pool = fractal(seed + 13, x, y, 30);
+      if (pool > 850 && r < 700) return Ground.water;
+      const chance = Math.max(0, ((wood - 180) * 70) / 100);
+      return r < chance ? Ground.tree : r > 1014 ? Ground.rock : r > 990 ? Ground.reeds : Ground.grass;
+    }
+    case "volcanic": {
+      // Warm pools, black ground on the slopes, rich fields where it has weathered.
+      const pool = fractal(seed + 13, x, y, 24);
+      if (pool > 870 && r < 700) return Ground.water;
+      if (r < 58) return Ground.rock;
+      if (r < 58 + Math.max(0, (430 - wood) >> 2)) return Ground.tree;
+      return wood > 450 ? Ground.ash : open && wood < 400 ? Ground.field : Ground.grass;
+    }
+    case "badlands":
+      return r < 64 ? Ground.rock : r < 74 ? Ground.tree : open && wood < 300 ? Ground.field : wood > 380 ? Ground.red : Ground.dry;
+    case "lakeland": {
+      const lake = fractal(seed + 13, x, y, 48);
+      if (lake > 690) return Ground.water;
+      if (lake > 650 && r < 420) return Ground.reeds;
+      return r < 70 ? Ground.tree : r < 78 ? Ground.rock : open && wood > 480 ? Ground.field : Ground.grass;
+    }
     default:
       // plains
       return r < 28 ? Ground.tree : r < 33 ? Ground.rock : open && wood > 400 ? Ground.field : Ground.grass;
@@ -114,8 +166,8 @@ function terrainNear(seed: number, anchors: Anchor[], x: number, y: number): { t
 /** The country at a tile, as `land` has it: the terrain of the nearest settlement, with a wandering border. */
 export const countryTerrain = (data: Pick<RoadData, "seed" | "anchors">, x: number, y: number): string => terrainNear(data.seed | 0, data.anchors, x, y).terrain;
 
-/** How the country is drawn on a map (N126): grass, wood, hills, marsh, shore or farmland. */
-export type CountryKind = "g" | "w" | "h" | "m" | "s" | "f";
+/** How the country is drawn on a map (N126): grass, wood, hills, marsh, shore or farmland; and (N131) desert, snow, crags, ash, heath, dry grass, red rock or lake. */
+export type CountryKind = "g" | "w" | "h" | "m" | "s" | "f" | "d" | "n" | "k" | "a" | "e" | "y" | "r" | "l";
 
 /** The country at a point, broadly: the same terrain and noise `land` rolls its tiles by, without the rolls. For the player's map, a cell at a time. */
 export function countryKindAt(data: RoadData, x: number, y: number): CountryKind {
@@ -134,6 +186,24 @@ export function countryKindAt(data: RoadData, x: number, y: number): CountryKind
       return fractal(seed + 17, x, y, 60) > 420 ? "s" : "g";
     case "valley":
       return open && wood > 450 ? "f" : "g";
+    case "desert":
+      return open && wood > 620 ? "f" : wood < 330 ? "y" : "d";
+    case "snow":
+      return wood > 640 ? "w" : wood > 330 ? "n" : "e";
+    case "mountain":
+      return wood > 640 ? "n" : wood > 400 ? "k" : "h";
+    case "steppe":
+      return open && wood > 560 ? "f" : wood > 330 ? "y" : "g";
+    case "moor":
+      return fractal(seed + 13, x, y, 30) > 720 ? "m" : wood > 320 ? "e" : "g";
+    case "jungle":
+      return wood > 330 ? "w" : "g";
+    case "volcanic":
+      return wood > 450 ? "a" : open && wood < 400 ? "f" : "g";
+    case "badlands":
+      return wood > 380 ? "r" : "y";
+    case "lakeland":
+      return fractal(seed + 13, x, y, 48) > 690 ? "l" : open && wood > 480 ? "f" : "g";
     default:
       return open && wood > 400 ? "f" : "g";
   }

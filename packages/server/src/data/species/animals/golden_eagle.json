@@ -1,0 +1,36 @@
+{
+  "id": "golden_eagle",
+  "kind": "animal",
+  "name": "golden eagle",
+  "plural": "golden eagles",
+  "class": "bird",
+  "biomes": {
+    "mountain": 0.9,
+    "moor": 0.4,
+    "steppe": 0.5,
+    "volcanic": 0.5,
+    "badlands": 0.4
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.12,
+  "group": {
+    "min": 1,
+    "max": 2
+  },
+  "active": "day",
+  "flees": 20,
+  "signs": [],
+  "products": [],
+  "rarity": "uncommon",
+  "tame": {
+    "skill": "animal_handling",
+    "difficulty": 18,
+    "days": 7
+  },
+  "lore": {}
+}

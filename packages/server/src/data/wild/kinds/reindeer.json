@@ -1,0 +1,27 @@
+{
+  "id": "reindeer",
+  "name": "reindeer",
+  "plural": "reindeer",
+  "group": "game",
+  "tracked": "herd",
+  "species": "deer",
+  "creature": "deer",
+  "stock": "deer",
+  "terrains": {
+    "snow": 1,
+    "mountain": 0.2
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 2,
+  "size": [
+    8,
+    40
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "reindeer hide",
+    "antler"
+  ],
+  "lore": "they go by the same way each spring, and the wolves know it"
+}

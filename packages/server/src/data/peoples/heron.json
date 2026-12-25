@@ -16,7 +16,8 @@
   "living": "wild",
   "habitat": [
     "marsh",
-    "coast"
+    "coast",
+    "lakeland"
   ],
   "climate": "any",
   "temperament": {

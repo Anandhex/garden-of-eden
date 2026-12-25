@@ -9,7 +9,11 @@
     "valley": 1,
     "forest": 0.5,
     "hills": 0.6,
-    "coast": 0.5
+    "coast": 0.5,
+    "snow": 0.4,
+    "moor": 0.6,
+    "lakeland": 0.7,
+    "steppe": 0.4
   },
   "seasons": {
     "spring": 1,

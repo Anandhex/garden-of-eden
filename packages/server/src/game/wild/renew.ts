@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { unitFor } from "../dice.js";
 import { outbreakAt } from "../epidemic/model.js";
@@ -11,7 +12,7 @@ import type { Cell } from "./cells.js";
 import { forgetKnown, knownIn, landStateOf, type LandDeposit } from "./deposits.js";
 import { fitOf } from "./fit.js";
 import { cellsOfRegion } from "./herds.js";
-import { plantsOf, dropPlantIndex } from "./plants.js";
+import { plantsOf, dropPlantIndex, type TreeKind } from "./plants.js";
 import { kindsList } from "./roster.js";
 import { note, peekWild, type WildState } from "./state.js";
 import { knob } from "../../catalog/tuning.js";
@@ -194,9 +195,9 @@ function newSeam(realm: Realm, st: WildState, kingdom: string, places: readonly 
     .sort((a, b) => b.left - a.left || (a.id < b.id ? -1 : 1))[0];
   const cause = (c: Cell | undefined) => (c?.waters.includes("river") ? "a flood cut the river bank and bared" : "a landslide bared");
   if (!dp) {
-    const c = [...mine].map((id) => st.cells[id]!).sort((a, b) => (b.terrain === "hills" ? 1 : 0) - (a.terrain === "hills" ? 1 : 0) || (b.waters.includes("river") ? 1 : 0) - (a.waters.includes("river") ? 1 : 0) || (a.id < b.id ? -1 : 1))[0];
+    const c = [...mine].map((id) => st.cells[id]!).sort((a, b) => (landOfKind(b.terrain).high ? 1 : 0) - (landOfKind(a.terrain).high ? 1 : 0) || (b.waters.includes("river") ? 1 : 0) - (a.waters.includes("river") ? 1 : 0) || (a.id < b.id ? -1 : 1))[0];
     if (!c) return false;
-    const kind = c.terrain === "hills" ? "stone" : "clay";
+    const kind = landOfKind(c.terrain).high || c.terrain === "badlands" ? "stone" : "clay";
     const size = Math.round(15000 + 20000 * unitFor(realm.seed, "seam", c.id, day));
     dp = { id: `dp${++ls.next}`, cell: c.id, kind, size, left: size, quality: 0.6, depth: 1, known: false };
     ls.deposits[dp.id] = dp;
@@ -214,6 +215,9 @@ function newSeam(realm: Realm, st: WildState, kingdom: string, places: readonly 
   return true;
 }
 
+/** What a lord has planted where the woods were cut; oak where nothing is said. */
+const PLANTED: Partial<Record<string, TreeKind>> = { hills: "pine", marsh: "alder", snow: "fir", mountain: "fir", volcanic: "pine", badlands: "pine", moor: "birch", steppe: "birch", desert: "palm", jungle: "teak", lakeland: "alder" };
+
 function plant(realm: Realm, st: WildState, s: Settlement, what: "wood" | "herbs", day: number): boolean {
   const r = regionOf(realm, s.id);
   const c = cellsOfRegion(st, s.id)[0];
@@ -223,7 +227,7 @@ function plant(realm: Realm, st: WildState, s: Settlement, what: "wood" | "herbs
     const n = Math.round(r.cap.timber * 0.15);
     if (n <= 0) return false;
     r.stock.timber += n;
-    const species = s.terrain === "hills" ? "pine" : s.terrain === "marsh" ? "alder" : "oak";
+    const species = PLANTED[s.terrain] ?? "oak";
     const id = `t${++ps.next}`;
     ps.stands[id] = { id, cell: c.id, species, age: "young", n, peak: n };
     const lord = s.leader ? realm.figures[s.leader] : undefined;

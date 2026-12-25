@@ -11,7 +11,7 @@ import { byIdOrder, neighbours, type CoCtx } from "./ctx.js";
 import { clamp, COM, commonsPart, coUnit, count, note, pairKey, r2, standingOf } from "./state.js";
 
 /** What neighbours call a place's people, by its land (V1 talk). */
-export const OVER_THE_HILL: Record<string, string> = { hills: "those folk over the hill", marsh: "those bog-trotters", coast: "those fish-eaters", forest: "those woodfolk", plains: "those flatlanders", valley: "those valley folk" };
+export const OVER_THE_HILL: Record<string, string> = { hills: "those folk over the hill", marsh: "those bog-trotters", coast: "those fish-eaters", forest: "those woodfolk", plains: "those flatlanders", valley: "those valley folk", desert: "those sand-eaters", snow: "those frostbeards", mountain: "those goat-legs", steppe: "those horse-eaters", moor: "those heather-chewers", jungle: "those leaf-wearers", volcanic: "those soot-faces", badlands: "those dust-swallowers", lakeland: "those web-feet" };
 
 /** Where a pair's standing comes to rest, and the reasons, from what joins and divides them. */
 export function restOf(realm: Realm, a: Settlement, b: Settlement, wed: number, trade: number): { rest: number; why: string[] } {

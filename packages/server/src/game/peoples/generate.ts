@@ -1,4 +1,6 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
+import { hasNewLands } from "../realm/lands.js";
 import { mint } from "../realm/ledger.js";
 import { seededRng, unitFor } from "../dice.js";
 import { addFaction } from "../realm/generate.js";
@@ -134,14 +136,16 @@ export function generatePeoples(realm: Realm, day: number): PeoplesState | undef
 
   // ---- A dwarf hold in the western hills ----
   const west = Math.min(...all.map((s) => s.pos.x));
-  const hold = place(realm, { id: "dwarf_hold", name: "Khazdun", kind: "town", species: "dwarf", pos: { x: Math.max(15, west - 40), y: REALM_H * 0.45 + (rng() - 0.5) * 120 }, terrain: "hills", population: 420, buildings: { walls: 3, mine: 3, smithy: 3 } });
+  // Under the high mountains, in a world that has them (N131).
+  const holdLand = hasNewLands(realm) ? "mountain" : "hills";
+  const hold = place(realm, { id: "dwarf_hold", name: "Khazdun", kind: "town", species: "dwarf", pos: { x: Math.max(15, west - 40), y: REALM_H * 0.45 + (rng() - 0.5) * 120 }, terrain: holdLand, population: 420, buildings: { walls: 3, mine: 3, smithy: 3 } });
   const dwarves = kingdomOf(realm, rng, { id: "k_dwarves", name: "the Hold of Khazdun", species: "dwarf", capital: hold, laws: { slavery: false, serfdom: false }, color: "#5a5a6a" }, day);
   st.dwarves = dwarves.id;
 
   // ---- A centaur herd on the plains: four grazings, one a season ----
-  const plains = all.filter((s) => s.terrain === "plains").sort((a, b) => a.id.localeCompare(b.id))[0] ?? all[0]!;
+  const plains = all.filter((s) => s.terrain === "steppe" || s.terrain === "plains").sort((a, b) => (a.terrain === "steppe" ? 0 : 1) - (b.terrain === "steppe" ? 0 : 1) || a.id.localeCompare(b.id))[0] ?? all[0]!;
   const route = [0, 1, 2, 3].map((i) => ({ x: Math.round(plains.pos.x + Math.cos((i * Math.PI) / 2) * 60), y: Math.round(plains.pos.y + Math.sin((i * Math.PI) / 2) * 60) }));
-  const herd = place(realm, { id: "centaur_herd", name: "the Windmane Herd", kind: "hamlet", species: "centaur", pos: route[0]!, terrain: "plains", population: 60 });
+  const herd = place(realm, { id: "centaur_herd", name: "the Windmane Herd", kind: "hamlet", species: "centaur", pos: route[0]!, terrain: plains.terrain === "steppe" ? "steppe" : "plains", population: 60 });
   herd.nomadic = { route, at: 0 };
   st.herd = herd.id;
 
@@ -202,7 +206,7 @@ function placeTheRest(realm: Realm, st: PeoplesState, day: number): void {
   const anchorFor = (p: PeopleDef): Settlement => {
     const fits = humans.filter((s) => p.habitat.includes(s.terrain));
     const pool = fits.length > 0 ? fits : humans;
-    const score = (s: Settlement) => (p.climate === "cold" ? s.pos.y : p.climate === "warm" ? -s.pos.y : 0) + (p.underMountain && s.terrain !== "hills" ? 1000 : 0) + rng() * 40;
+    const score = (s: Settlement) => (p.climate === "cold" ? s.pos.y : p.climate === "warm" ? -s.pos.y : 0) + (p.underMountain && !landOfKind(s.terrain).high ? 1000 : 0) + rng() * 40;
     return pool.map((s) => ({ s, k: score(s) })).sort((a, b) => a.k - b.k || a.s.id.localeCompare(b.s.id))[0]!.s;
   };
   const spotNear = (at: { x: number; y: number }, dist: number) => {
@@ -227,7 +231,7 @@ function placeTheRest(realm: Realm, st: PeoplesState, day: number): void {
     if (p.living === "solitary" || p.living === "hoard") {
       const f = makeFigure(realm, rng, { role: "beast", home: null, tier: p.body.maxTier === "S" ? "C" : "D", age: Math.round(p.body.adultAge * 1.5), species: p.id, ...(nameOf(p) ? { name: nameOf(p) } : {}) }, day);
       const at = spotNear(anchor.pos, 22);
-      st.lairs[f.id] = { x: at.x, y: at.y, kind: p.id === "troll" ? "bridge" : p.underMountain || anchor.terrain === "hills" ? "cave" : "den" };
+      st.lairs[f.id] = { x: at.x, y: at.y, kind: p.id === "troll" ? "bridge" : p.underMountain || landOfKind(anchor.terrain).high ? "cave" : "den" };
       (placed.figures[p.id] ??= []).push(f.id);
       continue;
     }

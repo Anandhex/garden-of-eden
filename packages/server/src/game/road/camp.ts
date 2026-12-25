@@ -2,7 +2,7 @@ import { streamFor } from "../dice.js";
 import { recordEvent } from "../events.js";
 import { fightOnRoad, type Foe } from "../realm/travel.js";
 import type { Town } from "../town.js";
-import { weatherOn, whereOf } from "../weather.js";
+import { weatherOn, whereOf, countryOf } from "../weather.js";
 import { tickMount } from "./mounts.js";
 import { needsOf, tickNeeds } from "./needs.js";
 
@@ -44,7 +44,7 @@ export function camp(town: Town, hours: number, minute: number): string[] {
   lines.push(...fireside(town, pickLine));
   for (let h = 0; h < hours; h++) {
     const hour = world.hour;
-    lines.push(...tickNeeds(p, 60, world.day * 1440 + hour * 60, { resting: true, weather: weatherOn(world.day, whereOf(world)) }));
+    lines.push(...tickNeeds(p, 60, world.day * 1440 + hour * 60, { resting: true, weather: weatherOn(world.day, whereOf(world)), land: countryOf(whereOf(world)) }));
     // The fire keeps the cold off (N113).
     needsOf(p, minute).warm = Math.min(100, (needsOf(p, minute).warm ?? 100) + 20);
     lines.push(...tickMount(p, 1, { riding: false, rng: streamFor(world.seed, "mount", world.day, hour) }));

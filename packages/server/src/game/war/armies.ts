@@ -18,7 +18,7 @@ import { speciesOf } from "../../world/species.js";
 import { campaignDay, type Camp } from "./campaign.js";
 import { officersSiteDay, type Officer } from "./commands.js";
 import { front } from "../realm/diplomacy.js";
-import { ransomTerms, tryRansom, warGravesSiteDay, type PrisonerData } from "./aftermath.js";
+import { leavesBand, ransomTerms, tryRansom, warGravesSiteDay, type PrisonerData } from "./aftermath.js";
 import { campFeverRealmDay, feverGoesHome } from "./fever.js";
 import { harvestHold } from "../lifecourse/state.js";
 import { campFever, dieOfFever, grantPension, hireMercenaries, lootField, memorialsSiteDay, mercenariesSiteDay, payDay, pensionsSiteDay, WAGE } from "./pay.js";
@@ -265,6 +265,7 @@ export function soldiersSiteDay(
     if (!w || (w.end !== undefined && w.end <= day)) {
       veteranHome(ctx, r, sol, w, day);
       store.people.update(r.id, { away: null });
+      leavesBand(realm, r.id);
       store.careers.endJob(r.id, `soldier:${sol.data.rank}`, day);
       store.records.end(sol.id, day, "discharged", { status: "discharged" });
       recordLifeEvent(realm, store, { kind: "migration", actor: r.id, site, day, key: `${r.id}:home-from-war`, details: `${r.name} came home from the war, a ${sol.data.rank}`, importance: 3 });
@@ -287,6 +288,7 @@ export function soldiersSiteDay(
       store.records.end(sol.id, day, "deserted", { status: "deserted" });
       store.careers.endJob(r.id, `soldier:${sol.data.rank}`, day);
       store.people.update(r.id, { away: null });
+      leavesBand(realm, r.id);
       recordLifeEvent(realm, store, { kind: "deserted", actor: r.id, site, day, key: `${r.id}:unpaid:${sol.data.war}`, details: `${r.name} walked off from the war: the crown had stopped paying its sellswords`, importance: 3 });
       out.deserted.push(r.id);
       continue;
@@ -349,6 +351,7 @@ export function soldiersSiteDay(
       continue;
     }
     store.people.update(r.id, { away: null });
+    leavesBand(realm, r.id);
     store.careers.endJob(r.id, `soldier:${(store.records.get<SoldierData>(`soldier:${r.id}:${pr.data.war}`)?.data.rank) ?? "levy"}`, day);
     store.records.end(pr.id, day, "exchanged");
     recordLifeEvent(realm, store, { kind: "migration", actor: r.id, site, day, key: `${r.id}:exchanged`, details: `${r.name} came home in the exchange of prisoners at the peace`, importance: 4 });
@@ -414,6 +417,7 @@ function deserts(ctx: LifeCtx, sol: Rec<SoldierData>, r: PersonRow, day: number,
     return;
   }
   store.people.update(r.id, { away: null });
+  leavesBand(realm, r.id);
   // Some deserters take to the roads with the nearest gang (N13): their row joins it.
   const gang = Object.values(realm.factions).filter((f) => f.kind === "gang" && f.dissolved === undefined && f.seat).sort((a, b) => a.id.localeCompare(b.id)).find((f) => f.seat === site);
   if (!caught && gang && unitFor(realm.seed, "deserter-gang", r.id) < 0.4) store.people.update(r.id, { faction: gang.id });

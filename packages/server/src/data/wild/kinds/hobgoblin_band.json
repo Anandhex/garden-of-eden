@@ -9,7 +9,11 @@
   "terrains": {
     "hills": 1,
     "plains": 0.6,
-    "forest": 0.5
+    "forest": 0.5,
+    "badlands": 0.8,
+    "steppe": 0.6,
+    "mountain": 0.5,
+    "volcanic": 0.4
   },
   "avoidsPeople": 0.2,
   "perCell": 0.05,

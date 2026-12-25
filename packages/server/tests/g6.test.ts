@@ -80,7 +80,7 @@ describe("G6 the art pipeline", () => {
     for (const glow of Object.values(WINDOW_TILES)) expect(FRAMES[glow]).toBeTruthy();
     // The Wang sets: grass with path, road, water and sand (corners), and the walls (edges).
     const terrain = JSON.parse(read("art/tiled/terrain.tsj").toString()) as { wangsets: Array<{ name: string; wangtiles: unknown[] }> };
-    expect(terrain.wangsets.map((w) => w.name).sort()).toEqual(["grass-path", "grass-road", "grass-sand", "grass-water"]);
+    expect(terrain.wangsets.map((w) => w.name).sort()).toEqual(["grass-ash", "grass-dry", "grass-heath", "grass-path", "grass-red", "grass-road", "grass-sand", "grass-snow", "grass-water"]);
     for (const w of terrain.wangsets) expect(w.wangtiles).toHaveLength(16);
     expect(tsj.wangsets.map((w) => w.name)).toEqual(["walls"]);
   });

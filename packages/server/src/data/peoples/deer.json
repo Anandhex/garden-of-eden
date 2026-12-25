@@ -16,7 +16,11 @@
   "living": "wild",
   "habitat": [
     "forest",
-    "valley"
+    "valley",
+    "moor",
+    "lakeland",
+    "desert",
+    "steppe"
   ],
   "climate": "any",
   "temperament": {

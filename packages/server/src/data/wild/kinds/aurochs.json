@@ -9,7 +9,9 @@
   "stock": "deer",
   "terrains": {
     "plains": 1,
-    "valley": 0.6
+    "valley": 0.6,
+    "steppe": 0.7,
+    "lakeland": 0.3
   },
   "avoidsPeople": 0.6,
   "perCell": 0.4,

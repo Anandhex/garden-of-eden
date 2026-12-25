@@ -21,16 +21,16 @@ export function makes(realm: Realm, s: Settlement, g: Good, day: number): number
   const t = s.terrain;
   const small = SMALL.has(s.kind);
   switch (g) {
-    case "meat": return (({ plains: 1.2, hills: 1.1, forest: 1.2, valley: 1, coast: 1, marsh: 0.8 } as Record<string, number>)[t] ?? 1) * (small ? 1.15 : 0.75) * (0.7 + 0.6 * Math.min(1, gameShare(realm, s.id)));
+    case "meat": return (({ plains: 1.2, hills: 1.1, forest: 1.2, valley: 1, coast: 1, marsh: 0.8, steppe: 1.5, snow: 1.3, mountain: 1.1, moor: 1.1, jungle: 1, desert: 0.9, badlands: 1, lakeland: 0.9, volcanic: 1 } as Record<string, number>)[t] ?? 1) * (small ? 1.15 : 0.75) * (0.7 + 0.6 * Math.min(1, gameShare(realm, s.id)));
     case "ale": return (0.95 + 0.15 * lvl(s, "inn")) * (s.food > 20 ? 1 : 0.5);
-    case "wool": return (({ hills: 2.6, plains: 2, valley: 1.5 } as Record<string, number>)[t] ?? 0.5) * (small ? 1.4 : 0.6);
-    case "timber": return (({ forest: 2.6, valley: 1.1, hills: 0.9 } as Record<string, number>)[t] ?? 0.5) * (small ? 1.2 : 0.8);
-    case "stone": return (t === "hills" ? 2.4 : 0.5) + 0.5 * lvl(s, "mine");
+    case "wool": return (({ hills: 2.6, plains: 2, valley: 1.5, moor: 3, steppe: 2.6, mountain: 2.2, desert: 1.4, badlands: 1.2 } as Record<string, number>)[t] ?? 0.5) * (small ? 1.4 : 0.6);
+    case "timber": return (({ forest: 2.6, valley: 1.1, hills: 0.9, jungle: 3, snow: 2, lakeland: 1, mountain: 0.8, volcanic: 0.7, moor: 0.3, desert: 0.15, steppe: 0.2 } as Record<string, number>)[t] ?? 0.5) * (small ? 1.2 : 0.8);
+    case "stone": return (({ hills: 2.4, mountain: 3, badlands: 2.2, volcanic: 2.4, desert: 1.4 } as Record<string, number>)[t] ?? 0.5) + 0.5 * lvl(s, "mine");
     case "iron": return 0.15 + 3 * lvl(s, "mine") * oreYield(realm, s.id) * (mineShut(realm, s.id, day) ? 0 : 1);
-    case "salt": return ({ coast: 3, marsh: 2 } as Record<string, number>)[t] ?? 0.15;
-    case "herbs": return ({ forest: 1.8, marsh: 1.8 } as Record<string, number>)[t] ?? 0.6;
-    case "horses": return ({ plains: 2.2, valley: 1.3 } as Record<string, number>)[t] ?? 0.3;
-    case "luxuries": return s.kind === "capital" ? 1.6 : s.kind === "city" ? 1.1 : t === "coast" ? 0.8 : 0;
+    case "salt": return ({ coast: 3, marsh: 2, desert: 3 } as Record<string, number>)[t] ?? 0.15;
+    case "herbs": return ({ forest: 1.8, marsh: 1.8, jungle: 2.6, lakeland: 1.4, desert: 0.4 } as Record<string, number>)[t] ?? 0.6;
+    case "horses": return ({ plains: 2.2, valley: 1.3, steppe: 3.2, desert: 1.4 } as Record<string, number>)[t] ?? 0.3;
+    case "luxuries": return s.kind === "capital" ? 1.6 : s.kind === "city" ? 1.1 : (({ coast: 0.8, jungle: 0.8, desert: 0.7, snow: 0.6 } as Record<string, number>)[t] ?? 0);
     default: return 0;
   }
 }

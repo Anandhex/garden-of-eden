@@ -20,7 +20,10 @@
     "marsh",
     "forest",
     "valley",
-    "coast"
+    "coast",
+    "desert",
+    "badlands",
+    "moor"
   ],
   "climate": "any",
   "temperament": {

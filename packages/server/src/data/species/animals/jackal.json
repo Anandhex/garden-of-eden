@@ -1,0 +1,43 @@
+{
+  "id": "jackal",
+  "kind": "animal",
+  "name": "jackal",
+  "plural": "jackals",
+  "class": "beast",
+  "biomes": {
+    "desert": 0.8,
+    "badlands": 0.6,
+    "steppe": 0.3
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.2,
+  "group": {
+    "min": 1,
+    "max": 3
+  },
+  "active": "night",
+  "flees": 9,
+  "signs": [
+    "tracks"
+  ],
+  "products": [
+    {
+      "item": "jackal pelt",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "rarity": "uncommon",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 12
+  },
+  "lore": {}
+}

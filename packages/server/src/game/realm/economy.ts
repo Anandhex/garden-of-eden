@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { broken } from "../../balance/break.js";
 import { taxTake } from "../estates/state.js";
 import { knob } from "../../catalog/tuning.js";
@@ -38,7 +39,7 @@ import { sendRelief } from "../trade/ship.js";
  * is promoted (hamlet → village → town → city); one that empties is abandoned.
  * People, and ambitious figures, move to better places nearby.
  */
-const TERRAIN_FOOD: Record<string, number> = { valley: 1.05, plains: 1.08, coast: 1.02, forest: 0.98, hills: 0.96, marsh: 0.94 };
+const TERRAIN_FOOD: Record<string, number> = { valley: 1.05, plains: 1.08, coast: 1.02, forest: 0.98, hills: 0.96, marsh: 0.94, lakeland: 1.04, volcanic: 1.04, steppe: 1, jungle: 0.99, moor: 0.95, badlands: 0.94, mountain: 0.94, snow: 0.94, desert: 0.94 };
 /** How big a place is, for costs and upkeep. */
 export const KIND_SCALE: Record<SettlementKind, number> = { hamlet: 0.5, village: 1, town: 2.5, city: 5, capital: 7 };
 /** Highest level of a building each kind of place can have. */
@@ -157,7 +158,7 @@ export function neededBuilding(realm: Realm, s: Settlement, day: number): { buil
   if (guild && level(s, "guildhall") === 0 && can("guildhall")) return { building: "guildhall", why: `for ${guild.name}` };
   if (s.prosperity > 55 && can("market")) return { building: "market", why: "for its trade" };
   if (s.prosperity > 65 && can("temple")) return { building: "temple", why: "to give thanks" };
-  if (s.terrain === "hills" && can("mine") && !minedOut(realm, s.id)) return { building: "mine", why: "for the ore in the hills" };
+  if (landOfKind(s.terrain).ore && can("mine") && !minedOut(realm, s.id)) return { building: "mine", why: s.terrain === "hills" ? "for the ore in the hills" : "for the ore in the rock" };
   if (s.prosperity > 50 && can("inn")) return { building: "inn", why: "for travellers" };
   if (s.prosperity > 50 && can("smithy")) return { building: "smithy", why: "for tools and blades" };
   return null;

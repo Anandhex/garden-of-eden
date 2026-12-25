@@ -8,7 +8,8 @@
   "terrains": {
     "forest": 0.8,
     "valley": 1,
-    "plains": 0.5
+    "plains": 0.5,
+    "volcanic": 0.3
   },
   "avoidsPeople": 0.0,
   "perCell": 1.0,

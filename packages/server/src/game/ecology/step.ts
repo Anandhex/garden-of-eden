@@ -1,4 +1,4 @@
-import { tileOf } from "@garden-of-eden/shared";
+import { tileOf, landOfKind } from "@garden-of-eden/shared";
 import { unitFor } from "../dice.js";
 import { residents } from "../realm/figures.js";
 import { realmNews, tally } from "../realm/log.js";
@@ -258,7 +258,7 @@ export function sendProspectors(realm: Realm, eco: EcologyState, s: Settlement, 
   d.prospecting = day;
   eco.prospects.push({ site: s.id, day, why: `the mine at ${s.name} is running low` });
   tally(realm, "prospects");
-  realmNews(realm, day, s.id, "mine", `The ore in ${s.name}'s mine is running low; its prospectors have gone out into the ${s.terrain === "hills" ? "hills" : "country round about"} looking for more.`, 4, [s.name]);
+  realmNews(realm, day, s.id, "mine", `The ore in ${s.name}'s mine is running low; its prospectors have gone out into the ${landOfKind(s.terrain).high ? "hills" : "country round about"} looking for more.`, 4, [s.name]);
 }
 
 /** A pack's attack is counted on its land, and whether hunger drove it (the admin and the overhunting test read them). */

@@ -1,3 +1,4 @@
+import { landOfKind } from "../land/lands.js";
 import { CLASS_RANK, type SocialClass } from "../crowd.js";
 
 /**
@@ -104,7 +105,7 @@ export function districtsOf(p: PlaceShape): District[] {
       kinds.push("market", "high_street", "craft", "gate", "noble", "guild", "slums", "foreign");
       if (lvl("temple") > 0) kinds.push("temple_close");
       if (lvl("barracks") > 0) kinds.push("barracks");
-      if (p.terrain === "coast" || p.terrain === "marsh") kinds.push("docks");
+      if (landOfKind(p.terrain).watery) kinds.push("docks");
       if (p.kind === "capital") kinds.push("palace", "cathedral");
       else kinds.push("castle");
     }

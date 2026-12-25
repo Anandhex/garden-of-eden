@@ -10,7 +10,7 @@ import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapsho
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
-import { floraTile, patchFlora } from "./flora.js";
+import { floraTile, landGround, patchFlora } from "./flora.js";
 import type { FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
@@ -244,6 +244,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
   const ground: number[] = [];
   const objects: number[] = [];
   const grown: FloraTile[] = [];
+  const under = landGround(host, { x: x0 + (LAND_PATCH >> 1), y: y0 + (LAND_PATCH >> 1) });
   for (let y = y0; y < y0 + LAND_PATCH; y++) {
     for (let x = x0; x < x0 + LAND_PATCH; x++) {
       if (room && s && inRoom(room, x, y)) {
@@ -257,7 +258,8 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       const field = p ? undefined : fields?.get(`${x},${y}`);
       const own = !!p && !p.wild[(y - p.y0) * p.map.w + x - p.x0];
       const built = own && p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0;
-      const [g, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : own ? placeArt(tileIn(p, x - p.x0, y - p.y0), built) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
+      const [art, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : own ? placeArt(tileIn(p, x - p.x0, y - p.y0), built) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
+      const g = under(art, o, own && p.area === "village");
       ground.push(g);
       objects.push(o);
       // A settlement's woods and camps (an area of it) are country, not its gardens.

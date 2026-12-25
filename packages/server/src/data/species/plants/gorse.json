@@ -6,7 +6,9 @@
   "biomes": {
     "hills": 0.8,
     "plains": 0.6,
-    "coast": 0.6
+    "coast": 0.6,
+    "moor": 0.8,
+    "volcanic": 0.6
   },
   "calendar": {
     "bud": [

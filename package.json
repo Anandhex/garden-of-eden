@@ -45,6 +45,7 @@
     "bench:style": "tsx --env-file-if-exists=.env packages/server/scripts/bench-style.ts",
     "flora": "tsx packages/shared/scripts/flora.ts",
     "props": "tsx packages/shared/scripts/props.ts",
+    "recording": "tsx packages/server/scripts/recording.ts",
     "schema": "tsx packages/shared/scripts/schema.ts",
     "art": "tsx art/pack.ts",
     "frames:record": "tsx packages/server/scripts/record-frames.ts",

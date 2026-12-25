@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
+import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, isNewLand, underFor, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
 import { describe, expect, it } from "vitest";
 import { FLORA_SHAPES, paintFlora } from "../../client/src/adapter/web/flora/paint.js";
-import { FLORA_COPY, floraText } from "../../shared/scripts/flora.js";
+import { FLORA_COPY, floraText, LANDS_COPY, landsText } from "../../shared/scripts/flora.js";
 import { floraCountry, floraTile, patchFlora } from "../src/view/flora.js";
 import { worldAt } from "./worlds.js";
 
@@ -29,6 +29,7 @@ describe("N129 the catalog", () => {
 
   it("is the same in the Unity client (npm run flora)", () => {
     expect(readFileSync(FLORA_COPY, "utf8")).toBe(floraText());
+    expect(readFileSync(LANDS_COPY, "utf8")).toBe(landsText());
   });
 
   it("has something for every spot in every land it belongs to, warm and cold", () => {
@@ -62,6 +63,21 @@ describe("N129 where it grows", () => {
     floraFor(a).forEach((n, i) => a.tiles[i] !== "grass" && expect(n).toBe(0));
   });
 
+  it("lays a second layer of its own land's things, never on a road or a house", () => {
+    for (const land of FLORA_LANDS) {
+      const a = meadow({ land, w: 64, h: 64 }, (i, j) => (i % 16 === 0 ? "way" : i % 16 === 8 && j % 16 < 4 ? "house" : (i * 7 + j * 5) % 11 === 0 ? "tree" : "grass"));
+      const main = floraFor(a);
+      const under = underFor(a, main);
+      expect(under).toEqual(underFor(a, main));
+      under.forEach((n, i) => (a.tiles[i] === "way" || a.tiles[i] === "house") && expect(n).toBe(0));
+      expect(under.filter((n) => n > 0).length / under.length, land).toBeGreaterThan(0.25);
+      // The lands of N131 have no fallen things and thickets of their own yet: there the second layer is more of what grows.
+      if (isNewLand(land)) continue;
+      expect(under.some((n) => floraKind(n)?.on.includes("litter")), `${land} litter`).toBe(true);
+      expect(under.some((n) => floraKind(n)?.on.includes("shrub")), `${land} thickets`).toBe(true);
+    }
+  });
+
   it("grows what is sown: bare, shoots, green, ripe, reaped", () => {
     const named = (stage: number) => floraKind(cropFlora("wheat", stage))?.id;
     expect([1, 2, 4, 5, 6].map(named)).toEqual([undefined, "shoots", "wheat", "wheat_ripe", undefined]);
@@ -71,7 +87,7 @@ describe("N129 where it grows", () => {
 describe("N129 the seasons", () => {
   const look = (id: string, at: number) => floraLook(floraKind(floraIndex(id))!, at, 0.5, 0.5);
   it("turn an oak, keep a spruce, and send the bluebells underground", () => {
-    expect([0.02, 0.1, 0.35, 0.64, 0.85].map((at) => look("oak", at)?.state)).toEqual(["bare", "young", "leaf", "turned", "bare"]);
+    expect([0.02, 0.1, 0.35, 0.64, 0.85].map((at) => look("oak", at)?.state)).toEqual(["young", "young", "leaf", "turned", "bare"]);
     expect([0.1, 0.35, 0.64, 0.85].every((at) => ["leaf", "young"].includes(look("spruce", at)!.state))).toBe(true);
     expect(look("bluebell", 0.85)).toBeNull();
     expect(look("bluebell", 0.15)?.flower).toBeTruthy();

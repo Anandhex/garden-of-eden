@@ -114,6 +114,10 @@ namespace GardenOfEden.Net
         public int[] relief;
         /// <summary>The plant on each tile, row by row: a kind's place in the catalog (FloraBook) from 1, or 0; null when the server says nothing of plants.</summary>
         public int[] flora;
+        /// <summary>A second plant or thing lying on each tile, numbered as flora is; null when there is none.</summary>
+        public int[] under;
+        /// <summary>The kind of land the patch lies in (LandLooks), or null.</summary>
+        public string land;
 
         /// <summary>The land's height at index i in eighths of a tile (relief when the server sent it, else height, else flat).</summary>
         public int EighthsAt(int i)

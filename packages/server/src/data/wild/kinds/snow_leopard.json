@@ -1,0 +1,26 @@
+{
+  "id": "snow_leopard",
+  "name": "snow leopard",
+  "plural": "snow leopards",
+  "group": "predator",
+  "tracked": "band",
+  "species": "lynx",
+  "creature": "lynx",
+  "terrains": {
+    "mountain": 1,
+    "snow": 0.2
+  },
+  "avoidsPeople": 0.9,
+  "perCell": 0.06,
+  "size": [
+    1,
+    2
+  ],
+  "tier": "E",
+  "realmMax": 8,
+  "raids": false,
+  "products": [
+    "snow leopard pelt"
+  ],
+  "lore": "seen by those it is leaving"
+}

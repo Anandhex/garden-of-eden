@@ -16,7 +16,8 @@
   "living": "settled",
   "habitat": [
     "valley",
-    "plains"
+    "plains",
+    "lakeland"
   ],
   "climate": "temperate",
   "temperament": {

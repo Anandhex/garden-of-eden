@@ -180,7 +180,7 @@ function millFor(realm: Realm, s: Settlement, day: number): void {
   const cost = Math.round(PLACE.mill * KIND_SCALE[s.kind]);
   if (s.treasury < cost * 1.5) return;
   if (sink(realm, `s:${s.id}`, cost, "building a mill", undefined, day) < cost) return;
-  const kind = ["valley", "marsh", "coast", "forest"].includes(s.terrain) ? "water" : "wind";
+  const kind = ["valley", "marsh", "coast", "forest", "lakeland", "jungle", "mountain", "moor"].includes(s.terrain) ? "water" : "wind";
   const lord = unitFor(realm.seed, "trade-mill-lord", s.id) < 0.6;
   st.mills[s.id] = { kind, built: day, lord };
   tally(realm, "mills_built");

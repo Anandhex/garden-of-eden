@@ -52,6 +52,15 @@ y  #f0c24e  gold
 Y  #fff0a0  lamp
 # flowers
 L  #8a72c0  lilac
+# the ground of the later lands (N131)
+v  #dbe5ee  snow-shade
+c  #3b3739  ash-dark
+C  #575050  ash
+t  #a4573a  red-earth
+T  #c4805a  red-earth-light
+H  #6f5a80  heath
+h  #77805a  heath-green
+V  #b9a866  dry-grass
 # people
 s  #f0c49a  skin
 S  #c88a64  skin-shadow

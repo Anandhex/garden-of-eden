@@ -13,7 +13,10 @@
     "hills": 0.6,
     "valley": 0.5,
     "plains": 0.4,
-    "coast": 0.2
+    "coast": 0.2,
+    "jungle": 0.9,
+    "lakeland": 0.5,
+    "volcanic": 0.4
   },
   "avoidsPeople": 0.0,
   "perCell": 1.6,

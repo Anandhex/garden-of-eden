@@ -7,7 +7,9 @@
   "species": "griffon",
   "creature": "griffon",
   "terrains": {
-    "hills": 1
+    "hills": 1,
+    "mountain": 1,
+    "volcanic": 0.6
   },
   "needs": [
     "peaks"

@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { roadDataOf } from "../road/generateRoads.js";
 import { boatsLaidUp, pierDown } from "../supply/things.js";
 import { bridgedCrossings } from "../works/built.js";
@@ -33,7 +34,7 @@ export function riverPlaces(realm: Realm, day: number): { river: Set<string>; fe
 /** Does a place have water for boats (R5): the coast, a marsh, or a river on its roads? */
 export const onWater = (realm: Realm, site: string, day: number): boolean => {
   const s = realm.settlements[site];
-  return !!s && (s.terrain === "coast" || s.terrain === "marsh" || riverPlaces(realm, day).river.has(site));
+  return !!s && (!!landOfKind(s.terrain).watery || riverPlaces(realm, day).river.has(site));
 };
 
 /**
@@ -52,7 +53,7 @@ export function boatsWeek(c: LeCtx): void {
   const fishers = c.adults.filter((r) => r.job === "fisher" || r.job === "boatman").length;
   const big = s.kind === "town" || s.kind === "city" || s.kind === "capital";
   const lost = pl.sunk !== undefined && day - pl.sunk < 42 ? 1 : 0;
-  const fishing = Math.max(0, Math.min(6, Math.ceil(fishers / 2) + (s.terrain === "coast" ? 1 : 0) + (fishers === 0 && c.adults.length >= 20 ? 1 : 0)) - lost);
+  const fishing = Math.max(0, Math.min(6, Math.ceil(fishers / 2) + (s.terrain === "coast" || s.terrain === "lakeland" ? 1 : 0) + (fishers === 0 && c.adults.length >= 20 ? 1 : 0)) - lost);
   const trade = Math.max(0, (big ? 1 + ((s.buildings.market ?? 0) > 0 ? 1 : 0) : 0) - (pl.robbed !== undefined && day - pl.robbed < 14 ? 1 : 0));
   const ferry = riverPlaces(realm, day).ferry.has(s.id);
   // N105: boats holed and drawn up on the shore don't go out; trading boats can't land while the pier is down.
@@ -64,7 +65,7 @@ export function boatsWeek(c: LeCtx): void {
   t -= Math.min(t, laid - fromFishing);
   const idle = pierDown(realm, s.id) ? t : 0;
   t -= idle;
-  pl.boats = { fishing: f, trade: t, ferry, quay: big || s.terrain === "coast", ...(laid > 0 ? { laid } : {}), ...(idle > 0 ? { idle } : {}) };
+  pl.boats = { fishing: f, trade: t, ferry, quay: big || s.terrain === "coast" || s.terrain === "lakeland", ...(laid > 0 ? { laid } : {}), ...(idle > 0 ? { idle } : {}) };
   // ---- What they bring in ----
   if (f > 0) s.food = clamp(s.food + Math.min(1.2, f * LEARN.fishFood()), 0, 100);
   if (t > 0) s.prosperity = clamp(s.prosperity + t * LEARN.boatTrade(), 0, 100);

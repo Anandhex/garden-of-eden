@@ -11,10 +11,16 @@
   "likes": [
     "valley",
     "coast",
-    "plains"
+    "plains",
+    "desert",
+    "snow",
+    "mountain",
+    "badlands",
+    "steppe"
   ],
   "dislikes": [
-    "marsh"
+    "marsh",
+    "jungle"
   ],
   "eatenBy": [
     "deer",

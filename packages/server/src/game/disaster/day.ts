@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { knob } from "../../catalog/tuning.js";
 import type { PersonRow } from "../../store/peopleStore.js";
@@ -51,6 +52,10 @@ export const TRAPPED_DAYS = knob("disaster.trapped_days", 6, [0, 24], "TRAPPED_D
 
 const DENSE: Record<string, number> = { hamlet: 0.4, village: 0.7, town: 1.1, city: 1.4, capital: 1.5 };
 
+/** Low wet land that floods with the melt and the storms of spring; dry country whose gullies fill in an hour when a storm breaks. */
+const SPRING_FLOODS: ReadonlySet<string> = new Set(["valley", "marsh", "coast", "lakeland"]);
+const FLASH_FLOODS: ReadonlySet<string> = new Set(["badlands", "desert"]);
+
 export interface DisasterDayOptions {
   store?: WorldStore;
   live?: ReadonlySet<string>;
@@ -79,7 +84,7 @@ export function disastersDay(realm: Realm, day: number, opts: DisasterDayOptions
       else fire(realm, st, s, day, dry, opts);
     }
     // Flood: wet low land in spring, after the storms.
-    if ((s.terrain === "valley" || s.terrain === "marsh" || s.terrain === "coast") && season === "spring" && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY() * 4)) flood(realm, st, s, day, opts);
+    if ((SPRING_FLOODS.has(s.terrain) ? season === "spring" : FLASH_FLOODS.has(s.terrain) && season !== "winter") && stormy(realm, s.id, day) && u("flood") < dailyChance(FLOOD_YEARLY() * 4)) flood(realm, st, s, day, opts);
     // A mine falls in.
     const mine = s.buildings.mine ?? 0;
     if (mine > 0 && !openCollapse(realm, s.id) && !st.list.some((d) => d.kind === "collapse" && d.site === s.id && (d.shutUntil ?? 0) > day)) {
@@ -172,7 +177,9 @@ function judgeDrought(realm: Realm, st: DisasterState, s: Settlement, day: numbe
   const half = Math.round(config.daysPerYear / 2);
   let w = 0;
   for (let d = day - half; d < day; d++) if (wet(weatherAtSite(realm, s.id, d))) w++;
-  if (w / half >= DROUGHT_WET()) return false;
+  // Dry country is used to little rain: it takes less still to call it a drought there.
+  const land = landOfKind(s.terrain);
+  if (w / half >= DROUGHT_WET() * (land.dry ? 0.25 + land.wet * 1.6 : 1)) return false;
   st.droughts[s.id] = year;
   st.list.push({ id: `ds${st.next++}`, kind: "drought", site: s.id, day, cause: `${w} wet days in the spring and summer`, dead: 0, ended: day + Math.round(config.daysPerYear / 4) });
   tally(realm, "droughts");
@@ -195,7 +202,7 @@ export function flood(realm: Realm, st: DisasterState, s: Settlement, day: numbe
   const lost = Math.min(s.food, 6 + Math.round(unitFor(realm.seed, "flood-food", s.id, day) * 8));
   s.food -= lost;
   const dead = Math.floor(s.population * 0.004 * unitFor(realm.seed, "flood-dead", s.id, day));
-  const d: Disaster = { id: `ds${st.next++}`, kind: "flood", site: s.id, day, cause: s.terrain === "coast" ? "a storm tide" : "the spring melt and the storms", food: lost, dead, ended: day + FLOOD_DAYS() };
+  const d: Disaster = { id: `ds${st.next++}`, kind: "flood", site: s.id, day, cause: s.terrain === "coast" ? "a storm tide" : FLASH_FLOODS.has(s.terrain) ? "a cloudburst in the dry gullies" : "the spring melt and the storms", food: lost, dead, ended: day + FLOOD_DAYS() };
   const roads = floodRoadsOf(realm, s);
   if (roads.length > 0) d.roads = roads;
   st.list.push(d);

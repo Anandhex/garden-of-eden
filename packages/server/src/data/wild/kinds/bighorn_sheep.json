@@ -1,0 +1,27 @@
+{
+  "id": "bighorn_sheep",
+  "name": "bighorn sheep",
+  "plural": "bighorn sheep",
+  "group": "game",
+  "tracked": "herd",
+  "species": "goat",
+  "creature": "goat",
+  "stock": "deer",
+  "terrains": {
+    "badlands": 1,
+    "mountain": 0.5
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.6,
+  "size": [
+    5,
+    20
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "bighorn hide",
+    "mutton"
+  ],
+  "lore": ""
+}
