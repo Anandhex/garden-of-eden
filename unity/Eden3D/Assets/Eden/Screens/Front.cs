@@ -144,6 +144,9 @@ namespace GardenOfEden.Screens
                 lastLine = l.id;
                 var e = Ui.Text(l.text, "feed-line " + l.kind);
                 feed.Add(e);
+                // the first lines come before the letters do and are measured too tall: measured again a moment later
+                string words = e.text;
+                e.schedule.Execute(() => { e.text = ""; e.text = words; }).StartingIn(100);
                 said.Add(new KeyValuePair<Label, float>(e, now));
             }
             while (said.Count > FeedLines) { said[0].Key.RemoveFromHierarchy(); said.RemoveAt(0); }

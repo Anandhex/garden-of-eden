@@ -46,6 +46,10 @@
 .line { margin: 3px 6px 3px 0; min-width: 150px; flex-grow: 1; flex-shrink: 1; }
 .line .unity-base-text-field__input, .line .unity-text-field__input { background-color: rgba(0, 0, 0, 0.35); border-width: 1px; border-color: var(--edge-soft); border-radius: 4px; padding: 5px 10px 6px 10px; }
 .line:focus .unity-base-text-field__input, .line:focus .unity-text-field__input { border-color: var(--brass); }
+/* words that only say what to write are fainter than what is written */
+.eden .line .unity-base-text-field__input--placeholder, .eden .line .unity-base-text-field__input--placeholder .unity-text-element { color: rgb(130, 126, 116); }
+/* black by default, which does not show on the dark box */
+.eden .line, .eden .line .unity-base-text-field__input, .eden .line .unity-text-element { --unity-cursor-color: rgb(240, 232, 214); --unity-selection-color: rgba(222, 184, 112, 0.35); }
 .with-input { flex-direction: row; align-items: center; flex-grow: 1; }
 
 .bar { height: 10px; background-color: rgba(0, 0, 0, 0.45); border-radius: 5px; overflow: hidden; flex-shrink: 0; }
