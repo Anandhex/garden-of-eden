@@ -3,7 +3,7 @@ import { playerProgressTitles } from "./titles.js";
 import { questRewardBonus, traitsOf } from "../npc/traits.js";
 import type { ActiveQuest, NpcPersona, NpcState, PlayerState, QuestDef, WorldSnapshot } from "../npc/types.js";
 import { countItem, craftingNeeds, removeItem } from "./crafting.js";
-import { ITEM_TIERS, ITEMS, itemKey, type ItemTier, parseItem } from "./items.js";
+import { ITEM_TIERS, itemDef, itemKey, type ItemTier, parseItem } from "./items.js";
 import { canTakeQuestTier, compareTiers, playerGainXp, QUEST_TIER_MIN_LEVEL, QUEST_TIER_XP, type QuestTier } from "./levels.js";
 import { formatMoney } from "./money.js";
 import { priceFactor } from "./events-calendar.js";
@@ -83,7 +83,7 @@ export function refreshNeedQuests(persona: NpcPersona, state: NpcState, player: 
   for (const [item, qty] of Object.entries(craftingNeeds(persona, state))) {
     const id = `need_${persona.id}_${item.replace(/\s+/g, "_")}`;
     if (taken.has(id)) continue;
-    const value = qty * (ITEMS[item]?.value ?? 1);
+    const value = qty * (itemDef(item)?.value ?? 1);
     let tier = tierForValue(value);
     if (compareTiers(tier, cap) > 0) tier = cap;
     const money = Math.min(Math.ceil(value * 1.5), state.money);

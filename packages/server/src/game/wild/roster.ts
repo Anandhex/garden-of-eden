@@ -1,3 +1,4 @@
+import { TERRAINS } from "@garden-of-eden/shared";
 import { z } from "zod";
 import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import { ITEMS } from "../items.js";
@@ -12,7 +13,6 @@ import { peopleOf } from "../../world/species.js";
  * that suits it holds, and what it leaves. Herds and waters share out an N60 stock (`stock`), so the ecology's tuned numbers
  * stay the truth and the roster says which named herd they are. Adding a kind is adding a file.
  */
-const TERRAINS = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
 export const FEATURES = ["river", "stream", "lake", "marsh", "coast", "water", "peaks", "caves", "oldwood", "barrow", "deep"] as const;
 export type Feature = (typeof FEATURES)[number];
 export const WATER_KINDS = ["river", "stream", "lake", "marsh", "coast"] as const;

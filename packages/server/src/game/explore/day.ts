@@ -10,7 +10,7 @@ import { placeName } from "../realm/names.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { roadDataOf } from "../road/generateRoads.js";
 import { dailyChance, perDay } from "../weather.js";
-import { tileOf, TILES_PER_UNIT } from "@garden-of-eden/shared";
+import { tileOf, TILES_PER_UNIT, landOfKind } from "@garden-of-eden/shared";
 import { breakAway } from "../realm/politics.js";
 import { noteBirth } from "../kingdoms/model.js";
 import { peekDisasters } from "../disaster/model.js";
@@ -155,6 +155,15 @@ const WEIGHTS: Record<string, Partial<Record<FindKind, number>>> = {
   coast: { salt: 3, ruin: 1, fish: 3, dungeon: 1 },
   valley: { timber: 1, ore: 1, ruin: 1, herb: 2, fish: 1, dungeon: 1 },
   plains: { ruin: 1, timber: 1, herb: 1, fish: 1, dungeon: 1 },
+  desert: { ruin: 3, salt: 3, ore: 1, dungeon: 2 },
+  snow: { timber: 2, ore: 1, ruin: 1, fish: 1, dungeon: 1 },
+  mountain: { ore: 4, herb: 1, ruin: 1, dungeon: 2 },
+  steppe: { ruin: 2, salt: 1, herb: 1, dungeon: 1 },
+  moor: { peat: 3, ore: 1, ruin: 2, herb: 1, dungeon: 1 },
+  jungle: { timber: 2, herb: 4, ruin: 3, dungeon: 1 },
+  volcanic: { ore: 4, herb: 1, ruin: 1, dungeon: 2 },
+  badlands: { ore: 3, ruin: 2, salt: 1, dungeon: 2 },
+  lakeland: { fish: 4, herb: 2, peat: 1, timber: 1, ruin: 1, dungeon: 1 },
 };
 
 /** A trip comes home: perhaps with a find. Exported for tests (a trip forced home today). */
@@ -169,7 +178,7 @@ export function comeBack(realm: Realm, st: ExploreState, id: string, day: number
   // Prospectors look for ore, and come on no dungeon or herbs; only adventurers come on dungeon mouths.
   const w: Partial<Record<FindKind, number>> =
     e.why === "prospectors"
-      ? { ...(s.terrain !== "marsh" && s.terrain !== "coast" ? { ore: 4 } : {}), ...base, herb: 0, fish: 0, dungeon: 0 }
+      ? { ...(landOfKind(s.terrain).watery ? {} : { ore: 4 }), ...base, herb: 0, fish: 0, dungeon: 0 }
       : e.why === "adventurers"
         ? { ...base, dungeon: (base.dungeon ?? 1) * 2 }
         : e.why === "venturers"
@@ -257,7 +266,7 @@ export function claim(realm: Realm, f: Find, day: number): boolean {
   const eco = peekEcology(realm);
   const dep = eco?.deposits[s.id];
   const wants =
-    f.kind === "fish" ? s.terrain === "coast" || s.terrain === "valley" : f.kind === "herb" ? s.population >= 20 : f.kind === "dungeon" ? false : f.kind === "ore" ? !dep || dep.prospecting !== undefined || dep.ore < dep.start * 0.3 : f.kind === "timber" ? (eco?.regions[s.id] ? eco.regions[s.id]!.stock.timber < eco.regions[s.id]!.cap.timber * 0.5 : false) : false;
+    f.kind === "fish" ? s.terrain === "coast" || s.terrain === "valley" || s.terrain === "lakeland" : f.kind === "herb" ? s.population >= 20 : f.kind === "dungeon" ? false : f.kind === "ore" ? !dep || dep.prospecting !== undefined || dep.ore < dep.start * 0.3 : f.kind === "timber" ? (eco?.regions[s.id] ? eco.regions[s.id]!.stock.timber < eco.regions[s.id]!.cap.timber * 0.5 : false) : false;
   if (!wants) return false;
   f.claimedBy = s.id;
   f.claimed = day;

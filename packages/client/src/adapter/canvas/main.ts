@@ -13,6 +13,7 @@ const COLOURS: Record<string, string> = {
   "terrain/grass": "#4a7a3f", "terrain/path": "#a88b5e", "terrain/water": "#3b6fa5", "terrain/sand": "#c9b37a", "terrain/hill": "#7d8a55",
   "terrain/marsh": "#55704a", "terrain/field": "#a3a04a", "terrain/ford": "#6b93b8", "terrain/bridge": "#8a6a44", "terrain/town": "#8a8478",
   "terrain/yard": "#9a8a62", "terrain/road": "#b39466",
+  "terrain/snow": "#eef2f4", "terrain/scree": "#7c7a78", "terrain/ash": "#3b3739", "terrain/heath": "#77805a", "terrain/dry": "#b9a866", "terrain/red": "#a4573a",
 };
 const OBJECTS: Record<string, string> = { "props/tree": "#2f5a2c", "props/rock": "#7a7a72", "props/reeds": "#6b8a4a", "buildings/wall": "#5d5a52", "buildings/door": "#5b3d22", "buildings/gate": "#6b4a2a", "props/thatch": "#b59a5a", "props/farmhouse": "#8a6a44" };
 

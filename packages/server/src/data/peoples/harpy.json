@@ -16,7 +16,9 @@
   "living": "hive",
   "habitat": [
     "coast",
-    "hills"
+    "hills",
+    "mountain",
+    "badlands"
   ],
   "climate": "any",
   "temperament": {

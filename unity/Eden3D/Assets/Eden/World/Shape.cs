@@ -18,9 +18,11 @@ namespace GardenOfEden.World
 
         /// <summary>What the next pieces are made of: a material of the kit (planks, timber, stone, plaster, thatch, iron...), or "paint" for a plain colour, or
         /// "glow" for what is alight. Fine: how small its picture is drawn.</summary>
+        bool hewn;
         public Shape On(string mat, string hex = "#ffffff", float fine = 1)
         {
             if (!all.TryGetValue(mat, out b)) all[mat] = b = new Buf();
+            hewn = mat == "rock" || mat == "marble";
             Vector4 q = Kit.Lin(hex);
             tint = new Vector3(q.x, q.y, q.z);
             // the kit's pictures of wood and stone are made for sunlight: too dark and too red for under a roof
@@ -58,7 +60,8 @@ namespace GardenOfEden.World
         {
             b.v.Add(at + turn * (p * big));
             b.n.Add((turn * n).normalized);
-            b.u.Add(u * grain * big + new Vector2(at.x * .37f + at.z * .21f, at.z * .43f) * .5f);
+            // carved and wild stone keep there how open to the sky a point is, and how near an edge
+            b.u.Add(hewn ? new Vector2(.95f, .6f) : u * grain * big + new Vector2(at.x * .37f + at.z * .21f, at.z * .43f) * .5f);
             // a little darker low down, where less light gets
             b.c.Add(tint * (dim ? Mathf.Lerp(.74f, 1, Mathf.Clamp01((at + turn * (p * big)).y / .45f)) : 1));
             return b.v.Count - 1;
@@ -123,7 +126,7 @@ namespace GardenOfEden.World
                     var c = Vector3.zero; c[ax] = i == 0 ? lo[ax] : hi[ax]; c[p] = k == 1 || k == 2 ? hi[p] : lo[p]; c[r] = k > 1 ? hi[r] : lo[r];
                     var u = ax == 1 ? new Vector2(c.x, c.z) : ax == 0 ? new Vector2(c.z, c.y) : new Vector2(c.x, c.y);
                     id[k] = Add(c, n, Vector2.zero);
-                    b.u[id[k]] = u * grain;
+                    if (!hewn) b.u[id[k]] = u * grain;
                 }
                 Quad(id[0], id[1], id[2], id[3]);
             }

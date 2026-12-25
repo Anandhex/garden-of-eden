@@ -45,8 +45,10 @@ export const FOUNDING = {
   kept: 30,
 } as const;
 
+/** How good land looks to those who would farm it; the rest is 1. */
+const GOOD_LAND: Partial<Record<Terrain, number>> = { valley: 2, plains: 2, lakeland: 2, volcanic: 1.8, coast: 1.5, steppe: 1.2, snow: 0.6, desert: 0.6, mountain: 0.6 };
 /** Land a party will farm. */
-const FARMLAND: ReadonlySet<Terrain> = new Set<Terrain>(["valley", "plains", "forest", "coast", "hills"]);
+const FARMLAND: ReadonlySet<Terrain> = new Set<Terrain>(["valley", "plains", "forest", "coast", "hills", "lakeland", "volcanic", "steppe", "moor", "mountain", "snow", "desert", "jungle"]);
 
 export interface Founding {
   day: number;
@@ -93,7 +95,7 @@ export function pickCell(realm: Realm, s: Settlement, salt: string): Cell | null
     if (far > FOUNDING.reach) continue;
     if (places.some((o) => Math.hypot(o.pos.x - m.x, o.pos.y - m.y) < FOUNDING.clear)) continue;
     if (feared.some(([x, y]) => Math.max(Math.abs(x - c.cx), Math.abs(y - c.cy)) <= FOUNDING.bandCells)) continue;
-    const land = c.terrain === "valley" || c.terrain === "plains" ? 2 : c.terrain === "coast" ? 1.5 : 1;
+    const land = GOOD_LAND[c.terrain] ?? 1;
     const score = land + c.waters.length * 0.5 - far / FOUNDING.reach + diceFor(realm, "found-cell", salt, id)() * 0.3;
     if (!best || score > best.score) best = { c, score };
   }

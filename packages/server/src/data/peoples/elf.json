@@ -15,7 +15,8 @@
   "cleverShare": 1,
   "living": "settled",
   "habitat": [
-    "forest"
+    "forest",
+    "jungle"
   ],
   "climate": "temperate",
   "temperament": {

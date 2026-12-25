@@ -6,7 +6,12 @@
   "biomes": {
     "forest": 1,
     "marsh": 0.8,
-    "hills": 0.5
+    "hills": 0.5,
+    "snow": 1,
+    "mountain": 0.6,
+    "moor": 1,
+    "jungle": 0.8,
+    "lakeland": 0.4
   },
   "calendar": {
     "bud": [

@@ -45,6 +45,8 @@ namespace GardenOfEden.World
         Film film;
         Glow glow;
         Crags crags;
+        Lands lands;
+        Mites mites;
         Transform root;
         Copies beyond, rocks;
         string mapId;
@@ -100,7 +102,7 @@ namespace GardenOfEden.World
             if (recordingOnly) { client.autoConnect = false; client.Disconnect(); }
         }
 
-        void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); }
+        void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); mites?.Dispose(); }
 
         void Stale() { stale = true; settle = Time.time + .25f; }
 
@@ -170,6 +172,10 @@ namespace GardenOfEden.World
             ground = new Ground(land, root);
             glow = new Glow(land);
             crags = new Crags(land, root);
+            lands = new Lands();
+            lands.Lead(mirror.PatchAt(x, y)?.land, 0);
+            mites?.Dispose();
+            mites = new Mites(land);
             kit.Dye(mirror.map?.locale?.culture, mirror.map?.locale?.colours);
             town = new Copies(kit);
             beyond = new Copies(kit);
@@ -348,6 +354,9 @@ namespace GardenOfEden.World
             regrow = false;
             floor?.Tick(Eye, target, distNow > Rooms.Far, day.night);
             day.fires = floor?.Fires;
+            string under = mirror.PatchAt(land.TileX(pos.x), land.TileY(pos.z))?.land;
+            lands.Lead(under, dt);
+            mites.Frame(pos, Lands.Of(under), day, flora.Year, mirror.map?.room != null);
             day.Frame(Eye, layout.lamps);
             film.mist = crags.Nearest(pos);
             film.Frame(dt, day, land.Height(Eye.x, Eye.z), hour, distNow);
@@ -357,6 +366,7 @@ namespace GardenOfEden.World
             foreach (var p in folk.doors) doors.Use(p);
             doors.Tick(dt, pos, face);
             doors.Draw(cam);
+            mites.Draw();
             town.Draw(cam, 48, 55);
             scenes.Tick(dt, cam);
             rocks.Draw(cam, 26, 50);
@@ -458,7 +468,7 @@ namespace GardenOfEden.World
             if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
             string hold = mirror.actors.TryGetValue("player", out var self) ? self.look?.hold : null;
             bool talk = mirror.ui?.chat?.open == true;
-            person.holds = hold;
+            person.holds = hold; person.make = self?.look?.make;
             string how = on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
             person.Arm(Acts.Arm(how, hold));
             if (on) person.Go(how, moved, .2f); else { person.Play(how, .2f); if (!person.busy) person.pace = 1; }

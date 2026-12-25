@@ -3,7 +3,7 @@ import { gateRefusal } from "../repute/day.js";
 import { WALK_PACE, buildTimeline, cumulative, describeWalk, journeyLine, pointAt, project, shortestWay, type JourneyLine, type JourneyRoad, type RoadData, type RoadPath, type RoadPoint } from "@garden-of-eden/shared";
 import { formatMoney } from "../money.js";
 import type { Town } from "../town.js";
-import { weatherOn, whereOf } from "../weather.js";
+import { weatherOn, whereOf, countryOf } from "../weather.js";
 import { seeAlong } from "./chart.js";
 import { landOf, nearestRoad, placesNear } from "./ground.js";
 import { describeJourney, journeysNear } from "./journeys.js";
@@ -262,7 +262,7 @@ export function fastTravel(town: Town, minute: number): FastResult {
     else restingMin += b - a;
   }
   const weather = weatherOn(world.day, whereOf(world));
-  lines.push(...tickNeeds(p, Math.round(walkingMin), minute, { weather }));
+  lines.push(...tickNeeds(p, Math.round(walkingMin), minute, { weather, land: countryOf(whereOf(world)) }));
   lines.push(...tickNeeds(p, Math.round(restingMin), minute, { resting: true, weather }));
   lines.push(...travelCold(world, spansTo(endMinute)).lines);
   lines.push(...tickMount(p, walkingMin / 60, { riding: true, rng: streamFor(world.seed, "mount", world.day, "fast") }));

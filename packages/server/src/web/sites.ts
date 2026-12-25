@@ -3,7 +3,7 @@ import { seedFrom, seededRng, type Rng } from "../game/dice.js";
 import { housesOf } from "../game/realm/houses.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { type AreaId, type PlaceId } from "../game/schedule.js";
-import { districtsOf, FOOTPRINT, type CrowdZone, type DistrictKind } from "@garden-of-eden/shared";
+import { districtsOf, FOOTPRINT, type CrowdZone, type DistrictKind, landOfKind } from "@garden-of-eden/shared";
 import { districtAt, districtRects, houseStyleOf, WALLED, type DistrictRect } from "./districtLayout.js";
 import { frontsOf, grow, line, loop, march, OVER_WALL, plazaFronts, smooth, spurTo, stamp, type Canvas, type Front, type Pt, type Rect, type Road, type StampOpts } from "./streets.js";
 import { type Building, type Den, MAP_H, MAP_W, type NpcSpot, PLAYER_START, spriteColor, type Tile } from "./map.js";
@@ -323,6 +323,8 @@ const COLORS: Record<string, string> = {
   manor: "#7a5f7f",
   granary: "#a08a50",
 };
+/** Trees round a place, by its land. */
+const TOWN_TREES: Partial<Record<string, number>> = { forest: 18, plains: 4, jungle: 22, snow: 14, lakeland: 10, volcanic: 7, mountain: 7, moor: 4, steppe: 2, badlands: 3, desert: 5 };
 const HALL: Record<string, string> = { hamlet: "Elder's house", village: "Village hall", town: "Town hall", city: "Lord's hall", capital: "Palace" };
 
 /**
@@ -657,7 +659,7 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
   const fieldW = big ? 6 : 4;
   const fields = walled ? zone("fields", "fields", lo + 1, hiY - 4, lo + fieldW, hiY - 1) : zone("fields", "fields", 2, H - (big ? 6 : 4), 2 + fieldW, H - 2);
   for (let y = fields.y0; y <= fields.y1; y++) for (let x = fields.x0; x <= fields.x1; x++) if (tiles[y]![x] === "tree") set(x, y, "grass");
-  if (s.terrain === "marsh" || s.terrain === "coast") {
+  if (landOfKind(s.terrain).watery || s.terrain === "desert") {
     const px = walled ? hiX - 5 : W - 7;
     const py = walled ? hiY - 3 : H - 5;
     for (let y = py; y <= py + 2; y++) for (let x = px; x <= px + 3; x++) if (tiles[y]![x] === "grass") {
@@ -969,7 +971,7 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
     }
   }
   // A few trees where nothing's built, more in the forest; none against a door or a path.
-  const trees = (s.terrain === "forest" ? 18 : s.terrain === "plains" ? 4 : 9) * (big ? 2 : 1);
+  const trees = (TOWN_TREES[s.terrain] ?? 9) * (big ? 2 : 1);
   for (let i = 0; i < trees; i++) {
     const x = 1 + Math.floor(rng() * (W - 2));
     const y = 1 + Math.floor(rng() * (H - 2));

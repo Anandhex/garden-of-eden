@@ -35,10 +35,10 @@ export interface TerritoryInput {
 
 /** The country each kind likes best. */
 export const LIKED: Record<string, string[]> = {
-  wolf: ["forest", "hills"],
-  boar: ["forest", "valley"],
-  bear: ["hills", "forest"],
-  spider: ["forest", "marsh"],
+  wolf: ["forest", "hills", "snow", "steppe", "moor"],
+  boar: ["forest", "valley", "lakeland"],
+  bear: ["hills", "forest", "mountain", "snow"],
+  spider: ["forest", "marsh", "jungle", "desert", "badlands", "volcanic"],
 };
 
 /** No territory covers more than this share of its road (so a road is never all danger). */

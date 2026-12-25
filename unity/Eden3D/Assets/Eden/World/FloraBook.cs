@@ -26,7 +26,7 @@ namespace GardenOfEden.World
 
     public static class FloraBook
     {
-        static readonly double[] Up = { 0.02, 0.72 };
+        static readonly double[] Up = { 0.97, 1.72 };
         static readonly string[] Turned = { "#d2a634", "#c98f2c" };
         const string Straw = "#b8a468";
 
@@ -71,17 +71,17 @@ namespace GardenOfEden.World
             {
                 case "ever": return L(year < .14 && k.young != null ? "young" : "leaf", year < .14 ? k.young ?? k.leaf : year > .55 && turned != null ? turned : k.leaf);
                 case "bare":
-                    if (year < .05 || year > .71) return L("bare", k.leaf);
-                    if (year < .16) return L("young", young);
+                    if (year > .71 && year < .985) return L("bare", k.leaf);
+                    if (year < .16 || year >= .985) return L("young", young);
                     return year > .54 ? L("turned", turned ?? Turned[(int)(v * 2)]) : L("leaf", k.leaf);
                 case "dry":
-                    if (year < .06 || year > .7) return L("turned", Mix(turned ?? Straw, "#a89878", .35));
-                    if (year < .16) return L("young", young);
+                    if (year > .7 && year < .985) return L("turned", Mix(turned ?? Straw, "#a89878", .35));
+                    if (year < .16 || year >= .985) return L("young", young);
                     return year > .5 ? L("turned", turned ?? Straw) : L("leaf", k.leaf);
                 default:
                     if (!During(k.up ?? Up, t) && flower == null) return null;
                     if (k.up != null) return L("leaf", k.leaf);
-                    return year < .12 ? L("young", young) : year > .58 ? L("turned", turned ?? Mix(k.leaf, Straw, .6)) : L("leaf", k.leaf);
+                    return year < .12 || year >= .97 ? L("young", young) : year > .58 ? L("turned", turned ?? Mix(k.leaf, Straw, .6)) : L("leaf", k.leaf);
             }
         }
     }

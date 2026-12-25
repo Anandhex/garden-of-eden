@@ -7,7 +7,9 @@
   "biomes": {
     "forest": 1,
     "valley": 0.8,
-    "marsh": 0.5
+    "marsh": 0.5,
+    "lakeland": 0.6,
+    "moor": 0.3
   },
   "seasons": {
     "spring": 1,

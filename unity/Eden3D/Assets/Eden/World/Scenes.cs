@@ -247,7 +247,7 @@ namespace GardenOfEden.World
         void Ball(float x, float y, float r, int c, float up) => Of(c).At(P(x, y, up), Turn(0, 0, 0)).Ball(0, 0, 0, r * T);
         void Heap(float x, float y, float rx, float ry, float rz, int c, float up = 0, float turn = 0) => Of(c).At(P(x, y, up), Turn(turn, 0, 0)).Ball(0, 0, 0, rx * T, ry * T, rz * T, 0, 1, 12);
         void Shine(float x, float y, float r, int c, float up) => s.Glow(Hex(c)).At(P(x, y, up), Turn(0, 0, 0)).Ball(0, 0, 0, r * T);
-        void Rock(float x, float y, float r, int c, float up) => s.On("rock", Hex(Shade(c, .9f)), .6f).At(P(x, y, up), Turn(0, 0, 0)).Rock(0, 0, 0, r * T, (int)(x * 31 + y * 17));
+        void Rock(float x, float y, float r, int c, float up) => s.On("rock", Hex(c)).At(P(x, y, up), Turn(0, 0, 0)).Rock(0, 0, 0, r * T, (int)(x * 31 + y * 17));
         void Rod(float x0, float y0, float up0, float x1, float y1, float up1, float r, int c) => Of(c).At(Vector3.zero, Quaternion.identity).Bar(P(x0, y0, up0), P(x1, y1, up1), r * T);
         void Post(float x, float y, float h, int c = DarkWood, float r = .06f) => Box(x, y, r * 2, h, r * 2, c);
         /// <summary>A hoop: upright, facing south, unless it lies flat.</summary>

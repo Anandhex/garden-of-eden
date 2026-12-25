@@ -117,11 +117,17 @@ import { folkLife } from "../game/lifecourse/view.js";
 import { folkPurse } from "../game/estates/view.js";
 import { folkMind } from "../game/mind/view.js";
 import { giftOf, peekMagic } from "../game/magic/model.js";
+import { enchantmentOf } from "../game/magic/enchant.js";
+import { historyOf, keyOf } from "../game/items/notable.js";
+import { ITEM_TIERS, type ItemTier, notableIdOf, weaponFor } from "../game/items.js";
+import type { NotableRow } from "../store/notableStore.js";
 import { describeNpcAppearance, describePlayerAppearance, isBloodied } from "../npc/appearance.js";
 import { journalByNpc } from "../game/journal.js";
 import { FAVOUR_KINDS, type FavourKind, loanDue } from "../game/favours.js";
 import { quoteCommission, balanceDue } from "../game/commissions.js";
 import { tradeRecipes } from "../game/crafting.js";
+import { designRecipes, makingView, playerInvent } from "../game/arms/player.js";
+import { forgeCtx, smithHere } from "../game/arms/forge.js";
 import { todayInfo, describeToday } from "../game/events-calendar.js";
 import { fearOf, friendshipOf, holdsGrudge, respectOf } from "../npc/relationship.js";
 import { strongestEmotion } from "../npc/emotions.js";
@@ -1021,6 +1027,7 @@ function snapshot(): Snapshot {
     faith: faithView(town),
     board: config.market ? boardView(town) : null,
     items: itemsView(town),
+    making: makingView(p, { realm: world.realm ?? null, site: town.site(), smith: smithHere(town) }, p.place === "forge"),
     society: insideNow ? null : societyView(town, local().filter((id) => !agents[id]!.state.dormant)),
     known: knownView(town, local().filter((id) => !agents[id]!.state.dormant)),
     player: {
@@ -1269,9 +1276,9 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     const a = agents[String(body.npc ?? "")] ?? town.companions()[0];
     return void emit({ t: "note", kind: "action", text: a ? dismiss(a.persona, a.state, world).message : "Nobody's with you." });
   }
-  if (action === "forage" || action === "craft") {
+  if (action === "forage" || action === "craft" || action === "invent") {
     if (currentFight()) return void emit({ t: "system", text: "Not in the middle of a fight." });
-    const r = action === "craft" ? playerCraft(world.player, String(body.item ?? ""), town.actionRng(), world.day) : forage(world.player, town.actionRng(), world.day);
+    const r = action === "invent" ? playerInvent(world.player, { base: String(body.base ?? ""), material: String(body.material ?? ""), name: String(body.name ?? "") }, forgeCtx(town)) : action === "craft" ? playerCraft(world.player, String(body.item ?? ""), town.actionRng(), world.day, designRecipes(world.realm ?? null, town.site())) : forage(world.player, town.actionRng(), world.day);
     emit({ t: "note", kind: r.ok ? "action" : "fail", text: r.message });
     for (const text of r.notes) emit({ t: "note", kind: "quest", text });
     if (r.ok && r.hours > 0) for (const line of passHours(r.hours)) emit({ t: "system", text: line });
@@ -2361,7 +2368,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
       turnActions = [];
       try {
         // Waiting, opening a chat and fighting creatures need no model.
-        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
+        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "invent", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
         if (!llmReady && !offline) await checkLlm();
         if (!llmReady && !offline) emit({ t: "error", text: llmError });
         else await act(body, emit);
@@ -2648,6 +2655,42 @@ const viewHost: ViewHost = {
     const row = town.store?.people.get(id);
     const g = row ? giftOf(row) : null;
     return !!g?.role && g.role !== "rogue" && !g.hidden;
+  },
+  schoolAt: (id) => {
+    const row = town.store?.people.get(id);
+    const known = (world.realm ? peekMagic(world.realm)?.mages[id]?.schools : undefined) ?? (row ? giftOf(row)?.schools : undefined) ?? {};
+    const best = Object.entries(known).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+    return best ? { school: best[0], power: Math.max(1, Math.min(3, Math.round(best[1]))) } : null;
+  },
+  ownArms: () => {
+    const realm = world.realm;
+    const magic = (key: string) => {
+      const e = realm ? enchantmentOf(realm, key) : undefined;
+      return e ? { school: e.school, power: e.power } : {};
+    };
+    // The best piece each person holds, by its tier; read when first asked for.
+    let best: Map<string, NotableRow> | undefined;
+    const bestOf = (id: string): NotableRow | undefined => {
+      if (!best) {
+        best = new Map();
+        for (const r of town.store?.notables.list((x) => !!x.holder && !!weaponFor(x.base)) ?? []) {
+          const had = best.get(r.holder!);
+          if (!had || ITEM_TIERS.indexOf(r.tier as ItemTier) > ITEM_TIERS.indexOf(had.tier as ItemTier)) best.set(r.holder!, r);
+        }
+      }
+      return best.get(id);
+    };
+    // A stolen piece is not named: seeing it does not tell a stranger whose it was (notable.ts `recognise`).
+    const named = (r: NotableRow | undefined) => (r && !historyOf(r).some((e) => e.kind === "stolen") ? r.name : null);
+    return (id) => {
+      const key = id === "player" ? world.player.equipment?.weapon : agents[id]?.state.equipment.weapon;
+      if (key) {
+        const n = notableIdOf(key);
+        return { item: key, name: n ? named(town.store?.notables.get(n)) : null, ...magic(key) };
+      }
+      const r = bestOf(id);
+      return r ? { item: keyOf(r), name: named(r), ...magic(r.id) } : null;
+    };
   },
   placeName: (id) => world.realm?.settlements[id]?.name ?? id,
   realm: () => {

@@ -318,6 +318,34 @@ export interface NotableView {
   claims: Array<{ who: string; name: string; line: string; wants: boolean }>;
 }
 
+/** Something the player could make (the craft dialog): what one go takes and gives, whose design it is, and why not now (null: they can). */
+export interface MakeRow {
+  item: string;
+  qty: number;
+  hours: number;
+  needs: Array<{ item: string; qty: number; have: number }>;
+  why: string | null;
+  /** An invented weapon type (N130): "your own design", or whose it is. */
+  by?: string;
+}
+
+/** A base type a new weapon can be made from (N130), and what each material would make of it. */
+export interface ForgeBase {
+  id: string;
+  label: string;
+  /** The game's own weapon of the type, and its damage die. */
+  like: string;
+  die: number;
+  /** `cost`: copper for the ore the player lacks, bought from the smith. `why`: why not now. */
+  materials: Array<{ id: string; label: string; words: string; die: number; tier: string; durability: number; needs: Array<{ item: string; qty: number; have: number }>; cost: number; why: string | null }>;
+}
+
+/** The craft dialog's facts: what can be made, and (at a forge) what a new weapon type can be made from. */
+export interface MakingView {
+  rows: MakeRow[];
+  bases: ForgeBase[];
+}
+
 /** A button of the society panels (N70): a `society` op with its arguments, offered only where it can be done. */
 export interface SocietyAction {
   id: string;
@@ -541,6 +569,8 @@ export interface Snapshot {
   board?: BoardView | null;
   /** The player's things with a history, as far as they know them (N43). */
   items?: NotableView[];
+  /** What the player can make and invent here (N9, N130). */
+  making?: MakingView;
   /** Society for the player (N70): the place, themselves, the people about. */
   society?: SocietyView | null;
   /** The player's journal and own life (N65–N68). */

@@ -14,6 +14,7 @@
  * The server sends a building's template as `<template>~<style>` (frame.ts); `templateById` makes the styled template
  * on demand, so the templates file and the art packer know nothing of styles beyond the material frames themselves.
  */
+import { landLike } from "../land/lands.js";
 import { TEMPLATES, templateFor, type BuildingTemplate } from "./templates.js";
 
 export const CULTURE_STYLES = ["highland", "river", "coastal", "forest", "steppe", "imperial"] as const;
@@ -109,7 +110,10 @@ const isOf = <T extends string>(xs: readonly T[], x: string | undefined): x is T
 export function styleIdFor(o: { culture?: string | null; terrain?: string | null; species?: string | null; kind?: string | null }): string | undefined {
   if (o.species && o.species !== "human") return isOf(PEOPLE_STYLES, o.species) ? o.species : undefined;
   if (!isOf(CULTURE_STYLES, o.culture ?? undefined)) return undefined;
-  const terrain = isOf(TERRAIN_STYLES, o.terrain ?? undefined) ? o.terrain : "plains";
+  // A later land (N131) without walls of its own yet builds as the old land it is most like.
+  const land = o.terrain ?? "plains";
+  const near = isOf(TERRAIN_STYLES, land) ? land : landLike(land);
+  const terrain = isOf(TERRAIN_STYLES, near) ? near : "plains";
   const rich = o.kind === "city" || o.kind === "capital";
   return `${o.culture}.${terrain}${rich ? ".rich" : ""}`;
 }

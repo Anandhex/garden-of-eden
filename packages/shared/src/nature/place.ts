@@ -106,15 +106,21 @@ export function stageOf(cal: PlantSpec["calendar"], frac: number): Stage {
   return "dormant";
 }
 
-/** Chance in a hundred of each group a chunk may hold: two of anything, then two more of game only (N125), so there is something to go after. */
-const GROUPS = [45, 20, 45, 25] as const;
+/**
+ * Chance in a hundred of each group a chunk may hold: two of anything, two more of game only (N125), so there is something to go after, then
+ * four of the rest (birds, squirrels, frogs), so that there is always some life in sight.
+ */
+const GROUPS = [60, 35, 55, 35, 75, 60, 45, 30] as const;
+/** Which of them are what: game from the first of these, everything but game from the second. */
+const GAME_FROM = 2;
+const SMALL_FROM = 4;
 /** How thick plants stand: the chance in a hundred that a cell of `step` tiles holds a patch. */
 const LAYERS = [
   { step: 16, share: 34, salt: "flora", low: false },
   { step: 8, share: 50, salt: "flora|low", low: true },
 ] as const;
 
-/** Groups of light animals in a chunk at a minute of a day (at most four; most chunks one or two). */
+/** Groups of light animals in a chunk at a minute of a day (at most eight; most chunks three or four). */
 export function animalsInChunk(seed: number, specs: AnimalSpec[], cx: number, cy: number, day: number, minute: number, ctx: NatureCtx): AnimalGroup[] {
   const out: AnimalGroup[] = [];
   const part = Math.floor(minute / 360);
@@ -124,7 +130,7 @@ export function animalsInChunk(seed: number, specs: AnimalSpec[], cx: number, cy
     const hx = cx * CHUNK + 6 + ((h >>> 7) % (CHUNK - 12));
     const hy = cy * CHUNK + 6 + ((h >>> 14) % (CHUNK - 12));
     const nearWater = ctx.water?.(hx, hy) ?? false;
-    const weights = specs.map((s) => ((s.water && !nearWater) || (k >= 2 && !s.game) ? 0 : (s.biomes[ctx.terrain] ?? 0) * (s.seasons[ctx.season] ?? 1) * s.abundance * activeAt(s.active, minute)));
+    const weights = specs.map((s) => ((s.water && !nearWater) || (k >= GAME_FROM && k < SMALL_FROM && !s.game) || (k >= SMALL_FROM && s.game) ? 0 : (s.biomes[ctx.terrain] ?? 0) * (s.seasons[ctx.season] ?? 1) * s.abundance * activeAt(s.active, minute)));
     const total = weights.reduce((a, b) => a + b, 0);
     if (total <= 0) continue;
     let r = ((h >>> 3) % 10000) / 10000 * total;

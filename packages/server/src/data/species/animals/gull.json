@@ -5,7 +5,8 @@
   "plural": "gulls",
   "class": "bird",
   "biomes": {
-    "coast": 1
+    "coast": 1,
+    "lakeland": 0.3
   },
   "seasons": {
     "spring": 1,

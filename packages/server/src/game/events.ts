@@ -436,6 +436,10 @@ export const EVENT_KINDS = [
   "new-way",
   "way-taken-up",
   "way-scorned",
+  // Weapon types smiths invent (N130).
+  "weapon-invented",
+  "weapon-copied",
+  "weapon-bought",
   "secret-caught",
   "secret-stolen",
   "ways-mocked",

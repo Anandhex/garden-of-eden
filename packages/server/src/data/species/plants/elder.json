@@ -5,7 +5,8 @@
   "class": "shrub",
   "biomes": {
     "forest": 0.8,
-    "valley": 1
+    "valley": 1,
+    "lakeland": 0.5
   },
   "calendar": {
     "bud": [

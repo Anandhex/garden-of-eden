@@ -20,7 +20,7 @@ const BIG: readonly EateryKind[] = ["cookshop", "tavern", "alehouse", "eating_ho
 /** Trades that cannot also keep a table: they are at a post all day. */
 const BUSY = new Set(["guard", "knight", "priest", "acolyte", "innkeeper", "server", "slave", "beggar", "courtier", "royal", "noble"]);
 const KEEPS = new Set(["commoner", "artisan", "merchant", "serf"]);
-const TERRAIN: Record<string, number> = { coast: 10, valley: 8, plains: 4, forest: 2 };
+const TERRAIN: Record<string, number> = { coast: 10, valley: 8, plains: 4, forest: 2, lakeland: 9, volcanic: 8, jungle: 7, desert: 3, steppe: 3, mountain: 2 };
 /** How far a place must fall below what made its name before it loses it. */
 const LAG = 8;
 

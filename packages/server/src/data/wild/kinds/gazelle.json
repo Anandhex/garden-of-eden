@@ -1,0 +1,27 @@
+{
+  "id": "gazelle",
+  "name": "gazelle",
+  "plural": "gazelles",
+  "group": "game",
+  "tracked": "herd",
+  "species": "deer",
+  "creature": "deer",
+  "stock": "deer",
+  "terrains": {
+    "desert": 1,
+    "badlands": 0.6,
+    "steppe": 0.3
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.8,
+  "size": [
+    5,
+    18
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "gazelle hide"
+  ],
+  "lore": ""
+}

@@ -11,7 +11,11 @@
   "likes": [
     "valley",
     "marsh",
-    "coast"
+    "coast",
+    "steppe",
+    "moor",
+    "lakeland",
+    "mountain"
   ],
   "dislikes": [],
   "eatenBy": [

@@ -1,0 +1,26 @@
+{
+  "id": "snow_fox",
+  "name": "snow fox",
+  "plural": "snow foxes",
+  "group": "predator",
+  "tracked": "herd",
+  "species": "fox",
+  "creature": "fox",
+  "stock": "foxes",
+  "terrains": {
+    "snow": 1,
+    "mountain": 0.3
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1,
+  "size": [
+    1,
+    4
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "snow fox pelt"
+  ],
+  "lore": ""
+}

@@ -1,0 +1,28 @@
+{
+  "id": "ibex",
+  "name": "ibex",
+  "plural": "ibex",
+  "group": "game",
+  "tracked": "herd",
+  "species": "goat",
+  "creature": "goat",
+  "stock": "deer",
+  "terrains": {
+    "mountain": 1,
+    "desert": 0.2,
+    "badlands": 0.3
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 1.8,
+  "size": [
+    4,
+    16
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "ibex horn",
+    "goat meat"
+  ],
+  "lore": ""
+}

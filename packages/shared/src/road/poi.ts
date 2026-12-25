@@ -20,6 +20,15 @@ const BY_COUNTRY: Record<string, Array<[PoiKind, number]>> = {
   coast: [["ruin", 2], ["stones", 2], ["herbs", 1], ["cave", 1]],
   valley: [["herbs", 3], ["stones", 2], ["ruin", 2], ["ore", 1]],
   plains: [["stones", 3], ["ruin", 2], ["herbs", 2]],
+  desert: [["ruin", 4], ["stones", 2], ["cave", 1]],
+  snow: [["stones", 3], ["cave", 2], ["ruin", 2], ["herbs", 1]],
+  mountain: [["ore", 4], ["cave", 4], ["stones", 2], ["ruin", 1]],
+  steppe: [["stones", 5], ["herbs", 2], ["ruin", 1]],
+  moor: [["stones", 5], ["herbs", 2], ["ruin", 2]],
+  jungle: [["herbs", 5], ["ruin", 4], ["cave", 1]],
+  volcanic: [["ore", 4], ["cave", 3], ["stones", 2], ["ruin", 1]],
+  badlands: [["cave", 4], ["ore", 3], ["ruin", 2], ["stones", 1]],
+  lakeland: [["herbs", 4], ["stones", 2], ["ruin", 2]],
 };
 
 export const POI_NAMES: Record<PoiKind, string> = {

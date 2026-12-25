@@ -1,0 +1,53 @@
+{
+  "id": "prickly_pear",
+  "kind": "plant",
+  "name": "prickly pear",
+  "class": "shrub",
+  "biomes": {
+    "badlands": 1,
+    "desert": 0.4
+  },
+  "calendar": {
+    "bud": [
+      0.05,
+      0.25
+    ],
+    "flower": [
+      0.25,
+      0.5
+    ],
+    "fruit": [
+      0.5,
+      0.75
+    ],
+    "dormant": [
+      0.75,
+      1.05
+    ]
+  },
+  "cover": 0.25,
+  "products": [
+    {
+      "stage": "fruit",
+      "item": "prickly pears",
+      "qty": [
+        1,
+        4
+      ]
+    }
+  ],
+  "identify": {
+    "skill": "herbalism",
+    "difficulty": 6
+  },
+  "regrowDays": 8,
+  "rarity": "common",
+  "effects": [
+    {
+      "when": "eaten",
+      "food": 6,
+      "water": 8
+    }
+  ],
+  "lore": {}
+}

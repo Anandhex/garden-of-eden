@@ -252,7 +252,7 @@ namespace GardenOfEden.World
             else if (animal)
             {
                 var kind = stable.For(l.species, l.sprite, l.form?.@base);
-                float size = (float)(l.form?.size ?? 1);
+                float size = (float)(l.form?.size ?? 1) * Stable.Big(l.species);
                 o.beast = new Creature(kind, root, a.label ?? a.id, size);
                 int more = Mathf.Min(l.herd ?? 1, 8) - 1;
                 if (more < 1) return;
@@ -267,7 +267,7 @@ namespace GardenOfEden.World
             else
             {
                 var plan = cast.For(a.id, l.species, l.sex, l.age, l.job);
-                o.person = new Person(plan, root, a.label ?? a.id, plan.name.Contains("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f, plan.age == "elder" ? default : Cast.Hair(a.id), plan.folk == "orc" ? default : Cast.Flesh(a.id)) { phase = Land.Hash(Cast.Number(a.id), 41) };
+                o.person = new Person(plan, root, a.label ?? a.id, plan.name.Contains("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f, plan.age == "elder" ? default : Cast.Hair(a.id), plan.folk == "orc" ? default : Cast.Flesh(a.id)) { phase = Land.Hash(Cast.Number(a.id), 41), own = Cast.Number(a.id) };
                 if (ColorUtility.TryParseHtmlString(l.holdColour ?? "", out var dye)) { dye = dye.linear; o.person.dye = dye; }
                 Mount(o, l);
             }
@@ -453,7 +453,7 @@ namespace GardenOfEden.World
             if (hold == null && act?.tool != null) hold = act.tool;
             if (l.cart == "handcart") hold = act != null && l.act == "lift" ? "sack" : null;
             if (hold == null && l.life != null && (l.life.Contains("crutch") || l.life.Contains("stick"))) hold = "staff";
-            p.holds = hold;
+            p.holds = hold; p.make = hold == l.hold ? l.make : null;
             p.talking = o.busy > 0 && !p.busy;
             if (p.doing == "Fall" && o.until > 0) return;
             string clip;

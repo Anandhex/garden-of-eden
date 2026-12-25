@@ -1,0 +1,39 @@
+{
+  "id": "python",
+  "kind": "animal",
+  "name": "python",
+  "plural": "pythons",
+  "class": "beast",
+  "biomes": {
+    "jungle": 0.6
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.08,
+  "group": {
+    "min": 1,
+    "max": 1
+  },
+  "active": "night",
+  "flees": 2,
+  "signs": [],
+  "products": [
+    {
+      "item": "snakeskin",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "rarity": "uncommon",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 14
+  },
+  "lore": {}
+}

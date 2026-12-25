@@ -1,0 +1,39 @@
+{
+  "id": "red_grouse",
+  "kind": "animal",
+  "name": "red grouse",
+  "plural": "red grouse",
+  "class": "bird",
+  "biomes": {
+    "moor": 1
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.7,
+  "group": {
+    "min": 2,
+    "max": 8
+  },
+  "active": "day",
+  "flees": 6,
+  "signs": [],
+  "products": [
+    {
+      "item": "grouse meat",
+      "qty": [
+        1,
+        2
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 10
+  },
+  "lore": {}
+}

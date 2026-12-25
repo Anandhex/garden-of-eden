@@ -122,7 +122,7 @@ export class CatalogView implements View {
       void this.refresh(NO_CLOCK).then(() => this.loadEntry(d));
     });
     controls.append(look);
-    if (d.type === "emotions" || d.type === "traits") {
+    if (d.type === "emotions" || d.type === "traits" || d.type === "weapons") {
       const retire = el("button", { type: "button", textContent: "Retire" });
       retire.disabled = d.status !== "active" || d.born === 0;
       retire.addEventListener("click", () => void this.send({ action: "retire", type: d.type, id: d.id, why: this.why.value }));
