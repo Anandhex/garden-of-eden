@@ -27,3 +27,10 @@ What was slow, and what was done:
 - `Ground.Grow` set out all the near grass in one frame every 3 m. It now does 12 rows a frame, and the old grass stands until the new is done.
 - `Copies.Set` made every house and tree again whenever a patch came. A block where nothing has changed is now kept.
 - The country beyond is laid on the frame after the rest.
+
+## Light under the trees
+
+The floor of a jungle or a thick wood was nearly black at noon in the 3D view, because crowns were as solid as walls.
+
+- `EdenKit.shader`, shadow pass: crowns have gaps, the same ones all along a line to the sun, so beams reach the floor through several crowns and show in the air. Only what stands more than 1.6 m high in its own shape has them.
+- `Glow.cs`: about half the sky is seen through a crown, and leaves in sunlight throw a soft green light on what is under them.
