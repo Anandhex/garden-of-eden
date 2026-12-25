@@ -234,7 +234,7 @@ try {
 console.log(
   `Commands: /go <place>, /where, /to <npc>, /look [npc|me], /introduce, /give <item|money>, /lie <claim>, /ask <favour> [item], /repay, /retrieve, ` +
     `/commission <item>, /collect, /journal [npc], /quests, /turnin, /wait <hours>, /use <item>, /haggle <words>, /persuade <words>, /intimidate <words>, ` +
-    `/attack, /flee, /train <skill> [hours], /skills, /gear, /equip <item>, /unequip <weapon|armor>, /repair <weapon|armor|item>, ` +
+    `/attack, /flee, /train <skill> [hours], /skills, /gear, /equip <item>, /unequip <weapon|armor|clothes>, /repair <weapon|armor|item>, ` +
     `/creatures, /hunt <creature>, /escape <creature>, /state, /save, /trust <-100..100>, /quit\n` +
     `  Social web: /steal <item>, /sneak, /loot <npc> [item], /choose <option>, /incident <n> (the first hour), /gamble [game] [stake] [cheat], /contest [game] [bet n|watch], /organise, /rematch <name>, /board, /claim <n>, /joinparty <n>, /payfine, /surrender, /join <faction>, /factions, /reputation\n` +
     `  Fighting: /subdue, /ability <name>, /dismiss (a companion), /party. Work: /forage, /craft <item>, /raise <attribute>. The world: /chronicle, /family, /propose\n` +
@@ -916,7 +916,7 @@ while (!world.player.death) {
     persist();
     continue;
   }
-  const unequipLine = line.match(/^\/unequip\s+(weapon|armor)$/);
+  const unequipLine = line.match(/^\/unequip\s+(weapon|armor|clothes)$/);
   if (unequipLine) {
     console.log(`  ${unequip(world.player, unequipLine[1] as Slot, playerSlots(world.player)).message}`);
     persist();

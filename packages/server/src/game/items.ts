@@ -16,6 +16,8 @@ export interface ItemDef {
   heal?: number;
   /** Set for armour: damage taken off every hit (see armorValue in game/gear.ts). */
   armor?: number;
+  /** Set for clothes: which outfit it is (what a client dresses them in) and how much of the cold it keeps out, 0 to 1. */
+  clothes?: { outfit: "linen" | "wool" | "cloak" | "fur"; warm: number };
   /** Set for gear (weapons, armour): hits it lasts at its base tier before breaking. Higher tiers last longer. */
   durability?: number;
 }
@@ -133,7 +135,11 @@ export const ITEMS: Record<string, ItemDef> = {
   comfrey: { value: 12, tier: "G", heal: 6 },
   mandrake: { value: 250, tier: "D" },
   // Against the cold and the dark (N113): worn over everything, carried lit, and what the light burns.
-  "warm cloak": { value: 90, tier: "G" },
+  "warm cloak": { value: 90, tier: "G", clothes: { outfit: "cloak", warm: 0.55 } },
+  // Clothes for the seasons, worn in a slot of their own (game/gear.ts).
+  "linen clothes": { value: 40, tier: "G", clothes: { outfit: "linen", warm: 0 } },
+  "wool coat": { value: 70, tier: "G", clothes: { outfit: "wool", warm: 0.35 } },
+  "fur coat": { value: 260, tier: "G", clothes: { outfit: "fur", warm: 0.75 } },
   lantern: { value: 40, tier: "G" },
   "lamp oil": { value: 8, tier: "G" },
   // Tools for the wild (N28): a rod to fish with.
@@ -230,10 +236,10 @@ export function parseItem(keyOrName: string): ParsedItem | undefined {
   return { key: itemKey(name, tier, durability, id), name, tier, def, durability, maxDurability: max, ...(id ? { id } : {}) };
 }
 
-/** Weapons and armour: they're equipped, wear out, and each takes a whole pack slot. */
+/** Weapons, armour and clothes: they're equipped, and each takes a whole pack slot. Weapons and armour wear out. */
 export function isGear(keyOrName: string): boolean {
   const def = parseItem(keyOrName)?.def;
-  return def?.weapon !== undefined || def?.armor !== undefined;
+  return def?.weapon !== undefined || def?.armor !== undefined || def?.clothes !== undefined;
 }
 
 /** Share of its value a worn copy keeps: 1 when perfect, down to 0.25 when broken. */

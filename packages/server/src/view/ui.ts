@@ -6,6 +6,7 @@
 import { CLASSES, CLASS_WORDS, DEFAULT_VOICE, type NpcView, type RealmView, type Snapshot, type SocietyAction } from "@garden-of-eden/shared";
 import type { Chart, Intent, UiAction, UiModel } from "@garden-of-eden/shared/view";
 import { formatMoney as coins } from "../game/money.js";
+import { itemOf } from "./itemLook.js";
 import { bearing } from "../game/road/wildPlaces.js";
 import type { CrowdClock, Traveller } from "./frame.js";
 
@@ -66,10 +67,19 @@ function knownSections(pages: NonNullable<Snapshot["known"]>["journal"] | undefi
   return pages.map((sec) => ({ title: sec.title, rows: sec.rows.map((r) => ({ text: r.text, ...(r.actions?.length ? { actions: r.actions.map((a) => societyButton(a, busy)) } : {}) })) }));
 }
 
+/** The number a thing with a history carries in its key (N43): not for reading. */
+const ID = /\s#i\d+$/;
+
 /** Rows for a section, written as a list. */
 class Sheet {
   readonly sections: Section[] = [];
   private cur: Section | null = null;
+  private about: Row["item"];
+  /** The next row is about this thing. */
+  item(i: NonNullable<Row["item"]>): this {
+    this.about = i;
+    return this;
+  }
   h(title: string): this {
     this.cur = { title, rows: [] };
     this.sections.push(this.cur);
@@ -88,7 +98,8 @@ class Sheet {
   }
   row(r: Row): this {
     if (!this.cur) this.h("");
-    this.cur!.rows.push(r);
+    this.cur!.rows.push(this.about ? { item: this.about, ...r } : r);
+    this.about = undefined;
     return this;
   }
 }
@@ -115,6 +126,7 @@ function header(s: Snapshot, st: UiState): UiModel["header"] {
     actions: [
       button("forage", "Forage", act("forage"), { enabled: !busy, why: "Gather herbs and pelts where they grow (by the gate)" }),
       button("craft", "Craft…", panel("craft"), { enabled: !busy, why: "Make something yourself: smithing at the forge, brewing and cooking at the inn" }),
+      ...(s.society || s.road ? [button("enchant", "Enchant…", panel("enchant"), { enabled: !busy, why: "What you wear and carry that is enchanted, and who could work more into it" })] : []),
       button("sneak", "Sneak", act("sneak"), { enabled: !busy, why: "Try to move unseen here" }),
       button("wait1", "Wait 1h", act("wait", { hours: 1 }), { enabled: !busy }),
       button("wait4", "Wait 4h", act("wait", { hours: 4 }), { enabled: !busy }),
@@ -279,13 +291,13 @@ function skillsTab(s: Snapshot, busy: boolean): Section[] {
 function invTab(s: Snapshot, busy: boolean): Section[] {
   const p = s.player;
   const t = new Sheet().h("Equipped");
-  for (const slot of ["weapon", "armor"]) {
+  for (const slot of ["weapon", "armor", "clothes"] as const) {
     const g = p.gear[slot];
-    t.kv(slot, g ? `${g.item}${g.broken ? " (broken)" : ""}` : "nothing", g ? [button(`unequip:${slot}`, "Take off", act("unequip", { slot }), { enabled: !busy && p.pack.used < p.pack.slots })] : undefined);
+    t.item({ ...itemOf(g?.item ?? "", g?.enchant), slot }).kv(slot, g ? `${g.item.replace(ID, "")}${g.broken ? " (broken)" : ""}` : slot === "clothes" ? "what you always wear" : "nothing", g ? [button(`unequip:${slot}`, "Take off", act("unequip", { slot }), { enabled: !busy && p.pack.used < p.pack.slots })] : undefined);
   }
   t.p(`Fighting with ${p.fightingWith}; armour stops ${p.armorValue} a hit. You can use gear up to tier ${p.gearTier}.`);
   t.h(`Pack (${p.pack.used}/${p.pack.slots} slots)`);
-  t.kv("Money", coins(p.money));
+  t.item({ name: "coin", kind: "coin" }).kv("Money", coins(p.money));
   if (p.items.length === 0) t.p("Nothing but lint.");
   for (const it of p.items) {
     const name = it.item.replace(/ \[.*$/, "");
@@ -297,8 +309,8 @@ function invTab(s: Snapshot, busy: boolean): Section[] {
     if (uses.includes("brew")) acts.push(button(`brew:${it.item}`, "Brew", act("brew", { item: name }), { enabled: !busy }));
     if (uses.includes("apply")) acts.push(button(`apply:${it.item}`, "Apply", act("apply", { item: name }), { enabled: !busy }));
     if (s.road?.mount && /^(turnips|bread loaf|wild herbs)\b/.test(it.item)) acts.push(button(`feed:${it.item}`, "Feed", act("mount", { op: "feed", item: name }), { enabled: !busy }));
-    if (it.slot) acts.push(button(`equip:${it.item}`, "Equip", act("equip", { item: it.item }), { enabled: !busy && !it.needs, ...(it.needs ? { why: it.needs } : {}) }));
-    t.kv(it.item, `×${it.qty}`, acts);
+    if (it.slot) acts.push(button(`equip:${it.item}`, it.slot === "clothes" ? "Put on" : "Equip", act("equip", { item: it.item }), { enabled: !busy && !it.needs, ...(it.needs ? { why: it.needs } : {}) }));
+    t.item({ ...itemOf(it.item, it.enchant), qty: it.qty }).kv(it.item.replace(ID, ""), `×${it.qty}`, acts);
   }
   t.p("Gear takes a slot each; other goods stack 20 to a slot. A full pack takes nothing more.");
   return t.sections;
@@ -613,6 +625,26 @@ function barOf(s: Snapshot, st: UiState): UiModel["roadbar"] {
 const RECIPES = ["horseshoe", "dagger", "iron sword", "ale", "stew", "healing salve"];
 const FAVOURS: Record<string, string> = { lend_gold: "Lend me some gold", vouch: "Put in a good word for me", hide_item: "Hide something for me", warn_me: "Warn me if there's danger", draw_map: "Draw me a map of the country round here" };
 
+/** What is enchanted already, and what can be done about it where the player stands: a witch or a guild mage in a place, their own craft at standing stones. */
+function enchantPage(s: Snapshot, t: Sheet, busy: boolean): void {
+  const p = s.player;
+  t.h("What you wear and wield");
+  for (const slot of ["weapon", "armor"] as const) {
+    const g = p.gear[slot];
+    t.item({ ...itemOf(g?.item ?? "", g?.enchant), slot }).kv(g ? g.item.replace(ID, "") : slot === "weapon" ? "No weapon in your hand" : "No armour or shield on", g ? (g.enchant ?? "nothing worked into it") : "");
+  }
+  const packed = p.items.filter((i) => i.enchant);
+  if (packed.length > 0) t.h("In your pack");
+  for (const i of packed) t.item(itemOf(i.item, i.enchant)).kv(i.item.replace(ID, ""), i.enchant!);
+  t.h("Here");
+  const ways = [
+    ...(s.society?.sections ?? []).flatMap((x) => x.rows).flatMap((r) => (r.actions ?? []).filter((a) => a.op === "enchant").map((a) => ({ text: r.text.replace(/: .*$/, "."), action: societyButton(a, busy) }))),
+    ...(s.road?.nearby ?? []).flatMap((n) => n.offers.filter((o) => o.op === "enchant").map((o) => ({ text: `${n.name}: the stones lend their strength to your own craft.`, action: button(`roadplace:${n.id}:${o.op}`, o.label, act("roadplace", { place: n.id, op: o.op }), { enabled: !busy }) }))),
+  ];
+  for (const w of ways) t.row({ text: w.text, actions: [w.action] });
+  if (ways.length === 0) t.p("Nobody here can work anything into what you have on. A hedge witch or a guild mage can, for coin, if you wear what their craft suits: a weapon for the elements, armour for wards and blessings. So can you, at standing stones, once you know a school well.");
+}
+
 function modal(s: Snapshot, st: UiState): UiModel["modal"] {
   const m = st.modal;
   // A choice on the road (N26) comes first: it stays until it is made.
@@ -635,6 +667,10 @@ function modal(s: Snapshot, st: UiState): UiModel["modal"] {
     t.h("").p("Smithing needs the forge; brewing, salves and cooking the inn's kitchen. Better materials make better work.");
     for (const r of RECIPES) t.kv(r, "", [button(`craft:${r}`, "Make", act("craft", { item: r }), { enabled: !busy })]);
     return done("craft", "Make something");
+  }
+  if (m.kind === "enchant") {
+    enchantPage(s, t, busy);
+    return done("enchant", "Enchantments", "A keen weapon bites deeper; a ward or a blessing on what you wear turns blows.");
   }
   if (!npc) return null;
   const to = (action: string, args: Record<string, unknown> = {}) => act(action, { npc: npc.id, ...args });

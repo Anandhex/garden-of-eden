@@ -92,12 +92,13 @@ import {
   playerGearRank,
   playerSlots,
   repairCost,
-  type Slot,
   slotFor,
   SLOTS,
   slotsUsed,
   unequip,
 } from "../game/gear.js";
+import { ENCHANT_WORDS, enchantmentOf } from "../game/magic/enchant.js";
+import { schoolById } from "../game/magic/model.js";
 import { NpcAgent } from "../npc/NpcAgent.js";
 import { npcSlots, statsOf } from "../npc/state.js";
 import { ageOn, atPeak, growthStatus, isReady, xpToNextTier } from "../game/life.js";
@@ -748,6 +749,12 @@ function presentAt(place: PlaceId | null): NpcAgent[] {
 
 // ---- Views for the client ----
 
+/** The enchantment in a piece, in words, for the player's own things (N51). */
+function worked(key: string): { enchant?: string } {
+  const e = world.realm && config.society.magic ? enchantmentOf(world.realm, key) : undefined;
+  return e ? { enchant: `${ENCHANT_WORDS[e.kind]}: ${schoolById(e.school)?.words ?? e.school}, strength ${e.power}, by ${e.byName}` } : {};
+}
+
 function npcView(id: string): NpcView {
   const persona = personas[id]!;
   const agent = agents[id]!;
@@ -1039,7 +1046,7 @@ function snapshot(): Snapshot {
       gear: Object.fromEntries(
         SLOTS.map((slot) => {
           const key = p.equipment?.[slot];
-          return [slot, key ? { item: key, broken: isBroken(key), repairCost: repairCost(key) } : null];
+          return [slot, key ? { item: key, broken: isBroken(key), repairCost: repairCost(key), ...worked(key) } : null];
         }),
       ),
       fightingWith: equippedWeapon(p).name,
@@ -1054,6 +1061,7 @@ function snapshot(): Snapshot {
           slot: slotFor(item),
           needs: slotFor(item) ? gearLimit(playerGearRank(p.level), item, "player") : null,
           repairCost: slotFor(item) ? repairCost(item) : 0,
+          ...worked(item),
         })),
       attributes: p.attributes,
       inventory: p.inventory,
@@ -1232,7 +1240,7 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     const r =
       action === "equip"
         ? equip(p, playerGearRank(p.level), String(body.item ?? ""), "player")
-        : unequip(p, (String(body.slot) === "armor" ? "armor" : "weapon") as Slot, playerSlots(p));
+        : unequip(p, SLOTS.find((x) => x === body.slot) ?? "weapon", playerSlots(p));
     return void emit({ t: "note", kind: r.ok ? "action" : "fail", text: r.message });
   }
 

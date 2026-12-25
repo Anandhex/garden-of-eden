@@ -12,12 +12,14 @@ import {
   equip,
   equippedWeapon,
   gearLimit,
+  outfitOf,
   playerGearRank,
   repairCost,
   slotsUsed,
   soak,
   STACK_SIZE,
   unequip,
+  warmthWorn,
   wearGear,
 } from "../src/game/gear.js";
 import { itemKey, itemValue, parseItem } from "../src/game/items.js";
@@ -154,6 +156,26 @@ describe("durability", () => {
     guard.equipment.weapon = "cudgel [F] (3/25)";
     npcNewDay(hale, guard, 2, () => 0.99);
     expect(guard.equipment.weapon).toBe("cudgel [F] (3/25)");
+  });
+});
+
+describe("clothes", () => {
+  it("go in a slot of their own, one outfit at a time, and keep the cold out", () => {
+    const p: Parameters<typeof equip>[0] = { inventory: { "wool coat [G]": 1, "fur coat [G]": 1, "leather armor [F]": 1 }, equipment: {} };
+    expect([outfitOf(p), warmthWorn(p)]).toEqual([null, 0]);
+    expect(equip(p, "G", "wool coat [G]", "player").ok).toBe(true);
+    expect(equip(p, "F", "leather armor [F]", "player").ok).toBe(true);
+    const wool = warmthWorn(p);
+    expect([outfitOf(p), wool > 0, armorValue(p)]).toEqual(["wool", true, 1]);
+    expect(equip(p, "G", "fur coat [G]", "player").message).toBe("Equipped fur coat [G] (put away wool coat [G]).");
+    expect(warmthWorn(p)).toBeGreaterThan(wool);
+    expect(unequip(p, "clothes", 12).ok).toBe(true);
+    expect(p.inventory).toEqual({ "wool coat [G]": 1, "fur coat [G]": 1 });
+  });
+
+  it("a warm cloak in the pack still helps: it is thrown on over anything", () => {
+    expect(warmthWorn({ inventory: { "warm cloak": 1 }, equipment: { clothes: "linen clothes [G]" } })).toBeGreaterThan(0.5);
+    expect(warmthWorn({ inventory: { "fur coat [G]": 1 } })).toBe(0);
   });
 });
 
