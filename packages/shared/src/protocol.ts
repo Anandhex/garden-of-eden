@@ -325,7 +325,7 @@ export interface MakeRow {
   hours: number;
   needs: Array<{ item: string; qty: number; have: number }>;
   why: string | null;
-  /** An invented weapon type (N130): "your own design", "Hale's design". */
+  /** An invented weapon type (N130): "your own design", or whose it is. */
   by?: string;
 }
 
