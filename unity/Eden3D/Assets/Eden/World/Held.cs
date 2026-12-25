@@ -113,9 +113,9 @@ namespace GardenOfEden.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Forget() { had.Clear(); paint = glow = null; }
 
-        public static Material Paint { get { if (paint == null) { paint = Kit.New("EdenKit"); paint.SetVector("_Color", Vector4.one); paint.SetVector("_Emis", Vector4.zero); paint.SetVector("_Paint", new Vector4(0, 0, .45f, .44f)); } return paint; } }
+        public static Material Paint { get { if (paint == null) { paint = Kit.New("EdenKit"); paint.enableInstancing = true; paint.SetVector("_Color", Vector4.one); paint.SetVector("_Emis", Vector4.zero); paint.SetVector("_Paint", new Vector4(0, 0, .45f, .44f)); } return paint; } }
         /// <summary>For flames, hot iron and a mage's stone.</summary>
-        public static Material Glow { get { if (glow == null) { glow = Kit.New("EdenKit"); glow.SetVector("_Color", Vector4.one); glow.SetVector("_Emis", new Vector4(.55f, .30f, .10f, 0)); glow.SetVector("_Paint", new Vector4(0, 0, .45f, .44f)); } return glow; } }
+        public static Material Glow { get { if (glow == null) { glow = Kit.New("EdenKit"); glow.enableInstancing = true; glow.SetVector("_Color", Vector4.one); glow.SetVector("_Emis", new Vector4(.55f, .30f, .10f, 0)); glow.SetVector("_Paint", new Vector4(0, 0, .45f, .44f)); } return glow; } }
 
         public static Mesh Get(string name)
         {

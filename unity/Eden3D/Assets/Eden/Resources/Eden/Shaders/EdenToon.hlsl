@@ -9,6 +9,6 @@ void edenToon(float3 alb,float3 n,float3 w,float ao,float3 tint,float k,float ri
     float3 v=normalize(edenEye()-w);dir=0.;
     edenBeam(alb,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*edenShadow(w),ao,k,rim,rimAt,aoK,dir);
     [unroll] for(int i=0;i<4;i++){float3 q=_EdenLampPos[i].xyz-w;edenBeam(alb,n,v,normalize(q),_EdenLampCol[i].rgb*edenLampFall(q),ao,k,rim,rimAt,aoK,dir);}
-    ind=(edenHemi(n)*1.5+glim)*tint*alb*EPI;
+    ind=(edenHemi(n)*1.5+glim)*edenDim(w)*tint*alb*EPI;
 }
 #endif

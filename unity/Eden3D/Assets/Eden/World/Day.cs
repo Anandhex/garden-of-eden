@@ -97,13 +97,26 @@ namespace GardenOfEden.World
         }
 
         readonly Vector4[] at = new Vector4[4], col = new Vector4[4];
+        /// <summary>What burns in the room the player is in: x, y, z and how brightly. While there is any, the street's lamps are left out.</summary>
+        public List<Vector4> fires;
         public void Frame(Vector3 eye, List<float[]> lamps)
         {
             dome.position = eye;
-            Shader.SetGlobalVector("_EdenTone", new Vector4(Mathf.Lerp(1.02f, 1.35f, night), Mathf.Lerp(1, .22f, night), Mathf.Lerp(1, .35f, night), Time.time));
+            // eyes open wider under a roof
+            Shader.SetGlobalVector("_EdenTone", new Vector4(Mathf.Lerp(fires != null ? 1.42f : 1.02f, 1.35f, night), Mathf.Lerp(1, .22f, night), Mathf.Lerp(1, .35f, night), Time.time));
             var warm = Kit.Lin("#ffa050") * night * 34;
             for (int i = 0; i < 4; i++) { at[i] = new Vector4(0, -9999, 0); col[i] = Vector4.zero; }
-            if (night > .05f && lamps.Count > 0)
+            if (fires != null)
+            {
+                var fire = Kit.Lin("#ffb26a") * Mathf.Lerp(5.5f, 20, night);
+                for (int i = 0; i < 4 && i < fires.Count; i++)
+                {
+                    float t = Time.time * 7 + fires[i].x * 5;
+                    at[i] = new Vector4(fires[i].x, fires[i].y, fires[i].z);
+                    col[i] = fire * fires[i].w * (1 + .05f * Mathf.Sin(t) + .04f * Mathf.Sin(t * 1.73f + 1));
+                }
+            }
+            else if (night > .05f && lamps.Count > 0)
             {
                 lamps.Sort((p, q) => Far(p, eye).CompareTo(Far(q, eye)));
                 for (int i = 0; i < 4 && i < lamps.Count; i++) { at[i] = new Vector4(lamps[i][0], lamps[i][1], lamps[i][2]); col[i] = warm; }

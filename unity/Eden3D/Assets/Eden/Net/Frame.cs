@@ -34,8 +34,17 @@ namespace GardenOfEden.Net
         public int x0, y0, x1, y1;
         /// <summary>earth, boards or stone.</summary>
         public string ground;
+        /// <summary>What the building is and how it lives; null from an older server.</summary>
+        public RoomHouse house;
+        /// <summary>The rooms by what each is for, and each piece of furniture by its own kind, both in the room's own tiles.</summary>
+        public List<RoomPart> rooms;
+        public List<RoomThing> things;
         public bool Holds(double x, double y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
     }
+
+    public class RoomHouse { public string kind, style, trade; public int wealth, floor; }
+    public class RoomPart { public string kind; public int x, y, w, h; }
+    public class RoomThing { public string kind; public int x, y; }
 
     /// <summary>One building of the place's whole plan: where it stands and what it is, in view or not.</summary>
     public class PlanBuilding

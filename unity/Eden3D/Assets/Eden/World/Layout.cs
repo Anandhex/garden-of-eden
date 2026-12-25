@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); land.pools.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); land.floors.Clear(); land.pools.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -60,6 +60,8 @@ namespace GardenOfEden.World
         static long Tile(int x, int y) => ((long)x << 32) ^ (uint)y;
 
         public readonly List<float[]> lamps = new List<float[]>();
+        /// <summary>The leaves of the doors, which move (Doors.cs).</summary>
+        public readonly List<Hinge> doors = new List<Hinge>();
 
         public Layout(Land land, Dictionary<string, HouseInfo> info) { this.land = land; this.info = info; }
 
@@ -124,6 +126,7 @@ namespace GardenOfEden.World
                 float X = cx + (ew ? OX[s] * dist : t), Z = cz + (OY[s] != 0 ? OY[s] * dist : t);
                 float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
                 o.Add(Set(name, X, Y, Z, (float)Math.Atan2(OX[s], OY[s]), sc, sc, sc));
+                if (name == "door") { var q = o[o.Count - 1]; doors.Add(new Hinge { id = b.id, x = q.x, y = q.y, z = q.z, yaw = q.yaw, wide = sc, high = sc }); }
             }
 
             if (side >= 0)
@@ -254,9 +257,7 @@ namespace GardenOfEden.World
                 var room = land.mirror.map?.room;
                 if (room != null && room.Holds(x, y))
                 {
-                    // the nearest thing the kit has yet for each piece of furniture
-                    string n = ob == 13 || ob == 14 ? "bench" : ob == 21 || ob == 22 ? "bench" : ob == 20 ? "barrel" : ob == 16 || ob == 17 || ob > 24 ? "crates" : null;
-                    if (n != null) o.Add(Set(n, X, land.Height(X, -S) + .04f, S, 0, 1, 1, 1));
+                    // floor, walls and furniture are Rooms' own
                     continue;
                 }
                 // plants the server has named are not guessed at here: the tall ones are set down, the low ones are Flora's own
