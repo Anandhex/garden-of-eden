@@ -178,13 +178,13 @@ export const SCENES: ReadonlyArray<readonly [string, Anchor, number, number]> = 
 ];
 
 /** Scenes that stand for good (or for years) once there: they take their ground first, and nothing is ever laid over them near by. */
-const STANDING = new Set([
+export const STANDING: ReadonlySet<string> = new Set([
   "feast", "stalls", "board", "well", "stocks", "statue", "memorial", "goods", "granary", "court", "gaol", "school", "library", "palace", "shrine",
   "innyard", "kiln", "workbench", "townhall", "bell", "bath",
 ]);
 
 /** Scenes that stay for a season or more once they are there, though they took their ground in turn. */
-const LASTING = ["site0", "site1", "site2", "site3", "site4", "site5", "mill", "tower", "keep", "manor", "cistern", "butts", "orchard0", "orchard1", "orchard2", "orchard3", "mine", "house", "sacred"];
+export const LASTING: readonly string[] = ["site0", "site1", "site2", "site3", "site4", "site5", "mill", "tower", "keep", "manor", "cistern", "butts", "orchard0", "orchard1", "orchard2", "orchard3", "mine", "house", "sacred"];
 
 /** Anchors in the thick of the place, where being near matters more than having the ground to itself, and how far away is still near. */
 const CLOSE = new Set(["square", "market", "hall", "temple", "inn", "smithy"]);

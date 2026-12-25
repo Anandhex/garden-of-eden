@@ -223,6 +223,12 @@ export const FrameSchema = z.object({
    * palisade follows round the place; whole, when it changes. Null on the road, inside and in a place's woods or mine.
    */
   stage: StageSchema.nullable().optional(),
+  /**
+   * What stands about in the place's yards, lanes and squares today (dressing.ts, N130): the names of the things once (propKinds.ts), then a
+   * row for each: which name, x and y of its middle in tiles, its turn (radians, 0: facing south) and its size. Whole, when it changes; null
+   * where there is none (the road, a room). For drawing only.
+   */
+  dressing: z.object({ kinds: z.array(z.string()), at: z.array(z.array(z.number())) }).nullable().optional(),
   /** What there is to hear (N29): the plain facts `soundscape()` (sound.ts) turns into beds and spots; sent when they change. */
   sound: ScapeInputSchema.optional(),
   /** The place's marks (N31), whole, when they change. */

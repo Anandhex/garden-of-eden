@@ -42,6 +42,7 @@ import { IsoHusbandry } from "./husbandry";
 import { IsoLearning } from "./learning";
 import { IsoCommons } from "./commons";
 import { IsoNeeds } from "./needs";
+import { IsoDressing } from "./dressing";
 import { IsoTable } from "./table";
 import type { Scenery } from "./scenery";
 import { Overlay, type Bubble } from "./overlay";
@@ -81,6 +82,7 @@ export class IsoWorld implements WorldView {
   private learning!: IsoLearning;
   private commons!: IsoCommons;
   private needs!: IsoNeeds;
+  private dressing!: IsoDressing;
   private table!: IsoTable;
   private lights!: IsoLights;
   private atmosphere!: IsoAtmosphere;
@@ -170,6 +172,7 @@ export class IsoWorld implements WorldView {
     this.learning = new IsoLearning(this.ctx);
     this.commons = new IsoCommons(this.ctx);
     this.needs = new IsoNeeds(this.ctx);
+    this.dressing = new IsoDressing(this.ctx);
     this.table = new IsoTable(this.ctx);
     this.lights = new IsoLights(this.ctx);
     this.doors = new IsoDoors(this.ctx);
@@ -309,6 +312,7 @@ export class IsoWorld implements WorldView {
     this.atmosphere.setAmbience(m.ambience);
     this.ground.setSeason(m.ambience);
     this.ground.setWet(m.ambience.wet ?? 0);
+    this.ground.setCare(m.stage ? (m.map?.locale?.care ?? null) : null);
     if (change.lights) this.buildings.setLights(m.lights);
     this.lights.setLights(m.lights, m.player);
     if (f?.chatter?.length) this.showChatter(f.chatter);
@@ -670,7 +674,8 @@ export class IsoWorld implements WorldView {
       if (this.unsettled) {
         this.unsettled = false;
         for (const x of this.scenes) x.settle();
-      }
+        this.dressing.draw(true);
+      } else this.dressing.draw();
       this.buildings.update(me ? { x: me.x, y: me.mesh.position.y, z: me.z } : null, delta);
     }
     // Those walking, coming out or gone in: whoever of them is on a doorstep has the door opened.

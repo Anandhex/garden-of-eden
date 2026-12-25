@@ -29,6 +29,8 @@ export const LocaleSchema = z.object({
   wealth: z.number().min(0).max(1),
   /** hamlet, village, town, city or capital. */
   size: z.string(),
+  /** 0..1: how well its streets are kept (N71): swept at 1, under a half dirty, heaped with refuse near 0. */
+  care: z.number().min(0).max(1).optional(),
   /** The culture's colours (its dress), for trim. */
   colours: z.array(z.string()).optional(),
   /**

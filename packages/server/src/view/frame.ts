@@ -818,6 +818,7 @@ export function buildFrame(f: FrameInput): Frame {
     signs,
     plan,
     stage: s.road || s.inside ? null : host.stage?.() ?? null,
+    dressing: s.road || s.inside ? null : host.dressing?.({ season: s.time.season, snow: !!s.time.snow }) ?? null,
     ...(s.road || s.inside ? {} : { marks: host.marks?.() ?? [] }),
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
@@ -894,6 +895,7 @@ export class SentFrame {
   signs = "";
   plan = "";
   stage = "";
+  dressing: Frame["dressing"] | undefined = undefined;
   marks = "";
   sound = "";
   made = "";
@@ -905,6 +907,7 @@ export class SentFrame {
     this.actors.clear();
     this.buildings.clear();
     this.lights.clear();
+    this.dressing = undefined;
     this.signs = this.plan = this.stage = this.marks = this.sound = this.made = this.rest = "";
   }
 }
@@ -1055,6 +1058,9 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const stage = JSON.stringify(full.stage ?? null);
   if (stage === sent.stage && !whole) delete frame.stage;
   sent.stage = stage;
+  // The same object until something in it changes (game/town/dressing.ts), so it need not be written out to be compared.
+  if (full.dressing === sent.dressing && !whole) delete frame.dressing;
+  sent.dressing = full.dressing;
   const sound = JSON.stringify(full.sound ?? null);
   if (sound === sent.sound && !whole) delete frame.sound;
   sent.sound = sound;
@@ -1068,7 +1074,7 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   if (!frame.chatter?.length) delete frame.chatter;
   if (!frame.gossip?.length) delete frame.gossip;
   const rest = JSON.stringify([full.box, full.player, full.ambience, full.prompt, full.fight, full.map]);
-  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
+  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && frame.dressing === undefined && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;

@@ -89,6 +89,11 @@
                     "size": {
                       "type": "string"
                     },
+                    "care": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
                     "colours": {
                       "type": "array",
                       "items": {
@@ -3477,6 +3482,38 @@
                   "required": [
                     "spots",
                     "ring"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dressing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "kinds",
+                    "at"
                   ],
                   "additionalProperties": false
                 },

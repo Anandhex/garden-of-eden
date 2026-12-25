@@ -75,6 +75,8 @@ export class QuadMesh {
   private pos: Float32Array;
   private uv: Float32Array;
   private normal: Float32Array;
+  /** The colour each corner is stained, for a material that asks for it (`vertexColors`). */
+  private stain: Float32Array | null = null;
   private used = 0;
 
   constructor(
@@ -93,6 +95,7 @@ export class QuadMesh {
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(this.uv, 2));
     g.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
+    if (material.vertexColors) g.setAttribute("color", new THREE.BufferAttribute((this.stain = new Float32Array(n * 4 * 3).fill(1)), 3));
     g.setIndex(new THREE.BufferAttribute(index, 1));
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.position.y = y;
@@ -105,7 +108,7 @@ export class QuadMesh {
   }
 
   /** A quad from (x, z) one tile each way at its corners' heights, showing `r` of the texture. Returns its index. */
-  add(x: number, z: number, r: { u0: number; v0: number; u1: number; v1: number }, h: Corners = [0, 0, 0, 0], slope?: Array<{ dx: number; dy: number }>): number {
+  add(x: number, z: number, r: { u0: number; v0: number; u1: number; v1: number }, h: Corners = [0, 0, 0, 0], slope?: Array<{ dx: number; dy: number }>, stain?: readonly number[]): number {
     if (this.used >= this.n) return -1;
     const q = this.used++;
     this.pos.set([x, h[0], z, x + 1, h[1], z, x, h[2], z + 1, x + 1, h[3], z + 1], q * 12);
@@ -114,6 +117,7 @@ export class QuadMesh {
       const len = Math.hypot(s.dx, 1, s.dy);
       this.normal.set([-s.dx / len, 1 / len, -s.dy / len], q * 12 + k * 3);
     }
+    if (this.stain) for (let k = 0; k < 4; k++) this.stain.set(stain ? stain.slice(k * 3, k * 3 + 3) : [1, 1, 1], (q * 4 + k) * 3);
     this.setUv(q, r);
     return q;
   }
@@ -128,6 +132,7 @@ export class QuadMesh {
     g.getAttribute("position").needsUpdate = true;
     g.getAttribute("uv").needsUpdate = true;
     g.getAttribute("normal").needsUpdate = true;
+    if (this.stain) g.getAttribute("color").needsUpdate = true;
     g.computeBoundingSphere();
   }
 
@@ -140,6 +145,10 @@ export class QuadMesh {
 const PUDDLES = 160;
 /** Grounds rain turns to mud and lies on. */
 const SOAKS: Record<string, number> = { "terrain/path": 0.3, "terrain/road": 0.24, "terrain/town": 0.16, "terrain/yard": 0.2, "terrain/farm": 0.12, [GRASS]: 0.02 };
+
+/** Ways that show how they are kept (N130): what a neglected one is trodden to, and how much of each kind shows it. */
+const FILTH = new THREE.Color(0x6e5a40);
+const TRODDEN: Record<string, number> = { "terrain/path": 0.75, "terrain/road": 0.6, "terrain/town": 0.85, "terrain/yard": 0.8, [GRASS]: 0.18 };
 
 export class IsoGround {
   /** Rain lying on the ground (N123): how wet it is, 0 to 1, and its puddles. */
@@ -174,7 +183,7 @@ export class IsoGround {
   constructor(private readonly ctx: IsoCtx) {
     const tex = ctx.atlas.texture("terrain");
     const n = (POOL_R * 2 + 1) ** 2;
-    this.tiles = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK), n, 0);
+    this.tiles = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f, vertexColors: true }), this.grass, this.grassK), n, 0);
     this.blends = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK), (POOL_R * 2 + 2) ** 2, 0.003);
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24391f }));
     this.base.position.y = -0.02;
@@ -297,6 +306,28 @@ export class IsoGround {
     this.dirty = true;
   }
 
+  /** How well the place's streets are kept, 0 to 1 (N130), or null out of a place: neglected ones are brown with muck, in patches. */
+  private care: number | null = null;
+  setCare(care: number | null): void {
+    if (care === this.care) return;
+    this.care = care;
+    this.dirty = true;
+  }
+
+  /** A tile's four corners' colours, each by its own spot, so the muck runs on from tile to tile. */
+  private stainOf(ground: string, gx: number, gy: number): number[] | undefined {
+    const how = TRODDEN[ground];
+    // Kept streets are clean; from there down it shows more and more.
+    const worst = this.care === null ? 0 : Math.max(0, Math.min(1, (0.72 - this.care) / 0.5));
+    if (!how || worst === 0) return undefined;
+    const out: number[] = [];
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+      const k = how * worst * (0.35 + 0.65 * tileHash(gx + i + 13, gy + j + 57));
+      out.push(1 + (FILTH.r * 1.6 - 1) * k, 1 + (FILTH.g * 1.6 - 1) * k, 1 + (FILTH.b * 1.6 - 1) * k);
+    }
+    return out;
+  }
+
   /** The day of the year: the grass turns, and the trees are drawn again as they are now. */
   setSeason(a: Frame["ambience"]): void {
     const at = yearAt(a);
@@ -356,7 +387,7 @@ export class IsoGround {
         // A steep slope shows bare earth (the bank art), unless it is water or a made way.
         const steep = Math.max(...h) - Math.min(...h) > STEEP && !HARD.has(ground);
         const art = (steep ? BANK[Math.floor(hash * BANK.length)]! : null) ?? variant(ground, hash) ?? variant(GRASS, hash);
-        const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy));
+        const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy), this.stainOf(steep ? "" : ground, gx, gy));
         if (isWater) this.waterQuads.push({ q, gx, gy });
         const inside = !!room && gx >= room.x0 && gx <= room.x1 && gy >= room.y0 && gy <= room.y1;
         if (inside) {

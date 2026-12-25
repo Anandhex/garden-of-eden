@@ -22,3 +22,6 @@ export * from "../nature/floraKinds.js";
 export { floraLook, during, mixHex, type FloraLook } from "../nature/flora.js";
 /** The stage: where each scene laid out in a place has its ground. */
 export * from "./stage.js";
+/** What stands about in yards, lanes and squares (N130), and where. */
+export * from "./propKinds.js";
+export * from "./dressing.js";
