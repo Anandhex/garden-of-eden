@@ -427,7 +427,7 @@ export class IsoGround {
           plants.push({ key: plant.key, pic: plant.pic, x: gx - o.x + fx, y: H.at(gx + fx, gy + fz), z: gy - o.y + fz, flip: (plant.own * 13) % 1 < 0.5, scale: 1 });
           if (!beside && what !== "props/tree") again(plant, gx, gy, 0);
         }
-        // What lies or grows beside it (N131).
+        // What lies or grows beside it (N132).
         const second = inside ? null : plantAt(m.underAt(gx, gy), gx + 311, gy + 173, year);
         if (second) again(second, gx, gy, 1);
         if (grows !== undefined && (what === "props/tree" || what === "props/reeds")) {

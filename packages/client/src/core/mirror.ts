@@ -122,7 +122,7 @@ export class Mirror {
     return p.flora[(y - p.y0) * p.w + (x - p.x0)];
   }
 
-  /** The second plant or thing lying on a tile (N131), numbered as `floraAt`'s; undefined where there is none. */
+  /** The second plant or thing lying on a tile (N132), numbered as `floraAt`'s; undefined where there is none. */
   underAt(x: number, y: number): number | undefined {
     const p = this.patches.get(this.patchKey(x, y));
     if (!p?.under || x < p.x0 || y < p.y0 || x >= p.x0 + p.w || y >= p.y0 + p.h) return undefined;

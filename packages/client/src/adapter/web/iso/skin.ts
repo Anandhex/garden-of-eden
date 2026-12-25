@@ -1,5 +1,5 @@
 /**
- * What each kind of land does to the ground of the 2.5D view (N131): its grass and soil lean to the land's own colours (LAND_LOOKS), softly
+ * What each kind of land does to the ground of the 2.5D view (N132): its grass and soil lean to the land's own colours (LAND_LOOKS), softly
  * across a border; and the grounds that are neither grass nor path (snow, broken rock, ash, heath, dry grass, red earth) lie over it as a
  * cover that thins out pixel by pixel at its edges, so no art is needed for where two of them meet.
  */

@@ -48,6 +48,17 @@ describe("N125 animals to hunt", () => {
     expect(withGame).toBeGreaterThan(50);
   });
 
+  it("no stretch of country is without life for long, in any land (N132)", () => {
+    const specs = lightAnimals(loadSpecies());
+    for (const land of ["valley", "hills", "forest", "plains", "coast", "marsh"]) {
+      let groups = 0;
+      const seen = new Set<string>();
+      for (let cy = 0; cy < 10; cy++) for (let cx = 0; cx < 10; cx++) for (const g of animalsInChunk(3, specs, cx, cy, 5, 9 * 60, { ...ctx(land), water: () => land === "marsh" || land === "coast" })) groups++, seen.add(g.species);
+      expect(groups / 100, land).toBeGreaterThan(2.5);
+      expect(seen.size, land).toBeGreaterThan(3);
+    }
+  });
+
   it("game can be taken from as far as it lets anyone come, and not from further", () => {
     for (const s of lightAnimals(book)) if (s.game) expect(huntReach(s.id)!).toBeGreaterThan(3);
     expect(huntReach("wren")).toBeNull();

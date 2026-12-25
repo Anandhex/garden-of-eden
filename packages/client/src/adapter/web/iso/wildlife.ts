@@ -275,7 +275,7 @@ const SHAPES = {
     "obbbbbbssssllo..",
     ".oo.ooooookko...",
   ],
-  // Animals of the far lands (N131).
+  // Animals of the far lands (N132).
   camel: [
     ".............ooo...",
     "............obebo..",
