@@ -20,7 +20,7 @@ import { hasModel } from "./models";
 
 /** Tiles each way from the player that are drawn. */
 export const POOL_R = 24;
-const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand" };
+const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand", "terrain/snow": "snow", "terrain/heath": "heath", "terrain/dry": "dry", "terrain/red": "red", "terrain/ash": "ash" };
 const GRASS = "terrain/grass";
 /** What does not come in drifts. */
 const LONE = new Set(["pads", "vine", "heads", "log", "stump", "hummock", "stones", "litter", "shells", "reed", "cattail"]);

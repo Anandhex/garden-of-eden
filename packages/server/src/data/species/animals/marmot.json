@@ -1,0 +1,43 @@
+{
+  "id": "marmot",
+  "kind": "animal",
+  "name": "marmot",
+  "plural": "marmots",
+  "class": "beast",
+  "biomes": {
+    "mountain": 1,
+    "steppe": 0.5
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 0.5,
+    "winter": 0
+  },
+  "abundance": 0.5,
+  "group": {
+    "min": 2,
+    "max": 5
+  },
+  "active": "day",
+  "flees": 7,
+  "signs": [
+    "burrows"
+  ],
+  "products": [
+    {
+      "item": "marmot fat",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "rarity": "common",
+  "small": true,
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 10
+  },
+  "lore": {}
+}

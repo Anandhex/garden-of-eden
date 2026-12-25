@@ -8,7 +8,9 @@
   "creature": "lynx",
   "terrains": {
     "forest": 1,
-    "hills": 0.8
+    "hills": 0.8,
+    "snow": 0.8,
+    "mountain": 0.4
   },
   "avoidsPeople": 0.8,
   "perCell": 0.15,

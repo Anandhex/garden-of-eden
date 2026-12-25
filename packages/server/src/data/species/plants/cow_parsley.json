@@ -6,7 +6,8 @@
   "biomes": {
     "valley": 1,
     "plains": 0.8,
-    "forest": 0.5
+    "forest": 0.5,
+    "lakeland": 0.6
   },
   "calendar": {
     "bud": [

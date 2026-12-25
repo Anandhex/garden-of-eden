@@ -1,0 +1,50 @@
+{
+  "id": "saiga",
+  "kind": "animal",
+  "name": "saiga",
+  "plural": "saiga",
+  "class": "beast",
+  "biomes": {
+    "steppe": 1,
+    "badlands": 0.1
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.5,
+  "group": {
+    "min": 5,
+    "max": 14
+  },
+  "active": "day",
+  "flees": 14,
+  "signs": [
+    "tracks",
+    "droppings"
+  ],
+  "products": [
+    {
+      "item": "saiga horn",
+      "qty": [
+        1,
+        2
+      ]
+    },
+    {
+      "item": "venison",
+      "qty": [
+        1,
+        2
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 13
+  },
+  "lore": {}
+}

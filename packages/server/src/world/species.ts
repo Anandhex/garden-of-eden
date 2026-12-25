@@ -1,3 +1,4 @@
+import { TERRAINS } from "@garden-of-eden/shared";
 import { z } from "zod";
 import { catalogEntries, memoCatalog } from "../catalog/catalog.js";
 import { ITEM_TIERS, type ItemTier } from "../game/items.js";
@@ -19,8 +20,8 @@ export const SIZES = ["tiny", "small", "medium", "large", "huge", "gargantuan"] 
 export const MINDS = ["beast", "cunning", "reasoning"] as const;
 export const LIVINGS = ["settled", "nomadic", "solitary", "hoard", "hive", "wild"] as const;
 export const CLIMATES = ["any", "cold", "temperate", "warm"] as const;
-/** Terrains a people can call home: realm/types.ts TERRAINS (kept here as strings so this file stays a leaf). */
-const HABITATS = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
+/** Terrains a people can call home: every land. */
+const HABITATS = TERRAINS;
 const CULTURES = ["highland", "river", "coastal", "forest", "steppe", "imperial"] as const;
 const SCHOOLS = ["healing", "fire", "water", "earth", "air", "illusion", "divination", "warding", "beast_speech", "growth", "necromancy", "blood", "runes", "elven", "shamanic", "draconic"] as const;
 

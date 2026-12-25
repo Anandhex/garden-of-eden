@@ -9,7 +9,9 @@
     "marsh": 1,
     "valley": 0.8,
     "plains": 0.7,
-    "forest": 0.5
+    "forest": 0.5,
+    "lakeland": 1,
+    "snow": 0.5
   },
   "waters": [
     "lake",

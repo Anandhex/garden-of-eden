@@ -49,7 +49,7 @@ export function hourlyChance(kind: "pack" | "gang", species: string | null, hour
 
 /** How far the player sees them coming: open country far, woods and marsh near, night nearer. */
 export function sightAt(ground: number, hour: number): number {
-  const base = ground === Ground.tree || ground === Ground.marsh || ground === Ground.reeds ? 18 : ground === Ground.hill || ground === Ground.rock ? 30 : 45;
+  const base = ground === Ground.tree || ground === Ground.marsh || ground === Ground.reeds ? 18 : ground === Ground.hill || ground === Ground.rock || ground === Ground.scree || ground === Ground.red ? 30 : 45;
   return Math.round(base * (hour >= 20 || hour < 5 ? 0.5 : hour >= 18 || hour < 6 ? 0.75 : 1));
 }
 

@@ -17,7 +17,9 @@
   "habitat": [
     "forest",
     "marsh",
-    "hills"
+    "hills",
+    "snow",
+    "moor"
   ],
   "climate": "cold",
   "temperament": {

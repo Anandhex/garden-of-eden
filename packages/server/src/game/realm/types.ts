@@ -1,3 +1,4 @@
+import { TERRAINS, type Terrain } from "@garden-of-eden/shared";
 import { z } from "zod";
 import { ITEM_TIERS } from "../items.js";
 import { DeathRecordSchema } from "../people/death.js";
@@ -16,8 +17,9 @@ export type SettlementKind = (typeof SETTLEMENT_KINDS)[number];
 export const BUILDINGS = ["farms", "market", "walls", "smithy", "inn", "temple", "guildhall", "barracks", "mine", "granary"] as const;
 export type BuildingId = (typeof BUILDINGS)[number];
 
-export const TERRAINS = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
-export type Terrain = (typeof TERRAINS)[number];
+/** The lands (N131) are the shared list: land/lands.ts. */
+export { TERRAINS };
+export type { Terrain };
 
 export const FACTION_KINDS = ["crown", "guild", "association", "gang", "rebels", "cult", "order"] as const;
 export type FactionKind = (typeof FACTION_KINDS)[number];

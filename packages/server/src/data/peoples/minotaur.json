@@ -15,7 +15,9 @@
   "cleverShare": 0.1,
   "living": "solitary",
   "habitat": [
-    "hills"
+    "hills",
+    "badlands",
+    "volcanic"
   ],
   "climate": "any",
   "temperament": {

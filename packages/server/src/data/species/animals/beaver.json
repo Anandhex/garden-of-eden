@@ -1,0 +1,43 @@
+{
+  "id": "beaver",
+  "kind": "animal",
+  "name": "beaver",
+  "plural": "beavers",
+  "class": "beast",
+  "biomes": {
+    "lakeland": 1,
+    "snow": 0.2
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.3,
+  "group": {
+    "min": 1,
+    "max": 4
+  },
+  "active": "dawn-dusk",
+  "flees": 6,
+  "signs": [
+    "gnawed trunks"
+  ],
+  "products": [
+    {
+      "item": "beaver pelt",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "rarity": "common",
+  "water": true,
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 12
+  },
+  "lore": {}
+}

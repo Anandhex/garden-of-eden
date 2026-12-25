@@ -11,7 +11,11 @@
     "hills": 1,
     "forest": 0.9,
     "valley": 0.3,
-    "marsh": 0.2
+    "marsh": 0.2,
+    "mountain": 1,
+    "snow": 0.6,
+    "volcanic": 0.5,
+    "moor": 0.2
   },
   "avoidsPeople": 0.6,
   "perCell": 0.3,

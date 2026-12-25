@@ -361,12 +361,342 @@ PPPPPPPuPPPPzPPP
 PPPPPPPPPPPPPPPP
 PuPPPPPPPzPPPPPP
 
+# The ground of the lands that came later (N131).
+== terrain/snow_0 16x16
+WWWWWWWWWWWWWWWW
+WWWWWWvWWWWWWWWW
+WWWWWWWWWWWWvWWW
+WWWWWWWWWWWWWWWW
+WWWWWWwwWWWvWWWW
+WWWWWWWWWWWWWWWW
+WwwWWWWWWWWWWWWW
+WWWWWWWWWvvvWWWW
+WWWWWWWWWWWvvvvv
+WWWWWWWWWWWWWWvW
+WWWWwwWWWWWWWWWW
+WWWWWWwwWvwWvvvW
+WWWWWWWWWWWWWWWv
+WWWWWvvvWWWWWWWW
+WWWWWWWWvWWWWWWW
+WWWWWWWWWWWWWWWW
+
+== terrain/scree_0 16x16
+QQRrQQRrQQRrQQQQ
+QQrqQQRrQQrqQQQQ
+QQQQQQrqQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQRrQQQQRrQQ
+QQQQQQrqQQQQrqQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQRrQQQQQQQ
+QQQQQQRrRrQQQQQQ
+QQQQQQrqrqRrQQQQ
+QQQQQQQrqQrqQQQQ
+QQQQQQQQQQQQQQQQ
+
+== terrain/ash_0 16x16
+cccccccccccccccc
+cccccccccccccccc
+ccccccCkcccccccc
+ccCCcccQccccCCcc
+cccccccccccccccc
+cckcccccccCCcccc
+cccccccccccccccc
+cccccCccCCccQccc
+cccccccccccccccc
+cccCCccccCCccccc
+cccccccccCcccccc
+cccccccccCCccccc
+cccccccccccccccc
+ccCCCckkcCcccccc
+cccccccccccccccc
+cccccccccccccccc
+
+== terrain/heath_0 16x16
+hhhhhhhhhhhhhhhh
+hgghhHhhhhhhhhhh
+hhhhhhhhhhhHhhhh
+hhhHHHhhhhhhhhhh
+hhhHHHhhhhhhhhhh
+hhhhHhhhhhLhhhhh
+hhhhhhhhhHHhhhhh
+hhhhhHHhhHgghhhh
+hhhhhHHghhhhhhhh
+hhhhhhgggghhhHHh
+hhgghhhhhhhhhHhh
+hhhhhhhhhhhhhhhh
+hhhhhhhhHHHHhhhh
+hLhLLhhhHLHHHhhh
+hhhhhhhhhhhHhhhh
+hhhhhhhhhhhhhhhh
+
+== terrain/dry_0 16x16
+VVVVVVVVVVVVVVVV
+VVVVVVVVVVVAVVVV
+VVVAVVVZAVVVVVVV
+VVAzVVzAVVVVVVVV
+VVVzAVAVVVVVVVVV
+VVVAVAVZVVVAVVVV
+VVVVVVVVZVVVVzVV
+VVVVzVVVVVVVVzVV
+VVVVzVzVVVVVAVVV
+VVVVVVzVVVVAVVVV
+VVzzVAVVVVVVVVVV
+VVzzAVVVVVVVVVVV
+VVVVZVVVVVVVVVVV
+VVVAVVVVVVVVVVVV
+VVVVVVVVVVVVVVVV
+VVVVVVVVVVVVVVVV
+
+== terrain/red_0 16x16
+tttttttttttttttt
+tttttttttmtTTmtt
+ttttMMttttttttTt
+tttttttttttttttt
+tttttttttttMMMtt
+tttttttttttttttt
+tttttttttttttTtt
+tttttttttttttttt
+ttTTTTTTtttTtttt
+tttttTttTttttttt
+ttttTttTTTTttttt
+ttttTTTtttTttttt
+ttttTMMTtttttttt
+tTTTtttMMttttttt
+ttttTttttttttttt
+tttttttttttttttt
+
+== terrain/snow_1 16x16
+WWWWWWWWWWWWWWWW
+WWWWWWvWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWvwwW
+WWWWWWWWWWWWWWWW
+WWWWWvvvwwWWWWWW
+WWWWWWWWvWWWWWWW
+WWWWWWwwWWWWWWWW
+WWWWvvvWwwWWWWWW
+WWWWWWWvWWWWWWWW
+WWWvvvWWWWWWWWWW
+WvWWWWvWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWvvwwWWWWWWWW
+WWWWWWWvvWWWWWWW
+WWWWWWWWWWWWWWWW
+
+== terrain/scree_1 16x16
+QQQQQQQQQQQQQQQQ
+QQRrQQQQRrQQQQQQ
+RrrqQQQQrqQQQQQQ
+rqQRrQQQRrQQQQQQ
+QRrrqQQQrqQQQQQQ
+QrqQQQQQQQQQQQQQ
+QrqQQRrQQQQQQQQQ
+QQQQQrqQQQQQQQQQ
+QQQQQQQQQQQRrQQQ
+QQQQQQQQQQQrqQQQ
+QQQQQQQQQQQQQQQQ
+RrQQQQRrQQQQQQQQ
+rqQQQQrqQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+QQQQQQQQQQQQQQQQ
+
+== terrain/ash_1 16x16
+cccccccccccccccc
+cccccCCcccccCCcc
+cccccccccccccccc
+cccccccccccccccc
+ckccccQccQcccccc
+cccccccccccccccc
+cccccckkcccccccc
+cccccccccccccccc
+cccccccccCCCCCcc
+ccCcccckcCCccccc
+cccccCCccccccccc
+cccCcccccCCccccc
+cccccccccccccccc
+cccCccCccccccccc
+cccccccccccccccc
+cccccccccccccccc
+
+== terrain/heath_1 16x16
+hhhhhhhhhhhhhhhh
+hhhhhhhhhhhhgghh
+hhhhhHHhLLhhhhhh
+hhhhhHhhHHhhhhhh
+hhhhhhhhHHHhhhhh
+hhhhLhhhHhhhhhhh
+hHhHHhhgghhhhhhh
+hhhHhhhhhHHhHhhh
+hgghhhgghHhhLhhh
+hHhhhhhhLhhgghhh
+hhhhhHHhhhhhhhhh
+hHHhhHhhgghhhhhh
+hHhhhhhhhhhhhhhh
+hhhhhhhhhhhhHHhh
+hhhhhhhhhhhhHhhh
+hhhhhhhhhhhhhhhh
+
+== terrain/dry_1 16x16
+VVVVVVVVVVVVVVVV
+VVVVVVVVVVVVVVVV
+VVVVVAVVVVVVVVVV
+VVVZAVVVVVVVVVVV
+VVAVzVVVVVVVVVVV
+VAVVzVVVVAVVVVVV
+VVVzVVAVzVVAVVVV
+VVVzVVVVzZAVVVVV
+VVVVVVVVVVVVVVVV
+VVVVVVVZVVVVVVVV
+VVzVZVVVVAVVVVVV
+VVzVVAVVAAVVVVVV
+VVVzAVVVVAVVVVVV
+VVVzzVVVAVVVVVVV
+VVVVVVVVVVVVVVVV
+VVVVVVVVVVVVVVVV
+
+== terrain/red_1 16x16
+tttttttttttttttt
+ttttttTTTttTtttt
+tttttttttTtttttt
+ttmMtttttttttttt
+tttTTTtttttTmMMt
+tttttTTTttttttTt
+tttTTTttTttttttt
+ttttttTttttttttt
+tttTTTtttttttttt
+ttttttTTTTtTtttt
+ttttttttttMMtttt
+ttttttttMMtttttt
+ttttttttttttMMtt
+tttttttttttTTttt
+tttttttttttttttt
+tttttttttttttttt
+
+== terrain/snow_2 16x16
+WWWWWWWWWWWWWWWW
+WWWWWvvvWWWWWWWW
+WWWWWWWWvWWWWWWW
+WWWWWWWWWwwWWWWW
+WWWWWWWWvWWWWWWW
+WWWWWWWWWWWWWWWW
+WWwwWWWWWWWWWWWW
+WWWWWWWWWWvvvvvW
+WWWWWWWWWWWWWwwv
+WWWWWWWWWWvvvvvv
+WWWwwWWWWWWWWvWW
+WWWWWWWWWWWWWWWW
+WvWWWvWvWWWWWWWW
+WWWWWWWWwwWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+
+== terrain/scree_2 16x16
+QQQQQQQQQQQQQQQQ
+QQQQRrQQQQQQQQQQ
+QQQQrqQQQQQQQQQQ
+QRrQQQQQQQRrQQQQ
+QRrQQQQQQQrRrQQQ
+QrqQQQQQRrQrqQQQ
+QQQQQQQQrqQQQQQQ
+QQQQQQQQQRrQQQQQ
+QQQQQQQQQrqQQQQQ
+QQQQQQQQQQQRrQQQ
+QQQQQQQQQQQrqRrQ
+QQQQQQQQQQQQQrqQ
+QQQQQQQQQQQQQQQQ
+QQQQQRrQQQQQQRrQ
+QQQQQrqQQQQQQrqQ
+QQQQQQQQQQQQQQQQ
+
+== terrain/ash_2 16x16
+cccccccccccccccc
+cccccccccccccccc
+ccccccQccccCcccc
+cccccccccccccCCc
+cccccccccccccccc
+ccccccccCCcccccc
+ccccccCccCCCcccc
+ccCQkCcccccccccc
+cccccccCCccccccc
+ccCCcccccccccccc
+ccckkccccCCccccc
+cccCcccccccccccc
+cCcccccccCCccccc
+cccccccccccccccc
+cccccccccccccccc
+cccccccccccccccc
+
+== terrain/heath_2 16x16
+hhhhhhhhhhhhhhhh
+hhhhhhhhhhhhhhhh
+hHHhhhhHHhhHHhhh
+hHhhLhhHhhhLhggh
+hgghhhhHHhhhLhhh
+hhhhhhhHhhhhLhhh
+hhgghhLhhhhhhhhh
+hhhhhhhhhhhhhhhh
+hhhhhhhhHHhhhhhh
+hhhhgghhHhhhHHhh
+hhhhhhhhhhhhHhhh
+hhhhhhhhHhhhgghh
+hgghhhHHhhhhhhhh
+hhHhhhHHHhhhhhhh
+hhhhhhhHhhhhhhhh
+hhhhhhhhhhhhhhhh
+
+== terrain/dry_2 16x16
+VVVVVVVVVVVVVVVV
+VVVVzVVVAVVVVVVV
+VVVzZVVAVAVAVVVV
+VVVzVVVVVVAVVVVV
+VzVVVzVzVVVVVVVV
+VzVzVzVzVAZVVVVV
+VVVzVVVVAVVVVVVV
+VVVVVVVVVVVVVVVV
+VVVVVVVVVVVVVVVV
+VVAVVVVAVVVVVVVV
+VAVVVVAVVVVAVVVV
+VZVVVVVVVVAVVVVV
+VVVAVVVAVVVVVVVV
+VVVVVVVVVZVVVVVV
+VVVVVVVVVVVVVVVV
+VVVVVVVVVVVVVVVV
+
+== terrain/red_2 16x16
+tttttttttttttttt
+tttTTTttMmtttttt
+ttttttTttttttttt
+ttttttttMMtttttt
+ttttmttttttTTTtt
+tttttttttttttTMt
+tttttttttttttttt
+tTTTttttttttTttt
+tttTTTTMMttttttt
+ttttttTttTtttttt
+tttTTTtttttttttt
+ttttttTtTtttTTTt
+ttttttttMMtTtttT
+tttttttttttttttt
+tttttttttttttttt
+tttttttttttttttt
+
 # The soft edges: grass against each of these, 16 corner tiles a set (terrain/wang/<set>_<mask>; bits TL 1, TR 2,
 # BR 4, BL 8 are the corners that are the other ground).
 == terrain/wang/path wang over=terrain/path_0 base=terrain/grass_0 edge=P rim=g seed=3
 == terrain/wang/road wang over=terrain/road_0 base=terrain/grass_0 edge=p rim=g seed=5
 == terrain/wang/water wang over=terrain/water_0 base=terrain/grass_0 edge=I rim=u seed=7
 == terrain/wang/sand wang over=terrain/sand_0 base=terrain/grass_0 edge=N seed=11
+== terrain/wang/snow wang over=terrain/snow_0 base=terrain/grass_0 edge=v seed=13
+== terrain/wang/heath wang over=terrain/heath_0 base=terrain/grass_0 edge=h seed=17
+== terrain/wang/dry wang over=terrain/dry_0 base=terrain/grass_0 edge=V seed=19
+== terrain/wang/red wang over=terrain/red_0 base=terrain/grass_0 edge=T seed=23
+== terrain/wang/ash wang over=terrain/ash_0 base=terrain/grass_0 edge=C seed=29
 
 # ---- banks (G7 Part B): bare earth where the land is steep, chosen by the 2.5D view, never sent by the server ----
 == terrain/bank_0 16x16

@@ -8,7 +8,10 @@
   "creature": "basilisk",
   "terrains": {
     "hills": 1,
-    "plains": 0.6
+    "plains": 0.6,
+    "desert": 1,
+    "badlands": 1,
+    "volcanic": 0.4
   },
   "needs": [
     "caves"

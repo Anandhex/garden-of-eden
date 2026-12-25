@@ -1,3 +1,4 @@
+import { TERRAINS } from "@garden-of-eden/shared";
 import { z } from "zod";
 import { catalogEntries, memoCatalog } from "../../catalog/catalog.js";
 import type { AnimalSpec, PlantSpec } from "@garden-of-eden/shared";
@@ -9,7 +10,6 @@ import { ILLNESSES } from "../health.js";
  * checked here (and by `npm run check-npcs`): biomes are terrains, products are items, a promoted species has a creature
  * template, a lookalike is a real plant, a calendar covers the year. Add a species by adding a file.
  */
-const BIOMES = ["valley", "hills", "forest", "plains", "coast", "marsh"] as const;
 const SEASONS = ["spring", "summer", "autumn", "winter"] as const;
 const range = z.tuple([z.number().min(0).max(2), z.number().min(0).max(2)]);
 const product = z.object({ item: z.string(), qty: z.tuple([z.number().int().min(1), z.number().int().min(1)]), chance: z.number().min(0).max(1).optional() });
@@ -22,7 +22,7 @@ export const AnimalSchema = z.object({
   plural: z.string(),
   /** beast, bird or fish (fish are caught, never drawn). */
   class: z.enum(["beast", "bird", "fish"]),
-  biomes: z.partialRecord(z.enum(BIOMES), z.number().min(0)),
+  biomes: z.partialRecord(z.enum(TERRAINS), z.number().min(0)),
   seasons: z.record(z.enum(SEASONS), z.number().min(0)),
   abundance: z.number().min(0).max(1),
   group: z.object({ min: z.number().int().min(1), max: z.number().int().min(1) }),
@@ -61,7 +61,7 @@ export const PlantSchema = z.object({
   kind: z.literal("plant"),
   name: z.string(),
   class: z.enum(["herb", "shrub", "tree", "grass", "fungus", "weed", "moss"]),
-  biomes: z.partialRecord(z.enum(BIOMES), z.number().min(0)),
+  biomes: z.partialRecord(z.enum(TERRAINS), z.number().min(0)),
   calendar: z.object({ bud: range, flower: range, fruit: range, dormant: range }),
   cover: z.number().min(0).max(1),
   products: z.array(z.object({ stage: z.enum(["bud", "flower", "fruit", "dormant", "any"]), item: z.string(), qty: z.tuple([z.number().int().min(1), z.number().int().min(1)]) })),

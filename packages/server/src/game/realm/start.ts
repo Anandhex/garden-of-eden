@@ -1,3 +1,4 @@
+import { landOfKind } from "@garden-of-eden/shared";
 import { streamFor } from "../dice.js";
 import { distance, neighbours } from "./generate.js";
 import type { Realm, Settlement } from "./types.js";
@@ -64,13 +65,11 @@ export function startCandidates(realm: Realm, n = 5): StartChoice[] {
   return out.map((s) => ({ id: s.id, name: s.name, kind: s.kind, kingdom: s.kingdom ? (realm.kingdoms[s.kingdom]?.name ?? null) : null, line: startLine(realm, s) }));
 }
 
-const TERRAIN_WORDS: Record<string, string> = { valley: "in a valley", plains: "on the plains", hills: "in the hills", forest: "by the forest", coast: "on the coast", marsh: "by the marshes" };
-
 /** "A mining village in the hills of Aldmark; wolves have been at the flocks." From what is true of the place. */
 export function startLine(realm: Realm, s: Settlement): string {
   const what = (s.buildings.mine ?? 0) > 0 ? `A mining ${s.kind}` : (s.buildings.market ?? 0) > 0 ? `A market ${s.kind}` : (s.buildings.farms ?? 0) > 0 ? `A farming ${s.kind}` : `A ${s.kind}`;
   const k = s.kingdom ? realm.kingdoms[s.kingdom] : null;
-  const where = `${TERRAIN_WORDS[s.terrain] ?? `in the ${s.terrain}`}${k ? ` of ${k.name}` : ", free of any crown"}`;
+  const where = `${landOfKind(s.terrain).where}${k ? ` of ${k.name}` : ", free of any crown"}`;
   const laws = k?.laws.slavery ? " Slaves are kept there." : k?.laws.serfdom ? " Its farmers are serfs." : "";
   const pack = packsNear(realm, s.id).find((p) => p.count >= 2);
   const dungeon = Object.values(realm.dungeons).find((d) => d.near === s.id);

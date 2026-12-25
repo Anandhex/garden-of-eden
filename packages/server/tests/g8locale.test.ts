@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { OLD_LANDS } from "@garden-of-eden/shared";
 import { FrameSchema } from "@garden-of-eden/shared/view";
 import { generateRealm } from "../src/game/realm/generate.js";
 import { SETTLEMENT_KINDS, TERRAINS } from "../src/game/realm/types.js";
@@ -50,7 +51,8 @@ describe("G8: the place's locale", () => {
     for (const c of cases) expect(known.has(c), `LocaleArch.cs case "${c}"`).toBe(true);
     // every size has a standing, and every land but the plain valley has a rule
     for (const k of SETTLEMENT_KINDS) expect(cases).toContain(k);
-    for (const t of TERRAINS) if (t !== "valley") expect(cases).toContain(t);
+    // (The first Unity client knows the old lands; the later ones go by its default.)
+    for (const t of OLD_LANDS) if (t !== "valley") expect(cases).toContain(t);
     const frameCs = readFileSync(`${root}unity/GardenOfEden/Assets/Game/Net/Frame.cs`, "utf8");
     expect(frameCs).toMatch(/public Locale locale;/);
   });

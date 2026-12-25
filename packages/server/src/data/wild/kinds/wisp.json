@@ -7,7 +7,9 @@
   "species": "wisp",
   "creature": "wisp",
   "terrains": {
-    "marsh": 1
+    "marsh": 1,
+    "moor": 0.5,
+    "lakeland": 0.4
   },
   "avoidsPeople": 0.5,
   "perCell": 0.06,

@@ -1,4 +1,4 @@
-import { CHUNK, Ground, animalsInChunk, countryAt, plantsInChunk, seedOf, stageOf, tileOf, yearFraction, type AnimalGroup, type NatureCtx, type PlantPatch } from "@garden-of-eden/shared";
+import { CHUNK, Ground, animalsInChunk, countryAt, plantsInChunk, seedOf, stageOf, tileOf, yearFraction, type AnimalGroup, type NatureCtx, type PlantPatch, TERRAINS } from "@garden-of-eden/shared";
 import { config } from "../../config.js";
 import { check, streamFor, unitFor } from "../dice.js";
 import { abundanceAt, regionAtPoint, type Group } from "../ecology/model.js";
@@ -258,13 +258,16 @@ const STAND_REACH = 8;
 /** Minutes a hunt takes, from the first stalk to the animal dressed. */
 const HUNT_MINUTES = knob("nature.hunt_minutes", 20, [0, 120], "Minutes a hunt takes, from the first stalk to the animal dressed.", { int: true });
 
+/** What stands its ground, or lies still, sooner than run. */
+const STANDS: ReadonlySet<string> = new Set(["boar", "adder", "polar_bear", "python", "rattlesnake"]);
+
 /**
  * How near the player must come to go after an animal (N125), or null for what isn't hunted. It is always past the distance the animal runs
  * at: before, a deer ran at ten tiles and could only be hunted from one and a half.
  */
 export function huntReach(species: string): number | null {
   const def = book().animals[species];
-  if (species === "boar" || species === "adder") return STAND_REACH;
+  if (STANDS.has(species)) return STAND_REACH;
   return def?.hunt?.skill === "hunting" ? def.flees + PAST_FLIGHT : null;
 }
 
@@ -701,7 +704,7 @@ export const HERBALIST_DAY_MAX = knob("nature.herbalist_day_max", 120, [0, 480],
 export function checkNatureBounds(realm: Realm): Array<{ name: string; ok: boolean; detail: string }> {
   const specs = lightAnimals(book());
   const empty: string[] = [];
-  for (const terrain of ["valley", "hills", "forest", "plains", "coast", "marsh"]) {
+  for (const terrain of TERRAINS) {
     for (const [season, frac] of [["spring", 0.1], ["summer", 0.35], ["autumn", 0.6], ["winter", 0.85]] as const) {
       let n = 0;
       for (let cy = 0; cy < 10; cy++) for (let cx = 0; cx < 10; cx++) n += animalsInChunk(realm.seed, specs, cx, cy, 3, 8 * 60, { terrain, season, frac, water: () => true }).length;

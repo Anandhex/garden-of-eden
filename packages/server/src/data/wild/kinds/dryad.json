@@ -7,7 +7,8 @@
   "species": "dryad",
   "creature": "dryad",
   "terrains": {
-    "forest": 1
+    "forest": 1,
+    "jungle": 0.5
   },
   "needs": [
     "oldwood"

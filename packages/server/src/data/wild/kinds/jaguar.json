@@ -1,0 +1,25 @@
+{
+  "id": "jaguar",
+  "name": "jaguar",
+  "plural": "jaguars",
+  "group": "predator",
+  "tracked": "band",
+  "species": "lynx",
+  "creature": "lynx",
+  "terrains": {
+    "jungle": 1
+  },
+  "avoidsPeople": 0.7,
+  "perCell": 0.12,
+  "size": [
+    1,
+    2
+  ],
+  "tier": "E",
+  "realmMax": 10,
+  "raids": true,
+  "products": [
+    "jaguar pelt"
+  ],
+  "lore": ""
+}

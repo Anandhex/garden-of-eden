@@ -1,0 +1,26 @@
+{
+  "id": "saiga",
+  "name": "saiga",
+  "plural": "saiga",
+  "group": "game",
+  "tracked": "herd",
+  "species": "deer",
+  "creature": "deer",
+  "stock": "deer",
+  "terrains": {
+    "steppe": 1,
+    "badlands": 0.2
+  },
+  "avoidsPeople": 0.0,
+  "perCell": 2,
+  "size": [
+    10,
+    50
+  ],
+  "tier": "G",
+  "raids": false,
+  "products": [
+    "saiga horn"
+  ],
+  "lore": ""
+}

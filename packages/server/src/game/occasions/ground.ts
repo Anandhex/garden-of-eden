@@ -1,4 +1,4 @@
-import { Ground } from "@garden-of-eden/shared";
+import { isOpenGround } from "@garden-of-eden/shared";
 import { layStage, type Stage } from "@garden-of-eden/shared/view";
 import { config } from "../../config.js";
 import type { Realm } from "../realm/types.js";
@@ -15,7 +15,7 @@ export function stageOf(realm: Realm | null, site: string, map: SiteMap): Stage 
   const set = land && placed?.map === map ? placed : null;
   const hit = stages.get(set ?? map.tiles);
   if (hit) return hit;
-  const tiles = set ? map.tiles.map((row, y) => row.map((t, x) => (set.wild[y * map.w + x] ? (groundAt(land!, set.x0 + x, set.y0 + y) === Ground.grass ? "grass" : "tree") : (tileIn(set, x, y) ?? t)))) : map.tiles;
+  const tiles = set ? map.tiles.map((row, y) => row.map((t, x) => (set.wild[y * map.w + x] ? (isOpenGround(groundAt(land!, set.x0 + x, set.y0 + y)) ? "grass" : "tree") : (tileIn(set, x, y) ?? t)))) : map.tiles;
   const stage = layStage({ ...map, tiles });
   stages.set(set ?? map.tiles, stage);
   return stage;

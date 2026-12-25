@@ -16,7 +16,9 @@
   "living": "settled",
   "habitat": [
     "hills",
-    "plains"
+    "plains",
+    "steppe",
+    "badlands"
   ],
   "climate": "any",
   "temperament": {

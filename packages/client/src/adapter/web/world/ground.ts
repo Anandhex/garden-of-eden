@@ -12,7 +12,7 @@ import { DEPTH, sortDepth } from "./depth";
 import { TILE, tileHash } from "./textures";
 
 /** Which soft grounds blend with grass, by terrain id. */
-const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand" };
+const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand", "terrain/snow": "snow", "terrain/heath": "heath", "terrain/dry": "dry", "terrain/red": "red", "terrain/ash": "ash" };
 const GRASS = "terrain/grass";
 const WATER_MS = 900;
 

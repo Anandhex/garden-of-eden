@@ -1,0 +1,50 @@
+{
+  "id": "bighorn_sheep",
+  "kind": "animal",
+  "name": "bighorn sheep",
+  "plural": "bighorn sheep",
+  "class": "beast",
+  "biomes": {
+    "badlands": 1,
+    "mountain": 0.4
+  },
+  "seasons": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 1
+  },
+  "abundance": 0.4,
+  "group": {
+    "min": 3,
+    "max": 10
+  },
+  "active": "day",
+  "flees": 12,
+  "signs": [
+    "tracks",
+    "droppings"
+  ],
+  "products": [
+    {
+      "item": "bighorn hide",
+      "qty": [
+        1,
+        1
+      ]
+    },
+    {
+      "item": "mutton",
+      "qty": [
+        2,
+        4
+      ]
+    }
+  ],
+  "rarity": "common",
+  "hunt": {
+    "skill": "hunting",
+    "difficulty": 13
+  },
+  "lore": {}
+}

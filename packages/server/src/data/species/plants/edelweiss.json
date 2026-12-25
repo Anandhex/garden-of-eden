@@ -1,0 +1,46 @@
+{
+  "id": "edelweiss",
+  "kind": "plant",
+  "name": "edelweiss",
+  "class": "herb",
+  "biomes": {
+    "mountain": 0.8
+  },
+  "calendar": {
+    "bud": [
+      0.1,
+      0.35
+    ],
+    "flower": [
+      0.35,
+      0.6
+    ],
+    "fruit": [
+      0.6,
+      0.75
+    ],
+    "dormant": [
+      0.75,
+      1.1
+    ]
+  },
+  "cover": 0.06,
+  "products": [
+    {
+      "stage": "flower",
+      "item": "edelweiss",
+      "qty": [
+        1,
+        1
+      ]
+    }
+  ],
+  "identify": {
+    "skill": "herbalism",
+    "difficulty": 12
+  },
+  "regrowDays": 20,
+  "rarity": "rare",
+  "effects": [],
+  "lore": {}
+}
