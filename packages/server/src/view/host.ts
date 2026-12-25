@@ -86,6 +86,10 @@ export interface ViewHost {
   feelingOf?(id: string): { kind: string; colour: string } | null;
   /** Is this person a mage who shows it (N51)? A rogue or one who hides the gift is not said to be. */
   mageAt?(id: string): boolean;
+  /** The school a mage is best at and how far they are in it (1..3), for the light in their staff. */
+  schoolAt?(id: string): { school: string; power: number } | null;
+  /** Looks up someone's own weapon or tool: what a talker or the player has in hand, or the best notable piece (N43) a person holds, with its enchantment. */
+  ownArms?(): (id: string) => import("./act.js").OwnArm | null;
   /** A settlement's name by id. */
   placeName(id: string): string;
   realm(): RealmView | null;
