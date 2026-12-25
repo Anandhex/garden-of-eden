@@ -436,10 +436,19 @@ namespace GardenOfEden.World
                 {
                     // flames through the roof and at the windows, smoke rolling off it, the street lit up
                     Patch(mx, my + .4f, w + .8f, h + .8f, 0x2a1a10);
-                    float tall = Mathf.Min(3.4f, 1.8f + h * .35f);
-                    int n = Math.Min(16, 6 + (int)w * 2);
-                    for (int i = 0; i < n; i++) Burn(x + i * .618f % 1 * w, y + h * (i % 3 == 0 ? 1.05f : .2f + .6f * (i * .382f % 1)), tall * (i % 3 == 0 ? .3f : .85f), 1.5f + i * 37 % 7 / 5f, false);
-                    for (int i = 0; i < 3; i++) { var p = o + P(x + w * (.25f + .25f * i), my, tall); smokes.Add(new Vector4(p.x, p.y, p.z, 2.2f)); }
+                    var hit = byId.Values.FirstOrDefault(b => Math.Abs(b.x + b.w / 2 - k.x - k.w / 2) < 1 && Math.Abs(b.y + b.h / 2 - k.y - k.h / 2) < 1);
+                    int n = Math.Min(22, 8 + (int)w * 2);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float fx = .08f + .84f * (i * .618f % 1), fy = .06f + .88f * (i * .755f % 1), size = 2 + i * 37 % 7 / 4f;
+                        bool roof = hit != null && Over(hit.id, fx, fy, out _);
+                        Vector3 p = o + P(x + w * fx, y + h * fy, 2.4f);
+                        if (roof) { Over(hit.id, fx, fy, out p); p.y -= .35f; }
+                        fires.Add(new Vector4(p.x, p.y, p.z, size));
+                        if (i % 3 == 0) smokes.Add(new Vector4(p.x, p.y + size * .6f, p.z, 2.4f));
+                    }
+                    // and out at the doors and windows of the front
+                    for (int i = 0; i < Math.Max(2, (int)w / 2); i++) Burn(x + 1 + i * 2, y + h + .15f, .75f, 1.1f, false);
                     lamps.Add(new[] { MX(mx), o.y + 2.5f, MZ(y + h + 1) });
                     break;
                 }

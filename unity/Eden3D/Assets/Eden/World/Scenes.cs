@@ -592,16 +592,18 @@ namespace GardenOfEden.World
 
         // ---- every frame ----
 
-        Kit.Part[] flame;
-        Mesh puffs;
-        Material smoke;
+        Mesh puffs, sheet;
+        Material smoke, burning;
         readonly List<Matrix4x4> some = new List<Matrix4x4>();
         void Prims()
         {
-            void Fl(Shape q, float k, float tall, float z) => q.Turned(0, 0, z, 7, .02f * k, 0, .26f * k, .25f * k, .22f * k, .5f * k, .1f * k, .85f * k * tall, .005f * k, 1.25f * k * tall);
-            var f = new Shape();
-            f.Glow("#ff7a20"); Fl(f, 1, 1.2f, 0); f.Glow("#ffd060"); Fl(f, .6f, 1.1f, -.05f);
-            flame = f.Parts(kit, "flame");
+            burning = Kit.New("EdenFire");
+            burning.enableInstancing = true;
+            sheet = new Mesh { name = "flames" };
+            sheet.SetVertices(new List<Vector3> { Vector3.zero, Vector3.zero, Vector3.zero, Vector3.zero });
+            sheet.SetUVs(0, new[] { new Vector4(0, 0, 0, 0), new Vector4(1, 0, 0, 0), new Vector4(1, 1, 0, 0), new Vector4(0, 1, 0, 0) });
+            sheet.SetTriangles(new List<int> { 0, 1, 2, 0, 2, 3 }, 0);
+            sheet.bounds = new Bounds(Vector3.up, Vector3.one * 3);
             smoke = Kit.New("EdenSmoke");
             smoke.enableInstancing = true;
             // a plume is seven soft puffs, which the shader sends up, spreads and thins out
@@ -616,10 +618,9 @@ namespace GardenOfEden.World
             puffs.SetVertices(v); puffs.SetUVs(0, u.ToArray()); puffs.SetTriangles(t, 0);
             puffs.bounds = new Bounds(Vector3.up * 3, Vector3.one * 8);
             if (kit.prims.ContainsKey("stake")) return;
-            foreach (var (n, c) in new[] { ("stake", "#a87c54"), ("stake_old", "#6e5644"), ("stake_new", "#f0c890") })
+            foreach (var (n, c) in new[] { ("stake", "#8f8a80"), ("stake_old", "#6a6862"), ("stake_new", "#dcd6c8") })
                 kit.prims[n] = new Shape().On("timber", c, .7f).Turned(0, 0, 0, 7, .2f, -.4f, .19f, 1.75f, .01f, 2.15f).Parts(kit, n);
-            kit.prims["rampart"] = new Shape().On("stone", "#cfc8bc", .8f).Slab(-.77f, -.6f, -.38f, .77f, 1, .38f).Parts(kit, "rampart");
-            kit.prims["merlon"] = new Shape().On("stone", "#cfc8bc", .8f).Box(0, 0, 0, .75f, .45f, .74f).Parts(kit, "merlon");
+            kit.prims["merlon"] = new Shape().On("stone", "#cfc8bc", 1.2f).Box(0, 0, 0, .75f, .45f, .74f).Parts(kit, "merlon");
         }
 
         public void Tick(float dt, Camera cam)
@@ -671,24 +672,17 @@ namespace GardenOfEden.World
             foreach (var f in fires)
             {
                 if ((new Vector3(f.x, f.y, f.z) - eye).sqrMagnitude > 160 * 160) continue;
-                for (int e = 0; e < 3; e++)
-                {
-                    float q = Time.time * 6 + e * 1.7f + f.x, a = e * 2.1f + f.z, d = f.w * .2f, k = f.w * (e == 0 ? 1 : .72f);
-                    some.Add(Matrix4x4.TRS(new Vector3(f.x + Mathf.Cos(a) * d, f.y, f.z + Mathf.Sin(a) * d), Quaternion.Euler(6 * Mathf.Sin(q * .7f), a * 57, 6 * Mathf.Cos(q * .9f)), new Vector3(k * (1 + .08f * Mathf.Sin(q * 1.3f)), k * (1 + .16f * Mathf.Sin(q) + .1f * Mathf.Sin(q * 2.3f)), k)));
-                }
+                some.Add(Matrix4x4.TRS(new Vector3(f.x, f.y, f.z), Quaternion.identity, Vector3.one * f.w));
             }
-            Copy(flame, box);
+            Copy(sheet, burning, box);
             some.Clear();
             foreach (var f in smokes) if ((new Vector3(f.x, f.y, f.z) - eye).sqrMagnitude < 200 * 200) some.Add(Matrix4x4.TRS(new Vector3(f.x, f.y, f.z), Quaternion.identity, Vector3.one * f.w));
-            if (some.Count > 0) for (int i = 0; i < some.Count; i += 500) Graphics.RenderMeshInstanced(new RenderParams(smoke) { worldBounds = box, receiveShadows = false, shadowCastingMode = ShadowCastingMode.Off }, puffs, 0, some.GetRange(i, Mathf.Min(500, some.Count - i)).ToArray());
+            Copy(puffs, smoke, box);
         }
-        void Copy(Kit.Part[] what, Bounds box)
+        void Copy(Mesh what, Material mat, Bounds box)
         {
-            for (int i = 0; i < some.Count; i += 500)
-            {
-                var at = some.GetRange(i, Mathf.Min(500, some.Count - i)).ToArray();
-                foreach (var p in what) Graphics.RenderMeshInstanced(new RenderParams(p.mat) { worldBounds = box, receiveShadows = false, shadowCastingMode = ShadowCastingMode.Off }, p.mesh, 0, at);
-            }
+            var how = new RenderParams(mat) { worldBounds = box, receiveShadows = false, shadowCastingMode = ShadowCastingMode.Off };
+            for (int i = 0; i < some.Count; i += 500) Graphics.RenderMeshInstanced(how, what, 0, some.GetRange(i, Mathf.Min(500, some.Count - i)).ToArray());
         }
     }
 }

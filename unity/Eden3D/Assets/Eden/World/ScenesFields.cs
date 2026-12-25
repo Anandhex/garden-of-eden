@@ -353,8 +353,9 @@ namespace GardenOfEden.World
             int fresh = of == "shingle" ? 0xa07850 : of == "slate" ? 0x6a7078 : of == "tile" ? 0xc87a58 : 0xe0c878;
             By(id, (x, y, w, d) =>
             {
-                if (roof == 1) Mend(id, .62f, .3f, .9f, fresh, .07f);
-                if (roof >= 2) { Mend(id, .3f, .34f, .85f, 0x1a1612, .05f); Mend(id, .68f, .66f, .75f, 0x1a1612, .05f); Mend(id, .55f, .28f, .7f, fresh, .07f); }
+                // on both slopes, so it shows from either side
+                if (roof == 1) { Mend(id, .62f, .28f, .9f, fresh, .07f); Mend(id, .4f, .76f, .9f, fresh, .07f); }
+                if (roof >= 2) { Mend(id, .3f, .34f, .85f, 0x1a1612, .05f); Mend(id, .7f, .74f, .85f, 0x1a1612, .05f); Mend(id, .62f, .26f, .7f, fresh, .07f); Mend(id, .4f, .78f, .75f, fresh, .07f); }
                 if (roof == 3)
                 {
                     Mend(id, .5f, .5f, 1.5f, 0x1a1612, .06f);
@@ -455,10 +456,13 @@ namespace GardenOfEden.World
                 {
                     float tall = 1.3f + .35f * Mathf.Max(1, stone), upTo = stone > 0 ? cover : work == "stone" ? share : 0;
                     if (stone <= 0) tall *= .8f;
+                    // one length of wall for each height it can have, so the stones in it keep their shape
+                    string wall = "rampart" + Mathf.RoundToInt(tall * 20);
+                    if (upTo > 0 && !kit.prims.ContainsKey(wall)) kit.prims[wall] = new Shape().On("stone", "#cfc8bc", 1.2f).Slab(-.77f, -.6f, -.38f, .77f, tall * T, .38f).Parts(kit, wall);
                     if (upTo > 0) Along(upTo, 1, -.2f, (x, y, flat, i) =>
                     {
                         float X = MX(x), Z = MZ(y), Y = land.Height(X, Z);
-                        puts.Add(new Put { prim = "rampart", x = X, y = Y, z = Z, yaw = flat ? 0 : 90, sx = 1, sy = tall * T, sz = 1 });
+                        puts.Add(new Put { prim = wall, x = X, y = Y, z = Z, yaw = flat ? 0 : 90, sx = 1, sy = 1, sz = 1 });
                         if (i % 2 == 1) puts.Add(new Put { prim = "merlon", x = X, y = Y + tall * T, z = Z, yaw = flat ? 0 : 90, sx = 1, sy = 1, sz = 1 });
                         solid.Add(new[] { X, Z, .75f });
                     });
