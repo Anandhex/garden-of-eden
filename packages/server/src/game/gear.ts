@@ -19,7 +19,7 @@ import { knob } from "../catalog/tuning.js";
 /**
  * Gear and burden, with the same rules for the player and for NPCs.
  *
- * - **Equipment:** a weapon slot and an armour slot. Fights use what's equipped.
+ * - **Equipment:** a weapon slot, an armour slot and one for clothes. Fights use what's equipped; clothes keep the cold out (warmthWorn).
  * - **Gear level:** nobody can equip gear above their own rank. An NPC's rank is
  *   their life tier; the player's comes from their level (rankForLevel), so an
  *   E-tier dagger needs level 3 and a D-tier sword level 5.
@@ -32,12 +32,13 @@ import { knob } from "../catalog/tuning.js";
  *   slots of its own, which is where their stock lives. Equipped gear is worn,
  *   not packed. When everything is full, nothing more goes in.
  */
-export type Slot = "weapon" | "armor";
-export const SLOTS: readonly Slot[] = ["weapon", "armor"];
+export type Slot = "weapon" | "armor" | "clothes";
+export const SLOTS: readonly Slot[] = ["weapon", "armor", "clothes"];
 
 export interface Equipment {
   weapon?: ItemKey;
   armor?: ItemKey;
+  clothes?: ItemKey;
 }
 
 /** Anyone who carries things and wears gear: the player, an NPC. */
@@ -105,6 +106,7 @@ export function slotFor(keyOrName: string): Slot | null {
   const def = parseItem(keyOrName)?.def;
   if (def?.weapon) return "weapon";
   if (def?.armor !== undefined) return "armor";
+  if (def?.clothes) return "clothes";
   return null;
 }
 
@@ -190,6 +192,15 @@ export function armorValue(holder: Pick<Holder, "equipment">): number {
   if (!item?.def.armor || isBroken(key)) return 0;
   const above = ITEM_TIERS.indexOf(item.tier) - ITEM_TIERS.indexOf(item.def.tier);
   return item.def.armor + Math.max(0, Math.floor(above / 2));
+}
+
+/** The outfit they have put on (its word, for the view), or null. */
+export const outfitOf = (holder: Pick<Holder, "equipment">): string | null => (holder.equipment?.clothes ? (parseItem(holder.equipment.clothes)?.def.clothes?.outfit ?? null) : null);
+
+/** How much of the cold they keep out, 0 to 1: what they wear, or a warm cloak in the pack, which is thrown on over anything when it is needed. */
+export function warmthWorn(holder: Holder): number {
+  const cloak = Object.keys(holder.inventory).find((k) => (holder.inventory[k] ?? 0) > 0 && parseItem(k)?.def.clothes?.outfit === "cloak");
+  return Math.max(0, ...[holder.equipment?.clothes, cloak].map((k) => (k ? (parseItem(k)?.def.clothes?.warm ?? 0) : 0)));
 }
 
 /** A hit's damage after armour: never below 1. */

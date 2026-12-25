@@ -22,6 +22,7 @@ import {
   type Snapshot,
 } from "@garden-of-eden/shared";
 import { dress, houseLook, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
+import { outfitOf } from "../game/gear.js";
 import { groundAt } from "../game/road/ground.js";
 import { floraTile, landGround, patchFlora } from "./flora.js";
 import { countryTerrain, isNewLand, type FloraTile } from "@garden-of-eden/shared";
@@ -672,7 +673,7 @@ export function buildFrame(f: FrameInput): Frame {
   const actors: Actor[] = [];
   const p = s.player;
   const ownArm = host.ownArms?.();
-  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : weaponShown(p) ? { hold: weaponShown(p)!, make: makeOf(ownArm?.("player") ?? { item: p.gear.weapon!.item }) } : {}), ...(p.bloodied || p.hp < p.maxHp * 0.5 ? { life: ["bloody"] } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
+  actors.push({ id: "player", kind: "player", x: s.position.x, y: s.position.y, look: { sprite: "people/player", tint: "#3f7fd0", ...(p.body?.lit ? { hold: "lantern" } : weaponShown(p) ? { hold: weaponShown(p)!, make: makeOf(ownArm?.("player") ?? { item: p.gear.weapon!.item }) } : {}), ...(p.gear.clothes ? { wear: outfitOf({ equipment: { clothes: p.gear.clothes.item } })! } : {}), ...(p.bloodied || p.hp < p.maxHp * 0.5 ? { life: ["bloody"] } : {}), ...whoLook({ species: "human", years: 30, culture }) }, label: `${p.name} (YOU)`, tip: `${p.name}, level ${p.level}`, hp: p.hp / Math.max(1, p.maxHp), flags: [] });
   const promoted = new Set<string>();
   if (s.road) {
     for (const a of travellerActors(travellers, box, culture, host)) {

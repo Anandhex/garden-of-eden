@@ -4081,6 +4081,9 @@
                               "additionalProperties": false
                             }
                           },
+                          "wear": {
+                            "type": "string"
+                          },
                           "lying": {
                             "type": "boolean"
                           },
@@ -5834,6 +5837,61 @@
           "items": {
             "type": "object",
             "properties": {
+              "item": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "weapon",
+                      "armor",
+                      "clothes",
+                      "food",
+                      "drink",
+                      "medicine",
+                      "herb",
+                      "hide",
+                      "ore",
+                      "light",
+                      "coin",
+                      "other"
+                    ]
+                  },
+                  "tier": {
+                    "type": "string"
+                  },
+                  "whole": {
+                    "type": "number"
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "slot": {
+                    "type": "string",
+                    "enum": [
+                      "weapon",
+                      "armor",
+                      "clothes"
+                    ]
+                  },
+                  "enchant": {
+                    "type": "string"
+                  },
+                  "like": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
               "text": {
                 "type": "string"
               },
