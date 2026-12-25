@@ -1,0 +1,2 @@
+# all three steps for one person; stops at the first that fails, so nothing old goes on
+cd /private/tmp/claude-501/s/218368021492/scratchpad/hero; for i in 1 2 3; do zsh b.sh game$i.py $1 > game/$1.$i.log 2>&1; grep -E "rror|Trace|total|pieces|used|covered|triangles|done" game/$1.$i.log | tail -6; if grep -q "Traceback" game/$1.$i.log; then echo "FAILED $1 step $i"; exit 1; fi; if [ $i = 2 ]; then python3 silk.py $1 > game/$1.silk.log 2>&1 || { echo "FAILED $1 silk"; tail -3 game/$1.silk.log; exit 1; }; fi; done
