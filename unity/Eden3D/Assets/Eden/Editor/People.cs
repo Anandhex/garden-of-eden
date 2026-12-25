@@ -149,6 +149,35 @@ namespace GardenOfEden.World.Editing
                 without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false;
             }
             Debug.Log("PICTURE " + Path.GetFileName(file) + " drawn in " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without its people " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+            // which of them cost it: the picture without the near, the middling and the far, each in turn
+            var band = new System.Collections.Generic.List<Renderer>[] { new(), new(), new() }; var heads = new int[3]; var tris = new long[3]; var shades = new int[3];
+            foreach (var o in eden.folk.all.Values)
+            {
+                if (o.person == null || !o.person.root.gameObject.activeInHierarchy) continue;
+                float off = (o.person.root.position - c.transform.position).magnitude; int w = off < 7 ? 0 : off < 28 ? 1 : 2; bool any = false;
+                foreach (var r in o.person.root.GetComponentsInChildren<Renderer>())
+                {
+                    if (!r.enabled) continue;
+                    band[w].Add(r); any |= r.isVisible; if (r.shadowCastingMode != ShadowCastingMode.Off) shades[w]++;
+                    var m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.TryGetComponent<MeshFilter>(out var mf) ? mf.sharedMesh : null;
+                    if (m != null) for (int i = 0; i < m.subMeshCount; i++) tris[w] += m.GetIndexCount(i) / 3;
+                }
+                if (any) heads[w]++;
+            }
+            var less = new[] { 1e9f, 1e9f, 1e9f }; float whole = 1e9f;
+            for (int turn = 0; turn < 8; turn++)
+            {
+                whole = Mathf.Min(whole, Time1(c));
+                for (int w = 0; w < 3; w++)
+                {
+                    foreach (var g in band[w]) g.forceRenderingOff = true;
+                    less[w] = Mathf.Min(less[w], Time1(c));
+                    foreach (var g in band[w]) g.forceRenderingOff = false;
+                }
+            }
+            string bands = "BANDS " + Path.GetFileName(file) + " all " + whole.ToString("0.0", CultureInfo.InvariantCulture);
+            for (int w = 0; w < 3; w++) bands += "  " + new[] { "under 7 m", "7 to 28 m", "beyond 28 m" }[w] + ": " + heads[w] + " in view, " + band[w].Count + " pieces, " + shades[w] + " with shadows, " + tris[w] / 1000 + "k triangles, " + (whole - less[w]).ToString("0.0", CultureInfo.InvariantCulture) + " ms";
+            Debug.Log(bands);
             // the same picture with everyone in what they always wear, and in winter coats
             void Wear(string what) { foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) o.person.Wear(what); }
             string line = "CLOTHES " + Path.GetFileName(file);

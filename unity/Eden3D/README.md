@@ -36,7 +36,7 @@ The server sends one word with each person (`look.act`, from `packages/server/sr
 
 ## What it does not have yet
 
-- 28 painted people (humans get one of eleven by age, sex and work, with their own skin and mostly their own hair and cloth colours; elves, dwarves, halflings and orcs have a man and a woman each; goblin, hobgoblin, ogre, the three giants, ghoul, wight and dryad have one each and move as people do). Other folk still have the older drawn models. 85 kinds of creature (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound); all but the wisp, a ball of light, are in the painted look. Fish have no model.
+- 28 painted people (humans get one of eleven by age, sex and work, with their own skin and mostly their own hair and cloth colours; elves, dwarves, halflings and orcs have a man and a woman each; goblin, hobgoblin, ogre, the three giants, ghoul, wight and dryad have one each and move as people do). Other folk still have the older drawn models. 112 kinds of creature (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound); all but the wisp, a ball of light, are in the painted look. Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - Swords, spears, bows and the other weapons have no model, nor have axes and scythes. Everyone who has one is moved as if they held it; `Assets/Eden/Resources/Eden/Held/README.md` says how to add the models.
 - People open a door with a hand, but the door itself does not swing.

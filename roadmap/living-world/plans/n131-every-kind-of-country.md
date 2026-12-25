@@ -26,6 +26,6 @@ Anand: some villages, towns and cities should be in high hills, some in snow, so
 
 **From research.** Oasis gardens under date palms, with salt and dates traded far ([Saharan oases](https://pmc.ncbi.nlm.nih.gov/articles/PMC10490980)); farming to about 1,600 m in the Alps, on cattle, goats and cheese ([the Walser](https://blog.nationalmuseum.ch/en/2022/11/the-walser-migrations/)); barley barely ripening in Norse Greenland, so hay, herds and hunting ([Greenland](https://pmc.ncbi.nlm.nih.gov/articles/PMC3309771)); rich soil that keeps people living under volcanoes ([BGS](https://www.bgs.ac.uk/discovering-geology/earth-hazards/volcanoes/living-with-volcanoes/)).
 
-**Drawn.** The 2.5D view has ground, plants and animals for all of them. In the 3D view the new animals borrow the nearest baked body for now, and settlements' own look in each land is separate work.
+**Drawn.** The 2.5D view has ground, plants and animals for all of them. In the 3D view the 27 new animals have bodies of their own (`Tools/villager/lands.py`), and settlements' own look in each land is separate work.
 
 **Left on purpose.** Avalanches, wells that run dry, herds driven up to summer grass, camels to ride, and crops found only in one land (dates grow wild and are picked).
