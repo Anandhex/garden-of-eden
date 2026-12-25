@@ -71,7 +71,8 @@ namespace GardenOfEden.World
             for (int i = 0; i < n; i++, o += 4) nor[i] = new Vector3((sbyte)data[o], (sbyte)data[o + 1], (sbyte)data[o + 2]).normalized;
             mesh.SetNormals(nor);
             int ch = 0;
-            foreach (var c in m["ch"]) SetChannel(mesh, ch++, Floats((int)c["o"], n * (int)c["c"]), (int)c["c"], n);
+            // Unity keeps where the points of a moving body were a picture ago in the fifth channel (TEXCOORD4) and writes over what is there, so a body's own fifth goes in the sixth
+            foreach (var c in m["ch"]) SetChannel(mesh, ch++ == 4 && (bool)m["skin"] ? 5 : ch - 1, Floats((int)c["o"], n * (int)c["c"]), (int)c["c"], n);
             if ((bool)m["skin"])
             {
                 int a = start + (int)m["si"], b = start + (int)m["sw"];

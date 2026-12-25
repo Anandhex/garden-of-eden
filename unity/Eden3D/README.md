@@ -22,13 +22,17 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 - `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve; post-processing (`Film.cs`) only adds glow, a soft distance, colour and grain, and no second film curve.
 - `Tools`: how the models are made and checked.
 
+## Pictures of people without playing
+
+`Editor/People.cs` takes pictures of any person in any move, from the command line; how is written at the top of it.
+
 ## How people move
 
 The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones, in the same order. There are no finger bones: `Grip.cs` measures the hands when a model is loaded and bends the fingers for a half-closed hand, a grip and a fist. Things are made in code in `Held.cs`. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`.
 
 ## What it does not have yet
 
-- 22 people (everyone in the game gets the nearest of them) and 85 creatures (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound). Fish have no model.
+- 28 painted people (humans get one of eleven by age, sex and work, with their own skin and mostly their own hair and cloth colours; elves, dwarves, halflings and orcs have a man and a woman each; goblin, hobgoblin, ogre, the three giants, ghoul, wight and dryad have one each and move as people do). Other folk still have the older drawn models. 85 kinds of creature (`Stable` in `Creature.cs` picks one by the game's own name for it; a kind it doesn't know shows as a hound); all but the wisp, a ball of light, are in the painted look. Fish have no model.
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - Swords, spears, bows and the other weapons have no model, nor have axes and scythes. Everyone who has one is moved as if they held it; `Assets/Eden/Resources/Eden/Held/README.md` says how to add the models.
 - People open a door with a hand, but the door itself does not swing.

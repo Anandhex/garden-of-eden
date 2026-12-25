@@ -1,0 +1,181 @@
+// Pictures of people in their moves, without opening the game:
+// Unity -batchmode -quit -projectPath . -executeMethod GardenOfEden.World.Editing.People.Shoot -shots "out.png;yaw,pitch,dist,height;who:move:how far:turn:blink,open,smile,look:holds:far (0 to 2):whose colours;who:..." -shots ...
+using System;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace GardenOfEden.World.Editing
+{
+    public static class People
+    {
+        static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+        public static void Shoot()
+        {
+            var a = Environment.GetCommandLineArgs();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var day = new Day(new GameObject("Light").transform, new Kit());
+            var cam = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>();
+            cam.fieldOfView = 28; cam.nearClipPlane = .05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.36f, .31f, .28f);
+            var floor = new GameObject("Floor");
+            floor.AddComponent<MeshFilter>().sharedMesh = Kit.Boxes("floor", new Vector3(-30, -.2f, -30), new Vector3(30, 0, 30));
+            floor.AddComponent<MeshRenderer>().sharedMaterial = Things.Paint;
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-shots") One(a[i + 1].Split(';'), cam, day);
+        }
+
+        static void One(string[] k, Camera cam, Day day)
+        {
+            var c = Array.ConvertAll(k[1].Split(','), F);
+            var root = new GameObject("People").transform;
+            int n = k.Length - 2;
+            float gap = c.Length > 4 ? c[4] : 1.1f;
+            day.Set(c.Length > 5 ? c[5] : 10);
+            for (int i = 0; i < n; i++)
+            {
+                var q = k[i + 2].Split(':');
+                string G(int j) => q.Length > j && q[j] != "" ? q[j] : null;
+                if (q[0].StartsWith("beast_"))
+                {
+                    // the same words for a creature: walk, run, fly, attack, hurt, die, or what it does standing; how far is in seconds
+                    var b = new Creature(new CreaturePlan(q[0]), root, q[0]);
+                    b.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0); b.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
+                    string w = G(1);
+                    b.walking = w == "walk" || w == "run"; b.running = w == "run"; b.flying = w == "fly";
+                    if (w == "attack" || w == "hurt" || w == "die") b.Do(w); else b.act = w;
+                    for (float s = G(2) == null ? .1f : F(q[2]); s > 0; s -= .05f) b.Tick(Mathf.Min(s, .05f));
+                    if (b.plan.painted) b.Far(G(6) != null && q[6] != "0");
+                    if (G(4) != null) { var v = Array.ConvertAll(q[4].Split(','), F); foreach (var r in b.root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == "face") r.sharedMaterial.SetVector("lv", new Vector4(v[0], v[1], v[2], v[3])); }
+                    continue;
+                }
+                var p = new Person(new PersonPlan("person_" + q[0]), root, q[0], G(7) == null ? (Vector4?)null : Cast.Cloth("#8b734f", q[7]), 1, G(7) == null ? default : Cast.Hair(q[7]), G(7) == null ? default : Cast.Flesh(q[7])) { holds = G(5) };
+                p.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0);
+                p.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
+                p.Detail(G(6) == null ? 0 : int.Parse(q[6]));
+                p.phase = 0; p.pace = 1;
+                p.Play(G(1) ?? "Idle", 0);
+                var dur = p.plan.moves.clips[G(1) ?? "Idle"].dur;
+                p.Tick(dur * (G(2) == null ? 0 : F(q[2]))); p.Tick(0); p.Face(0);
+                if (G(4) != null) { var v = Array.ConvertAll(q[4].Split(','), F); foreach (var r in p.root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == "face") r.sharedMaterial.SetVector("lv", new Vector4(v[0], v[1], v[2], v[3])); }
+            }
+            var at = Vector3.up * c[3];
+            cam.transform.position = at + Quaternion.Euler(c[1], c[0], 0) * Vector3.back * c[2];
+            cam.transform.LookAt(at);
+            day.Frame(cam.transform.position, new System.Collections.Generic.List<float[]>());
+            Take(cam, k[0]);
+            Debug.Log("PICTURE " + k[0]);
+            UnityEngine.Object.DestroyImmediate(root.gameObject);
+        }
+
+        // ---- the recorded town, played for a while: -executeMethod GardenOfEden.World.Editing.People.Town -town "folder;seconds" (without -quit) ----
+
+        public static void Town()
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-town") SessionState.SetString("town", a[i + 1]);
+            EditorSceneManager.OpenScene("Assets/Eden/Scenes/Town.unity");
+            EditorApplication.EnterPlaymode();
+        }
+
+        [InitializeOnLoadMethod]
+        static void Again()
+        {
+            string to = SessionState.GetString("town", "");
+            if (to == "" || !Application.isBatchMode) return;
+            var k = to.Split(';');
+            float end = F(k[1]); int shot = 0;
+            EditorApplication.update += () =>
+            {
+                if (!EditorApplication.isPlaying || Time.time < 1) return;
+                Application.runInBackground = true;
+                if (k.Length > 2) Clock(F(k[2].Split(',')[Mathf.Min(shot, k[2].Split(',').Length - 1)]));
+                if (Time.time < end * (.5f + .15f * shot)) return;
+                var eden = UnityEngine.Object.FindFirstObjectByType<Eden>();
+                Snap(eden, k[0] + "/town" + shot + ".png", shot);
+                if (++shot < 4) return;
+                
+                SessionState.EraseString("town");
+                EditorApplication.Exit(0);
+            };
+        }
+
+        // holds the town at one hour, as the player's own keys do
+        static void Clock(float to)
+        {
+            var eden = UnityEngine.Object.FindFirstObjectByType<Eden>(); if (eden == null) return;
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(Eden).GetField("ownHour", own).SetValue(eden, true);
+            if (Mathf.Abs(eden.hour - to) < .001f) return;
+            typeof(Eden).GetProperty("hour").GetSetMethod(true).Invoke(eden, new object[] { to });
+            ((Day)typeof(Eden).GetField("day", own | System.Reflection.BindingFlags.Public).GetValue(eden)).Set(to);
+        }
+
+        // first as the player sees it, then close to where most people stand together
+        static void Snap(Eden eden, string file, int n)
+        {
+            var c = eden.cam; var p0 = c.transform.position; var q0 = c.transform.rotation; float f0 = c.fieldOfView;
+            if (n > 0)
+            {
+                var all = new System.Collections.Generic.List<Person>();
+                foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) all.Add(o.person);
+                int Near(Person p) { int m = 0; foreach (var q in all) if (q.plan.hero != null && (q.root.position - p.root.position).sqrMagnitude < 9) m++; return m; }
+                all.Sort((x, y) => Near(y).CompareTo(Near(x)));
+                var got = new System.Collections.Generic.List<Person>();
+                foreach (var p in all) if (got.TrueForAll(g => (g.root.position - p.root.position).magnitude > 8)) got.Add(p);
+                var who = got[Mathf.Min(n - 1, got.Count - 1)];
+                var at = who.root.position + Vector3.up * 1.05f;
+                c.fieldOfView = 34;
+                c.transform.position = at + who.root.rotation * Quaternion.Euler(-9, 24, 0) * Vector3.forward * 5.5f;
+                c.transform.LookAt(at);
+                foreach (var p in all) if ((p.root.position - at).magnitude < 7) p.Detail(0);
+                Debug.Log("PEOPLE " + all.Count + " models " + string.Join(" ", System.Linq.Enumerable.Select(all, p => p.plan.name)));
+            }
+            Take(c, file);
+            // how long the picture takes to draw, with the people and without them
+            var seen = new System.Collections.Generic.List<Renderer>();
+            foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) seen.AddRange(o.person.root.GetComponentsInChildren<Renderer>());
+            // by turns, as the machine itself runs faster and slower; the best of each counts
+            float with = 1e9f, without = 1e9f;
+            for (int turn = 0; turn < 6; turn++)
+            {
+                with = Mathf.Min(with, Time1(c)); foreach (var g in seen) g.forceRenderingOff = true;
+                without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false;
+            }
+            Debug.Log("PICTURE " + Path.GetFileName(file) + " drawn in " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without its people " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+            c.transform.SetPositionAndRotation(p0, q0); c.fieldOfView = f0;
+        }
+
+        /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>
+        static float Time1(Camera cam)
+        {
+            var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            var t = new Texture2D(1, 1, TextureFormat.RGB24, false);
+            var w = new System.Diagnostics.Stopwatch();
+            var all = new float[24];
+            for (int i = -4; i < all.Length; i++)
+            {
+                w.Restart();
+                RenderPipeline.SubmitRenderRequest(cam, new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt });
+                RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null;
+                if (i >= 0) all[i] = (float)w.Elapsed.TotalMilliseconds;
+            }
+            rt.Release();
+            Array.Sort(all);
+            return all[all.Length / 2];
+        }
+
+        static void Take(Camera cam, string file)
+        {
+            var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            for (int j = 0; j < 2; j++) { var rq = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt }; RenderPipeline.SubmitRenderRequest(cam, rq); }
+            RenderTexture.active = rt;
+            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply();
+            File.WriteAllBytes(file, t.EncodeToPNG());
+            RenderTexture.active = null;
+        }
+    }
+}

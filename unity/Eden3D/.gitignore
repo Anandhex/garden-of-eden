@@ -44,3 +44,8 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 *_BurstDebugInformation_DoNotShip/
+
+# the full models and paintings the villager scripts leave behind
+/Tools/villager/game/
+/Tools/villager/*.blend
+__pycache__/
