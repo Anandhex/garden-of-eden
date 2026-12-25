@@ -239,7 +239,7 @@ namespace GardenOfEden.World
             else if (animal)
             {
                 var kind = stable.For(l.species, l.sprite, l.form?.@base);
-                float size = (float)(l.form?.size ?? 1) * Stable.Big(l.species);
+                float size = (float)(l.form?.size ?? 1);
                 o.beast = new Creature(kind, root, a.label ?? a.id, size);
                 int more = Mathf.Min(l.herd ?? 1, 8) - 1;
                 if (more < 1) return;

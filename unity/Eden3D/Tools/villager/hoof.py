@@ -12,7 +12,7 @@ def hoofed(name,o):
     B=bones(name,(0,.95,-.42),(0,.95,-.02),(0,.95,.34),[(.100,.84,.44),(.105,.615,.345),(.098,.315,.385)],[(.10,.89,-.43),(.110,.60,-.335),(.095,.395,-.575)],tuple((A(nk[0])*.6+A(nk[1])*.4)[:3]),tuple((A(nk[1])*.35+A(nk[2])*.65)[:3]),tuple((A(nk[3])*.4+A(nk[4])*.6)[:3]),tuple(A(nk[4][:3])+[0,-.04,.03]),tuple(A(nk[4][:3])+[.055,.075,-.04]),tl[:nt],o.get('pre'),o.get('hpre'))
     B.tube([(0,1.00,.55,.060,.115),(0,.955,.44,.108,.175),(0,.920,.20,.142,.205),(0,.925,-.08,.142,.190),(0,.965,-.30,.118,.155),(0,.970,-.48,.108,.140),(0,.945,-.62,.050,.075)],[(0,'chest'),(.42,'spine'),(.68,'hips')],.04,'coat',20)
     B.tube(nk,[(0,'chest'),(.18,'neck0'),(.52,'neck1'),(.9,'head')],.06,'coat')
-    B.ball((.078,.93,.39),(.046,.165,.095),'chest',.06,'coat',(20,0,0));B.ball((.098,.775,.43),(.040,.110,.070),'f0*',.05,'coat',(-22,0,0))
+    B.ball((.078,.93,.39),(.046,.165,.095),'chest',.06,'coat',(20,0,0));B.ball(*(((.096,.810,.405),(.034,.125,.050),'f0*',.075,'coat',(-10,0,0)) if o.get('tuck') else ((.098,.775,.43),(.040,.110,.070),'f0*',.05,'coat',(-22,0,0))))
     B.tube([(.102,.83,.44,.042,.060),(.105,.635,.355,.035,.048),(.103,.50,.365,.025,.033),(.099,.335,.385,.0205,.024),(.099,.310,.388,.021,.024),(.098,.20,.390,.0145,.0175),(.098,.115,.395,.018,.020),(.098,.070,.415,.019,.020)],[(0,'f0*'),(.32,'f1*'),(.62,'f2*')],.03,'leg',22)
     B.ball((.105,.62,.322),(.016,.026,.020),'f1*',.02,'leg');B.ball((.099,.322,.388),(.0225,.034,.026),'f1*',.016,'leg')
     B.ball((.076,.855,-.44),(.056,.175,.135),'h0*',.06,'coat',(-14,0,0));B.ball((.098,.715,-.385),(.043,.135,.092),'h0*',.05,'coat',(-32,0,0))
@@ -62,7 +62,7 @@ def hoofed(name,o):
     F0=B.v;B.v=vb;ln,fl=flows(B,H,HH,h,w_,HS);B.v=F0;bare=np.isin(tag,['nose','hoof','antler','udder']);inear=(tag=='ear')&((n@A([0,-.05,1.]))>.35)&(hx>.062)
     red,dark,pale,cream,bone=map(col,('#7c4c30','#33231c','#ae8c68','#eadcc2','#a98a62'));wob=np.sin(z*19+y*23)*np.sin(y*13-z*9+ax*25)
     p=type('P',(),dict(v=vb,n=n,x=x,y=y,z=z,ax=ax,h=h,hx=hx,hy=hy,hz=hz,hd=hd,w=w_,chk=chk,tag=tag,inear=inear,wob=wob,near=near,lo=lo,q=q));c=o['paint'](p)
-    skin=c*.60;skin[tag=='nose']=col('#1a1517');skin[tag=='hoof']=col('#221b18');a=tag=='antler';skin[tag=='udder']=col('#c98d7c')
+    skin=c*.60;skin[tag=='nose']=col('#1a1517');skin[tag=='hoof']=col(o.get('hoofc','#221b18'));a=tag=='antler';skin[tag=='udder']=col('#c98d7c')
     if o.get('nosec'):skin[tag=='nose']=col(o['nosec'])
     if a.any():
         hc=[col(q) for q in o.get('hornc',('#5a3f28','#e0c79c','#f0e2c4'))];ha=h[a];gr=.5+.5*np.sin(ha@A([90,25,60]))*np.sin(ha@A([20,60,-80]));tp=np.min([np.linalg.norm(ha-A(t),axis=1) for t in ends],0);cc=lerpc(np.tile(hc[0],(a.sum(),1)),hc[1],ss(0,.9,gr)*.7);cc=lerpc(cc,hc[2],ss(o.get('tipl',.08),.0,tp)*.8)

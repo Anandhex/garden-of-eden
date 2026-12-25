@@ -93,9 +93,10 @@ namespace GardenOfEden.World
         /// <summary>The other side of it: struck, or out of the way in time.</summary>
         public static void Struck(Person p, bool hit) { if (hit) p.Do("Hurt"); else p.Do(p.holds != null && Random.value < .6f ? "Block" : "Dodge"); }
 
-        static readonly HashSet<string> Grazers = new HashSet<string> { "cow", "aurochs", "sheep", "goat", "wild_goat", "deer", "red_deer", "roe_deer", "elk", "horse", "rabbit", "hare", "hen", "goose", "pheasant", "partridge", "pigeon", "wood_pigeon", "rook", "crow", "pig", "boar", "mallard", "unicorn" };
-        static readonly HashSet<string> Sitters = new HashSet<string> { "dog", "stray_dog", "cat", "wildcat", "lynx", "fox", "wolf", "black_dog" };
-        static readonly HashSet<string> Nightly = new HashSet<string> { "wolf", "black_dog", "fox", "owl", "bat", "badger", "hedgehog", "wildcat", "rat", "spider", "wight", "ghoul", "skeleton", "wisp", "goblin", "troll" };
+        static readonly HashSet<string> Grazers = new HashSet<string> { "cow", "aurochs", "sheep", "goat", "wild_goat", "deer", "red_deer", "roe_deer", "elk", "horse", "rabbit", "hare", "hen", "goose", "pheasant", "partridge", "pigeon", "wood_pigeon", "rook", "crow", "pig", "boar", "mallard", "unicorn",
+            "camel", "gazelle", "saiga", "ibex", "bighorn_sheep", "reindeer", "tapir", "marmot", "snow_hare", "ptarmigan", "red_grouse", "bustard", "curlew", "crane" };
+        static readonly HashSet<string> Sitters = new HashSet<string> { "dog", "stray_dog", "cat", "wildcat", "lynx", "fox", "wolf", "black_dog", "jackal", "snow_fox", "snow_leopard", "jaguar", "polar_bear", "monkey" };
+        static readonly HashSet<string> Nightly = new HashSet<string> { "wolf", "black_dog", "fox", "owl", "bat", "badger", "hedgehog", "wildcat", "rat", "spider", "wight", "ghoul", "skeleton", "wisp", "goblin", "troll", "jackal", "jaguar", "beaver", "sand_viper" };
         static readonly HashSet<string> Grounded = new HashSet<string> { "hen" };
 
         /// <summary>What a beast does while nothing calls it away: it grazes, sits, sleeps the night, or howls at it.</summary>
@@ -104,7 +105,7 @@ namespace GardenOfEden.World
             bool night = hour > 21 || hour < 5;
             float slice = Land.Hash((int)(now / 11 + seed * 7), 60 + (int)(seed * 900));
             if (night && !Nightly.Contains(p.name)) return "sleep";
-            if (night && (p.name == "wolf" || p.name == "black_dog") && slice < .3f) return "howl";
+            if (night && (p.name == "wolf" || p.name == "black_dog" || p.name == "jackal") && slice < .3f) return "howl";
             if (!night && Nightly.Contains(p.name) && slice < .5f && p.plan == "quad") return "sleep";
             if (Grazers.Contains(p.name)) return slice < .68f ? "graze" : slice > .95f && p.plan == "quad" ? "sleep" : null;
             if (Sitters.Contains(p.name)) return slice < .3f ? "sit" : slice > .85f ? "sleep" : null;
