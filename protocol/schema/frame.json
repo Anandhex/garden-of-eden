@@ -3947,6 +3947,9 @@
                       "additionalProperties": false
                     }
                   },
+                  "wear": {
+                    "type": "string"
+                  },
                   "lying": {
                     "type": "boolean"
                   },

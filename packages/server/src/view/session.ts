@@ -415,7 +415,8 @@ export class ViewSession {
 
   /** Actions with a step of their own before the game's: quotes and confirms. */
   private async act(action: string, args: Record<string, unknown>): Promise<void> {
-    if (action !== "situation" && action !== "incident") this.st.modal = null;
+    // The forge and the enchanting page stay open: there is often a second thing to make.
+    if (action !== "situation" && action !== "incident" && !(action === "craft" && this.st.modal?.kind === "craft")) this.st.modal = null;
     switch (action) {
       case "walk":
         return void this.autoWalk();
