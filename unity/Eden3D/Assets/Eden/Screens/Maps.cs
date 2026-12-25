@@ -39,23 +39,23 @@ namespace GardenOfEden.Screens
             this.hud = hud;
             this.small = small;
             scale = small ? .26f : .5f;
-            Make.With(this, small ? "chart small" : "chart");
+            Ui.With(this, small ? "chart small" : "chart");
             Add(land = new Image { scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore });
-            Make.With(land, "layer");
-            Add(ink = Make.Air("layer fill-all"));
+            Ui.With(land, "layer");
+            Add(ink = Ui.Air("layer fill-all"));
             ink.generateVisualContent += Draw;
-            Add(names = Make.Air("layer fill-all"));
+            Add(names = Ui.Air("layer fill-all"));
             RegisterCallback<GeometryChangedEvent>(_ => Paint());
             RegisterCallback<DetachFromPanelEvent>(_ => dragging = false);
             if (small) return;
 
-            tip = Make.Air("chart-tip", tipName = Make.Text("", "chart-tip-name"), tipText = Make.Text("", "chart-tip-text"));
+            tip = Ui.Air("chart-tip", tipName = Ui.Text("", "chart-tip-name"), tipText = Ui.Text("", "chart-tip-text"));
             Hud.Show(tip, false);
             Add(tip);
-            Add(Make.Box("chart-tools", Make.Press("+", "square", () => Zoom(1.4f, null)), Make.Press("−", "square", () => Zoom(1 / 1.4f, null)), Make.Press("Where I am", "small", Home)));
-            var key = Make.Air("chart-key");
-            foreach (var k in Known) key.Add(Make.Air("line-up", new Mark(k.Key), Make.Text(k.Value, "key-text")));
-            key.Add(Make.Text("Pale land is only on a map you hold. North is up.", "key-text"));
+            Add(Ui.Box("chart-tools", Ui.Press("+", "square", () => Zoom(1.4f, null)), Ui.Press("−", "square", () => Zoom(1 / 1.4f, null)), Ui.Press("Where I am", "small", Home)));
+            var key = Ui.Air("chart-key");
+            foreach (var k in Known) key.Add(Ui.Air("line-up", new Mark(k.Key), Ui.Text(k.Value, "key-text")));
+            key.Add(Ui.Text("Pale land is only on a map you hold. North is up.", "key-text"));
             Add(key);
             RegisterCallback<PointerDownEvent>(e => { if (e.target != this) return; dragging = true; from = e.localPosition; this.CapturePointer(e.pointerId); });
             RegisterCallback<PointerUpEvent>(e => { dragging = false; this.ReleasePointer(e.pointerId); });
@@ -151,7 +151,6 @@ namespace GardenOfEden.Screens
 
         static float Size(ChartPlace q) => Icons.Towns.TryGetValue(q.kind, out float r) ? r * 1.15f : 7.5f;
         static bool Town(ChartPlace q) => Icons.Towns.ContainsKey(q.kind);
-        static string Capital(string s) => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         // ---- words ----
 
@@ -160,11 +159,10 @@ namespace GardenOfEden.Screens
 
         void Word(string s, Vector2 at, string classes)
         {
-            if (used == pool.Count) { var l = Make.Text("", "map-name"); pool.Add(l); names.Add(l); }
+            if (used == pool.Count) { var l = Ui.Text("", "map-name"); pool.Add(l); names.Add(l); }
             var e = pool[used++];
             e.text = s;
-            e.ClearClassList();
-            Make.With(e, "map-name " + classes);
+            foreach (var c in new[] { "town", "spot", "faint" }) e.EnableInClassList(c, classes.Contains(c));
             e.style.left = at.x;
             e.style.top = at.y;
             Hud.Show(e, true);
@@ -185,7 +183,7 @@ namespace GardenOfEden.Screens
                     if (!town && scale < .45f) continue;
                     var p = On(q.x, q.y);
                     if (p.x < 0 || p.y < 0 || p.x > w || p.y > h) continue;
-                    string s = Capital(q.name);
+                    string s = Ui.Capital(q.name);
                     float y = p.y + Size(q) + 9, half = Half(s, town);
                     if (taken.Exists(t => Mathf.Abs(t.x - p.x) < t.z + half && Mathf.Abs(t.y - y) < 16)) continue;
                     taken.Add(new Vector3(p.x, y, half));
@@ -303,7 +301,7 @@ namespace GardenOfEden.Screens
         {
             public Mark(string known)
             {
-                Make.With(this, "mark");
+                Ui.With(this, "mark");
                 pickingMode = PickingMode.Ignore;
                 generateVisualContent += c => Spot(c.painter2D, contentRect.size / 2, 9, "village", known);
             }
@@ -317,7 +315,7 @@ namespace GardenOfEden.Screens
             if (chart != null) foreach (var q in chart.places) { float e = (On(q.x, q.y) - p).magnitude; if (e < d) { d = e; best = q; } }
             Hud.Show(tip, best != null);
             if (best == null) return;
-            tipName.text = Capital(best.name);
+            tipName.text = Ui.Capital(best.name);
             tipText.text = (Known.TryGetValue(best.known, out var k) ? k : "") + (string.IsNullOrEmpty(best.note) ? "." : ": " + best.note + ".");
             var at = On(best.x, best.y);
             tip.style.left = Mathf.Clamp(at.x, 140, contentRect.width - 140);
@@ -337,14 +335,14 @@ namespace GardenOfEden.Screens
 
         public RealmMap(Hud hud)
         {
-            Make.With(this, "realm");
-            sheet = Make.Box("chart");
-            sheet.Add(ink = Make.Air("layer fill-all"));
-            sheet.Add(names = Make.Air("layer fill-all"));
-            sheet.Add(tip = Make.Text("", "chart-tip chart-tip-text"));
+            Ui.With(this, "realm");
+            sheet = Ui.Box("chart");
+            sheet.Add(ink = Ui.Air("layer fill-all"));
+            sheet.Add(names = Ui.Air("layer fill-all"));
+            sheet.Add(tip = Ui.Text("", "chart-tip chart-tip-text"));
             Hud.Show(tip, false);
             Add(sheet);
-            Add(legend = Make.Box("legend"));
+            Add(legend = Ui.Box("legend"));
             ink.generateVisualContent += Draw;
             sheet.RegisterCallback<GeometryChangedEvent>(_ => Names());
             sheet.RegisterCallback<ClickEvent>(e => { var s = At(e.localPosition); if (s != null) hud.client.Send(Intents.Select("realm", (string)s["id"])); });
@@ -367,8 +365,20 @@ namespace GardenOfEden.Screens
         static bool Is(JToken s, string what) => (bool?)s[what] == true;
         static float R(JToken s) => Radius.TryGetValue((string)s["kind"] ?? "", out float r) ? r : 6;
 
-        float Scale => realm == null ? 1 : Mathf.Min(sheet.contentRect.width / Mathf.Max(1, (float)realm["size"]["w"]), sheet.contentRect.height / Mathf.Max(1, (float)realm["size"]["h"]));
-        Vector2 On(float x, float y) => (sheet.contentRect.size - new Vector2((float)realm["size"]["w"], (float)realm["size"]["h"]) * Scale) / 2 + new Vector2(x, y) * Scale;
+        // the sheet shows the country they know of, not the whole empty realm
+        Rect part;
+        void Fit()
+        {
+            float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+            foreach (var what in new[] { "settlements", "dungeons" })
+                foreach (var s in All(what)) { float x = (float)s["x"], y = (float)s["y"]; x0 = Mathf.Min(x0, x); y0 = Mathf.Min(y0, y); x1 = Mathf.Max(x1, x); y1 = Mathf.Max(y1, y); }
+            if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 100; }
+            part = new Rect(x0 - 50, y0 - 50, x1 - x0 + 100, y1 - y0 + 100);
+        }
+        float Scale => Mathf.Min(2.4f, Mathf.Min(sheet.contentRect.width / part.width, sheet.contentRect.height / part.height));
+        // things grow slower than the distances between them
+        float Big => Mathf.Clamp(Scale, .8f, 1.25f);
+        Vector2 On(float x, float y) => sheet.contentRect.size / 2 + (new Vector2(x, y) - part.center) * Scale;
         Vector2 Place(JToken s) => On((float)s["x"], (float)s["y"]);
 
         JToken At(Vector2 p)
@@ -382,14 +392,15 @@ namespace GardenOfEden.Screens
         public void Set(JObject r)
         {
             realm = r;
+            Fit();
             legend.Clear();
             foreach (var k in All("kingdoms"))
             {
-                var dot = Make.Air("dot");
+                var dot = Ui.Air("dot");
                 if (ColorUtility.TryParseHtmlString((string)k["color"], out var c)) dot.style.backgroundColor = c;
-                legend.Add(Make.Air("line-up", dot, Make.Text(k["name"] + ((string)k["ruler"] != null ? ", " + k["ruler"] : ""), "key-text")));
+                legend.Add(Ui.Air("line-up", dot, Ui.Text(k["name"] + ((string)k["ruler"] != null ? ", " + k["ruler"] : ""), "key-text")));
             }
-            legend.Add(Make.Text("Diamond: dungeon. Red ring: at war. Amber: raided.", "key-text"));
+            legend.Add(Ui.Text("Diamond: dungeon. Red ring: at war. Amber: raided.", "key-text"));
             Names();
         }
 
@@ -398,14 +409,16 @@ namespace GardenOfEden.Screens
             names.Clear();
             ink.MarkDirtyRepaint();
             if (realm == null || sheet.contentRect.width < 8) return;
+            bool few = (realm["settlements"] as JArray)?.Count <= 24;
             foreach (var s in All("settlements"))
             {
                 string kind = (string)s["kind"];
-                if (kind != "capital" && kind != "city" && kind != "town" && !Is(s, "here") && (string)s["id"] != (string)realm["selected"]) continue;
-                var l = Make.Text((string)s["byname"] ?? (string)s["name"], "map-name town" + (Is(s, "abandoned") ? " faint" : ""));
+                // a few places have all their names; a crowded map only those that matter
+                if (!few && kind != "capital" && kind != "city" && kind != "town" && !Is(s, "here") && (string)s["id"] != (string)realm["selected"]) continue;
+                var l = Ui.Text((string)s["byname"] ?? (string)s["name"], "map-name town" + (Is(s, "abandoned") ? " faint" : ""));
                 var at = Place(s);
                 l.style.left = at.x;
-                l.style.top = at.y - R(s) * Scale - 13;
+                l.style.top = at.y - R(s) * Big - 13;
                 names.Add(l);
             }
         }
@@ -414,7 +427,7 @@ namespace GardenOfEden.Screens
         {
             if (realm == null) return;
             var p = ctx.painter2D;
-            float k = Scale;
+            float k = Big;
             var by = new Dictionary<string, JToken>();
             foreach (var s in All("settlements")) by[(string)s["id"]] = s;
             var drawn = new HashSet<string>();

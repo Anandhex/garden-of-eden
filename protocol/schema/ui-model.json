@@ -1185,6 +1185,9 @@
                   },
                   "enchant": {
                     "type": "string"
+                  },
+                  "like": {
+                    "type": "string"
                   }
                 },
                 "required": [

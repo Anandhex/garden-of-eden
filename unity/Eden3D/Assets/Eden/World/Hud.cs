@@ -40,13 +40,13 @@ namespace GardenOfEden.World
             doc.panelSettings = Panel();
             root = doc.rootVisualElement;
             root.styleSheets.Add(Resources.Load<StyleSheet>("Eden/Screens/screens"));
-            Make.With(root, "eden");
+            Ui.With(root, "eden");
             root.pickingMode = PickingMode.Ignore;
             root.Add(front = new Front(this));
             root.Add(talk = new Talk(this));
             root.Add(book = new Book(this));
             root.Add(ask = new Ask(this));
-            root.Add(tip = Make.Text("", "tip"));
+            root.Add(tip = Ui.Text("", "tip"));
             Show(tip, false);
             eden.mirror.UiChanged += keys => { foreach (var k in keys) changed.Add(k); };
             client.OnSpeech += talk.Speech;

@@ -676,7 +676,7 @@ function modal(s: Snapshot, st: UiState): UiModel["modal"] {
       return done("craft", `A new kind of ${base.label.toLowerCase()}`, "", [button("craft:back", "Back", panel("craft"))]);
     }
     t.h("").p("Smithing needs the forge; brewing, salves and cooking the inn's kitchen. Better materials make better work.");
-    for (const r of making?.rows ?? []) t.kv(`${r.item}${r.by ? ` (${r.by})` : ""}`, `${r.qty > 1 ? `makes ${r.qty}: ` : ""}${takes(r.needs)}`, [button(`craft:${r.item}`, "Make", act("craft", { item: r.item }), { enabled: !busy && !r.why, ...(r.why ? { why: r.why } : {}) })]);
+    for (const r of making?.rows ?? []) t.item(itemOf(r.item)).kv(`${r.item}${r.by ? ` (${r.by})` : ""}`, `${r.qty > 1 ? `makes ${r.qty}: ` : ""}${takes(r.needs)}`, [button(`craft:${r.item}`, "Make", act("craft", { item: r.item }), { enabled: !busy && !r.why, ...(r.why ? { why: r.why } : {}) })]);
     if (making && making.bases.length > 0) t.h("Invent a weapon").p("A type of your own, from one people know.").row({ text: "Start from", actions: making.bases.map((b) => button(`invent:${b.id}`, b.label, panel("craft", b.id), { enabled: !busy })) });
     return done("craft", "Make something");
   }
@@ -695,7 +695,7 @@ function modal(s: Snapshot, st: UiState): UiModel["modal"] {
       return done("train", `${npc.name} can teach`);
     case "wares":
       t.h("");
-      for (const w of npc.wares) t.kv(`${w.item} ×${w.qty}`, w.price ? coins(w.price) : `not for sale (${w.reason})`);
+      for (const w of npc.wares) t.item(itemOf(w.item)).kv(`${w.item} ×${w.qty}`, w.price ? coins(w.price) : `not for sale (${w.reason})`);
       t.p(`Stock: ${npc.stock.used}/${npc.stock.slots} slots${npc.stock.storage ? ` (pack and ${npc.stock.storage})` : ""}.`);
       t.p("Ask to buy something and they'll make an offer. Haggle to lower the price.");
       return done("wares", `${npc.name}'s wares`);
@@ -714,7 +714,7 @@ function modal(s: Snapshot, st: UiState): UiModel["modal"] {
     }
     case "give":
       t.h("");
-      for (const it of p.items) t.kv(`${it.item} ×${it.qty}`, "", [button(`give:${it.item}`, "Give", to("give", { what: it.item }), { enabled: !busy })]);
+      for (const it of p.items) t.item(itemOf(it.item, it.enchant)).kv(`${it.item} ×${it.qty}`, "", [button(`give:${it.item}`, "Give", to("give", { what: it.item }), { enabled: !busy })]);
       t.row({ text: "Coin", actions: [button("give:coin", "Give coin", to("give"), { enabled: !busy, input: { arg: "what", placeholder: "e.g. 5 silver" } })] });
       t.p("Something they love counts for more than its price.");
       return done("give", `Give ${npc.name} something`);
@@ -734,7 +734,7 @@ function modal(s: Snapshot, st: UiState): UiModel["modal"] {
       return done("order", `Order from ${npc.name}`);
     case "steal":
       t.h("").p(npc.busy ? `They're busy (${npc.busy}): easier.` : "Face to face: hard. Better while they're busy, asleep, or after you've slipped about unseen (Sneak). Getting caught is a crime.");
-      for (const w of npc.wares) t.kv(`${w.item} ×${w.qty}`, "", [button(`steal:${w.item}`, "Steal", to("steal", { item: w.item }), { enabled: !busy, style: "danger" })]);
+      for (const w of npc.wares) t.item(itemOf(w.item)).kv(`${w.item} ×${w.qty}`, "", [button(`steal:${w.item}`, "Steal", to("steal", { item: w.item }), { enabled: !busy, style: "danger" })]);
       return done("steal", `Steal from ${npc.name}`);
     case "ability":
       t.h("");

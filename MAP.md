@@ -212,6 +212,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `World/Day.cs`, `Glow.cs`, `Film.cs` | Sun and lamps by the hour; light thrown back by ground and walls; clouds, sunbeams, mist and the camera's finish |
 | `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |
 | `World/Acts.cs`, `Held.cs`, `Grip.cs` | What each person is doing, what they hold, and hands closing round it (from `server/src/view/act.ts`; moves made in `Tools/moves/`) |
+| `Screens/` | The screens (UI Toolkit in code): `Front`, `Talk`, `Book` (menu and pack), `Ask` (dialogs), `Maps`. Made and given their keys by `World/Hud.cs`; styles and fonts in `Resources/Eden/Screens/`. Words and buttons come from the server's [`view/ui.ts`](packages/server/src/view/ui.ts), what a thing is from [`view/itemLook.ts`](packages/server/src/view/itemLook.ts) |
 | `Resources/Eden/` | Baked models, textures and shaders. Models are made by [`Tools/`](unity/Eden3D/Tools) ([how](unity/Eden3D/Tools/README.md)), not edited by hand |
 | `Tools/villager/` | How the painted people of every folk, giants, undead and all kinds of creature are made |
 

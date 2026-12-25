@@ -42,6 +42,8 @@ namespace GardenOfEden.Net
         public string slot;
         /// <summary>Its enchantment in words, or null.</summary>
         public string enchant;
+        /// <summary>An invented weapon: the known one it was made from, whose picture it takes; else null.</summary>
+        public string like;
     }
 
     public class UiRow

@@ -10,7 +10,7 @@ namespace GardenOfEden.Screens
     public class Talk : VisualElement
     {
         readonly Hud hud;
-        readonly Label name, role;
+        readonly Label who, role;
         readonly VisualElement stats, offers, quick, modes, tools, more;
         readonly ScrollView log;
         readonly TextField line;
@@ -24,20 +24,20 @@ namespace GardenOfEden.Screens
         public Talk(Hud hud)
         {
             this.hud = hud;
-            Make.With(this, "talk panel");
+            Ui.With(this, "talk panel");
             Hud.Show(this, false);
-            name = Make.Text("", "title");
-            role = Make.Text("", "talk-role");
-            Add(Make.Box("panel-top", Make.Air("grow", name, role), Make.Press("×", "close", () => hud.client.Send(Intents.Close()))));
-            Add(stats = Make.Box("chips"));
-            Add(log = Make.Scroll("log"));
-            Add(offers = Make.Box("offers"));
-            Add(quick = Make.Box("quick"));
-            Add(modes = Make.Box("modes"));
-            line = Make.Line("Say something…", "say", Say);
-            Add(Make.Box("say-row", line, Make.Press("Say", "yes", Say)));
-            Add(more = Make.Press("", "ghost more", () => { wide = !wide; More(); }));
-            Add(tools = Make.Box("tools"));
+            who = Ui.Text("", "title");
+            role = Ui.Text("", "talk-role");
+            Add(Ui.Box("panel-top", Ui.Air("grow", who, role), Ui.Press("×", "close", () => hud.client.Send(Intents.Close()))));
+            Add(stats = Ui.Box("chips"));
+            Add(log = Ui.Scroll("log"));
+            Add(offers = Ui.Box("offers"));
+            Add(quick = Ui.Box("quick"));
+            Add(modes = Ui.Box("modes"));
+            line = Ui.Line("Say something…", "say", Say);
+            Add(Ui.Box("say-row", line, Ui.Press("Say", "yes", Say)));
+            Add(more = Ui.Press("", "ghost more", () => { wide = !wide; More(); }));
+            Add(tools = Ui.Box("tools"));
             More();
         }
 
@@ -68,7 +68,7 @@ namespace GardenOfEden.Screens
             foreach (var m in c.modes)
             {
                 string id = m.id;
-                modes.Add(Make.Press(m.label, "small mode" + (id == mode ? " on" : ""), () => { mode = id; Modes(c); line.Focus(); }));
+                modes.Add(Ui.Press(m.label, "small mode" + (id == mode ? " on" : ""), () => { mode = id; Modes(c); line.Focus(); }));
                 if (id == mode) line.textEdition.placeholder = m.placeholder ?? "";
             }
         }
@@ -86,28 +86,28 @@ namespace GardenOfEden.Screens
             if (json == shown) return;
             shown = json;
             if (npc != c.npc) { npc = c.npc; mode = "say"; wide = false; line.value = ""; More(); }
-            name.text = c.name;
+            who.text = c.name;
             role.text = c.role;
             stats.Clear();
-            foreach (var s in c.stats) stats.Add(Make.Text(s, "chip"));
+            foreach (var s in c.stats) stats.Add(Ui.Text(s, "chip"));
             log.Clear();
-            foreach (var l in c.log) log.Add(Make.Text(l.text, "said " + l.kind));
+            foreach (var l in c.log) log.Add(Ui.Text(l.text, "said " + l.kind));
             // a reply still coming in stays at the end
             if (speaking != null) log.Add(speaking);
             if (waiting != null) log.Add(waiting);
-            if (log.childCount == 0) log.Add(Make.Text("They look at you.", "said note"));
+            if (log.childCount == 0) log.Add(Ui.Text("They look at you.", "said note"));
             Bottom();
             offers.Clear();
             foreach (var o in c.offers)
             {
-                var acts = Make.Box("acts");
-                foreach (var a in o.actions) acts.Add(Make.Act(hud, a, "small"));
-                offers.Add(Make.Box("offer", Make.Text(o.text, "offer-text"), acts));
+                var acts = Ui.Box("acts");
+                foreach (var a in o.actions) acts.Add(Ui.Act(hud, a, "small"));
+                offers.Add(Ui.Box("offer", Ui.Text(o.text, "offer-text"), acts));
             }
             quick.Clear();
-            foreach (var a in c.quick) quick.Add(Make.Act(hud, a, "small quick-line"));
+            foreach (var a in c.quick) quick.Add(Ui.Act(hud, a, "small quick-line"));
             tools.Clear();
-            foreach (var a in c.tools) tools.Add(Make.Act(hud, a, "small"));
+            foreach (var a in c.tools) tools.Add(Ui.Act(hud, a, "small"));
             Modes(c);
         }
 
@@ -119,9 +119,9 @@ namespace GardenOfEden.Screens
             if (s.thinking)
             {
                 waiting?.RemoveFromHierarchy();
-                log.Add(waiting = Make.Text("…", "said npc waiting"));
+                log.Add(waiting = Ui.Text("…", "said npc waiting"));
             }
-            if (s.filler != null) log.Insert(waiting != null ? log.IndexOf(waiting) : log.childCount, Make.Text(s.filler, "said npc filler"));
+            if (s.filler != null) log.Insert(waiting != null ? log.IndexOf(waiting) : log.childCount, Ui.Text(s.filler, "said npc filler"));
             if (s.delta != null)
             {
                 waiting?.RemoveFromHierarchy();
@@ -131,7 +131,7 @@ namespace GardenOfEden.Screens
                     speaking?.RemoveFromClassList("live");
                     bool other = s.npc != npc;
                     speaker = s.npc;
-                    log.Add(speaking = Make.Text(other && s.name != null ? s.name + ": " : "", "said live npc" + (other ? " other" : "")));
+                    log.Add(speaking = Ui.Text(other && s.name != null ? s.name + ": " : "", "said live npc" + (other ? " other" : "")));
                 }
                 speaking.text += s.delta;
             }

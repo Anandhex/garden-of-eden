@@ -290,6 +290,8 @@ const RowItem = z.object({
   slot: z.enum(["weapon", "armor", "clothes"]).optional(),
   /** Its enchantment, in words. */
   enchant: z.string().optional(),
+  /** An invented weapon (N130): the known one it was made from, whose picture it takes. */
+  like: z.string().optional(),
 });
 export type RowItem = z.infer<typeof RowItem>;
 const Row = z.object({ item: RowItem.optional(), text: z.string(), value: z.string().optional(), bar: z.number().optional(), actions: z.array(UiActionSchema).optional() });

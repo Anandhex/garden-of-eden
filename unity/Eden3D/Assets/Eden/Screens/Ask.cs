@@ -24,7 +24,7 @@ namespace GardenOfEden.Screens
         public Ask(Hud hud)
         {
             this.hud = hud;
-            Make.With(this, "over");
+            Ui.With(this, "over");
             Hud.Show(this, false);
         }
 
@@ -68,21 +68,21 @@ namespace GardenOfEden.Screens
             if (!open) return;
             // a question comes over a dialog
             string kind = prompt != null ? "question" : modal.kind;
-            var card = Make.Box("dialog panel " + kind);
-            var close = Make.Press("×", "close", Back);
+            var card = Ui.Box("dialog panel " + kind);
+            var close = Ui.Press("×", "close", Back);
             Hud.Show(close, prompt == null && kind != "situation");
-            card.Add(Make.Box("panel-top", new Icon(Heads.TryGetValue(kind ?? "", out var h) ? h : "scroll", null, "icon-head"), Make.Text(prompt != null ? prompt.title : modal.title, "title grow"), close));
+            card.Add(Ui.Box("panel-top", new Icon(Heads.TryGetValue(kind ?? "", out var h) ? h : "scroll", null, "icon-head"), Ui.Text(prompt != null ? prompt.title : modal.title, "title grow"), close));
             string words = prompt != null ? prompt.body : modal.body;
-            body = Make.Scroll("dialog-body");
+            body = Ui.Scroll("dialog-body");
             card.Add(body);
-            if (!string.IsNullOrEmpty(words)) body.Add(Make.Text(words, "dialog-words"));
-            var choices = Make.Box("choices");
+            if (!string.IsNullOrEmpty(words)) body.Add(Ui.Text(words, "dialog-words"));
+            var choices = Ui.Box("choices");
             if (prompt != null)
-                foreach (var o in prompt.options) { string id = o.id; choices.Add(Make.Press(o.label, id == "no" || id == "cancel" ? "" : "yes", () => Answer(id))); }
+                foreach (var o in prompt.options) { string id = o.id; choices.Add(Ui.Press(o.label, id == "no" || id == "cancel" ? "" : "yes", () => Answer(id))); }
             else
             {
-                foreach (var s in modal.sections) body.Add(Make.Section(hud, s));
-                foreach (var a in modal.actions) choices.Add(Make.Act(hud, a));
+                foreach (var s in modal.sections) body.Add(Ui.Section(hud, s));
+                foreach (var a in modal.actions) choices.Add(Ui.Act(hud, a));
             }
             if (choices.childCount > 0) card.Add(choices);
             Add(card);

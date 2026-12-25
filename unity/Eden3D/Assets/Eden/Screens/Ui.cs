@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace GardenOfEden.Screens
 {
-    public static class Make
+    public static class Ui
     {
         /// <summary>An element with these classes (separated by spaces) and children.</summary>
         public static VisualElement Box(string classes, params VisualElement[] children) => With(new VisualElement(), classes, children);
@@ -111,10 +111,12 @@ namespace GardenOfEden.Screens
         {
             bool acts = r.actions != null && r.actions.Count > 0;
             if (string.IsNullOrEmpty(r.value) && !acts && r.item == null && r.bar == null) return Text(r.text, "says");
-            var words = Box("row-words", Text(r.text, "row-text"));
+            var words = Box("row-words", Text(Capital(r.text), "row-text"));
             if (!string.IsNullOrEmpty(r.value)) words.Add(Text(r.value, "row-value"));
+            // the one thing to do here can't be done: say why without being asked
+            if (acts && r.actions.Count == 1 && !r.actions[0].enabled && !string.IsNullOrEmpty(r.actions[0].why)) words.Add(Text(r.actions[0].why, "why wide"));
             if (r.bar != null) words.Add(Bar(r.bar.Value, "thin"));
-            var row = Box("row", r.item != null ? new Icon(r.item.name, r.item.kind, "icon-row " + Tier(r.item.tier)) : null, words);
+            var row = Box("row", r.item != null ? new Icon(r.item.like ?? r.item.name, r.item.kind, "icon-row " + Tier(r.item.tier)) : null, words);
             if (acts)
             {
                 // one or two short buttons sit at the end of the line; more go under it
@@ -144,6 +146,8 @@ namespace GardenOfEden.Screens
             }
             return all;
         }
+
+        public static string Capital(string s) => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         /// <summary>The class that colours a thing by how good it is.</summary>
         public static string Tier(string tier) => string.IsNullOrEmpty(tier) ? "tier-none" : "tier-" + tier.ToLowerInvariant();

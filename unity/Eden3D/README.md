@@ -12,12 +12,15 @@ With no server within four seconds it plays a recorded minute of Marlmere instea
 
 ## Keys
 
-W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops or leaves a talk. `[` and `]` change the hour, `\` goes back to the game's own.
+W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops, leaves a talk or closes a page. In a fight F strikes and R runs. Enter puts you in the box to speak.
+
+Tab opens the menu where you left it, I the pack, C your character, Q quests, J the journal, M your map, G what you can make. With the pack open, drag beside it to turn your figure round. F3 shows how fast it runs. `[` and `]` change the hour, `\` goes back to the game's own.
 
 ## What is where
 
 - `Assets/Eden/Net`: the connection and the mirror of what the server sent. It knows nothing of looks.
-- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Crags`, `Kit`, `Works`, `Day` draw the land, the cliffs and waterfalls, the town, its fountains, statues, porticos and flags, and the light; `Glow` works out the light that the ground and walls throw back, `Film` the clouds, the sunbeams, the mist and the lens; `Person`, `Creature`, `Folk` are the living; `Acts` says which move goes with what the game says someone does, `Held` puts the tool, the basket or the cart where it belongs, `Grip` closes the hands round it; `Hud` is a plain first screen.
+- `Assets/Eden/World`: `Eden.cs` runs everything; `Land` and `Layout` decide what stands where (no Unity types); `Ground`, `Crags`, `Kit`, `Works`, `Day` draw the land, the cliffs and waterfalls, the town, its fountains, statues, porticos and flags, and the light; `Glow` works out the light that the ground and walls throw back, `Film` the clouds, the sunbeams, the mist and the lens; `Person`, `Creature`, `Folk` are the living; `Acts` says which move goes with what the game says someone does, `Held` puts the tool, the basket or the cart where it belongs, `Grip` closes the hands round it; `Hud` makes the screens and shares out the keys.
+- `Assets/Eden/Screens`: the screens, in UI Toolkit, built in code. `Front` is always there (place, small map, health, needs, what just happened, what you can do), `Talk` a conversation, `Book` the menu and the pack with its slots for weapon, armour and clothes, `Ask` dialogs and questions (making and inventing, enchanting, wares, a choice on the road), `Maps` the player's map and the realm's, `Icons` the small pictures (SVG paths) and which thing gets which, `Ui` the buttons and rows they share. Every word and button is the server's; a new panel or row shows without a change here. How they look is in `Resources/Eden/Screens/screens.uss`. The letters are Alegreya SC and Alegreya Sans (free licence, `OFL.txt` beside them).
 - `Assets/Eden/World/Flora*.cs`: the plants. `FloraBook` reads the catalog the web view uses (`npm run flora` copies it here) and says how a kind looks on a day, `FloraShape` builds it, `Flora` sets it out. Colours and heights come from the catalog, the leaves and petals from `Textures/flora.png` (`Tools/flora/paint.py`).
 - `Assets/Eden/Resources/Eden`: baked models, pictures and shaders. The shaders do their own light and film curve; post-processing (`Film.cs`) only adds glow, a soft distance, colour and grain, and no second film curve.
 - `Tools`: how the models are made and checked.
@@ -36,4 +39,4 @@ The server sends one word with each person (`look.act`, from `packages/server/sr
 - Rooms are a floor, low walls and stand-in furniture. Plants to pick, marks, graves, scenes and signs' words are not drawn.
 - Swords, spears, bows and the other weapons have no model, nor have axes and scythes. Everyone who has one is moved as if they held it; `Assets/Eden/Resources/Eden/Held/README.md` says how to add the models.
 - People open a door with a hand, but the door itself does not swing.
-- The screens are plain text.
+- There are no voices and no microphone, as the browser has.

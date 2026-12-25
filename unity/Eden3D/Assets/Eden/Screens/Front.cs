@@ -17,8 +17,8 @@ namespace GardenOfEden.Screens
         const float FeedStays = 14, FeedFades = 4;
 
         readonly Hud hud;
-        readonly Label place, clock, today, note, speed, name, fightText;
-        readonly VisualElement health, vitals, feed, road, prompt, fight, fightBar, packButton;
+        readonly Label place, clock, today, note, speed, tag, fightText;
+        readonly VisualElement health, vitals, side, feed, road, prompt, fight, fightBar, packButton;
         readonly ChartMap map;
         readonly List<KeyValuePair<Label, float>> said = new List<KeyValuePair<Label, float>>();
         int lastLine = -1;
@@ -29,29 +29,29 @@ namespace GardenOfEden.Screens
         public Front(Hud hud)
         {
             this.hud = hud;
-            Make.With(this, "front");
+            Ui.With(this, "front");
             pickingMode = PickingMode.Ignore;
 
-            place = Make.Text("", "place");
-            clock = Make.Text("", "clock");
-            today = Make.Text("", "today");
-            note = Make.Text("", "note");
-            speed = Make.Text("", "note");
+            place = Ui.Text("", "place");
+            clock = Ui.Text("", "clock");
+            today = Ui.Text("", "today");
+            note = Ui.Text("", "note");
+            speed = Ui.Text("", "note");
             Hud.Show(speed, false);
-            Add(Make.Air("corner top-left", place, Make.Air("line-up", clock, today), note, speed));
+            Add(Ui.Air("corner top-left", place, Ui.Air("line-up", clock, today), note, speed));
 
-            var side = Make.Air("corner top-right");
-            var frame = Make.Box("small-map", map = new ChartMap(hud, true), Make.Text("N", "north"));
+            side = Ui.Air("corner top-right");
+            var frame = Ui.Box("small-map", map = new ChartMap(hud, true), Ui.Text("N", "north"));
             frame.RegisterCallback<ClickEvent>(_ => hud.book.Open("map"));
             hud.Hint(frame, "Your map (M)");
             side.Add(frame);
-            var buttons = Make.Air("menu-buttons");
+            var buttons = Ui.Air("menu-buttons");
             for (int i = 0; i < Pages.GetLength(0); i++)
             {
                 string to = Pages[i, 0], key = Pages[i, 3];
-                var b = Make.Press("", "round", () => hud.book.Toggle(to));
+                var b = Ui.Press("", "round", () => hud.book.Toggle(to));
                 b.Add(new Icon(Pages[i, 1], null, "in-button"));
-                b.Add(Make.Text(key, "key-cap"));
+                b.Add(Ui.Text(key, "key-cap"));
                 hud.Hint(b, Pages[i, 2] + " (" + key + ")");
                 buttons.Add(b);
                 if (to == "inv") packButton = b;
@@ -59,22 +59,22 @@ namespace GardenOfEden.Screens
             side.Add(buttons);
             Add(side);
 
-            feed = Make.Air("feed");
-            health = Make.Air("health");
-            vitals = Make.Air("needs");
-            Add(Make.Air("corner bottom-left", feed, health, vitals));
+            feed = Ui.Air("feed");
+            health = Ui.Air("health");
+            vitals = Ui.Air("needs");
+            Add(Ui.Air("corner bottom-left", feed, health, vitals));
 
-            prompt = Make.Air("prompt");
-            fightText = Make.Text("", "fight-text");
-            fightBar = Make.Bar(1, "fight-bar");
-            fight = Make.Air("fight", fightText, fightBar, Make.Air("line-up middle",
-                Make.Press("Fight  (F)", "danger", () => hud.client.Send(Intents.Fight())), Make.Press("Run  (R)", "", () => hud.client.Send(Intents.Flee()))));
+            prompt = Ui.Air("prompt");
+            fightText = Ui.Text("", "fight-text");
+            fightBar = Ui.Bar(1, "fight-bar");
+            fight = Ui.Air("fight", fightText, fightBar, Ui.Air("line-up middle",
+                Ui.Press("Fight  (F)", "danger", () => hud.client.Send(Intents.Fight())), Ui.Press("Run  (R)", "", () => hud.client.Send(Intents.Flee()))));
             Hud.Show(fight, false);
-            road = Make.Air("road");
-            Add(Make.Air("bottom-middle", fight, prompt, road));
+            road = Ui.Air("road");
+            Add(Ui.Air("bottom-middle", fight, prompt, road));
 
-            name = Make.Text("", "name-tag");
-            Add(name);
+            tag = Ui.Text("", "name-tag");
+            Add(tag);
         }
 
         public void Speed() => Hud.Show(speed, speed.style.display == DisplayStyle.None);
@@ -101,7 +101,7 @@ namespace GardenOfEden.Screens
         {
             var m = Regex.Match(text ?? "", @"(\d+)\s*/\s*(\d+)");
             double part = m.Success && m.Groups[2].Value != "0" ? double.Parse(m.Groups[1].Value) / double.Parse(m.Groups[2].Value) : 0;
-            return Make.Air("points", Make.Bar(part, classes + (part < .3 ? " low" : "")), Make.Text(text, "points-text"));
+            return Ui.Air("points", Ui.Bar(part, classes + (part < .3 ? " low" : "")), Ui.Text(text, "points-text"));
         }
 
         void Body(UiModel ui)
@@ -115,20 +115,20 @@ namespace GardenOfEden.Screens
             vitals.Clear();
             if (ui.roadbar != null && ui.roadbar.shown)
                 foreach (var i in ui.roadbar.items)
-                    if (i.need != null) vitals.Add(Make.Air("need" + (i.need < 25 ? " low" : ""), Make.Text(i.text, "need-text"), Make.Bar(i.need.Value / 100, "thin")));
-            if (ui.header != null && !string.IsNullOrEmpty(ui.header.coin)) vitals.Add(Make.Air("purse", new Icon("coin", null, "icon-small brass"), Make.Text(ui.header.coin, "need-text")));
+                    if (i.need != null) vitals.Add(Ui.Air("need" + (i.need < 25 ? " low" : ""), Ui.Text(i.text, "need-text"), Ui.Bar(i.need.Value / 100, "thin")));
+            if (ui.header != null && !string.IsNullOrEmpty(ui.header.coin)) vitals.Add(Ui.Air("purse", new Icon("coin", null, "icon-small brass"), Ui.Text(ui.header.coin, "need-text")));
         }
 
         void Road(RoadbarPanel r)
         {
             road.Clear();
             if (r == null || !r.shown) return;
-            var words = Make.Air("road-words");
-            foreach (var i in r.items) if (i.need == null) words.Add(Make.Text(i.text, "road-text" + (i.dim == true ? " dim" : "")));
+            var words = Ui.Air("road-words");
+            foreach (var i in r.items) if (i.need == null) words.Add(Ui.Text(i.text, "road-text" + (i.dim == true ? " dim" : "")));
             if (words.childCount > 0) road.Add(words);
             if (r.actions.Count == 0) return;
-            var acts = Make.Air("line-up middle wrap");
-            foreach (var a in r.actions) acts.Add(Make.Act(hud, a));
+            var acts = Ui.Air("line-up middle wrap");
+            foreach (var a in r.actions) acts.Add(Ui.Act(hud, a));
             road.Add(acts);
         }
 
@@ -142,7 +142,7 @@ namespace GardenOfEden.Screens
                 var l = f.lines[i];
                 if (l.id <= lastLine) continue;
                 lastLine = l.id;
-                var e = Make.Text(l.text, "feed-line " + l.kind);
+                var e = Ui.Text(l.text, "feed-line " + l.kind);
                 feed.Add(e);
                 said.Add(new KeyValuePair<Label, float>(e, now));
             }
@@ -204,8 +204,8 @@ namespace GardenOfEden.Screens
                 {
                     var k = Regex.Match(part.Trim(), @"^([A-Z]): (.*)$");
                     string t = k.Success ? k.Groups[2].Value : part.Trim();
-                    if (k.Success) prompt.Add(Make.Air("prompt-key", Make.Text(k.Groups[1].Value, "")));
-                    if (t != "") prompt.Add(Make.Text(char.ToUpperInvariant(t[0]) + t.Substring(1), "prompt-text"));
+                    if (k.Success) prompt.Add(Ui.Air("prompt-key", Ui.Text(k.Groups[1].Value, "")));
+                    if (t != "") prompt.Add(Ui.Text(char.ToUpperInvariant(t[0]) + t.Substring(1), "prompt-text"));
                 }
             }
             if (asks) prompt.EnableInClassList("danger", p.tone == "danger" || p.tone == "fight");
@@ -223,9 +223,11 @@ namespace GardenOfEden.Screens
             var who = eden.pointed;
             Vector2 at = Vector2.zero;
             bool named = who != null && who.Root != null && !string.IsNullOrEmpty(who.actor.label) && hud.At(who.pos + Vector3.up * (who.Tall + .25f), out at);
-            Hud.Show(name, named);
-            if (named) { name.text = who.actor.label; name.style.left = at.x; name.style.top = at.y; }
+            Hud.Show(tag, named);
+            if (named) { tag.text = who.actor.label; tag.style.left = at.x; tag.style.top = at.y; }
 
+            // a conversation takes the right of the screen
+            Hud.Show(side, ui?.chat?.open != true);
             Hud.Show(map.parent, map.known);
             map.Tick();
         }

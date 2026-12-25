@@ -83,7 +83,7 @@
 .tier-s .icon, .tier-ss .icon, .tier-sss .icon { color: rgb(244, 122, 96); }
 .empty .icon { color: rgba(178, 170, 152, 0.35); }
 
-.tip { position: absolute; max-width: 360px; padding: 8px 12px 9px 12px; background-color: rgb(28, 30, 38); border-width: 1px; border-color: var(--edge); border-radius: 4px; }
+.eden .tip { position: absolute; max-width: 360px; padding: 8px 12px 9px 12px; background-color: rgb(28, 30, 38); border-width: 1px; border-color: var(--edge); border-radius: 4px; }
 
 /* the thin scroll bar */
 .eden .unity-scroller--vertical { width: 8px; margin-left: 6px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
@@ -98,7 +98,7 @@
 
 .front { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .corner { position: absolute; }
-.top-left { left: 28px; top: 20px; max-width: 460px; }
+.top-left { left: 20px; top: 16px; max-width: 460px; padding: 6px 16px 10px 14px; background-color: rgba(15, 19, 28, 0.42); border-radius: 6px; }
 .eden .place { -unity-font-definition: url("AlegreyaSC-Bold.ttf"); font-size: 34px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
 .eden .clock { font-size: 19px; margin-right: 14px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 .eden .today { font-size: 19px; color: rgb(232, 214, 176); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
@@ -116,7 +116,7 @@
 
 .bottom-left { left: 28px; bottom: 26px; width: 420px; }
 .feed { margin-bottom: 14px; }
-.eden .feed-line { font-size: 18px; margin-top: 4px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
+.eden .feed-line { font-size: 18px; margin-top: 3px; padding: 1px 9px 2px 9px; align-self: flex-start; background-color: rgba(15, 19, 28, 0.42); border-radius: 4px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95); }
 .eden .feed-line.action { color: rgb(240, 214, 160); }
 .eden .feed-line.fail { color: rgb(244, 160, 140); }
 .health { flex-direction: column; }
@@ -165,6 +165,7 @@
 .eden .said.note, .eden .said.note-ok, .eden .said.note-fail { background-color: rgba(0, 0, 0, 0); padding: 0; margin: 0 0 10px 0; color: var(--dim); font-size: 17px; }
 .offers, .quick, .modes, .tools { flex-shrink: 0; padding: 0 18px 0 24px; }
 .offer { background-color: rgba(222, 184, 112, 0.13); border-left-width: 3px; border-left-color: var(--brass); padding: 8px 12px 8px 12px; margin-bottom: 8px; }
+.offer > .acts { margin: 6px 0 0 0; }
 .quick, .modes, .tools { flex-direction: row; flex-wrap: wrap; }
 .quick { padding-bottom: 8px; }
 .eden .btn.quick-line { border-radius: 14px; background-color: rgba(0, 0, 0, 0); border-color: var(--edge); }
@@ -242,6 +243,7 @@
 .detail-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .eden .detail-name { -unity-font-definition: url("AlegreyaSC-Bold.ttf"); font-size: 25px; }
 .eden .why { font-size: 16px; color: rgb(240, 180, 150); }
+.eden .why.wide { width: 100%; }
 .detail-acts { align-items: stretch; flex-shrink: 0; margin-left: 12px; }
 .eden .pack-words .says { font-size: 16px; color: var(--dim); }
 .pack-words { flex-shrink: 0; }
@@ -256,8 +258,8 @@
 .eden .map-name { position: absolute; translate: -50% -50%; white-space: nowrap; color: rgb(58, 42, 24); -unity-text-outline-width: 0; text-shadow: 0 0 3px rgb(236, 224, 194); }
 .eden .map-name.town { -unity-font-definition: url("AlegreyaSC-Bold.ttf"); font-size: 18px; }
 .eden .map-name.spot { font-size: 15px; }
-.eden .map-name.faint { color: rgb(104, 84, 56); }
-.chart-tip { position: absolute; translate: -50% -100%; max-width: 280px; padding: 7px 12px 8px 12px; background-color: rgb(28, 30, 38); border-radius: 4px; }
+.eden .map-name.faint { color: rgb(92, 72, 46); }
+.eden .chart-tip { position: absolute; translate: -50% -100%; max-width: 280px; padding: 7px 12px 8px 12px; background-color: rgb(28, 30, 38); border-radius: 4px; }
 .eden .chart-tip-name { -unity-font-definition: url("AlegreyaSC-Bold.ttf"); font-size: 19px; }
 .eden .chart-tip-text { font-size: 16px; }
 .chart-tools { position: absolute; right: 10px; top: 10px; flex-direction: row; align-items: center; }
@@ -280,6 +282,6 @@
 .dialog-body { flex-shrink: 1; padding: 16px 18px 6px 26px; }
 .eden .dialog-words { font-size: 20px; margin-bottom: 14px; }
 .choices { flex-shrink: 0; padding: 6px 20px 18px 26px; flex-direction: row; flex-wrap: wrap; }
-.situation .choices { flex-direction: column; align-items: stretch; }
+.situation .choices { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .eden .situation .choices .btn { justify-content: flex-start; padding: 9px 16px 10px 16px; margin-right: 6px; -unity-text-align: middle-left; }
 .dialog .card { margin-bottom: 14px; }

@@ -129,7 +129,7 @@ namespace GardenOfEden.Screens
         public Icon(string name, string kind, string classes)
         {
             art = Icons.For(name, kind);
-            Make.With(this, "icon " + classes);
+            Ui.With(this, "icon " + classes);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
         }

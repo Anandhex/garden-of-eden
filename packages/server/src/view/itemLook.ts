@@ -30,6 +30,7 @@ export function itemOf(key: string, enchant?: string): RowItem {
     name: i.name,
     kind: kindOf(i.name, i.def),
     tier: i.tier,
+    ...(i.def.like ? { like: i.def.like } : {}),
     ...(i.maxDurability && i.durability !== undefined ? { whole: Math.round((i.durability / i.maxDurability) * 100) / 100 } : {}),
     ...(enchant ? { enchant } : {}),
   };
