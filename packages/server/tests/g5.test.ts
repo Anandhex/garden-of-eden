@@ -22,7 +22,8 @@ const LINE = "Good day to you, traveller.";
 
 beforeAll(async () => {
   model = await fakeModel(LINE);
-  game = await startGame({ env: { OLLAMA_HOST: model.url, TIME_FLOW_SECONDS: "0.3", VIEW_CHECK: "1" } });
+  // One world every run: in about half of all worlds no door near the start is locked. In this one five of the nearest eight are.
+  game = await startGame({ env: { OLLAMA_HOST: model.url, TIME_FLOW_SECONDS: "0.3", VIEW_CHECK: "1", REALM_SEED: "1" } });
 }, 90_000);
 
 afterAll(() => {
