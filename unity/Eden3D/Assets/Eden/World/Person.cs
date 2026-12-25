@@ -195,7 +195,7 @@ namespace GardenOfEden.World
             string key = what + (hood ? "+" : "");
             if (key == outfit || plan.hero == null) return;
             outfit = key;
-            foreach (var w in worn) { Gone(w.near.gameObject); Gone(w.far.gameObject); Gone(w.mat); }
+            foreach (var w in worn) { w.near.enabled = w.far.enabled = false; Gone(w.near.gameObject); Gone(w.far.gameObject); Gone(w.mat); }
             worn.Clear();
             var fits = WearPlan.For(plan);
             int bits = 0;

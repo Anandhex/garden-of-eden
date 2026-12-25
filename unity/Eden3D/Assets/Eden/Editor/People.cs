@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 // Pictures of people in their moves, without opening the game:
 // Unity -batchmode -quit -projectPath . -executeMethod GardenOfEden.World.Editing.People.Shoot -shots "out.png;yaw,pitch,dist,height;who:move:how far:turn:blink,open,smile,look:holds:far (0 to 2):whose colours;who:..." -shots ...
 using System;
@@ -135,6 +136,7 @@ namespace GardenOfEden.World.Editing
                 foreach (var p in all) if ((p.root.position - at).magnitude < 7) p.Detail(0);
                 Debug.Log("PEOPLE " + all.Count + " models " + string.Join(" ", System.Linq.Enumerable.Select(all, p => p.plan.name)));
             }
+            Fill(eden, c);
             Take(c, file);
             // how long the picture takes to draw, with the people and without them
             var seen = new System.Collections.Generic.List<Renderer>();
@@ -162,6 +164,31 @@ namespace GardenOfEden.World.Editing
             for (int t = 0; t < 60; t++) { watch.Restart(); eden.folk.Tick(1 / 60f, c, eden.folk.youAt); took.Add(watch.Elapsed.TotalMilliseconds); }
             took.Sort(); Debug.Log("MOVING " + Path.GetFileName(file) + " " + eden.folk.all.Count + " people " + took[30].ToString("0.00", CultureInfo.InvariantCulture) + " ms, worst " + took[59].ToString("0.0", CultureInfo.InvariantCulture));
             c.transform.SetPositionAndRotation(p0, q0); c.fieldOfView = f0;
+        }
+
+        /// <summary>With CROWD=732 in the environment: that many people, copies of those there, all walking about, so that two versions can be timed with the same crowd.</summary>
+        static void Fill(Eden eden, Camera cam)
+        {
+            if (!int.TryParse(Environment.GetEnvironmentVariable("CROWD"), out int want)) return;
+            var folk = eden.folk; var rs = new System.Random(5);
+            var people = new System.Collections.Generic.List<Folk.One>();
+            foreach (var o in folk.all.Values) if (o.person != null && !o.actor.id.StartsWith("copy")) people.Add(o);
+            for (int i = folk.all.Count; i < want; i++)
+            {
+                var a = JObject.FromObject(people[i % people.Count].actor).ToObject<Net.Actor>();
+                a.id = "copy" + i; a.route = null;
+                folk.Changed(a, default);
+            }
+            // everyone in range is made, two a frame
+            for (int i = 0; i < want; i++) folk.Tick(1 / 60f, cam, folk.youAt);
+            foreach (var o in folk.all.Values)
+            {
+                if (o.person == null) continue;
+                o.path.Clear(); o.wait = 0; o.speed = 1.2f;
+                for (int j = 1; j < 9; j++) o.path.Add(o.pos + new Vector3((float)rs.NextDouble() - .5f, 0, (float)rs.NextDouble() - .5f) * 16);
+            }
+            int on = 0; foreach (var o in folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) on++;
+            Debug.Log("CROWD " + folk.all.Count + " there, " + on + " shown");
         }
 
         /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>
