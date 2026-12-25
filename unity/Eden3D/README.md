@@ -27,7 +27,7 @@ W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or 
 
 ## Pictures of people without playing
 
-`Editor/People.cs` takes pictures of any person in any move, from the command line; how is written at the top of it.
+`Editor/People.cs` takes pictures of any person in any move, from the command line; how is written at the top of it. `Editor/Events.cs` does the same for rooms, doors and scenes in the recorded town, and says how long each takes to draw.
 
 ## How people move
 

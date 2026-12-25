@@ -149,7 +149,7 @@ namespace GardenOfEden.World.Editing
         }
 
         /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>
-        static float Time1(Camera cam)
+        internal static float Time1(Camera cam)
         {
             var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var t = new Texture2D(1, 1, TextureFormat.RGB24, false);
@@ -167,7 +167,7 @@ namespace GardenOfEden.World.Editing
             return all[all.Length / 2];
         }
 
-        static void Take(Camera cam, string file)
+        internal static void Take(Camera cam, string file)
         {
             var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             for (int j = 0; j < 2; j++) { var rq = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt }; RenderPipeline.SubmitRenderRequest(cam, rq); }

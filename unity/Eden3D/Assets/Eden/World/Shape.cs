@@ -280,6 +280,9 @@ namespace GardenOfEden.World
             return o.ToArray();
         }
 
+        static MaterialPropertyBlock alone;
+        static MaterialPropertyBlock Alone() { var b = new MaterialPropertyBlock(); b.SetFloat("_Alone", 1); return b; }
+
         /// <summary>The whole as one thing in the world.</summary>
         public Built Set(Kit kit, Transform root, string name)
         {
@@ -293,6 +296,8 @@ namespace GardenOfEden.World
                 c.AddComponent<MeshFilter>().sharedMesh = p.mesh;
                 var r = c.AddComponent<MeshRenderer>();
                 r.sharedMaterial = p.mat;
+                // the kit's shaders keep their colours outside the block Unity's batcher reads, which would draw every picture white: this keeps them out of it
+                r.SetPropertyBlock(alone ??= Alone());
                 o.parts.Add(r); o.meshes.Add(p.mesh);
             }
             return o;
