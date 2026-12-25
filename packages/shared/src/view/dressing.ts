@@ -1,8 +1,8 @@
 /**
- * What makes a settlement look lived in (N130): fenced yards behind the houses with what the household grows, burns and stores in them; what
+ * What makes a settlement look lived in (N131): fenced yards behind the houses with what the household grows, burns and stores in them; what
  * leans on its walls; shop fronts, gutters, boardwalks and shade in the lanes; goods on the ground round the market; and how well its streets
  * are kept, from swept doorsteps to heaps of refuse. Which things, by three tables: the people (`WAYS`), the land (`LANDS`) and the size of
- * the place. The shapes are propKinds.ts's; the reasons are in the plan, n130-places-with-lives-in-them.md.
+ * the place. The shapes are propKinds.ts's; the reasons are in the plan, n131-places-with-lives-in-them.md.
  *
  * Two layers. `layYards` is what stands for good: it depends on the map, the people and the land alone, so it never moves, and the
  * townsfolk walk round it (`blocked`, given to the crowd). It never shuts anybody in: every tile that could be reached still can.
@@ -128,9 +128,9 @@ interface Size {
   goods: number;
 }
 const SIZES: Record<string, Size> = {
-  hamlet: { deep: 6, yards: 1, each: 3, wall: 0.3, lane: 90, shops: 0, goods: 0 },
-  village: { deep: 6, yards: 0.95, each: 3, wall: 0.32, lane: 90, shops: 0, goods: 5 },
-  town: { deep: 5, yards: 0.85, each: 2, wall: 0.42, lane: 70, shops: 0.5, goods: 10 },
+  hamlet: { deep: 6, yards: 1, each: 3, wall: 0.34, lane: 60, shops: 0, goods: 0 },
+  village: { deep: 6, yards: 0.95, each: 3, wall: 0.36, lane: 55, shops: 0, goods: 5 },
+  town: { deep: 5, yards: 0.85, each: 2, wall: 0.42, lane: 50, shops: 0.5, goods: 10 },
   city: { deep: 4, yards: 0.65, each: 1, wall: 0.5, lane: 55, shops: 0.75, goods: 16 },
   capital: { deep: 4, yards: 0.6, each: 1, wall: 0.52, lane: 50, shops: 0.85, goods: 20 },
 };
@@ -284,6 +284,8 @@ function yardOf(g: Ground, taken: Set<number>, b: Built, n: number, side: number
     for (let a = a0; a <= a1; a++) put(fence, a, deep, cross, true);
     for (const a of [a0, a1]) for (let d = 1; d < deep; d++) if (!(d === 1 && a === (gap < 0 ? a0 : a1))) put(fence, a, d, down, true);
   }
+  // Worn bare by the household's feet, along the wall and between the beds.
+  for (let a = a0; a <= a1; a++) for (let d = 1; d < Math.max(2, deep); d += 2) if (free(a, d) && roll(n + 7, a, d) < 0.7) put("trodden", a, d, roll(n, a, d + 80) * 6.28, false, 0.9 + 0.35 * roll(n, d, a + 90));
   // Inside: the row by the wall is left to walk in.
   const mine = land.barren ? way.yard.filter((k) => !GREEN.has(k)) : way.yard;
   const used = new Set<string>();
@@ -436,6 +438,8 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
   const out: Prop[] = [];
   const add = (k: PropId, x: number, y: number, turn = 0, sz = 1) => out.push({ k, x, y, turn, size: sz });
 
+  const paved = p.size === "city" || p.size === "capital" || (p.size === "town" && p.wealth > 0.45);
+
   // The yards as they are today: a better fence where people can pay for one, bare beds in winter.
   for (const q of yards.props) {
     let k = q.k;
@@ -457,6 +461,7 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
     const front = frontSide(b);
     const shop = home && b.kind !== "manor" && Math.hypot(b.x - mx, b.y - my) < reach && roll(n, 3, 51) < size.shops;
     const door = b.front ?? { x: b.x + (b.w >> 1), y: b.y + b.h };
+    if (b.front && !paved) add("trodden", b.front.x + 0.5, b.front.y + 0.5, roll(n, 9, 71) * 6.28, 1.15);
     SIDES.forEach((s, side) => {
       const along = s.dx === 0;
       const len = along ? b.w : b.h;
@@ -503,7 +508,10 @@ export function layDressing(m: StageMap, stage: Stage, yards: Yards, p: PlaceNow
   });
 
   // ---- the lanes ----
-  const paved = p.size === "city" || p.size === "capital" || (p.size === "town" && p.wealth > 0.45);
+  // A town that can pay lays its square with flags.
+  if (paved && !land.middle) for (const z of m.zones) if (z.kind === "square" || z.kind === "market" || z.kind === "plaza")
+    for (let y = z.y0; y < z.y1; y += 2) for (let x = z.x0; x < z.x1; x += 2)
+      if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([i, j]) => !g.shut(x + i!, y + j!)) && roll(x, y, 66) > worn * 0.35) add("paving", x + 1, y + 1);
   const off = (x: number, y: number) => m.zones.some((z) => (z.kind === "square" || z.kind === "market" || z.kind === "plaza") && x >= z.x0 - 1 && x <= z.x1 + 1 && y >= z.y0 - 1 && y <= z.y1 + 1);
   const run = (x: number, y: number, dx: number, dy: number) => {
     let n = 0;

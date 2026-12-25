@@ -224,7 +224,7 @@ export const FrameSchema = z.object({
    */
   stage: StageSchema.nullable().optional(),
   /**
-   * What stands about in the place's yards, lanes and squares today (dressing.ts, N130): the names of the things once (propKinds.ts), then a
+   * What stands about in the place's yards, lanes and squares today (dressing.ts, N131): the names of the things once (propKinds.ts), then a
    * row for each: which name, x and y of its middle in tiles, its turn (radians, 0: facing south) and its size. Whole, when it changes; null
    * where there is none (the road, a room). For drawing only.
    */

@@ -1,9 +1,9 @@
 /**
- * What stands about in a settlement's yards, lanes and squares (N130), as shapes both clients build for themselves: the browser from here,
+ * What stands about in a settlement's yards, lanes and squares (N131), as shapes both clients build for themselves: the browser from here,
  * Unity from a copy (`npm run props`). A thing is a short list of plain solids, each in a named stuff; the stuff has a colour here and a
  * picture in Unity. Lengths are in tiles (a tile is 1.5 m), the foot at 0, its front to the south (+y), so what hangs on a wall has the
  * wall behind it at y 0. Which of them a place has, and where, is dressing.ts's; why each people has what it has is in the plan,
- * roadmap/living-world/plans/n130-places-with-lives-in-them.md.
+ * roadmap/living-world/plans/n131-places-with-lives-in-them.md.
  */
 
 /** b box, c drum (w wide at the foot, d at the top), s ball (w wide, h high, d deep), r gable roof (ridge along w), q a hanging sheet (w by h), g a flat round patch on the ground (w by d). */
@@ -135,7 +135,7 @@ export const PROPS = {
 
   // ---- in the lanes and the square ----
   handcart: of(0.6, ["b", "wood", 0, 0.34, 0, 0.9, 0.06, 0.56], ["b", "pale", 0, 0.4, 0.27, 0.9, 0.18, 0.03], ["b", "pale", 0, 0.4, -0.27, 0.9, 0.18, 0.03], ["c", "dark", 0.1, 0.3, 0.33, 0.6, 0.05, 0.6, T, T], ["c", "dark", 0.1, 0.3, -0.33, 0.6, 0.05, 0.6, T, T], ["b", "wood", -0.75, 0.26, 0.2, 0.7, 0.04, 0.04, 0, 0.22], ["b", "wood", -0.75, 0.26, -0.2, 0.7, 0.04, 0.04, 0, 0.22], row(3, (k) => ["s", "sack", -0.26 + k * 0.26, 0.38, 0, 0.32, 0.3, 0.44])),
-  gutter: of(0, ["b", "darkstone", 0, 0, 0, 1.02, 0.025, 0.34], ["b", "water", 0, 0.02, 0, 1.02, 0.012, 0.13]),
+  gutter: of(0, ["b", "darkstone", 0, 0, -0.13, 1.02, 0.03, 0.12], ["b", "darkstone", 0, 0, 0.13, 1.02, 0.03, 0.12], ["b", "mud", 0, 0, 0, 1.02, 0.018, 0.15]),
   sidewalk: of(0, ["b", "palestone", -0.26, 0, 0, 0.5, 0.11, 0.56], ["b", "stone", 0.26, 0, 0, 0.5, 0.11, 0.56]),
   crossing: of(0, row(3, (k) => ["b", "stone", 0, 0, -0.42 + k * 0.42, 0.42, 0.13, 0.26, 0.06 * k])),
   wallfountain: of(0.55, ["b", "palestone", 0, 0, 0, 0.95, 0.42, 0.62], ["b", "water", 0, 0.38, 0.03, 0.75, 0.05, 0.42], ["b", "palestone", 0, 0, -0.32, 0.5, 1.05, 0.16], ["s", "stone", 0, 0.62, -0.22, 0.24, 0.24, 0.16], ["b", "water", 0, 0.42, -0.1, 0.05, 0.3, 0.04]),
@@ -149,6 +149,9 @@ export const PROPS = {
   rubbish: of(0, ["s", "filth", 0, -0.12, 0, 0.75, 0.36, 0.6], row(7, (k) => ["b", (["wood", "bone", "clay", "straw", "linen", "cabbage", "dark"] as const)[k]!, 0.42 * j(k, 2), 0.12 + 0.04 * (k % 3), 0.4 * j(k, 5), 0.2, 0.05, 0.08, k * 1.3, 0.5 * j(k)])),
   heap: of(0.45, ["s", "filth", 0, -0.25, 0, 1.15, 0.85, 0.95], ["s", "dung", 0.35, -0.12, 0.2, 0.6, 0.42, 0.6], row(12, (k) => ["b", (["wood", "bone", "clay", "straw", "linen", "cabbage", "dark"] as const)[k % 7]!, 0.75 * j(k, 2), 0.3 - 0.5 * Math.abs(j(k, 2)), 0.6 * j(k, 5), 0.24, 0.05, 0.1, k * 1.3, 0.8 * j(k)])),
   dung: of(0, row(3, (k) => ["s", "dung", 0.14 * j(k, 2), -0.02, 0.14 * j(k, 4), 0.15, 0.09, 0.14])),
+  // Ground worn bare by feet, before a door and all over a yard; and the flags a square is laid with, two tiles each way.
+  trodden: of(0, ["g", "earth", 0, 0.004, 0, 1.3, 0, 1.0], ["g", "earth", 0.42, 0.005, 0.2, 0.8, 0, 0.7], ["g", "earth", -0.4, 0.006, -0.18, 0.75, 0, 0.8]),
+  paving: of(0, ...row(16, (k): PropPart => ["b", k % 5 === 2 ? "palestone" : k % 3 === 1 ? "darkstone" : "stone", ((k % 4) - 1.5) * 0.5 + (Math.floor(k / 4) % 2 ? 0.08 : -0.08), 0, (Math.floor(k / 4) - 1.5) * 0.5, 0.43 + 0.05 * (k % 2), 0.018 + 0.006 * (k % 3), 0.45])),
   mudpatch: of(0, ["g", "mud", 0, 0.012, 0, 1.25, 0, 0.8], ["g", "water", 0.1, 0.018, 0.03, 0.55, 0, 0.3]),
   slops: of(0, ["g", "filth", 0, 0.012, 0, 0.8, 0, 0.5], ["g", "mud", 0.25, 0.015, 0.12, 0.4, 0, 0.3]),
   stain: of(0, ["b", "filth", -0.2, 0, 0.012, 0.5, 0.34, 0.012], ["b", "moss", 0.22, 0, 0.012, 0.4, 0.22, 0.014], ["b", "filth", 0.05, 0.3, 0.01, 0.16, 0.5, 0.01]),
@@ -160,3 +163,6 @@ export const PROPS = {
 
 export type PropId = keyof typeof PROPS;
 export const PROP_IDS = Object.keys(PROPS) as PropId[];
+
+/** What follows the ground it lies on, up hill and down: beds, fences, paving. The rest stands upright. */
+export const PROP_LIES: ReadonlySet<PropId> = new Set(PROP_IDS.filter((k) => /^(fence|wall)_(?!fountain)|^hedge$|_bed$|^(bed_bare|gutter|crossing|paving|boardwalk|trodden|mudpatch|slops|terrace)$/.test(k)));

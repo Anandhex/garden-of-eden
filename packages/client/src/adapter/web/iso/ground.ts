@@ -146,7 +146,7 @@ const PUDDLES = 160;
 /** Grounds rain turns to mud and lies on. */
 const SOAKS: Record<string, number> = { "terrain/path": 0.3, "terrain/road": 0.24, "terrain/town": 0.16, "terrain/yard": 0.2, "terrain/farm": 0.12, [GRASS]: 0.02 };
 
-/** Ways that show how they are kept (N130): what a neglected one is trodden to, and how much of each kind shows it. */
+/** Ways that show how they are kept (N131): what a neglected one is trodden to, and how much of each kind shows it. */
 const FILTH = new THREE.Color(0x6e5a40);
 const TRODDEN: Record<string, number> = { "terrain/path": 0.75, "terrain/road": 0.6, "terrain/town": 0.85, "terrain/yard": 0.8, [GRASS]: 0.18 };
 
@@ -184,7 +184,7 @@ export class IsoGround {
     const tex = ctx.atlas.texture("terrain");
     const n = (POOL_R * 2 + 1) ** 2;
     this.tiles = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f, vertexColors: true }), this.grass, this.grassK), n, 0);
-    this.blends = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK), (POOL_R * 2 + 2) ** 2, 0.003);
+    this.blends = new QuadMesh(greenTinted(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f, vertexColors: true }), this.grass, this.grassK), (POOL_R * 2 + 2) ** 2, 0.003);
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24391f }));
     this.base.position.y = -0.02;
     this.base.receiveShadow = true;
@@ -306,8 +306,16 @@ export class IsoGround {
     this.dirty = true;
   }
 
-  /** How well the place's streets are kept, 0 to 1 (N130), or null out of a place: neglected ones are brown with muck, in patches. */
+  /** How well the place's streets are kept, 0 to 1 (N131), or null out of a place: neglected ones are brown with muck, in patches. */
   private care: number | null = null;
+  /** Tiles something of the place stands on (N131), as "x,y": nothing grows wild there. */
+  private kept: ReadonlySet<string> = new Set();
+  setKept(kept: ReadonlySet<string>): void {
+    if (kept === this.kept) return;
+    this.kept = kept;
+    this.dirty = true;
+  }
+
   setCare(care: number | null): void {
     if (care === this.care) return;
     this.care = care;
@@ -322,7 +330,12 @@ export class IsoGround {
     if (!how || worst === 0) return undefined;
     const out: number[] = [];
     for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
-      const k = how * worst * (0.35 + 0.65 * tileHash(gx + i + 13, gy + j + 57));
+      // The edges' tiles lie half a tile off: there it is between the corners round it.
+      const x = Math.floor(gx + i);
+      const y = Math.floor(gy + j);
+      const spot = (a: number, b: number) => tileHash(a + 13, b + 57);
+      const own = Number.isInteger(gx) ? spot(x, y) : (spot(x, y) + spot(x + 1, y) + spot(x, y + 1) + spot(x + 1, y + 1)) / 4;
+      const k = how * worst * (0.35 + 0.65 * own);
       out.push(1 + (FILTH.r * 1.6 - 1) * k, 1 + (FILTH.g * 1.6 - 1) * k, 1 + (FILTH.b * 1.6 - 1) * k);
     }
     return out;
@@ -407,7 +420,7 @@ export class IsoGround {
         }
         const what = t?.object;
         // The plant here (N129): it is the tree of a tree tile and the reeds of a reeds tile, and grows beside whatever else stands.
-        const grows = inside ? undefined : m.floraAt(gx, gy);
+        const grows = inside || (this.kept.has(`${gx},${gy}`) && t?.object !== "props/tree") ? undefined : m.floraAt(gx, gy);
         const plant = grows ? plantAt(grows, gx, gy, year) : null;
         if (plant) {
           const tall = plant.kind.h >= 1.5;
@@ -469,7 +482,7 @@ export class IsoGround {
         });
         if (!ok || !soft || mask === 0 || mask === 15) continue;
         const f = this.ctx.atlas.frame(`terrain/wang/${soft}_${mask}`);
-        if (f) this.blends.add(gx - o.x - 0.5, gy - o.y - 0.5, this.ctx.atlas.uv(f), [H.at(gx - 0.5, gy - 0.5), H.at(gx + 0.5, gy - 0.5), H.at(gx - 0.5, gy + 0.5), H.at(gx + 0.5, gy + 0.5)], [H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy)]);
+        if (f) this.blends.add(gx - o.x - 0.5, gy - o.y - 0.5, this.ctx.atlas.uv(f), [H.at(gx - 0.5, gy - 0.5), H.at(gx + 0.5, gy - 0.5), H.at(gx - 0.5, gy + 0.5), H.at(gx + 0.5, gy + 0.5)], [H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy)], this.stainOf(`terrain/${soft}`, gx - 0.5, gy - 0.5));
       }
     }
     this.blends.end();

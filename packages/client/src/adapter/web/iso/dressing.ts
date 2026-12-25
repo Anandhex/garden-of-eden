@@ -1,9 +1,9 @@
 /**
- * What stands about in the yards, lanes and squares of a place (N130), as the server laid it out (`frame.dressing`): each kind of thing is
+ * What stands about in the yards, lanes and squares of a place (N131), as the server laid it out (`frame.dressing`): each kind of thing is
  * one shape (propMesh.ts) drawn many times over, in the place's own colours, only as far out as the ground is drawn. Nothing is decided here.
  */
 import * as THREE from "three";
-import { PROPS, type PropId } from "@garden-of-eden/shared/view";
+import { PROPS, PROP_LIES, type PropId } from "@garden-of-eden/shared/view";
 import type { IsoCtx } from "./ctx";
 import { POOL_R } from "./ground";
 import { propGeometry, type Dyes } from "./propMesh";
@@ -19,6 +19,9 @@ export class IsoDressing {
   private meshes = new Map<PropId, THREE.InstancedMesh>();
   private dyes = "";
   private key = "";
+  private keptKey = -1;
+  /** Tiles something stands on or feet have worn bare, as "x,y". */
+  kept: ReadonlySet<string> = new Set();
 
   constructor(private readonly ctx: IsoCtx) {}
 
@@ -27,6 +30,10 @@ export class IsoDressing {
     const f = this.ctx.core.frame;
     const d = f.dressing;
     const me = f.player;
+    if (this.keptKey !== f.dressingKey) {
+      this.keptKey = f.dressingKey;
+      this.kept = new Set(d?.at.filter((p) => { const k = PROPS[d.kinds[p[0]!] as PropId]; return k && (k.round > 0 || d.kinds[p[0]!] === "trodden" || d.kinds[p[0]!] === "paving"); }).map((p) => `${Math.floor(p[1]!)},${Math.floor(p[2]!)}`));
+    }
     const key = d ? `${f.dressingKey}|${this.ctx.origin.x},${this.ctx.origin.y}|${Math.round(me.x / STEP)},${Math.round(me.y / STEP)}` : "";
     if (key === this.key && !again) return;
     this.key = key;
@@ -52,13 +59,18 @@ export class IsoDressing {
     const turn = new THREE.Quaternion();
     const size = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
+    const slope = new THREE.Vector3();
+    const lean = new THREE.Quaternion();
+    const H = this.ctx.height;
     for (const [id, list] of near) {
       const mesh = this.meshOf(id, list.length, { ...(colours[0] ? { dyeA: colours[0] } : {}), ...(colours[1] ? { dyeB: colours[1] } : {}), ...(colours[2] ? { dyeC: colours[2] } : {}) });
       const lies = mesh.material === this.flat;
       list.forEach((p, i) => {
         const [, x, y, t, s] = p as [number, number, number, number, number];
-        pos.set(x - this.ctx.origin.x, this.ctx.height.at(x, y) + (lies ? FLAT + (i % 7) * 0.001 : 0), y - this.ctx.origin.y);
-        mesh.setMatrixAt(i, at.compose(pos, turn.setFromAxisAngle(up, t), size.setScalar(s)));
+        pos.set(x - this.ctx.origin.x, H.at(x, y) + (lies ? FLAT + (i % 7) * 0.001 : 0), y - this.ctx.origin.y);
+        turn.setFromAxisAngle(up, t);
+        if (PROP_LIES.has(id)) turn.premultiply(lean.setFromUnitVectors(up, slope.set(H.at(x - 0.5, y) - H.at(x + 0.5, y), 1, H.at(x, y - 0.5) - H.at(x, y + 0.5)).normalize()));
+        mesh.setMatrixAt(i, at.compose(pos, turn, size.setScalar(s)));
       });
       mesh.count = list.length;
       mesh.instanceMatrix.needsUpdate = true;

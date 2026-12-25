@@ -670,6 +670,7 @@ export class IsoWorld implements WorldView {
     const m = this.core.frame;
     if (m.map) {
       this.ground.draw(Math.round(this.target.x - 0.5) + this.ctx.origin.x, Math.round(this.target.z - 0.5) + this.ctx.origin.y, now);
+      this.ground.setKept(this.dressing.kept);
       this.ground.update();
       if (this.unsettled) {
         this.unsettled = false;

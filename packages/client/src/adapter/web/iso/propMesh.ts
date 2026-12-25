@@ -1,4 +1,4 @@
-/** The things of propKinds.ts (N130) as one coloured shape each, so a whole town's worth is drawn in a few calls. */
+/** The things of propKinds.ts (N131) as one coloured shape each, so a whole town's worth is drawn in a few calls. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PROPS, STUFF, type PropId, type PropPart, type Stuff } from "@garden-of-eden/shared/view";
