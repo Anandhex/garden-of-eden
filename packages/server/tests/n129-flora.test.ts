@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, isNewLand, underFor, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
+import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, underFor, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
 import { describe, expect, it } from "vitest";
 import { FLORA_SHAPES, paintFlora } from "../../client/src/adapter/web/flora/paint.js";
 import { FLORA_COPY, floraText, LANDS_COPY, landsText } from "../../shared/scripts/flora.js";
@@ -71,8 +71,6 @@ describe("N129 where it grows", () => {
       expect(under).toEqual(underFor(a, main));
       under.forEach((n, i) => (a.tiles[i] === "way" || a.tiles[i] === "house") && expect(n).toBe(0));
       expect(under.filter((n) => n > 0).length / under.length, land).toBeGreaterThan(0.25);
-      // The lands of N131 have no fallen things and thickets of their own yet: there the second layer is more of what grows.
-      if (isNewLand(land)) continue;
       expect(under.some((n) => floraKind(n)?.on.includes("litter")), `${land} litter`).toBe(true);
       expect(under.some((n) => floraKind(n)?.on.includes("shrub")), `${land} thickets`).toBe(true);
     }
