@@ -454,7 +454,7 @@ namespace GardenOfEden.World
             if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
             string hold = mirror.actors.TryGetValue("player", out var self) ? self.look?.hold : null;
             bool talk = mirror.ui?.chat?.open == true;
-            person.holds = hold;
+            person.holds = hold; person.make = self?.look?.make;
             string how = on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
             person.Arm(Acts.Arm(how, hold));
             if (on) person.Go(how, moved, .2f); else { person.Play(how, .2f); if (!person.busy) person.pace = 1; }
