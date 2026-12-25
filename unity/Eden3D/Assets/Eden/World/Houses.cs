@@ -166,7 +166,7 @@ namespace GardenOfEden.World
                     float f0 = i / (float)n, f1 = (i + 1f) / n, lap = soft ? .07f : .03f;
                     P('f', roof, 0, low + full * f0, 0, 2 * (ax - (ax - ridge) * f0) + lap, full / n + (soft ? .1f : .035f), 2 * bz * (1 - f0) + lap, end: Math.Min(bz * (f1 - f0) + lap * .5f, bz * (1 - f0)));
                 }
-                Pole(soft ? roof : beam, 0, low + full + .03f, 0, 2 * ridge + .15f, soft ? .26f : .13f, false);
+                Pole(roof, 0, low + full + .02f, 0, 2 * ridge + .2f, soft ? .26f : .15f, false);
                 if (land == "jungle") foreach (int s in new[] { -1, 1 }) foreach (int t in new[] { -1, 1 }) P('b', beam, s * ridge, low + full - .1f, 0, .06f, .75f, .06f, 0, t * .45f);
             }
             else
