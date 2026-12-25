@@ -20,7 +20,7 @@ import { hasModel } from "./models";
 
 /** Tiles each way from the player that are drawn. */
 export const POOL_R = 24;
-const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand", "terrain/snow": "snow", "terrain/heath": "heath", "terrain/dry": "dry", "terrain/red": "red", "terrain/ash": "ash" };
+const SOFT: Record<string, string> = { "terrain/path": "path", "terrain/road": "road", "terrain/water": "water", "terrain/sand": "sand" };
 const GRASS = "terrain/grass";
 /** What does not come in drifts. */
 const LONE = new Set(["pads", "vine", "heads", "log", "stump", "hummock", "stones", "litter", "shells", "reed", "cattail"]);
@@ -392,7 +392,7 @@ export class IsoGround {
         // Hill grass is grass here: its slope and its plants tell it (its own art repeats too plainly).
         // A steep slope shows bare earth (the bank art), unless it is water or a made way.
         const steep = Math.max(...h) - Math.min(...h) > STEEP && !HARD.has(ground);
-        const art = (steep ? BANK[Math.floor(hash * BANK.length)]! : null) ?? variant(ground === "terrain/hill" ? GRASS : ground, hash) ?? variant(GRASS, hash);
+        const art = (steep ? BANK[Math.floor(hash * BANK.length)]! : null) ?? variant(ground === "terrain/hill" || covers(ground) ? GRASS : ground, hash) ?? variant(GRASS, hash);
         const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy));
         for (let k = 0; k < 4; k++) this.tiles.tint(q, k, this.tints.at(gx + (k & 1), gy + (k >> 1)));
         if (isWater) this.waterQuads.push({ q, gx, gy });
