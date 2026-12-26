@@ -19,7 +19,7 @@ namespace GardenOfEden.World
         readonly HashSet<string> waiting = new HashSet<string>();
         GameObject beyond;
         readonly Mesh blade, bladeFar;
-        readonly List<Matrix4x4[]> grass = new List<Matrix4x4[]>(), grassFar = new List<Matrix4x4[]>();
+        List<Matrix4x4[]> grass = new List<Matrix4x4[]>(), grassFar = new List<Matrix4x4[]>(), next = new List<Matrix4x4[]>(), nextFar = new List<Matrix4x4[]>();
         List<Matrix4x4[]> out0 = new List<Matrix4x4[]>(), out1 = new List<Matrix4x4[]>();
         Vector3 grassAt = Vector3.one * 1e9f, farAt = Vector3.one * 1e9f, farNow;
         int farRow = int.MaxValue;
@@ -94,7 +94,7 @@ namespace GardenOfEden.World
         {
             int nx = p.w * Fine + 1, ny = p.h * Fine + 1;
             var mid = new Vector3((p.x0 + p.w * .5f - land.ox) * T, 0, -(p.y0 + p.h * .5f - land.oy) * T);
-            var v = new Vector3[nx * ny]; var n = new Vector3[nx * ny]; var c = new Color[nx * ny]; var qs = new Vector4[nx * ny];
+            var v = new Vector3[nx * ny]; var n = new Vector3[nx * ny]; var c = new Color[nx * ny]; var qs = new Vector4[nx * ny]; var foul = new Vector2[nx * ny];
             float s = T / Fine;
             bool anyWater = false;
             for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++)
@@ -105,7 +105,7 @@ namespace GardenOfEden.World
                 v[j * nx + i] = new Vector3(X, y, Z) - mid;
                 float dx = land.Bare(X + .4f, Z) - land.Bare(X - .4f, Z), dz = land.Bare(X, Z + .4f) - land.Bare(X, Z - .4f);
                 n[j * nx + i] = new Vector3(-dx, .8f, -dz).normalized;
-                c[j * nx + i] = Cover(X, Z, wet, out qs[j * nx + i]);
+                c[j * nx + i] = Cover(X, Z, wet, out qs[j * nx + i], out foul[j * nx + i].x);
             }
             var idx = new int[(nx - 1) * (ny - 1) * 6];
             int q = 0;
@@ -123,7 +123,7 @@ namespace GardenOfEden.World
             g[0].transform.localPosition = mid;
             var m = g[0].GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
-            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, qs); m.SetTriangles(idx, 0);
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, qs); m.SetUVs(1, foul); m.SetTriangles(idx, 0);
             if (g[1] != null) { Object.Destroy(g[1].GetComponent<MeshFilter>().sharedMesh); Object.Destroy(g[1]); g[1] = null; }
             if (anyWater) g[1] = Pond(key, p);
             Shown(key, g);
@@ -197,11 +197,11 @@ namespace GardenOfEden.World
         }
 
         // how much path, cobble, ploughed field and wet bank there is at a point, softened over the tiles round it
-        Color Cover(float X, float Z, float wet, out Vector4 skin)
+        Color Cover(float X, float Z, float wet, out Vector4 skin, out float foul)
         {
             float fx = X / T - .5f, fy = -Z / T - .5f;
             int bx = Mathf.RoundToInt(fx), by = Mathf.RoundToInt(fy);
-            float W = 0, path = 0, cob = 0, field = 0, bank = 0;
+            float W = 0, path = 0, cob = 0, field = 0, bank = 0, muck = 0;
             skin = Vector4.zero;
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
             {
@@ -210,12 +210,13 @@ namespace GardenOfEden.World
                 W += w;
                 var own = Lands.Skin(g); skin += new Vector4(own.x * own.w, own.y * own.w, own.z * own.w, own.w) * w;
                 bool way = g == Land.Path || g == Land.Road || g == Land.Town || g == Land.Bridge;
-                path += w * (way ? 1 : g == Land.Yard ? .78f : 0);
+                path += w * (way ? 1 : g == Land.Yard ? .78f : land.Worn(x, y));
+                muck += w * land.Muck(x, y, way);
                 if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
                 if (g == Land.Field) field += w;
                 if (g == Land.Water || g == Land.Ford || g == Land.Marsh) bank += w * (g == Land.Marsh ? .55f : 1);
             }
-            skin /= W;
+            skin /= W; foul = muck / W;
             return new Color(path / W, cob / W, field / W, Mathf.Max(bank / W, wet));
         }
 
@@ -240,7 +241,7 @@ namespace GardenOfEden.World
                 float r = edge - 3 + 520 * Mathf.Pow(j / (float)B, 1.7f), X = c * r, Z = z * r;
                 v[j * (A + 1) + i] = new Vector3(X, High(X, Z), Z);
                 // what covers the ground at the edge goes on past it
-                Cover(mid.x + Mathf.Clamp(X, -hx + 1, hx - 1), mid.z + Mathf.Clamp(Z, -hz + 1, hz - 1), 0, out qs[j * (A + 1) + i]);
+                Cover(mid.x + Mathf.Clamp(X, -hx + 1, hx - 1), mid.z + Mathf.Clamp(Z, -hz + 1, hz - 1), 0, out qs[j * (A + 1) + i], out _);
                 if (i == A || j == B) continue;
                 int k = j * (A + 1) + i;
                 idx.AddRange(new[] { k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1 });
@@ -249,7 +250,7 @@ namespace GardenOfEden.World
             beyond.transform.localPosition = mid;
             var m = beyond.GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
-            m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]); m.SetUVs(0, qs);
+            m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]); m.SetUVs(0, qs); m.SetUVs(1, new Vector2[v.Length]);
             m.RecalculateNormals(); m.RecalculateBounds();
             trees.Clear();
             // as many trees as this land has: a wood goes on, a desert stays empty
@@ -320,23 +321,25 @@ namespace GardenOfEden.World
 
         bool Steep(float X, float Z) => Mathf.Abs(land.Bare(X + .5f, Z) - land.Bare(X - .5f, Z)) + Mathf.Abs(land.Bare(X, Z + .5f) - land.Bare(X, Z - .5f)) > .75f;
 
-        /// <summary>Grass round a point, where the tile is grass: every tuft near by, and thinner, broader ones as far as the eye picks them out.</summary>
-        public void Grow(Vector3 p, bool again)
+        readonly List<Matrix4x4> l = new List<Matrix4x4>(500), lf = new List<Matrix4x4>(500);
+        int nearRow = int.MaxValue, tufts;
+        /// <summary>Grass round a point, where the tile is grass: every tuft near by, and thinner, broader ones as far as the eye picks them out.
+        /// A few rows are done a frame, so that walking has no stops in it; the old stands until the new is done.</summary>
+        public void Grow(Vector3 at, bool again)
         {
-            Afar(p, again);
-            if (!again && Vector3.Distance(p, grassAt) < 3) return;
-            grassAt = p;
-            grass.Clear(); grassFar.Clear();
-            const float R = Near, st = .42f;
-            List<Matrix4x4> l = new List<Matrix4x4>(500), lf = new List<Matrix4x4>(500);
-            int cx = Mathf.RoundToInt(p.x / st), cz = Mathf.RoundToInt(p.z / st), k = Mathf.CeilToInt(R / st), n = 0;
-            for (int j = -k; j <= k && n < 14000; j++) for (int i = -k; i <= k && n < 14000; i++)
+            Afar(at, again);
+            const float R = Near, st = .42f; int k = Mathf.CeilToInt(R / st);
+            if (again || Vector3.Distance(at, grassAt) >= 3 && nearRow > k) { grassAt = at; nearRow = -k; tufts = 0; next.Clear(); nextFar.Clear(); l.Clear(); lf.Clear(); }
+            if (nearRow > k) return;
+            var p = grassAt;
+            int cx = Mathf.RoundToInt(p.x / st), cz = Mathf.RoundToInt(p.z / st);
+            for (int rows = 12; rows > 0 && nearRow <= k; rows--, nearRow++) for (int i = -k, j = nearRow; i <= k && tufts < 14000; i++)
             {
                 int gx = cx + i, gz = cz + j;
                 float h1 = Land.Hash(gx, gz), X = (gx + h1 * .9f) * st, Z = (gz + Land.Hash(gz, gx) * .9f) * st, d = Mathf.Sqrt((X - p.x) * (X - p.x) + (Z - p.z) * (Z - p.z));
                 if (d > R || h1 > .92f - d / R * .45f) continue;
                 int x = land.TileX(X), y = land.TileY(Z);
-                if (!Grassy(x, y)) continue;
+                if (!Grassy(x, y) || land.Kept(x, y) || land.Worn(x, y) > 0 && h1 > .12f) continue;
                 var look = LookAt(x, y);
                 if (look.thick < 1 && Land.Hash(gx + 7, gz * 3) > look.thick) continue;
                 bool edge = land.Ground(x + 1, y) == Land.Path || land.Ground(x - 1, y) == Land.Path || land.Ground(x, y + 1) == Land.Path || land.Ground(x, y - 1) == Land.Path;
@@ -345,11 +348,13 @@ namespace GardenOfEden.World
                 float drift = Drift(X * .14f + 3, Z * .14f), e = (.6f + .75f * Land.Hash(gx * 3, gz)) * (1 - .45f * Mathf.Max(0, d / R - .55f) / .45f), tall = e * Mathf.Lerp(.8f, look.tall * (.7f + 1.1f * drift * drift), edge ? .3f : 1);
                 var some = d < 13 ? l : lf;
                 some.Add(Matrix4x4.TRS(new Vector3(X, land.Bare(X, Z) - .02f, Z), Quaternion.Euler(0, h1 * 1146, 0), new Vector3(e, tall, e)));
-                n++;
-                if (some.Count == 500) { (d < 13 ? grass : grassFar).Add(some.ToArray()); some.Clear(); }
+                tufts++;
+                if (some.Count == 500) { (d < 13 ? next : nextFar).Add(some.ToArray()); some.Clear(); }
             }
-            if (l.Count > 0) grass.Add(l.ToArray());
-            if (lf.Count > 0) grassFar.Add(lf.ToArray());
+            if (nearRow <= k) return;
+            if (l.Count > 0) next.Add(l.ToArray());
+            if (lf.Count > 0) nextFar.Add(lf.ToArray());
+            (grass, next) = (next, grass); (grassFar, nextFar) = (nextFar, grassFar);
         }
 
         const float Near = 34, Out = 84;

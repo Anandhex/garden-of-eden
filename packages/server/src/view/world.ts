@@ -10,7 +10,7 @@ import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapsho
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
-import { floraTile, landGround, patchFlora } from "./flora.js";
+import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
 import type { FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
@@ -118,6 +118,16 @@ function minesIn(land: Land, b: Box): Land["draw"]["places"] {
   return land.draw.places.filter((p) => isWorkings(p) && p.at.x >= b.x0 - 6 && p.at.x <= b.x1 + 6 && p.at.y >= b.y0 - 2 && p.at.y <= b.y1 + 5);
 }
 
+/** A place's things where it lies on the land: the same object for the same things, as `diff` in frame.ts asks. */
+const laid = new WeakMap<object, { x: number; y: number; to: NonNullable<Frame["dressing"]> }>();
+function shifted(q: NonNullable<Frame["dressing"]>, d: { x: number; y: number }): NonNullable<Frame["dressing"]> {
+  const hit = laid.get(q);
+  if (hit && hit.x === d.x && hit.y === d.y) return hit.to;
+  const to = { kinds: q.kinds, at: q.at.map(([k, x, y, ...r]) => [k!, Math.round((x! + d.x) * 100) / 100, Math.round((y! + d.y) * 100) / 100, ...r]) };
+  laid.set(q, { ...d, to });
+  return to;
+}
+
 /** A frame built in a settlement's own tiles, moved to where it lies. */
 function moved(frame: Frame, d: { x: number; y: number }): Frame {
   const at = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: p.x + d.x, y: p.y + d.y });
@@ -138,6 +148,7 @@ function moved(frame: Frame, d: { x: number; y: number }): Frame {
           },
         }
       : {}),
+    ...(frame.dressing ? { dressing: shifted(frame.dressing, d) } : {}),
     ...(frame.marks ? { marks: frame.marks.map(at) } : {}),
     actors: { ...frame.actors, upsert: frame.actors.upsert.map(at) },
     player: at(frame.player),
@@ -177,6 +188,7 @@ function addPlace(frame: Frame, f: FrameInput, o: Outdoors, p: PlacedMap, far: C
   frame.lights = [...(frame.lights ?? []), ...(there.lights ?? [])];
   frame.plan = there.plan;
   frame.stage = there.stage;
+  frame.dressing = there.dressing;
   if (there.marks) frame.marks = there.marks;
   if (there.map.locale) frame.map = { ...frame.map, locale: there.map.locale };
 }
@@ -267,6 +279,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       grown.push(floraTile(g, o, own && p.area === "village", built));
     }
   }
+  seatGround(ground, objects, LAND_PATCH);
   const heights = heightsOf(land, x0, y0, room);
   return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, ...patchFlora(host, { x0, y0, w: LAND_PATCH, h: LAND_PATCH }, grown, fields, crops), height: patchHeights(heights, x0, y0, LAND_PATCH, LAND_PATCH), relief: patchRelief(heights, x0, y0, LAND_PATCH, LAND_PATCH) };
 }

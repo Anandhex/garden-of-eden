@@ -89,6 +89,11 @@
                     "size": {
                       "type": "string"
                     },
+                    "care": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
                     "colours": {
                       "type": "array",
                       "items": {
@@ -3476,6 +3481,62 @@
                   },
                   "door": {
                     "$ref": "#/$defs/__schema7"
+                  },
+                  "look": {
+                    "type": "object",
+                    "properties": {
+                      "wall": {
+                        "type": "string"
+                      },
+                      "roof": {
+                        "type": "string"
+                      },
+                      "form": {
+                        "type": "string",
+                        "enum": [
+                          "gable",
+                          "hip",
+                          "flat",
+                          "round"
+                        ]
+                      },
+                      "h": {
+                        "type": "number"
+                      },
+                      "pitch": {
+                        "type": "number"
+                      },
+                      "eave": {
+                        "type": "number"
+                      },
+                      "plinth": {
+                        "type": "number"
+                      },
+                      "stilts": {
+                        "type": "number"
+                      },
+                      "two": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "tint": {
+                        "type": "string"
+                      },
+                      "roofTint": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "wall",
+                      "roof",
+                      "form",
+                      "h",
+                      "pitch",
+                      "eave",
+                      "plinth",
+                      "stilts"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -3584,6 +3645,38 @@
                   "required": [
                     "spots",
                     "ring"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dressing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "kinds",
+                    "at"
                   ],
                   "additionalProperties": false
                 },

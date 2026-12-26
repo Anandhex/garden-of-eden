@@ -247,6 +247,8 @@ export interface CrowdMap {
   tiles: string[][];
   buildings: CrowdBuilding[];
   zones: CrowdZone[];
+  /** Tiles (y * w + x) a fence, a woodpile or a bed stands on (N133, view/dressing.ts): people go round them. */
+  blocked?: ReadonlySet<number>;
 }
 
 /** What a townsperson set out to do today when they chose something other than their day's work (N38): where they go and to whom. */
@@ -533,7 +535,7 @@ export class CrowdSim {
 
   private solid(x: number, y: number): boolean {
     const t = this.map.tiles[y]?.[x];
-    return t === undefined || SOLID.has(t);
+    return t === undefined || SOLID.has(t) || this.map.blocked?.has(y * this.map.w + x) === true;
   }
 
   /** Can someone stand on this tile? */

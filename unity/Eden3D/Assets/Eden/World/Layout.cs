@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); stands.Clear(); land.bare.Clear(); land.floors.Clear(); land.pools.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); stands.Clear(); land.bare.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); houses.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -62,7 +62,7 @@ namespace GardenOfEden.World
         public readonly List<float[]> lamps = new List<float[]>();
         /// <summary>The leaves of the doors, which move (Doors.cs).</summary>
         public readonly List<Hinge> doors = new List<Hinge>();
-        /// <summary>Where each building stands and which model it is, by its id.</summary>
+        /// <summary>Where each building stands and which model of the kit it is, by its id. Houses put together by Houses.cs are not here.</summary>
         public readonly Dictionary<int, Put> stands = new Dictionary<int, Put>();
 
         public Layout(Land land, Dictionary<string, HouseInfo> info) { this.land = land; this.info = info; }
@@ -70,6 +70,9 @@ namespace GardenOfEden.World
         // the plan is worked out with z running south, like the game's rows; this turns it round for Unity
         static Put Set(string prim, float x, float y, float south, float ry, float sx, float sy, float sz) =>
             new Put { prim = prim, x = x, y = y, z = -south, yaw = 180f - ry * 57.29578f, sx = sx, sy = sy, sz = sz };
+
+        /// <summary>The name of a kit model in a place's own materials (Kit.cs).</summary>
+        public Func<string, HouseLook, string> Clad;
 
         public string Model(string kind, int A, int B, int id)
         {
@@ -103,10 +106,26 @@ namespace GardenOfEden.World
             g /= w * h;
             string nm = Model(b.kind, A, B, id);
             var I = info[nm];
+            // the kit's own model, in the materials of the place; or one put together the way its people build
+            // (a hall or an inn too where roofs are flat: the kit has none)
+            bool own = (nm.StartsWith("house", StringComparison.Ordinal) || b.look?.form == "flat" && b.kind != "temple" && b.kind != "market") && !Houses.Kits(b.look), round = own && b.look.form == "round";
+            string country = land.mirror.map?.locale?.terrain ?? "";
+            float lift = 0, tall = 9;
+            if (own)
+            {
+                lift = Houses.Lift(b.look) * T; tall = Houses.High(b.look) * T;
+                I = new HouseInfo { w = A, d = B, two = b.look.two, wall = new[] { (A / 2f - Houses.In) * T, (B / 2f - Houses.In) * T } };
+                I.up = I.wall;
+                houses.Add(new Good { kind = Houses.Make(b.look, A, B, id, country), x = cx, z = -cz, turn = turn ? (float)Math.PI / 2 : 0, size = 1, set = true, y = g });
+            }
             float kx = (float)A / I.w, kz = (float)B / I.d;
-            o.Add(Set(nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
-            stands[id] = o[o.Count - 1];
-            bool hall = nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
+            if (!own)
+            {
+                o.Add(Set(Clad != null && b.look != null ? Clad(nm, b.look) : nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
+                stands[id] = o[o.Count - 1];
+            }
+            Walls(x, y, w, h, w * T / 2 - (turn ? I.wall[1] * kz : I.wall[0] * kx), h * T / 2 - (turn ? I.wall[0] * kx : I.wall[1] * kz));
+            bool hall = !own && nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
             float doorAt = 0;
             if (b.door != null)
@@ -117,7 +136,7 @@ namespace GardenOfEden.World
             }
             float inset = temple ? B * T * .17f : 0;
 
-            bool fronted = side >= 0 && (temple || hall || nm.StartsWith("inn", StringComparison.Ordinal))
+            bool fronted = side >= 0 && !own && (temple || hall || nm.StartsWith("inn", StringComparison.Ordinal))
                 && Front(o, b, cx, cz, g, side, doorAt, side % 2 == 1 ? (turn ? I.wall[1] * kz : I.wall[0] * kx) : (turn ? I.wall[0] * kx : I.wall[1] * kz), (side % 2 == 1 ? h : w) * T / 2, temple, hall);
 
             void Wall(int s, float t, bool upper, string name, float sc)
@@ -125,9 +144,11 @@ namespace GardenOfEden.World
                 var hw = upper ? I.up : I.wall;
                 float ex = turn ? hw[1] * kz : hw[0] * kx, ez = turn ? hw[0] * kx : hw[1] * kz;
                 bool ew = OX[s] != 0;
-                float dist = (ew ? ex : ez) - (inset > 0 && (ew ? turn : !turn) ? inset : 0);
+                // a round wall falls away from the middle of its side
+                float bend = round ? (float)Math.Sqrt(Math.Max(.1f, 1 - t * t / ((ew ? ez * ez : ex * ex)))) : 1;
+                float dist = (ew ? ex : ez) * bend - (inset > 0 && (ew ? turn : !turn) ? inset : 0);
                 float X = cx + (ew ? OX[s] * dist : t), Z = cz + (OY[s] != 0 ? OY[s] * dist : t);
-                float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (hall ? .5f : .32f) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
+                float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (own ? lift : hall ? .5f : .32f) : own ? (upper ? lift + 4.05f : lift + Math.Min(1.45f, tall - .72f)) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
                 o.Add(Set(name, X, Y, Z, (float)Math.Atan2(OX[s], OY[s]), sc, sc, sc));
                 if (name == "door") { var q = o[o.Count - 1]; doors.Add(new Hinge { id = b.id, x = q.x, y = q.y, z = q.z, yaw = q.yaw, wide = sc, high = sc }); }
             }
@@ -142,21 +163,28 @@ namespace GardenOfEden.World
                     inset -= 1.05f;
                 }
                 Wall(side, doorAt, false, "door", temple || hall ? 1.35f : 1f);
+                if (own && lift > .2f)
+                {
+                    float edge = (OX[side] != 0 ? (turn ? I.wall[1] : I.wall[0]) : turn ? I.wall[0] : I.wall[1]) + .1f;
+                    houses.Add(new Good { kind = Houses.Steps(lift / T, b.look.stilts > 0), x = cx + (OX[side] != 0 ? OX[side] * edge : doorAt), z = -(cz + (OY[side] != 0 ? OY[side] * edge : doorAt)), turn = (float)Math.Atan2(OX[side], OY[side]), size = 1, set = true, y = g });
+                }
                 for (int far = 1; far < 5; far++)
                     for (int by = -2; by < 3; by++)
                         fore.Add(Tile((int)b.door.x + OX[side] * far + OY[side] * by, (int)b.door.y + OY[side] * far + OX[side] * by));
                 // beside the door: a barrel, wood, a bench, a bush
                 float t2 = doorAt + (Land.Hash(id, 3) > .5f ? 1.5f : -1.5f), D2 = (side % 2 == 1 ? w : h) * T / 2 + .55f;
                 float px = cx + (OX[side] != 0 ? OX[side] * D2 : t2), pz = cz + (OY[side] != 0 ? OY[side] * D2 : t2);
-                if (!fronted && Math.Abs(t2) < (side % 2 == 1 ? h : w) * T / 2 - .3f && Free(px, pz))
+                if (land.mirror.dressing == null && !fronted && Math.Abs(t2) < (side % 2 == 1 ? h : w) * T / 2 - .3f && Free(px, pz))
                 {
                     string[] by = { "barrel", "woodpile", "bench", "crates", "bush", "barrel", "sacks" };
                     o.Add(Set(by[(int)(Land.Hash(id, 4) * 7)], px, land.Height(px, -pz), pz, (float)Math.Atan2(OX[side], OY[side]), 1, 1, 1));
                     solid.Add(new[] { px, -pz, .45f });
                 }
             }
-            if (temple) return;
-            bool grown = Land.Hash(id, 11) < .42f;
+            if (temple || round) return;
+            bool grown = Land.Hash(id, 11) < .42f && (!own || b.look.stilts <= 0 && (b.look.wall == "stone" || b.look.wall == "darkstone" || b.look.wall == "brick") && country != "snow" && country != "badlands");
+            // small and few against great heat or great cold
+            float open = country == "desert" ? .3f : country == "snow" || country == "moor" ? .4f : .62f;
             for (int s = 0; s < 4; s++)
             {
                 int n = s % 2 == 1 ? h : w;
@@ -164,7 +192,7 @@ namespace GardenOfEden.World
                 {
                     float t = (i + .5f - n / 2f) * T;
                     bool isDoor = s == side && Math.Abs(t - doorAt) < 1.2f, braced = (i == 0 || i == n - 1) && n > 2;
-                    bool lit = !isDoor && !braced && Land.Hash(id * 31 + s, i) < .62f;
+                    bool lit = !isDoor && !braced && Land.Hash(id * 31 + s, i) < open;
                     // old walls have ivy on them, most of all at the corners
                     if (grown && !isDoor && !lit && Land.Hash(id * 13 + s, i) < (braced ? .6f : .35f)) Wall(s, t, false, Land.Hash(id, i * 5 + s) < .6f ? "ivy_climb_a" : "ivy_climb_b", .9f + .35f * Land.Hash(id + s, i));
                     if (lit) Wall(s, t, false, Land.Hash(id * 7 + s, i) < .55f ? "window_lit" : "window", 1);
@@ -263,6 +291,7 @@ namespace GardenOfEden.World
                     // floor, walls and furniture are Rooms' own
                     continue;
                 }
+                if (ob == 0 && land.Kept(x, y)) continue;
                 // plants the server has named are not guessed at here: the tall ones are set down, the low ones are Flora's own
                 if (tree != null && p.flora != null && k < p.flora.Length && (ob == 0 || ob == 1 || ob == 3))
                 {

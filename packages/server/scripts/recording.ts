@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { floraTile, patchFlora } from "../src/view/flora.js";
+import { floraTile, patchFlora, seatGround } from "../src/view/flora.js";
 
 const file = fileURLToPath(new URL("../../../unity/Eden3D/Assets/Eden/Resources/Eden/Models/recording_marlmere.bytes", import.meta.url));
 const lines = gunzipSync(readFileSync(file)).toString("utf8").split("\n");
@@ -24,6 +24,7 @@ const country = { seed: 7, land: f.map.locale.terrain, warm: 0.5, folk: f.map.lo
 let plants = 0;
 for (const p of f.patches) {
   p.ground = (p.ground as number[]).map((g) => other.get(g) ?? g);
+  if (as) seatGround(p.ground, p.objects, p.w);
   const tiles = (p.ground as number[]).map((g, i) => {
     const x = p.x0 + (i % p.w), y = p.y0 + Math.floor(i / p.w);
     return floraTile(g, p.objects[i], x >= x0 && x < x1 && y >= y0 && y < y1, plan.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h));

@@ -45,6 +45,10 @@ namespace GardenOfEden.World
         Layout layout;
         Ground ground;
         Flora flora;
+        Goods goods, houses;
+        float housed;
+        PropBook book;
+        Dressing dressed;
         Day day;
         Film film;
         Glow glow;
@@ -55,6 +59,7 @@ namespace GardenOfEden.World
         Copies beyond, rocks;
         string mapId;
         bool stale, regrow;
+        System.Action later;
         float settle, began;
         int[] block;
         Doors doors;
@@ -103,6 +108,8 @@ namespace GardenOfEden.World
             kit = new Kit();
             flora = new Flora(kit);
             doors = new Doors(kit);
+            goods = new Goods(kit, book = PropBook.Read(System.Text.Encoding.UTF8.GetString(Resources.Load<TextAsset>("Eden/Models/props").bytes)));
+            houses = new Goods(kit, book, 36, 420, 90);
             day = new Day(transform, kit);
             film = new Film(cam, transform);
             began = Time.time;
@@ -173,9 +180,10 @@ namespace GardenOfEden.World
             floor?.Destroy();
             floor = null;
             land = new Land(mirror, x, y);
+            later = null;
             flora.Begin(land);
             flora.Season(mirror.ambience);
-            layout = new Layout(land, kit.info) { tree = flora.Tree };
+            layout = new Layout(land, kit.info) { tree = flora.Tree, Clad = kit.Clad };
             ground = new Ground(land, root);
             glow = new Glow(land);
             crags = new Crags(land, root);
@@ -184,6 +192,9 @@ namespace GardenOfEden.World
             mites?.Dispose();
             mites = new Mites(land);
             kit.Dye(mirror.map?.locale?.culture, mirror.map?.locale?.colours);
+            goods.Clear();
+            houses.Clear(); housed = 0;
+            dressed = null;
             town = new Copies(kit);
             beyond = new Copies(kit);
             rocks = new Copies(kit);
@@ -221,10 +232,20 @@ namespace GardenOfEden.World
             var puts = new List<Put>();
             var middle = Vector3.zero;
             if (layout.Middle(all, out float mx, out float my)) middle = new Vector3(mx, my, 30);
-            if (middle != ground.cobbled) { ground.cobbled = middle; ground.DirtyAll(); }
+            // a hamlet has no paving, a village its square, a town its streets
+            string size = mirror.map?.locale?.size;
+            if (middle.z > 0) middle.z = size == "hamlet" ? 0 : size == "village" ? 11 : size == "city" ? 55 : size == "capital" ? 75 : 30;
             foreach (var b in all) layout.Building(b, puts);
             layout.Square(all, puts);
             scenes.Set(puts);
+            layout.Yards(book, puts);
+            if (middle != ground.cobbled || mirror.dressing != dressed) { ground.cobbled = middle; ground.DirtyAll(); flora.Again(); goods.Set(land, layout.goods, mirror.map?.locale?.colours); }
+            else goods.Again();
+            // the houses again only when one has come or gone, or the ground under one has
+            float all_ = layout.houses.Count;
+            foreach (var q in layout.houses) all_ = all_ * .97f + q.x * 1.3f + q.z * .7f + q.y * 5 + q.kind.parts.Length;
+            if (all_ != housed) { housed = all_; houses.Set(land, layout.houses, mirror.map?.locale?.colours); }
+            dressed = mirror.dressing;
             // people inside with the player are seen, so the house they are in is opened up
             string key = room != null ? Rooms.Key(room, land) : null;
             if (floor != null && key != floorKey) { floor.Destroy(); floor = null; }
@@ -249,11 +270,15 @@ namespace GardenOfEden.World
                 {
                     block = now;
                     ground.Show(now);
-                    var trees = new List<Put>();
-                    const int P = Mirror.PATCH;
-                    ground.Beyond(now[0] * P, now[1] * P, now[2] * P + P - 1, now[3] * P + P - 1, trees);
-                    flora.Beyond(trees, puts);
-                    beyond.Set(trees);
+                    // the country past the edge takes as long as all the rest, so it has the next frame to itself
+                    later = () =>
+                    {
+                        var trees = new List<Put>();
+                        const int P = Mirror.PATCH;
+                        ground.Beyond(now[0] * P, now[1] * P, now[2] * P + P - 1, now[3] * P + P - 1, trees);
+                        flora.Beyond(trees, puts);
+                        beyond.Set(trees);
+                    };
                 }
             }
             var roofs = new List<Glow.PlanBuildingBox>();
@@ -347,9 +372,12 @@ namespace GardenOfEden.World
             if (land == null) return;
             if (offline && !typing && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) { Retry(); return; }
             Tape();
-            if (stale && Time.time > settle) Lay();
+            if (later != null) { var l = later; later = null; l(); }
+            else if (stale && Time.time > settle) Lay();
             ground.Work(2);
             flora.Work(1);
+            goods.Work(pos, 1);
+            houses.Work(pos, 2);
             Hours(dt);
             Walk(dt);
             folk.hour = hour;
@@ -376,6 +404,8 @@ namespace GardenOfEden.World
             mites.Draw();
             town.Draw(cam, 48, 55);
             scenes.Tick(dt, cam);
+            goods.Draw(cam);
+            houses.Draw(cam);
             rocks.Draw(cam, 26, 50);
             beyond.Draw(cam, 0, 0);
         }

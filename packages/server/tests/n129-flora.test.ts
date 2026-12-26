@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
-import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, isNewLand, underFor, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
+import { cropFlora, FLORA, FLORA_FORMS, FLORA_LANDS, FLORA_SPOTS, floraFor, floraIndex, floraKind, floraLook, underFor, type FloraAsk, type FloraTile } from "@garden-of-eden/shared";
+import { OBJECT_IDS, TERRAIN_IDS } from "@garden-of-eden/shared/view";
 import { describe, expect, it } from "vitest";
 import { FLORA_SHAPES, paintFlora } from "../../client/src/adapter/web/flora/paint.js";
 import { FLORA_COPY, floraText, LANDS_COPY, landsText } from "../../shared/scripts/flora.js";
-import { floraCountry, floraTile, patchFlora } from "../src/view/flora.js";
+import { floraCountry, floraTile, patchFlora, seatGround } from "../src/view/flora.js";
 import { worldAt } from "./worlds.js";
 
 /** N129: what grows where, for whom and when. */
@@ -52,6 +53,21 @@ describe("N129 where it grows", () => {
     expect(shared(kinds(meadow({ land: "marsh", warm: 0.2 })), kinds(meadow({ land: "steppe", warm: 0.8 })))).toBeLessThan(0.5);
   });
 
+  it("stands a tree on the ground round it (N134)", () => {
+    const [snow, heath, grass] = ["terrain/snow", "terrain/heath", "terrain/grass"].map((id) => (TERRAIN_IDS as readonly string[]).indexOf(id)) as [number, number, number];
+    const tree = (OBJECT_IDS as readonly (string | null)[]).indexOf("props/tree");
+    const alone = (round: number, under: number) => {
+      const ground = new Array<number>(25).fill(round);
+      ground[12] = under;
+      seatGround(ground, ground.map((_, n) => (n === 12 ? tree : 0)), 5);
+      return ground[12];
+    };
+    expect(alone(heath, snow)).toBe(heath);
+    expect(alone(snow, snow)).toBe(snow);
+    // An old land's tree keeps its grass, whatever lies by it.
+    expect(alone(heath, grass)).toBe(grass);
+  });
+
   it("gives a people's gardens their own plants", () => {
     const beds = (folk: string) => kinds(meadow({ folk, w: 96, h: 96 }, (i, j) => (i % 4 === 0 && j % 4 === 0 ? "house" : "town")));
     const [a, b] = [beds("imperial"), beds("steppe")];
@@ -71,8 +87,6 @@ describe("N129 where it grows", () => {
       expect(under).toEqual(underFor(a, main));
       under.forEach((n, i) => (a.tiles[i] === "way" || a.tiles[i] === "house") && expect(n).toBe(0));
       expect(under.filter((n) => n > 0).length / under.length, land).toBeGreaterThan(0.25);
-      // The lands of N131 have no fallen things and thickets of their own yet: there the second layer is more of what grows.
-      if (isNewLand(land)) continue;
       expect(under.some((n) => floraKind(n)?.on.includes("litter")), `${land} litter`).toBe(true);
       expect(under.some((n) => floraKind(n)?.on.includes("shrub")), `${land} thickets`).toBe(true);
     }

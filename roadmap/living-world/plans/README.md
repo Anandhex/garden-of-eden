@@ -123,6 +123,8 @@ Read this page first. It holds the rules every phase shares; the phase plans ass
 | N130 | [Weapons of their own](n130-weapons-of-their-own.md) | N9, N43, N95 | built 2026-12-25: smiths and the player invent weapon types from a base type, a material and a name; the game works out the strength; designs spread and are sold |
 | N131 | [Every kind of country](n131-every-kind-of-country.md) | N27, N30, N79, N129 | built 2026-12-25: desert, snow, high mountains and six more lands in new worlds, each with its own weather, ground, farming, trade, beasts and herbs |
 | N132 | [A fuller land](n132-a-fuller-land.md) | N129, N125 | built 2026-12-25: a second plant on a tile, each land its own look, far grass, more animals about |
+| N133 | [Places with lives in them](n133-places-with-lives-in-them.md) | N71, G10, N129 | built 2026-12-25: yards, lanes, markets and dirt by people, land, wealth and upkeep; houses by people and land in both views; references with sources |
+| N134 | [The later lands in full leaf](n134-later-lands-in-leaf.md) | N131, N132 | built 2026-12-25: 81 more kinds, a second layer for the nine later lands |
 
 The vertical slice (see the [overview](../README.md#milestone-the-vertical-slice)) builds N17 → N18 → N25 → N25a → N25b → N26 → N33 → N37 → N38 → N40 first, for the start town, its liege town and the road between. Each plan has a **Slice cut** section that says what that phase needs for the slice and what waits.
 

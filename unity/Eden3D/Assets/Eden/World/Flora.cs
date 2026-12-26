@@ -52,6 +52,9 @@ namespace GardenOfEden.World
         /// <summary>A new world: nothing of the last one is kept.</summary>
         public void Begin(Land land) { this.land = land; foreach (var b in beds.Values) Gone(b); beds.Clear(); todo.Clear(); }
 
+        /// <summary>The yards have changed: the low plants are set out again round them.</summary>
+        public void Again() { foreach (var b in beds) b.Value.from = null; }
+
         /// <summary>The day of the year. True when the plants have changed and must be set out again.</summary>
         public bool Season(Ambience a)
         {
@@ -184,7 +187,7 @@ namespace GardenOfEden.World
             {
                 int n = j * p.w + i, x = p.x0 + i, y = p.y0 + j;
                 int one = n < p.flora.Length ? p.flora[n] : 0, two = p.under != null && n < p.under.Length ? p.under[n] : 0;
-                if (one == 0 && two == 0 || land.Built(x, y) || land.Trodden(x, y) || land.mirror.map?.room?.Holds(x, y) == true) continue;
+                if (one == 0 && two == 0 || land.Built(x, y) || land.Trodden(x, y) || land.Kept(x, y) || land.mirror.map?.room?.Holds(x, y) == true) continue;
                 int ob = n < p.objects.Length ? p.objects[n] : 0;
                 var k = Kind(one);
                 // a tree tile's own plant is a copy; what is low there is a bush like any other
