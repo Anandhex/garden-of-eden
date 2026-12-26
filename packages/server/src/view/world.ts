@@ -5,7 +5,7 @@
  * and added to the road's frame; woods, camps and mine mouths lie on it the same way (N117), and the room the player is in lies where its house stands (N118). The land itself is sent as a square of patches
  * round the player.
  */
-import { LAND_LOAD, LAND_PATCH, landFar, type Frame, type Patch } from "@garden-of-eden/shared/view";
+import { LAND_LOAD, LAND_PATCH, landFar, TERRAIN_IDS, type Frame, type Patch } from "@garden-of-eden/shared/view";
 import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapshot } from "@garden-of-eden/shared";
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
@@ -57,6 +57,9 @@ const inRoom = (r: Room, x: number, y: number) => x >= r.x0 && x <= r.x1 && y >=
 
 type Box = Frame["box"];
 const shiftBox = (b: Box, dx: number, dy: number): Box => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
+
+/** A street laid with stone (N135). */
+const PAVED: [number, number] = [TERRAIN_IDS.indexOf("terrain/town"), 0];
 
 /** The frame for wherever the player is: on the open land when there is one, else as the map stands. */
 export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
@@ -271,7 +274,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       const field = p ? undefined : fields?.get(`${x},${y}`);
       const own = !!p && !p.wild[(y - p.y0) * p.map.w + x - p.x0];
       const built = own && p.built[(y - p.y0) * p.map.w + x - p.x0] !== 0;
-      const [art, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : own ? placeArt(tileIn(p, x - p.x0, y - p.y0), built) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
+      const [art, o] = !p && hills.some((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) ? placeArt("wall", true) : own ? (tileIn(p, x - p.x0, y - p.y0) === "path" && host.pavedLand?.(x, y) ? PAVED : placeArt(tileIn(p, x - p.x0, y - p.y0), built)) : field !== undefined ? fieldArt(field) : roadArt(groundAt(land, x, y), x, y, host);
       const g = under(art, o, own && p.area === "village");
       ground.push(g);
       objects.push(o);

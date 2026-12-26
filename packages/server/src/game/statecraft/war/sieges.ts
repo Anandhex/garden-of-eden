@@ -1,6 +1,7 @@
 import { realmNews } from "../../realm/log.js";
 import { balanceOf, sink, transfer } from "../../realm/ledger.js";
 import type { Realm } from "../../realm/types.js";
+import { moated } from "../../works/model.js";
 import { peekArmies } from "../../war/armies.js";
 import { campOfArmy, STARVED } from "../../war/campaign.js";
 import { byIdOrder, type ScCtx } from "../ctx.js";
@@ -43,7 +44,8 @@ export function siegesWeek(c: ScCtx): void {
   if (granary > 0) s.food = clamp(s.food + SC.ration() * granary, 0, 100);
   pl.starving = s.food < 30;
   // The mines under the wall.
-  const walls = Math.max(1, s.buildings.walls ?? 1);
+  // Nobody digs under a wet moat quickly (N135).
+  const walls = Math.max(1, s.buildings.walls ?? 1) + (moated(s) ? 3 : 0);
   if (sg.breach === undefined) {
     sg.mines = r2(Math.min(1, sg.mines + SC.mine() / walls));
     if (sg.mines >= 1) {

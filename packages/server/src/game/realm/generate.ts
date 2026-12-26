@@ -5,6 +5,7 @@ import type { Tier } from "../life.js";
 import { leaderRole, makeFigure, takenNames } from "./figures.js";
 import { freezeHouses } from "./houses.js";
 import { addWaystations } from "../road/waystations.js";
+import { settleCallings } from "./callings.js";
 import { settleLands } from "./lands.js";
 import { COLORS, dungeonName, factionName, kingdomName, pick, placeName } from "./names.js";
 import type { BuildingId, Figure, Kingdom, Realm, RealmFaction, Role, Settlement, SettlementKind, Terrain } from "./types.js";
@@ -146,6 +147,8 @@ export function generateRealm(seed: number, day = 1): Realm {
 
   // Some of it is desert, snow, high mountain and more (N131), on dice of its own.
   if (config.lands) settleLands(realm);
+  // What each capital, city and some towns are known for (N135), likewise.
+  if (config.callings) settleCallings(realm);
 
   // Heads of every settlement, from the crown down: each answers to the head of their liege.
   const order: SettlementKind[] = ["capital", "city", "town", "village", "hamlet"];

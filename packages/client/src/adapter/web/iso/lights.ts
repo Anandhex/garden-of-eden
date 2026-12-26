@@ -102,7 +102,7 @@ export class IsoLights {
       }
       // Windows glow smaller and on the wall's face; the rest round the flame.
       const size = l.kind === "window" ? 1.3 : look.radius * 0.8;
-      h.s.position.set(l.x - o.x, this.ctx.height.at(l.x, l.y) + HEIGHT[l.kind], l.y - o.y + (l.kind === "window" ? 0.15 : 0));
+      h.s.position.set(l.x - o.x, this.ctx.height.at(l.x, l.y) + (l.id.startsWith("street:") ? 2.05 : HEIGHT[l.kind]), l.y - o.y + (l.kind === "window" ? 0.15 : 0));
       h.s.scale.set(size, size, 1);
       h.alpha = (l.kind === "window" ? 0.45 : 0.5) * k;
     }
@@ -121,7 +121,7 @@ export class IsoLights {
         return;
       }
       const look = LIGHT_LOOK[l.kind];
-      p.position.set(l.x - o.x, this.ctx.height.at(l.x, l.y) + HEIGHT[l.kind], l.y - o.y + (l.kind === "window" ? 0.4 : 0));
+      p.position.set(l.x - o.x, this.ctx.height.at(l.x, l.y) + (l.id.startsWith("street:") ? 2.05 : HEIGHT[l.kind]), l.y - o.y + (l.kind === "window" ? 0.4 : 0));
       p.color.setHex(look.color);
       p.distance = look.radius * 1.6;
       const base = look.intensity * k * 3.2;

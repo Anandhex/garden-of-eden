@@ -29,6 +29,8 @@ export function propGeometry(id: PropId, dyes: Dyes = {}): THREE.BufferGeometry 
     const colours = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) colours.set([c.r, c.g, c.b], i * 3);
     g.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    // What shines of itself: the mages' light always, a lamp's flame after dark (N135).
+    g.setAttribute("lit", new THREE.BufferAttribute(new Float32Array(n).fill(stuff === "glow" ? 1 : stuff === "ember" ? 0.5 : 0), 1));
     return g;
   });
   const all = mergeGeometries(parts)!;

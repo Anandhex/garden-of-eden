@@ -1,7 +1,10 @@
-import { layDressing, layYards, packDressing, type PackedDressing, type PlaceKind, type Yards } from "@garden-of-eden/shared/view";
+import { LAMP_PROPS, layDressing, layYards, packDressing, pavedTiles, type CityNow, type PackedDressing, type PlaceKind, type Yards } from "@garden-of-eden/shared/view";
 import type { CrowdMap } from "@garden-of-eden/shared";
 import type { SiteMap } from "../../web/sites.js";
 import { cultureAt } from "../culture/model.js";
+import { fineShops } from "../fine/view.js";
+import { mageLight } from "../magic/light.js";
+import { openHouses, peekTable } from "../table/state.js";
 import { stageOf } from "../occasions/ground.js";
 import type { Realm } from "../realm/types.js";
 import { careOf } from "../upkeep/model.js";
@@ -17,7 +20,7 @@ function kindOf(realm: Realm, site: string): PlaceKind | null {
   const s = realm.settlements[site];
   if (!s) return null;
   const species = s.species && s.species !== "human" ? s.species : null;
-  return { culture: species ?? cultureAt(realm, site)?.template ?? "", terrain: s.terrain, size: s.kind };
+  return { culture: species ?? cultureAt(realm, site)?.template ?? "", terrain: s.terrain, size: s.kind, ...(s.calling ? { calling: s.calling } : {}) };
 }
 
 const yards = new WeakMap<object, { key: string; yards: Yards }>();
@@ -34,6 +37,32 @@ export function yardsOf(realm: Realm, site: string, map: SiteMap): Yards | null 
   return made;
 }
 
+/** What a town or a city shows of its calling, its shops and its magic (N135). */
+function cityOf(realm: Realm, site: string): CityNow {
+  const s = realm.settlements[site];
+  return {
+    ...(s?.calling ? { calling: s.calling } : {}),
+    magic: mageLight(realm, site),
+    shops: fineShops(realm, site).map((x) => ({ b: x.b, kind: x.kind })),
+    coffee: openHouses(peekTable(realm, site)).filter((h) => h.kind === "coffee_house").map((h) => h.lot),
+  };
+}
+
+/** The lamps that stand in a place's streets and squares, and the light each gives. */
+export function streetLights(d: PackedDressing | null): Array<{ x: number; y: number; kind: "lamp" | "magic" }> {
+  return (d?.at ?? []).flatMap((p) => {
+    const kind = LAMP_PROPS[d!.kinds[p[0]!] as keyof typeof LAMP_PROPS];
+    return kind ? [{ x: p[1]!, y: p[2]!, kind }] : [];
+  });
+}
+
+const paved = new WeakMap<object, Set<number>>();
+/** Is this tile of a place's streets laid with stone (N135)? */
+export function pavedOf(realm: Realm, site: string, map: SiteMap): ReadonlySet<number> {
+  const stage = stageOf(realm, site, map);
+  return paved.get(stage) ?? paved.set(stage, pavedTiles(map, realm.settlements[site]?.kind ?? "")).get(stage)!;
+}
+
 const today = new WeakMap<Yards, { key: string; dressing: PackedDressing }>();
 /** Everything that stands about in a place now: the same object until something in it changes. */
 export function dressingOf(realm: Realm, site: string, map: SiteMap, now: { season: string; snow: boolean }): PackedDressing | null {
@@ -44,10 +73,11 @@ export function dressingOf(realm: Realm, site: string, map: SiteMap, now: { seas
   // In steps, so the place is not laid out again for every day's small change.
   const wealth = Math.round(Math.max(0, Math.min(1, s.prosperity / 100)) * 10) / 10;
   const care = Math.round(Math.max(0, Math.min(1, careOf(s) / 100)) * 20) / 20;
-  const key = `${wealth}|${care}|${now.season}|${now.snow}`;
+  const city = cityOf(realm, site);
+  const key = `${wealth}|${care}|${now.season}|${now.snow}|${JSON.stringify(city)}`;
   const hit = today.get(y);
   if (hit?.key === key) return hit.dressing;
-  const dressing = packDressing(layDressing(map, stageOf(realm, site, map), y, { ...p, wealth, care, season: now.season, snow: now.snow }));
+  const dressing = packDressing(layDressing(map, stageOf(realm, site, map), y, { ...p, wealth, care, season: now.season, snow: now.snow, city }));
   today.set(y, { key, dressing });
   return dressing;
 }

@@ -3,7 +3,7 @@ import { seedFrom, seededRng, type Rng } from "../game/dice.js";
 import { housesOf } from "../game/realm/houses.js";
 import type { Realm, Settlement } from "../game/realm/types.js";
 import { type AreaId, type PlaceId } from "../game/schedule.js";
-import { districtsOf, FOOTPRINT, type CrowdZone, type DistrictKind, landOfKind } from "@garden-of-eden/shared";
+import { districtsOf, FOOTPRINT, GREAT, GREAT_OF, isGreat, type Calling, type CrowdZone, type DistrictKind, landOfKind } from "@garden-of-eden/shared";
 import { districtAt, districtRects, houseStyleOf, WALLED, type DistrictRect } from "./districtLayout.js";
 import { frontsOf, grow, line, loop, march, OVER_WALL, plazaFronts, smooth, spurTo, stamp, type Canvas, type Front, type Pt, type Rect, type Road, type StampOpts } from "./streets.js";
 import { type Building, type Den, MAP_H, MAP_W, type NpcSpot, PLAYER_START, spriteColor, type Tile } from "./map.js";
@@ -78,7 +78,7 @@ export interface SiteMap {
 }
 
 /** What a map is made from: a settlement of the realm, or a plain village for a world without a realm. */
-export type SiteInfo = Pick<Settlement, "id" | "name" | "kind" | "buildings" | "terrain" | "population" | "houses"> & { leader?: string | null; mapScale?: number; mapSeat?: boolean };
+export type SiteInfo = Pick<Settlement, "id" | "name" | "kind" | "buildings" | "terrain" | "population" | "houses"> & { leader?: string | null; mapScale?: number; mapSeat?: boolean; calling?: Calling };
 
 /** A plain village, for worlds without a realm (and tests of the maps). */
 export const PLAIN_VILLAGE: SiteInfo = {
@@ -187,7 +187,7 @@ export function siteMap(s0: SiteInfo, area: AreaId = "village", realm?: Realm | 
   const areas = areasOf(realm, s.id);
   const at: AreaId = areas.includes(area) ? area : "village";
   const extra = at === "camp" ? (realm ? gangAt(realm, s.id)?.name : "") : at === "mine" ? (realm ? dungeonAt(realm, s.id)?.name : "") : "";
-  const key = `${realm?.seed ?? ""}:${s.id}:${at}:${s.kind}:${JSON.stringify(s.buildings)}:${areas.join(",")}:${extra ?? ""}:${s.houses ?? ""}:${realm?.settlements[s.id] ? "r" : ""}:${s.mapSeat ?? s.leader ?? ""}:${realm?.settlements[s.id]?.mapScale ?? ""}`;
+  const key = `${realm?.seed ?? ""}:${s.id}:${at}:${s.kind}:${JSON.stringify(s.buildings)}:${areas.join(",")}:${extra ?? ""}:${s.houses ?? ""}:${realm?.settlements[s.id] ? "r" : ""}:${s.mapSeat ?? s.leader ?? ""}:${rs?.calling ?? s.calling ?? ""}:${realm?.settlements[s.id]?.mapScale ?? ""}`;
   const hit = cache.get(key);
   if (hit) {
     // Another world of the same seed made this map first: this world's settlement keeps the same scale and frozen layout.
@@ -649,6 +649,13 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
     grow(cv, rng, { kind: "lane", width: open.lane, spacing: [16, 24], maxLen: 44, minLen: 10, deadEnds: true, bend: 0.05, inner: bounds, from: (r) => r.kind !== "alley", clear: 8, skip: (x, y) => nearPlaza(x, y, 16, 14) });
     grow(cv, rng, { kind: "alley", width: open.alley, spacing: [14, 20], maxLen: 26, minLen: 7, deadEnds: true, bend: 0.05, inner: bounds, from: (r) => r.kind !== "alley", clear: 6, skip: (x, y) => nearPlaza(x, y, 10, 9) });
   }
+  // A fortress's moat (N135): water all round outside the wall, a tile's bank between them, and a causeway wherever a street goes out.
+  if (walled && s.calling === "fortress") for (let y = v0 - 5; y <= v1 + 5; y++) for (let x = w0 - 5; x <= w1 + 5; x++) {
+    const out = Math.max(w0 - x, x - w1, v0 - y, y - v1);
+    if (out < 2 || x < 1 || y < 1 || x > W - 2 || y > H - 2) continue;
+    reserved[y * W + x] = 1;
+    if (out <= 4 && (tiles[y]![x] === "grass" || tiles[y]![x] === "tree")) set(x, y, "water");
+  }
   // Where folk gather: the square, the market, the fields, the gate.
   zone("square", "square", square.x0, square.y0, square.x1, square.y1);
   if (market) zone("market", "market", market.x0, market.y0, market.x1, market.y1);
@@ -745,6 +752,8 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
   if (level("barracks") > 0) wanted.push(sized("barracks", "Barracks"));
   if (level("granary") > 0) wanted.push(sized("granary", "Granary"));
   for (let i = 0; i < (MANORS[s.kind] ?? 0); i++) wanted.push(sized("manor", "Manor"));
+  // What the place is known for has its great buildings (N135).
+  for (const g of s.calling ? GREAT_OF[s.calling] : []) wanted.push({ kind: g, name: GREAT[g].name, w: GREAT[g].w, h: GREAT[g].h });
   // Exactly the houses the place has (N25): it only grows when the place builds one, so people keep their homes.
   const houses = housesOf(s);
 
@@ -827,7 +836,7 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
   };
   const buildings: Building[] = [];
   const place = (b: Wanted, lot: Lot) => {
-    put(tiles, buildings, { name: b.name, x: lot.x, y: lot.y, w: lot.w, h: lot.h, color: COLORS[b.kind] ?? COLORS.house!, kind: b.kind, front: lot.front }, lot.door);
+    put(tiles, buildings, { name: b.name, x: lot.x, y: lot.y, w: lot.w, h: lot.h, color: (isGreat(b.kind) ? GREAT[b.kind].color : COLORS[b.kind]) ?? COLORS.house!, kind: b.kind, front: lot.front }, lot.door);
     for (const p of lot.walk) set(p.x, p.y, "path");
     for (let y = lot.y; y < lot.y + lot.h; y++) for (let x = lot.x; x < lot.x + lot.w; x++) built[y * W + x] = 1;
   };
@@ -855,7 +864,7 @@ function village(s: SiteInfo, areas: AreaId[], realm: Realm | null | undefined, 
       if (i < 2) return { at: i === 0 ? goals.inn0! : goals.inn1!, spread: 0 };
       if (i === 2) return { at: goals.gateInn!, spread: 2 };
     }
-    return { at: centreOf(HOME_DISTRICT[b.kind]) ?? here, spread: b.kind === "manor" ? 6 : 4 };
+    return { at: centreOf(isGreat(b.kind) ? (GREAT[b.kind].at as readonly DistrictKind[] as DistrictKind[]) : HOME_DISTRICT[b.kind]) ?? here, spread: b.kind === "manor" ? 6 : 4 };
   };
   for (const b of wanted) {
     const { at, spread } = goalOf(b);

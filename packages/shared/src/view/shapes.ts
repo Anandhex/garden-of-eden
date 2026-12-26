@@ -17,6 +17,7 @@
  * Each building then varies a little by a stable hash of its id, so a street is never a row of copies.
  */
 import { z } from "zod";
+import { isGreat } from "../town/callings.js";
 
 const Kept = z.array(z.object({ id: z.string(), tip: z.string() })).optional();
 
@@ -400,7 +401,7 @@ export const LocaleSchema = z.object({
     .object({
       love: z.number().int(),
       dish: z.string(),
-      houses: z.array(z.object({ lot: z.number().int(), kind: z.enum(["alehouse", "cookshop", "tavern", "eating_house"]), shut: z.boolean().optional() })),
+      houses: z.array(z.object({ lot: z.number().int(), kind: z.enum(["alehouse", "cookshop", "tavern", "eating_house", "coffee_house"]), shut: z.boolean().optional() })),
     })
     .optional(),
   /**
@@ -531,7 +532,7 @@ export type BuildingRole = "home" | "civic" | "work" | "other";
 export function roleOf(kind: string | undefined): BuildingRole {
   const k = kind ?? "house";
   if (k === "house" || k === "hut") return "home";
-  if (["hall", "palace", "temple", "guildhall", "barracks", "manor", "inn"].includes(k)) return "civic";
+  if (["hall", "palace", "castle", "temple", "guildhall", "barracks", "manor", "inn"].includes(k) || isGreat(k)) return "civic";
   if (["smithy", "farm", "granary", "mine"].includes(k)) return "work";
   return "other";
 }
@@ -682,11 +683,21 @@ export function shapeFor(locale: Locale | null | undefined, b: StyledBuilding, k
     s.wallGain = 1;
     s.shingleTint = s.thatchTint = shade("#ffffff", Math.min(1, 1 + u("r") * 0.18));
   }
+  // A castle or a palace is stone under slate whatever its people build their own houses of (N135).
+  if ((b.kind === "castle" || b.kind === "palace") && s.form !== "round") {
+    s.walls = "stone";
+    s.roof = "shingle";
+    s.base = null;
+    s.wallH = 3;
+    s.stilts = 0;
+    s.wallTint = stone ?? (b.kind === "palace" ? "#f1ebdd" : "#d9d5cb");
+    s.shingleTint = b.kind === "palace" ? "#6f8f86" : "#76839a";
+  }
   return s;
 }
 
-const WALL_RE = /^buildings\/(plank|plaster|stone)_(l|m|r|win|side|gable)$/;
-const ROOF_RE = /^buildings\/(thatch|shingle)_(top|mid|near)_(l|m|r)$/;
+const WALL_RE = /^buildings\/(plank|plaster|stone|log|white|daub|ochre|brick|sand|darkstone|skin)_(l|m|r|win|side|gable)$/;
+const ROOF_RE = /^buildings\/(thatch|shingle|reed|slate|tile|turf|bark|hide)_(top|mid|near)_(l|m|r)$/;
 
 /** A wall or roof tile in the style's materials (anything else unchanged): `plank_win` → `stone_win`, `thatch_top_l` → `shingle_top_l`. */
 export function restyleFrame(frame: string, s: BuildShape | null): string {

@@ -234,6 +234,8 @@ export const config = {
     larder: (process.env.LARDER ?? "on") !== "off",
     /** Where people eat and drink (N127, game/table/): alehouses, cookshops, taverns and eating houses kept by households, more of them where a place loves its food. TABLE=off. */
     table: (process.env.TABLE ?? "on") !== "off",
+    /** Fine shops (N135, game/fine/): jewellers, booksellers, perfumers and the rest, kept by households in the good streets of towns and cities. FINE=off. */
+    fine: (process.env.FINE ?? "on") !== "off",
   },
   /** A new game opens with an incident that is already brewing in the start town (N39, game/firsthour/). FIRST_HOUR=off starts quiet. */
   firstHour: (process.env.FIRST_HOUR ?? "on") !== "off",
@@ -248,6 +250,8 @@ export const config = {
   fields: (process.env.FIELDS ?? "on") !== "off",
   /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
   openLand: (process.env.OPEN_LAND ?? "on") !== "off",
+  /** What each capital, city and some towns of a new world are known for (N135, game/realm/callings.ts): fortress, academy, mages and the rest. CALLINGS=off. */
+  callings: (process.env.CALLINGS ?? "on") !== "off",
   /** Newly made worlds get deserts, snow, high mountains and more (N131, game/realm/lands.ts). Off: only the six old lands. A saved world keeps its own either way. */
   lands: (process.env.LANDS ?? "on") !== "off",
   /**

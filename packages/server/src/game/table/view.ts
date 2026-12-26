@@ -23,7 +23,7 @@ export function eaterySigns(realm: Realm | null | undefined, site: string): Map<
 export function tablesToday(realm: Realm, site: string): NonNullable<CrowdDay["tables"]> | undefined {
   const t = peekTable(realm, site);
   if (!t) return undefined;
-  return { love: t.love, at: openHouses(t).map((h) => ({ b: h.lot, name: h.name, ...(h.kind === "eating_house" ? { dear: true } : {}) })) };
+  return { love: t.love, at: openHouses(t).map((h) => ({ b: h.lot, name: h.name, ...(h.kind === "eating_house" || h.kind === "coffee_house" ? { dear: true } : {}) })) };
 }
 
 /** How a townsperson is (N128), for their hover text and their look: what they feel, and the food there is at home. */

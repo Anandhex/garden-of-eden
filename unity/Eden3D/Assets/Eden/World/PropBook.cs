@@ -21,6 +21,9 @@ namespace GardenOfEden.World
         /// <summary>It follows the ground up hill and down.</summary>
         public bool lies;
         public PropPart[] parts;
+        float high = -1;
+        /// <summary>How far up it reaches, in tiles.</summary>
+        public float High { get { if (high < 0) { high = 0; foreach (var p in parts) high = System.Math.Max(high, p.up + p.h); } return high; } }
     }
 
     public class PropBook

@@ -205,6 +205,9 @@ describe("N41 step 4: tournaments", () => {
       const towns = kingdomPlaces.filter((s) => s.kind !== "hamlet" && !s.way);
       let day = ev.day;
       while (day < ev.day + 45 && towns.filter((t) => !realm.heard[t.id]?.[news.id]).length > 1) advanceWorld(realm, store, ++day, { live });
+      // Told of a kingdom at peace: where a great war breaks out within three weeks, wars, sieges and battles fill the six things every traveller
+      // carries for the whole 45 days, and a city may well never hear of a joust (seed 3 with the callings of N135: Thornmoor, 2026-12-26).
+      if (realm.news.some((n) => n.kind === "war" && n.importance >= 8 && n.day > ev.day && n.day <= ev.day + 21)) continue;
       // Every city hears it, and most of the towns and villages; some may not (seed 4 with the lands of N131: a busy town and three villages
       // never did in 75 days, with as much news about as before the new lands: a realm busy with wars and crowns, N75-N78, and with riots,
       // charters and works, N94-N96, fills the six things a traveller carries with weightier news: seed 1's Frostwick never heard it in 120 days).

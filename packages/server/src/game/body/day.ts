@@ -9,6 +9,8 @@ import { mint } from "../realm/ledger.js";
 import { peekEstates } from "../estates/state.js";
 import type { Realm, Settlement } from "../realm/types.js";
 import { consume, drink, LOW, MEALS, needsOf, needsWords, stepPenalty, warmth } from "../road/needs.js";
+import { fineAct, fineActions, FINE_OPS } from "../fine/player.js";
+import { greatAct, greatActions } from "../fine/great.js";
 import { atWell, fareActions, fareAt, nearestTable, tableBeside, tableWords, type Table } from "../table/fare.js";
 import { lodgingHours } from "../services.js";
 import { siteMap, type SiteMap } from "../../web/sites.js";
@@ -65,10 +67,13 @@ export function chillOf(world: object, day: number, hour: number): number {
 const owns = (p: PlayerState, item: string): boolean => [...Object.keys(p.inventory).filter((k) => (p.inventory[k] ?? 0) > 0), p.equipment?.clothes ?? ""].some((k) => k.startsWith(item));
 export const hasLantern = (p: PlayerState): boolean => Object.keys(p.inventory).some((k) => k.startsWith("lantern") && (p.inventory[k] ?? 0) > 0);
 
+/** The enchanters' lantern (N135): it burns nothing. */
+const mageLantern = (p: PlayerState): boolean => (p.inventory["lantern of mage light"] ?? 0) > 0;
+
 /** Is the player's lantern alight now: after dark, out of doors, with oil in it or in the pack? */
 export function lit(world: Pick<SavedWorld, "player" | "hour">): boolean {
   const p = world.player;
-  return config.society.body && darkHour(world.hour) && !p.inside && hasLantern(p) && ((p.roadNeeds?.oil ?? 0) > 0 || (p.inventory["lamp oil"] ?? 0) > 0);
+  return config.society.body && darkHour(world.hour) && !p.inside && hasLantern(p) && (mageLantern(p) || (p.roadNeeds?.oil ?? 0) > 0 || (p.inventory["lamp oil"] ?? 0) > 0);
 }
 
 /** How much longer the dark makes a step on the road: 1 by day or with a light. */
@@ -165,7 +170,7 @@ export function bodyHours(h: Host, from: { day: number; hour: number }, hours: n
     const asleep = how === "bed" || (how === "sleep" && nightHour(hour));
     const before = needsWords(n);
     // ---- a light ----
-    if (!asleep && darkHour(hour) && !p.inside && hasLantern(p)) {
+    if (!asleep && darkHour(hour) && !p.inside && hasLantern(p) && !mageLantern(p)) {
       if ((n.oil ?? 0) <= 0 && (p.inventory["lamp oil"] ?? 0) > 0) {
         p.inventory["lamp oil"]! -= 1;
         if (p.inventory["lamp oil"] === 0) delete p.inventory["lamp oil"];
@@ -269,7 +274,7 @@ export function travelCold(world: SavedWorld, spans: readonly ColdSpan[], o: { d
 
 // ---------- what they can do about it, for the panel ----------
 
-export const BODY_OPS = new Set(["body-eat", "body-fire", "body-buy", "body-dine", "body-bed", "body-well"]);
+export const BODY_OPS = new Set(["body-eat", "body-fire", "body-buy", "body-dine", "body-bed", "body-well", "great-use", ...FINE_OPS]);
 /** How much longer a step in a place takes for how the player is. */
 export const bodySlow = (world: Pick<SavedWorld, "player" | "day" | "hour">): number => (config.society.body && world.player.roadNeeds ? stepPenalty(world.player.roadNeeds) : 1);
 
@@ -306,6 +311,11 @@ function hereOf(world: SavedWorld, s: Settlement, map: SiteMap): { text: string;
   if (atWell(world, map)) {
     text.push("The well");
     actions.push({ id: "body-well", label: "Drink from the well", op: "body-well", enabled: n.water <= 90, why: n.water > 90 ? "You're not thirsty" : "Free to anyone" });
+  }
+  // A fine shop, or a great building with something to offer (N135).
+  for (const more of [fineActions(world, s, map), greatActions(world, s, map)]) if (more) {
+    text.push(more.text);
+    actions.push(...more.actions);
   }
   // Nothing here: where to go for what they want most.
   if (!t && !p.inside && config.society.table) {
@@ -349,7 +359,7 @@ export function bodyRows(world: SavedWorld, site: string): SocietyRow[] {
       ...(warmth(n) < 80 ? [act("body-fire", "Sit by a fire (1 hour)", {}, innHere(s) ? "The inn's hearth is free to those who sit quiet" : "Someone lets you in to their hearth")] : []),
     ],
   });
-  const wares = Object.keys(WARES).filter((k) => (k in CLOTHES_WHY ? !owns(p, k) && CLOTHES_FOR[seasonOf(world.day)]!.includes(k) : k === "lantern" ? !hasLantern(p) : hasLantern(p) && (p.inventory["lamp oil"] ?? 0) < 3));
+  const wares = Object.keys(WARES).filter((k) => (k in CLOTHES_WHY ? !owns(p, k) && CLOTHES_FOR[seasonOf(world.day)]!.includes(k) : k === "lantern" ? !hasLantern(p) : hasLantern(p) && !mageLantern(p) && (p.inventory["lamp oil"] ?? 0) < 3));
   if (s.kind !== "hamlet" && wares.length > 0)
     rows.push({
       text: "Clothes for the season, and light for the dark, at the market's stalls:",
@@ -435,6 +445,8 @@ export function bodyAct(world: SavedWorld, site: string, op: string, args: Recor
     if (n.water > 90) return { ok: false, lines: ["You're not thirsty."] };
     return { ok: true, lines: [`${drink(p, at * 60).replace(/\.$/, "")} at the well.`], minutes: 5 };
   }
+  if (FINE_OPS.has(op)) return fineAct(world, s, siteMap(s, "village", realm), op, args, pay);
+  if (op === "great-use") return greatAct(world, s, siteMap(s, "village", realm), args, pay);
   if (op === "body-dine") return dine(world, s, at, args);
   if (op === "body-bed") return bedDown(world, s, args);
   if (op === "body-fire") {

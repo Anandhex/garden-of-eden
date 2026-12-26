@@ -115,6 +115,20 @@ function planOf(h: Household): Plan {
       return { w: 14, h: 10, rooms: [["hall", 0.6], ["main", 0.4]] };
     case "barracks":
       return { w: 14, h: 10, rooms: [["bed", 0.7], ["cell", 0.3]] };
+    case "academy":
+    case "library":
+    case "college":
+    case "magehall":
+    case "exchange":
+    case "customs":
+    case "theatre":
+    case "arsenal":
+    case "hospice":
+    case "baths":
+    case "glasshouse":
+      return { w: 16, h: 12, rooms: [["hall", 0.6], ["main", 0.4]] };
+    case "magetower":
+      return { w: 9, h: 9, rooms: [["hall", 1]] };
     case "granary":
     case "market":
       return { w: 10, h: 8, rooms: [["store", 1]] };

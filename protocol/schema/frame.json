@@ -2711,7 +2711,8 @@
                           "alehouse",
                           "cookshop",
                           "tavern",
-                          "eating_house"
+                          "eating_house",
+                          "coffee_house"
                         ]
                       },
                       "shut": {

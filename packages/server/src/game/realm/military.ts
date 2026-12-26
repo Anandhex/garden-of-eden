@@ -1,5 +1,5 @@
 import { mageBonus } from "../magic/model.js";
-import { earthworksBonus } from "../works/model.js";
+import { earthworksBonus, moatBonus } from "../works/model.js";
 import { builtDefence, drillMod } from "../works/built.js";
 import type { Rng } from "../dice.js";
 import { tierIndex, type Tier } from "../life.js";
@@ -58,7 +58,7 @@ export function settlementSide(realm: Realm, s: Settlement, { defending = true }
   const fighters = fightersOf(realm, s);
   // Stone walls, and a ditch and palisade dug by need (N91), by their state and how far they reach round the place.
   // A manor or keep, a watchtower, a beacon's warning (N96 B7, W7).
-  const walls = defending ? 1 + 0.3 * (s.buildings.walls ?? 0) + earthworksBonus(s) + builtDefence(s, realm.day) : 1;
+  const walls = defending ? 1 + 0.3 * (s.buildings.walls ?? 0) + earthworksBonus(s) + builtDefence(s, realm.day) + moatBonus(s) : 1;
   // Its captain of the watch (in defence) or its marshal (going out) makes the most of them (N69).
   // Another people's folk fight with their own bodies (a centaur, a giant), as they do when they go raiding (peoples/intent): a herd
   // fought like as many farmhands and fell to a gang of a dozen (N54's peoples-survive).

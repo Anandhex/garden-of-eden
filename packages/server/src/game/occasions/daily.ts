@@ -9,6 +9,7 @@ import { SICK_KIND, type SickData } from "../pleas/model.js";
 import { peekStatecraft } from "../statecraft/state.js";
 import { seasonDays, seasonOf, weatherAtSite } from "../weather.js";
 import { shortToday } from "../table/larder.js";
+import { fineShops } from "../fine/view.js";
 import { tablesToday } from "../table/view.js";
 import { H, kinHere, say, task, unit, years, type OccCtx } from "./model.js";
 
@@ -40,6 +41,8 @@ const TIED = new Set(["guard", "knight", "priest", "acolyte", "innkeeper", "serv
 
 /** The eating places (N127): one of the house cooks in the morning, and two serve at dinner and in the evening. */
 function tables(c: OccCtx): void {
+  const fine = fineShops(c.realm, c.s.id);
+  if (fine.length > 0) c.out.fine = fine.map((x) => x.b);
   const today = tablesToday(c.realm, c.s.id);
   if (!today) return;
   c.out.tables = today;

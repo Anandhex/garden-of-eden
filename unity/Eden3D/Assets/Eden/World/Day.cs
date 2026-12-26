@@ -105,6 +105,7 @@ namespace GardenOfEden.World
             // eyes open wider under a roof
             Shader.SetGlobalVector("_EdenTone", new Vector4(Mathf.Lerp(fires != null ? 1.42f : 1.02f, 1.35f, night), Mathf.Lerp(1, .22f, night), Mathf.Lerp(1, .35f, night), Time.time));
             var warm = Kit.Lin("#ffa050") * night * 34;
+            var cool = Kit.Lin("#7cc8ff") * night * 30;   // the mages' light
             for (int i = 0; i < 4; i++) { at[i] = new Vector4(0, -9999, 0); col[i] = Vector4.zero; }
             if (fires != null)
             {
@@ -119,7 +120,7 @@ namespace GardenOfEden.World
             else if (night > .05f && lamps.Count > 0)
             {
                 lamps.Sort((p, q) => Far(p, eye).CompareTo(Far(q, eye)));
-                for (int i = 0; i < 4 && i < lamps.Count; i++) { at[i] = new Vector4(lamps[i][0], lamps[i][1], lamps[i][2]); col[i] = warm; }
+                for (int i = 0; i < 4 && i < lamps.Count; i++) { at[i] = new Vector4(lamps[i][0], lamps[i][1], lamps[i][2]); col[i] = lamps[i].Length > 3 && lamps[i][3] > 0 ? cool : warm; }
             }
             Shader.SetGlobalVectorArray("_EdenLampPos", at);
             Shader.SetGlobalVectorArray("_EdenLampCol", col);

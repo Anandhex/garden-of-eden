@@ -13,8 +13,24 @@ const STEP = 3;
 /** Things flat on the ground (mud, stains) lie this far over it, each a little apart, so two never flicker through each other. */
 const FLAT = 0.012;
 
+/** The things' own colours, with what glows (propMesh.ts, `lit`) brighter as it gets dark. */
+function shining(night: { value: number }, oil: { value: number }): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uNight = night;
+    s.uniforms.uOil = oil;
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float lit;\nvarying float vLit;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLit = lit;");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vLit;\nuniform float uNight;\nuniform float uOil;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * (vLit > 0.75 ? 0.35 + 0.9 * uNight : vLit > 0.25 ? 1.5 * uOil : 0.0);");
+  };
+  return m;
+}
+
 export class IsoDressing {
-  private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private readonly night = { value: 0 };
+  private readonly oil = { value: 0 };
+  private readonly material = shining(this.night, this.oil);
   private readonly flat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.82, depthWrite: false });
   private meshes = new Map<PropId, THREE.InstancedMesh>();
   private dyes = "";
@@ -24,6 +40,12 @@ export class IsoDressing {
   kept: ReadonlySet<string> = new Set();
 
   constructor(private readonly ctx: IsoCtx) {}
+
+  /** How dark it is, 0 to 1, and whether the oil lamps are lit. */
+  setNight(dark: number, oil: boolean): void {
+    this.night.value = dark;
+    this.oil.value = oil ? 1 : 0;
+  }
 
   /** Draw what is round the player. `again`: the land came in or changed, so everything is put back on it. */
   draw(again = false): void {

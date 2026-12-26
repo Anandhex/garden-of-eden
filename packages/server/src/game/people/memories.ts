@@ -242,6 +242,8 @@ const VALENCE: Record<string, [number, number, number]> = {
   "quarter-turned": [0, 0, 0],
   "eatery-opened": [1, 1, 1],
   "eatery-shut": [-1, 0, 0],
+  "fine-opened": [1, 1, 1],
+  "fine-shut": [-1, 0, 0],
   "ruin-retaken": [0, 0, 0],
   "stones-carted": [1, 0, 0],
   "ruin-searched": [1, 0, 0],

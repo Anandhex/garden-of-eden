@@ -147,6 +147,16 @@ export const ITEMS: Record<string, ItemDef> = {
   "fur coat": { value: 260, tier: "G", clothes: { outfit: "fur", warm: 0.75 } },
   lantern: { value: 40, tier: "G" },
   "lamp oil": { value: 8, tier: "G" },
+  // From the fine shops of the cities (N135): presents, mostly; the mages' lantern burns no oil.
+  "silver ring": { value: 120, tier: "E" },
+  "garnet brooch": { value: 300, tier: "D" },
+  "bound book": { value: 90, tier: "E" },
+  "rose scent": { value: 70, tier: "F" },
+  "box of sweetmeats": { value: 30, tier: "F" },
+  "glass goblet": { value: 60, tier: "F" },
+  "pocket sundial": { value: 150, tier: "E" },
+  "plumed hat": { value: 80, tier: "F" },
+  "lantern of mage light": { value: 400, tier: "D" },
   // Tools for the wild (N28): a rod to fish with.
   "fishing rod": { value: 40, tier: "G" },
   // What the wild's new kinds leave (N79).

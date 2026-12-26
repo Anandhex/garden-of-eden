@@ -9,17 +9,25 @@ namespace GardenOfEden.World
     public class Goods
     {
         readonly float Block, Near, Shade;
-        static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth", "shingle", "tile", "ground_grass" };
+        static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth", "shingle", "tile", "ground_grass", null, null };
         /// <summary>The middle colour of each picture, in linear light: a thing's own colour is laid over the picture's grain, not over its colour.</summary>
-        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f), new Vector3(.151f, .071f, .036f), new Vector3(.234f, .057f, .022f), new Vector3(.14f, .214f, .031f) };
+        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f), new Vector3(.151f, .071f, .036f), new Vector3(.234f, .057f, .022f), new Vector3(.14f, .214f, .031f), Vector3.one / 1.15f, Vector3.one / 1.15f };
         static readonly Dictionary<string, int> Of = new Dictionary<string, int>
         {
             ["wood"] = 0, ["dark"] = 0, ["pale"] = 0, ["logs"] = 0, ["cut"] = 0, ["stone"] = 1, ["darkstone"] = 1, ["palestone"] = 1, ["brick"] = 1, ["redstone"] = 1,
-            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["tile"] = 8, ["turf"] = 9, ["moss"] = 9,
+            ["white"] = 2, ["mudwall"] = 2, ["straw"] = 3, ["reed"] = 3, ["thatch"] = 3, ["wicker"] = 3, ["grain"] = 3, ["cane"] = 3, ["leaf"] = 5, ["darkleaf"] = 5, ["cabbage"] = 5, ["glow"] = Lit, ["ember"] = Lit + 1, ["earth"] = 6, ["mud"] = 6, ["dung"] = 6, ["filth"] = 6, ["peat"] = 6, ["ash"] = 6, ["shingle"] = 7, ["slate"] = 7, ["tile"] = 8, ["turf"] = 9, ["moss"] = 9,
         };
 
         class Heap { public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(), c = new List<Vector3>(); public readonly List<Vector2> u = new List<Vector2>(); public readonly List<int> t = new List<int>(); }
         class Lot { public bool old; public List<Good> of = new List<Good>(); public Vector3 mid; public Mesh[] made; public Matrix4x4[] at; public Bounds[] box; }
+
+        /// <summary>What shines of itself: the mages' light, and the flame in a street lamp after dark (N135).</summary>
+        const int Lit = 10;
+        public void Night(float night)
+        {
+            mats[Lit].SetVector("_Emis", new Vector4(.25f, .62f, 1) * (.25f + night * 2.6f));
+            mats[Lit + 1].SetVector("_Emis", new Vector4(1, .5f, .16f) * (night * 3.2f));
+        }
 
         readonly Material[] mats = new Material[Pictures.Length];
         readonly Dictionary<Vector2Int, Lot> lots = new Dictionary<Vector2Int, Lot>();
@@ -130,34 +138,47 @@ namespace GardenOfEden.World
 
         void Build(Heap[] heaps, Good q, Vector3 mid)
         {
-            const float T = Land.Tile;
-            float sin = Mathf.Sin(q.turn), cos = Mathf.Cos(q.turn), k = T * q.size, ground = q.set ? q.y : land.Height(q.x, q.z);
             foreach (var p in q.kind.parts)
             {
                 int g = Group(p.stuff);
-                var h = heaps[g] ?? (heaps[g] = new Heap());
-                var c = Colour(p.stuff);
-                int from = h.v.Count;
-                wood = g == 0;
-                if (g == 5) Leaves(h, p); else Solid(h, p);
-                float s1 = Mathf.Sin(p.tilt), c1 = Mathf.Cos(p.tilt), s2 = Mathf.Sin(p.turn), c2 = Mathf.Cos(p.turn);
-                // leaning, turning, set in its place in the thing; then the thing is turned and set on the ground. x east, y up, z south until the last.
-                Vector3 Turn(Vector3 a)
-                {
-                    a = new Vector3(a.x * c1 - a.y * s1, a.x * s1 + a.y * c1, a.z);
-                    return new Vector3(a.x * c2 + a.z * s2, a.y, -a.x * s2 + a.z * c2);
-                }
-                Vector3 Face(Vector3 a) => new Vector3(a.x * cos + a.z * sin, a.y, -a.x * sin + a.z * cos);
-                for (int i = from; i < h.v.Count; i++)
-                {
-                    var a = Face(Turn(h.v[i]) + new Vector3(p.x, p.up, p.y)) * k;
-                    var n = Face(Turn(h.n[i]));
-                    float X = q.x + a.x, Z = q.z - a.z;
-                    h.v[i] = new Vector3(X - mid.x, (q.kind.lies ? land.Height(X, Z) : ground) + a.y, Z - mid.z);
-                    h.n[i] = new Vector3(n.x, n.y, -n.z);
-                    // darker at the foot, where little light comes
-                    h.c.Add(c * Mathf.Lerp(.68f, 1f, Mathf.Clamp01(a.y / .35f)));
-                }
+                Stand(heaps[g] ?? (heaps[g] = new Heap()), p, q, mid, land, Colour(p.stuff));
+            }
+        }
+
+        /// <summary>What of a house looks up at the sky, in the world's own places: three corners to a face. To find where its roof is (Scenes.cs).</summary>
+        public static Vector3[] Tops(Good q)
+        {
+            var h = new Heap(); var o = new List<Vector3>();
+            foreach (var p in q.kind.parts) if (Group(p.stuff) != 5) Stand(h, p, q, Vector3.zero, null, Vector3.one);
+            for (int i = 0; i < h.t.Count; i += 3) if (h.n[h.t[i]].y > .1f) for (int j = 0; j < 3; j++) o.Add(h.v[h.t[i + j]]);
+            return o.ToArray();
+        }
+
+        /// <summary>One solid of a thing, built, turned and set where it stands. The land is only asked for what is not `set`.</summary>
+        static void Stand(Heap h, PropPart p, Good q, Vector3 mid, Land land, Vector3 c)
+        {
+            const float T = Land.Tile;
+            float sin = Mathf.Sin(q.turn), cos = Mathf.Cos(q.turn), k = T * q.size, ground = q.set ? q.y : land.Height(q.x, q.z);
+            int g = Group(p.stuff), from = h.v.Count;
+            wood = g == 0;
+            if (g == 5) Leaves(h, p); else Solid(h, p);
+            float s1 = Mathf.Sin(p.tilt), c1 = Mathf.Cos(p.tilt), s2 = Mathf.Sin(p.turn), c2 = Mathf.Cos(p.turn);
+            // leaning, turning, set in its place in the thing; then the thing is turned and set on the ground. x east, y up, z south until the last.
+            Vector3 Turn(Vector3 a)
+            {
+                a = new Vector3(a.x * c1 - a.y * s1, a.x * s1 + a.y * c1, a.z);
+                return new Vector3(a.x * c2 + a.z * s2, a.y, -a.x * s2 + a.z * c2);
+            }
+            Vector3 Face(Vector3 a) => new Vector3(a.x * cos + a.z * sin, a.y, -a.x * sin + a.z * cos);
+            for (int i = from; i < h.v.Count; i++)
+            {
+                var a = Face(Turn(h.v[i]) + new Vector3(p.x, p.up, p.y)) * k;
+                var n = Face(Turn(h.n[i]));
+                float X = q.x + a.x, Z = q.z - a.z;
+                h.v[i] = new Vector3(X - mid.x, (q.kind.lies ? land.Height(X, Z) : ground) + a.y, Z - mid.z);
+                h.n[i] = new Vector3(n.x, n.y, -n.z);
+                // darker at the foot, where little light comes
+                h.c.Add(c * Mathf.Lerp(.68f, 1f, Mathf.Clamp01(a.y / .35f)));
             }
         }
 

@@ -40,6 +40,7 @@ import { husbandryDay } from "../husbandry/day.js";
 import { learningDay } from "../learning/day.js";
 import { commonsDay } from "../commons/day.js";
 import { tableDay } from "../table/week.js";
+import { fineDay } from "../fine/week.js";
 import { needsDay } from "../supply/day.js";
 import { inventDay } from "../invent/day.js";
 import { armsDay } from "../arms/day.js";
@@ -132,6 +133,7 @@ export function societyRealmDay(realm: Realm, day: number, rng: (step: string) =
   // its name, quarrels, games, refugees, visits, the streets, servants, sickness come through and what is on the table.
   if (opts.store && config.society.commons) timed("society.commons", () => commonsDay(realm, opts.store!, day));
   // Where people eat (N127): each place's week of eating places opened, kept and shut, and what is spent there.
+  if (opts.store && config.society.fine) timed("society.fine", () => fineDay(realm, opts.store!, day));
   if (opts.store && config.society.table) timed("society.table", () => tableDay(realm, opts.store!, day));
   // Everything needs something (N105): each place's week of homes worn and mended, wood, charcoal, lamp oil and hay made and used up.
   if (opts.store && config.society.supply) timed("society.supply", () => needsDay(realm, opts.store!, day));

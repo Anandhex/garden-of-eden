@@ -95,25 +95,36 @@ describe("N40 step 1: kinds, picking, the table", () => {
     }
   });
 
-  it("the spread follows class and job: no bondsman wants a guild seat, most in a trade want mastery, the old want quiet", () => {
+  it("the spread follows class and job: no bondsman wants a guild seat, the old want quiet", () => {
     const all = [...grownAt(w, w.start), ...grownAt(w, w.liege)];
     const kinds = (rows: PersonRow[]) => rows.map((r) => w.store.careers.ambitionOf(r.id)!.kind);
     const bound = all.filter((r) => r.cls === "slave" || r.cls === "serf");
     expect(kinds(bound)).not.toContain("guild_seat");
     expect(kinds(bound)).not.toContain("office");
-    // In a trade and still short of a shop of their own: mastery is what most of them want, or, sworn to their trade's guild (most are,
-    // 2026-12-10), a seat in it: the guild's ladder is the trade's. Parents are left out: since families are made from the first day
-    // (2026-12-10) a parent may want a good match for their child first.
-    const parents = new Set([w.start, w.liege].flatMap((s) => (w.store.people.loadSite(s, "full") as PersonRow[]).flatMap((r) => [r.mother, r.father])).filter((x): x is string => !!x));
-    const learning = all.filter((r) => (isTrade(r.job) || r.job === "apprentice") && r.shop === null && ageFrom(r.born_day, 2) < 55 && !parents.has(r.id));
-    expect(learning.length).toBeGreaterThan(5);
-    expect(kinds(learning).filter((k) => k === "master_trade" || k === "guild_seat").length / learning.length).toBeGreaterThanOrEqual(0.5);
     const old = all.filter((r) => ageFrom(r.born_day, 2) >= 61);
     expect(kinds(old).filter((k) => k === "quiet_life").length / old.length).toBeGreaterThan(0.6);
     // A seat on a city's or town's council is for those of the class it takes.
     for (const r of all.filter((x) => w.store.careers.ambitionOf(x.id)!.kind === "office")) expect(rank(r)).toBeGreaterThanOrEqual(2);
     // More than three kinds are wanted in a place: it is not one ambition for all.
     expect(new Set(kinds(all)).size).toBeGreaterThan(3);
+  });
+
+  it("most in a trade and still short of a shop of their own want mastery of it, or a seat in its guild", () => {
+    // Sworn to their trade's guild (most are, 2026-12-10), a seat in it is what they want: the guild's ladder is the trade's. Parents are left
+    // out: since families are made from the first day (2026-12-10) a parent may want a good match for their child first. Counted over all the
+    // villages and towns, some 200 people: in the start town and its liege there are under 30 such people, and which couples the children
+    // are given to there swung the share between 44 and 52 of 100 while the realm's stayed at 56 (2026-12-26).
+    const { realm, store } = worldAt(1, 1);
+    const places = Object.values(realm.settlements).filter((s) => ["village", "town"].includes(s.kind) && !s.abandoned && !s.way).map((s) => s.id);
+    advanceWorld(realm, store, 2, { live: new Set(places) });
+    const learning = places.flatMap((site) => {
+      const rows = store.people.loadSite(site, "full") as PersonRow[];
+      const parents = new Set(rows.flatMap((r) => [r.mother, r.father]));
+      return rows.filter((r) => r.job !== "child" && (isTrade(r.job) || r.job === "apprentice") && r.shop === null && ageFrom(r.born_day, 2) < 55 && !parents.has(r.id));
+    });
+    expect(learning.length).toBeGreaterThan(100);
+    const kinds = learning.map((r) => store.careers.ambitionOf(r.id)!.kind);
+    expect(kinds.filter((k) => k === "master_trade" || k === "guild_seat").length / kinds.length).toBeGreaterThanOrEqual(0.5);
   });
 
   it("a career is worked out for everyone: skill from job and age, a rank in a trade, and a jobs_held row", () => {

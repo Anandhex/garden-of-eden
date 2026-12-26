@@ -1,3 +1,4 @@
+import { knob } from "../../catalog/tuning.js";
 import type { Settlement } from "../realm/types.js";
 
 /**
@@ -106,6 +107,11 @@ export function earthworksBonus(s: Pick<Settlement, "population" | "works">): nu
   return b * coverage(s);
 }
 
+/** A fortress's wet moat (N135), round walls that still stand. */
+export const moated = (s: Pick<Settlement, "calling" | "buildings">): boolean => s.calling === "fortress" && (s.buildings.walls ?? 0) >= 1;
+export const MOAT = knob("callings.moat", 0.35, [0, 2], "N135 callings: What a fortress's moat adds to its defence (a level of stone wall adds 0.3).");
+export const moatBonus = (s: Pick<Settlement, "calling" | "buildings">): number => (moated(s) ? MOAT() : 0);
+
 /** Has the place a defensive ring: a palisade over half kept, or stone walls. */
 export const hasRing = (s: Pick<Settlement, "works" | "buildings">): boolean => (s.buildings.walls ?? 0) >= 1 || (s.works?.palisade ?? 0) >= 50;
 
@@ -116,6 +122,7 @@ export function defencesLine(s: Pick<Settlement, "works" | "buildings" | "popula
   if (w?.ditch !== undefined) parts.push(`a ditch (${Math.round(w.ditch)})`);
   if (w?.palisade !== undefined) parts.push(`a palisade (${Math.round(w.palisade)})`);
   if ((s.buildings.walls ?? 0) > 0) parts.push(`stone walls ${s.buildings.walls}`);
+  if (moated(s as Settlement)) parts.push("a wet moat");
   if (parts.length === 0) return null;
   const cov = coverage(s as Settlement);
   return `${parts.join(", ")}${cov < 1 ? `; the place has outgrown them (they cover ${Math.round(cov * 100)}%)` : ""}`;

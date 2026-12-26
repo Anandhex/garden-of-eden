@@ -392,6 +392,7 @@ namespace GardenOfEden.World
             string under = mirror.PatchAt(land.TileX(pos.x), land.TileY(pos.z))?.land;
             lands.Lead(under, dt);
             mites.Frame(pos, Lands.Of(under), day, flora.Year, mirror.map?.room != null);
+            goods.Night(day.night); houses.Night(day.night);
             day.Frame(Eye, layout.lamps);
             film.mist = crags.Nearest(pos);
             film.Frame(dt, day, land.Height(Eye.x, Eye.z), hour, distNow);

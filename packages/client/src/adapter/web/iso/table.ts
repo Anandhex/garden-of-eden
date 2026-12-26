@@ -9,7 +9,7 @@ import { C, Scenery, type Building, type Locale } from "./scenery";
 type Table = NonNullable<Locale["table"]>;
 type Kind = Table["houses"][number]["kind"] | "inn";
 
-const SIGN: Record<Kind, number> = { inn: 0x8a2a2a, alehouse: 0x3a6a34, cookshop: 0xc07a2a, tavern: 0x5a2a5a, eating_house: 0x24486a };
+const SIGN: Record<Kind, number> = { inn: 0x8a2a2a, alehouse: 0x3a6a34, cookshop: 0xc07a2a, tavern: 0x5a2a5a, eating_house: 0x24486a, coffee_house: 0x5b3a22 };
 const VINE = 0x6a2a6a;
 const CRUST = 0xc89a50;
 const CLOTH = 0xe8e2d4;
@@ -83,7 +83,7 @@ export class IsoTable extends Scenery {
     }
 
     // ---- the tables along the wall ----
-    const n = Math.max(1, Math.min(1 + love + (kind === "eating_house" ? 1 : 0), Math.floor((room - 0.6) / 1.7)));
+    const n = Math.max(1, Math.min(1 + love + (kind === "eating_house" || kind === "coffee_house" ? 1 : 0), Math.floor((room - 0.6) / 1.7)));
     for (let k = 0; k < n; k++) {
       const a = side * (1.55 + k * 1.75);
       this.set(a, kind, slab, at, night && k === 0);
@@ -99,7 +99,7 @@ export class IsoTable extends Scenery {
       slab(a, o + b, 1.25, 0.06, 0.24, C.wood, 0.3);
       for (const e of [-0.48, 0.48]) slab(a + e, o + b, 0.07, 0.3, 0.2, C.darkWood);
     }
-    if (kind === "eating_house") slab(a, o, 1.42, 0.02, 0.62, CLOTH, 0.59);
+    if (kind === "eating_house" || kind === "coffee_house") slab(a, o, 1.42, 0.02, 0.62, CLOTH, 0.59);
     for (const [e, x] of [[-0.4, -0.12], [0.05, 0.12], [0.42, -0.1]] as const) {
       const p = at(a + e, o + x);
       if (kind === "alehouse" || kind === "tavern") {

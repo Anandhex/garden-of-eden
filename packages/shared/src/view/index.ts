@@ -28,3 +28,4 @@ export * from "./stage.js";
 /** What stands about in yards, lanes and squares (N133), and where. */
 export * from "./propKinds.js";
 export * from "./dressing.js";
+export * from "./city.js";

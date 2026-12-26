@@ -24,6 +24,8 @@ export interface Occasions {
   shut: NonNullable<CrowdDay["shut"]>;
   /** Where people sit down to eat (N127). */
   tables?: CrowdDay["tables"];
+  /** The fine shops the well-off visit (N135). */
+  fine?: CrowdDay["fine"];
   /** What each house is short of (N128). */
   homes?: CrowdDay["homes"];
 }

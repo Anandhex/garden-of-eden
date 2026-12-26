@@ -12,6 +12,7 @@ export * from "./land/lands.js";
 export * from "./road/index.js";
 export * from "./farm/index.js";
 export * from "./town/districts.js";
+export * from "./town/callings.js";
 export * from "./calendar.js";
 export * from "./weather.js";
 export * from "./nature/place.js";

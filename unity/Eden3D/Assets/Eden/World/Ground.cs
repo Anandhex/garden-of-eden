@@ -14,6 +14,7 @@ namespace GardenOfEden.World
         readonly Land land;
         readonly Transform root;
         readonly Material mat, water, blades;
+        readonly HashSet<Mesh> own = new HashSet<Mesh>();
         readonly Dictionary<string, GameObject[]> made = new Dictionary<string, GameObject[]>();
         readonly Queue<string> todo = new Queue<string>();
         readonly HashSet<string> waiting = new HashSet<string>();
@@ -86,7 +87,9 @@ namespace GardenOfEden.World
 
         public void Dispose()
         {
-            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true)) Object.Destroy(f.sharedMesh);
+            // only its own: under the same root hang flags and held things, whose shapes the next place needs too
+            foreach (var m in own) Object.Destroy(m);
+            own.Clear();
             Object.Destroy(blade); Object.Destroy(bladeFar); Object.Destroy(mat); Object.Destroy(water); Object.Destroy(blades);
         }
 
@@ -124,7 +127,7 @@ namespace GardenOfEden.World
             var m = g[0].GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
             m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, qs); m.SetUVs(1, foul); m.SetTriangles(idx, 0);
-            if (g[1] != null) { Object.Destroy(g[1].GetComponent<MeshFilter>().sharedMesh); Object.Destroy(g[1]); g[1] = null; }
+            if (g[1] != null) { var was = g[1].GetComponent<MeshFilter>().sharedMesh; own.Remove(was); Object.Destroy(was); Object.Destroy(g[1]); g[1] = null; }
             if (anyWater) g[1] = Pond(key, p);
             Shown(key, g);
         }
@@ -188,7 +191,9 @@ namespace GardenOfEden.World
         {
             var o = new GameObject(name);
             o.transform.SetParent(root, false);
-            o.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = name };
+            var m = new Mesh { name = name };
+            own.Add(m);
+            o.AddComponent<MeshFilter>().sharedMesh = m;
             var r = o.AddComponent<MeshRenderer>();
             r.sharedMaterial = mt;
             r.shadowCastingMode = ShadowCastingMode.Off;
@@ -212,7 +217,8 @@ namespace GardenOfEden.World
                 bool way = g == Land.Path || g == Land.Road || g == Land.Town || g == Land.Bridge;
                 path += w * (way ? 1 : g == Land.Yard ? .78f : land.Worn(x, y));
                 muck += w * land.Muck(x, y, way);
-                if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
+                if (g == Land.Town) cob += w;   // a street the place has had laid with stone (N135)
+                else if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
                 if (g == Land.Field) field += w;
                 if (g == Land.Water || g == Land.Ford || g == Land.Marsh) bank += w * (g == Land.Marsh ? .55f : 1);
             }
