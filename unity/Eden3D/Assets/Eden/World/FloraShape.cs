@@ -415,7 +415,7 @@ namespace GardenOfEden.World
                     break;
                 case "hummock":
                     for (int i = 0; i < 3; i++) { float a = i * 2.1f + B(0, 1), s = i == 0 ? 0 : S * .75f, e = i == 0 ? 1 : B(.45f, .7f); Puff(new Vector3(Mathf.Cos(a) * s, 0, Mathf.Sin(a) * s), H * 1.05f * e + .08f, H * e, Times(leaf, 1.15f), 10, 6, .1f); }
-                    if (k.id != "molehills") Tufts(Grass, 5, S * .7f, .16f, H * 1.25f, Warm(leaf, 1.05f), .5f);
+                    if (k.id != "molehills" && k.id != "snow_heap") Tufts(Grass, 5, S * .7f, .16f, H * 1.25f, Warm(leaf, 1.05f), .5f);
                     break;
                 default: Tufts(Grass, 6, S, .3f, H, leaf); break;
             }
