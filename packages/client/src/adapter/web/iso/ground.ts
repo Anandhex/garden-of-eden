@@ -474,7 +474,8 @@ export class IsoGround {
         let mask = 0;
         let ok = true;
         corners.forEach((c, k) => {
-          if (c === GRASS) return;
+          // Hill grass and what a cover lies on are drawn as grass, so an edge against them is one against grass.
+          if (c === GRASS || c === "terrain/hill" || covers(c)) return;
           const s = c ? SOFT[c] : undefined;
           if (!s || (soft && s !== soft)) ok = false;
           else {

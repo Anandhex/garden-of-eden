@@ -55,6 +55,7 @@ namespace GardenOfEden.World
         Copies beyond, rocks;
         string mapId;
         bool stale, regrow;
+        System.Action later;
         float settle, began;
         int[] block;
         GameObject floor;
@@ -163,6 +164,7 @@ namespace GardenOfEden.World
             floor = null;
            
             land = new Land(mirror, x, y);
+            later = null;
             flora.Begin(land);
             flora.Season(mirror.ambience);
             layout = new Layout(land, kit.info) { tree = flora.Tree };
@@ -231,11 +233,15 @@ namespace GardenOfEden.World
                 {
                     block = now;
                     ground.Show(now);
-                    var trees = new List<Put>();
-                    const int P = Mirror.PATCH;
-                    ground.Beyond(now[0] * P, now[1] * P, now[2] * P + P - 1, now[3] * P + P - 1, trees);
-                    flora.Beyond(trees, puts);
-                    beyond.Set(trees);
+                    // the country past the edge takes as long as all the rest, so it has the next frame to itself
+                    later = () =>
+                    {
+                        var trees = new List<Put>();
+                        const int P = Mirror.PATCH;
+                        ground.Beyond(now[0] * P, now[1] * P, now[2] * P + P - 1, now[3] * P + P - 1, trees);
+                        flora.Beyond(trees, puts);
+                        beyond.Set(trees);
+                    };
                 }
             }
             var roofs = new List<Glow.PlanBuildingBox>();
@@ -338,7 +344,8 @@ namespace GardenOfEden.World
             if (land == null) return;
             if (offline && !typing && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) { Retry(); return; }
             Tape();
-            if (stale && Time.time > settle) Lay();
+            if (later != null) { var l = later; later = null; l(); }
+            else if (stale && Time.time > settle) Lay();
             ground.Work(2);
             flora.Work(1);
             Hours(dt);
