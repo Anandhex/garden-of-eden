@@ -1,5 +1,5 @@
 """the stranger ones: those that walk on two legs, dragons, serpents, spider, frogs, seal, bat. usage: b.sh monster.py troll"""
-import sys;sys.path.insert(0,'/private/tmp/claude-501/s/218368021492/scratchpad/hero')
+import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from small import *
 import small
 def hand(B,p,b,s,claw=1,d=(0,-1,.18)):

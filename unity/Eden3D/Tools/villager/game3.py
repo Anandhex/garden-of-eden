@@ -10,8 +10,8 @@ from wear import arm_s,AS,AD
 k=sys.argv[-1];OUT=HERO+'game/';t0=time.time();MOD=UN+'Assets/Eden/Resources/Eden/Models/';TEX=UN+'Assets/Eden/Resources/Eden/Textures/'
 def say(*a):print('>>',round(time.time()-t0,1),*a)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
-D=np.load(OUT+k+'.npz');b=D['a1'];c=D['c1'];f1=D['f1'];ax=abs(c[:,0]);man=bool(D['m']);STAND=dict(elfman=1.92,elfwoman=1.80,orcman=2.20,orcwoman=2.05,goblin=1.15,hobgoblin=1.85,ogre=2.9,hillgiant=5.4,frostgiant=6.0,stonegiant=5.7,ghoul=1.85,wight=1.87,dryad=1.60);KIN=(('goblin','m'),('hobgoblin','m'),('ogre','m'),('hill_giant','m'),('frost_giant','m'),('stone_giant','m'),('ghoul','m'),('wight','m'),('dryad','f'));WHO=dict(girl=('hero_fighter','f','guard'),maid=('hero_woman','f',''),man=('hero_man','m',''),smith=('hero_smith','m','smith'),trader=('hero_trader','m','trader'),boy=('hero_boy','m',''),lass=('hero_girl','f',''),gaffer=('hero_gaffer','m',''),granny=('hero_granny','f',''),guard=('hero_guard','m','guard'),priest=('hero_priest','m','priest'),**{a+b:('hero_'+a+'_'+b,c,'') for a in('elf','dwarf','half','orc') for b,c in(('man','m'),('woman','f'))},**{q.replace('_',''):('hero_'+q,c,'') for q,c in KIN})[k]
-TALL=dict(boy=.70,lass=.68,gaffer=.97,granny=.95,elfman=1.03,elfwoman=1.05,dwarfman=.76,dwarfwoman=.77,halfman=.66,halfwoman=.68,orcman=1.05,orcwoman=1.05).get(k,1.);LONG=('maid','granny','priest','lass','elfwoman','dwarfwoman','halfwoman','orcwoman')
+D=np.load(OUT+k+'.npz');b=D['a1'];c=D['c1'];f1=D['f1'];ax=abs(c[:,0]);man=bool(D['m']);STAND=dict(elfman=1.92,elfwoman=1.80,orcman=2.20,orcwoman=2.05,goblin=1.15,hobgoblin=1.85,ogre=2.9,hillgiant=5.4,frostgiant=6.0,stonegiant=5.7,ghoul=1.85,wight=1.87,dryad=1.60);KIN=(('goblin','m'),('hobgoblin','m'),('ogre','m'),('hill_giant','m'),('frost_giant','m'),('stone_giant','m'),('ghoul','m'),('wight','m'),('dryad','f'));WHO=dict(girl=('hero_fighter','f','guard'),maid=('hero_woman','f',''),man=('hero_man','m',''),smith=('hero_smith','m','smith'),trader=('hero_trader','m','trader'),boy=('hero_boy','m',''),boyb=('hero_boy2','m',''),boyc=('hero_boy3','m',''),lassb=('hero_girl2','f',''),lassc=('hero_girl3','f',''),lass=('hero_girl','f',''),gaffer=('hero_gaffer','m',''),granny=('hero_granny','f',''),guard=('hero_guard','m','guard'),priest=('hero_priest','m','priest'),**{a+b:('hero_'+a+'_'+b,c,'') for a in('elf','dwarf','half','orc') for b,c in(('man','m'),('woman','f'))},**{q.replace('_',''):('hero_'+q,c,'') for q,c in KIN})[k]
+TALL=dict(boy=.70,lass=.68,boyb=.67,boyc=.74,lassb=.65,lassc=.72,gaffer=.97,granny=.95,elfman=1.03,elfwoman=1.05,dwarfman=.76,dwarfwoman=.77,halfman=.66,halfwoman=.68,orcman=1.05,orcwoman=1.05).get(k,1.);LONG=('maid','granny','priest','lass','lassb','lassc','elfwoman','dwarfwoman','halfwoman','orcwoman')
 bpy.ops.wm.open_mainfile(filepath=OUT+k+'_low.blend');L=bpy.data.objects['LOW'];me=L.data
 # --- weights on the bare body: each point belongs to one bone, then the borders are softened
 R=Rig();N=R.n;I={n:i for i,n in enumerate(N)};s=arm_s(c);C_=np.c_[ax,c[:,1:]];off=np.linalg.norm((C_-AS)-s[:,None]*AD,axis=1);arm=(s>.018)&(off<np.where(s>.30,.115,.085))&(ax>.128)&~((c[:,2]<1.0)&(ax<.20))
@@ -90,6 +90,10 @@ for i,a in enumerate(N):p=par[i];NP[a]=J[a] if p<0 else NP[N[p]]+G[N[p]]@(J[a]-J
 Q=np.zeros_like(P);Qn=np.zeros_like(P)
 for i,a in enumerate(N):Q+=w[:,i:i+1]*((P-J[a])@G[a].T+NP[a]);Qn+=w[:,i:i+1]*(nr@G[a].T)
 gd=Q[:,1].min();Q[:,1]-=gd;NP={a:p-[0,gd,0] for a,p in NP.items()};Qn/=np.linalg.norm(Qn,axis=1)[:,None]
+import os
+if os.environ.get('REST'):   # only the bare body in the game's own rest, for clothes that go over everything (wraps.py)
+    Pb=b@U.T;Qb=sum(W[:,i:i+1]*((Pb-J[a])@G[a].T+NP[a]+[0,gd,0]) for i,a in enumerate(N))-[0,gd,0];me.calc_loop_triangles();tr_=np.zeros(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',tr_)
+    np.savez(OUT+k+'_rest.npz',r=Qb,W=W,c=c,f=f1,fs=D['fs1'],q=Q,qn=Qn,qw=w,pt=pt,how=how,tr=tr_.reshape(-1,3),names=np.array(N),J=np.array([NP[a] for a in N]),tall=TALL,man=man);say('rest saved');sys.exit()
 def out(Q_,h_,a,b_):   # skirts stand a little further off the legs, and an apron off the skirt; none of it at the belt
     lo=1-ss(.70,.86,Q_[:,1]/NP['Hips'][1]);d=Q_*[1,0,1]-[0,0,NP['Hips'][2]];d/=np.linalg.norm(d,axis=1)[:,None]+1e-9;return Q_+d*(np.where(h_==1,a,0)*lo)[:,None]
 def clear(Q_,h_,top,by):   # what lies on top stands clear of everything under it, however the folds run
@@ -137,9 +141,14 @@ def mesh(name,F,deltas,at=None,nn=None):
 a_,b_,c_=(Q[vi[F[:,i]]] for i in range(3));fn=np.cross(b_-a_,c_-a_);sg=((fn*Qn[vi[F]].mean(1)).sum(1)>0).mean();say('corners the way of the normal',sg.round(3))
 if sg<.5:F=F[:,[0,2,1]]
 # nobody sees her thighs under so long a skirt, and they would come through it when she runs
-zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.52 if k=='lass' else .40))&(zn<.90)&(w[:,armw].sum(1)<.3);
+zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.52 if k[:4]=='lass' else .40))&(zn<.90)&(w[:,armw].sum(1)<.3);
 # nor the seat of the trousers under a back panel, which comes through it on a chair
-if k not in LONG:thigh|=(pt==1)&(how==0)&(dye==0)&(zn>.64)&(zn<.925)&(P[:,2]<J['Hips'][2]-.015)&(w[:,armw].sum(1)<.3)
+# (only if there is such a panel: a man in a short vest keeps his seat)
+if k not in LONG:
+    seat=(pt==1)&(how==0)&(dye==0)&(zn>.64)&(zn<.925)&(P[:,2]<J['Hips'][2]-.015)&(w[:,armw].sum(1)<.3);mv=np.zeros(n*3);me.vertices.foreach_get('co',mv);mv=mv.reshape(-1,3);mn=np.zeros(n*3);me.vertices.foreach_get('normal',mn);mn=mn.reshape(-1,3);tf=lv.reshape(-1,3);tf=tf[(pt[tf[:,0]]==1)&((how[tf[:,0]]!=0)|(dye[tf[:,0]]!=0))]
+    tb=BVHTree.FromPolygons([tuple(p) for p in mv],[tuple(map(int,f)) for f in tf]) if len(tf) else None;cov=np.zeros(n,bool)
+    for i in np.nonzero(seat)[0]:cov[i]=tb is not None and sum(tb.ray_cast(V(mv[i]+mn[i]*.001),V(d_).normalized(),.12)[0] is not None for d_ in (mn[i],mn[i]+[0,0,.5],mn[i]-[0,0,.5],[0,1,0]))>=3
+    thigh|=seat&(cov.sum()>.15*max(1,seat.sum()));say('seat left out',int(cov.sum()),'of',int(seat.sum()))
 body_=~ftag&~thigh[lv].reshape(-1,3).any(1)
 mesh('near',F[body_],False);FA=F[ftag]
 # far: the same model with a sixth of the triangles
@@ -173,7 +182,7 @@ HB=load('person_player.bytes')[0]['bones'];BO=[]
 for i,a in enumerate(N):
     p=par[i];lp=NP[a] if p<0 else R.W[p].T@(NP[a]-NP[N[p]]);M=np.eye(4);M[:3,:3]=R.W[i];M[:3,3]=NP[a]*TALL;BO.append(dict(n=a,par=p,p=[float(q)*TALL for q in lp],q=HB[i]['q'],s=HB[i]['s'],bind=[float(q) for q in np.linalg.inv(M).T.ravel()]))
 _c=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_s=_c.shape[0];_u=np.clip((uu*_s).astype(int),0,_s-1);_g=_c[_u[:,1],_u[:,0]]@np.array([.3,.6,.1]);md=lambda m:float(np.mean(_g[m])) if m.any() else .2
-HIGH=float(Q[:,1].max());hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age=dict(boy='child',lass='child',gaffer='elder',granny='elder').get(k,'adult'),folk=next((f for q,f in(('elf','elf'),('dwarf','dwarf'),('half','halfling'),('orc','orc')) if k.startswith(q)),WHO[0][5:] if k in STAND else 'human'),body='hero',job=WHO[2],tall=STAND.get(k,HIGH*TALL)/(HIGH*TALL),broad=1,high=HIGH*TALL,hero=WHO[0],bones=BO,meshes=ME);h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
+HIGH=float(Q[:,1].max());hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age=dict(boy='child',lass='child',boyb='child',boyc='child',lassb='child',lassc='child',gaffer='elder',granny='elder').get(k,'adult'),folk=next((f for q,f in(('elf','elf'),('dwarf','dwarf'),('half','halfling'),('orc','orc')) if k.startswith(q)),WHO[0][5:] if k in STAND else 'human'),body='hero',job=WHO[2],tall=STAND.get(k,HIGH*TALL)/(HIGH*TALL),broad=1,high=HIGH*TALL,hero=WHO[0],bones=BO,meshes=ME);h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
 open(MOD+'person_'+WHO[0]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0));say('file',len(h),len(data)//1024,'KB')
 # --- pictures: colour with the pressed shade in alpha; bumps in red and green, metal in blue, roughness in alpha
 a=np.load(OUT+k+'_maps.npz');mk=a['m'];S_=mk.shape[0];col=a['col'].astype(np.float32);mr=a['mr'].astype(np.float32);no=a['nor'].astype(np.float32);ao=a['ao'].astype(np.float32);hit=mk&(no.sum(2)>.05);c2=a['col2'].astype(np.float32);no[mk&~hit]=(.5,.5,1);z2=mk&~hit&(c2.sum(2)>.001);col[z2]=c2[z2];mr[z2]=(0,.7);hit=hit|z2;# a triangle no ray found a colour for takes that of its nearest neighbour of the same kind

@@ -1,13 +1,14 @@
-"""a sculpted creature made light: mesh, weights, pictures, and the game's file. usage: b.sh gameb.py wolf[,coat triangles[,skin triangles[,picture size]]]"""
-import sys,time,json,gzip;HERO='/private/tmp/claude-501/s/218368021492/scratchpad/hero/';sys.path.insert(0,HERO)
+"""a sculpted creature made light: mesh, weights, pictures, and the game's file. usage: b.sh gameb.py wolf[,coat triangles[,skin triangles[,picture size[,long hair from]]]]"""
+import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/';sys.path.insert(0,HERO)
 import bpy,bmesh,numpy as np,math
 from mathutils import Vector as V,kdtree
-UN='/Users/anandpatil/Documents/Projects/web/game/llm-game/.claude/worktrees/better-models/unity/Eden3D/Assets/Eden/Resources/Eden/'
+UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/'
 a_=sys.argv[-1].split(',');k=a_[0];NC=int(a_[1]) if len(a_)>1 else 9000;NS=int(a_[2]) if len(a_)>2 else 6500;SZ=int(a_[3]) if len(a_)>3 else 1024;S=2048;t0=time.time()
 def say(*a):print('>>',round(time.time()-t0,1),*a,flush=True)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 toB=lambda p:np.stack([p[...,0],-p[...,2],p[...,1]],-1);toG=lambda p:np.stack([p[...,0],p[...,2],-p[...,1]],-1)
 bpy.ops.wm.open_mainfile(filepath=HERO+'game/b_'+k+'.blend');sc=bpy.context.scene;D=np.load(HERO+'game/b_'+k+'.npz');sv=D['v'];sf=D['f'];sn=D['n'];SW=D['W'];ln=D['length'];eyes=json.loads(str(D['eyes']));N=[str(q) for q in D['names']];FAT=min(.0052,float(np.ptp(sv,0).max())/380);LONGF=float(D['longf']) if 'longf' in D else .026
+if len(a_)>4:LONGF=float(a_[4])   # where long hair begins, for one whose flanks lie right at the usual line
 for e in eyes:
     for q in('c','f','u','x'):e[q]=np.array(e[q])
 def arr(me,w='co'):v=np.zeros(len(me.vertices)*3);me.vertices.foreach_get(w,v);return v.reshape(-1,3)
