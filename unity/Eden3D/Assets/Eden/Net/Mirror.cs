@@ -46,6 +46,8 @@ namespace GardenOfEden.Net
         /// <summary>The place's whole plan and the ground its scenes stand on.</summary>
         public List<PlanBuilding> plan = new List<PlanBuilding>();
         public Stage stage;
+        /// <summary>What stands about in its yards, lanes and squares today, or null.</summary>
+        public Dressing dressing;
         public PlayerPos player = new PlayerPos();
         public Ambience ambience = new Ambience();
         public FramePrompt prompt;
@@ -90,17 +92,19 @@ namespace GardenOfEden.Net
             {
                 marks = new List<Mark>();
                 actors.Clear();
-                patches.Clear();
+                patches.Clear(); byPlace.Clear(); lastPatch = null;
                 buildings = new List<Building>();
                 lights = new List<Light>();
                 signs = new List<Sign>();
                 sound = null;
                 plan = new List<PlanBuilding>();
                 stage = null;
+                dressing = null;
             }
             map = f.map;
             box = f.box;
-            foreach (var p in change.patches) patches[PatchKey(p.x0, p.y0)] = p;
+            foreach (var p in change.patches) { patches[PatchKey(p.x0, p.y0)] = p; byPlace[Place(p.x0, p.y0)] = p; }
+            lastPatch = null;
 
             var a = f.actors;
             if (a != null)
@@ -144,9 +148,10 @@ namespace GardenOfEden.Net
                 if (f.buildings != null) buildings = f.buildings;
                 if (f.lights != null) lights = f.lights;
             }
-            bool planned = f.plan != null || f.hasStage;
+            bool planned = f.plan != null || f.hasStage || f.hasDressing;
             if (f.plan != null) plan = f.plan;
             if (f.hasStage) stage = f.stage;
+            if (f.hasDressing) dressing = f.dressing;
             if (f.signs != null) signs = f.signs;
             if (f.marks != null) marks = f.marks;
             if (f.sound != null) sound = f.sound;
@@ -181,9 +186,21 @@ namespace GardenOfEden.Net
         /// <summary>The patch cache key for a tile (or a patch origin): which 16x16 piece holds it.</summary>
         public static string PatchKey(int x, int y) => FloorDiv(x, PATCH) + ":" + FloorDiv(y, PATCH);
 
-        static int FloorDiv(int a, int b) => (int)Math.Floor(a / (double)b);
+        static int FloorDiv(int a, int b) => a >= 0 ? a / b : (a + 1) / b - 1;
 
-        public Patch PatchAt(int x, int y) => patches.TryGetValue(PatchKey(x, y), out var p) ? p : null;
+        // The land is asked for its tiles hundreds of thousands of times when grass or ground is laid, nearly always in the patch asked last:
+        // no text is made for it, and the last one is tried first.
+        readonly Dictionary<long, Patch> byPlace = new Dictionary<long, Patch>();
+        Patch lastPatch;
+        static long Place(int x, int y) => ((long)FloorDiv(x, PATCH) << 32) ^ (uint)FloorDiv(y, PATCH);
+
+        public Patch PatchAt(int x, int y)
+        {
+            var last = lastPatch;
+            if (last != null && last.Contains(x, y)) return last;
+            if (!byPlace.TryGetValue(Place(x, y), out var p)) return null;
+            return lastPatch = p;
+        }
 
         /// <summary>The art at a tile; false until its patch has come.</summary>
         public bool TileAt(int x, int y, out string ground, out string obj)

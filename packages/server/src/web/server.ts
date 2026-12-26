@@ -133,6 +133,7 @@ import { fearOf, friendshipOf, holdsGrudge, respectOf } from "../npc/relationshi
 import { strongestEmotion } from "../npc/emotions.js";
 import { OFFERED_SERVICES } from "../game/services.js";
 import { Town } from "../game/town.js";
+import { dressingOf } from "../game/town/dressing.js";
 import { WorldStore } from "../game/db.js";
 import { bindCatalog } from "../catalog/catalog.js";
 import { emotionDef } from "../catalog/kinds.js";
@@ -930,6 +931,9 @@ function insideView(): InsideView | null {
     people: besideThem(makeWay(peopleInside(c, ins.building, int).filter((x) => x.floor === floor).map((x) => ({ id: x.id, name: x.name, doing: x.doing, x: x.x, y: x.y })), ins, (x, y) => interiorWalkable(int, x, y, floor)), ins, (x, y) => interiorWalkable(int, x, y, floor)),
     rooms: int.rooms.filter((r) => (r.floor ?? 0) === floor).map((r) => ({ id: r.id, kind: r.kind, x: r.x, y: r.y, w: r.w, h: r.h })),
     ground: groundIn(h),
+    ...(h.style ? { style: h.style } : {}),
+    ...(h.trade ? { trade: h.trade } : {}),
+    wealth: h.wealth,
     furniture: furnitureOn(int, floor).map((f) => ({ id: f.id, kind: f.kind, x: f.x, y: f.y, keeps: !!f.slot && (!f.slot.hidden || (ins.found ?? []).includes(f.slot.id)) })),
     takeable: takeable(c).map((t) => ({ slot: t.slot, item: t.item, words: t.words })),
   };
@@ -2603,7 +2607,7 @@ const viewHost: ViewHost = {
       crowd: c.sim,
       day,
       ...aboutSeen(site, m, c.sim, day),
-      host: { ...placeView(() => site), stage: () => stageOf(site, m), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
+      host: { ...placeView(() => site), stage: () => stageOf(site, m), dressing: (now) => dressingOf(realm, site, m, now), marks: () => marksToDraw(realm, town.store ?? null, site, world.day, m) },
     };
   },
   covered: (x, y) => config.openLand && !!world.realm && !!placedAt(landOf(world.realm), x, y),
@@ -2634,6 +2638,7 @@ const viewHost: ViewHost = {
   },
   heldSpot: (id) => heldSpot(world.player.road, id),
   stage: () => (world.realm && !town.road.onRoad() && town.area() === "village" ? stageOf(town.site(), here()) : null),
+  dressing: (now) => (world.realm && !town.road.onRoad() && town.area() === "village" ? dressingOf(world.realm, town.site(), here(), now) : null),
   roadQuality: (x, y) => (world.realm ? roadQualityAt(world.realm, x, y) : null),
   speciesOf: (id) => {
     const site = parseTownsfolkId(id)?.site;

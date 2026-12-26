@@ -39,10 +39,10 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float3 v=normalize(edenEye()-w),f0=lerp((float3)(eye>.5?.05:.035),alb,metal),d=alb*(1.-metal*.75),o=0.;
     heroLamp(d,f0,n,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*lerp(1.,edenShadow(w),eye>.5?.45:1.)*lerp(.55,1.,ao),rough,skin,o);
     [unroll] for(int i=0;i<4;i++){float3 p=_EdenLampPos[i].xyz-w;heroLamp(d,f0,n,n,v,normalize(p),_EdenLampCol[i].rgb*edenLampFall(p)*lerp(.55,1.,ao),rough,skin,o);}
-    float3 amb=edenHemi(n)*1.25+.55*_EdenTone.y;                       // open sky and ground, pressed out where parts meet
+    float dim=edenDim(w);float3 amb=(edenHemi(n)*1.25+.55*_EdenTone.y)*dim;                       // open sky and ground, pressed out where parts meet
     o+=d*amb*EPI*ao*lerp((float3)1.,float3(1.06,.97,.94),skin);
     float nv=saturate(dot(n,v)),rim=pow(1.-nv,4.);
-    o+=(f0+(1.-f0)*rim*(1.-rough*.6)*.35)*edenSky(reflect(-v,n))*ao*(metal>.3?1.:.45)*EPI*1.6;
+    o+=(f0+(1.-f0)*rim*(1.-rough*.6)*.35)*edenSky(reflect(-v,n))*ao*(metal>.3?1.:.45)*EPI*1.6*dim;
     return float4(edenFinish(o,w),1.);
 }
 #endif

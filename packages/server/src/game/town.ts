@@ -1,4 +1,5 @@
 import { crowdMapOf } from "./road/leaving.js";
+import { withYards } from "./town/dressing.js";
 import { lifeMemoryLine } from "./people/memories.js";
 import { addMadeCreatures } from "./invent/creatures.js";
 import { collectLetters, letterText, lettersOf, writeLetter } from "./follow/letters.js";
@@ -905,7 +906,7 @@ export class Town {
     const map = siteMap(s, "village", realm);
     const roster = this.rosterAt(this.site(), map, this.world.day);
     if (!roster) return null;
-    const ground = crowdMapOf(map, this.placedHere(), landOf(realm).data);
+    const ground = withYards(crowdMapOf(map, this.placedHere(), landOf(realm).data), realm, this.site(), map);
     if (!this.crowd || this.crowd.map !== ground || this.crowd.roster.people !== roster.people) this.crowd = new CrowdSim(ground, roster);
     else this.crowd.roster = roster;
     return this.crowd;
@@ -920,7 +921,8 @@ export class Town {
     if (!roster) return { sim: null, day };
     let c = this.seenCrowds.get(site);
     const land = this.world.realm ? landOf(this.world.realm) : null;
-    const ground = crowdMapOf(map, land?.placed.get(site), land?.data ?? null);
+    const walked = crowdMapOf(map, land?.placed.get(site), land?.data ?? null);
+    const ground = this.world.realm ? withYards(walked, this.world.realm, site, map) : walked;
     if (!c || c.map !== ground || c.roster.people !== roster.people) {
       // The few places round the player are all that is asked for.
       if (this.seenCrowds.size >= 8) this.seenCrowds.clear();

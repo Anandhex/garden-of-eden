@@ -33,7 +33,9 @@ namespace GardenOfEden.World
             /// <summary>What they do, from the server's word, and when they last struck or were struck.</summary>
             public Acts.Act act;
             public float strikeAt, struck = -99, bowed = -99;
-            public bool hot, opened;
+            public bool hot, opened, entered;
+            /// <summary>Until when the door they came out at stands open.</summary>
+            public float outAt = -1;
             /// <summary>Gone for the server, but still to be seen for a moment: falling, or going in at a door.</summary>
             public float until = -1;
             /// <summary>The horses under them or before their cart.</summary>
@@ -63,6 +65,8 @@ namespace GardenOfEden.World
         /// <summary>Those near by, by the square they stand in, so that a walker looks only at the people round them and not at the whole town.</summary>
         readonly One[] squares = new One[1024];
         static int Square(int x, int z) => (x & 31) | (z & 31) << 5;
+        /// <summary>Where people are going through a door just now (Doors.cs).</summary>
+        public readonly List<Vector3> doors = new List<Vector3>();
         /// <summary>What is to happen in a moment: a blow lands a little after the arm has moved.</summary>
         readonly List<(float at, System.Action what)> soon = new List<(float, System.Action)>();
         /// <summary>The player, who is moved elsewhere but strikes and is struck here.</summary>
@@ -99,6 +103,7 @@ namespace GardenOfEden.World
                 o.actor = a;
                 o.act = Acts.Of(a.look, o.seed);
                 o.pos = Spot(o, a.x, a.y);
+                ComeOut(o);
                 return;
             }
             bool other = o.actor.look?.sprite != a.look?.sprite || o.actor.look?.species != a.look?.species;
@@ -134,6 +139,25 @@ namespace GardenOfEden.World
             if (resting) o.wait = since < 3 ? 0 : Random.value * room;
             // as fast as brings them there when they are next moved, so that they neither stop at every tile nor fall behind
             o.speed = errand ? Mathf.Clamp(far / room, .75f, far > 14 ? 2.7f : 1.75f) * (.88f + o.seed * .14f) : .8f + o.seed * .4f;
+        }
+
+        /// <summary>Someone new on a doorstep near by has just come out of the house: they are seen to step out of its doorway.</summary>
+        void ComeOut(One o)
+        {
+            if (now < 4 || mirror.map?.room != null || mirror.plan == null || o.actor.kind != ActorKind.Npc && o.actor.kind != ActorKind.Folk || Vector3.Distance(o.pos, youAt) > 45) return;
+            foreach (var b in mirror.plan)
+            {
+                if (b.door == null) continue;
+                var p = Before(b);
+                if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(o.pos.x, o.pos.z)) > 1.8f) continue;
+                var end = o.pos;
+                var d = new Vector3(land.X(b.door.x), p.y, land.Z(b.door.y));
+                o.pos = p + (d - p).normalized * .5f;
+                o.dir = Mathf.Atan2(p.x - d.x, p.z - d.z) * Mathf.Rad2Deg;
+                o.path.Add(p); o.path.Add(end); o.speed = 1.2f; o.wait = .35f;
+                o.outAt = now + 1.6f;
+                return;
+            }
         }
 
         static bool Fx(Actor a) => (a.look?.sprite ?? "").StartsWith("fx/", System.StringComparison.Ordinal);
@@ -211,6 +235,7 @@ namespace GardenOfEden.World
 
         bool Hidden(One o)
         {
+            if (o.entered || o.outAt > now) return false;
             var a = o.actor;
             if (a.kind == ActorKind.Plant || Fx(a)) return true;
             var room = mirror.map?.room;
@@ -330,11 +355,13 @@ namespace GardenOfEden.World
             now += dt;
             near.Clear();
             close.Clear();
+            doors.Clear();
             System.Array.Clear(squares, 0, squares.Length);
             int made = 0;
             var eye = cam.transform.position;
             Vector3 ahead = cam.transform.forward, right = cam.transform.right;
             float wide = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * Mathf.Max(1, cam.aspect) * 1.15f;
+            foreach (var o in all.Values) if (o.outAt > now) doors.Add(o.pos);
             for (int i = passing.Count - 1; i >= 0; i--)
             {
                 var o = passing[i];
@@ -346,6 +373,14 @@ namespace GardenOfEden.World
                     float best = 9;
                     foreach (var b in mirror.plan) if (b.door != null) { var q = new Vector3(land.X(b.door.x), 0, land.Z(b.door.y)) - o.pos; q.y = 0; if (q.magnitude < best) { best = q.magnitude; o.dir = Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg; } }
                 }
+                if (o.opened && o.person != null && !o.entered && now > o.until - .55f)
+                {
+                    // it stands open: over the step and into the dark
+                    o.entered = true;
+                    var q = o.pos + Quaternion.Euler(0, o.dir, 0) * Vector3.forward * 1.5f;
+                    o.path.Clear(); o.path.Add(q); o.speed = 1.5f; o.wait = 0; o.until = now + .95f;
+                }
+                if (o.opened) doors.Add(o.pos);
                 if (now < o.until) continue;
                 Drop(o);
                 passing.RemoveAt(i);

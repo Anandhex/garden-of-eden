@@ -602,7 +602,7 @@ function herb(p: Pic, a: Ask): void {
     case "hummock": {
       const top = Math.max(3, Math.round(H * 0.8));
       p.clump(cx, foot - top * 0.45, half * 0.75, top * 0.62, leaf, 0.12), p.clump(cx + half * 0.55, foot - top * 0.22, half * 0.42, top * 0.36, leaf, 0.12);
-      if (k.id !== "molehills") blades(6, H * 1.15, half * 0.6);
+      if (k.id !== "molehills" && k.id !== "snow_heap") blades(6, H * 1.15, half * 0.6);
       break;
     }
     default:

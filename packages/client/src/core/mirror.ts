@@ -33,6 +33,9 @@ export class Mirror {
   /** Where each of the place's scenes has its ground (null where there are none: the road, a room, the woods), and its key: a new one per stage. */
   stage: Frame["stage"] = null;
   stageKey = 0;
+  /** What stands about in the place's yards and lanes (null where there is none), and its key: a new one whenever it changes. */
+  dressing: Frame["dressing"] = null;
+  dressingKey = 0;
   /** The place's marks (N31): burned houses, scaffolding, graves, banners, empty stalls. */
   marks: NonNullable<Frame["marks"]> = [];
   player = { id: "player" as const, x: 0, y: 0 };
@@ -46,8 +49,6 @@ export class Mirror {
   applyFrame(f: Frame, whole: boolean): FrameChange {
     const change: FrameChange = { whole, added: [], updated: [], moved: [], removed: [], patches: f.patches ?? [], buildings: !!f.buildings, lights: !!f.lights, signs: !!f.signs, marks: !!f.marks };
     if (whole) {
-      this.stage = null;
-      this.stageKey++;
       this.marks = [];
       this.actors.clear();
       this.patches.clear();
@@ -89,9 +90,9 @@ export class Mirror {
     }
     if (f.signs) this.signs = f.signs;
     if (f.plan) this.plan = f.plan;
-    if (f.stage !== undefined) {
-      this.stage = f.stage;
-      this.stageKey++;
+    for (const k of ["stage", "dressing"] as const) {
+      // A whole frame without one has none; a change without one leaves it as it was.
+      if (whole || f[k] !== undefined) Object.assign(this, { [k]: f[k] ?? null, [`${k}Key`]: this[`${k}Key`] + 1 });
     }
     if (f.marks) this.marks = f.marks;
     this.player = f.player;

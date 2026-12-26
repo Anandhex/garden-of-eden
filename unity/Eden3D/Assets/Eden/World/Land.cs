@@ -46,7 +46,30 @@ namespace GardenOfEden.World
                 for (int y = (int)b.y; y < b.y + b.h; y++) for (int x = (int)b.x; x < b.x + b.w; x++) built.Add(Key(x, y));
         }
 
+        /// <summary>Ground that scenes are laid out on (Scenes.cs), where nothing grows: its middle, and half its width and depth.</summary>
+        public readonly List<float[]> bare = new List<float[]>();
+        public bool Trodden(int x, int y)
+        {
+            float a = X(x), b = Z(y);
+            foreach (var q in bare) if (Math.Abs(a - q[0]) < q[2] && Math.Abs(b - q[1]) < q[3]) return true;
+            return false;
+        }
+
         public bool Built(int x, int y) => built.Contains(Key(x, y));
+
+        /// <summary>Tiles something of the place stands on, where nothing grows wild; ground worn bare by feet, and fouled ground, 0 to 1 (Yards.cs).</summary>
+        public readonly HashSet<long> kept = new HashSet<long>();
+        public readonly Dictionary<long, float> worn = new Dictionary<long, float>(), muck = new Dictionary<long, float>();
+        public bool Kept(int x, int y) => kept.Contains(Key(x, y));
+        public float Worn(int x, int y) => worn.TryGetValue(Key(x, y), out float v) ? v : 0;
+        /// <summary>How foul the ground of a tile is: what lies there, and on every way of a place whose streets nobody sweeps.</summary>
+        public float Muck(int x, int y, bool way)
+        {
+            float v = muck.TryGetValue(Key(x, y), out float m) ? m : 0;
+            double? care = mirror.dressing == null ? null : mirror.map?.locale?.care;
+            if (way && care != null) v = Math.Max(v, Clamp((float)(.72 - care.Value) / .5f, 0, 1) * (.45f + .55f * Hash(x + 13, y + 57)));
+            return v;
+        }
 
         /// <summary>What covers a tile. One tile of water by itself among paving is a town's basin, not a pond: the ground there is paving, and a fountain stands on it.</summary>
         public int Ground(int x, int y) { int g = Cover(x, y); return g == Water && Basin(x, y) ? Town : g; }

@@ -10,7 +10,7 @@ import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapsho
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
-import { floraTile, landGround, patchFlora } from "./flora.js";
+import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
 import type { FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
@@ -77,9 +77,22 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
   frame.buildings = [...(frame.buildings ?? []), ...minesIn(o.land, frame.box).map((p) => ({ id: MINE_IDS + o.land.data.places.findIndex((q) => q.id === p.id), ...mineHill(p), color: "#5a5550", kind: "mine", lit: false, label: p.name, tip: p.name, door: { x: p.at.x, y: p.at.y - 1 } }))];
   if (!o.here) frame.signs = [];
   frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
-  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: { x0: o.room.x0, y0: o.room.y0, x1: o.room.x1, y1: o.room.y1, ...(f.s.inside?.ground ? { ground: f.s.inside.ground } : {}) } } : {}) };
+  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: roomInside(o.room, f.s.inside) } : {}) };
   frame.patches = landPatches(f, o, frame.box);
   return frame;
+}
+
+/** The room as the frame has it: where it lies, what the building is, and what stands in it. */
+function roomInside(r: Room, ins: Snapshot["inside"]): NonNullable<Frame["map"]["room"]> {
+  const at = { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 };
+  if (!ins) return at;
+  return {
+    ...at,
+    ...(ins.ground ? { ground: ins.ground } : {}),
+    house: { kind: ins.kind, ...(ins.style ? { style: ins.style } : {}), ...(ins.trade ? { trade: ins.trade } : {}), wealth: ins.wealth ?? 1, floor: ins.floor },
+    rooms: (ins.rooms ?? []).map(({ kind, x, y, w, h }) => ({ kind, x, y, w, h })),
+    things: ins.furniture.map(({ kind, x, y }) => ({ kind, x, y })),
+  };
 }
 
 /**
@@ -105,6 +118,16 @@ function minesIn(land: Land, b: Box): Land["draw"]["places"] {
   return land.draw.places.filter((p) => isWorkings(p) && p.at.x >= b.x0 - 6 && p.at.x <= b.x1 + 6 && p.at.y >= b.y0 - 2 && p.at.y <= b.y1 + 5);
 }
 
+/** A place's things where it lies on the land: the same object for the same things, as `diff` in frame.ts asks. */
+const laid = new WeakMap<object, { x: number; y: number; to: NonNullable<Frame["dressing"]> }>();
+function shifted(q: NonNullable<Frame["dressing"]>, d: { x: number; y: number }): NonNullable<Frame["dressing"]> {
+  const hit = laid.get(q);
+  if (hit && hit.x === d.x && hit.y === d.y) return hit.to;
+  const to = { kinds: q.kinds, at: q.at.map(([k, x, y, ...r]) => [k!, Math.round((x! + d.x) * 100) / 100, Math.round((y! + d.y) * 100) / 100, ...r]) };
+  laid.set(q, { ...d, to });
+  return to;
+}
+
 /** A frame built in a settlement's own tiles, moved to where it lies. */
 function moved(frame: Frame, d: { x: number; y: number }): Frame {
   const at = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: p.x + d.x, y: p.y + d.y });
@@ -125,6 +148,7 @@ function moved(frame: Frame, d: { x: number; y: number }): Frame {
           },
         }
       : {}),
+    ...(frame.dressing ? { dressing: shifted(frame.dressing, d) } : {}),
     ...(frame.marks ? { marks: frame.marks.map(at) } : {}),
     actors: { ...frame.actors, upsert: frame.actors.upsert.map(at) },
     player: at(frame.player),
@@ -164,6 +188,7 @@ function addPlace(frame: Frame, f: FrameInput, o: Outdoors, p: PlacedMap, far: C
   frame.lights = [...(frame.lights ?? []), ...(there.lights ?? [])];
   frame.plan = there.plan;
   frame.stage = there.stage;
+  frame.dressing = there.dressing;
   if (there.marks) frame.marks = there.marks;
   if (there.map.locale) frame.map = { ...frame.map, locale: there.map.locale };
 }
@@ -254,6 +279,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       grown.push(floraTile(g, o, own && p.area === "village", built));
     }
   }
+  seatGround(ground, objects, LAND_PATCH);
   const heights = heightsOf(land, x0, y0, room);
   return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, ...patchFlora(host, { x0, y0, w: LAND_PATCH, h: LAND_PATCH }, grown, fields, crops), height: patchHeights(heights, x0, y0, LAND_PATCH, LAND_PATCH), relief: patchRelief(heights, x0, y0, LAND_PATCH, LAND_PATCH) };
 }

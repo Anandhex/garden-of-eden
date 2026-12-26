@@ -186,7 +186,27 @@ export const StageSchema = z.object({
  * A building in the place's whole plan: where it stands and what it is, for every building of the place (not only the ones in view).
  * What an adapter lays out round the town (a mill, carts, a fair, crowds) is placed from this, so it stays put while the player walks.
  */
-export const PlanBuildingSchema = BuildingSchema.pick({ id: true, x: true, y: true, w: true, h: true, kind: true, door: true });
+export const PlanBuildingSchema = BuildingSchema.pick({ id: true, x: true, y: true, w: true, h: true, kind: true, door: true }).extend({
+  /**
+   * How it is built (houses.ts, N133), for a client with models of its own: what walls and roof are of, the roof's form, the walls' height,
+   * the roof's pitch, its eaves, the footing and the posts under the floor (tiles), a second storey, and the land's own colours.
+   */
+  look: z
+    .object({
+      wall: z.string(),
+      roof: z.string(),
+      form: z.enum(["gable", "hip", "flat", "round"]),
+      h: z.number(),
+      pitch: z.number(),
+      eave: z.number(),
+      plinth: z.number(),
+      stilts: z.number(),
+      two: z.literal(true).optional(),
+      tint: z.string().optional(),
+      roofTint: z.string().optional(),
+    })
+    .optional(),
+});
 export type PlanBuilding = z.infer<typeof PlanBuildingSchema>;
 export const LightSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), kind: z.enum(["window", "lamp", "fire", "torch", "forge", "magic"]), on: z.boolean() });
 export const SignSchema = z.object({ id: z.string(), x: z.number(), y: z.number(), text: z.string(), kind: z.enum(["exit", "place"]) });
@@ -215,7 +235,20 @@ export const FrameSchema = z.object({
      */
     locale: LocaleSchema.optional(),
     /** The room the player is in (N118), laid on the land where its building stands. */
-    room: z.object({ x0: z.number().int(), y0: z.number().int(), x1: z.number().int(), y1: z.number().int(), ground: z.enum(["earth", "boards", "stone"]).optional() }).optional(),
+    room: z
+      .object({
+        x0: z.number().int(),
+        y0: z.number().int(),
+        x1: z.number().int(),
+        y1: z.number().int(),
+        ground: z.enum(["earth", "boards", "stone"]).optional(),
+        /** What the building is (house, inn, smithy, temple...), its trade, how well it lives (0 poor .. 3 rich) and which floor this is: for a view that furnishes it. */
+        house: z.object({ kind: z.string(), style: z.string().optional(), trade: z.string().optional(), wealth: z.number().int(), floor: z.number().int() }).optional(),
+        /** Its rooms by what each is for, and every piece of furniture by its own kind (generate.ts; the patches only say what it looks most like), in the room's own tiles. */
+        rooms: z.array(z.object({ kind: z.string(), x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() })).optional(),
+        things: z.array(z.object({ kind: z.string(), x: z.number().int(), y: z.number().int() })).optional(),
+      })
+      .optional(),
   }),
   box: z.object({ x0: z.number(), y0: z.number(), x1: z.number(), y1: z.number() }),
   patches: z.array(PatchSchema).optional(),
@@ -234,6 +267,12 @@ export const FrameSchema = z.object({
    * palisade follows round the place; whole, when it changes. Null on the road, inside and in a place's woods or mine.
    */
   stage: StageSchema.nullable().optional(),
+  /**
+   * What stands about in the place's yards, lanes and squares today (dressing.ts, N133): the names of the things once (propKinds.ts), then a
+   * row for each: which name, x and y of its middle in tiles, its turn (radians, 0: facing south) and its size. Whole, when it changes; null
+   * where there is none (the road, a room). For drawing only.
+   */
+  dressing: z.object({ kinds: z.array(z.string()), at: z.array(z.array(z.number())) }).nullable().optional(),
   /** What there is to hear (N29): the plain facts `soundscape()` (sound.ts) turns into beds and spots; sent when they change. */
   sound: ScapeInputSchema.optional(),
   /** The place's marks (N31), whole, when they change. */

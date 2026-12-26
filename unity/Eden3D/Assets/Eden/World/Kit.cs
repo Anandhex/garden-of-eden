@@ -1,6 +1,7 @@
 // Houses, trees, stalls and props: their shapes and pictures, and the drawing of many copies at once.
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
+using GardenOfEden.Net;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -48,7 +49,8 @@ namespace GardenOfEden.World
                 foreach (var a in q.Value)
                 {
                     var j = meshes[(int)a[0]];
-                    var mesh = p.Mesh(j);
+                    // houses are kept in memory too, to find where their roofs are when one is patched (Scenes.cs)
+                    var mesh = p.Mesh(j, null, info.ContainsKey(q.Key));
                     bool hasUv = false;
                     foreach (var c in j["ch"]) hasUv |= (string)c["k"] == "uv";
                     if (!hasUv) Debug.LogWarning("no picture places on " + (string)j["name"]);
@@ -60,10 +62,18 @@ namespace GardenOfEden.World
             prims["townwall"] = new[] { new Part { mesh = Boxes("townwall", new Vector3(-.75f, -1f, -.75f), new Vector3(.75f, 3.1f, .75f), new Vector3(-.75f, 3.1f, -.86f), new Vector3(.75f, 3.4f, .86f)), mat = mats["stone"] } };
             Stones();
             Cloths();
+            // the leaf of a door hangs by itself (Doors.cs), before a dark doorway
+            var door = prims["door"];
+            prims["door_leaf"] = System.Array.FindAll(door, x => x.mat == mats["planks"] || x.mat == mats["iron"]);
+            var rest = new List<Part>(System.Array.FindAll(door, x => x.mat != mats["planks"] && x.mat != mats["iron"]));
+            rest.AddRange(new Shape().Paint("#140e0a").Slab(-.47f, 0, -.02f, .47f, 2.03f, .004f).Parts(this, "doorway"));
+            prims["door"] = rest.ToArray();
         }
 
         // ---- stone, marble, ivy and cloth ----
 
+        /// <summary>The place's two strong colours, as it dyes its flags.</summary>
+        public string dyeA = "#3f6f9a", dyeB = "#a8392e";
         Material marble, clothA, clothB, clothC;
 
         void Stones()
@@ -98,6 +108,38 @@ namespace GardenOfEden.World
             foreach (var k in new[] { "_GA:ground_grass", "_EA:ground_earth", "_RA:world_rock", "_RN:world_rock_n" }) { var a = k.Split(':'); m.SetTexture(a[0], Pic(a[1])); }
         }
 
+        /// <summary>A model of the kit with the walls and the roof this place builds with: the same shapes, other materials. Made once for each.</summary>
+        public string Clad(string prim, HouseLook l)
+        {
+            string wall = Houses.WallStuff(l), roof = Houses.RoofStuff(l);
+            if (l.wall == "plaster" && l.tint == null) wall = "";
+            if (l.roof == "thatch" || l.roof == "shingle" && l.roofTint == null) roof = "";
+            // great houses keep their dressed stone, in the colour of the land's
+            if (wall == "" && roof == "") return prim;
+            string name = prim + "|" + wall + "|" + roof;
+            if (prims.ContainsKey(name)) return name;
+            Material Of(Material m)
+            {
+                bool top = m == mats["thatch"] || m == mats["shingle"] || m == mats["tile"], side = m == mats["plaster"] || m == mats["stone"];
+                string to = top ? roof : side ? wall : "";
+                // logs and boards have no place in what was cut as stone and plaster
+                if (to == "" || side && to.StartsWith("wood")) return m;
+                string pic = top ? to.StartsWith("straw") ? "thatch" : to.StartsWith("turf") ? "ground_grass" : to.StartsWith("white") ? "plaster" : to.Split('#')[0] : m == mats["stone"] ? "stone" : to.StartsWith("stone") ? "stone" : "plaster";
+                // under plastered walls the footing stays as it is
+                if (m == mats["stone"] && !to.StartsWith("stone") && l.tint == null) return m;
+                string key = pic + "#" + to.Split('#')[1];
+                if (mats.TryGetValue(key, out var made)) return made;
+                made = Like(mats.TryGetValue(pic, out var from) ? from : mats["plaster"], Vector4.one);
+                made.name = key;
+                if (from == null) { made.SetTexture("_Map", Pic(pic)); made.SetVector("_Paint", new Vector4(1, 0, .45f, .44f)); }
+                var c = Lin("#" + to.Split('#')[1]); var mid = Goods.Mid(pic);
+                made.SetVector("_Color", new Vector4(Mathf.Min(4, c.x / (mid.x * 1.15f)), Mathf.Min(4, c.y / (mid.y * 1.15f)), Mathf.Min(4, c.z / (mid.z * 1.15f)), 1));
+                return mats[key] = made;
+            }
+            prims[name] = System.Array.ConvertAll(prims[prim], x => new Part { mesh = x.mesh, mat = Of(x.mat) });
+            return name;
+        }
+
         /// <summary>The stone and the cloth of a place are its people's own.</summary>
         public void Dye(string culture, List<string> colours)
         {
@@ -107,10 +149,13 @@ namespace GardenOfEden.World
             {
                 if (!ColorUtility.TryParseHtmlString(hex ?? or, out var c)) ColorUtility.TryParseHtmlString(or, out c);
                 float hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), up = .72f / Mathf.Max(hi, .05f), more = 1.7f, mid = (hi + lo) / 2;
-                return new Color(Mathf.Clamp01((mid + (c.r - mid) * more) * up), Mathf.Clamp01((mid + (c.g - mid) * more) * up), Mathf.Clamp01((mid + (c.b - mid) * more) * up)).linear;
+                return new Color(Mathf.Clamp01((mid + (c.r - mid) * more) * up), Mathf.Clamp01((mid + (c.g - mid) * more) * up), Mathf.Clamp01((mid + (c.b - mid) * more) * up));
             }
+            string Hex(Color c) => "#" + ((int)(c.r * 255)).ToString("x2") + ((int)(c.g * 255)).ToString("x2") + ((int)(c.b * 255)).ToString("x2");
             string At(int i) => colours != null && i < colours.Count ? colours[i] : null;
             Color a = Strong(At(1), "#3f6f9a"), b = Strong(At(2), "#a8392e");
+            dyeA = Hex(a); dyeB = Hex(b);
+            a = a.linear; b = b.linear;
             int sign = culture == "imperial" ? 1 : culture == "highland" || culture == "steppe" ? 2 : culture == "river" || culture == "coastal" ? 4 : 3;
             Vector4 gold = Lin("#e8c878"); gold.w = sign;
             clothA.SetVector("_Color", a); clothA.SetVector("_Trim", gold);
@@ -229,6 +274,20 @@ namespace GardenOfEden.World
             prims["fountain_water"] = new[] { new Part { mesh = Disc("fountain pool", new Vector2(2.2f, .62f), new Vector2(.98f, 1.62f)), mat = pool }, new Part { mesh = sheet, mat = fall } };
         }
 
+        static readonly Dictionary<Material, Vector4> paints = new Dictionary<Material, Vector4>();
+        /// <summary>
+        /// A material like another, with its own colour. Unity's own copy keeps only what the shader lists as its properties, and these three
+        /// are not listed: without them a copied wall has no picture and comes out plain white.
+        /// </summary>
+        public static Material Like(Material from, Vector4 colour)
+        {
+            var m = new Material(from) { enableInstancing = true };
+            m.SetVector("_Color", colour);
+            m.SetVector("_Emis", Vector4.zero);
+            m.SetVector("_Paint", paints.TryGetValue(from, out var p) ? p : Vector4.zero);
+            return m;
+        }
+
         static Material Dress(string name, JToken j)
         {
             var m = New("EdenKit");
@@ -238,7 +297,9 @@ namespace GardenOfEden.World
             bool leaf = name.StartsWith("leaf");
             m.SetVector("_Color", Paint.TryGetValue(name, out var hex) ? Lin(hex) : Pack.Vec(j["c"], 1));
             m.SetVector("_Emis", name == "glow" ? Pack.Vec(j["e"]) * .15f : Vector4.zero);
-            m.SetVector("_Paint", new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f));
+            var paint = new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f);
+            m.SetVector("_Paint", paint);
+            paints[m] = paint;
             if (map != null) m.SetTexture("_Map", Pic(map));
             if (nm != null) m.SetTexture("_Nm", Pic(nm));
             if (leaf) { m.EnableKeyword("_LEAF"); m.SetFloat("_Cull", (float)CullMode.Off); }
@@ -280,7 +341,7 @@ namespace GardenOfEden.World
     {
         const float Block = 36;
         class Batch { public Kit.Part part; public Matrix4x4[] at; public Bounds box; }
-        class Lot { public Vector3 mid; public List<Batch> near = new List<Batch>(), far; }
+        class Lot { public Vector2Int key; public long sum; public Vector3 mid; public List<Batch> near = new List<Batch>(), far; }
         readonly Kit kit;
         List<Lot> lots = new List<Lot>();
         public int count, triangles;
@@ -290,34 +351,66 @@ namespace GardenOfEden.World
 
         public void Set(IEnumerable<Put> all)
         {
-            var by = new Dictionary<Vector2Int, Dictionary<string, List<Matrix4x4>>>();
+            var blocks = new Dictionary<Vector2Int, List<Put>>();
             count = 0;
             foreach (var p in all)
             {
                 if (!kit.prims.ContainsKey(p.prim)) continue;
                 var k = new Vector2Int(Mathf.FloorToInt(p.x / Block), Mathf.FloorToInt(p.z / Block));
-                if (!by.TryGetValue(k, out var d)) by[k] = d = new Dictionary<string, List<Matrix4x4>>();
-                if (!d.TryGetValue(p.prim, out var l)) d[p.prim] = l = new List<Matrix4x4>();
-                l.Add(Matrix4x4.TRS(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.sx, p.sy, p.sz)));
+                if (!blocks.TryGetValue(k, out var some)) blocks[k] = some = new List<Put>();
+                some.Add(p);
                 count++;
             }
+            // a block where nothing has changed is kept as it was: walking on changes only the edges
+            var before = lots;
             lots = new List<Lot>();
-            foreach (var b in by)
+            foreach (var b in blocks)
             {
-                var lot = new Lot { mid = new Vector3((b.Key.x + .5f) * Block, 0, (b.Key.y + .5f) * Block) };
-                foreach (var d in b.Value)
-                {
-                    Fill(lot.near, d.Key, d.Value);
-                    // trees have a lighter shape for far off
-                    string far = d.Key + "_far";
-                    if (!kit.prims.ContainsKey(far)) continue;
-                    if (lot.far == null) lot.far = new List<Batch>();
-                    Fill(lot.far, far, d.Value);
-                }
-                if (lot.far != null)
-                    foreach (var d in b.Value) if (!kit.prims.ContainsKey(d.Key + "_far")) Fill(lot.far, d.Key, d.Value);
-                lots.Add(lot);
+                long sum = Sum(b.Value);
+                var lot = before.Find(l => l.key == b.Key && l.sum == sum);
+                lots.Add(lot ?? Make(b.Key, sum, b.Value));
             }
+        }
+
+        /// <summary>A number that is another one when any copy of a block, or the shape it is a copy of, is another one.</summary>
+        long Sum(List<Put> some)
+        {
+            unchecked
+            {
+                long h = some.Count;
+                void Add(int v) => h = (h ^ v) * 1099511628211L + (h >> 29);
+                foreach (var p in some)
+                {
+                    Add(p.prim.GetHashCode());
+                    // the plants of another season can have the old name
+                    foreach (var q in kit.prims[p.prim]) { Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(q.mesh)); Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(q.mat)); }
+                    Add(p.x.GetHashCode()); Add(p.y.GetHashCode()); Add(p.z.GetHashCode()); Add(p.yaw.GetHashCode()); Add(p.sx.GetHashCode()); Add(p.sy.GetHashCode()); Add(p.sz.GetHashCode());
+                }
+                return h;
+            }
+        }
+
+        Lot Make(Vector2Int key, long sum, List<Put> some)
+        {
+            var by = new Dictionary<string, List<Matrix4x4>>();
+            foreach (var p in some)
+            {
+                if (!by.TryGetValue(p.prim, out var l)) by[p.prim] = l = new List<Matrix4x4>();
+                l.Add(Matrix4x4.TRS(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.sx, p.sy, p.sz)));
+            }
+            var lot = new Lot { key = key, sum = sum, mid = new Vector3((key.x + .5f) * Block, 0, (key.y + .5f) * Block) };
+            foreach (var d in by)
+            {
+                Fill(lot.near, d.Key, d.Value);
+                // trees have a lighter shape for far off
+                string far = d.Key + "_far";
+                if (!kit.prims.ContainsKey(far)) continue;
+                if (lot.far == null) lot.far = new List<Batch>();
+                Fill(lot.far, far, d.Value);
+            }
+            if (lot.far != null)
+                foreach (var d in by) if (!kit.prims.ContainsKey(d.Key + "_far")) Fill(lot.far, d.Key, d.Value);
+            return lot;
         }
 
         void Fill(List<Batch> into, string prim, List<Matrix4x4> at)
@@ -329,7 +422,12 @@ namespace GardenOfEden.World
                     var box = new Bounds(some[0].GetColumn(3), Vector3.zero);
                     var b = part.mesh.bounds;
                     float r = b.extents.magnitude + b.center.magnitude;
-                    foreach (var m in some) box.Encapsulate(new Bounds(m.GetColumn(3), Vector3.one * r * 2 * Mathf.Max(m.lossyScale.x, m.lossyScale.y)));
+                    // the size of a copy is the length of its columns: asking the matrix for its scale takes it apart, which is slow for thousands
+                    foreach (var m in some)
+                    {
+                        float w = Mathf.Sqrt(Mathf.Max(m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21));
+                        box.Encapsulate(new Bounds(new Vector3(m.m03, m.m13, m.m23), Vector3.one * (r * 2 * w)));
+                    }
                     into.Add(new Batch { part = part, at = some, box = box });
                 }
         }
