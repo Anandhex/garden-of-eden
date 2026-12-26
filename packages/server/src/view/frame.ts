@@ -21,7 +21,7 @@ import {
   type CrowdPos,
   type Snapshot,
 } from "@garden-of-eden/shared";
-import { dress, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
+import { dress, houseLook, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
 import { outfitOf } from "../game/gear.js";
 import { groundAt } from "../game/road/ground.js";
 import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
@@ -811,10 +811,18 @@ export function buildFrame(f: FrameInput): Frame {
   } else if (near.plant && !f.talking) prompt = { text: `F: pick ${near.plant.name}`, target: near.plant.id, x: near.plant.x, y: near.plant.y, tone: "talk" };
 
   // ---- the place's whole plan: every building, so what is laid out round the town does not follow the view ----
-  const plan: NonNullable<Frame["plan"]> = s.road || s.inside ? [] : s.map.buildings.map((b, i) => ({ id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", door: doorOf(s.map.tiles, b) }));
 
   // ---- the place's locale (G8 locality): how its land, wealth and size change how its buildings are built ----
   const locale = s.road || s.inside ? null : host.locale?.() ?? null;
+  // Its wealth in steps, so a place is not rebuilt for every day's small change.
+  const built = locale && { ...locale, wealth: Math.round(locale.wealth * 10) / 10 };
+  const style = built ? host.buildLook?.()?.style : undefined;
+  const plan: NonNullable<Frame["plan"]> = s.road || s.inside ? [] : s.map.buildings.map((b, i) => {
+    const kind = b.kind ?? "house";
+    const key = `${s.map.id}:${i}`;
+    const look = houseLook(built, { id: i, kind, template: templateForStyle(b.kind, b.name, key, style) }, key);
+    return { id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind, door: doorOf(s.map.tiles, b), ...(look ? { look } : {}) };
+  });
 
   // ---- what there is to hear (N29): facts only; the adapter's soundscape() decides the mix ----
   const sound = soundOf(s, sim, pos, land);
@@ -830,6 +838,7 @@ export function buildFrame(f: FrameInput): Frame {
     signs,
     plan,
     stage: s.road || s.inside ? null : host.stage?.() ?? null,
+    dressing: s.road || s.inside ? null : host.dressing?.({ season: s.time.season, snow: !!s.time.snow }) ?? null,
     ...(s.road || s.inside ? {} : { marks: host.marks?.() ?? [] }),
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
@@ -906,6 +915,7 @@ export class SentFrame {
   signs = "";
   plan = "";
   stage = "";
+  dressing: Frame["dressing"] | undefined = undefined;
   marks = "";
   sound = "";
   made = "";
@@ -917,6 +927,7 @@ export class SentFrame {
     this.actors.clear();
     this.buildings.clear();
     this.lights.clear();
+    this.dressing = undefined;
     this.signs = this.plan = this.stage = this.marks = this.sound = this.made = this.rest = "";
   }
 }
@@ -1067,6 +1078,9 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   const stage = JSON.stringify(full.stage ?? null);
   if (stage === sent.stage && !whole) delete frame.stage;
   sent.stage = stage;
+  // The same object until something in it changes (game/town/dressing.ts), so it need not be written out to be compared.
+  if (full.dressing === sent.dressing && !whole) delete frame.dressing;
+  sent.dressing = full.dressing;
   const sound = JSON.stringify(full.sound ?? null);
   if (sound === sent.sound && !whole) delete frame.sound;
   sent.sound = sound;
@@ -1080,7 +1094,7 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   if (!frame.chatter?.length) delete frame.chatter;
   if (!frame.gossip?.length) delete frame.gossip;
   const rest = JSON.stringify([full.box, full.player, full.ambience, full.prompt, full.fight, full.map]);
-  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
+  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && frame.dressing === undefined && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;

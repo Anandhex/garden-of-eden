@@ -1,6 +1,7 @@
 // Houses, trees, stalls and props: their shapes and pictures, and the drawing of many copies at once.
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
+using GardenOfEden.Net;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -96,6 +97,38 @@ namespace GardenOfEden.World
         public static void Earth(Material m)
         {
             foreach (var k in new[] { "_GA:ground_grass", "_EA:ground_earth", "_RA:world_rock", "_RN:world_rock_n" }) { var a = k.Split(':'); m.SetTexture(a[0], Pic(a[1])); }
+        }
+
+        /// <summary>A model of the kit with the walls and the roof this place builds with: the same shapes, other materials. Made once for each.</summary>
+        public string Clad(string prim, HouseLook l)
+        {
+            string wall = Houses.WallStuff(l), roof = Houses.RoofStuff(l);
+            if (l.wall == "plaster" && l.tint == null) wall = "";
+            if (l.roof == "thatch" || l.roof == "shingle" && l.roofTint == null) roof = "";
+            // great houses keep their dressed stone, in the colour of the land's
+            if (wall == "" && roof == "") return prim;
+            string name = prim + "|" + wall + "|" + roof;
+            if (prims.ContainsKey(name)) return name;
+            Material Of(Material m)
+            {
+                bool top = m == mats["thatch"] || m == mats["shingle"] || m == mats["tile"], side = m == mats["plaster"] || m == mats["stone"];
+                string to = top ? roof : side ? wall : "";
+                // logs and boards have no place in what was cut as stone and plaster
+                if (to == "" || side && to.StartsWith("wood")) return m;
+                string pic = top ? to.StartsWith("straw") ? "thatch" : to.StartsWith("turf") ? "ground_grass" : to.StartsWith("white") ? "plaster" : to.Split('#')[0] : m == mats["stone"] ? "stone" : to.StartsWith("stone") ? "stone" : "plaster";
+                // under plastered walls the footing stays as it is
+                if (m == mats["stone"] && !to.StartsWith("stone") && l.tint == null) return m;
+                string key = pic + "#" + to.Split('#')[1];
+                if (mats.TryGetValue(key, out var made)) return made;
+                made = Like(mats.TryGetValue(pic, out var from) ? from : mats["plaster"], Vector4.one);
+                made.name = key;
+                if (from == null) { made.SetTexture("_Map", Pic(pic)); made.SetVector("_Paint", new Vector4(1, 0, .45f, .44f)); }
+                var c = Lin("#" + to.Split('#')[1]); var mid = Goods.Mid(pic);
+                made.SetVector("_Color", new Vector4(Mathf.Min(4, c.x / (mid.x * 1.15f)), Mathf.Min(4, c.y / (mid.y * 1.15f)), Mathf.Min(4, c.z / (mid.z * 1.15f)), 1));
+                return mats[key] = made;
+            }
+            prims[name] = System.Array.ConvertAll(prims[prim], x => new Part { mesh = x.mesh, mat = Of(x.mat) });
+            return name;
         }
 
         /// <summary>The stone and the cloth of a place are its people's own.</summary>
@@ -229,6 +262,20 @@ namespace GardenOfEden.World
             prims["fountain_water"] = new[] { new Part { mesh = Disc("fountain pool", new Vector2(2.2f, .62f), new Vector2(.98f, 1.62f)), mat = pool }, new Part { mesh = sheet, mat = fall } };
         }
 
+        static readonly Dictionary<Material, Vector4> paints = new Dictionary<Material, Vector4>();
+        /// <summary>
+        /// A material like another, with its own colour. Unity's own copy keeps only what the shader lists as its properties, and these three
+        /// are not listed: without them a copied wall has no picture and comes out plain white.
+        /// </summary>
+        public static Material Like(Material from, Vector4 colour)
+        {
+            var m = new Material(from) { enableInstancing = true };
+            m.SetVector("_Color", colour);
+            m.SetVector("_Emis", Vector4.zero);
+            m.SetVector("_Paint", paints.TryGetValue(from, out var p) ? p : Vector4.zero);
+            return m;
+        }
+
         static Material Dress(string name, JToken j)
         {
             var m = New("EdenKit");
@@ -238,7 +285,9 @@ namespace GardenOfEden.World
             bool leaf = name.StartsWith("leaf");
             m.SetVector("_Color", Paint.TryGetValue(name, out var hex) ? Lin(hex) : Pack.Vec(j["c"], 1));
             m.SetVector("_Emis", name == "glow" ? Pack.Vec(j["e"]) * .15f : Vector4.zero);
-            m.SetVector("_Paint", new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f));
+            var paint = new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f);
+            m.SetVector("_Paint", paint);
+            paints[m] = paint;
             if (map != null) m.SetTexture("_Map", Pic(map));
             if (nm != null) m.SetTexture("_Nm", Pic(nm));
             if (leaf) { m.EnableKeyword("_LEAF"); m.SetFloat("_Cull", (float)CullMode.Off); }

@@ -120,6 +120,8 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | Kinds of country (desert, snow, hills, marsh…) | [`shared/src/land/lands.ts`](packages/shared/src/land/lands.ts): the list and what is true of each; which places of a new world get the later ones, [`realm/lands.ts`](packages/server/src/game/realm/lands.ts). Tables by land elsewhere are found by searching for `lakeland` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
 | How a kind of land looks (grass, soil, rock, butterflies) | [`landLooks.ts`](packages/shared/src/nature/landLooks.ts), then `npm run flora`. Snow, ash and other grounds: [`Lands.cs`](unity/Eden3D/Assets/Eden/World/Lands.cs) in Unity, [`iso/skin.ts`](packages/client/src/adapter/web/iso/skin.ts) in the web view |
+| Yards, lanes, markets, dirt | What there is: [`propKinds.ts`](packages/shared/src/view/propKinds.ts), then `npm run props` to copy it to Unity. Where it stands: [`dressing.ts`](packages/shared/src/view/dressing.ts) |
+| How houses are built by people and land | [`styles.ts`](packages/shared/src/view/styles.ts), [`shapes.ts`](packages/shared/src/view/shapes.ts) and [`houses.ts`](packages/shared/src/view/houses.ts); in 3D, `World/Houses.cs` |
 | Creatures | `data/creatures/` (stats), `data/peoples/` (body and mind), `data/wild/kinds/` (where they live); `npm run check-npcs` checks the files |
 | Kinds of person | A template in `data/templates/`, mapped in [`realm/notables.ts`](packages/server/src/game/realm/notables.ts) or [`realm/townsfolk.ts`](packages/server/src/game/realm/townsfolk.ts) |
 | Pixel art | `art/sprites/*.txt`, then `npm run art`; ids in `shared/src/view/art.ts`, mapped in [`adapter/web/art.ts`](packages/client/src/adapter/web/art.ts) |
@@ -225,6 +227,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 - Scripts: [`packages/server/scripts`](packages/server/scripts); every `npm run` command is in [`package.json`](package.json).
 - CI: [`ci.yml`](.github/workflows/ci.yml) on each pull request and push to main (typecheck, data check, build, quick tests); [`nightly.yml`](.github/workflows/nightly.yml) for years-long balance runs. CI does not build or check the Unity projects.
 - Made by a command, so never edit by hand: `protocol/schema/` (`npm run schema`), the packed art and `shared/src/view/templates.json` (`npm run art`), Unity's `flora.bytes` and `lands.bytes` (`npm run flora`), the plants in Unity's recorded minute (`npm run recording`). Tests fail when they are out of date.
+- Made by a command, so never edit by hand: `protocol/schema/` (`npm run schema`), the packed art and `shared/src/view/templates.json` (`npm run art`), Unity's `flora.bytes` (`npm run flora`) and `props.bytes` (`npm run props`). Tests fail when they are out of date.
 
 ## Rules that are easy to break
 

@@ -78,6 +78,8 @@ export class QuadMesh {
   private pos: Float32Array;
   private uv: Float32Array;
   private normal: Float32Array;
+  /** The colour each corner is stained, for a material that asks for it (`vertexColors`). */
+  private stain: Float32Array | null = null;
   private used = 0;
   /** What the land does to the grass and the soil of each corner (skin.ts). */
   private grassTint: Float32Array;
@@ -99,6 +101,7 @@ export class QuadMesh {
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute("uv", new THREE.BufferAttribute(this.uv, 2));
     g.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
+    if (material.vertexColors) g.setAttribute("color", new THREE.BufferAttribute((this.stain = new Float32Array(n * 4 * 3).fill(1)), 3));
     g.setIndex(new THREE.BufferAttribute(index, 1));
     this.grassTint = new Float32Array(n * 12).fill(1);
     this.soilTint = new Float32Array(n * 12).fill(1);
@@ -115,7 +118,7 @@ export class QuadMesh {
   }
 
   /** A quad from (x, z) one tile each way at its corners' heights, showing `r` of the texture. Returns its index. */
-  add(x: number, z: number, r: { u0: number; v0: number; u1: number; v1: number }, h: Corners = [0, 0, 0, 0], slope?: Array<{ dx: number; dy: number }>): number {
+  add(x: number, z: number, r: { u0: number; v0: number; u1: number; v1: number }, h: Corners = [0, 0, 0, 0], slope?: Array<{ dx: number; dy: number }>, stain?: readonly number[]): number {
     if (this.used >= this.n) return -1;
     const q = this.used++;
     this.pos.set([x, h[0], z, x + 1, h[1], z, x, h[2], z + 1, x + 1, h[3], z + 1], q * 12);
@@ -124,6 +127,7 @@ export class QuadMesh {
       const len = Math.hypot(s.dx, 1, s.dy);
       this.normal.set([-s.dx / len, 1 / len, -s.dy / len], q * 12 + k * 3);
     }
+    if (this.stain) for (let k = 0; k < 4; k++) this.stain.set(stain ? stain.slice(k * 3, k * 3 + 3) : [1, 1, 1], (q * 4 + k) * 3);
     this.setUv(q, r);
     return q;
   }
@@ -145,6 +149,7 @@ export class QuadMesh {
     g.getAttribute("position").needsUpdate = true;
     g.getAttribute("uv").needsUpdate = true;
     g.getAttribute("normal").needsUpdate = true;
+    if (this.stain) g.getAttribute("color").needsUpdate = true;
     g.getAttribute("grassTint").needsUpdate = true;
     g.getAttribute("soilTint").needsUpdate = true;
     g.computeBoundingSphere();
@@ -159,6 +164,10 @@ export class QuadMesh {
 const PUDDLES = 160;
 /** Grounds rain turns to mud and lies on. */
 const SOAKS: Record<string, number> = { "terrain/path": 0.3, "terrain/road": 0.24, "terrain/town": 0.16, "terrain/yard": 0.2, "terrain/farm": 0.12, [GRASS]: 0.02 };
+
+/** Ways that show how they are kept (N133): what a neglected one is trodden to, and how much of each kind shows it. */
+const FILTH = new THREE.Color(0x6e5a40);
+const TRODDEN: Record<string, number> = { "terrain/path": 0.75, "terrain/road": 0.6, "terrain/town": 0.85, "terrain/yard": 0.8, [GRASS]: 0.18 };
 
 export class IsoGround {
   /** Rain lying on the ground (N123): how wet it is, 0 to 1, and its puddles. */
@@ -196,8 +205,8 @@ export class IsoGround {
   constructor(private readonly ctx: IsoCtx) {
     const tex = ctx.atlas.texture("terrain");
     const n = (POOL_R * 2 + 1) ** 2;
-    this.tiles = new QuadMesh(landTinted(greenTinted(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK)), n, 0);
-    this.blends = new QuadMesh(landTinted(greenTinted(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f }), this.grass, this.grassK)), (POOL_R * 2 + 2) ** 2, 0.003);
+    this.tiles = new QuadMesh(landTinted(greenTinted(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0x4a7a3f, vertexColors: true }), this.grass, this.grassK)), n, 0);
+    this.blends = new QuadMesh(landTinted(greenTinted(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, color: tex ? 0xffffff : 0x4a7a3f, vertexColors: true }), this.grass, this.grassK)), (POOL_R * 2 + 2) ** 2, 0.003);
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24391f }));
     this.base.position.y = -0.02;
     this.base.receiveShadow = true;
@@ -320,6 +329,41 @@ export class IsoGround {
     this.dirty = true;
   }
 
+  /** How well the place's streets are kept, 0 to 1 (N133), or null out of a place: neglected ones are brown with muck, in patches. */
+  private care: number | null = null;
+  /** Tiles something of the place stands on (N133), as "x,y": nothing grows wild there. */
+  private kept: ReadonlySet<string> = new Set();
+  setKept(kept: ReadonlySet<string>): void {
+    if (kept === this.kept) return;
+    this.kept = kept;
+    this.dirty = true;
+  }
+
+  setCare(care: number | null): void {
+    if (care === this.care) return;
+    this.care = care;
+    this.dirty = true;
+  }
+
+  /** A tile's four corners' colours, each by its own spot, so the muck runs on from tile to tile. */
+  private stainOf(ground: string, gx: number, gy: number): number[] | undefined {
+    const how = TRODDEN[ground];
+    // Kept streets are clean; from there down it shows more and more.
+    const worst = this.care === null ? 0 : Math.max(0, Math.min(1, (0.72 - this.care) / 0.5));
+    if (!how || worst === 0) return undefined;
+    const out: number[] = [];
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+      // The edges' tiles lie half a tile off: there it is between the corners round it.
+      const x = Math.floor(gx + i);
+      const y = Math.floor(gy + j);
+      const spot = (a: number, b: number) => tileHash(a + 13, b + 57);
+      const own = Number.isInteger(gx) ? spot(x, y) : (spot(x, y) + spot(x + 1, y) + spot(x, y + 1) + spot(x + 1, y + 1)) / 4;
+      const k = how * worst * (0.35 + 0.65 * own);
+      out.push(1 + (FILTH.r * 1.6 - 1) * k, 1 + (FILTH.g * 1.6 - 1) * k, 1 + (FILTH.b * 1.6 - 1) * k);
+    }
+    return out;
+  }
+
   /** The day of the year: the grass turns, and the trees are drawn again as they are now. */
   setSeason(a: Frame["ambience"]): void {
     const at = yearAt(a);
@@ -393,7 +437,7 @@ export class IsoGround {
         // A steep slope shows bare earth (the bank art), unless it is water or a made way.
         const steep = Math.max(...h) - Math.min(...h) > STEEP && !HARD.has(ground);
         const art = (steep ? BANK[Math.floor(hash * BANK.length)]! : null) ?? variant(ground === "terrain/hill" || covers(ground) ? GRASS : ground, hash) ?? variant(GRASS, hash);
-        const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy));
+        const q = this.tiles.add(gx - o.x, gy - o.y, this.uvOf(art), h, slopesOf(gx, gy), this.stainOf(steep ? "" : ground, gx, gy));
         for (let k = 0; k < 4; k++) this.tiles.tint(q, k, this.tints.at(gx + (k & 1), gy + (k >> 1)));
         if (isWater) this.waterQuads.push({ q, gx, gy });
         if (covers(ground) || covers(groundAt(gx - 1, gy)) || covers(groundAt(gx + 1, gy)) || covers(groundAt(gx, gy - 1)) || covers(groundAt(gx, gy + 1)) || covers(groundAt(gx - 1, gy - 1)) || covers(groundAt(gx + 1, gy + 1)) || covers(groundAt(gx + 1, gy - 1)) || covers(groundAt(gx - 1, gy + 1))) {
@@ -417,7 +461,7 @@ export class IsoGround {
         }
         const what = t?.object;
         // The plant here (N129): it is the tree of a tree tile and the reeds of a reeds tile, and grows beside whatever else stands.
-        const grows = inside ? undefined : m.floraAt(gx, gy);
+        const grows = inside || (this.kept.has(`${gx},${gy}`) && t?.object !== "props/tree") ? undefined : m.floraAt(gx, gy);
         const plant = grows ? plantAt(grows, gx, gy, year) : null;
         if (plant) {
           const tall = plant.kind.h >= 1.5;
@@ -486,7 +530,7 @@ export class IsoGround {
         if (!ok || !soft || mask === 0 || mask === 15) continue;
         const f = this.ctx.atlas.frame(`terrain/wang/${soft}_${mask}`);
         if (!f) continue;
-        const q = this.blends.add(gx - o.x - 0.5, gy - o.y - 0.5, this.ctx.atlas.uv(f), [H.at(gx - 0.5, gy - 0.5), H.at(gx + 0.5, gy - 0.5), H.at(gx - 0.5, gy + 0.5), H.at(gx + 0.5, gy + 0.5)], [H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy)]);
+        const q = this.blends.add(gx - o.x - 0.5, gy - o.y - 0.5, this.ctx.atlas.uv(f), [H.at(gx - 0.5, gy - 0.5), H.at(gx + 0.5, gy - 0.5), H.at(gx - 0.5, gy + 0.5), H.at(gx + 0.5, gy + 0.5)], [H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy), H.slopeAt(gx, gy)], this.stainOf(`terrain/${soft}`, gx - 0.5, gy - 0.5));
         for (let k = 0; k < 4; k++) this.blends.tint(q, k, this.tints.at(gx, gy));
       }
     }

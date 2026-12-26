@@ -94,7 +94,7 @@ namespace GardenOfEden.World
         {
             int nx = p.w * Fine + 1, ny = p.h * Fine + 1;
             var mid = new Vector3((p.x0 + p.w * .5f - land.ox) * T, 0, -(p.y0 + p.h * .5f - land.oy) * T);
-            var v = new Vector3[nx * ny]; var n = new Vector3[nx * ny]; var c = new Color[nx * ny]; var qs = new Vector4[nx * ny];
+            var v = new Vector3[nx * ny]; var n = new Vector3[nx * ny]; var c = new Color[nx * ny]; var qs = new Vector4[nx * ny]; var foul = new Vector2[nx * ny];
             float s = T / Fine;
             bool anyWater = false;
             for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++)
@@ -105,7 +105,7 @@ namespace GardenOfEden.World
                 v[j * nx + i] = new Vector3(X, y, Z) - mid;
                 float dx = land.Bare(X + .4f, Z) - land.Bare(X - .4f, Z), dz = land.Bare(X, Z + .4f) - land.Bare(X, Z - .4f);
                 n[j * nx + i] = new Vector3(-dx, .8f, -dz).normalized;
-                c[j * nx + i] = Cover(X, Z, wet, out qs[j * nx + i]);
+                c[j * nx + i] = Cover(X, Z, wet, out qs[j * nx + i], out foul[j * nx + i].x);
             }
             var idx = new int[(nx - 1) * (ny - 1) * 6];
             int q = 0;
@@ -123,7 +123,7 @@ namespace GardenOfEden.World
             g[0].transform.localPosition = mid;
             var m = g[0].GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
-            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, qs); m.SetTriangles(idx, 0);
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, qs); m.SetUVs(1, foul); m.SetTriangles(idx, 0);
             if (g[1] != null) { Object.Destroy(g[1].GetComponent<MeshFilter>().sharedMesh); Object.Destroy(g[1]); g[1] = null; }
             if (anyWater) g[1] = Pond(key, p);
             Shown(key, g);
@@ -197,11 +197,11 @@ namespace GardenOfEden.World
         }
 
         // how much path, cobble, ploughed field and wet bank there is at a point, softened over the tiles round it
-        Color Cover(float X, float Z, float wet, out Vector4 skin)
+        Color Cover(float X, float Z, float wet, out Vector4 skin, out float foul)
         {
             float fx = X / T - .5f, fy = -Z / T - .5f;
             int bx = Mathf.RoundToInt(fx), by = Mathf.RoundToInt(fy);
-            float W = 0, path = 0, cob = 0, field = 0, bank = 0;
+            float W = 0, path = 0, cob = 0, field = 0, bank = 0, muck = 0;
             skin = Vector4.zero;
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
             {
@@ -210,12 +210,13 @@ namespace GardenOfEden.World
                 W += w;
                 var own = Lands.Skin(g); skin += new Vector4(own.x * own.w, own.y * own.w, own.z * own.w, own.w) * w;
                 bool way = g == Land.Path || g == Land.Road || g == Land.Town || g == Land.Bridge;
-                path += w * (way ? 1 : g == Land.Yard ? .78f : 0);
+                path += w * (way ? 1 : g == Land.Yard ? .78f : land.Worn(x, y));
+                muck += w * land.Muck(x, y, way);
                 if (way && cobbled.z > 0) { float r = Mathf.Sqrt((x - cobbled.x) * (x - cobbled.x) + (y - cobbled.y) * (y - cobbled.y) * 1.21f); cob += w * Mathf.Clamp01((cobbled.z - r) / 9f); }
                 if (g == Land.Field) field += w;
                 if (g == Land.Water || g == Land.Ford || g == Land.Marsh) bank += w * (g == Land.Marsh ? .55f : 1);
             }
-            skin /= W;
+            skin /= W; foul = muck / W;
             return new Color(path / W, cob / W, field / W, Mathf.Max(bank / W, wet));
         }
 
@@ -240,7 +241,7 @@ namespace GardenOfEden.World
                 float r = edge - 3 + 520 * Mathf.Pow(j / (float)B, 1.7f), X = c * r, Z = z * r;
                 v[j * (A + 1) + i] = new Vector3(X, High(X, Z), Z);
                 // what covers the ground at the edge goes on past it
-                Cover(mid.x + Mathf.Clamp(X, -hx + 1, hx - 1), mid.z + Mathf.Clamp(Z, -hz + 1, hz - 1), 0, out qs[j * (A + 1) + i]);
+                Cover(mid.x + Mathf.Clamp(X, -hx + 1, hx - 1), mid.z + Mathf.Clamp(Z, -hz + 1, hz - 1), 0, out qs[j * (A + 1) + i], out _);
                 if (i == A || j == B) continue;
                 int k = j * (A + 1) + i;
                 idx.AddRange(new[] { k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1 });
@@ -249,7 +250,7 @@ namespace GardenOfEden.World
             beyond.transform.localPosition = mid;
             var m = beyond.GetComponent<MeshFilter>().sharedMesh;
             m.Clear();
-            m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]); m.SetUVs(0, qs);
+            m.SetVertices(v); m.SetTriangles(idx, 0); m.SetColors(new Color[v.Length]); m.SetUVs(0, qs); m.SetUVs(1, new Vector2[v.Length]);
             m.RecalculateNormals(); m.RecalculateBounds();
             trees.Clear();
             // as many trees as this land has: a wood goes on, a desert stays empty
@@ -338,7 +339,7 @@ namespace GardenOfEden.World
                 float h1 = Land.Hash(gx, gz), X = (gx + h1 * .9f) * st, Z = (gz + Land.Hash(gz, gx) * .9f) * st, d = Mathf.Sqrt((X - p.x) * (X - p.x) + (Z - p.z) * (Z - p.z));
                 if (d > R || h1 > .92f - d / R * .45f) continue;
                 int x = land.TileX(X), y = land.TileY(Z);
-                if (!Grassy(x, y)) continue;
+                if (!Grassy(x, y) || land.Kept(x, y) || land.Worn(x, y) > 0 && h1 > .12f) continue;
                 var look = LookAt(x, y);
                 if (look.thick < 1 && Land.Hash(gx + 7, gz * 3) > look.thick) continue;
                 bool edge = land.Ground(x + 1, y) == Land.Path || land.Ground(x - 1, y) == Land.Path || land.Ground(x, y + 1) == Land.Path || land.Ground(x, y - 1) == Land.Path;

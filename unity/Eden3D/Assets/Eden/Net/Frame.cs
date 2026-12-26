@@ -44,6 +44,17 @@ namespace GardenOfEden.Net
         public double x, y, w, h;
         public string kind;
         public Point door;
+        /// <summary>How it is built; null for what is no house, or from a server that does not say.</summary>
+        public HouseLook look;
+    }
+
+    /// <summary>What a house is built of and how: names of wall and roof, gable, hip, flat or round, and lengths in tiles.</summary>
+    public class HouseLook
+    {
+        public string wall, roof, form;
+        public float h, pitch, eave, plinth, stilts;
+        public bool two;
+        public string tint, roofTint;
     }
 
     /// <summary>The free ground each of the place's scenes is laid out on.</summary>
@@ -73,6 +84,15 @@ namespace GardenOfEden.Net
         public List<string> colours;
         /// <summary>hamlet, village, town, city or capital.</summary>
         public string size;
+        /// <summary>How well its streets are kept, 0 (filthy) to 1 (swept every day); null where nobody is said to keep them.</summary>
+        public double? care;
+    }
+
+    /// <summary>What stands about in the place (N133): the names of the things once, then for each thing which name, x, y, turn and size.</summary>
+    public class Dressing
+    {
+        public List<string> kinds = new List<string>();
+        public List<double[]> at = new List<double[]>();
     }
 
     public class Box
@@ -364,6 +384,9 @@ namespace GardenOfEden.Net
         /// <summary>Whole when it changes. An explicit null in the message clears it, so ask <see cref="hasStage"/>.</summary>
         public Stage stage;
         [JsonIgnore] public bool hasStage;
+        /// <summary>Whole when it changes; an explicit null clears it, so ask <see cref="hasDressing"/>.</summary>
+        public Dressing dressing;
+        [JsonIgnore] public bool hasDressing;
         public ScapeInput sound;
         public List<Mark> marks;
         public ActorsDelta actors = new ActorsDelta();
