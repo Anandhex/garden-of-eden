@@ -187,7 +187,7 @@ namespace GardenOfEden.World
             {
                 int n = j * p.w + i, x = p.x0 + i, y = p.y0 + j;
                 int one = n < p.flora.Length ? p.flora[n] : 0, two = p.under != null && n < p.under.Length ? p.under[n] : 0;
-                if (one == 0 && two == 0 || land.Built(x, y) || land.Kept(x, y) || land.mirror.map?.room?.Holds(x, y) == true) continue;
+                if (one == 0 && two == 0 || land.Built(x, y) || land.Trodden(x, y) || land.Kept(x, y) || land.mirror.map?.room?.Holds(x, y) == true) continue;
                 int ob = n < p.objects.Length ? p.objects[n] : 0;
                 var k = Kind(one);
                 // a tree tile's own plant is a copy; what is low there is a bush like any other

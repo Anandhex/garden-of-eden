@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); houses.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); stands.Clear(); land.bare.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); houses.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -60,6 +60,10 @@ namespace GardenOfEden.World
         static long Tile(int x, int y) => ((long)x << 32) ^ (uint)y;
 
         public readonly List<float[]> lamps = new List<float[]>();
+        /// <summary>The leaves of the doors, which move (Doors.cs).</summary>
+        public readonly List<Hinge> doors = new List<Hinge>();
+        /// <summary>Where each building stands and which model of the kit it is, by its id. Houses put together by Houses.cs are not here.</summary>
+        public readonly Dictionary<int, Put> stands = new Dictionary<int, Put>();
 
         public Layout(Land land, Dictionary<string, HouseInfo> info) { this.land = land; this.info = info; }
 
@@ -115,7 +119,11 @@ namespace GardenOfEden.World
                 houses.Add(new Good { kind = Houses.Make(b.look, A, B, id, country), x = cx, z = -cz, turn = turn ? (float)Math.PI / 2 : 0, size = 1, set = true, y = g });
             }
             float kx = (float)A / I.w, kz = (float)B / I.d;
-            if (!own) o.Add(Set(Clad != null && b.look != null ? Clad(nm, b.look) : nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
+            if (!own)
+            {
+                o.Add(Set(Clad != null && b.look != null ? Clad(nm, b.look) : nm, cx, g, cz, (turn ? (float)Math.PI / 2 : 0) + (sd > .5f ? (float)Math.PI : 0), kx, 1, kz));
+                stands[id] = o[o.Count - 1];
+            }
             Walls(x, y, w, h, w * T / 2 - (turn ? I.wall[1] * kz : I.wall[0] * kx), h * T / 2 - (turn ? I.wall[0] * kx : I.wall[1] * kz));
             bool hall = !own && nm.StartsWith("hall", StringComparison.Ordinal), temple = nm.StartsWith("temple", StringComparison.Ordinal);
             int side = -1;
@@ -142,6 +150,7 @@ namespace GardenOfEden.World
                 float X = cx + (ew ? OX[s] * dist : t), Z = cz + (OY[s] != 0 ? OY[s] * dist : t);
                 float Y = g + (name == "porch" || name.StartsWith("ivy", StringComparison.Ordinal) ? 0 : name == "door" ? (own ? lift : hall ? .5f : .32f) : own ? (upper ? lift + 4.05f : lift + Math.Min(1.45f, tall - .72f)) : hall ? (upper ? 5.3f : 2.3f) : upper ? 4.05f : 1.72f);
                 o.Add(Set(name, X, Y, Z, (float)Math.Atan2(OX[s], OY[s]), sc, sc, sc));
+                if (name == "door") { var q = o[o.Count - 1]; doors.Add(new Hinge { id = b.id, x = q.x, y = q.y, z = q.z, yaw = q.yaw, wide = sc, high = sc }); }
             }
 
             if (side >= 0)
@@ -279,9 +288,7 @@ namespace GardenOfEden.World
                 var room = land.mirror.map?.room;
                 if (room != null && room.Holds(x, y))
                 {
-                    // the nearest thing the kit has yet for each piece of furniture
-                    string n = ob == 13 || ob == 14 ? "bench" : ob == 21 || ob == 22 ? "bench" : ob == 20 ? "barrel" : ob == 16 || ob == 17 || ob > 24 ? "crates" : null;
-                    if (n != null) o.Add(Set(n, X, land.Height(X, -S) + .04f, S, 0, 1, 1, 1));
+                    // floor, walls and furniture are Rooms' own
                     continue;
                 }
                 if (ob == 0 && land.Kept(x, y)) continue;

@@ -62,7 +62,13 @@ namespace GardenOfEden.World
         System.Action later;
         float settle, began;
         int[] block;
-        GameObject floor;
+        Doors doors;
+        Scenes scenes;
+        Rooms floor;
+        string floorKey;
+        int inX, inY, inFloor;
+        Vector3 target;
+        bool lifted;
         Creature horse;
 
         // the player
@@ -101,6 +107,7 @@ namespace GardenOfEden.World
             cam.backgroundColor = Color.black;
             kit = new Kit();
             flora = new Flora(kit);
+            doors = new Doors(kit);
             goods = new Goods(kit, book = PropBook.Read(System.Text.Encoding.UTF8.GetString(Resources.Load<TextAsset>("Eden/Models/props").bytes)));
             houses = new Goods(kit, book, 36, 420, 90);
             day = new Day(transform, kit);
@@ -138,7 +145,9 @@ namespace GardenOfEden.World
             }
             foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4, c.hot, c.bow);
             bool inside = f.map.room != null;
-            if (inside != (floor != null)) Stale();
+            // in, out, up the stairs or into another house
+            if (inside != (floor != null) || inside && (f.map.room.x0 != inX || f.map.room.y0 != inY || (f.map.room.house?.floor ?? 0) != inFloor)) Stale();
+            else if (scenes.News()) Stale();
         }
 
         /// <summary>What happens between people, blow by blow and hand to hand (events.ts).</summary>
@@ -167,8 +176,9 @@ namespace GardenOfEden.World
             if (root != null) Destroy(root.gameObject);
             root = new GameObject("World").transform;
             root.SetParent(transform, false);
+            scenes?.Destroy();
+            floor?.Destroy();
             floor = null;
-           
             land = new Land(mirror, x, y);
             later = null;
             flora.Begin(land);
@@ -190,6 +200,7 @@ namespace GardenOfEden.World
             rocks = new Copies(kit);
             block = null;
             folk = new Folk(mirror, land, layout, root);
+            scenes = new Scenes(kit, land, layout, root, k => folk.Stable.Get(k));
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
             person = new Person(folk.Cast.Player, root, "You");
             folk.you = person;
@@ -226,6 +237,7 @@ namespace GardenOfEden.World
             if (middle.z > 0) middle.z = size == "hamlet" ? 0 : size == "village" ? 11 : size == "city" ? 55 : size == "capital" ? 75 : 30;
             foreach (var b in all) layout.Building(b, puts);
             layout.Square(all, puts);
+            scenes.Set(puts);
             layout.Yards(book, puts);
             if (middle != ground.cobbled || mirror.dressing != dressed) { ground.cobbled = middle; ground.DirtyAll(); flora.Again(); goods.Set(land, layout.goods, mirror.map?.locale?.colours); }
             else goods.Again();
@@ -235,8 +247,14 @@ namespace GardenOfEden.World
             if (all_ != housed) { housed = all_; houses.Set(land, layout.houses, mirror.map?.locale?.colours); }
             dressed = mirror.dressing;
             // people inside with the player are seen, so the house they are in is opened up
-            if (floor != null) { Destroy(floor.GetComponent<MeshFilter>().sharedMesh); Destroy(floor); floor = null; }
-            if (room != null) floor = Floor(room);
+            string key = room != null ? Rooms.Key(room, land) : null;
+            if (floor != null && key != floorKey) { floor.Destroy(); floor = null; }
+            if (room != null)
+            {
+                if (floor == null) floor = new Rooms(kit, land, root, room);
+                inX = room.x0; inY = room.y0; inFloor = room.house?.floor ?? 0;
+            }
+            floorKey = key;
             var now = land.Whole(sx, sy, 9);
             if (now != null)
             {
@@ -267,22 +285,13 @@ namespace GardenOfEden.World
             foreach (var b in all) roofs.Add(new Glow.PlanBuildingBox { x = (int)b.x, y = (int)b.y, w = Mathf.Max(1, Mathf.RoundToInt((float)b.w)), h = Mathf.Max(1, Mathf.RoundToInt((float)b.h)), high = b.kind == "temple" || b.kind == "hall" ? 8 : b.w * b.h > 14 ? 6 : 4 });
             glow.Houses(roofs);
             layout.Sort();
+            // nothing of the street stands in the room
+            if (room != null) puts.RemoveAll(p => floor.Holds(p.x, p.z));
             town.Set(puts);
+            // the street's doors, and the room's own
+            if (floor?.Door != null) layout.doors.Add(floor.Door.Value);
+            doors.Set(layout.doors, pos);
             regrow = true;
-        }
-
-        GameObject Floor(Room r)
-        {
-            float x0 = land.X(r.x0) - .75f, x1 = land.X(r.x1) + .75f, z1 = land.Z(r.y0) + .75f, z0 = land.Z(r.y1) - .75f, y = land.Height((x0 + x1) / 2, (z0 + z1) / 2);
-            const float w = .18f, h = .5f;   // low walls, so the camera sees in
-            var mesh = Kit.Boxes("floor", new Vector3(x0, y - .6f, z0), new Vector3(x1, y + .04f, z1),
-                new Vector3(x0 - w, y - .6f, z1), new Vector3(x1 + w, y + h, z1 + w), new Vector3(x0 - w, y - .6f, z0 - w), new Vector3(x1 + w, y + h * .2f, z0),
-                new Vector3(x0 - w, y - .6f, z0), new Vector3(x0, y + h, z1), new Vector3(x1, y - .6f, z0), new Vector3(x1 + w, y + h, z1));
-            var o = new GameObject("room");
-            o.transform.SetParent(root, false);
-            o.AddComponent<MeshFilter>().sharedMesh = mesh;
-            o.AddComponent<MeshRenderer>().sharedMaterial = kit.mats[r.ground == "stone" ? "stone" : "planks"];
-            return o;
         }
 
         void Weather()
@@ -378,6 +387,8 @@ namespace GardenOfEden.World
             Look(dt);
             ground.Grow(pos, regrow);
             regrow = false;
+            floor?.Tick(Eye, target, lifted, day.night);
+            day.fires = floor?.Fires;
             string under = mirror.PatchAt(land.TileX(pos.x), land.TileY(pos.z))?.land;
             lands.Lead(under, dt);
             mites.Frame(pos, Lands.Of(under), day, flora.Year, mirror.map?.room != null);
@@ -387,8 +398,12 @@ namespace GardenOfEden.World
             glow.Work(pos, day, layout.lamps, false);
             ground.Draw();
             flora.Draw(cam);
+            foreach (var p in folk.doors) doors.Use(p);
+            doors.Tick(dt, pos, face);
+            doors.Draw(cam);
             mites.Draw();
             town.Draw(cam, 48, 55);
+            scenes.Tick(dt, cam);
             goods.Draw(cam);
             houses.Draw(cam);
             rocks.Draw(cam, 26, 50);
@@ -483,7 +498,7 @@ namespace GardenOfEden.World
                 bool still = Time.time - heard > .35f && Time.time - sent > .35f;
                 if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0 || d > 6 || go == Vector2.zero && Time.time - sent > 1)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
             }
-            pos.y = land.Height(pos.x, pos.z) + (floor != null ? .04f : 0);
+            pos.y = land.Height(pos.x, pos.z) + (floor != null ? Rooms.Up : 0);
             if (!offline && go != Vector2.zero) Tell();
             float moved = new Vector2(pos.x - from.x, pos.z - from.z).magnitude / Mathf.Max(dt, 1e-4f);
             bool on = moved > .3f;
@@ -568,10 +583,17 @@ namespace GardenOfEden.World
             distNow = Mathf.Lerp(distNow, dist, Mathf.Min(1, dt * 8));
             pose = Mathf.MoveTowards(pose, posing ? 1 : 0, dt * 2.5f);
             if (pose == 0) spun = 0;
-            float front = Mathf.SmoothStep(0, 1, pose), way = Mathf.LerpAngle(yaw, face + 180 + spun, front), tilt = Mathf.Lerp(pitch, .06f, front), off = Mathf.Lerp(distNow, 3.3f, front);
-            var target = pos + Vector3.up * Mathf.Lerp(Mathf.Lerp(1.5f, 1.15f, Mathf.Clamp01(distNow / 20)), 1, front);
+            float front = Mathf.SmoothStep(0, 1, pose);
+            // over the walls once the roof is off a room, unless the player poses
+            bool over = floor != null && distNow > Rooms.Far;
+            lifted = over && front < .7f;
+            float up = over ? Mathf.Max(pitch, Mathf.Lerp(pitch, .95f, Mathf.Clamp01((distNow - Rooms.Far) / 3))) : pitch;
+            float way = Mathf.LerpAngle(yaw, face + 180 + spun, front), tilt = Mathf.Lerp(up, .06f, front), off = Mathf.Lerp(distNow, 3.3f, front);
+            target = pos + Vector3.up * Mathf.Lerp(Mathf.Lerp(1.5f, 1.15f, Mathf.Clamp01(distNow / 20)), 1, front);
             var back = Quaternion.Euler(0, way, 0) * new Vector3(0, Mathf.Sin(tilt), -Mathf.Cos(tilt));
             float far = off;
+            // a wall behind a camera that looks at the player's front is cut away instead
+            if (floor != null && !over) far = Mathf.Lerp(floor.Reach(target, back, off), off, front);
             // in front of a house rather than inside it
             for (int i = 1; i <= 16; i++)
             {

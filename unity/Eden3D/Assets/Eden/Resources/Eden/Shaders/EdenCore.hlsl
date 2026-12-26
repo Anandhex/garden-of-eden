@@ -14,6 +14,9 @@ float4 _EdenTone; // exposure, glim, ink, seconds
 float4 _EdenLampPos[4],_EdenLampCol[4];
 float4 _EdenSunTint; // colour of the sun's glow, and how much it is night
 float4 _EdenWind; // how far the clouds have drifted (x, z), how much of the sky they fill, how dark their shadows are
+float4 _EdenRoom,_EdenRoomIn; // the room the player is in, x and z from and to; in it: floor, ceiling, how much of the sky's light gets in
+float edenIndoors(float3 w){return step(_EdenRoom.x,w.x)*step(w.x,_EdenRoom.z)*step(_EdenRoom.y,w.z)*step(w.z,_EdenRoom.w)*step(_EdenRoomIn.x,w.y)*step(w.y,_EdenRoomIn.y)*step(1e-5,_EdenRoomIn.z);}
+float edenDim(float3 w){return lerp(1.,_EdenRoomIn.z,edenIndoors(w));}
 TEXTURE2D(_EdenNoise);SAMPLER(sampler_EdenNoise); // broad, fine, cells, streaks
 
 // what reaches a place of the sun: less behind things, and less where a cloud goes over
@@ -48,9 +51,9 @@ void edenAround(float3 w,float3 n,out float sky,out float3 bounce){
     sky=lerp(1.,lerp(a.a,b.x,up),in_);bounce=a.rgb*(in_*(1.-.55*up)*(.62-.38*n.y));}
 // painted solid things: houses, ground, trees, stone. ao: how shut in; gloss: 0 dull to 1 polished
 float3 edenLitBy(float3 alb,float3 n,float3 w,float skyK,float ao,float gloss,float thin){
-    float cast=edenShadow(w),nl=dot(n,_EdenSunDir.xyz),sky;float3 bounce;edenAround(w,n,sky,bounce);
+    float cast=edenShadow(w),nl=dot(n,_EdenSunDir.xyz),sky;float3 bounce;edenAround(w,n,sky,bounce);float in_=edenIndoors(w);sky=lerp(sky,_EdenRoomIn.z,in_);bounce*=1.-in_;
     float3 L=_EdenSunCol.rgb*cast*(saturate(nl*.92+.08)+thin*saturate(-nl*.6+.25));
-    [branch] if(_EdenSunTint.w>.05)[unroll] for(int i=0;i<4;i++){float3 v=_EdenLampPos[i].xyz-w;L+=_EdenLampCol[i].rgb*saturate(dot(n,normalize(v))*.85+.15)*edenLampFall(v);}
+    [branch] if(_EdenLampCol[0].r>0.)[unroll] for(int i=0;i<4;i++){float3 v=_EdenLampPos[i].xyz-w;L+=_EdenLampCol[i].rgb*saturate(dot(n,normalize(v))*.85+.15)*edenLampFall(v);}
     float3 shut=pow(max(ao,.02),1.25-.6*alb);   // light that bounces about in a bright corner keeps its colour
     float3 c=alb*(L*EPI*lerp(1.,ao,.35)+(edenHemi(n)*EPI+edenSky(n)*skyK)*(sky*shut)+bounce*shut);
     float3 v=normalize(edenEye()-w),h=normalize(v+_EdenSunDir.xyz);float p=exp2(3.+7.*gloss),f=.04+.96*pow(1.-saturate(dot(n,v)),5.);
