@@ -1,4 +1,4 @@
-cd /private/tmp/claude-501/s/218368021492/scratchpad/hero; export PRIO=1; touch HOLD
+cd ${0:a:h}; export PRIO=1; touch HOLD
 bad(){ for k in elfman elfwoman; do grep -q Traceback game/$k.$1.log && { echo "FAILED $k step $1"; exit 1; }; done; }
 for k in elfman elfwoman; do zsh b.sh game1.py $k > game/$k.1.log 2>&1 & done; wait; bad 1
 for k in elfman elfwoman; do zsh b.sh game2.py $k > game/$k.2.log 2>&1; done; bad 2

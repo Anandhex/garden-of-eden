@@ -98,7 +98,19 @@ else:
             for sd in(-1,1):
                 m=c[:,0]*sd>.19;t=c[m]
                 if len(t)<50:continue
-                ax_=np.linalg.svd(t-t.mean(0),full_matrices=False)[2][0];w=(t-t.mean(0))@ax_;j=np.clip(((w-w.min())/.012).astype(int),0,99);nj=np.maximum(np.bincount(j,minlength=100),1);ce=np.stack([np.bincount(j,t[:,q],100)/nj for q in range(3)],1)[j];r_=t-ce;r_-=np.outer(r_@ax_,ax_);r_/=np.linalg.norm(r_,axis=1)[:,None]+1e-9;inn=(r_*nr[m]).sum(1)<-.12;keep[np.nonzero(m)[0][inn]]=False;say('lining',o.name,sd,int(inn.sum()),'of',int(m.sum()))
+                ax_=np.linalg.svd(t-t.mean(0),full_matrices=False)[2][0];w=(t-t.mean(0))@ax_;j=np.clip(((w-w.min())/.012).astype(int),0,99);nj=np.maximum(np.bincount(j,minlength=100),1);ce=np.stack([np.bincount(j,t[:,q],100)/nj for q in range(3)],1)[j];r_=t-ce;r_-=np.outer(r_@ax_,ax_);r_/=np.linalg.norm(r_,axis=1)[:,None]+1e-9;inn=(r_*nr[m]).sum(1)<-.12;mi=np.nonzero(m)[0];inn=np.array([bool(q) and sum(bv.ray_cast(V(c[mi[x]]+nr[mi[x]]*.0008),V(d_/np.linalg.norm(d_)),.16)[0] is None for d_ in (nr[mi[x]],nr[mi[x]]+.6*r_[x],nr[mi[x]]+.7*ax_,nr[mi[x]]-.7*ax_))<3 for x,q in enumerate(inn)]);keep[np.nonzero(m)[0][inn]]=False;say('lining',o.name,sd,int(inn.sum()),'of',int(m.sum()))
+        if kd_ in('cloth','hair') and not keep.all():   # a small gap amid what is seen is a hole, not a lining
+            bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();seen=keep.copy();nb=0
+            for i in np.nonzero(~keep)[0]:
+                if seen[i]:continue
+                st=[int(i)];seen[i]=True;g_=[]
+                while st:
+                    x=st.pop();g_.append(x)
+                    for e_ in bm.faces[x].edges:
+                        for f_ in e_.link_faces:
+                            if not seen[f_.index]:seen[f_.index]=True;st.append(f_.index)
+                if len(g_)<max(30,n*.012):keep[g_]=True;nb+=1
+            bm.free();say('holes closed',o.name,nb)
         Z[o.name]=keep.copy();bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in np.nonzero(~keep)[0]],context='FACES');bm.to_mesh(me);bm.free()
     np.savez(CA,**Z)
 low=[(o,q) for o,q in low if len(o.data.polygons)];say('hidden parts gone',sum(len(o.data.polygons) for o,q in low))
@@ -137,7 +149,7 @@ say('total',sum(len(tris(o.data)) for o,q in low))
 # --- one object, with the kind of each corner kept
 ks=['skin','cloth','hair','beard','eye','line']
 for o,q in low:
-    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'),boy=('tunic','tunicskirt'),lass=('skirt','vest'),gaffer=('tunic','tunicskirt'),granny=('skirt','cowl'),guard=('tunicskirt','vest'),priest=('skirt','tunic'),elfman=('tunicskirt','vest'),elfwoman=('skirt','vest'),dwarfman=('tunic','tunicskirt'),dwarfwoman=('skirt',),halfman=('vest',),halfwoman=('skirt','vest'),orcman=('tunic',),orcwoman=('skirt',)).get(k,('nothing',))) and 'edge' not in nm)));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt','mailskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 8 if nm.startswith('helm') else 4 if nm in('blouse','shirt','tunic') else 0))
+    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'),boy=('tunic','tunicskirt'),boyb=('vest',),boyc=('tunic','tunicskirt'),lassb=('skirt','tunic'),lassc=('skirt','vest'),lass=('skirt','vest'),gaffer=('tunic','tunicskirt'),granny=('skirt','cowl'),guard=('tunicskirt','vest'),priest=('skirt','tunic'),elfman=('tunicskirt','vest'),elfwoman=('skirt','vest'),dwarfman=('tunic','tunicskirt'),dwarfwoman=('skirt',),halfman=('vest',),halfwoman=('skirt','vest'),orcman=('tunic',),orcwoman=('skirt',)).get(k,('nothing',))) and 'edge' not in nm)));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt','mailskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 8 if nm.startswith('helm') else 4 if nm in('blouse','shirt','tunic') else 0))
     for ly in list(o.data.uv_layers):o.data.uv_layers.remove(ly)
     o.data.materials.clear();o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
 bpy.ops.object.select_all(action='DESELECT')
@@ -145,7 +157,7 @@ for o,q in low:o.select_set(True)
 bpy.context.view_layer.objects.active=low[0][0];bpy.ops.object.join();L=bpy.context.view_layer.objects.active;L.name='LOW';L.data.name='LOW'
 L.data.uv_layers.new(name='uv');me=L.data;v=arr(me);pt=np.zeros(len(v),int);me.attributes['part'].data.foreach_get('value',pt)
 # cut into few, large pieces: grow each from its flattest place, then give crumbs to a neighbour
-bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();nf=len(bm.faces);FN=np.array([f.normal[:] for f in bm.faces]);FC=np.array([f.calc_center_median()[:] for f in bm.faces]);FA=np.array([f.calc_area() for f in bm.faces]);NB=[[g.index for e in f.edges for g in e.link_faces if g!=f] for f in bm.faces];fp=np.array([pt[f.verts[0].index] for f in bm.faces])
+bm=bmesh.new();bm.from_mesh(me);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3]);bm.faces.index_update();bm.faces.ensure_lookup_table();nf=len(bm.faces);FN=np.array([f.normal[:] for f in bm.faces]);FC=np.array([f.calc_center_median()[:] for f in bm.faces]);FA=np.array([f.calc_area() for f in bm.faces]);NB=[[g.index for e in f.edges for g in e.link_faces if g!=f] for f in bm.faces];fp=np.array([pt[f.verts[0].index] for f in bm.faces])
 reg=np.full(nf,-1);headf=(fp==0)&(FC[:,2]>nk+.004);rad=np.c_[FC[:,0],np.minimum(FC[:,1]-.02,-.02)];rad/=np.linalg.norm(rad,axis=1)[:,None];out=(FN[:,:2]*rad).sum(1);front=headf&(out>.10)&(FC[:,1]<.02)&(abs(FC[:,0])<.088*(D['hs'] if 'hs' in D else 1)+.004);r=0
 def flood(a,ok,co,add):
     global r

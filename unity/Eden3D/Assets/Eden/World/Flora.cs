@@ -25,6 +25,7 @@ namespace GardenOfEden.World
         readonly HashSet<string> made = new HashSet<string>();
         readonly Dictionary<string, FloraShape> low = new Dictionary<string, FloraShape>();
         readonly Dictionary<string, List<float[]>> crowns = new Dictionary<string, List<float[]>>();
+        readonly Dictionary<string, List<float[]>> stems = new Dictionary<string, List<float[]>>();
         readonly Dictionary<Vector2Int, List<Put>> stood = new Dictionary<Vector2Int, List<Put>>();
         /// <summary>Shapes of the last season: still drawn until the land is set out again (Show).</summary>
         readonly List<Mesh> old = new List<Mesh>();
@@ -63,7 +64,7 @@ namespace GardenOfEden.World
             if (y == year) return false;
             year = y;
             foreach (var k in made) if (kit.prims.TryGetValue(k, out var p)) { foreach (var q in p) old.Add(q.mesh); kit.prims.Remove(k); }
-            made.Clear(); low.Clear(); crowns.Clear();
+            made.Clear(); low.Clear(); crowns.Clear(); stems.Clear();
             foreach (var b in beds) b.Value.from = null;
             return true;
         }
@@ -93,8 +94,8 @@ namespace GardenOfEden.World
         /// <summary>The trees are about to be set out again.</summary>
         public void Clear() => stood.Clear();
 
-        /// <summary>Whether a place is inside the leaves of a tree, where the camera would see nothing else.</summary>
-        public bool Inside(Vector3 p)
+        /// <summary>Whether a place is inside the leaves or the trunk of a tree, or so near the trunk that the camera would see nothing else.</summary>
+        public bool Inside(Vector3 p, bool leaves = true)
         {
             int bx = Mathf.FloorToInt(p.x / 12), bz = Mathf.FloorToInt(p.z / 12);
             for (int i = bx - 1; i <= bx + 1; i++) for (int j = bz - 1; j <= bz + 1; j++)
@@ -102,11 +103,24 @@ namespace GardenOfEden.World
                 if (!stood.TryGetValue(new Vector2Int(i, j), out var some)) continue;
                 foreach (var t in some)
                 {
-                    if (!crowns.TryGetValue(t.prim, out var c)) continue;
+                    if (!crowns.TryGetValue(t.prim, out var c)) continue;   // a shape of another season
                     // into the tree's own space: turned back and shrunk
                     float a = t.yaw * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), dx = (p.x - t.x) / t.sx, dy = (p.y - t.y) / t.sy, dz = (p.z - t.z) / t.sz, x = dx * ca - dz * sa, z = dx * sa + dz * ca;
-                    foreach (var q in c) { float u = (x - q[0]) / (q[3] + .3f), v = (dy - q[1]) / (q[4] + .3f), w = (z - q[2]) / (q[3] + .3f); if (u * u + v * v + w * w < 1) return true; }
+                    if (leaves) foreach (var q in c) { float u = (x - q[0]) / (q[3] + .3f), v = (dy - q[1]) / (q[4] + .3f), w = (z - q[2]) / (q[3] + .3f); if (u * u + v * v + w * w < 1) return true; }
+                    if (stems.TryGetValue(t.prim, out var s) && InStem(s, x, dy, z, .3f / t.sx)) return true;
                 }
+            }
+            return false;
+        }
+
+        static bool InStem(List<float[]> s, float x, float y, float z, float off)
+        {
+            for (int i = 1; i < s.Count; i++)
+            {
+                float[] a = s[i - 1], b = s[i];
+                if (y > b[1] || y < a[1] && i > 1) continue;
+                float t = Mathf.Clamp01((y - a[1]) / (b[1] - a[1])), u = x - Mathf.Lerp(a[0], b[0], t), w = z - Mathf.Lerp(a[2], b[2], t), r = Mathf.Lerp(a[3], b[3], t) + off;
+                return u * u + w * w < r * r;
             }
             return false;
         }
@@ -120,7 +134,7 @@ namespace GardenOfEden.World
             {
                 var f = new FloraShape();
                 f.Build(k, l, shape, far);
-                if (!far) crowns[name] = f.crown;
+                if (!far) { crowns[name] = f.crown; stems[name] = f.stem; }
                 kit.prims[far ? name + "_far" : name] = new[] { new Kit.Part { mesh = Mesh(name, f), mat = mat } };
             }
             return name;

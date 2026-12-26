@@ -9,7 +9,7 @@ import { stageOf } from "../src/game/occasions/ground.js";
 import { bornMinute, deathOn, recordLifeEvent } from "../src/game/people/events.js";
 import { rosterFromStore } from "../src/game/realm/townsfolk.js";
 import type { PersonRow } from "../src/store/peopleStore.js";
-import { dressForHour, roomArt } from "../src/view/frame.js";
+import { countryFor, dressForHour, outfitFor, roomArt } from "../src/view/frame.js";
 import { siteMap } from "../src/web/sites.js";
 import { worldAt } from "./worlds.js";
 
@@ -137,5 +137,31 @@ describe("N123 the street", () => {
     expect(actors.filter((a) => a.look.life?.includes("hood")).length).toBeGreaterThan(20);
     const room = { inside: { furniture: [{ kind: "shelf", x: 1, y: 1 }, { kind: "counter", x: 2, y: 1 }] }, map: { tiles: [] } } as never;
     expect([0.05, 0.3, 0.7].map((n) => roomArt(room, 1, 1, n)[1])).toEqual([objectIndex("props/shelf_bare"), objectIndex("props/shelf"), objectIndex("props/shelf_full")]);
+  });
+
+  it("people dress for the season, the weather and the country", () => {
+    const ids = Array.from({ length: 200 }, (_, i) => `t_${i}`);
+    const share = (kind: string | undefined, time: { season: string; weather: string; snow?: boolean }, country?: "cold" | "hot") => ids.filter((id) => outfitFor(id, undefined, time as never, country) === kind).length / ids.length;
+    const summer = { season: "summer", weather: "clear" };
+    const winter = { season: "winter", weather: "clear" };
+    expect(share("linen", summer)).toBeGreaterThan(0.4);
+    expect(share("fur", summer) + share("wool", summer)).toBe(0);
+    expect(share("linen", summer, "hot")).toBeGreaterThan(share("linen", summer));
+    expect(share("linen", winter)).toBe(0);
+    expect(share("fur", { ...winter, snow: true })).toBeGreaterThan(share("fur", winter));
+    expect(share("cloak", { season: "autumn", weather: "rain" })).toBeGreaterThan(share("cloak", { season: "autumn", weather: "clear" }));
+    expect(["snow", "mountain", "desert", "jungle", "plains", undefined].map(countryFor)).toEqual(["cold", "cold", "hot", "hot", undefined, undefined]);
+    // The same person dresses the same way every time, and a guard keeps to the uniform.
+    expect(ids.map((id) => outfitFor(id, undefined, winter as never))).toEqual(ids.map((id) => outfitFor(id, undefined, winter as never)));
+    expect(outfitFor("t_1", "guard", { ...winter, snow: true } as never)).toBe("cloak");
+    // Coats come off indoors, and nobody chooses for the player.
+    const make = () => [...ids, "player"].map((id) => ({ id, kind: id === "player" ? "player" : "folk", x: 0, y: 0, look: { sprite: id === "player" ? "people/player" : "people/body" }, label: "", flags: [] })) as never as Parameters<typeof dressForHour>[0];
+    const out = make();
+    dressForHour(out, { time: winter, inside: null } as never, 1);
+    expect(out.filter((a) => a.look.wear).length).toBeGreaterThan(150);
+    expect(out.at(-1)!.look.wear).toBeUndefined();
+    const inn = make();
+    dressForHour(inn, { time: winter, inside: { kind: "inn" } } as never, 1);
+    expect(inn.filter((a) => a.look.wear).length).toBe(0);
   });
 });

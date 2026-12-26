@@ -16,6 +16,8 @@ namespace GardenOfEden.World
         public readonly List<int> t = new List<int>();
         /// <summary>The solid insides of its crown: middle, half width, half height.</summary>
         public readonly List<float[]> crown = new List<float[]>();
+        /// <summary>Its trunk, from the ground up in rounds: middle x, height, middle z, how thick. Empty when it has none.</summary>
+        public readonly List<float[]> stem = new List<float[]>();
         uint seed;
 
         float R() { unchecked { seed = (seed ^ (seed >> 15)) * 0x2c1b3c6d + 0x9e3779b9; return ((seed ^ (seed >> 13)) & 0xffffff) / 16777216f; } }
@@ -80,6 +82,7 @@ namespace GardenOfEden.World
             float a = B(0, 6.3f); var m = new Vector3(Mathf.Cos(a) * bend * .5f, h * .5f, Mathf.Sin(a) * bend * .5f); var e = new Vector3(Mathf.Cos(a) * bend, h, Mathf.Sin(a) * bend);
             var f = new Vector3(m.x * .1f, h * .1f, m.z * .1f);
             Limb(new Vector3(0, -.15f, 0), f, r * 1.7f, r * 1.12f, col, sides); Limb(f, m, r * 1.12f, r * .9f, col, sides); Limb(m, e, r * .9f, r * .68f, col, sides);
+            stem.Add(new[] { 0, 0, 0, r * 1.7f }); stem.Add(new[] { f.x, f.y, f.z, r * 1.12f }); stem.Add(new[] { m.x, m.y, m.z, r * .9f }); stem.Add(new[] { e.x, e.y, e.z, r * .68f });
             return e;
         }
 
@@ -203,6 +206,7 @@ namespace GardenOfEden.World
         {
             bool bare = l.state == "bare", airy = k.form == "larch";
             Limb(new Vector3(0, -.1f, 0), new Vector3(0, H * .96f, 0), r * 1.2f, r * .1f, bark, far ? 4 : 7);
+            stem.Add(new[] { 0, 0, 0, r * 1.2f }); stem.Add(new[] { 0, H * .96f, 0, r * .1f });
             int tiers = far ? 4 : airy ? 11 : 12; float R0 = H * (airy ? .2f : .25f);
             for (int i = 0; i < tiers; i++)
             {

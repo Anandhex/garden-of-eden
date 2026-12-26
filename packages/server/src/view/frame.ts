@@ -25,7 +25,7 @@ import { dress, houseLook, OBJECT_IDS, templateById, templateForStyle, TERRAIN_I
 import { outfitOf } from "../game/gear.js";
 import { groundAt } from "../game/road/ground.js";
 import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
-import { countryTerrain, isNewLand, type FloraTile } from "@garden-of-eden/shared";
+import { countryTerrain, isNewLand, landOfKind, type FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
 import { folkNeeds } from "../game/table/view.js";
@@ -547,11 +547,42 @@ const own = (id: string, salt: number): number => {
   return (Math.imul(h, 2654435761) >>> 0) / 2 ** 32;
 };
 
+/** Whether people dress for the cold or for the heat in a land all year round: furs in the snows and the high mountains, linen in the desert and the jungle. */
+export function countryFor(land: string | undefined): "cold" | "hot" | undefined {
+  const cold = land === undefined ? 0 : landOfKind(land).cold;
+  return cold >= 0.4 ? "cold" : cold <= -0.3 ? "hot" : undefined;
+}
+
+/**
+ * What someone puts on for the season, the weather and the country they live in: linen in the heat, a wool coat or a cloak when it turns
+ * cold, furs when snow lies. The same person makes the same choice every time, and not everyone has every kind. Undefined: what they
+ * always wear. A guard keeps to the uniform, with a cloak over it.
+ */
+export function outfitFor(id: string, job: string | undefined, time: Pick<Snapshot["time"], "season" | "weather" | "snow">, country?: ReturnType<typeof countryFor>): string | undefined {
+  const r = own(id, 9);
+  const wet = time.weather === "rain" || time.weather === "storm";
+  const seasons: Record<string, number> = { summer: 0, spring: 1, autumn: 2, winter: 3 };
+  const step = (seasons[time.season] ?? 1) + (time.weather === "snow" || time.snow ? 1 : 0) + (country === "cold" ? 1 : country === "hot" ? -2 : 0);
+  if (job === "guard") return step >= 3 || wet ? "cloak" : undefined;
+  if (step >= 4) return r < 0.4 ? "fur" : r < 0.75 ? "wool" : "cloak";
+  if (step === 3) return r < 0.12 ? "fur" : r < 0.62 ? "wool" : r < 0.92 ? "cloak" : undefined;
+  if (step === 2) return r < 0.35 ? "wool" : r < (wet ? 0.85 : 0.5) ? "cloak" : undefined;
+  if (step === 1) return wet && r < 0.5 ? "cloak" : r > 0.8 ? "linen" : undefined;
+  return wet && r < 0.3 ? "cloak" : r > (step < 0 ? 0.1 : 0.4) ? "linen" : undefined;
+}
+
 /**
  * What the hour and the weather put on people (N123): a lantern or a torch in a free hand after dark, a cloak in the cold and the wet, a
- * hood when it rains or snows. Not everyone has one.
+ * hood when it rains or snows. Not everyone has one. Coats and cloaks come off indoors; summer linen stays on. The player wears what they
+ * have put on themselves.
  */
-export function dressForHour(actors: Actor[], s: Pick<Snapshot, "time" | "inside">, light: number): void {
+export function dressForHour(actors: Actor[], s: Pick<Snapshot, "time" | "inside">, light: number, land?: string): void {
+  const country = countryFor(land);
+  for (const a of actors) {
+    if (a.look.sprite !== "people/body" || a.kind === "player" || a.look.lying || a.flags.includes("dead")) continue;
+    const wear = outfitFor(a.id, a.look.job, s.time, country);
+    if (wear && (!s.inside || wear === "linen")) a.look.wear = wear;
+  }
   if (s.inside) return;
   const wet = s.time.weather === "rain" || s.time.weather === "storm" || s.time.weather === "snow";
   const cold = s.time.weather === "snow" || s.time.season === "winter";
@@ -802,7 +833,7 @@ export function buildFrame(f: FrameInput): Frame {
   }
 
   armEveryone(actors, { mage: host.mageAt, school: host.schoolAt, own: ownArm }, !!s.inside);
-  dressForHour(actors, s, light);
+  dressForHour(actors, s, light, host.country?.(s.road ? { x: s.position.x, y: s.position.y } : s.map.id.split(":")[0]!)?.land);
 
   // In a conversation the two face each other (the rest face the way they walk, the adapter's to draw).
   const other = f.talking ? actors.find((a) => a.id === f.talking) : undefined;

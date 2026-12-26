@@ -2,7 +2,7 @@
 usage: python3 centaur.py [person] ; both light models must be there already"""
 import gzip,json,sys,os,numpy as np
 from PIL import Image
-H=os.path.dirname(os.path.abspath(__file__))+'/';UN='/Users/anandpatil/Documents/Projects/web/game/llm-game/.claude/worktrees/better-models/unity/Eden3D/Assets/Eden/Resources/Eden/'
+H=os.path.dirname(os.path.abspath(__file__))+'/';UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/'
 WHO=sys.argv[1] if len(sys.argv)>1 else 'hero_man';S=.76;AT=np.array([0,1.035,.475]);CUT=.84;HEM=.915   # how big the man is, where his hips stand, how much of his skirt stays
 def load(f):
     b=gzip.open(UN+'Models/'+f+'.bytes').read();n=int.from_bytes(b[4:8],'little');h=json.loads(b[8:8+n]);d=b[8+n:]

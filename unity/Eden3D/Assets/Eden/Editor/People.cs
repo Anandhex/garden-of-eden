@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 // Pictures of people in their moves, without opening the game:
 // Unity -batchmode -quit -projectPath . -executeMethod GardenOfEden.World.Editing.People.Shoot -shots "out.png;yaw,pitch,dist,height;who:move:how far:turn:blink,open,smile,look:holds:far (0 to 2):whose colours;who:..." -shots ...
 using System;
@@ -54,6 +55,8 @@ namespace GardenOfEden.World.Editing
                 var p = new Person(new PersonPlan("person_" + q[0]), root, q[0], G(7) == null ? (Vector4?)null : Cast.Cloth("#8b734f", q[7]), 1, G(7) == null ? default : Cast.Hair(q[7]), G(7) == null ? default : Cast.Flesh(q[7])) { holds = G(5) };
                 p.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0);
                 p.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
+                // the ninth word: what they have put on, with a + after it for the hood
+                if (G(8) != null) p.Wear(q[8].TrimEnd('+'), q[8].EndsWith("+"));
                 p.Detail(G(6) == null ? 0 : int.Parse(q[6]));
                 p.phase = 0; p.pace = 1;
                 p.Play(G(1) ?? "Idle", 0);
@@ -133,6 +136,7 @@ namespace GardenOfEden.World.Editing
                 foreach (var p in all) if ((p.root.position - at).magnitude < 7) p.Detail(0);
                 Debug.Log("PEOPLE " + all.Count + " models " + string.Join(" ", System.Linq.Enumerable.Select(all, p => p.plan.name)));
             }
+            Fill(eden, c);
             Take(c, file);
             // how long the picture takes to draw, with the people and without them
             var seen = new System.Collections.Generic.List<Renderer>();
@@ -145,7 +149,75 @@ namespace GardenOfEden.World.Editing
                 without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false;
             }
             Debug.Log("PICTURE " + Path.GetFileName(file) + " drawn in " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without its people " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+            // which of them cost it: the picture without the near, the middling and the far, each in turn
+            var band = new System.Collections.Generic.List<Renderer>[] { new(), new(), new() }; var heads = new int[3]; var tris = new long[3]; var shades = new int[3];
+            foreach (var o in eden.folk.all.Values)
+            {
+                if (o.person == null || !o.person.root.gameObject.activeInHierarchy) continue;
+                float off = (o.person.root.position - c.transform.position).magnitude; int w = off < 7 ? 0 : off < 28 ? 1 : 2; bool any = false;
+                foreach (var r in o.person.root.GetComponentsInChildren<Renderer>())
+                {
+                    if (!r.enabled) continue;
+                    band[w].Add(r); any |= r.isVisible; if (r.shadowCastingMode != ShadowCastingMode.Off) shades[w]++;
+                    var m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.TryGetComponent<MeshFilter>(out var mf) ? mf.sharedMesh : null;
+                    if (m != null) for (int i = 0; i < m.subMeshCount; i++) tris[w] += m.GetIndexCount(i) / 3;
+                }
+                if (any) heads[w]++;
+            }
+            var less = new[] { 1e9f, 1e9f, 1e9f }; float whole = 1e9f;
+            for (int turn = 0; turn < 8; turn++)
+            {
+                whole = Mathf.Min(whole, Time1(c));
+                for (int w = 0; w < 3; w++)
+                {
+                    foreach (var g in band[w]) g.forceRenderingOff = true;
+                    less[w] = Mathf.Min(less[w], Time1(c));
+                    foreach (var g in band[w]) g.forceRenderingOff = false;
+                }
+            }
+            string bands = "BANDS " + Path.GetFileName(file) + " all " + whole.ToString("0.0", CultureInfo.InvariantCulture);
+            for (int w = 0; w < 3; w++) bands += "  " + new[] { "under 7 m", "7 to 28 m", "beyond 28 m" }[w] + ": " + heads[w] + " in view, " + band[w].Count + " pieces, " + shades[w] + " with shadows, " + tris[w] / 1000 + "k triangles, " + (whole - less[w]).ToString("0.0", CultureInfo.InvariantCulture) + " ms";
+            Debug.Log(bands);
+            // the same picture with everyone in what they always wear, and in winter coats
+            void Wear(string what) { foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) o.person.Wear(what); }
+            string line = "CLOTHES " + Path.GetFileName(file);
+            foreach (var what in new[] { null, "wool", "cloak", null, "wool", "cloak" })
+            {
+                Wear(what); Time1(c);
+                float best = 1e9f; for (int t = 0; t < 6; t++) best = Mathf.Min(best, Time1(c));
+                line += "  " + (what ?? "own") + " " + best.ToString("0.0", CultureInfo.InvariantCulture);
+            }
+            Debug.Log(line);
+            // and how long everyone takes to move, a frame
+            var watch = new System.Diagnostics.Stopwatch(); var took = new System.Collections.Generic.List<double>();
+            for (int t = 0; t < 60; t++) { watch.Restart(); eden.folk.Tick(1 / 60f, c, eden.folk.youAt); took.Add(watch.Elapsed.TotalMilliseconds); }
+            took.Sort(); Debug.Log("MOVING " + Path.GetFileName(file) + " " + eden.folk.all.Count + " people " + took[30].ToString("0.00", CultureInfo.InvariantCulture) + " ms, worst " + took[59].ToString("0.0", CultureInfo.InvariantCulture));
             c.transform.SetPositionAndRotation(p0, q0); c.fieldOfView = f0;
+        }
+
+        /// <summary>With CROWD=732 in the environment: that many people, copies of those there, all walking about, so that two versions can be timed with the same crowd.</summary>
+        static void Fill(Eden eden, Camera cam)
+        {
+            if (!int.TryParse(Environment.GetEnvironmentVariable("CROWD"), out int want)) return;
+            var folk = eden.folk; var rs = new System.Random(5);
+            var people = new System.Collections.Generic.List<Folk.One>();
+            foreach (var o in folk.all.Values) if (o.person != null && !o.actor.id.StartsWith("copy")) people.Add(o);
+            for (int i = folk.all.Count; i < want; i++)
+            {
+                var a = JObject.FromObject(people[i % people.Count].actor).ToObject<Net.Actor>();
+                a.id = "copy" + i; a.route = null;
+                folk.Changed(a, default);
+            }
+            // everyone in range is made, two a frame
+            for (int i = 0; i < want; i++) folk.Tick(1 / 60f, cam, folk.youAt);
+            foreach (var o in folk.all.Values)
+            {
+                if (o.person == null) continue;
+                o.path.Clear(); o.wait = 0; o.speed = 1.2f;
+                for (int j = 1; j < 9; j++) o.path.Add(o.pos + new Vector3((float)rs.NextDouble() - .5f, 0, (float)rs.NextDouble() - .5f) * 16);
+            }
+            int on = 0; foreach (var o in folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) on++;
+            Debug.Log("CROWD " + folk.all.Count + " there, " + on + " shown");
         }
 
         /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>

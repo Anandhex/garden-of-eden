@@ -48,6 +48,8 @@ namespace GardenOfEden.World
         public float[] Floats(int at, int n) { var o = new float[n]; Buffer.BlockCopy(data, start + at, o, 0, n * 4); return o; }
         public short[] Shorts(int at, int n) { var o = new short[n]; Buffer.BlockCopy(data, start + at, o, 0, n * 2); return o; }
 
+        public byte[] Bytes(int at, int n) { var o = new byte[n]; Buffer.BlockCopy(data, start + at, o, 0, n); return o; }
+
         public Vector3[] Points(int at, int n)
         {
             var f = Floats(at, n * 3);
@@ -56,13 +58,23 @@ namespace GardenOfEden.World
             return o;
         }
 
+        /// <summary>The triangles of a mesh, as it is kept in the file.</summary>
+        public int[] Triangles(JToken m)
+        {
+            int q = start + (int)m["idx"], ni = (int)m["i"];
+            var idx = new int[ni];
+            if ((bool)m["big"]) for (int i = 0; i < ni; i++) idx[i] = BitConverter.ToInt32(data, q + i * 4);
+            else for (int i = 0; i < ni; i++) idx[i] = BitConverter.ToUInt16(data, q + i * 2);
+            return idx;
+        }
+
         /// <summary>What to do with the full model of a person before it is handed over: the mesh, its points and which way they face.</summary>
         public Action<Mesh, Vector3[], Vector3[]> near;
 
         /// <summary>Extra numbers per point go into the mesh's uv channels, in the order the shader reads them.</summary>
         public Mesh Mesh(JToken m, Matrix4x4[] binds = null, bool keep = false)
         {
-            int n = (int)m["n"], ni = (int)m["i"];
+            int n = (int)m["n"];
             var mesh = new Mesh { name = (string)m["name"], indexFormat = (bool)m["big"] ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             var pos = Points((int)m["pos"], n);
             mesh.SetVertices(pos);
@@ -90,11 +102,7 @@ namespace GardenOfEden.World
                 mesh.boneWeights = w;
                 mesh.bindposes = binds;
             }
-            int q = start + (int)m["idx"];
-            var idx = new int[ni];
-            if ((bool)m["big"]) for (int i = 0; i < ni; i++) idx[i] = BitConverter.ToInt32(data, q + i * 4);
-            else for (int i = 0; i < ni; i++) idx[i] = BitConverter.ToUInt16(data, q + i * 2);
-            mesh.SetIndices(idx, MeshTopology.Triangles, 0, true);
+            mesh.SetIndices(Triangles(m), MeshTopology.Triangles, 0, true);
             // where each point was before the creature moved: its coat is painted from this (x as the maker has it)
             if ((string)m["name"] == "body")
             {

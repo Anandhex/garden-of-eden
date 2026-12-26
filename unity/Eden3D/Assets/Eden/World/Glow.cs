@@ -12,6 +12,8 @@ namespace GardenOfEden.World
         readonly Land land;
         readonly Texture2D a, b;
         readonly float[] top = new float[N * N], low = new float[N * N], lit = new float[N * N], see = new float[N * N], seeUp = new float[N * N];
+        // a crown is no wall: some of the sky is seen through it, and in sunlight its leaves glow green on what is under them
+        readonly bool[] leaf = new bool[N * N];
         readonly Color[] tint = new Color[N * N], pa = new Color[N * N], pb = new Color[N * N];
         readonly Dictionary<long, float> roofs = new Dictionary<long, float>();
         int x0, y0, row = -1, stage;
@@ -74,11 +76,14 @@ namespace GardenOfEden.World
                 bool house = roofs.TryGetValue(Key(x, y), out float r);
                 int o = land.Object(x, y), g = land.Ground(x, y);
                 top[k] = low[k] + (house ? r : o == 1 ? 3.2f : o == 10 ? 3.3f : 0);
+                leaf[k] = !house && o == 1;
                 tint[k] = house ? new Color(.62f, .54f, .42f) : g == Land.Path || g == Land.Road || g == Land.Yard || g == Land.Sand ? new Color(.44f, .36f, .27f) : g == Land.Town || g == Land.Bridge ? new Color(.42f, .39f, .34f) : g == Land.Water ? new Color(.05f, .10f, .12f) : new Color(.17f, .26f, .07f);
             }
         }
 
         float Top(float i, float j) { int a = Mathf.RoundToInt(i), b = Mathf.RoundToInt(j); return a < 0 || b < 0 || a >= N || b >= N ? -99 : top[b * N + a]; }
+
+        float Thin(float i, float j) { int a = Mathf.RoundToInt(i), b = Mathf.RoundToInt(j); return a >= 0 && b >= 0 && a < N && b < N && leaf[b * N + a] ? .4f : 1; }
 
         // whether the sun reaches the ground, or the roof, of each tile
         void Sun(int j)
@@ -102,7 +107,7 @@ namespace GardenOfEden.World
                 for (int w = 0; w < Ways; w++)
                 {
                     float c = Mathf.Cos(w * 6.28319f / Ways), z = Mathf.Sin(w * 6.28319f / Ways), m = 0, mu = 0;
-                    for (int q = 1; q <= Far; q++) { float t = Top(i + c * q, j + z * q), d = (q - .35f) * T; m = Mathf.Max(m, (t - h) / d); mu = Mathf.Max(mu, (t - h - 5) / d); }
+                    for (int q = 1; q <= Far; q++) { float t = Top(i + c * q, j + z * q), d = (q - .35f) * T / Thin(i + c * q, j + z * q); m = Mathf.Max(m, (t - h) / d); mu = Mathf.Max(mu, (t - h - 5) / d); }
                     s += 1 / (1 + m * m); su += 1 / (1 + mu * mu);
                 }
                 see[k] = s / Ways; seeUp[k] = su / Ways;
@@ -114,7 +119,7 @@ namespace GardenOfEden.World
             for (int i = 0; i < N; i++)
             {
                 int k = j * N + i;
-                float r = 0, g = 0, b_ = 0, W = 0;
+                float r = 0, g = 0, b_ = 0, W = 0, through = leaf[k] ? lit[k] * 2 : 0;
                 float h = low[k];
                 for (int w = 0; w < Ways; w++)
                 {
@@ -129,11 +134,14 @@ namespace GardenOfEden.World
                         float face = Mathf.Max(0, -(c * sun.x - z * sun.z)), got = wall > .3f ? face * lit[Mathf.Clamp(Mathf.RoundToInt(y - z), 0, N - 1) * N + Mathf.Clamp(Mathf.RoundToInt(x - c), 0, N - 1)] * 1.6f : lit[e] * Mathf.Max(0, sun.y) * .8f, p = (wall > .3f ? 2.2f : 1f) / (q + .6f);
                         var t = tint[e];
                         r += t.r * (sunCol.r * got + skyCol.r * .35f) * p; g += t.g * (sunCol.g * got + skyCol.g * .35f) * p; b_ += t.b * (sunCol.b * got + skyCol.b * .35f) * p; W += p;
+                        if (leaf[e]) through += lit[e] * p;
                         if (wall > .9f) break;
                     }
                 }
                 float m = W > 0 ? .30f / W : 0;
                 r *= m; g *= m; b_ *= m;
+                through *= W > 0 ? 1.3f * Mathf.Max(0, sun.y) / W : 0;
+                r += sunCol.r * through * .30f; g += sunCol.g * through * .42f; b_ += sunCol.b * through * .13f;
                 if (night > .05f)
                 {
                     float X = (x0 + i - land.ox + .5f) * T, Z = -(y0 + j - land.oy + .5f) * T;
