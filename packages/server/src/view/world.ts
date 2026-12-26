@@ -80,9 +80,22 @@ export function buildWorldFrame(f: FrameInput, far: CrowdClock): Frame {
   frame.buildings = [...(frame.buildings ?? []), ...minesIn(o.land, frame.box).map((p) => ({ id: MINE_IDS + o.land.data.places.findIndex((q) => q.id === p.id), ...mineHill(p), color: "#5a5550", kind: "mine", lit: false, label: p.name, tip: p.name, door: { x: p.at.x, y: p.at.y - 1 } }))];
   if (!o.here) frame.signs = [];
   frame.signs = [...(frame.signs ?? []), ...waySigns(f.host, o, frame.box)];
-  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: { x0: o.room.x0, y0: o.room.y0, x1: o.room.x1, y1: o.room.y1, ...(f.s.inside?.ground ? { ground: f.s.inside.ground } : {}) } } : {}) };
+  frame.map = { ...frame.map, id: "road", kind: "road", w: null, h: null, ...(o.room ? { room: roomInside(o.room, f.s.inside) } : {}) };
   frame.patches = landPatches(f, o, frame.box);
   return frame;
+}
+
+/** The room as the frame has it: where it lies, what the building is, and what stands in it. */
+function roomInside(r: Room, ins: Snapshot["inside"]): NonNullable<Frame["map"]["room"]> {
+  const at = { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 };
+  if (!ins) return at;
+  return {
+    ...at,
+    ...(ins.ground ? { ground: ins.ground } : {}),
+    house: { kind: ins.kind, ...(ins.style ? { style: ins.style } : {}), ...(ins.trade ? { trade: ins.trade } : {}), wealth: ins.wealth ?? 1, floor: ins.floor },
+    rooms: (ins.rooms ?? []).map(({ kind, x, y, w, h }) => ({ kind, x, y, w, h })),
+    things: ins.furniture.map(({ kind, x, y }) => ({ kind, x, y })),
+  };
 }
 
 /**

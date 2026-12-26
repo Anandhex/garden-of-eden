@@ -1,6 +1,7 @@
 // The frame: what to draw (packages/shared/src/view/schema.ts). Field names match the JSON so Newtonsoft maps them
 // directly; unknown fields are ignored. Lists that can be absent (patches, buildings, lights, signs, marks, drop,
 // sound) are left null when absent, because "absent" and "empty" mean different things.
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
@@ -34,8 +35,17 @@ namespace GardenOfEden.Net
         public int x0, y0, x1, y1;
         /// <summary>earth, boards or stone.</summary>
         public string ground;
+        /// <summary>What the building is and how it lives; null from an older server.</summary>
+        public RoomHouse house;
+        /// <summary>The rooms by what each is for, and each piece of furniture by its own kind, both in the room's own tiles.</summary>
+        public List<RoomPart> rooms;
+        public List<RoomThing> things;
         public bool Holds(double x, double y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
     }
+
+    public class RoomHouse { public string kind, style, trade; public int wealth, floor; }
+    public class RoomPart { public string kind; public int x, y, w, h; }
+    public class RoomThing { public string kind; public int x, y; }
 
     /// <summary>One building of the place's whole plan: where it stands and what it is, in view or not.</summary>
     public class PlanBuilding
@@ -59,7 +69,15 @@ namespace GardenOfEden.Net
 
     /// <summary>The free ground each of the place's scenes is laid out on.</summary>
     public class StageSpot { public int x, y, w, h; }
-    public class Stage { public Dictionary<string, StageSpot> spots = new Dictionary<string, StageSpot>(); }
+    /// <summary>One stretch of the line round a place, where its ditch, stakes or wall run: which side (n, e, s, w) and its two ends.</summary>
+    public class StageRun { public string side; public int x0, y0, x1, y1; }
+    public class Stage
+    {
+        public Dictionary<string, StageSpot> spots = new Dictionary<string, StageSpot>();
+        public List<StageRun> ring = new List<StageRun>();
+        /// <summary>Its walls are in the ground's own tiles already.</summary>
+        public bool walled;
+    }
 
     /// <summary>A creature's made body (N95): the kinds the world invents while it runs.</summary>
     public class Form
@@ -76,6 +94,8 @@ namespace GardenOfEden.Net
     /// <summary>How the place lives, for how its buildings are built: culture template, land, wealth 0..1, size.</summary>
     public class Locale
     {
+        /// <summary>All it says of itself besides: what goes on there, a part for each of the world's systems (Scenes.cs reads it).</summary>
+        [JsonExtensionData] public IDictionary<string, JToken> more;
         public string culture;
         /// <summary>valley, hills, forest, plains, coast or marsh.</summary>
         public string terrain;
@@ -305,6 +325,8 @@ namespace GardenOfEden.Net
         public string weather = "clear";
         public string season = "spring";
         public bool? snow;
+        /// <summary>Are the fires lit that burn for light and cooking?</summary>
+        public bool? fires;
         /// <summary>How far through the season, 0 to 1.</summary>
         public double? turn;
     }

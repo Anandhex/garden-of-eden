@@ -49,7 +49,8 @@ namespace GardenOfEden.World
                 foreach (var a in q.Value)
                 {
                     var j = meshes[(int)a[0]];
-                    var mesh = p.Mesh(j);
+                    // houses are kept in memory too, to find where their roofs are when one is patched (Scenes.cs)
+                    var mesh = p.Mesh(j, null, info.ContainsKey(q.Key));
                     bool hasUv = false;
                     foreach (var c in j["ch"]) hasUv |= (string)c["k"] == "uv";
                     if (!hasUv) Debug.LogWarning("no picture places on " + (string)j["name"]);
@@ -61,10 +62,18 @@ namespace GardenOfEden.World
             prims["townwall"] = new[] { new Part { mesh = Boxes("townwall", new Vector3(-.75f, -1f, -.75f), new Vector3(.75f, 3.1f, .75f), new Vector3(-.75f, 3.1f, -.86f), new Vector3(.75f, 3.4f, .86f)), mat = mats["stone"] } };
             Stones();
             Cloths();
+            // the leaf of a door hangs by itself (Doors.cs), before a dark doorway
+            var door = prims["door"];
+            prims["door_leaf"] = System.Array.FindAll(door, x => x.mat == mats["planks"] || x.mat == mats["iron"]);
+            var rest = new List<Part>(System.Array.FindAll(door, x => x.mat != mats["planks"] && x.mat != mats["iron"]));
+            rest.AddRange(new Shape().Paint("#140e0a").Slab(-.47f, 0, -.02f, .47f, 2.03f, .004f).Parts(this, "doorway"));
+            prims["door"] = rest.ToArray();
         }
 
         // ---- stone, marble, ivy and cloth ----
 
+        /// <summary>The place's two strong colours, as it dyes its flags.</summary>
+        public string dyeA = "#3f6f9a", dyeB = "#a8392e";
         Material marble, clothA, clothB, clothC;
 
         void Stones()
@@ -140,10 +149,13 @@ namespace GardenOfEden.World
             {
                 if (!ColorUtility.TryParseHtmlString(hex ?? or, out var c)) ColorUtility.TryParseHtmlString(or, out c);
                 float hi = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), lo = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), up = .72f / Mathf.Max(hi, .05f), more = 1.7f, mid = (hi + lo) / 2;
-                return new Color(Mathf.Clamp01((mid + (c.r - mid) * more) * up), Mathf.Clamp01((mid + (c.g - mid) * more) * up), Mathf.Clamp01((mid + (c.b - mid) * more) * up)).linear;
+                return new Color(Mathf.Clamp01((mid + (c.r - mid) * more) * up), Mathf.Clamp01((mid + (c.g - mid) * more) * up), Mathf.Clamp01((mid + (c.b - mid) * more) * up));
             }
+            string Hex(Color c) => "#" + ((int)(c.r * 255)).ToString("x2") + ((int)(c.g * 255)).ToString("x2") + ((int)(c.b * 255)).ToString("x2");
             string At(int i) => colours != null && i < colours.Count ? colours[i] : null;
             Color a = Strong(At(1), "#3f6f9a"), b = Strong(At(2), "#a8392e");
+            dyeA = Hex(a); dyeB = Hex(b);
+            a = a.linear; b = b.linear;
             int sign = culture == "imperial" ? 1 : culture == "highland" || culture == "steppe" ? 2 : culture == "river" || culture == "coastal" ? 4 : 3;
             Vector4 gold = Lin("#e8c878"); gold.w = sign;
             clothA.SetVector("_Color", a); clothA.SetVector("_Trim", gold);

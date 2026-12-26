@@ -57,7 +57,7 @@ Shader "Eden/Kit"
                 #else
                 // weather: broad stains, a dark foot where rain splashes, snow on what faces up
                 float st=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,i.w.xz*.06+i.w.y*float2(.05,.09)).r;alb*=.84+.32*st;
-                alb=lerp(alb,(float3).86,_EdenLand.x*smoothstep(.35,.7,normalize(i.n).y));
+                alb=lerp(alb,(float3).86,_EdenLand.x*(1.-edenIndoors(i.w))*smoothstep(.35,.7,normalize(i.n).y));
                 float3 lit=edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,1.,.10,0.),i.w);
                 return float4(lit+_Emis.rgb*.62,1.);   // what glows is brighter than paper white, for the lens to spread
                 #endif

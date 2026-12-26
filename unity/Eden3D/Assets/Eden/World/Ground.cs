@@ -317,7 +317,7 @@ namespace GardenOfEden.World
 
         bool Grassy(int x, int y)
         {
-            return !land.Built(x, y) && land.mirror.map?.room?.Holds(x, y) != true && Land.Green(land.Ground(x, y));
+            return !land.Built(x, y) && !land.Trodden(x, y) && land.mirror.map?.room?.Holds(x, y) != true && Land.Green(land.Ground(x, y));
         }
 
         bool Steep(float X, float Z) => Mathf.Abs(land.Bare(X + .5f, Z) - land.Bare(X - .5f, Z)) + Mathf.Abs(land.Bare(X, Z + .5f) - land.Bare(X, Z - .5f)) > .75f;
