@@ -15,7 +15,7 @@ import { beliefOf, faithOfPlace } from "../faith/model.js";
 import { titled } from "./figures.js";
 import { knowsFor } from "./lore.js";
 import { personName } from "./names.js";
-import { cultureAt, cultureName, freeGiven } from "../culture/model.js";
+import { cultureAt, cultureName, freeGiven, templates } from "../culture/model.js";
 import type { Realm, RealmFaction, Settlement, SettlementKind } from "./types.js";
 import { minedOut } from "../ecology/model.js";
 import { formHouseholds } from "../people/households.js";
@@ -191,7 +191,7 @@ export function rowsOfRoster(realm: Pick<Realm, "seed"> & Partial<Realm>, people
   return rows;
 }
 
-/** Nobody in a place starts with a neighbour's whole name: the later of two is given another first name of their culture, while one is free. */
+/** Nobody in a place starts with a neighbour's whole name: the later of two is given another first name, of their culture while one is free. */
 function apartNames(realm: Realm, rows: PersonRow[], site: string): void {
   const c = config.society.cultures ? cultureAt(realm, site) : null;
   if (!c) return;
@@ -199,7 +199,9 @@ function apartNames(realm: Realm, rows: PersonRow[], site: string): void {
   for (const r of rows) {
     if (taken.has(r.name)) {
       const family = r.name.split(" ").slice(1).join(" ");
-      const given = freeGiven(c, unitFor(realm.seed, "apart-name", r.id), r.gender === "female" ? "female" : "male", family, taken);
+      const u = unitFor(realm.seed, "apart-name", r.id), gender = r.gender === "female" ? "female" : "male";
+      // A great family of a great city can use up every name its culture has (a capital of four thousand): then one from elsewhere, brought home by a mother.
+      const given = freeGiven(c, u, gender, family, taken) ?? freeGiven({ female: templates().flatMap((t) => t.female), male: templates().flatMap((t) => t.male) }, u, gender, family, taken);
       if (given) r.name = `${given} ${family}`;
     }
     taken.add(r.name);

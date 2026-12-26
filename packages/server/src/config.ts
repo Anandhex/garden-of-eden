@@ -250,9 +250,9 @@ export const config = {
   fields: (process.env.FIELDS ?? "on") !== "off",
   /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
   openLand: (process.env.OPEN_LAND ?? "on") !== "off",
-  /** Newly made worlds get deserts, snow, high mountains and more (N131, game/realm/lands.ts). Off: only the six old lands. A saved world keeps its own either way. */
   /** What each capital, city and some towns of a new world are known for (N135, game/realm/callings.ts): fortress, academy, mages and the rest. CALLINGS=off. */
   callings: (process.env.CALLINGS ?? "on") !== "off",
+  /** Newly made worlds get deserts, snow, high mountains and more (N131, game/realm/lands.ts). Off: only the six old lands. A saved world keeps its own either way. */
   lands: (process.env.LANDS ?? "on") !== "off",
   /**
    * Game minutes a step of the player's passes, in a village, a room or on the road: a seventh (about nine seconds), the pace of everyone

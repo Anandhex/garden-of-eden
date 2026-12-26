@@ -155,7 +155,7 @@ export function cultureGiven(c: Culture, rng: Rng, gender: "female" | "male"): s
 }
 
 /** A given name nobody in `taken` has (full names with this family's), trying the whole list from a rolled place; null when all are in use. */
-export function freeGiven(c: Culture, u: number, gender: "female" | "male", family: string, taken: ReadonlySet<string>): string | null {
+export function freeGiven(c: Pick<Culture, "female" | "male">, u: number, gender: "female" | "male", family: string, taken: ReadonlySet<string>): string | null {
   const list = gender === "female" ? c.female : c.male;
   const from = Math.floor(u * list.length);
   for (let i = 0; i < list.length; i++) {
