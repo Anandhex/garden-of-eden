@@ -24,7 +24,7 @@ import {
 import { dress, houseLook, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
 import { outfitOf } from "../game/gear.js";
 import { groundAt } from "../game/road/ground.js";
-import { floraTile, landGround, patchFlora } from "./flora.js";
+import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
 import { countryTerrain, isNewLand, type FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
@@ -609,6 +609,7 @@ export function buildFrame(f: FrameInput): Frame {
           grown.push(s.inside ? "none" : floraTile(g, o, !s.road, built));
         }
       }
+      if (!s.inside) seatGround(ground, objects, w);
       patches.push({ key, x0, y0, w, h, ground, objects, ...patchFlora(host, { x0, y0, w, h, ...(s.road ? {} : { site: s.map.id.split(":")[0]! }) }, grown, fields, crops), height: patchHeights(heights, x0, y0, w, h), ...(heights ? { relief: patchRelief(heights, x0, y0, w, h) } : {}) });
     }
   }

@@ -10,7 +10,7 @@ import { CHUNK, isWorkings, mineHill, type CrowdDay, type CrowdSim, type Snapsho
 import { groundAt, walkableAt } from "../game/road/ground.js";
 import { placedAt, tileIn, type PlacedMap } from "../game/road/placed.js";
 import { buildFrame, CrowdClock, fieldArt, MARGIN, placeArt, ROAD_LAND, roadArt, roomArt, solidOf, travellerActors, travellersNow, type FrameInput, type SentFrame } from "./frame.js";
-import { floraTile, landGround, patchFlora } from "./flora.js";
+import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
 import type { FloraTile } from "@garden-of-eden/shared";
 import { heightSeed, patchHeights, patchRelief, type HeightCtx, type LandKind } from "./height.js";
 import type { Land, ViewHost } from "./host.js";
@@ -266,6 +266,7 @@ function landPatch(host: ViewHost, land: Land, px: number, py: number, key: stri
       grown.push(floraTile(g, o, own && p.area === "village", built));
     }
   }
+  seatGround(ground, objects, LAND_PATCH);
   const heights = heightsOf(land, x0, y0, room);
   return { key, x0, y0, w: LAND_PATCH, h: LAND_PATCH, ground, objects, ...patchFlora(host, { x0, y0, w: LAND_PATCH, h: LAND_PATCH }, grown, fields, crops), height: patchHeights(heights, x0, y0, LAND_PATCH, LAND_PATCH), relief: patchRelief(heights, x0, y0, LAND_PATCH, LAND_PATCH) };
 }
