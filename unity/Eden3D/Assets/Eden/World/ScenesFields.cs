@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
+using GardenOfEden.Net;
 using UnityEngine;
 
 namespace GardenOfEden.World
@@ -351,11 +352,14 @@ namespace GardenOfEden.World
             if (!byId.TryGetValue(id, out var b)) return;
             int roof = (int)Num(h, "roof"); string of = Str(h, "roofOf");
             int fresh = of == "shingle" ? 0xa07850 : of == "slate" ? 0x6a7078 : of == "tile" ? 0xc87a58 : 0xe0c878;
+            // a house built the way of its land is mended with what its own roof is made of, not yet weathered
+            string with = "thatch";
+            if (layout.raised.ContainsKey(id)) (with, fresh) = Fresh(b.look);
             By(id, (x, y, w, d) =>
             {
                 // on both slopes, so it shows from either side
-                if (roof == 1) { Mend(id, .62f, .28f, .9f, fresh, .07f); Mend(id, .4f, .76f, .9f, fresh, .07f); }
-                if (roof >= 2) { Mend(id, .3f, .34f, .85f, 0x1a1612, .05f); Mend(id, .7f, .74f, .85f, 0x1a1612, .05f); Mend(id, .62f, .26f, .7f, fresh, .07f); Mend(id, .4f, .78f, .75f, fresh, .07f); }
+                if (roof == 1) { Mend(id, .62f, .28f, .9f, fresh, .07f, with); Mend(id, .4f, .76f, .9f, fresh, .07f, with); }
+                if (roof >= 2) { Mend(id, .3f, .34f, .85f, 0x1a1612, .05f); Mend(id, .7f, .74f, .85f, 0x1a1612, .05f); Mend(id, .62f, .26f, .7f, fresh, .07f, with); Mend(id, .4f, .78f, .75f, fresh, .07f, with); }
                 if (roof == 3)
                 {
                     Mend(id, .5f, .5f, 1.5f, 0x1a1612, .06f);
@@ -372,12 +376,39 @@ namespace GardenOfEden.World
             });
         }
 
+        static (string, int) Fresh(HouseLook l)
+        {
+            string of = l.form == "flat" ? "white" : World.Houses.RoofStuff(l).Split('#')[0];
+            return of == "white" ? ("plaster", 0xe2c69c) : of == "shingle" ? ("planks", 0xffffff) : of == "tile" ? ("tile", 0xffffff) : ("thatch", 0xffffff);
+        }
+
+        /// <summary>The roofs of the houses put together here (Houses.cs), as they stand; forgotten when the scenes are set out again.</summary>
+        readonly Dictionary<int, Vector3[]> tops = new Dictionary<int, Vector3[]>();
+        bool OverRaised(PlanBuilding b, Good g, float fx, float fy, out Vector3 at)
+        {
+            if (!tops.TryGetValue(b.id, out var v)) tops[b.id] = v = Goods.Tops(g);
+            float X = ((float)(b.x + b.w * fx) - land.ox) * T, Z = -((float)(b.y + b.h * fy) - land.oy) * T, best = float.MinValue;
+            for (int i = 0; i < v.Length; i += 3) best = Mathf.Max(best, Above(v[i], v[i + 1], v[i + 2], X, Z));
+            at = new Vector3(X, best, Z);
+            return best != float.MinValue;
+        }
+        /// <summary>How high a face is over this place, if it is over it at all.</summary>
+        static float Above(Vector3 A, Vector3 B, Vector3 C, float x, float z)
+        {
+            float q = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z);
+            if (Mathf.Abs(q) < 1e-6f) return float.MinValue;
+            float u = ((B.z - C.z) * (x - C.x) + (C.x - B.x) * (z - C.z)) / q, w = ((C.z - A.z) * (x - C.x) + (A.x - C.x) * (z - C.z)) / q;
+            return u < 0 || w < 0 || u + w > 1 ? float.MinValue : u * A.y + w * B.y + (1 - u - w) * C.y;
+        }
+
         readonly Dictionary<string, (Vector3[] v, int[] t)> shells = new Dictionary<string, (Vector3[], int[])>();
         /// <summary>The highest point of a building over a place in its plan, as shares of its width and depth.</summary>
         bool Over(int id, float fx, float fy, out Vector3 at)
         {
             at = default;
-            if (!byId.TryGetValue(id, out var b) || !layout.stands.TryGetValue(id, out var p) || !kit.prims.TryGetValue(p.prim, out var parts)) return false;
+            if (!byId.TryGetValue(id, out var b)) return false;
+            if (layout.raised.TryGetValue(id, out var own)) return OverRaised(b, own, fx, fy, out at);
+            if (!layout.stands.TryGetValue(id, out var p) || !kit.prims.TryGetValue(p.prim, out var parts)) return false;
             if (!shells.TryGetValue(p.prim, out var m))
             {
                 var v = new List<Vector3>(); var t = new List<int>();
@@ -388,20 +419,13 @@ namespace GardenOfEden.World
             float X = ((float)(b.x + b.w * fx) - land.ox) * T, Z = -((float)(b.y + b.h * fy) - land.oy) * T, best = float.MinValue;
             var c = to.inverse.MultiplyPoint3x4(new Vector3(X, p.y, Z));
             for (int i = 0; i < m.t.Length; i += 3)
-            {
-                Vector3 A = m.v[m.t[i]], B = m.v[m.t[i + 1]], C = m.v[m.t[i + 2]];
-                float q = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z);
-                if (Mathf.Abs(q) < 1e-6f) continue;
-                float u = ((B.z - C.z) * (c.x - C.x) + (C.x - B.x) * (c.z - C.z)) / q, w = ((C.z - A.z) * (c.x - C.x) + (A.x - C.x) * (c.z - C.z)) / q;
-                if (u < 0 || w < 0 || u + w > 1) continue;
-                best = Mathf.Max(best, u * A.y + w * B.y + (1 - u - w) * C.y);
-            }
+                best = Mathf.Max(best, Above(m.v[m.t[i]], m.v[m.t[i + 1]], m.v[m.t[i + 2]], c.x, c.z));
             if (best == float.MinValue) return false;
             at = to.MultiplyPoint3x4(new Vector3(c.x, best, c.z));
             return true;
         }
         /// <summary>A piece of roof of another colour, lying close on the slope it is on.</summary>
-        void Mend(int id, float fx, float fy, float size, int c, float up)
+        void Mend(int id, float fx, float fy, float size, int c, float up, string of = "thatch")
         {
             var b = byId[id];
             const int N = 4;
@@ -415,7 +439,7 @@ namespace GardenOfEden.World
             }
             // not across a chimney or over the eaves
             for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) if (Mathf.Abs(p[i, j].y - p[i + 1, j + 1].y) > size * .8f) return;
-            (c == 0x1a1612 ? s.Paint(Hex(c)) : s.On("thatch", Hex(c))).At(Vector3.zero, Quaternion.identity);
+            (c == 0x1a1612 ? s.Paint(Hex(c)) : s.On(of, Hex(c))).At(Vector3.zero, Quaternion.identity);
             for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) s.Sheet(p[i, j], p[i + 1, j], p[i + 1, j + 1], p[i, j + 1]);
         }
 

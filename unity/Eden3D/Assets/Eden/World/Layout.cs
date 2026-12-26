@@ -38,7 +38,7 @@ namespace GardenOfEden.World
         public List<float[]> Near(float x, float z) => cells.TryGetValue(CellAt(x, z), out var l) ? l : None;
 
         /// <summary>Forget the round things, before everything is set out again.</summary>
-        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); stands.Clear(); land.bare.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); houses.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
+        public void Clear() { solid.Clear(); lamps.Clear(); doors.Clear(); stands.Clear(); raised.Clear(); land.bare.Clear(); land.floors.Clear(); land.pools.Clear(); land.kept.Clear(); land.worn.Clear(); land.muck.Clear(); goods.Clear(); houses.Clear(); inset.Clear(); cells.Clear(); fore.Clear(); }
         public void Sort()
         {
             cells.Clear();
@@ -62,8 +62,9 @@ namespace GardenOfEden.World
         public readonly List<float[]> lamps = new List<float[]>();
         /// <summary>The leaves of the doors, which move (Doors.cs).</summary>
         public readonly List<Hinge> doors = new List<Hinge>();
-        /// <summary>Where each building stands and which model of the kit it is, by its id. Houses put together by Houses.cs are not here.</summary>
+        /// <summary>Where each building stands and which model of the kit it is, by its id. Houses put together by Houses.cs are in `raised`.</summary>
         public readonly Dictionary<int, Put> stands = new Dictionary<int, Put>();
+        public readonly Dictionary<int, Good> raised = new Dictionary<int, Good>();
 
         public Layout(Land land, Dictionary<string, HouseInfo> info) { this.land = land; this.info = info; }
 
@@ -117,6 +118,7 @@ namespace GardenOfEden.World
                 I = new HouseInfo { w = A, d = B, two = b.look.two, wall = new[] { (A / 2f - Houses.In) * T, (B / 2f - Houses.In) * T } };
                 I.up = I.wall;
                 houses.Add(new Good { kind = Houses.Make(b.look, A, B, id, country), x = cx, z = -cz, turn = turn ? (float)Math.PI / 2 : 0, size = 1, set = true, y = g });
+                raised[id] = houses[houses.Count - 1];
             }
             float kx = (float)A / I.w, kz = (float)B / I.d;
             if (!own)

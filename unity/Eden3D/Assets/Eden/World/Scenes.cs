@@ -90,7 +90,7 @@ namespace GardenOfEden.World
         void Clear()
         {
             foreach (var b in built) b.Destroy();
-            built.Clear(); puts.Clear(); solid.Clear(); lamps.Clear(); bare.Clear(); fires.Clear(); smokes.Clear(); afloat.Clear(); sails = mill = null;
+            built.Clear(); tops.Clear(); puts.Clear(); solid.Clear(); lamps.Clear(); bare.Clear(); fires.Clear(); smokes.Clear(); afloat.Clear(); sails = mill = null;
         }
 
         void Draw()

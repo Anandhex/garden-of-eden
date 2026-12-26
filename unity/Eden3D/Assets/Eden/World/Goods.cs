@@ -138,34 +138,47 @@ namespace GardenOfEden.World
 
         void Build(Heap[] heaps, Good q, Vector3 mid)
         {
-            const float T = Land.Tile;
-            float sin = Mathf.Sin(q.turn), cos = Mathf.Cos(q.turn), k = T * q.size, ground = q.set ? q.y : land.Height(q.x, q.z);
             foreach (var p in q.kind.parts)
             {
                 int g = Group(p.stuff);
-                var h = heaps[g] ?? (heaps[g] = new Heap());
-                var c = Colour(p.stuff);
-                int from = h.v.Count;
-                wood = g == 0;
-                if (g == 5) Leaves(h, p); else Solid(h, p);
-                float s1 = Mathf.Sin(p.tilt), c1 = Mathf.Cos(p.tilt), s2 = Mathf.Sin(p.turn), c2 = Mathf.Cos(p.turn);
-                // leaning, turning, set in its place in the thing; then the thing is turned and set on the ground. x east, y up, z south until the last.
-                Vector3 Turn(Vector3 a)
-                {
-                    a = new Vector3(a.x * c1 - a.y * s1, a.x * s1 + a.y * c1, a.z);
-                    return new Vector3(a.x * c2 + a.z * s2, a.y, -a.x * s2 + a.z * c2);
-                }
-                Vector3 Face(Vector3 a) => new Vector3(a.x * cos + a.z * sin, a.y, -a.x * sin + a.z * cos);
-                for (int i = from; i < h.v.Count; i++)
-                {
-                    var a = Face(Turn(h.v[i]) + new Vector3(p.x, p.up, p.y)) * k;
-                    var n = Face(Turn(h.n[i]));
-                    float X = q.x + a.x, Z = q.z - a.z;
-                    h.v[i] = new Vector3(X - mid.x, (q.kind.lies ? land.Height(X, Z) : ground) + a.y, Z - mid.z);
-                    h.n[i] = new Vector3(n.x, n.y, -n.z);
-                    // darker at the foot, where little light comes
-                    h.c.Add(c * Mathf.Lerp(.68f, 1f, Mathf.Clamp01(a.y / .35f)));
-                }
+                Stand(heaps[g] ?? (heaps[g] = new Heap()), p, q, mid, land, Colour(p.stuff));
+            }
+        }
+
+        /// <summary>What of a house looks up at the sky, in the world's own places: three corners to a face. To find where its roof is (Scenes.cs).</summary>
+        public static Vector3[] Tops(Good q)
+        {
+            var h = new Heap(); var o = new List<Vector3>();
+            foreach (var p in q.kind.parts) if (Group(p.stuff) != 5) Stand(h, p, q, Vector3.zero, null, Vector3.one);
+            for (int i = 0; i < h.t.Count; i += 3) if (h.n[h.t[i]].y > .1f) for (int j = 0; j < 3; j++) o.Add(h.v[h.t[i + j]]);
+            return o.ToArray();
+        }
+
+        /// <summary>One solid of a thing, built, turned and set where it stands. The land is only asked for what is not `set`.</summary>
+        static void Stand(Heap h, PropPart p, Good q, Vector3 mid, Land land, Vector3 c)
+        {
+            const float T = Land.Tile;
+            float sin = Mathf.Sin(q.turn), cos = Mathf.Cos(q.turn), k = T * q.size, ground = q.set ? q.y : land.Height(q.x, q.z);
+            int g = Group(p.stuff), from = h.v.Count;
+            wood = g == 0;
+            if (g == 5) Leaves(h, p); else Solid(h, p);
+            float s1 = Mathf.Sin(p.tilt), c1 = Mathf.Cos(p.tilt), s2 = Mathf.Sin(p.turn), c2 = Mathf.Cos(p.turn);
+            // leaning, turning, set in its place in the thing; then the thing is turned and set on the ground. x east, y up, z south until the last.
+            Vector3 Turn(Vector3 a)
+            {
+                a = new Vector3(a.x * c1 - a.y * s1, a.x * s1 + a.y * c1, a.z);
+                return new Vector3(a.x * c2 + a.z * s2, a.y, -a.x * s2 + a.z * c2);
+            }
+            Vector3 Face(Vector3 a) => new Vector3(a.x * cos + a.z * sin, a.y, -a.x * sin + a.z * cos);
+            for (int i = from; i < h.v.Count; i++)
+            {
+                var a = Face(Turn(h.v[i]) + new Vector3(p.x, p.up, p.y)) * k;
+                var n = Face(Turn(h.n[i]));
+                float X = q.x + a.x, Z = q.z - a.z;
+                h.v[i] = new Vector3(X - mid.x, (q.kind.lies ? land.Height(X, Z) : ground) + a.y, Z - mid.z);
+                h.n[i] = new Vector3(n.x, n.y, -n.z);
+                // darker at the foot, where little light comes
+                h.c.Add(c * Mathf.Lerp(.68f, 1f, Mathf.Clamp01(a.y / .35f)));
             }
         }
 
