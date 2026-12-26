@@ -605,26 +605,43 @@ namespace GardenOfEden.World
                 float hill = land.Height(p.x, p.z);
                 if (floor == null && hill > pos.y + .8f && hill > p.y - .3f) { far = Mathf.Max(1.2f, off * (i - 1) / 16); break; }
             }
-            // nor in the crown of a tree
-            for (int i = 0; i < 40 && far > 1.6f && floor == null && flora.Inside(target + back * far); i++) far -= .4f;
-            var c = target + back * far;
-            c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
-            // nor inside a post, a stall or a trunk, nor up against a lamp or the roof of the well
-            for (int i = 0; i < 12 && far > 1 && c.y < pos.y + 4.2f && floor == null; i++)
+            // nor in the crown or the trunk of a tree, nor inside a post or a stall, nor in the edge of a roof, nor up against a lamp or the roof of the well: nearer until it is clear of them all
+            Vector3 Eyes(float e)
             {
-                bool hit = false;
-                foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) { hit = true; break; } }
-                if (!hit) break;
-                far = Mathf.Max(1, far - .35f);
-                c = target + back * far;
-                c.y = Mathf.Max(c.y, land.Height(c.x, c.z) + .25f);
+                var at = target + back * e;
+                float under = land.Height(at.x, at.z);
+                at.y = Mathf.Max(at.y, under + .25f);
+                // close to a house the roof hangs out from two metres up: look out from under it
+                if (floor == null && at.y > under + Eaves && at.y < under + 3.2f && Beside(at)) at.y = under + Eaves;
+                return at;
             }
+            var c = Eyes(far);
+            for (int i = 0; i < 60 && far > .7f && floor == null && Blocked(c, far > 1.6f); i++) { far = Mathf.Max(.7f, far - .35f); c = Eyes(far); }
             cam.transform.position = c;
             cam.transform.LookAt(target);
             // the pages of the pack take the left of the screen
             if (front > 0) cam.transform.position -= cam.transform.rotation * Vector3.right * (front * .62f * far * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad / 2) * cam.aspect);
             // leaves between the camera and the player are cut away
             Shader.SetGlobalVector("_EdenSee", new Vector4(target.x, target.y, target.z, 1));
+        }
+
+        /// <summary>How high the camera may be beside a wall: the lowest roofs hang down to 1.99 m, and no roof or upper floor stands out more than .85 m.</summary>
+        const float Eaves = 1.75f;
+        bool Beside(Vector3 c)
+        {
+            for (int i = 0; i < 9; i++) if (land.Built(land.TileX(c.x + (i % 3 - 1) * .95f), land.TileY(c.z + (i / 3 - 1) * .95f))) return true;
+            return false;
+        }
+
+        /// <summary>Whether the camera would be inside something at a point. Close to the player leaves do not count: they are cut away there.</summary>
+        bool Blocked(Vector3 c, bool leaves)
+        {
+            if (flora.Inside(c, leaves)) return true;
+            float up = c.y - land.Height(c.x, c.z);
+            if (up < 7 && (land.Built(land.TileX(c.x), land.TileY(c.z)) || up > Eaves + .05f && Beside(c))) return true;
+            if (c.y >= pos.y + 4.2f) return false;
+            foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) return true; }
+            return false;
         }
 
         void Click(Vector2 at)

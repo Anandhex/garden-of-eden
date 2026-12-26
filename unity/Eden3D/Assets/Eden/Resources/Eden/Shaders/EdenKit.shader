@@ -87,11 +87,15 @@ Shader "Eden/Kit"
                 float3 o=TransformObjectToWorld((float3)0.);float a=_EdenTone.w*1.6+o.x*.6-o.z*.45;p.x+=sin(a)*.07*u.y;p.z+=cos(a*.8)*.05*u.y;
                 #endif
                 return p;}
-            struct V{float4 p:SV_POSITION;float2 u:TEXCOORD0;};
-            V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.u=a.u;o.p=edenShadowClip(TransformObjectToWorld(edenSway(a.p.xyz,a.u)),TransformObjectToWorldNormal(a.n));return o;}
+            static const float _EdenGap=.50; // how much of a crown is closed
+            struct V{float4 p:SV_POSITION;float2 u:TEXCOORD0;float3 w:TEXCOORD1;float h:TEXCOORD2;};
+            V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.u=a.u;o.h=a.p.y;o.w=TransformObjectToWorld(edenSway(a.p.xyz,a.u));o.p=edenShadowClip(o.w,TransformObjectToWorldNormal(a.n));return o;}
             float4 frag(V i):SV_Target{
                 #if defined(_LEAF)
                 clip(SAMPLE_TEXTURE2D(_Map,sampler_Map,i.u).a-.42);
+                // gaps in a crown: the same ones all along a line to the sun, so that beams reach a wood's floor through crown after crown
+                float2 g=(i.w.xz-_EdenSunDir.xz/max(_EdenSunDir.y,.2)*i.w.y)*.075;
+                clip(_EdenGap-SAMPLE_TEXTURE2D_LOD(_EdenNoise,sampler_EdenNoise,g,0.).r*step(1.6,i.h));
                 #endif
                 return 0;}
             ENDHLSL
