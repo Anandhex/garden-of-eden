@@ -15,6 +15,7 @@ import { enter, groundIn, householdOf, interiorAt, lockedNow, makeWay, peopleIns
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
 import { actOf } from "../view/act.js";
+import { outsideDoor } from "../view/doors.js";
 import { placeOne, standFor } from "../view/stands.js";
 import type { Stage } from "@garden-of-eden/shared/view";
 import { floraCountry } from "../view/flora.js";
@@ -2019,9 +2020,10 @@ function move(dx: number, dy: number): { ok: boolean; log: string[]; reason?: st
       return { ok: false, log: [line], reason: line };
     }
   }
-  // Companions step aside (they're walking behind you); anyone else is in the way.
-  if (local().some((id) => { const at = npcPos(id); return !agents[id]!.state.companion && at !== null && at.x === nx && at.y === ny; })) return { ok: false, log: [] };
-  if (presentCreatures().some((c) => c.pos?.x === nx && c.pos?.y === ny)) return { ok: false, log: [] };
+  // Companions step aside (they're walking behind you), and so does anyone right outside a door; anyone else is in the way.
+  const door = outsideDoor(here().tiles, nx, ny);
+  if (!door && local().some((id) => { const at = npcPos(id); return !agents[id]!.state.companion && at !== null && at.x === nx && at.y === ny; })) return { ok: false, log: [] };
+  if (!door && presentCreatures().some((c) => c.pos?.x === nx && c.pos?.y === ny)) return { ok: false, log: [] };
   const from = { x: pos.x, y: pos.y };
   trail.unshift(from);
   trail.length = Math.min(trail.length, TRAIL_KEPT);

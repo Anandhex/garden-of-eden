@@ -6,8 +6,10 @@ import { occasionsAt, withOccasions } from "../src/game/occasions/day.js";
 import { stageOf } from "../src/game/occasions/ground.js";
 import { rosterFromStore } from "../src/game/realm/townsfolk.js";
 import { withYards } from "../src/game/town/dressing.js";
+import { outsideDoor } from "../src/view/doors.js";
 import { placeAll, placeOne } from "../src/view/stands.js";
 import { siteMap } from "../src/web/sites.js";
+import { generateRealm } from "../src/game/realm/generate.js";
 import { worldAt } from "./worlds.js";
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
@@ -38,6 +40,7 @@ describe("work stands", () => {
         expect(ids.has(p.stand.id), p.doing).toBe(true);
         expect(taken.has(p.stand.id), `two at ${p.stand.id}`).toBe(false);
         taken.add(p.stand.id);
+        expect(outsideDoor(sim.map.tiles, p.x, p.y), `${p.stand.id} at a door`).toBe(false);
         expect(Math.hypot(p.stand.x - p.x, p.stand.y - p.y), p.doing).toBeLessThan(1);
         expect(sim.stands(p.x, p.y), `${p.stand.id} on open ground`).toBe(true);
       }
@@ -52,5 +55,34 @@ describe("work stands", () => {
     const i = all.findIndex((p) => p.stand);
     const one = placeOne(sim, sim.roster.people[i]!, day, 10 * 60, today);
     expect(one.stand?.id).toBe(all[i]!.stand!.id);
+  });
+
+  it("nobody stands right outside a door unless they are passing", () => {
+    for (const minute of [9 * 60, 12 * 60, 19 * 60]) {
+      const cast = new Set((today.cast ?? []).map((c) => c.id));
+      placeAll(sim, day, minute, today).pos.forEach((p, i) => {
+        if (p.visible && !p.moving && !cast.has(sim.roster.people[i]!.id)) expect(outsideDoor(sim.map.tiles, p.x, p.y), `${p.doing} at ${p.x},${p.y}`).toBe(false);
+      });
+    }
+  });
+});
+
+describe("the way into a building", () => {
+  it("is clear of those who work at a place, wherever in a place they stand and wander", () => {
+    for (const seed of [2, 6, 7]) {
+      const realm = generateRealm(seed, 1);
+      for (const s of Object.values(realm.settlements).filter((x) => !x.abandoned && !x.way).slice(0, 12)) {
+        const map = siteMap(s, "village", realm);
+        for (const place of map.places) for (let i = 0; i < 6; i++) {
+          const own = map.spotAt(place, `npc${i}`);
+          if (!own) continue;
+          expect(outsideDoor(map.tiles, own.x, own.y), `${s.name}, ${place}`).toBe(false);
+          for (let k = 0; k < 12; k++) {
+            const at = map.wanderSpot(place, `npc${i}`, k)!;
+            expect(outsideDoor(map.tiles, at.x, at.y), `${s.name}, ${place}, wandering`).toBe(false);
+          }
+        }
+      }
+    }
   });
 });
