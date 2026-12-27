@@ -25,7 +25,8 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => piper.listen(0, "127.0.0.1", r));
   const piperPort = (piper.address() as { port: number }).port;
-  game = await startGame({ env: { PIPER_URL: `http://127.0.0.1:${piperPort}/` } });
+  // A fixed world: in one drawn at random, people at work may stand before the doors the player tries (the inns of seeds 2, 6 and 7, 2026-12-27).
+  game = await startGame({ env: { PIPER_URL: `http://127.0.0.1:${piperPort}/`, REALM_SEED: "1" } });
   base = `http://127.0.0.1:${game.port}`;
 }, 90_000);
 
