@@ -85,13 +85,13 @@ namespace GardenOfEden.World
                     if (held) break;
                 }
                 puts.Add(new Put { prim = "cliff_" + "abcd"[(int)(r * 4) % 4], x = px, y = foot - .7f * s, z = pz, yaw = yaw, sx = s * wide, sy = tall, sz = s });
-                solid.Add(new[] { px, pz, 1.7f * s, 2.4f * s });
+                solid.Add(new[] { px, pz, 1.7f * s, 0, Layout.Rock });
                 float r2 = Land.Hash(f.tx, f.ty + 7), r3 = Land.Hash(f.tx + 5, f.ty);
                 bool low = f.h - land.Height(f.x + f.dx * 2.2f, f.z + f.dz * 2.2f) < 3;
                 if (r2 < .55f && low)
                 {
                     float bx = f.x + f.dx * (2.6f + r3 * 2) - f.dz * (r3 - .5f) * 6, bz = f.z + f.dz * (2.6f + r3 * 2) + f.dx * (r3 - .5f) * 6, k = .45f + r3 * .9f;
-                    if (!Kept(land.TileX(bx), land.TileY(bz))) { puts.Add(new Put { prim = "boulder_" + "abc"[(int)(r3 * 3) % 3], x = bx, y = land.Height(bx, bz) - land.Wet(bx, bz) * .4f, z = bz, yaw = r2 * 700, sx = k, sy = k, sz = k }); solid.Add(new[] { bx, bz, k * .9f }); }
+                    if (!Kept(land.TileX(bx), land.TileY(bz))) { puts.Add(new Put { prim = "boulder_" + "abc"[(int)(r3 * 3) % 3], x = bx, y = land.Height(bx, bz) - land.Wet(bx, bz) * .4f, z = bz, yaw = r2 * 700, sx = k, sy = k, sz = k }); solid.Add(new[] { bx, bz, k * .9f, 0, Layout.Rock }); }
                 }
                 if (r2 > .62f && f.drop > 2.6f)
                     puts.Add(new Put { prim = r2 > .8f ? "ivy_hang_a" : "ivy_hang_b", x = px + f.dx * 1.0f * s, y = foot + 3.1f * tall, z = pz + f.dz * 1.0f * s, yaw = yaw, sx = 1.2f, sy = 1.3f, sz = 1.4f });
