@@ -6,6 +6,7 @@
 import { CLASSES, CLASS_WORDS, DEFAULT_VOICE, type NpcView, type RealmView, type Snapshot, type SocietyAction } from "@garden-of-eden/shared";
 import type { Chart, Intent, UiAction, UiModel } from "@garden-of-eden/shared/view";
 import { formatMoney as coins } from "../game/money.js";
+import type { Jump } from "../game/realm/view.js";
 import { itemOf } from "./itemLook.js";
 import { bearing } from "../game/road/wildPlaces.js";
 import type { CrowdClock, Traveller } from "./frame.js";
@@ -35,6 +36,8 @@ export interface UiState {
   traveller: Traveller | null;
   crowd: CrowdClock;
   realm: RealmView | null;
+  /** Every place, for the Jump page; null when it is off. */
+  jumps: Jump[] | null;
   chart: Chart | null;
 }
 
@@ -531,6 +534,20 @@ function realmTab(s: Snapshot, st: UiState): Section[] {
   return t.sections;
 }
 
+const JUMP_TITLES: Record<string, string> = { capital: "Capitals", city: "Cities", town: "Towns", village: "Villages", hamlet: "Hamlets" };
+
+/** Every place of the realm, to stand in at once: for looking the world over, not part of the player's own story. */
+function jumpTab(s: Snapshot, st: UiState): Section[] {
+  const t = new Sheet().h("Go anywhere at once").p("You stand at the gate of the place you pick. No time passes and it costs nothing.");
+  let kind = "";
+  for (const j of st.jumps ?? []) {
+    if (j.kind !== kind) t.h(JUMP_TITLES[(kind = j.kind)] ?? j.kind);
+    const here = j.id === s.site.id && !s.road;
+    t.kv(j.name, j.about, [button(`jump:${j.id}`, here ? "Here" : "Go", act("jump", { to: j.id }), { enabled: !st.busy && !here })]);
+  }
+  return t.sections;
+}
+
 /** The player's own map in words (N126): what lies near them and whether they have been there. The map itself is drawn from `ui.chart`. */
 const STANDING = { been: "been there", seen: "seen, not visited", map: "on your map, not visited", told: "heard of, not visited" } as const;
 
@@ -764,6 +781,7 @@ export function buildUi(s: Snapshot, st: UiState): UiModel {
         { id: "world", label: "World", sections: worldTab(s, st) },
         { id: "realm", label: "Realm", sections: realmTab(s, st) },
         { id: "map", label: "Map", sections: mapTab(s, st) },
+        ...(st.jumps ? [{ id: "jump", label: "Jump", sections: jumpTab(s, st) }] : []),
         { id: "journal", label: "Journal", sections: knownSections(s.known?.journal, "Nothing yet. What you hear, the people you meet and the places you go are written here.", st.busy) },
         { id: "life", label: "Life", sections: knownSections(s.known?.life, "No home of your own yet. An empty house or a workshop lot can be had in most places.", st.busy) },
       ],

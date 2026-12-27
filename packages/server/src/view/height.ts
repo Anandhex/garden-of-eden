@@ -112,6 +112,11 @@ const reliefClamp = (v: number) => Math.max(0, Math.min(RELIEF_MAX, Math.round(v
 const LEDGE = 34;
 const ROAD_CLEAR = 9;
 
+/** A road's bed: how far (tiles) along and across it is levelled, how wide its flat verge is, and how far out its banks ease back into the land. */
+const BED = 6;
+const VERGE = 1.5;
+const ROAD_EASE = 13;
+
 /** The land's own shape at a tile, before water and pads. `wild` is 1 far from roads and settlements, where the ground may break into crags. */
 function reliefRise(c: HeightCtx, x: number, y: number, wild: number): number {
   if (c.open) {
@@ -157,7 +162,7 @@ function nearIn(c: HeightCtx, x0: number, y0: number, x1: number, y1: number): (
     const k = c.kind(x, y);
     if (k === "water") lows.push(x, y, WATER + 1);
     else if (k === "marsh" || k === "ford") lows.push(x, y, WATER + 3);
-    else if (k === "road" || k === "bridge") roads.push(x, y);
+    if (k === "road" || k === "bridge" || k === "ford") roads.push(x, y);
   }
   return (x, y) => {
     let d = (R + 1) ** 2;
@@ -175,7 +180,8 @@ function nearIn(c: HeightCtx, x0: number, y0: number, x1: number, y1: number): (
   };
 }
 
-function reliefLand(c: HeightCtx, x: number, y: number, near: (x: number, y: number) => Near = nearIn(c, x, y, x, y)): number {
+/** The land before its roads are laid. */
+function rawLand(c: HeightCtx, x: number, y: number, near: (x: number, y: number) => Near): number {
   const k = c.kind(x, y);
   if (k === "water") return WATER;
   if (k === "ford") return WATER + 1;
@@ -192,8 +198,70 @@ function reliefLand(c: HeightCtx, x: number, y: number, near: (x: number, y: num
   return h;
 }
 
+/**
+ * The land with its roads laid, for the tiles of a box. A road is cut into the slope or banked up on it: level from side
+ * to side with a flat verge, following the land along its length, and the ground beside it eases back to the hill.
+ */
+function landIn(c: HeightCtx, x0: number, y0: number, x1: number, y1: number): (x: number, y: number) => number {
+  const plain = () => {
+    const near = nearIn(c, x0, y0, x1, y1);
+    return (x: number, y: number) => rawLand(c, x, y, near);
+  };
+  if (!c.open) return plain();
+  // The roads whose bed can reach the box, and all the road their own level is taken from.
+  const out = ROAD_EASE + BED / 2;
+  const roads: Array<[number, number]> = [];
+  for (let y = y0 - out; y <= y1 + out; y++) for (let x = x0 - out; x <= x1 + out; x++) if (isWay(c.kind(x, y))) roads.push([x, y]);
+  if (roads.length === 0) return plain();
+  const far = nearIn(c, x0 - out - BED, y0 - out - BED, x1 + out + BED, y1 + out + BED);
+  const raws = new Map<number, number>();
+  const raw = (x: number, y: number): number => {
+    const key = (y - y0 + 512) * 2048 + (x - x0 + 512);
+    let v = raws.get(key);
+    if (v === undefined) raws.set(key, (v = rawLand(c, x, y, far)));
+    return v;
+  };
+  // A road tile's level: the mean of all the road within BED of it, which is the same from one side of the road to the other.
+  const levels = roads.map(() => -1);
+  const level = (i: number): number => {
+    if (levels[i]! >= 0) return levels[i]!;
+    const [rx, ry] = roads[i]!;
+    let n = 0;
+    let sum = 0;
+    for (let dy = -BED; dy <= BED; dy++) for (let dx = -BED; dx <= BED; dx++) {
+      if (dx * dx + dy * dy > BED * BED || !isWay(c.kind(rx + dx, ry + dy))) continue;
+      n++;
+      sum += raw(rx + dx, ry + dy);
+    }
+    return (levels[i] = sum / n);
+  };
+  return (x, y) => {
+    const h = raw(x, y);
+    const k = c.kind(x, y);
+    if (k !== "road" && k !== "land" && k !== "hill") return h;
+    const calm = c.calm?.(x, y) ?? 0;
+    let d = Infinity;
+    for (const [rx, ry] of roads) d = Math.min(d, (rx - x) ** 2 + (ry - y) ** 2);
+    d = Math.sqrt(d);
+    // In a settlement the land is gentle already, and its houses set the level.
+    const hold = (1 - sm(VERGE, ROAD_EASE, d)) * (1 - sm(0.5, 1, calm));
+    if (hold <= 0) return h;
+    let wsum = 0;
+    let bed = 0;
+    for (let i = 0; i < roads.length; i++) {
+      const w = 1 - (Math.hypot(roads[i]![0] - x, roads[i]![1] - y) - d) / (BED / 2);
+      if (w <= 0) continue;
+      wsum += w;
+      bed += w * level(i);
+    }
+    return h + (bed / wsum - h) * hold;
+  };
+}
+
+const isWay = (k: LandKind): boolean => k === "road" || k === "bridge" || k === "ford";
+
 /** The relief of one tile (eighths of a tile, 0 … RELIEF_MAX). */
-export function reliefAt(c: HeightCtx, x: number, y: number, landAt: (x: number, y: number) => number = (px, py) => reliefLand(c, px, py)): number {
+export function reliefAt(c: HeightCtx, x: number, y: number, landAt: (x: number, y: number) => number = (px, py) => landIn(c, px, py, px, py)(px, py)): number {
   const land = landAt(x, y);
   if (!c.pads || c.pads.length === 0) return reliefClamp(land);
   // Pads: a building's rectangle and a tile round it are level at the height of its middle; beyond, the pad fades into
@@ -231,14 +299,14 @@ export function patchRelief(c: HeightCtx | null, x0: number, y0: number, w: numb
       return k;
     },
   };
-  const near = nearIn(cc, x0, y0, x0 + w - 1, y0 + h - 1);
+  const within = landIn(cc, x0, y0, x0 + w - 1, y0 + h - 1);
   const pads = new Map<string, number>();
   const landAt = (x: number, y: number): number => {
-    if (x >= x0 && y >= y0 && x < x0 + w && y < y0 + h) return reliefLand(cc, x, y, near);
+    if (x >= x0 && y >= y0 && x < x0 + w && y < y0 + h) return within(x, y);
     // The middle of a building over the patch's edge.
     const key = `${x},${y}`;
     let v = pads.get(key);
-    if (v === undefined) pads.set(key, (v = reliefLand(cc, x, y)));
+    if (v === undefined) pads.set(key, (v = landIn(cc, x, y, x, y)(x, y)));
     return v;
   };
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) out.push(reliefAt(cc, x, y, landAt));

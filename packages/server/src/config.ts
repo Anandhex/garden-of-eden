@@ -250,6 +250,8 @@ export const config = {
   fields: (process.env.FIELDS ?? "on") !== "off",
   /** One open world (N106): villages stand on the road's land at their true size, walked into and out of anywhere along their edge. OPEN_LAND=off keeps a map for each. */
   openLand: (process.env.OPEN_LAND ?? "on") !== "off",
+  /** The menu's Jump page: stand in any place of the realm at once, to look at it. It costs nothing and no time passes. JUMP=off takes it away. */
+  jump: (process.env.JUMP ?? "on") !== "off",
   /** What each capital, city and some towns of a new world are known for (N135, game/realm/callings.ts): fortress, academy, mages and the rest. CALLINGS=off. */
   callings: (process.env.CALLINGS ?? "on") !== "off",
   /** Newly made worlds get deserts, snow, high mountains and more (N131, game/realm/lands.ts). Off: only the six old lands. A saved world keeps its own either way. */
