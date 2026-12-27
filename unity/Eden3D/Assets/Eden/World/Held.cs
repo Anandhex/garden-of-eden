@@ -310,6 +310,12 @@ namespace GardenOfEden.World
                     o.Colour(Wood).Box(V(0, .70f, .50f), V(.86f, .045f, .46f)); foreach (var q in new[] { V(.38f, 0, .34f), V(-.38f, 0, .34f), V(.38f, 0, .68f), V(-.38f, 0, .68f) }) o.Rod(q, q + V(0, .68f, 0), .026f, .026f, 6);
                     o.Colour(Paper).Box(V(.04f, .727f, .42f), V(.26f, .008f, .20f)).Colour(Dark).Rod(V(.26f, .72f, .58f), V(.26f, .78f, .58f), .028f, .022f).Colour(Red).Box(V(-.28f, .755f, .52f), V(.17f, .065f, .22f));
                     break;
+                case "counter":
+                    o.Colour(Wood).Box(V(0, .84f, .60f), V(1.3f, .05f, .52f)); foreach (var q in new[] { V(.58f, 0, .40f), V(-.58f, 0, .40f), V(.58f, 0, .80f), V(-.58f, 0, .80f) }) o.Rod(q, q + V(0, .82f, 0), .03f, .03f, 6);
+                    o.Colour(Red).Box(V(0, .60f, .865f), V(1.3f, .44f, .012f)).Colour(Cloth).Box(V(0, .39f, .867f), V(1.3f, .05f, .014f));
+                    o.Colour(Straw).Rod(V(-.42f, .865f, .62f), V(-.42f, .96f, .62f), .13f, .17f, 12).Rod(V(.0f, .865f, .64f), V(.0f, .96f, .64f), .13f, .17f, 12).Rod(V(.42f, .865f, .62f), V(.42f, .96f, .62f), .13f, .17f, 12);
+                    for (int i = 0; i < 5; i++) { float w = i * 1.257f, x = Mathf.Cos(w) * .08f, z = Mathf.Sin(w) * .08f; o.Colour(Red).Ball(V(-.42f + x, .98f, .62f + z), .05f).Colour(Green).Ball(V(x, .98f, .64f + z), .055f).Colour(Brass).Ball(V(.42f + x, .98f, .62f + z), .048f); }
+                    break;
                 case "stump": o.Colour("#8a6240").Rod(V(0, 0, .74f), V(0, .42f, .74f), .24f, .21f, 12).Colour(Pale).Rod(V(0, .42f, .74f), V(0, .425f, .74f), .19f, .19f, 12).Rod(V(-.05f, .42f, .74f), V(-.05f, .74f, .74f), .075f, .075f, 8).Colour("#8a6240").Rod(V(.44f, .06f, .55f), V(.42f, .06f, .95f), .06f, .06f).Rod(V(.56f, .06f, .58f), V(.57f, .06f, .98f), .06f, .06f).Rod(V(.50f, .16f, .56f), V(.49f, .16f, .96f), .06f, .06f); break;
                 // ---- on wheels
                 case "handcart":
@@ -364,6 +370,8 @@ namespace GardenOfEden.World
         readonly HashSet<string> now = new HashSet<string>();
         readonly Material dyed;
         public string thing;
+        /// <summary>They are at a stand, which is there without them (Stands.cs): what they work at is not brought out here too.</summary>
+        public bool placed;
         public string rides;   // handcart, cart, coach, bier
         public readonly Vector4 dye;
 
@@ -514,6 +522,8 @@ namespace GardenOfEden.World
 
         void Before(string n) => Put(n, Vector3.zero, Quaternion.identity, size);
 
+        void Station(string n) { if (!placed) Before(n); }
+
         static readonly HashSet<string> Two = new HashSet<string> { "Hoe", "Pickaxe", "Chop", "Mow", "Rake", "Sweep", "Overhead", "Fish", "Tug" };
 
         /// <summary>Set everything where it belongs in this moment of the move.</summary>
@@ -526,18 +536,18 @@ namespace GardenOfEden.World
             // what the work itself calls for, whatever the game says is in the hand
             switch (clip)
             {
-                case "Forge": Before("anvil"); InHand("tongs", false); t = "hammer"; break;
-                case "Hammer": Before("bench"); t = "hammer"; break;
-                case "Saw": Before("trestle"); { Close(true); Hand(true, out var h, out _, out _); Put("saw", h, Quaternion.Euler(8, 0, 0), size); } t = null; break;
-                case "Knead": Before("table"); t = null; break;
-                case "Stir": { Before("cauldron"); Close(true); Hand(true, out var h, out _, out _); Along("ladle", h, h - new Vector3(0, .56f, .60f) * size, Vector3.forward, 0); t = null; break; }
-                case "Wash": Before("tub"); Between("cloth", Quaternion.identity, new Vector3(0, -.02f, 0)); t = null; break;
-                case "Sew": Before("stool"); InHand("needle"); Before("cloth", new Vector3(-.05f, 1.06f, .25f), Quaternion.identity); t = null; break;
-                case "Weave": Before("stool"); Before("loom"); t = null; break;
-                case "Pot": Before("stool"); Before("wheel"); t = null; break;
-                case "Write": Before("stool"); Before("desk"); InHand("quill"); t = null; break;
-                case "Sit": Before("stool"); if (t != null && (Things.Arms.Contains(t) || Things.Shaft.ContainsKey(t))) t = null; break;
-                case "Chop": Before("stump"); t = "axe"; break;
+                case "Forge": Station("anvil"); InHand("tongs", false); t = "hammer"; break;
+                case "Hammer": Station("bench"); t = "hammer"; break;
+                case "Saw": Station("trestle"); { Close(true); Hand(true, out var h, out _, out _); Put("saw", h, Quaternion.Euler(8, 0, 0), size); } t = null; break;
+                case "Knead": Station("table"); t = null; break;
+                case "Stir": { Station("cauldron"); Close(true); Hand(true, out var h, out _, out _); Along("ladle", h, h - new Vector3(0, .56f, .60f) * size, Vector3.forward, 0); t = null; break; }
+                case "Wash": Station("tub"); Between("cloth", Quaternion.identity, new Vector3(0, -.02f, 0)); t = null; break;
+                case "Sew": Station("stool"); InHand("needle"); Before("cloth", new Vector3(-.05f, 1.06f, .25f), Quaternion.identity); t = null; break;
+                case "Weave": Station("stool"); Station("loom"); t = null; break;
+                case "Pot": Station("stool"); Station("wheel"); t = null; break;
+                case "Write": Station("stool"); Station("desk"); InHand("quill"); t = null; break;
+                case "Sit": Station("stool"); if (t != null && (Things.Arms.Contains(t) || Things.Shaft.ContainsKey(t))) t = null; break;
+                case "Chop": Station("stump"); t = "axe"; break;
                 case "Read": case "Proclaim": if (clip == "Proclaim") { Close(false, .7f); Hand(false, out var h, out _, out _); Put("openscroll", h + new Vector3(.05f, .03f, .02f) * size, Quaternion.Euler(-14, -20, 0), size); } else Between(t == "scroll" ? "openscroll" : "openbook", Quaternion.Euler(t == "scroll" ? 40 : -40, 0, 0), new Vector3(0, .05f, t == "scroll" ? -.01f : .02f)); t = null; break;
                 case "Count": InHand("ledger", false); InHand("quill"); t = null; break;
                 case "Juggle": Balls(at); t = null; break;

@@ -1,4 +1,4 @@
-import { LAMP_PROPS, layDressing, layYards, packDressing, pavedTiles, type CityNow, type PackedDressing, type PlaceKind, type Yards } from "@garden-of-eden/shared/view";
+import { LAMP_PROPS, LASTING, PROPS, STANDING, layDressing, layYards, packDressing, pavedTiles, type CityNow, type PackedDressing, type PlaceKind, type Yards } from "@garden-of-eden/shared/view";
 import type { CrowdMap } from "@garden-of-eden/shared";
 import type { SiteMap } from "../../web/sites.js";
 import { cultureAt } from "../culture/model.js";
@@ -82,14 +82,19 @@ export function dressingOf(realm: Realm, site: string, map: SiteMap, now: { seas
   return dressing;
 }
 
-const fenced = new WeakMap<CrowdMap, { blocked: ReadonlySet<number>; map: CrowdMap }>();
-/** The map a place's people walk, with its yards on it: the same object for the same yards. */
+const fenced = new WeakMap<CrowdMap, { yards: Yards; map: CrowdMap }>();
+/** The map a place's people walk, with its yards on it, and what the places they work at must leave free: the same object for the same yards. */
 export function withYards(ground: CrowdMap, realm: Realm, site: string, map: SiteMap): CrowdMap {
-  const blocked = yardsOf(realm, site, map)?.blocked;
-  if (!blocked || blocked.size === 0) return ground;
+  const y = yardsOf(realm, site, map);
+  if (!y) return ground;
   const hit = fenced.get(ground);
-  if (hit?.blocked === blocked) return hit.map;
-  const made = { ...ground, blocked };
-  fenced.set(ground, { blocked, map: made });
+  if (hit?.yards === y) return hit.map;
+  const { w } = ground;
+  const kept = new Set<number>();
+  for (const q of y.props) if (PROPS[q.k].round > 0) kept.add(Math.floor(q.y) * w + Math.floor(q.x));
+  const { spots } = stageOf(realm, site, map);
+  for (const [id, s] of Object.entries(spots)) if (STANDING.has(id) || LASTING.includes(id)) for (let j = s.y; j < s.y + s.h; j++) for (let i = s.x; i < s.x + s.w; i++) kept.add(j * w + i);
+  const made: CrowdMap = { ...ground, ...(y.blocked.size > 0 ? { blocked: y.blocked } : {}), set: { kept, ...(spots.stalls ? { stalls: spots.stalls } : {}), ...(spots.well ? { well: spots.well } : {}) } };
+  fenced.set(ground, { yards: y, map: made });
   return made;
 }

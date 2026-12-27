@@ -33,7 +33,10 @@ const ACTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(working )?at the forge/, "forge"],
   [/^(sawing|planing)/, "saw"],
   [/^(splitting|felling|clearing burned timber)/, "chop"],
-  [/^(mending (the|what|tools|shoes)|building|rebuilding|raising|patching|threshing|closing the shutters|barring the shutters|hanging|putting up|at the master's bench|making ready)/, "hammer"],
+  [/^(mending (the|what|tools|shoes)|building|rebuilding|raising|patching|at the master's bench|making ready)/, "hammer"],
+  // Not work at a bench, though a hammer may come into it.
+  [/^(closing the shutters|barring the shutters|hanging|putting up)/, "lift"],
+  [/^threshing/, "hoe"],
   [/^at the loom/, "weave"],
   [/^(stitching|making garlands|tearing linen|shearing|airing)/, "sew"],
   [/^at the wheel/, "pot"],
@@ -54,7 +57,7 @@ const ACTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(working the fields|ploughing|breaking clods|weeding|hoeing|at work in the field)/, "hoe"],
   [/^(fishing|out fishing)/, "fish"],
   // Buying, selling and carrying.
-  [/^(selling|minding the stall|getting their goods|buying all)/, "sell"],
+  [/^(selling|minding the stall|getting their goods)/, "sell"],
   [/^(serving|working at the inn|going round the sick)/, "tray"],
   [/^(eating|at dinner|dining|home for a meal|at the feast|at .* feast)/, "eat"],
   [/^(drinking|with the usual company|at the tables)/, "drink"],
