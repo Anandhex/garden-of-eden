@@ -78,6 +78,8 @@ namespace GardenOfEden.World
         int sx, sy, ex, ey, ox, oy, refused;
         // after a click the server walks the player: the tiles it took, still to be walked here
         bool led;
+        // the keys were let go, and the server may not know yet of the last tile
+        bool owed;
         readonly List<Vector3> trail = new List<Vector3>();
         // the camera
         float yaw = 0, pitch = .3f, dist = 6, distNow = 6;
@@ -137,10 +139,11 @@ namespace GardenOfEden.World
             }
             if (x != sx || y != sy)
             {
+                bool leapt = Mathf.Abs(x - sx) > 2 || Mathf.Abs(y - sy) > 2;
                 sx = x; sy = y;
                 heard = Time.time;
-                // set down somewhere else altogether
-                if (Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
+                // set down somewhere else altogether: the server leapt. If it only walks, it is behind and will come
+                if (leapt && Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
                 else if (led) trail.Add(Tile(x, y));
             }
             foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4, c.hot, c.bow);
@@ -469,6 +472,10 @@ namespace GardenOfEden.World
             {
                 dir = Quaternion.Euler(0, yaw, 0) * new Vector3(go.x, 0, go.y).normalized;
                 speed = fast ? run : walk;
+                // the server walks after the player, and when it is slow it falls behind: ease off then, rather than be thrown back to it
+                var lead = pos - Tile(sx, sy);
+                lead.y = 0;
+                if (!offline && Vector3.Dot(lead, dir) > 0) speed *= Mathf.Clamp01((12 - lead.magnitude) / 6);
                 pos = Slide(pos, dir * speed * dt);
             }
             else if (trail.Count > 0)
@@ -496,11 +503,14 @@ namespace GardenOfEden.World
                 to.y = 0;
                 float d = to.magnitude;
                 if (go == Vector2.zero) refused = 0;
-                bool still = Time.time - heard > .35f && Time.time - sent > .35f;
-                if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0 || d > 6 || go == Vector2.zero && Time.time - sent > 1)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
+                // while it is still on its way here there is nothing to put right; a slow step takes it about half a second
+                bool still = Time.time - heard > .8f && Time.time - sent > .8f;
+                if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
             }
             pos.y = land.Height(pos.x, pos.z) + (floor != null ? Rooms.Up : 0);
-            if (!offline && go != Vector2.zero) Tell();
+            if (go != Vector2.zero) owed = true;
+            else if (led || land.TileX(pos.x) == ex && land.TileY(pos.z) == ey) owed = false;
+            if (!offline && (go != Vector2.zero || owed)) Tell();
             float moved = new Vector2(pos.x - from.x, pos.z - from.z).magnitude / Mathf.Max(dt, 1e-4f);
             bool on = moved > .3f;
             if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
