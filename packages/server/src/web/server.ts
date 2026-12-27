@@ -14,6 +14,8 @@ import { playerWrites } from "../game/follow/letters.js";
 import { enter, groundIn, householdOf, interiorAt, lockedNow, makeWay, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
 import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
 import { doorOf } from "../view/frame.js";
+import { actOf } from "../view/act.js";
+import { placeOne, standFor } from "../view/stands.js";
 import type { Stage } from "@garden-of-eden/shared/view";
 import { floraCountry } from "../view/flora.js";
 import { castOf } from "../view/cast.js";
@@ -272,7 +274,7 @@ function townsfolkAt(id: string) {
   const sim = crowdHere();
   const i = sim?.index.get(id);
   if (!sim || i === undefined) return null;
-  return sim.at(sim.roster.people[i]!, world.day, minuteOfDay(), crowdDay());
+  return placeOne(sim, sim.roster.people[i]!, world.day, minuteOfDay(), crowdDay());
 }
 /** Where the townsfolk who were killed or knocked out lie (not saved: after a restart, outside their door). */
 const fallen: Record<string, Pos> = {};
@@ -536,6 +538,9 @@ function npcPos(id: string): { x: number; y: number } | null {
   return pos;
 }
 
+/** Is a talker at work that needs something to work at? They stay by it. */
+const atWork = (id: string): boolean => standFor(actOf(describePlan(currentPlan(agents[id]!.persona, agents[id]!.state, world)))) !== undefined;
+
 function npcPosNow(id: string): { x: number; y: number } | null {
   // On the road (N26): a traveller is where their journey has them, and the dead lie where they fell.
   if (parseTownsfolkId(id) && town.road.onRoad()) return town.road.travellerPos(id);
@@ -563,7 +568,8 @@ function npcPosNow(id: string): { x: number; y: number } | null {
   if (!base) return null;
   // Nobody stands frozen to one tile all day (N16): a step or two about their spot, every few minutes;
   // but not while fighting (npcPos holds whoever the player is talking to where the talk began).
-  if (agents[id]!.state.inCombat || agents[id]!.state.companion) return base;
+  // Nor while at work that has its place (view/stands.ts): the smith is at the anvil.
+  if (agents[id]!.state.inCombat || agents[id]!.state.companion || atWork(id)) return base;
   const k = Math.floor(absoluteMinute(world) / WANDER_MINUTES);
   return here().wanderSpot(place, id, k, (x, y) => (world.position?.x === x && world.position?.y === y) || presentCreatures().some((c) => c.pos?.x === x && c.pos?.y === y)) ?? base;
 }
@@ -575,7 +581,7 @@ function spotSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdDa
   if (parseTownsfolkId(id)) {
     if (down && fallen[id]) return fallen[id];
     const i = sim?.index.get(id);
-    const at = sim && i !== undefined ? sim.at(sim.roster.people[i]!, world.day, minuteOfDay(), day) : null;
+    const at = sim && i !== undefined ? placeOne(sim, sim.roster.people[i]!, world.day, minuteOfDay(), day) : null;
     return at && (down || at.visible) ? { x: at.x, y: at.y } : null;
   }
   const work = workplaceOf(personas[id]!);
@@ -584,6 +590,8 @@ function spotSeen(site: string, map: SiteMap, sim: CrowdSim | null, day: CrowdDa
   if (!place || !map.places.includes(place)) return null;
   const beasts = Object.values(peekSite(world, site)?.creatures ?? {}).filter((c) => !c.outcome);
   const k = Math.floor(absoluteMinute(world) / WANDER_MINUTES);
+  const base = atWork(id) ? map.spotAt(place, id) ?? (place === work ? map.npcSpot(id, work) : null) : null;
+  if (base) return base;
   return map.wanderSpot(place, id, k, (x, y) => beasts.some((c) => c.pos?.x === x && c.pos?.y === y)) ?? map.spotAt(place, id) ?? (place === work ? map.npcSpot(id, work) : null);
 }
 

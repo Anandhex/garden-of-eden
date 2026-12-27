@@ -27,6 +27,7 @@ namespace GardenOfEden.World
         public bool offline { get; private set; }
         public Camera cam { get; private set; }
         public Folk folk { get; private set; }
+        public Stands stands { get; private set; }
         public Kit kit { get; private set; }
         public Copies town { get; private set; }
         public Folk.One pointed { get; private set; }
@@ -97,6 +98,7 @@ namespace GardenOfEden.World
             mirror.PatchesCleared += () => Stale();
             mirror.PlanChanged += Stale;
             mirror.BuildingsChanged += Stale;
+            mirror.StandsChanged += () => stands?.Set();
             mirror.ActorChanged += (a, how) => folk?.Changed(a, how);
             mirror.ActorRemoved += id => folk?.Gone(id);
             mirror.AmbienceChanged += Weather;
@@ -199,7 +201,9 @@ namespace GardenOfEden.World
             beyond = new Copies(kit);
             rocks = new Copies(kit);
             block = null;
-            folk = new Folk(mirror, land, layout, root);
+            stands = new Stands(mirror, land, root);
+            stands.Set();
+            folk = new Folk(mirror, land, layout, stands, root);
             scenes = new Scenes(kit, land, layout, root, k => folk.Stable.Get(k));
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
             person = new Person(folk.Cast.Player, root, "You");
@@ -285,6 +289,7 @@ namespace GardenOfEden.World
             foreach (var b in all) roofs.Add(new Glow.PlanBuildingBox { x = (int)b.x, y = (int)b.y, w = Mathf.Max(1, Mathf.RoundToInt((float)b.w)), h = Mathf.Max(1, Mathf.RoundToInt((float)b.h)), high = b.kind == "temple" || b.kind == "hall" ? 8 : b.w * b.h > 14 ? 6 : 4 });
             glow.Houses(roofs);
             layout.Sort();
+            stands.Set();
             // nothing of the street stands in the room
             if (room != null) puts.RemoveAll(p => floor.Holds(p.x, p.z));
             town.Set(puts);
@@ -383,6 +388,7 @@ namespace GardenOfEden.World
             folk.hour = hour;
             folk.cold = mirror.ambience.snow == true || (mirror.ambience.weather ?? "").Contains("snow");
             folk.Tick(dt, cam, pos);
+            stands.Tick(Eye);
             horse?.Tick(dt);
             Look(dt);
             ground.Grow(pos, regrow);
@@ -542,6 +548,11 @@ namespace GardenOfEden.World
             {
                 float dx = p.x - q[0], dz = p.z - q[1], m = Mathf.Sqrt(dx * dx + dz * dz), w = q[2] + .25f;
                 if (m < w && m > 1e-3f) { p.x = q[0] + dx / m * w; p.z = q[1] + dz / m * w; }
+            }
+            foreach (var q in stands.Near(p.x, p.z))
+            {
+                float dx = p.x - q.mid.x, dz = p.z - q.mid.z, m = Mathf.Sqrt(dx * dx + dz * dz), w = q.round + .2f;
+                if (m < w && m > 1e-3f) { p.x = q.mid.x + dx / m * w; p.z = q.mid.z + dz / m * w; }
             }
             return p;
         }

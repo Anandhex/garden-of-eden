@@ -36,6 +36,8 @@ export class Mirror {
   /** What stands about in the place's yards and lanes (null where there is none), and its key: a new one whenever it changes. */
   dressing: Frame["dressing"] = null;
   dressingKey = 0;
+  /** What is set out to work and sit at in the place (empty where there is none): a new list whenever it changes. */
+  stands: NonNullable<Frame["stands"]> = [];
   /** The place's marks (N31): burned houses, scaffolding, graves, banners, empty stalls. */
   marks: NonNullable<Frame["marks"]> = [];
   player = { id: "player" as const, x: 0, y: 0 };
@@ -94,6 +96,7 @@ export class Mirror {
       // A whole frame without one has none; a change without one leaves it as it was.
       if (whole || f[k] !== undefined) Object.assign(this, { [k]: f[k] ?? null, [`${k}Key`]: this[`${k}Key`] + 1 });
     }
+    if (f.stands || whole) this.stands = f.stands ?? [];
     if (f.marks) this.marks = f.marks;
     this.player = f.player;
     this.ambience = f.ambience;
