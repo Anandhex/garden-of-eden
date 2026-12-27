@@ -120,9 +120,11 @@ describe("N32 steps 1 and 4: going in, and who is there", () => {
     expect(r.ok).toBe(true);
     expect(world.player.inside?.building).toBe(inn);
     expect(world.player.inside?.trespass).toBeUndefined();
-    // Walk back to the door: out.
+    // Walk back to the door, on whichever side of the inn it is: one step, and out.
     const int = interiorAt(c, inn);
-    expect(stepInside(c, int.door.x - world.player.inside!.x, 1).out).toBe(true);
+    const [dx, dy] = [int.door.x - world.player.inside!.x, int.door.y - world.player.inside!.y];
+    expect(Math.abs(dx) + Math.abs(dy)).toBe(1);
+    expect(stepInside(c, dx, dy).out).toBe(true);
     expect(world.player.inside).toBeUndefined();
   });
 

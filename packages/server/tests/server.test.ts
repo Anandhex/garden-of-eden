@@ -183,9 +183,9 @@ describe("game server (G1)", () => {
     expect(me.x >= room.x0 && me.x <= room.x1 && me.y >= room.y0 && me.y <= room.y1).toBe(true);
     // They are just inside the door they went in at, on the land's own tiles.
     expect(Math.abs(me.x - at!.x) + Math.abs(me.y - at!.y)).toBeLessThanOrEqual(3);
-    // A room's door is in its near wall, wherever the house has its own.
+    // A room's door is where the house has its own: out the way they came in.
     for (let i = 0; i < 6 && roomNow(); i++) {
-      c.send({ t: "step", dx: 0, dy: 1 });
+      c.send({ t: "step", dx: -at!.dx, dy: -at!.dy });
       await c.until(() => !roomNow(), 1000, "the street again").catch(() => undefined);
     }
     expect(roomNow()).toBeUndefined();
