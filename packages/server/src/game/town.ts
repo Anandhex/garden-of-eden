@@ -1521,17 +1521,29 @@ export class Town {
     return { lines: [], robbed: true };
   }
 
+  /**
+   * The Jump page: the player stands at the gate of any place at once, from wherever they are. No road is walked, so no time passes, nothing
+   * is met or paid, and no border or shut gate is crossed.
+   */
+  jumpTo(to: string): { ok: boolean; lines: string[] } {
+    const s = this.world.realm?.settlements[to];
+    if (!s || s.abandoned) return { ok: false, lines: ["There's no such place to jump to."] };
+    delete this.world.player.inside;
+    for (const uid of Object.keys(this.roadCreatures)) this.dropRoadCreature(uid);
+    return { ok: true, lines: this.arriveAt(s.id, { jumped: true }) };
+  }
+
   /** The player arrives: they're at the gate of the new place, and its people are about. Returns lines. */
-  arriveAt(to: string): string[] {
+  arriveAt(to: string, o: { jumped?: boolean } = {}): string[] {
     const realm = this.world.realm;
     const s = realm?.settlements[to];
     if (!realm || !s) return [];
     const from = this.site();
     // A border crossed (N51): what's forbidden on the other side, and a toll that searches the pack.
-    const border = this.store ? borderCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
+    const border = this.store && !o.jumped ? borderCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
     if (border.length > 0) this.news.push(...border);
     // A shut gate crossed (N61): the gate watch may see.
-    const breach = this.store && config.society.epidemics ? breachCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
+    const breach = this.store && !o.jumped && config.society.epidemics ? breachCheck({ realm, store: this.store }, this.world.player, this.world.player.road?.from ?? from, to, this.world.day) : [];
     if (breach.length > 0) this.news.push(...breach);
     if (from !== to) this.deactivate(from);
     // Off the open road (N26): the stretch they walked is written down, and they are no longer on it.

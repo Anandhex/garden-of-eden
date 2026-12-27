@@ -157,7 +157,7 @@ import { eaterySigns } from "../game/table/view.js";
 import { bodyHours, bodySlow, bodyView, type BodyHours } from "../game/body/day.js";
 import { areaWords, DEN_COLORS, exitTo, exitUnder, PLAIN_VILLAGE, siteMap, type SiteMap } from "./sites.js";
 import { ongoing } from "../game/realm/diplomacy.js";
-import { realmView } from "../game/realm/view.js";
+import { jumpsOf, realmView } from "../game/realm/view.js";
 import { dungeonsInReach, GUILD_FEE, guildRank, inGuild, joinGuild, mouthOf, playerDelve } from "../game/realm/wilds.js";
 import { lootBody } from "../game/loot.js";
 import { sneak } from "../game/stealth.js";
@@ -1400,6 +1400,21 @@ async function act(body: Record<string, unknown>, emit: Emit): Promise<void> {
     }
     return;
   }
+  if (action === "jump") {
+    if (!config.jump) return void emit({ t: "system", text: "Jumping is turned off (the server runs with JUMP=off)." });
+    if (currentFight()) return void emit({ t: "system", text: "Not in the middle of a fight." });
+    if (world.player.chapter && world.player.chapter.kind !== "recovering") return void emit({ t: "system", text: heldWords() });
+    const r = town.jumpTo(String(body.to ?? ""));
+    for (const text of r.lines) emit({ t: "note", kind: r.ok ? "action" : "fail", text });
+    if (r.ok) {
+      trail.length = 0;
+      crowd = null;
+      engaged = null;
+      world.position = { ...here().start };
+      placeCreatures();
+    }
+    return;
+  }
   if (action === "joinjourney" || action === "rob") {
     if (currentFight()) return void emit({ t: "system", text: "Not in the middle of a fight." });
     const journey = String(body.journey ?? "");
@@ -2386,7 +2401,7 @@ async function runAct(body: Record<string, unknown>, emit: Emit): Promise<void> 
       turnActions = [];
       try {
         // Waiting, opening a chat and fighting creatures need no model.
-        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "invent", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
+        const offline = ["travel", "wait", "open", "hunt", "escape", "equip", "unequip", "look", "retrieve", "raise", "join", "dismiss", "forage", "craft", "invent", "sneak", "loot", "payfine", "surrender", "joinguild", "delve", "situation", "camp", "fasttravel", "coach", "jump", "joinjourney", "rob", "roadplace", "eat", "drink", "mount", "insult", "confront", "reportfind", "brew", "apply", "tame", "identify", "picklock", "search", "take", "leave", "follow", "unfollow", "write", "waituntil", "incident", "gamble", "contest", "organise", "rig", "rematch", "claimjob", "giveupjob", "joinparty", "giveback", "society", "pray", "attend", "confess"].includes(String(body.action));
         if (!llmReady && !offline) await checkLlm();
         if (!llmReady && !offline) emit({ t: "error", text: llmError });
         else await act(body, emit);
@@ -2723,6 +2738,7 @@ const viewHost: ViewHost = {
     // The player's map shows only what they know of (N65); KNOWN_MAP=off shows the whole realm.
     return config.society.knownMap ? knownRealmView(v, world.player) : v;
   },
+  jumps: () => (config.jump && world.realm ? jumpsOf(world.realm) : null),
   chart: () => {
     const realm = world.realm;
     if (!realm) return null;
