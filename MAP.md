@@ -116,6 +116,7 @@ There are three kinds of people: **talkers** (full NPC agents), **figures** (nam
 | The open land and roads | [`shared/src/road/`](packages/shared/src/road) (the land itself), [`game/road/`](packages/server/src/game/road) (who and what is on it) |
 | Hills and slopes | [`view/height.ts`](packages/server/src/view/height.ts): `height` for every client, `relief` (taller) for the 3D one. Only for drawing, no rule reads it |
 | What people do and hold in 3D | [`view/act.ts`](packages/server/src/view/act.ts) says which move, whose weapon and what it is like (`look.act`, `look.make`); `World/Acts.cs`, `Held.cs`, `Grip.cs` and `Finish.cs` show it. Models to add: [`Resources/Eden/Held`](unity/Eden3D/Assets/Eden/Resources/Eden/Held/README.md) |
+| Where people work: anvils, benches, tables, looms, counters | [`view/stands.ts`](packages/server/src/view/stands.ts) gives each place its stands for the day and puts workers at them (`frame.stands`, `actor.at`); drawn by [`World/Stands.cs`](unity/Eden3D/Assets/Eden/World/Stands.cs) and [`iso/stands.ts`](packages/client/src/adapter/web/iso/stands.ts) |
 | Rock, marble, statues and ivy in 3D | [`Tools/world/make.py`](unity/Eden3D/Tools/world/make.py), which writes the models and pictures; where they stand, `World/Crags.cs` and `Works.cs` |
 | Kinds of country (desert, snow, hills, marsh…) | [`shared/src/land/lands.ts`](packages/shared/src/land/lands.ts): the list and what is true of each; which places of a new world get the later ones, [`realm/lands.ts`](packages/server/src/game/realm/lands.ts). Tables by land elsewhere are found by searching for `lakeland` |
 | Plants | [`floraKinds.ts`](packages/shared/src/nature/floraKinds.ts), then `npm run flora` to copy it to Unity |
@@ -215,11 +216,13 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `World/Eden.cs` | Runs everything; plays a recording when there is no server |
 | `World/Land.cs`, `Layout.cs`, `Works.cs` | What stands where; `Works` adds columns, statues, fountains, ivy, flags and lanterns (no Unity types, so it runs outside Unity) |
 | `World/Ground.cs`, `Crags.cs`, `Kit.cs`, `Flora*.cs` | Land and water, cliffs and waterfalls, town, plants |
+| `World/Footing.cs` | What the player stands on: rocks as ground (the server does not know of them), jumping, climbing. Walking round things is `Slide` in `Eden.cs` |
 | `World/Rooms.cs`, `Stuff.cs`, `Doors.cs`, `Shape.cs`, `Carve.cs` | The room you are in, its furniture, doors that swing, the builder of simple shapes they use, and what cuts everything outdoors off at the room's wall |
 | `World/Scenes*.cs` | What goes on in a place (feasts, sieges, courts, sites, boats, herds, camps, fires), from `map.locale`, `stage` and `marks`. Props only: the people in them are real ones the server sends there |
 | `World/Day.cs`, `Glow.cs`, `Film.cs` | Sun and lamps by the hour; light thrown back by ground and walls; clouds, sunbeams, mist and the camera's finish |
 | `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |
 | `World/Acts.cs`, `Held.cs`, `Grip.cs` | What each person is doing, what they hold, and hands closing round it (from `server/src/view/act.ts`; moves made in `Tools/moves/`) |
+| `World/Stands.cs` | The things people work and sit at outdoors, where the server says each one is |
 | `Screens/` | The screens (UI Toolkit in code): `Front`, `Talk`, `Book` (menu and pack), `Ask` (dialogs), `Maps`. Made and given their keys by `World/Hud.cs`; styles and fonts in `Resources/Eden/Screens/`. Words and buttons come from the server's [`view/ui.ts`](packages/server/src/view/ui.ts), what a thing is from [`view/itemLook.ts`](packages/server/src/view/itemLook.ts) |
 | `Resources/Eden/` | Baked models, textures and shaders. Models are made by [`Tools/`](unity/Eden3D/Tools) ([how](unity/Eden3D/Tools/README.md)), not edited by hand |
 | `Tools/villager/` | How the painted people of every folk, giants, undead and all kinds of creature are made |

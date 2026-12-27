@@ -110,6 +110,7 @@ function roomInPlace(frame: Frame, f: FrameInput, o: Outdoors, room: Room, far: 
   frame.actors.upsert = frame.actors.upsert.filter((a) => own.has(a.id) || !inRoom(room, Math.round(a.x), Math.round(a.y)));
   frame.buildings = (frame.buildings ?? []).filter((b) => b.x > room.x1 || b.x + b.w - 1 < room.x0 || b.y > room.y1 || b.y + b.h - 1 < room.y0);
   frame.lights = [...lights, ...frame.lights.filter((l) => !inRoom(room, Math.round(l.x), Math.round(l.y)))];
+  if (frame.stands) frame.stands = frame.stands.filter((k) => !inRoom(room, Math.round(k.x), Math.round(k.y)));
   if (frame.marks) frame.marks = frame.marks.filter((k) => !inRoom(room, Math.round(k.x), Math.round(k.y)));
 }
 
@@ -152,6 +153,7 @@ function moved(frame: Frame, d: { x: number; y: number }): Frame {
         }
       : {}),
     ...(frame.dressing ? { dressing: shifted(frame.dressing, d) } : {}),
+    ...(frame.stands ? { stands: frame.stands.map(at) } : {}),
     ...(frame.marks ? { marks: frame.marks.map(at) } : {}),
     actors: { ...frame.actors, upsert: frame.actors.upsert.map(at) },
     player: at(frame.player),
@@ -192,6 +194,7 @@ function addPlace(frame: Frame, f: FrameInput, o: Outdoors, p: PlacedMap, far: C
   frame.plan = there.plan;
   frame.stage = there.stage;
   frame.dressing = there.dressing;
+  frame.stands = there.stands;
   if (there.marks) frame.marks = there.marks;
   if (there.map.locale) frame.map = { ...frame.map, locale: there.map.locale };
 }

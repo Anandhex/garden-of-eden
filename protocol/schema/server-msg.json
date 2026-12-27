@@ -3686,6 +3686,58 @@
                 }
               ]
             },
+            "stands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "anvil",
+                      "bench",
+                      "trestle",
+                      "table",
+                      "cauldron",
+                      "tub",
+                      "loom",
+                      "wheel",
+                      "desk",
+                      "stump",
+                      "stool",
+                      "counter",
+                      "stall"
+                    ]
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "face": {
+                    "type": "string",
+                    "enum": [
+                      "n",
+                      "e",
+                      "s",
+                      "w"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "x",
+                  "y",
+                  "face"
+                ],
+                "additionalProperties": false
+              }
+            },
             "sound": {
               "type": "object",
               "properties": {
@@ -3975,6 +4027,9 @@
                           "s",
                           "w"
                         ]
+                      },
+                      "at": {
+                        "type": "string"
                       },
                       "look": {
                         "type": "object",

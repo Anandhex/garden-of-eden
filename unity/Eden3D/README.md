@@ -12,7 +12,7 @@ With no server within four seconds it plays a recorded minute of Marlmere instea
 
 ## Keys
 
-W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops, leaves a talk or closes a page. In a fight F strikes and R runs. Enter puts you in the box to speak.
+W A S D or arrows walk, Shift runs, Space jumps (keep walking at a rock to climb it), drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops, leaves a talk or closes a page. In a fight F strikes and R runs. Enter puts you in the box to speak.
 
 Tab opens the menu where you left it, I the pack, C your character, Q quests, J the journal, M your map, N the list of every city, town and village to jump to, G what you can make. With the pack open, drag beside it to turn your figure round. F3 shows how fast it runs. `[` and `]` change the hour, `\` goes back to the game's own.
 
@@ -35,7 +35,7 @@ Tab opens the menu where you left it, I the pack, C your character, Q quests, J 
 
 ## How people move
 
-The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones, in the same order. There are no finger bones: `Grip.cs` measures the hands when a model is loaded and bends the fingers for a half-closed hand, a grip and a fist. Things are made in code in `Held.cs`. What the thing in hand is like comes with the person too (`look.make`: tier, wear, material, enchantment, name) and `Finish.cs` shows it, on what is built in code and on added models alike. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`.
+The server sends one word with each person (`look.act`, from `packages/server/src/view/act.ts`): forge, wash, sell, sit, sleep. `Acts.cs` turns it into one of the 90 moves in `moves.bytes`, with the tool for it, and picks how they walk from what they carry and who they are. All bodies share the one set of moves, because it turns the bones from their own rest; a new body needs the same bones, in the same order. There are no finger bones: `Grip.cs` measures the hands when a model is loaded and bends the fingers for a half-closed hand, a grip and a fist. Things are made in code in `Held.cs`. What the thing in hand is like comes with the person too (`look.make`: tier, wear, material, enchantment, name) and `Finish.cs` shows it, on what is built in code and on added models alike. To add a move, write it in `Tools/moves/people.py`, run that, and name it in `Acts.cs`. Work that needs a thing to work at (an anvil, a bench, a table, a loom, a stall) is only shown at one: the server gives each place its stands (`frame.stands`, `packages/server/src/view/stands.ts`) and `Stands.cs` sets them out.
 
 ## What it does not have yet
 

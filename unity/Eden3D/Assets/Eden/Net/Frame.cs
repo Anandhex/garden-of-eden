@@ -277,6 +277,8 @@ namespace GardenOfEden.Net
         public double x, y;
         /// <summary>n, e, s, w; null when not set.</summary>
         public string facing;
+        /// <summary>The stand they are at (<see cref="Frame.stands"/>), by its id; null when at none.</summary>
+        public string at;
         public ActorLook look = new ActorLook();
         public string label;
         public string shortLabel;
@@ -287,6 +289,16 @@ namespace GardenOfEden.Net
         public List<Point> route;
 
         public bool HasFlag(string flag) => flags != null && flags.Contains(flag);
+    }
+
+    /// <summary>Something people work or sit at outdoors. x, y: where whoever is at it stands; face: the way they face.</summary>
+    public class Stand
+    {
+        public string id;
+        /// <summary>anvil, bench, trestle, table, cauldron, tub, loom, wheel, desk, stump, stool, counter, or stall (one of the market's five).</summary>
+        public string kind;
+        public double x, y;
+        public string face;
     }
 
     /// <summary>`[id, x, y]` in the JSON.</summary>
@@ -409,6 +421,8 @@ namespace GardenOfEden.Net
         /// <summary>Whole when it changes; an explicit null clears it, so ask <see cref="hasDressing"/>.</summary>
         public Dressing dressing;
         [JsonIgnore] public bool hasDressing;
+        /// <summary>What is set out to work and sit at, whole when it changes; null when unchanged.</summary>
+        public List<Stand> stands;
         public ScapeInput sound;
         public List<Mark> marks;
         public ActorsDelta actors = new ActorsDelta();

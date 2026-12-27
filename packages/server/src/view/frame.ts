@@ -21,7 +21,7 @@ import {
   type CrowdPos,
   type Snapshot,
 } from "@garden-of-eden/shared";
-import { dress, houseLook, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput } from "@garden-of-eden/shared/view";
+import { dress, houseLook, OBJECT_IDS, templateById, templateForStyle, TERRAIN_IDS, type Actor, type Frame, type MadeKind, type Patch, type ScapeInput, type Stand } from "@garden-of-eden/shared/view";
 import { outfitOf } from "../game/gear.js";
 import { groundAt } from "../game/road/ground.js";
 import { floraTile, landGround, patchFlora, seatGround } from "./flora.js";
@@ -35,6 +35,7 @@ import { TRADES } from "../game/ambition/kinds.js";
 import { npcGender } from "../world/names.js";
 import { streetLights } from "../game/town/dressing.js";
 import { actOf, armEveryone, makeOf, shapeOf } from "./act.js";
+import { ownStand, placeAll, standFor, type Placed } from "./stands.js";
 
 export const PATCH = 16;
 /** Tiles drawn beyond the adapter's viewport on each side. */
@@ -318,13 +319,19 @@ export function solidWithFurniture(s: { inside?: { furniture: Array<{ x: number;
 /** The townsfolk's places this minute, worked out once per map and minute. */
 export class CrowdClock {
   private key = "";
-  pos: CrowdPos[] = [];
+  pos: Placed[] = [];
+  /** What is set out to work at in this place today (stands.ts). */
+  stands: Stand[] = [];
   sim: CrowdSim | null = null;
+  /** The stands of talkers with a work place of their own, by the talker: they stay when the talker is away. */
+  private own = new Map<string, Stand>();
+  private ownOf = "";
 
-  at(s: Snapshot, sim: CrowdSim | null): CrowdPos[] {
+  at(s: Snapshot, sim: CrowdSim | null): Placed[] {
     if (!sim || !s.crowd || s.crowd.map !== sim.map.id) {
       this.sim = null;
       this.pos = [];
+      this.stands = [];
       this.key = "";
       return this.pos;
     }
@@ -332,9 +339,25 @@ export class CrowdClock {
     if (key !== this.key || sim !== this.sim) {
       this.key = key;
       this.sim = sim;
-      this.pos = sim.all(s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day);
+      ({ pos: this.pos, stands: this.stands } = placeAll(sim, s.time.day, s.time.hour * 60 + s.time.minute, s.crowd.day));
     }
     return this.pos;
+  }
+
+  /** What the talkers of a map work at, on their own tiles. */
+  talkers(s: Snapshot, wall: (x: number, y: number) => boolean): ReadonlyMap<string, Stand> {
+    if (this.ownOf !== s.map.id) {
+      this.ownOf = s.map.id;
+      this.own.clear();
+    }
+    for (const n of s.npcs) {
+      const kind = !n.away && !n.dead && !n.unconscious && !n.companion && !n.inCombat && !this.sim?.index.has(n.id) ? standFor(actOf(n.doing)) : undefined;
+      const has = this.own.get(n.id);
+      if (!kind || !Number.isInteger(n.x) || !Number.isInteger(n.y)) continue;
+      const made = ownStand(kind, n.x, n.y, (x, y) => !wall(x, y));
+      if (made.id !== has?.id) this.own.set(n.id, { ...made, id: `${n.id}:${made.id}` });
+    }
+    return this.own;
   }
 }
 
@@ -418,8 +441,9 @@ export function travellersNow(host: ViewHost, s: Snapshot, radius: number, from?
 }
 
 /** The move that goes with what someone does (act.ts), as a part of their look. */
-function acting(doing: string | undefined, hold?: string): { act?: string } {
-  const act = actOf(doing, hold);
+function acting(doing: string | undefined, hold?: string, stand?: Stand | null): { act?: string } {
+  // Work that needs something to work at is not done where there is none.
+  const act = stand === null ? undefined : actOf(doing, hold);
   return act ? { act } : {};
 }
 
@@ -615,6 +639,7 @@ export function buildFrame(f: FrameInput): Frame {
   const pos = f.crowd.at(s, sim);
   const travellers = s.road ? travellersNow(host, s, Math.max(f.view.w, f.view.h) + MARGIN * 2) : [];
   const near = nearOf(s, f.crowd, travellers);
+  const works: ReadonlyMap<string, Stand> = s.road || s.inside ? new Map() : f.crowd.talkers(s, solidOf(s, land));
   const mapId = s.road ? "road" : s.map.id;
 
   // ---- terrain ----
@@ -720,11 +745,15 @@ export function buildFrame(f: FrameInput): Frame {
       actors.push(a);
     }
   } else {
+    /** Is a talker at the work place they have: on its tile, and at that work. */
+    const atOwn = (n: Snapshot["npcs"][number]) => standFor(actOf(n.doing)) === works.get(n.id)!.kind && Math.round(works.get(n.id)!.x) === n.x && Math.round(works.get(n.id)!.y) === n.y;
     const posOf = (id: string) => {
       const i = sim?.index.get(id);
       return i === undefined ? undefined : pos[i];
     };
     for (const n of s.npcs) {
+      const mine = posOf(n.id);
+      const stand = mine ? mine.stand : works.has(n.id) && atOwn(n) ? works.get(n.id) : undefined;
       promoted.add(n.id);
       if (n.away || !inBox(box, n.x, n.y)) continue;
       const flags: Actor["flags"] = [];
@@ -739,7 +768,8 @@ export function buildFrame(f: FrameInput): Frame {
         kind: n.companion ? "companion" : "npc",
         x: n.x,
         y: n.y,
-        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead), ...(n.dead ? {} : { ...castLook(posOf(n.id)), ...acting(n.doing, posOf(n.id)?.cast?.hold) }), ...(n.unconscious && !n.dead ? { lying: true } : {}) },
+        look: { sprite: n.dead ? "fx/grave" : "people/body", tint: n.color, ...whoLook({ species: n.species, sex: npcGender(n.id), stage: n.ageStage, years: n.age, job: n.role, culture }), ...(nLife?.tags.length && !n.dead ? { life: nLife.tags } : {}), ...feelingLook(host, n.id, n.dead), ...(n.dead ? {} : { ...castLook(posOf(n.id)), ...acting(n.doing, posOf(n.id)?.cast?.hold, stand) }), ...(n.unconscious && !n.dead ? { lying: true } : {}) },
+        ...(stand && !n.dead && !n.unconscious && !n.inCombat ? { at: stand.id, facing: stand.face } : {}),
         label: n.dead ? `${n.name} †` : (nLife?.byname ?? n.name),
         tip: `${n.name} — ${n.role} · ${n.doing}${nLife?.words.length ? ` · ${nLife.words.join(", ")}` : ""}`,
         hp: n.dead ? 1 : n.hp / Math.max(1, n.maxHp),
@@ -790,9 +820,9 @@ export function buildFrame(f: FrameInput): Frame {
         kind: "folk",
         x: at.x,
         y: at.y,
-        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", folk(who.id)), ...whoLook({ species: folk(who.id), sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at), ...acting(at.doing, at.cast?.hold) },
+        look: { sprite: "people/body", tint: who.color, size: folkSize(who.age, who.job === "child", folk(who.id)), ...whoLook({ species: folk(who.id), sex: who.gender, years: who.job === "child" ? 8 : who.age, cls: who.cls, job: who.job, culture }), ...(CLASS_RANK[who.cls] >= 6 ? { trim: who.cls === "royal" ? "#ffe9a0" : "#f0d8f0" } : {}), ...(life?.tags.length ? { life: life.tags } : {}), ...feelingLook(host, who.id, false), ...castLook(at), ...acting(at.doing, at.cast?.hold, at.stand) },
         label: life?.byname ?? who.name.split(" ")[0]!,
-        ...(at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
+        ...(at.stand ? { at: at.stand.id, facing: at.stand.face } : at.cast?.facing && !at.moving ? { facing: at.cast.facing } : {}),
         tip: life?.words.length ? `${describeFolk(sim, i, at)} · ${life.words.join(", ")}` : describeFolk(sim, i, at),
         flags,
       });
@@ -818,11 +848,11 @@ export function buildFrame(f: FrameInput): Frame {
   if (sim) {
     const at = new Map(actors.map((a) => [a.id, a]));
     // Those with a part in a scene keep their place in it.
-    const placed = new Set(pos.flatMap((q, i) => (q.cast ? [sim.roster.people[i]!.id] : [])));
+    const placed = new Set(pos.flatMap((q, i) => (q.cast || q.stand ? [sim.roster.people[i]!.id] : [])));
     const wall = solidOf(s, land);
     const open = (x: number, y: number) => inBox(box, x, y) && !wall(x, y);
     for (const a of actors) {
-      if (placed.has(a.id)) continue;
+      if (placed.has(a.id) || a.at) continue;
       const w = a.look.mind?.with ? at.get(a.look.mind.with) : undefined;
       if (w && a.id > w.id && Math.abs(w.x - a.x) + Math.abs(w.y - a.y) <= 8 && open(w.x + 1, w.y)) {
         a.x = w.x + 1;
@@ -882,6 +912,7 @@ export function buildFrame(f: FrameInput): Frame {
     plan,
     stage: s.road || s.inside ? null : host.stage?.() ?? null,
     dressing: s.road || s.inside ? null : host.dressing?.({ season: s.time.season, snow: !!s.time.snow }) ?? null,
+    stands: s.road || s.inside ? [] : [...f.crowd.stands, ...works.values()],
     ...(s.road || s.inside ? {} : { marks: host.marks?.() ?? [] }),
     made: madeKinds(),
     actors: { upsert: actors, remove: [] },
@@ -959,6 +990,7 @@ export class SentFrame {
   plan = "";
   stage = "";
   dressing: Frame["dressing"] | undefined = undefined;
+  stands = "";
   marks = "";
   sound = "";
   made = "";
@@ -971,7 +1003,7 @@ export class SentFrame {
     this.buildings.clear();
     this.lights.clear();
     this.dressing = undefined;
-    this.signs = this.plan = this.stage = this.marks = this.sound = this.made = this.rest = "";
+    this.signs = this.plan = this.stage = this.stands = this.marks = this.sound = this.made = this.rest = "";
   }
 }
 
@@ -1124,6 +1156,9 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   // The same object until something in it changes (game/town/dressing.ts), so it need not be written out to be compared.
   if (full.dressing === sent.dressing && !whole) delete frame.dressing;
   sent.dressing = full.dressing;
+  const stands = JSON.stringify(full.stands ?? []);
+  if (stands === sent.stands && !whole) delete frame.stands;
+  sent.stands = stands;
   const sound = JSON.stringify(full.sound ?? null);
   if (sound === sent.sound && !whole) delete frame.sound;
   sent.sound = sound;
@@ -1137,7 +1172,7 @@ export function diffFrame(sent: SentFrame, full: Frame, solid: (x: number, y: nu
   if (!frame.chatter?.length) delete frame.chatter;
   if (!frame.gossip?.length) delete frame.gossip;
   const rest = JSON.stringify([full.box, full.player, full.ambience, full.prompt, full.fight, full.map]);
-  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && frame.dressing === undefined && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
+  const empty = !whole && upsert.length === 0 && move.length === 0 && remove.length === 0 && !frame.patches && !frame.buildings && !frame.lights && !frame.drop && !frame.signs && !frame.plan && frame.stage === undefined && frame.dressing === undefined && !frame.stands && !frame.marks && !frame.made && !frame.sound && !frame.chatter && !frame.gossip && rest === sent.rest;
   sent.rest = rest;
   if (move.length === 0) delete frame.actors.move;
   if (routes.length === 0) delete frame.actors.routes;

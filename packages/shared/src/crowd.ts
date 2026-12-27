@@ -249,6 +249,8 @@ export interface CrowdMap {
   zones: CrowdZone[];
   /** Tiles (y * w + x) a fence, a woodpile or a bed stands on (N133, view/dressing.ts): people go round them. */
   blocked?: ReadonlySet<number>;
+  /** What the places people work at are set out round (server view/stands.ts): tiles kept for other things, and the market stalls' and the well's ground. */
+  set?: { kept: ReadonlySet<number>; stalls?: { x: number; y: number }; well?: { x: number; y: number } };
 }
 
 /** What a townsperson set out to do today when they chose something other than their day's work (N38): where they go and to whom. */
@@ -436,9 +438,9 @@ export interface Chat {
 /** The key a chat is looked up by in the server's marks: the two roster indices (either way round) and the minute bucket. */
 export const markKey = (a: number, b: number, k: number): string => (a < b ? `${a}|${b}|${k}` : `${b}|${a}|${k}`);
 
-type Target = { k: "in"; b: number } | { k: "front"; b: number } | { k: "zone"; z: string } | { k: "out"; z: string } | { k: "spot"; x: number; y: number } | { k: "ground"; x: number; y: number; w: number; h: number };
+export type Target = { k: "in"; b: number } | { k: "front"; b: number } | { k: "zone"; z: string } | { k: "out"; z: string } | { k: "spot"; x: number; y: number } | { k: "ground"; x: number; y: number; w: number; h: number };
 
-interface PlanEntry {
+export interface PlanEntry {
   at: number;
   t: Target;
   doing: string;

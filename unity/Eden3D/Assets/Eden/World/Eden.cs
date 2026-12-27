@@ -27,6 +27,7 @@ namespace GardenOfEden.World
         public bool offline { get; private set; }
         public Camera cam { get; private set; }
         public Folk folk { get; private set; }
+        public Stands stands { get; private set; }
         public Kit kit { get; private set; }
         public Copies town { get; private set; }
         public Folk.One pointed { get; private set; }
@@ -80,6 +81,10 @@ namespace GardenOfEden.World
         bool led;
         // the keys were let go, and the server may not know yet of the last tile
         bool owed;
+        // what they stand on, whether a jump was asked for, and how long they have been wedged
+        Footing footing;
+        bool leap, barred;
+        float wedged, loose;
         readonly List<Vector3> trail = new List<Vector3>();
         // the camera
         float yaw = 0, pitch = .3f, dist = 6, distNow = 6;
@@ -99,6 +104,7 @@ namespace GardenOfEden.World
             mirror.PatchesCleared += () => Stale();
             mirror.PlanChanged += Stale;
             mirror.BuildingsChanged += Stale;
+            mirror.StandsChanged += () => stands?.Set();
             mirror.ActorChanged += (a, how) => folk?.Changed(a, how);
             mirror.ActorRemoved += id => folk?.Gone(id);
             mirror.AmbienceChanged += Weather;
@@ -201,8 +207,11 @@ namespace GardenOfEden.World
             town = new Copies(kit);
             beyond = new Copies(kit);
             rocks = new Copies(kit);
+            footing = new Footing(kit);
             block = null;
-            folk = new Folk(mirror, land, layout, root);
+            stands = new Stands(mirror, land, root);
+            stands.Set();
+            folk = new Folk(mirror, land, layout, stands, root);
             scenes = new Scenes(kit, land, layout, root, k => folk.Stable.Get(k));
             foreach (var a in mirror.actors.Values) folk.Changed(a, ActorChange.Added);
             person = new Person(folk.Cast.Player, root, "You");
@@ -211,6 +220,7 @@ namespace GardenOfEden.World
             led = false;
             trail.Clear();
             pos = Tile(x, y);
+            footing.Still();
             Lay();
             ground.DirtyAll();
             // the ground underfoot first, the rest over the next frames
@@ -276,6 +286,7 @@ namespace GardenOfEden.World
                 crags.Set(now, stones, layout.solid);
                 if (hole != null) stones.RemoveAll(p => Inside(p, hole));
                 rocks.Set(stones);
+                footing.Set(stones, puts);
                 if (block == null || block[0] != now[0] || block[1] != now[1] || block[2] != now[2] || block[3] != now[3])
                 {
                     block = now;
@@ -295,6 +306,7 @@ namespace GardenOfEden.World
             foreach (var b in all) roofs.Add(new Glow.PlanBuildingBox { x = (int)b.x, y = (int)b.y, w = Mathf.Max(1, Mathf.RoundToInt((float)b.w)), h = Mathf.Max(1, Mathf.RoundToInt((float)b.h)), high = b.kind == "temple" || b.kind == "hall" ? 8 : b.w * b.h > 14 ? 6 : 4 });
             glow.Houses(roofs);
             layout.Sort();
+            stands.Set();
             // nothing of the street stands in the room
             if (room != null) layout.lamps.RemoveAll(l => Carve.Holds(hole, l[0], l[2]));
             if (room != null) puts.RemoveAll(p => Inside(p, hole) || Carve.Holds(wide, p.x, p.z) && !land.Built(land.TileX(p.x), land.TileY(p.z)));
@@ -404,6 +416,7 @@ namespace GardenOfEden.World
             folk.hour = hour;
             folk.cold = mirror.ambience.snow == true || (mirror.ambience.weather ?? "").Contains("snow");
             folk.Tick(dt, cam, pos);
+            stands.Tick(Eye);
             horse?.Tick(dt);
             Look(dt);
             ground.Grow(pos, regrow);
@@ -478,11 +491,13 @@ namespace GardenOfEden.World
                 if (k.dKey.isPressed || k.rightArrowKey.isPressed) go.x += 1;
                 if (k.aKey.isPressed || k.leftArrowKey.isPressed) go.x -= 1;
                 fast = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
+                if (k.spaceKey.wasPressedThisFrame) leap = true;
                 if (k.eKey.wasPressedThisFrame) client.Send(Intents.Interact());
                 if (k.fKey.wasPressedThisFrame) client.Send(Intents.Fight());
                 if (k.escapeKey.wasPressedThisFrame) client.Send(mirror.ui?.chat?.open == true ? Intents.Close() : Intents.Cancel());
             }
             var from = pos;
+            barred = false;
             Vector3 dir = Vector3.zero;
             float speed = 0;
             if (go != Vector2.zero) { led = false; trail.Clear(); }
@@ -525,20 +540,21 @@ namespace GardenOfEden.World
                 bool still = Time.time - heard > .8f && Time.time - sent > .8f;
                 if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
             }
-            pos.y = land.Height(pos.x, pos.z) + (floor != null ? Rooms.Up : 0);
+            pos.y = footing.Feet(pos, land.Height(pos.x, pos.z) + (floor != null ? Rooms.Up : 0), speed, barred, leap, dt);
+            leap = false;
             if (go != Vector2.zero) owed = true;
             else if (led || land.TileX(pos.x) == ex && land.TileY(pos.z) == ey) owed = false;
             if (!offline && (go != Vector2.zero || owed)) Tell();
             float moved = new Vector2(pos.x - from.x, pos.z - from.z).magnitude / Mathf.Max(dt, 1e-4f);
             bool on = moved > .3f;
-            if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
+            if (on || footing.climbs) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
             string hold = mirror.actors.TryGetValue("player", out var self) ? self.look?.hold : null;
             bool talk = mirror.ui?.chat?.open == true;
             person.holds = hold; person.make = self?.look?.make;
             person.Wear(self?.look?.wear, self?.look?.life != null && self.look.life.Contains("hood"));
-            string how = on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
+            string how = footing.climbs ? "Climb" : footing.air ? "Jump" : on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
             person.Arm(Acts.Arm(how, hold));
-            if (on) person.Go(how, moved, .2f); else { person.Play(how, .2f); if (!person.busy) person.pace = 1; }
+            if (on && !footing.air && !footing.climbs) person.Go(how, moved, .2f); else { person.Play(how, footing.air ? .1f : .2f); if (!person.busy) person.pace = 1; }
             person.root.localPosition = pos;
             person.root.localRotation = Quaternion.Euler(0, face, 0);
             person.Detail(distNow < 7 ? 0 : distNow < 28 ? 1 : 2);
@@ -550,10 +566,12 @@ namespace GardenOfEden.World
         Vector3 Slide(Vector3 p, Vector3 by)
         {
             const float r = .3f;
+            var was = p;
             bool Hit(float x, float z) => Shut(x + r, z) || Shut(x - r, z) || Shut(x, z + r) || Shut(x, z - r);
+            bool Rock(float x, float z) { if (!footing.Bars(p, x, z)) return false; barred = true; return true; }
             bool stuck = Hit(p.x, p.z);
-            if (stuck || !Hit(p.x + by.x, p.z)) p.x += by.x;
-            if (stuck || !Hit(p.x, p.z + by.z)) p.z += by.z;
+            if ((stuck || !Hit(p.x + by.x, p.z)) && !Rock(p.x + by.x, p.z)) p.x += by.x;
+            if ((stuck || !Hit(p.x, p.z + by.z)) && !Rock(p.x, p.z + by.z)) p.z += by.z;
             // facing a door from beside it: step across to its middle
             if (!offline && by.sqrMagnitude > 0)
             {
@@ -566,10 +584,40 @@ namespace GardenOfEden.World
                     if (ax == 0) p.x = Mathf.MoveTowards(p.x, land.X(tx), m); else p.z = Mathf.MoveTowards(p.z, land.Z(ty), m);
                 }
             }
-            foreach (var q in layout.Near(p.x, p.z))
+            if (loose > 0) loose -= Time.deltaTime;
+            else
             {
-                float dx = p.x - q[0], dz = p.z - q[1], m = Mathf.Sqrt(dx * dx + dz * dz), w = q[2] + .25f;
-                if (m < w && m > 1e-3f) { p.x = q[0] + dx / m * w; p.z = q[1] + dz / m * w; }
+                float up = pos.y - land.Height(p.x, p.z) - (floor != null ? Rooms.Up : 0);
+                bool met = false;
+                foreach (var q in layout.Near(p.x, p.z))
+                {
+                    // rocks are ground (Footing.cs), and what is low enough is jumped over
+                    if (q.Length > 4 && q[4] < up + .15f) continue;
+                    float dx = p.x - q[0], dz = p.z - q[1], m = Mathf.Sqrt(dx * dx + dz * dz), w = q[2] + .25f;
+                    if (m >= w || m < 1e-3f) continue;
+                    // someone already inside it is let out the way they go, not thrown out
+                    float bx = was.x - q[0], bz = was.z - q[1], b = Mathf.Sqrt(bx * bx + bz * bz);
+                    if (b < w - .01f) { if (m >= b) continue; w = b; }
+                    met = true;
+                    dx /= m; dz /= m;
+                    p.x = q[0] + dx * w; p.z = q[1] + dz * w;
+                    // straight at it: round it, on the side they lean to
+                    float side = by.x * -dz + by.z * dx, far = by.magnitude;
+                    if (Mathf.Abs(side) < far * .5f)
+                    {
+                        float s = (side < 0 ? -1 : 1) * far * .6f;
+                        if (!Hit(p.x - dz * s, p.z + dx * s) && !footing.Bars(p, p.x - dz * s, p.z + dx * s)) { p.x -= dz * s; p.z += dx * s; }
+                    }
+                }
+                // held fast between things for half a second: past them, since the server's player is not held
+                bool held = (met || wedged > 0) && new Vector2(p.x - was.x, p.z - was.z).magnitude < by.magnitude * .25f;
+                wedged = held ? wedged + Time.deltaTime : Mathf.Max(0, wedged - Time.deltaTime);
+                if (wedged > .5f) { wedged = 0; loose = .8f; }
+            }
+            foreach (var q in stands.Near(p.x, p.z))
+            {
+                float dx = p.x - q.mid.x, dz = p.z - q.mid.z, m = Mathf.Sqrt(dx * dx + dz * dz), w = q.round + .2f;
+                if (m < w && m > 1e-3f) { p.x = q.mid.x + dx / m * w; p.z = q.mid.z + dz / m * w; }
             }
             return p;
         }
@@ -671,7 +719,8 @@ namespace GardenOfEden.World
             float up = c.y - land.Height(c.x, c.z);
             if (up < 7 && (land.Built(land.TileX(c.x), land.TileY(c.z)) || up > Eaves + .05f && Beside(c))) return true;
             if (c.y >= pos.y + 4.2f) return false;
-            foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) return true; }
+            if (footing.Top(c.x, c.z) > c.y - .3f) return true;
+            foreach (var q in layout.Near(c.x, c.z)) { float x = c.x - q[0], z = c.z - q[1], r = q.Length > 3 && q[3] >= 0 ? q[3] : c.y < pos.y + 3 ? q[2] + .55f : 0; if (x * x + z * z < r * r) return true; }
             return false;
         }
 

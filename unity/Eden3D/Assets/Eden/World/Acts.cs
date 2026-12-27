@@ -36,18 +36,8 @@ namespace GardenOfEden.World
             ["talk"] = A("Talk Listen Talk2 Listen", null, false), ["ring"] = A("Ring", "bell"),
         };
 
-        // for a server that does not say: by the job, as well as that can be told
-        static readonly Dictionary<string, string> byJob = new Dictionary<string, string>
-        {
-            ["smith"] = "forge", ["carpenter"] = "saw", ["wash"] = "wash", ["weaver"] = "weave", ["tailor"] = "sew", ["cobbler"] = "hammer", ["potter"] = "pot", ["baker"] = "knead", ["stallholder"] = "sell",
-        };
-
-        public static Act Of(ActorLook l, float seed)
-        {
-            string w = l?.act;
-            if (w == null && l != null && l.hold == null && l.job != null && l.age != "child" && seed > .35f) foreach (var j in byJob) if (l.job.Contains(j.Key)) w = j.Value;
-            return w != null && all.TryGetValue(w, out var a) ? a : null;
-        }
+        /// <summary>Only what the server says: nobody is made to work for having a trade.</summary>
+        public static Act Of(ActorLook l) => l?.act != null && all.TryGetValue(l.act, out var a) ? a : null;
 
         static readonly HashSet<string> Upright = new HashSet<string> { "staff", "magestaff", "crook", "spear", "banner", "lance", "torch", "lantern", "candle", "hoe", "rake", "broom", "shovel", "scythe" };
         static readonly HashSet<string> Shouldered = new HashSet<string> { "sack", "hoe", "pick", "rake", "broom", "shovel", "scythe", "axe", "rod", "plank", "lance", "saw" };

@@ -66,6 +66,8 @@ export const ActorSchema = z.object({
   x: z.number(),
   y: z.number(),
   facing: z.enum(["n", "e", "s", "w"]).optional(),
+  /** The stand (`frame.stands`) they are at: they belong on its own point, facing its way, and its thing is not drawn with them. */
+  at: z.string().optional(),
   /** `sprite` is an art id (art.ts); the adapter maps it to its own art. */
   look: z.object({
     sprite: z.string(),
@@ -220,6 +222,21 @@ export const ChatterSchema = z.object({ a: z.string(), b: z.string(), lines: z.t
 export const MadeKindSchema = z.object({ type: z.string(), id: z.string(), name: z.string(), born: z.number(), cause: z.string() });
 export type MadeKind = z.infer<typeof MadeKindSchema>;
 
+/**
+ * Something people work or sit at outdoors, in its place all day (server view/stands.ts). `x`, `y`: where whoever is at it stands, in tiles
+ * as an actor's are; `face`: the way they face, with the thing itself just before them (a stool is under them). A `stall` is one of the
+ * market's five, on the stage's `stalls` ground.
+ */
+export const StandSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["anvil", "bench", "trestle", "table", "cauldron", "tub", "loom", "wheel", "desk", "stump", "stool", "counter", "stall"]),
+  x: z.number(),
+  y: z.number(),
+  face: z.enum(["n", "e", "s", "w"]),
+});
+export type Stand = z.infer<typeof StandSchema>;
+export type Facing = Stand["face"];
+
 export const FrameSchema = z.object({
   map: z.object({
     id: z.string(),
@@ -273,6 +290,8 @@ export const FrameSchema = z.object({
    * where there is none (the road, a room). For drawing only.
    */
   dressing: z.object({ kinds: z.array(z.string()), at: z.array(z.array(z.number())) }).nullable().optional(),
+  /** What stands ready to be worked at in the place today, whole, when it changes; empty where there is none (the road, a room). */
+  stands: z.array(StandSchema).optional(),
   /** What there is to hear (N29): the plain facts `soundscape()` (sound.ts) turns into beds and spots; sent when they change. */
   sound: ScapeInputSchema.optional(),
   /** The place's marks (N31), whole, when they change. */

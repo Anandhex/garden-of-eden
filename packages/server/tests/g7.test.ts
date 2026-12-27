@@ -219,6 +219,20 @@ describe("Relief (Unity client): deeper land, same seed same land", () => {
     expect((hi - lo) * 0.15).toBeLessThan(9);
     expect(patchRelief(null, 0, 0, 4, 4)).toEqual([]);
   });
+
+  it("a road through hills is level from side to side, with banks that rise gently from a flat verge", () => {
+    // Hill country all round a road five tiles wide that runs north to south.
+    for (const seed of [1, 42, 77]) {
+      const c: HeightCtx = { seed, open: true, kind: (x) => (Math.abs(x - 40) <= 2 ? "road" : "hill") };
+      const land = [0, 16, 32, 48, 64].map((x0) => patchRelief(c, x0, 32, 16, 16));
+      const at = (x: number, y: number) => land[x >> 4]![(y - 32) * 16 + (x & 15)]!;
+      for (let y = 32; y < 48; y++) {
+        const bed = [37, 38, 39, 40, 41, 42, 43].map((x) => at(x, y));
+        expect((Math.max(...bed) - Math.min(...bed)) * 0.15).toBeLessThanOrEqual(0.6);
+        for (let x = 34; x < 46; x++) expect(Math.abs(at(x + 1, y) - at(x, y)) * 0.15).toBeLessThanOrEqual(1.2);
+      }
+    }
+  });
 });
 
 describe("G7 Part B: upper floors", () => {

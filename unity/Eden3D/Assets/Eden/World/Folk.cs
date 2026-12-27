@@ -55,6 +55,7 @@ namespace GardenOfEden.World
         readonly Land land;
         readonly Layout layout;
         readonly Transform root;
+        readonly Stands stands;
         readonly Cast cast = new Cast();
         readonly Stable stable = new Stable();
         public readonly Dictionary<string, One> all = new Dictionary<string, One>();
@@ -84,11 +85,14 @@ namespace GardenOfEden.World
         /// <summary>Seconds this has been going.</summary>
         float now;
 
-        public Folk(Mirror m, Land l, Layout y, Transform root) { mirror = m; land = l; layout = y; this.root = root; }
+        public Folk(Mirror m, Land l, Layout y, Stands s, Transform root) { mirror = m; land = l; layout = y; stands = s; this.root = root; }
 
         Vector3 Dry(Vector3 p) { if (land.Aside(ref p.x, ref p.z)) p.y = land.Height(p.x, p.z); return p; }
 
         Vector3 Spot(One o, double x, double y) { var p = new Vector3(land.X(x), 0, land.Z(y)) + o.beside; p.y = land.Height(p.x, p.z); return p; }
+
+        /// <summary>Where the server has them now: at the very place of the stand they are at, else about the middle of their tile.</summary>
+        Vector3 Here(One o, Actor a) { var s = stands.Find(a.at); return s != null ? s.at : Spot(o, a.x, a.y); }
 
         public void Changed(Actor a, ActorChange how)
         {
@@ -101,8 +105,8 @@ namespace GardenOfEden.World
                 // the server keeps to whole tiles; people stand a little to one side of the middle
                 all[a.id] = o = new One { seed = Land.Hash(k, 20), beside = new Vector3((Land.Hash(k, 30) - .5f) * .8f, 0, (Land.Hash(k, 31) - .5f) * .8f), dir = Land.Hash(k, 40) * 360, beat = k & 1023 };
                 o.actor = a;
-                o.act = Acts.Of(a.look, o.seed);
-                o.pos = Spot(o, a.x, a.y);
+                o.act = Acts.Of(a.look);
+                o.pos = Here(o, a);
                 ComeOut(o);
                 return;
             }
@@ -112,8 +116,8 @@ namespace GardenOfEden.World
             // dead: the server shows a grave at once; here they are seen to fall first
             if (other && Fx(a) && !Fx(before) && o.Root != null && o.Root.gameObject.activeSelf) { o.path.Clear(); Pass(new One { actor = before, person = o.person, beast = o.beast, pos = o.pos, dir = o.dir, seed = o.seed }, true); o.person = null; o.beast = null; }
             if (other) Drop(o);
-            o.act = Acts.Of(a.look, o.seed);
-            var end = Spot(o, a.x, a.y);
+            o.act = Acts.Of(a.look);
+            var end = Here(o, a);
             if (Vector3.Distance(end, o.pos) > 40) { o.path.Clear(); o.pos = end; return; }
             var last = o.path.Count > 0 ? o.path[o.path.Count - 1] : o.pos;
             if (Vector3.Distance(last, end) < .2f) return;
@@ -127,6 +131,7 @@ namespace GardenOfEden.World
                 if (way == null) { o.path.Clear(); o.pos = end; }
                 else foreach (var p in way) o.path.Add(Spot(o, p[0], p[1]));
             }
+            if (o.path.Count > 0 && a.at != null) o.path[o.path.Count - 1] = end;
             if (o.path.Count > 60) { o.pos = o.path[o.path.Count - 1]; o.path.Clear(); }
             float far = 0;
             var from = o.pos;
@@ -478,6 +483,9 @@ namespace GardenOfEden.World
             p.rides = l.mount == true ? "horse" : l.cart == "handcart" || l.cart == "bier" || l.cart == "cart" || l.cart == "coach" ? l.cart : null;
             p.lift = l.mount == true ? 1.04f : rides ? .62f : 0;
             string hold = l.hold;
+            var at = o.moving ? null : stands.Find(o.actor.at);
+            p.placed = at != null;
+            if (at != null) stands.Use(at, p);
             var act = o.moving ? null : o.act;
             if (hold == null && act?.tool != null) hold = act.tool;
             if (l.cart == "handcart") hold = act != null && l.act == "lift" ? "sack" : null;
@@ -564,7 +572,8 @@ namespace GardenOfEden.World
                     var dir = to / d;
                     // round people, stalls and trees rather than through them
                     // (shut in by a crowd they push past, and don't tread on the spot)
-                    bool push = o.held > .5f;
+                    // (and the last step up to a stand is up to it, not round it)
+                    bool push = o.held > .5f || o.actor.at != null && o.path.Count == 1 && d < 2;
                     if (o.held > 1.5f) { o.held = 0; o.nearest = d; }
                     int sx = Mathf.FloorToInt(o.pos.x), sz = Mathf.FloorToInt(o.pos.z);
                     if (!push) for (int sq = 0; sq < 9; sq++) for (var q = squares[Square(sx + sq % 3 - 1, sz + sq / 3 - 1)]; q != null; q = q.next)
@@ -582,6 +591,13 @@ namespace GardenOfEden.World
                         float m = Mathf.Sqrt(m2), k = (r - m) * 2.2f;
                         dir += new Vector3(ex / m + ez / m * .6f, 0, ez / m - ex / m * .6f) * k;
                     }
+                    if (!push) foreach (var q in stands.Near(o.pos.x, o.pos.z))
+                    {
+                        float ex = o.pos.x - q.mid.x, ez = o.pos.z - q.mid.z, m2 = ex * ex + ez * ez, r = q.round + .4f;
+                        if (m2 > r * r || m2 < 1e-4f) continue;
+                        float m = Mathf.Sqrt(m2), k = (r - m) * 2.2f;
+                        dir += new Vector3(ex / m + ez / m * .6f, 0, ez / m - ex / m * .6f) * k;
+                    }
                     dir.Normalize();
                     var p = o.pos + dir * go;
                     if (land.Built(land.TileX(p.x), land.TileY(p.z)) && !land.Built(land.TileX(o.pos.x), land.TileY(o.pos.z))) p = o.pos + to / d * go;
@@ -592,6 +608,8 @@ namespace GardenOfEden.World
             else if (o.opened || o.until > 0 && o.path.Count == 0) { }
             else if (o.busy > 0) { var q = o.with != null ? o.with.pos : me; want = Mathf.Atan2(q.x - o.pos.x, q.z - o.pos.z) * Mathf.Rad2Deg; }
             else if (!string.IsNullOrEmpty(o.actor.facing)) want = o.actor.facing == "n" ? 0 : o.actor.facing == "e" ? 90 : o.actor.facing == "s" ? 180 : 270;
+            // the last hand's breadth, so that the hands are over the work
+            if (o.actor.at != null && o.path.Count == 0 && o.until <= 0 && stands.Find(o.actor.at) is Stands.One mine) o.pos = Vector3.MoveTowards(o.pos, mine.at, dt * .8f);
             o.pos.y = land.Height(o.pos.x, o.pos.z);
             o.dir = Mathf.LerpAngle(o.dir, want, Mathf.Min(1, dt * 7));
         }

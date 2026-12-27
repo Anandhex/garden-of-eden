@@ -48,6 +48,8 @@ namespace GardenOfEden.Net
         public Stage stage;
         /// <summary>What stands about in its yards, lanes and squares today, or null.</summary>
         public Dressing dressing;
+        /// <summary>What is set out to work and sit at in the place.</summary>
+        public List<Stand> stands = new List<Stand>();
         public PlayerPos player = new PlayerPos();
         public Ambience ambience = new Ambience();
         public FramePrompt prompt;
@@ -69,6 +71,8 @@ namespace GardenOfEden.Net
         public event Action LightsChanged;
         public event Action SignsChanged;
         public event Action PlanChanged;
+        /// <summary>Raised before the frame's ActorChanged events, for whoever has come to a new stand.</summary>
+        public event Action StandsChanged;
         public event Action MarksChanged;
         public event Action AmbienceChanged;
         public event Action<IReadOnlyList<string>> UiChanged;
@@ -100,6 +104,7 @@ namespace GardenOfEden.Net
                 plan = new List<PlanBuilding>();
                 stage = null;
                 dressing = null;
+                stands = new List<Stand>();
             }
             map = f.map;
             box = f.box;
@@ -152,6 +157,7 @@ namespace GardenOfEden.Net
             if (f.plan != null) plan = f.plan;
             if (f.hasStage) stage = f.stage;
             if (f.hasDressing) dressing = f.dressing;
+            if (f.stands != null) stands = f.stands;
             if (f.signs != null) signs = f.signs;
             if (f.marks != null) marks = f.marks;
             if (f.sound != null) sound = f.sound;
@@ -167,6 +173,7 @@ namespace GardenOfEden.Net
             // Events, now that the mirror is consistent.
             if (whole) PatchesCleared?.Invoke();
             foreach (var p in change.patches) PatchAdded?.Invoke(p);
+            if (f.stands != null || whole) StandsChanged?.Invoke();
             foreach (var id in change.added) if (actors.TryGetValue(id, out var x)) ActorChanged?.Invoke(x, ActorChange.Added);
             foreach (var id in change.updated) if (actors.TryGetValue(id, out var x)) ActorChanged?.Invoke(x, ActorChange.Updated);
             foreach (var id in change.moved) if (actors.TryGetValue(id, out var x)) ActorChanged?.Invoke(x, ActorChange.Moved);

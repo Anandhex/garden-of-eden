@@ -11,6 +11,8 @@ namespace GardenOfEden.World
     {
         public struct Part { public Mesh mesh; public Material mat; }
         public readonly Dictionary<string, Part[]> prims = new Dictionary<string, Part[]>();
+        /// <summary>The points and triangles of each rock, to stand on (Footing.cs): the graphics card has the only copy of the meshes.</summary>
+        public readonly Dictionary<string, KeyValuePair<Vector3[], int[]>> stones = new Dictionary<string, KeyValuePair<Vector3[], int[]>>();
         public readonly Dictionary<string, HouseInfo> info = new Dictionary<string, HouseInfo>();
         /// <summary>What glows after dark: windows with someone home, and lamp flames.</summary>
         public Material glassLit, glow;
@@ -99,6 +101,9 @@ namespace GardenOfEden.World
                 var l = new List<Part>();
                 foreach (var a in q.Value) l.Add(new Part { mesh = p.Mesh(meshes[(int)a[0]]), mat = mats[(string)a[1]] });
                 prims[q.Key] = l.ToArray();
+                if (q.Key.EndsWith("_far") || !q.Key.StartsWith("cliff_") && !q.Key.StartsWith("boulder_")) continue;
+                var one = meshes[(int)q.Value[0][0]];
+                stones[q.Key] = new KeyValuePair<Vector3[], int[]>(p.Points((int)one["pos"], (int)one["n"]), p.Triangles(one));
             }
         }
 

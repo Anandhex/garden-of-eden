@@ -17,8 +17,11 @@ function solid([s, , , , , w, h, d]: PropPart): THREE.BufferGeometry {
   }
 }
 
-export function propGeometry(id: PropId, dyes: Dyes = {}): THREE.BufferGeometry {
-  const parts = PROPS[id].parts.map((p) => {
+export const propGeometry = (id: PropId, dyes: Dyes = {}): THREE.BufferGeometry => shapeOf(PROPS[id].parts, dyes);
+
+/** One shape of many coloured parts. */
+export function shapeOf(of: readonly PropPart[], dyes: Dyes = {}): THREE.BufferGeometry {
+  const parts = of.map((p) => {
     const [, stuff, x, up, y, , , , turn = 0, tilt = 0] = p as PropPart;
     const made = solid(p as PropPart);
     const g = made.index ? made.toNonIndexed() : made;
