@@ -12,8 +12,8 @@ import { maxSkipHours, passUntil, summaryLines, type WakeCondition } from "../ga
 import { follow, unfollow } from "../game/follow/follow.js";
 import { playerWrites } from "../game/follow/letters.js";
 import { enter, groundIn, householdOf, interiorAt, lockedNow, makeWay, peopleInside, search, stepInside, take, takeable, type InsideCtx } from "../game/interior/inside.js";
-import { floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
-import { doorOf } from "../view/frame.js";
+import { doorstep, floorTiles, furnitureOn, ITILE, type InsideView, type TileKind } from "@garden-of-eden/shared";
+import { doorOf, lookOf } from "../view/frame.js";
 import { actOf } from "../view/act.js";
 import { placeOne, standFor } from "../view/stands.js";
 import type { Stage } from "@garden-of-eden/shared/view";
@@ -901,6 +901,17 @@ function destinationsOnRoad(realm: NonNullable<typeof world.realm>, from: string
 
 // ---------- inside buildings (N32) ----------
 
+/** Is this building a round tent outside? Then it is one round room inside. The inn, the hall, the temple and the market are built square everywhere. */
+let tentMemo: { key: string; is: boolean } | null = null;
+function isTent(building: number): boolean {
+  const map = here();
+  const b = map.buildings[building];
+  if (!b || ["inn", "hall", "temple", "market"].includes(b.kind ?? "")) return false;
+  const key = `${map.id}:${building}:${world.day}`;
+  if (tentMemo?.key !== key) tentMemo = { key, is: lookOf(map.id, b, building, viewHost.locale?.() ?? null, viewHost.buildLook?.()?.style)?.form === "round" };
+  return tentMemo.is;
+}
+
 /** What the interior functions need, from this server's world. */
 function insideCtx(): InsideCtx | null {
   if (!world.realm || !town.store || town.area() !== "village") return null;
@@ -914,6 +925,7 @@ function insideCtx(): InsideCtx | null {
     seed: world.realm.seed,
     map: here(),
     sim: crowdHere(),
+    round: isTent,
     crowdDay: crowdDay(),
     personas,
     relationship: (id) => agents[id]?.state.relationship ?? 0,
@@ -929,6 +941,12 @@ function insideView(): InsideView | null {
   const int = interiorAt(c, ins.building);
   const b = c.map.buildings[ins.building];
   const floor = ins.floor ?? 0;
+  // The house was laid out otherwise when they came in (another game's save, a table that has shut): they are by the door.
+  if (floor >= int.floors || !(ins.x > 0 && ins.y > 0 && ins.x < int.w - 1 && ins.y < int.h - 1) || floorTiles(int, floor)[ins.y * int.w + ins.x] === ITILE.wall) {
+    delete ins.floor;
+    Object.assign(ins, doorstep(int));
+    return insideView();
+  }
   return {
     building: ins.building,
     floor,
@@ -967,24 +985,15 @@ function insideMap(v: InsideView): Snapshot["map"] {
   return { id: `in:${town.site()}:${v.building}${v.floor ? `:${v.floor}` : ""}`, name: v.floor ? `${v.name}, upstairs` : v.name, w: int.w, h: int.h, tiles, buildings: [], talkRange: TALK_RANGE, exits: [], zones: [] };
 }
 
-/** Where the room the player is in lies on the land (N118): its door on the building's own. Kept while they are in it. */
-let roomMemo: { key: string; map: SiteMap; w: number; h: number; door: { x: number; y: number } } | null = null;
+/** Where the room the player is in lies on the land (N118): its floor where the building stands, its walls round it. */
 function roomOf(placed: { map: SiteMap; x0: number; y0: number }): Room | null {
   const ins = world.player.inside!;
   const b = placed.map.buildings[ins.building];
   const key = `in-${ins.site}-${ins.building}`;
   if (!b) return null;
-  if (roomMemo?.key !== key || roomMemo.map !== placed.map) {
-    const c = insideCtx();
-    if (!c) return null;
-    const int = interiorAt(c, ins.building);
-    roomMemo = { key, map: placed.map, w: int.w, h: int.h, door: int.door };
-  }
-  const m = roomMemo;
-  const door = doorOf(placed.map.tiles, b) ?? { x: b.x + (b.w >> 1), y: b.y + b.h - 1 };
-  const x0 = placed.x0 + door.x - m.door.x;
-  const y0 = placed.y0 + door.y - m.door.y;
-  return { x0, y0, x1: x0 + m.w - 1, y1: y0 + m.h - 1, key: `${key}-${ins.floor ?? 0}` };
+  const x0 = placed.x0 + b.x - 1;
+  const y0 = placed.y0 + b.y - 1;
+  return { x0, y0, x1: x0 + b.w + 1, y1: y0 + b.h + 1, key: `${key}-${ins.floor ?? 0}` };
 }
 
 /** The door of a building next to the player in a village, and whether it's locked to them (N32). */

@@ -4,7 +4,7 @@
  * is rolled the first time anyone touches the building, hidden things and a talker's secret letter among it; going into
  * a home uninvited is trespass, and whoever inside sees it shouts for the guard.
  */
-import { CrowdSim, findPath, floorTiles, furnitureOn, interiorOf, interiorWalkable, ITILE, type Snapshot } from "@garden-of-eden/shared";
+import { CrowdSim, findPath, floorTiles, furnitureOn, interiorOf, interiorWalkable, doorstep, ITILE, type Snapshot } from "@garden-of-eden/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "../src/config.js";
 import { loadCreatureTemplates } from "../src/game/creatures.js";
@@ -120,9 +120,11 @@ describe("N32 steps 1 and 4: going in, and who is there", () => {
     expect(r.ok).toBe(true);
     expect(world.player.inside?.building).toBe(inn);
     expect(world.player.inside?.trespass).toBeUndefined();
-    // Walk back to the door: out.
+    // Walk back to the door, on whichever side of the inn it is: one step, and out.
     const int = interiorAt(c, inn);
-    expect(stepInside(c, int.door.x - world.player.inside!.x, 1).out).toBe(true);
+    const [dx, dy] = [int.door.x - world.player.inside!.x, int.door.y - world.player.inside!.y];
+    expect(Math.abs(dx) + Math.abs(dy)).toBe(1);
+    expect(stepInside(c, dx, dy).out).toBe(true);
     expect(world.player.inside).toBeUndefined();
   });
 
@@ -207,6 +209,21 @@ describe("N32 step 5: belongings and hidden things", () => {
     expect(store.goods.of(site, hall)!.some((g) => g.item === "letter")).toBe(false);
   });
 
+  it("what lay in furniture that is gone goes into what the house has now", () => {
+    const { ctx, map, store, site } = setup(1);
+    const inn = map.buildings.findIndex((b) => b.kind === "inn");
+    goodsOf(ctx(12), inn);
+    store.goods.put(site, inn, [{ slot: "gone:1", item: "wool", qty: 3, hidden: 0, owner: null, ref: null }, { slot: "gone:2", item: "coin", qty: 40, hidden: 1, owner: null, ref: null }]);
+    store.goods.refit(site, inn, [{ id: "a", hidden: false }, { id: "b", hidden: true }]);
+    for (const cold of [false, true]) {
+      if (cold) store.goods.dropCache();
+      const rows = store.goods.of(site, inn)!;
+      expect(rows.find((r) => r.item === "wool")).toMatchObject({ slot: "a", qty: 3 });
+      expect(rows.find((r) => r.item === "coin" && r.slot === "b")!.qty).toBeGreaterThanOrEqual(40);
+      expect(rows.some((r) => r.slot.startsWith("gone"))).toBe(false);
+    }
+  });
+
   it("goods are kept only for buildings someone touched", () => {
     const { ctx, map, store } = setup(1);
     expect(store.goods.touched()).toBe(0);
@@ -287,6 +304,34 @@ describe("every room can be walked into", () => {
       }
     }
     expect(cut).toEqual([]);
+  });
+
+  it("a room is as big as its house, with the door where the house has it, whatever side that is", () => {
+    const least = { hovel: 6, cottage: 12, craft: 20, merchant: 30 };
+    for (const { w, h } of [{ w: 3, h: 2 }, { w: 4, h: 3 }, { w: 5, h: 3 }, { w: 5, h: 4 }, { w: 6, h: 5 }, { w: 7, h: 6 }])
+      for (const [doors, out] of [[Array.from({ length: w }, (_, x) => ({ x, y: h - 1 })), { x: 0, y: 1 }], [Array.from({ length: w }, (_, x) => ({ x, y: 0 })), { x: 0, y: -1 }], [[{ x: 0, y: h >> 1 }].filter((d) => d.y < h - 1), { x: -1, y: 0 }], [[{ x: w - 1, y: h >> 1 }].filter((d) => d.y < h - 1), { x: 1, y: 0 }]] as const)
+        for (const door of doors)
+          for (const style of (["hovel", "cottage", "craft", "merchant"] as const).filter((k) => w * h >= least[k])) {
+            const int = interiorOf(1, "x", door.x + door.y * 7, { kind: "house", style, cls: style === "hovel" ? "serf" : "commoner", wealth: 1, plot: { w, h, door } });
+            expect([int.w, int.h]).toEqual([w + 2, h + 2]);
+            // The floor is the tiles the house stands on; the door is in the ring of walls round them, straight out from the one outside.
+            expect(int.door).toEqual({ x: door.x + 1 + out.x, y: door.y + 1 + out.y });
+            const step = doorstep(int);
+            expect(step).toEqual({ x: door.x + 1, y: door.y + 1 });
+            expect(interiorWalkable(int, step.x, step.y)).toBe(true);
+            expect(int.furniture.some((f) => f.kind === "bed" || f.kind === "straw")).toBe(true);
+            for (const f of int.furniture) expect(f.x > 0 && f.y > 0 && f.x <= w && f.y <= h).toBe(true);
+          }
+  });
+
+  it("a round tent is one room with all a house needs in it, on one floor", () => {
+    for (const style of ["hovel", "cottage", "craft", "merchant"]) {
+      const int = interiorOf(1, "x", 3, { kind: "house", style, cls: "commoner", wealth: 1, round: true });
+      expect(int.rooms.length).toBe(1);
+      expect(int.floors).toBe(1);
+      expect(int.furniture.some((f) => f.kind === "bed" || f.kind === "straw")).toBe(true);
+      expect(int.furniture.some((f) => f.slot)).toBe(true);
+    }
   });
 
   it("a way across a room goes round the furniture, so no step of it is refused", () => {

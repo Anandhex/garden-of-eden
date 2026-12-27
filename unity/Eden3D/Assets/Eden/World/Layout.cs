@@ -98,6 +98,18 @@ namespace GardenOfEden.World
             return c[Math.Min(c.Count - 1, (int)(Land.Hash(id, 7) * c.Count))];
         }
 
+        /// <summary>Is the house this room is in a round tent, as Building draws it?</summary>
+        public bool Tent(Room r)
+        {
+            foreach (var b in land.Buildings())
+            {
+                if ((int)b.x != r.x0 + 1 || (int)b.y != r.y0 + 1 || b.look?.form != "round") continue;
+                int w = Math.Max(1, (int)Math.Round(b.w)), h = Math.Max(1, (int)Math.Round(b.h));
+                return !Houses.Kits(b.look) && Model(b.kind, Math.Max(w, h), Math.Min(w, h), b.id).StartsWith("house", StringComparison.Ordinal);
+            }
+            return false;
+        }
+
         public void Building(PlanBuilding b, List<Put> o)
         {
             int x = (int)b.x, y = (int)b.y, w = Math.Max(1, (int)Math.Round(b.w)), h = Math.Max(1, (int)Math.Round(b.h)), id = b.id;

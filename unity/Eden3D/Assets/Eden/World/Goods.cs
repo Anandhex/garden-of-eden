@@ -116,18 +116,41 @@ namespace GardenOfEden.World
             return colour[stuff] = new Vector3(Mathf.Min(4, l.x / (m.x * 1.15f)), Mathf.Min(4, l.y / (m.y * 1.15f)), Mathf.Min(4, l.z / (m.z * 1.15f)));
         }
 
+        Vector2[] hole, wide;
+        /// <summary>Nothing is drawn inside this outline (the room the player is in), nor what stands in the wider one, where the camera may step back to; null: everything is. The blocks it touches are made again at once.</summary>
+        public void Around(Vector2[] room, Vector2[] clear = null)
+        {
+            wide = clear;
+            if (hole == null ? room == null : room != null && hole.Length == room.Length && System.Linq.Enumerable.SequenceEqual(hole, room)) return;
+            var before = hole;
+            hole = room;
+            foreach (var l in lots.Values) if (l.made != null && (Touches(l, before) || Touches(l, room))) Make(l);
+        }
+
+        // a thing at a block's edge reaches a few metres into the next
+        bool Touches(Lot l, Vector2[] a)
+        {
+            if (a != null) foreach (var p in a) if (Mathf.Abs(p.x - l.mid.x) < Block / 2 + 9 && Mathf.Abs(p.y - l.mid.z) < Block / 2 + 9) return true;
+            return false;
+        }
+
         void Make(Lot l)
         {
             Drop(l);
             l.old = false;
             var heaps = new Heap[mats.Length];
-            foreach (var q in l.of) Build(heaps, q, l.mid);
+            foreach (var q in l.of) if (wide == null || !Carve.Holds(wide, q.x, q.z)) Build(heaps, q, l.mid);
+            if (Touches(l, hole))
+            {
+                var by = Carve.Moved(hole, -l.mid.x, -l.mid.z);
+                foreach (var h in heaps) if (h != null) Carve.Cut(h.v, h.n, h.c, h.u, h.t, by, false);
+            }
             l.made = new Mesh[mats.Length]; l.box = new Bounds[mats.Length];
             l.at = new[] { Matrix4x4.TRS(l.mid, Quaternion.identity, Vector3.one) };
             for (int i = 0; i < heaps.Length; i++)
             {
                 var h = heaps[i];
-                if (h == null) continue;
+                if (h == null || h.t.Count == 0) continue;
                 var m = new Mesh { name = "goods " + i, indexFormat = IndexFormat.UInt32 };
                 m.SetVertices(h.v); m.SetNormals(h.n); m.SetUVs(0, h.u); m.SetUVs(1, h.c); m.SetTriangles(h.t, 0);
                 m.RecalculateBounds();

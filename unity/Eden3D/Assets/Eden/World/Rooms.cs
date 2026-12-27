@@ -1,5 +1,6 @@
 // The inside of the building the player is in: its floor, walls, windows and beams, the furniture the server says stands on each tile (Stuff.cs), and
 // what a house of its kind has on its walls. Nothing here decides anything: where a wall, a door or a table is comes from the frame (map.room and the patches).
+// A round tent is round inside too: a lattice of laths, felt over it, and poles up to the ring the smoke goes out by.
 // Seen from close by it is shut in, ceiling and all; from further off the roof is lifted and the walls on the near side are cut down.
 using System.Collections.Generic;
 using GardenOfEden.Net;
@@ -27,6 +28,8 @@ namespace GardenOfEden.World
         readonly int W, H;
         readonly int[,] what;
         readonly float top;
+        /// <summary>A round tent: the foot of its wall, one corner after another round to the left, in the room's own space; null for a square room.</summary>
+        readonly Vector2[] ring;
         readonly string kind, style;
         readonly int wealth, seed;
         readonly string dyeA, dyeB;
@@ -58,14 +61,14 @@ namespace GardenOfEden.World
             return b.ToString();
         }
 
-        public Rooms(Kit kit, Land land, Transform parent, Room room)
+        public Rooms(Kit kit, Land land, Transform parent, Room room, bool tent = false)
         {
             this.kit = kit;
             r = room;
             W = r.x1 - r.x0 + 1; H = r.y1 - r.y0 + 1;
             kind = r.house?.kind ?? "house"; style = r.house?.style ?? ""; wealth = r.house?.wealth ?? 1;
             seed = r.x0 * 31 + r.y0 * 17 + (r.house?.floor ?? 0) * 7;
-            top = (r.house?.floor ?? 0) > 0 ? 2.9f : kind == "temple" ? 5.4f : Great ? 4.2f : kind == "inn" || kind == "smithy" ? 3.4f : kind == "granary" || kind == "market" ? 3.8f : style == "hovel" ? 2.6f : 3f;
+            top = (r.house?.floor ?? 0) > 0 ? 2.9f : kind == "temple" ? 5.4f : Great ? 4.2f : kind == "inn" || kind == "smithy" ? 3.4f : kind == "granary" || kind == "market" ? 3.8f : tent ? 2.5f : style == "hovel" ? 2.6f : 3f;
             dyeA = Worn(kit.dyeA); dyeB = Worn(kit.dyeB);
             what = new int[W, H];
             for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) what[i, j] = land.Object(r.x0 + i, r.y0 + j);
@@ -76,12 +79,178 @@ namespace GardenOfEden.World
             root.transform.SetParent(parent, false);
             root.transform.localPosition = origin;
 
+            if (tent) ring = Ring(r, land);
             Ground();
-            Outer();
+            if (tent) Round(); else Outer();
             Between();
             Things();
-            Overhead();
+            if (tent) Crown(); else Overhead();
             Flames();
+        }
+
+        // ---- a round one ----
+
+        /// <summary>How round: a room that is nearly an oval, with a little more in the corners than one, so there is space to stand on every tile.</summary>
+        const float Bend = 3;
+        const float Panel = 1.25f, Gap = 1.36f;
+
+        /// <summary>The foot of the wall of a round tent, from the left side of its door round to the left, in the room's own space.</summary>
+        static Vector2[] Ring(Room r, Land land)
+        {
+            int w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1, di = w / 2, dj = h - 1;
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) if (land.Object(r.x0 + i, r.y0 + j) == 11) { di = i; dj = j; }
+            var mid = new Vector2((w - 1) * T / 2, -(h - 1) * T / 2);
+            float a = mid.x - Face, b = -mid.y - Face;
+            const int N = 720;
+            Vector2 On(int k)
+            {
+                float q = (k % N) * Mathf.PI * 2 / N, c = Mathf.Cos(q), s = Mathf.Sin(q);
+                return mid + new Vector2(a * Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / Bend), b * Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / Bend));
+            }
+            // where the door is on it: straight in from the door's tile
+            bool ns = dj == 0 || dj == h - 1;
+            int at = 0; float best = 1e9f;
+            for (int k = 0; k < N; k++)
+            {
+                var p = On(k);
+                bool there = ns ? (dj == 0) == (p.y > mid.y) : (di == 0) == (p.x < mid.x);
+                float d = there ? Mathf.Abs(ns ? p.x - di * T : p.y + dj * T) : 1e9f;
+                if (d < best) { best = d; at = k; }
+            }
+            var far = new float[N + 1];
+            for (int k = 0; k < N; k++) far[k + 1] = far[k] + (On(at + k + 1) - On(at + k)).magnitude;
+            float all = far[N];
+            int n = Mathf.Max(5, Mathf.RoundToInt((all - Gap) / Panel));
+            var o = new Vector2[n + 1];
+            for (int e = 0; e <= n; e++)
+            {
+                float d = Gap / 2 + (all - Gap) * e / n;
+                int k = 0;
+                while (k < N - 1 && far[k + 1] < d) k++;
+                o[e] = Vector2.Lerp(On(at + k), On(at + k + 1), Mathf.InverseLerp(far[k], far[k + 1], d));
+            }
+            return o;
+        }
+
+        /// <summary>The room seen from above, in the world. As far out as the middle of its walls, nothing outdoors is drawn inside of this; further out, nothing
+        /// loose is, as the camera steps back through the wall in a small room (Back).</summary>
+        public static Vector2[] Hole(Room r, Land land, bool tent, float past = .1f)
+        {
+            float x = land.X(r.x0), z = land.Z(r.y0), w = (r.x1 - r.x0) * T, h = (r.y1 - r.y0) * T;
+            float f = Face - past;
+            if (!tent) return new[] { new Vector2(x + f, z - h + f), new Vector2(x + w - f, z - h + f), new Vector2(x + w - f, z - f), new Vector2(x + f, z - f) };
+            var mid = new Vector2(w / 2, -h / 2);
+            return System.Array.ConvertAll(Ring(r, land), p => p + (p - mid).normalized * past + new Vector2(x, z));
+        }
+
+        /// <summary>Where the wall is from a point, going this way (east, north...), in the room's own space.</summary>
+        float Out(Vector2 from, Vector2 way)
+        {
+            float far = 99;
+            for (int i = 0; i < ring.Length; i++)
+            {
+                Vector2 a = ring[i], e = ring[(i + 1) % ring.Length] - a, d = from - a;
+                float c = way.x * e.y - way.y * e.x;
+                if (c > 1e-5f) far = Mathf.Min(far, (e.x * d.y - e.y * d.x) / c);
+            }
+            return far;
+        }
+
+        /// <summary>The way in from the wall nearest to where this points.</summary>
+        Vector2 Inward(Vector2 from, Vector2 way)
+        {
+            float far = 99; var o = -way;
+            for (int i = 0; i < ring.Length; i++)
+            {
+                Vector2 a = ring[i], e = ring[(i + 1) % ring.Length] - a, d = from - a;
+                float c = way.x * e.y - way.y * e.x, l = c > 1e-5f ? (e.x * d.y - e.y * d.x) / c : 99;
+                if (l < far) { far = l; o = new Vector2(-e.y, e.x).normalized; }
+            }
+            return o;
+        }
+
+        /// <summary>The wall of a tent, a panel of lattice at a time, with felt behind it, and the door.</summary>
+        void Round()
+        {
+            string felt = Worn("#e6dcc6");
+            for (int e = 0; e < ring.Length; e++)
+            {
+                // the last stretch is the door's
+                Vector2 a = ring[e], b = ring[(e + 1) % ring.Length], m = (a + b) / 2, d = (b - a).normalized;
+                var way = new Vector3(-d.y, 0, d.x);
+                float yaw = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, w = (b - a).magnitude / 2;
+                var turn = Quaternion.Euler(0, yaw, 0);
+                var mid = new Vector3(m.x, 0, m.y);
+                bool door = e == ring.Length - 1;
+                Shape s = new Shape(), l = new Shape();
+                s.At(mid, turn); l.At(mid, turn);
+                const float back = -.2f;
+                if (door)
+                {
+                    var p = origin + mid + turn * new Vector3(0, .012f, -.19f);
+                    Door = new Hinge { id = -1, x = p.x, y = p.y, z = p.z, yaw = yaw, wide = 1.14f, high = 1.06f };
+                    s.Paint(felt).Slab(-w - .03f, 2.16f, back, w + .03f, top, 0).Slab(-w - .03f, -.3f, back, -.56f, 2.16f, 0).Slab(.56f, -.3f, back, w + .03f, 2.16f, 0);
+                    l.Paint(felt).Slab(-w, -.3f, back, -.56f, .5f, 0).Slab(.56f, -.3f, back, w, .5f, 0);
+                    s.Paint(dyeA).Slab(-w, 2.26f, 0, w, 2.44f, .03f);
+                    s.On("timber", "#a85a3c", 1.4f).Box(-.6f, 0, -.11f, .12f, 2.2f, .34f).Box(.6f, 0, -.11f, .12f, 2.2f, .34f).Box(0, 2.14f, -.11f, 1.36f, .16f, .36f);
+                    s.On("timber", "#c9a27c", 1.5f).Slab(-.56f, -.2f, -.35f, .56f, .012f, .07f);
+                }
+                else
+                {
+                    s.Paint(felt).Slab(-w - .03f, -.3f, back, w + .03f, top, 0);
+                    l.Paint(felt).Slab(-w - .03f, -.3f, back, w + .03f, .5f, 0);
+                    // laths crossing one another, tied to a rail at the top; a woven band goes round above them
+                    const float up = 1.5f; const int N = 3;
+                    float g = w * 2 / N;
+                    s.On("timber", "#b98a62", 2);
+                    for (int k = -1; k < N; k++) foreach (int f in new[] { 1, -1 })
+                    {
+                        float x0 = -w + k * g, x1 = x0 + 2 * g, u0 = Mathf.InverseLerp(x0, x1, -w), u1 = Mathf.InverseLerp(x0, x1, w);
+                        s.Bar(new Vector3(f * Mathf.Lerp(x0, x1, u0), u0 * up, f > 0 ? .02f : .038f), new Vector3(f * Mathf.Lerp(x0, x1, u1), u1 * up, f > 0 ? .02f : .038f), .015f, -1, 5);
+                    }
+                    s.Bar(new Vector3(-w, up, .03f), new Vector3(w, up, .03f), .024f, -1, 5).Bar(new Vector3(-w, .03f, .03f), new Vector3(w, .03f, .03f), .024f, -1, 5);
+                    s.Paint(dyeA).Slab(-w - .01f, up + .1f, 0, w + .01f, up + .36f, .022f);
+                    s.Paint(dyeB).Slab(-w - .01f, up + .19f, .0f, w + .01f, up + .27f, .028f);
+                    s.On("rope", "#ffffff", 2).Bar(new Vector3(-w, 2.3f, .02f), new Vector3(w, 2.3f, .02f), .016f, -1, 5);
+                    // a hanging or a light where nothing tall stands
+                    var i = m + new Vector2(way.x, way.z) * .9f;
+                    int ti = Mathf.Clamp(Mathf.RoundToInt(i.x / T), 1, W - 2), tj = Mathf.Clamp(Mathf.RoundToInt(-i.y / T), 1, H - 2);
+                    string thing = ThingAt(ti, tj);
+                    if (e % 2 == 0 && !(thing != null && (tall.Contains(thing) || thing == "stairs")))
+                    {
+                        var q = Spot(ti, tj, "wall");
+                        s.At(mid + turn * new Vector3(0, 0, .05f), turn);
+                        if (e % 4 == 0) { Stuff.Sconce(s, q, 1.75f); Kept(q, mid + turn * new Vector3(0, 0, .05f), turn); }
+                        else s.Paint(e % 8 == 2 ? dyeB : dyeA).Hang(0, 2.05f, .02f, Mathf.Min(.95f, w * 1.7f), 1.25f, .02f, 3);
+                    }
+                }
+                s.At(Vector3.zero); l.At(Vector3.zero);
+                var piece = new Piece { high = Put(s, "tent wall"), low = Put(l, "tent wall cut down"), box = new Bounds(mid + Vector3.up * top / 2, new Vector3(w * 2, top, .3f)), side = true, tall = true, inward = way };
+                piece.low.root.SetActive(false);
+                pieces.Add(piece);
+            }
+        }
+
+        /// <summary>The felt over a tent, its poles, and the ring they all lean on, open to the sky.</summary>
+        void Crown()
+        {
+            var s = new Shape();
+            var mid = new Vector3((W - 1) * T / 2, 0, -(H - 1) * T / 2);
+            float r = Mathf.Min(W, H) * T * .11f + .12f, high = top + Mathf.Min(1.5f, Mathf.Min(W, H) * T * .16f);
+            string felt = Worn("#ddd0b4");
+            Vector3 Edge(Vector2 p, float out_, float y) { var d = new Vector3(p.x - mid.x, 0, p.y - mid.z); return mid + d + d.normalized * out_ + Vector3.up * y; }
+            Vector3 Eye(Vector2 p, float k, float y) { var d = new Vector3(p.x - mid.x, 0, p.y - mid.z).normalized; return mid + d * k + Vector3.up * y; }
+            for (int e = 0; e < ring.Length; e++)
+            {
+                Vector2 a = ring[e], b = ring[(e + 1) % ring.Length];
+                s.Paint(felt).Sheet(Edge(a, .25f, top - .1f), Edge(b, .25f, top - .1f), Eye(b, r, high), Eye(a, r, high));
+                foreach (var p in new[] { a, (a + b) / 2 }) s.On("timber", "#b0603f", 1.6f).Bar(Edge(p, -.02f, top - .16f), Eye(p, r - .02f, high - .05f), .03f, .024f, 5);
+                s.On("timber", "#8f4a34", 1.6f).Bar(Eye(a, r, high - .02f), Eye(b, r, high - .02f), .06f, -1, 6);
+            }
+            foreach (float q in new[] { 45f, 135f }) { var d = Quaternion.Euler(0, q, 0) * Vector3.forward * r; s.Bar(mid - d + Vector3.up * high, mid + d + Vector3.up * high, .035f, -1, 6); }
+            // the day through the smoke hole
+            s.On("pane", "#dfeaf0").Disc(mid.x, high + .1f, mid.z, r + .05f, 18, true);
+            roof = Put(s, "tent roof");
         }
 
         bool Great => kind == "castle" || kind == "palace" || kind == "hall" || kind == "manor" || kind == "guildhall";
@@ -125,7 +294,7 @@ namespace GardenOfEden.World
         void Ground()
         {
             var s = new Shape();
-            float x0 = -.1f, x1 = (W - 1) * T + .1f, z1 = .1f, z0 = -(H - 1) * T - .1f;
+            float x0 = .1f, x1 = (W - 1) * T - .1f, z1 = -.1f, z0 = -(H - 1) * T + .1f;
             Earth(); Pane();
             void Flat(float a, float b, float c, float d, float y) => s.Sheet(new Vector3(a, y, d), new Vector3(b, y, d), new Vector3(b, y, c), new Vector3(a, y, c), false);
             if (r.ground == "stone")
@@ -172,6 +341,11 @@ namespace GardenOfEden.World
                         float d = Mathf.Max(z - B, z0) + .004f, y = -.003f * Land.Hash(row * 7, (int)(x * 5));
                         s.Sheet(new Vector3(a, y, d), new Vector3(a, y, z - .004f), new Vector3(b, y, z - .004f), new Vector3(b, y, d), false);
                     }
+            }
+            if (ring != null)
+            {
+                var mid = new Vector2((x0 + x1) / 2, (z0 + z1) / 2);
+                s.Cut(System.Array.ConvertAll(ring, p => p + (p - mid).normalized * .12f), true);
             }
             Rugs(s);
             Put(s, "floor");
@@ -357,6 +531,7 @@ namespace GardenOfEden.World
                     }
                 }
                 s.At(Vector3.zero); l.At(Vector3.zero);
+                if (ring != null) { s.Cut(ring, true); l.Cut(ring, true); }
                 var mid = At(row ? i + (n - 1) / 2f : i, row ? j : j + (n - 1) / 2f) + Vector3.up * top / 2;
                 var p = new Piece { high = Put(s, "wall between"), low = Put(l, "wall between, cut down"), box = new Bounds(mid, new Vector3(row ? n * T : .7f, top, row ? .7f : n * T)), tall = true };
                 p.low.root.SetActive(false);
@@ -412,6 +587,26 @@ namespace GardenOfEden.World
                 var at = At(t.x, t.y);
                 // a wall between rooms is thinner than its tile, so what leans on it stands a little further back
                 if (q.wall && back >= 0 && !Ring(t.x + DX[back], t.y + DY[back])) at -= turn * Vector3.forward * .14f;
+                if (ring != null && back >= 0 && t.kind != "stairs")
+                {
+                    // its back to the bend of the wall: straight out for most, towards the corner for one that stands in it
+                    int side = -1;
+                    foreach (int s in new[] { 0, 1, 2, 3 }) if (s % 2 != back % 2 && Wall(t.x + DX[s], t.y + DY[s])) side = s;
+                    var way = new Vector2(DX[back] + (side >= 0 ? DX[side] : 0), -DY[back] - (side >= 0 ? DY[side] : 0)).normalized;
+                    var from = new Vector2(at.x, at.z);
+                    var inn = Inward(from, way);
+                    var foot = from + way * Out(from, way) + inn * (q.wall ? 1.1f : .95f);
+                    if (t.kind == "bed" || t.kind == "straw")
+                    {
+                        // beds lie along the wall, clear of the door
+                        var along = new Vector2(-inn.y, inn.x);
+                        if (Vector2.Dot(along, foot - (ring[0] + ring[ring.Length - 1]) / 2) < 0) along = -along;
+                        foot += along * .3f - inn * .45f;
+                        inn = -along;
+                    }
+                    at = new Vector3(foot.x, 0, foot.y);
+                    turn = Quaternion.Euler(0, Mathf.Atan2(inn.x, inn.y) * Mathf.Rad2Deg, 0);
+                }
                 s2.At(at, turn);
                 if (t.kind == "stairs") Stuff.Stairs(s2, q, Upstairs, top);
                 else if (!Stuff.Make(s2, q)) continue;
@@ -509,14 +704,20 @@ namespace GardenOfEden.World
 
         // ---- every frame ----
 
+        /// <summary>How far past the wall the camera may step back, and how far off it was from the wall the last time it was asked.</summary>
+        public const float Back = 1;
+        public float Clear { get; private set; }
+
         /// <summary>How far back the camera may go and still be in the room. With a wall close behind the player it steps out through it, and the wall is cut away.</summary>
         public float Reach(Vector3 target, Vector3 back, float want)
         {
             float far = want;
             void Side(float at, float d, float lo, float hi) { if (d > 1e-4f) far = Mathf.Min(far, (hi - at) / d); else if (d < -1e-4f) far = Mathf.Min(far, (lo - at) / d); }
-            Side(target.x, back.x, walls.x + .25f, walls.z - .25f);
-            Side(target.z, back.z, walls.y + .25f, walls.w - .25f);
-            if (far < 3) far = Mathf.Min(want, 4);
+            float flat = Mathf.Sqrt(back.x * back.x + back.z * back.z);
+            if (ring == null) { Side(target.x, back.x, walls.x + .25f, walls.z - .25f); Side(target.z, back.z, walls.y + .25f, walls.w - .25f); }
+            else if (flat > 1e-3f) far = Mathf.Min(far, Mathf.Max(0, Out(new Vector2(target.x - origin.x, target.z - origin.z), new Vector2(back.x, back.z) / flat) - .25f) / flat);
+            Clear = far;
+            if (far < 3) far = Mathf.Min(want, far + .25f + Back);
             Side(target.y, back.y, origin.y + .2f, Ceiling - .55f);
             return Mathf.Max(.7f, far);
         }

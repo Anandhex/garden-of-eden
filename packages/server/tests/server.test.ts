@@ -25,7 +25,8 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => piper.listen(0, "127.0.0.1", r));
   const piperPort = (piper.address() as { port: number }).port;
-  game = await startGame({ env: { PIPER_URL: `http://127.0.0.1:${piperPort}/` } });
+  // A fixed world: in one drawn at random, people at work may stand before the doors the player tries (the inns of seeds 2, 6 and 7, 2026-12-27).
+  game = await startGame({ env: { PIPER_URL: `http://127.0.0.1:${piperPort}/`, REALM_SEED: "1" } });
   base = `http://127.0.0.1:${game.port}`;
 }, 90_000);
 
@@ -183,9 +184,9 @@ describe("game server (G1)", () => {
     expect(me.x >= room.x0 && me.x <= room.x1 && me.y >= room.y0 && me.y <= room.y1).toBe(true);
     // They are just inside the door they went in at, on the land's own tiles.
     expect(Math.abs(me.x - at!.x) + Math.abs(me.y - at!.y)).toBeLessThanOrEqual(3);
-    // A room's door is in its near wall, wherever the house has its own.
+    // A room's door is where the house has its own: out the way they came in.
     for (let i = 0; i < 6 && roomNow(); i++) {
-      c.send({ t: "step", dx: 0, dy: 1 });
+      c.send({ t: "step", dx: -at!.dx, dy: -at!.dy });
       await c.until(() => !roomNow(), 1000, "the street again").catch(() => undefined);
     }
     expect(roomNow()).toBeUndefined();

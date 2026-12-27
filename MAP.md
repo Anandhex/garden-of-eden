@@ -191,7 +191,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `nature/`, `ecology/`, `wild/`, `tribes/` | Plants and animals near the player; stocks per region; tracked herds, packs and deposits; monster tribes |
 | `seasons/`, `disaster/`, `epidemic/` | Weather years; fire, flood, drought, mine falls; sickness |
 | `explore/`, `founding/` | Expeditions and new settlements |
-| `town/`, `interior/`, `marks/` | Gates and districts; inside buildings; what an event leaves on the map |
+| `town/`, `interior/`, `marks/` | Gates and districts; inside buildings (a room is as big as its building, `shared/src/interior/generate.ts`); what an event leaves on the map |
 
 **The player and the story**
 
@@ -217,7 +217,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `World/Land.cs`, `Layout.cs`, `Works.cs` | What stands where; `Works` adds columns, statues, fountains, ivy, flags and lanterns (no Unity types, so it runs outside Unity) |
 | `World/Ground.cs`, `Crags.cs`, `Kit.cs`, `Flora*.cs` | Land and water, cliffs and waterfalls, town, plants |
 | `World/Footing.cs` | What the player stands on: rocks as ground (the server does not know of them), jumping, climbing. Walking round things is `Slide` in `Eden.cs` |
-| `World/Rooms.cs`, `Stuff.cs`, `Doors.cs`, `Shape.cs` | The room you are in, its furniture, doors that swing, and the builder of simple shapes they use |
+| `World/Rooms.cs`, `Stuff.cs`, `Doors.cs`, `Shape.cs`, `Carve.cs` | The room you are in, its furniture, doors that swing, the builder of simple shapes they use, and what cuts everything outdoors off at the room's wall |
 | `World/Scenes*.cs` | What goes on in a place (feasts, sieges, courts, sites, boats, herds, camps, fires), from `map.locale`, `stage` and `marks`. Props only: the people in them are real ones the server sends there |
 | `World/Day.cs`, `Glow.cs`, `Film.cs` | Sun and lamps by the hour; light thrown back by ground and walls; clouds, sunbeams, mist and the camera's finish |
 | `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |

@@ -29,6 +29,8 @@ namespace GardenOfEden.World
         readonly List<float[]> solid = new List<float[]>(), lamps = new List<float[]>(), bare = new List<float[]>();
         readonly List<Vector4> fires = new List<Vector4>(), smokes = new List<Vector4>();
         string key = "";
+        /// <summary>The room the player is in, seen from above: nothing of a scene is in it.</summary>
+        Vector2[] hole;
 
         public Scenes(Kit kit, Land land, Layout layout, Transform root, Func<string, CreaturePlan> stable)
         {
@@ -58,7 +60,7 @@ namespace GardenOfEden.World
             float lie = 0;
             // the land comes in a piece at a time, and what stands on it with it
             foreach (var s in m.stage.spots.Values) if (m.PatchAt(s.x + (s.w >> 1), s.y + (s.h >> 1)) != null) { float x = (s.x + s.w / 2f - land.ox) * T, z = -(s.y + s.h / 2f - land.oy) * T; lie += land.Bare(x, z) * (1 + s.x % 7); }
-            return JsonOf(m.map?.locale?.more) + "|" + string.Join(";", m.marks.Select(k => k.id + k.kind + k.x + "," + k.y + k.colour)) + "|" + (a.light < .3) + (a.fires != false) + (a.season == "winter" || a.snow == true) + "|" + m.plan.Count + "|" + lie.ToString("0.0") + (m.map?.room != null);
+            return JsonOf(m.map?.locale?.more) + "|" + string.Join(";", m.marks.Select(k => k.id + k.kind + k.x + "," + k.y + k.colour)) + "|" + (a.light < .3) + (a.fires != false) + (a.season == "winter" || a.snow == true) + "|" + m.plan.Count + "|" + lie.ToString("0.0") + (m.map?.room is Room r ? r.x0 + "," + r.y0 + "," + r.x1 + "," + r.y1 : "");
         }
         static string JsonOf(object o) => o == null ? "" : Newtonsoft.Json.JsonConvert.SerializeObject(o);
 
@@ -76,10 +78,18 @@ namespace GardenOfEden.World
         }
 
         /// <summary>Lay the scenes out, if anything about them has changed, and add what stands in the way and what gives light to the street's own.</summary>
-        public void Set(List<Put> all)
+        public void Set(List<Put> all, Vector2[] room)
         {
             string now = Said();
-            if (now != key) { key = now; Draw(); }
+            if (now != key)
+            {
+                key = now; hole = room; Draw();
+                if (hole != null)
+                {
+                    bool In(float x, float z) => Carve.Holds(hole, x, z);
+                    fires.RemoveAll(f => In(f.x, f.z)); smokes.RemoveAll(f => In(f.x, f.z)); lamps.RemoveAll(f => In(f[0], f[2])); solid.RemoveAll(f => In(f[0], f[1]));
+                }
+            }
             all.AddRange(puts);
             layout.solid.AddRange(solid);
             layout.lamps.AddRange(lamps);
@@ -131,6 +141,7 @@ namespace GardenOfEden.World
         void Begin(float x, float y) { s = new Shape(); o = new Vector3(MX(x), land.Height(MX(x), MZ(y)), MZ(y)); }
         void End(string name)
         {
+            if (hole != null) s.Cut(Carve.Moved(hole, -o.x, -o.z), false);
             if (!s.Empty) { var b = s.Set(kit, root, name); b.root.transform.localPosition = o; built.Add(b); }
             s = null;
         }
@@ -312,6 +323,7 @@ namespace GardenOfEden.World
         {
             Cyl(x, y, .035f, h + .06f, DarkWood, 0, .03f, 7);
             Ball(x, y, .05f, Gold, h + .08f);
+            if (hole != null) { var f = o + P(x, y, 0); if (Carve.Holds(hole, f.x, f.z)) return; }
             var g = new GameObject("flag");
             g.transform.SetParent(root, false);
             float k = .62f * size * T / 1.95f;
@@ -630,7 +642,7 @@ namespace GardenOfEden.World
             {
                 var at = b.c.root.localPosition;
                 float far = (at - eye).magnitude;
-                bool on = far < 110;
+                bool on = far < 110 && !(hole != null && Carve.Holds(hole, at.x, at.z));
                 if (b.c.root.gameObject.activeSelf != on) b.c.root.gameObject.SetActive(on);
                 if (!on) continue;
                 b.c.Far(far > 26);

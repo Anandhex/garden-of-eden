@@ -213,6 +213,12 @@ export function placeArt(t: string | undefined, inBuilding: boolean): [number, n
   }
 }
 
+/** What building `i` of a map is built of and how. */
+export function lookOf(map: string, b: { kind?: string; name: string }, i: number, locale: Parameters<typeof houseLook>[0], style: Parameters<typeof templateForStyle>[3]): ReturnType<typeof houseLook> {
+  const key = `${map}:${i}`;
+  return houseLook(locale, { id: i, kind: b.kind ?? "house", template: templateForStyle(b.kind, b.name, key, style) }, key);
+}
+
 /** A building's door: the door tile inside its rectangle (the town generator put it there), or null. */
 export function doorOf(tiles: string[][], b: { x: number; y: number; w: number; h: number }): { x: number; y: number } | null {
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (tiles[y]?.[x] === "door") return { x, y };
@@ -887,10 +893,8 @@ export function buildFrame(f: FrameInput): Frame {
   const built = locale && { ...locale, wealth: Math.round(locale.wealth * 10) / 10 };
   const style = built ? host.buildLook?.()?.style : undefined;
   const plan: NonNullable<Frame["plan"]> = s.road || s.inside ? [] : s.map.buildings.map((b, i) => {
-    const kind = b.kind ?? "house";
-    const key = `${s.map.id}:${i}`;
-    const look = houseLook(built, { id: i, kind, template: templateForStyle(b.kind, b.name, key, style) }, key);
-    return { id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind, door: doorOf(s.map.tiles, b), ...(look ? { look } : {}) };
+    const look = lookOf(s.map.id, b, i, built, style);
+    return { id: i, x: b.x, y: b.y, w: b.w, h: b.h, kind: b.kind ?? "house", door: doorOf(s.map.tiles, b), ...(look ? { look } : {}) };
   });
 
   // ---- what there is to hear (N29): facts only; the adapter's soundscape() decides the mix ----

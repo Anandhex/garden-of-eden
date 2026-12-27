@@ -238,9 +238,13 @@ namespace GardenOfEden.World
             stale = false;
             var all = land.Buildings();
             var room = mirror.map?.room;
-            // the game's rooms are larger than its houses, so indoors every house the room reaches into is taken away
+            // the house the player is in is drawn from within, by Rooms; its walls stand in the tiles round it, and nothing else may
             if (room != null) all.RemoveAll(b => b.x <= room.x1 && b.y <= room.y1 && b.x + b.w > room.x0 && b.y + b.h > room.y0);
             land.MarkBuilt(all);
+            // the room seen from above, which nothing outdoors reaches into
+            var tent = room != null && layout.Tent(room);
+            var hole = room != null ? Rooms.Hole(room, land, tent) : null;
+            var wide = room != null ? Rooms.Hole(room, land, tent, Rooms.Back + .15f) : null;
             layout.Clear();
             var puts = new List<Put>();
             var middle = Vector3.zero;
@@ -250,21 +254,23 @@ namespace GardenOfEden.World
             if (middle.z > 0) middle.z = size == "hamlet" ? 0 : size == "village" ? 11 : size == "city" ? 55 : size == "capital" ? 75 : 30;
             foreach (var b in all) layout.Building(b, puts);
             layout.Square(all, puts);
-            scenes.Set(puts);
+            scenes.Set(puts, hole);
             layout.Yards(book, puts);
             if (middle != ground.cobbled || mirror.dressing != dressed) { ground.cobbled = middle; ground.DirtyAll(); flora.Again(); goods.Set(land, layout.goods, mirror.map?.locale?.colours); }
             else goods.Again();
+            goods.Around(hole, wide);
             // the houses again only when one has come or gone, or the ground under one has
             float all_ = layout.houses.Count;
             foreach (var q in layout.houses) all_ = all_ * .97f + q.x * 1.3f + q.z * .7f + q.y * 5 + q.kind.parts.Length;
             if (all_ != housed) { housed = all_; houses.Set(land, layout.houses, mirror.map?.locale?.colours); }
+            houses.Around(hole);
             dressed = mirror.dressing;
             // people inside with the player are seen, so the house they are in is opened up
             string key = room != null ? Rooms.Key(room, land) : null;
             if (floor != null && key != floorKey) { floor.Destroy(); floor = null; }
             if (room != null)
             {
-                if (floor == null) floor = new Rooms(kit, land, root, room);
+                if (floor == null) floor = new Rooms(kit, land, root, room, tent);
                 inX = room.x0; inY = room.y0; inFloor = room.house?.floor ?? 0;
             }
             floorKey = key;
@@ -278,6 +284,7 @@ namespace GardenOfEden.World
                 flora.Show(shown);
                 var stones = new List<Put>();
                 crags.Set(now, stones, layout.solid);
+                if (hole != null) stones.RemoveAll(p => Inside(p, hole));
                 rocks.Set(stones);
                 footing.Set(stones, puts);
                 if (block == null || block[0] != now[0] || block[1] != now[1] || block[2] != now[2] || block[3] != now[3])
@@ -301,12 +308,23 @@ namespace GardenOfEden.World
             layout.Sort();
             stands.Set();
             // nothing of the street stands in the room
-            if (room != null) puts.RemoveAll(p => floor.Holds(p.x, p.z));
+            if (room != null) layout.lamps.RemoveAll(l => Carve.Holds(hole, l[0], l[2]));
+            if (room != null) puts.RemoveAll(p => Inside(p, hole) || Carve.Holds(wide, p.x, p.z) && !land.Built(land.TileX(p.x), land.TileY(p.z)));
             town.Set(puts);
             // the street's doors, and the room's own
             if (floor?.Door != null) layout.doors.Add(floor.Door.Value);
             doors.Set(layout.doors, pos);
             regrow = true;
+        }
+
+        /// <summary>Does any of it reach into the room? A copy is whole or not there, so one that does is left out while the player is in.</summary>
+        bool Inside(Put p, Vector2[] hole)
+        {
+            float dx = p.x - hole[0].x, dz = p.z - hole[0].y;
+            if (dx * dx + dz * dz > 60 * 60 || !kit.prims.TryGetValue(p.prim, out var parts)) return false;
+            var at = Matrix4x4.TRS(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0), new Vector3(p.sx, p.sy, p.sz));
+            foreach (var q in parts) if (Carve.Meet(hole, Carve.Under(q.mesh.bounds, at))) return true;
+            return false;
         }
 
         void Weather()
@@ -674,6 +692,8 @@ namespace GardenOfEden.World
                 if (floor == null && at.y > under + Eaves && at.y < under + 3.2f && Beside(at)) at.y = under + Eaves;
                 return at;
             }
+            // a camera that has stepped back through the wall sees nothing of what is nearer than that
+            cam.nearClipPlane = floor != null && !over ? Mathf.Max(.1f, (far - floor.Clear) * .5f) : .1f;
             var c = Eyes(far);
             for (int i = 0; i < 60 && far > .7f && floor == null && Blocked(c, far > 1.6f); i++) { far = Mathf.Max(.7f, far - .35f); c = Eyes(far); }
             cam.transform.position = c;
