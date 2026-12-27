@@ -78,7 +78,7 @@ export class ViewSession {
   recorder: ((msg: ServerMsg) => void) | null = null;
 
   constructor(private readonly host: ViewHost) {
-    this.st = { talking: null, logs: {}, feed: [], modal: null, realmSelected: null, timeFlows: this.loadTimeFlows(), simulate: { speed: "normal", running: false, note: null }, busy: false, traveller: null, crowd: this.crowd, realm: null, chart: null };
+    this.st = { talking: null, logs: {}, feed: [], modal: null, realmSelected: null, timeFlows: this.loadTimeFlows(), simulate: { speed: "normal", running: false, note: null }, busy: false, traveller: null, crowd: this.crowd, realm: null, jumps: null, chart: null };
     host.onNews(() => void this.push());
     this.timer = setInterval(() => void this.clocks(), 250);
   }
@@ -167,6 +167,7 @@ export class ViewSession {
     if (s.realm && this.realmKey !== `${s.realm.day}:${s.site.id}`) {
       this.realmKey = `${s.realm.day}:${s.site.id}`;
       this.st.realm = this.host.realm();
+      this.st.jumps = this.host.jumps?.() ?? null;
     }
     const solid = solidShown(this.host, s);
     // The crowd's conversations (every third minute) and fresh gossip (N33), picked for this box.
