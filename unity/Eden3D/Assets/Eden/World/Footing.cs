@@ -9,7 +9,7 @@ namespace GardenOfEden.World
     {
         /// <summary>What is stepped onto without a thought, in metres; and how far round the player a rock is felt.</summary>
         public const float Step = .6f, Round = .25f;
-        const float Jump = 5.2f, Pull = 13, Climb = 2.4f, Cell = 4, None = -1e6f;
+        const float Jump = 5.6f, Pull = 13, Climb = 2.4f, Cell = 4, None = -1e6f;
 
         class Shape { public Vector2 from; public int w, d; public float[] top; public float reach; }
         struct Stone { public Shape shape; public Put at; public float sin, cos; }
@@ -20,6 +20,8 @@ namespace GardenOfEden.World
 
         /// <summary>Whether the player is off the ground, and how fast they rise.</summary>
         public bool air;
+        /// <summary>Whether they are on their way up a rock.</summary>
+        public bool climbs { get; private set; }
         float rise, pushed;
 
         public Footing(Kit kit) { this.kit = kit; }
@@ -100,17 +102,18 @@ namespace GardenOfEden.World
         }
 
         /// <summary>Set down somewhere: on the ground there.</summary>
-        public void Still() { air = false; rise = pushed = 0; }
+        public void Still() { air = climbs = false; rise = pushed = 0; }
 
         /// <summary>Where the feet are next. `barred`: walking against rock; `up`: the jump key was pressed.</summary>
         public float Feet(Vector3 p, float land, float speed, bool barred, bool up, float dt)
         {
             float top = Top(p.x, p.z), on = Mathf.Max(land, top), y = p.y;
             pushed = barred ? pushed + dt : 0;
+            climbs = false;
             if (Mathf.Abs(y - on) > 12) { Still(); return on; }
             if (up && !air) { air = true; rise = Jump; pushed = 0; }
             // held against a rock: up it, hand over hand
-            else if (pushed > .2f && rise <= 0) { air = false; rise = 0; return Mathf.Max(on, y + Climb * dt); }
+            else if (pushed > .2f && rise <= 0) { air = false; climbs = true; rise = 0; return Mathf.Max(on, y + Climb * dt); }
             if (!air)
             {
                 // the land is followed as it is, a rock is stepped up to; off an edge one falls

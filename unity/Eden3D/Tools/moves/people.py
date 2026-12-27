@@ -30,6 +30,9 @@ add('Idle2',7,[(0,dict(h=(.035,-.022,0),hr=(0,4,3),sp=(0,-4,-4),hd=(0,12,2),fL=(
 add('Walk',1,at=walk()); add('Run',.68,at=run)
 up=dict(h=(0,.02,.03),hr=(10,0,0),sp=(8,4,0),hd=(-10,-4,0),L=(.34,1.26,.20),R=(.32,1.18,-.12),fL=(.02,.34,.24,8,8),fR=(.03,.14,-.24,46,8))   # off the ground: one knee up, the other leg behind, arms out; then both feet reach for the ground
 add('Jump',.8,[(0,dict(h=(0,-.12,0),hr=(12,0,0),sp=(10,0,0),hd=(-8,0,0),L=(.28,.95,-.16),R=(.28,.95,-.16))),(.16,up,'o'),(.42,up),(.8,dict(h=(0,-.02,-.02),hr=(4,0,0),sp=(6,0,0),hd=(2,0,0),L=(.44,1.22,.10),R=(.44,1.20,.06),fL=(.05,.05,.16,-6,10),fR=(.05,.07,-.03,14,10)))],loop=False)
+def climb(f):   # up a rock, hand over hand: an arm reaches while the knee on the other side comes up
+    s=S(2*pi*f); return dict(h=(.03*s,.03*C(4*pi*f),.05),hr=(10,6*s,4*s),sp=(6,-8*s,-4*s),hd=(-22,6*s,0),L=(.20,1.52+.24*s,.36),R=(.20,1.52-.24*s,.36),Le=(1,-.8,-.2),Re=(1,-.8,-.2),Lr=(-35,0,0),Rr=(-35,0,0),fL=(.07,.27-.22*s,.20,14,20),fR=(.07,.27+.22*s,.20,14,20),kL=(.6,.2,1),kR=(.6,.2,1))
+add('Climb',.95,at=climb)
 add('Stroll',1.15,at=walk(.32,.06,.62,arm=.03,lean=-1,L=(.10,.96,-.16),R=(.08,.95,-.17),Le=(1,-.2,-.3),Re=(1,-.2,-.3)))                        # hands behind the back
 add('Carry',1.05,at=walk(.31,.07,.62,-.04,lean=-5,L=lambda w:(.13,1.06+.012*C(2*w),.30),R=lambda w:(.13,1.06+.012*C(2*w),.30),Le=(.7,-.8,-.4),Re=(.7,-.8,-.4),Lr=(-25,0,0),Rr=(-25,0,0)))
 add('Shoulder',1.05,at=walk(.31,.07,.62,-.045,lean=9,arm=.1,R=lambda w:(.13,1.50+.012*C(2*w),.13),Re=(1,-.5,.4),hd=(-4,-8,6),L=lambda w:(.27,.93,.05-.12*C(w))))

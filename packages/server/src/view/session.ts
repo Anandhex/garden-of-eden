@@ -643,7 +643,8 @@ export class ViewSession {
   /** A click on the map: fight, loot (asked first), talk, or walk there. `only`: walk there and nothing else. */
   private async click(x: number, y: number, only: boolean): Promise<void> {
     if (this.st.busy) return;
-    const s = this.host.snapshot();
+    // A client that walks by itself says where it is at every tile (`only`): the last snapshot has the player's place, and a fresh one costs as much as the step.
+    const s = only ? this.snap() : this.host.snapshot();
     this.last = s;
     // Clicks come in the tiles of the frame; from here on, the snapshot's own.
     const off = outdoorsOf(this.host, s)?.off;

@@ -12,7 +12,7 @@ With no server within four seconds it plays a recorded minute of Marlmere instea
 
 ## Keys
 
-W A S D or arrows walk, Shift runs, drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops, leaves a talk or closes a page. In a fight F strikes and R runs. Enter puts you in the box to speak.
+W A S D or arrows walk, Shift runs, Space jumps (keep walking at a rock to climb it), drag looks round, the wheel moves closer or further. Point at someone for their name. E talks, F fights, hunts or picks what is beside you, a click walks there or meets someone, Esc stops, leaves a talk or closes a page. In a fight F strikes and R runs. Enter puts you in the box to speak.
 
 Tab opens the menu where you left it, I the pack, C your character, Q quests, J the journal, M your map, G what you can make. With the pack open, drag beside it to turn your figure round. F3 shows how fast it runs. `[` and `]` change the hour, `\` goes back to the game's own.
 

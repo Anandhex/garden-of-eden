@@ -78,6 +78,8 @@ namespace GardenOfEden.World
         int sx, sy, ex, ey, ox, oy, refused;
         // after a click the server walks the player: the tiles it took, still to be walked here
         bool led;
+        // the keys were let go, and the server may not know yet of the last tile
+        bool owed;
         // what they stand on, whether a jump was asked for, and how long they have been wedged
         Footing footing;
         bool leap, barred;
@@ -141,10 +143,11 @@ namespace GardenOfEden.World
             }
             if (x != sx || y != sy)
             {
+                bool leapt = Mathf.Abs(x - sx) > 2 || Mathf.Abs(y - sy) > 2;
                 sx = x; sy = y;
                 heard = Time.time;
-                // set down somewhere else altogether
-                if (Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
+                // set down somewhere else altogether: the server leapt. If it only walks, it is behind and will come
+                if (leapt && Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
                 else if (led) trail.Add(Tile(x, y));
             }
             foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4, c.hot, c.bow);
@@ -478,6 +481,10 @@ namespace GardenOfEden.World
             {
                 dir = Quaternion.Euler(0, yaw, 0) * new Vector3(go.x, 0, go.y).normalized;
                 speed = fast ? run : walk;
+                // the server walks after the player, and when it is slow it falls behind: ease off then, rather than be thrown back to it
+                var lead = pos - Tile(sx, sy);
+                lead.y = 0;
+                if (!offline && Vector3.Dot(lead, dir) > 0) speed *= Mathf.Clamp01((12 - lead.magnitude) / 6);
                 pos = Slide(pos, dir * speed * dt);
             }
             else if (trail.Count > 0)
@@ -505,22 +512,25 @@ namespace GardenOfEden.World
                 to.y = 0;
                 float d = to.magnitude;
                 if (go == Vector2.zero) refused = 0;
-                bool still = Time.time - heard > .35f && Time.time - sent > .35f;
-                if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0 || d > 6 || go == Vector2.zero && Time.time - sent > 1)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
+                // while it is still on its way here there is nothing to put right; a slow step takes it about half a second
+                bool still = Time.time - heard > .8f && Time.time - sent > .8f;
+                if (d > (refused > 0 ? .2f : .95f) && (still || refused > 0)) { dir = to / d; speed = Mathf.Clamp(d * 1.4f, walk, 14); pos += dir * Mathf.Min(d, speed * dt); }
             }
             pos.y = footing.Feet(pos, land.Height(pos.x, pos.z) + (floor != null ? Rooms.Up : 0), speed, barred, leap, dt);
             leap = false;
-            if (!offline && go != Vector2.zero) Tell();
+            if (go != Vector2.zero) owed = true;
+            else if (led || land.TileX(pos.x) == ex && land.TileY(pos.z) == ey) owed = false;
+            if (!offline && (go != Vector2.zero || owed)) Tell();
             float moved = new Vector2(pos.x - from.x, pos.z - from.z).magnitude / Mathf.Max(dt, 1e-4f);
             bool on = moved > .3f;
-            if (on) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
+            if (on || footing.climbs) face = Mathf.LerpAngle(face, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, Mathf.Min(1, dt * 10));
             string hold = mirror.actors.TryGetValue("player", out var self) ? self.look?.hold : null;
             bool talk = mirror.ui?.chat?.open == true;
             person.holds = hold; person.make = self?.look?.make;
             person.Wear(self?.look?.wear, self?.look?.life != null && self.look.life.Contains("hood"));
-            string how = footing.air ? "Jump" : on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
+            string how = footing.climbs ? "Climb" : footing.air ? "Jump" : on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
             person.Arm(Acts.Arm(how, hold));
-            if (on && !footing.air) person.Go(how, moved, .2f); else { person.Play(how, footing.air ? .1f : .2f); if (!person.busy) person.pace = 1; }
+            if (on && !footing.air && !footing.climbs) person.Go(how, moved, .2f); else { person.Play(how, footing.air ? .1f : .2f); if (!person.busy) person.pace = 1; }
             person.root.localPosition = pos;
             person.root.localRotation = Quaternion.Euler(0, face, 0);
             person.Detail(distNow < 7 ? 0 : distNow < 28 ? 1 : 2);
@@ -553,7 +563,7 @@ namespace GardenOfEden.World
             if (loose > 0) loose -= Time.deltaTime;
             else
             {
-                float up = pos.y - land.Height(p.x, p.z);
+                float up = pos.y - land.Height(p.x, p.z) - (floor != null ? Rooms.Up : 0);
                 bool met = false;
                 foreach (var q in layout.Near(p.x, p.z))
                 {
@@ -576,7 +586,8 @@ namespace GardenOfEden.World
                     }
                 }
                 // held fast between things for half a second: past them, since the server's player is not held
-                wedged = met && new Vector2(p.x - was.x, p.z - was.z).magnitude < by.magnitude * .25f ? wedged + Time.deltaTime : 0;
+                bool held = (met || wedged > 0) && new Vector2(p.x - was.x, p.z - was.z).magnitude < by.magnitude * .25f;
+                wedged = held ? wedged + Time.deltaTime : Mathf.Max(0, wedged - Time.deltaTime);
                 if (wedged > .5f) { wedged = 0; loose = .8f; }
             }
             return p;
