@@ -51,13 +51,9 @@ export class Mirror {
   applyFrame(f: Frame, whole: boolean): FrameChange {
     const change: FrameChange = { whole, added: [], updated: [], moved: [], removed: [], patches: f.patches ?? [], buildings: !!f.buildings, lights: !!f.lights, signs: !!f.signs, marks: !!f.marks };
     if (whole) {
-      this.marks = [];
+      Object.assign(this, { marks: [], buildings: [], lights: [], signs: [], plan: [], stands: [] });
       this.actors.clear();
       this.patches.clear();
-      this.buildings = [];
-      this.lights = [];
-      this.signs = [];
-      this.plan = [];
     }
     this.map = f.map;
     this.box = f.box;
@@ -96,7 +92,7 @@ export class Mirror {
       // A whole frame without one has none; a change without one leaves it as it was.
       if (whole || f[k] !== undefined) Object.assign(this, { [k]: f[k] ?? null, [`${k}Key`]: this[`${k}Key`] + 1 });
     }
-    if (f.stands || whole) this.stands = f.stands ?? [];
+    if (f.stands) this.stands = f.stands;
     if (f.marks) this.marks = f.marks;
     this.player = f.player;
     this.ambience = f.ambience;
