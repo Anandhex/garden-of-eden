@@ -16,7 +16,7 @@ describe("jumping between places", () => {
     const realm = makeWorldTown().world.realm!;
     const all = Object.values(realm.settlements);
     const gone = all.find((s) => s.kind === "hamlet")!;
-    gone.abandoned = 1;
+    gone.abandoned = true;
     const list = jumpsOf(realm);
     expect(list).toHaveLength(all.filter((s) => !s.abandoned).length);
     expect(list.some((j) => j.id === gone.id)).toBe(false);
