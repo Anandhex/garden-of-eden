@@ -57,7 +57,7 @@ namespace GardenOfEden.World
                 if (kind.round > .2f)
                 {
                     land.kept.Add(Tile(tx, ty));
-                    solid.Add(new[] { x, -south, Math.Min(kind.round, .5f) * T * .85f });
+                    { float wide = Math.Min(kind.round, .5f) * T * .85f; solid.Add(new[] { x, -south, wide, Usual, kind.High * size * T }); }
                 }
                 else if (kind.lies) land.kept.Add(Tile(tx, ty));
                 if (Finer.TryGetValue(k, out var fine))

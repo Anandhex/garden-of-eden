@@ -28,8 +28,10 @@ namespace GardenOfEden.World
         static readonly int[] OX = { 0, 1, 0, -1 }, OY = { 1, 0, -1, 0 };   // south, east, north, west in the game's tiles
         readonly Dictionary<string, HouseInfo> info;
         readonly Land land;
-        /// <summary>Round things to walk round: x, z and how wide; then, for one with a roof, how far the camera keeps from it.</summary>
+        /// <summary>Round things to walk round: x, z and how wide; then how far the camera keeps from it (one with a roof further); then how high it is, for whoever jumps over it.</summary>
         public readonly List<float[]> solid = new List<float[]>();
+        /// <summary>For how high: a rock, which the player stands on and does not walk round (Footing.cs). For how far the camera keeps off: as from anything.</summary>
+        public const float Rock = -1, Usual = -1;
         readonly Dictionary<long, List<float[]>> cells = new Dictionary<long, List<float[]>>();
         static readonly List<float[]> None = new List<float[]>();
         const float Cell = 4;
@@ -203,13 +205,16 @@ namespace GardenOfEden.World
             }
         }
 
+        // how high what stands about is, in metres: what is not named here cannot be jumped over
+        static float High(string n) => n.StartsWith("boulder", StringComparison.Ordinal) ? Rock : n == "barrel" || n == "crates" ? 1 : n == "sacks" || n == "bench" ? .7f : n == "fence" ? 1.05f : n == "bush" ? .8f : 99;
+
         bool Free(float x, float south) => !land.Built(land.TileX(x), land.TileY(-south));
 
         void Prop(List<Put> o, string n, float x, float south, float ry = 0, float wide = .6f, float sc = 1, float roof = 0)
         {
             if (!Free(x, south)) return;
             o.Add(Set(n, x, land.Height(x, -south), south, ry, sc, sc, sc));
-            solid.Add(roof > 0 ? new[] { x, -south, wide, roof } : new[] { x, -south, wide });
+            solid.Add(new[] { x, -south, wide, n.StartsWith("boulder", StringComparison.Ordinal) ? 0 : roof > 0 ? roof : Usual, High(n) });
         }
 
         /// <summary>The middle of the place, in tiles: its stalls, else the middle of its buildings.</summary>
