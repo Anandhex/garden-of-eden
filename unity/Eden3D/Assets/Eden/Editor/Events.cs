@@ -2,6 +2,7 @@
 // Unity -batchmode -projectPath . -executeMethod GardenOfEden.World.Editing.Events.Shoot -events "folder|step|step..."
 // A step is words parted by blanks: a name for the picture, then any of
 //   hour=21  yaw=0  pitch=.3  dist=6  room=file.json[=x,y] (from Tools/check/roomof.ts)  door=house[=2] (before the nth house of a kind)
+//   yard (pack the ground round the player with everything a yard can have)
 //   scene=scenes.json=raised,trade.stalls (parts of a scene file)  spot=feast=8 (so many metres before it)  mark=burning=12 (the nearest house)  page=inv (open that page of the menu)  shut (close it)
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,7 @@ namespace GardenOfEden.World.Editing
 {
     public static class Events
     {
+        static readonly Dictionary<string, int[]> was = new Dictionary<string, int[]>();
         const BindingFlags Own = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
@@ -118,6 +120,17 @@ namespace GardenOfEden.World.Editing
                         Stand(new Vector3(land.X((int)(b.x + b.w / 2)), 0, land.Z((int)(b.y + b.h / 2))), 0, F(k[2]));
                         break;
                     }
+                    case "yard":
+                    {
+                        // one of every thing a yard can have, packed round the player: none of it may show in a room
+                        var book = (PropBook)Get(e, "book"); var at = ((Vector3)Get(e, "pos"));
+                        var d = new Dressing { kinds = book.kinds.Keys.Where(q => book.kinds[q].High < 3 && q != "paving").ToList() };
+                        for (int b = -6; b <= 6; b++) for (int a = -6; a <= 6; a++)
+                            d.at.Add(new double[] { d.at.Count * 7 % d.kinds.Count, land.TileX(at.x) + a + .5, land.TileY(at.z) + b + .5, d.at.Count % 4 * 1.571, 1 });
+                        m.dressing = d;
+                        Lay();
+                        break;
+                    }
                     case "door":
                     {
                         var all = m.plan.Where(z => z.door != null && z.kind == k[1]).OrderBy(z => z.id).ToArray(); var b = all[k.Length > 2 ? int.Parse(k[2]) % all.Length : 0];
@@ -131,6 +144,8 @@ namespace GardenOfEden.World.Editing
                         var j = JObject.Parse(File.ReadAllText(k[1])); int w = (int)j["w"], h = (int)j["h"], x0 = (int)Get(e, "sx") - w / 2, y0 = (int)Get(e, "sy") - h / 2;
                         var r = j["room"].ToObject<Room>(); r.x0 = x0; r.y0 = y0; r.x1 = x0 + w - 1; r.y1 = y0 + h - 1; m.map.room = room = r;
                         var ob = j["objects"].ToObject<int[]>();
+                        // the walls of the room before go first
+                        foreach (var p in m.patches.Values) { if (!was.TryGetValue(p.key, out var o)) was[p.key] = o = (int[])p.objects.Clone(); p.objects = (int[])o.Clone(); }
                         foreach (var p in m.patches.Values) for (int b = 0; b < p.h; b++) for (int a = 0; a < p.w; a++)
                         {
                             int x = p.x0 + a - x0, y = p.y0 + b - y0;
