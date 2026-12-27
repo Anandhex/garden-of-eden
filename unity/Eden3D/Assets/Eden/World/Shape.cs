@@ -262,6 +262,13 @@ namespace GardenOfEden.World
             return this;
         }
 
+        /// <summary>Cut it by an outline seen from above, and keep what is inside, or what is outside.</summary>
+        public Shape Cut(Vector2[] by, bool inside)
+        {
+            foreach (var q in all.Values) Carve.Cut(q.v, q.n, q.c, q.u, q.t, by, inside);
+            return this;
+        }
+
         public bool Empty => all.Count == 0;
 
         /// <summary>One mesh for each material.</summary>

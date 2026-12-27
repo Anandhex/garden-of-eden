@@ -139,7 +139,10 @@ namespace GardenOfEden.World.Editing
                         }
                         ((Ground)Get(e, "ground")).DirtyAll();
                         foreach (var id in e.folk.all.Keys.ToList()) { m.actors.Remove(id); e.folk.Gone(id); }
-                        int px = (int)j["door"]["x"], py = (int)j["door"]["y"] - 1;
+                        int px = (int)j["step"]["x"], py = (int)j["step"]["y"];
+                        // the house it is in, drawn round outside when it is a tent
+                        m.plan.RemoveAll(b => b.x <= r.x1 && b.y <= r.y1 && b.x + b.w > r.x0 && b.y + b.h > r.y0);
+                        m.plan.Add(new PlanBuilding { id = 9999, kind = "house", x = x0 + 1, y = y0 + 1, w = w - 2, h = h - 2, door = new Point { x = x0 + px, y = y0 + py }, look = (bool)j["round"] ? new HouseLook { form = "round", wall = "felt", roof = "felt", h = 1.5f, pitch = .55f, eave = .08f } : null });
                         if (k.Length > 2) { var q = k[2].Split(','); px = int.Parse(q[0]); py = int.Parse(q[1]); }
                         Lay();
                         Set(e, "pos", new Vector3(land.X(x0 + px), 0, land.Z(y0 + py)));

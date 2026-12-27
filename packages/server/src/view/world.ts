@@ -100,7 +100,7 @@ function roomInside(r: Room, ins: Snapshot["inside"]): NonNullable<Frame["map"][
 
 /**
  * Indoors the village stays where it is (N118): the roof is off the building the player is in, its floor and furniture lie on its own plot,
- * and the street goes on outside. A room is bigger than the house looks from the street, so what it would run into is lifted with the roof.
+ * and the street goes on outside. The room is as big as the building, with its walls in the tiles round it, and what stands in those is lifted with the roof.
  */
 function roomInPlace(frame: Frame, f: FrameInput, o: Outdoors, room: Room, far: CrowdClock): void {
   const own = new Set(frame.actors.upsert.map((a) => a.id));

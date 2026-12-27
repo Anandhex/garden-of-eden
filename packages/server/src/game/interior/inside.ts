@@ -1,5 +1,5 @@
 import { eateryAt } from "../table/state.js";
-import { interiorOf, interiorWalkable, ITILE, floorTiles, spotFor, type CrowdDay, type CrowdSim, type Furniture, type Household, type Interior } from "@garden-of-eden/shared";
+import { doorstep, interiorOf, interiorWalkable, ITILE, floorTiles, spotFor, type CrowdDay, type CrowdSim, type Furniture, type Household, type Interior, type HousePlot } from "@garden-of-eden/shared";
 import type { NpcPersona, NpcSecret, PlayerState } from "../../npc/types.js";
 import { learnSecret } from "../../npc/secrets.js";
 import { skillLevel } from "../../npc/skills.js";
@@ -53,6 +53,8 @@ export interface InsideCtx {
   /** Talkers by id (personas and how they feel about the player). */
   personas: Record<string, NpcPersona>;
   relationship: (id: string) => number;
+  /** Whether a building is a round tent, as it is drawn outside. */
+  round?: (building: number) => boolean;
   /** The world to record events in (a test may leave it out). */
   world?: object;
 }
@@ -74,6 +76,12 @@ function talkersOf(c: InsideCtx, building: number, members: PersonRow[]): string
   return [...new Set(out)];
 }
 
+/** A building's size and where in it its door is: its rooms are as big as it is. */
+function plotOf(map: SiteMap, b: SiteMap["buildings"][number]): HousePlot {
+  for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (map.tiles[b.y + y]?.[b.x + x] === "door") return { w: b.w, h: b.h, door: { x, y } };
+  return { w: b.w, h: b.h, door: { x: b.w >> 1, y: b.h - 1 } };
+}
+
 /** Who a building's household is, for the generator: kind, style, class, trade, wealth band. */
 export function householdOf(c: InsideCtx, building: number): Household & { members: PersonRow[]; owner: { id: string; name: string } | null } {
   const b = c.map.buildings[building];
@@ -90,7 +98,7 @@ export function householdOf(c: InsideCtx, building: number): Household & { membe
   const wealth = Math.max(0, Math.min(3, (CLASS_WEALTH[cls] ?? 1) + fortune));
   const leader = s.leader ? c.realm.figures[s.leader] : undefined;
   const owner = head ? { id: head.id, name: head.name } : leader && ["hall", "manor", "palace", "castle"].includes(kind) ? { id: figureTalkerId(leader.id), name: leader.name } : null;
-  return { kind, ...(b?.style ? { style: b.style } : {}), cls, ...(head?.job ? { trade: head.job } : {}), wealth, members, owner };
+  return { kind, ...(b ? { plot: plotOf(c.map, b) } : {}), ...(c.round?.(building) ? { round: true } : {}), ...(b?.style ? { style: b.style } : {}), cls, ...(head?.job ? { trade: head.job } : {}), wealth, members, owner };
 }
 
 export function interiorAt(c: InsideCtx, building: number): Interior {
@@ -189,8 +197,9 @@ export function enter(c: InsideCtx, building: number, pick = false): EnterResult
     }
   }
   const trespass = !welcome && (isPrivate(h.kind) || !openNow(h.kind, c.hour));
-  const inside: InsideState = { site: c.map.site, building, x: int.door.x, y: int.door.y - 1, ...(trespass ? { trespass: true } : {}) };
+  const inside: InsideState = { site: c.map.site, building, ...doorstep(int), ...(trespass ? { trespass: true } : {}) };
   c.player.inside = inside;
+  c.store.goods.refit(c.map.site, building, int.furniture.flatMap((f) => (f.slot ? [{ id: f.slot.id, hidden: !!f.slot.hidden }] : [])));
   const lines = [describe(name, h, people)];
   if (trespass) {
     const seen = notice(c, building, people, 1);

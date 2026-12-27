@@ -50,6 +50,26 @@ export class GoodsStore {
     this.cache.set(`${site}|${building}`, all);
   }
 
+  /** The house is laid out another way than when its goods were put away: what lay in a piece that is gone goes into another. */
+  refit(site: string, building: number, slots: Array<{ id: string; hidden: boolean }>): void {
+    const rows = this.of(site, building);
+    if (!rows || slots.length === 0) return;
+    const lost = rows.filter((r) => r.slot !== "_" && !slots.some((s) => s.id === r.slot));
+    for (const r of lost) {
+      const to = (slots.find((s) => s.hidden === (r.hidden === 1)) ?? slots[0]!).id;
+      this.sql("DELETE FROM household_goods WHERE site = ? AND building = ? AND slot = ? AND item = ?").run(site, building, r.slot, r.item);
+      const there = rows.find((x) => x.slot === to && x.item === r.item);
+      if (there) {
+        there.qty += r.qty;
+        rows.splice(rows.indexOf(r), 1);
+        this.sql("UPDATE household_goods SET qty = ? WHERE site = ? AND building = ? AND slot = ? AND item = ?").run(there.qty, site, building, to, r.item);
+      } else {
+        r.slot = to;
+        this.sql("INSERT OR REPLACE INTO household_goods (site, building, slot, item, qty, hidden, owner, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(site, building, to, r.item, r.qty, r.hidden, r.owner, r.ref);
+      }
+    }
+  }
+
   /** Take `n` of an item from a slot; returns how many were there to take. */
   take(site: string, building: number, slot: string, item: string, n: number): number {
     const rows = this.of(site, building) ?? [];
