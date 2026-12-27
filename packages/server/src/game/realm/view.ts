@@ -1,4 +1,4 @@
-import type { RealmView } from "@garden-of-eden/shared";
+import { callingLine, landOfKind, type RealmView } from "@garden-of-eden/shared";
 import { bynameOf } from "../commons/character.js";
 import { formatMoney } from "../money.js";
 import { fame } from "../office/repute.js";
@@ -140,6 +140,26 @@ export function realmView(realm: Realm, opts: { here?: string; heard?: (newsId: 
     // Loads on the roads (N94).
     carts: cartsOnRoads(realm),
   };
+}
+
+/** A place the Jump page can put the player in. */
+export interface Jump {
+  id: string;
+  name: string;
+  kind: string;
+  /** What to look for there: its land, its size, what it is known for. */
+  about: string;
+}
+
+const JUMP_ORDER = ["capital", "city", "town", "village", "hamlet"];
+
+/** Every place somebody lives in, whether the player has heard of it or not: the greatest kinds first, then by name. */
+export function jumpsOf(realm: Realm): Jump[] {
+  const rank = (s: Settlement) => (JUMP_ORDER.indexOf(s.kind) + JUMP_ORDER.length + 1) % (JUMP_ORDER.length + 1);
+  return Object.values(realm.settlements)
+    .filter((s) => !s.abandoned)
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .map((s) => ({ id: s.id, name: s.name, kind: s.kind, about: `${landOfKind(s.terrain).where}, ${s.population.toLocaleString("en")} people${s.calling ? `, ${callingLine(s.calling, s.kind)}` : ""}` }));
 }
 
 /** How far off an army in the field is seen or talked of (realm units). */

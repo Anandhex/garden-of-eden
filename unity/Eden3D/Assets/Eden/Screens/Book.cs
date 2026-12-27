@@ -12,8 +12,8 @@ namespace GardenOfEden.Screens
     public class Book : VisualElement
     {
         const string Time = "time";
-        static readonly string[] Order = { "inv", "skills", "quests", "journal", "map", "realm", "world", "life", Time };
-        static readonly Dictionary<string, string> Pictures = new Dictionary<string, string> { ["inv"] = "pack", ["skills"] = "person", ["quests"] = "scroll", ["journal"] = "book", ["map"] = "map", ["realm"] = "crown", ["world"] = "world", ["life"] = "house", [Time] = "glass" };
+        static readonly string[] Order = { "inv", "skills", "quests", "journal", "map", "realm", "jump", "world", "life", Time };
+        static readonly Dictionary<string, string> Pictures = new Dictionary<string, string> { ["inv"] = "pack", ["skills"] = "person", ["quests"] = "scroll", ["journal"] = "book", ["map"] = "map", ["realm"] = "crown", ["jump"] = "horseshoe", ["world"] = "world", ["life"] = "house", [Time] = "glass" };
 
         readonly Hud hud;
         readonly VisualElement tabs, page, sheet;
@@ -23,7 +23,7 @@ namespace GardenOfEden.Screens
         readonly RealmMap realm;
         readonly Dictionary<string, float> scrolled = new Dictionary<string, float>();
         ScrollView body;
-        string shown;
+        string shown, from;
 
         public bool open { get; private set; }
         public string tab { get; private set; } = "inv";
@@ -57,6 +57,7 @@ namespace GardenOfEden.Screens
             tab = to;
             open = true;
             shown = null;
+            from = hud.ui?.header?.place;
             Hud.Show(this, true);
             if (to == "map") map.Home();
             Fresh();
@@ -85,6 +86,8 @@ namespace GardenOfEden.Screens
                 page.Add(Ui.Text("The pages of this book come from the game server, and it is not there. Start the game, then press R.", "says"));
                 return;
             }
+            // jumped: the page has done its work, so the new place can be seen
+            if (tab == "jump" && from != null && ui.header.place != from) { Close(); return; }
             purse.text = ui.header.coin;
             var s = ui.sheet.tabs.Find(t => t.id == tab);
             string json = tab + JsonConvert.SerializeObject(tab == Time ? (object)new object[] { ui.header.actions, ui.header.time, ui.header.simulate } : tab == "realm" ? new object[] { s, ui.realm } : s);

@@ -168,6 +168,7 @@ namespace GardenOfEden.World
             else if (k.qKey.wasPressedThisFrame) book.Toggle("quests");
             else if (k.jKey.wasPressedThisFrame) book.Toggle("journal");
             else if (k.mKey.wasPressedThisFrame) book.Toggle("map");
+            else if (k.nKey.wasPressedThisFrame) book.Toggle("jump");
             else if (k.gKey.wasPressedThisFrame) client.Send(Intents.Panel("craft"));
             else if (k.rKey.wasPressedThisFrame && eden.mirror.fight != null && !eden.offline) client.Send(Intents.Flee());
         }
