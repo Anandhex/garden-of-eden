@@ -8,6 +8,7 @@
 import type { CrowdDay, CrowdPos, CrowdSim, PlanEntry, Target, Townsperson } from "@garden-of-eden/shared";
 import type { Facing, Stand } from "@garden-of-eden/shared/view";
 import { actOf } from "./act.js";
+import { onWayIn, outsideDoor } from "./doors.js";
 
 /** What each move is done at. A move that is not here can be done anywhere. */
 const AT: Record<string, Stand["kind"]> = { forge: "anvil", hammer: "bench", saw: "trestle", knead: "table", stir: "cauldron", wash: "tub", weave: "loom", pot: "wheel", write: "desk", chop: "stump", sew: "stool", sit: "stool", sell: "counter" };
@@ -31,6 +32,8 @@ const STALLS: ReadonlyArray<readonly [number, number, Facing]> = [[0, 0, "s"], [
 /** How far behind the middle of its tile someone stands, so that they and what they work at share the tile. */
 const BACK = 0.2;
 const STEP: Record<Facing, readonly [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+/** Where someone steps to who is in the way: beside where they are first. */
+const ASIDE: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]];
 /** Buildings with a wide way in, where nothing is set out close to the door. */
 const GREAT = new Set(["inn", "hall", "temple", "palace", "castle", "manor", "guildhall", "barracks"]);
 
@@ -105,7 +108,7 @@ function findRoom(sim: CrowdSim, set: Set_, t: Target, kind: Stand["kind"]): Sit
   const { w, buildings, zones, set: laid } = sim.map;
   const near = (x: number, y: number, n: number) => set.sites.some((s) => Math.abs(s.tile[0] - x) < n && Math.abs(s.tile[1] - y) < n);
   const door = (x: number, y: number, but?: number) => buildings.some((b, i) => i !== but && b.front && Math.abs(b.front.x - x) <= 1 && Math.abs(b.front.y - y) <= 1);
-  const free = (x: number, y: number) => sim.stands(x, y) && !laid?.kept.has(y * w + x);
+  const free = (x: number, y: number) => sim.stands(x, y) && !onWayIn(sim.map.tiles, x, y) && !laid?.kept.has(y * w + x);
   const path = (x: number, y: number) => (sim.map.tiles[y]?.[x] === "path" ? 1 : 0);
   let best: { x: number; y: number; face: Facing; s: number } | null = null;
   const offer = (x: number, y: number, face: Facing, s: number) => {
@@ -138,7 +141,7 @@ function findRoom(sim: CrowdSim, set: Set_, t: Target, kind: Stand["kind"]): Sit
     const past = t.k === "zone" ? PAST : 0;
     for (let y = z.y0 - past; y <= z.y1 + past; y++) for (let x = z.x0 - past; x <= z.x1 + past; x++) {
       const off = Math.max(0, z.x0 - x, x - z.x1, z.y0 - y, y - z.y1);
-      if (!(own ? sim.stands(x, y) : free(x, y)) || near(x, y, own ? 2 : 3) || door(x, y)) continue;
+      if (!(own ? sim.stands(x, y) && !onWayIn(sim.map.tiles, x, y) : free(x, y)) || near(x, y, own ? 2 : 3) || door(x, y)) continue;
       const face: Facing = Math.abs(mx - x) > Math.abs(my - y) ? (mx > x ? "e" : "w") : my >= y ? "s" : "n";
       offer(x, y, face, roll(x, y, kind) * 6 + path(x, y) * 3 + (off > 0 ? 8 + off : 0) + (well ? Math.max(Math.abs(well.x + 1 - x), Math.abs(well.y + 1 - y)) * 2 : 0));
     }
@@ -185,7 +188,7 @@ function setOut(sim: CrowdSim, day: number, d: CrowdDay): Set_ {
           const x = stalls.x + dx;
           const y = stalls.y + dy - STEP[face][1] * 0.5;
           const site: Site = { id: `stall:${i}`, kind: "stall", x: round(x), y: round(y), face, tile: [Math.round(x), Math.round(y)], taken: [] };
-          if (!sim.stands(site.tile[0], site.tile[1])) return;
+          if (!sim.stands(site.tile[0], site.tile[1]) || outsideDoor(sim.map.tiles, site.tile[0], site.tile[1])) return;
           list!.push(site);
           set!.sites.push(site);
         });
@@ -219,9 +222,13 @@ function place(sim: CrowdSim, set: Set_, p: Townsperson, at: CrowdPos, minute: n
     if (now?.site) return { ...at, x: now.site.tile[0], y: now.site.tile[1], stand: plain(now.site) };
     if (now) at = { ...at, stand: null } as Placed;
   }
-  // Nobody stands about on somebody's bench.
-  const { w } = sim.map;
-  if (!scened && set.tiles.has(at.y * w + at.x)) for (const [dx, dy] of Object.values(STEP)) if (sim.stands(at.x + dx, at.y + dy) && !set.tiles.has((at.y + dy) * w + at.x + dx)) return { ...at, x: at.x + dx, y: at.y + dy };
+  // Nobody stands about on somebody's bench, or right outside a door.
+  const { w, tiles } = sim.map;
+  const kept = (x: number, y: number) => set.tiles.has(y * w + x) || outsideDoor(tiles, x, y);
+  if (!scened && kept(at.x, at.y)) {
+    const side = roll(at.x, at.y, p.id) < 0.5 ? 1 : -1;
+    for (const [dx, dy] of ASIDE) if (sim.stands(at.x + dx * side, at.y + dy) && !kept(at.x + dx * side, at.y + dy)) return { ...at, x: at.x + dx * side, y: at.y + dy };
+  }
   return at;
 }
 

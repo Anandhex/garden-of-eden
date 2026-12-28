@@ -1,3 +1,4 @@
+import { onWayIn } from "../view/doors.js";
 import { growOut, type Core } from "./outgrow.js";
 import { seedFrom, seededRng, type Rng } from "../game/dice.js";
 import { housesOf } from "../game/realm/houses.js";
@@ -1138,14 +1139,14 @@ function finish(s: SiteInfo, area: AreaId, L: Layout): SiteMap {
     if (!anchor) return null;
     const mine = spots[place]?.[id];
     if (mine) return mine;
-    // Every other tile, so people (and their names) don't stand on top of each other.
+    // Every other tile, so people (and their names) don't stand on top of each other, and never in the way of a door.
     for (let r = 0; r <= 6; r++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || dx % 2 !== 0) continue;
           const x = anchor.x + dx;
           const y = anchor.y + dy;
-          if (solid(x, y) || tiles[y]?.[x] === "door" || takenAt(x, y) || exitTile(x, y) || (x === L.start.x && y === L.start.y)) continue;
+          if (solid(x, y) || tiles[y]?.[x] === "door" || onWayIn(tiles, x, y) || takenAt(x, y) || exitTile(x, y) || (x === L.start.x && y === L.start.y)) continue;
           return ((spots[place] ??= {})[id] = { x, y });
         }
       }
@@ -1184,7 +1185,7 @@ function finish(s: SiteInfo, area: AreaId, L: Layout): SiteMap {
         for (let dx = -2; dx <= 2; dx++) {
           const x = base.x + dx;
           const y = base.y + dy;
-          if ((!dx && !dy) || solid(x, y) || tiles[y]?.[x] === "door" || takenAt(x, y) || exitTile(x, y) || avoid?.(x, y)) continue;
+          if ((!dx && !dy) || solid(x, y) || tiles[y]?.[x] === "door" || onWayIn(tiles, x, y) || takenAt(x, y) || exitTile(x, y) || avoid?.(x, y)) continue;
           cands.push({ x, y });
         }
       }

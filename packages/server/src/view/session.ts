@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { cumulative, findPath, project, resample, shortestWay, tileDistance, type GameEvent, type NpcVoice, type Snapshot, type StreamEvent, type Tile } from "@garden-of-eden/shared";
 import { LAND_LOAD, PROTOCOL_VERSION, type Frame, type Intent, type ServerMsg } from "@garden-of-eden/shared/view";
+import { outsideDoor } from "./doors.js";
 import { boxOf, CrowdClock, diffFrame, gossipBubble, nearOf, PICK_REACH, pickChatter, SentFrame, solidWithFurniture, travellersNow } from "./frame.js";
 import { buildWorldFrame, dropFarLand, outdoorsOf, solidHere, solidShown } from "./world.js";
 import type { ViewHost } from "./host.js";
@@ -567,7 +568,8 @@ export class ViewSession {
     const solid = solidWithFurniture(s, solidHere(this.host, s));
     if (s.road) return solid;
     const taken = new Set([...s.npcs.filter((n) => !n.away && !n.companion).map((n) => `${n.x},${n.y}`), ...s.creatures.map((c) => `${c.x},${c.y}`)]);
-    return (x, y) => solid(x, y) || taken.has(`${x},${y}`);
+    // Nobody shuts the player out by standing at a door: the server lets them by there (web/server.ts `move`).
+    return (x, y) => solid(x, y) || (taken.has(`${x},${y}`) && !(!s.inside && outsideDoor(s.map.tiles, x, y)));
   }
 
   /** The same, and the fields round the place: for a way that keeps to its streets. */
