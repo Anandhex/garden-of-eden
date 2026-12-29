@@ -9,6 +9,8 @@ def headon(B,o,hp,z,nod):
     ny,nz=mz[-1][:2];nw=o.get('nose',.021)
     if o.get('disc'):
         B.tube([(0,ny,nz-.012,nw*.92,nw*.80),(0,ny+.001,nz+.012,nw*1.06,nw*.92),(0,ny+.002,nz+.020,nw*.96,nw*.82)],'head',.006,'nose',8);B.carve(B.B_((0,ny+.004,nz+.020+.30),(.30,.30,.30)),.006);B.carve(B.B_((nw*.40,ny+.003,nz+.020),(nw*.18,nw*.30,.012)),.004)
+    elif o.get('broad'):   # a bull's: a wide wet pad with nostrils set far apart
+        B.ball((0,ny+nw*.20,nz+nw*.62),(nw*1.28,nw*.80,nw*.52),'head',.010,'nose');B.ball((nw*.86,ny+nw*.36,nz+nw*.50),(nw*.52,nw*.60,nw*.52),'head',.008,'nose');B.carve(B.B_((nw*.98,ny+nw*.42,nz+nw*.98),(nw*.24,nw*.32,nw*.36),(0,38,24)),nw*.12)
     else:B.ball((0,ny+nw*.42,nz+nw*.72),(nw,nw*.76,nw*.78),'head',.006,'nose');B.ball((0,ny-nw*.20,nz+nw*.66),(nw*.42,nw*.55,nw*.55),'head',.006,'nose');B.carve(B.B_((nw*.56,ny+nw*.31,nz+nw*1.32),(nw*.22,nw*.17,nw*.38),(0,30,20)),nw*.13)
     if o.get('tusk'):t_=o['tusk'];B.tube([(t_[0],t_[1],t_[2],.0085,.0085),(t_[0]+.016,t_[1]+.018,t_[2]+.010,.0075,.0075),(t_[0]+.020,t_[1]+.045,t_[2]+.002,.0025,.0025)],'jaw',.004,'tusk',8)
     if o.get('teeth'):t_=o['teeth'];B.tube([(.005,t_[0],t_[1],.0052,.0035),(.005,t_[0]-t_[2],t_[1]-.002,.0050,.0028)],'head',.002,'tusk',4)
