@@ -33,14 +33,13 @@ Shader "Eden/Thing"
                 float m=max(metal,fit),st=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,i.o.xy*3.1+i.o.z*float2(1.7,2.3)).r;
                 float rust=_Wear.x*m*smoothstep(.75-.5*_Wear.x,.95-.4*_Wear.x,st+.12);
                 c=lerp(c*(1.-.25*_Wear.x),float3(.16,.065,.028),rust);
-                float3 lit=edenLitBy(max(c,0.),n,i.w,.44,1.,lerp(.10,_How.w,m*(1.-rust)),0.);
-                // bright metal catches the sky at its edges
-                float3 v=normalize(edenEye()-i.w);float f=1.-saturate(dot(n,v));lit+=edenSky(reflect(-v,n))*lerp((float3)1.,_Aura.rgb,_Wear.y)*_How.w*m*(1.-rust)*(.10+.5*f*f*f);
+                float3 lit=edenLitPbr(max(c,0.),n,i.w,.44,1.,lerp(.18,.35+.5*_How.w,m*(1.-rust)),0.,m*(1.-rust),edenShadow(i.w));
+                float3 v=normalize(edenEye()-i.w);float f=1.-saturate(dot(n,v));
                 lit=edenFinish(lit,i.w);
                 // the magic runs along it, and breathes
                 float s=_EdenTone.w,run=.5+.5*sin(i.o.y*11.-s*2.4+st*3.);run*=run;
                 float g=_Aura.w*(.75+.25*sin(s*1.6))*(.10+.45*f*f+.45*run*run)*(.35+.65*m);   // less in the wood than in the metal
-                return float4(lit+_Aura.rgb*g,1.);}
+                return float4(lit+_Aura.rgb*g*EXPO,1.);}
             ENDHLSL
         }
         Pass

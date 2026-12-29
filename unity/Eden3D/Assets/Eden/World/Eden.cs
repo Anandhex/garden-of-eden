@@ -124,7 +124,7 @@ namespace GardenOfEden.World
             if (recordingOnly) { client.autoConnect = false; client.Disconnect(); }
         }
 
-        void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); mites?.Dispose(); }
+        void OnDestroy() { film?.Dispose(); ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); mites?.Dispose(); }
 
         void Stale() { stale = true; settle = Time.time + .25f; }
 
@@ -333,6 +333,7 @@ namespace GardenOfEden.World
             var a = mirror.ambience;
             string w = a.weather ?? "clear";
             day.dull = w.Contains("storm") ? 1 : w.Contains("fog") ? .9f : w.Contains("rain") ? .75f : w.Contains("snow") ? .6f : w.Contains("cloud") || w.Contains("overcast") ? .4f : 0;
+            day.rain = w.Contains("rain") || w.Contains("storm") && !w.Contains("snow");
             // the plants are of the day: when it has turned they are all set out again
             if (flora.Season(a)) { block = null; Stale(); }
             day.snow = a.snow == true ? 1 : w.Contains("snow") ? .6f : 0;

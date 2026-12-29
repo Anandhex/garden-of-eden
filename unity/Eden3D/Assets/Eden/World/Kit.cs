@@ -19,9 +19,31 @@ namespace GardenOfEden.World
         public readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
         static readonly Dictionary<string, string> Paint = new Dictionary<string, string>
         {
-            ["thatch"] = "#ffe9a8", ["tile"] = "#ff9a78", ["shingle"] = "#a9b4d8", ["plaster"] = "#fff4dc", ["timber"] = "#d0a27e", ["planks"] = "#efcaa0",
-            ["stone"] = "#e3e2ee", ["leaf_oak"] = "#c9ff8a", ["leaf_birch"] = "#eaff8c", ["leaf_fir"] = "#8fe0a8", ["bark"] = "#d9a98a",
+            // the pictures (Tools/surfaces/make.py) have their own colours; these only lean them a little
+            ["thatch"] = "#fbf6ea", ["tile"] = "#ffffff", ["shingle"] = "#f4f4f6", ["plaster"] = "#fffaf2", ["timber"] = "#f4ece4", ["planks"] = "#f6eee6",
+            ["stone"] = "#f6f6f8", ["leaf_oak"] = "#86a452", ["leaf_birch"] = "#a3b257", ["leaf_fir"] = "#5f8a62", ["bark"] = "#ffffff",
         };
+        /// <summary>How deep each picture's relief goes, in metres, as Tools/surfaces/make.py made it; the shader sinks the hollows by as much (EdenKit.shader).</summary>
+        static readonly Dictionary<string, float> Relief = new Dictionary<string, float>
+        {
+            ["stone"] = .045f, ["cobble"] = .04f, ["plaster"] = .006f, ["timber"] = .010f, ["planks"] = .012f, ["thatch"] = .05f, ["tile"] = .04f, ["shingle"] = .034f, ["bark"] = .03f, ["ground_earth"] = .015f, ["ground_grass"] = .02f,
+        };
+
+        /// <summary>Gives a material one of the made surfaces: its colour, its bumps, and the picture of its hollows, shine and height.</summary>
+        public static void Surface(Material m, string pic)
+        {
+            bool made = pic != null && Relief.ContainsKey(pic);
+            var paint = new Vector4(pic != null ? 1 : 0, made ? 1 : 0, 1, .44f);
+            m.SetVector("_Paint", paint);
+            var deep = new Vector4(made ? Relief[pic] : 0, made ? 1 : 0, 0, 0);
+            m.SetVector("_Deep", deep);
+            paints[m] = paint; deeps[m] = deep;
+            if (pic == null) return;
+            m.SetTexture("_Map", Pic(pic));
+            if (!made) return;
+            m.SetTexture("_Nm", Pic(pic + "_n"));
+            m.SetTexture("_Mk", Pic(pic + "_m_n"));
+        }
 
         public static Vector4 Lin(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? (Vector4)c.linear : Vector4.one;
         public static Texture2D Pic(string n) => string.IsNullOrEmpty(n) ? null : Resources.Load<Texture2D>("Eden/Textures/" + n);
@@ -90,10 +112,9 @@ namespace GardenOfEden.World
             ivy.enableInstancing = true;
             ivy.EnableKeyword("_LEAF");
             ivy.SetFloat("_Cull", (float)CullMode.Off);
-            ivy.SetTexture("_Map", Pic("flora"));
-            ivy.SetVector("_Color", Lin("#6f9a45"));
+            Green(ivy);
+            ivy.SetVector("_Color", new Vector4(.075f, .125f, .040f, 1));
             ivy.SetVector("_Emis", Vector4.zero);
-            ivy.SetVector("_Paint", new Vector4(1, 0, 0, .5f));
             mats["rock"] = rock; mats["marble"] = marble; mats["ivy"] = ivy;
             var meshes = (JArray)p.head["meshes"];
             foreach (var q in (JObject)p.head["prims"])
@@ -107,10 +128,18 @@ namespace GardenOfEden.World
             }
         }
 
+        /// <summary>What a plant is made of: the painted leaves, which way each of them faces, and bark.</summary>
+        public static void Green(Material m)
+        {
+            m.SetTexture("_Map", Pic("flora")); m.SetTexture("_Nm", Pic("flora_n")); m.SetTexture("_Bk", Pic("bark")); m.SetTexture("_Bn", Pic("bark_n"));
+            m.SetVector("_Paint", new Vector4(1, 1, 0, .5f));
+            m.SetFloat("_Soft", 1);
+        }
+
         /// <summary>The pictures of grass, earth and rock that ground, rocks and grass blades share.</summary>
         public static void Earth(Material m)
         {
-            foreach (var k in new[] { "_GA:ground_grass", "_EA:ground_earth", "_RA:world_rock", "_RN:world_rock_n" }) { var a = k.Split(':'); m.SetTexture(a[0], Pic(a[1])); }
+            foreach (var k in new[] { "_GA:ground_grass", "_EA:ground_earth", "_RA:world_rock", "_RN:world_rock_n", "_RM:world_rock_m_n" }) { var a = k.Split(':'); m.SetTexture(a[0], Pic(a[1])); }
         }
 
         /// <summary>A model of the kit with the walls and the roof this place builds with: the same shapes, other materials. Made once for each.</summary>
@@ -136,9 +165,9 @@ namespace GardenOfEden.World
                 if (mats.TryGetValue(key, out var made)) return made;
                 made = Like(mats.TryGetValue(pic, out var from) ? from : mats["plaster"], Vector4.one);
                 made.name = key;
-                if (from == null) { made.SetTexture("_Map", Pic(pic)); made.SetVector("_Paint", new Vector4(1, 0, .45f, .44f)); }
+                if (from == null) Surface(made, pic);
                 var c = Lin("#" + to.Split('#')[1]); var mid = Goods.Mid(pic);
-                made.SetVector("_Color", new Vector4(Mathf.Min(4, c.x / (mid.x * 1.15f)), Mathf.Min(4, c.y / (mid.y * 1.15f)), Mathf.Min(4, c.z / (mid.z * 1.15f)), 1));
+                made.SetVector("_Color", new Vector4(Mathf.Min(4, c.x / mid.x), Mathf.Min(4, c.y / mid.y), Mathf.Min(4, c.z / mid.z), 1));
                 return mats[key] = made;
             }
             prims[name] = System.Array.ConvertAll(prims[prim], x => new Part { mesh = x.mesh, mat = Of(x.mat) });
@@ -279,7 +308,7 @@ namespace GardenOfEden.World
             prims["fountain_water"] = new[] { new Part { mesh = Disc("fountain pool", new Vector2(2.2f, .62f), new Vector2(.98f, 1.62f)), mat = pool }, new Part { mesh = sheet, mat = fall } };
         }
 
-        static readonly Dictionary<Material, Vector4> paints = new Dictionary<Material, Vector4>();
+        static readonly Dictionary<Material, Vector4> paints = new Dictionary<Material, Vector4>(), deeps = new Dictionary<Material, Vector4>();
         /// <summary>
         /// A material like another, with its own colour. Unity's own copy keeps only what the shader lists as its properties, and these three
         /// are not listed: without them a copied wall has no picture and comes out plain white.
@@ -290,6 +319,7 @@ namespace GardenOfEden.World
             m.SetVector("_Color", colour);
             m.SetVector("_Emis", Vector4.zero);
             m.SetVector("_Paint", paints.TryGetValue(from, out var p) ? p : Vector4.zero);
+            m.SetVector("_Deep", deeps.TryGetValue(from, out var d) ? d : Vector4.zero);
             return m;
         }
 
@@ -298,16 +328,12 @@ namespace GardenOfEden.World
             var m = New("EdenKit");
             m.name = name;
             m.enableInstancing = true;
-            string map = (string)j["map"], nm = (string)j["nm"];
+            string map = (string)j["map"];
             bool leaf = name.StartsWith("leaf");
             m.SetVector("_Color", Paint.TryGetValue(name, out var hex) ? Lin(hex) : Pack.Vec(j["c"], 1));
             m.SetVector("_Emis", name == "glow" ? Pack.Vec(j["e"]) * .15f : Vector4.zero);
-            var paint = new Vector4(map != null ? 1 : 0, nm != null ? 1 : 0, .45f, .44f);
-            m.SetVector("_Paint", paint);
-            paints[m] = paint;
-            if (map != null) m.SetTexture("_Map", Pic(map));
-            if (nm != null) m.SetTexture("_Nm", Pic(nm));
-            if (leaf) { m.EnableKeyword("_LEAF"); m.SetFloat("_Cull", (float)CullMode.Off); }
+            Surface(m, map);
+            if (leaf) { m.EnableKeyword("_LEAF"); m.SetFloat("_Cull", (float)CullMode.Off); m.SetFloat("_Soft", 1); }
             return m;
         }
 

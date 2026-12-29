@@ -11,7 +11,7 @@ namespace GardenOfEden.World
         readonly float Block, Near, Shade;
         static readonly string[] Pictures = { "planks", "stone", "plaster", "thatch", null, "leaf_oak", "ground_earth", "shingle", "tile", "ground_grass", null, null };
         /// <summary>The middle colour of each picture, in linear light: a thing's own colour is laid over the picture's grain, not over its colour.</summary>
-        static readonly Vector3[] Middle = { new Vector3(.206f, .113f, .050f), new Vector3(.280f, .252f, .192f), new Vector3(.742f, .655f, .479f), new Vector3(.230f, .155f, .053f), Vector3.one / 1.15f, new Vector3(.16f, .26f, .07f), new Vector3(.308f, .201f, .096f), new Vector3(.151f, .071f, .036f), new Vector3(.234f, .057f, .022f), new Vector3(.14f, .214f, .031f), Vector3.one / 1.15f, Vector3.one / 1.15f };
+        static readonly Vector3[] Middle = { new Vector3(.199f, .131f, .076f), new Vector3(.273f, .235f, .174f), new Vector3(.621f, .549f, .432f), new Vector3(.250f, .200f, .115f), Vector3.one, new Vector3(.16f, .26f, .07f), new Vector3(.162f, .116f, .066f), new Vector3(.161f, .133f, .099f), new Vector3(.268f, .109f, .058f), new Vector3(.077f, .091f, .028f), Vector3.one, Vector3.one };
         static readonly Dictionary<string, int> Of = new Dictionary<string, int>
         {
             ["wood"] = 0, ["dark"] = 0, ["pale"] = 0, ["logs"] = 0, ["cut"] = 0, ["stone"] = 1, ["darkstone"] = 1, ["palestone"] = 1, ["brick"] = 1, ["redstone"] = 1,
@@ -50,8 +50,7 @@ namespace GardenOfEden.World
                 mats[i].SetVector("_Color", Vector4.one);
                 if (of != null) continue;
                 mats[i].SetVector("_Emis", Vector4.zero);
-                mats[i].SetVector("_Paint", new Vector4(Pictures[i] != null ? 1 : 0, 0, .45f, .44f));
-                if (Pictures[i] != null) mats[i].SetTexture("_Map", Kit.Pic(Pictures[i]));
+                Kit.Surface(mats[i], Pictures[i]);
             }
         }
 
@@ -68,7 +67,7 @@ namespace GardenOfEden.World
                 if (dyes != null && dye < dyes.Count) hex = dyes[dye];
                 Vector4 c = Kit.Lin(hex);
                 var m = Middle[Of.TryGetValue(s.Key, out int g) ? g : 4];
-                colour[s.Key] = new Vector3(Mathf.Min(4, c.x / (m.x * 1.15f)), Mathf.Min(4, c.y / (m.y * 1.15f)), Mathf.Min(4, c.z / (m.z * 1.15f)));
+                colour[s.Key] = new Vector3(Mathf.Min(4, c.x / m.x), Mathf.Min(4, c.y / m.y), Mathf.Min(4, c.z / m.z));
             }
             foreach (var q in all)
             {
@@ -113,7 +112,7 @@ namespace GardenOfEden.World
             if (colour.TryGetValue(stuff, out var c)) return c;
             Vector4 l = Kit.Lin("#" + stuff.Split('#')[1]);
             var m = Middle[Group(stuff)];
-            return colour[stuff] = new Vector3(Mathf.Min(4, l.x / (m.x * 1.15f)), Mathf.Min(4, l.y / (m.y * 1.15f)), Mathf.Min(4, l.z / (m.z * 1.15f)));
+            return colour[stuff] = new Vector3(Mathf.Min(4, l.x / m.x), Mathf.Min(4, l.y / m.y), Mathf.Min(4, l.z / m.z));
         }
 
         Vector2[] hole, wide;

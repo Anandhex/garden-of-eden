@@ -44,10 +44,9 @@ namespace GardenOfEden.World
             mat.enableInstancing = true;
             mat.EnableKeyword("_LEAF");
             mat.SetFloat("_Cull", (float)CullMode.Off);
-            mat.SetTexture("_Map", Kit.Pic("flora"));
             mat.SetVector("_Color", Vector4.one);
             mat.SetVector("_Emis", Vector4.zero);
-            mat.SetVector("_Paint", new Vector4(1, 0, 0, .5f));
+            Kit.Green(mat);
         }
 
         /// <summary>A new world: nothing of the last one is kept.</summary>

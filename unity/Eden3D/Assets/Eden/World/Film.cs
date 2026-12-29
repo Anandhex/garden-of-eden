@@ -17,6 +17,7 @@ namespace GardenOfEden.World
         readonly VolumeProfile lens;
         readonly DepthOfField focus;
         readonly Bloom bloom;
+        readonly Near near;
         int from = 0;
         float mix, done, full, grey;
         Vector2 drift = new Vector2(.13f, .41f);
@@ -57,6 +58,8 @@ namespace GardenOfEden.World
             r.sharedMaterial = Kit.New("EdenAir");
             r.shadowCastingMode = ShadowCastingMode.Off;
 
+            near = new Near(cam);
+
             // the lens
             cam.allowHDR = true;
             var c = cam.GetUniversalAdditionalCameraData();
@@ -65,14 +68,18 @@ namespace GardenOfEden.World
             c.dithering = true;
             lens = ScriptableObject.CreateInstance<VolumeProfile>();
             var b = lens.Add<Bloom>(true);
-            b.threshold.Override(.92f); b.intensity.Override(.55f); b.scatter.Override(.72f); b.tint.Override(new Color(1, .95f, .88f)); b.highQualityFiltering.Override(false);
+            b.threshold.Override(1.4f); b.intensity.Override(.30f); b.scatter.Override(.74f); b.clamp.Override(48); b.tint.Override(new Color(1, .97f, .93f)); b.highQualityFiltering.Override(false);
             var g = lens.Add<Vignette>(true);
-            g.intensity.Override(.24f); g.smoothness.Override(.45f);
+            g.intensity.Override(.18f); g.smoothness.Override(.45f);
             var a = lens.Add<ColorAdjustments>(true);
-            a.postExposure.Override(.16f); a.contrast.Override(9); a.saturation.Override(5);
+            a.postExposure.Override(.10f); a.contrast.Override(4); a.saturation.Override(0);
+            // from the world's light to a picture: the curve of the film academy (ACES), which lets bright things go white and keeps the dark ones deep
+            lens.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
+            // the edge of the glass splits light a very little
+            lens.Add<ChromaticAberration>(true).intensity.Override(.06f);
             // cool shade, warm light
             var s = lens.Add<SplitToning>(true);
-            s.shadows.Override(new Color(.455f, .50f, .545f)); s.highlights.Override(new Color(.535f, .505f, .465f)); s.balance.Override(0);
+            s.shadows.Override(new Color(.485f, .50f, .52f)); s.highlights.Override(new Color(.515f, .502f, .485f)); s.balance.Override(0);
             var n = lens.Add<FilmGrain>(true);
             n.type.Override(FilmGrainLookup.Thin1); n.intensity.Override(.14f); n.response.Override(.8f);
             bloom = b;
@@ -83,6 +90,8 @@ namespace GardenOfEden.World
             vol.isGlobal = true;
             vol.sharedProfile = lens;
         }
+
+        public void Dispose() => near.Dispose();
 
         static Texture3D Vol()
         {
@@ -143,9 +152,9 @@ namespace GardenOfEden.World
             // a low sun shines along the dust and shows more of it
             float low1 = Mathf.Clamp01(1 - day.sunDir.y / .5f);
             float dawn = Mathf.Clamp01(1 - Mathf.Abs(hour - 6.6f) / 2.2f), low = Mathf.Max(dawn * .055f, Mathf.Max(day.dull * .02f, day.night * .012f));
-            Shader.SetGlobalVector("_EdenAir", new Vector4(.0165f * (1 + 3.2f * low1) * (1 - .8f * day.night), 16, low, ground));
+            Shader.SetGlobalVector("_EdenAir", new Vector4(.007f * (1 + 1.6f * low1) * (1 - .8f * day.night), 16, low, ground));
             Shader.SetGlobalVectorArray("_EdenMist", mist);
-            bloom.intensity.Override(Mathf.Lerp(.55f, 1.15f, day.night));
+            bloom.intensity.Override(Mathf.Lerp(.30f, .55f, day.night));
             // far things go a little soft, less so when looking down on the whole town
             focus.gaussianStart.Override(Mathf.Max(22, near * 5));
             focus.gaussianEnd.Override(Mathf.Max(140, near * 26));

@@ -1,4 +1,4 @@
-// The light of the day: where the sun is, what colour the sky is, lamps and lit windows after dark.
+// The light of the day: where the sun is, what the air makes of it (Heaven.cs), rain on the ground, lamps and lit windows after dark.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -29,6 +29,10 @@ namespace GardenOfEden.World
         /// <summary>For the light worked out here rather than in the shaders (Glow.cs).</summary>
         public Vector3 sunDir;
         public Color sunCol, skyCol;
+        /// <summary>Whether it is raining; the world grows wet at once and dries slowly, and puddles stand longer still.</summary>
+        public bool rain;
+        float wet = -1, pools, level = 1;
+        readonly Heaven heaven = new Heaven();
 
         public Day(Transform root, Kit kit)
         {
@@ -63,10 +67,8 @@ namespace GardenOfEden.World
             float t = (hour - a.h) / (b.h - a.h);
             float N(float x, float y) => Mathf.Lerp(x, y, t);
             Color top = Color.Lerp(a.top, b.top, t), hor = Color.Lerp(a.hor, b.hor, t), sc = Color.Lerp(a.sun, b.sun, t);
-            float power = N(a.power, b.power), sky = N(a.sky, b.sky);
+            float power = N(a.power, b.power);
             night = N(a.night, b.night);
-            var grey = new Color(.42f, .47f, .52f) * Mathf.Lerp(1, .08f, night);
-            top = Color.Lerp(top, grey * .8f, dull * .8f); hor = Color.Lerp(hor, grey * 1.2f, dull * .7f); power *= 1 - dull * .75f;
             bool day = hour > 5.7f && hour < 20;
             float u = day ? (hour - 5.7f) / 14.3f : Mathf.Repeat(hour + 4, 24) / 9.7f;
             float el = Mathf.Sin(u * Mathf.PI) * (day ? 1.02f : .8f) + .09f, az = Mathf.Lerp(-1.9f, 1.9f, u) + .35f;
@@ -76,19 +78,26 @@ namespace GardenOfEden.World
             sun.color = Color.white;
             sun.intensity = 1;
             sunDir = sd;
-            sunCol = new Color(sc.r * power, sc.g * power, sc.b * power);
-            skyCol = Color.Lerp(top, hor, .55f) * sky;
+            // the air is reckoned as if the sun stood a little lower than it is drawn, for long golden mornings and evenings
+            float air = day ? Mathf.Max(.012f, el - .55f * (1 - Mathf.Sin(u * Mathf.PI))) : 0;
+            Vector3 V(Color c, float k) => new Vector3(c.r, c.g, c.b) * k;
+            heaven.Set(air, sd, day ? night * .6f : 1, V(hor, .9f), V(top, 1.5f), dull);
+            Vector3 light = day ? heaven.sun : V(sc, power * (1 - dull * .7f) * .9f);
+            sunCol = new Color(light.x, light.y, light.z);
+            Vector3 open = heaven.open, ground = Vector3.Scale(new Vector3(.20f, .17f, .115f), light * (Mathf.Max(sd.y, 0) * .75f) + open);
+            skyCol = new Color(open.x, open.y, open.z) * .5f;
+            // the eye opens wider as the light goes, but not so far that evening looks like noon
+            level = Mathf.Pow(Mathf.Clamp(4.2f / Mathf.Max(.05f, (light.x + light.y + light.z) / 3 * Mathf.Max(sd.y, .05f) + (open.x + open.y + open.z) / 3), 1, 12), .42f);
             Shader.SetGlobalVector("_EdenSunDir", sd);
-            Shader.SetGlobalVector("_EdenSunCol", (Vector4)sc * power);
-            Shader.SetGlobalVector("_EdenHor", hor);
-            Shader.SetGlobalVector("_EdenTop", top);
-            Shader.SetGlobalVector("_EdenHemiSky", (Vector4)Color.Lerp(top, hor, .55f) * sky * .95f);
-            ColorUtility.TryParseHtmlString("#6b5f45", out var g);
-            Shader.SetGlobalVector("_EdenHemiGround", (Vector4)g.linear * (day ? 1 : .4f) * sky * .95f);
-            var fog = (Vector4)Color.Lerp(hor, top, .12f);
-            fog.w = Mathf.Lerp(.0036f, .012f, dull);
+            Shader.SetGlobalVector("_EdenSunCol", light);
+            Shader.SetGlobalVector("_EdenHor", heaven.low);
+            Shader.SetGlobalVector("_EdenTop", heaven.high);
+            Shader.SetGlobalVector("_EdenHemiSky", open);
+            Shader.SetGlobalVector("_EdenHemiGround", ground);
+            var fog = (Vector4)heaven.low;
+            fog.w = Mathf.Lerp(.0026f, .010f, dull);
             Shader.SetGlobalVector("_EdenFog", fog);
-            var glow = (Vector4)sc * (day ? 1 - dull : .12f);
+            var glow = (Vector4)(light * (day ? .25f : .12f));
             glow.w = night;
             Shader.SetGlobalVector("_EdenSunTint", glow);
             Shader.SetGlobalVector("_EdenLand", new Vector4(snow, Lands.Dry, Lands.Bare, 0));
@@ -102,8 +111,12 @@ namespace GardenOfEden.World
         public void Frame(Vector3 eye, List<float[]> lamps)
         {
             dome.position = eye;
+            float to = rain ? 1 : 0, dt = Time.deltaTime;
+            if (wet < 0) { wet = to; pools = to * .8f; }
+            wet = Mathf.MoveTowards(wet, to, dt / (rain ? 12 : 150)); pools = Mathf.MoveTowards(pools, to, dt / (rain ? 45 : 400));
+            Shader.SetGlobalVector("_EdenWet", new Vector4(wet, pools, to, 0));
             // eyes open wider under a roof
-            Shader.SetGlobalVector("_EdenTone", new Vector4(Mathf.Lerp(fires != null ? 1.42f : 1.02f, 1.35f, night), Mathf.Lerp(1, .22f, night), Mathf.Lerp(1, .35f, night), Time.time));
+            Shader.SetGlobalVector("_EdenTone", new Vector4(Mathf.Lerp(fires != null ? 1.42f : 1.22f * level, 1.35f, night), Mathf.Lerp(1, .22f, night), Mathf.Lerp(1, .35f, night), Time.time));
             var warm = Kit.Lin("#ffa050") * night * 34;
             var cool = Kit.Lin("#7cc8ff") * night * 30;   // the mages' light
             for (int i = 0; i < 4; i++) { at[i] = new Vector4(0, -9999, 0); col[i] = Vector4.zero; }

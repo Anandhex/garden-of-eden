@@ -32,7 +32,7 @@ Shader "Eden/Fire"
                 h*=smoothstep(1.,.75,y);
                 float a=smoothstep(.02,.2,h);
                 float3 c=lerp(float3(.75,.09,.01),float3(1.,.3,.02),smoothstep(.05,.4,h));c=lerp(c,float3(1.,.78,.28),smoothstep(.45,1.1,h));
-                return float4(edenFinish(c*1.25,i.w)*a,a*.85);}
+                return float4(edenFinish(c*3.2,i.w)*a,a*.85);}
             ENDHLSL
         }
     }

@@ -286,8 +286,8 @@ namespace GardenOfEden.World
         {
             if (kit.mats.TryGetValue("floor", out var m)) return m;
             m = Kit.New("EdenKit");
-            m.SetVector("_Color", Kit.Lin("#d9b893")); m.SetVector("_Emis", Vector4.zero); m.SetVector("_Paint", new Vector4(1, 1, .5f, .44f));
-            m.SetTexture("_Map", Kit.Pic("ground_earth")); m.SetTexture("_Nm", Kit.Pic("ground_earth_n"));
+            m.SetVector("_Color", Vector4.one * 1.1f); m.SetVector("_Emis", Vector4.zero);
+            Kit.Surface(m, "ground_earth");
             return kit.mats["floor"] = m;
         }
 

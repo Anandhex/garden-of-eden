@@ -1,7 +1,8 @@
-// Houses, trees, stalls and grass: painted pictures with the noise taken out, lit by the sun and the sky.
+// Houses, trees, stalls and what stands about: the made surfaces (Tools/surfaces) with their relief, hollows and shine, and what years and weather have
+// done to them: mud splashed at the foot, soot and rain below the eaves, wet stone after rain, snow on top.
 Shader "Eden/Kit"
 {
-    Properties { [MainTexture] _Map("Picture",2D)="white"{} _Nm("Bumps",2D)="gray"{} [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull",Float)=2 }
+    Properties { [MainTexture] _Map("Picture",2D)="white"{} _Nm("Bumps",2D)="gray"{} _Mk("Hollows, shine, height",2D)="white"{} _Bk("Bark",2D)="white"{} _Bn("Bark bumps",2D)="gray"{} [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull",Float)=2 _Soft("Leaf edges",Float)=0 _Color("Colour",Vector)=(1,1,1,1) _Emis("Its own light",Vector)=(0,0,0,0) _Paint("Picture, bumps, how bumpy, sky",Vector)=(0,0,.45,.44) _Deep("Relief",Vector)=(0,0,0,0) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -9,6 +10,7 @@ Shader "Eden/Kit"
         Pass
         {
             Name "Painted" Tags { "LightMode"="UniversalForward" }
+            AlphaToMask [_Soft]
             HLSLPROGRAM
             #pragma target 3.5
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -19,8 +21,12 @@ Shader "Eden/Kit"
             #pragma fragment frag
             #include "EdenCore.hlsl"
             float4 _Color,_Emis,_Paint; // _Paint: has a picture, has bumps, how bumpy, how much sky
+            float4 _Deep; // how deep its relief goes in metres, has a picture of its hollows
             float4 _EdenLand; // snow, dry
-            TEXTURE2D(_Map);SAMPLER(sampler_Map);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);
+            TEXTURE2D(_Map);SAMPLER(sampler_Map);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);TEXTURE2D(_Mk);
+            #if defined(_LEAF)
+            TEXTURE2D(_Bk);SAMPLER(sampler_Bk);TEXTURE2D(_Bn);
+            #endif
             struct A{float4 p:POSITION;float3 n:NORMAL;float2 u:TEXCOORD0;float3 c:TEXCOORD1;UNITY_VERTEX_INPUT_INSTANCE_ID};
             // leaves and grass move in the wind
             float3 edenSway(float3 p,float2 u){
@@ -44,22 +50,40 @@ Shader "Eden/Kit"
                 float3 alb=_Color.rgb*i.c,n=normalize(i.n);
                 #if defined(_GRASS)
                 float4 t=SAMPLE_TEXTURE2D(_Map,sampler_Map,i.u);clip(t.a-.35);alb*=t.rgb;
+                return float4(edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,1.,.12,.5),i.w),1.);
+                #elif defined(_LEAF)
+                // a trunk or a bough: bark, wound round it (its places in the picture begin at 2)
+                [branch] if(i.u.x>1.5){float2 u=i.u,gx=ddx(u),gy=ddy(u);float3 b=SAMPLE_TEXTURE2D_GRAD(_Bk,sampler_Bk,u,gx,gy).rgb;n=edenBump(n,i.w,u,SAMPLE_TEXTURE2D_GRAD(_Bn,sampler_Bk,u,gx,gy).rgb,1.);
+                    float st=SAMPLE_TEXTURE2D_LOD(_EdenNoise,sampler_EdenNoise,i.w.xz*.21+i.w.y*.13,0.).g,moss=smoothstep(.45,.8,st+.35*exp(-max(edenFoot(i.w),0.)*.8)-.12*b.r*8.);alb=lerp(alb*b,float3(.055,.072,.022),moss*.7);
+                    float up=saturate(n.y);alb=lerp(alb,(float3).8,_EdenLand.x*smoothstep(.4,.8,up)*.7);
+                    return float4(edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,saturate(b.g*7.),.10+.4*_EdenWet.x,0.),i.w),1.);}
+                // leaves: their edges are cut by the four points of each pixel, and thin twigs far off are kept from vanishing
+                float4 t0=SAMPLE_TEXTURE2D(_Map,sampler_Map,i.u);float2 pu=max(abs(ddx(i.u)),abs(ddy(i.u)))*2048.;float mip=max(0.,log2(max(max(pu.x,pu.y),1.)));
+                float a=t0.a*(1.+mip*.22);a=saturate((a-.45)/max(fwidth(a),.0001)+.5);clip(a-.02);alb*=t0.rgb;
+                float3 v=normalize(edenEye()-i.w);if(_Paint.y>.5){n=edenBump(n,i.w,i.u,SAMPLE_TEXTURE2D(_Nm,sampler_Nm,i.u).rgb,.8);}
+                // light through a leaf is yellower than light off it
+                float3 lf=edenLitBy(max(alb,0.),n,i.w,_Paint.w,lerp(.55,1.,saturate(edenGrey(i.c)*9.)),.38+.35*_EdenWet.x,.75);
+                return float4(edenFinish(lf,i.w),a);
                 #else
-                if(_Paint.x>.5){float4 t0=SAMPLE_TEXTURE2D(_Map,sampler_Map,i.u),t1=SAMPLE_TEXTURE2D_BIAS(_Map,sampler_Map,i.u,2.6);
-                    #if defined(_LEAF)
-                    clip(t0.a-.42);
-                    #endif
-                    float3 t=lerp(t1.rgb,t0.rgb,.55);alb*=lerp((float3)edenGrey(t),t,1.06)*1.15;}
-                if(_Paint.y>.5)n=edenBump(n,i.w,i.u,SAMPLE_TEXTURE2D(_Nm,sampler_Nm,i.u).rgb,_Paint.z);
-                #endif
-                #if defined(_LEAF)
-                return float4(edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,1.,.03,.55),i.w),1.);
-                #else
-                // weather: broad stains, a dark foot where rain splashes, snow on what faces up
-                float st=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,i.w.xz*.06+i.w.y*float2(.05,.09)).r;alb*=.84+.32*st;
-                alb=lerp(alb,(float3).86,_EdenLand.x*(1.-edenIndoors(i.w))*smoothstep(.35,.7,normalize(i.n).y));
-                float3 lit=edenFinish(edenLitBy(max(alb,0.),n,i.w,_Paint.w,1.,.10,0.),i.w);
-                return float4(lit+_Emis.rgb*.62,1.);   // what glows is brighter than paper white, for the lens to spread
+                float3 n0=n,mk=float3(1.,.12,1.);float2 u=i.u,gx=ddx(i.u),gy=ddy(i.u);float lit=1.;
+                if(_Deep.x>0.)u=edenSink(_Mk,sampler_Map,u,n0,i.w,_Deep.x,gx,gy,lit);
+                if(_Paint.x>.5)alb*=SAMPLE_TEXTURE2D_GRAD(_Map,sampler_Map,u,gx,gy).rgb;
+                if(_Deep.y>.5)mk=SAMPLE_TEXTURE2D_GRAD(_Mk,sampler_Map,u,gx,gy).rgb;
+                if(_Paint.y>.5)n=edenBump(n0,i.w,i.u,SAMPLE_TEXTURE2D_GRAD(_Nm,sampler_Map,u,gx,gy).rgb,_Paint.z);
+                float gloss=mk.g,ao=mk.r,out_=1.-edenIndoors(i.w);
+                // weather. Broad stains; rain has drawn dark streaks down the walls; mud is splashed at the foot, and lies longest in the hollows
+                float2 side=float2(dot(i.w.xz,float2(-n0.z,n0.x)),i.w.y);float wall=1.-abs(n0.y),foot=edenFoot(i.w);
+                float st=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,i.w.xz*.06+i.w.y*float2(.05,.09)).r,fine=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,side*.31).g;
+                float run=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,float2(side.x*.42,side.y*.045)).r;
+                alb*=.86+.28*st;alb*=1.-.34*out_*wall*smoothstep(.50,.78,run)*(.6+.4*fine);
+                float mud=out_*wall*saturate(exp(-max(foot,0.)*2.6)*1.25-.42*fine-.25*mk.b+.12);alb=lerp(alb,float3(.105,.080,.052)*(.7+.6*st),mud*.72);gloss*=1.-.6*mud;
+                float moss=out_*(.35+.65*saturate(n0.y))*smoothstep(.60,.80,st*.55+fine*.35+.22*(1.-mk.b)+.10*exp(-max(foot,0.)))*step(.0005,_Deep.x);alb=lerp(alb,float3(.060,.078,.022)*(.7+.7*fine),moss*.55);
+                // wet: what drinks water goes darker, and all of it shines
+                float wet=_EdenWet.x*out_*saturate(.45+.75*n0.y+.35*run);alb*=lerp(1.,lerp(.55,.85,gloss),wet);gloss=lerp(gloss,max(gloss,.72+.12*mk.b),wet);
+                float snow=_EdenLand.x*out_*smoothstep(.35,.7,n0.y+(mk.b-.5)*.2);alb=lerp(alb,(float3).82,snow);gloss=lerp(gloss,.35,snow);n=normalize(lerp(n,n0,snow*.7));
+                // the sun misses what lies deep between the stones
+                float3 lt=edenLitPbr(max(alb,0.),n,i.w,_Paint.w,ao,gloss,0.,0.,edenShadow(i.w)*lit);
+                return float4(edenFinish(lt,i.w)+_Emis.rgb*(1.1*EXPO),1.);
                 #endif
                 }
             ENDHLSL
@@ -76,8 +100,7 @@ Shader "Eden/Kit"
             #pragma multi_compile_local _ _LEAF _GRASS
             #include "EdenCore.hlsl"
             #include "EdenShadow.hlsl"
-            float4 _Color,_Emis,_Paint; // _Paint: has a picture, has bumps, how bumpy, how much sky
-            TEXTURE2D(_Map);SAMPLER(sampler_Map);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);
+            TEXTURE2D(_Map);SAMPLER(sampler_Map);
             struct A{float4 p:POSITION;float3 n:NORMAL;float2 u:TEXCOORD0;float3 c:TEXCOORD1;UNITY_VERTEX_INPUT_INSTANCE_ID};
             // leaves and grass move in the wind
             float3 edenSway(float3 p,float2 u){
@@ -92,7 +115,7 @@ Shader "Eden/Kit"
             V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.u=a.u;o.h=a.p.y;o.w=TransformObjectToWorld(edenSway(a.p.xyz,a.u));o.p=edenShadowClip(o.w,TransformObjectToWorldNormal(a.n));return o;}
             float4 frag(V i):SV_Target{
                 #if defined(_LEAF)
-                clip(SAMPLE_TEXTURE2D(_Map,sampler_Map,i.u).a-.42);
+                if(i.u.x<1.5)clip(SAMPLE_TEXTURE2D(_Map,sampler_Map,i.u).a-.40);
                 // gaps in a crown: the same ones all along a line to the sun, so that beams reach a wood's floor through crown after crown
                 float2 g=(i.w.xz-_EdenSunDir.xz/max(_EdenSunDir.y,.2)*i.w.y)*.075;
                 clip(_EdenGap-SAMPLE_TEXTURE2D_LOD(_EdenNoise,sampler_EdenNoise,g,0.).r*step(1.6,i.h));

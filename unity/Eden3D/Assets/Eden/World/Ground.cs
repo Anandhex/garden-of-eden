@@ -32,7 +32,7 @@ namespace GardenOfEden.World
             this.land = land; this.root = root;
             mat = Kit.New("EdenGround");
             Kit.Earth(mat);
-            foreach (var k in new[] { "_CA:ground_cobble", "_GN:ground_grass_n", "_EN:ground_earth_n", "_CN:ground_cobble_n" })
+            foreach (var k in new[] { "_CA:cobble", "_GN:ground_grass_n", "_EN:ground_earth_n", "_CN:cobble_n", "_GM:ground_grass_m_n", "_EM:ground_earth_m_n", "_CM:cobble_m_n" })
             {
                 var a = k.Split(':');
                 mat.SetTexture(a[0], Kit.Pic(a[1]));
@@ -41,8 +41,8 @@ namespace GardenOfEden.World
             blades = Kit.New("EdenGrass");
             blades.enableInstancing = true;
             Kit.Earth(blades);
-            blade = Blade("blades", 9, 3, .30f, .030f);
-            bladeFar = Blade("blades far", 5, 1, .34f, .062f);
+            blade = Blade("blades", 46, 2, .185f, .0095f);
+            bladeFar = Blade("blades far", 14, 1, .20f, .026f);
         }
 
         public int Waiting => todo.Count;
@@ -291,14 +291,14 @@ namespace GardenOfEden.World
             var v = new List<Vector3>(); var u = new List<Vector2>(); var n = new List<Vector3>(); var t = new List<int>();
             for (int k = 0; k < count; k++)
             {
-                float a = k * 2.4f, r = .05f + .21f * Mathf.Sqrt((k + .5f) / count), h = high * (.65f + .7f * Land.Hash(k, 5)), lean = .10f + .16f * Land.Hash(k, 6), q = Land.Hash(k, 7);
+                float a = k * 2.4f, r = .02f + .36f * Mathf.Sqrt((k + .5f) / count), h = high * (.45f + .95f * Land.Hash(k, 5)), lean = high * (.25f + .85f * Land.Hash(k, 6)), q = Land.Hash(k, 7);
                 var at = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
                 var to = new Vector3(Mathf.Cos(a + q * 2 - 1), 0, Mathf.Sin(a + q * 2 - 1));
                 var side = new Vector3(-to.z, 0, to.x) * wide;
                 int b = v.Count;
                 for (int s = 0; s <= steps; s++)
                 {
-                    float e = s / (float)steps, w = 1 - e * .75f;
+                    float e = s / (float)steps, w = 1 - e * e * .7f;
                     var c = at + to * (lean * e * e) + Vector3.up * (h * (e - .12f * e * e));
                     if (s == steps) { v.Add(c); u.Add(new Vector2(q, 1)); n.Add(to); break; }
                     v.Add(c - side * w * .5f); v.Add(c + side * w * .5f); u.Add(new Vector2(q, e)); u.Add(new Vector2(q, e)); n.Add(to); n.Add(to);

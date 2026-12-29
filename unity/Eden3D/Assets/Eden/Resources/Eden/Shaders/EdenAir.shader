@@ -38,8 +38,8 @@ Shader "Eden/Air"
             float4 frag(V i):SV_Target{float z=edenDeep(i.p),li[9]={0.,i.a.x,i.a.y,i.a.z,i.a.w,i.b.x,i.b.y,i.b.z,i.b.w},mi[9]={0.,i.m.x,i.m.y,i.m.z,i.m.w,i.q.x,i.q.y,i.q.z,i.q.w};float L=0.,M=0.;
                 for(int k=0;k<8;k++){float f=saturate((z-at[k])/(at[k+1]-at[k]));L+=(li[k+1]-li[k])*f;M+=(mi[k+1]-mi[k])*f;}
                 float c=saturate(dot(normalize(i.d),_EdenSunDir.xyz)),ph=.07+.36*sq(c)+1.5*pow(c,7.);
-                float al=1.-exp(-M);float3 fog=lerp(_EdenFog.rgb,(float3)edenGrey(_EdenFog.rgb)*1.08,.4)*.92,ray=_EdenSunCol.rgb*float3(1.,.90,.74)*L*ph;
-                ray=1.-exp(-ray);return float4(ray+fog*al,1.-(1.-al)*(1.-.80*max(ray.r,ray.b)));}
+                float al=1.-exp(-M);float3 fog=_EdenHemiSky.rgb*EPI*.9+_EdenSunCol.rgb*.05,ray=_EdenSunCol.rgb*float3(1.,.95,.86)*L*ph;
+                return float4((ray+fog*al)*EXPO,1.-(1.-al)*exp(-L*.10));}
             ENDHLSL
         }
     }

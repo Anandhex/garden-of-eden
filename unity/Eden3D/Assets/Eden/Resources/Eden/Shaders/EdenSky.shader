@@ -17,8 +17,7 @@ Shader "Eden/Sky"
             V vert(A a){V o;o.p=TransformWorldToHClip(TransformObjectToWorld(a.p.xyz));o.d=a.p.xyz;return o;}
             float4 frag(V i):SV_Target{float3 v=normalize(i.d),c=edenHeaven(v,1.);
                 // the horizon sinks into the same air as the land before it
-                float3 far=edenFar(v);
-                return float4(lerp(c,far,smoothstep(.10,-.02,v.y)),1.);}
+                return float4(lerp(c,edenFar(v),smoothstep(.06,-.01,v.y))*EXPO,1.);}
             ENDHLSL
         }
     }

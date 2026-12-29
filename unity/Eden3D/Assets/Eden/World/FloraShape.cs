@@ -24,6 +24,8 @@ namespace GardenOfEden.World
         float B(float a, float z) => a + (z - a) * R();
 
         static Vector3 Lin(string hex) { var q = Kit.Lin(hex); return new Vector3(q.x, q.y, q.z); }
+        /// <summary>The catalog's greens are bright, for a map; a leaf in life throws back a tenth of the light, and never one pure colour.</summary>
+        static Vector3 Leaf(string hex) { var c = Lin(hex); float g = c.x * .3f + c.y * .6f + c.z * .1f, green = Mathf.Clamp01((c.y - Mathf.Max(c.x, c.z)) / Mathf.Max(c.y, .01f) * 2.5f); return Times(Vector3.Lerp(new Vector3(g, g, g * .8f), c, Mathf.Lerp(.90f, .90f, green)), Mathf.Lerp(.74f, .56f, green)); }
         static Vector3 Times(Vector3 a, float k) => new Vector3(a.x * k, a.y * k, a.z * k);
         static Vector3 Warm(Vector3 a, float k) => new Vector3(a.x * k * 1.06f, a.y * k * 1.02f, a.z * k * .9f);
 
@@ -41,7 +43,7 @@ namespace GardenOfEden.World
 
         static readonly Vector2 Flat = new Vector2(.375f, .375f);
         /// <summary>What shows between the leaves: shade from near, but from far off the lump is most of what is seen, so it keeps its colour.</summary>
-        static Vector3 Inside(Vector3 col, bool far) => far ? col : Times(col, .5f);
+        static Vector3 Inside(Vector3 col, bool far) => Times(col, far ? .55f : .28f);
 
         /// <summary>A soft lump of leaf: dark underneath, sunlit on top.</summary>
         void Puff(Vector3 at, float rx, float ry, Vector3 col, int across, int down, float lump = .12f)
@@ -63,15 +65,21 @@ namespace GardenOfEden.World
             }
         }
 
+        /// <summary>How wide the picture of bark is laid, in metres, and its middle colour.</summary>
+        const float Wide = .9f;
+        static readonly Vector3 Bark = new Vector3(.126f, .101f, .073f);
         /// <summary>A trunk or bough, round and tapering.</summary>
         void Limb(Vector3 a, Vector3 b, float ra, float rb, Vector3 col, int sides = 6)
         {
             var d = (b - a).normalized; var x = Vector3.Cross(d, Mathf.Abs(d.y) > .9f ? Vector3.right : Vector3.up).normalized; var z = Vector3.Cross(x, d);
-            int k = v.Count;
+            int k = v.Count; bool bark = ra > .045f;
+            // bark goes round it a whole number of times, and on from one length to the next; the places of bark in the shader begin at 2
+            float round = Mathf.Max(1, Mathf.RoundToInt(ra * 6.283f / Wide)), v0 = a.y / Wide, v1 = v0 + (b - a).magnitude / Wide;
+            var c0 = bark ? new Vector3(Mathf.Min(3, col.x / Bark.x), Mathf.Min(3, col.y / Bark.y), Mathf.Min(3, col.z / Bark.z)) : col;
             for (int i = 0; i <= sides; i++)
             {
-                float q = Mathf.PI * 2 * i / sides; var o = x * Mathf.Cos(q) + z * Mathf.Sin(q); float w = i % 2 == 0 ? 1 : .84f;
-                Point(a + o * ra, o, Flat.x, Flat.y, Times(col, .72f * w)); Point(b + o * rb, o, Flat.x, Flat.y, Times(col, w));
+                float q = Mathf.PI * 2 * i / sides, u0 = 2 + round * i / sides; var o = x * Mathf.Cos(q) + z * Mathf.Sin(q);
+                Point(a + o * ra, o, bark ? u0 : Flat.x, bark ? v0 : Flat.y, Times(c0, .85f)); Point(b + o * rb, o, bark ? u0 : Flat.x, bark ? v1 : Flat.y, c0);
             }
             for (int i = 0; i < sides; i++) { int q = k + i * 2; t.Add(q); t.Add(q + 1); t.Add(q + 3); t.Add(q); t.Add(q + 3); t.Add(q + 2); }
         }
@@ -87,21 +95,21 @@ namespace GardenOfEden.World
         }
 
         /// <summary>Leaves over a lump: cards that lie along it and stand off it a little, lit as the crown is.</summary>
-        void Leaves(int cell, Vector3 at, float rx, float ry, int count, float size, Vector3 col, Vector3 mid, float lift = .9f)
+        void Leaves(int cell, Vector3 at, float rx, float ry, int count, float size, Vector3 col, Vector3 mid, float lift = .9f, bool deep = false)
         {
             for (int i = 0; i < count; i++)
             {
                 // spread evenly over the lump, few underneath
                 float y = 1 - (cell == Bough ? 1.95f : 1.62f) * (i + .5f) / count, s = Mathf.Sqrt(Mathf.Max(0, 1 - y * y)), a = i * 2.39996f + B(-.25f, .25f);
                 var d = new Vector3(Mathf.Cos(a) * s, y, Mathf.Sin(a) * s);
-                var p = at + new Vector3(d.x * rx, d.y * ry, d.z * rx) * lift;
+                var p = at + new Vector3(d.x * rx, d.y * ry, d.z * rx) * (lift * (deep ? B(.62f, 1.10f) : 1));
                 var side = Vector3.Cross(Vector3.up, d); side = side.sqrMagnitude < .01f ? Vector3.right : side.normalized;
                 var up = Vector3.Cross(d, side).normalized;
                 // tipped outwards, and turned any way round
                 float q = B(-.9f, .9f), e = size * B(.8f, 1.2f); var tip = (up + d * B(.1f, .75f)).normalized;
                 var right = side * Mathf.Cos(q) + tip * Mathf.Sin(q); var over = tip * Mathf.Cos(q) - side * Mathf.Sin(q);
                 var light = (d * .75f + (p - mid).normalized * .5f + Vector3.up * .25f).normalized;
-                float k = .8f + .34f * Mathf.Clamp01(y * .6f + .5f) + B(-.06f, .06f);
+                float k = .74f + .36f * Mathf.Clamp01(y * .6f + .5f) + B(-.10f, .10f);
                 Card(cell, p, right * e, over * e, light, Warm(col, k * .86f), Warm(col, k * 1.06f));
             }
         }
@@ -114,7 +122,7 @@ namespace GardenOfEden.World
             seed = 17; foreach (char q in k.id) unchecked { seed = seed * 31 + q; }
             seed += (uint)shape * 977; for (int i = 0; i < 4; i++) R();
             float H = (float)k.h * (k.h >= 1.5 ? .9f + shape * .1f : .95f + shape * .08f);
-            Vector3 leaf = Lin(l.leaf), bark = Lin(k.bark ?? "#6b4d36");
+            Vector3 leaf = k.form == "stones" || k.form == "shells" || k.form == "log" || k.form == "stump" ? Times(Lin(l.leaf), .8f) : Leaf(l.leaf), bark = Lin(k.bark ?? "#6b4d36");
             Vector3? flower = l.flower != null ? Lin(l.flower) : (Vector3?)null, fruit = l.fruit != null ? Lin(l.fruit) : (Vector3?)null;
             if (!Tree(k, l, H, leaf, bark, flower, fruit, far) && !Bush(k, l, H, leaf, bark, flower, fruit, far)) Herb(k, l, H, leaf, flower, fruit);
         }
@@ -180,9 +188,9 @@ namespace GardenOfEden.World
                 var at = new Vector3(q.x, q.y, q.z);
                 var core = Inside(flower != null && dense ? Vector3.Lerp(leaf, flower.Value, far ? .6f : .25f) : leaf, far);
                 crown.Add(new[] { q.x, q.y, q.z, q.rx, q.ry });
-                Puff(at, q.rx * .86f, q.ry * .86f, core, far ? 5 : 9, far ? 3 : 6);
-                int cards = far ? 4 : Mathf.Clamp((int)(q.rx * q.ry * 26 / (size * size)) / 5, 10, 38);
-                Leaves(cell, at, q.rx, q.ry, cards, far ? size * 1.9f : size, flower != null && dense ? Vector3.Lerp(leaf, flower.Value, .25f) : leaf, mid);
+                Puff(at, q.rx * (far ? .74f : .58f), q.ry * (far ? .74f : .58f), core, far ? 5 : 7, far ? 3 : 4, .2f);
+                int cards = far ? 9 : Mathf.Clamp((int)(q.rx * q.ry * 15 / (size * size)), 24, 84);
+                Leaves(cell, at, q.rx, q.ry, cards, far ? size * 1.7f : size * .92f, flower != null && dense ? Vector3.Lerp(leaf, flower.Value, .25f) : leaf, mid, .95f, !far);
                 if (flower != null) Leaves(Blossom, at, q.rx * 1.12f, q.ry * 1.12f, dense ? (far ? 5 : cards) : far ? 2 : cards / 3, far ? size * 1.5f : size * .85f, flower.Value, mid);
                 if (fruit != null && !far) Leaves(Berries, at, q.rx * 1.08f, q.ry * 1.05f, Mathf.Max(3, cards / 3), size * .8f, fruit.Value, mid);
                 if (k.form == "weeping")
@@ -215,7 +223,7 @@ namespace GardenOfEden.World
                 // the dark inside of a tier, then its boughs hanging over the one below
                 crown.Add(new[] { 0, y, 0, w * .85f, hgt });
                 Skirt(y - drop * .4f, y + hgt * (airy ? .5f : 1.1f), w * (airy ? .5f : far ? .8f : .46f), w * .16f, Inside(leaf, far), far ? 6 : 12);
-                int n = far ? 6 : Mathf.Max(6, (int)(12 - f * 6));
+                int n = far ? 7 : Mathf.Max(8, (int)(17 - f * 9));
                 for (int j = 0; j < n; j++)
                 {
                     float a = (j + (i % 2) * .5f) * 6.283f / n + B(-.12f, .12f), len = w * B(.9f, 1.12f); var o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
@@ -278,8 +286,8 @@ namespace GardenOfEden.World
             foreach (var q in lumps)
             {
                 var at = new Vector3(q.x, q.y, q.z);
-                Puff(at, q.rx * .8f, q.ry * .8f, Inside(far && flower != null && thick ? Vector3.Lerp(leaf, flower.Value, .35f) : leaf, far), far ? 5 : 7, far ? 3 : 4);
-                Leaves(cell, at, q.rx, q.ry, far ? 3 : 13, far ? size * 1.7f : size, leaf, mid);
+                Puff(at, q.rx * .62f, q.ry * .62f, Inside(far && flower != null && thick ? Vector3.Lerp(leaf, flower.Value, .35f) : leaf, far), far ? 5 : 7, far ? 3 : 4);
+                Leaves(cell, at, q.rx, q.ry, far ? 5 : 26, far ? size * 1.6f : size * .92f, leaf, mid, .95f, !far);
                 if (flower != null && heath) for (int i = 0; i < (far ? 2 : 7); i++) { float a = i * 2.4f, s = q.rx * .8f * Mathf.Sqrt((i + .5f) / 7); Card(Spike, at + new Vector3(Mathf.Cos(a) * s, q.ry * .95f, Mathf.Sin(a) * s), Turn(H * .11f), Vector3.up * H * .26f, Vector3.up, Warm(flower.Value, .8f), Warm(flower.Value, 1.1f)); }
                 else if (flower != null) Leaves(k.id.StartsWith("rose", StringComparison.Ordinal) || k.id == "rockrose" ? Open : Blossom, at, q.rx * 1.12f, q.ry * 1.1f, far ? 2 : thick ? 9 : 5, k.id.StartsWith("ro", StringComparison.Ordinal) ? .09f : size * .8f, flower.Value, mid);
                 if (fruit != null && !far) Leaves(Berries, at, q.rx * 1.1f, q.ry * 1.08f, 4, size * .75f, fruit.Value, mid);

@@ -98,7 +98,7 @@ namespace GardenOfEden.World.Editing
                 if (Time.time < end * (.5f + .15f * shot)) return;
                 var eden = UnityEngine.Object.FindFirstObjectByType<Eden>();
                 Snap(eden, k[0] + "/town" + shot + ".png", shot);
-                if (++shot < 4) return;
+                if (++shot < (k.Length > 2 ? k[2].Split(',').Length : 4)) return;
                 
                 SessionState.EraseString("town");
                 EditorApplication.Exit(0);
@@ -221,6 +221,8 @@ namespace GardenOfEden.World.Editing
         }
 
         /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>
+        // as the player's own screen is drawn, with the lens (a render request leaves the lens out)
+        static void Draw(Camera cam, RenderTexture to) { var was = cam.targetTexture; cam.targetTexture = to; cam.Render(); cam.targetTexture = was; }
         internal static float Time1(Camera cam)
         {
             var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
@@ -230,7 +232,7 @@ namespace GardenOfEden.World.Editing
             for (int i = -4; i < all.Length; i++)
             {
                 w.Restart();
-                RenderPipeline.SubmitRenderRequest(cam, new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt });
+                Draw(cam, rt);
                 RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null;
                 if (i >= 0) all[i] = (float)w.Elapsed.TotalMilliseconds;
             }
@@ -242,7 +244,7 @@ namespace GardenOfEden.World.Editing
         internal static void Take(Camera cam, string file)
         {
             var rt = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-            for (int j = 0; j < 2; j++) { var rq = new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = rt }; RenderPipeline.SubmitRenderRequest(cam, rq); }
+            Draw(cam, rt); Draw(cam, rt);
             RenderTexture.active = rt;
             var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
             t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply();
