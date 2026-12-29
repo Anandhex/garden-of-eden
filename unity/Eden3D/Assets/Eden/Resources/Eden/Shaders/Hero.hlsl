@@ -40,7 +40,8 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float close=saturate(1.5-mm*.9),fine=saturate(1.6-mm*2.6),weave=0.,pore=0.,down=0.;
     [branch] if(close>0.){
         if(part==0){float2 g=uv.xy/dens;float4 p=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*38.),p2=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*91.+.37);float k=close*step(uv.z,.05);b.xy+=((p.xy-.5)*.42+(p2.xy-.5)*.22)*k;pore=(1.-p.z)*k;down=(p2.a-.5)*k;}
-        if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);weave=(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38)*fine*.8*(1.-t.b);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b);}
+        if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);float wool=smoothstep(.80,.88,t.a),rib=sin((g.x+g.y)*.5); // linen goes over and under, wool runs in slanting ribs
+            weave=lerp(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38,rib*.42+sin(g.x-g.y*.5)*.10-.04,wool)*fine*.8*(1.-t.b);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b);}
     }
     float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.35:1.);
     if(part==5)n=normalize(n*.45+normalize(edenEye()-w)*.7+float3(0.,.35,0.)); // hairs too fine to have a light and a dark side
