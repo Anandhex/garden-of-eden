@@ -1,3 +1,4 @@
+import os
 from groom import *
 import bmesh
 # ---------- surfaces
@@ -15,7 +16,9 @@ def wearmat(name,a,rough=.6,edge=None,edgeamt=.6,grain=0,gscale=300,metal=0,crea
     if grain:
         w=n.new('ShaderNodeTexNoise');w.inputs['Scale'].default_value=gscale;w.inputs['Detail'].default_value=3;l.new(g.outputs['Object'],w.inputs[0]);b=n.new('ShaderNodeBump');b.inputs['Strength'].default_value=grain;b.inputs['Distance'].default_value=.0006;l.new(w.outputs[0],b.inputs['Height']);l.new(b.outputs[0],B.inputs['Normal'])
     return ao(m,.028,crease,creaseamt)
-def cloth_(name,c,vc=None):return wearmat(name,c,.88,grain=.35,gscale=850,sheen=.25,crease='#2a1722',creaseamt=.55,vc=vc,blotch=.10)
+def cloth_(name,c,vc=None):
+    if os.environ.get('REAL','0')!='0':c=plain(c,.78,.86)
+    return wearmat(name,c,.88,grain=.35,gscale=850,sheen=.25,crease='#2a1722',creaseamt=.55,vc=vc,blotch=.10)
 def leather(name,c,edge='#b98a5c'):return wearmat(name,c,.50,edge,.62,.45,260)
 def steel(name='steel',c='#8d8f96'):return wearmat(name,c,.34,'#e6e4dc',.75,.12,90,.85,'#17120f',.7,blotch=.22)
 def gold(name='gold'):return wearmat(name,'#b98436',.34,'#ffe0a0',.7,.10,90,.85,'#3a1c0c',.7)

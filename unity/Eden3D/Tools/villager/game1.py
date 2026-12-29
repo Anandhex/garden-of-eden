@@ -27,7 +27,7 @@ def arr(me):
     v=np.zeros(len(me.vertices)*3);me.vertices.foreach_get('co',v);return v.reshape(-1,3)
 def tris(me):me.calc_loop_triangles();t=np.zeros(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',t);return t.reshape(-1,3)
 # --- hair and beard: one skin round all the strands
-def shell(name,srcs,rad,shrink,vox=.0028):
+def shell(name,srcs,rad,shrink,vox=.0028,its=(4,2)):
     P=np.concatenate([arr(ev(o)) for o in srcs]);me=bpy.data.meshes.new(name);me.vertices.add(len(P));me.vertices.foreach_set('co',P.ravel());me.update();o=bpy.data.objects.new(name,me);lowc.objects.link(o)
     g=bpy.data.node_groups.new('g','GeometryNodeTree');g.interface.new_socket('G',in_out='INPUT',socket_type='NodeSocketGeometry');g.interface.new_socket('G',in_out='OUTPUT',socket_type='NodeSocketGeometry');N=g.nodes;a=N.new('NodeGroupInput');z=N.new('NodeGroupOutput');p=N.new('GeometryNodeMeshToPoints');q=N.new('GeometryNodePointsToVolume');r=N.new('GeometryNodeVolumeToMesh')
     q.resolution_mode='VOXEL_SIZE';q.inputs['Voxel Size'].default_value=vox;q.inputs['Radius'].default_value=rad;r.inputs['Threshold'].default_value=.1;L=g.links;L.new(a.outputs[0],p.inputs[0]);L.new(p.outputs[0],q.inputs[0]);L.new(q.outputs[0],r.inputs[0]);L.new(r.outputs[0],z.inputs[0])
@@ -45,19 +45,82 @@ def shell(name,srcs,rad,shrink,vox=.0028):
                 if y.index not in seen:seen.add(y.index);st.append(y)
         big.append(c)
     mx=max(map(len,big));bmesh.ops.delete(bm,geom=[v for c in big if len(c)<mx*.02 for v in c],context='VERTS');bm.to_mesh(nm);bm.free()
-    m=o.modifiers.new('s','SMOOTH');m.factor=.5;m.iterations=4;d=o.modifiers.new('d','DISPLACE');d.strength=-shrink;d.mid_level=0;s=o.modifiers.new('s2','SMOOTH');s.factor=.5;s.iterations=2;nm=ev(o);o.modifiers.clear();o.data=nm;say(name,len(nm.vertices));return o
+    m=o.modifiers.new('s','SMOOTH');m.factor=.5;m.iterations=its[0];d=o.modifiers.new('d','DISPLACE');d.strength=-shrink;d.mid_level=0;s=o.modifiers.new('s2','SMOOTH');s.factor=.5;s.iterations=its[1];nm=ev(o);o.modifiers.clear();o.data=nm;say(name,len(nm.vertices));return o
 low=[];hs=[o for o in obs if kind(o.name)=='hair'];bs=[o for o in obs if kind(o.name)=='beard']
-if hs:low.append((shell('L_hair',hs,.0068,.0042),'hair'))
+for g_,q in((hs,'hair'),(bs,'beard')):   # plaits get a closer skin, so the three strands stay apart
+    pl=[o for o in g_ if 'plait' in o.name]
+    if pl:o=shell('L_'+q+'plait',pl,.0017,.0009,.0013,(1,1));low.append((o,q));[g_.remove(x) for x in pl]
+CORD=('edge','hem','neck','tie','cord')
+def cord(n):return n.split('.')[0].endswith(CORD)
+def rope(o):
+    """a trim, hem or cord for the light model: rings of six at even steps, a little proud of the cloth, instead of a thinned-out tube that dips in and out of it"""
+    v=arr(o.data);caps=sorted(min(p.vertices) for p in o.data.polygons if len(p.vertices)==8);X=[];F=[];b=0
+    if not caps or len(caps)%2 or len(v)%8:return None
+    for s,e in zip(caps[::2],caps[1::2]):
+        R=v[s:e+8].reshape(-1,8,3);c=R.mean(1);up=R[:,2]-c;th=np.linalg.norm(up,axis=1);wd=np.linalg.norm(R[:,0]-c,axis=1);d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))];st=max(float(np.median(np.maximum(th,wd)))*5.2,.009);m=max(3,int(np.ceil(d[-1]/st))+1);i=np.unique(np.abs(d[None]-np.linspace(0,d[-1],m)[:,None]).argmin(1))
+        Q=(c[:,None]+(R-c[:,None])*1.06+(up/(th[:,None]+1e-9)*.0007)[:,None])[i][:,[0,1,2,3,4,6]];k_=len(i);X.append(Q.reshape(-1,3));F+=[(b+a*6+j,b+a*6+(j+1)%6,b+(a+1)*6+(j+1)%6,b+(a+1)*6+j) for a in range(k_-1) for j in range(6)]+[tuple(b+j for j in range(6))[::-1],tuple(b+(k_-1)*6+j for j in range(6))];b+=k_*6
+    me=bpy.data.meshes.new('rope');me.from_pydata([tuple(p) for p in np.concatenate(X)],[],F);me.update();me.transform(o.matrix_world);return me
+if hs:
+    o=shell('L_hair',hs,.0068,.0042);low.append((o,'hair'))
+    import bmesh   # a lock too thin for the solid hair leaves only its thick end hanging in the air: such crumbs go
+    bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table();seen=np.zeros(len(bm.verts),bool);gone=[];big_=len(bm.verts)
+    for v0 in bm.verts:
+        if seen[v0.index]:continue
+        st=[v0];seen[v0.index]=True;isl=[]
+        while st:
+            q_=st.pop();isl.append(q_)
+            for e_ in q_.link_edges:
+                w_=e_.other_vert(q_)
+                if not seen[w_.index]:seen[w_.index]=True;st.append(w_)
+        if len(isl)<big_*.012:gone+=isl
+    if gone:bmesh.ops.delete(bm,geom=gone,context='VERTS');bm.to_mesh(o.data);o.data.update()
+    bm.free();say('crumbs of hair gone',len(gone),'of',big_)
+    if k=='girl':   # the two locks beside her face run out to a point instead of ending like a board
+        v=arr(o.data);z1=D['e'][2]-.005;f_=(v[:,1]<-.035)&(v[:,2]<z1)
+        for sd in(-1,1):
+            m=np.nonzero(f_&(v[:,0]*sd>0))[0]
+            if len(m)<20:continue
+            z=v[m,2];b=((z1-z)/.004).astype(int);n_=np.maximum(np.bincount(b),1);c_=np.stack([np.bincount(b,v[m,i])/n_ for i in(0,1)],1)[b];t=np.clip((z1-z)/(z1-z.min()),0,1);v[m,:2]=c_+(v[m,:2]-c_)*(1-.93*t**1.3)[:,None]
+        o.data.vertices.foreach_set('co',v.ravel());o.data.update()
+    if 'he' in D and not any(o_.get('fringe') for o_ in hs):   # it goes under the skin at the hairline, where single hairs take over
+        from mathutils.kdtree import KDTree
+        ha,he,hz=D['ha'],D['he'],D['hz'];kt=KDTree(len(ha));[kt.insert(p,i) for i,p in enumerate(ha)];kt.balance();v=arr(o.data);n_=0
+        for i,p in enumerate(v):
+            q,j,d=kt.find(p)
+            if hz[j,2]<1.42 or hz[j,1]>.02 or he[j]>.014:continue
+            t=min(max((.014-he[j])/.014,0),1);t=t*t*(3-2*t);m=ha[[g[1] for g in kt.find_n(p,6)]].mean(0);w_=p-np.array([0,-.005,ha[:,2].max()-.10]);w_/=np.linalg.norm(w_)+1e-9;h_=(p-m)@w_;v[i]=p-w_*max(h_+.0030,0)*t;n_+=1
+        o.data.vertices.foreach_set('co',v.ravel());o.data.update();say('hairline',n_)
 if bs:
     o=shell('L_beard',bs,.0046,.0028,.0022);low.append((o,'beard'))
     # the lips stay clear: there the beard sinks behind the skin
     C1=D['c1'];lp=D['a1'][(abs(C1[:,2]-1.3762)<.002)&(abs(C1[:,0])<.004)&(C1[:,1]<-.10)];lp=lp[np.argmin(lp[:,1])];cr=D['a1'][(abs(C1[:,2]-1.3762)<.002)&(abs(C1[:,0]-.0315)<.002)&(C1[:,1]<-.09)][:,0].max()
-    v=arr(o.data);u=np.sqrt((v[:,0]/(cr*.98))**2+((v[:,2]-lp[2]+.001)/(cr*.40))**2);t=np.clip((1.32-u)/.42,0,1);t=t*t*(3-2*t)*(v[:,1]<lp[1]+.05);v[:,1]+=.016*t;o.data.vertices.foreach_set('co',v.ravel());o.data.update();say('lips',lp.round(3),cr.round(3),int((t>0).sum()))
+    v=arr(o.data);u=np.sqrt((v[:,0]/(cr*.98))**2+((v[:,2]-lp[2]+.001)/(cr*(.32 if k.startswith('dwarf') else .40)))**2);t=np.clip((1.32-u)/.42,0,1);t=t*t*(3-2*t)*(v[:,1]<lp[1]+.05);v[:,1]+=.016*t;o.data.vertices.foreach_set('co',v.ravel());o.data.update();say('lips',lp.round(3),cr.round(3),int((t>0).sum()))
+def outward(me):
+    """closed pieces whose faces look inwards (every trim, cord and band) are turned right side out: inside out they get no light and count as hidden"""
+    bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();seen=np.zeros(len(bm.faces),bool);bad=[];n=0
+    for f0 in bm.faces:
+        if seen[f0.index]:continue
+        st=[f0];seen[f0.index]=True;g=[];shut=True
+        while st:
+            f=st.pop();g.append(f)
+            for e in f.edges:
+                if len(e.link_faces)!=2:shut=False
+                for h in e.link_faces:
+                    if not seen[h.index]:seen[h.index]=True;st.append(h)
+        if not shut:continue
+        o_=g[0].verts[0].co.copy();vol=0
+        for f in g:
+            c=[v.co-o_ for v in f.verts]
+            for i in range(1,len(c)-1):vol+=c[0].dot(c[i].cross(c[i+1]))
+        if vol<0:bad+=g;n+=1
+    if bad:bmesh.ops.reverse_faces(bm,faces=bad);bm.to_mesh(me);me.update()
+    bm.free();return n
+turned=0
 for o in obs:
     kd_=kind(o.name)
     if kd_ in('hair','beard') or o.name.startswith(SKIP):continue
-    me=ev(o,1);q=bpy.data.objects.new('L_'+o.name,me);lowc.objects.link(q);low.append((q,kd_))
-say('parts',len(low))
+    me=(rope(o) if kd_=='cloth' and cord(o.name) else None) or ev(o,1);turned+=outward(me);q=bpy.data.objects.new('L_'+o.name,me);lowc.objects.link(q);low.append((q,kd_))
+say('parts',len(low),'turned right side out',turned)
 CA=OUT+k+'_seen.npz'
 import os
 def fits():   # what was hidden on an older sculpt says nothing about this one
@@ -80,7 +143,7 @@ else:
         me=o.data;n=len(me.polygons);c=np.zeros(n*3);me.polygons.foreach_get('center',c);c=c.reshape(-1,3);nr=np.zeros(n*3);me.polygons.foreach_get('normal',nr);nr=nr.reshape(-1,3);keep=np.zeros(n,bool);step=1
         lim=.30
         if kd_=='skin':keep|=np.linalg.norm(np.c_[abs(c[:,0]),c[:,1:]]-D['e'],axis=1)<float(D['R'])*1.45
-        if o.name.startswith(('L_apron','L_skirt','L_bibstrap','L_helm')):keep[:]=True   # they dip into each other at rest
+        if o.name.startswith(('L_apron','L_skirt','L_bibstrap','L_helm')) or cord(o.name):keep[:]=True   # they dip into each other at rest
         if kd_=='hair':keep|=(c[:,1]<D['sk'][1]-.045 if 'sk' in D else c[:,1]<-.055)&(c[:,2]>D['e'][2]+.02)   # under a circlet it is shut in, yet seen
         if o.name.startswith('L_trousers'):keep|=(c[:,2]>nk0*.45)&(c[:,2]<nk0*.80)   # seen when they sit or stride
         idx=range(n) if n<60000 else np.arange(0,n)
@@ -94,7 +157,7 @@ else:
         vk=np.zeros(len(me.vertices),bool);lv=np.zeros(len(me.loops),int);me.loops.foreach_get('vertex_index',lv);ls=np.zeros(n,int);me.polygons.foreach_get('loop_start',ls);lt=np.zeros(n,int);me.polygons.foreach_get('loop_total',lt);pf=np.repeat(np.arange(n),lt)
         for _ in range(5 if kd_=='skin' else 2):
             vk[:]=False;np.logical_or.at(vk,lv,keep[pf]);kk=np.zeros(n,bool);np.logical_or.at(kk,pf,vk[lv]);keep=kk
-        if o.name.startswith(('L_shirt','L_blouse')):   # the lining of a sleeve would come through its cloth once both are made light
+        if o.name.startswith(('L_shirt','L_blouse')) or o.name=='L_tunic':   # the lining of a sleeve would come through its cloth once both are made light
             for sd in(-1,1):
                 m=c[:,0]*sd>.19;t=c[m]
                 if len(t)<50:continue
@@ -126,7 +189,7 @@ def dec(o,want,grp=None):
         m.vertex_group='g';m.vertex_group_factor=1.0
     me=ev(o);o.modifiers.clear();o.vertex_groups.clear();o.data=me
 area=lambda o:sum(p.area for p in o.data.polygons)
-cl=[o for o,q in low if q=='cloth'];A=np.array([area(o) for o in cl])**.62;A/=A.sum()
+cl=[o for o,q in low if q=='cloth' and not cord(o.name)];A=np.array([area(o) for o in cl])**.62;A/=A.sum()
 for o,a in zip(cl,A):dec(o,max(24,int(a*BUD['cloth'])))
 nk=D['a1'][(abs(D['c1'][:,2]-1.318)<.01)&(abs(D['c1'][:,0])<.09)][:,2].mean();e=D['e'];Rr=float(D['R'])
 for o,q in low:
@@ -143,13 +206,13 @@ for o,q in low:
         if min(m.polygons,key=lambda p:p.center.y).normal.y>0:m.flip_normals()
         o.data=m
     elif q=='line':dec(o,340 if 'brow' in o.name else 420)
-    elif q in BUD:dec(o,BUD[q])
+    elif q in BUD:dec(o,3600 if 'plait' in o.name else BUD[q])
 for o,q in low:print('>>',o.name,q,len(tris(o.data)))
 say('total',sum(len(tris(o.data)) for o,q in low))
 # --- one object, with the kind of each corner kept
 ks=['skin','cloth','hair','beard','eye','line']
 for o,q in low:
-    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'),boy=('tunic','tunicskirt'),boyb=('vest',),boyc=('tunic','tunicskirt'),lassb=('skirt','tunic'),lassc=('skirt','vest'),lass=('skirt','vest'),gaffer=('tunic','tunicskirt'),granny=('skirt','cowl'),guard=('tunicskirt','vest'),priest=('skirt','tunic'),elfman=('tunicskirt','vest'),elfwoman=('skirt','vest'),dwarfman=('tunic','tunicskirt'),dwarfwoman=('skirt',),halfman=('vest',),halfwoman=('skirt','vest'),orcman=('tunic',),orcwoman=('skirt',)).get(k,('nothing',))) and 'edge' not in nm)));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt','mailskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 8 if nm.startswith('helm') else 4 if nm in('blouse','shirt','tunic') else 0))
+    at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),ks.index(q)));nm=o.name[2:];at=o.data.attributes.new('fur','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(('cowl','fur','mantle')))));at=o.data.attributes.new('cord','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(q=='cloth' and cord(o.name))));at=o.data.attributes.new('dye','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(nm.startswith(dict(girl=('tunicskirt','vest'),maid=('skirt','vest'),smith=('shirt',),man=('tunic',),trader=('vest','tunicskirt'),boy=('tunic','tunicskirt'),boyb=('vest',),boyc=('tunic','tunicskirt'),lassb=('skirt','tunic'),lassc=('skirt','vest'),lass=('skirt','vest'),gaffer=('tunic','tunicskirt'),granny=('skirt','cowl'),guard=('tunicskirt','vest'),priest=('skirt','tunic'),elfman=('tunicskirt','vest'),elfwoman=('skirt','vest'),dwarfman=('tunic','tunicskirt'),dwarfwoman=('skirt',),halfman=('vest',),halfwoman=('skirt','vest'),orcman=('tunic',),orcwoman=('skirt',)).get(k,('nothing',))) and 'edge' not in nm)));at=o.data.attributes.new('eng','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),1 if nm in('helm','helmbrim') or nm.startswith(('helm.','helmbrim.')) else 2 if nm=='plate' or nm.startswith('plate.') else 3 if nm=='pauldron' or nm.startswith('pauldron.') else 9 if nm.startswith(('belt','pouch','flap','sole','welt','instep','bt','strap','buckle','helm','ring')) else 0));at=o.data.attributes.new('how','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),6 if nm.startswith('apron') else 7 if nm.startswith('bibstrap') else 1 if nm.startswith(('skirt','tunicskirt','mailskirt')) else 2 if nm.startswith(('belt','pouch','flap')) else 3 if nm.startswith(('sole','welt','instep','bt')) else 5 if nm.startswith('brow') else 8 if nm.startswith('helm') else 4 if nm in('blouse','shirt','tunic') else 0))
     for ly in list(o.data.uv_layers):o.data.uv_layers.remove(ly)
     o.data.materials.clear();o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
 bpy.ops.object.select_all(action='DESELECT')
@@ -233,6 +296,10 @@ for q in todo:lay(q)
 isl=np.repeat(reg,3);say('folded faces moved',tot,'pieces',len(np.unique(reg)))
 # the head gets more of the picture
 s=np.where((v[:,2]>nk)&(pt==0),1.75,np.where(pt==4,1.9,np.where(pt==5,1.6,np.where(pt==3,1.1,np.where(pt==2,1.0,1.)))))
+# the face and the front of the eyes most of all; bare skin that cloth lies on, hardly any
+if D['hs'] is not None and __import__('os').environ.get('REAL')=='1':
+    from scipy_free import near
+    hid=near(v,v[pt==1],.022)&(pt==0)&(v[:,2]<nk-.03);s[hid]=.42;s[pt==4]=4.2;fv=np.unique(LV[reg==rf]) if rf>=0 else [];s[fv]=4.0
 u_,iv=np.unique(isl,return_inverse=True);cnt=np.bincount(iv);cx=np.c_[np.bincount(iv,uv[:,0]),np.bincount(iv,uv[:,1])]/cnt[:,None];sm_=np.bincount(iv,s[lv])/cnt;uv=cx[iv]+(uv-cx[iv])*sm_[iv][:,None];me.uv_layers[0].data.foreach_set('uv',uv.ravel());say('islands',len(u_));L.data.update()
 bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.pack_islands(margin=.0016,rotate=True,scale=True,shape_method='CONCAVE');bpy.ops.object.mode_set(mode='OBJECT')
 bpy.ops.wm.save_as_mainfile(filepath=OUT+k+'_low.blend',compress=True);say('done',len(tris(L.data)))

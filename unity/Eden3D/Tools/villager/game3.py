@@ -1,5 +1,5 @@
 """step 3: hang the light model on the game's 19 bones, add the living face, write the file and its two pictures. usage: b.sh game3.py girl"""
-import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/';UN=HERO+'../../'
+import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/';UN=os.environ.get('EDEN_UNITY',HERO+'../..')+'/'
 sys.path[:0]=[HERO,UN+'Tools/moves']
 import bpy,numpy as np,math
 from mathutils import Vector as V,kdtree
@@ -78,7 +78,7 @@ if (how==7).any():   # braces lie on the shirt and go where it goes
     for i in np.nonzero(how==7)[0]:w[i]=w[t[[h[1] for h in kt.find_n(V(P[i]),8)]]].mean(0)
 w/=w.sum(1,keepdims=True)
 # --- turn the limbs so that they rest as the game's skeleton does
-U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);P=P@U.T;nr=nr@U.T;J={a:U@p for a,p in J.items()};par=R.par
+P0_,nr0_=P.copy(),nr.copy();U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);P=P@U.T;nr=nr@U.T;J={a:U@p for a,p in J.items()};par=R.par
 def turn(a,q):a=a/np.linalg.norm(a);q=q/np.linalg.norm(q);v=np.cross(a,q);d=a@q;K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);return np.eye(3)+K+K@K/(1+d)
 hand={sd:(U@cen(arm&(c[:,0]*g>0)&(s>wr+.07)&(s<wr+.12)))-J[sd+'Hand'] for sd,g in(('Left',1),('Right',-1))}
 G={a:np.eye(3) for a in N}
@@ -178,6 +178,59 @@ def kept(name,was):
     a.data.foreach_get('value',b_);r_=was.copy();return b_
 fh=kept('how',how[nv]);FQ=out(FQ,fh,dict(gaffer=.018,guard=.010).get(k,.006),0);FQ=clear(clear(FQ,fh,6,.020 if k in('priest','granny') else .012),fh,7,.007);FQQ=FQ[l2[fs]];
 FF=FF[~thigh[vi[FF]].any(1)];lab=(kept('part',pt[nv])[l2[fs]],kept('dye',dye[nv])[l2[fs]]);mesh('far',FF,False,FQQ,FN_[l2[fs]]);vi,uu,Q=S;mesh('face',FA,True)
+# loose locks over the hair and beard: flat strips whose strands are cut out by the shader
+if 'lp' in D:
+    LP,LU,LW=D['lp'],D['lu'],D['lw'];kp_=np.ones(len(LP),bool)
+    _s=np.cross(np.gradient(LP,axis=1),LU);_s/=np.linalg.norm(_s,axis=2,keepdims=True)+1e-9;_s*=LW[:,None,None]
+    for i,p in enumerate(LP):   # none over the lips, nor a corner of one
+        q=c[[kd.find(V(t))[1] for t in np.r_[p,p-_s[i],p+_s[i]]]];kp_[i]=not (np.exp(-((q[:,0]/.036)**2+((q[:,2]-1.3760)/.0150)**2)**3)>.4).any()
+    _C=np.load(OUT+k+'_corners.npz');_T=_C['p'].reshape(-1,3,3);_T=_T[np.isin(_C['part'].reshape(-1,3)[:,0],(2,3))];_X=np.concatenate([_T.mean(1),_T.reshape(-1,3),(_T[:,0]+_T[:,1])/2,(_T[:,1]+_T[:,2])/2,(_T[:,2]+_T[:,0])/2]);_h=kdtree.KDTree(len(_X));[_h.insert(V(p),i) for i,p in enumerate(_X)];_h.balance()
+    for i in np.nonzero(kp_)[0] if 'fringe' not in D else []:   # nor any that hangs on the bare forehead, away from the hair
+        kp_[i]=not any(t[1]<D['e'][1]+.055 and t[2]>D['e'][2]+.022 and _h.find(V(t))[2]>.0072 and kd.find(V(t))[2]<.007 for t in LP[i])
+    if 'fringe' not in D:   # nor a short one that starts at the hairline and runs down over the forehead
+        _d=(LP[:,0,1]<D['e'][1]+.045)&(LP[:,0,2]>D['e'][2]+.048)&(LP[:,-1,2]<LP[:,0,2]-.003)&(np.linalg.norm(np.diff(LP,axis=1),axis=2).sum(1)<.045);say('down the forehead',int((_d&kp_).sum()));kp_&=~_d
+    LC=(D['lc'] if 'lc' in D else np.zeros(len(kp_),int))[kp_];LP,LU,LW=LP[kp_],LU[kp_],LW[kp_];K_,m_=LP.shape[:2]
+    def tree_(ks_):
+        h_=np.nonzero(np.isin(pt[vi],ks_))[0];t_=kdtree.KDTree(len(h_));[t_.insert(V(B0[vi[j]]),i) for i,j in enumerate(h_)];t_.balance();return h_,t_
+    TR=[tree_([2,3]),None]   # hair lies on hair, fur on what it is sewn to
+    if (LC==1).any():
+        fu_=np.zeros(len(me.vertices),int)
+        if 'fur' in me.attributes:me.attributes['fur'].data.foreach_get('value',fu_)
+        h_=np.nonzero(fu_[vi]>0)[0]
+        if len(h_)<9:h_=np.nonzero(pt[vi]==1)[0]
+        t_=kdtree.KDTree(len(h_));[t_.insert(V(B0[vi[j]]),i) for i,j in enumerate(h_)];t_.balance();TR[1]=(h_,t_);say('fur is sewn to',len(h_),'corners')
+    rs_=np.random.RandomState(3)
+    lo_=(LC==0)&(LP[:,-1,2]<D['e'][2]-.02);_e0=LP[:,-1].copy();t_=LP[lo_,-1]-LP[lo_,-2];LP[lo_,-1]+=t_/(np.linalg.norm(t_,axis=1)[:,None]+1e-9)*rs_.uniform(.006,.030,(lo_.sum(),1))   # single hairs run past the ends of the solid hair
+    if 'fringe' in D:   # and past the ends of a fringe
+        fr_=(LC==0)&(LP[:,-1,1]<-.075)&(LP[:,-1,2]<D['e'][2]+.050)&~lo_;t_=LP[fr_,-1]-LP[fr_,-3];LP[fr_,-1]+=t_/(np.linalg.norm(t_,axis=1)[:,None]+1e-9)*rs_.uniform(.004,.014,(fr_.sum(),1));say('fringe',int(fr_.sum()))
+    for i in np.nonzero(lo_)[0]:   # but none into the neck
+        if kd.find(V(LP[i,-1]))[2]<.008:
+            LP[i,-1]=_e0[i] if kd.find(V(_e0[i]))[2]>.005 else LP[i,-2]+(LP[i,-2]-LP[i,-3])*.05
+    T_=np.gradient(LP,axis=1);T_/=np.linalg.norm(T_,axis=2,keepdims=True)+1e-9;S_=np.cross(T_,LU);S_/=np.linalg.norm(S_,axis=2,keepdims=True)+1e-9;ln_=np.linspace(0,1,m_);LC=np.where(LC==2,0,LC);wd=LW[:,None]*np.interp(ln_,[0,.25,.7,1],[.7,1,.9,.45])[None];lp_=LP+LU*.0010
+    E2=np.stack([lp_-S_*wd[...,None],lp_+S_*wd[...,None]],2).reshape(-1,3);
+    # they lie on the solid hair: tucked in at the root, clear of it from there on
+    al_=np.tile(np.repeat(ln_,2),K_);E0_=E2.copy()
+    for _ in range(2):
+        for i,p in enumerate(E2):
+            hv_,kl=TR[LC[i//(m_*2)]];h=kl.find_n(V(p),5);j=vi[hv_[[t[1] for t in h]]];nn_=nr0_[j].mean(0);nn_/=np.linalg.norm(nn_)+1e-9;d_=((p-P0_[j])@nn_).mean();t_=al_[i];want=.0036*min(1,t_*5)-.0006+.0012*t_
+            top=LC[i//(m_*2)]==0 and p[2]>D['e'][2]+.045
+            if d_<want or (top and d_>want+.0012):E2[i]=p+nn_*(want+(.0012 if d_>want else 0)-d_)   # and on the crown none may stand up
+    if (LC==1).any():   # a tuft moves as one, so it keeps its curve instead of breaking at every point
+        o_=(E2-E0_).reshape(K_,m_,2,3).mean(2);f_=LC==1;w_=np.interp(ln_,[0,.3,1],[1,1,.6]);big_=o_[f_][np.arange(f_.sum()),np.linalg.norm(o_[f_][:,1:4],axis=2).argmax(1)+1]
+        E2=E2.reshape(K_,m_,2,3);E2[f_]=E0_.reshape(K_,m_,2,3)[f_]+(big_[:,None]*w_[None,:,None])[:,:,None];E2=E2.reshape(-1,3)
+    nr_=lambda p,q_:TR[q_][0][TR[q_][1].find(V(p))[1]]
+    near_=np.array([nr_(p,LC[i//(m_*2)]) for i,p in enumerate(E2)]);mid_=np.array([nr_(p,LC[i]) for i,p in enumerate(LP[:,m_//2])]);sv=vi[near_]
+    ww=w[sv];E3=E2@U.T;LQ=sum(ww[:,i:i+1]*((E3-J[a])@G[a].T+NP[a]+[0,gd,0]) for i,a in enumerate(N))-[0,gd,0];un_=np.repeat(LU.reshape(-1,3),2,0)@U.T;LN=Qn[sv]*.6+un_*.4;LN/=np.linalg.norm(LN,axis=1)[:,None]+1e-9
+    # every strip takes a middling colour from the hair near it, or a few come out as pale or dark patches
+    _cc=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_z=_cc.shape[0];_q=np.clip((uu*_z).astype(int),0,_z-1);_l=_cc[_q[:,1],_q[:,0]].sum(1)
+    trimmed=np.zeros(len(me.vertices),int)
+    if 'cord' in me.attributes:me.attributes['cord'].data.foreach_get('value',trimmed)
+    for i_ in range(K_):
+        hv_,kl=TR[LC[i_]];cand=hv_[[t[1] for t in kl.find_n(V(LP[i_,m_//2]),60)]];same=(pt[vi[cand]]==pt[vi[mid_[i_]]])&(trimmed[vi[cand]]==0);   # a fur takes nothing from a gold trim beside it
+        cand=cand[same] if same.any() else cand;mid_[i_]=cand[np.argsort(_l[cand])[int(len(cand)*(.25 if LC[i_]==1 else .55))]]
+    ucol=np.repeat(uu[mid_],m_*2,0);ac=np.tile([0.,1.],K_*m_);al=np.tile(np.repeat(ln_,2),K_);sd_=np.repeat(rs_.rand(K_),m_*2);ucol=np.repeat(uu[mid_],m_*2,0);I0=(np.arange(K_)[:,None]*m_*2+np.arange(m_-1)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]])
+    m=len(LQ);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
+    o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add((LQ*TALL).astype('<f4')),nor=add(np.c_[np.round(LN*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[ucol,pt[sv]].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,sd_].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('locks',K_,m,'points',len(LF),'triangles')
 HB=load('person_player.bytes')[0]['bones'];BO=[]
 for i,a in enumerate(N):
     p=par[i];lp=NP[a] if p<0 else R.W[p].T@(NP[a]-NP[N[p]]);M=np.eye(4);M[:3,:3]=R.W[i];M[:3,3]=NP[a]*TALL;BO.append(dict(n=a,par=p,p=[float(q)*TALL for q in lp],q=HB[i]['q'],s=HB[i]['s'],bind=[float(q) for q in np.linalg.inv(M).T.ravel()]))

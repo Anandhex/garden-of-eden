@@ -31,7 +31,7 @@ def basin(B,m,ze=1.480,seed=5,part=0.,girl=False):
         g.grp=('fringe',lay);K=18-lay
         for i in range(K):
             x=-.098+.196*(i+.5*lay)/(K-.5);e=rs.uniform(-.004,.004);z1=1.491-2.2*x*x+e-(.004 if girl else 0);p=g.path([g.d((x*.35+part,-.010,1.632)),g.d((x*.80+part*.4,-.080,1.612)),g.d((x*1.0,-.118+3.*x*x,1.572)),g.d((x*1.03+.003,-.124+3.6*x*x,1.530)),g.d((x*1.04+.005,-.124+3.8*x*x,z1))],[.012,.026+.003*lay,.026+.003*lay,.021+.003*lay,.015+.003*lay],22);g.add(p,.0142*rs.uniform(.88,1.12),.0080,((0,.4),(.2,1),(.75,1),(1,.22)))
-    return g.done('hair_basin',m)
+    LINE['fringe']=np.ones(1);o_=g.done('hair_basin',m);o_['fringe']=1;return o_
 lea=leather('lea','#6a4026');dk=leather('dk','#3f2619','#8f6a48');tan=leather('tan','#94673f','#d0a778');st=steel();gd=gold();thr=cloth_('thr','#d8bf8c');sole=leather('sole','#2a1c15','#5a4334');cream=cloth_('cream','#e2d4b6')
 def boots(top=.35,cuff=.05,a=dk,b=lea,fl=.004):bootfoot(B,a,sole,b);bootleg(B,a,b,top,cuff,flare=fl)
 if k=='boyb':
@@ -50,9 +50,9 @@ elif k=='lassb':
     W=Waist(B,[so]);G=skirt(B,W,teal,sash,z0=.955,z1=.40,fl=.13,folds=13,seed=4);P,N=beltk(W,.955,.0150,sash,gd,.018,(0,.003),riv=0,bk=112);boots(.31,.045,lea,tan)
 else:
     B=make(LASSC);person(B,'#b9774f',iris=('#14100a','#5a4420','#a88a4a'),hairc='#3a1f12',browt=.9,browh=.92,freck=.35,lip='#a85e4c');curls(B,hairmat('hm','#3a1d10','#94562e'),1.42,8,FL,190);tk('body')
-    lil=cloth_('lil','#7a6288');sh=shirt(B,cream,sl=.18,v=.0,puff=.022,grow=-.25);vs=vest(B,lil,cream,st,arm=-.004,bottom=.945,neckv=.05,gap=.0,closed=True,off=.017);stitch(vs,'st1',thr);cover(sh,vs,.015);so=build(sh,'blouse',cream);trim(sh,'neck',tan,.0024);tk('top')
+    lil=cloth_('lil','#7a6288');sh=shirt(B,cream,sl=.20,v=.0,puff=.020,grow=-.25);vs=vest(B,lil,cream,st,arm=-.004,bottom=.945,neckv=.05,gap=.0,closed=True,off=.015);stitch(vs,'st1',thr);cover(sh,vs,.009);so=build(sh,'blouse',cream);trim(sh,'neck',tan,.0024);tk('top')
     W=Waist(B,[vs.o]);G=skirt(B,W,lil,cream,z0=.955,z1=.32,fl=.15,folds=17,seed=6);P,N=beltk(W,.952,.0115,lea,gd,.018,(0,.003),riv=0,bk=112);pouch(P,N,24,tan,gd,.75);boots(.27,.04)
 tk('dressed')
 if getattr(B,'col',None):bpy.data.objects.remove(B.col)
 studio(True,20);bpy.ops.wm.save_as_mainfile(filepath=OUT+'game/'+k+'.blend',compress=True)
-np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m)
+np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks())

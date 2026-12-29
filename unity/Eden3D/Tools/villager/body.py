@@ -1,3 +1,4 @@
+import sys,os
 from cloth import *
 import head as H, hair as HR
 CV=V0; CX=np.c_[abs(CV[:,0]),CV[:,1:]]
@@ -15,7 +16,95 @@ class Sc:
 W_=dict(sex='f',bone=1.0,eyein=.0045,eye=1.02,elh=1.00,azw=1.03,tilt=.17,nose=(.54,.70,.78),noseup=.004,muzzle=.008,mouth=(.86,1,.86),smile=.0062,jaw=-.17,chin=(0,-.011,-.010),cheek=.008,brow=.001,ear=.62,head=.93,lidtop=.09)
 MAID=dict(bone=.75,eye=1.07,elh=1.05,lidtop=.06,tilt=.12,cheek=.010,nose=(.52,.66,.74),noseup=.0055,smile=.0075,jaw=-.14)
 M_=dict(sex='m',bone=1.0,eye=.94,elh=.84,azw=1.04,tilt=.08,nose=(.76,.80,.92),noseup=.002,muzzle=.007,mouth=(1.0,1,.84),smile=.003,jaw=-.075,chin=(0,-.004,-.006),cheek=.003,brow=-.010,ear=.72,head=.95,lidtop=.10)
+REAL=dict(shape=[],age=0)
+def snap(p,n,Tv,Tt,near=.0028,low=.235):
+    """the finer net is laid on the real skin itself, so lips, lids and ears keep their edges"""
+    bv=BVHTree.FromPolygons([V(q) for q in Tv],[tuple(map(int,q)) for q in Tt]);o=p.copy()
+    for i in np.nonzero(p[:,2]>p[:,2].max()-low)[0]:
+        h,hn,_,d=bv.find_nearest(V(p[i]),near)
+        if h is not None and hn@V(n[i])>.45:o[i]+=(np.array(h)-p[i])*(1-(d/near)**2)
+    return o
+def nrm(v,f):
+    n=np.zeros_like(v)
+    for a,b,c in((0,1,2),(0,2,3)):
+        q=np.cross(v[f[:,b]]-v[f[:,a]],v[f[:,c]]-v[f[:,a]])
+        for i in(a,b,c):np.add.at(n,f[:,i],q)
+    return n/np.maximum(np.linalg.norm(n,axis=1),1e-12)[:,None]
+def individual(P,s,e,R,x,y,z):
+    """makes one person of the common head: by what sets them apart from the drawn man or woman (P), and a little of their own by their name"""
+    m=P['sex']=='m';O=M_ if m else W_;rs=np.random.RandomState(sum(ord(c)*(i*7+3) for i,c in enumerate(sys.argv[-1].split(',')[0])));own=lambda k:float(np.clip(rs.normal(0,1),-1.6,1.6))*k
+    f=P.get('amp',.62);A_=P.get('amp',.55);r=lambda k,i:(P[k][i]/O[k][i]) if k in P else 1.;d=lambda k:P.get(k,0)-O.get(k,0);kid=getattr(P.get('after'),'__name__','')=='childbody'
+    nc=(0,-.139,1.421);nose=np.array([1+(r('nose',i)-1)*f*1.1 for i in range(3)])*(1+np.array([own(.07),own(.05),own(.05)]));w=s.g(nc,(.034,.045,.026));s.p+=w[:,None]*(s.p-s.C(nc))*(nose-1)
+    s.mv((0,-.155,1.419),(.014,.02,.014),(0,-.002*own(.5),d('noseup')+own(.0010)));s.mv((0,-.141,1.445),(.010,.03,.020),(0,own(.0012)-(.0008 if m else 0),0))
+    jw=(1-ss(1.345,1.425,z))*ss(1.30,1.335,z)*(1-ss(-.06,-.02,y));s.p[:,0]*=1+((P['jaw']*.55-.035 if kid else d('jaw')*A_)+own(.018 if kid else .028))*jw
+    c=np.array(P.get('chin',(0,0,0)))-np.array(O['chin']);s.mv((0,-.128,1.338),(.028,.035,.022),tuple(c*f+[0,own(.0016),own(.0018)]))
+    k=d('cheek')*f+own(.0014);s.mv((.066,-.100,1.418),(.030,.04,.022),(k*.5,-k,k*.6));k=d('brow')*f*.7+own(.0012);s.mv((.045,-.135,1.500),(.045,.03,.014),(0,k,k*.5))
+    s.sc((0,-.14,1.377),(.042,.035,.018),(1+(r('mouth',0)-1)*f+own(.04),1,1+(r('mouth',2)-1)*f+own(.05)));s.mv((.030,-.13,1.378),(.010,.02,.012),(0,0,d('smile')*.5+own(.0006)))
+    if P.get('mouthup'):s.mv((0,-.14,1.377),(.044,.035,.021),(0,0,P['mouthup']))
+    bo=(P.get('bone',1)-O['bone'])*(.5 if 'amp' not in P else .8*A_);s.mv((.078,-.082,1.434),(.022,.034,.011),(.0040*bo,-.0030*bo,0));s.mv((.064,-.100,1.398),(.022,.030,.016),(-.0034*bo,.0030*bo,0))
+    ear=np.zeros(len(x));ear[np.unique(FQ[FS==29])]=1;k=1+(P.get('ear',1)/O['ear']-1)*.4+own(.03);a=s.C((.092,-.012,1.44));w=ear*ss(.078,.100,x);s.p+=w[:,None]*(s.p-a)*(k-1)
+    # the eyes: nearer or wider apart, larger or smaller, with all that lies round them
+    ek=1+(P.get('eye',1)/O['eye']-1)*.35+(.13 if kid else 0);dx=own(.0009);q=np.linalg.norm(s.p-e,axis=1);w=np.exp(-(q/(R*2.1))**4)*(y<-.03);s.p=e+(s.p-e)*(1+(ek-1)*w)[:,None];s.p[:,0]+=dx*w;e=e+[dx,0,0];R=R*ek
+    if P.get('almond'):   # narrower eyes with the outer corner higher: the lids turn round the eyeball, so they stay on it
+        lo_,ti_=P['almond'];q=s.p-e;r_=np.linalg.norm(q,axis=1);az=np.arctan2(q[:,0],-q[:,1]);el=np.arctan2(q[:,2],np.hypot(q[:,0],q[:,1]));w=np.exp(-(r_/(R*1.75))**4)*(q[:,1]<0)
+        el=el+w*(-lo_*ss(.02,.30,el)*(1-ss(.75,1.2,el))+lo_*.35*ss(.02,.25,-el)*(1-ss(.6,1.,-el))+ti_*np.clip(az,-.7,.9));s.p=np.where((w>1e-3)[:,None],e+np.c_[r_*np.cos(el)*np.sin(az),-r_*np.cos(el)*np.cos(az),r_*np.sin(el)],s.p)
+    if P.get('corner'):s.mv((.030,-.13,1.378),(.012,.02,.012),(0,.0004,P['corner']))
+    if not m and not kid:   # softer than the common head: a lighter jaw, a smaller chin, fuller lips
+        s.p[:,0]*=1-.045*jw;s.sc((0,-.14,1.377),(.036,.035,.016),(.97,1,1.16));s.mv((0,-.14,1.377),(.024,.03,.012),(0,-.0012,0));s.sc((0,-.128,1.338),(.030,.035,.018),(.90,1,.95));s.mv((.045,-.137,1.493),(.045,.03,.014),(0,.0012,.0010));s.mv((.066,-.100,1.418),(.026,.035,.018),(.0006,-.0012,.0008))
+    if kid:   # a child's face is short and round below the eyes, with a small nose and hardly any bridge to it
+        w=(1-ss(1.40,1.47,z))*ss(1.29,1.335,z)*(1-ss(-.05,-.005,y))*(x<.12);zt=e[2]-R*1.1;s.p[:,2]+=w*np.maximum(zt-s.p[:,2],0)*.08
+        s.p+=(s.g(nc,(.030,.045,.026))[:,None])*(s.p-s.C(nc))*(np.array([.92,.74,.84])-1);s.mv((0,-.141,1.450),(.012,.03,.022),(0,.0040,0));s.mv((.062,-.100,1.405),(.032,.045,.026),(.0016,-.0014,.0));s.mv((.079,-.050,1.366),(.026,.040,.020),(-.0040,0,.0010));s.sc((0,-.14,1.377),(.042,.035,.018),(.92,1,1.16));s.mv((.030,-.13,1.378),(.014,.02,.012),(0,.0010,.0034));s.mv((.045,-.105,1.352),(.024,.03,.014),(-.0030,.0040,.0010))
+        s.mv((.045,-.137,1.493),(.045,.03,.014),(0,.0022,0));s.mv((0,-.140,1.540),(.060,.05,.030),(0,-.0050,0))
+        w=np.exp(-((z-1.292)/.040)**4)*(x<.085);c=s.p[w>.6][:,1].mean();s.p[:,0]*=1-.13*w;s.p[:,1]=c+(s.p[:,1]-c)*(1-.12*w)
+    h=1+(P.get('head',O['head'])/O['head']-1)*(.66 if P.get('head',1)>1 else 1);P_=np.array([0,-.005,s.p[(abs(z-1.352)<.012)&(x<.06),2].mean()]);fr_=1-ss(-.105,-.055,y);w=ss(1.325-.040*fr_,1.375-.045*fr_,z)*(x<.17);s.p=P_+(s.p-P_)*(1+(h-1)*w)[:,None];e=P_+(e-P_)*h;R=R*h
+    if kid:   # a small round chin under the lip, and a soft line from it to the throat
+        u,v_=P.get('jut',(.024,.006));s.mv((0,-.128,1.336),(.034,.046,.024),(0,-u,-v_));s.mv((.034,-.100,1.336),(.030,.040,.022),(0,-u*.45,-v_*.5))
+    nk=P.get('neck',0)*.6;s.p[:,2]-=nk*ss(1.270,1.335,z)*(x<.17);e=e-[0,0,nk];return dict(e=e,R=R,h=h) if not s.__dict__.update(headk=h) else None
+def make_real(P):
+    """a person with a real head (reg.py) on the drawn body. P['shape']: what makes them themselves, brushes given on the woman's rest shape"""
+    m=P['sex']=='m';D=np.load(OUT+'base_real_%s.npz'%P['sex']);z=CX[:,2];x=CX[:,0];y=CX[:,1];T=D['T'].copy();s=Sc(D['v'].astype(float))
+    # hands a little smaller, arms and legs a little slimmer than drawn
+    e0=D['e'].copy();R=float(D['R']);o=s.out()
+    if P.get('hand',.88)!=1:
+        k=P.get('hand',.88);W0=s.C((.318,-.013,.873));w=ss(.300,.335,x)*(z<1.0)*(z>.6);s.p+=(w*(k-1))[:,None]*(s.p-W0);o=s.out()
+    o0=o.copy();s.p=np.c_[abs(o[:,0]),o[:,1:]];h=individual(P,s,e0,R,x,y,z);e0,R=h['e'],h['R'];o=s.out()
+    if P.get('after'):o=P['after'](o)
+    # no face is the same on both sides: a brow a little higher, the nose and the mouth a little to one side
+    ra=np.random.RandomState(len(sys.argv[-1])*7+ord(sys.argv[-1][0]));sg=ra.choice([-1,1]);g_=lambda c_,r_:np.exp(-1.5*(((CX-np.array(c_))/np.array(r_))**2).sum(1))[:,None];am=ra.uniform(.7,1.2)*(.6 if P['sex']!='m' else 1)
+    o=o+g_((sg*.050,-.137,1.500),(.040,.03,.016))*[0,0,.0013*am]+g_((0,-.145,1.418),(.030,.035,.024))*[sg*.0011*am,0,0]+g_((0,-.14,1.374),(.040,.035,.022))*[-sg*.0009*am,0,0]+g_((sg*.030,-.13,1.378),(.014,.02,.012))*[0,0,.0009*am]+g_((-sg*.085,-.05,1.36),(.03,.05,.03))*[-sg*.0013*am,0,0]
+    # what the net does, the finer skin it is laid on does too
+    mv=o-o0;hd=z>1.27
+    from mathutils.kdtree import KDTree
+    kt=KDTree(int(hd.sum()))
+    for i in np.nonzero(hd)[0]:kt.insert(V(o0[i]),int(i))
+    kt.balance()
+    for i in np.nonzero(T[:,2]>T[:,2].max()-.27)[0]:
+        g=kt.find_n(V(T[i]),5);w=np.array([1/(q[2]+1e-4) for q in g]);T[i]+=(w[:,None]*mv[[q[1] for q in g]]).sum(0)/w.sum()
+    # the drawn ears stood out further: where they were, in front of the ear, the net lies in small folds
+    er=np.zeros(len(o),bool);er[np.unique(FQ[FS==29])]=True;ix=np.nonzero(~er&(x>.055)&(y<.0)&(y>-.095)&(z>1.375)&(z<1.50))[0];pe=o[er];de=np.array([np.linalg.norm(pe-o[i],axis=1).min() for i in ix]);wf=np.zeros(len(o));wf[ix]=1-ss(.022,.040,de)
+    for _ in range(25):o=o+(.6*wf)[:,None]*(nb(o)-o)
+    B=type('B',(),{})();B.P=P;B.m=m;B.v=o;B.e=e0;B.R=R;B.real=1;tt=D['tt'].reshape(-1,3)
+    B.a,B.f=subd(o,FQ,2);B.z,_=subd(CV,FQ,2);B.a1,B.f1=subd(o,FQ,1);B.c1,_=subd(CV,FQ,1);B.fs1=np.repeat(FS,4)
+    def lay(p,f,c):
+        d=np.linalg.norm(np.c_[abs(p[:,0]),p[:,1:]]-e0,axis=1);q=snap(p,nrm(p,f),T,tt);k=((d>R*1.02)&(c[:,2]>1.33)).astype(float)
+        if getattr(P.get('after'),'__name__','') in('elfbody','elfwbody','orcbody','orcwbody','gobbody'):k*=1-ss(1.440,1.460,c[:,2])*ss(.080,.090,abs(c[:,0]))*ss(-.052,-.032,c[:,1])   # not on the drawn-out ear, and no hard line before it
+        d_=(q-p)*k[:,None];i_=np.r_[f[:,0],f[:,1],f[:,2],f[:,3]];j_=np.r_[f[:,1],f[:,2],f[:,3],f[:,0]];n_=np.zeros(len(p));np.add.at(n_,i_,1);np.add.at(n_,j_,1)
+        for _ in range(2):   # a point that found no skin, or the wrong side of a fold, goes where its neighbours went (else: small pits)
+            av=np.zeros_like(p);np.add.at(av,i_,d_[j_]);np.add.at(av,j_,d_[i_]);av/=np.maximum(n_,1)[:,None];o_=(np.linalg.norm(d_-av,axis=1)>.00035)&(d>R*1.25);d_[o_]=av[o_]
+        return p+d_
+    B.a=lay(B.a,B.f,B.z);B.a1=lay(B.a1,B.f1,B.c1)
+    if P.get('neck',0)>0:   # a short neck pinches the skin where the underside of the chin turns into the throat
+        def even_(p,f,c,n):
+            w=.6*np.exp(-(((np.c_[abs(c[:,0]),c[:,1:]]-[0,-.095,1.334])/[.040,.032,.016])**2).sum(1)**2);on=np.nonzero((w[f]>.01).any(1))[0];g=f[on];i_=np.r_[g[:,0],g[:,1],g[:,2],g[:,3]];j_=np.r_[g[:,1],g[:,2],g[:,3],g[:,0]];n_=np.zeros(len(p));np.add.at(n_,i_,1);np.add.at(n_,j_,1);w=np.where(n_>0,w*(w>.01),0);p=p.copy()
+            for _ in range(n):
+                q=np.zeros_like(p);np.add.at(q,i_,p[j_]);np.add.at(q,j_,p[i_]);p+=w[:,None]*(q/np.maximum(n_,1)[:,None]-p)
+            return p
+        B.a=even_(B.a,B.f,B.z,160);B.a1=even_(B.a1,B.f1,B.c1,40)
+    t=(x<.125)&(z>.80)&(z<1.33)&(abs(y)<.13);i=np.argsort(z[t]);zz=z[t][i];aa=o[t][i,2];bz=np.linspace(.80,1.32,40);B.zt=(bz,np.array([aa[abs(zz-q)<.012].mean() for q in bz]));B.zm=lambda q:np.interp(q,B.zt[0],B.zt[1])+np.minimum(np.asarray(q)-B.zt[0][0],0)
+    B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.hs=.79*s.headk;B.c2b=lambda q:(lambda i:B.a1[i]+(np.array(q,float)-B.c1[i]))(np.linalg.norm(B.c1-np.array(q,float),axis=1).argmin());B.sk=np.array([0,-.008,e0[2]+.030])
+    B.n1=nrm(B.a1,B.f1);return B
 def make(P):
+    if P.get('real',int(os.environ.get('REAL','0'))):return make_real(P)
     m=P['sex']=='m';v=np.load(OUT+'base_m.npz')['v'].astype(float) if m else CV.copy();e0=np.array([.0407,-.0828,1.63]) if m else np.array([.0473,-.0785,1.4633])
     s=Sc(v);z=CX[:,2];x=CX[:,0];y=CX[:,1]
     ear=np.zeros(len(v));ear[np.unique(FQ[FS==29])]=1;a=s.C((.092,-.012,1.44));w=ear*ss(.078,.100,x);k=P['ear'];s.p+=w[:,None]*((s.p-a)*(np.array([k*.85,k,k])-1)+np.array([0,.004,-.004]))
@@ -71,16 +160,47 @@ def ao(m,dist=.03,col='#3a1c18',amt=.55):
     x.inputs[7].default_value=(*lin(col),1);l.new(x.outputs[2],i);return m
 def lidpaint(B,c):
     e=B.e;p=np.c_[abs(B.a[:,0]),B.a[:,1:]];d=np.linalg.norm(p-e,axis=1)/B.R;up=ss(-.1,.5,(p[:,2]-e[2])/B.R);return mix(c,lin(B.P.get('lidc','#8a4a3e' if not B.m else '#80513f')),B.P.get('lid',1)*(.55 if not B.m else .3)*up*(1-ss(1.05,1.55,d))*(p[:,1]<e[1]))
+def plain(c,sat,val,cap=1):
+    import colorsys
+    c=c.lstrip('#');r,g,b_=(int(c[i:i+2],16)/255 for i in(0,2,4));h,s_,v=colorsys.rgb_to_hsv(r,g,b_);r,g,b_=colorsys.hsv_to_rgb(h,s_*sat,min(v*val,cap));return '#%02x%02x%02x'%tuple(int(round(q*255)) for q in(r,g,b_))
 def person(B,skin_='#e3a988',lip=None,iris=None,hairc='#2a130b',browt=1.0,browh=.86,lash=1,freck=.0,stub=0,look=(0,0),browtilt=.0):
-    o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck);
-    if B.m or B.P.get('blush'):c0,_=skin(B.z,skin_,B.P.get('blush','#c97a5c'),lip,freck);c=c0
+    if getattr(B,'real',0):dk_=int(skin_[1:3],16)<190;skin_=plain(skin_,.74 if dk_ else .86,.84 if dk_ else .90);iris=tuple(plain(q,.62,.66) for q in(iris or('#10160d','#33502f','#86a35a')));hairc=plain(hairc,.8,.8);kid_=getattr(B.P.get('after'),'__name__','')=='childbody';browt=(.55+(browt-1.)*.2) if kid_ else 1+(browt-1.4)*.45 if B.m else .50+(browt-.9)*.3;lip=plain(lip or('#b5524e' if not B.m else '#b06a55'),.8 if B.m else .72,.92)
+    o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck,.45 if getattr(B,'real',0) else 1);
+    if B.m or B.P.get('blush'):c0,_=skin(B.z,skin_,B.P.get('blush','#c97a5c'),lip,freck,.35 if getattr(B,'real',0) else 1);c=c0
     c=lidpaint(B,c)
+    if getattr(B,'real',0):
+        c=browpaint(B,c,hairc,browt,browtilt);rs=np.random.RandomState(4);n_=lambda f,s_:sum(np.sin(B.z@(rs.normal(size=3)*f)+rs.uniform(0,6)) for _ in range(s_))/s_**.5
+        c=c*(1+.022*n_(110,6)[:,None]*np.array([.6,1,1])+.018*n_(420,8)[:,None])   # skin is never one colour
     if stub:
         x,y,z=abs(B.z[:,0]),B.z[:,1],B.z[:,2];w=beardmask(B.z);c=mix(c,lin('#5b4034'),stub*w)
     vcol(o,c);H.E0=B.e.copy();H.R0=B.R/1.0
     ey=[eyeball(s,B.R,look,iris or('#10160d','#33502f','#86a35a')) for s in(-1,1)]
     feat(B,hairc,browt,browh,lash,browtilt);return o
+def feat_real(B,hair,bt,lash,btilt):
+    """lashes as fine hairs, brows as some hundreds of short ones that lie along the bone"""
+    R=B.R;e=B.e;bvh=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);dk=mat('lash',(.020,.010,.007),.6,spec=.2);br=mat('brow',[min(1,q*2.6+.012) for q in lin(hair)],.7,spec=.15);rs=np.random.RandomState(5)
+    for sd in(-1,1):
+        up,lo=lids(bvh,sd,R);S=np.array([sd,1,1]);L=[];Q=[]
+        for ed,sg,n,ln in((up,1,64,.0068 if lash else .0052),(lo,-1,34,.0035)):
+            a=ed[:,0];ee=sm(ed[:,1])
+            for i in range(n):
+                u=(i+rs.rand())/n;aa=a[0]+(a[-1]-a[0])*(.04+.95*u);el=np.interp(aa,a,ee);t=np.linspace(0,1,6);l=ln*rs.uniform(.7,1.1)*(.55+.45*math.sin(math.pi*min(1,u*.8+.15)))
+                q=onball(sd,aa+(u-.45)*.35*t*l/R*1.2,el+sg*(.03+(.10*t+.55*t*t)*l/R),R*1.05+l*.80*np.sin(t*1.5));w=(.00011 if sg>0 else .00007)*(1-t)**.7+1e-5;L.append((q,w,w,q-e*S))
+        tubes('lash',L,dk,4)
+        def surf(x,z):
+            h=bvh.ray_cast(V((sd*x,-1,z)),V((0,1,0)));return np.array(h[0]),np.array(h[1])
+        K=R/.01236;x0,x1=.0095*K,.0520*K
+        T=np.linspace(0,1,24);X=x0+(x1-x0)*T;Zc=e[2]+K*(.0165+.0052*np.sin(np.minimum(T,1)*math.pi*.78)-.0035*T+btilt*.02*(T-.3));hw=K*.0043*bt**.7*ss(-.18,.22,T)*(1-.82*ss(.45,1.03,T))
+        for i in range(270):
+            t0=rs.uniform(0,.86);k=np.linspace(0,1,5);o=rs.uniform(-1,1);l=rs.uniform(.10,.17)*(1-.3*t0);t=np.clip(t0+l*k,0,1.02);up_=(1-ss(.05,.35,t0))
+            zz=np.interp(t,T,Zc)+o*np.interp(t0,T,hw)*(1-.45*k)+up_*.0035*k-o*.0012*k*(1-up_);xx=x0+(x1-x0)*(t-.55*l*k*up_);sf=[surf(a_,b_) for a_,b_ in zip(xx,zz)]
+            q=np.array([s_[0]+s_[1]*(.0002+.0010*math.sin(kk*2.6)) for s_,kk in zip(sf,k)]);w=.00010*bt**.4*(1-k**2)+2e-5;Q.append((q,w,w,np.array([s_[1] for s_ in sf])))
+        tubes('brow',Q,br,4)
+def browpaint(B,c,hair,bt,btilt):
+    x,y,z=abs(B.a[:,0]),B.a[:,1],B.a[:,2];K=B.R/.01236;T=(x-.0095*K)/(.0455*K);Zc=B.e[2]+K*(.0165+.0052*np.sin(np.clip(T,0,1)*math.pi*.78)-.0035*T+btilt*.02*(T-.3));hw=K*.0043*bt**.7*ss(-.18,.22,T)*(1-.82*ss(.45,1.03,T))
+    return mix(c,lin(hair),.22*np.exp(-((z-Zc)/np.maximum(hw,1e-4))**4)*(T>-.1)*(T<1.05)*(y<B.e[1]+.012))
 def feat(B,hair,bt,bh,lash,btilt):
+    if getattr(B,'real',0):return feat_real(B,hair,bt,lash,btilt)
     R=B.R;e=B.e;bvh=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);dk=mat('lash',(.012,.006,.005),.6,spec=.2);br=mat('brow',lin(hair),.6,spec=.2)
     for sd in(-1,1):
         up,lo=lids(bvh,sd,R);ue=sm(up[:,1]);a=up[:,0];n=len(a);u=(a-a[0])/(a[-1]-a[0]);S=np.array([sd,1,1]);L=[]

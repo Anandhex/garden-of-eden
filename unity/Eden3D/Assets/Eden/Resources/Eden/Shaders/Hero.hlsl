@@ -41,7 +41,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     [branch] if(close>0.){
         if(part==0){float2 g=uv.xy/dens;float4 p=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*38.),p2=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*91.+.37);float k=close*step(uv.z,.05);b.xy+=((p.xy-.5)*.42+(p2.xy-.5)*.22)*k;pore=(1.-p.z)*k;down=(p2.a-.5)*k;}
         if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);float wool=smoothstep(.80,.88,t.a),rib=sin((g.x+g.y)*.5); // linen goes over and under, wool runs in slanting ribs
-            weave=lerp(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38,rib*.42+sin(g.x-g.y*.5)*.10-.04,wool)*fine*.8*(1.-t.b);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b);}
+            weave=lerp(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38,rib*.42+sin(g.x-g.y*.5)*.10-.04,wool)*fine*.8*(1.-t.b)*smoothstep(.60,.72,t.a);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b)*smoothstep(.60,.72,t.a);}
     }
     float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.35:1.);
     if(part==5)n=normalize(n*.45+normalize(edenEye()-w)*.7+float3(0.,.35,0.)); // hairs too fine to have a light and a dark side
@@ -51,7 +51,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==0)alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);
     if(part==0)alb=lerp(alb,float3(.07,.012,.012),saturate(uv.z*2.5)*saturate(lv.y*1.6)); // between the lips
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
-    if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=max(rough,.72);}
+    if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=max(rough,.58);}
     if(hair>.5){rough=.7;alb*=.82;}
     if(eye>.5)rough=.05;
     // dust and mud from the road on boots and hems, and rain on all of it
@@ -85,11 +85,11 @@ float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
     float px=max(px1*N,.02),edge=1.-sq(sq(lk.x*2.-1.)),from=.34*r.y*r.y+.10*(1.-edge),len=(.55+.45*r.x)*lerp(.6,1.,edge),thick=(.36+.14*r.y)*saturate((len-b)*3.2)*saturate((b-from)*7.);
     float al=lerp(saturate((thick-abs(f-.5))/px+.5)*step(.001,thick),saturate(1.5*(1.-b)*edge)*saturate(b*3.)*.8,far);clip(al-.04);
     float s=lerp(r.y,.5,far);
-    float3 alb=heroTint(SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy).rgb,_Hair,_Hair.a,_Base.y)*(.62+.5*s)*(.72+.4*b)*(.93+.14*lk.z);
+    float3 alb=heroTint(SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy).rgb,_Hair,_Hair.a,_Base.y)*(.80+.36*s)*(.86+.22*b)*(.93+.14*lk.z);
     float3 n=normalize(n0),v=normalize(edenEye()-w),U,W;edenLie(n,w,lk.xy,U,W);float3 t=normalize(W+1e-5);if(dot(n,v)<0.)n=normalize(n+v*(.1-dot(n,v)));
     float wet=_EdenWet.x*(1.-edenIndoors(w));alb*=1.-.35*wet;
     float3 l=_EdenSunDir.xyz,c=_EdenSunCol.rgb*edenShadow(w),h=normalize(l+v),t1=normalize(t+n*(s*.5-.33)),t2=normalize(t+n*(s*.5-.12));
-    float nl=dot(n,l),k=saturate((nl+.25)/1.5625),up=saturate(nl*3.+.3),s1=pow(sqrt(saturate(1.-sq(dot(t1,h)))),lerp(90.,200.,wet)),s2=pow(sqrt(saturate(1.-sq(dot(t2,h)))),22.);
+    float nl=dot(n,l),k=saturate((nl+.45)/2.1),up=saturate(nl*3.+.3),s1=pow(sqrt(saturate(1.-sq(dot(t1,h)))),lerp(90.,200.,wet)),s2=pow(sqrt(saturate(1.-sq(dot(t2,h)))),22.);
     float3 o=c*(alb*EPI*k+(s1*lerp(alb*.10+.002,.06,wet)+alb*s2*.12)*up);
     float back=pow(saturate(dot(-v,l)),5.);o+=c*alb*back*.35;
     [branch] if(_EdenLampCol[0].r>0.)[unroll] for(int i=0;i<4;i++){float3 p=_EdenLampPos[i].xyz-w,m=normalize(p),e=normalize(m+v);float d=dot(n,m);

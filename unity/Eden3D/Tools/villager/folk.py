@@ -32,8 +32,16 @@ def facet(o,man):
     mv((.040,-.138,1.494),(.032,.030,.009),(0,-.0044*f,.0008));mv((.089,-.075,1.490),(.018,.030,.020),(-.0036*f,0,0))    # brow, temple
     z=CX[:,2];y=CX[:,1];w=(1-ss(1.33,1.372,z))*ss(1.30,1.33,z)*(1-ss(-.10,-.06,y))*(CX[:,0]<.10);q[:,0]*=1-(.045 if man else .0)*w   # narrower to the chin
     q[:,0]*=sg;return q
-def elfbody(o):return point(slim(facet(broad(o,-.115,-.10),True),.045,.11,.0055),.044,.050,.050)
-def elfwbody(o):return point(slim(facet(broad(o,-.055,-.035),False),.04,.07,.0035),.046,.044,.042)
+def elfbody(o):return point(slim(facet(broad(o,-.115,-.10),True),.045,.11,.0075),.040,.064,.072)
+def elfwbody(o):return point(slim(facet(broad(o,-.055,-.035),False),.04,.07,.0045),.042,.058,.064)
+def bull(o,k):
+    """a thick neck, running into the shoulders"""
+    z=CX[:,2];x=CX[:,0];w=np.exp(-((z-1.292)/.042)**4)*(x<.095);c=o[w>.6][:,1].mean();o[:,0]*=1+k*w;o[:,1]=c+(o[:,1]-c)*(1+k*.8*w);return o
+def arms(o,k):
+    """heavier forearms: thicker round their own line, from the elbow to the wrist"""
+    x=CX[:,0];z=CX[:,2];sg=np.where(CV[:,0]<0,-1.,1.);q=np.c_[o[:,0]*sg,o[:,1:]];m=(x>.19)&(z>.88)&(z<1.20)
+    if m.sum()<20:return o
+    c=q[m];ce=c.mean(0);d=np.linalg.svd(c-ce,full_matrices=False)[2][0];t=(q-ce)@d;l=np.percentile(abs(t[m]),95);w=m*np.exp(-(t/(l*.8))**4);ax=ce+t[:,None]*d;q=ax+(q-ax)*(1+k*w)[:,None];q[:,0]*=sg;return q
 def tucked(P,round_):
     """a body that also keeps itself with round ears, for the hair"""
     B=make(P);B.round=make(dict(P,after=round_));return B
@@ -43,17 +51,17 @@ def hairon(B,fn,*a):
     for q in k:setattr(B,q,getattr(B.round,q))
     fn(B,*a)
     for q in k:setattr(B,q,o[q])
-def dwarfbody(o):return broad(o,.29,.32,.030)
+def dwarfbody(o):return arms(bull(broad(o,.31,.33,.030),.16),.16)
 def dwarfwbody(o):return broad(o,.17,.18,.012)
-def halfbody(o):return point(feet(broad(o,.05,.08,.020),1.20),.004,.006,.014,.5)
-def halfwbody(o):return point(feet(broad(o,.05,.05,.008),1.18),.004,.006,.014,.5)
-def orcbody(o):return point(broad(o,.13,.12),.026,.024,.016)
+def halfbody(o):return point(feet(broad(o,.05,.08,.020),.97),.004,.006,.014,.5)
+def halfwbody(o):return point(feet(broad(o,.05,.05,.008),.95),.004,.006,.014,.5)
+def orcbody(o):return point(arms(bull(broad(o,.22,.18),.24),.14),.026,.024,.016)
 def orcwbody(o):return point(broad(o,.08,.05),.022,.024,.018)
-ELFM=dict(M_,after=elfbody,eye=1.03,elh=.90,azw=1.08,tilt=.13,nose=(.52,.66,.90),noseup=.0025,muzzle=.0125,mouth=(.92,.80,.70),jaw=-.165,chin=(0,-.003,-.002),bone=.60,cheek=.002,brow=-.005,ear=.80,head=.965,lidtop=.09,smile=.0040,blush='#e8b89f',lidc='#b58a74',lid=.5)
-ELFW=dict(W_,after=elfwbody,eye=1.03,elh=1.00,azw=1.06,tilt=.15,nose=(.52,.72,.86),noseup=.003,mouth=(.92,1.05,.98),smile=.0048,jaw=-.145,chin=(0,-.005,-.001),bone=.90,cheek=.003,ear=.74,head=.945,lidtop=.07,blush='#ecb09e',lidc='#a8705f',lid=.6)
-DWM=dict(M_,after=dwarfbody,head=1.22,eye=.86,elh=.80,nose=(1.12,1.02,1.08),noseup=-.001,jaw=.05,cheek=.010,brow=-.015,bone=1.2,ear=.92,lidtop=.14)
+ELFM=dict(M_,almond=(.12,.10),corner=.0008,after=elfbody,eye=1.03,elh=.90,azw=1.08,tilt=.13,nose=(.52,.66,.90),noseup=.0025,muzzle=.0125,mouth=(.92,.80,.70),jaw=-.165,chin=(0,-.003,-.002),bone=.60,cheek=.002,brow=-.005,ear=.80,head=.965,lidtop=.09,smile=.0040,blush='#e8b89f',lidc='#b58a74',lid=.5)
+ELFW=dict(W_,almond=(.16,.14),corner=.0018,after=elfwbody,eye=1.03,elh=1.00,azw=1.06,tilt=.15,nose=(.52,.72,.86),noseup=.003,mouth=(.92,1.05,.98),smile=.0048,jaw=-.145,chin=(0,-.005,-.001),bone=.90,cheek=.003,ear=.74,head=.945,lidtop=.07,blush='#ecb09e',lidc='#a8705f',lid=.6)
+DWM=dict(M_,after=dwarfbody,head=1.22,eye=.86,elh=.80,nose=(1.12,1.02,1.08),noseup=-.001,jaw=.05,cheek=.010,brow=-.015,bone=1.2,ear=.92,lidtop=.14,mouth=(.86,1,.66))
 DWW=dict({**W_,**MAID},after=dwarfwbody,head=1.14,nose=(.78,.80,.88),jaw=-.03,cheek=.015,eye=1.0,ear=.74,chin=(0,-.006,-.002))
-HAM=dict(M_,after=halfbody,head=1.20,eye=1.04,elh=.94,nose=(.84,.78,.86),noseup=.005,jaw=-.07,cheek=.014,brow=-.003,bone=.25,ear=1.0,smile=.0085,chin=(0,.002,.002))
+HAM=dict(M_,after=halfbody,head=1.20,eye=1.04,elh=.94,nose=(.86,.82,1.0),noseup=.000,mouthup=.0032,jaw=-.05,cheek=.014,brow=-.003,bone=.35,ear=1.0,smile=.0055,chin=(0,-.002,-.001))
 HAW=dict({**W_,**MAID},after=halfwbody,head=1.20,eye=1.05,nose=(.58,.64,.72),noseup=.007,jaw=-.06,cheek=.016,ear=.86,smile=.0088,bone=.45,chin=(0,.0,.002))
 ORM=dict(M_,after=orcbody,head=.93,eye=.84,elh=.72,tilt=.10,nose=(1.18,.76,.92),noseup=.004,jaw=.13,chin=(0,-.016,-.006),cheek=.004,brow=-.020,bone=1.7,mouth=(1.22,1.1,.95),smile=-.002,ear=.86,lidtop=.16,muzzle=-.002,blush='#6d5a34',lidc='#4b4a2c')
 ORW=dict(W_,after=orcwbody,head=.90,eye=.95,elh=.86,tilt=.18,nose=(.86,.70,.80),noseup=.004,jaw=-.02,chin=(0,-.012,-.008),cheek=.007,brow=-.008,bone=1.5,mouth=(1.06,1.05,.92),smile=.003,ear=.78,muzzle=.002,blush='#86643f',lidc='#4b4a2c')
@@ -62,10 +70,10 @@ def gobbody(o):
     o=childbody(o);o=broad(o,-.02,.04,.030);return point(feet(o,1.30),.150,.050,.030,.45)
 GOB=dict(BOY,after=gobbody,head=1.62,neck=.040,eye=1.10,elh=.90,azw=1.06,tilt=.22,lidtop=.10,nose=(.92,1.55,.95),noseup=-.006,mouth=(1.45,1.0,.70),smile=.011,jaw=-.14,chin=(0,-.016,-.012),cheek=.010,brow=-.012,bone=1.2,ear=1.25,lid=.25,blush='#8a7a34',lidc='#50502a')
 def hobbody(o):return point(broad(o,.07,.07),.075,.040,.050,.5)
-def ogrebody(o):return point(feet(broad(o,.36,.42,.120),1.25),.030,.026,.010)
-def hillbody(o):return feet(broad(o,.26,.30,.050),1.15)
-def frostbody(o):return broad(o,.22,.20)
-def stonebody(o):return feet(broad(o,.20,.17),1.12)
+def ogrebody(o):return point(feet(bull(broad(o,.36,.42,.120),.20),1.28),.030,.026,.010)
+def hillbody(o):return feet(arms(bull(broad(o,.32,.32,.050),.22),.12),1.26)
+def frostbody(o):return feet(arms(bull(broad(o,.29,.24),.20),.12),1.18)
+def stonebody(o):return feet(arms(bull(broad(o,.27,.21),.20),.10),1.24)
 def ghoulbody(o):return point(feet(broad(o,-.15,-.20,-.024),1.16),.070,.050,.034,.5)
 def wightbody(o):return broad(o,-.08,-.08)
 def dryadbody(o):return point(broad(o,-.06,-.04),.062,.030,.050)
@@ -89,7 +97,7 @@ def braids(B,m,mm,n=(-1,1),ln=.17,seed=8):
     g=Gr(B,seed);C=B.c2b((0,-.13,1.335));ring_=[]
     for s in n:
         a=C+np.array([s*.026,-.012,-.030]);T=np.linspace(0,1,50);p=g.free([a,a+[s*.004,-.020,-.05],a+[s*.006,-.016,-.05-ln*.5],a+[s*.004,-.006,-.05-ln]],.012,50,3);w=.0115*(1-.35*T)
-        for j in range(3):g.grp=('beardplait',s,j);t=T*2*math.pi*3.0+j*2*math.pi/3;g.add(p+np.c_[np.cos(t)*w*.85,-np.sin(2*t)*w*.55,0*t],.0100,.0090,((0,.9),(.8,.9),(1,.3)),np.tile([0,-1.,.1],(50,1)))
+        for j in range(3):g.grp=('beardplait',s,j);t=T*2*math.pi*3.0+j*2*math.pi/3;g.add(p+np.c_[np.cos(t)*w*.85,-np.sin(2*t)*w*.45,0*t],.0076,.0072,((0,.9),(.8,.9),(1,.3)),np.tile([0,-1.,.1],(50,1)))
         e=p[-6];an=np.linspace(0,2*math.pi,25);ring_.append((e+np.c_[np.cos(an)*.0105,np.sin(an)*.0105,0*an],np.full(25,.0062),np.full(25,.0028),np.c_[np.cos(an),np.sin(an),0*an]))
     g.done('beardplaits',m);tubes('helmring',ring_,mm,8).modifiers.new('s','SUBSURF').render_levels=1
 def flowing(B,m,lady=False,seed=9):
@@ -117,7 +125,7 @@ def flowing(B,m,lady=False,seed=9):
     return g.done('hair_flowing',m)
 def parted(B,m,lady=False,seed=4):
     """long hair from a parting in the middle: full over the temples, past the ears, smooth down the back and before the shoulders"""
-    g=Gr(B,seed);cap(B.a,B.f,B.z,m,FL);rs=g.rs;fur(B,m,FL,lambda c:np.c_[np.tanh(c[:,0]/.02)*1.0,1.0*(1-ss(-.10,-.03,c[:,1]))+.3,.9*(1-ss(-.115,-.08,c[:,1]))-.5*ss(.03,.08,abs(c[:,0]))],(.04,.06),.0035);ev=np.array
+    g=Gr(B,seed);way=lambda c:np.c_[np.tanh(c[:,0]/.02)*1.0,1.0*(1-ss(-.10,-.03,c[:,1]))+.3,.9*(1-ss(-.115,-.08,c[:,1]))-.5*ss(.03,.08,abs(c[:,0]))];cap(B.a,B.f,B.z,m,FL,flow=way);rs=g.rs;fur(B,m,FL,way,(.045,.065),.0014,sleek=True);ev=np.array
     for sd in(-1,1):
         for lay in(0,1):
             K=13-lay*2;g.grp=('side',sd,lay)
@@ -141,3 +149,6 @@ def circlet(B,mm):
     """a thin band across the brow"""
     g=Gr(B);A=np.linspace(-1.95,1.95,60);p=np.array([g.S.at(g.d((math.sin(a)*.098,-math.cos(a)*.112-.006,1.548+.012*abs(a)-.010*math.exp(-(a/.16)**2))),.0125 if abs(a)<.8 else .016) for a in A]);p=sm(p,3);v=p-HR.SK
     tubes('helmcirclet',[(p,np.full(60,.0050),np.full(60,.0036),v/np.linalg.norm(v,axis=1)[:,None])],mm,8).modifiers.new('s','SUBSURF').render_levels=1
+
+# how much of what sets a folk apart is kept on the real head, and how large the hands are beside a man's
+for P_,am_,ha_ in((ELFM,.75,.90),(ELFW,.70,.86),(DWM,.95,1.10),(DWW,.85,.96),(HAM,.80,.80),(HAW,.80,.78),(ORM,.95,1.04),(ORW,.90,.94),(GOB,.9,1.0),(HOB,.9,.95),(OGR,.95,1.14),(HIL,.95,1.16),(FRO,.95,1.12),(STO,.95,1.16),(GHO,.8,1.),(WIG,.8,.9),(DRY,.7,.86)):P_['amp']=am_;P_['hand']=ha_

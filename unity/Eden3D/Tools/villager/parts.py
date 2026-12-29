@@ -20,7 +20,7 @@ def bootfoot(B,m,sole,over=None,laces=None):
             tubes('instep',[(np.array(q),np.full(len(q),.0095),np.full(len(q),.0024),np.array(N))],over or m,8).modifiers.new('s','SUBSURF').render_levels=1
 def bootleg(B,m,cuff,top=.40,fold=.075,over=None,wob=.0035,flare=.010):
     for sd in(-1,1):
-        L=Limb(B,'leg',sd,over);T=np.linspace(-top,-.085,15);prof=[(t,.0085+flare*ss(-.15,-top,t)+.0025*math.sin(i*2.3)*(t>-.24)) for i,t in enumerate(T)];G=L.loft(prof,56,wob,3+sd);grid('bootleg',G,m,True,.003,2)
+        L=Limb(B,'leg',sd,over);T=np.linspace(-top,-.085,15);prof=[(t,.0085+flare*ss(-.15,min(-top,-.151),t)+.0025*math.sin(i*2.3)*(t>-.24)) for i,t in enumerate(T)];G=L.loft(prof,56,wob,3+sd);grid('bootleg',G,m,True,.003,2)
         pr=[(-top+.010,.012+flare),(-top-.004,.013+flare),(-top-.007,.018+flare),(-top+.004,.0225+flare),(-top+fold*.5,.0235+flare),(-top+fold,.0255+flare),(-top+fold+.003,.021+flare),(-top+fold-.006,.017+flare)];G=L.loft(pr,56,.0022,9+sd)
         A=np.arange(56)/56*2*math.pi;G[4:,:,2]-=(.012*np.cos(A*1+.0)**4)[None]*np.array([.5,1,1,1])[:,None];grid('bootcuff',G,cuff,True,0,2)
 def ankle(B,m,mm):straps(B,(-.112,),m,mm,None,.0125,.0125)

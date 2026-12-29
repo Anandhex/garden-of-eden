@@ -3,14 +3,14 @@ from strands import *
 from strands import cap,hairmat,fur
 class Gr:
     def __init__(g,B,seed=2):
-        g.B=B;g.S=Skull(B.a,B.f);HR.SK[:]=B.sk;g.k=B.hs*(1.03 if B.m else 1);g.L=[];g.G=[];g.grp=None;g.rs=np.random.RandomState(seed)
+        g.B=B;g.S=Skull(B.a,B.f);g.q=.74 if getattr(B,'real',0) else 1;at_=g.S.at;g.S.at=lambda d,h=0:at_(d,h*g.q);HR.SK[:]=B.sk;g.k=B.hs*(1.03 if B.m else 1);g.L=[];g.G=[];g.grp=None;g.rs=np.random.RandomState(seed)
     def rel(g,p):"""a place given on the woman's head (rest shape), on this head""";return HR.SK+(np.array(p,float)-[0,-.012,1.50])*g.k
     def d(g,p):return g.rel(p)-HR.SK
     def path(g,dirs,hs,n=26):
         D=spline([np.array(d)/np.linalg.norm(d) for d in dirs],n);h=sm(np.interp(np.linspace(0,1,n),np.linspace(0,1,len(hs)),hs),4);return np.array([g.S.at(d,q) for d,q in zip(D,h)])
     def free(g,p,r=.006,n=34,s=2):p=spline(p,n);p=np.array([g.S.off(q,r) for q in p]);return sm(p,s)
     def add(g,p,w,th,prof=((0,.5),(.12,1),(.6,1),(1,.06)),up=None):
-        t=np.linspace(0,1,len(p));f=np.interp(t,*zip(*prof));g.L.append((p,w*f,th*np.maximum(f,.15*0+f),(p-HR.SK) if up is None else up));g.G.append(g.grp)
+        t=np.linspace(0,1,len(p));f=np.interp(t,*zip(*prof));w=w*(.5+.5*g.q);th=th*(.4+.6*g.q);g.L.append((p,w*f,th*np.maximum(f,.15*0+f),(p-HR.SK) if up is None else up));g.G.append(g.grp)
     def root(g,mask,n,mind):
         i=np.nonzero(mask)[0];g.rs.shuffle(i);K=[]
         for j in i:
@@ -31,7 +31,7 @@ ML=lambda y,x:ML0(y)+_front(y)*(-.0050*np.exp(-(x/.017)**2)+.0110*np.exp(-((x-.0
 def face(g,part,sides,h0,h1):
     """locks that frame the face: thin sheets whose roots are buried in the hair along the parting"""
     for sd,s,xo,ze in sides:
-        g.grp=('face',sd)
+        g.grp=('face',sd);xo=xo if g.q==1 else xo-.012;h1=h1 if g.q==1 else h1*.55
         for j in range(6):
             u=j/5;y0=-.098+.050*u;o=.004*(u-.5)
             p=g.free([g.S.at(g.d((part+sd*.001,y0,1.600+.012*u)),h0-.008*(1-u)),g.S.at(g.d((part+sd*.030,y0-.006,1.602+.010*u)),h1-.004*(1-u)),g.S.at(g.d((sd*.072,-.108+.030*u,1.575+.012*u)),h1+.002),g.rel((sd*(xo-.004),-.094+.016*u,1.515+.008*u)),g.rel((sd*xo,-.092+.010*u,1.455)),g.rel((sd*(xo-.007),-.096+.006*u+o,ze+.045+.020*u)),g.rel((sd*(xo+.001),-.099+.004*u,ze+.045*u))],.008,32,3);g.add(p,.0085*s,.0042,((0,.6),(.3,1),(.7,1),(1,.05)))
@@ -62,7 +62,7 @@ def tail(B,m,tie,seed=5):
             a_=math.radians(-172+344*(i+.5*lay)/23);f=math.cos(a_/2) if 0 else (1+math.cos(a_))/2     # 1 at the forehead
             st=np.array([math.sin(a_)*.093,-math.cos(a_)*.105-.01,1.565 if abs(a_)<.7 else np.interp(abs(a_),[.7,1.1,1.6,2.2,3.1],[1.560,1.50,1.488,1.40,1.388])]);md=(st+np.array(G))/2+np.array([st[0]*.35,0,.035*f+.012]);h=.012+.016*f
             p=g.path([g.d(st),g.d(md),g.d(G)],[.001,h+.004*lay,.014],20);g.add(p,.0155*rs.uniform(.85,1.15),.0085,((0,.75),(.2,1),(.7,1),(1,.55)))
-    g.grp=None;c=g.rel((0,.104,1.582));B_=np.array([0,.035,.020])
+    g.grp=None;c=g.rel((0,.104,1.582)) if g.q==1 else g.S.at(g.d((0,.100,1.580)),.010);B_=np.array([0,.035,.020])
     for i in range(16):
         a_=i*2.4;r=.006+.012*math.sqrt(i/16);o=np.array([math.cos(a_)*r,0,math.sin(a_)*r]);wv=rs.uniform(-.012,.012);L=rs.uniform(.85,1.1)
         p=g.free([c+o*.7-B_*.4,c+B_+o*1.7,c+[o[0]*2.8,.070,.012+o[2]*2],c+[o[0]*3.2+wv,.092+o[2]*.6,-.060*L],c+[o[0]*2.4-wv,.080+o[2],-.145*L],c+[o[0]*3+wv,.100+o[2]*.4,-.205*L]],.012,28,1);g.add(p,.014*rs.uniform(.8,1.15),.0095,((0,.6),(.2,1),(.65,1),(1,.04)))
@@ -103,9 +103,9 @@ def swept(B,m,seed=9):
     return g.done('hair_swept',m)
 def beard(B,m,ln=.030,full=1,seed=3,N=7500):
     """a full, trimmed beard: a shaped mass first, then fine hairs combed along it, so no skin shows through and the edge stays soft"""
-    rs=np.random.RandomState(seed);z=B.z;x,y,Z=abs(z[:,0]),z[:,1],z[:,2];d,u=beardfield(z);nv=norms(B.a,B.f)
+    real=getattr(B,'real',0);fine=.62 if real else 1;full=full*(.62 if real else 1);N=int(N*(1.7 if real else 1));rs=np.random.RandomState(seed);z=B.z;x,y,Z=abs(z[:,0]),z[:,1],z[:,2];d,u=beardfield(z);nv=norms(B.a,B.f)
     fr=np.exp(-(x/.042)**2);low=1-ss(1.338,1.372,Z);side=ss(-.075,-.045,y)
-    th=(.0095*full*(1-.55*side)*ss(-.001,.020,d)+.0012*ss(.001,.006,d)-.0020*(1-ss(.002,.007,d)))*(1-ss(1.40,1.44,Z)*.5);mu=ss(0,.004,u);th=np.maximum(th,(.0068*np.sqrt(np.clip(u/.0070,0,1))-.0012)*mu-(1-mu)*.0014)
+    th=(.0095*full*(1-.55*side)*ss(-.001,.020,d)+.0012*ss(.001,.006,d)-.0020*(1-ss(.002,.007,d)))*(1-ss(1.40,1.44,Z)*.5);mu=ss(0,.004,u);th=np.maximum(th,(.0068*(.6 if real else 1)*np.sqrt(np.clip(u/.0070,0,1))-.0012)*mu-(1-mu)*.0014)
     hang=ln*(.25+.75*fr)*low*ss(.0,.018,d)*(1-ss(-.085,-.035,y));p=B.a+nv*th[:,None]+np.c_[-z[:,0]*.35*hang/ln*fr,-.22*hang,-hang]
     k=d[B.f].min(1)>-.004;uq=np.unique(B.f[k]);r=np.full(len(z),-1);r[uq]=np.arange(len(uq));F=r[B.f[k]];q=p[uq];dq=d[uq];E=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,3]],F[:,[3,0]]];E=np.r_[E,E[:,::-1]];ct=np.bincount(E[:,0],minlength=len(q))[:,None]
     for _ in range(7):
@@ -115,7 +115,7 @@ def beard(B,m,ln=.030,full=1,seed=3,N=7500):
     ar=np.linalg.norm(np.cross(q[F[:,2]]-q[F[:,0]],q[F[:,3]]-q[F[:,1]]),axis=1);pr=ar*ss(-.0030,.004,dq[F].mean(1)+.0010*np.sin(q[F].mean(1)@np.array([310.,270.,390.])))*(1+.8*(1-ss(.002,.010,dq[F].mean(1))));pr/=pr.sum();n=11;T=np.linspace(0,1,n);ix=rs.choice(len(pr),N,p=pr);b=rs.dirichlet([1,1,1,1],N)
     g_=lambda A:np.einsum('ij,ij...->i...',b,A[F[ix]]);x0=g_(q);nn=g_(qn);zz=g_(zq);dd=g_(dq);mm=g_(uu)>.0004;s=np.sign(zz[:,0]);ax=abs(zz[:,0])
     fl=np.c_[-zz[:,0]*4.5*(1-ss(1.345,1.39,zz[:,2])),np.where(ax>.05,-.22,-.05),-np.ones(N)];ml=np.c_[s,.25+0*s,-.25-1.9*ss(.012,.042,ax)];fl=np.where(mm[:,None],ml,fl)+rs.normal(0,.10,(N,3));fl/=np.linalg.norm(fl,axis=1)[:,None]
-    ed=ss(.0,.010,dd);L=np.where(mm,rs.uniform(.010,.017,N)*(.6+.4*ss(.004,.020,ax)),rs.uniform(.016,.028,N)*(.42+.58*ed));P=np.zeros((N,n,3));P[:,0]=x0-nn*.0012;c=x0.copy();nq=nn.copy();pv=fl.copy();hh=rs.rand(N)
+    ed=ss(.0,.010,dd);L=(.72 if real else 1)*np.where(mm,rs.uniform(.010,.017,N)*(.6+.4*ss(.004,.020,ax)),rs.uniform(.016,.028,N)*(.42+.58*ed));P=np.zeros((N,n,3));P[:,0]=x0-nn*.0012;c=x0.copy();nq=nn.copy();pv=fl.copy();hh=rs.rand(N)
     for i in range(1,n):
         gd=fl-(fl*nq).sum(1)[:,None]*nq*(nq[:,2]>-.45)[:,None];gd/=np.linalg.norm(gd,axis=1)[:,None]+1e-9;pv=.5*pv+.5*gd;pv/=np.linalg.norm(pv,axis=1)[:,None]+1e-9;c=c+pv*(L/(n-1))[:,None]
         for a in range(N):
@@ -124,7 +124,8 @@ def beard(B,m,ln=.030,full=1,seed=3,N=7500):
                 if (V(c[a])-h).length<.006:c[a]=h[:]
         P[:,i]=c+nq*((.0004+.0016*hh)*ed+.0004+.0012*T[i]*hh)[:,None]
     tip=P[:,-1];c0=tip[rs.choice(N,330,replace=False)];D=np.linalg.norm(tip[:,None]-c0[None],axis=2);j=D.argmin(1);ok=D.min(1)<.010;P=P+((c0[j]-tip)*(.45*ok*ed)[:,None])[:,None]*ss(.2,1,T)[None,:,None]
-    sh=rs.uniform(-.10,.16,330)[j];W=(.00062*rs.uniform(.7,1.35,N)*(.55+.45*ed))[:,None]*np.interp(T,[0,.2,.65,1],[.5,1,.85,.06])[None];H=np.clip((.24+sh+rs.normal(0,.09,N)+.16*hh)[:,None]+.22*T[None],.02,1)
+    sh=rs.uniform(-.10,.16,330)[j];W=(.00062*fine*rs.uniform(.7,1.35,N)*(.55+.45*ed))[:,None]*np.interp(T,[0,.2,.65,1],[.5,1,.85,.06])[None];H=np.clip((.24+sh+rs.normal(0,.09,N)+.16*hh)[:,None]+.22*T[None],.02,1)
+    keep_locks(P,np.repeat(nn[:,None],n,1),H,900,.0027)
     return fast('beard',P,np.repeat(nn[:,None],n,1),W,W*.85,H,m)
 def norms(a,f):
     t=obj('t',a,f);nv=np.zeros(len(a)*3);t.data.vertices.foreach_get('normal',nv);bpy.data.objects.remove(t);return nv.reshape(-1,3)

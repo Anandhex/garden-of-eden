@@ -67,7 +67,7 @@ namespace GardenOfEden.World
             // these are darker cloths than the drawn people wear, wool and leather
             if (cloth is Vector4 c) m.SetVector("_Dye", Worn(c));
             m.SetVector("_Hair", hair); if (flesh.w > 0) m.SetVector("_Skin", new Vector4(flesh.x / own.x, flesh.y / own.y, flesh.z / own.z, 1));
-            if (face) { m.EnableKeyword("HERO_FACE"); m.SetFloat("_Lid", .28f); }
+            if (face) { m.EnableKeyword("HERO_FACE"); m.SetFloat("_Lid", .36f); }
             return m;
         }
 
@@ -80,7 +80,7 @@ namespace GardenOfEden.World
         }
 
         /// <summary>A clothes colour as wool and leather take it: darker, and less bright.</summary>
-        public static Vector4 Worn(Vector4 c) { float g = c.x * .3f + c.y * .6f + c.z * .1f; c = Vector4.Lerp(c, new Vector4(g, g, g), .38f) * .36f; c.w = 1; return c; }
+        public static Vector4 Worn(Vector4 c) { float g = c.x * .3f + c.y * .6f + c.z * .1f; c = Vector4.Lerp(c, new Vector4(g, g, g), .56f) * .35f; c.w = 1; return c; }
 
         /// <summary>The colours of the skin, hair and clothes.</summary>
         public void Dress(Material m, Vector4[] colours) { m.SetVectorArray("_Pal", colours); m.SetVector("hL", hL); m.SetVector("hM", hM); }
@@ -429,7 +429,7 @@ namespace GardenOfEden.World
             return Get(roll < .5f ? "hero_man" : roll < .86f ? "hero_trader" : "hero_smith");
         }
 
-        static readonly string[] Hairs = { "#2a1a12", "#120d0b", "#5a3218", "#7d4a20", "#a5652a", "#c79a4c", "#73361d", "#3a2c26", "#6d655e" };
+        static readonly string[] Hairs = { "#2a1a12", "#120d0b", "#4a2d1c", "#61432c", "#79573a", "#96794f", "#673a24", "#3a2c26", "#6d655e" };
         static readonly string[] Fleshes = { "#e8b594", "#dba27c", "#c98c63", "#a8693f", "#7d4a2b", "#5b3421" };
         static Vector4 Paint(string c) { ColorUtility.TryParseHtmlString(c, out var q); Vector4 v = q.linear; v.w = 1; return v; }
         /// <summary>Their own hair, the same every time; one in four keeps the colour the model was painted with.</summary>

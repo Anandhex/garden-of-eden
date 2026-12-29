@@ -5,8 +5,9 @@ k=sys.argv[-1].split(',')[0];DV='CPU' if 'cpu' in sys.argv[-1] else 'GPU';OUT=os
 def say(*a):print('>>',round(time.time()-t0,1),*a)
 bpy.ops.wm.open_mainfile(filepath=OUT+k+'_low.blend');sc=bpy.context.scene
 # where every corner of the light model lies in the picture, for silk.py
-_m=bpy.data.objects['LOW'].data;_m.calc_loop_triangles();_t=np.zeros(len(_m.loop_triangles)*3,int);_m.loop_triangles.foreach_get('loops',_t);_l=np.zeros(len(_m.loops),int);_m.loops.foreach_get('vertex_index',_l);_v=np.zeros(len(_m.vertices)*3);_m.vertices.foreach_get('co',_v);_u=np.zeros(len(_m.loops)*2);_m.uv_layers.active.data.foreach_get('uv',_u);_p=np.zeros(len(_m.vertices),int);_m.attributes['part'].data.foreach_get('value',_p)
-np.savez(OUT+k+'_corners.npz',p=_v.reshape(-1,3)[_l[_t]],uv=_u.reshape(-1,2)[_t],part=_p[_l[_t]])
+_m=bpy.data.objects['LOW'].data;_m.calc_loop_triangles();_t=np.zeros(len(_m.loop_triangles)*3,int);_m.loop_triangles.foreach_get('loops',_t);_l=np.zeros(len(_m.loops),int);_m.loops.foreach_get('vertex_index',_l);_v=np.zeros(len(_m.vertices)*3);_m.vertices.foreach_get('co',_v);_u=np.zeros(len(_m.loops)*2);_m.uv_layers.active.data.foreach_get('uv',_u);_p=np.zeros(len(_m.vertices),int);_m.attributes['part'].data.foreach_get('value',_p);_g=np.zeros(len(_m.vertices),int)
+if 'eng' in _m.attributes:_m.attributes['eng'].data.foreach_get('value',_g)
+np.savez(OUT+k+'_corners.npz',p=_v.reshape(-1,3)[_l[_t]],uv=_u.reshape(-1,2)[_t],part=_p[_l[_t]],eng=_g[_l[_t]])
 p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.render.engine='CYCLES';sc.cycles.device=DV;sc.cycles.samples=6;sc.cycles.use_denoising=False;sc.view_settings.view_transform='Standard'
 L=bpy.data.objects['LOW'];ks=['skin','cloth','hair','beard','eye','line']
 def kind(n):
@@ -15,9 +16,11 @@ def kind(n):
     if n.startswith(('eye','iris','cornea')):return 'eye'
     if n.startswith(('brow','lash')):return 'line'
     return 'skin' if n.split('.')[0]=='body' else 'cloth'
-H={q:[] for q in ks}
+CORD=('edge','hem','neck','tie','cord')   # trims are painted from trims alone, and the cloth beside them without them
+def cord(n):return n.split('.')[0].endswith(CORD)
+ks=ks+['cord'];H={q:[] for q in ks}
 for o in bpy.data.objects:
-    if o.type=='MESH' and o!=L and not o.name.startswith(('bg','COL')):H[kind(o.name)].append(o)
+    if o.type=='MESH' and o!=L and not o.name.startswith(('bg','COL')):H['cord' if kind(o.name)=='cloth' and cord(o.name) else kind(o.name)].append(o)
     elif o.type=='LIGHT':o.hide_render=True
 # each group becomes one fine mesh, as every object costs its own pass
 for q in ks:
@@ -33,7 +36,7 @@ say('joined')
 # low split into groups that share the uv layout
 # an apron and braces are painted a step away from what they lie on, or the pleats under them get painted on them
 me=L.data;hw_=np.zeros(len(me.vertices),int);me.attributes['how'].data.foreach_get('value',hw_);v_=np.zeros(len(me.vertices)*3);me.vertices.foreach_get('co',v_);v_=v_.reshape(-1,3);v_[:,1]+=np.where(hw_==6,-.6,np.where(hw_==7,.6,0));me.vertices.foreach_set('co',v_.ravel());me.update()
-pt=np.zeros(len(me.vertices),int);me.attributes['part'].data.foreach_get('value',pt);G={}
+pt=np.zeros(len(me.vertices),int);me.attributes['part'].data.foreach_get('value',pt);G={};_c=np.zeros(len(pt),int);me.attributes['cord'].data.foreach_get('value',_c);pt[_c>0]=6
 import bmesh
 for i,q in enumerate(ks):
     if not (pt==i).any():continue
@@ -64,7 +67,7 @@ bm_=bpy.data.materials.new('bake');bm_.use_nodes=True;tn=bm_.node_tree.nodes.new
 for q,o in G.items():o.data.materials.clear();o.data.materials.append(bm_)
 def bake(q,im,ty,far=False,**kw):
     tn.image=IM[im];bpy.ops.object.select_all(action='DESELECT');[h.select_set(True) for h in H[q]];G[q].select_set(True);bpy.context.view_layer.objects.active=G[q]
-    ce,mr=dict(skin=(.004,.010),cloth=(.007,.016),hair=(.010,.022),beard=(.008,.018),eye=(.003,.008),line=(.003,.008))[q]
+    ce,mr=dict(skin=(.004,.010),cloth=(.007,.016),cord=(.004,.010),hair=(.010,.022),beard=(.008,.018),eye=(.003,.008),line=(.003,.008))[q]
     if far:ce,mr=.022,.055
     bpy.ops.object.bake(type=ty,use_selected_to_active=True,cage_extrusion=ce,max_ray_distance=mr,margin=0,use_clear=False,**kw)
 def only(q):
@@ -73,7 +76,7 @@ def only(q):
 for q in G:
     G[q].hide_render=False;only(q)
     mode(0);bake(q,'col','EMIT');say(q,'colour')
-    if q=='cloth':bake(q,'col2','EMIT',far=True)
+    if q in('cloth','cord'):bake(q,'col2','EMIT',far=True)
     mode(1);bake(q,'mr','EMIT');say(q,'metal');mode(2);bake(q,'nor','NORMAL',normal_space='TANGENT');G[q].hide_render=True;say('baked',q)
 # shade where parts press on each other, on the light model itself
 for h in bpy.data.objects:

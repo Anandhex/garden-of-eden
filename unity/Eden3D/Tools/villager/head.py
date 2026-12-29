@@ -54,27 +54,27 @@ def subd(v,f,n=2,name='x'):
 def vcol(o,c,name='Col'):
     a=o.data.attributes.new(name,'FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype(np.float32).ravel())
 def mix(a,b,t):return a+(np.asarray(b)-a)*np.asarray(t)[:,None]
-def skin(z,base='#e8b090',blush='#e07a66',lip='#c0504a',freck=.5):
+def skin(z,base='#e8b090',blush='#e07a66',lip='#c0504a',freck=.5,mild=1):
     p=z.copy();x=abs(p[:,0]);y=p[:,1];Z=p[:,2];c=np.tile(np.array(lin(base)),(len(p),1));G=lambda q,r:np.exp(-((np.c_[x,y,Z]-q)/r)**2@np.ones(3))
     B=lin(blush);f=ss(1.30,1.36,Z)
-    c=mix(c,B,.55*G((.060,-.115,1.412),(.030,.05,.021)));c=mix(c,B,.42*G((0,-.16,1.418),(.022,.02,.014)));c=mix(c,B,.2*G((0,-.13,1.335),(.022,.03,.014)));c=mix(c,B,.55*G((.115,-.01,1.45),(.03,.04,.05)))
-    c=mix(c,lin('#a8604f'),.40*np.exp(-(np.linalg.norm(p*[1,1,1]*np.where(p[:,:1]<0,[[-1,1,1]],1)-E0,axis=1)/.044)**6)*(y<-.09))
+    c=mix(c,B,.55*mild*G((.060,-.115,1.412),(.030,.05,.021)));c=mix(c,B,.42*mild*G((0,-.16,1.418),(.022,.02,.014)));c=mix(c,B,.2*mild*G((0,-.13,1.335),(.022,.03,.014)));c=mix(c,B,.55*mild*G((.115,-.01,1.45),(.03,.04,.05)))
+    c=mix(c,lin('#a8604f'),.40*mild*np.exp(-(np.linalg.norm(p*[1,1,1]*np.where(p[:,:1]<0,[[-1,1,1]],1)-E0,axis=1)/.044)**6)*(y<-.09))
     front=y<-.115
     q=np.clip(x/.0315,0,1);mz=1.3762+2.5*x**2;top=mz+(.0165-.003*np.exp(-(x/.0045)**2))*(1-q**2.4);bot=mz-.0150*(1-q**2.2)
-    m=ss(0,.0016,top-Z)*ss(0,.0016,Z-bot)*(1-ss(.0315,.0325,x))*front;c=mix(c,lin(lip),.75*m)
+    m=ss(0,.0016,top-Z)*ss(0,.0016,Z-bot)*(1-ss(.0315,.0325,x))*front;c=mix(c,lin(lip),(.75 if mild==1 else .62)*m)
     rs=np.random.RandomState(5)
     if freck:
         for i in range(70):
             q=np.array([rs.normal(0,.042),0,1.422+rs.normal(0,.010)]);r=rs.uniform(.0008,.0015);d=np.hypot(p[:,0]-q[0],Z-q[2]);c=mix(c,lin('#a65a3c'),freck*rs.uniform(.4,1)*(1-ss(r*.6,r*1.2,d))*(y<-.09))
     return c,m
 def eyeball(side,R,look=(0,0),iris=('#10160d','#33502f','#86a35a')):
-    N,A=90,128;th=np.concatenate([np.linspace(0,.75,66),np.linspace(.78,math.pi,N-66)]);an=np.arange(A)/A*2*math.pi;T,W=np.meshgrid(th,an,indexing='ij')
-    ir=.60;v=np.stack([np.sin(T)*np.cos(W),-np.cos(T),np.sin(T)*np.sin(W)],-1)
+    N,A=90,128;real=R<.02;th=np.concatenate([np.linspace(0,.75,66),np.linspace(.78,math.pi,N-66)]);an=np.arange(A)/A*2*math.pi;T,W=np.meshgrid(th,an,indexing='ij')
+    ir=.485 if real else .60;v=np.stack([np.sin(T)*np.cos(W),-np.cos(T),np.sin(T)*np.sin(W)],-1)
     v*= (1+.035*np.maximum(0,1-(T/.66)**2))[...,None]
     r=T/ir;rs=np.random.RandomState(2);f=sum(rs.uniform(.3,1)*np.sin(W*k+rs.uniform(0,6)) for k in(9,17,23,31,41,53))/3
-    c0,c1,c2=[np.array(lin(h)) for h in iris];C=np.ones(T.shape+(3,))*np.array(lin('#f3ebe6'));white=C.copy();white=white+(np.array(lin('#e2b3a8'))-white)*(.5*ss(.9,1.5,T))[...,None]
+    c0,c1,c2=[np.array(lin(h)) for h in iris];C=np.ones(T.shape+(3,))*np.array(lin('#e3d8cf' if real else '#f3ebe6'));white=C.copy();white=white+(np.array(lin('#e2b3a8'))-white)*(.5*ss(.9,1.5,T))[...,None]
     I=c1+(c2-c1)*np.clip(.65*(.5-.5*v[...,2]/.55)+.25*f*ss(.35,.6,r)+.15,0,1)[...,None];I=I+(c0-I)*(ss(.74,1.0,r))[...,None]*.95;I=I+(c0-I)*(.55*ss(.1,.6,v[...,2]/.55))[...,None]
-    I=I+(np.array((.004,.003,.003))-I)*(1-ss(.42,.47,r))[...,None]
+    I=I+(np.array((.004,.003,.003))-I)*(1-(ss(.33,.38,r) if real else ss(.42,.47,r)))[...,None]
     C=white+(I-white)*(1-ss(.97,1.06,r))[...,None]
     ax,az=look;Rz=np.array(mathutils.Euler((ax,0,az)).to_matrix());v=v.reshape(-1,3)@Rz.T
     fa=[(i*A+j,i*A+(j+1)%A,(i+1)*A+(j+1)%A,(i+1)*A+j) for i in range(len(th)-1) for j in range(A)]
