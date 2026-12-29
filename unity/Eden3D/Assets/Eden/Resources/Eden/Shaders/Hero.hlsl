@@ -2,24 +2,31 @@
 #ifndef EDEN_HERO
 #define EDEN_HERO
 #include "EdenCore.hlsl"
-TEXTURE2D(_Col);SAMPLER(sampler_Col);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);
+TEXTURE2D(_Col);SAMPLER(sampler_Col);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);TEXTURE2D(_Grain);SAMPLER(sampler_Grain);
 CBUFFER_START(UnityPerMaterial)
 float4 _Dye;  // rgb: the colour of their cloth, a: how much of it shows
 float4 _Hair,_Skin; // the same for hair and beard; what to multiply the skin by
 float4 _Base; // how light the painted cloth and hair are
 float4 lv;    // blink, mouth open, smile, look
 float4 _HeadX,_HeadY,_HeadZ; // how the head has turned from its rest, in the world
+float _Strands;
+float _Lid; // how far the lids hang when the eyes are open
 CBUFFER_END
 // uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye, 5 brow and lash
-float3 heroMove(float3 w,float3 blink,float3 open,float3 smile,float3 look){float3 d=blink*lv.x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d));}
-float heroGgx(float nh,float r){float a=r*r,d=nh*nh*(a*a-1.)+1.;return a*a/(3.1416*d*d+1e-5);}
-void heroLamp(float3 alb,float3 f0,float3 n,float3 g,float3 v,float3 l,float3 c,float rough,float skin,inout float3 o){
-    float d=dot(n,l),w=.18+.17*skin;                                   // the light runs a little round the form, more so on skin
-    float k=saturate((d+w)/(1.+w));k*=k*(1.-skin*.25)+skin*.25;
-    float3 warm=lerp((float3)1.,float3(1.18,.92,.84),skin*smoothstep(.55,.05,k)*smoothstep(0.,.12,k));
-    float3 h=normalize(l+v);float s=heroGgx(saturate(dot(g,h)),rough)*saturate(d*4.)*saturate(dot(g,l));
-    float3 fr=f0+(1.-f0)*pow(1.-saturate(dot(v,h)),5.);
-    o+=(alb*k*warm*EPI+fr*s*.25)*c;
+float3 heroMove(float3 w,float3 blink,float3 open,float3 smile,float3 look){float3 d=blink*lerp(_Lid,1.,lv.x)+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d));}
+// what a surface of a person is made of, for the light
+struct HeroMat{float3 dif,f0;float rough,skin,hair,cloth,ao;};
+// Light goes into skin and comes out a little further on, red the furthest: so the edge of shade on it is soft and warm. Hair shines in a band across
+// its strands, cloth has a pale bloom where it turns away.
+void heroLamp(HeroMat m,float3 n,float3 v,float3 l,float3 c,inout float3 o){
+    float d=dot(n,l),nl=saturate(d),nv=saturate(dot(n,v))+1e-3;
+    float3 w=m.skin*float3(.21,.12,.08)+m.hair*.22,k=saturate((d+w)/((1.+w)*(1.+w)));
+    float3 h=normalize(l+v);float nh=saturate(dot(n,h)),f=pow(1.-saturate(dot(v,h)),5.),a=sq(sq(m.rough));
+    float s=min(edenGgx(nh,a)*edenVis(nl,nv,a),20.);
+    if(m.skin>.5){float a2=sq(sq(m.rough*1.55));s=s*.45+edenGgx(nh,a2)*edenVis(nl,nv,a2)*.55;} // oil on top of a duller skin
+    float3 fr=m.f0+(1.-m.f0)*f;
+    float sheen=m.cloth*.05*pow(1.-nh,3.)/(4.*(nl+nv-nl*nv)+.05);
+    o+=(m.dif*EPI*k+(fr*s+sheen*(m.dif+.1))*nl)*c;
 }
 // another colour, keeping the lights and darks that were painted round the middle one
 float3 heroTint(float3 c,float4 to,float k,float mid){return lerp(c,to.rgb*min(edenGrey(c)/max(mid,.004),1.6),k);}
@@ -27,22 +34,66 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float4 c=SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy),t=SAMPLE_TEXTURE2D(_Nm,sampler_Nm,uv.xy);
     int part=(int)(uv.z+.5);float skin=part==0?1.:0.,eye=part==4?1.:0.,hair=part==2||part==3?1.:0.;
     float3 b=float3(t.xy,0.);float2 q=t.xy*2.-1.;b.z=sqrt(saturate(1.-dot(q,q)))*.5+.5;
-    float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.8:1.);
+    // close by: pores in the skin, threads in the cloth. They fade out before they are too small to see
+    // a piece of the picture may be painted larger than its neighbour; dens, how much of the picture a metre takes, in steps of two, keeps pores and threads one size
+    float2 ux=ddx(uv.xy),uy=ddy(uv.xy);float mx=length(ddx(w)),my=length(ddy(w)),dens=exp2(floor(log2(max((length(ux)+length(uy))/max(mx+my,1e-7),.05))+.5)),mm=max(mx,my)*1000.; // mm: millimetres to a pixel
+    float close=saturate(1.5-mm*.9),fine=saturate(1.6-mm*2.6),weave=0.,pore=0.,down=0.;
+    [branch] if(close>0.){
+        if(part==0){float2 g=uv.xy/dens;float4 p=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*38.),p2=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*91.+.37);float k=close*step(uv.z,.05);b.xy+=((p.xy-.5)*.42+(p2.xy-.5)*.22)*k;pore=(1.-p.z)*k;down=(p2.a-.5)*k;}
+        if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);weave=(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38)*fine*.8*(1.-t.b);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b);}
+    }
+    float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.35:1.);
     float3 alb=c.rgb;float metal=t.b*(1.-skin)*(1.-eye),rough=clamp(t.a,.28,.95);
     if(part==1)alb=heroTint(alb,_Dye,_Dye.a*(1.-metal)*step(.2,uv.z-1.),_Base.x); // cloth marked for it is .4 more
     if(hair>.5||(part==5))alb=heroTint(alb,_Hair,_Hair.a,_Base.y);
     if(part==0)alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);
-    if(eye>.5)rough=.13;
     if(part==0)alb=lerp(alb,float3(.07,.012,.012),saturate(uv.z*2.5)*saturate(lv.y*1.6)); // between the lips
-    if(eye>.5)alb*=1.35;
-    float ao=lerp(1.,c.a,eye>.5?.25:hair>.5?.35:skin>.5?.65:.85);
-    float3 v=normalize(edenEye()-w),f0=lerp((float3)(eye>.5?.05:.035),alb,metal),d=alb*(1.-metal*.75),o=0.;
-    heroLamp(d,f0,n,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*lerp(1.,edenShadow(w),eye>.5?.45:1.)*lerp(.55,1.,ao),rough,skin,o);
-    [unroll] for(int i=0;i<4;i++){float3 p=_EdenLampPos[i].xyz-w;heroLamp(d,f0,n,n,v,normalize(p),_EdenLampCol[i].rgb*edenLampFall(p)*lerp(.55,1.,ao),rough,skin,o);}
-    float dim=edenDim(w);float3 amb=(edenHemi(n)*1.25+.55*_EdenTone.y)*dim;                       // open sky and ground, pressed out where parts meet
-    o+=d*amb*EPI*ao*lerp((float3)1.,float3(1.06,.97,.94),skin);
-    float nv=saturate(dot(n,v)),rim=pow(1.-nv,4.);
-    o+=(f0+(1.-f0)*rim*(1.-rough*.6)*.35)*edenSky(reflect(-v,n))*ao*(metal>.3?1.:.45)*EPI*1.6*dim;
+    if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
+    if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=max(rough,.72);}
+    if(hair>.5){rough=.7;alb*=.82;}
+    if(eye>.5)rough=.05;
+    // dust and mud from the road on boots and hems, and rain on all of it
+    float foot=edenFoot(w);float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;
+    float mud=part==1?saturate((.42-foot)*2.2+no.r*.7-.45)*.55:0.;alb=lerp(alb,float3(.115,.085,.056),mud);rough=lerp(rough,.93,mud);
+    float wet=_EdenWet.x*saturate(n.y*.6+.55)*(1.-edenIndoors(w))*(1.-eye);alb*=1.-wet*(part==1?.42:hair>.5?.3:.06);rough=lerp(rough,.30,wet*(part==1?.45:.75));
+    float ao=lerp(1.,c.a,eye>.5?.35:hair>.5?.55:skin>.5?.8:.92);
+    float3 v=normalize(edenEye()-w);HeroMat m;
+    m.f0=lerp((float3)(eye>.5?.030:skin>.5?.028:hair>.5?.014:.035),alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=skin;m.hair=hair;m.cloth=part==1?1.-metal:0.;m.ao=ao;
+    float3 o=0.;float cast=lerp(1.,edenShadow(w),eye>.5?.7:1.);
+    heroLamp(m,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*cast*lerp(.45,1.,ao),o);
+    // the sun through the thin edge of an ear or a lock of hair
+    float back=pow(saturate(dot(-v,_EdenSunDir.xyz)),5.)*cast;o+=_EdenSunCol.rgb*back*EPI*(skin*alb*float3(.55,.12,.06)+hair*alb*.8)*pow(1.-saturate(dot(n,v)),2.);
+    [branch] if(_EdenLampCol[0].r>0.)[unroll] for(int i=0;i<4;i++){float3 p=_EdenLampPos[i].xyz-w;heroLamp(m,n,v,normalize(p),_EdenLampCol[i].rgb*edenLampFall(p)*lerp(.5,1.,ao),o);}
+    // open sky, and what the walls and the ground round them throw back
+    float sky;float3 bounce;edenAround(w,n,sky,bounce);float in_=edenIndoors(w);sky=lerp(sky,_EdenRoomIn.z,in_);bounce*=1.-in_;
+    float3 shut=pow(max(ao,.02),lerp((float3)1.,float3(.85,1.02,1.06),skin)*(1.2-.5*alb));
+    o+=m.dif*(edenHemi(n)*EPI*sky+bounce)*shut;
+    float nv=saturate(dot(n,v))+1e-3,so=saturate(pow(nv+ao,exp2(-12.*rough-1.))-1.+ao);
+    o+=edenEnv(m.f0,rough,nv)*(edenMirror(reflect(-v,n),rough)*sky+bounce*.6)*so*(hair>.5?.25:1.);
+    // the brightest part of the sky, or the lamp of a room, always finds the wet of an eye
+    if(eye>.5){float3 g=normalize(v*1.1+normalize(float3(_EdenSunDir.x*.7,.75,_EdenSunDir.z*.7)));o+=smoothstep(.988,.996,dot(n,g))*(edenHemi(float3(0.,1.,0.))*EPI*sky+bounce+_EdenRoomIn.z*.05)*.55;}
     return float4(edenFinish(o,w),1.);
+}
+// a lock of hair on a flat strip. lk: across it, along it, a number of its own. Light glides along the strands: a pale band where it strikes them,
+// a warmer and wider one beside it that has been through the hair
+float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
+    // a strip is a row of strands, each with its own beginning, length, thickness and shade. As many as can be told apart from here; a strip too thin for that is one soft lock
+    float px1=max(fwidth(lk.x),.0015),N=clamp(exp2(floor(log2(.40/px1))),3.,16.),b=lk.y,far=saturate(px1*5.-.6);
+    float a=lk.x*N+.35*sin(lk.z*40.+lk.x*9.+b*3.)*(1.-b*.3),f=frac(a);float2 r=frac(sin(float2(floor(a)+lk.z*91.,floor(a)*1.7+lk.z*37.))*float2(4375.5,2817.3));
+    float px=max(px1*N,.02),edge=1.-sq(sq(lk.x*2.-1.)),from=.34*r.y*r.y+.10*(1.-edge),len=(.55+.45*r.x)*lerp(.6,1.,edge),thick=(.36+.14*r.y)*saturate((len-b)*3.2)*saturate((b-from)*7.);
+    float al=lerp(saturate((thick-abs(f-.5))/px+.5)*step(.001,thick),saturate(1.5*(1.-b)*edge)*saturate(b*3.)*.8,far);clip(al-.04);
+    float s=lerp(r.y,.5,far);
+    float3 alb=heroTint(SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy).rgb,_Hair,_Hair.a,_Base.y)*(.62+.5*s)*(.72+.4*b)*(.93+.14*lk.z);
+    float3 n=normalize(n0),v=normalize(edenEye()-w),U,W;edenLie(n,w,lk.xy,U,W);float3 t=normalize(W+1e-5);if(dot(n,v)<0.)n=normalize(n+v*(.1-dot(n,v)));
+    float wet=_EdenWet.x*(1.-edenIndoors(w));alb*=1.-.35*wet;
+    float3 l=_EdenSunDir.xyz,c=_EdenSunCol.rgb*edenShadow(w),h=normalize(l+v),t1=normalize(t+n*(s*.5-.33)),t2=normalize(t+n*(s*.5-.12));
+    float nl=dot(n,l),k=saturate((nl+.25)/1.5625),up=saturate(nl*3.+.3),s1=pow(sqrt(saturate(1.-sq(dot(t1,h)))),lerp(90.,200.,wet)),s2=pow(sqrt(saturate(1.-sq(dot(t2,h)))),22.);
+    float3 o=c*(alb*EPI*k+(s1*lerp(alb*.10+.002,.06,wet)+alb*s2*.12)*up);
+    float back=pow(saturate(dot(-v,l)),5.);o+=c*alb*back*.35;
+    [branch] if(_EdenLampCol[0].r>0.)[unroll] for(int i=0;i<4;i++){float3 p=_EdenLampPos[i].xyz-w,m=normalize(p),e=normalize(m+v);float d=dot(n,m);
+        o+=_EdenLampCol[i].rgb*edenLampFall(p)*(alb*EPI*saturate((d+.25)/1.5625)+(pow(sqrt(saturate(1.-sq(dot(t1,e)))),90.)*(alb*.09+.002)+alb*pow(sqrt(saturate(1.-sq(dot(t2,e)))),22.)*.11)*saturate(d*3.+.3));}
+    float sky;float3 bounce;edenAround(w,n,sky,bounce);float in_=edenIndoors(w);sky=lerp(sky,_EdenRoomIn.z,in_);bounce*=1.-in_;
+    o+=(alb+.012)*(edenHemi(n)*EPI*sky+bounce)*lerp(.55,1.,b);
+    return float4(edenFinish(o,w),al);
 }
 #endif

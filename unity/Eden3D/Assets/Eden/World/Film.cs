@@ -151,7 +151,7 @@ namespace GardenOfEden.World
             // mist lies on the ground at dawn and burns off by nine
             // a low sun shines along the dust and shows more of it
             float low1 = Mathf.Clamp01(1 - day.sunDir.y / .5f);
-            float dawn = Mathf.Clamp01(1 - Mathf.Abs(hour - 6.6f) / 2.2f), low = Mathf.Max(dawn * .055f, Mathf.Max(day.dull * .02f, day.night * .012f));
+            float dawn = Mathf.Clamp01(1 - Mathf.Abs(hour - 6.6f) / 2.2f), low = Mathf.Max(dawn * .060f, Mathf.Max(day.dull * .024f, day.night * .016f));
             Shader.SetGlobalVector("_EdenAir", new Vector4(.007f * (1 + 1.6f * low1) * (1 - .8f * day.night), 16, low, ground));
             Shader.SetGlobalVectorArray("_EdenMist", mist);
             bloom.intensity.Override(Mathf.Lerp(.30f, .55f, day.night));

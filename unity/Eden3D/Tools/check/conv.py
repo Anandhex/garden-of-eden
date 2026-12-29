@@ -19,6 +19,6 @@ for f in sorted(os.listdir(SH)):
                 for i in range(12):a+=['--rename-interface-variable','out' if st=='vert' else 'in',str(i),f'v{i}']
                 g[st]=run(a)
             A=re.search(r'struct A\{(.*?)\};',src,re.S)[1];sem={x[1]:x[2] for x in re.finditer(r'(\w+):(\w+)',A)}
-            passes.append(dict(mode=mode,key=loc,sem=sem,vert=g['vert'],frag=g['frag'],blend='Blend SrcAlpha' in head,a2c='AlphaToMask' in head,add='Blend One OneMinus' in head,always='ZTest Always' in head,front='Cull Front' in head,off='Cull Off' in s,cullprop='Cull [_Cull]' in s,offset='Offset' in head,nowrite='ZWrite Off' in head or 'ZWrite Off' in s.split('Pass')[0]))
+            passes.append(dict(mode=mode,key=loc,sem=sem,vert=g['vert'],frag=g['frag'],blend='Blend SrcAlpha' in head,a2c='AlphaToMask' in head,add='Blend One OneMinus' in head,mark='Blend One SrcAlpha' in head,always='ZTest Always' in head,front='Cull Front' in head,off='Cull Off' in s,cullprop='Cull [_Cull]' in s,offset='Offset' in head,nowrite='ZWrite Off' in head or 'ZWrite Off' in s.split('Pass')[0]))
     q=re.search(r'"Queue"="(\w+)([-+]\d+)?"',s) or [0,"Geometry",0];out[f[:-7]]=dict(passes=passes,queue={'Background':1000,'Geometry':2000,'Transparent':3000}[q[1]]+int(q[2] or 0))
 json.dump(out,open('gl/shaders.json','w'));print({k:len(v['passes']) for k,v in out.items()})

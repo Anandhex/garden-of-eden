@@ -52,6 +52,7 @@ namespace GardenOfEden.World
         Dressing dressed;
         Day day;
         Film film;
+        Marks marks;
         Glow glow;
         Crags crags;
         Lands lands;
@@ -195,6 +196,7 @@ namespace GardenOfEden.World
             layout = new Layout(land, kit.info) { tree = flora.Tree, Clad = kit.Clad };
             ground = new Ground(land, root);
             glow = new Glow(land);
+            marks = new Marks(root);
             crags = new Crags(land, root);
             lands = new Lands();
             lands.Lead(mirror.PatchAt(x, y)?.land, 0);
@@ -305,6 +307,7 @@ namespace GardenOfEden.World
             var roofs = new List<Glow.PlanBuildingBox>();
             foreach (var b in all) roofs.Add(new Glow.PlanBuildingBox { x = (int)b.x, y = (int)b.y, w = Mathf.Max(1, Mathf.RoundToInt((float)b.w)), h = Mathf.Max(1, Mathf.RoundToInt((float)b.h)), high = b.kind == "temple" || b.kind == "hall" ? 8 : b.w * b.h > 14 ? 6 : 4 });
             glow.Houses(roofs);
+            marks.Set(land, all, middle, pos);
             layout.Sort();
             stands.Set();
             // nothing of the street stands in the room

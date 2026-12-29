@@ -24,11 +24,16 @@ namespace GardenOfEden.World.Editing
             cam.fieldOfView = 28; cam.nearClipPlane = .05f; cam.farClipPlane = 300; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.36f, .31f, .28f);
             var floor = new GameObject("Floor");
             floor.AddComponent<MeshFilter>().sharedMesh = Kit.Boxes("floor", new Vector3(-30, -.2f, -30), new Vector3(30, 0, 30));
-            floor.AddComponent<MeshRenderer>().sharedMaterial = Things.Paint;
-            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-shots") One(a[i + 1].Split(';'), cam, day);
+            var fr = floor.AddComponent<MeshRenderer>(); fr.sharedMaterial = Things.Paint;
+            var grey = new MaterialPropertyBlock(); grey.SetVector("_Color", new Vector4(.2f, .18f, .15f, 1)); fr.SetPropertyBlock(grey);
+            cam.aspect = 1.6f;
+            // through the same lens as the game
+            var film = new Film(cam, new GameObject("Film").transform);
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-shots") One(a[i + 1].Split(';'), cam, day, film);
+            film.Dispose();
         }
 
-        static void One(string[] k, Camera cam, Day day)
+        static void One(string[] k, Camera cam, Day day, Film film)
         {
             var c = Array.ConvertAll(k[1].Split(','), F);
             var root = new GameObject("People").transform;
@@ -68,6 +73,7 @@ namespace GardenOfEden.World.Editing
             cam.transform.position = at + Quaternion.Euler(c[1], c[0], 0) * Vector3.back * c[2];
             cam.transform.LookAt(at);
             day.Frame(cam.transform.position, new System.Collections.Generic.List<float[]>());
+            film.Frame(.02f, day, 0, c.Length > 5 ? c[5] : 10, c[2]);
             Take(cam, k[0]);
             Debug.Log("PICTURE " + k[0]);
             UnityEngine.Object.DestroyImmediate(root.gameObject);

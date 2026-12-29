@@ -37,9 +37,12 @@ Shader "Eden/Air"
                 o.a=float4(li[0],li[1],li[2],li[3]);o.b=float4(li[4],li[5],li[6],li[7]);o.m=float4(mi[0],mi[1],mi[2],mi[3]);o.q=float4(mi[4],mi[5],mi[6],mi[7]);return o;}
             float4 frag(V i):SV_Target{float z=edenDeep(i.p),li[9]={0.,i.a.x,i.a.y,i.a.z,i.a.w,i.b.x,i.b.y,i.b.z,i.b.w},mi[9]={0.,i.m.x,i.m.y,i.m.z,i.m.w,i.q.x,i.q.y,i.q.z,i.q.w};float L=0.,M=0.;
                 for(int k=0;k<8;k++){float f=saturate((z-at[k])/(at[k+1]-at[k]));L+=(li[k+1]-li[k])*f;M+=(mi[k+1]-mi[k])*f;}
-                float c=saturate(dot(normalize(i.d),_EdenSunDir.xyz)),ph=.07+.36*sq(c)+1.5*pow(c,7.);
-                float al=1.-exp(-M);float3 fog=_EdenHemiSky.rgb*EPI*.9+_EdenSunCol.rgb*.05,ray=_EdenSunCol.rgb*float3(1.,.95,.86)*L*ph;
-                return float4((ray+fog*al)*EXPO,1.-(1.-al)*exp(-L*.10));}
+                float c=saturate(dot(normalize(i.d),_EdenSunDir.xyz)),ph=.055+edenMie(c)*.62;
+                float al=1.-exp(-M);float3 fog=(_EdenHemiSky.rgb*EPI*.9+_EdenSunCol.rgb*(.03+edenMie(c)*.10))*edenDim(edenEye()),ray=_EdenSunCol.rgb*float3(1.,.95,.86)*L*ph;
+                // a lantern lights the air round it: what lies along the line of sight, added up at once
+                float3 glow=0.;[branch] if(_EdenLampCol[0].r>0.){float len=length(i.d),far=min(z*len,40.);float3 v=i.d/len;float thick=.006+_EdenAir.x*.6+_EdenAir.z*.35+M/max(far,1.)*.25;
+                    [unroll] for(int q=0;q<4;q++){float3 p=_EdenLampPos[q].xyz-edenEye();float b=dot(p,v),h=sqrt(max(dot(p,p)-b*b,0.)+.012);glow+=_EdenLampCol[q].rgb*thick*sq(saturate(1.-h/7.))*(atan((far-b)/h)+atan(b/h))/h*.16;}}
+                return float4((ray+fog*al+glow)*EXPO,1.-(1.-al)*exp(-L*.10));}
             ENDHLSL
         }
     }

@@ -12,6 +12,8 @@ namespace GardenOfEden.World
         /// <summary>From the ground to the top of the head, as the model was made.</summary>
         public float high = 1.8f;
         public Mesh near, far, face;
+        /// <summary>Loose locks over the hair and beard, seen close by; null for people without.</summary>
+        public Mesh locks;
         public RigPlan rig;
         public Moves moves;
         public Vector4[] pal;
@@ -37,6 +39,7 @@ namespace GardenOfEden.World
             bool painted = h["hero"] != null;
             near = p.Mesh(h["meshes"][0], rig.bind, painted); far = p.Mesh(h["meshes"][1], rig.bind, painted); face = p.Mesh(h["meshes"][2], rig.bind, painted);
             if (painted) tris = new[] { p.Triangles(h["meshes"][0]), p.Triangles(h["meshes"][1]), p.Triangles(h["meshes"][2]) };
+            if (painted && ((JArray)h["meshes"]).Count > 3) locks = p.Mesh(h["meshes"][3], rig.bind);
             moves = Moves.All;
             hero = (string)h["hero"];
             if (hero != null) { colour = Kit.Pic(hero + "_c"); bumps = Kit.Pic(hero + "_n"); mid = Pack.Vec(h["mid"]); own = Pack.Vec(h["flesh"]); return; }
@@ -60,11 +63,19 @@ namespace GardenOfEden.World
         public Material Painted(bool face, Vector4? cloth, Vector4 hair, Vector4 flesh)
         {
             var m = Kit.New("EdenHero");
-            m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetVector("_Base", mid);
+            m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetTexture("_Grain", Kit.Pic("skin_grain_n")); m.SetVector("_Base", mid);
             // these are darker cloths than the drawn people wear, wool and leather
             if (cloth is Vector4 c) m.SetVector("_Dye", Worn(c));
             m.SetVector("_Hair", hair); if (flesh.w > 0) m.SetVector("_Skin", new Vector4(flesh.x / own.x, flesh.y / own.y, flesh.z / own.z, 1));
-            if (face) m.EnableKeyword("HERO_FACE");
+            if (face) { m.EnableKeyword("HERO_FACE"); m.SetFloat("_Lid", .28f); }
+            return m;
+        }
+
+        /// <summary>The same for the locks, whose strands are cut out of flat strips.</summary>
+        public Material Strands(Vector4 hair)
+        {
+            var m = Painted(false, null, hair, default);
+            m.EnableKeyword("HERO_LOCK"); m.SetFloat("_Strands", 1); m.renderQueue = 2450;
             return m;
         }
 
@@ -96,7 +107,7 @@ namespace GardenOfEden.World
         public readonly Transform root;
         public readonly PersonPlan plan;
         readonly Transform[] bones;
-        readonly SkinnedMeshRenderer near, far, face;
+        readonly SkinnedMeshRenderer near, far, face, locks;
         readonly Material skin, drawn;
         Moves.Clip now, was, arm, once;
         float at, wasAt, blend = 1, blendFor = .3f, clock, armOn, onceFor;
@@ -150,6 +161,7 @@ namespace GardenOfEden.World
             near = RigPlan.Skin(root, "near", plan.near, bones, skin, true, 1.9f);
             far = RigPlan.Skin(root, "far", plan.far, bones, skin, true, 1.9f);
             face = RigPlan.Skin(root, "face", plan.face, bones, drawn, plan.hero != null, 1.9f);
+            if (plan.locks != null) locks = RigPlan.Skin(root, "locks", plan.locks, bones, plan.Strands(hair), false, 1.9f);
             int hd = System.Array.IndexOf(plan.rig.names, "Head");
             headNow = bones[hd]; headRest = plan.rig.bind[hd];
             blinkAt = Random.value * 4;
@@ -167,6 +179,7 @@ namespace GardenOfEden.World
             foreach (var w in worn) { w.near.enabled = l == 0; w.far.enabled = l > 0; }
             // a painted person's far model has its own face
             face.enabled = plan.hero == null || l == 0;
+            if (locks != null) locks.enabled = l == 0 && !outfit.EndsWith("+");
             // from far off an ink line would swallow the person
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
         }

@@ -6,6 +6,7 @@ Shader "Eden/Hero"
     {
         _Col("Colour, shade", 2D) = "white" {}
         _Nm("Bumps, metal, roughness", 2D) = "bump" {}
+        _Grain("Grain of skin", 2D) = "gray" {}
         _Dye("Cloth", Vector) = (0,0,0,0)
         _Hair("Hair", Vector) = (0,0,0,0)
         _Skin("Skin", Vector) = (0,0,0,0)
@@ -14,6 +15,8 @@ Shader "Eden/Hero"
         _HeadX("", Vector) = (1,0,0,0)
         _HeadY("", Vector) = (0,1,0,0)
         _HeadZ("", Vector) = (0,0,1,0)
+        _Lid("Lids at rest", Float) = 0
+        _Strands("Strands cut out", Float) = 0
     }
     SubShader
     {
@@ -22,11 +25,12 @@ Shader "Eden/Hero"
         {
             Name "Drawn" Tags { "LightMode"="UniversalForward" }
             Cull Off
+            AlphaToMask [_Strands]
             HLSLPROGRAM
             #pragma target 3.5
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #pragma multi_compile_local _ HERO_FACE
+            #pragma multi_compile_local _ HERO_FACE HERO_LOCK
             #pragma vertex vert
             #pragma fragment frag
             #include "Hero.hlsl"
@@ -34,14 +38,29 @@ Shader "Eden/Hero"
             #ifdef HERO_FACE
                 float3 blink:TEXCOORD1;float3 open:TEXCOORD2;float3 smile:TEXCOORD3;float3 look:TEXCOORD5; // not 4: Unity writes there itself
             #endif
+            #ifdef HERO_LOCK
+                float3 lk:TEXCOORD1; // across, along, a number of its own
+            #endif
             };
-            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float3 uv:TEXCOORD2;};
+            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float3 uv:TEXCOORD2;
+            #ifdef HERO_LOCK
+                float3 lk:TEXCOORD3;
+            #endif
+            };
             V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);
             #ifdef HERO_FACE
                 o.w=heroMove(o.w,a.blink,a.open,a.smile,a.look);
             #endif
-                o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.uv=a.uv;return o;}
+                o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.uv=a.uv;
+            #ifdef HERO_LOCK
+                o.lk=a.lk;
+            #endif
+                return o;}
+            #ifdef HERO_LOCK
+            float4 frag(V i):SV_Target{return heroLock(i.w,i.n,i.uv,i.lk);}
+            #else
             float4 frag(V i,bool front:SV_IsFrontFace):SV_Target{return heroShade(i.w,front?i.n:-i.n,i.uv);}
+            #endif
             ENDHLSL
         }
         Pass
