@@ -394,7 +394,7 @@ namespace GardenOfEden.World
 
         public static int Number(string s) { unchecked { int h = 7; foreach (char c in s ?? "") h = h * 31 + c; return h & 0x7fffffff; } }
 
-        static readonly HashSet<string> shaped = new HashSet<string> { "goblin", "hobgoblin", "ogre", "hill_giant", "frost_giant", "stone_giant", "ghoul", "wight", "dryad", "orc" };
+        static readonly HashSet<string> shaped = new HashSet<string> { "goblin", "hobgoblin", "ogre", "troll", "hill_giant", "frost_giant", "stone_giant", "ghoul", "wight", "dryad", "orc" };
 
         /// <summary>One of those that are no people but are shaped as people are; null for a beast.</summary>
         public PersonPlan Like(string species, string formBase, string sprite)

@@ -4,7 +4,7 @@ sys.argv[-1]=W[0]
 if old:os.environ['PLAIN']='1'
 from folk import *
 import bpy,numpy as np
-BASE=dict(man=M_,smith=M_,trader=dict(M_,nose=(.70,.86,.90),jaw=-.05,eye=.97),guard=GUARD,priest=PRIEST,gaffer=OLDM,girl=dict(W_,ear=.40),maid=dict(W_,**MAID),granny=OLDW,elfman=ELFM,elfwoman=ELFW,dwarfman=DWM,dwarfwoman=DWW,halfman=HAM,halfwoman=HAW,orcman=ORM,orcwoman=ORW)
+BASE=dict(man=M_,smith=M_,trader=dict(M_,nose=(.70,.86,.90),jaw=-.05,eye=.97),guard=GUARD,priest=PRIEST,gaffer=OLDM,girl=dict(W_,ear=.40),maid=dict(W_,**MAID),granny=OLDW,elfman=ELFM,elfwoman=ELFW,dwarfman=DWM,dwarfwoman=DWW,halfman=HAM,halfwoman=HAW,orcman=ORM,orcwoman=ORW,goblin=GOB,hobgoblin=HOB,ogre=OGR,troll=TRO,ghoul=GHO,wight=WIG,dryad=DRY)
 for q in list(bpy.data.objects):bpy.data.objects.remove(q)
 skin_=bpy.data.materials.new('c');skin_.use_nodes=True;b=skin_.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(.48,.33,.26,1);b.inputs['Roughness'].default_value=.55
 wh=bpy.data.materials.new('w');wh.use_nodes=True;wh.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.75,.72,.7,1);wh.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.15;ir=bpy.data.materials.new('i');ir.use_nodes=True;ir.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.05,.04,.03,1)

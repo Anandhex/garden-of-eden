@@ -4,15 +4,15 @@ import os,sys,time,numpy as np
 from scipy.spatial import cKDTree as KD
 from scipy.ndimage import gaussian_filter as blur,map_coordinates
 k=sys.argv[1];O=os.path.dirname(os.path.abspath(__file__))+'/game/';t0=time.time()
-AGE=dict(gaffer=1.,granny=1.,man=.42,smith=.6,priest=.6,guard=.45,trader=.4,dwarfman=.8,dwarfwoman=.35,orcman=.55,orcwoman=.3,ogre=.8,hillgiant=1.05,frostgiant=1.05,stonegiant=1.1,elfman=.04,elfwoman=.0,halfman=.3,halfwoman=.12,ghoul=.9,wight=.8,dryad=.0).get(k,.0 if k in('boy','boyb','boyc','lass','lassb','lassc') else .22);KID=k in('boy','boyb','boyc','lass','lassb','lassc')
+AGE=dict(gaffer=1.,granny=1.,man=.42,smith=.6,priest=.6,guard=.45,trader=.4,dwarfman=.8,dwarfwoman=.35,orcman=.55,orcwoman=.3,ogre=.8,troll=.9,hillgiant=1.05,frostgiant=1.05,stonegiant=1.1,elfman=.04,elfwoman=.0,halfman=.3,halfwoman=.12,ghoul=.9,wight=.8,dryad=.0).get(k,.0 if k in('boy','boyb','boyc','lass','lassb','lassc') else .22);KID=k in('boy','boyb','boyc','lass','lassb','lassc')
 RAW=O+k+'_raw.npz'
 if '--again' not in sys.argv:__import__('shutil').copy(O+k+'_maps.npz',RAW)   # as painted, so that this step can be done over
 M=dict(np.load(RAW));C=np.load(O+k+'_corners.npz');D=np.load(O+k+'.npz');S=M['m'].shape[0];P=C['p'].reshape(-1,3,3);U=C['uv'].reshape(-1,3,2)*S;pt=C['part'].reshape(-1,3)[:,0];MAN=bool(D['m']);e=D['e'];R=float(D['R'])
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-BARE=('elfman','orcman','ogre','frostgiant','stonegiant','goblin','hobgoblin','ghoul','wight')
-HIDE=dict(orcman=1.5,orcwoman=.7,goblin=.9,hobgoblin=1.,ogre=1.9,hillgiant=1.5,frostgiant=1.6,stonegiant=2.6,ghoul=1.4,wight=.8)   # how rough the skin is
-SCAR=dict(orcman=7,orcwoman=3,ogre=5,hillgiant=6,frostgiant=5,stonegiant=4,dwarfman=3,hobgoblin=4,goblin=2)
-VEIN=dict(orcman=.7,ogre=.8,hillgiant=1.,frostgiant=1.,stonegiant=.6,dwarfman=.35,hobgoblin=.4,ghoul=.8)
+BARE=('elfman','orcman','ogre','frostgiant','stonegiant','goblin','hobgoblin','ghoul','wight','troll')
+HIDE=dict(orcman=1.5,orcwoman=.7,goblin=.9,hobgoblin=1.,ogre=1.9,troll=2.3,hillgiant=1.5,frostgiant=1.6,stonegiant=2.6,ghoul=1.4,wight=.8,dryad=.3)   # how rough the skin is
+SCAR=dict(orcman=7,orcwoman=3,ogre=5,troll=4,hillgiant=6,frostgiant=5,stonegiant=4,dwarfman=3,hobgoblin=4,goblin=2)
+VEIN=dict(orcman=.7,ogre=.8,troll=.6,hillgiant=1.,frostgiant=1.,stonegiant=.6,dwarfman=.35,hobgoblin=.4,ghoul=.8)
 SILK=('elfman','elfwoman');SEWN=dict(elfman=('#d9b45c',.0125),elfwoman=('#e0bd68',.0135),dwarfwoman=('#c98a3c',.0110),halfman=('#e0d0a0',.0085),halfwoman=('#efe3bd',.0095))   # thread and half width of the embroidered band
 rs=np.random.RandomState(sum(ord(c)*(i+3) for i,c in enumerate(k)))
 def lay(ts):
@@ -80,6 +80,21 @@ if MAN and not KID:
 # rough hides, old scars, veins under the skin
 if k in HIDE:
     g_=HIDE[k];q2=np.clip(1-abs(noise(q+21,.0075))*3.2,0,1);h+=g_*(.00011*n2+.00010*n1-.00022*q2*(1-lip)+.00007*n3);a=a*(1+g_*(.055*n4+.045*noise(q+33,.055)+.030*n1-.060*q2))[:,None]
+    if k=='goblin':   # uneven green: yellower here, darker there
+        m1=ss(-.1,.6,noise(q+71,.030)+.4*n2)[:,None];m2=ss(.0,.7,noise(q+77,.018)+.5*n4)[:,None];a=a*(1-.55*m1)+a*np.array([1.30,1.08,.72])*.55*m1;a=a*(1-.50*m2)+a*np.array([.62,.72,.66])*.50*m2
+    for i in range(dict(goblin=46,ogre=26,troll=34,hobgoblin=8).get(k,0)):   # warts, each a small dome with a paler top
+        p0=Qq[rs.randint(len(Qq))];
+        if i%2:pw=np.nonzero(face>.8)[0];p0=Qq[rs.choice(pw)]
+        r_=rs.uniform(.0014,.0034);d_=np.linalg.norm(Qq-p0,axis=1)/r_;w_=np.clip(1-d_**2,0,1);h+=r_*.42*w_*(1+.25*n3);a=a*(1+.22*w_[:,None]*np.array([1.2,.8,.6]))*(1-.22*np.exp(-((d_-1.12)/.18)**2))[:,None]
+    if k=='ogre':fo_=np.clip(1-abs(noise(q*[.6,.6,1.8]+61,.034))*7,0,1)*ss(-.3,.3,n4);h-=.0008*fo_;a=a*(1-.18*fo_)[:,None]   # deep folds
+    if k=='troll':   # a hide cracked like dry mud, and moss where rain stays: on the back, the shoulders and the crown
+        cr=np.clip(1-abs(noise(q*[1,1,.7]+41,.019))*10,0,1)*ss(-.3,.3,n4);h-=.0009*cr;a=a*(1-.42*cr)[:,None];wet=np.clip(ss(1.06,1.24,cz)*(1-.75*face)*(.45+.55*ss(-.04,.05,cy))+.40*ss(.15,.20,ax)*ss(.95,1.15,cz)+.18,0,1);mo=ss(.05,.45,noise(q+81,.036)+.5*noise(q+83,.011)-.55+.85*wet);mc=np.array(lin('#46512a'))*(1+.35*n3+.25*n2)[:,None];a=a*(1-.80*mo[:,None])+mc*.80*mo[:,None];h+=.00055*mo*(1+.7*n3)
+    if k=='ghoul':   # rotting: grey, with dark sunken places and raw ones
+        a=a*.55+a.mean(1,keepdims=True)*np.array([1.02,1.0,.90])*.45;r1=ss(-.05,.55,noise(q+91,.026)+.5*n2)[:,None];r2=ss(.42,1.0,noise(q+97,.031)+.35*n1+.25*n2)[:,None];a=a*(1-.55*r1)+a*np.array([.50,.46,.40])*.55*r1;a=a*(1-.85*r2)+np.array(lin('#44261f'))*(1+.4*n3)[:,None]*.85*r2;h-=.0007*r1[:,0]+.0009*r2[:,0]*(1+.6*n3)
+    if k=='wight':   # dry and drawn, with dark veins and a bloom of frost
+        a=a*.6+a.mean(1,keepdims=True)*np.array([.94,1.0,1.06])*.4;ve=np.exp(-(noise(q*[1,1,.5]+51,.015)/.075)**2)*ss(-.2,.35,noise(q+57,.032));a=a*(1-.42*ve[:,None]*np.array([1.,.8,.55]));h+=.0003*ve;fr=ss(.35,.9,noise(q+93,.022)+.5*n3)[:,None];a=a*(1-.35*fr)+np.array(lin('#c4ced4'))*.35*fr
+    if k=='dryad':   # bark that grows up the arms, over the shoulders and at the edge of the face
+        w_=np.clip(ss(.17,.24,ax)+.8*ss(1.20,1.27,cz)*(1-ss(1.29,1.33,cz))+face*ss(.066,.090,ax)*.9+(1-ss(.45,.75,cz)),0,1);bk=ss(.0,.35,noise(q*[1,1,.45]+99,.024)+1.15*w_-.75);gv=np.clip(1-abs(noise(q*[1.6,1.6,.28]+95,.0075))*2.6,0,1);bc=np.array(lin('#5a4a30'))*(1.15+.3*n2-.75*gv)[:,None];a=a*(1-.88*bk[:,None])+bc*.88*bk[:,None];h+=bk*(.0008-.0013*gv)
     if k=='stonegiant':cr=np.clip(1-abs(noise(q*[1,1,.7]+41,.021))*11,0,1)*ss(-.2,.3,n4);h-=.0009*cr;a=a*(1-.40*cr[:,None])
 if k in VEIN:
     arm_=ss(.17,.22,ax)*ss(.85,.88,cz)+.7*face*ss(1.50,1.53,cz)+.6*ss(1.25,1.27,cz)*(1-ss(1.31,1.33,cz));ve=np.exp(-(noise(q*[1,1,.42]+51,.017)/.10)**2)*ss(-.25,.25,noise(q+57,.030))*np.clip(arm_,0,1);h+=VEIN[k]*.00085*ve;a=a*(1-VEIN[k]*ve[:,None]*np.array([.16,.05,.02]))
@@ -127,7 +142,7 @@ def scroll(u,v,hw):
     pr=4.4*hw;s_=u/pr;i=np.floor(2*s_);sg=1-2*(i%2);x_=u-(i+.5)*pr/2;v_=v*sg;cut=np.exp(-((v_-.70*hw*np.cos(x_/pr*2*np.pi))/(.11*hw))**2);r=np.hypot(x_,v_+.08*hw);t=np.arctan2(v_+.08*hw,x_);w=(r/(.34*hw)-t/(2*np.pi))%1
     cur=np.exp(-((w-.5)/.24)**2)*(1-ss(.50*hw,.60*hw,r));cut=np.maximum(cut,cur);cut=np.maximum(cut*(abs(v)<.86*hw),np.exp(-((abs(v)-hw)/(.075*hw))**2));return np.where(abs(v)<1.12*hw,cut,0)
 # what they wear shows how they live: the poor in patched cloth, grime at hem and cuff, the rich in clean
-POOR=dict(smith=2,gaffer=4,granny=3,boy=3,boyb=3,boyc=2,lass=2,lassb=2,lassc=3,man=1,maid=1,halfman=2,orcman=3,orcwoman=2,goblin=4,ogre=3).get(k,0);DIRT=dict(priest=.25,trader=.3,elfman=.0,elfwoman=.0,girl=.5,guard=.6).get(k,.45+.12*POOR)
+POOR=dict(smith=2,gaffer=4,granny=3,boy=3,boyb=3,boyc=2,lass=2,lassb=2,lassc=3,man=1,maid=1,halfman=2,orcman=3,orcwoman=2,goblin=4,ogre=3,troll=3).get(k,0);DIRT=dict(priest=.25,trader=.3,elfman=.0,elfwoman=.0,girl=.5,guard=.6).get(k,.45+.12*POOR)
 hide_=(mr[y,x,1]<.66)&~met;low_=(1-ss(.10,.75,Qq[:,2]-P[...,2].min()))
 gr=np.clip(DIRT*(low_*(.55+.6*n1+.4*n4)+.35*np.clip(n4+.5*n1-.35,0,1)),0,.7)*~met;a=a*(1-gr[:,None])+a.mean(1,keepdims=True)*lin('#8a7355')/lin('#8a7355').mean()*.72*gr[:,None]
 patch=np.zeros(len(y))

@@ -72,7 +72,7 @@ sc.world=sc.world or bpy.data.worlds.new('w');sc.world.light_settings.distance=.
 h.hide_render=True;em=bm_.node_tree.nodes.new('ShaderNodeEmission');bm_.node_tree.links.new(em.outputs[0],next(x for x in bm_.node_tree.nodes if x.type=='OUTPUT_MATERIAL').inputs[0]);bm_.node_tree.nodes.active=tn;tn.image=IM['m'];sc.cycles.samples=1;bpy.ops.object.select_all(action='DESELECT');L.select_set(True);bpy.ops.object.bake(type='EMIT',margin=0,use_clear=False)
 a={}
 for n,i in IM.items():b=np.zeros(S*S*4,np.float32);i.pixels.foreach_get(b);a[n]=b.reshape(S,S,4)
-hit=(a['m'][...,0]>.5)&(a['nor'][...,:3].sum(2)>.05);say('covered',hit.mean().round(3),'missed',(1-hit.sum()/(a['m'][...,0]>.5).sum()).round(4));full=np.concatenate([a['col'][...,:3],np.clip(a['ao'][...,:1]*1.12,.25,1),a['nor'][...,:2],a['mr'][...,:2]],2)
+hit=(a['m'][...,0]>.5)&(a['nor'][...,:3].sum(2)>.05);say('covered',hit.mean().round(3),'missed',(1-hit.sum()/(a['m'][...,0]>.5).sum()).round(4));shut=(a['ao'][...,0]<.06)|(a['nor'][...,2]<.62);shut&=hit&(kind!='fur');say('measured from inside the cloth',float(shut.mean().round(3)));hit&=~shut;full=np.concatenate([a['col'][...,:3],np.clip(a['ao'][...,:1]*1.12,.25,1),a['nor'][...,:2],a['mr'][...,:2]],2)
 if kind=='fur':   # fur is lighter than the dark between its locks
     g=full[...,:3]@np.array([.3,.6,.1]);f=(full[...,6]<.2)[...,None];full[...,:3]=np.where(f,np.clip(full[...,:3]*1.45+.012,0,.8),full[...,:3]);full[...,3]=.42+.58*full[...,3]
 def grow(A,ok,nn):
@@ -83,7 +83,7 @@ def grow(A,ok,nn):
         for dy,dx in((0,1),(0,-1),(1,0),(-1,0)):r=np.roll(ok,(dy,dx),(0,1));t+=np.roll(A,(dy,dx),(0,1))*r[...,None];q+=r
         z_=~ok&(q>0);A[z_]=t[z_]/q[z_][:,None];ok|=z_
     return A
-full=grow(full,hit,24);srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-6,1)**(1/2.4)-.055)
+full=grow(full,hit,24 if kind=='fur' else 90);srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-6,1)**(1/2.4)-.055)
 def png(name,A):im=bpy.data.images.new(name,S,S,alpha=True,is_data=True);im.alpha_mode='CHANNEL_PACKED';im.pixels.foreach_set(np.clip(A,0,1).astype(np.float32).ravel());im.filepath_raw=UN+name+'.png';im.file_format='PNG';im.save()
 png('wear_'+key+'_c',np.concatenate([srgb(full[...,:3]),full[...,3:4]],2));png('wear_'+key+'_n',np.concatenate([full[...,4:6],full[...,6:7],full[...,7:8]],2))
 def dump(o):

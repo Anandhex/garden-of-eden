@@ -46,6 +46,10 @@ elif k=='hobgoblin':
     sh=shirt(B,ind,sl=.20,v=.0,puff=.006,grow=-.12,bottom=.90);vs=vest(B,dk,st,st,arm=.010,bottom=.945,neckv=.04,gap=.0,closed=True);cover(sh,vs);so=build(sh,'tunic',ind);trim(sh,'tunicedge',st,.0028);tk('top')
     W=Waist(B,[tr.o,so,vs.o]);tunicskirt(B,W,dk,st,z0=.965,z1=.60,fl=.05,lift=.010,name='mailskirt');W=Waist(B,[so,vs.o]);P,N=beltk(W,.975,.0200,lea,st,.013,(0,.004),riv=7);pouch(P,N,-26,tan,st,.9)
     sh_(B,iron,dk,st,sh);baldric(B,Waist(B,[so,vs.o]),dk,st,.0130,sd=1,off=.003);bracer(B,dk,lea,st,.270,.372,(-1,1),iron);boots(.38,.05);straps(B,(-.25,-.17),lea,st)
+elif k=='troll':
+    B=make(TRO);age(B,.8);o=person(B,'#7f8170',iris=('#140d05','#8a5a14','#d8a03a'),hairc='#2c2e20',browt=1.7,browh=.46,browtilt=.14,lash=0,stub=.0,lip='#5f5a48');agepaint(B,o);tusks(B,mat('tusk',lin('#a8946a'),.5,spec=.4),1.0);loose(B,hairmat('hm','#23251a','#59603c'));tk('body')
+    hi=cloth_('hide','#54432f');rk=cloth_('rk','#4a4436');tr=trousers(B,rk,.42,puff=.012);build(tr,'trousers',rk);W=Waist(B,[tr.o]);tunicskirt(B,W,hi,dk,z0=.965,z1=.56,fl=.060,lift=.012,rag=.055);W=Waist(B,[tr.o]);P,N=beltk(W,.975,.0240,dk,st,.013,(0,.004),riv=5);pouch(P,N,-26,tan,st,1.1)
+    bracer(B,lea,dk,st,.270,.350,(1,),iron);teeth(B,W,bone,dk,7,.040) if 0 else None
 elif k in('ogre','hillgiant','frostgiant','stonegiant'):
     P_=dict(ogre=OGR,hillgiant=HIL,frostgiant=FRO,stonegiant=STO)[k];B=make(P_);ivory=mat('tusk',lin('#b59f74'),.45,spec=.4)
     if k=='ogre':person(B,'#a88c72',iris=('#1a0d05','#5a3a14','#a8783a'),hairc='#2a1c12',browt=2.2,browh=.50,browtilt=.10,lash=0,stub=.35,lip='#8f6a4a');tusks(B,ivory,1.35);hairon_=crop(B,hairmat('hm','#1c130d','#5a4430'));c1,c2=('hide','#6b5038'),('sack','#5c5040')

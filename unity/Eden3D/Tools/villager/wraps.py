@@ -10,7 +10,7 @@ class Bd:pass
 B=Bd();SEE=D["q"]@U;B.m=sx=='m';B.a1=D['r']@U;B.f1=D['f'];B.c1=D['c'];B.fs1=D['fs']
 _o=obj('n',B.a1,B.f1);nn=np.zeros(len(B.a1)*3);_o.data.vertices.foreach_get('normal',nn);B.n1=nn.reshape(-1,3);bpy.data.objects.remove(_o)
 B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);z=B.c1[:,2];x=abs(B.c1[:,0]);y=B.c1[:,1];t=(x<.125)&(abs(y)<.13);bz=np.linspace(.12,1.32,70);ty=np.where(z<.8,x<.2,t);B.zt=(bz,np.array([B.a1[ty.astype(bool)&(abs(z-q)<.014)][:,2].mean() for q in bz]));B.zm=lambda q:np.interp(q,*B.zt)
-wool=cloth_('wool','#6d6a63');woold=cloth_('woold','#4a4640');hide=wearmat('hide','#6e4d34',.80,'#a07c56',.45,.5,220);lea=leather('lea','#4a2f1e');horn=leather('horn','#cdb48a','#efe0bd');gd=gold();cape=cloth_('cape','#5a6a52');caped=cloth_('caped','#3c4838')
+wool=cloth_('wool','#6d6a63');woold=cloth_('woold','#5c5953');hide=wearmat('hide','#6e4d34',.80,'#a07c56',.45,.5,220);lea=leather('lea','#4a2f1e');horn=leather('horn','#cdb48a','#efe0bd');gd=gold();cape=cloth_('cape','#5a6a52');caped=cloth_('caped','#4b5944')
 fur=cloth_('furm','#5b412c');fur1=cloth_('fur1','#8f6d4c');fur2=cloth_('fur2','#bd9c74');bone_=arm_s(B.c1)
 def smooth(P,n,k=.5,m=None):
     for _ in range(n):

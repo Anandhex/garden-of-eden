@@ -82,6 +82,14 @@ def gobbody(o):
 GOB=dict(BOY,after=gobbody,head=1.62,neck=.040,eye=1.10,elh=.90,azw=1.06,tilt=.22,lidtop=.10,nose=(.92,1.55,.95),noseup=-.006,mouth=(1.45,1.0,.70),smile=.011,jaw=-.14,chin=(0,-.016,-.012),cheek=.010,brow=-.012,bone=1.2,ear=1.25,lid=.25,blush='#8a7a34',lidc='#50502a')
 def hobbody(o):return point(arms(bull(broad(hobface(o),.12,.09),.16),.10),.075,.040,.050,.5)
 def ogrebody(o):return point(feet(arms(bull(broad(ogreface(o),.38,.42,.130),.24),.12),1.30),.030,.026,.010)
+def trollface(o):return shaped(o,((.040,-.138,1.500),(.046,.034,.015),(0,-.016,-.006)),((0,-.158,1.416),(.021,.034,.018),(0,-.030,-.020)),((0,-.150,1.446),(.015,.030,.018),(0,-.016,-.002)),((.022,-.140,1.412),(.014,.024,.012),(.006,-.004,-.002)),
+    ((.074,-.092,1.434),(.022,.034,.012),(.008,-.007,.002)),((.070,-.090,1.392),(.022,.034,.020),(-.009,.006,0)),((.074,-.058,1.354),(.028,.044,.024),(.010,-.004,-.008)),((0,-.138,1.342),(.034,.036,.018),(0,-.016,-.006)))
+def reach(o,k,by):
+    """longer arms that keep their hands as they are, and a trunk that goes back and up behind the head, so that the head hangs forward"""
+    A0=np.array([.135,.01,1.235]);D_=np.array([.325,-.012,.875])-A0;D_/=np.linalg.norm(D_);x,y,z=CX.T;s=(CX-A0)@D_;of=np.linalg.norm(CX-A0-s[:,None]*D_,axis=1);arm=(s>.018)&(of<np.where(s>.30,.13,.085))&(x>.128)&~((z<1.0)&(x<.20))
+    sg=np.where(CV[:,0]<0,-1.,1.);q=np.c_[o[:,0]*sg,o[:,1:]];q+=(arm*k*np.clip(s-.018,0,.40))[:,None]*D_;h=np.where(arm,1.225,z)
+    q[:,1]+=by*(1-ss(1.06,1.335,h))+.052*np.exp(-((h-1.19)/.095)**2)*ss(-.01,.05,y)*(x<.17)*~arm;q[:,2]+=.030*np.exp(-((h-1.235)/.075)**2);q[:,0]*=sg;return q
+def trollbody(o):return point(reach(feet(arms(bull(broad(trollface(o),.16,.12,.055),.22),.16),1.42),.28,.115),.058,.048,-.020,.55)
 def hillbody(o):return feet(arms(bull(broad(o,.32,.32,.050),.22),.12),1.26)
 def frostbody(o):return feet(arms(bull(broad(o,.29,.24),.20),.12),1.18)
 def stonebody(o):return feet(arms(bull(broad(o,.27,.21),.20),.10),1.24)
@@ -90,6 +98,7 @@ def wightbody(o):return broad(o,-.08,-.08)
 def dryadbody(o):return point(broad(o,-.06,-.04),.062,.030,.050)
 HOB=dict(ORM,after=hobbody,head=1.05,eye=.90,elh=.74,tilt=.22,nose=(1.22,1.10,.95),jaw=.06,brow=-.018,bone=1.6,mouth=(1.24,1.0,.85),muzzle=0,blush='#7a3a22',lidc='#5a2a1c')
 OGR=dict(M_,after=ogrebody,head=.90,neck=.0,eye=.72,elh=.70,nose=(1.45,1.10,1.05),noseup=.003,jaw=.20,chin=(0,-.012,-.010),cheek=.012,brow=-.022,bone=1.2,mouth=(1.40,1.1,1.0),smile=-.004,ear=.80,lidtop=.18,blush='#8a5a3c',lidc='#5c4630')
+TRO=dict(M_,after=trollbody,head=1.0,neck=.0,eye=.70,elh=.66,tilt=.04,nose=(1.30,1.30,1.20),noseup=-.008,jaw=.10,chin=(0,-.014,-.008),cheek=.004,brow=-.024,bone=2.0,mouth=(1.55,1.0,.75),smile=-.006,ear=1.15,lidtop=.18,hand=1.32,blush='#6d6a4a',lidc='#454732')
 HIL=dict(M_,after=hillbody,head=1.0,eye=.76,elh=.76,nose=(1.38,1.05,1.10),noseup=.001,jaw=.12,cheek=.014,brow=-.018,bone=1.3,mouth=(1.20,1.05,1.0),ear=1.0,lidtop=.16)
 FRO=dict(M_,after=frostbody,head=.98,eye=.80,elh=.76,tilt=.08,nose=(1.05,1.0,1.05),jaw=.12,brow=-.018,bone=1.7,ear=.84,lidtop=.16,blush='#6f86a8',lidc='#5c7088')
 STO=dict(M_,after=stonebody,head=1.0,eye=.78,elh=.72,nose=(1.25,.95,1.10),jaw=.18,cheek=.004,brow=-.022,bone=2.0,mouth=(1.10,1.0,.9),smile=-.003,ear=.80,lidtop=.18,blush='#7d776e',lidc='#5b5752')

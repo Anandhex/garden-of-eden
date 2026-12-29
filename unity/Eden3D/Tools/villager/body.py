@@ -100,7 +100,7 @@ def make_real(P):
     B.a,B.f=subd(o,FQ,2);B.z,_=subd(CV,FQ,2);B.a1,B.f1=subd(o,FQ,1);B.c1,_=subd(CV,FQ,1);B.fs1=np.repeat(FS,4)
     def lay(p,f,c):
         d=np.linalg.norm(np.c_[abs(p[:,0]),p[:,1:]]-e0,axis=1);q=snap(p,nrm(p,f),T,tt);k=((d>R*1.02)&(c[:,2]>1.33)).astype(float)
-        if getattr(P.get('after'),'__name__','') in('elfbody','elfwbody','orcbody','orcwbody','gobbody'):k*=1-ss(1.440,1.460,c[:,2])*ss(.080,.090,abs(c[:,0]))*ss(-.052,-.032,c[:,1])   # not on the drawn-out ear, and no hard line before it
+        if getattr(P.get('after'),'__name__','') in('elfbody','elfwbody','orcbody','orcwbody','gobbody','trollbody'):k*=1-ss(1.440,1.460,c[:,2])*ss(.080,.090,abs(c[:,0]))*ss(-.052,-.032,c[:,1])   # not on the drawn-out ear, and no hard line before it
         d_=(q-p)*k[:,None];i_=np.r_[f[:,0],f[:,1],f[:,2],f[:,3]];j_=np.r_[f[:,1],f[:,2],f[:,3],f[:,0]];n_=np.zeros(len(p));np.add.at(n_,i_,1);np.add.at(n_,j_,1)
         for _ in range(2):   # a point that found no skin, or the wrong side of a fold, goes where its neighbours went (else: small pits)
             av=np.zeros_like(p);np.add.at(av,i_,d_[j_]);np.add.at(av,j_,d_[i_]);av/=np.maximum(n_,1)[:,None];o_=(np.linalg.norm(d_-av,axis=1)>.00035)&(d>R*1.25);d_[o_]=av[o_]
