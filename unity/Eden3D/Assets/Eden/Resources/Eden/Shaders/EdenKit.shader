@@ -48,8 +48,8 @@ Shader "Eden/Kit"
             void edenPart(float3 w,float2 at){float3 e=edenEye(),d=_EdenSee.xyz-e,q=w-e;float l=max(length(d),.01),t=dot(q,d)/l,r=length(q-d*(t/l)),k=frac(sin(dot(floor(at),float2(12.9898,78.233)))*43758.5453);
                 if(_EdenSee.w>.5&&t<l+.3)clip(max(length(q)-2.4,r-(.8+.22*max(t,0.)))+.5-k);}
             #endif
-            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 u:TEXCOORD2;float3 c:TEXCOORD3;};
-            V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.w=TransformObjectToWorld(edenSway(a.p.xyz,a.u));o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.u=a.u;o.c=a.c;return o;}
+            struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 u:TEXCOORD2;float3 c:TEXCOORD3;float3 o:TEXCOORD4;float3 m:TEXCOORD5;}; // o, m: its place and way on the thing itself
+            V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.w=TransformObjectToWorld(edenSway(a.p.xyz,a.u));o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.u=a.u;o.c=a.c;o.o=a.p.xyz;o.m=a.n;return o;}
             float4 frag(V i):SV_Target{
                 edenGive(i.p.xy);
                 #if defined(_LEAF)
@@ -78,6 +78,11 @@ Shader "Eden/Kit"
                 if(_Paint.x>.5)alb*=SAMPLE_TEXTURE2D_GRAD(_Map,sampler_Map,u,gx,gy).rgb;
                 if(_Deep.y>.5)mk=SAMPLE_TEXTURE2D_GRAD(_Mk,sampler_Map,u,gx,gy).rgb;
                 if(_Paint.y>.5)n=edenBump(n0,i.w,i.u,SAMPLE_TEXTURE2D_GRAD(_Nm,sampler_Map,u,gx,gy).rgb,_Paint.z);
+                // small things with no picture of their own (rugs, curtains, pots, food): fibres and grain that go with the thing, and dyes and glazes that took unevenly
+                if(_Paint.x<.5&&_Deep.y<.5){float3 am=abs(i.m);float2 q=am.y>max(am.x,am.z)?i.o.xz:am.x>am.z?i.o.zy:i.o.xy;float near=saturate(1.4-length(edenEye()-i.w)/9.);
+                    float4 g1=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,q*1.7+.3),g2=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,q*float2(7.,9.));float3 g3=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,q*float2(31.,23.)).rgb;
+                    alb=lerp((float3)edenGrey(alb),alb,.80)*(.74+.30*g1.r+.22*g1.g);float gr=(g2.g*.6+g3.g*.4)-.5;alb*=1.+.55*gr*near;
+                    float3 dx=ddx(i.w),dy=ddy(i.w),px=cross(dy,n0),py=cross(n0,dx);float dt=dot(dx,px),hx=ddx(gr),hy=ddy(gr);n=normalize(abs(dt)*n0-sign(dt)*(hx*px+hy*py)*.0045*near);mk.g=.10+.10*g1.r;mk.r=.85+.15*g2.g;}
                 float gloss=mk.g,ao=.30+.70*mk.r,out_=1.-edenIndoors(i.w);
                 // weather. Broad stains; rain has drawn dark streaks down the walls; mud is splashed at the foot, and lies longest in the hollows
                 float2 side=float2(dot(i.w.xz,float2(-n0.z,n0.x)),i.w.y);float wall=1.-abs(n0.y),foot=edenFoot(i.w);

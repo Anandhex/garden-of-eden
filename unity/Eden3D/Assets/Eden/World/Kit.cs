@@ -33,7 +33,7 @@ namespace GardenOfEden.World
         public static void Surface(Material m, string pic)
         {
             bool made = pic != null && Relief.ContainsKey(pic);
-            var paint = new Vector4(pic != null ? 1 : 0, made ? 1 : 0, 1, .44f);
+            var paint = new Vector4(pic != null ? 1 : 0, made ? 1 : 0, pic == "plaster" ? .45f : 1, .44f);
             m.SetVector("_Paint", paint);
             var deep = new Vector4(made ? Relief[pic] : 0, made ? 1 : 0, 0, 0);
             m.SetVector("_Deep", deep);

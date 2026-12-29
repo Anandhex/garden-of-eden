@@ -95,12 +95,35 @@ namespace GardenOfEden.World.Editing
             string to = SessionState.GetString("town", "");
             if (to == "" || !Application.isBatchMode) return;
             var k = to.Split(';');
-            float end = F(k[1]); int shot = 0;
+            float end = F(k[1]); int shot = 0, inside = -1; float entered = 0;
             EditorApplication.update += () =>
             {
                 if (!EditorApplication.isPlaying || Time.time < 1) return;
                 Application.runInBackground = true;
                 if (k.Length > 2) Clock(F(k[2].Split(',')[Mathf.Min(shot, k[2].Split(',').Length - 1)]));
+                if (Environment.GetEnvironmentVariable("ROOMS") is string rooms)
+                {
+                    // ROOMS=a.json,b.json in the environment (Tools/check/roomof.ts makes them): the player stands in each room in turn
+                    var files = rooms.Split(','); var world = UnityEngine.Object.FindFirstObjectByType<Eden>();
+                    if (Time.time < 5 + 5 * shot) return;
+                    if (inside != shot) { inside = shot; Indoors(world, files[shot]); entered = Time.time; return; }
+                    if (world.mirror.map.room == null) { Debug.Log("ROOM was taken away, laid again"); Indoors(world, files[shot]); entered = Time.time; return; }   // the recording says where the player is now and then
+                    if (Time.time < entered + 2.5f) return;
+                    // from above, as the game shows a room, and then from its corner
+                    var room = world.mirror.map.room; var ground = (Land)typeof(Eden).GetField("land", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(world);
+                    var mid = new Vector3((ground.X(room.x0) + ground.X(room.x1)) / 2, 0, (ground.Z(room.y0) + ground.Z(room.y1)) / 2); mid.y = ground.Height(mid.x, mid.z);
+                    var wide = new Vector3(Mathf.Abs(ground.X(room.x1) - ground.X(room.x0)), 0, Mathf.Abs(ground.Z(room.y1) - ground.Z(room.y0)));
+                    Debug.Log("ROOM " + room.house?.kind + " " + wide + " at " + mid + " floor " + (typeof(Eden).GetField("floor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(world) != null));
+                    world.cam.fieldOfView = 50;
+                    world.cam.transform.position = mid + new Vector3(0, 6.5f, -5.5f); world.cam.transform.LookAt(mid + Vector3.up * .3f);
+                    Take(world.cam, k[0] + "/room" + shot + "_above.png");
+                    world.cam.fieldOfView = 70;
+                    world.cam.transform.position = mid + new Vector3(-wide.x * .28f, 1.7f, -wide.z * .28f); world.cam.transform.LookAt(mid + new Vector3(wide.x * .2f, .8f, wide.z * .2f));
+                    Take(world.cam, k[0] + "/room" + shot + ".png");
+                    Debug.Log("PICTURE room" + shot + " drawn in " + Time1(world.cam).ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+                    if (++shot < files.Length) return;
+                    SessionState.EraseString("town"); EditorApplication.Exit(0); return;
+                }
                 if (Time.time < end * (.5f + .15f * shot)) return;
                 var eden = UnityEngine.Object.FindFirstObjectByType<Eden>();
                 Snap(eden, k[0] + "/town" + shot + ".png", shot);
@@ -109,6 +132,32 @@ namespace GardenOfEden.World.Editing
                 SessionState.EraseString("town");
                 EditorApplication.Exit(0);
             };
+        }
+
+        /// <summary>Puts the player into a room laid where they stand, as Tools/check/Run.cs does without Unity.</summary>
+        static void Indoors(Eden e, string file)
+        {
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            object Get(string n) => typeof(Eden).GetField(n, own).GetValue(e);
+            var j = JObject.Parse(File.ReadAllText(file)); var land = (Land)Get("land"); var at = (Vector3)Get("pos");
+            int w = (int)j["w"], h = (int)j["h"], x0 = land.TileX(at.x) - w / 2, y0 = land.TileY(at.z) - h / 2, px = (int)j["step"]["x"], py = (int)j["step"]["y"];
+            var r = j["room"].ToObject<Net.Room>(); r.x0 = x0; r.y0 = y0; r.x1 = x0 + w - 1; r.y1 = y0 + h - 1; e.mirror.map.room = r;
+            var things = j["objects"].ToObject<int[]>();
+            foreach (var p in e.mirror.patches.Values)
+                for (int q = 0; q < p.h; q++) for (int i = 0; i < p.w; i++)
+                {
+                    int x = p.x0 + i - x0, y = p.y0 + q - y0;
+                    if (x >= 0 && y >= 0 && x < w && y < h) p.objects[q * p.w + i] = things[y * w + x];
+                    if (x < -3 || y < -3 || x >= w + 3 || y >= h + 3) continue;
+                    if (p.height != null) p.height[q * p.w + i] = 8;
+                    if (p.relief != null) p.relief[q * p.w + i] = 8;
+                }
+            ((Ground)Get("ground")).DirtyAll();
+            foreach (var id in new System.Collections.Generic.List<string>(e.folk.all.Keys)) { e.mirror.actors.Remove(id); e.folk.Gone(id); }
+            e.mirror.plan.RemoveAll(b => b.x <= r.x1 && b.y <= r.y1 && b.x + b.w > r.x0 && b.y + b.h > r.y0);
+            e.mirror.plan.Add(new Net.PlanBuilding { id = 9999, kind = "house", x = x0 + 1, y = y0 + 1, w = w - 2, h = h - 2, door = new Net.Point { x = x0 + px, y = y0 + py } });
+            typeof(Eden).GetMethod("Lay", own).Invoke(e, null);
+            typeof(Eden).GetField("pos", own).SetValue(e, new Vector3(land.X(x0 + px), 0, land.Z(y0 + py)));
         }
 
         // holds the town at one hour, as the player's own keys do
