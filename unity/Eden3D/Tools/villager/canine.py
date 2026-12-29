@@ -69,7 +69,7 @@ def canine(name,o):
     d=np.where(ok&(ln>.026),34000,0);B.fur('fur_long',d,ln*1.15,fl,c,fm,rad=.0030,gap=np.clip(ln*.36,.014,.036),lift=.24,clump=.70,n=9,seed=7,rootd=.26,tipl=.30,sway=.30);say('long')
     d=np.where(inear&(hy<1.262),16000,0);fe=np.tile([.5,.75,.2],(len(v),1));fe[:,0]*=np.where(x<0,-1,1);B.fur('fur_ear',d,np.full(len(v),.040),fe,np.tile(cream*.85,(len(v),1)),fm,rad=.0011,gap=.012,lift=.25,clump=.7,n=7,seed=9)
     if o.get('tuft'):T1=HX(E1);P=np.array([curve([T1*[g,1,1]+[r1,-.012,r2],T1*[g,1,1]+[g*.006+r1*.7,.030,r2],T1*[g,1,1]+[g*.012,.075,-.008]],9) for g in(-1,1) for r1,r2 in np.random.RandomState(1).normal(0,.0045,(70,2))]);strands('fur_ear2',P,np.tile([0,0,1.],(len(P),9,1)),np.full((len(P),9),.0016)*np.linspace(1,.1,9),np.tile(col('#241c18'),(len(P),9,1)),fm)
-    eyeballs(B,o.get('iris','#c98a2e'),o.get('pupil',.36),o.get('white','#4a3a30'),1.35,o.get('slit',1.));B.glow=o.get('glow',0);return B
+    eyeballs(B,o.get('iris','#8f6426'),o.get('pupil',.36),o.get('white','#4a3a30'),1.35,o.get('slit',1.));B.glow=o.get('glow',0);return B
 def headpaint(p,base,muz,brow=None,mask=None,ear=None,blaze=0,cheek=None):
     """the head of a dog or fox: base, a light underside, and what else it has"""
     N=len(p.v);h=p.h;c=np.tile(base,(N,1));c=lerpc(c,muz,.95*ss(1.150,1.100,p.hy-.10*np.clip(p.hx-.05,0,1)*(p.hz<.97)));

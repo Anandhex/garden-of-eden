@@ -88,7 +88,7 @@ namespace GardenOfEden.World.Editing
                 p.Tick(dur * (G(2) == null ? 0 : F(q[2]))); p.Tick(0); p.Face(0);
                 if (G(4) != null) { var v = Array.ConvertAll(q[4].Split(','), F); foreach (var r in p.root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == "face") r.sharedMaterial.SetVector("lv", new Vector4(v[0], v[1], v[2], v[3])); }
             }
-            var at = Vector3.up * c[3];
+            var at = Vector3.up * c[3] + Vector3.back * (c.Length > 6 ? c[6] : 0);
             cam.transform.position = at + Quaternion.Euler(c[1], c[0], 0) * Vector3.back * c[2];
             cam.transform.LookAt(at);
             day.Frame(cam.transform.position, new System.Collections.Generic.List<float[]>());

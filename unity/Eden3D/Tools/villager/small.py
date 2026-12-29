@@ -50,7 +50,8 @@ def finish(B,o,G,fine,H,L_,tl,x0=.1):
         mo=A(mo);lips=(hd>.5)*(hz>mo[0,0])*(hz<mo[-1,0]+.01)*np.exp(-((hy-np.interp(hz,mo[:,0],mo[:,1]))/.0034)**2)*(hx>.005);skin=lerpc(skin,col('#1a1416'),lips*.95)
     skin[inear]=lerpc(skin[inear],col(o.get('inear','#74534a')),np.full(inear.sum(),.8));ln=ln*np.where(bare,0,1)*(1-near*ss(.011,.003,lo))*(1-w_[:,0]*ss(1.55,1.15,np.linalg.norm(h-A([0,ny+nw*.35,nz+nw*.7]),axis=1)/max(nw,.006)));ok=(ln>.003)&~inear&~bare&~(near&(lo<.004))&(lips<.35)
     for e_ in B.eyes[1:]:l2_,_r=B.lids(e_,q);n2=(np.linalg.norm(q-e_['c'],axis=1)<e_['R']*1.9);ln=ln*(1-n2*ss(.007,.002,l2_));ok=ok&~(n2&(l2_<.004));skin=lerpc(skin,col('#17110f'),n2*ss(.0055,.0015,l2_))
-    fz_=o['feath'](p) if o.get('feath') else None
+    if o.get('kilt'):ln=ln*(1-((y>o['kilt'][0]+.03)&(y<o['kilt'][1])&(ax<o['kilt'][2])))   # nothing grows through what is worn
+    ok=ok&(ln>.003);fz_=o['feath'](p) if o.get('feath') else None
     if fz_ is not None:ok_=ok&fz_;ok=ok&~fz_
     ks=o.get('k',1.)
     if o.get('naked'):

@@ -2,7 +2,7 @@
 import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/';sys.path.insert(0,HERO)
 import bpy,bmesh,numpy as np,math
 from mathutils import Vector as V,kdtree
-UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/'
+UN=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/'
 a_=sys.argv[-1].split(',');k=a_[0];NC=int(a_[1]) if len(a_)>1 else 9000;NS=int(a_[2]) if len(a_)>2 else 6500;SZ=int(a_[3]) if len(a_)>3 else 1024;S=2048;t0=time.time()
 def say(*a):print('>>',round(time.time()-t0,1),*a,flush=True)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
@@ -91,8 +91,8 @@ for o,q in low:
     o.data.calc_loop_triangles();print('>>',o.name,len(o.data.loop_triangles));at=o.data.attributes.new('part','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),q))
     for l in list(o.data.uv_layers):o.data.uv_layers.remove(l)
     for l in list(o.data.color_attributes):o.data.color_attributes.remove(l)
-    o.data.materials.clear();o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool))
-bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o,_ in low];bpy.context.view_layer.objects.active=low[0][0];bpy.ops.object.join();L=bpy.context.view_layer.objects.active;L.name='LOW'
+    o.data.materials.clear();o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool));at=o.data.attributes.new('sewn','INT','POINT');at.data.foreach_set('value',np.full(len(o.data.vertices),int(o.name.startswith('L_hard_skirt'))))
+bpy.ops.object.select_all(action='DESELECT');[o.select_set(True) for o,_ in low];bpy.context.view_layer.objects.active=low[0][0];bpy.ops.object.join();L=bpy.context.view_layer.objects.active;L.name='LOW';SCALED=any(o.name.startswith('fur_short_s') for o in bpy.data.objects)
 bm=bmesh.new();bm.from_mesh(L.data);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3]);bm.to_mesh(L.data);bm.free();me=L.data;me.uv_layers.new(name='uv')
 # cut into few, large pieces: grow each from its flattest place, then give crumbs to a neighbour
 import heapq
@@ -205,12 +205,20 @@ R_=float(np.ptp(sv,0).max());L.data.materials.clear();L.data.materials.append(bk
 for i,(o,g,cg) in G.items():
     o.data.materials.clear();o.data.materials.append(bk);mr={0:.055*f_,4:.010*f_}[i];bake('col','EMIT',o,H[g],cg,mr);say('colour');bake('nor','NORMAL',o,H[g],cg,mr,normal_space='TANGENT');say('painted',i)
 sc.world=sc.world or bpy.data.worlds.new('w');sc.world.light_settings.distance=.25*f_;bake('ao','AO',L,smp=24);e2=bk.node_tree.nodes.new('ShaderNodeEmission');bk.node_tree.links.new(e2.outputs[0],next(x for x in bk.node_tree.nodes if x.type=='OUTPUT_MATERIAL').inputs[0]);bk.node_tree.nodes.active=tn;bake('m','EMIT',L,smp=1);say('shade')
+# where each dot is, and what it is made of
+import beastskin
+TG=D['tag'].astype(str);n_=len(me.vertices);ov=np.array([ks.find(V(p))[1] for p in toG(arr(me))]);sw_=np.zeros(n_,int);me.attributes['sewn'].data.foreach_get('value',sw_);fu_=np.where(np.isin(TG[ov],['claw','horn','tusk','hoof','nose','inear','belt','cloth','buckle']),0,ss(.0018,.0034,ln[ov]) if not SCALED else 0.);pa=np.zeros(n_,int);me.attributes['part'].data.foreach_get('value',pa);fu_=np.where(pa==1,1,fu_)*(sw_==0)
+tg=np.c_[fu_,np.maximum(sw_,np.isin(TG[ov],['belt','cloth'])),np.isin(TG[ov],['claw','horn','tusk','hoof'])*(sw_==0),np.ones(n_)].astype(np.float32);c_=me.color_attributes.new('tg','FLOAT_COLOR','POINT');c_.data.foreach_set('color',tg.ravel())
+nt=bk.node_tree;ge=nt.nodes.new('ShaderNodeNewGeometry');ma=nt.nodes.new('ShaderNodeVectorMath');ma.operation='MULTIPLY_ADD';ma.inputs[1].default_value=(.05,)*3;ma.inputs[2].default_value=(.5,)*3;nt.links.new(ge.outputs['Position'],ma.inputs[0]);vc=nt.nodes.new('ShaderNodeVertexColor');vc.layer_name='tg'
+for q,so_ in(('pos',ma.outputs[0]),('tg',vc.outputs[0])):
+    i=IM[q]=bpy.data.images.new(q,S,S,float_buffer=True,is_data=True);i.pixels.foreach_set(np.zeros(S*S*4,np.float32));i.update();i.pack();nt.links.new(so_,e2.inputs[0]);nt.nodes.active=tn;bake(q,'EMIT',L,smp=1)
+say('places')
 P_={}
 for q,i in IM.items():b=np.zeros(S*S*4,np.float32);i.pixels.foreach_get(b);P_[q]=b.reshape(S,S,4)
 mk=P_['m'][...,0]>.5;
 if P_['nor'][mk][:,:2].std()<.004 or P_['col'][mk][:,:3].std()<.002:say('Error: the pictures came out blank');sys.stdout.flush();os._exit(3)
 hit=mk&(P_['nor'][...,:3].sum(2)>.05);say('covered',mk.mean().round(3),'missed',((mk&~hit).sum()/mk.sum()).round(4));full=np.concatenate([P_['col'][...,:3],P_['ao'][...,:1],P_['nor'][...,:2],np.zeros((S,S,1),np.float32),np.full((S,S,1),.72,np.float32)],2)
-for f,(t,) in ((None,(0,)),):pass
+beastskin.work(full,mk,(P_['pos'][...,:3]-.5)*20,P_['tg'][...,:3],SCALED,float(np.ptp(sv,0).max()),k=='skeleton');say('hide')
 full[mk&~hit,4:6]=.5
 def grow(A,ok,nn_):
     ok=ok.copy()

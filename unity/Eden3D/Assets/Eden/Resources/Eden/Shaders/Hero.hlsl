@@ -54,7 +54,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==0)alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);
     if(part==0)alb=lerp(alb,float3(.07,.012,.012),saturate(uv.z*2.5)*saturate(lv.y*1.6)); // between the lips
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
-    if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=max(rough,.58);}
+    if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}
     if(hair>.5){rough=.7;alb*=.82;}
     if(eye>.5)rough=.05;
     // dust and mud from the road on boots and hems, and rain on all of it
