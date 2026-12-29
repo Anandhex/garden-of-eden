@@ -67,7 +67,7 @@ namespace GardenOfEden.World
             // these are darker cloths than the drawn people wear, wool and leather
             if (cloth is Vector4 c) m.SetVector("_Dye", Worn(c));
             m.SetVector("_Hair", hair); if (flesh.w > 0) m.SetVector("_Skin", new Vector4(flesh.x / own.x, flesh.y / own.y, flesh.z / own.z, 1));
-            if (face) { m.EnableKeyword("HERO_FACE"); m.SetFloat("_Lid", .36f); }
+            if (face) { m.EnableKeyword("HERO_FACE"); m.SetFloat("_Lid", .13f); m.SetFloat("_Ball", 42); }
             return m;
         }
 

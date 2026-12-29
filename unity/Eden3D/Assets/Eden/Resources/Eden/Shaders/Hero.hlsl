@@ -10,10 +10,12 @@ float4 _Base; // how light the painted cloth and hair are
 float4 lv;    // blink, mouth open, smile, look
 float4 _HeadX,_HeadY,_HeadZ; // how the head has turned from its rest, in the world
 float _Strands;
+float _Ball; // half of one over the eyeball's radius, for a lid that slides round it; 0 for one that does not
 float _Lid; // how far the lids hang when the eyes are open
 CBUFFER_END
-// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye, 5 brow and lash
-float3 heroMove(float3 w,float3 blink,float3 open,float3 smile,float3 look){float3 d=blink*lerp(_Lid,1.,lv.x)+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d));}
+// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye, 5 brow, and 5.3 lash
+// halfway through a blink the straight way down would cut through the ball, so the lid is lifted off it by as much
+float3 heroMove(float3 w,float3 n,float3 blink,float3 open,float3 smile,float3 look){float x=lerp(_Lid,1.,lv.x);float3 d=blink*x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d))+n*(dot(blink,blink)*x*(1.-x)*_Ball*length(_HeadX.xyz));}
 // what a surface of a person is made of, for the light
 struct HeroMat{float3 dif,f0;float rough,skin,hair,cloth,ao;};
 // Light goes into skin and comes out a little further on, red the furthest: so the edge of shade on it is soft and warm. Hair shines in a band across
@@ -48,6 +50,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float3 alb=c.rgb;float metal=t.b*(1.-skin)*(1.-eye),rough=clamp(t.a,.28,.95);
     if(part==1)alb=heroTint(alb,_Dye,_Dye.a*(1.-metal)*step(.2,uv.z-1.),_Base.x); // cloth marked for it is .4 more
     if(hair>.5||(part==5))alb=heroTint(alb,_Hair,_Hair.a,_Base.y);
+    if(part==5&&uv.z>5.15)alb=float3(.022,.013,.009); // lashes
     if(part==0)alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);
     if(part==0)alb=lerp(alb,float3(.07,.012,.012),saturate(uv.z*2.5)*saturate(lv.y*1.6)); // between the lips
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}

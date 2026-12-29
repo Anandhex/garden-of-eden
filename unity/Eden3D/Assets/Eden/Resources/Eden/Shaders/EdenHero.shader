@@ -16,6 +16,7 @@ Shader "Eden/Hero"
         _HeadY("", Vector) = (0,1,0,0)
         _HeadZ("", Vector) = (0,0,1,0)
         _Lid("Lids at rest", Float) = 0
+        _Ball("Roundness under the lids", Float) = 0
         _Strands("Strands cut out", Float) = 0
     }
     SubShader
@@ -49,7 +50,7 @@ Shader "Eden/Hero"
             };
             V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);
             #ifdef HERO_FACE
-                o.w=heroMove(o.w,a.blink,a.open,a.smile,a.look);
+                o.w=heroMove(o.w,TransformObjectToWorldNormal(a.n),a.blink,a.open,a.smile,a.look);
             #endif
                 o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.uv=a.uv;
             #ifdef HERO_LOCK
