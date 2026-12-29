@@ -366,10 +366,11 @@ def bony(name,o):
     for j in range(5):
         x=.0045+.0088*j;zt=.090-.0011*(j*2.1)**2;B.ball((x,-.063,zt),(.0056,.0100,.0052),'head',.0015,'tooth');B.ball((x,-.0795,zt-.003),(.0054,.0090,.0050),'jaw',.0015,'tooth')
     B.xf=None
-    return finish(B,o,G,G['fine']+[((.24,.47,.05),(.05,.12,.07),1),((.1,.03,.05),(.06,.05,.12),1)],[(0,1,0,.01,0,-1,0),(0,.3,0,.01,0,-1,0)],hairs(o),None)
+    r_=finish(B,o,G,G['fine']+[((.24,.47,.05),(.05,.12,.07),1),((.1,.03,.05),(.06,.05,.12),1)],[(0,1,0,.01,0,-1,0),(0,.3,0,.01,0,-1,0)],hairs(o),None)
+    drape(B,dict(top=(.705,0,.120,.076),hip=(.645,0,.136,.092),hem=(.37,.01,.150,.112)),'#4b4137');return r_   # what is left of what it was buried in
 def bonepaint(p):
     a,b,d=map(col,('#d9cda8','#a08a62','#3a2e24'));N=len(p.v);c=np.tile(a,(N,1));c=lerpc(c,b,.75*ss(-.1,.8,p.wob));c=lerpc(c,b*.7,.6*ss(.1,-.8,p.n[:,1]));H=lerpc(np.tile(a*1.05,(N,1)),b,.6*ss(.0,.8,p.wob));H=lerpc(H,d*.35,.97*np.maximum(spot(np.c_[abs(p.hx),p.hy,p.hz],[.030,-.004,.066],[.026,.024,.022]),spot(p.h,[.0,-.030,.088],[.009,.013,.012])));H=lerpc(H,a*1.25,.8*(p.tag=='tooth'));H=lerpc(H,d,.9*ss(.0060,.0030,abs(p.hx-.0078*np.round(p.hx/.0078)-.0)*0+abs(np.mod(p.hx+.0039,.0078)-.0039)+.0025)*(abs(p.hy+.063)<.010)*(p.hz>.04)*0);return c*(1-p.w)+H*p.w
-SKEL=dict(at=(0,1.265,.015),hs=1.08,vox=.0058,skull=(.073,.074,.088),cheek=(.040,-.032,.044,.026,.018,.022),muzzle=[(-.030,.045,.042,.036),(-.048,.064,.034,.026)],jaw=[(-.080,.000,.046,.016),(-.098,.045,.034,.014),(-.098,.070,.026,.012)],nose=.0001,ear=None,eye=((.030,-.004,.050),.0050,(.10,.0,1),(1.2,-1.2,1.45,0)),brows=.8,mouth=[(.01,-.0715),(.05,-.0715),(.09,-.0715)],naked=1,rough=.6,iris='#2c4f58',pupil=.10,white='#7fd8f0',paint=bonepaint,extra=lambda B,q:None)
+SKEL=dict(at=(0,1.265,.015),hs=1.08,vox=.0058,skull=(.073,.074,.088),cheek=(.040,-.032,.044,.026,.018,.022),muzzle=[(-.030,.045,.042,.036),(-.048,.064,.034,.026)],jaw=[(-.080,.000,.046,.016),(-.098,.045,.034,.014),(-.098,.070,.026,.012)],nose=.0001,ear=None,eye=((.030,-.004,.050),.0050,(.10,.0,1),(1.2,-1.2,1.45,0)),brows=.8,mouth=[(.01,-.0715),(.05,-.0715),(.09,-.0715)],naked=1,rough=.6,iris='#8fd0dc',pupil=.10,white='#7fd8f0',paint=bonepaint,extra=lambda B,q:None)
 MISC.update(wyvern=(wyvern,WYV),skeleton=(bony,SKEL))
 if __name__=='__main__':
     k=sys.argv[-1]

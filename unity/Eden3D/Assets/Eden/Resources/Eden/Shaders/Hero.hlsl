@@ -13,7 +13,7 @@ float _Strands;
 float _Ball; // half of one over the eyeball's radius, for a lid that slides round it; 0 for one that does not
 float _Lid; // how far the lids hang when the eyes are open
 CBUFFER_END
-// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye, 5 brow, and 5.3 lash
+// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash
 // halfway through a blink the straight way down would cut through the ball, so the lid is lifted off it by as much
 float3 heroMove(float3 w,float3 n,float3 blink,float3 open,float3 smile,float3 look){float x=lerp(_Lid,1.,lv.x);float3 d=blink*x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d))+n*(dot(blink,blink)*x*(1.-x)*_Ball*length(_HeadX.xyz));}
 // what a surface of a person is made of, for the light
@@ -77,6 +77,8 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     o+=edenEnv(m.f0,rough,nv)*(edenMirror(reflect(-v,n),rough)*sky+bounce*.6)*so*(hair>.5?.25:1.);
     // the brightest part of the sky, or the lamp of a room, always finds the wet of an eye
     if(eye>.5){float3 g=normalize(v*1.1+normalize(float3(_EdenSunDir.x*.7,.75,_EdenSunDir.z*.7)));o+=smoothstep(.988,.996,dot(n,g))*(edenHemi(float3(0.,1.,0.))*EPI*sky+bounce+_EdenRoomIn.z*.05)*.55;}
+    // the eyes of the dead (up to .3 more): a small cold light far back in the socket, brightest in the middle, that shows most in the dark
+    if(eye>.5&&uv.z>4.05){float f=saturate(dot(n,v)),k=saturate((uv.z-4.)/.3);o=o*(1.-.75*k)+c.rgb*(.05+.95*f*f*f)*.42*k;}
     return float4(edenFinish(o,w),1.);
 }
 // a lock of hair on a flat strip. lk: across it, along it, a number of its own. Light glides along the strands: a pale band where it strikes them,
