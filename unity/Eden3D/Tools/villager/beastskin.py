@@ -16,12 +16,13 @@ def work(full,mk,P,T,scaled,size,bone=False):
     y,x=np.nonzero(mk);q=P[y,x].astype(np.float32);t=T[y,x];cloth=t[:,1]>.5;horn=(t[:,2]>.5)&~cloth;fur=np.where(cloth|horn,0,ss(.25,.7,t[:,0]));bare=np.where(cloth|horn,0,1-fur);s=np.clip(size/1.6,.35,1.6)
     n4=noise(q,.10*s);n1=noise(q+3,.030*s);n2=noise(q+7,.0085*s);n3=noise(q+11,.0032*s);a=full[y,x,:3];h=np.zeros(len(y),np.float32);up=q[:,2]-q[:,2].min();low=1-ss(.02*s,.30*s,up)
     a=a*(1+.09*n4+.06*n1+.05*n2)[:,None];g=a.mean(1,keepdims=True);a=a+(g-a)*(.20+.10*np.clip(n4,0,1))[:,None]   # no hide is one clean colour
+    g=a.mean(1,keepdims=True);sat=1-a.min(1)/np.maximum(a.max(1),1e-3);a=a+(g-a)*(.34*ss(.55,.92,sat))[:,None];a=a*(1-.34*ss(.38,.85,g[:,0]))[:,None]*np.where((ss(.38,.85,g[:,0])>.2)[:,None],np.array([1,.975,.93],np.float32),1)   # nothing alive is as bright as paint, and white hair is a warm grey
     dust=np.array([.20,.155,.105],np.float32);d=np.clip(low*(.40+.5*n1+.3*n4)+.10*np.clip(n4+n1-.3,0,1),0,.6);a=a*(1-d[:,None])+dust*d[:,None]*(.55+.45*np.clip(g/.12,0,1.6))
     r=.80+.06*n2
     if scaled:
         r=np.where(bare+fur>.5,.50+.05*n1+.03*n2+.25*d,r);sp=ss(.25,.8,n1+.5*n4)*(1-horn)*(1-cloth);a=a*(1-.26*sp)[:,None];h+=np.where(cloth|horn,0,.00022*n2+.00012*n3)*s
     else:
-        li=np.clip(1-abs(noise(q*np.array([1,1,1.5],np.float32)+21,.013*s))*(14 if bone else 4.5),0,1)*bare*(ss(.45,.75,n1+n4) if bone else 1);h-=.00055*li*s;h+=bare*(.00024*n2+.00016*n3)*s;a=a*(1-.26*li)[:,None];r=r*(1-bare)+bare*np.clip(.53+.07*n2+.10*li,.40,.70)
+        li=np.clip(1-abs(noise(q*np.array([1,1,1.5],np.float32)+21,.013*s))*(14 if bone else 4.5),0,1)*bare*(ss(.45,.75,n1+n4) if bone else .25+.75*ss(-.05,.55,n1+n4));h-=.00055*li*s;h+=bare*(.00024*n2+.00016*n3)*s;a=a*(1-.26*li)[:,None];r=r*(1-bare)+bare*np.clip(.53+.07*n2+.10*li,.40,.70)
     gr=noise(q/np.array([1,1,7],np.float32)+31,.0035*s);r=np.where(horn,.50+.07*gr+.05*n1,r);h+=np.where(horn,.00022*gr*s,0);a=np.where(horn[:,None],a*(1+.16*gr+.12*n1)[:,None],a)
     if bone:   # old bone: dry, pitted, stained brown in patches
         st=ss(.05,.8,n4+.7*n1);a=a*(1-st[:,None]*np.array([.30,.40,.52],np.float32));h-=ss(.45,.9,n3)*.0005*s;r=np.clip(r+.12,0,.8)
