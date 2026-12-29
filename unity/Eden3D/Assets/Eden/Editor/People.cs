@@ -155,6 +155,7 @@ namespace GardenOfEden.World.Editing
                 without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false;
             }
             Debug.Log("PICTURE " + Path.GetFileName(file) + " drawn in " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without its people " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+            if (Environment.GetEnvironmentVariable("COSTS") != null) Costs(c, Path.GetFileName(file));
             // which of them cost it: the picture without the near, the middling and the far, each in turn
             var band = new System.Collections.Generic.List<Renderer>[] { new(), new(), new() }; var heads = new int[3]; var tris = new long[3]; var shades = new int[3];
             foreach (var o in eden.folk.all.Values)
@@ -224,6 +225,38 @@ namespace GardenOfEden.World.Editing
             }
             int on = 0; foreach (var o in folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) on++;
             Debug.Log("CROWD " + folk.all.Count + " there, " + on + " shown");
+        }
+
+        /// <summary>With COSTS=1 in the environment: the picture without each part of its light in turn, and how much time that saves.</summary>
+        static void Costs(Camera c, string name)
+        {
+            var sun = RenderSettings.sun; foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) sun = l;
+            var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(c); var air = GameObject.Find("Air");
+            var lens = GameObject.Find("Lens").GetComponent<Volume>().sharedProfile; var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            var cast = new System.Collections.Generic.List<Renderer>();
+            Action<bool> Part<T>() where T : VolumeComponent => on => { if (lens.TryGet<T>(out var v)) v.active = on; };
+            var parts = new System.Collections.Generic.Dictionary<string, Action<bool>>
+            {
+                ["shade between things"] = on => Near.on = on,
+                ["light in the air"] = on => air.GetComponent<Renderer>().enabled = on,
+                ["whole lens"] = on => data.renderPostProcessing = on,
+                ["blur far off"] = Part<UnityEngine.Rendering.Universal.DepthOfField>(),
+                ["bloom"] = Part<UnityEngine.Rendering.Universal.Bloom>(),
+                ["relief"] = on => Shader.SetGlobalFloat("_EdenFlat", on ? 0 : 1),
+                ["soft edges of shadows"] = on => sun.shadows = on ? LightShadows.Soft : LightShadows.Hard,
+                ["shadows"] = on => sun.shadows = on ? LightShadows.Soft : LightShadows.None,
+                ["at 85 in 100 of its size"] = on => urp.renderScale = on ? 1 : .85f,
+                ["at 75 in 100 of its size"] = on => urp.renderScale = on ? 1 : .75f,
+                ["shadows of people"] = on => { foreach (var o in UnityEngine.Object.FindFirstObjectByType<Eden>().folk.all.Values) if (o.person != null) foreach (var r in o.person.root.GetComponentsInChildren<SkinnedMeshRenderer>()) { if (!on && r.shadowCastingMode != ShadowCastingMode.Off) { cast.Add(r); r.shadowCastingMode = ShadowCastingMode.Off; } } if (on) { foreach (var r in cast) r.shadowCastingMode = ShadowCastingMode.On; cast.Clear(); } },
+            };
+            string line = "COSTS " + name;
+            foreach (var p in parts)
+            {
+                float with = 1e9f, without = 1e9f;
+                for (int turn = 0; turn < 3; turn++) { with = Mathf.Min(with, Time1(c)); p.Value(false); without = Mathf.Min(without, Time1(c)); p.Value(true); }
+                line += "  " + p.Key + " " + (with - without).ToString("0.0", CultureInfo.InvariantCulture);
+            }
+            Debug.Log(line);
         }
 
         /// <summary>Milliseconds to draw what the camera sees, each picture waited for, as the graphics chip works behind the program.</summary>

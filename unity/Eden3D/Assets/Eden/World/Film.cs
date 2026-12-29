@@ -27,6 +27,7 @@ namespace GardenOfEden.World
         public Film(Camera cam, Transform root)
         {
             this.cam = cam;
+            if (urp != null) whole = urp.renderScale;
             Shader.SetGlobalTexture("_EdenNoise", Kit.Pic("world_noise_n"));
             clouds = Kit.New("EdenClouds");
             clouds.SetTexture("_EdenVol", Vol());
@@ -91,7 +92,22 @@ namespace GardenOfEden.World
             vol.sharedProfile = lens;
         }
 
-        public void Dispose() => near.Dispose();
+        public void Dispose() { near.Dispose(); if (urp != null) urp.renderScale = whole; }
+
+        // When the game runs slow, the picture is drawn a little smaller and stretched, down to four fifths, where the eye hardly sees it; and whole again when there is time.
+        readonly UniversalRenderPipelineAsset urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        float whole = 1, taken, since;
+        const float Slow = 1 / 42f, Quick = 1 / 57f, Least = .8f;
+
+        void Keep(float dt)
+        {
+            if (urp == null || Application.isBatchMode || dt <= 0 || dt > .25f) return;
+            taken = taken == 0 ? dt : Mathf.Lerp(taken, dt, dt * 1.5f);
+            if ((since += dt) < 2.5f) return;
+            float to = taken > Slow ? Mathf.Max(whole * Least, urp.renderScale - .1f) : taken < Quick ? Mathf.Min(whole, urp.renderScale + .1f) : urp.renderScale;
+            if (Mathf.Abs(to - urp.renderScale) < .01f) return;
+            urp.renderScale = to; since = 0;
+        }
 
         static Texture3D Vol()
         {
@@ -128,6 +144,7 @@ namespace GardenOfEden.World
 
         public void Frame(float dt, Day day, float ground, float hour, float near)
         {
+            Keep(Time.unscaledDeltaTime);
             drift += new Vector2(.00078f, .00031f) * dt * (1 + day.dull);
             full = Mathf.MoveTowards(full, Fullness(day), dt * .05f);
             grey = Mathf.MoveTowards(grey, day.dull, dt * .05f);

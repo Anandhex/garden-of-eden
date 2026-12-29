@@ -1,7 +1,7 @@
 """a cloak and its hood as one piece, so that they are drawn once: 'cloak' with the hood lying back, 'cloakhood' with it up. wrapfit.py runs this at its end; by itself it does every file. usage: python3 wearjoin.py"""
 import os,sys,json,gzip,glob,os,numpy as np
-MOD=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/Models/'
-TEX=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/Textures/'
+MOD=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/Models/'
+TEX=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/Textures/'
 # where each picture lies on the joined one: from, and how much of it (across, up)
 PLACE=dict(cloak=(0,0,.5,1),hood=(.5,.5,.25,.5),hooddown=(.5,0,.25,.5));SRC=os.path.dirname(os.path.abspath(__file__))+'/game/'
 def read(f):
@@ -40,12 +40,12 @@ def pictures(mids):
             for k,(x,y,w,t) in PLACE.items():
                 f=TEX+f'wear_{k}_{sx}_{ch}.png';keep=SRC+f'wear_{k}_{sx}_{ch}.png'
                 if k!='hood':   # freshly baked: kept aside, as the joined picture takes the cloak's place
-                    if os.path.exists(f) and Image.open(f).width!=2048:Image.open(f).save(keep)
+                    if os.path.exists(f) and Image.open(f).width!=4096:Image.open(f).save(keep)
                     f=keep
                 p=Image.open(f);assert p.mode=='RGBA'
                 a=np.asarray(p).astype(float)/255
                 if ch=='c':a=np.dstack([dis(lin(a[...,:3])*mids[sx,'cloak']/mids[sx,k]),a[...,3]])   # as light as the cloak is, since both are dyed as one
-                a=np.round(np.clip(a,0,1)*255).astype(np.uint8);W,H=2048,1024;assert a.shape[:2]==(int(t*H),int(w*W)),(k,a.shape)
+                a=np.round(np.clip(a,0,1)*255).astype(np.uint8);W,H=4096,2048;assert a.shape[:2]==(int(t*H),int(w*W)),(k,a.shape)
                 if o is None:o=np.zeros((H,W,4),np.uint8);o[:]=np.median(a.reshape(-1,4),0)
                 r=int((1-y-t)*H);o[r:r+a.shape[0],int(x*W):int(x*W)+a.shape[1]]=a
             Image.fromarray(o).save(TEX+f'wear_cloak_{sx}_{ch}.png',optimize=True)

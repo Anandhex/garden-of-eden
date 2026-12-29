@@ -97,10 +97,11 @@ float3 edenBump(float3 n,float3 w,float2 uv,float3 t,float k){
 }
 // How the places of a picture lie in the world: what a step in the world is in the picture. (Worked out from pixel to pixel, so no stored tangents.)
 void edenLie(float3 n,float3 w,float2 uv,out float3 U,out float3 W){float3 dx=ddx(w),dy=ddy(w),px=cross(dy,n),py=cross(n,dx);float2 ux=ddx(uv),uy=ddy(uv);float d=dot(dx,px);d=abs(d)<1e-12?1e-12:d;U=(px*ux.x+py*uy.x)/d;W=(px*ux.y+py*uy.y)/d;}
+float _EdenFlat; // 1: no relief, to see what it costs
 // Sinks the hollows of a surface: walks along the line of sight through the relief in the picture's blue until it meets it. deep: metres; far off it is flat.
 // Gives back the moved place; lit: how much sun gets down there.
 float2 edenSink(TEXTURE2D(t),SAMPLER(s),float2 uv,float3 n,float3 w,float deep,float2 gx,float2 gy,out float lit){
-    float3 q=w-edenEye(),U,W;float far=length(q);lit=1.;edenLie(n,w,uv,U,W);deep*=saturate((16.-far)/6.);
+    float3 q=w-edenEye(),U,W;float far=length(q);lit=1.;edenLie(n,w,uv,U,W);deep*=saturate((16.-far)/6.)*(1.-_EdenFlat);
     [branch] if(deep<.0005)return uv;
     float3 e=q/far;float nv=max(-dot(n,e),.22);float2 run=float2(dot(U,e),dot(W,e))*(deep/nv);
     int N=(int)lerp(14.,7.,nv);float st=1./N,z=0.,h=1.,was=1.,zw=0.;float2 p=uv;

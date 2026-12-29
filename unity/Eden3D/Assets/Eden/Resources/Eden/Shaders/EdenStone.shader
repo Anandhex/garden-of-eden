@@ -14,13 +14,18 @@ Shader "Eden/Stone"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_instancing
             #pragma multi_compile_local _ _MARBLE
+            #pragma multi_compile_local_fragment _ _GIVE // only while a shape changes: to drop points keeps the graphics chip from skipping what is hidden
             #pragma vertex vert
             #pragma fragment frag
             #include "EdenCore.hlsl"
             #define EDEN_TILE sampler_RA
             #include "EdenEarth.hlsl"
             float _Part; // while one shape gives way to another: above 0 how much of the new one is there, below 0 how much of the old
-            void edenGive(float2 at){if(_Part!=0.){float k=frac(52.9829189*frac(dot(floor(at),float2(.06711056,.00583715))));clip(_Part>0.?_Part-k-.001:k-1.-_Part-.001);}}
+            void edenGive(float2 at){
+                #if defined(_GIVE)
+                if(_Part!=0.){float k=frac(52.9829189*frac(dot(floor(at),float2(.06711056,.00583715))));clip(_Part>0.?_Part-k-.001:k-1.-_Part-.001);}
+                #endif
+                }
             float4 _Color;
             struct A{float4 p:POSITION;float3 n:NORMAL;float2 u:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 u:TEXCOORD2;float3 o:TEXCOORD3;};

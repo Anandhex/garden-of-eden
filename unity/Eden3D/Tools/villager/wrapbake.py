@@ -1,10 +1,10 @@
 """the light model of one garment and its two pictures. usage: b.sh wrapbake.py wool_m"""
 import os,sys,time;import bpy,numpy as np,bmesh
-key=sys.argv[-1];kind=key.split('_')[0];H=os.path.dirname(os.path.abspath(__file__))+'/';OUT=H+'game/';UN=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/Textures/';t0=time.time()
+key=sys.argv[-1];kind=key.split('_')[0];H=os.path.dirname(os.path.abspath(__file__))+'/';OUT=H+'game/';UN=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/Textures/';t0=time.time()
 def say(*a):print('>>',round(time.time()-t0,1),*a)
-bpy.ops.wm.open_mainfile(filepath=OUT+'w_'+key+'.blend');sc=bpy.context.scene;S=1024 if kind in('wool','fur','cloak') else 512
+bpy.ops.wm.open_mainfile(filepath=OUT+'w_'+key+'.blend');sc=bpy.context.scene;S=2048 if kind in('wool','fur','cloak') else 1024
 W=[o for o in bpy.data.objects if o.type=='MESH' and o.get('wrap')];[bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in W]
-BUD=dict(coat=1150,coatskirt=620,collar=300,cuff=90,belt=170,buckle=60,belttail=40,toggle=26,furcollar=300,furcuff=90,furhem=260,furfront=150,cape=1000,capehem=170,chain=60,brooch=60,cowl=620,hood=900,hoodrim=120)
+BUD=dict(coat=2000,coatskirt=1000,collar=800,cuff=220,belt=260,buckle=90,belttail=50,toggle=40,furcollar=800,furcuff=200,furhem=600,furfront=300,cape=1800,capehem=560,chain=140,brooch=160,cowl=1100,hood=2200,hoodrim=520)
 DYE=('coat','coatskirt','collar') if kind=='wool' else ('cape','cowl','hood') ;NO=('placket','loop','hem','collaredge','hole')
 def ev(o,skip=()):
     for m in o.modifiers:
@@ -23,7 +23,7 @@ def some(o,every):   # one lock of fur in so many, whole; the rest is painted on
         k=l.copy();np.minimum.at(l,E[:,0],k[E[:,1]]);np.minimum.at(l,E[:,1],k[E[:,0]]);l=l[l]
         if (l==k).all():break
     u,i=np.unique(l,return_inverse=True);keep=np.random.default_rng(3).uniform(0,1,len(u))<1/every;b=bmesh.new();b.from_mesh(me);b.verts.ensure_lookup_table();bmesh.ops.delete(b,geom=[v for v in b.verts if not keep[i[v.index]]],context='VERTS');b.to_mesh(me);b.free()
-low=[];hi=[]
+low=[];hi=[];tips=[]
 for o in W:
     b=o.name.split('.')[0];hi.append(link(ev(o),'H'))
     if b in NO or (b=='brooch' and 0):continue
@@ -34,10 +34,10 @@ for o in W:
     if b in('collar','furcollar','furhem','furcuff','furfront'):   # its outside must be its front, or the paint is taken from the wrong side
         me=l.data;n=np.zeros(len(me.vertices)*3);me.vertices.foreach_get('normal',n);p=np.zeros_like(n);me.vertices.foreach_get('co',p);n=n.reshape(-1,3);p=p.reshape(-1,3);c=p-p.mean(0);up=-n[:,1].sum() if b=='furfront' else (n[:,2]*.6+(n[:,:2]*c[:,:2]).sum(1)/(np.linalg.norm(c[:,:2],axis=1)+1e-6)).sum() if 'collar' in b else (n*c).sum();print(b,'out',round(float(up)))
         if up<0:me.flip_normals()
-    if b.endswith('tips'):some(l,6.);want=len(l.data.polygons)*.16
+    if b.endswith('tips'):some(l,2.);tips.append(l);continue   # these take their paint from the fur they stand in
     elif b.startswith('fur'):   # the skin the fur grows from stands out to where the locks lie
         me=l.data;n=np.zeros(len(me.vertices)*3);me.vertices.foreach_get('normal',n);p=np.zeros_like(n);me.vertices.foreach_get('co',p);me.vertices.foreach_set('co',p+n*(.012 if b=='furhem' else .007))
-    dec(l,int(want or 200));a=l.data.attributes.new('dye','INT','POINT');a.data.foreach_set('value',np.full(len(l.data.vertices),int(b in DYE)));a=l.data.attributes.new('bit','INT','POINT');a.data.foreach_set('value',np.full(len(l.data.vertices),dict(coat=0,coatskirt=1,furhem=1,furhemlocks=1,furhemtips=1,belt=2,buckle=2,belttail=2,cape=3,capehem=3,chain=4,brooch=4,hood=5,hoodrim=5,cowl=6).get(b,0)+(1 if b.startswith('furfront') and 0 else 0)));low.append(l)
+    dec(l,int(want or 200));a=l.data.attributes.new('dye','INT','POINT');a.data.foreach_set('value',np.full(len(l.data.vertices),int(b in DYE)));a=l.data.attributes.new('fu','INT','POINT');a.data.foreach_set('value',np.full(len(l.data.vertices),int(b.startswith('fur'))));a=l.data.attributes.new('bit','INT','POINT');a.data.foreach_set('value',np.full(len(l.data.vertices),dict(coat=0,coatskirt=1,furhem=1,furhemlocks=1,furhemtips=1,belt=2,buckle=2,belttail=2,cape=3,capehem=3,chain=4,brooch=4,hood=5,hoodrim=5,cowl=6).get(b,0)+(1 if b.startswith('furfront') and 0 else 0)));low.append(l)
 def join(L,n):
     bpy.ops.object.select_all(action='DESELECT');[x.select_set(True) for x in L];bpy.context.view_layer.objects.active=L[0]
     if len(L)>1:bpy.ops.object.join()
@@ -88,6 +88,24 @@ def png(name,A):im=bpy.data.images.new(name,S,S,alpha=True,is_data=True);im.alph
 png('wear_'+key+'_c',np.concatenate([srgb(full[...,:3]),full[...,3:4]],2));png('wear_'+key+'_n',np.concatenate([full[...,4:6],full[...,6:7],full[...,7:8]],2))
 def dump(o):
     me=o.data;n=len(me.vertices);P=np.zeros(n*3);me.vertices.foreach_get('co',P);N=np.zeros(n*3);me.vertices.foreach_get('normal',N);me.calc_loop_triangles();t=np.zeros(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('loops',t);lv=np.zeros(len(me.loops),int);me.loops.foreach_get('vertex_index',lv);u=np.zeros(len(me.loops)*2);me.uv_layers[0].data.foreach_get('uv',u);d=np.zeros(n,int);me.attributes['dye'].data.foreach_get('value',d);b=np.zeros(n,int);me.attributes['bit'].data.foreach_get('value',b);return dict(p=P.reshape(-1,3),n=N.reshape(-1,3),t=t.reshape(-1,3),lv=lv,uv=u.reshape(-1,2),dye=d,bit=b)
-near=dump(L);u=near['uv'][near['t'].ravel()];g=full[np.clip((u[:,1]*S).astype(int),0,S-1),np.clip((u[:,0]*S).astype(int),0,S-1),:3]@[.3,.6,.1];dy=near['dye'][near['lv'][near['t'].ravel()]]>0
-m=L.modifiers.new('d','DECIMATE');m.ratio=.22;m.use_collapse_triangulate=True;me=ev(L);L.modifiers.clear();L.data=me;far=dump(L);say('far',len(far['t']))
+near=dump(L)
+def plant(D):   # the locks that stand out: each is as light and as lit as the fur at its root
+    from mathutils.kdtree import KDTree
+    f=np.zeros(len(L.data.vertices),int);L.data.attributes['fu'].data.foreach_get('value',f);f=np.nonzero(f)[0];lu=full[...,:3]@[.3,.6,.1]*full[...,3];e=np.zeros(len(D['p']),int);e[D['lv']]=np.arange(len(D['lv']));uv=np.clip((D['uv'][e[f]]*S).astype(int),0,S-1);g=lu[uv[:,1],uv[:,0]];f=f[g>np.percentile(g,55)];kt=KDTree(len(f));[kt.insert(D['p'][i],j) for j,i in enumerate(f)];kt.balance();one=np.zeros(len(D['p']),int);one[D['lv']]=np.arange(len(D['lv']))
+    for l in tips:
+        me=l.data;n=len(me.vertices);P=np.zeros(n*3);me.vertices.foreach_get('co',P);P=P.reshape(-1,3);me.calc_loop_triangles();t=np.zeros(len(me.loop_triangles)*3,int);me.loop_triangles.foreach_get('vertices',t);lab=np.arange(n);t=t.reshape(-1,3)
+        for _ in range(60):
+            k=lab.copy()
+            for a,b in((0,1),(1,2),(2,0)):np.minimum.at(lab,t[:,a],k[t[:,b]]);np.minimum.at(lab,t[:,b],k[t[:,a]])
+            if (lab==k).all():break
+        g_=[kt.find(p) for p in P];d=np.array([g[2] for g in g_]);w=np.array([g[1] for g in g_]);Q=[];at=[]
+        for q in np.unique(lab):   # one slim blade for each lock, from its root to its tip
+            i=np.nonzero(lab==q)[0]
+            if len(i)<3:continue
+            a=i[d[i].argmin()];b=i[np.linalg.norm(P[i]-P[a],axis=1).argmax()];nr=D['n'][f[w[a]]];ax=P[b]-P[a];sd=np.cross(ax,nr);sd/=np.linalg.norm(sd)+1e-9;Q+=[P[a]-sd*.0022,P[a]+sd*.0022,P[b]];at+=[f[w[a]]]*3
+        Q=np.array(Q);at=np.array(at);m=len(Q);t=np.arange(m).reshape(-1,3);fl=(np.cross(Q[t[:,1]]-Q[t[:,0]],Q[t[:,2]]-Q[t[:,0]])*D['n'][at[::3]]).sum(1)<0;t[fl]=t[fl][:,[0,2,1]];b0,b1=len(D['p']),len(D['lv'])
+        D=dict(p=np.r_[D['p'],Q],n=np.r_[D['n'],D['n'][at]],t=np.r_[D['t'],b1+t],lv=np.r_[D['lv'],b0+np.arange(m)],uv=np.r_[D['uv'],D['uv'][one[at]]],**{k:np.r_[D[k],D[k][at]] for k in D if k not in('p','n','t','lv','uv')})
+    return D
+u=near['uv'][near['t'].ravel()];g=full[np.clip((u[:,1]*S).astype(int),0,S-1),np.clip((u[:,0]*S).astype(int),0,S-1),:3]@[.3,.6,.1];dy=near['dye'][near['lv'][near['t'].ravel()]]>0
+near=plant(near) if tips else near;m=L.modifiers.new('d','DECIMATE');m.ratio=.13;m.use_collapse_triangulate=True;me=ev(L);L.modifiers.clear();L.data=me;far=dump(L);say('far',len(far['t']))
 np.savez(OUT+'w_'+key+'_low.npz',mid=float(g[dy].mean()) if dy.any() else .2,**{'n_'+a:b for a,b in near.items()},**{'f_'+a:b for a,b in far.items()});say('done')

@@ -2,7 +2,7 @@
 then stands clear of what that person wears, and what it covers is marked so it need not be drawn. usage: python3 wrapfit.py [man maid ...]   needs game/<k>_rest.npz (REST=1 b.sh game3.py k) and game/w_*_low.npz"""
 import os,sys,json,gzip,os,numpy as np
 from scipy.spatial import cKDTree as KT
-H=os.path.dirname(os.path.abspath(__file__))+'/game/';MOD=os.path.dirname(os.path.abspath(__file__))+'/../../Assets/Eden/Resources/Eden/Models/'
+H=os.path.dirname(os.path.abspath(__file__))+'/game/';MOD=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/Models/'
 WHO=dict(girl='fighter',maid='woman',man='man',smith='smith',trader='trader',boy='boy',boyb='boy2',boyc='boy3',lassb='girl2',lassc='girl3',lass='girl',gaffer='gaffer',granny='granny',guard='guard',priest='priest',elfman='elf_man',elfwoman='elf_woman',dwarfman='dwarf_man',dwarfwoman='dwarf_woman',halfman='half_man',halfwoman='half_woman',orcman='orc_man',orcwoman='orc_woman')
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);AS=np.array([.135,.01,1.235]);AE=np.array([.325,-.012,.875]);AD=(AE-AS)/np.linalg.norm(AE-AS);SW=((14,28,42),(9,18));KINDS=('wool','fur','cloak','hood','hooddown')
@@ -27,7 +27,11 @@ def axes(B):
 def fit(M,T,G,pre,kind,AX):
     """the points of a garment on another body, and which bones they follow"""
     v=G[pre+'p']@U.T;n=G[pre+'n']@U.T;bit=G[pre+'bit'];lv=G[pre+'lv'];t=lv[G[pre+'t']];nv=len(v);loose=bit>0
-    dist,ix=M.kt.query(v,14);d2,i2=M.kb.query(v,14);ix=np.where(loose[:,None],M.bi[i2],ix);dist=np.where(loose[:,None],d2,dist);w=np.exp(-((dist-dist[:,:1])/(.012+.35*dist[:,:1]))**2);w/=w.sum(1,keepdims=True)
+    dist,ix=M.kt.query(v,14);d2,i2=M.kb.query(v,14);hd=bit==5
+    if hd.any():j=np.nonzero(~((abs(M.c[:,0])>.066)&(M.c[:,2]>1.36))&(M.c[:,2]>1.24))[0];d3,i3=KT(M.r[j]).query(v[hd],14)
+    ix=np.where(loose[:,None],M.bi[i2],ix);dist=np.where(loose[:,None],d2,dist)
+    if hd.any():ix[hd]=j[i3];dist[hd]=d3
+    w=np.exp(-((dist-dist[:,:1])/(.012+.35*dist[:,:1]))**2);w/=w.sum(1,keepdims=True)
     sc=T.wide/M.wide;q=(w[...,None]*(T.r[ix]+sc*(v[:,None]-M.r[ix]))).sum(1);W=(w[...,None]*T.W[ix]).sum(1);arm=(w*M.arm[ix]).sum(1)>.5
     E=np.unique(np.sort(np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1),axis=0);dg=np.maximum(np.bincount(E.ravel(),minlength=nv),1)
     def nb(a):
@@ -52,7 +56,7 @@ def fit(M,T,G,pre,kind,AX):
     W/=W.sum(1,keepdims=True)
     # --- clear of what is worn below
     tri=T.tr;pz=T.pt;cz=T.c[T.kt.query(T.q)[1]];Pq=np.concatenate([T.q]+[(T.q[tri[:,a]]*u+T.q[tri[:,b]]*(1-u)) for a,b in((0,1),(1,2),(2,0)) for u in(.33,.67)]+[T.q[tri].mean(1)]);src=np.concatenate([np.arange(len(T.q))]+[tri[:,0]]*7);ba=T.kt.query(Pq)[1];ua=T.arm[ba];uz=T.c[ba][:,2];up_=pz[src];uh=T.how[src]
-    body=(up_<=1)&(uh!=2)&(uh!=7)&~((up_==1)&(uz>1.232)&(uh!=4));need=np.zeros(nv);dirn=np.zeros((nv,3))
+    body=(up_<=1)&(uh!=2)&(uh!=7)&~((up_==1)&(uz>1.232)&((uh!=4)|(kind in('wool','fur'))));need=np.zeros(nv);dirn=np.zeros((nv,3))
     if kind=='cloak':   # clear of an arm and a leg swung back in a stride as well, not only of someone standing still
         def turn(p,o,z,x):
             p=p-o;c_,s_=np.cos(z),np.sin(z);p=np.c_[p[:,0]*c_-p[:,1]*s_,p[:,0]*s_+p[:,1]*c_,p[:,2]];c_,s_=np.cos(x),np.sin(x);return np.c_[p[:,0],p[:,1]*c_-p[:,2]*s_,p[:,2]*c_+p[:,1]*s_]+o
@@ -65,7 +69,7 @@ def fit(M,T,G,pre,kind,AX):
         ex=np.concatenate(ex);ex=ex[(ex[:,2]<T.J['Hips'][2]-.02)&(ex[:,1]>q[bit==3,1].min()-.02)];swung=ex
     for g in('trunk','Left','Right','head'):
         ax=AX[g]
-        if g=='head':mine=bit==5;un=((up_==0)|(up_==2))&(uz>1.29);gap=.012;reach=.05
+        if g=='head':mine=bit==5;un=((up_==0)|(up_==2))&(uz>1.29)&~((up_==0)&(abs(T.c[ba][:,0])>.074)&(uz>1.36));gap=.012;reach=.05
         elif g=='trunk':mine=(bit!=5)&~((bit==0)&arm);un=body&~ua&(uz>.12)&(uz<1.30) if kind not in('cloak',) else body&(uz>.12)&(uz<1.30)&(~ua|(T.s[ba]<.09));gap=.010 if kind!='hooddown' else .004;reach=.075
         else:sg=np.sign(T.J[g+'Hand'][0]);mine=(bit==0)&arm&(np.sign(q[:,0])==sg);un=body&ua&(T.s[ba]>.02)&(T.s[ba]<.36)&(np.sign(Pq[:,0])==sg);gap=.009;reach=.05
         if not mine.any() or not un.any():continue
@@ -80,7 +84,7 @@ def fit(M,T,G,pre,kind,AX):
     while 1:
         l0=lab.copy();np.minimum.at(lab,E[:,0],l0[E[:,1]]);np.minimum.at(lab,E[:,1],l0[E[:,0]]);lab=lab[lab]
         if (lab==l0).all():break
-    cn=np.bincount(lab,minlength=nv);big=cn[lab]>120
+    cn=np.bincount(lab,minlength=nv);big=cn[lab]>250 if kind in('wool','fur') else cn[lab]==cn.max()
     if (~big).any() and big.any():_,j=KT(q[big]).query(q[~big],4);s_[~big]=np.maximum(s_[np.nonzero(big)[0][j]].mean(1),s_[~big]*0);W[~big]=W[np.nonzero(big)[0][j]].mean(1)
     m=(bit==1)&big   # the fur on the skirt goes out as far as the skirt does
     if m.any():
@@ -100,12 +104,12 @@ def hide(T,F,hem):
     neck=T.J['Neck'][1];cloth=pt==1;skirt=cloth&np.isin(how,(1,6));boots=how==3;scarf=cloth&~arm&(how!=4)&(how!=8)&(c[:,2]>1.225)&(c[:,2]<1.40);y=p[:,1]
     for bit,k in((1,'wool'),(2,'fur')):
         in_=(~arm&(c[:,2]>.66)&(c[:,2]<1.215)&~skirt&(pt<=1))|(arm&(s<.285)&(s>-1)&(pt<=1))|(skirt&(y>hem[k]+.05))|(cloth&np.isin(how,(2,7)))|scarf;h|=bit*(in_&~boots)
-    low=(pt==2)&(y<neck-.045)&(p[:,2]<T.J['Neck'][2]+.05);h|=np.where(low,7|8|16,0);h|=np.where(scarf,4|8|16,0)
+    low=(pt==2)&(y<neck-.075)&(p[:,2]<T.J['Neck'][2]+.05);h|=np.where(low,4|8|16,0);h|=np.where(cloth&~arm&(c[:,2]>1.215)&(c[:,2]<1.42)&(y<T.y(1.40)),3,0);h|=np.where(cloth&~arm&(how==0)&(c[:,2]>1.262)&(c[:,2]<1.42)&(y<T.y(1.40)),4|8|16,0);h|=np.where(((pt==1)|(pt==2))&(c[:,2]>1.42)&(y>T.y(1.485)),8,0)   # under a coat no collar or scarf, under a hood no band on the brow;h|=np.where(scarf,4|8|16,0)
     back=abs(np.arctan2(p[:,0],-(p[:,2]-T.J['Hips'][2])));h|=np.where(skirt&(back<.95)&(y<T.J['Hips'][1]*.95),4,0)   # the back of a skirt is never seen under a cloak
     o=np.array([0,0,T.J['Head'][2]+.005]);an=abs(np.arctan2(p[:,0]-o[0],p[:,2]-o[2]));ey=T.y(1.45);brow=T.y(1.500)
-    up=((pt==2)&((an>1.0)|(y>brow+.035)))|((pt==0)&(abs(c[:,0])>.080)&(c[:,2]>1.36)&(abs(p[:,0])>.075)&(an>1.25));h|=np.where(up,8,0);tr=F['t']
+    up=((pt==2)&((an>1.0)|(y>brow+.035)))|((pt==0)&(abs(c[:,0])>.080)&(c[:,2]>1.36)&(abs(p[:,0])>.088)&(an>1.25));ear=(pt==0)&(abs(c[:,0])>.074)&(c[:,2]>1.36)&(an>.95)&(abs(p[:,0])>.092);h|=np.where(up|ear,8,0);tr=F['t']
     # a skirt that goes on below a coat's hem is drawn in under the coat, so that a long triangle from belt to hem cannot come through it in a stride
-    top=max(hem.values()) if hem else 0;pull=np.round(255*ss(top-.015,top+.10,y)*(skirt&(y<T.J['Hips'][1]*1.12))).astype(np.uint8);return h[tr[:,0]]&h[tr[:,1]]&h[tr[:,2]],pull
+    top=max(hem.values()) if hem else 0;pull=np.round(255*ss(top-.015,top+.10,y)*(skirt&(y<T.J['Hips'][1]*1.12))).astype(np.uint8);return h[tr[:,0]]&h[tr[:,1]]&h[tr[:,2]]|np.where(ear[tr].any(1),8,0),pull   # an ear goes whole
 ks=[k for k in sys.argv[1:]] or list(WHO);M={'m':Body('man'),'f':Body('maid')}
 for k in ks:
     T=Body(k);sx='m' if T.man else 'f';B=M[sx];AX=axes(T);data=bytearray();sets=[];hem={}

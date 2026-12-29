@@ -37,7 +37,7 @@ Shader "Eden/Near"
                 float3 Y=abs(nearDeep(db)-z0)<abs(nearDeep(dt)-z0)?w-nearAt(u-float2(0.,q.y),db):nearAt(u+float2(0.,q.y),dt)-w;
                 float3 v=e-w,n=normalize(cross(X,Y));if(dot(n,v)<0.)n=-n;
                 float grain=frac(52.9829189*frac(dot(floor(i.positionCS.xy),float2(.06711056,.00583715))));
-                const int N=14;const float R=1.15,G=3.2;   // metres: how far off things shut a place in, and how far their colour reaches
+                const int N=10;const float R=1.15,G=3.2;   // metres: how far off things shut a place in, and how far their colour reaches
                 float2 span=abs(float2(UNITY_MATRIX_P._m00,UNITY_MATRIX_P._m11))*.5*G/z0;span*=min(1.,.30/max(span.y,.001));float reach=span.y/max(abs(UNITY_MATRIX_P._m11)*.5/z0,1e-4);
                 float shut=0.;float3 got=0.;
                 [loop] for(int k=0;k<N;k++){float f=(k+grain)/N,a=(k*2.39996+grain*6.2832),r=f*f*.97+.03;float2 s=u+float2(cos(a),sin(a))*span*r;
@@ -52,12 +52,12 @@ Shader "Eden/Near"
                 float3 l=_EdenSunDir.xyz;float nl=saturate(dot(n,l)),cast=nl>0.?edenCast(w):0.,sun=edenGrey(_EdenSunCol.rgb)*nl*cast*edenCloudShade(w),sky=edenGrey(edenHemi(n))*.8,share=sun/max(sun+sky,1e-3);
                 float k0=lerp(pow(1.-shut,1.35),1.,share*.6);
                 // a short walk towards the sun: does something stand in the way?
-                [branch] if(share>.05&&z0<26.){float st=.42/9.,hit=0.;float3 from=w+n*(.006+.0014*z0);
-                    [loop] for(int j=0;j<9;j++){float3 p=from+l*(st*(j+.35+.65*grain));float4 c=TransformWorldToHClip(p);float2 s=c.xy/c.w*.5+.5;
+                [branch] if(share>.05&&z0<26.){float st=.42/6.,hit=0.;float3 from=w+n*(.006+.0014*z0);
+                    [loop] for(int j=0;j<6;j++){float3 p=from+l*(st*(j+.35+.65*grain));float4 c=TransformWorldToHClip(p);float2 s=c.xy/c.w*.5+.5;
                         #if UNITY_UV_STARTS_AT_TOP
                         s.y=1.-s.y;
                         #endif
-                        float zz=nearDeep(SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture,sampler_PointClamp,s,0.).r),over=c.w-zz;if(over>.012+.0012*z0&&over<.30){hit=1.-j/12.;break;}}
+                        float zz=nearDeep(SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture,sampler_PointClamp,s,0.).r),over=c.w-zz;if(over>.012+.0012*z0&&over<.30){hit=1.-j/8.;break;}}
                     k0*=1.-hit*share*.85*saturate((26.-z0)/8.);}
                 // what comes back from things near by, as a part of the light that is here already
                 float3 here=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,u,0.).rgb;float ref=max(edenGrey(here)*4.,edenGrey(edenHemi(n))*EPI*EXPO*.5);

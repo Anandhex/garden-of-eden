@@ -480,6 +480,16 @@ namespace GardenOfEden.World
 
         const float Fade = 9;
         MaterialPropertyBlock part;
+        /// <summary>The same surface, able to give way dot by dot. Kept apart because that is dear to draw.</summary>
+        static readonly Dictionary<Material, Material> giving = new Dictionary<Material, Material>();
+
+        static Material Giving(Material m)
+        {
+            if (!giving.TryGetValue(m, out var g) || g == null) giving[m] = g = new Material(m) { name = m.name + " giving way" };
+            g.CopyPropertiesFromMaterial(m);
+            g.EnableKeyword("_GIVE");
+            return g;
+        }
 
         void Some(List<Batch> of, bool shade, float gone, bool coming)
         {
@@ -489,7 +499,7 @@ namespace GardenOfEden.World
             {
                 bool seen = GeometryUtility.TestPlanesAABB(planes, b.box) && !Behind.Hides(b.box);
                 if (!seen && !shade) continue;
-                var rp = new RenderParams(b.part.mat) { matProps = between ? part : null, worldBounds = b.box, receiveShadows = true, shadowCastingMode = !shade ? ShadowCastingMode.Off : seen ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly };
+                var rp = new RenderParams(between ? Giving(b.part.mat) : b.part.mat) { matProps = between ? part : null, worldBounds = b.box, receiveShadows = true, shadowCastingMode = !shade ? ShadowCastingMode.Off : seen ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly };
                 Graphics.RenderMeshInstanced(rp, b.part.mesh, 0, b.at);
                 triangles += (int)(b.part.mesh.GetIndexCount(0) / 3) * b.at.Length;
             }
