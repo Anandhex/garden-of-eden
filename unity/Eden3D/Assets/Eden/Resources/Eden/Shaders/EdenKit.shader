@@ -78,7 +78,7 @@ Shader "Eden/Kit"
                 if(_Paint.x>.5)alb*=SAMPLE_TEXTURE2D_GRAD(_Map,sampler_Map,u,gx,gy).rgb;
                 if(_Deep.y>.5)mk=SAMPLE_TEXTURE2D_GRAD(_Mk,sampler_Map,u,gx,gy).rgb;
                 if(_Paint.y>.5)n=edenBump(n0,i.w,i.u,SAMPLE_TEXTURE2D_GRAD(_Nm,sampler_Map,u,gx,gy).rgb,_Paint.z);
-                float gloss=mk.g,ao=mk.r,out_=1.-edenIndoors(i.w);
+                float gloss=mk.g,ao=.30+.70*mk.r,out_=1.-edenIndoors(i.w);
                 // weather. Broad stains; rain has drawn dark streaks down the walls; mud is splashed at the foot, and lies longest in the hollows
                 float2 side=float2(dot(i.w.xz,float2(-n0.z,n0.x)),i.w.y);float wall=1.-abs(n0.y),foot=edenFoot(i.w);
                 float st=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,i.w.xz*.06+i.w.y*float2(.05,.09)).r,fine=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,side*.31).g;
@@ -91,7 +91,7 @@ Shader "Eden/Kit"
                 float snow=_EdenLand.x*out_*smoothstep(.35,.7,n0.y+(mk.b-.5)*.2);alb=lerp(alb,(float3).82,snow);gloss=lerp(gloss,.35,snow);n=normalize(lerp(n,n0,snow*.7));
                 // the sun misses what lies deep between the stones
                 float3 lt=edenLitPbr(max(alb,0.),n,i.w,_Paint.w,ao,gloss,0.,0.,edenShadow(i.w)*lit);
-                return float4(edenFinish(lt,i.w)+_Emis.rgb*(1.1*EXPO),1.);
+                return float4(edenFinish(lt,i.w)+_Emis.rgb*(1.1*EXPO*(.35+1.25*st*fine+.5*st)),1.);   // a flame behind it lights a pane unevenly
                 #endif
                 }
             ENDHLSL

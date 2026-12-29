@@ -115,6 +115,13 @@ namespace GardenOfEden.World.Editing
         static void Clock(float to)
         {
             var eden = UnityEngine.Object.FindFirstObjectByType<Eden>(); if (eden == null) return;
+            // WEATHER=rain in the environment: any weather the game has, and what lies wet from it at once
+            if (Environment.GetEnvironmentVariable("WEATHER") is string sky)
+            {
+                var day = (Day)typeof(Eden).GetField("day", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(eden);
+                eden.mirror.ambience.weather = sky; day.dull = .75f; day.rain = sky.Contains("rain");
+                foreach (var (f, v) in new[] { ("wet", 1f), ("pools", .8f) }) typeof(Day).GetField(f, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(day, day.rain ? v : 0);
+            }
             const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             typeof(Eden).GetField("ownHour", own).SetValue(eden, true);
             if (Mathf.Abs(eden.hour - to) < .001f) return;

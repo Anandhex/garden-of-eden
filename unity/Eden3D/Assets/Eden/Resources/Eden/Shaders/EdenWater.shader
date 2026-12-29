@@ -32,7 +32,7 @@ Shader "Eden/Water"
                 float3 heaven=edenHeaven(r,0.)*lerp(.45,1.,sky),amb=_EdenHemiSky.rgb*EPI*1.6+_EdenSunCol.rgb*sh*.20;
                 float3 body=lerp(float3(.105,.120,.070),float3(.016,.040,.038),smoothstep(0.,.75,deep))*amb*1.5;
                 float glint=pow(saturate(dot(r,_EdenSunDir.xyz)),420.)*sh;
-                float3 c=lerp(body,heaven,fr*.96)+_EdenSunCol.rgb*glint*9.;
+                body+=edenLamps(i.w)*float3(.05,.055,.045);float3 c=lerp(body,heaven,fr*.96)+_EdenSunCol.rgb*glint*9.;
                 // foam: along the banks, in the lee of stones and where it runs white
                 float foamA=lerp(WAVE((u-d0)*.23).b,WAVE((u-d1)*.23).b,m),foamB=lerp(WAVE((u-d0)*.55).g,WAVE((u-d1)*.55).g,m);
                 float edge=smoothstep(.34,.0,deep)*(.35+.65*saturate(sp)),fo=smoothstep(.92-.55*max(edge,i.f.w),1.12-.45*max(edge,i.f.w),foamA*.75+foamB*.45);

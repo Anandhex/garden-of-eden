@@ -46,6 +46,8 @@ float3 edenHemi(float3 n){return lerp(_EdenHemiGround.rgb,_EdenHemiSky.rgb,n.y*.
 float3 edenSky(float3 n){return edenHemi(n)*EPI;}
 float edenLampFall(float3 v){float d=max(length(v),.01);return pow(d,-1.7)*sq(saturate(1.-sq(sq(d/16.))));}
 float edenGrey(float3 c){return dot(c,float3(.3,.6,.1));}
+// what the four lamps throw on something with no one way it faces, as water and mist
+float3 edenLamps(float3 w){float3 c=0.;[branch] if(_EdenLampCol[0].r>0.)[unroll] for(int i=0;i<4;i++)c+=_EdenLampCol[i].rgb*edenLampFall(_EdenLampPos[i].xyz-w);return c*EPI;}
 
 // ---- light that has been somewhere first: how much sky a place sees and what colour the ground and walls round it throw back, worked out
 // on a grid round the player (Glow.cs) ----

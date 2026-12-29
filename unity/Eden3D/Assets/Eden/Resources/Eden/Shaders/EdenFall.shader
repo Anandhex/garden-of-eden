@@ -29,8 +29,10 @@ Shader "Eden/Fall"
                 float sh=edenShadow(i.w);float3 n=normalize(i.n),v=normalize(edenEye()-i.w);if(dot(n,v)<0.)n=-n;
                 float back=pow(saturate(dot(-v,_EdenSunDir.xyz)),4.);
                 float3 L=_EdenSunCol.rgb*sh*(.35+.45*saturate(dot(n,_EdenSunDir.xyz))+.9*back)*EPI+edenHemi(float3(0.,.7,0.))*EPI*1.25+edenSky(n)*.22;
-                float3 c=lerp(float3(.30,.52,.55),(float3).97,white)*L;
-                return float4(edenFinish(c,i.w),al*lerp(.62,.97,white));}
+                // by night the sky is so blue that water would glow with it: it is as grey as what lies round it, and lit by the lamps
+                L=lerp(L,(float3)edenGrey(L)*.55,_EdenSunTint.w*.75)+edenLamps(i.w)*.55;
+                float3 c=lerp(float3(.34,.44,.44),(float3).93,white*white*.6+white*.4)*L;
+                return float4(edenFinish(c,i.w),al*lerp(.26,.90,white));}
             ENDHLSL
         }
     }

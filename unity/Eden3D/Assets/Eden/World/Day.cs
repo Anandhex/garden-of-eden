@@ -101,8 +101,8 @@ namespace GardenOfEden.World
             glow.w = night;
             Shader.SetGlobalVector("_EdenSunTint", glow);
             Shader.SetGlobalVector("_EdenLand", new Vector4(snow, Lands.Dry, Lands.Bare, 0));
-            kit.glassLit.SetVector("_Emis", Kit.Lin("#ff9a3c") * night * 2.6f);
-            kit.glow.SetVector("_Emis", new Vector4(1, .55f, .2f) * (.15f + night * 6));
+            kit.glassLit.SetVector("_Emis", Kit.Lin("#ff8a35") * night * .5f);
+            kit.glow.SetVector("_Emis", new Vector4(1, .40f, .10f) * (.15f + night * 1.7f));
         }
 
         readonly Vector4[] at = new Vector4[4], col = new Vector4[4];

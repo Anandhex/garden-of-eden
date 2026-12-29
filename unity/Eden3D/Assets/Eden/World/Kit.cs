@@ -26,7 +26,7 @@ namespace GardenOfEden.World
         /// <summary>How deep each picture's relief goes, in metres, as Tools/surfaces/make.py made it; the shader sinks the hollows by as much (EdenKit.shader).</summary>
         static readonly Dictionary<string, float> Relief = new Dictionary<string, float>
         {
-            ["stone"] = .045f, ["cobble"] = .04f, ["plaster"] = .006f, ["timber"] = .010f, ["planks"] = .012f, ["thatch"] = .05f, ["tile"] = .04f, ["shingle"] = .034f, ["bark"] = .03f, ["ground_earth"] = .015f, ["ground_grass"] = .02f,
+            ["stone"] = .022f, ["cobble"] = .04f, ["plaster"] = .006f, ["timber"] = .010f, ["planks"] = .012f, ["thatch"] = .05f, ["tile"] = .04f, ["shingle"] = .034f, ["bark"] = .03f, ["ground_earth"] = .015f, ["ground_grass"] = .02f,
         };
 
         /// <summary>Gives a material one of the made surfaces: its colour, its bumps, and the picture of its hollows, shine and height.</summary>
