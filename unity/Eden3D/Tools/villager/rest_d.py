@@ -7,13 +7,13 @@ lea=leather('lea','#6a4026');dk=leather('dk','#3f2619','#8f6a48');tan=leather('t
 silver=steel('silver','#c2c6cc');iron=steel('iron','#5c5a58');furb=wearmat('furb','#3d2e22',.56,grain=.5,gscale=420,sheen=.2,crease='#120c08',creaseamt=.6,blotch=.18);furg=wearmat('furg','#6d6860',.56,grain=.5,gscale=420,sheen=.2,crease='#120c08',creaseamt=.6,blotch=.18);furd=wearmat('furd','#3b2e25',.56,grain=.5,gscale=420,sheen=.2,crease='#120c08',creaseamt=.6,blotch=.18);bone=mat('bone',lin('#d9cba6'),.55,spec=.35);sh_=lambda B,p,e,g,s,n=3:[pauldron(B,p,e,g,sd,n,(s.p,s.F)) for sd in(-1,1)]
 def boots(top=.35,cuff=.05,a=dk,b=lea,fl=.004):bootfoot(B,a,sole,b);bootleg(B,a,b,top,cuff,flare=fl)
 if k=='elfman':
-    B=tucked(ELFM,lambda o:slim(facet(broad(o,-.115,-.10),True),.045,.11,.0075));person(B,'#dcb092',iris=('#0c1a20','#3f7fa0','#a6d8e6'),hairc='#a08656',browt=.85,browh=.86,browtilt=.12,lash=0,lip='#cc8a78');hairon(B,parted,hairmat('hm','#c9ab72','#f6e8c0'));circlet(B,mat('silver',lin('#dfe4ea'),.30,spec=.6));tk('body')
+    B=tucked(ELFM,lambda o:slim(facet(broad(o,-.115,-.10),True),.045,.11,.0075));person(B,'#dcb092',iris=('#0c1a20','#3f7fa0','#a6d8e6'),hairc='#a08656',browt=.85,browh=.86,browtilt=.12,lash=0,lip='#cc8a78');hairon(B,parted,hairmat('hm','#d9b672','#fff0c8'));circlet(B,mat('silver',lin('#dfe4ea'),.30,spec=.6));tk('body')
     leaf=cloth_('leaf','#4d6b48');gr=cloth_('gr','#4b5148');tr=trousers(B,gr,.335,puff=.008);build(tr,'trousers',gr)
     sh=shirt(B,cream,sl=.290,v=.0,puff=.008,grow=-.12);vs=vest(B,leaf,gd,st,arm=.010,bottom=.945,neckv=.055,gap=.0,closed=True);cover(sh,vs);so=build(sh,'shirt',cream);tk('top')
     W=Waist(B,[tr.o,vs.o]);tunicskirt(B,W,cream,gd,z0=.960,z1=.40,fl=.060,lift=.003,name='mailskirt',seed=6);W=Waist(B,[tr.o,vs.o]+[o for o in bpy.data.objects if o.name.startswith('mailskirt')]);tunicskirt(B,W,leaf,gd,z0=.965,z1=.50,fl=.080,lift=.010);W=Waist(B,[vs.o]);P,N=beltk(W,.980,.0125,lea,gd,.012,(0,.003),riv=0);pouch(P,N,28,tan,gd,.8)
     baldric(B,Waist(B,[vs.o]),lea,gd,.0110,sd=1,off=.003);sh_(B,silver,gd,gd,sh,2);pendant(B,Waist(B,[vs.o]),lea,gd,1.13);bracer(B,lea,gd,gd,.275,.372,(-1,1),silver);boots(.40,.035,lea,dk)
 elif k=='elfwoman':
-    B=tucked(ELFW,lambda o:slim(facet(broad(o,-.055,-.035),False),.04,.07,.0045));person(B,'#e4b89c',iris=('#0c1c16','#2f8a68','#9fe0bc'),hairc='#9a7244',browt=.72,browh=1.0,browtilt=.05,lip='#cf7a72');hairon(B,parted,hairmat('hm','#c08a48','#f4d594'),True);circlet(B,mat('goldc',lin('#e8c878'),.30,spec=.6));tk('body')
+    B=tucked(ELFW,lambda o:slim(facet(broad(o,-.055,-.035),False),.04,.07,.0045));person(B,'#e4b89c',iris=('#0c1c16','#2f8a68','#9fe0bc'),hairc='#9a7244',browt=.72,browh=1.0,browtilt=.05,lip='#cf7a72');hairon(B,parted,hairmat('hm','#cf9a50','#ffe0a0'),True);circlet(B,mat('goldc',lin('#e8c878'),.30,spec=.6));tk('body')
     teal=cloth_('teal','#3f6a70');sh=shirt(B,cream,sl=.33,v=.0,puff=.010,grow=-.20);vs=vest(B,teal,gd,st,arm=-.004,bottom=.945,neckv=.075,gap=.0,closed=True);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'blouse',cream);trim(sh,'neck',gd,.0020);tk('top')
     W=Waist(B,[vs.o]);skirt(B,W,teal,gd,z0=.955,z1=.10,fl=.12,folds=15);beltk(W,.952,.0105,gd,gd,.016,(0,.004),riv=0);pendant(B,Waist(B,[vs.o]),gd,silver,1.12);bracer(B,silver,gd,gd,.300,.368);boots(.30,.03,tan,lea)
 elif k=='dwarfman':
@@ -36,19 +36,19 @@ elif k=='halfwoman':
     sky=cloth_('sky','#5c7c94');lin_=cloth_('lin','#d9caa6');sh=shirt(B,cream,sl=.20,v=.0,puff=.022,grow=-.25);vs=vest(B,sky,cream,st,arm=-.004,bottom=.945,neckv=.07,gap=.0,closed=True,off=.013);stitch(vs,'st1',thr);cover(sh,vs,.008);so=build(sh,'blouse',cream);trim(sh,'neck',tan,.0024);tk('top')
     W=Waist(B,[vs.o]);G=skirt(B,W,sky,cream,z0=.955,z1=.30,fl=.14);apron(G,lin_,sky,.72,.64,shape=.12);P,N=beltk(W,.952,.0115,tan,gd,.018,(0,.003),riv=0,bk=112);pouch(P,N,24,tan,gd,.8);pouch(P,N,-26,lea,gd,.65);boots(.15,.028,tan,lea)
 elif k=='goblin':
-    B=tucked(GOB,lambda o:feet(broad(childbody(o),-.02,.04,.030),1.30));person(B,'#8fa348',iris=('#3a1a04','#c07a14','#f2c23a'),hairc='#1c1610',browt=1.7,browh=.60,browtilt=.22,lash=0,stub=.0,lip='#6c6a34');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,.62);hairon(B,crop,hairmat('hm','#17110d','#4c3a2c'));tk('body')
-    rag=cloth_('rag','#6b5a42');och=cloth_('och','#7c4630');tr=trousers(B,rag,.40,puff=.010);build(tr,'trousers',rag)
+    B=tucked(GOB,lambda o:feet(broad(childbody(o),-.02,.04,.030),1.30));person(B,'#7f8458',iris=('#2a1204','#9a5c12','#d8a030'),hairc='#1c1610',browt=1.7,browh=.60,browtilt=.22,lash=0,stub=.0,lip='#665a40');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,.62);hairon(B,crop,hairmat('hm','#17110d','#4c3a2c'));tk('body')
+    rag=cloth_('rag','#675a46');och=cloth_('och','#5f4a36');tr=trousers(B,rag,.40,puff=.010);build(tr,'trousers',rag)
     sh=shirt(B,rag,sl=.17,v=.0,puff=.008,grow=-.14,bottom=.93);vs=vest(B,lea,dk,st,arm=.010,bottom=.945,neckv=.08,gap=.018);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'shirt',rag);tk('top')
-    W=Waist(B,[tr.o,vs.o]);tunicskirt(B,W,och,dk,z0=.965,z1=.70,fl=.060,lift=.010,rag=.030);W=Waist(B,[vs.o]);P,N=beltk(W,.978,.0170,dk,st,.013,(0,.004),riv=3);pouch(P,N,-26,tan,st,1.1);pouch(P,N,24,lea,st,.8);bracer(B,lea,dk,st,.290,.372)
+    W=Waist(B,[tr.o,vs.o]);tunicskirt(B,W,och,dk,z0=.965,z1=.70,fl=.060,lift=.010,rag=.030);W=Waist(B,[vs.o]);P,N=beltk(W,.978,.0170,dk,st,.013,(0,.004),riv=3);pouch(P,N,-26,tan,st,1.1);pouch(P,N,24,lea,st,.8);mantle(B,furd,Waist(B,[so,vs.o]),.55,5,.010,900,.026);teeth(B,Waist(B,[so,vs.o]+[o for o in bpy.data.objects if o.name.startswith('cowl')]),bone,dk,7,.024);baldric(B,Waist(B,[vs.o]),tan,st,.0100,sd=1,off=.003);bracer(B,lea,dk,st,.290,.372)
 elif k=='hobgoblin':
-    B=tucked(HOB,lambda o:broad(o,.07,.07));person(B,'#a8553a',iris=('#1a0d05','#9a6a10','#f0c03a'),hairc='#17120e',browt=1.7,browh=.52,browtilt=.24,lash=0,stub=.0,lip='#7a3426');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,.9);hairon(B,swept,hairmat('hm','#120d0b','#4a3a31'));tk('body')
-    char=cloth_('char','#3a3a3c');ind=cloth_('ind','#46405a');tr=trousers(B,char,.335,puff=.008);build(tr,'trousers',char)
+    B=tucked(HOB,lambda o:broad(o,.07,.07));person(B,'#8a5844',iris=('#1a0d05','#7a5010','#cf9a30'),hairc='#17120e',browt=1.7,browh=.52,browtilt=.24,lash=0,stub=.0,lip='#663a30');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,.9);hairon(B,swept,hairmat('hm','#120d0b','#4a3a31'));tk('body')
+    char=cloth_('char','#3a3a3c');ind=cloth_('ind','#4e3a36');tr=trousers(B,char,.335,puff=.008);build(tr,'trousers',char)
     sh=shirt(B,ind,sl=.20,v=.0,puff=.006,grow=-.12,bottom=.90);vs=vest(B,dk,st,st,arm=.010,bottom=.945,neckv=.04,gap=.0,closed=True);cover(sh,vs);so=build(sh,'tunic',ind);trim(sh,'tunicedge',st,.0028);tk('top')
     W=Waist(B,[tr.o,so,vs.o]);tunicskirt(B,W,dk,st,z0=.965,z1=.60,fl=.05,lift=.010,name='mailskirt');W=Waist(B,[so,vs.o]);P,N=beltk(W,.975,.0200,lea,st,.013,(0,.004),riv=7);pouch(P,N,-26,tan,st,.9)
-    [pauldron(B,dk,lea,st,g,3,(vs.p,vs.F) if hasattr(vs,'p') else (sh.p,sh.F)) for g in(-1,1)];bracer(B,dk,lea,st,.275,.372);boots(.38,.05)
+    sh_(B,iron,dk,st,sh);baldric(B,Waist(B,[so,vs.o]),dk,st,.0130,sd=1,off=.003);bracer(B,dk,lea,st,.270,.372,(-1,1),iron);boots(.38,.05);straps(B,(-.25,-.17),lea,st)
 elif k in('ogre','hillgiant','frostgiant','stonegiant'):
     P_=dict(ogre=OGR,hillgiant=HIL,frostgiant=FRO,stonegiant=STO)[k];B=make(P_);ivory=mat('tusk',lin('#b59f74'),.45,spec=.4)
-    if k=='ogre':person(B,'#b99a62',iris=('#1a0d05','#5a3a14','#a8783a'),hairc='#2a1c12',browt=2.2,browh=.50,browtilt=.10,lash=0,stub=.35,lip='#8f6a4a');tusks(B,ivory,1.35);hairon_=crop(B,hairmat('hm','#1c130d','#5a4430'));c1,c2=('hide','#7d5c3c'),('sack','#6a5a44')
+    if k=='ogre':person(B,'#a88c72',iris=('#1a0d05','#5a3a14','#a8783a'),hairc='#2a1c12',browt=2.2,browh=.50,browtilt=.10,lash=0,stub=.35,lip='#8f6a4a');tusks(B,ivory,1.35);hairon_=crop(B,hairmat('hm','#1c130d','#5a4430'));c1,c2=('hide','#6b5038'),('sack','#5c5040')
     if k=='hillgiant':person(B,'#d09470',iris=('#14100a','#4a3a20','#8c7246'),hairc='#5a3014',browt=2.4,browh=.54,browtilt=.06,lash=0,lip='#a0604c');hm=hairmat('hm','#4a230f','#a8652e');loose(B,hm);beard(B,hm,.095,1.45);c1,c2=('hide','#6e5236'),('sack','#7a4a34')
     if k=='frostgiant':person(B,'#9db8d2',iris=('#0c1828','#4f8ec0','#d2ecfa'),hairc='#c8d6e0',browt=2.0,browh=.52,browtilt=.14,lash=0,lip='#7690b0');hm=hairmat('hm','#8ea6ba','#f0f6fa');swept(B,hm);beard(B,hm,.115,1.35);braids(B,hm,st,(-1,1),.13);c1,c2=('hide','#c6c8c8'),('sack','#3c5474')
     if k=='stonegiant':person(B,'#9a948a',iris=('#14140f','#6a6450','#b8ae8a'),hairc='#5c5850',browt=2.2,browh=.48,browtilt=.04,lash=0,lip='#77716a');crop(B,hairmat('hm','#4a4640','#8c877e'));c1,c2=('hide','#5e5a52'),('sack','#6c6456')
@@ -73,19 +73,19 @@ elif k=='dryad':
     leaf=cloth_('leaf','#4d6b34');bark=leather('bark','#5c4630');sh=shirt(B,leaf,sl=.10,v=.0,puff=.006,grow=-.20);vs=vest(B,bark,leaf,st,arm=-.004,bottom=.945,neckv=.075,gap=.0,closed=True);cover(sh,vs);so=build(sh,'blouse',leaf);tk('top')
     W=Waist(B,[vs.o]);skirt(B,W,leaf,bark,z0=.955,z1=.30,fl=.12,folds=17);beltk(W,.952,.0120,tan,gd,.016,(0,.004),riv=0);bracer(B,bark,lea,gd,.300,.372)
 elif k=='orcman':
-    B=make(ORM);person(B,'#7f8c55',iris=('#1a0d05','#7a3c10','#d08a2c'),hairc='#17120e',browt=1.9,browh=.50,browtilt=.20,lash=0,stub=.0,lip='#66613f');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,1.65);swept(B,hairmat('hm','#120d0b','#4a3a31'));tk('body')
+    B=make(ORM);person(B,'#7b7a50',iris=('#1a0d05','#7a3c10','#d08a2c'),hairc='#17120e',browt=1.9,browh=.50,browtilt=.20,lash=0,stub=.0,lip='#66613f');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,1.65);swept(B,hairmat('hm','#120d0b','#4a3a31'));tk('body')
     char=cloth_('char','#46403a');ox=cloth_('ox','#6b3328');tr=trousers(B,char,.335,puff=.010);build(tr,'trousers',char)
     sh=shirt(B,ox,sl=.13,v=.05,puff=.006,grow=-.12,bottom=.90);so=build(sh,'tunic',ox);trim(sh,'tunicedge',dk,.0034);tk('top')
     W=Waist(B,[tr.o,so]);tunicskirt(B,W,lea,dk,z0=.965,z1=.56,fl=.05,lift=.010,name='mailskirt');W=Waist(B,[so]);P,N=beltk(W,.975,.0220,dk,st,.013,(0,.004),riv=7);pouch(P,N,-26,tan,st,1.0)
     sh_(B,iron,dk,st,sh);baldric(B,Waist(B,[so]),dk,st,.0140,sd=1,off=.003,under=1.17);mantle(B,furd,Waist(B,[so]),.80,5,.016,1100,.044);teeth(B,Waist(B,[so]+[o for o in bpy.data.objects if o.name.startswith('cowl')]),bone,dk,11,.030);bracer(B,lea,dk,st,.270,.372,(-1,1),iron);bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.36,.06);straps(B,(-.25,-.17),lea,st);ankle(B,lea,st)
 else:
-    B=make(ORW);person(B,'#8c995f',iris=('#1a0d05','#7a4a10','#d6a03a'),hairc='#1c1410',browt=1.0,browh=.74,browtilt=.16,lip='#7d6448');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,.95);tie=cloth_('tie','#8a3c2a');tail(B,hairmat('hm','#17100d','#54433a'),tie);tk('body')
+    B=make(ORW);person(B,'#85825a',iris=('#1a0d05','#7a4a10','#d6a03a'),hairc='#1c1410',browt=1.0,browh=.74,browtilt=.16,lip='#7d6448');ivory=mat('tusk',lin('#b59f74'),.45,spec=.4);tusks(B,ivory,.95);tie=cloth_('tie','#8a3c2a');tail(B,hairmat('hm','#17100d','#54433a'),tie);tk('body')
     char=cloth_('char','#4a433c');ox=cloth_('ox','#7a4030');sh=shirt(B,cream,sl=.13,v=.0,puff=.010,grow=-.22);vs=vest(B,lea,dk,st,arm=-.004,bottom=.945,neckv=.07,gap=.0,closed=True);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'blouse',cream);tk('top')
     W=Waist(B,[vs.o]);G=skirt(B,W,ox,dk,z0=.955,z1=.26,fl=.11,folds=15);P,N=beltk(W,.952,.0170,dk,st,.018,(0,.004),riv=6);pouch(P,N,26,tan,st,.9);bracer(B,lea,dk,st,.285,.372,(-1,1),iron);mantle(B,furd,Waist(B,[so,vs.o]),.62,6,.010,800,.036);teeth(B,Waist(B,[so,vs.o]+[o for o in bpy.data.objects if o.name.startswith('cowl')]),bone,dk,9,.024);bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.32,.05);straps(B,(-.23,-.16),lea,st)
 tk('dressed')
 if getattr(B,'col',None):bpy.data.objects.remove(B.col)
 studio(True,20);bpy.ops.wm.save_as_mainfile(filepath=OUT+'game/'+k+'.blend',compress=True)
 import strands as ST_
-if k.startswith('elf'):np.savez(OUT+'game/'+k+'_flow.npz',*ST_.FLOW)
+if ST_.FLOW:np.savez(OUT+'game/'+k+'_flow.npz',*ST_.FLOW)
 np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks())
 print('>> saved',k)

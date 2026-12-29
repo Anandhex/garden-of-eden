@@ -32,8 +32,8 @@ def facet(o,man):
     mv((.040,-.138,1.494),(.032,.030,.009),(0,-.0044*f,.0008));mv((.089,-.075,1.490),(.018,.030,.020),(-.0036*f,0,0))    # brow, temple
     z=CX[:,2];y=CX[:,1];w=(1-ss(1.33,1.372,z))*ss(1.30,1.33,z)*(1-ss(-.10,-.06,y))*(CX[:,0]<.10);q[:,0]*=1-(.045 if man else .0)*w   # narrower to the chin
     q[:,0]*=sg;return q
-def elfbody(o):return point(slim(facet(broad(o,-.115,-.10),True),.045,.11,.0075),.040,.064,.072)
-def elfwbody(o):return point(slim(facet(broad(o,-.055,-.035),False),.04,.07,.0045),.042,.058,.064)
+def elfbody(o):return point(slim(facet(broad(o,-.115,-.10),True),.045,.11,.0075),.034,.056,.066)
+def elfwbody(o):return point(slim(facet(broad(o,-.055,-.035),False),.04,.07,.0045),.036,.052,.058)
 def bull(o,k):
     """a thick neck, running into the shoulders"""
     z=CX[:,2];x=CX[:,0];w=np.exp(-((z-1.292)/.042)**4)*(x<.095);c=o[w>.6][:,1].mean();o[:,0]*=1+k*w;o[:,1]=c+(o[:,1]-c)*(1+k*.8*w);return o
@@ -65,12 +65,23 @@ HAM=dict(M_,after=halfbody,head=1.20,eye=1.04,elh=.94,nose=(.86,.82,1.0),noseup=
 HAW=dict({**W_,**MAID},after=halfwbody,head=1.20,eye=1.05,nose=(.58,.64,.72),noseup=.007,jaw=-.06,cheek=.016,ear=.86,smile=.0088,bone=.45,chin=(0,.0,.002))
 ORM=dict(M_,after=orcbody,head=.93,eye=.84,elh=.72,tilt=.10,nose=(1.18,.76,.92),noseup=.004,jaw=.13,chin=(0,-.016,-.006),cheek=.004,brow=-.020,bone=1.7,mouth=(1.22,1.1,.95),smile=-.002,ear=.86,lidtop=.16,muzzle=-.002,blush='#6d5a34',lidc='#4b4a2c')
 ORW=dict(W_,after=orcwbody,head=.90,eye=.95,elh=.86,tilt=.18,nose=(.86,.70,.80),noseup=.004,jaw=-.02,chin=(0,-.012,-.008),cheek=.007,brow=-.008,bone=1.5,mouth=(1.06,1.05,.92),smile=.003,ear=.78,muzzle=.002,blush='#86643f',lidc='#4b4a2c')
+def shaped(o,*L):
+    """bones of its own for a kind that is not human: each a place on the face, how wide, and how far it goes (out, back, up), the same on both sides"""
+    sg=np.where(CV[:,0]<0,-1.,1.);q=np.c_[o[:,0]*sg,o[:,1:]]
+    for c,r,d in L:w=np.exp(-(((CX-np.array(c))/np.array(r))**2).sum(1));q+=w[:,None]*np.array(d)*(1 if c[0] else [0,1,1])
+    q[:,0]*=sg;return q
+def gobface(o):return shaped(o,((0,-.158,1.414),(.017,.030,.015),(0,-.017,-.013)),((0,-.148,1.446),(.012,.030,.016),(0,-.011,.002)),((.040,-.135,1.497),(.034,.030,.011),(0,-.009,-.003)),
+    ((.070,-.092,1.392),(.024,.036,.022),(-.009,.006,0)),((.078,-.086,1.436),(.020,.032,.011),(.006,-.005,.003)),((0,-.135,1.338),(.022,.034,.018),(0,-.010,-.007)))
+def hobface(o):return shaped(o,((0,-.156,1.416),(.030,.030,.016),(0,.007,.003)),((.020,-.140,1.414),(.012,.024,.012),(.006,0,.001)),((.040,-.138,1.496),(.040,.030,.012),(0,-.010,-.002)),((.080,-.084,1.436),(.022,.034,.012),(.007,-.004,.003)),
+    ((.072,-.060,1.362),(.024,.040,.022),(.008,0,-.002)),((.066,-.094,1.396),(.022,.034,.018),(-.005,.004,0)))
+def ogreface(o):return shaped(o,((.040,-.138,1.498),(.045,.034,.014),(0,-.014,-.004)),((0,-.156,1.416),(.028,.032,.018),(0,-.004,-.002)),((.024,-.138,1.412),(.014,.024,.013),(.007,-.002,0)),((.076,-.062,1.352),(.030,.046,.026),(.013,-.004,-.007)),
+    ((0,-.140,1.348),(.042,.038,.018),(0,-.012,-.004)),((.052,-.110,1.400),(.022,.034,.020),(.004,-.004,-.005)))
 def gobbody(o):
     """small and stooped: thin arms and legs, a round belly, big hands and feet"""
-    o=childbody(o);o=broad(o,-.02,.04,.030);return point(feet(o,1.30),.150,.050,.030,.45)
+    o=childbody(gobface(o));o=broad(o,-.05,.04,.040);return point(feet(o,1.30),.150,.050,.030,.45)
 GOB=dict(BOY,after=gobbody,head=1.62,neck=.040,eye=1.10,elh=.90,azw=1.06,tilt=.22,lidtop=.10,nose=(.92,1.55,.95),noseup=-.006,mouth=(1.45,1.0,.70),smile=.011,jaw=-.14,chin=(0,-.016,-.012),cheek=.010,brow=-.012,bone=1.2,ear=1.25,lid=.25,blush='#8a7a34',lidc='#50502a')
-def hobbody(o):return point(broad(o,.07,.07),.075,.040,.050,.5)
-def ogrebody(o):return point(feet(bull(broad(o,.36,.42,.120),.20),1.28),.030,.026,.010)
+def hobbody(o):return point(arms(bull(broad(hobface(o),.12,.09),.16),.10),.075,.040,.050,.5)
+def ogrebody(o):return point(feet(arms(bull(broad(ogreface(o),.38,.42,.130),.24),.12),1.30),.030,.026,.010)
 def hillbody(o):return feet(arms(bull(broad(o,.32,.32,.050),.22),.12),1.26)
 def frostbody(o):return feet(arms(bull(broad(o,.29,.24),.20),.12),1.18)
 def stonebody(o):return feet(arms(bull(broad(o,.27,.21),.20),.10),1.24)
@@ -151,4 +162,4 @@ def circlet(B,mm):
     tubes('helmcirclet',[(p,np.full(60,.0050),np.full(60,.0036),v/np.linalg.norm(v,axis=1)[:,None])],mm,8).modifiers.new('s','SUBSURF').render_levels=1
 
 # how much of what sets a folk apart is kept on the real head, and how large the hands are beside a man's
-for P_,am_,ha_ in((ELFM,.75,.90),(ELFW,.70,.86),(DWM,.95,1.10),(DWW,.85,.96),(HAM,.80,.80),(HAW,.80,.78),(ORM,.95,1.04),(ORW,.90,.94),(GOB,.9,1.0),(HOB,.9,.95),(OGR,.95,1.14),(HIL,.95,1.16),(FRO,.95,1.12),(STO,.95,1.16),(GHO,.8,1.),(WIG,.8,.9),(DRY,.7,.86)):P_['amp']=am_;P_['hand']=ha_
+for P_,am_,ha_ in((ELFM,.75,.90),(ELFW,.70,.86),(DWM,.95,1.10),(DWW,.85,.96),(HAM,.80,.80),(HAW,.80,.78),(ORM,.95,1.04),(ORW,.90,.94),(GOB,.95,1.22),(HOB,.95,1.04),(OGR,.95,1.14),(HIL,.95,1.16),(FRO,.95,1.12),(STO,.95,1.16),(GHO,.8,1.),(WIG,.8,.9),(DRY,.7,.86)):P_['amp']=am_;P_['hand']=ha_

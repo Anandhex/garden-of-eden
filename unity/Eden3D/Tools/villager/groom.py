@@ -125,7 +125,12 @@ def beard(B,m,ln=.030,full=1,seed=3,N=7500):
         P[:,i]=c+nq*((.0004+.0016*hh)*ed+.0004+.0012*T[i]*hh)[:,None]
     tip=P[:,-1];c0=tip[rs.choice(N,330,replace=False)];D=np.linalg.norm(tip[:,None]-c0[None],axis=2);j=D.argmin(1);ok=D.min(1)<.010;P=P+((c0[j]-tip)*(.45*ok*ed)[:,None])[:,None]*ss(.2,1,T)[None,:,None]
     sh=rs.uniform(-.10,.16,330)[j];W=(.00062*fine*rs.uniform(.7,1.35,N)*(.55+.45*ed))[:,None]*np.interp(T,[0,.2,.65,1],[.5,1,.85,.06])[None];H=np.clip((.24+sh+rs.normal(0,.09,N)+.16*hh)[:,None]+.22*T[None],.02,1)
-    keep_locks(P,np.repeat(nn[:,None],n,1),H,900,.0027)
+    keep_locks(P,np.repeat(nn[:,None],n,1),H,2600,.0017);FLOW.append(P[::2].astype(np.float32))
+    # single hairs on the bare cheek and throat round it, fewer the further out, so that it grows out of the skin
+    s_=np.nonzero((d>-.0050)&(d<.0015)&(u<.0004)&(y<-.02)&~((x<.042)&(abs(Z-1.376)<.024)))[0]
+    if len(s_)>50:
+        w_=np.exp((d[s_]-.0015)/.0018);s_=rs.choice(s_,900,p=w_/w_.sum());nq=nv[s_];g_=np.c_[-z[s_,0]*2.5*(1-ss(1.345,1.39,Z[s_])),np.where(x[s_]>.05,-.30,-.05),-np.ones(len(s_))]+rs.normal(0,.22,(len(s_),3));g_-=nq*(g_*nq).sum(1)[:,None];g_/=np.linalg.norm(g_,axis=1)[:,None]+1e-9
+        t_=np.linspace(0,1,6)[None,:,None];l_=(rs.uniform(.005,.011,len(s_))*np.exp(np.minimum(d[s_],0)/.012))[:,None,None];LOCKS.append((B.a[s_][:,None]+g_[:,None]*l_*t_+nq[:,None]*(.0001+l_*.30*t_*(1.25-t_*.6)),np.repeat(nq[:,None],6,1),np.full(len(s_),.0008),3))
     return fast('beard',P,np.repeat(nn[:,None],n,1),W,W*.85,H,m)
 def norms(a,f):
     t=obj('t',a,f);nv=np.zeros(len(a)*3);t.data.vertices.foreach_get('normal',nv);bpy.data.objects.remove(t);return nv.reshape(-1,3)

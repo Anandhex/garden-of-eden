@@ -63,7 +63,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float wet=_EdenWet.x*saturate(n.y*.6+.55)*(1.-edenIndoors(w))*(1.-eye);alb*=1.-wet*(part==1?.42:hair>.5?.3:.06);rough=lerp(rough,.30,wet*(part==1?.45:.75));
     float ao=lerp(1.,c.a,eye>.5?.35:hair>.5?.55:skin>.5?.8:.92);
     float3 v=normalize(edenEye()-w);HeroMat m;
-    m.f0=lerp((float3)(eye>.5?.030:skin>.5?.028:hair>.5?.014:.035),alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=skin;m.hair=hair;m.cloth=part==1?1.-metal:0.;m.ao=ao;
+    m.f0=lerp(eye>.5?(float3).030:skin>.5?(float3).028:hair>.5?alb*.07+.006:(float3).035,alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=skin;m.hair=hair;m.cloth=part==1?1.-metal:0.;m.ao=ao;
     float3 o=0.;float cast=lerp(1.,edenShadow(w),eye>.5?.7:1.);
     heroLamp(m,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*cast*lerp(.45,1.,ao),o);
     // the sun through the thin edge of an ear or a lock of hair

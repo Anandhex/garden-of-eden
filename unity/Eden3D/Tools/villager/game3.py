@@ -183,7 +183,7 @@ if 'lp' in D:
     LP,LU,LW=D['lp'],D['lu'],D['lw'];kp_=np.ones(len(LP),bool)
     _s=np.cross(np.gradient(LP,axis=1),LU);_s/=np.linalg.norm(_s,axis=2,keepdims=True)+1e-9;_s*=LW[:,None,None]
     for i,p in enumerate(LP):   # none over the lips, nor a corner of one
-        q=c[[kd.find(V(t))[1] for t in np.r_[p,p-_s[i],p+_s[i]]]];kp_[i]=not (np.exp(-((q[:,0]/.036)**2+((q[:,2]-1.3760)/.0150)**2)**3)>.4).any()
+        q=c[[kd.find(V(t))[1] for t in np.r_[p,p-_s[i],p+_s[i]]]];kp_[i]=not (np.exp(-((q[:,0]/.036)**2+((q[:,2]-1.3760)/.0172)**2)**3)>.4).any()
     _C=np.load(OUT+k+'_corners.npz');_T=_C['p'].reshape(-1,3,3);_T=_T[np.isin(_C['part'].reshape(-1,3)[:,0],(2,3))];_X=np.concatenate([_T.mean(1),_T.reshape(-1,3),(_T[:,0]+_T[:,1])/2,(_T[:,1]+_T[:,2])/2,(_T[:,2]+_T[:,0])/2]);_h=kdtree.KDTree(len(_X));[_h.insert(V(p),i) for i,p in enumerate(_X)];_h.balance()
     for i in np.nonzero(kp_)[0] if 'fringe' not in D else []:   # nor any that hangs on the bare forehead, away from the hair
         kp_[i]=not any(t[1]<D['e'][1]+.055 and t[2]>D['e'][2]+.022 and _h.find(V(t))[2]>.0072 and kd.find(V(t))[2]<.007 for t in LP[i])
@@ -206,12 +206,13 @@ if 'lp' in D:
     for i in np.nonzero(lo_)[0]:   # but none into the neck
         if kd.find(V(LP[i,-1]))[2]<.008:
             LP[i,-1]=_e0[i] if kd.find(V(_e0[i]))[2]>.005 else LP[i,-2]+(LP[i,-2]-LP[i,-3])*.05
-    T_=np.gradient(LP,axis=1);T_/=np.linalg.norm(T_,axis=2,keepdims=True)+1e-9;S_=np.cross(T_,LU);S_/=np.linalg.norm(S_,axis=2,keepdims=True)+1e-9;ln_=np.linspace(0,1,m_);LC=np.where(LC==2,0,LC);wd=LW[:,None]*np.interp(ln_,[0,.25,.7,1],[.7,1,.9,.45])[None];lp_=LP+LU*.0010
+    T_=np.gradient(LP,axis=1);T_/=np.linalg.norm(T_,axis=2,keepdims=True)+1e-9;S_=np.cross(T_,LU);S_/=np.linalg.norm(S_,axis=2,keepdims=True)+1e-9;ln_=np.linspace(0,1,m_);ON_=LC==3;LC=np.where(LC>=2,0,LC);wd=LW[:,None]*np.interp(ln_,[0,.25,.7,1],[.7,1,.9,.45])[None];lp_=LP+LU*.0010
     E2=np.stack([lp_-S_*wd[...,None],lp_+S_*wd[...,None]],2).reshape(-1,3);
     # they lie on the solid hair: tucked in at the root, clear of it from there on
     al_=np.tile(np.repeat(ln_,2),K_);E0_=E2.copy()
     for _ in range(2):
         for i,p in enumerate(E2):
+            if ON_[i//(m_*2)]:continue   # one that grows out of bare skin stays where it is
             hv_,kl=TR[LC[i//(m_*2)]];h=kl.find_n(V(p),5);j=vi[hv_[[t[1] for t in h]]];nn_=nr0_[j].mean(0);nn_/=np.linalg.norm(nn_)+1e-9;d_=((p-P0_[j])@nn_).mean();t_=al_[i];want=.0036*min(1,t_*5)-.0006+.0012*t_
             top=LC[i//(m_*2)]==0 and p[2]>D['e'][2]+.045
             if d_<want or (top and d_>want+.0012):E2[i]=p+nn_*(want+(.0012 if d_>want else 0)-d_)   # and on the crown none may stand up

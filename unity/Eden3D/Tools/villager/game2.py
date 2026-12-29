@@ -77,7 +77,8 @@ for q in G:
     G[q].hide_render=False;only(q)
     mode(0);bake(q,'col','EMIT');say(q,'colour')
     if q in('cloth','cord'):bake(q,'col2','EMIT',far=True)
-    mode(1);bake(q,'mr','EMIT');say(q,'metal');mode(2);bake(q,'nor','NORMAL',normal_space='TANGENT');G[q].hide_render=True;say('baked',q)
+    if q not in('skin','hair','beard','eye'):mode(1);bake(q,'mr','EMIT');say(q,'metal')   # those four are given theirs by detail.py, silk.py and the shader
+    mode(2);bake(q,'nor','NORMAL',normal_space='TANGENT');G[q].hide_render=True;say('baked',q)
 # shade where parts press on each other, on the light model itself
 for h in bpy.data.objects:
     if h.type=='MESH':h.hide_render=True

@@ -30,6 +30,12 @@ def nrm(v,f):
         q=np.cross(v[f[:,b]]-v[f[:,a]],v[f[:,c]]-v[f[:,a]])
         for i in(a,b,c):np.add.at(n,f[:,i],q)
     return n/np.maximum(np.linalg.norm(n,axis=1),1e-12)[:,None]
+# what a face can be told apart by. Each: a place, how wide, and which way one millimetre of it goes (out, back, up)
+BONES=dict(cheekbone=((.078,-.084,1.436),(.021,.032,.011),(.8,-.7,.3)),hollow=((.066,-.090,1.394),(.028,.042,.024),(-.9,.7,0)),ridge=((.040,-.138,1.496),(.038,.030,.011),(0,-1,-.3)),
+ jaw=((.074,-.045,1.366),(.034,.056,.034),(1,0,-.25)),chin=((0,-.130,1.338),(.026,.034,.020),(0,-1,-.4)),chinwide=((.022,-.120,1.340),(.020,.032,.020),(1,0,0)),hump=((0,-.150,1.446),(.009,.030,.013),(0,-1,.1)),
+ tip=((0,-.158,1.416),(.015,.024,.013),(0,-1,0)),droop=((0,-.157,1.414),(.015,.030,.013),(0,0,-1)),wings=((.017,-.140,1.411),(.010,.022,.011),(1,0,0)),under=((.040,-.120,1.432),(.022,.030,.009),(0,1,0)),
+ fold=((.048,-.118,1.394),(.018,.032,.026),(.2,-1,0)),lips=((0,-.148,1.376),(.030,.030,.013),(0,-1,0)),temple=((.089,-.070,1.495),(.026,.044,.034),(-1,0,0)),browup=((.045,-.137,1.497),(.045,.030,.014),(0,0,1)),
+ brow=((0,-.135,1.540),(.060,.050,.030),(0,-1,0)),jowl=((.052,-.092,1.350),(.022,.034,.016),(.6,-.5,-.8)))
 def individual(P,s,e,R,x,y,z):
     """makes one person of the common head: by what sets them apart from the drawn man or woman (P), and a little of their own by their name"""
     m=P['sex']=='m';O=M_ if m else W_;rs=np.random.RandomState(sum(ord(c)*(i*7+3) for i,c in enumerate(sys.argv[-1].split(',')[0])));own=lambda k:float(np.clip(rs.normal(0,1),-1.6,1.6))*k
@@ -56,6 +62,12 @@ def individual(P,s,e,R,x,y,z):
         s.p+=(s.g(nc,(.030,.045,.026))[:,None])*(s.p-s.C(nc))*(np.array([.92,.74,.84])-1);s.mv((0,-.141,1.450),(.012,.03,.022),(0,.0040,0));s.mv((.062,-.100,1.405),(.032,.045,.026),(.0016,-.0014,.0));s.mv((.079,-.050,1.366),(.026,.040,.020),(-.0040,0,.0010));s.sc((0,-.14,1.377),(.042,.035,.018),(.92,1,1.16));s.mv((.030,-.13,1.378),(.014,.02,.012),(0,.0010,.0034));s.mv((.045,-.105,1.352),(.024,.03,.014),(-.0030,.0040,.0010))
         s.mv((.045,-.137,1.493),(.045,.03,.014),(0,.0022,0));s.mv((0,-.140,1.540),(.060,.05,.030),(0,-.0050,0))
         w=np.exp(-((z-1.292)/.040)**4)*(x<.085);c=s.p[w>.6][:,1].mean();s.p[:,0]*=1-.13*w;s.p[:,1]=c+(s.p[:,1]-c)*(1-.12*w)
+    fc=P.get('face',{})
+    if fc:
+        w=ss(1.30,1.35,z)*(x<.17);s.p[:,0]*=1+fc.get('wide',0)*w*(1-ss(1.50,1.56,z))
+        zt=e[2]-R*1.2;w=ss(1.29,1.33,z)*(1-ss(-.06,-.01,y))*(x<.12);s.p[:,2]-=w*np.maximum(zt-s.p[:,2],0)*fc.get('long',0)
+        for q_,v_ in fc.items():
+            if q_ in BONES:c_,r_,d_=BONES[q_];s.mv(c_,r_,tuple(np.array(d_)*v_*.0016))
     h=1+(P.get('head',O['head'])/O['head']-1)*(.66 if P.get('head',1)>1 else 1);P_=np.array([0,-.005,s.p[(abs(z-1.352)<.012)&(x<.06),2].mean()]);fr_=1-ss(-.105,-.055,y);w=ss(1.325-.040*fr_,1.375-.045*fr_,z)*(x<.17);s.p=P_+(s.p-P_)*(1+(h-1)*w)[:,None];e=P_+(e-P_)*h;R=R*h
     if kid:   # a small round chin under the lip, and a soft line from it to the throat
         u,v_=P.get('jut',(.024,.006));s.mv((0,-.128,1.336),(.034,.046,.024),(0,-u,-v_));s.mv((.034,-.100,1.336),(.030,.040,.022),(0,-u*.45,-v_*.5))
@@ -70,8 +82,9 @@ def make_real(P):
     o0=o.copy();s.p=np.c_[abs(o[:,0]),o[:,1:]];h=individual(P,s,e0,R,x,y,z);e0,R=h['e'],h['R'];o=s.out()
     if P.get('after'):o=P['after'](o)
     # no face is the same on both sides: a brow a little higher, the nose and the mouth a little to one side
-    ra=np.random.RandomState(len(sys.argv[-1])*7+ord(sys.argv[-1][0]));sg=ra.choice([-1,1]);g_=lambda c_,r_:np.exp(-1.5*(((CX-np.array(c_))/np.array(r_))**2).sum(1))[:,None];am=ra.uniform(.7,1.2)*(.6 if P['sex']!='m' else 1)
+    ra=np.random.RandomState(len(sys.argv[-1])*7+ord(sys.argv[-1][0]));sg=ra.choice([-1,1]);g_=lambda c_,r_:np.exp(-1.5*(((CX-np.array(c_))/np.array(r_))**2).sum(1))[:,None];am=ra.uniform(.7,1.2)*(.6 if P['sex']!='m' else 1)*P.get('uneven',1.5)
     o=o+g_((sg*.050,-.137,1.500),(.040,.03,.016))*[0,0,.0013*am]+g_((0,-.145,1.418),(.030,.035,.024))*[sg*.0011*am,0,0]+g_((0,-.14,1.374),(.040,.035,.022))*[-sg*.0009*am,0,0]+g_((sg*.030,-.13,1.378),(.014,.02,.012))*[0,0,.0009*am]+g_((-sg*.085,-.05,1.36),(.03,.05,.03))*[-sg*.0013*am,0,0]
+    cr=P.get('crooked',0)*.0016;o=o+g_((0,-.150,1.432),(.014,.035,.016))*[sg*cr,0,0]+g_((0,-.156,1.414),(.016,.030,.013))*[-sg*cr*.5,0,0]   # a nose once broken
     # what the net does, the finer skin it is laid on does too
     mv=o-o0;hd=z>1.27
     from mathutils.kdtree import KDTree
@@ -79,7 +92,7 @@ def make_real(P):
     for i in np.nonzero(hd)[0]:kt.insert(V(o0[i]),int(i))
     kt.balance()
     for i in np.nonzero(T[:,2]>T[:,2].max()-.27)[0]:
-        g=kt.find_n(V(T[i]),5);w=np.array([1/(q[2]+1e-4) for q in g]);T[i]+=(w[:,None]*mv[[q[1] for q in g]]).sum(0)/w.sum()
+        g=kt.find_n(V(T[i]),12);w=np.array([math.exp(-(q[2]/max(g[4][2],1e-4))**2) for q in g]);T[i]+=(w[:,None]*mv[[q[1] for q in g]]).sum(0)/w.sum()
     # the drawn ears stood out further: where they were, in front of the ear, the net lies in small folds
     er=np.zeros(len(o),bool);er[np.unique(FQ[FS==29])]=True;ix=np.nonzero(~er&(x>.055)&(y<.0)&(y>-.095)&(z>1.375)&(z<1.50))[0];pe=o[er];de=np.array([np.linalg.norm(pe-o[i],axis=1).min() for i in ix]);wf=np.zeros(len(o));wf[ix]=1-ss(.022,.040,de)
     for _ in range(25):o=o+(.6*wf)[:,None]*(nb(o)-o)
@@ -104,7 +117,9 @@ def make_real(P):
     B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.hs=.79*s.headk;B.c2b=lambda q:(lambda i:B.a1[i]+(np.array(q,float)-B.c1[i]))(np.linalg.norm(B.c1-np.array(q,float),axis=1).argmin());B.sk=np.array([0,-.008,e0[2]+.030])
     B.n1=nrm(B.a1,B.f1);return B
 def make(P):
-    if P.get('real',int(os.environ.get('REAL','0'))):return make_real(P)
+    if P.get('real',int(os.environ.get('REAL','0'))):
+        from men import FACES,framed
+        k=sys.argv[-1].split(',')[0];return make_real(P if os.environ.get('PLAIN') else framed(dict(P,**FACES.get(k,{})),k))
     m=P['sex']=='m';v=np.load(OUT+'base_m.npz')['v'].astype(float) if m else CV.copy();e0=np.array([.0407,-.0828,1.63]) if m else np.array([.0473,-.0785,1.4633])
     s=Sc(v);z=CX[:,2];x=CX[:,0];y=CX[:,1]
     ear=np.zeros(len(v));ear[np.unique(FQ[FS==29])]=1;a=s.C((.092,-.012,1.44));w=ear*ss(.078,.100,x);k=P['ear'];s.p+=w[:,None]*((s.p-a)*(np.array([k*.85,k,k])-1)+np.array([0,.004,-.004]))
@@ -191,14 +206,14 @@ def feat_real(B,hair,bt,lash,btilt):
             h=bvh.ray_cast(V((sd*x,-1,z)),V((0,1,0)));return np.array(h[0]),np.array(h[1])
         K=R/.01236;x0,x1=.0095*K,.0520*K
         T=np.linspace(0,1,24);X=x0+(x1-x0)*T;Zc=e[2]+K*(.0165+.0052*np.sin(np.minimum(T,1)*math.pi*.78)-.0035*T+btilt*.02*(T-.3));hw=K*.0043*bt**.7*ss(-.18,.22,T)*(1-.82*ss(.45,1.03,T))
-        for i in range(270):
-            t0=rs.uniform(0,.86);k=np.linspace(0,1,5);o=rs.uniform(-1,1);l=rs.uniform(.10,.17)*(1-.3*t0);t=np.clip(t0+l*k,0,1.02);up_=(1-ss(.05,.35,t0))
+        for i in range(380):
+            t0=.86*rs.beta(1.35,1.15);k=np.linspace(0,1,5);o=float(np.clip(rs.normal(0,.62),-1.7,1.7));l=rs.uniform(.08,.17)*(1-.3*t0);t=np.clip(t0+l*k,0,1.02);up_=(1-ss(.05,.35,t0))
             zz=np.interp(t,T,Zc)+o*np.interp(t0,T,hw)*(1-.45*k)+up_*.0035*k-o*.0012*k*(1-up_);xx=x0+(x1-x0)*(t-.55*l*k*up_);sf=[surf(a_,b_) for a_,b_ in zip(xx,zz)]
-            q=np.array([s_[0]+s_[1]*(.0002+.0010*math.sin(kk*2.6)) for s_,kk in zip(sf,k)]);w=.00010*bt**.4*(1-k**2)+2e-5;Q.append((q,w,w,np.array([s_[1] for s_ in sf])))
+            q=np.array([s_[0]+s_[1]*(.0002+.0010*math.sin(kk*2.6)) for s_,kk in zip(sf,k)]);w=rs.uniform(.00006,.00010)*bt**.4*(1-k**2)+2e-5;Q.append((q,w,w,np.array([s_[1] for s_ in sf])))
         tubes('brow',Q,br,4)
 def browpaint(B,c,hair,bt,btilt):
     x,y,z=abs(B.a[:,0]),B.a[:,1],B.a[:,2];K=B.R/.01236;T=(x-.0095*K)/(.0455*K);Zc=B.e[2]+K*(.0165+.0052*np.sin(np.clip(T,0,1)*math.pi*.78)-.0035*T+btilt*.02*(T-.3));hw=K*.0043*bt**.7*ss(-.18,.22,T)*(1-.82*ss(.45,1.03,T))
-    return mix(c,lin(hair),.22*np.exp(-((z-Zc)/np.maximum(hw,1e-4))**4)*(T>-.1)*(T<1.05)*(y<B.e[1]+.012))
+    return mix(c,lin(hair),.20*np.exp(-1.2*((z-Zc)/np.maximum(hw,1e-4))**2)*ss(-.12,.22,T)*(T<1.05)*(y<B.e[1]+.012))
 def feat(B,hair,bt,bh,lash,btilt):
     if getattr(B,'real',0):return feat_real(B,hair,bt,lash,btilt)
     R=B.R;e=B.e;bvh=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);dk=mat('lash',(.012,.006,.005),.6,spec=.2);br=mat('brow',lin(hair),.6,spec=.2)

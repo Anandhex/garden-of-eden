@@ -14,7 +14,7 @@ def lay(ts):
         x0,y0=np.maximum(np.floor(U[t].min(0)).astype(int)-1,0);x1,y1=np.minimum(np.ceil(U[t].max(0)).astype(int)+1,S-1);x,y=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1));x=x.ravel();y=y.ravel();px,py=x+.5,y+.5
         v=((px-a[0])*(c[1]-a[1])-(py-a[1])*(c[0]-a[0]))/d;w=((b[0]-a[0])*(py-a[1])-(b[1]-a[1])*(px-a[0]))/d;i=(v>-.02)&(w>-.02)&(v+w<1.02);X.append(np.c_[y,x][i]);Q.append(P[t][0]+np.outer(v[i],P[t][1]-P[t][0])+np.outer(w[i],P[t][2]-P[t][0]))
     X=np.concatenate(X);Q=np.concatenate(Q);_,i=np.unique(X[:,0]*S+X[:,1],return_index=True);return X[i],Q[i]
-X,Q=lay(np.nonzero(pt==2)[0]);y,x=X.T;n=len(Q);print('dots',n,round(time.time()-t0,1))
+X,Q=lay(np.nonzero((pt==2)|((pt==3)&(not CURLY)))[0]);y,x=X.T;n=len(Q);print('dots',n,round(time.time()-t0,1))
 A=[];D=[];F=None if CURLY else np.load(O+k+'_flow.npz')
 for f in F.files if F else ():p=F[f];d=np.gradient(p,axis=1);A.append(p.reshape(-1,3));D.append(d.reshape(-1,3))
 if CURLY:d=np.zeros_like(Q)
@@ -44,7 +44,7 @@ else:   # curls stay as they were painted: each ringlet light on its round, and 
 # the nose: no stray dark in its folds
 s=np.nonzero(pt==0)[0];s=s[(abs(P[s][:,:,0]).max(1)<.03)&(P[s][:,:,2].min(1)>P[...,2].max()-.30)];tip=P[s].reshape(-1,3);tip=tip[np.argmin(tip[:,1])];s=s[np.linalg.norm(P[s].mean(1)-tip,axis=1)<.032];X,Q=lay(s);y,x=X.T;c=col[y,x];m=np.median(c,0);b=c.mean(1)<.80*m.mean();c[b]=m;col[y,x]=c;M['col']=col.astype(np.float16);ao[y,x]=np.maximum(ao[y,x],.82);v=nor[y,x];v[v.sum(1)<.05]=(.5,.5,1);v[:,:2]=.5+(v[:,:2]-.5)*.5;nor[y,x]=v;M['ao']=ao.astype(np.float16);M['nor']=nor.astype(np.float16)
 # the circlet: one clean metal, no smudges from the hair it lies on
-s=np.nonzero((pt==1)&(P[...,2].min(1)>tip[2]+.05))[0]
+s=np.nonzero((pt==1)&(P[...,2].min(1)>tip[2]+.05)&k.startswith('elf'))[0]
 if len(s):
     X,Q=lay(s);y,x=X.T;c=col[y,x];lit=c.sum(1)>.05;col[y,x]=np.quantile(c[lit],.6,axis=0);ao[y,x]=np.maximum(ao[y,x],.9);nor[y,x]=(.5,.5,1);r=M['mr'].astype(np.float32);r[y,x]=(.35,.38);M['mr']=r.astype(np.float16);M['col']=col.astype(np.float16);M['ao']=ao.astype(np.float16);M['nor']=nor.astype(np.float16);print('circlet dots',len(X))
 np.savez(O+k+'_maps.npz',**M);print('nose at',tip.round(3),'freed',int(b.sum()));print('done',round(time.time()-t0,1))

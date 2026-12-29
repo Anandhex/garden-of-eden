@@ -55,7 +55,7 @@ def groom(name,L,G,m,sk,rad=.00115,dens=1.0,seed=1,n=26,clump=.62,wave=.0016):
         P,U,W,HQ=(np.concatenate(q) for q in zip(*QQ));N_=P.shape[1];i=rs.randint(0,len(P),300);a0=rs.randint(0,N_-15,300);jj=a0[:,None]+np.linspace(0,14,6).round().astype(int)[None];ok=np.take_along_axis(HQ[i],jj,1).min(1)>.42;i,jj=i[ok],jj[ok]
         LOCKS.append((P[i[:,None],jj],U[i[:,None],jj],np.full(len(i),.0019),2));fast(name.replace('plaits','')+'plait',P,U,W,W*.8,HQ,m)
     if not PP:return bpy.data.objects[name.replace('plaits','')+'plait']
-    P=np.concatenate(PP);W=np.concatenate(WW);FLOW.append(P[::3].astype(np.float32));keep_locks(P,np.concatenate(UU),np.concatenate(HV),520,.0052);return fast(name,P,np.concatenate(UU),W,W*.8,np.concatenate(HV),m)
+    P=np.concatenate(PP);W=np.concatenate(WW);FLOW.append(P[::3].astype(np.float32));keep_locks(P,np.concatenate(UU),np.concatenate(HV),1300,.0036);return fast(name,P,np.concatenate(UU),W,W*.8,np.concatenate(HV),m)
 def tint(m,z,e):
     """shade the skin toward the hair colour under the thin front hairs"""
     o=bpy.data.objects['body'];at=o.data.color_attributes['Col'];n=len(at.data);c=np.zeros(n*4,np.float32);at.data.foreach_get('color',c);c=c.reshape(-1,4)
@@ -63,7 +63,7 @@ def tint(m,z,e):
     else:i=np.arange(n)
     r=[q for q in m.node_tree.nodes if q.type=='VALTORGB'][0].color_ramp.elements;h=np.array(r[0].color[:3])*.7+np.array(r[1].color[:3])*.3;w=(.12*ss(-.013,-.001,e)+.78*ss(-.003,.013,e))*(z[:,2]>1.36);w=w[i][:,None]
     c[:,:3]=c[:,:3]*(1-w)+c[:,:3]*.35*w+h*w*.65;at.data.foreach_set('color',c.ravel())
-def edge(a,f,nv,e,z,n=1000,ln=.030,flow=None):
+def edge(a,f,nv,e,z,n=1800,ln=.030,flow=None):
     """fine hairs that start on the bare skin before the hairline and run back over the hair, so it does not begin like the rim of a cap"""
     from mathutils.kdtree import KDTree
     rs=np.random.RandomState(8);t=KDTree(len(a));[t.insert(p,i) for i,p in enumerate(a)];t.balance();s=np.nonzero((e>-.0065)&(e<.0015)&(z[:,2]>1.42)&(z[:,1]<.02))[0]
@@ -77,11 +77,11 @@ def edge(a,f,nv,e,z,n=1000,ln=.030,flow=None):
         q=np.array(q);g=np.diff(q,axis=0);g/=np.linalg.norm(g,axis=1)[:,None]+1e-9
         if (g[1:]*g[:-1]).sum(1).min()<.80:continue   # one that doubles back on itself
         P.append(q);U.append(u)
-    LOCKS.append((np.array(P),np.array(U),np.full(len(P),.0026)))
+    LOCKS.append((np.array(P),np.array(U),np.full(len(P),.0017)))
 def cap(a,f,z,m,line,flow=None):
     """thin scalp cover, kept a little inside the hairline; the short hairs of fur() make the edge"""
     e=z[:,2]-line(z[:,1],abs(z[:,0]));N=obj('tmp',a,f);nv=np.zeros(len(a)*3);N.data.vertices.foreach_get('normal',nv);nv=nv.reshape(-1,3);bpy.data.objects.remove(N)
-    if __import__('os').environ.get('REAL')=='1':LINE.update(ha=a.astype(np.float32),he=e.astype(np.float32),hz=z.astype(np.float32));edge(a,f,nv,e,z,*((1400,.046,flow) if flow else ()))
+    if __import__('os').environ.get('REAL')=='1':LINE.update(ha=a.astype(np.float32),he=e.astype(np.float32),hz=z.astype(np.float32));edge(a,f,nv,e,z,*((2200,.046,flow) if flow else ()))
     p=a+nv*(-.0012+.0026*ss(.010,.024,e))[:,None];tint(m,z,e);k=((e>.009)&(z[:,2]>1.37))[f].min(1)>0;u=np.unique(f[k]);r=np.full(len(a),-1);r[u]=np.arange(len(u));o=obj('cap',p[u],r[f[k]],m);q=np.full(len(u),.24);t=o.data.attributes.new('hv','FLOAT_VECTOR','POINT');t.data.foreach_set('vector',np.c_[q,q,q].astype(np.float32).ravel());return o
 def fur(B,m,line,flow,L=(.030,.045),lift=.0035,N=6500,rad=.00095,seed=5,clumps=170,shade=.30,sleek=False):
     """short hairs all over the scalp, lying along the style's own direction (given on the woman's head)"""
@@ -96,4 +96,4 @@ def fur(B,m,line,flow,L=(.030,.045),lift=.0035,N=6500,rad=.00095,seed=5,clumps=1
         if i==1:hh=rs.rand(N)*.9+.35
     c0=P[rs.choice(N,clumps,replace=False),-1];D=np.linalg.norm(P[:,-1][:,None]-c0[None],axis=2);j=D.argmin(1);ok=(D.min(1)<.014)*(1-.85*edge[ix]);P+=((c0[j]-P[:,-1])*(.55*ok)[:,None])[:,None]*ss(.2,1,T)[None,:,None]
     seg=np.linalg.norm(np.diff(P,axis=1),axis=2).max(1);bad=seg>.0065;tipe=np.array([e[bt.find_nearest(V(p))[2]] for p in P[:,-1]]);bad|=(tipe<-.010)&(cz[ix][:,1]<.03);P[bad]=P[bad][:,:1]+(P[bad]-P[bad][:,:1])*.02
-    W=rad*(rs.uniform(.7,1.4,N)*(1-.52*edge[ix]))[:,None]*np.interp(T,[0,.3,.65,1],[.12,1,.85,.05])[None];H=np.clip(shade+rs.normal(0,.12,N)[:,None]+.28*T[None],.02,1);gd_=~bad;keep_locks(P[gd_],np.repeat(nn[gd_][:,None],n,1),H[gd_],700,.0022 if sleek else .0030);return fast('hairshort',P,np.repeat(nn[:,None],n,1),W,W*.85,H,m)
+    W=rad*(rs.uniform(.7,1.4,N)*(1-.52*edge[ix]))[:,None]*np.interp(T,[0,.3,.65,1],[.12,1,.85,.05])[None];H=np.clip(shade+rs.normal(0,.12,N)[:,None]+.28*T[None],.02,1);gd_=~bad;FLOW.append(P[gd_][::2].astype(np.float32));keep_locks(P[gd_],np.repeat(nn[gd_][:,None],n,1),H[gd_],2600,.0018 if sleek else .0021);return fast('hairshort',P,np.repeat(nn[:,None],n,1),W,W*.85,H,m)

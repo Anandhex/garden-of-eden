@@ -12,8 +12,7 @@ if k=='man':
     sh=shirt(B,sand,sl=.085,v=.045,puff=0,grow=-.10,bottom=.90);so=build(sh,'tunic',sand);trim(sh,'tunicedge',tan,.0028);tk('tunic')
     W=Waist(B,[tr.o,so]);tunicskirt(B,W,sand,None);W=Waist(B,[so]);P,N=beltk(W,.985,.0165,lea,gd,.012,(0,.004),riv=5,edge=dk);P2,N2=beltk(W,.952,.0105,tan,gd,.019,(.020,.0),riv=0);pouch(P,N,-22,lea,gd);pouch(P,N,-33,tan,gd,.72,.026);tk('belts')
     cowl(B,rust,Waist(B,[so]));tk('cowl')
-    for sd in(-1,1):wrap(Limb(B,'arm',sd),.225,.345,tan,6,.0125,.0022,.003,'armwrap',sd)
-    bracer(B,lea,dk,gd,.275,.372,(1,),st)
+    bracer(B,lea,dk,gd,.275,.372,(-1,1),st)
     ov=(tr.p,tr.F);bootfoot(B,dk,sole,lea);bootleg(B,lea,dk,.36,.06);straps(B,(-.27,-.20,-.135),tan,gd,None,.0075,.0145);ankle(B,tan if B.m else lea,gd);tk('boots')
 else:
     B=make(dict(W_,ear=.40));person(B,'#d9a07c',hairc='#241a18',browt=.86,browh=.80,browtilt=.10);loose(B,hairmat('hm','#15100d','#5a4030'));tk('body')
@@ -29,5 +28,7 @@ if getattr(B,'col',None):bpy.data.objects.remove(B.col)
 studio(True,20);H_=1.80 if B.m else 1.62;bpy.ops.wm.save_as_mainfile(filepath=OUT+'game/'+k+'.blend',compress=True)
 
 
+import strands as ST_
+if ST_.FLOW:np.savez(OUT+'game/'+k+'_flow.npz',*ST_.FLOW)
 np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks())
 print('>> saved',k)

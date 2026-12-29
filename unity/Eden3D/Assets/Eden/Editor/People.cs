@@ -25,12 +25,31 @@ namespace GardenOfEden.World.Editing
             var floor = new GameObject("Floor");
             floor.AddComponent<MeshFilter>().sharedMesh = Kit.Boxes("floor", new Vector3(-30, -.2f, -30), new Vector3(30, 0, 30));
             var fr = floor.AddComponent<MeshRenderer>(); fr.sharedMaterial = Things.Paint;
-            var grey = new MaterialPropertyBlock(); grey.SetVector("_Color", new Vector4(.2f, .18f, .15f, 1)); fr.SetPropertyBlock(grey);
+            var grey = new MaterialPropertyBlock(); grey.SetVector("_Color", Studio ? new Vector4(.035f, .036f, .04f, 1) : new Vector4(.2f, .18f, .15f, 1)); fr.SetPropertyBlock(grey);
             cam.aspect = 1.6f;
+            if (Studio) cam.backgroundColor = new Color(.10f, .105f, .115f);
             // through the same lens as the game
             var film = new Film(cam, new GameObject("Film").transform);
             for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-shots") One(a[i + 1].Split(';'), cam, day, film);
             film.Dispose();
+        }
+
+        /// <summary>STUDIO=1 in the environment: a plain dark room with a key light, a soft fill and a light from behind, to judge faces and cloth by.</summary>
+        static bool Studio => Environment.GetEnvironmentVariable("STUDIO") == "1";
+
+        static void Lamps(Camera cam, Vector3 at, float yaw)
+        {
+            Vector3 From(float side, float up) => Quaternion.Euler(up, yaw + side, 0) * Vector3.back;
+            var key = From(38, 32);
+            RenderSettings.sun.transform.rotation = Quaternion.LookRotation(-key);
+            Shader.SetGlobalVector("_EdenSunDir", key);
+            Shader.SetGlobalVector("_EdenSunCol", new Vector4(2.5f, 2.35f, 2.15f));
+            Shader.SetGlobalVector("_EdenHemiSky", new Vector4(.55f, .58f, .64f)); Shader.SetGlobalVector("_EdenHemiGround", new Vector4(.20f, .19f, .18f));
+            var p = new Vector4[4]; var l = new Vector4[4];
+            for (int i = 0; i < 4; i++) p[i] = new Vector4(0, -9999, 0);
+            p[0] = at + From(-55, 8) * 2.6f; l[0] = new Vector4(1.5f, 1.7f, 2.0f);
+            p[1] = at + From(158, 38) * 2.4f; l[1] = new Vector4(3.2f, 3.3f, 3.5f);
+            Shader.SetGlobalVectorArray("_EdenLampPos", p); Shader.SetGlobalVectorArray("_EdenLampCol", l);
         }
 
         static void One(string[] k, Camera cam, Day day, Film film)
@@ -74,6 +93,7 @@ namespace GardenOfEden.World.Editing
             cam.transform.LookAt(at);
             day.Frame(cam.transform.position, new System.Collections.Generic.List<float[]>());
             film.Frame(.02f, day, 0, c.Length > 5 ? c[5] : 10, c[2]);
+            if (Studio) Lamps(cam, at, c[0]);
             Take(cam, k[0]);
             Debug.Log("PICTURE " + k[0]);
             UnityEngine.Object.DestroyImmediate(root.gameObject);
