@@ -2,7 +2,7 @@
 // done to them: mud splashed at the foot, soot and rain below the eaves, wet stone after rain, snow on top.
 Shader "Eden/Kit"
 {
-    Properties { [MainTexture] _Map("Picture",2D)="white"{} _Nm("Bumps",2D)="gray"{} _Mk("Hollows, shine, height",2D)="white"{} _Bk("Bark",2D)="white"{} _Bn("Bark bumps",2D)="gray"{} [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull",Float)=2 _Soft("Leaf edges",Float)=0 _Color("Colour",Vector)=(1,1,1,1) _Emis("Its own light",Vector)=(0,0,0,0) _Paint("Picture, bumps, how bumpy, sky",Vector)=(0,0,.45,.44) _Deep("Relief",Vector)=(0,0,0,0) }
+    Properties { [MainTexture] _Map("Picture",2D)="white"{} _Nm("Bumps",2D)="gray"{} _Mk("Hollows, shine, height",2D)="white"{} _Bk("Bark",2D)="white"{} _Bn("Bark bumps",2D)="gray"{} [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull",Float)=2 _Soft("Leaf edges",Float)=0 _Color("Colour",Vector)=(1,1,1,1) _Emis("Its own light",Vector)=(0,0,0,0) _Paint("Picture, bumps, how bumpy, sky",Vector)=(0,0,.45,.44) _Deep("Relief",Vector)=(0,0,0,0) _Part("One shape for another",Float)=0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -36,6 +36,8 @@ Shader "Eden/Kit"
                 float3 o=TransformObjectToWorld((float3)0.);float a=_EdenTone.w*1.6+o.x*.6-o.z*.45;p.x+=sin(a)*.07*u.y;p.z+=cos(a*.8)*.05*u.y;
                 #endif
                 return p;}
+            float _Part; // while one shape gives way to another: above 0 how much of the new one is there, below 0 how much of the old
+            void edenGive(float2 at){if(_Part!=0.){float k=frac(52.9829189*frac(dot(floor(at),float2(.06711056,.00583715))));clip(_Part>0.?_Part-k-.001:k-1.-_Part-.001);}}
             float4 _EdenSee; // where the player is, so that leaves in front of them can be left out
             #if defined(_LEAF)
             void edenPart(float3 w,float2 at){float3 e=edenEye(),d=_EdenSee.xyz-e,q=w-e;float l=max(length(d),.01),t=dot(q,d)/l,r=length(q-d*(t/l)),k=frac(sin(dot(floor(at),float2(12.9898,78.233)))*43758.5453);
@@ -44,6 +46,7 @@ Shader "Eden/Kit"
             struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 u:TEXCOORD2;float3 c:TEXCOORD3;};
             V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.w=TransformObjectToWorld(edenSway(a.p.xyz,a.u));o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.u=a.u;o.c=a.c;return o;}
             float4 frag(V i):SV_Target{
+                edenGive(i.p.xy);
                 #if defined(_LEAF)
                 edenPart(i.w,i.p.xy);
                 #endif

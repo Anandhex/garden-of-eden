@@ -219,6 +219,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `World/Footing.cs` | What the player stands on: rocks as ground (the server does not know of them), jumping, climbing. Walking round things is `Slide` in `Eden.cs` |
 | `World/Rooms.cs`, `Stuff.cs`, `Doors.cs`, `Shape.cs`, `Carve.cs` | The room you are in, its furniture, doors that swing, the builder of simple shapes they use, and what cuts everything outdoors off at the room's wall |
 | `World/Scenes*.cs` | What goes on in a place (feasts, sieges, courts, sites, boats, herds, camps, fires), from `map.locale`, `stage` and `marks`. Props only: the people in them are real ones the server sends there |
+| `World/Marks.cs`, `Behind.cs` | Cracks, rain streaks, grime, moss, stains and puddles laid over walls and streets (`EdenMark.shader`); what is not drawn because a house stands in front of it |
 | `World/Day.cs`, `Heaven.cs`, `Glow.cs`, `Near.cs`, `Film.cs` | Sun, rain and lamps by the hour; the colours of sun and sky worked out from the air; light thrown back by ground and walls; shade and light between things that stand close; clouds, sunbeams, mist and the lens |
 | `Tools/surfaces/make.py` | Makes the pictures of stone, wood, plaster, roofs and ground, with their bumps, hollows, shine and height |
 | `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |

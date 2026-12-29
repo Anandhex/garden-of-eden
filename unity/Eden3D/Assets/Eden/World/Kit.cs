@@ -471,14 +471,27 @@ namespace GardenOfEden.World
             foreach (var l in lots)
             {
                 float d = Vector2.Distance(new Vector2(eye.x, eye.z), new Vector2(l.mid.x, l.mid.z)) - Block * .5f;
-                foreach (var b in l.far != null && d > treesNear ? l.far : l.near)
-                {
-                    bool seen = GeometryUtility.TestPlanesAABB(planes, b.box), shade = d < shadowsTo;
-                    if (!seen && !shade) continue;
-                    var rp = new RenderParams(b.part.mat) { worldBounds = b.box, receiveShadows = true, shadowCastingMode = !shade ? ShadowCastingMode.Off : seen ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly };
-                    Graphics.RenderMeshInstanced(rp, b.part.mesh, 0, b.at);
-                    triangles += (int)(b.part.mesh.GetIndexCount(0) / 3) * b.at.Length;
-                }
+                // the lighter shape comes in dot by dot while the full one goes, so that no tree changes at a blow
+                float gone = l.far == null || treesNear <= 0 ? l.far == null ? 0 : 1 : Mathf.Clamp01((d - treesNear) / Fade + .5f);
+                if (gone < 1) Some(l.near, d < shadowsTo, gone, false);
+                if (gone > 0) Some(l.far, d < shadowsTo && gone >= 1, gone, true);
+            }
+        }
+
+        const float Fade = 9;
+        MaterialPropertyBlock part;
+
+        void Some(List<Batch> of, bool shade, float gone, bool coming)
+        {
+            bool between = gone > 0 && gone < 1;
+            if (between) { if (part == null) part = new MaterialPropertyBlock(); part.SetFloat("_Part", coming ? gone : gone - 1); }
+            foreach (var b in of)
+            {
+                bool seen = GeometryUtility.TestPlanesAABB(planes, b.box) && !Behind.Hides(b.box);
+                if (!seen && !shade) continue;
+                var rp = new RenderParams(b.part.mat) { matProps = between ? part : null, worldBounds = b.box, receiveShadows = true, shadowCastingMode = !shade ? ShadowCastingMode.Off : seen ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly };
+                Graphics.RenderMeshInstanced(rp, b.part.mesh, 0, b.at);
+                triangles += (int)(b.part.mesh.GetIndexCount(0) / 3) * b.at.Length;
             }
         }
     }

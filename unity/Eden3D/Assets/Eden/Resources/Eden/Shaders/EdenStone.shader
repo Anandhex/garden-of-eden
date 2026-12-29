@@ -1,7 +1,7 @@
 // Rock and marble (Tools/world/make.py): no picture places, the stone is painted from three sides. Moss and grass settle on top.
 Shader "Eden/Stone"
 {
-    Properties { _GA("Grass",2D)="white"{} _EA("Earth",2D)="white"{} _RA("Stone",2D)="white"{} _RN("Bumps",2D)="gray"{} }
+    Properties { _GA("Grass",2D)="white"{} _EA("Earth",2D)="white"{} _RA("Stone",2D)="white"{} _RN("Bumps",2D)="gray"{} _Part("One shape for another",Float)=0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -19,11 +19,14 @@ Shader "Eden/Stone"
             #include "EdenCore.hlsl"
             #define EDEN_TILE sampler_RA
             #include "EdenEarth.hlsl"
+            float _Part; // while one shape gives way to another: above 0 how much of the new one is there, below 0 how much of the old
+            void edenGive(float2 at){if(_Part!=0.){float k=frac(52.9829189*frac(dot(floor(at),float2(.06711056,.00583715))));clip(_Part>0.?_Part-k-.001:k-1.-_Part-.001);}}
             float4 _Color;
             struct A{float4 p:POSITION;float3 n:NORMAL;float2 u:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
             struct V{float4 p:SV_POSITION;float3 w:TEXCOORD0;float3 n:TEXCOORD1;float2 u:TEXCOORD2;float3 o:TEXCOORD3;};
             V vert(A a){UNITY_SETUP_INSTANCE_ID(a);V o;o.w=TransformObjectToWorld(a.p.xyz);o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.u=a.u;o.o=a.p.xyz;return o;}
             float4 frag(V i):SV_Target{
+                edenGive(i.p.xy);
                 float3 n0=normalize(i.n),n=n0,col;float ao=i.u.x,edge=i.u.y,nz=NOISE(i.w.xz*.21+i.w.y*.07).g,gloss=0.;
                 #if defined(_MARBLE)
                 float3 b=edenWeights(n0),q=i.w;col=TAP(_RA,q.zy*.33+.1)*b.x+TAP(_RA,q.xz*.33)*b.y+TAP(_RA,q.xy*.33+.4)*b.z;col*=_Color.rgb;

@@ -185,6 +185,15 @@ namespace GardenOfEden.World
         }
 
         bool shaded = true;
+        /// <summary>Not drawn at all, because a house stands between (Behind.cs).</summary>
+        public void Veil(bool on)
+        {
+            if (on == veiled) return;
+            veiled = on;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on;
+        }
+        bool veiled;
+
         /// <summary>Whether they throw a shadow; from far off nobody sees it, and it costs as much as the person.</summary>
         public void Shade(bool on)
         {

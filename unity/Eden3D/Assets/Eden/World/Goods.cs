@@ -391,7 +391,7 @@ namespace GardenOfEden.World
                 for (int i = 0; i < l.made.Length; i++)
                 {
                     if (l.made[i] == null) continue;
-                    bool seen = GeometryUtility.TestPlanesAABB(planes, l.box[i]), shade = d < Shade;
+                    bool seen = GeometryUtility.TestPlanesAABB(planes, l.box[i]) && !Behind.Hides(l.box[i]), shade = d < Shade;
                     if (!seen && !shade) continue;
                     Graphics.RenderMeshInstanced(new RenderParams(mats[i]) { worldBounds = l.box[i], receiveShadows = true, shadowCastingMode = !shade ? ShadowCastingMode.Off : seen ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly }, l.made[i], 0, l.at);
                 }

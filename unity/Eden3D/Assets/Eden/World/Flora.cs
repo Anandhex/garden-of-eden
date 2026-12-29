@@ -266,7 +266,7 @@ namespace GardenOfEden.World
             {
                 if (b.mesh == null) continue;
                 float dx = Mathf.Max(0, Mathf.Abs(eye.x - b.box.center.x) - b.box.extents.x), dz = Mathf.Max(0, Mathf.Abs(eye.z - b.box.center.z) - b.box.extents.z), d = Mathf.Sqrt(dx * dx + dz * dz);
-                if (d > lowTo || d >= fullTo && b.far == null || !GeometryUtility.TestPlanesAABB(planes, b.box)) continue;
+                if (d > lowTo || d >= fullTo && b.far == null || !GeometryUtility.TestPlanesAABB(planes, b.box) || d >= shadeTo && Behind.Hides(b.box)) continue;
                 Graphics.RenderMeshInstanced(new RenderParams(mat) { worldBounds = b.box, receiveShadows = true, shadowCastingMode = d < shadeTo ? ShadowCastingMode.On : ShadowCastingMode.Off }, d < fullTo ? b.mesh : b.far, 0, b.at);
             }
         }

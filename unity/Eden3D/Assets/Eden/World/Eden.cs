@@ -307,6 +307,7 @@ namespace GardenOfEden.World
             var roofs = new List<Glow.PlanBuildingBox>();
             foreach (var b in all) roofs.Add(new Glow.PlanBuildingBox { x = (int)b.x, y = (int)b.y, w = Mathf.Max(1, Mathf.RoundToInt((float)b.w)), h = Mathf.Max(1, Mathf.RoundToInt((float)b.h)), high = b.kind == "temple" || b.kind == "hall" ? 8 : b.w * b.h > 14 ? 6 : 4 });
             glow.Houses(roofs);
+            Behind.Set(land, all);
             marks.Set(land, all, middle, pos);
             layout.Sort();
             stands.Set();
@@ -435,6 +436,7 @@ namespace GardenOfEden.World
             film.mist = crags.Nearest(pos);
             film.Frame(dt, day, land.Height(Eye.x, Eye.z), hour, distNow);
             glow.Work(pos, day, layout.lamps, false);
+            Behind.Look(cam.transform.position, mirror.map?.room == null);
             ground.Draw();
             flora.Draw(cam);
             foreach (var p in folk.doors) doors.Use(p);

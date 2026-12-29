@@ -43,6 +43,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
         if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);weave=(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38)*fine*.8*(1.-t.b);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b);}
     }
     float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.35:1.);
+    if(part==5)n=normalize(n*.45+normalize(edenEye()-w)*.7+float3(0.,.35,0.)); // hairs too fine to have a light and a dark side
     float3 alb=c.rgb;float metal=t.b*(1.-skin)*(1.-eye),rough=clamp(t.a,.28,.95);
     if(part==1)alb=heroTint(alb,_Dye,_Dye.a*(1.-metal)*step(.2,uv.z-1.),_Base.x); // cloth marked for it is .4 more
     if(hair>.5||(part==5))alb=heroTint(alb,_Hair,_Hair.a,_Base.y);

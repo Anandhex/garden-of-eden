@@ -444,6 +444,7 @@ namespace GardenOfEden.World
                 var p = o.person;
                 p.Detail(d < 7 && close.IndexOf(o) < closeUps ? 0 : d < 28 ? 1 : 2);
                 p.Shade(d < 42);
+                p.Veil(d >= 42 && Behind.Hides(new Bounds(o.pos + Vector3.up * 1.2f, new Vector3(2, 3, 2))));
                 // whether the picture has them in it, or their shadow
                 var off = o.pos - eye;
                 float deep = Vector3.Dot(off, ahead);
