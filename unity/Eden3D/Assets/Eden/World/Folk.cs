@@ -143,7 +143,7 @@ namespace GardenOfEden.World
             float room = errand ? 2 : Mathf.Clamp(since, 4, 8);
             if (resting) o.wait = since < 3 ? 0 : Random.value * room;
             // as fast as brings them there when they are next moved, so that they neither stop at every tile nor fall behind
-            o.speed = errand ? Mathf.Clamp(far / room, .75f, far > 14 ? 2.7f : 1.75f) * (.88f + o.seed * .14f) : .8f + o.seed * .4f;
+            o.speed = errand ? Mathf.Clamp(far / room, .75f, far > 14 ? 2.7f : 1.75f) * (.88f + o.seed * .14f) : (.8f + o.seed * .4f) * (o.person == null ? 1 : Mathf.Sqrt(Mathf.Max(.7f, o.person.Leg))); // long legs stroll faster
         }
 
         /// <summary>Someone new on a doorstep near by has just come out of the house: they are seen to step out of its doorway.</summary>
@@ -466,7 +466,7 @@ namespace GardenOfEden.World
                         var q = o.band[j];
                         q.Detail(d < 28 ? 1 : 2);
                         if (o.moving) { var gait = Acts.Gait(o.actor.look ?? new ActorLook(), null, o.speed, Land.Hash(j, 54)); q.Go(gait, o.speed); }
-                        else { q.Play(p.doing == "Ready" || p.busy ? "Ready" : Land.Hash((int)(now / 9) + j, 55) > .6f ? "Idle2" : "Idle"); q.pace = 1; }
+                        else { q.Play(p.doing == "Ready" || p.busy ? "Ready" : Land.Hash((int)(now / 9) + j, 55) > .6f ? "Idle2" : "Idle"); q.pace = q.Ease; }
                         q.Shade(d < 42);
                         if (due) q.Tick(gone);
                         if (d < 12) q.Face(dt);
@@ -532,7 +532,7 @@ namespace GardenOfEden.World
             }
             p.Arm(Acts.Arm(clip, hold));
             p.Play(clip);
-            if (!p.busy) p.pace = 1;
+            if (!p.busy) p.pace = p.Ease;
         }
 
         // blow for blow with whoever is nearest, or at the butts and at drill, on their own

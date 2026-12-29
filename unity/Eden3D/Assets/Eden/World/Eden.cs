@@ -580,7 +580,7 @@ namespace GardenOfEden.World
             person.Wear(self?.look?.wear, self?.look?.life != null && self.look.life.Contains("hood"));
             string how = footing.climbs ? "Climb" : footing.air ? "Jump" : on ? moved > 4 ? "Run" : "Walk" : talk ? "Listen" : self != null && self.HasFlag(ActorFlag.Engaged) || mirror.prompt?.tone == "danger" ? "Ready" : "Idle";
             person.Arm(Acts.Arm(how, hold));
-            if (on && !footing.air && !footing.climbs) person.Go(how, moved, .2f); else { person.Play(how, footing.air ? .1f : .2f); if (!person.busy) person.pace = 1; }
+            if (on && !footing.air && !footing.climbs) person.Go(how, moved, .2f); else { person.Play(how, footing.air ? .1f : .2f); if (!person.busy) person.pace = person.Ease; }
             person.root.localPosition = pos;
             person.root.localRotation = Quaternion.Euler(0, face, 0);
             person.Detail(distNow < 7 ? 0 : distNow < 28 ? 1 : 2);

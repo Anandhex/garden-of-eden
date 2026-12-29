@@ -257,8 +257,8 @@ namespace GardenOfEden.World
             if (!plan.moves.clips.TryGetValue(name, out var c)) return 0;
             if (now == c) now = null;
             Start(name, over);
-            once = c; onceFor = stay ? 1e9f : c.dur; pace = 1;
-            return c.dur;
+            once = c; onceFor = stay ? 1e9f : c.dur / Ease; pace = Ease;
+            return c.dur / Ease;
         }
 
         /// <summary>Already at the end of it: someone found lying where they fell.</summary>
@@ -291,7 +291,7 @@ namespace GardenOfEden.World
 
         public void Tick(float dt)
         {
-            at += dt * (once != null ? 1 : pace); wasAt += dt;
+            at += dt * (once != null ? Ease : pace); wasAt += dt;
             blend = Mathf.Min(1, blend + dt / blendFor);
             if (once != null && (onceFor -= dt) <= 0) once = null;
             armOn = Mathf.MoveTowards(armOn, once != null ? 0 : armFor, dt * 5);
@@ -321,11 +321,15 @@ namespace GardenOfEden.World
         {
             ["Walk"] = 1.23f, ["Run"] = 3.76f, ["Stroll"] = .90f, ["Carry"] = .95f, ["Shoulder"] = .95f, ["Push"] = 1.01f, ["Pull"] = 1.01f, ["Stoop"] = .83f, ["Stagger"] = .83f, ["Skip"] = 1.3f, ["Creep"] = .56f,
         };
+        /// <summary>How long their legs are beside a grown man's.</summary>
+        public float Leg => Mathf.Max(.4f, root.localScale.y * hipRest / .916f);
+        /// <summary>How quickly they move for their size: like a pendulum, a long limb takes longer to swing, so a giant is slow and heavy and a halfling a little quick.</summary>
+        public float Ease => Mathf.Clamp(1 / Mathf.Sqrt(Leg), .5f, 1.12f);
         /// <summary>Go on foot in this way, the feet keeping up with the ground.</summary>
         public void Go(string how, float speed, float over = .25f)
         {
             Play(how, over);
-            if (once == null) pace = Mathf.Clamp(speed / Walks[how] / Mathf.Max(.4f, root.localScale.y * hipRest / .916f), .5f, 2.5f);
+            if (once == null) pace = Mathf.Clamp(speed / Walks[how] / Leg, .5f / Mathf.Max(1, Leg), 2.5f);
         }
 
         static readonly HashSet<string> Flat = new HashSet<string> { "Wave", "Clap", "Pray", "Preach", "Beg", "Cast", "Channel", "Give", "Door", "Warm", "Dodge", "Hurt" },
