@@ -61,7 +61,7 @@ namespace GardenOfEden.World
         string mapId;
         bool stale, regrow;
         System.Action later;
-        float settle, began;
+        float settle, late, began;
         int[] block;
         Doors doors;
         Scenes scenes;
@@ -81,6 +81,8 @@ namespace GardenOfEden.World
         bool led;
         // the keys were let go, and the server may not know yet of the last tile
         bool owed;
+        // a movement key is held; and the server has not yet come to the last tile it was told of
+        bool steers, own;
         // what they stand on, whether a jump was asked for, and how long they have been wedged
         Footing footing;
         bool leap, barred;
@@ -98,6 +100,8 @@ namespace GardenOfEden.World
             client = GetComponent<GameClient>();
             client.OnFrame += Framed;
             client.OnPrompt += p => asked = p;
+            // from here on the server walks them, wherever it had got to
+            client.OnSend += i => { if ((string)i["t"] == "act" && ((string)i["action"] == "travel" || (string)i["action"] == "walk")) own = owed = false; };
             client.OnEvent += Happened;
             client.OnSpeech += s => folk?.Talk(s.npc, null, s.done ? .6f : 3);
             mirror.PatchAdded += p => { ground?.Dirty(p); Stale(); };
@@ -126,7 +130,13 @@ namespace GardenOfEden.World
 
         void OnDestroy() { ground?.Dispose(); glow?.Dispose(); crags?.Dispose(); mites?.Dispose(); }
 
-        void Stale() { stale = true; settle = Time.time + .25f; }
+        /// <summary>Lay it all out again once the news stops coming, or after a second: on the move there is always more on its way.</summary>
+        void Stale()
+        {
+            if (!stale) late = Time.time + 1;
+            stale = true;
+            settle = Mathf.Min(Time.time + .25f, late);
+        }
 
         // ---- what the server says ----
 
@@ -146,11 +156,19 @@ namespace GardenOfEden.World
             if (x != sx || y != sy)
             {
                 bool leapt = Mathf.Abs(x - sx) > 2 || Mathf.Abs(y - sy) > 2;
+                float quiet = Time.time - Mathf.Max(heard, sent);
                 sx = x; sy = y;
                 heard = Time.time;
                 // set down somewhere else altogether: the server leapt. If it only walks, it is behind and will come
                 if (leapt && Vector3.Distance(trail.Count > 0 ? trail[trail.Count - 1] : pos, Tile(x, y)) > 15) { trail.Clear(); pos = Tile(x, y); }
-                else if (led) trail.Add(Tile(x, y));
+                else
+                {
+                    // still coming after the player, who is there already; or walking them itself (Travel, Walk), and then it is followed
+                    if (own && quiet > .8f) own = false;
+                    if (!steers && !owed && !own) led = true;
+                    if (led) trail.Add(Tile(x, y));
+                    if (x == ex && y == ey) own = false;
+                }
             }
             foreach (var c in mirror.chatter) if (c.a != null) folk.Talk(c.a, c.b, 4, c.hot, c.bow);
             bool inside = f.map.room != null;
@@ -217,7 +235,7 @@ namespace GardenOfEden.World
             person = new Person(folk.Cast.Player, root, "You");
             folk.you = person;
             sx = x; sy = y; ex = ox = x; ey = oy = y;
-            led = false;
+            led = own = owed = false;
             trail.Clear();
             pos = Tile(x, y);
             footing.Still();
@@ -500,7 +518,8 @@ namespace GardenOfEden.World
             barred = false;
             Vector3 dir = Vector3.zero;
             float speed = 0;
-            if (go != Vector2.zero) { led = false; trail.Clear(); }
+            steers = go != Vector2.zero;
+            if (steers) { led = false; trail.Clear(); }
             if (go != Vector2.zero && refused < 3)
             {
                 dir = Quaternion.Euler(0, yaw, 0) * new Vector3(go.x, 0, go.y).normalized;
@@ -517,7 +536,8 @@ namespace GardenOfEden.World
                 float left = 0;
                 var at = pos;
                 foreach (var p in trail) { left += new Vector2(p.x - at.x, p.z - at.z).magnitude; at = p; }
-                speed = Mathf.Clamp(left * 1.4f, walk, 14);
+                // on an empty road the server hurries (N26 Part C2), and so do they
+                speed = Mathf.Clamp(left * 1.4f, walk, 40);
                 for (float step = speed * dt; step > 0 && trail.Count > 0;)
                 {
                     var to = trail[0] - pos;
@@ -626,7 +646,7 @@ namespace GardenOfEden.World
         void Tell()
         {
             int tx = land.TileX(pos.x), ty = land.TileY(pos.z);
-            if (tx == sx && ty == sy) { ex = tx; ey = ty; refused = 0; return; }
+            if (tx == sx && ty == sy) { ex = tx; ey = ty; refused = 0; own = false; return; }
             float since = Time.time - sent;
             bool again = since > .6f;
             if ((tx == ex && ty == ey && !again) || since < .12f) return;
@@ -638,6 +658,7 @@ namespace GardenOfEden.World
             else if (door) client.Send(Intents.MoveTo(ox, oy));
             else { client.Send(Intents.MoveTo(tx, ty)); ox = tx; oy = ty; }
             ex = tx; ey = ty;
+            own = true;
             sent = Time.time;
         }
 
