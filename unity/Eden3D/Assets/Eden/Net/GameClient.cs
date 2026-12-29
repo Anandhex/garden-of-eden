@@ -42,6 +42,8 @@ namespace GardenOfEden.Net
         public event Action<SpeechMsg> OnSpeech;
         /// <summary>The UI model and the panels (UiKeys) that changed.</summary>
         public event Action<UiModel, IReadOnlyList<string>> OnUi;
+        /// <summary>What the player has just asked for.</summary>
+        public event Action<JObject> OnSend;
         /// <summary>New lines at the end of the feed (they are in Mirror.ui.feed too).</summary>
         public event Action<List<FeedLine>> OnFeed;
         public event Action<PromptMsg> OnPrompt;
@@ -100,6 +102,7 @@ namespace GardenOfEden.Net
                 viewH = (int)intent["h"];
             }
             connection?.Send(intent);
+            if (intent != null) OnSend?.Invoke(intent);
         }
 
         /// <summary>Press a UI button: sends its intent (with the text box's value when it has an input).</summary>
