@@ -219,7 +219,7 @@ def lipwrap(B):
         for P,r in T:
             h=p[:,2];c_=np.c_[np.interp(h,P[:,2],P[:,0]),np.interp(h,P[:,2],P[:,1])];R_=np.interp(h,P[:,2],r);d=p[:,:2]-c_;l=np.hypot(*d.T)+1e-9;bk=low*fr*ss(-.45,.05,d[:,1]/R_)*(1-ss(1.25,1.75,l/R_))*(p[:,2]>P[3,2]);p[:,2]-=bk*np.maximum(p[:,2]-(P[6,2]-.0060),0);p[:,1]+=.0015*bk;ok=(h>P[1,2])&(h<P[-1,2])&(l<R_*1.6)&fr;g=np.where(ok,np.maximum(0,R_+.0022*low+.0004-l),0);u=np.c_[d[:,0]*.7,np.where(low,-abs(d[:,1])-.3*R_,abs(d[:,1])+.3*R_)];u/=np.linalg.norm(u,axis=1)[:,None];O[:,:2]+=u*g[:,None]
         B.a=p+O;it<4 and soften(B,fr*np.maximum(low*reg([.026,1.3700],[.018,.0085]),reg([.041,1.3768],[.0085,.0100])),14)
-    soften(B,fr*np.exp(-(((np.c_[abs(B.a[:,0]),B.a[:,2]]-[abs(T[1][0][6,0])+.0150,T[1][0][6,2]-.004])/[.0085,.0120])**2).sum(1)**2),90);[soften(B,np.exp(-((np.linalg.norm(B.z-[sg*.0557,-.0810,1.3553],axis=1)/.0055)**4)),80) for sg in(-1,1)];rejoin(B)
+    soften(B,fr*np.exp(-(((np.c_[abs(B.a[:,0]),B.a[:,2]]-[abs(T[1][0][6,0])+.0150,T[1][0][6,2]-.004])/[.0085,.0120])**2).sum(1)**2),90);[soften(B,np.exp(-((np.linalg.norm(B.z-[sg*.0557,-.0810,1.3553],axis=1)/.0055)**4)),80) for sg in(-1,1)];q=np.array([0,B.e[1]+.0690,B.e[2]-.0540]);soften(B,np.exp(-((np.linalg.norm((B.a-q)[:,1:],axis=1)/.0085)**4))*(abs(B.a[:,0])>.055),140);rejoin(B)
     # where the root stands there is gum, not skin
     p=B.a;cut=np.zeros(len(p),bool)
     for P,r in T:l=np.hypot(p[:,0]-P[6,0],p[:,1]-P[6,1])/r[6];d=(p[:,1]-P[6,1])/r[6];cut|=low&(p[:,2]>P[3,2])&(l<np.interp(d,[-.25,.8],[1.14,1.36]))
