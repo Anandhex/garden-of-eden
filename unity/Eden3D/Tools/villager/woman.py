@@ -9,7 +9,7 @@ def womanly(o,V):
     def sc(c,r,k,p=1.):C=at_(c);C[0]=C[0] if c[0] else 0;w=np.exp(-((((X-np.array(c))/np.array(r))**2).sum(1))**p);q[:]=q+w[:,None]*(q-C)*(np.array(k)-1)
     head=ss(1.315,1.345,z)*(x<.13);notear=1-EAR*ss(.078,.092,x)
     # neck: slender, and standing more upright under the head
-    w=np.exp(-((z-1.290)/.044)**4)*(x<.10);c=q[w>.6][:,1].mean();q[:,0]*=1-g('neck',.27)*w;q[:,1]=c+(q[:,1]-c)*(1-.16*w)
+    w=np.exp(-((z-1.290)/.044)**4)*(x<.10);c=q[w>.6][:,1].mean();q[:,0]*=1-g('neck',.27)*w;q[:,1]=c+(q[:,1]-c)*(1-g('neckd',.16)*w)
     q[:,1]-=g('upright',.017)*(1-ss(1.235,1.330,z))
     # the lower face draws in from the cheekbones to a small chin
     t=(1-ss(1.330,1.432,z))*head*(1-ss(-.03,.012,y));q[:,0]*=1-g('taper',.115)*t*ss(.012,.05,x)
@@ -40,6 +40,8 @@ def womanly(o,V):
     q[:,1]-=.006*ss(.02,.09,y)*ss(1.36,1.42,z)*(x<.14)*notear
     if g('noses',1.)!=1:sc((0,-.139,1.425),(.034,.050,.040),(g('noses'),)*3)
     for c_,r_,d_ in V.get('own',[]):mv(c_,r_,d_)
+    if V.get('skull'):   # a broader braincase behind the face, and ears a little larger and higher
+        q[:,0]*=1+V['skull']*ss(1.415,1.500,z)*ss(-.118,-.060,y);w=EAR*ss(.078,.100,x);a=q[(EAR>0)&(x>.09)].mean(0);q+=w[:,None]*((q-a)*np.array([.04,.09,.09])+[0,0,.0050])
     if V.get('set'):   # seen from the side the chin comes to rest just behind the lower lip
         for _ in range(3):d=at_((0,-.150,1.3675))[1]+.0030-q[(x<.012)&(z>1.325)&(z<1.350)&(y<-.10)][:,1].min();mv((0,-.128,1.339),(.034,.044,.022),(0,d,0));mv((.026,-.112,1.340),(.022,.036,.014),(0,d*.35,0))
     # even out the neck and the edge of the jaw, where several moves meet
@@ -60,11 +62,16 @@ _C=dict(taper=.150,apple=-.2,hollow=2.0,bone=1.4,nosew=.98,nosed=1.06,tip=-.0004
 VAR['d']=dict(_C,lips=1.14,pout=.50,mouthw=.94,corner=.0014,fold=.8)
 VAR['e']=dict(_C,lips=1.34,pout=.75,mouthw=.86,corner=.0004,fold=.1,own=_C['own']+[((0,-.150,1.3665),(.016,.022,.0075),(0,-.0014,-.0010))])
 VAR['f']=dict(_C,lips=.88,pout=.15,mouthw=1.08,corner=.0028,fold=2.0,own=_C['own']+[((.050,-.132,1.482),(.022,.026,.009),(0,-.0012,-.0022))])
-LOOK=dict(d=dict(browt=1.15,browtilt=.17),e=dict(browt=.75,browtilt=.05),f=dict(browt=1.9,browtilt=.28))
-MORE=dict(d=dict(browarch=.7,browz=.0004),e=dict(browarch=1.7,browz=.0018,lidtop=.03),f=dict(browarch=.35,browz=-.0024,lidtop=.13))
-EY=dict(d=(.14,.05),e=(.05,-.02),f=(.27,.17),a=(.12,.02),b=(.17,.10),c=(.26,-.03))
+# the one he chose: the first face with the second's lower lip and a softer copy of its brows; a shorter, finer nose, a wider mouth with a clear bow, calmer lids, a slimmer neck
+VAR['g']=dict(_C,lips=1.16,pout=.62,mouthw=1.08,corner=.0014,fold=.9,neck=.362,neckd=.262,skull=.035,ball=.68,long=.0072,own=_C['own']+[
+  ((0,-.150,1.4140),(.021,.030,.0150),(0,.0010,.0052)),((.0125,-.146,1.4120),(.0070,.020,.0090),(-.0014,.0004,0)),   # nose
+  ((0,-.150,1.3650),(.0175,.022,.0070),(0,-.0015,-.0011)),((.0085,-.150,1.3905),(.0050,.018,.0032),(0,-.0008,.0011)),((0,-.151,1.3905),(.0030,.018,.0034),(0,.0006,-.0009)),((.0345,-.124,1.3765),(.0060,.016,.0070),(0,.0014,0)),   # lower lip, bow, corners
+  ((.044,-.136,1.494),(.036,.026,.0090),(0,-.0016,0))])
+LOOK=dict(g=dict(browt=.35,browtilt=.10),d=dict(browt=1.15,browtilt=.17),e=dict(browt=.75,browtilt=.05),f=dict(browt=1.9,browtilt=.28))
+MORE=dict(g=dict(browarch=1.15,browz=.0010,browsoft=1),d=dict(browarch=.7,browz=.0004),e=dict(browarch=1.7,browz=.0018,lidtop=.03),f=dict(browarch=.35,browz=-.0024,lidtop=.13))
+EY=dict(g=(.21,.05),d=(.14,.05),e=(.05,-.02),f=(.27,.17),a=(.12,.02),b=(.17,.10),c=(.26,-.03))
 def person_(k):
-    f=lambda o:womanly(o,VAR[k]);return dict(W_,ear=.40,eye=dict(a=1.05,b=1.0).get(k,.93),almond=EY[k],uneven=.8,after=f,**(dict(ek=1.17,eyedx=-.0026) if k=='b' else dict(ek=1.15,azwide=.15,eyedx=EYEDX,eyedy=.0034,browlift=.0002,lashln=.62,**MORE[k]) if k in 'def' else {}))
+    f=lambda o:womanly(o,VAR[k]);return dict(W_,ear=.40,eye=dict(a=1.05,b=1.0).get(k,.93),almond=EY[k],uneven=.8,after=f,**(dict(ek=1.17,eyedx=-.0026) if k=='b' else dict(ek=1.15,azwide=.15,eyedx=EYEDX+.0012*(k=='g'),eyedy=.0034,browlift=.0002,lashln=.62,**MORE[k]) if k in 'defg' else {}))
 EYEDX=-.0054
 def eased(B,spots):
     """the finer skin made even in some places: (place, how wide, how much, how often). Nothing nearer the eyes than the lids is touched"""
@@ -75,22 +82,32 @@ def eased(B,spots):
             for _ in range(n if v_=='a' else n//4+1):q=np.zeros_like(p);np.add.at(q,i_,p[j_]);np.add.at(q,j_,p[i_]);p+=w[:,None]*(q/np.maximum(n_,1)[:,None]-p)
         setattr(B,v_,p)
     from body import nrm;B.n1=nrm(B.a1,B.f1);B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);return B
+def lipline(B):
+    """the line where the lips meet runs in one even curve: the skin there is smoothed along the line, never across it"""
+    for v_,f_,c_ in(('a','f','z'),('a1','f1','c1')):
+        p=getattr(B,v_).copy();f=getattr(B,f_);c=getattr(B,c_);w=np.exp(-((c[:,2]-1.3768-2.2*c[:,0]**2)/.0062)**4)*(1-ss(.028,.038,abs(c[:,0])))*(c[:,1]<-.100);on=(w[f]>.02).all(1);g=f[on];e=np.r_[g[:,[0,1]],g[:,[1,2]],g[:,[2,3]],g[:,[3,0]]];e=np.unique(np.sort(e,1),axis=0);d=abs(c[e[:,0]]-c[e[:,1]]);e=e[d[:,0]>1.6*np.hypot(d[:,1]*.4,d[:,2])]
+        n=np.bincount(e.ravel(),minlength=len(p));w=np.where(n>1,w,0)
+        for _ in range(16 if v_=='a' else 5):q=np.zeros_like(p);np.add.at(q,e[:,0],p[e[:,1]]);np.add.at(q,e[:,1],p[e[:,0]]);p[:,1:]+=(.6*w)[:,None]*(q/np.maximum(n,1)[:,None]-p)[:,1:]
+        setattr(B,v_,p)
+    return B
 def finish(B):
     """no crease beside the eye to catch the light, and lips whose edge melts into the skin"""
-    return eased(B,[((.070,-.088,1.455),(.020,.040,.024),.6,60),((0,-.150,1.3940),(.026,.030,.0055),.45,10),((0,-.150,1.3605),(.026,.030,.0055),.45,10),((.030,-.130,1.377),(.012,.030,.012),.4,8),((.084,-.045,1.425),(.022,.028,.055),.6,140),((.0,-.058,1.316),(.070,.060,.020),.6,200)])
-def combed(B,m,n=5600,seed=5):
+    lipline(B)
+    return eased(B,[((.0085,-.148,1.4400),(.0085,.030,.022),.5,24),((.070,-.088,1.455),(.020,.040,.024),.6,60),((0,-.150,1.3940),(.026,.030,.0055),.45,10),((0,-.150,1.3605),(.026,.030,.0055),.45,10),((.030,-.130,1.377),(.012,.030,.012),.4,8),((.084,-.045,1.425),(.022,.028,.055),.6,140),((.0,-.058,1.316),(.070,.060,.020),.6,200)])
+def combed(B,m,n=10500,seed=5):
     """one plain way of wearing it: parted in the middle, combed back over the tops of the ears, and knotted low at the neck. Every hair is drawn; at the hairline they are fewer, finer and shorter"""
     from groom import Gr,FL
     from strands import LOCKS
     g=Gr(B,seed);rs=g.rs;z=B.z;ax=abs(z[:,0]);hl=FL(z[:,1],ax);up=z[:,2]-hl;ok=(up>-.0035)&(z[:,2]>1.37)&(ax<.115)
-    # the scalp under it, as dark as the hair, beginning a little behind the first hairs
-    N=obj('tmp',B.a,B.f);nv=np.zeros(len(B.a)*3);N.data.vertices.foreach_get('normal',nv);nv=nv.reshape(-1,3);bpy.data.objects.remove(N);w=ss(.0045,.020,up+.0025*np.sin(z[:,0]*410)+.0018*np.sin(z[:,1]*530+z[:,0]*170))*(z[:,2]>1.37);p=B.a+nv*(-.0020+.0050*w)[:,None];k=w[B.f].max(1)>0;u=np.unique(B.f[k]);r=np.full(len(B.a),-1);r[u]=np.arange(len(u));o=obj('cap',p[u],r[B.f[k]],m);o.data.attributes.new('hv','FLOAT_VECTOR','POINT').data.foreach_set('vector',(p[u]*60).astype(np.float32).ravel())
-    ix=np.nonzero(ok)[0];pr=.25+.75*ss(-.0035,.014,up[ix]);ix=rs.choice(ix,n,p=pr/pr.sum());c=g.rel((0,.088,1.418));C=[];kd=c-HR.SK
+    ok[np.unique(B.f[np.repeat(FS,16)==29])]=False
+    # the scalp under it is stained as dark as the hair, fading out over a finger's breadth at the hairline
+    N=bpy.data.objects['body'];nv=np.zeros(len(B.a)*3);N.data.vertices.foreach_get('normal',nv);nv=nv.reshape(-1,3);er=np.zeros(len(B.a));er[np.unique(B.f[np.repeat(FS,16)==29])]=1;w=ss(-.002,.012,up+.0016*np.sin(z[:,0]*410)+.0012*np.sin(z[:,1]*530+z[:,0]*170))*(z[:,2]>1.37)*(1-er);at=N.data.attributes['Col'];c_=np.zeros(len(at.data)*4,np.float32);at.data.foreach_get('color',c_);c_=c_.reshape(-1,4);c_[:,:3]+=(np.array(lin('#2f1e13'))-c_[:,:3])*(.93*w)[:,None];at.data.foreach_set('color',c_.ravel())
+    ix=np.nonzero(ok)[0];pr=.45+.55*ss(-.0035,.010,up[ix]);ix=rs.choice(ix,n,p=pr/pr.sum());t_=g.rel((0,.088,1.432));bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);h_=bv.ray_cast(V((0,.6,t_[2])),V((0,-1,0)));c=np.array(h_[0])+[0,-.006,0];C=[];kd=c-HR.SK
     for i in ix:
         q=B.a[i];x,y,h=z[i];sd=1 if x>rs.normal(0,.0012) else -1;e_=ss(-.0035,.012,np.array([up[i]]))[0];hi=float(np.clip((h-1.50)/.09,0,1));fr=float(np.clip((.05-y)/.17,0,1));d0=q-HR.SK
         md=g.d((sd*(.094-.010*hi),.012+.030*(1-fr)+.016*hi,1.482+.050*hi));D=[d0,md*(.65*fr+.35)+d0*(.65*(1-fr)),kd+np.array([sd*.012,0,.010*(hi-.4)])]
         cl=np.sin(h*190+y*120)*.5+np.sin(y*260-h*90+x*60)*.5;H=[.0002,.0050+.0022*cl+.0040*hi+rs.uniform(-.001,.0016),.0070+.0020*cl+rs.uniform(-.001,.0016),.004+.004*rs.rand()]
-        pt=g.path(D,H,20);t=np.linspace(0,1,20);pt[0]=q;j=1 if e_>.55 or rs.rand()<e_ else rs.uniform(.25,.6);wd=.00034*(.45+.55*e_)*rs.uniform(.75,1.2)
+        pt=g.path(D,H,20);t=np.linspace(0,1,20);pt[0]=q;j=1 if e_>.55 or rs.rand()<e_ else rs.uniform(.25,.6);wd=.00040*(.45+.55*e_)*rs.uniform(.75,1.2)
         if j<1:m_=max(6,int(20*j));pt=pt[:m_]+np.linspace(0,1,m_)[:,None]**2*nv[i]*rs.uniform(0,.004);f=(1-np.linspace(0,1,m_)**2)
         else:f=np.interp(t,[0,.12,1],[.5,1,1])
         wv=(pt-HR.SK);C.append((pt,wd*f+1e-5,wd*f+1e-5,wv))
@@ -98,7 +115,4 @@ def combed(B,m,n=5600,seed=5):
     R_=.0235*g.k/.79
     for i in range(1300):
         a0=rs.uniform(0,6.28);b=rs.uniform(0,6.28);T=np.linspace(0,1,26)*rs.uniform(3.2,5.2);hk=int(rs.randint(5));rr=.0085+.0022*np.sin(T*1.5+hk*1.26);a=a0+T;bb=b+T*.9;dx=(R_*.62+rr*np.cos(bb));P=c+np.c_[np.cos(a)*dx,.016+np.sin(bb)*rr*1.15,np.sin(a)*dx*.94];f=np.interp(np.linspace(0,1,26),[0,.1,.9,1],[.3,1,1,.3])*.00036;C.append((P,f,f,P-c))
-    for sd in(-1,1):   # a few that have come loose while she worked
-        for i in range(16):
-            y0=-.075+.035*rs.rand();s=g.S.at(g.d((sd*.083,y0,1.525)),.002);l=rs.uniform(.5,1.);P=g.free([s,g.rel((sd*(.090+.004*rs.rand()),y0-.006,1.500)),g.rel((sd*(.094+.005*rs.rand()),y0-.002,1.500-.045*l)),g.rel((sd*(.090+.008*rs.rand()),y0+.010*rs.rand(),1.500-.095*l))],.0025,20,2);f=(1-np.linspace(0,1,20)**3)*.00026+1e-5;C.append((P,f,f,P-HR.SK))
     o=tubes('hair_combed',C,m,4);v=np.concatenate([np.repeat(P,4,0) for P,*_ in C]);v=np.concatenate([np.c_[np.full(len(P)*4,i*7.3),np.full(len(P)*4,i%13),np.repeat(np.linspace(0,2,len(P)),4)] for i,(P,*_) in enumerate(C)]);o.data.attributes.new('hv','FLOAT_VECTOR','POINT').data.foreach_set('vector',v.astype(np.float32).ravel());return o

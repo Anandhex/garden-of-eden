@@ -7,7 +7,7 @@ from more import *
 from groom import loose,tail
 from neutral import *
 from woman import person_
-from orc import ORC,tusks,cap as ironcap,hidecolour
+from orc import ORC,tuskset,nails,finish as orcfinish,hidecolour
 steel_=lambda n,c,r:wearmat(n,c,r,'#a49c90',.55,.25,90,.85,'#17120f',.7,blotch=.35)
 import time;T0=time.time();tk=lambda s:print('>>',s,round(time.time()-T0,1),flush=True)
 for q in list(bpy.data.objects):bpy.data.objects.remove(q)
@@ -24,7 +24,7 @@ def bristle():
     m=[mat('hair%d'%i,lin(c),.62,spec=.25) for i,c in enumerate(('#2a2019','#43352a','#6a5846'))];pick=rs.choice(3,len(C),p=(.45,.4,.15))
     for i in range(3):tubes('furhair',[c for c,q in zip(C,pick) if q==i],m[i],4)
 if orc_:
-    o=person(B,'#8a8258',lip='#7a5f4a',hairc='#1d1812',browt=1.5,browh=.6,browtilt=.10,iris=('#1a0f06','#6a3f14','#b07a30'),lash=.3);hidecolour(B,o);tubes('tusk',tusks(B),mat('ivory',lin('#b9a680'),.42,spec=.4),14);ironcap(B,iron,'tuskcap');tk('body')
+    orcfinish(B);o=person(B,'#8a8258',lip='#7a5f4a',hairc='#1d1812',browt=1.5,browh=.6,browtilt=.10,iris=('#1a0f06','#6a3f14','#b07a30'),lash=.3);hidecolour(B,o);tuskset(B,mat('ivory',lin('#b9a680'),.42,spec=.4),iron);nails(B,mat('nail',lin('#6b5b44'),.4));tk('body')
     char=cloth_('char','#3f3a34');hide=leather('hide','#4a3b2c','#74604a');furd=wearmat('furd','#3b2e25',.56,grain=.5,gscale=420,sheen=.2,crease='#120c08',creaseamt=.6,blotch=.18);bone=mat('bone',lin('#b8a988'),.55,spec=.3)
     tr=trousers(B,char,.335,puff=.012);build(tr,'trousers',char);W=Waist(B,[tr.o]);tunicskirt(B,W,hide,None,z0=.975,z1=.60,fl=.05,lift=.008,rag=.022,name='hidekilt');P,N=beltk(W,.985,.0260,dk,iron,.010,(0,.006),riv=7);pouch(P,N,-28,tan,iron,1.0);tk('kilt')
     baldric(B,Waist(B,[tr.o]),dk,iron,.0150,sd=1,off=.0015);mantle(B,furd,Waist(B,[tr.o]),1.22,5,.016,2200 if SAVE else 5200 if FULL else 3600,.062);SAVE or bristle();teeth(B,Waist(B,[q for q in bpy.data.objects if q.name.startswith('cowl')]),bone,dk,9,.030)

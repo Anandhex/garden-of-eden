@@ -208,9 +208,9 @@ def feat_real(B,hair,bt,lash,btilt):
         K=R/.01236;x0,x1=.0095*K,.0520*K
         T=np.linspace(0,1,24);X=x0+(x1-x0)*T;Zc=e[2]+K*(.0165+B.P.get('browz',0)+.0052*B.P.get('browarch',1)*np.sin(np.minimum(T,1)*math.pi*.78)-.0035*T+btilt*.02*(T-.3));hw=K*.0043*bt**.7*ss(-.18,.22,T)*(1-.82*ss(.45,1.03,T))
         for i in range(380):
-            t0=.86*rs.beta(1.35,1.15);k=np.linspace(0,1,5);o=float(np.clip(rs.normal(0,.62),-1.7,1.7));l=rs.uniform(.08,.17)*(1-.3*t0);t=np.clip(t0+l*k,0,1.02);up_=(1-ss(.05,.35,t0))
+            t0=.86*rs.beta(1.35+.55*B.P.get('browsoft',0),1.15);k=np.linspace(0,1,5);o=float(np.clip(rs.normal(0,.62),-1.7,1.7));l=rs.uniform(.08,.17)*(1-.3*t0);t=np.clip(t0+l*k,0,1.02);up_=(1-ss(.05,.35,t0))
             zz=np.interp(t,T,Zc)+o*np.interp(t0,T,hw)*(1-.45*k)+up_*.0035*k-o*.0012*k*(1-up_);xx=x0+(x1-x0)*(t-.55*l*k*up_);sf=[surf(a_,b_) for a_,b_ in zip(xx,zz)]
-            q=np.array([s_[0]+s_[1]*(.0002+B.P.get('browlift',.0010)*math.sin(kk*2.6)) for s_,kk in zip(sf,k)]);w=rs.uniform(.00006,.00010)*bt**.4*(1-k**2)+2e-5;Q.append((q,w,w,np.array([s_[1] for s_ in sf])))
+            q=np.array([s_[0]+s_[1]*(.0002+B.P.get('browlift',.0010)*math.sin(kk*2.6)) for s_,kk in zip(sf,k)]);w=rs.uniform(.00006,.00010)*bt**.4*(1-k**2)*(1-.55*B.P.get('browsoft',0)*(1-ss(.0,.30,t0)))+2e-5;Q.append((q,w,w,np.array([s_[1] for s_ in sf])))
         tubes('brow',Q,br,4)
 def browpaint(B,c,hair,bt,btilt):
     x,y,z=abs(B.a[:,0]),B.a[:,1],B.a[:,2];K=B.R/.01236;T=(x-.0095*K)/(.0455*K);Zc=B.e[2]+K*(.0165+B.P.get('browz',0)+.0052*B.P.get('browarch',1)*np.sin(np.clip(T,0,1)*math.pi*.78)-.0035*T+btilt*.02*(T-.3));hw=K*.0043*bt**.7*ss(-.18,.22,T)*(1-.82*ss(.45,1.03,T))
