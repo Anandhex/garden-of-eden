@@ -16,7 +16,7 @@ def work(full,mk,P,T,scaled,size,bone=False,wart=0):
     y,x=np.nonzero(mk);q=P[y,x].astype(np.float32);t=T[y,x];cloth=t[:,1]>.5;horn=(t[:,2]>.5)&~cloth;fur=np.where(cloth|horn,0,ss(.25,.7,t[:,0]));bare=np.where(cloth|horn,0,1-fur);s=np.clip(size/1.6,.35,1.6)
     n4=noise(q,.10*s);n1=noise(q+3,.030*s);n2=noise(q+7,.0085*s);n3=noise(q+11,.0032*s);a=full[y,x,:3];h=np.zeros(len(y),np.float32);up=q[:,2]-q[:,2].min();low=1-ss(.02*s,.30*s,up)
     a=a*(1+.09*n4+.06*n1+.05*n2)[:,None];g=a.mean(1,keepdims=True);a=a+(g-a)*(.20+.10*np.clip(n4,0,1))[:,None]   # no hide is one clean colour
-    g=a.mean(1,keepdims=True);sat=1-a.min(1)/np.maximum(a.max(1),1e-3);a=a+(g-a)*(.34*ss(.55,.92,sat))[:,None];a=a*(1-.34*ss(.38,.85,g[:,0]))[:,None]*np.where((ss(.38,.85,g[:,0])>.2)[:,None],np.array([1,.975,.93],np.float32),1)   # nothing alive is as bright as paint, and white hair is a warm grey
+    g=a.mean(1,keepdims=True);sat=1-a.min(1)/np.maximum(a.max(1),1e-3);st_=ss(.55,.92,sat)[:,None];a=(a+(g-a)*.16*st_)*(1-np.array([.26,.30,.30],np.float32)*st_);a=a*(1-.34*ss(.38,.85,g[:,0]))[:,None]*np.where((ss(.38,.85,g[:,0])>.2)[:,None],np.array([1,.975,.93],np.float32),1)   # nothing alive is as bright as paint, and white hair is a warm grey
     dust=np.array([.20,.155,.105],np.float32);d=np.clip(low*(.40+.5*n1+.3*n4)+.10*np.clip(n4+n1-.3,0,1),0,.6);a=a*(1-d[:,None])+dust*d[:,None]*(.55+.45*np.clip(g/.12,0,1.6))
     r=.80+.06*n2
     if scaled:
