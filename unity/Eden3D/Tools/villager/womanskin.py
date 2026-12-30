@@ -6,7 +6,7 @@ import singlehair as SH
 def paint(B,o):
     """living skin: warm and uneven, redder where the blood lies close, faint freckles, and how rough and how shiny each part is ('Kind': pores, freckles, roughness)"""
     from fine import fsof,rim,pol
-    Z=B.z;x,y,z=Z.T;ax=abs(x);p=B.a;n=len(p);rs=np.random.RandomState(8);n_=lambda f,k:sum(np.sin(Z@(rs.normal(size=3)*f)+rs.uniform(0,6)) for _ in range(k))/k**.5
+    Z=B.z;x,y,z=Z.T;ax=abs(x);p=B.a;n=len(p);rs=np.random.RandomState(8);Zs=np.c_[ax,y,z] if getattr(B,'evenskin',0) else Z;n_=lambda f,k:sum(np.sin((Zs if f<100 else Z)@(rs.normal(size=3)*f)+rs.uniform(0,6)) for _ in range(k))/k**.5   # the broad patches of colour are alike on both cheeks
     big,mid,sml=n_(24,7),n_(62,9),n_(150,10);mx=lambda d,h,w:d+(np.array(lin(h))-d)*np.clip(np.asarray(w,float),0,1)[:,None];at=lambda c,r,k=1:np.exp(-(((np.c_[ax,y,z]-c)/r)**2).sum(1)**k);head=ss(1.29,1.34,z)
     d=np.tile(np.array(lin('#c69a7c')),(n,1));d=mx(d,'#b98566',.38*ss(-.4,1.7,big+.4*mid));d=mx(d,'#d3ad8f',.34*ss(.0,1.7,-big+.5*mid));d=mx(d,'#b9775f',.16*ss(.3,1.8,mid));d=mx(d,'#c2a070',.12*ss(.2,1.7,-mid+.4*big))
     # forehead a little yellower, the lower face a little cooler, as in most faces
@@ -18,8 +18,8 @@ def paint(B,o):
     for _ in range(14):q=np.bincount(E[:,0],ew[E[:,1]],n)+np.bincount(E[:,1],ew[E[:,0]],n);ew=q/dg
     d=mx(d,'#b55a45',(.30+.10*sml+.16*ss(1.475,1.495,z)+.16*(1-ss(1.425,1.442,z)))*ew)
     # lids: thin and pinkish, darker in the inner corner and under the eye
-    P=np.c_[ax*0+abs(p[:,0]),p[:,1:]]-B.e;r=np.linalg.norm(P,axis=1)/B.R;fr=p[:,1]<B.e[1]+.006;up=ss(-.1,.35,P[:,2]/B.R);d=mx(d,'#aa604f',.42*(1-ss(1.10,1.65,r))*fr*(.30+.70*up));d=mx(d,'#8d5c55',.30*np.exp(-(((P/B.R-[-.85,-.8,-.35])/[.6,.7,.55])**2).sum(1)))
-    d=mx(d,'#a57468',.10*np.exp(-(((P/B.R-[-.1,-.9,-1.05])/[1.0,.8,.42])**2).sum(1)));d=mx(d,'#a3483e',.45*(1-ss(1.03,1.13,r))*fr)
+    P=np.c_[ax*0+abs(p[:,0]),p[:,1:]]-B.e;r=np.linalg.norm(P,axis=1)/B.R;fr=p[:,1]<B.e[1]+.006;up=ss(-.1,.35,P[:,2]/B.R);cm=1-.60*getattr(B,'calm',0.);d=mx(d,'#aa604f',.42*cm*(1-ss(1.10,1.65,r))*fr*(.30+.70*up));d=mx(d,'#8d5c55',.30*cm*getattr(B,'hollow',1.)*np.exp(-(((P/B.R-[-.85,-.8,-.35])/[.6,.7,.55])**2).sum(1)))
+    d=mx(d,'#a57468',.10*cm*np.exp(-(((P/B.R-[-.1,-.9,-1.05])/[1.0,.8,.42])**2).sum(1)));d=mx(d,'#a3483e',.45*cm*(1-ss(1.03,1.13,r))*fr)
     # lips: the skin's own colour deepened, brightest in the middle, faded away at the edge
     q=np.clip(ax/.0315,0,1);top=1.3762+2.5*ax**2+(.0165-.0022*np.exp(-(ax/.0060)**2))*(1-q**2.4);bot=1.3762+2.5*ax**2-.0150*(1-q**2.2);mz=1.3779+.8*ax**2;j=.0003*np.sin(x*530+1);lp=ss(-.0022,.0040,top-.0008-z+j)*ss(-.0020,.0046,z-bot-.0006+j)*(1-ss(.0285,.0345,ax))*(y<-.100)
     d=mx(d,'#a9665a',.62*lp);d=mx(d,'#944f47',.32*lp*np.exp(-((z-mz)/.0028)**2));d=mx(d,'#c27d6c',.25*lp*at([0,-.15,1.368],[.012,.03,.005]));d=mx(d,'#6d3530',.8*(np.bincount(f[np.isin(fsof(B),(48,49))].ravel(),minlength=n)>0)*(y>-.128))
@@ -58,6 +58,7 @@ def skinm():
 def coloured(B,hair=True):
     L=dict(LOOK['g'],lash=1.2);person(B,'#c69a7c',hairc='#4a3020',**L);o=bpy.data.objects['body']
     for q in [q for q in bpy.data.objects if q.name.startswith('brow')]:bpy.data.objects.remove(q)
-    paint(B,o);eyes(B,('#0b0e0a','#28341f','#5f6b40'),white='#ab9f92',tint=('#a98c78','#a86a5a','#b0a08c'),vein=.20,nv=16,ring='#5c4a24',pupil=.30,lidshade=.40);wet(B,mat('wetm',lin('#9d5f55'),.14,sss=.15,spec=.6))
+    k=getattr(B,'calm',0.);gr=lambda h:(lambda c:'#%02x%02x%02x'%tuple(int(round(v+(sum(c)/3-v)*.42*k)) for v in c))([int(h[i:i+2],16) for i in(1,3,5)])   # calm: how much quieter the green and the pink are
+    paint(B,o);eyes(B,('#0b0e0a',gr('#28341f'),gr('#5f6b40')),white='#ab9f92',tint=('#a98c78','#a86a5a','#b0a08c'),vein=.20,nv=16,ring='#5c4a24',pupil=.30*(1+.25*k),lidshade=.40);wet(B,mat('wetm',[a+(b-a)*.55*k for a,b in zip(lin('#9d5f55'),lin('#a5806f'))],.14,sss=.15,spec=.6))
     SH.brows(B,SH.strandmat('browm',.72,.40,.3));SH.down(B,SH.strandmat('downm',.10,.3,.2))
     if hair:SH.bun(B,SH.strandmat('hairm',.68,.50,.45,.30))

@@ -103,7 +103,9 @@ def handwork(B):
     """knuckles, tapered fingers and creases over the joints; B.nails: where a nail lies on each"""
     B.nails=[];B.knuckles=[]
     for v_,f_,rep in(('a1','f1',4),('a','f',16)):
-        p=getattr(B,v_).copy();f=getattr(B,f_);fs=np.repeat(FS,rep)
+        p=getattr(B,v_).copy();f=getattr(B,f_)
+        if len(f)==rep*len(FS):fs=np.repeat(FS,rep)
+        else:from fine import fsof;fs=fsof(B)
         for sd in(-1,1):
             side=p[f][:,:,0].mean(1)*sd>0
             for fi,(r0,r1,r2) in enumerate(FINGERS):
@@ -182,7 +184,7 @@ def aging(B):
 def nailbeds(B):
     """thick, ridged old nails, set into the ends of the fingers: the skin sinks under each and swells in a fold round its root and sides"""
     from fine import dense,fsof,rejoin
-    dense(B,np.isin(fsof(B),[q[2] for q in FINGERS]),2);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);rs=np.random.RandomState(2);B.plates=[];M=np.zeros_like(B.a)
+    dense(B,np.isin(fsof(B),[q[2] for q in FINGERS]),2);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);rs=np.random.RandomState(2);B.plates=[];M=np.zeros_like(B.a);so=getattr(B,'soft',1.)   # soft: below 1 for young, smooth nails that lie flatter in the skin
     for sd,fi,j3,tip,d,D,ix in B.nails:
         S_=np.cross(D,d);l=np.linalg.norm(tip-j3);e=B.a[ix];wd=np.ptp((e-j3)@S_)*(.355 if fi else .29);a0=j3+d*l*(.30 if fi else .34);ln=l*(.60 if fi else .50);nu,nv=15,15;P=np.zeros((nu,nv,3));wf=lambda u:wd*(1-.06*u)*(1-.42*(1-np.clip(u,0,1))**4)
         for i,u in enumerate(np.linspace(0,1,nu)):
@@ -194,17 +196,17 @@ def nailbeds(B):
                 for j,v in enumerate(np.linspace(-1,1,nv)):
                     g_=math.radians(50)*v*wf(u)/wd;o=c0+d*((a0-c0)@d+ln*(u-.12*(1-u)**2*(1-v*v)+.05*(1-v*v)*u));r_=D*math.cos(g_)+S_*math.sin(g_);h=bv.ray_cast(V(o+r_*.06),V(-r_),.06);P[i,j]=np.array(h[0]) if h[0] is not None else o+r_*wd
         for _ in range(8):P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;P[:,1:-1]=(P[:,:-2]+2*P[:,1:-1]+P[:,2:])/4
-        u=np.linspace(0,1,nu)[:,None];v=np.linspace(-1,1,nv)[None];H_=.0007*np.ones_like(u*v)-.0013*(1-ss(0,.14,u))-.0011*abs(v)**5+.00012*np.sin(v*17+rs.uniform(0,6))+.0002*np.sin(u*9+rs.uniform(0,6))+.0004*ss(.80,1.,u);P=P+D*(H_+.0005*ss(.75,1.,u))[...,None]-d*(.0002*ss(.88,1.,u)*np.sin(v*3+rs.uniform(0,6)))[...,None];B.plates.append((P,D))
+        u=np.linspace(0,1,nu)[:,None];v=np.linspace(-1,1,nv)[None];H_=.0007*np.ones_like(u*v)-.0013*(1-ss(0,.14,u))-.0011*abs(v)**5+so**3*(.00012*np.sin(v*17+rs.uniform(0,6))+.0002*np.sin(u*9+rs.uniform(0,6)))+.0004*ss(.80,1.,u);P=P+D*so*(H_+.0005*ss(.75,1.,u))[...,None]-d*(.0002*ss(.88,1.,u)*np.sin(v*3+rs.uniform(0,6)))[...,None];B.plates.append((P,D))
         q=np.nonzero(np.linalg.norm(B.a-(j3+tip)/2,axis=1)<l*1.1)[0];p=B.a[q];U=((p-a0)@d)/ln;X=abs((p-a0)@S_) if fi else abs(np.arctan2((p-c0)@S_,(p-c0)@D))/math.radians(50)*wd;up=ss(-.45,.0,((p-j3)@D)/wd);out=np.hypot(np.maximum(-(U+.10*np.clip(1-(X/wd)**2,0,1))*ln,0),np.maximum(X-wf(U),0));side=1-ss(.70,1.05,U);inn=(out<1e-9)&(U<1.12)
         M[q]+=D*(up*(np.where(inn,-.0006,0)+.0012*np.exp(-((out-.0009)/.0016)**2)*side*(out>1e-9)-.0003*np.exp(-((out-.0050)/.0012)**2)*side*(U<.2)))[:,None]
     f=B.f;E=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,3]],f[:,[3,0]]];on=(np.linalg.norm(M[E],axis=2)>0).any(1);E=E[on];dg=np.maximum(np.bincount(E.ravel(),minlength=len(M)),1)
     for _ in range(3):q=np.zeros_like(M);np.add.at(q,E[:,0],M[E[:,1]]);np.add.at(q,E[:,1],M[E[:,0]]);M=.5*M+.5*q/dg[:,None]
-    B.a=B.a+M;rejoin(B)
-def nails(B,m):
+    B.a=B.a+M*so;rejoin(B)
+def nails(B,m,thick=.0024):
     for ni,(P,D) in enumerate(B.plates):
         P=np.array([[np.interp(np.linspace(0,1,41),np.linspace(0,1,P.shape[1]),r[:,k]) for k in range(3)] for r in P]).transpose(0,2,1);P=np.array([[np.interp(np.linspace(0,1,41),np.linspace(0,1,P.shape[0]),P[:,j,k]) for k in range(3)] for j in range(41)]).transpose(2,0,1)
         for _ in range(6):P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;P[:,1:-1]=(P[:,:-2]+2*P[:,1:-1]+P[:,2:])/4
-        nu,nv=P.shape[:2];bt=P-D*.0024;idx=lambda i,j:i*nv+j;F=[(idx(i,j),idx(i+1,j),idx(i+1,j+1),idx(i,j+1)) for i in range(nu-1) for j in range(nv-1)];N=nu*nv;F+=[tuple(N+q for q in f[::-1]) for f in F];rim=[(0,j) for j in range(nv)]+[(i,nv-1) for i in range(1,nu)]+[(nu-1,j) for j in range(nv-2,-1,-1)]+[(i,0) for i in range(nu-2,0,-1)];R_=[idx(*q) for q in rim];F+=[(R_[k],R_[(k+1)%len(R_)],N+R_[(k+1)%len(R_)],N+R_[k]) for k in range(len(R_))]
+        nu,nv=P.shape[:2];bt=P-D*thick;idx=lambda i,j:i*nv+j;F=[(idx(i,j),idx(i+1,j),idx(i+1,j+1),idx(i,j+1)) for i in range(nu-1) for j in range(nv-1)];N=nu*nv;F+=[tuple(N+q for q in f[::-1]) for f in F];rim=[(0,j) for j in range(nv)]+[(i,nv-1) for i in range(1,nu)]+[(nu-1,j) for j in range(nv-2,-1,-1)]+[(i,0) for i in range(nu-2,0,-1)];R_=[idx(*q) for q in rim];F+=[(R_[k],R_[(k+1)%len(R_)],N+R_[(k+1)%len(R_)],N+R_[k]) for k in range(len(R_))]
         o=obj('nail',np.r_[P.reshape(-1,3),bt.reshape(-1,3)],F,m);uu,vv=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing='ij');q=np.c_[uu.ravel(),vv.ravel(),np.full(N,ni/10)];vcol(o,np.r_[q,np.c_[np.ones(N),q[:,1:]]],'Kind')
 def lipwrap(B):
     """the under lip is soft and uneven: it hangs lower round each tusk, so a little gum shows, stands higher between them, and runs out into the cheek without a step"""
@@ -280,7 +282,7 @@ def finish(B):
     seat(B)
     from woman import eased as e_;from wear import AS,AD;el=lambda s_,o:tuple(np.array(AS)+np.array(AD)*s_+o);e_(B,knees+[(el(.215,[0,.0,0]),(.062,.062,.070),.75,330),(el(.400,[0,0,0]),(.045,.050,.040),.7,300),((.0245,-.146,1.366),(.019,.030,.0105),.0,1)])
     aging(B);lipwrap(B);nailbeds(B);return B
-def wet(B,m,tone=None,step=.00013):
+def wet(B,m,tone=None,step=.00013,duct=.72):
     """the wet pink skin that fills the corners of the eye and the gap between the ball and the lids"""
     bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);out=[]
     def ext(A,k,f):
@@ -292,16 +294,16 @@ def wet(B,m,tone=None,step=.00013):
         for i in range(X.shape[0]):
             for j in range(X.shape[1]):
                 o=c+u*X[i,j]+[0,0,Z[i,j]]-d*.05;h=bv.ray_cast(V(o),V(d),.10);H[i,j]=-(h[3] if h[0] is not None else .10)
-        s2=R*R-X**2-Z**2;S_=np.where(s2>0,-.05+np.sqrt(np.maximum(s2,0)),-9);T=np.maximum(H,S_);k=int(.0013/step);C=ext(ext(T,k,np.max),k,np.min);op=(H<S_+.0002)|((C-H>.0012)&(abs(X)>.72*R)&(abs(Z+.10*R)<.42*R));on=np.zeros(op.shape,bool);on[(np.hypot(X,Z)<.25*R)]=True;on&=op
+        s2=R*R-X**2-Z**2;S_=np.where(s2>0,-.05+np.sqrt(np.maximum(s2,0)),-9);T=np.maximum(H,S_);k=int(.0013/step);C=ext(ext(T,k,np.max),k,np.min);op=(H<S_+.0002)|((C-H>.0012)&(abs(X)>duct*R)&(abs(Z+.10*R)<.42*R));on=np.zeros(op.shape,bool);on[(np.hypot(X,Z)<.25*R)]=True;on&=op
         for _ in range(400):
             q=on|((np.roll(on,1,0)|np.roll(on,-1,0)|np.roll(on,1,1)|np.roll(on,-1,1))&op)
             if (q==on).all():break
             on=q
         
-        for _ in range(3):on=sum(np.roll(np.roll(on,i,0),j,1).astype(int) for i in(-3,-1,0,1,3) for j in(-3,-1,0,1,3))>12
+        for _ in range(8):on=sum(np.roll(np.roll(on,i,0),j,1).astype(int) for i in(-3,-1,0,1,3) for j in(-3,-1,0,1,3))>12
         pit=(C-T>.00012)&on;print('>> wet',sd,int(on.sum()),int(pit.sum()))
         F_=C.copy()
-        for _ in range(60):   # a soft hollow between lid and ball, not a flat plug
+        for _ in range(160):   # a soft hollow between lid and ball, not a flat plug
             F_=np.where(pit,.25*(np.roll(F_,1,0)+np.roll(F_,-1,0)+np.roll(F_,1,1)+np.roll(F_,-1,1))-.0000035,F_)
         near=(~pit)&(S_>H)&(s2>0);D_=np.where(near,0.,99.)   # how far each spot lies from the ball: only the thin line beside it is pink
         for _ in range(26):D_=np.minimum(D_,1+np.min([np.roll(D_,1,0),np.roll(D_,-1,0),np.roll(D_,1,1),np.roll(D_,-1,1)],0))
@@ -315,7 +317,7 @@ def wet(B,m,tone=None,step=.00013):
             if tone:q=ss(.00190,.00100,D_*step)[...,None];cn=ss(.70*R,.95*R,inn)[...,None];q=np.maximum(q,.75*cn);nb_=near.astype(float)
             if tone:
                 for _ in range(16):nb_=.25*(np.roll(nb_,1,0)+np.roll(nb_,-1,0)+np.roll(nb_,1,1)+np.roll(nb_,-1,1))
-                q=np.maximum(q*ss(.02,.11,nb_)[...,None],.75*cn);vcol(out[-1],(np.array(lin(tone[1]))*(1-q)+np.array(lin(tone[0]))*q).reshape(-1,3)[U]);vcol(out[-1],np.repeat(.55-.40*q,3,2).reshape(-1,3)[U],'Kind')
+                q=np.maximum(q*ss(.02,.11,nb_)[...,None],.75*cn);cw=np.array(lin(tone[1]))*(1-q)+np.array(lin(tone[0]))*q;cw=cw if len(tone)<3 else cw+(np.array(lin(tone[2]))-cw)*cn;vcol(out[-1],cw.reshape(-1,3)[U]);vcol(out[-1],np.repeat(.55-.40*q,3,2).reshape(-1,3)[U],'Kind')
     return out
 
 def fit(B,P,lo=.88,hi=.93,off=.0035):

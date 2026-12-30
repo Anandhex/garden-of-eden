@@ -15,7 +15,7 @@ def hidecolour(B,o):
     d=mx(d,'#4a4a30',.50*ss(1.50,1.60,z)+.30*ss(-.02,.10,y)*ss(1.0,1.2,z)+.35*ss(1.12,1.24,z)*(1-head)*ss(.05,.2,ax));d=mx(d,'#8f8460',.30*at([0,-.14,.98],[.16,.12,.20]))   # weather-dark above, paler on the belly
     bd=1-head;patch=n_(17,6);d=mx(d,'#4f4a2f',.50*bd*ss(.5,1.5,patch+.35*mid));d=mx(d,'#97885f',.42*bd*ss(.5,1.5,-patch+.35*mid));d=mx(d,'#7a5038',.34*bd*ss(.7,1.6,n_(21,6)+.3*mid));d=mx(d,'#5a4f38',.34*bd*at([0,-.13,1.105],[.13,.10,.018]));d=mx(d,'#6e4c37',.30*bd*at([0,-.13,1.20],[.10,.09,.035]))
     # blood under thin skin: nose, cheeks, knuckles, elbows, knees
-    red=.42*at([0,-.150,1.415],[.030,.030,.016])+.28*at([.052,-.115,1.425],[.022,.040,.020]);kn=sum(np.exp(-(np.linalg.norm(Z-k,axis=1)/.011)**2) for _,_,k in B.knuckles)
+    red=.62*at([0,-.150,1.415],[.031,.030,.017])+.46*at([.052,-.115,1.425],[.025,.040,.021]);kn=sum(np.exp(-(np.linalg.norm(Z-k,axis=1)/.011)**2) for _,_,k in B.knuckles)
     d=mx(d,'#7c5139',red+.35*np.clip(kn,0,1)+.22*far*ss(.0,1.5,mid))
     # the ears are the same skin as the head, growing browner and thinner only towards their edge
     ear=V_([29]);ew=av(ear.astype(float),14);out=ss(.105,.150,np.linalg.norm(np.c_[ax,y,z]-[.03,-.02,1.44],axis=1));d=mx(d,'#77513a',.55*ew*out);d=mx(d,'#4c3a26',.45*ew*fold)
@@ -24,12 +24,12 @@ def hidecolour(B,o):
     q=np.clip(ax/.040,0,1);mz=1.3762+2.5*ax**2;top=mz+.0130*(1-q**2.4);bot=mz-.0140*(1-q**2.2);lp=ss(-.0030,.0040,top-z)*ss(-.0040,.0050,z-bot)*(1-ss(.036,.048,ax))*(y<-.095);d=mx(d,'#6a4a39',.60*lp*(1+.12*fine_));d=mx(d,'#5f3a31',.85*V_([47,48,49]))
     # palms and soles stay pale; the back of the hand is dark and spotted
     for _ in range(150):
-        k=rs.randint(n);c_=p[k]
+        k=rs.randint(n);c_=p[k];hn=arm[k]>.385 and ax[k]>.2
         if z[k]<.25 or (z[k]<1.1 and not far[k]):continue
-        rr=rs.uniform(.0016,.0060);dd=np.linalg.norm(p-c_,axis=1);d=mx(d,'#3b2f1c',rs.uniform(.25,.60)*(1-ss(rr*.5,rr*1.15,dd*(1+.22*fine_)))*(1-lp)*(1-lid))
+        rr=rs.uniform(.0016,.0060)*(.45 if hn else 1);dd=np.linalg.norm(p-c_,axis=1);d=mx(d,'#3b2f1c',rs.uniform(.25,.60)*(.38 if hn else 1)*(1-ss(rr*.5,rr*1.15,dd*(1+.22*fine_)))*(1-lp)*(1-lid))
     bod=np.nonzero((z<1.30)&(z>.62)&((ax<.24)|(far>.5)))[0];cen_=p[rs.choice(bod,13)]
     for i in range(210):   # age marks on the body, in groups, large enough to be seen from across a street
-        c_=p[rs.choice(bod)] if i%3==0 else cen_[i%13]+rs.normal(0,.045,3);c_=p[np.linalg.norm(p-c_,axis=1).argmin()];rr=rs.uniform(.0040,.0085)*(2.1 if i%9==0 else 1);dd=np.linalg.norm(p-c_,axis=1);d=mx(d,rs.choice(('#3a2e1b','#46331f','#332a1a')),rs.uniform(.50,.88)*(1-ss(rr*.45,rr*1.2,dd*(1+.25*fine_)))*bd)
+        c_=p[rs.choice(bod)] if i%3==0 else cen_[i%13]+rs.normal(0,.045,3);kk=np.linalg.norm(p-c_,axis=1).argmin();c_=p[kk];hn=arm[kk]>.385 and ax[kk]>.2;rr=rs.uniform(.0040,.0085)*(2.1 if i%9==0 and not hn else 1)*(.34 if hn else 1);dd=np.linalg.norm(p-c_,axis=1);d=mx(d,rs.choice(('#3a2e1b','#46331f','#332a1a')),rs.uniform(.50,.88)*(.36 if hn else 1)*(1-ss(rr*.45,rr*1.2,dd*(1+.25*fine_)))*bd)
     for P_,w_ in B.cutlines:   # old wounds: a pale, shiny line with a dark drawn edge
         P_=np.array(P_);A_=P_[:-1];e_=P_[1:]-A_;qi=np.nonzero(np.linalg.norm(Z-P_.mean(0),axis=1)<.5*np.linalg.norm(P_[-1]-P_[0])+.03)[0];Y=Z[qi][:,None]-A_[None];t=np.clip((Y*e_).sum(2)/((e_**2).sum(1)+1e-12),0,1);q_=np.linalg.norm(Y-t[...,None]*e_,axis=2);k_=q_.argmin(1);m_=q_.min(1);al_=(k_+t[np.arange(len(qi)),k_])/len(A_);f_=np.sin(np.clip(al_,.03,.97)*math.pi)**.4;wv=w_*(.55+.22*np.sin(al_*31+P_[0,0]*90)+.18*np.sin(al_*67+1));w0=np.zeros(n);w0[qi]=.42*f_*np.exp(-(m_/(2.6*wv))**2);d=mx(d,'#4d4029',w0);w0[qi]=(.50+.22*np.sin(al_*19+2))*f_*np.exp(-(m_/(1.1*wv))**4);d=mx(d,'#9c8465',w0)
     for c0,r0,k in(([.0,1.535],[.055,.030],26),([.075,1.475],[.020,.040],14)):   # age spots on the brow and temples
@@ -79,7 +79,7 @@ def coloured(B,iron):
     tuskset(B,ivorymat(),bandmat(),gummat());nails(B,nailmat())
     for q in [q for q in bpy.data.objects if q.name.split('.')[0] in('tusk','tusk_broken')]:   # how far from the gum: r; how worn: g
         v=np.array([w_.co[:] for w_ in q.data.vertices]);h=(v[:,2]-v[:,2].min())/max(1e-6,np.ptp(v[:,2]));vcol(q,np.c_[h,h,h],'Kind')
-    wm=mat('wetm',vc='Col',rough=.16,sss=.1,spec=.5);b_,l_,nn_,*_=_nodes(wm);k_=nn_('VertexColor',layer_name='Kind');l_.new(k_.outputs[0],b_.inputs['Roughness']);wet(B,wm,('#a8625a','#5d4e35'))
+    wm=mat('wetm',vc='Col',rough=.16,sss=.1,spec=.5);b_,l_,nn_,*_=_nodes(wm);k_=nn_('VertexColor',layer_name='Kind');l_.new(k_.outputs[0],b_.inputs['Roughness']);wet(B,wm,('#a8625a','#5d4e35','#4a2620'),duct=.83)
 def _nodes(m):
     t=m.node_tree;N=t.nodes;l=t.links
     def nn(k,**v):

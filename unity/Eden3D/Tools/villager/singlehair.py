@@ -21,7 +21,8 @@ def bun(B,m,n=52000,seed=5):
     def scatter(k):
         i=rs.choice(len(T),k,p=ar/ar.sum());u,v=rs.rand(2,k);s=u+v>1;u[s],v[s]=1-u[s],1-v[s];w=np.stack([1-u-v,u,v],1)[...,None];return (B.a[T[i]]*w).sum(1),(z[T[i]]*w).sum(1),(nv[T[i]]*w).sum(1)
     # the scalp is shaded a little, never painted on as a cap: it only shows between the hairs
-    N=bpy.data.objects['body'];er=ear.astype(float);w=ss(.003,.034,up(z))*(z[:,2]>1.37)*(1-er);at=N.data.attributes['Col'];c_=np.zeros(len(at.data)*4,np.float32);at.data.foreach_get('color',c_);c_=c_.reshape(-1,4);c_[:,:3]+=(np.array(lin('#3b281b'))-c_[:,:3])*(.86*w)[:,None];at.data.foreach_set('color',c_.ravel())
+    N=bpy.data.objects['body'];er=ear.astype(float);w=ss(.003,.034,up(z))*(z[:,2]>1.37)*(1-er);at=N.data.attributes['Col'];w=np.r_[w,np.zeros(max(0,len(at.data)-len(w)))]   # points added later lie on the fingers
+    c_=np.zeros(len(at.data)*4,np.float32);at.data.foreach_get('color',c_);c_=c_.reshape(-1,4);c_[:,:3]+=(np.array(lin('#3b281b'))-c_[:,:3])*(.86*w)[:,None];at.data.foreach_set('color',c_.ravel())
     t0=g.rel((0,.088,1.430));bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in f]);h=bv.ray_cast(V((0,.6,t0[2])),V((0,-1,0)));c=np.array(h[0])+[.003,.004,0];kd=c-HR.SK;K=20;t=np.linspace(0,1,K);L=[]
     # guides: from the root back over the top of the ear and in to the knot, loose enough to stand off the head
     q,Z,NV=scatter(2600);e=up(Z);k=e>.004;q,Z,NV,e=q[k],Z[k],NV[k],e[k];G=[];R=[];I=[]
@@ -62,18 +63,19 @@ def bun(B,m,n=52000,seed=5):
     print('>> hairs',len(L),flush=True);return curves('hair_bun',L,m)
 def brows(B,m,seed=6):
     """every brow hair on its own: upright and thin at the inner end, lying outward along the arch, few and fine at the tail"""
-    rs=np.random.RandomState(seed);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);L=[];e=B.e;K=B.R/.01236
+    rs=np.random.RandomState(seed);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);L=[];e=B.e;K=B.R/.01236;bs=getattr(B,'calm',0.);bh=getattr(B,'browthin',1.);en=1-bh;so=getattr(B,'browsoft',0)   # bh: how thick; the inner end then thins out hair by hair
     for sd in(-1,1):
         x0,x1=.0125*K,.0520*K;mid=lambda T:e[2]+K*(.0172+.0056*np.sin(np.clip(T,0,1)*math.pi*.74)-.0030*T);hw=lambda T:K*(.0034*ss(-.10,.25,T)*(1-.80*ss(.45,1.03,T))+.0004);j=rs.uniform(-.0006,.0006,3)
-        for _ in range(430):
-            T=rs.beta(1.35,1.25);o=np.clip(rs.normal(0,.55),-1.5,1.5);den=ss(-.02,.22,T)*(1-.35*ss(.7,1.,T))
-            if rs.rand()>.18+.82*den:continue
-            x=x0+(x1-x0)*T+getattr(B,'apart',0.);z=mid(T)+hw(T)*o+j[0];a=np.interp(T,[0,.12,.35,.7,1],[1.35,1.0,.50,.12,-.30])-.42*o*ss(.12,.4,T)+rs.normal(0,.14);l=K*rs.uniform(.0050,.0085)*np.interp(T,[0,.2,.7,1],[.65,1,.9,.62]);t=np.linspace(0,1,7);a_=a-.45*t*(1-.5*T);dx=np.cumsum(np.r_[0,np.cos(a_[1:])])*l/6;dz=np.cumsum(np.r_[0,np.sin(a_[1:])])*l/6;P=[]
+        for _ in range(int(430*(1+.9*en))):
+            T=rs.beta(1.35,1.25);o=np.clip(rs.normal(0,.55),-1.5,1.5);den=ss(-.02-.05*bs,.22-.11*bs,T)*(1-.35*ss(.7,1.,T))*(1 if bh==1 else .10+.90*ss(.02,.34,T+.05*o))
+            if rs.rand()>.18*(1 if bh==1 else ss(0,.3,T))+.82*den:continue
+            if so and rs.rand()>.12+.88*ss(-.02,.42,T+.10*o):continue   # the inner end thins out into single fine hairs
+            x=x0+(x1-x0)*T+getattr(B,'apart',0.)-getattr(B,'browin',0.);z=mid(T)-getattr(B,'browdown',0.)+bh*hw(T)*o*(1+.35*en/.15*(1-ss(0,.25,T)) if bh<1 else 1)+j[0];a=np.interp(T,[0,.12,.35,.7,1],[1.35,1.0,.50,.12,-.30])-.42*o*ss(.12,.4,T)+rs.normal(0,.14);l=K*(1-.18*so)*rs.uniform(.0050,.0085)*np.interp(T,[0,.2,.7,1],[.65,1,.9,.62]);t=np.linspace(0,1,7);a_=a-.45*t*(1-.5*T);dx=np.cumsum(np.r_[0,np.cos(a_[1:])])*l/6;dz=np.cumsum(np.r_[0,np.sin(a_[1:])])*l/6;P=[]
             for k in range(7):
                 h=bv.ray_cast(V((sd*(x+dx[k]),-1.,z+dz[k])),V((0,1,0)))
                 if h[0] is None:break
                 P.append(np.array(h[0])+np.array(h[1])*(-.0002+.0011*math.sin(t[k]*2.4)))
-            if len(P)==7:L.append((np.array(P),.000040*rs.uniform(.7,1.2)*(.6+.4*den)*(1-.85*t**1.6)))
+            if len(P)==7:L.append((np.array(P),.000040*rs.uniform(.7,1.2)*(.6+.4*den)*(1 if bh==1 else .52+.48*ss(0,.32,T))*(1-.30*so*(1-ss(.05,.45,T)))*(1-.85*t**1.6)))
     return curves('brow_hair',L,m)
 def down(B,m,n=9000,seed=3):
     """the pale down on cheeks, jaw and upper lip, seen only where the light comes from behind"""
