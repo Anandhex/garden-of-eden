@@ -220,6 +220,8 @@ if P_['nor'][mk][:,:2].std()<.004 or P_['col'][mk][:,:3].std()<.002:say('Error: 
 hit=mk&(P_['nor'][...,:3].sum(2)>.05);say('covered',mk.mean().round(3),'missed',((mk&~hit).sum()/mk.sum()).round(4));full=np.concatenate([P_['col'][...,:3],P_['ao'][...,:1],P_['nor'][...,:2],np.zeros((S,S,1),np.float32),np.full((S,S,1),.72,np.float32)],2)
 beastskin.work(full,mk,(P_['pos'][...,:3]-.5)*20,P_['tg'][...,:3],SCALED,float(np.ptp(sv,0).max()),k=='skeleton',{'frog':.45,'toad':1.}.get(k,0));say('hide')
 full[mk&~hit,4:6]=.5
+if k in 'crow raven rook robin wren nightingale lark pigeon wood_pigeon buzzard hawk owl gull cormorant mallard goose swan heron partridge pheasant vulture golden_eagle ptarmigan red_grouse bustard curlew crane parrot hen'.split():   # feathers let light through: no black under their edges, and no edge as steep as a wall
+    full[...,3]=.52+.48*full[...,3];d_=full[...,4:6]*2-1;l_=np.linalg.norm(d_,axis=2,keepdims=True)+1e-6;full[...,4:6]=.5+.5*d_*(.5*np.tanh(l_/.5)/l_)
 def grow(A,ok,nn_):
     ok=ok.copy()
     for _ in range(nn_):

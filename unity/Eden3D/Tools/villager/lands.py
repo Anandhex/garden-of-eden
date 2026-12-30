@@ -57,12 +57,12 @@ def rosettes(base,back,light,dark,r,gap,tip=None,heart=None,solid=(.47,.60)):
             if not T or np.min(np.linalg.norm(A(T)-q,axis=1))>.030:T.append(q)
         dh=np.min([np.linalg.norm(V_-q,axis=1) for q in T],0);H=lerpc(H,d,.88*ss(.0100,.0060,dh)*(p.hy>1.165));H=lerpc(H,l,.92*ss(1.150,1.120,p.hy)*ss(.93,.98,p.hz));H=lerpc(H,l,.75*spot(p.h,[.030,1.205,.985],[.016,.010,.02]));H=lerpc(H,l,.6*spot(p.h,[.055,1.135,.985],[.02,.012,.03]));wk=p.hy-1.108;H=lerpc(H,d,.6*ss(.4,.8,np.sin(wk*380))*spot(p.h,[.035,1.108,1.10],[.02,.018,.04]));H=lerpc(H,d,.75*(p.tag=='ear')*(~p.inear));H=lerpc(H,l*.85,p.inear*.8);return c*(1-p.w)+H*p.w
     return f
-BIG=dict(CA.CAT,slit=1.,pupil=.40,nose='#7a4a42')
+BIG=dict(CA.CAT,cat=1.28,nosew=1.45,heavy=1.22,cheeks=.45,eye=(.0180,.56,-.46,.30),slit=1.,pupil=.36,nose='#7a4a42')
 CAN=dict(
  jackal=dict(CK['fox'],pre=Shp(y=CY(0,.055,.250,.440,.605,.715,.840,1.05),x=.84,r=.84),head=.86,ears=1.40,fur=.60,tail=[(0,.765,-.60),(0,.69,-.69),(0,.57,-.77),(0,.46,-.83),(0,.38,-.87)],tailr=.9,brush=.70,iris='#c08a34',paint=jackalpaint),
  snow_fox=dict(CK['fox'],pre=Shp(y=CY(0,.05,.185,.315,.475,.590,.730,.95),x=.98,r=.98),hpre=Shp(z=((.9,1.0,1.1,1.2),(.9,.985,1.072,1.150)),x=1.0,r=.96),head=.92,ears=.82,fur=1.15,paw=.92,iris='#8a5a24',nose='#1d1a1c',brush=1.40,paint=whitefox),
  snow_leopard=dict(BIG,pre=Shp(y=CY(0,.065,.235,.415,.60,.735,.89,1.12),z=((-1.52,-.62,0,.46,1.1),(-1.42,-.53,0,.40,1.04)),x=1.20,r=1.14),head=1.20,ears=.72,paw=1.15,fur=.95,iris='#a9b89a',white='#8a9a7a',tail=[(0,.755,-.60),(0,.66,-.74),(0,.52,-.92),(0,.46,-1.16),(0,.52,-1.38),(0,.64,-1.52)],tailr=1.35,brush=.95,paint=rosettes('#c4c0b6','#a7a49c','#f1eee7','#38363a',.036,.098,-1.42)),
- jaguar=dict(BIG,pre=Shp(y=CY(0,.070,.250,.440,.625,.765,.925,1.15),z=((-1.52,-.62,0,.46,1.1),(-1.42,-.53,0,.40,1.04)),x=1.46,r=1.32),hpre=Shp(z=((.88,.96,1.10,1.20),(.885,.958,1.030,1.080)),y=((1.0,1.10,1.17,1.3),(1.00,1.105,1.17,1.29)),x=1.12,r=1.02),head=1.17,ears=.72,paw=1.08,fur=.38,iris='#c8a23a',white='#8a7a30',tail=[(0,.765,-.60),(0,.69,-.72),(0,.56,-.86),(0,.47,-1.02),(0,.50,-1.16)],tailr=.85,brush=.32,paint=rosettes('#c98f45','#a86c2e','#f0e4cc','#241a16',.043,.112,-1.10,'#a66a2c')))
+ jaguar=dict(BIG,pre=Shp(y=CY(0,.070,.250,.440,.625,.765,.925,1.15),z=((-1.52,-.62,0,.46,1.1),(-1.42,-.53,0,.40,1.04)),x=1.46,r=1.32),heavy=1.30,head=1.22,ears=.72,paw=1.08,fur=.38,iris='#c8a23a',white='#8a7a30',tail=[(0,.765,-.60),(0,.69,-.72),(0,.56,-.86),(0,.47,-1.02),(0,.50,-1.16)],tailr=.85,brush=.32,paint=rosettes('#c98f45','#a86c2e','#f0e4cc','#241a16',.043,.112,-1.10,'#a66a2c')))
 # ---------------------------------------------------------------- others on four legs
 QF,QH,two=SM.QF,SM.QH,SM.two
 def white(p):

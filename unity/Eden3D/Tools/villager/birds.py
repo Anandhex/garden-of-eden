@@ -16,7 +16,8 @@ def bird(name,o):
     LG=[(lx,Hy,-.02),(lx*1.12,L*.62+.05,.045),(lx*1.08,max(.05,L*.47),-.035)];tz=at(.0,-a*1.02)
     B=Beast(name,[('root','',(0,0,0)),('hips','root',(0,by-.03,-.05)),('chest','hips',(0,by+.02,.08)),('neck0','chest',nk[0][:3]),('neck1','neck0',nk[len(nk)//2][:3]),('head','neck1',tuple(hp+[0,-.02*hs,-.02*hs])),('jaw','head',tuple(hp+[0,-.022*hs,.030*hs]))]+side([('l0','hips',LG[0]),('l1','l0*',LG[1]),('l2','l1*',LG[2]),('w0','chest',(rx*.92,)+tuple(at(ry*.45,a*.50)[1:]))])+[('tail0','hips',tz)])
     B.ball(at(0,0),(rx,ry,a),'hips',.06,'body',(-tilt,0,0));B.ball(at(-.005,a*.40),(rx*.92,ry*.98,a*.60),'chest',.08,'body',(-tilt,0,0));B.tube([(*at(0,-a*.55),rx*.78,ry*.70),(*at(.01,-a*.98),rx*.48,ry*.42),(*at(.02,-a*1.30),rx*.22,ry*.20)],[(0,'hips'),(.55,'tail0')],.06,'body')
-    B.tube(nk,[(0,'chest'),(.22,'neck0'),(.55,'neck1'),(.93,'head')],.05,'neck',20)
+    n0,n1=A(nk[0]),A(nk[1]);nkt=[tuple(np.r_[n0[:3]*.45+A(at(0,a*.20))*.55,n0[3:]*.62]),tuple(np.r_[n0[:3],n0[3:]*.93])]+nk[1:]   # it begins deep in the breast, or its end would stand out as a shelf
+    B.tube(nkt,[(0,'chest'),(.36,'neck0'),(.63,'neck1'),(.94,'head')],.07,'neck',22)
     B.ball((rx*.90,)+tuple(at(ry*.18,-a*.02)[1:]),(rx*.27,ry*.66,a*.88),'w0*',.012,'wing',(-tilt+2,-4,8))
     th=o.get('thigh',.05);
     if o.get('drum'):B.tube([(lx,L+.02,.0,th*1.15,th*1.45),(lx,L*.90,.0,th*1.02,th*1.30),((lx+LG[1][0])/2,(L*.86+.03+LG[1][1])/2-.01,LG[1][2]*.5,th*.86,th*1.02),(LG[1][0],LG[1][1],LG[1][2],th*.66,th*.76)],[(0,'l0*'),(.85,'l1*')],.03,'thigh',12)   # long legs: thigh and shank in one
@@ -37,13 +38,13 @@ def bird(name,o):
     B.surface(o.get('vox',.0062),[(HX(p),A(r)*HS,1) for p,r in(((0,-.004,.05),(.055,.06,.10+.05*bl)),(ec,(.035,.035,.035)))]+[((x2,.02,.03),(.07*tl_+.01,.04,.13*tl_),1)]);say('skin',len(B.v));B.owners(10);v=B.v;n=B.n;x,y,z=v.T;ax=abs(x);tag=B.tag;h,hd,w_,q,lo,near=frames(B,HF);hx,hy,hz=h.T;sg=np.where(x<0,-1,1)
     # along and across the body, and how far up the neck
     dz=z;dy=y-by;al=(dy*si+dz*co)/a;up=(dy*co-dz*si)/ry;NP=A([q[:3] for q in nk]+[hp]);fine=np.concatenate([np.linspace(NP[i],NP[i+1],9)[:-1] for i in range(len(NP)-1)]+[NP[-1:]]);dn=np.linalg.norm(v[:,None]*[0,1,1]-fine[None]*[0,1,1],axis=2);nt=dn.argmin(1)/(len(fine)-1.)
-    nkn=ss(.10,.40,nt)*np.isin(tag,['neck','face','body','beak'])*np.maximum(ss(.6,1.0,al),(tag!='body')*1.);fs=o.get('fs',1.);H=[]
+    nkn=ss(.10,.40,nt)*np.isin(tag,['neck','face','body','beak'])*np.maximum(ss(.6,1.0,al),(tag!='body')*1.);fs=o.get('fs',1.);ff=o.get('fine',.58);H=[]
     H+=[(0,*at(ry,.35*a)[1:],.085*fs,.026*fs,0,-.1,-1),(0,*at(ry,-.3*a)[1:],.095*fs,.027*fs,0,-si*.8,-1),(0,*at(ry*.5,-a)[1:],.110*fs,.024*fs,0,-si*.8,-1),(rx*.8,*at(ry*.4,-a*.9)[1:],.100*fs,.023*fs,0,-si,-1),(rx,*at(ry*.2,.3*a)[1:],.055*fs,.022*fs,0,-.35,-1),(rx,*at(ry*.2,0)[1:],.075*fs,.024*fs,0,-.3,-1),(rx,*at(ry*.1,-.6*a)[1:],.095*fs,.025*fs,0,-si*.8,-1),(0,*at(-.1*ry,a)[1:],.070*fs,.024*fs,0,-1,-.25),(rx*.7,*at(-.3*ry,.8*a)[1:],.070*fs,.024*fs,.1,-.8,-.7),(0,*at(-ry,.4*a)[1:],.070*fs,.024*fs,0,-.5,-1),(0,*at(-ry,-.3*a)[1:],.075*fs,.026*fs,0,-.1,-1),(rx*.7,*at(-.7*ry,0)[1:],.070*fs,.024*fs,0,-.5,-1),(lx*1.2,L*.8,.02,.050*fs,.018*fs,0,-1,-.4),(LG[2][0],LG[2][1]+.05,-.01,.030*fs,.011*fs,0,-1,-.3)]
     for i in range(1,len(NP)):
         g=NP[i-1]-NP[i];g/=np.linalg.norm(g);t=i/(len(NP)-1);wr=nk[min(i,len(nk)-1)][3];lf=(.075*(1-t)+.030*t)*fs*min(1,.45+wr*8);wf=(.022*(1-t)+.0085*t)*fs*min(1,.45+wr*8)
         for off in([wr,0,0],[0,wr,wr*.3],[0,-wr*.3,wr]):H.append((*(NP[i]*(1 if i<len(NP)-1 else .7)+(NP[i-1]*.3 if i==len(NP)-1 else 0)+off),lf,wf,.05,g[1],g[2]-.25))
     HH=[(0,.03,.045,.014,.0055,0,.3,-1),(.035,.03,.02,.013,.005,.15,.4,-1),(0,s[1],0,.024*o.get('crown',1.),.0085,0,.15,-1),(s[0],-.005,-.02,.024,.0085,.1,-.15,-1),(s[0]*.6,-.03,.02,.020,.0075,.1,-.6,-1),(0,-s[1],0,.030,.0095,0,-.7,-1),(0,0,-s[2],.034,.011,0,-.7,-1)]
-    F=towards(H,v,3.2);G_=towards(HH,h,3.2)*[HS*.9,HS*.9,1,1,1];F=F*(1-w_)+G_*w_;ln,wd=F[:,0]*(1-.72*near*ss(.030,.006,lo)),F[:,1]*(1-.45*near*ss(.030,.006,lo));fl=F[:,2:5].copy();fl[:,0]*=sg
+    F=towards(H,v,3.2);G_=towards(HH,h,3.2)*[HS*.9,HS*.9,1,1,1];F=F*(1-w_)+G_*w_;ln,wd=F[:,0]*(1-.72*near*ss(.030,.006,lo)),F[:,1]*(1-.45*near*ss(.030,.006,lo));ln=ln*ff;wd=wd*ff;fl=F[:,2:5].copy();fl[:,0]*=sg
     p=type('P',(),dict(v=v,n=n,x=x,y=y,z=z,ax=ax,al=al,up=up,nt=nt,nk=nkn,h=h,hx=hx,hy=hy,hz=hz,hd=hd,w=w_[:,0],tag=tag,o=o,wing=tag=='wing',wob=np.sin(z*40+y*33)*np.sin(y*37-z*21+ax*50)));c,quill,tcol=o['paint'](p);c=c*(1+.10*p.wob)[:,None]
     bare=np.isin(tag,['leg','claw','beak','knob']);skin=c*.6;l_=(tag=='leg')|(tag=='claw');skin[l_]=(col(o['legc'])*(.70+.42*(.5+.5*np.sin(y*330/lt)))[:,None])[l_];skin[tag=='claw']=col('#2e2622');bc=[col(q) for q in o['beakc']];bk=np.tile(bc[0],(len(v),1));zz_=ss(.45,.75,(hz-.036)/(U[-1][2]-.036));bk=lerpc(bk,bc[1],zz_)
     if o['beak'][0] in('hook',) and len(bc)>2:bk=lerpc(bk,bc[2],ss(.052,.046,hz))
@@ -51,7 +52,8 @@ def bird(name,o):
     if o.get('eyering'):skin=lerpc(skin,col(o['eyering']),near*ss(.012,.008,lo));
     line=near*ss(.0036,.0012,lo);skin=lerpc(skin,col('#120e0c'),line);bare=bare|(near&(lo<(.010 if o.get('eyering') else .0065)))
     B.length=np.where(bare,0,ln);B.longf=.009;m=mat('skin',rough=.55,vc='Col',spec=.35);fm=mat('fur',rough=.58,vc='Col',spec=.3,sheen=.1);B.body(m,skin);ok=~bare;wing=p.wing;ns=(hd>.5)|(p.nk>.6);lace=o.get('lace',.25)
-    B.feathers('fur_long_b',ok&~ns&~wing,ln,wd,wd*.80,fl,c,fm,.08,3,edge=lace);B.feathers('fur_long_n',ok&ns,ln*1.1,wd*.90,wd*.66,fl,c,fm,.045,4,edge=lace*.5,wild=.05);B.feathers('fur_long_w',ok&wing,ln,wd,wd*.72,fl,c,fm,.05,5,edge=lace,wild=.04);say('feathers')
+    nb=np.clip(np.maximum(ss(.3,.7,hd),p.nk),0,1);B.feathers('fur_long_b',ok&~wing,ln*(1+.1*nb),wd*(1-.1*nb),wd*(.66-.04*nb),fl,c,fm,.030,3,edge=lace*.75,wild=.07,rib=.13)   # one set from head to tail: where two met there was a ridge
+    B.feathers('fur_long_w',ok&wing,ln,wd,wd*.72,fl,c,fm,.035,5,edge=lace,wild=.04,rib=.14);say('feathers')
     # the long feathers: wing, then tail
     rs=np.random.RandomState(2);P=[];U_=[];W=[];CC=[];wl=o.get('wing',1.15);T=o['tail'];tn=T.get('n',6)
     for g in(-1,1):
@@ -70,7 +72,7 @@ def bird(name,o):
         P=A(P);leaves('fur_long_p',P,np.tile([0,1.,.2],(len(P),9,1)),np.full(len(P),.0075*hs),np.tile(col('#1c1d22'),(len(P),1)),fm,((0,1),(.5,.8),(1,.1)),rs,0)
     eyeballs(B,o.get('iris','#2a1810'),o.get('pupil',.60),o.get('white','#120c0a'),1.5);return B
 # --- paint
-def dye(back,belly,wing=None,quills=None,tail=None,head=None,breast=None,throat=None,cap=None,cheek=None,brow=None,ring=None,bars=None,barq=None,spots=None,wbar=None,gloss=None,mask=None,vent=None,lines=None,qtip=None,ttip=None,necks=None,face=None,rim=None,bl=(-.25,.10),bre=(.35,.75)):
+def dye(back,belly,wing=None,quills=None,tail=None,head=None,breast=None,throat=None,cap=None,cheek=None,brow=None,ring=None,bars=None,barq=None,spots=None,wbar=None,gloss=None,mask=None,vent=None,lines=None,qtip=None,ttip=None,necks=None,face=None,crown=None,rim=None,bl=(-.25,.10),bre=(.35,.75)):
     def f(p):
         C=lambda q:col(q);N=len(p.v);c=np.tile(C(back),(N,1));c=lerpc(c,C(belly),ss(bl[1],bl[0],p.up+.10*p.wob)*(~p.wing))
         if breast:c=lerpc(c,C(breast),ss(bre[0],bre[1],p.al)*ss(.75,.45,p.up)*(~p.wing))
@@ -82,6 +84,7 @@ def dye(back,belly,wing=None,quills=None,tail=None,head=None,breast=None,throat=
         if throat:c=lerpc(c,C(throat),np.maximum(p.w*ss(-.010,-.024,p.hy),p.nk*(p.hd<.6)*ss(.0,.35,p.n[:,2])*ss(.45,.60,p.nt)))
         if cap:c=lerpc(c,C(cap),p.w*ss(.012,.022,p.hy))
         if face:c=lerpc(c,C(face),p.w*ss(1.05,.90,np.hypot(p.hx/.052,(p.hy+.002)/.050))*(p.hz>.0));
+        if crown:c=lerpc(c,C(crown),p.w*ss(.012,.020,p.hy+.25*p.hz))
         if rim:c=lerpc(c,C(rim),p.w*np.exp(-((np.hypot(p.hx/.052,(p.hy+.002)/.050)-1.08)/.10)**2)*(p.hz>-.012))
         if cheek:c=lerpc(c,C(cheek),p.w*spot(p.h,[.040,-.014,-.004],[.02,.013,.017]))
         if brow:c=lerpc(c,C(brow),p.w*np.exp(-((p.hy-.0245-.10*np.clip(-p.hz,0,.1))/.0055)**2)*(p.hx>.012))
@@ -106,7 +109,7 @@ KINDS=dict(
  crow=dict(CROW,paint=dye('#1b1a21','#17161b',wing='#1d1d28',quills='#17171f',tail='#17171e',gloss='#262a40')),
  raven=dict(CROW,hs=1.50,beak=('dagger',1.12,1.25),fs=1.15,tail=dict(len=.29,spread=.24,grad=.35),paint=dye('#17161c','#141318',wing='#191a26',quills='#13131b',tail='#13131a',gloss='#1f2740')),
  rook=dict(CROW,beak=('dagger',1.10,.95),beakc=('#a39c98','#77706e'),paint=dye('#1c1a24','#18161c',wing='#1f1d2c',quills='#181722',tail='#181720',gloss='#33264a',mask=None,cheek=None)),
- robin=dict(SONG,beakc=('#3a2f2a','#2a2220'),legc='#7a5a48',paint=dye('#7a6248','#efe8dc',wing='#6e5740',quills='#5c4835',tail='#66503a',breast='#d5602a',head='#7a6248',throat='#d5602a',face='#d8652c',bre=(.05,.30))),
+ robin=dict(SONG,beakc=('#3a2f2a','#2a2220'),legc='#7a5a48',paint=dye('#7a6248','#efe8dc',wing='#6e5740',quills='#5c4835',tail='#66503a',breast='#a3450f',head='#74603f',throat='#a3450f',face='#a64a12',crown='#74603f',bre=(.30,.62))),
  wren=dict(SONG,body=(.215,.170,.165,26),tail=dict(len=.15,spread=.14,n=5,w=.022,up=92),wing=1.05,beakc=('#4a382c','#2e221c'),legc='#a07a5a',paint=dye('#7e5230','#b8936a',wing='#784c2c',quills='#6a4226',tail='#6e4528',brow='#e2ccaa',barq='#4a2e1c',throat='#cdb08a')),
  nightingale=dict(SONG,body=(.235,.150,.150,30),beakc=('#6a5040','#3e2e26'),legc='#a07a62',tail=dict(len=.29,spread=.17,n=5,w=.025),paint=dye('#8a5a36','#dfd2bf',wing='#84522f',quills='#744628',tail='#9a4c26',throat='#ece2d2',head='#8a5a36')),
  lark=dict(SONG,body=(.245,.152,.150,24),beak=('seed',.95,.95),crown=1.9,beakc=('#9a8468','#5c4a3a'),legc='#b08868',paint=dye('#9a7a54','#efe4d0',wing='#8f6f4b',quills='#5e4630',tail='#54402e',ttip='#efe6d6',brow='#e6d4b4',lines='#5a4330',throat='#ecdcc0',spots='#5c4430',head='#977650')),
