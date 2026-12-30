@@ -38,7 +38,7 @@ def thick(o):
     """heavy limbs: calves, ankles, wrists, hands and fingers all grow outwards from their own skin, and the waist with them"""
     from body import nrm,nb
     n=nrm(o,FQ);x,y,z=CX.T;G=lambda v,c,r:np.exp(-((v-c)/r)**2);s=arm_s(CV);arm=(x>.19)&(z<1.25)&(z>.60);leg=(z<.62)&~arm
-    k=leg*(.015*G(z,.35,.11)*(1+.5*np.clip(n[:,1],0,1))+.0125*G(z,.105,.060)+.004*(z<.06))+arm*(.0045*ss(.24,.32,s)+.0080*G(s,.380,.040)+.0016*ss(.40,.44,s))+(~arm&~leg)*.016*G(z,1.02,.10)*(x<.19)
+    k=leg*((.0105-.0125*np.clip(n[:,1],0,1))*G(z,.35,.10)+.0060*G(z,.225,.075)+.0125*G(z,.105,.060)+.004*(z<.06))+arm*(.0045*ss(.24,.32,s)+.0080*G(s,.380,.040)+.0016*ss(.40,.44,s))+(~arm&~leg)*.016*G(z,1.02,.10)*(x<.19)
     for _ in range(4):k=.5*k+.5*nb(k[:,None])[:,0]
     return o+n*k[:,None]
 def orcbody2(o):return orcish(thick(arms(bull(broad(o,.22,.20,.018),.52),.18)))
@@ -78,7 +78,7 @@ def rings(name,rows,m,n=40,flat=()):
         if i in flat:Vv.append(r);a+=n
         b=a
     F.append(tuple(b+j for j in range(n)));return obj(name,np.concatenate(Vv),F,m)
-def tuskset(B,ivory,iron):
+def tuskset(B,ivory,iron,gum=None):
     """the whole tusk; and the broken one, thick, its end snapped off in splinters with a hollow inside, held together by a band of iron hammered round it"""
     T=tusks(B);tubes('tusk',T[1:],ivory,18);P,r,_,_=T[0];n=40;a=np.arange(n)/n*2*math.pi;d=np.gradient(P,axis=0);d/=np.linalg.norm(d,axis=1)[:,None];rs=np.random.RandomState(3)
     def ring(i,k,up=0.):
@@ -88,9 +88,17 @@ def tuskset(B,ivory,iron):
     rings('tusk_broken',rows,ivory,n,(16,17));b0,b1=E-2.9,E-1.0;w=1.0;R_=lambda i,k:ring(i,k)
     rings('tuskcap',[R_(b0,1.0),R_(b0,1.15),R_(b0+.12,1.19),R_(b1-.12,1.20),R_(b1,1.16),R_(b1,1.0)],iron,n,(1,2,3,4))
     c=ring((b0+b1)/2,1.21);t=c-c.mean(0)
+    for P_,r_,_,_ in T:   # the gum rises round the root of each in an uneven collar
+        i0=5.6;c0=np.array([np.interp(i0,np.arange(len(P_)),P_[:,j]) for j in range(3)]);r0=np.interp(i0,np.arange(len(P_)),r_);an=np.arange(48)/48*2*math.pi;w_=1+.10*np.sin(3*an+P_[0,0]*90)+.05*np.sin(7*an);wb=ss(-.45,.45,np.sin(an));R_=lambda k,h:c0+np.c_[np.cos(an)*r0*k*(1+.30*wb*(k>1.05)),np.sin(an)*r0*k*.97*(1+.30*wb*(k>1.05)),(h*w_ if h>0 else h+0*an)]
+        rings('tusk_gum',[R_(1.12,-.0120),R_(1.22,-.0060),R_(1.27,-.0010),R_(1.23,.0022),R_(1.10,.0040),R_(.97,.0040),R_(.90,.0010)],gum or mat('gumc',(.30,.27,.265),.25),48)
+    A,B_=T[0][0][5],T[1][0][5];q=np.linspace(-.04,1.04,24);mid=np.sin(np.clip(q,0,1)*math.pi);Q=A+(B_-A)*q[:,None]+np.c_[0*q,.0010-.0048*mid,-.0030-.0025*mid+.0006*np.sin(q*31)]
+    tubes('tusk_gumline',[(Q,.0062*np.ones(24)*(1-.75*ss(.0,.06,-q)-.75*ss(.0,.06,q-1)),.0080*np.ones(24)*(1-.75*ss(.0,.06,-q)-.75*ss(.0,.06,q-1)),np.tile([0,0,1.],(24,1)))],gum or mat('gumc',(.30,.27,.265),.25),16)
     for g_ in(.62,.88):   # two small rivets where its ends overlap
         k=int(g_*n)%n;o=c[k];q=t[k]/np.linalg.norm(t[k]);tubes('tuskcap_r',[(np.array([o-q*.0008,o+q*.0007,o+q*.0012]),np.array([.0013,.0013,.0006]),np.array([.0013,.0013,.0006]),np.tile([0,0,1.],(3,1)))],iron,10)
 FINGERS=((359,285,284),(278,283,282),(277,279,272),(280,274,275),(281,286,276))   # thumb to little finger: root, middle, end
+def evenr(t,r,o,L):
+    """what makes a finger one even, slowly narrowing form instead of a row of beads"""
+    b=np.linspace(.004,L[3]*.90,12);m=np.array([np.median(r[(o>0)&(abs(t-k)<.0042)]) if ((o>0)&(abs(t-k)<.0042)).sum()>8 else np.nan for k in b]);k=np.isfinite(m);c=np.polyfit(b[k],m[k],1);return 1+(np.polyval(c,np.clip(t,0,b[-1]))/np.interp(t,b[k],m[k])-1)*ss(L[3]*1.0,L[3]*.80,t) if k.sum()>3 else np.ones(len(t))
 def handwork(B):
     """knuckles, tapered fingers and creases over the joints; B.nails: where a nail lies on each"""
     B.nails=[];B.knuckles=[]
@@ -106,8 +114,8 @@ def handwork(B):
                 bk=np.array([sd*1.,0,0]) if fi else np.array([sd*.70,-.70,0]);D=bk-(bk@d)*d;D/=np.linalg.norm(D)
                 if not fi:C_=e-e.mean(0);C_=C_-(C_@d)[:,None]*d;vv=np.linalg.svd(C_,full_matrices=False)[2][1];D=vv*np.sign(vv@D)   # the thumb is flat: its nail lies on the broad side
                 up=np.clip((rv@D)/r,-1,1);w=ss(-.1,.75,up);T_=t/L[3];h=1. if fi else 1.1;R_=float(np.median(r[(o>0)&(abs(t-L[1])<.010)]))
-                g=lambda at,wd:np.exp(-((t-at)/wd)**2);G=np.zeros(len(q));z_=o*(1-.24*ss(.12,1.0,T_)-.05*(g((L[1]+L[2])/2,.010)+g(L[1]*.55,.012)))+(1-o);nr=q-c+(z_-1)[:,None]*rv
-                G+=o*(.0024*g(L[1],.0105)+.0013*g(L[2],.0085))*(.12+.88*w)*h*np.exp(-(np.linalg.norm(rv-(rv@D)[:,None]*D,axis=1)/(.95*R_))**4)+o*.0011*g(L[1],.013)*(1-w)*h                                    # the joints stand out all round, most on the back
+                g=lambda at,wd:np.exp(-((t-at)/wd)**2);G=np.zeros(len(q));z_=o*(1-.10*ss(.15,1.0,T_))*(1+(evenr(t,r,o,L)-1)*ss(.10*L[1],.60*L[1],t))+(1-o);nr=q-c+(z_-1)[:,None]*rv
+                G+=o*(.0009*g(L[1],.0095)+.0004*g(L[2],.0080))*w*h*np.exp(-(np.linalg.norm(rv-(rv@D)[:,None]*D,axis=1)/(.75*R_))**4)                                    # the joints stand out on the back only
                 if fi:lat=np.linalg.norm(rv-(rv@D)[:,None]*D,axis=1);G+=.0078*g(0,.0125)*np.exp(-(lat/(.85*R_))**2)*ss(.1,.6,up)+.0016*ss(-.050,-.008,t-0*L[0])*0
                 for a_ in(-.0045,-.0008,.0036):G-=o*.00045*(g(L[1]+a_*(1+.3*math.sin(fi*2.1+a_*900)),.0012))*w*ss(.35,.95,up)                                        # creases over the middle joint
                 for a_ in(-.0024,.0024):G-=o*.0004*g(L[2]+a_,.0011)*w*ss(.35,.95,up)
@@ -169,20 +177,60 @@ def aging(B):
     cut([(.020,-.13,1.205),(.062,-.13,1.170),(.100,-.12,1.142)],.0030,.0026,fr);cut([(-.105,-.12,1.195),(-.092,-.12,1.150),(-.060,-.13,1.120)],.0028,.0022,fr);cut([(-.030,-.13,1.060),(.005,-.13,1.035),(.030,-.13,1.030)],.0030,.0020,fr)
     for sd,s0,s1,a0,a1 in((-1,.27,.34,.5,1.3),(1,.30,.35,1.9,1.0),(1,.10,.16,.9,1.5)):cut([(AS_+AD_*(s0+(s1-s0)*t)+(u1*math.cos(a0+(a1-a0)*t)+u2*math.sin(a0+(a1-a0)*t))*.05)*[sd,1,1] for t in(0,.5,1)],.0028,.0022,hand&(z[:,0]*sd>0))
     B.a=B.a+n*D[:,None];return B
-def nails(B,m):
-    """thick, ridged old nails, set into the ends of the fingers"""
-    bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);rs=np.random.RandomState(2)
+def nailbeds(B):
+    """thick, ridged old nails, set into the ends of the fingers: the skin sinks under each and swells in a fold round its root and sides"""
+    from fine import dense,fsof,rejoin
+    dense(B,np.isin(fsof(B),[q[2] for q in FINGERS]),2);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);rs=np.random.RandomState(2);B.plates=[];M=np.zeros_like(B.a)
     for sd,fi,j3,tip,d,D,ix in B.nails:
-        S_=np.cross(D,d);l=np.linalg.norm(tip-j3);e=B.a[ix];wd=np.ptp((e-j3)@S_)*.36;a0=j3+d*l*.36;ln=l*(.50 if fi else .40);wd*=1 if fi else .85;nu,nv=9,9;P=np.zeros((nu,nv,3))
+        S_=np.cross(D,d);l=np.linalg.norm(tip-j3);e=B.a[ix];wd=np.ptp((e-j3)@S_)*(.355 if fi else .29);a0=j3+d*l*(.30 if fi else .34);ln=l*(.60 if fi else .50);nu,nv=15,15;P=np.zeros((nu,nv,3));wf=lambda u:wd*(1-.06*u)*(1-.42*(1-np.clip(u,0,1))**4)
         for i,u in enumerate(np.linspace(0,1,nu)):
             for j,v in enumerate(np.linspace(-1,1,nv)):
-                w_=wd*(1-.10*u)*(1-.30*(1-u)**3*abs(v)**2);uu=u-.10*(1-u)*(1-v*v)+.06*(1-v*v)*u;o=a0+d*ln*uu+S_*v*w_;h=bv.ray_cast(V(o+D*.05),V(-D),.10);q=np.array(h[0]) if h[0] is not None and (np.array(h[0])-j3)@D>-.25*wd else np.array(bv.find_nearest(V(j3+d*np.clip((o-j3)@d,0,.97*l)+S_*np.clip((o-j3)@S_,-.8*wd,.8*wd)+D*wd))[0])
-                P[i,j]=q
-        # an even plate a little proud of the skin, sunk at its root and sides
-        for _ in range(4):P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
-        u=np.linspace(0,1,nu)[:,None];v=np.linspace(-1,1,nv)[None];H_=.0011*ss(0,.25,u)*np.ones_like(v)-.0010*(1-ss(0,.12,u))-.0009*abs(v)**5+.00012*np.sin(v*23+rs.uniform(0,6));P=P+D*H_[...,None];bt=P-D*.0016
-        idx=lambda i,j:i*nv+j;F=[(idx(i,j),idx(i+1,j),idx(i+1,j+1),idx(i,j+1)) for i in range(nu-1) for j in range(nv-1)];N=nu*nv;F+=[tuple(N+q for q in f[::-1]) for f in F];rim=[(0,j) for j in range(nv)]+[(i,nv-1) for i in range(1,nu)]+[(nu-1,j) for j in range(nv-2,-1,-1)]+[(i,0) for i in range(nu-2,0,-1)];R_=[idx(*q) for q in rim];F+=[(R_[k],R_[(k+1)%len(R_)],N+R_[(k+1)%len(R_)],N+R_[k]) for k in range(len(R_))]
+                o=a0+d*ln*(u-.12*(1-u)**2*(1-v*v)+.05*(1-v*v)*u)+S_*v*wf(u);h=bv.ray_cast(V(o+D*.05),V(-D),.10);P[i,j]=np.array(h[0]) if h[0] is not None and (np.array(h[0])-j3)@D>-.25*wd else np.array(bv.find_nearest(V(j3+d*np.clip((o-j3)@d,0,.97*l)+S_*np.clip((o-j3)@S_,-.8*wd,.8*wd)+D*wd))[0])
+        if fi==0:   # the thumb is flat and turned, so its nail is laid round it from the bone outwards
+            c0=e.mean(0);c0=j3+d*((c0-j3)@d)+S_*((c0-j3)@S_)+D*((c0-j3)@D)
+            for i,u in enumerate(np.linspace(0,1,nu)):
+                for j,v in enumerate(np.linspace(-1,1,nv)):
+                    g_=math.radians(50)*v*wf(u)/wd;o=c0+d*((a0-c0)@d+ln*(u-.12*(1-u)**2*(1-v*v)+.05*(1-v*v)*u));r_=D*math.cos(g_)+S_*math.sin(g_);h=bv.ray_cast(V(o+r_*.06),V(-r_),.06);P[i,j]=np.array(h[0]) if h[0] is not None else o+r_*wd
+        for _ in range(8):P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4;P[:,1:-1]=(P[:,:-2]+2*P[:,1:-1]+P[:,2:])/4
+        u=np.linspace(0,1,nu)[:,None];v=np.linspace(-1,1,nv)[None];H_=.0006*np.ones_like(u*v)-.0016*(1-ss(0,.16,u))-.0008*abs(v)**6*(1-ss(.55,.85,u))+.00012*np.sin(v*17+rs.uniform(0,6))+.0002*np.sin(u*9+rs.uniform(0,6))+.0004*ss(.80,1.,u);P=P+D*(H_+.0005*ss(.75,1.,u))[...,None]-d*(.0003*ss(.88,1.,u)*np.sin(v*7+rs.uniform(0,6)))[...,None];B.plates.append((P,D))
+        q=np.nonzero(np.linalg.norm(B.a-(j3+tip)/2,axis=1)<l*1.1)[0];p=B.a[q];U=((p-a0)@d)/ln;X=abs((p-a0)@S_) if fi else abs(np.arctan2((p-c0)@S_,(p-c0)@D))/math.radians(50)*wd;up=ss(-.45,.0,((p-j3)@D)/wd);out=np.hypot(np.maximum(-(U+.10*np.clip(1-(X/wd)**2,0,1))*ln,0),np.maximum(X-wf(U),0));side=1-ss(.70,1.05,U);inn=(out<1e-9)&(U<1.12)
+        M[q]+=D*(up*(np.where(inn,-.0011,0)+.0015*np.exp(-((out-.0005)/.0013)**2)*side*(out>1e-9)-.0003*np.exp(-((out-.0050)/.0012)**2)*side*(U<.2)))[:,None]
+    f=B.f;E=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,3]],f[:,[3,0]]];on=(np.linalg.norm(M[E],axis=2)>0).any(1);E=E[on];dg=np.maximum(np.bincount(E.ravel(),minlength=len(M)),1)
+    for _ in range(3):q=np.zeros_like(M);np.add.at(q,E[:,0],M[E[:,1]]);np.add.at(q,E[:,1],M[E[:,0]]);M=.5*M+.5*q/dg[:,None]
+    B.a=B.a+M;rejoin(B)
+def nails(B,m):
+    for P,D in B.plates:
+        nu,nv=P.shape[:2];bt=P-D*.0024;idx=lambda i,j:i*nv+j;F=[(idx(i,j),idx(i+1,j),idx(i+1,j+1),idx(i,j+1)) for i in range(nu-1) for j in range(nv-1)];N=nu*nv;F+=[tuple(N+q for q in f[::-1]) for f in F];rim=[(0,j) for j in range(nv)]+[(i,nv-1) for i in range(1,nu)]+[(nu-1,j) for j in range(nv-2,-1,-1)]+[(i,0) for i in range(nu-2,0,-1)];R_=[idx(*q) for q in rim];F+=[(R_[k],R_[(k+1)%len(R_)],N+R_[(k+1)%len(R_)],N+R_[k]) for k in range(len(R_))]
         obj('nail',np.r_[P.reshape(-1,3),bt.reshape(-1,3)],F,m)
+def lipwrap(B):
+    """the under lip is soft and uneven: it hangs lower round each tusk, so a little gum shows, stands higher between them, and runs out into the cheek without a step"""
+    from fine import dense,soften,rejoin,fsof
+    c=B.z[B.f].mean(1);dense(B,(c[:,2]>1.330)&(c[:,2]<1.402)&(abs(c[:,0])<.060)&(c[:,1]<-.080),1 and 2);z=B.z;x=abs(z[:,0]);T=[(P,r) for P,r,_,_ in tusks(B)];low=z[:,2]<1.3768;fr=(z[:,1]<-.100)
+    reg=lambda c_,r_,k=2:np.exp(-(((np.c_[x,z[:,2]]-c_)/r_)**2).sum(1)**k)
+    soften(B,fr*np.maximum(reg([.036,1.3768],[.0130,.0120]),low*reg([0,1.366],[.040,.0085])),260)
+    n=lambda f_,s_:np.sin(z[:,0]*f_+s_);p=B.a.copy();fall=low*np.exp(-((1.3768-z[:,2])/.0120)**2)*fr*(1-ss(.034,.044,x));dip=sum(np.exp(-((p[:,0]-P[6,0])/(1.35*r[6]))**2)*k for (P,r),k in zip(T,(.0050,.0062)))
+    p[:,2]+=fall*(-dip+.0016*np.exp(-(z[:,0]/.013)**2)+.0007*n(210,1.)+.0005*n(470,.4));p[:,1]+=fall*(.0006*n(330,2.)+.0004*n(760,.7));B.a=p
+    # behind the lip nothing stands up beside the root
+    inn=np.zeros(len(z),bool);inn[np.unique(B.f[np.isin(fsof(B),(48,49))])]=1;inn&=low
+    for P,r in T:l=np.hypot(B.a[:,0]-P[6,0],(B.a[:,1]-P[6,1]));k=inn*np.exp(-(l/(1.9*r[6]))**6);B.a[:,2]-=.0060*k;B.a[:,1]+=.0075*k
+    # it lies close round the front of each tusk
+    for it in range(5):
+        p=B.a;O=np.zeros_like(p)
+        for P,r in T:
+            h=p[:,2];c_=np.c_[np.interp(h,P[:,2],P[:,0]),np.interp(h,P[:,2],P[:,1])];R_=np.interp(h,P[:,2],r);d=p[:,:2]-c_;l=np.hypot(*d.T)+1e-9;bk=low*fr*ss(-.45,.05,d[:,1]/R_)*(1-ss(1.25,1.75,l/R_))*(p[:,2]>P[3,2]);p[:,2]-=bk*np.maximum(p[:,2]-(P[6,2]-.0060),0);p[:,1]+=.0015*bk;ok=(h>P[1,2])&(h<P[-1,2])&(l<R_*1.6)&fr;g=np.where(ok,np.maximum(0,R_+.0022*low+.0004-l),0);u=np.c_[d[:,0]*.7,np.where(low,-abs(d[:,1])-.3*R_,abs(d[:,1])+.3*R_)];u/=np.linalg.norm(u,axis=1)[:,None];O[:,:2]+=u*g[:,None]
+        B.a=p+O;it<4 and soften(B,fr*np.maximum(low*reg([.026,1.3700],[.018,.0085]),reg([.041,1.3768],[.0085,.0100])),14)
+    soften(B,fr*np.exp(-(((np.c_[abs(B.a[:,0]),B.a[:,2]]-[abs(T[1][0][6,0])+.0150,T[1][0][6,2]-.004])/[.0085,.0120])**2).sum(1)**2),90);[soften(B,np.exp(-((np.linalg.norm(B.z-[sg*.0557,-.0810,1.3553],axis=1)/.0055)**4)),80) for sg in(-1,1)];rejoin(B)
+    # where the root stands there is gum, not skin
+    p=B.a;cut=np.zeros(len(p),bool)
+    for P,r in T:l=np.hypot(p[:,0]-P[6,0],p[:,1]-P[6,1])/r[6];d=(p[:,1]-P[6,1])/r[6];cut|=low&(p[:,2]>P[3,2])&(l<np.interp(d,[-.25,.8],[1.14,1.36]))
+    k=~cut[B.f].any(1);B.f=B.f[k];B.fs=fsof(B)[k]
+    # the edge of the skin there is one soft line
+    f=B.f;E=np.sort(np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,3]],f[:,[3,0]]],1);U,c=np.unique(E,axis=0,return_counts=True);U=U[c==1];q=z[U].mean(1);U=U[(abs(q[:,0])<.060)&(abs(q[:,2]-1.374)<.022)&(q[:,1]<-.080)]
+    dg=np.maximum(np.bincount(U.ravel(),minlength=len(p)),1)[:,None];on=np.bincount(U.ravel(),minlength=len(p))==2;a=B.a.copy()
+    for _ in range(40):s=np.zeros_like(a);np.add.at(s,U[:,0],a[U[:,1]]);np.add.at(s,U[:,1],a[U[:,0]]);a[on]=.5*a[on]+.5*(s/dg)[on]
+    d=a-B.a;w=on.astype(float);EE=np.r_[E,E[:,::-1]];g=np.maximum(np.bincount(EE[:,0],minlength=len(p)),1)[:,None]   # and the skin beside it follows
+    for _ in range(10):s=np.zeros_like(d);np.add.at(s,EE[:,0],d[EE[:,1]]);d=np.where(on[:,None],d,s/g)
+    B.a=B.a+d;print('>> edge',len(U),on.sum(),abs(d).max(),np.bincount(np.bincount(U.ravel())),flush=True)
 def slack(P,sd=5):
     """old trousers: the waist sags unevenly, and the cloth lies in folds of different length and direction instead of even pleats"""
     c=P.c;p=P.p;E=np.unique(np.sort(np.concatenate([P.F[:,[i,(i+1)%4]] for i in range(4)]),1),axis=0);n=np.bincount(E.ravel(),minlength=len(p));z=c[:,2];w=ss(.50,.58,z)*(1-ss(.93,.96,z))
@@ -194,15 +242,7 @@ def slack(P,sd=5):
         D+=f*rs.uniform(.0060,.0115)*(np.exp(-(da/wd)**2)-.6*np.exp(-((da-1.7*wd)/wd)**2))
     D=np.maximum(D,-.0030);p=p+r*D[:,None]*(ss(.45,.50,z))[:,None];P.p=p;return P
 def hidecolour(B,o):
-    """the orc's skin is never one green: brown and red under it, darker on the skull and shoulders, paler in the folds, with old scars"""
-    a=o.data.color_attributes['Col'];n=len(a.data);c=np.zeros(n*4,np.float32);a.data.foreach_get('color',c);c=c.reshape(-1,4);x,y,z=B.z.T;ax=abs(x);rs=np.random.RandomState(6);n_=lambda f,k:sum(np.sin(B.z@(rs.normal(size=3)*f)+rs.uniform(0,6)) for _ in range(k))/k**.5
-    big=n_(26,7);mid=n_(85,8);fine=n_(330,9);d=c[:,:3];mx=lambda d,h,w:d+(np.array(lin(h))-d)*np.asarray(w)[:,None]
-    d=mx(d,'#5a4128',.34*ss(-.1,1.5,big+.5*mid));d=mx(d,'#7a3f2c',.26*ss(.3,1.8,mid-.4*big)*(z>1.0));d=mx(d,'#3c3d26',.42*ss(1.52,1.60,z)+.20*ss(.0,.10,y)*ss(1.0,1.2,z));d=mx(d,'#2f2a1a',.55*ss(1.25,1.9,fine)*ss(.2,1.2,big))
-    d=d*(1+.06*fine+.05*mid)[:,None]
-    red=lambda c0,r,w:w*np.exp(-(((np.c_[ax,y,z]-c0)/r)**2).sum(1));d=mx(d,'#8a4a34',red([0,-.150,1.415],[.030,.030,.014],.35)+red([.045,-.12,1.448],[.022,.03,.008],.30)+red([.115,-.01,1.44],[.02,.05,.04],.25))
-    for p,q_,w in(((.030,1.525),(.056,1.412),.0019),):   # one scar, over the eye
-        p,q_=np.array(p),np.array(q_);r=np.c_[x,z]-p;L=q_-p;t=np.clip(r@L/(L@L),0,1);dd=np.linalg.norm(r-t[:,None]*L+np.c_[.0016*np.sin(t*19),0*t],axis=1);d=mx(d,'#a98f74',.75*np.exp(-(dd/w)**2)*(y<-.05)*ss(0,.12,t)*ss(1,.85,t));d=mx(d,'#6b3a2a',.35*np.exp(-((dd-w*1.6)/w)**2)*(y<-.05)*ss(0,.12,t)*ss(1,.85,t))
-    c[:,:3]=np.clip(d,0,1);a.data.foreach_set('color',c.ravel())
+    import orcskin;orcskin.hidecolour(B,o)
 SCAR=np.array([(.0285,1.530),(.0325,1.512),(.0365,1.495),(.0400,1.479),(.0440,1.461),(.0475,1.445),(.0535,1.426),(.0565,1.410)])
 def finish(B):
     """an old hide: folds that run where the face has moved for sixty winters, each a groove with soft swellings beside it, and scars with real depth and raised edges"""
@@ -213,7 +253,7 @@ def finish(B):
             q=np.array(P,float)*[sg,1];n=14;t=np.linspace(0,1,len(q));u=np.linspace(0,1,n);r=np.c_[[np.interp(u,t,q[:,i]) for i in(0,1)]].T
             for _ in range(3):r[1:-1]=(r[:-2]+2*r[1:-1]+r[2:])/4
             r+=np.cumsum(rs.normal(0,.00022,(n,2)),0);L.append((r,w*rs.uniform(.85,1.15),a*rs.uniform(.8,1.2)))
-    for i,h in enumerate((1.513,1.526,1.539,1.553)):ln([(-.058+.004*i,h-.004),(-.030,h+.003),(0,h-.002),(.030,h+.003),(.058-.004*i,h-.004)],.0017,.0013-.0002*i,False)
+    for i,h in enumerate((1.513,1.526,1.539,1.553)):ln([(-.058+.004*i,h-.004),(-.030,h+.003),(0,h-.002),(.030,h+.003),(.058-.004*i,h-.004)],.0019,.0021-.00025*i,False)
     ln([(.007,1.474),(.0085,1.492),(.0065,1.508)],.0016,.0017)
     for e_ in((.088,1.486),(.092,1.470),(.089,1.452),(.082,1.438)):ln([(.063,1.460),((.063+e_[0])/2,(1.460+e_[1])/2+.001),e_],.0013,.0010)
     for d_ in(0,.0065,.0125):ln([(.021,1.448-d_),(.036,1.4405-d_*1.15),(.054,1.445-d_*1.1)],.0013,.0011)
@@ -229,14 +269,14 @@ def finish(B):
     def near(r):
         q=np.nonzero((front>0)&(z[:,2]>r[:,1].min()-.02)&(z[:,2]<r[:,1].max()+.02))[0];A=r[:-1];E=r[1:]-A;X=z[q][:,[0,2]][:,None]-A[None];u=np.clip((X*E).sum(2)/((E**2).sum(1)+1e-12),0,1);dd=np.linalg.norm(X-u[...,None]*E,axis=2);j=dd.argmin(1);return q,dd.min(1),(j+u[np.arange(len(q)),j])/len(A)
     for r,w,a in L:q,m,al=near(r);f=np.sin(np.clip(al,.03,.97)*math.pi)**.6*(1-.42*np.sin(al*9.4+r[0,0]*900)**2*(w>.0025));G[q]=np.maximum(G[q],a*f*np.exp(-(m/w)**2));D[q]+=.40*a*f*np.exp(-((m-2.3*w)/(1.5*w))**2)
-    D=np.minimum(D,.0011)-G
+    D=np.minimum(D,.0012)-G
     q,m,al=near(SCAR);al=al;f=ss(0,.07,al)*ss(1,.90,al);wd=.00125*(1+.35*np.sin(al*23)+.2*np.sin(al*51+1));side=np.sign(z[q,0]-np.interp(z[q,2],SCAR[::-1,1],SCAR[::-1,0]));pk=np.maximum(0,np.sin(al*62+side*1.1+.7*np.sin(al*17)))   # the skin on both sides is drawn together in small puckers
     D[q]=D[q]*(1-.8*f*np.exp(-(m/.0045)**2));SC=np.zeros(len(z));SC[q]=f*(-.0019*np.exp(-(m/wd)**2)+(.0009+.0009*pk)*np.exp(-((m-2.1*wd)/(1.0*wd))**2)-.0007*pk*np.exp(-((m-.0050)/.0022)**2));SC*=.30+.70*eye;B.scar=(q,m,al,f)
     B.fold=G;B.a=B.a+nv*((D*eye+SC)*front)[:,None];handwork(B);knees=[((.078,-.030,.505),(.060,.075,.045),.7,260)]
     seat(B)
     from woman import eased as e_;from wear import AS,AD;el=lambda s_,o:tuple(np.array(AS)+np.array(AD)*s_+o);e_(B,knees+[(el(.215,[0,.0,0]),(.062,.062,.070),.75,330),(el(.400,[0,0,0]),(.045,.050,.040),.7,300),((.0245,-.146,1.366),(.019,.030,.0105),.0,1)])
-    return aging(B)
-def wet(B,m,step=.00016):
+    aging(B);lipwrap(B);nailbeds(B);return B
+def wet(B,m,step=.00013):
     """the wet pink skin that fills the corners of the eye and the gap between the ball and the lids"""
     bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);out=[]
     def ext(A,k,f):
@@ -260,7 +300,9 @@ def wet(B,m,step=.00016):
         for _ in range(60):   # a soft hollow between lid and ball, not a flat plug
             F_=np.where(pit,.25*(np.roll(F_,1,0)+np.roll(F_,-1,0)+np.roll(F_,1,1)+np.roll(F_,-1,1))-.0000035,F_)
         g=ext(pit.astype(float),3,np.max)>0;inn=X*(-sd)*np.sign(u[0])   # towards the nose
-        F_=np.where(pit,np.maximum(F_,T+.00005),F_-.0004);P=c+u*X[...,None]+np.stack([0*X,0*X,Z],-1)+d*(-.05-F_)[...,None]
+        w_=pit.astype(float)
+        for _ in range(14):w_=.25*(np.roll(w_,1,0)+np.roll(w_,-1,0)+np.roll(w_,1,1)+np.roll(w_,-1,1))
+        ball=(S_>H)&(s2>0);F_=np.where(pit,np.maximum(F_,T+.00005),F_-.0004);F_=np.where(ball,np.minimum(np.where(pit,F_,9),S_+(w_-.5)*.0030),F_);g=ext(pit.astype(float),6,np.max)>0;P=c+u*X[...,None]+np.stack([0*X,0*X,Z],-1)+d*(-.05-F_)[...,None]
         idx=np.arange(X.size).reshape(X.shape);ok=g[:-1,:-1]&g[1:,:-1]&g[1:,1:]&g[:-1,1:];a=idx[:-1,:-1][ok];b=idx[1:,:-1][ok];c_=idx[1:,1:][ok];e=idx[:-1,1:][ok];f=np.c_[a,b,c_,e];U,iv=np.unique(f,return_inverse=True)
         if len(U):out.append(obj('wet',P.reshape(-1,3)[U],iv.reshape(-1,4),m))
     return out

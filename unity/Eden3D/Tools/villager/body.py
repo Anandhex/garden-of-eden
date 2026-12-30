@@ -183,6 +183,7 @@ def person(B,skin_='#e3a988',lip=None,iris=None,hairc='#2a130b',browt=1.0,browh=
     o=obj('body',B.a,B.f,ao(skinmat(),.02,'#8a3a2a',.45));lip=lip or('#b5524e' if not B.m else '#b06a55');c,m=skin(B.z,skin_,'#e2857a' if not B.m else '#c9674c',lip,freck,.45 if getattr(B,'real',0) else 1);
     if B.m or B.P.get('blush'):c0,_=skin(B.z,skin_,B.P.get('blush','#c97a5c'),lip,freck,.35 if getattr(B,'real',0) else 1);c=c0
     c=lidpaint(B,c)
+    if getattr(B,'join',None):from fine import evennormals;evennormals(B,o)
     if getattr(B,'real',0):
         c=browpaint(B,c,hairc,browt,browtilt);rs=np.random.RandomState(4);n_=lambda f,s_:sum(np.sin(B.z@(rs.normal(size=3)*f)+rs.uniform(0,6)) for _ in range(s_))/s_**.5
         c=c*(1+.022*n_(110,6)[:,None]*np.array([.6,1,1])+.018*n_(420,8)[:,None])   # skin is never one colour
@@ -207,8 +208,8 @@ def feat_real(B,hair,bt,lash,btilt):
             for ed,sg,n,ln in((up,1,86,.0058),(lo,-1,36,.0029)):
                 a=ed[:,0];ee=sm(ed[:,1]);cl=rs.uniform(0,1,17 if sg>0 else 11)
                 for i in range(n):
-                    u=float(np.clip((i+rs.uniform(-.4,1.4))/n,0,1));u0=u;c_=cl[abs(cl-u).argmin()];tip=u+(c_-u)*rs.uniform(.1,.75)*(abs(c_-u)<.06);aa=a[0]+(a[-1]-a[0])*(.07+.92*u);el=np.interp(aa,a,ee);t=np.linspace(0,1,9);l=ln*rs.uniform(.50,1.08)*np.interp(u0,[0,.12,.55,.85,1],[.35,.62,.92,1,.72])
-                    az=aa+((tip-u)*(a[-1]-a[0])+(u-.40)*.42*l/R+rs.normal(0,.035))*t;dip=-.10*np.sin(np.minimum(t*2.2,1)*math.pi)*(sg>0);q=onball(sd,az,el+sg*(.022+rs.uniform(-.008,.010))+sg*(.04*t+.62*t**2.2)*l/R*rs.uniform(.75,1.2)+dip*l/R,R*1.045+l*.86*np.sin(t*1.35));w=(.000062 if sg>0 else .000042)*rs.uniform(.75,1.2)*(1-t**1.6)+4e-6;L.append((q,w,w,q-e*S))
+                    u=float(np.clip((i+rs.uniform(-.4,1.4))/n,0,1));u0=u;c_=cl[abs(cl-u).argmin()];tip=u+(c_-u)*rs.uniform(.1,.75)*(abs(c_-u)<.06);aa=a[0]+(a[-1]-a[0])*(.10+.89*u);el=np.interp(aa,a,ee);t=np.linspace(0,1,9);l=ln*rs.uniform(.50,1.08)*np.interp(u0,[0,.12,.55,.85,1],[.35,.62,.92,1,.72])
+                    az=aa+((tip-u)*(a[-1]-a[0])+(u-.40)*.42*l/R+rs.normal(0,.035))*t;dip=-.10*np.sin(np.minimum(t*2.2,1)*math.pi)*(sg>0);q=onball(sd,az,el+sg*(.050+rs.uniform(-.008,.010))+sg*(.04*t+.62*t**2.2)*l/R*rs.uniform(.75,1.2)+dip*l/R,R*1.045+l*.86*np.sin(t*1.35));w=(.000062 if sg>0 else .000042)*rs.uniform(.75,1.2)*(1-t**1.6)+4e-6;L.append((q,w,w,q-e*S))
         tubes('lash',L,dk,4)
         def surf(x,z):
             h=bvh.ray_cast(V((sd*x,-1,z)),V((0,1,0)));return np.array(h[0]),np.array(h[1])

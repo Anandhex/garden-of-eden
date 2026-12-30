@@ -19,3 +19,13 @@ def neutral(size=1.,samples=24,rule=None,soft=False):
     sc.view_settings.view_transform='AgX';sc.view_settings.look='None';sc.view_settings.exposure=.25;sc.render.engine='CYCLES';p=bpy.context.preferences.addons['cycles'].preferences;sc.render.use_persistent_data=True;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.cycles.device='GPU';sc.cycles.samples=samples;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4
 RULE=[]
 CLAY=(.27,.265,.26)
+
+def eyelight():
+    """the eyes mirror one small soft lamp only: the big lamps still light them, but are not seen in them"""
+    E=[q for q in bpy.data.objects if q.name.split('.')[0] in('eye','wet')];big=[q for q in bpy.data.objects if q.type=='LIGHT']
+    def link(q,state):
+        c=bpy.data.collections.new('link');[c.objects.link(e) for e in E];q.light_linking.receiver_collection=c
+        for k in c.collection_objects:k.light_linking.link_state=state
+    for q in big:
+        k=q.copy();k.data=q.data.copy();sc.collection.objects.link(k);k.visible_glossy=False;link(k,'INCLUDE');link(q,'EXCLUDE')
+    v=[k.co for k in next(q for q in E if q.name[0]=='e').data.vertices];h=sum(k.z for k in v)/len(v);l=area((-.75,-2.6,h+.30),(0,0,h),16,.24,(1,.98,.95));l.data.shape='DISK';link(l,'INCLUDE')

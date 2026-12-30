@@ -1,0 +1,73 @@
+"""the old orc in colour: skin by area, eyes, tusks, gums and nails. orcskin.coloured(B,iron) after orc.finish(B)"""
+from orc import *
+from orc import SCAR
+def hidecolour(B,o):
+    """the colour of an old hide by area, and beside it how rough each area is: 'Kind' holds pores, cracks and shine"""
+    from fine import fsof
+    Z=B.z;x,y,z=Z.T;ax=abs(x);p=B.a;n=len(p);rs=np.random.RandomState(6);q0=p/1.2;n_=lambda f,k:sum(np.sin(q0@(rs.normal(size=3)*f)+rs.uniform(0,6)) for _ in range(k))/k**.5
+    big,mid,fine_,tiny=n_(26,7),n_(85,8),n_(260,9),n_(700,9);mx=lambda d,h,w:d+(np.array(lin(h))-d)*np.clip(np.asarray(w,float),0,1)[:,None];at=lambda c,r:np.exp(-(((np.c_[ax,y,z]-c)/r)**2).sum(1));head=ss(1.30,1.345,z);arm=arm_s(Z);far=ss(.20,.27,arm)*(ax>.2);fs=fsof(B);V_=lambda ids:np.bincount(B.f[np.isin(fs,ids)].ravel(),minlength=n)>0
+    f=B.f;E=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,3]],f[:,[3,0]]];dg=np.maximum(np.bincount(E.ravel(),minlength=n),1)
+    def av(a,k=1):
+        for _ in range(k):s=np.zeros_like(a);np.add.at(s,E[:,0],a[E[:,1]]);np.add.at(s,E[:,1],a[E[:,0]]);a=s/(dg if a.ndim==1 else dg[:,None])
+        return a
+    nv=np.zeros(n*3,np.float32);o.data.vertices.foreach_get('normal',nv);nv=nv.reshape(-1,3);u=av(p,1)-p;el=av(np.bincount(E[:,0],np.linalg.norm(p[E[:,0]]-p[E[:,1]],axis=1),n)/np.maximum(np.bincount(E[:,0],minlength=n),1),2)+1e-5;cv=av(np.clip((u*nv).sum(1)/el**2,-900,900),2);fold=ss(60,220,cv);ridge=ss(70,240,-cv)
+    d=np.tile(np.array(lin('#77704c')),(n,1));d=mx(d,'#5b5233',.60*ss(-.3,1.5,big+.4*mid));d=mx(d,'#8a7c57',.45*ss(.2,1.7,-big+.5*mid));d=mx(d,'#6f4a33',.30*ss(.4,1.9,mid-.3*big))
+    d=mx(d,'#4a4a30',.50*ss(1.50,1.60,z)+.30*ss(-.02,.10,y)*ss(1.0,1.2,z)+.35*ss(1.12,1.24,z)*(1-head)*ss(.05,.2,ax));d=mx(d,'#8f8460',.30*at([0,-.14,.98],[.16,.12,.20]))   # weather-dark above, paler on the belly
+    # blood under thin skin: nose, cheeks, knuckles, elbows, knees
+    red=.42*at([0,-.150,1.415],[.030,.030,.016])+.28*at([.052,-.115,1.425],[.022,.040,.020]);kn=sum(np.exp(-(np.linalg.norm(Z-k,axis=1)/.011)**2) for _,_,k in B.knuckles)
+    d=mx(d,'#7c5139',red+.35*np.clip(kn,0,1)+.22*far*ss(.0,1.5,mid))
+    # the ears are the same skin as the head, growing browner and thinner only towards their edge
+    ear=V_([29]);ew=av(ear.astype(float),14);out=ss(.105,.150,np.linalg.norm(np.c_[ax,y,z]-[.03,-.02,1.44],axis=1));d=mx(d,'#77513a',.55*ew*out);d=mx(d,'#4c3a26',.45*ew*fold)
+    # lids: thin, smooth, a little bruised; lips: smooth and dull red-brown, faded at the edge
+    r=np.linalg.norm(np.c_[abs(p[:,0]),p[:,1:]]-B.e,axis=1)/B.R;lid=(1-ss(1.10,1.95,r))*(p[:,1]<B.e[1]+.004);d=mx(d,'#69483a',.55*lid);d=mx(d,'#6f4636',.50*(1-ss(1.0,1.12,r))*(p[:,1]<B.e[1]))
+    q=np.clip(ax/.040,0,1);mz=1.3762+2.5*ax**2;top=mz+.0130*(1-q**2.4);bot=mz-.0140*(1-q**2.2);lp=ss(-.0030,.0040,top-z)*ss(-.0040,.0050,z-bot)*(1-ss(.036,.048,ax))*(y<-.095);d=mx(d,'#6a4a39',.60*lp*(1+.12*fine_));d=mx(d,'#5f3a31',.85*V_([47,48,49]))
+    # palms and soles stay pale; the back of the hand is dark and spotted
+    for _ in range(150):
+        k=rs.randint(n);c_=p[k]
+        if z[k]<.25 or (z[k]<1.1 and not far[k]):continue
+        rr=rs.uniform(.0016,.0060);dd=np.linalg.norm(p-c_,axis=1);d=mx(d,'#3b2f1c',rs.uniform(.25,.60)*(1-ss(rr*.5,rr*1.15,dd*(1+.22*fine_)))*(1-lp)*(1-lid))
+    for c0,r0,k in(([.0,1.535],[.055,.030],26),([.075,1.475],[.020,.040],14)):   # age spots on the brow and temples
+        for _ in range(k):
+            sx=rs.choice((-1,1));cx=c0[0]+rs.normal()*r0[0]*.6 if c0[0]==0 else sx*(c0[0]+rs.normal()*r0[0]);cz=c0[1]+rs.normal()*r0[1]*.6;rr=rs.uniform(.0010,.0034);dd=np.hypot(x-cx,z-cz)*(1+.25*fine_);d=mx(d,'#40321f',rs.uniform(.20,.50)*(1-ss(rr*.5,rr*1.2,dd))*(y<.02))
+    d=mx(d,'#33291a',.55*fold*(1-.6*lp));d=mx(d,'#9a8d68',.22*ridge*(1-lp))
+    # one scar, a single healed line from the brow over the lid to the cheek
+    S=SCAR;best=np.full(n,9.);al=np.zeros(n);L_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(S,axis=0),axis=1))]
+    for i in range(len(S)-1):
+        ab=S[i+1]-S[i];t=np.clip((np.c_[x,z]-S[i])@ab/(ab@ab),0,1);dd=np.linalg.norm(np.c_[x,z]-S[i]-t[:,None]*ab,axis=1);m=dd<best;best[m]=dd[m];al[m]=(L_[i]+t[m]*(L_[i+1]-L_[i]))/L_[-1]
+    w=.00125*(1+.25*np.sin(al*23)+.15*np.sin(al*51+1))*(.45+.55*ss(0,.12,al)*ss(1,.82,al));on=(y<-.05)*(x>0);d=mx(d,'#58402c',.42*np.exp(-(best/(2.0*w))**2)*on);d=mx(d,'#a08268',.72*np.exp(-(best/w)**4)*on*(1-.45*fold));scar=np.exp(-(best/(1.6*w))**2)*on
+    d=d*(1+.05*fine_+.04*mid)[:,None]
+    a=o.data.attributes['Col'];a.data.foreach_set('color',np.c_[np.clip(d,0,1),np.ones(n)].astype(np.float32).ravel())
+    smooth=np.clip(lid*.85+lp*.75+scar*.8+.4*ew,0,1);pore=np.clip((.45+.55*at([0,-.15,1.42],[.04,.05,.03])+.35*at([.055,-.11,1.42],[.03,.05,.03])+.25*head*ss(1.49,1.53,z))*(1-smooth),0,1);el_=np.exp(-((arm-.235)/.05)**2)*(ax>.2);crack=np.clip((.30*(1-head)+.55*far+.35*el_+.45*np.exp(-((z-.50)/.09)**2)+.06*head+.25*ss(.3,1.5,big))*(1-smooth),0,1);shine=np.clip(.60-.14*lp-.10*lid-.10*at([0,-.15,1.42],[.03,.04,.02])-.06*head*ss(1.50,1.56,z)+.06*fine_,.3,.8)
+    if 'Kind' in o.data.attributes:o.data.attributes.remove(o.data.attributes['Kind'])
+    vcol(o,np.c_[pore,crack,shine],'Kind');o.data.materials.clear();o.data.materials.append(ao(hidemat(),.014,'#241a0f',.50))
+def hidemat():
+    """old hide: pores, cracked calluses and fine creases, as much of each as 'Kind' says"""
+    m=mat('skin',vc='Col',rough=.55,sss=.10,spec=.42);t=m.node_tree;N=t.nodes;l=t.links;b=N['Principled BSDF'];nn=lambda k,**v:[N.new('ShaderNode'+k)] and [setattr(N[-1],a,c) for a,c in v.items()] and N[-1] or N[-1]
+    def ma(op,a,c):q=nn('Math',operation=op);[l.new(v,q.inputs[i]) if hasattr(v,'links') else setattr(q.inputs[i],'default_value',v) for i,v in enumerate((a,c))];return q.outputs[0]
+    k=nn('VertexColor',layer_name='Kind');s=nn('SeparateColor');l.new(k.outputs[0],s.inputs[0]);co=nn('TexCoord');ns=nn('TexNoise');ns.inputs['Scale'].default_value=170;ns.inputs['Detail'].default_value=3;l.new(co.outputs['Object'],ns.inputs['Vector'])
+    wp=nn('MixRGB',blend_type='LINEAR_LIGHT');wp.inputs[0].default_value=.0016;l.new(co.outputs['Object'],wp.inputs[1]);l.new(ns.outputs['Color'],wp.inputs[2])
+    def vo(sc_,feat):q=nn('TexVoronoi',feature=feat);q.inputs['Scale'].default_value=sc_;l.new(wp.outputs[0],q.inputs['Vector']);return q.outputs['Distance']
+    pores=ma('MULTIPLY',ma('MINIMUM',ma('MULTIPLY',vo(760,'F1'),2.2),1.),s.outputs[0]);cr=ma('MULTIPLY',ma('MINIMUM',ma('MULTIPLY',vo(210,'DISTANCE_TO_EDGE'),9.),1.),s.outputs[1]);c2=ma('MULTIPLY',ma('MINIMUM',ma('MULTIPLY',vo(560,'DISTANCE_TO_EDGE'),6.),1.),ma('ADD',ma('MULTIPLY',s.outputs[1],.5),.07))
+    h=ma('ADD',ma('ADD',ma('MULTIPLY',pores,.7),cr),ma('ADD',c2,ma('MULTIPLY',ns.outputs[0],.5)));bp=nn('Bump');bp.inputs['Strength'].default_value=.75;bp.inputs['Distance'].default_value=.00034;l.new(h,bp.inputs['Height']);l.new(bp.outputs[0],b.inputs['Normal']);l.new(s.outputs[2],b.inputs['Roughness'])
+    sp=nn('TexNoise');sp.inputs['Scale'].default_value=420;sp.inputs['Detail'].default_value=4;l.new(co.outputs['Object'],sp.inputs['Vector']);mr=nn('MapRange');mr.inputs[1].default_value=.3;mr.inputs[2].default_value=.7;mr.inputs[3].default_value=.86;mr.inputs[4].default_value=1.14;l.new(sp.outputs[0],mr.inputs[0]);i=b.inputs['Base Color'];x=nn('VectorMath',operation='SCALE');l.new(i.links[0].from_socket,x.inputs[0]);l.new(mr.outputs[0],x.inputs['Scale']);l.new(x.outputs[0],i);return m
+def eyes(B,iris=('#120b06','#40270f','#7d5524')):
+    """old eyes: whites gone yellow, brown and pink towards the corners, with fine red veins that thin out before they reach the iris"""
+    for q in [q for q in bpy.data.objects if q.name.startswith('eye')]:bpy.data.objects.remove(q)
+    A=720;th=np.r_[np.linspace(0,1.65,300),np.linspace(1.67,math.pi,24)];an=np.arange(A)/A*2*math.pi;T,W=np.meshgrid(th,an,indexing='ij');v=np.stack([np.sin(T)*np.cos(W),-np.cos(T),np.sin(T)*np.sin(W)],-1);v*=(1+.035*np.maximum(0,1-(T/.66)**2))[...,None];r=T/.485;L=lambda h:np.array(lin(h));me=mat('eyeM',vc='Col',rough=.06,spec=.5)
+    for sd in(-1,1):
+        rs=np.random.RandomState(12+sd);C=np.ones(T.shape+(3,))*L('#ada07e');bl=lambda C,h,w:C+(L(h)-C)*np.clip(w,0,1)[...,None];C=bl(C,'#9c7a4c',.55*ss(.70,1.35,T));C=bl(C,'#8f5440',.40*ss(.95,1.5,T));blot=sum(np.sin(W*k+T*rs.uniform(2,9)+rs.uniform(0,6)) for k in(2,3,5,7))/2;C=bl(C,'#9a8248',.35*ss(.2,1.4,blot)*ss(.5,.7,T))
+        for i in range(34):
+            w0=rs.uniform(0,2*math.pi);t1=rs.uniform(.46,.78);s_=rs.uniform(.5,1)*(.6+.4*abs(math.cos(w0)));pa=w0+(T-1.4)*rs.normal(0,.35)+.07*np.sin(T*rs.uniform(9,16)+rs.uniform(0,6))+.03*np.sin(T*rs.uniform(25,40)+rs.uniform(0,6))
+            for k_,(b0,sg) in enumerate(((9,0),(rs.uniform(.9,1.2),rs.choice((-1,1))),(rs.uniform(.75,1.),rs.choice((-1,1))))):
+                q=pa+sg*np.maximum(0,b0-T)*rs.uniform(.3,.7);dd=abs((W-q+math.pi)%(2*math.pi)-math.pi)*np.sin(T);on=ss(t1,t1+.16,T)*(1 if k_==0 else ss(b0+.01,b0-.03,T));C=bl(C,'#7c2418',.85*s_*on*np.exp(-(dd/(.0100+.009*ss(t1,1.5,T)))**2))
+        c0,c1,c2=(L(h) for h in iris);f=sum(rs.uniform(.3,1)*np.sin(W*k+rs.uniform(0,6)+T*rs.uniform(-6,6)) for k in(11,19,29,37,53,71,97))/3.4;I=c1+(c2-c1)*np.clip(.45+.30*f*ss(.35,.6,r)-.35*v[...,2]/.5,0,1)[...,None];I=I+(c0-I)*(.92*ss(.70,1.0,r)+.35*np.exp(-((r-.40)/.05)**2))[...,None].clip(0,1);I=I*(1-ss(.37,.33,r))[...,None]+.003;C=C+(I-C)*(1-ss(.95,1.10,r))[...,None]
+        fa=[(i*A+j,i*A+(j+1)%A,(i+1)*A+(j+1)%A,(i+1)*A+j) for i in range(len(th)-1) for j in range(A)];o=obj('eye',B.e*[sd,1,1]+v.reshape(-1,3)*B.R,fa,me);vcol(o,C.reshape(-1,3))
+def coloured(B,iron):
+    """the orc's own colours on a finished head and body: skin, eyes, tusks, gums, nails"""
+    person(B,'#8a8258',hairc='#6a655a',browt=2.3,browh=.6,browtilt=.10,lash=.3);hidecolour(B,bpy.data.objects['body']);eyes(B)
+    def dirty(names,m,c0,c1,k,seed=1):
+        for q in [q for q in bpy.data.objects if q.name.split('.')[0] in names]:
+            v=np.array([w_.co[:] for w_ in q.data.vertices]);h=(v[:,2]-v[:,2].min())/max(1e-6,np.ptp(v[:,2]));rs=np.random.RandomState(seed);w=sum(np.sin(v@(rs.normal(size=3)*np.array([500,500,130]))+rs.uniform(0,6)) for _ in range(6))/2.4;t=np.clip(k(h)+.22*w,0,1)[:,None];vcol(q,np.array(lin(c0))*(1-t)+np.array(lin(c1))*t)
+    iv=mat('ivory',vc='Col',rough=.38,spec=.45,sss=.08);nl=mat('nail',vc='Col',rough=.42,spec=.4);tuskset(B,iv,iron,mat('gum',lin('#6e4038'),.22,sss=.1,spec=.5));nails(B,nl)
+    dirty([q for q in {q.name.split('.')[0] for q in bpy.data.objects} if q.startswith('tusk') and 'gum' not in q and any(s.material==iv for s in bpy.data.objects[q].material_slots)],iv,'#c9b88f','#6f5230',lambda h:.75*(1-ss(0,.45,h))+.12);dirty(['nail'],nl,'#80704f','#3b2e1c',lambda h:.25+.45*(1-ss(.0,.30,h)))
+    wet(B,mat('wetm',lin('#584433'),.24,sss=.1))
