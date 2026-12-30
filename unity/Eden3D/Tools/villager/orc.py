@@ -46,7 +46,7 @@ ORC=dict(M_,after=orcbody2,head=.98,eye=.80,elh=.86,tilt=.02,almond=(.06,-.05),n
 def tusks(B):
     """two lower tusks, rooted in the jaw. The one on his right is the thicker, and broke off long ago"""
     L=[]
-    for sd,k,n,w_ in((-1,1.08,14,1.12),(1,1.,18,1.)):
+    for sd,k,n,w_ in((-1,.80,14,.86),(1,1.,18,1.)):
         m=np.linalg.norm(B.c1-np.array([sd*.0245,-.146,1.3690]),axis=1).argsort()[:6];p=B.a1[m].mean(0)+([.0030,.0025,0] if sd<0 else 0);P=spline([p+[0,.0150+.004*(sd<0),-.0140],p+[0,.0100+.003*(sd<0),-.002],p+[sd*.0010,.0066,.0080],p+[sd*.0032*k,.0026,.0210*k],p+[sd*.0050*k,.0052,.0370*k]],18);t=np.linspace(0,1,18);r=.0106*w_*np.interp(t,[0,.25,.5,.75,1],[1.08 if sd>0 else .8,1,.80 if sd>0 else .86,.52 if sd>0 else .68,.05]);L.append((P[:n],r[:n],r[:n]*.92,np.tile([0,-1.,0],(n,1))))
     return L
 def rings(name,rows,m,n=40,flat=()):
@@ -135,7 +135,7 @@ SCARS=(((.030,1.525),(.056,1.412),.0021,.0022),)
 def finish(B):
     """an old hide: folds that run where the face has moved for sixty winters, each a groove with soft swellings beside it, and scars with real depth and raised edges"""
     from woman import eased
-    eased(B,[((.072,-.088,1.455),(.018,.040,.020),.6,50),((.094,-.050,1.484),(.034,.044,.034),.7,320)]);rs=np.random.RandomState(8);L=[];z=B.z
+    eased(B,[((.070,-.080,1.404),(.026,.040,.026),.7,180),((.072,-.088,1.455),(.018,.040,.020),.6,50),((.094,-.050,1.484),(.034,.044,.034),.7,320)]);rs=np.random.RandomState(8);L=[];z=B.z
     def ln(P,w,a,both=True):
         for sg in((-1,1) if both else (1,)):
             q=np.array(P,float)*[sg,1];n=14;t=np.linspace(0,1,len(q));u=np.linspace(0,1,n);r=np.c_[[np.interp(u,t,q[:,i]) for i in(0,1)]].T
@@ -146,9 +146,9 @@ def finish(B):
     for e_ in((.088,1.486),(.092,1.470),(.089,1.452),(.082,1.438)):ln([(.063,1.460),((.063+e_[0])/2,(1.460+e_[1])/2+.001),e_],.0013,.0010)
     for d_ in(0,.0065,.0125):ln([(.021,1.448-d_),(.036,1.4405-d_*1.15),(.054,1.445-d_*1.1)],.0013,.0011)
     # the cheek hangs: one fold from the wing of the nose round the mouth, one under the pad of the cheek, one where the jowl lies on the jaw
-    ln([(.021,1.424),(.035,1.410),(.046,1.392),(.050,1.370),(.044,1.350)],.0032,.0020);ln([(.052,1.402),(.058,1.383),(.069,1.375),(.080,1.382),(.086,1.396)],.0036,.0019);ln([(.037,1.352),(.045,1.336),(.058,1.331),(.072,1.339)],.0034,.0020)
+    ln([(.021,1.424),(.035,1.410),(.046,1.392),(.050,1.370),(.044,1.350)],.0032,.0020);ln([(.052,1.402),(.058,1.383),(.069,1.375),(.080,1.382),(.086,1.396)],.0040,.0011);ln([(.037,1.352),(.045,1.336),(.058,1.331),(.072,1.339)],.0034,.0020)
     for i in range(46):   # and finer wrinkles between them, broken and never two alike, lying the way the skin sags
-        x_=rs.uniform(.050,.088);h=rs.uniform(1.345,1.432);l=rs.uniform(.004,.011);sl=np.interp(x_,[.050,.066,.088],[-1.1,-.1,.8])+rs.normal(0,.25);u=np.array([1,sl])/math.hypot(1,sl)*l;b=rs.normal(0,.0010);ln([(x_-u[0]/2,h-u[1]/2),(x_,h-abs(b)),(x_+u[0]/2,h+u[1]/2)],.0010,.00050,False) if rs.rand()<.5 else ln([(-x_-u[0]/2,h+u[1]/2),(-x_,h-abs(b)),(-x_+u[0]/2,h-u[1]/2)],.0010,.00050,False)
+        x_=rs.uniform(.050,.088);h=rs.uniform(1.345,1.432);skip=abs(x_-.070)<.016 and abs(h-1.404)<.020;l=rs.uniform(.004,.011);sl=np.interp(x_,[.050,.066,.088],[-1.1,-.1,.8])+rs.normal(0,.25);u=np.array([1,sl])/math.hypot(1,sl)*l;b=rs.normal(0,.0010);ln([(x_-u[0]/2,h-u[1]/2),(x_,h-abs(b)),(x_+u[0]/2,h+u[1]/2)],.0010,.00050*(1-.8*skip),False) if rs.rand()<.5 else ln([(-x_-u[0]/2,h+u[1]/2),(-x_,h-abs(b)),(-x_+u[0]/2,h-u[1]/2)],.0010,.00050*(1-.8*skip),False)
     for a in(.004,.011,.034):ln([(a,1.396),(a*1.05,1.388)],.0010,.0008)
     ln([(0,1.352),(.012,1.3505),(.022,1.346)],.0016,.0013)
     for h,a,b in((1.316,-.052,.040),(1.297,-.030,.058),(1.272,-.050,.022)):ln([(a,h+.010),((a+b)/2-.012,h-.003),((a+b)/2+.012,h-.004),(b,h+.009)],.0024,.0015,False)
