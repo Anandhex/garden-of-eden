@@ -16,7 +16,7 @@ if who=='new':
     say=lambda n,m:print('>>',n,'moved at most',round(float(d[m].max())*1000,2),'mm')
     say('eye opening',rr<1.25);say('nostril openings and below',(p[:,2]<-.0425)&(p[:,2]>-.052)&(ax<.012));say('mouth and chin',p[:,2]<-.056);say('widest place of the nose',(abs(ax-.0165)<.0008)&(abs(p[:,2]+.040)<.003)&(p[:,1]<-.12));print('>> skin turned over',int(((n0*n1).sum(1)<0).sum()))
     pickle.dump({k:v for k,v in B.__dict__.items() if k not in('P','bvh','m')},open('woman_nose.pkl','wb'),4)
-womanskin.coloured(B,False);SH.bun(B0,SH.strandmat('hairm',.68,.50,.45,.30));sc.cycles_curves.shape='RIBBONS'
+CL=next((q for q in A_ if q.startswith('close')),'');B.browclose=float(CL[5:] or 0)/2000;AR=next((q for q in A_ if q.startswith('arch')),'');B.browarch=float(AR[4:] or 0)/1000;CL+=AR;womanskin.coloured(B,False);SH.bun(B0,SH.strandmat('hairm',.68,.50,.45,.30));sc.cycles_curves.shape='RIBBONS'
 for o in bpy.data.objects:
     if o.name.split('.')[0]=='eye':
         n=len(o.data.vertices);v=np.zeros(n*3);o.data.vertices.foreach_get('co',v);v=v.reshape(-1,3);sd=1 if v[:,0].mean()>0 else -1;c_=e*[sd,1,1];v=(v-c_)@np.array(mathutils.Matrix.Rotation(-sd*math.atan(e[0]/3.3),3,'Z')).T+c_;o.data.vertices.foreach_set('co',v.ravel());o.data.update()
@@ -34,6 +34,6 @@ if not GREY:eyelight()
 for n_ in W_:
     a,x,z,dd,l,w,h_,up=VW[n_];turn(a)
     if n_=='flat':L=[o for o in bpy.data.objects if o.type=='LIGHT' and not o.hide_render];[setattr(o,'hide_render',True) for o in L];q=sc.world.node_tree.nodes['Background'].inputs;s0=q[1].default_value,tuple(q[0].default_value);q[0].default_value=(1,1,1,1);q[1].default_value=.95
-    shot(f"wn_{who}_{'g' if GREY else 'c'}_{n_}.png",0,e[2]+z,dd,l,int(w*k),int(h_*k),x=x,up=up)
+    shot(f"wn_{who}{CL}_{'g' if GREY else 'c'}_{n_}.png",0,e[2]+z,dd,l,int(w*k),int(h_*k),x=x,up=up)
     if n_=='flat':q[1].default_value=s0[0];q[0].default_value=s0[1];[setattr(o,'hide_render',False) for o in L]
 print('>> done',flush=True)

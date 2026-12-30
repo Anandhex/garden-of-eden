@@ -63,20 +63,22 @@ def bun(B,m,n=52000,seed=5):
     print('>> hairs',len(L),flush=True);return curves('hair_bun',L,m)
 def brows(B,m,seed=6):
     """every brow hair on its own: upright and thin at the inner end, lying outward along the arch, few and fine at the tail"""
-    rs=np.random.RandomState(seed);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);L=[];e=B.e;K=B.R/.01236;bs=getattr(B,'calm',0.);bh=getattr(B,'browthin',1.);en=1-bh;so=getattr(B,'browsoft',0)   # bh: how thick; the inner end then thins out hair by hair
+    rs=np.random.RandomState(seed);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);L=[];e=B.e;K=B.R/.01236;bs=getattr(B,'calm',0.);bh=getattr(B,'browthin',1.);en=1-bh;so=getattr(B,'browsoft',0);bc=getattr(B,'browclose',0.);ar=getattr(B,'browarch',0.)/K;TA=np.linspace(0,1,41);HA=1.25*np.exp(-((TA-.60)/.27)**2)-.55*(1-ss(0,.45,TA))-.35*ss(.70,1.,TA)   # browarch: the inner end lower, a soft peak past the middle, the tail falling
+    sl=lambda T:ar*np.interp(np.clip(T,0,1),TA,np.gradient(HA,TA))/.0395   # bh: how thick; the inner end then thins out hair by hair
     for sd in(-1,1):
-        x0,x1=.0125*K,.0520*K;mid=lambda T:e[2]+K*(.0172+.0056*np.sin(np.clip(T,0,1)*math.pi*.74)-.0030*T);hw=lambda T:K*(.0034*ss(-.10,.25,T)*(1-.80*ss(.45,1.03,T))+.0004);j=rs.uniform(-.0006,.0006,3)
-        for _ in range(int(430*(1+.9*en))):
+        x0,x1=.0125*K,.0520*K;mid=lambda T:e[2]+K*(.0172+.0056*np.sin(np.clip(T,0,1)*math.pi*.74)-.0030*T+ar*(np.interp(np.clip(T,0,1),TA,HA)));hw=lambda T:K*(.0034*ss(-.10,.25,T)*(1-.80*ss(.45,1.03,T))+.0004);j=rs.uniform(-.0006,.0006,3)
+        for _ in range(int(430*(1+.9*en)*(1+bc/.030))):
             T=rs.beta(1.35,1.25);o=np.clip(rs.normal(0,.55),-1.5,1.5);den=ss(-.02-.05*bs,.22-.11*bs,T)*(1-.35*ss(.7,1.,T))*(1 if bh==1 else .10+.90*ss(.02,.34,T+.05*o))
             if rs.rand()>.18*(1 if bh==1 else ss(0,.3,T))+.82*den:continue
             if so and rs.rand()>.12+.88*ss(-.02,.42,T+.10*o):continue   # the inner end thins out into single fine hairs
-            x=x0+(x1-x0)*T+getattr(B,'apart',0.)-getattr(B,'browin',0.);z=mid(T)-getattr(B,'browdown',0.)+bh*hw(T)*o*(1+.35*en/.15*(1-ss(0,.25,T)) if bh<1 else 1)+j[0];a=np.interp(T,[0,.12,.35,.7,1],[1.35,1.0,.50,.12,-.30])-.42*o*ss(.12,.4,T)+rs.normal(0,.14);l=K*(1-.18*so)*rs.uniform(.0050,.0085)*np.interp(T,[0,.2,.7,1],[.65,1,.9,.62]);t=np.linspace(0,1,7);a_=a-.45*t*(1-.5*T);dx=np.cumsum(np.r_[0,np.cos(a_[1:])])*l/6;dz=np.cumsum(np.r_[0,np.sin(a_[1:])])*l/6;P=[]
+            x=x0+(x1-x0)*T+getattr(B,'apart',0.)-getattr(B,'browin',0.)-bc*np.clip(1-T/.80,0,1)**1.35;z=mid(T)-getattr(B,'browdown',0.)+bh*hw(T)*o*(1+.35*en/.15*(1-ss(0,.25,T)) if bh<1 else 1)+j[0];a=np.interp(T,[0,.12,.35,.7,1],[1.35,1.0,.50,.12,-.30])+np.arctan(sl(T))*ss(.05,.35,T)-.42*o*ss(.12,.4,T)+rs.normal(0,.14);l=K*(1-.18*so)*rs.uniform(.0050,.0085)*np.interp(T,[0,.2,.7,1],[.65,1,.9,.62]);t=np.linspace(0,1,7);a_=a-.45*t*(1-.5*T);dx=np.cumsum(np.r_[0,np.cos(a_[1:])])*l/6;dz=np.cumsum(np.r_[0,np.sin(a_[1:])])*l/6;P=[]
             for k in range(7):
                 h=bv.ray_cast(V((sd*(x+dx[k]),-1.,z+dz[k])),V((0,1,0)))
                 if h[0] is None:break
                 P.append(np.array(h[0])+np.array(h[1])*(-.0002+.0011*math.sin(t[k]*2.4)))
             if len(P)==7:L.append((np.array(P),.000040*rs.uniform(.7,1.2)*(.6+.4*den)*(1 if bh==1 else .52+.48*ss(0,.32,T))*(1-.30*so*(1-ss(.05,.45,T)))*(1-.85*t**1.6)))
-    return curves('brow_hair',L,m)
+    q_=np.sort([p[0][:,0].mean() for p in L if p[0][0,0]>0]);print('>> between the brows, mm: first hairs',round(q_[int(len(q_)*.02)]*2000,1),'full brow',round(q_[int(len(q_)*.12)]*2000,1))
+    return curves('brow_hair',L,m)   # browclose: how far the inner ends reach in; the tails stay
 def down(B,m,n=9000,seed=3):
     """the pale down on cheeks, jaw and upper lip, seen only where the light comes from behind"""
     from body import nrm

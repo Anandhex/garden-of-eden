@@ -186,7 +186,7 @@ def nailbeds(B):
     from fine import dense,fsof,rejoin
     dense(B,np.isin(fsof(B),[q[2] for q in FINGERS]),2);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);rs=np.random.RandomState(2);B.plates=[];M=np.zeros_like(B.a);so=getattr(B,'soft',1.)   # soft: below 1 for young, smooth nails that lie flatter in the skin
     for sd,fi,j3,tip,d,D,ix in B.nails:
-        S_=np.cross(D,d);l=np.linalg.norm(tip-j3);e=B.a[ix];wd=np.ptp((e-j3)@S_)*(.355 if fi else .29);a0=j3+d*l*(.30 if fi else .34);ln=l*(.60 if fi else .50);nu,nv=15,15;P=np.zeros((nu,nv,3));wf=lambda u:wd*(1-.06*u)*(1-.42*(1-np.clip(u,0,1))**4)
+        S_=np.cross(D,d);l=np.linalg.norm(tip-j3);e=B.a[ix];wd=np.ptp((e-j3)@S_)*(.355 if fi else .29);a0=j3+d*l*(.30 if fi else .34);ln=l*(.60 if fi else .50 if so<1 else .62);nu,nv=15,15;P=np.zeros((nu,nv,3));wf=lambda u:wd*(1-.06*u)*(1-.42*(1-np.clip(u,0,1))**4)
         for i,u in enumerate(np.linspace(0,1,nu)):
             for j,v in enumerate(np.linspace(-1,1,nv)):
                 o=a0+d*ln*(u-.12*(1-u)**2*(1-v*v)+.05*(1-v*v)*u)+S_*v*wf(u);h=bv.ray_cast(V(o+D*.05),V(-D),.10);P[i,j]=np.array(h[0]) if h[0] is not None and (np.array(h[0])-j3)@D>-.25*wd else np.array(bv.find_nearest(V(j3+d*np.clip((o-j3)@d,0,.97*l)+S_*np.clip((o-j3)@S_,-.8*wd,.8*wd)+D*wd))[0])

@@ -63,7 +63,7 @@ class Rig:
                     R=rot(kx,sg*best)@RH;s.M[(sd,fi,i)]=(J[i],R,p.copy());p=p+R@(J[i+1]-J[i]);L.append(round(math.degrees(best-a)));a=best
                 print('>> finger',sd,fi,L,end=' ')
             # the thumb goes round the other way and closes over the ends of the fingers: of many ways to bend it, the one that lies on the wood without cutting into a finger
-            F=H['fi'][0];J=F['J'];p=wr+RH@(J[0]-H['wr']);l=np.linalg.norm(np.diff(J,axis=0),axis=1);rs=np.random.RandomState(3);m=90000;A1=rs.uniform(-100,40,m);A2=A1+rs.uniform(0,75,m);A3=A2+rs.uniform(0,96,m);U=[rs.uniform(-.75,.60,m)];U.append(U[0]+rs.uniform(-.30,.12,m));U.append(U[1]+rs.uniform(-.45,.12,m));Q=[np.tile(p,(m,1))];Wd=[]
+            F=H['fi'][0];J=F['J'];p=wr+RH@(J[0]-H['wr']);l=np.linalg.norm(np.diff(J,axis=0),axis=1);rs=np.random.RandomState(3);m=160000;A1=rs.uniform(-100,40,m);A2=A1+rs.uniform(0,75,m);A3=A2+rs.uniform(0,96,m);U=[rs.uniform(-.75,.60,m)];U.append(U[0]+rs.uniform(-.6,.12,m));U.append(U[1]+rs.uniform(-.5,.12,m));Q=[np.tile(p,(m,1))];Wd=[]
             for al,uu,ll in zip((A1,A2,A3),U,l):
                 q=np.radians(al)[:,None];w=np.cos(q)*N+np.sin(q)*d+uu[:,None]*u;w/=np.linalg.norm(w,axis=1)[:,None];Wd.append(w);Q.append(Q[-1]+w*ll)
             seg=[]
@@ -72,9 +72,10 @@ class Rig:
             SP=np.array([q[0] for q in seg]);SR=np.array([q[1] for q in seg]);cost=np.zeros(m)
             for i in range(3):
                 for t in((.6,1.) if i==0 else (.35,.7,1.)):
-                    X=Q[i]+(Q[i+1]-Q[i])*t;g=dist(X)-(rp+F['r'][i]*(.90,.86,.80)[i]);k_=(np.linalg.norm(X[:,None]-SP[None],axis=2)-SR-F['r'][i]*.96).min(1);cost+=(np.minimum(g,0)/.0012)**2+(np.minimum(k_,0)/.0016)**2+(np.maximum(np.minimum(g,k_),0)/.0035)**2*(.2,1.2,4.)[i]+(i==2)*(np.maximum(g,0)/.0075)**2*t   # its end bends in to the wood; it lies on the wood or on the fingers, never inside either
-            tip=Q[3]-at;az=np.degrees(np.arctan2(tip@d,tip@N));cost+=np.maximum(0,18-az)**2/14**2+(U[1]/.13)**2*.6+((U[2]+.14)/.18)**2*.6   # its end comes over the far side of the pole to meet the fingers, and does not point up
-            cost+=((A2-A1)/60)**2*.15+((A3-A2)/60)**2*.05+(U[0]/.30)**2*.5;b_=cost.argmin();LT=[A1[b_],A2[b_],A3[b_],U[0][b_],U[1][b_],U[2][b_]]
+                    X=Q[i]+(Q[i+1]-Q[i])*t;g=dist(X)-(rp+F['r'][i]*(.90,.86,.80)[i]);k_=(np.linalg.norm(X[:,None]-SP[None],axis=2)-SR-F['r'][i]*.96).min(1);cost+=(np.minimum(g,0)/.0012)**2+(np.minimum(k_,0)/(.0016,.0030,.0045)[i])**2+(np.maximum(np.minimum(g,k_),0)/.0035)**2*(.2,1.2,2.)[i]+(i==2)*(np.maximum(g,0)/.006)**2*t*1.5   # its end bends in to the wood; it lies on the wood or on the fingers, never inside either
+            tip=Q[3]-at;az=np.degrees(np.arctan2(tip@d,tip@N));cost+=np.maximum(0,18-az)**2/14**2+(U[1]/.30)**2*.3*0+(np.maximum(U[2]-.08,0)/.10)**2+(np.maximum(U[1]-.15,0)/.12)**2   # its end comes over the far side of the pole to meet the fingers, and does not point up
+            o=s.M[(sd,1,2)];fe=H['fi'][1];p0=o[2]+o[1]@((fe['J'][3]-fe['J'][2])*.45);ra=p0-at;ra=ra-u*(ra@u);ra/=np.linalg.norm(ra);aim=p0+ra*(fe['r'][2]+F['r'][2])*.97+u*fe['r'][2]*.55;cost+=((np.linalg.norm(Q[2]+(Q[3]-Q[2])*.75-aim,axis=1))/.010)**2*.02   # it closes over the end of the first finger, as a real grip does
+            cost+=((A2-A1)/60)**2*.15+((A3-A2)/60)**2*.05+(U[0]/.30)**2*.5;b_=cost.argmin();print('>> thumb end from the finger it should close over, mm',round(float(np.linalg.norm((Q[2]+(Q[3]-Q[2])*.75-aim)[b_]))*1000,1),'best possible',round(float(np.linalg.norm(Q[2]+(Q[3]-Q[2])*.75-aim,axis=1).min())*1000,1));LT=[A1[b_],A2[b_],A3[b_],U[0][b_],U[1][b_],U[2][b_]]
             for i in range(3):
                 w=Wd[i][b_];p=Q[i][b_];v0=J[i+1]-J[i];R=rotv(RH@v0,w)@RH;mid=p+w*l[i]*.5;rad=mid-at-((mid-at)@u)*u;D0=np.array([sd*.70,-.70,0]);t_=ang(R@D0,rad,w);t_=max(-1.0,min(1.0,t_));s.M[(sd,0,i)]=(J[i],rot(w,t_*(.4,.8,1)[i])@R,p.copy())
             print('>> thumb',sd,np.round(LT,2),'cost',round(float(cost[b_]),2),flush=True);s.fr=getattr(s,'fr',{});s.fr[sd]=(N,d)

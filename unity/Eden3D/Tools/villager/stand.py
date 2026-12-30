@@ -76,7 +76,7 @@ def cinch(main,rest,gap,reach=.016,most=.030,fade=None):
             q=co_(r);h=[kt.find(V(x)) for x in q]
             if np.median([x[2] for x in h])<.045:r.data.vertices.foreach_set('co',np.array([a+M[x[1]] for a,x in zip(q,h)]).ravel());r.data.update()
 cinch('belt',('belttail','keeper','rivet','hole','buckle'),.0062,.022)
-cinch('bracer',('braceredge','strapring','buckle'),.0012);cinch('bracer',('braceredge','strapring','buckle'),.0008,.007,.012);cinch('bootleg',('bootcuff',),.0016,.012,fade=(.26,.33))
+cinch('bracer',('braceredge','strapring','buckle'),.0012);cinch('bracer',('braceredge','strapring','buckle'),.0008,.007,.012);cinch('bootleg',('bootcuff',),.0012,.012,fade=(.26,.33));cinch('bootleg',('bootcuff',),.0003,.005,.012,fade=(.30,.34))
 BT=np.concatenate([co_(o) for o in bpy.data.objects if o.name.split('.')[0]=='belt'])
 for v in bpy.data.objects['kilt'].data.vertices:   # its top edge stays under the belt
     m=np.hypot(BT[:,0]-v.co.x,BT[:,1]-v.co.y)<.030

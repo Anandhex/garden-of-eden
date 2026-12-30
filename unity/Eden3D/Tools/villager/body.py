@@ -212,7 +212,7 @@ def feat_real(B,hair,bt,lash,btilt):
                 cl=rs.uniform(0,1,17 if sg>0 else 11)
                 for i in range(n):
                     u=float(np.clip((i+rs.uniform(-.4,1.4))/n,0,1));u0=u;c_=cl[abs(cl-u).argmin()];tip=u+(c_-u)*rs.uniform(.1,.75)*(abs(c_-u)<.06);aa=a[0]+(a[-1]-a[0])*((.17 if rm else .10)+(.82 if rm else .89)*u);el=np.interp(aa,a,ee);t=np.linspace(0,1,9);l=ln*rs.uniform(.50,1.08)*np.interp(u0,[0,.12,.55,.85,1],[.35,.62,.92,1,.72])
-                    az=aa+((tip-u)*(a[-1]-a[0])+(u-.40)*.42*l/R+rs.normal(0,.035))*t;r0_=np.interp(aa,a,rr)*R-.00006 if rm else R*1.045;dip=-(.03 if rm else .10)*np.sin(np.minimum(t*2.2,1)*math.pi)*(sg>0);q=onball(sd,az,el+sg*(((.004 if sg>0 else -.014) if rm else .050)+rs.uniform(-.008,.010))+sg*(.04*t+.62*t**2.2)*l/R*rs.uniform(.75,1.2)+dip*l/R,r0_+l*.86*np.sin(t*1.35));w=(.000062 if sg>0 else .000042)*rs.uniform(.75,1.2)*(1-t**1.6)+4e-6;L.append((q,w,w,q-e*S))
+                    az=aa+((tip-u)*(a[-1]-a[0])+(u-.40)*.42*l/R+rs.normal(0,.035))*t;r0_=np.interp(aa,a,rr)*R-.00006 if rm else R*1.045;dip=-(.03 if rm else .10)*np.sin(np.minimum(t*2.2,1)*math.pi)*(sg>0);q=onball(sd,az,el+sg*(((.004 if sg>0 else -.014) if rm else .050)+rs.uniform(-.008,.010))+(sg if sg<0 or not getattr(B,'shut',0) else -1.15)*(.04*t+.62*t**2.2)*l/R*rs.uniform(.75,1.2)+dip*l/R,r0_+l*.86*np.sin(t*1.35));w=(.000062 if sg>0 else .000042)*rs.uniform(.75,1.2)*(1-t**1.6)+4e-6;L.append((q,w,w,q-e*S))
         tubes('lash',L,dk,4)
         def surf(x,z):
             h=bvh.ray_cast(V((sd*x,-1,z)),V((0,1,0)));return np.array(h[0]),np.array(h[1])

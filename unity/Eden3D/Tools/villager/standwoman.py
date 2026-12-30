@@ -14,7 +14,7 @@ sc.camera=None
 co_=lambda o:np.array([v.co for v in o.data.vertices])
 def put(o,P):o.data.vertices.foreach_set('co',np.asarray(P).ravel());o.data.update()
 if not RE:
-    B=new(pickle.load(open('woman_nose.pkl','rb')));B.P=woman.person_('g');B0=new(pickle.load(open('shape_woman.pkl','rb')));B0.P=B.P;B.m=B0.m;apart(B0,10);B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.zm=lambda q:np.interp(q,B.zt[0],B.zt[1])+np.minimum(np.asarray(q)-B.zt[0][0],0);B.c2b=lambda q:(lambda i:B.a1[i]+(np.array(q,float)-B.c1[i]))(np.linalg.norm(B.c1-np.array(q,float),axis=1).argmin())
+    B=new(pickle.load(open('woman_nose.pkl','rb')));B.P=woman.person_('g');B.browclose,B.browarch=.019,.0014;B0=new(pickle.load(open('shape_woman.pkl','rb')));B0.P=B.P;B.m=B0.m;apart(B0,10);B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.zm=lambda q:np.interp(q,B.zt[0],B.zt[1])+np.minimum(np.asarray(q)-B.zt[0][0],0);B.c2b=lambda q:(lambda i:B.a1[i]+(np.array(q,float)-B.c1[i]))(np.linalg.norm(B.c1-np.array(q,float),axis=1).argmin())
     if EX:from womanlive import live;live(B,EX)
     fingers(B);womanskin.coloured(B,False);orc.nails(B,nailm(),.0012);SH.bun(B0,SH.strandmat('hairm',.68,.50,.45,.30));e=B.e
     for o in bpy.data.objects:   # both eyes look at the same place
