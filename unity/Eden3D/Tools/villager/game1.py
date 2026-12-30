@@ -143,7 +143,7 @@ else:
         me=o.data;n=len(me.polygons);c=np.zeros(n*3);me.polygons.foreach_get('center',c);c=c.reshape(-1,3);nr=np.zeros(n*3);me.polygons.foreach_get('normal',nr);nr=nr.reshape(-1,3);keep=np.zeros(n,bool);step=1
         lim=.30
         if kd_=='skin':keep|=np.linalg.norm(np.c_[abs(c[:,0]),c[:,1:]]-D['e'],axis=1)<float(D['R'])*1.45
-        if o.name.startswith(('L_apron','L_skirt','L_bibstrap','L_helm')) or cord(o.name):keep[:]=True   # they dip into each other at rest
+        if o.name.startswith(('L_apron','L_skirt','L_bibstrap','L_helm','L_tusk')) or cord(o.name):keep[:]=True   # they dip into each other at rest
         if kd_=='hair':keep|=(c[:,1]<D['sk'][1]-.045 if 'sk' in D else c[:,1]<-.055)&(c[:,2]>D['e'][2]+.02)   # under a circlet it is shut in, yet seen
         if o.name.startswith('L_trousers'):keep|=(c[:,2]>nk0*.45)&(c[:,2]<nk0*.80)   # seen when they sit or stride
         idx=range(n) if n<60000 else np.arange(0,n)
@@ -190,7 +190,8 @@ def dec(o,want,grp=None):
     me=ev(o);o.modifiers.clear();o.vertex_groups.clear();o.data=me
 area=lambda o:sum(p.area for p in o.data.polygons)
 cl=[o for o,q in low if q=='cloth' and not cord(o.name)];A=np.array([area(o) for o in cl])**.62;A/=A.sum()
-for o,a in zip(cl,A):dec(o,max(24,int(a*BUD['cloth'])))
+LEAST=dict(L_tusk=260,L_tusk_broken=420,L_tuskcap=260,L_tuskcap_r=48,L_kilt=2600,L_nail=70)   # small things on a face, and a kilt with deep folds, keep their shape
+for o,a in zip(cl,A):dec(o,max(LEAST.get(o.name.split('.')[0],24),int(a*BUD['cloth'])))
 nk=D['a1'][(abs(D['c1'][:,2]-1.318)<.01)&(abs(D['c1'][:,0])<.09)][:,2].mean();e=D['e'];Rr=float(D['R'])
 for o,q in low:
     if q=='skin':

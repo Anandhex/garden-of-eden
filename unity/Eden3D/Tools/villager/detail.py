@@ -10,8 +10,8 @@ if '--again' not in sys.argv:__import__('shutil').copy(O+k+'_maps.npz',RAW)   # 
 M=dict(np.load(RAW));C=np.load(O+k+'_corners.npz');D=np.load(O+k+'.npz');S=M['m'].shape[0];P=C['p'].reshape(-1,3,3);U=C['uv'].reshape(-1,3,2)*S;pt=C['part'].reshape(-1,3)[:,0];MAN=bool(D['m']);e=D['e'];R=float(D['R'])
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 BARE=('elfman','orcman','ogre','frostgiant','stonegiant','goblin','hobgoblin','ghoul','wight','troll')
-HIDE=dict(orcman=1.5,orcwoman=.7,goblin=.9,hobgoblin=1.,ogre=1.9,troll=2.3,hillgiant=1.5,frostgiant=1.6,stonegiant=2.6,ghoul=1.4,wight=.8,dryad=.3)   # how rough the skin is
-SCAR=dict(orcman=7,orcwoman=3,ogre=5,troll=4,hillgiant=6,frostgiant=5,stonegiant=4,dwarfman=3,hobgoblin=4,goblin=2)
+HIDE=dict(orcman=.7,orcwoman=.7,goblin=.9,hobgoblin=1.,ogre=1.9,troll=2.3,hillgiant=1.5,frostgiant=1.6,stonegiant=2.6,ghoul=1.4,wight=.8,dryad=.3)   # how rough the skin is
+SCAR=dict(orcman=0,orcwoman=3,ogre=5,troll=4,hillgiant=6,frostgiant=5,stonegiant=4,dwarfman=3,hobgoblin=4,goblin=2)
 VEIN=dict(orcman=.7,ogre=.8,troll=.6,hillgiant=1.,frostgiant=1.,stonegiant=.6,dwarfman=.35,hobgoblin=.4,ghoul=.8)
 SILK=('elfman','elfwoman');SEWN=dict(elfman=('#d9b45c',.0125),elfwoman=('#e0bd68',.0135),dwarfwoman=('#c98a3c',.0110),halfman=('#e0d0a0',.0085),halfwoman=('#efe3bd',.0095))   # thread and half width of the embroidered band
 rs=np.random.RandomState(sum(ord(c)*(i+3) for i,c in enumerate(k)))

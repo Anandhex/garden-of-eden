@@ -96,6 +96,17 @@ namespace GardenOfEden.World.Editing
             if (Studio) Lamps(cam, at, c[0]);
             Take(cam, k[0]);
             Debug.Log("PICTURE " + k[0]);
+            if (Environment.GetEnvironmentVariable("COSTS") != null)
+            {
+                // by turns with and without them, the best of each: what these figures cost to draw
+                float with = 1e9f, without = 1e9f; var seen = root.GetComponentsInChildren<Renderer>();
+                for (int turn = 0; turn < 3; turn++)
+                {
+                    with = Mathf.Min(with, Time1(cam)); foreach (var g in seen) g.forceRenderingOff = true;
+                    without = Mathf.Min(without, Time1(cam)); foreach (var g in seen) g.forceRenderingOff = false;
+                }
+                Debug.Log("COST " + Path.GetFileName(k[0]) + " " + with.ToString("0.00", CultureInfo.InvariantCulture) + " ms, without them " + without.ToString("0.00", CultureInfo.InvariantCulture) + " ms");
+            }
             UnityEngine.Object.DestroyImmediate(root.gameObject);
         }
 

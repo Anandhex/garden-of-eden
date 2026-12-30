@@ -164,7 +164,10 @@ for f in bm.faces:
 say('linings left out',len(gone));bmesh.ops.delete(bm,geom=gone,context='FACES');bm.to_mesh(fo.data);bm.free()
 vg=fo.data.attributes.new('vid','INT','POINT')
 hf=np.zeros(len(fo.data.vertices),int);fo.data.attributes['how'].data.foreach_get('value',hf);g_=fo.vertex_groups.new(name='thin');g_.add([int(i) for i in np.nonzero(hf!=7)[0]],1.,'REPLACE')   # braces are too thin to thin further
-m=fo.modifiers.new('d','DECIMATE');m.ratio=.15;m.vertex_group='thin';m.use_collapse_triangulate=True;dgp=bpy.context.evaluated_depsgraph_get();fm=bpy.data.meshes.new_from_object(fo.evaluated_get(dgp),depsgraph=dgp)
+pf_=np.zeros(len(hf),int);fo.data.attributes['part'].data.foreach_get('value',pf_);bald_=not (pt==2).any()
+if bald_:   # a head without hair shows its own outline, so it keeps more of its triangles
+    zf_=np.array([v_.co.z for v_ in fo.data.vertices]);g_.add([int(i) for i in np.nonzero((pf_==0)&(zf_>J0z))[0]],.35,'REPLACE')
+m=fo.modifiers.new('d','DECIMATE');m.ratio=.23 if bald_ else .15;m.vertex_group='thin';m.use_collapse_triangulate=True;dgp=bpy.context.evaluated_depsgraph_get();fm=bpy.data.meshes.new_from_object(fo.evaluated_get(dgp),depsgraph=dgp)
 fn_=len(fm.vertices);fp=np.zeros(fn_*3);fm.vertices.foreach_get('co',fp);fp=fp.reshape(-1,3);k2=kdtree.KDTree(n);[k2.insert(V(p),i) for i,p in enumerate(B0)];k2.balance();fnr=np.zeros(fn_*3);fm.vertices.foreach_get('normal',fnr);fnr=fnr.reshape(-1,3);nr0=np.zeros(n*3);me.vertices.foreach_get('normal',nr0);nr0=nr0.reshape(-1,3)
 def like(p,q):   # the nearest point that looks the same way: a lining lies close under its cloth
     h=k2.find_n(V(p),12);return next((a[1] for a in h if nr0[a[1]]@q>.35),h[0][1])
@@ -228,7 +231,10 @@ if 'lp' in D:
     if 'cord' in me.attributes:me.attributes['cord'].data.foreach_get('value',trimmed)
     for i_ in range(K_):
         hv_,kl=TR[LC[i_]];cand=hv_[[t[1] for t in kl.find_n(V(LP[i_,m_//2]),60)]];same=(pt[vi[cand]]==pt[vi[mid_[i_]]])&(trimmed[vi[cand]]==0);   # a fur takes nothing from a gold trim beside it
-        cand=cand[same] if same.any() else cand;mid_[i_]=cand[np.argsort(_l[cand])[int(len(cand)*(.25 if LC[i_]==1 else .55))]]
+        cand=cand[same] if same.any() else cand;
+        if LC[i_]==1:   # nor from a tusk above it that shone into its picture
+            md_=np.median(_l[TR[1][0]]);ok_=_l[cand]<md_*1.8;cand=cand[ok_] if ok_.any() else TR[1][0][np.argsort(abs(_l[TR[1][0]]-md_))[:9]]
+        mid_[i_]=cand[np.argsort(_l[cand])[int(len(cand)*(.25 if LC[i_]==1 else .55))]]
     ucol=np.repeat(uu[mid_],m_*2,0);ac=np.tile([0.,1.],K_*m_);al=np.tile(np.repeat(ln_,2),K_);sd_=np.repeat(rs_.rand(K_),m_*2);ucol=np.repeat(uu[mid_],m_*2,0);I0=(np.arange(K_)[:,None]*m_*2+np.arange(m_-1)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]])
     m=len(LQ);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
     o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add((LQ*TALL).astype('<f4')),nor=add(np.c_[np.round(LN*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[ucol,np.where((pt[sv]==4)&(k in('wight','ghoul')),4.1,pt[sv])].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,sd_].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('locks',K_,m,'points',len(LF),'triangles')
@@ -242,13 +248,16 @@ sys.path.insert(0,HERO);import eyes as EY;EY.eyes(MOD+'person_'+WHO[0]+'.bytes',
 # --- pictures: colour with the pressed shade in alpha; bumps in red and green, metal in blue, roughness in alpha
 a=np.load(OUT+k+'_maps.npz');mk=a['m'];S_=mk.shape[0];col=a['col'].astype(np.float32);mr=a['mr'].astype(np.float32);no=a['nor'].astype(np.float32);ao=a['ao'].astype(np.float32);hit=mk&(no.sum(2)>.05);c2=a['col2'].astype(np.float32);no[mk&~hit]=(.5,.5,1);z2=mk&~hit&(c2.sum(2)>.001);col[z2]=c2[z2];mr[z2]=(0,.7);hit=hit|z2;# a triangle no ray found a colour for takes that of its nearest neighbour of the same kind
 TF=np.arange(nl).reshape(-1,3);UU=uv[TF]*S_;cu=np.clip(UU.mean(1).astype(int),0,S_-1);okc=hit[cu[:,1],cu[:,0]];pc=P[lv[TF]].mean(1);kd_=pt[lv[TF[:,0]]]*2+dye[lv[TF[:,0]]];bad_=np.nonzero(~okc)[0]
+fq_=np.zeros(len(me.vertices),int)
+if 'fur' in me.attributes:me.attributes['fur'].data.foreach_get('value',fq_)
+fq_=np.nonzero((fq_[lv[TF]]>0).all(1)&(col[cu[:,1],cu[:,0]].sum(1)>1.8*np.median(col[cu[:,1],cu[:,0]].sum(1)[(fq_[lv[TF]]>0).all(1)])))[0] if fq_.any() else [];say('pale fur painted over',len(fq_));okc[fq_]=False;pale_=set(map(int,fq_));bad_=np.nonzero(~okc)[0]   # fur that took the colour of a tusk above it
 for t in bad_:
     g_=np.nonzero(okc&(kd_==kd_[t]))[0]
     if not len(g_):continue
     q=g_[np.argmin(((pc[g_]-pc[t])**2).sum(1))];a0,b0,c0=UU[t];x0,y0=np.clip(np.floor(UU[t].min(0)).astype(int)-1,0,S_-1);x1,y1=np.clip(np.ceil(UU[t].max(0)).astype(int)+1,0,S_-1);X_,Y_=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1));ar=np.cross(b0-a0,c0-a0)
     if abs(ar)<1e-9:continue
     E_=lambda p,r:((r[0]-p[0])*(Y_+.5-p[1])-(r[1]-p[1])*(X_+.5-p[0]))/ar
-    i_=(E_(a0,b0)>-.05)&(E_(b0,c0)>-.05)&(E_(c0,a0)>-.05)&~hit[Y_,X_];col[Y_[i_],X_[i_]]=col[cu[q,1],cu[q,0]];mr[Y_[i_],X_[i_]]=mr[cu[q,1],cu[q,0]];no[Y_[i_],X_[i_]]=(.5,.5,1);hit[Y_[i_],X_[i_]]=True
+    i_=(E_(a0,b0)>-.05)&(E_(b0,c0)>-.05)&(E_(c0,a0)>-.05)&(~hit[Y_,X_]|(int(t) in pale_));col[Y_[i_],X_[i_]]=col[cu[q,1],cu[q,0]];mr[Y_[i_],X_[i_]]=mr[cu[q,1],cu[q,0]];no[Y_[i_],X_[i_]]=(.5,.5,1);hit[Y_[i_],X_[i_]]=True
 say('coloured from beside them',len(bad_));full=np.concatenate([col,ao[...,None],no[...,:2],mr],2);say('covered',mk.mean().round(3),'missed',(mk&~hit).sum()/mk.sum())
 def grow(A,ok,nn):
     ok=ok.copy()
