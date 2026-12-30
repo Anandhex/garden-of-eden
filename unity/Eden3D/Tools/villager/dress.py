@@ -1,5 +1,5 @@
 """the village woman (a dyer) and the orc (an old standard-bearer), dressed, in the neutral room: b.sh dress.py wb | orc"""
-import os,sys;os.environ['REAL']='1';sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));k=sys.argv[-1].split(',')[0];FULL=sys.argv[-1].endswith(',full')
+import os,sys;os.environ['REAL']='1';sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));k=sys.argv[-1].split(',')[0];FULL=sys.argv[-1].endswith(',full');SAVE=sys.argv[-1].endswith(',save')
 sys.argv[-1]=k
 from pose import *
 from folk import *
@@ -27,7 +27,7 @@ if orc_:
     o=person(B,'#8a8258',lip='#7a5f4a',hairc='#1d1812',browt=1.5,browh=.6,browtilt=.10,iris=('#1a0f06','#6a3f14','#b07a30'),lash=.3);hidecolour(B,o);tubes('tusk',tusks(B),mat('ivory',lin('#b9a680'),.42,spec=.4),14);ironcap(B,iron,'tuskcap');tk('body')
     char=cloth_('char','#3f3a34');hide=leather('hide','#4a3b2c','#74604a');furd=wearmat('furd','#3b2e25',.56,grain=.5,gscale=420,sheen=.2,crease='#120c08',creaseamt=.6,blotch=.18);bone=mat('bone',lin('#b8a988'),.55,spec=.3)
     tr=trousers(B,char,.335,puff=.012);build(tr,'trousers',char);W=Waist(B,[tr.o]);tunicskirt(B,W,hide,None,z0=.975,z1=.60,fl=.05,lift=.008,rag=.022,name='hidekilt');P,N=beltk(W,.985,.0260,dk,iron,.010,(0,.006),riv=7);pouch(P,N,-28,tan,iron,1.0);tk('kilt')
-    baldric(B,Waist(B,[tr.o]),dk,iron,.0150,sd=1,off=.0015);mantle(B,furd,Waist(B,[tr.o]),1.22,5,.016,5200 if FULL else 3600,.062);bristle();teeth(B,Waist(B,[q for q in bpy.data.objects if q.name.startswith('cowl')]),bone,dk,9,.030)
+    baldric(B,Waist(B,[tr.o]),dk,iron,.0150,sd=1,off=.0015);mantle(B,furd,Waist(B,[tr.o]),1.22,5,.016,2200 if SAVE else 5200 if FULL else 3600,.062);SAVE or bristle();teeth(B,Waist(B,[q for q in bpy.data.objects if q.name.startswith('cowl')]),bone,dk,9,.030)
     bracer(B,lea,dk,iron,.270,.372,(-1,1),iron);bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.36,.06);straps(B,(-.25,-.17),lea,iron);tk('dressed')
 else:
     o=person(B,'#d6a383',lip='#a8443f',hairc='#4a2f1d',browt=1.15,browh=1.0,browtilt=.15,iris=('#1a1711','#4c5340','#8d9470'),lash=1,freck=.22)
@@ -37,6 +37,11 @@ else:
     linen=cloth_('linen','#cfc3a8');woad=cloth_('woad','#4d6474');wool=cloth_('wool','#6d5842');apr=cloth_('apr','#a99c84');hem=cloth_('hem','#57462f')
     sh=shirt(B,linen,sl=.165,v=.03,puff=.012,grow=-.24);vs=vest(B,woad,hem,st,arm=-.004,bottom=.945,neckv=.085,gap=.006);cover(sh,vs);so=build(sh,'blouse',linen);tk('top')
     W=Waist(B,[vs.o]);G=skirt(B,W,wool,None,z0=.955,z1=.155,fl=.045,folds=11,seed=4,grow=1.7);apron(G,apr,apr,.74,.60,shape=.12);P,N=beltk(W,.952,.0105,lea,st,.018,(0,.003),riv=0,bk=112);pouch(P,N,26,tan,st,.8);bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.30,.04,flare=.004);tk('dressed')
+if SAVE:   # for the game: standing with the arms out, before any pose
+    if getattr(B,'col',None):bpy.data.objects.remove(B.col)
+    import strands as ST_;g=OUT+'game/'+('orcman' if orc_ else 'maid');studio(True,20);bpy.ops.wm.save_as_mainfile(filepath=g+'.blend',compress=True)
+    if ST_.FLOW:np.savez(g+'_flow.npz',*ST_.FLOW)
+    np.savez(g+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks());print('>> saved',k);sys.exit()
 pose(B,**(dict(drop=(12,13),elbow=(22,28),head=(7,0,0)) if orc_ else dict(drop=(10,7),elbow=(30,14),head=(2,-5,4))))
 if getattr(B,'col',None):bpy.data.objects.remove(B.col)
 tk('posed');neutral(1.75,28 if FULL else 14,(.62,.25,1.9));N=[]

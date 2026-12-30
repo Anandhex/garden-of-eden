@@ -42,7 +42,7 @@ def pelt_(B,quick=False):
     import canine
     # the torn ear: a bite out of the outer edge, healed bare
     v=B.v;nt=A([.112,1.170,.735])
-    v0=v.copy();ERN=[b[0] for b in B.bones].index('earR');er=B.W[:,ERN]>.5;ct=v[er].mean(0);top=v[er][:,1].max();out=er&(v[:,0]>ct[0]);yn=top-.030;w=np.exp(-((v[:,1]-yn)/.0085)**2)*er*ss(ct[0]-.002,ct[0]+.012,v[:,0]);v[:,0]-=w*.026;torn=w>.25
+    v0=v.copy();ERN=[b[0] for b in B.bones].index('earR');er=B.W[:,ERN]>.5;ct=v[er].mean(0);top=v[er][:,1].max();out=er&(v[:,0]>ct[0]);yn=top-.030;w=np.exp(-((v[:,1]-yn)/.0085)**2)*er*ss(ct[0]-.002,ct[0]+.012,v[:,0]);v[:,0]-=w*.015;torn=w>.25
     n=B.n;vb=old(v);TL=B.W[:,[i for i,b in enumerate(B.bones) if b[0].startswith('tail')]].sum(1)>.5;vb[:,2]=np.where(~TL,np.maximum(vb[:,2],-.57),vb[:,2]);ax=abs(vb[:,0]);x,y,z=vb.T;tag=B.tag;h,hd,w_,q,lo,near=frames(B,B.HF);N_=[b[0] for b in B.bones];chk=hd>.5
     I=np.interp;h0=h.copy();h=np.c_[h[:,0]*1.36,I(h[:,1],[-.2,-.075,-.058,-.0425,-.0175,.0135,.06,.131],[.90,1.04,1.058,1.093,1.119,1.163,1.213,1.302]),I(h[:,2],[-.25,-.10,-.052,.045,.185],[.62,.82,.888,.986,1.170])];hx,hy,hz=h.T
     HH=[(0,1.10,1.20,.005,0,.3,-1),(.03,1.10,1.10,.008,.2,-.1,-1),(0,1.16,1.03,.009,0,.5,-1),(.05,1.20,.97,.011,.3,.6,-1),(0,1.25,.91,.022,0,.3,-1),(.085,1.13,.93,.046,.80,-.45,-1),(.090,1.075,.87,.075,.6,-.75,-1),(0,1.03,.98,.018,0,-.3,-1),(0,1.00,.88,.060,0,-.8,-.9),(0,1.20,.82,.052,0,.05,-1),(.060,1.225,.88,.011,.2,1,-.3),(.085,1.30,.89,.0055,.25,1,-.05),(.075,1.26,.86,.0065,.2,1,-.2)]
@@ -51,7 +51,9 @@ def pelt_(B,quick=False):
     F=towards(H,vb,3.2)*(1-w_)+towards(HH,h,3.2)*[.80,1,1,1]*w_;ln=F[:,0];fl=F[:,1:4].copy();fl[:,0]*=np.where(x<0,-1,1);bare=np.isin(tag,['nose','claw'])
     E0=A([.040,.060,-.052]);inear=(tag=='ear')&(n[:,2]>.15)&(h0[:,1]>.066)
     P_=type('P',(),dict(v=vb,n=n,x=x,y=y,z=z,ax=ax,h=h,hx=hx,hy=hy,hz=hz,hd=hd,w=w_,chk=chk,tag=tag,inear=inear,wob=np.sin(z*23+y*31)*np.sin(y*17-z*11+ax*30)));c=canine.wolfpaint(P_)
-    white=col('#d8d2c8');c=lerpc(c,white,.62*w_[:,0]*ss(1.03,1.12,hz)*(tag!='nose'));c=lerpc(c,white,.45*w_[:,0]*np.exp(-(((h-[.040,1.200,.975])/[.030,.018,.035])**2).sum(1)))   # an old muzzle, grey over the eyes
+    white=col('#d8d2c8');c=lerpc(c,white,.40*w_[:,0]*ss(1.03,1.12,hz)*(tag!='nose'));c=lerpc(c,white,.45*w_[:,0]*np.exp(-(((h-[.040,1.200,.975])/[.030,.018,.035])**2).sum(1)))   # an old muzzle, grey over the eyes
+    # legs the colour of dry grass, darker down the front, so that they do not shine white in the sun
+    leg=(1-w_[:,0])*ss(.62,.42,y)*(~TL);c=lerpc(c,col('#8a7257'),.62*leg);c=lerpc(c,col('#4c4138'),.45*leg*ss(.1,.7,n[:,2])*ss(.10,.22,y));c=c*(1-.14*(1-w_[:,0]))[:,None]
     # lips: where the upper and the lower jaw meet
     lipm=chk&np.isin(tag,['jaw','muzzle'])&(h0[:,2]>.035)&(tag!='nose');E=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);E=E[(tag[E[:,0]]=='jaw')!=(tag[E[:,1]]=='jaw')];l=np.zeros(len(v));l[E.ravel()]=1;l*=lipm;EA=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);dg=np.bincount(EA.ravel(),minlength=len(v))
     for _ in range(3):l=np.maximum(l,.9*np.minimum(1,2.2*(np.bincount(EA[:,0],l[EA[:,1]],len(v))+np.bincount(EA[:,1],l[EA[:,0]],len(v)))/dg)*lipm)
@@ -60,9 +62,11 @@ def pelt_(B,quick=False):
     B.fur('fur_short',np.where(ok&sh,np.where(chk,330000,130000),0)*(.6 if quick else 1),np.maximum(ln*1.5,.0085),fl,c,fm,rad=.00070,gap=np.clip(ln*.9,.006,.018),lift=.07,clump=.22,n=6,seed=5,rootd=.18,tipl=.16,alone=.6);say('short')
     B.fur('fur_long',np.where(ok&(ln>.024),110000,0)*(.6 if quick else 1),ln*1.12,fl,c,fm,rad=.00115,gap=np.clip(ln*.34,.012,.028),lift=.17,clump=.62,n=9,seed=7,rootd=.30,tipl=.30,sway=.24);say('long')
     # long dark guard hairs along the back, few and fine
-    B.fur('fur_guard',np.where(ok&(ln>.05)&(n[:,1]>.1),5200,0),ln*1.40,fl,c*.55,fm,rad=.0009,gap=.02,lift=.20,clump=.35,n=9,seed=11,rootd=.1,tipl=.05,sway=.2,alone=.7)
+    B.fur('fur_long_g',np.where(ok&(ln>.05)&(n[:,1]>.1),5200,0),ln*1.40,fl,c*.55,fm,rad=.0009,gap=.02,lift=.20,clump=.35,n=9,seed=11,rootd=.1,tipl=.05,sway=.2,alone=.7)
     fe=np.tile([.5,.75,.2],(len(v),1));fe[:,0]*=np.where(x<0,-1,1);B.fur('fur_ear',np.where(inear&~torn,170000,0),np.full(len(v),.012),fe,np.tile(col('#cfc4b2')*.85,(len(v),1)),fm,rad=.0005,gap=.007,lift=.12,clump=.7,n=7,seed=9)
     eyeballs(B,'#b5802f',.30,'#3a2a20',1.45);return B
+if __name__=='__main__' and sys.argv[-1]=='save':
+    B=pelt_(wolf(),True);save(B,'wolf');say('saved',sum(len(o.data.vertices) for o in bpy.data.objects if o.type=='MESH'));sys.exit()
 if __name__=='__main__' and sys.argv[-1].startswith('coat'):
     from robin import close
     B=pelt_(wolf(),sys.argv[-1]=='coatq');close('wolf',B,((-32,1.02,1.75,110,.84,0),(0,1.02,1.75,110,.84,0)) if sys.argv[-1]=='coatq' else ((-90,.62,5.4,85,0,0),(-40,.62,5.4,85,0,0),(-32,1.02,1.75,110,.84,0),(0,1.02,1.75,110,.84,0)),1.1,(0,.9,1.2));sys.exit()

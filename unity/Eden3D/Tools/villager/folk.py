@@ -1,9 +1,9 @@
 """elves, dwarves, halflings and orcs: the same two bodies, moved a long way"""
 from more import *
 EAR=np.zeros(len(CV));EAR[np.unique(FQ[FS==29])]=1
-def point(o,out,back,up,thin=.65):
+def point(o,out,back,up,thin=.65,front=None):
     """draw the top of the ear out to a tip"""
-    x,y,z=CX.T;t=ss(1.448,1.491,z)*ss(.078,.100,x)*EAR;c=o[(EAR>0)&(CX[:,2]>1.486)];c=np.c_[abs(c[:,0]),c[:,1:]].mean(0);sg=np.where(CV[:,0]<0,-1.,1.)
+    x,y,z=CX.T;t=ss(1.448,1.491,z)*ss(.078,.100,x)*EAR*(1 if front is None else ss(front,front+.026,y));c=o[(EAR>0)&(CX[:,2]>1.486)];c=np.c_[abs(c[:,0]),c[:,1:]].mean(0);sg=np.where(CV[:,0]<0,-1.,1.)
     q=np.c_[o[:,0]*sg,o[:,1:]];q=q+(c-q)*(thin*t**2)[:,None]*np.array([.55,1,.25])+(t**1.6)[:,None]*np.array([out,back,up]);q[:,0]*=sg;return q
 def broad(o,wx,wy,belly=0):
     """wider and deeper below the neck"""

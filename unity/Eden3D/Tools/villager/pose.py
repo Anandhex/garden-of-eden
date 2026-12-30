@@ -1,7 +1,7 @@
 from parts import *
 LOW=('skirt','skirthem','apron','apronedge','apronlow','apronlowhem','tunicskirt','tunicskirthem','pouch','flap','flapedge','strap','belt','beltedge','belttail','hole','baldric')
 HEADN=('hair','beard','brow','lash','eye','iris','cornea','tie','cap','tusk')
-def pose(B,drop=(16,12),elbow=(14,22),twist=8,head=(8,-3,2),sway=.010):
+def pose(B,drop=(16,12),elbow=(14,22),twist=8,head=(8,-3,2),sway=.010,lean=0):
     """bend the finished person with ordinary joint weights: the same thing the game's skeleton will do"""
     from mathutils import kdtree
     c=B.c1;fv=np.zeros(len(c),bool);fv[np.unique(B.f1[np.isin(B.fs1,[262,263])])]=1;ax=abs(c[:,0]);s=arm_s(c);far=(s>.10)&(ax>.15)&(c[:,2]<1.25);hand=far&(np.isin(B.fs1,[259,260,6,258,46,256,257,288,29])@np.ones(1) if 0 else far)
@@ -34,6 +34,9 @@ def pose(B,drop=(16,12),elbow=(14,22),twist=8,head=(8,-3,2),sway=.010):
             Q=rot(Q,sh,R(math.radians(sd*drop[k]),3,'Y'),wA*m)         # arm down to the side
         Rm=R(math.radians(head[0]),3,'Z')@R(math.radians(head[1]),3,'X')@R(math.radians(head[2]),3,'Y');Q=Q+(((Q-nk)@np.array(Rm).T+nk)-Q)*wh[:,None]
         Q[:,0]+=sway*np.sin(np.clip((Q[:,2]-.05)/(nk[2]-.05),0,1.0)*math.pi)
+        if lean:   # the back bends forward from the hips up; the arms go with the shoulders
+            zt=np.linspace(.90,1.90,200);th=math.radians(lean)*ss(.92,1.30,zt);cy=-np.r_[0,np.cumsum(np.sin(th[:-1])*np.diff(zt))];cz=.90+np.r_[0,np.cumsum(np.cos(th[:-1])*np.diff(zt))];h=np.where(Q[:,2]>.90,Q[:,2],.90)
+            h=np.maximum(h,wA*J[1][0][2]);h=np.minimum(h,1.89);T_=np.interp(h,zt,th);r=Q[:,2]-h;y_=Q[:,1].copy();Q[:,1]=np.interp(h,zt,cy)-np.sin(T_)*r+np.cos(T_)*y_;Q[:,2]=np.interp(h,zt,cz)+np.cos(T_)*r+np.sin(T_)*y_
         if np.isnan(Q).any():print('>> nan',nm)
         Q=(Q-M[:3,3])@np.linalg.inv(M[:3,:3]).T;o.data.vertices.foreach_set('co',Q.ravel());o.data.update()
 def nbmean(w,B):

@@ -10,7 +10,7 @@ def neutral(size=1.,samples=24,rule=None):
     P+=[(-14*k,4.84*k,14*k),(14*k,4.84*k,14*k)]
     for i in range(n):F.append((2*i,2*i+1,2*i+3,2*i+2))
     obj('bg',P,F,bg);at=(0,0,.55*k)
-    for p,e,s,c in(((-2.6,-3.0,3.0),190,2.4,(1,.97,.93)),((3.2,-2.4,1.5),42,3.0,(.92,.95,1)),((1.8,2.4,2.8),150,1.4,(.95,.97,1)),((-.3,-4.2,1.2),9,.35,(1,1,1))):area(tuple(q*k for q in p),at,e*k*k,s*k,c)
+    for p,e,s,c in(((-2.6,-3.0,3.0),190,2.4,(1,.97,.93)),((3.2,-2.4,1.5),42,3.0,(.92,.95,1)),((1.1,3.6,3.1),190,1.4,(.95,.97,1)),((-.3,-4.2,1.2),9,.35,(1,1,1))):area(tuple(q*k for q in p),at,e*k*k,s*k,c)
     if rule:
         x,y,top=rule[:3];st=rule[3] if len(rule)>3 else .10
         for i in range(round(top/st)):

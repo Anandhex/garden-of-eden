@@ -38,7 +38,10 @@ def womanly(o,V):
     mv((.044,-.134,1.483),(.026,.026,.010),(0,-.0020*g('fold',1.),-.0012))
     # the head a little smaller behind
     q[:,1]-=.006*ss(.02,.09,y)*ss(1.36,1.42,z)*(x<.14)*notear
+    if g('noses',1.)!=1:sc((0,-.139,1.425),(.034,.050,.040),(g('noses'),)*3)
     for c_,r_,d_ in V.get('own',[]):mv(c_,r_,d_)
+    if V.get('set'):   # seen from the side the chin comes to rest just behind the lower lip
+        for _ in range(3):d=at_((0,-.150,1.3675))[1]+.0030-q[(x<.012)&(z>1.325)&(z<1.350)&(y<-.10)][:,1].min();mv((0,-.128,1.339),(.034,.044,.022),(0,d,0));mv((.026,-.112,1.340),(.022,.036,.014),(0,d*.35,0))
     # even out the neck and the edge of the jaw, where several moves meet
     F_=np.concatenate([FQ[:,[0,1]],FQ[:,[1,2]],FQ[:,[2,3]],FQ[:,[3,0]]]);dg=np.bincount(F_.ravel(),minlength=len(q)).astype(float);wn=np.maximum(np.exp(-((z-1.285)/.036)**4)*(x<.13),.8*np.exp(-(((X-[.060,-.060,1.345])/[.040,.065,.026])**2).sum(1)**2))*(y>-.118)*notear;q[:,0]*=sg
     for _ in range(14):
@@ -46,8 +49,56 @@ def womanly(o,V):
     return q
 VAR=dict(
  a=dict(taper=.100,apple=2.4,hollow=-.6,bone=.2,nosew=.88,nosed=.94,tip=.0026,tipf=.0004,bridge=.0008,long=-.0050,lips=1.30,pout=1.15,chinw=.82,chinh=.90,corner=.0022,own=[((.074,-.070,1.400),(.030,.050,.034),(.0050,0,0)),((.044,-.136,1.500),(.050,.030,.014),(0,.0006,.0024))]),   # round and open: full cheeks, short turned-up nose
- b=dict(taper=.055,apple=.2,hollow=2.2,bone=3.4,nosew=.98,nosed=1.06,tip=-.0004,tipf=-.0010,bridge=-.0040,lips=1.20,mouthw=1.09,chinw=1.06,chinf=-.0042,neck=.21,corner=.0004,own=[((.076,-.040,1.362),(.026,.044,.022),(.0050,0,-.0010)),((.040,-.138,1.496),(.036,.028,.010),(0,-.0022,-.0022))]),   # strong: broad cheekbones, a nose with a ridge, square chin
+ b=dict(taper=.075,apple=.6,hollow=1.8,bone=2.8,nosew=.80,nosed=1.00,tip=.0010,tipf=-.0006,bridge=-.0022,lips=1.10,pout=.42,mouthw=.93,chinw=1.00,chinf=-.0050,neck=.23,corner=.0016,own=[((.040,-.138,1.496),(.036,.028,.010),(0,-.0014,-.0012)),
+  ((0,-.146,1.377),(.036,.030,.019),(0,.0050,0)),((0,-.150,1.3965),(.0055,.022,.0060),(0,.0011,0)),((.012,-.150,1.3955),(.0060,.022,.0070),(0,-.0007,0)),((.0165,-.143,1.4125),(.0070,.020,.0080),(-.0016,.0008,0)),((.024,-.128,1.436),(.012,.026,.014),(.0005,-.0016,0)),((0,-.128,1.339),(.036,.040,.022),(0,-.0086,-.0006)),((.030,-.112,1.341),(.022,.036,.014),(.0010,-.0040,-.0010)),   # the mouth further back, the chin further forward
+  ((.066,-.066,1.350),(.024,.044,.013),(.0036,-.0010,-.0016)),((.040,-.055,1.322),(.050,.050,.017),(-.0020,.0040,.0080)),((0,-.085,1.318),(.034,.036,.016),(0,.0060,.0060))]),   # a clear edge to the jaw, nothing slack under it
  c=dict(taper=.150,apple=-.2,hollow=2.4,bone=1.2,nosew=.80,nosed=1.0,tip=-.0014,bridge=-.0002,long=.0100,lips=1.14,mouthw=.92,chinw=.80,neck=.28,corner=.0008,own=[((.080,-.060,1.440),(.030,.060,.050),(-.0040,0,0)),((.040,-.122,1.434),(.022,.030,.009),(0,.0016,0))]))      # long and fine: narrow, a long straight nose, heavier lids
-EY=dict(a=(.12,.02),b=(.20,.09),c=(.26,-.03))
+# C's face with B's nose, a tenth smaller; the lips drawn back and the chin brought up to them. Three women who differ in eyes, brows and lips
+_C=dict(taper=.150,apple=-.2,hollow=2.0,bone=1.4,nosew=.98,nosed=1.06,tip=-.0004,tipf=-.0010,bridge=-.0036,noses=.90,long=.0090,chinw=.84,neck=.27,set=1,own=[((.080,-.060,1.440),(.030,.060,.050),(-.0036,0,0)),
+  ((0,-.146,1.377),(.036,.030,.019),(0,.0058,0)),((0,-.150,1.3965),(.0055,.022,.0060),(0,.0010,0)),((.0110,-.150,1.3955),(.0055,.022,.0070),(0,-.0006,0)),
+  ((.064,-.066,1.350),(.026,.046,.012),(.0030,-.0010,-.0014)),((.036,-.050,1.318),(.050,.046,.019),(-.0020,.0050,.0120)),((0,-.078,1.314),(.034,.040,.018),(0,.0050,.0110))])
+VAR['d']=dict(_C,lips=1.14,pout=.50,mouthw=.94,corner=.0014,fold=.8)
+VAR['e']=dict(_C,lips=1.34,pout=.75,mouthw=.86,corner=.0004,fold=.1,own=_C['own']+[((0,-.150,1.3665),(.016,.022,.0075),(0,-.0014,-.0010))])
+VAR['f']=dict(_C,lips=.88,pout=.15,mouthw=1.08,corner=.0028,fold=2.0,own=_C['own']+[((.050,-.132,1.482),(.022,.026,.009),(0,-.0012,-.0022))])
+LOOK=dict(d=dict(browt=1.15,browtilt=.17),e=dict(browt=.75,browtilt=.05),f=dict(browt=1.9,browtilt=.28))
+MORE=dict(d=dict(browarch=.7,browz=.0004),e=dict(browarch=1.7,browz=.0018,lidtop=.03),f=dict(browarch=.35,browz=-.0024,lidtop=.13))
+EY=dict(d=(.14,.05),e=(.05,-.02),f=(.27,.17),a=(.12,.02),b=(.17,.10),c=(.26,-.03))
 def person_(k):
-    f=lambda o:womanly(o,VAR[k]);return dict(W_,ear=.40,eye=dict(a=1.05,b=.92,c=.93)[k],almond=EY[k],uneven=1.1,after=f)
+    f=lambda o:womanly(o,VAR[k]);return dict(W_,ear=.40,eye=dict(a=1.05,b=1.0).get(k,.93),almond=EY[k],uneven=.8,after=f,**(dict(ek=1.17,eyedx=-.0026) if k=='b' else dict(ek=1.15,azwide=.15,eyedx=EYEDX,eyedy=.0034,browlift=.0002,lashln=.62,**MORE[k]) if k in 'def' else {}))
+EYEDX=-.0054
+def eased(B,spots):
+    """the finer skin made even in some places: (place, how wide, how much, how often). Nothing nearer the eyes than the lids is touched"""
+    for v_,f_,c_ in(('a','f','z'),('a1','f1','c1')):
+        p=getattr(B,v_).copy();f=getattr(B,f_);c=getattr(B,c_);X=np.c_[abs(c[:,0]),c[:,1:]];d=np.linalg.norm(np.c_[abs(p[:,0]),p[:,1:]]-B.e,axis=1)/B.R;far=ss(1.45,1.9,d);far[np.unique(f[np.repeat(B.fs1,4 if v_=='a' else 1)==29])]=0   # nor the ear
+        for at,r,k,n in spots:
+            w=k*np.exp(-(((X-np.array(at))/np.array(r))**2).sum(1)**2)*far;on=np.nonzero((w[f]>.004).any(1))[0];g=f[on];i_=np.r_[g[:,0],g[:,1],g[:,2],g[:,3]];j_=np.r_[g[:,1],g[:,2],g[:,3],g[:,0]];n_=np.zeros(len(p));np.add.at(n_,i_,1);np.add.at(n_,j_,1);w=np.where(n_>0,w,0)
+            for _ in range(n if v_=='a' else n//4+1):q=np.zeros_like(p);np.add.at(q,i_,p[j_]);np.add.at(q,j_,p[i_]);p+=w[:,None]*(q/np.maximum(n_,1)[:,None]-p)
+        setattr(B,v_,p)
+    from body import nrm;B.n1=nrm(B.a1,B.f1);B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);return B
+def finish(B):
+    """no crease beside the eye to catch the light, and lips whose edge melts into the skin"""
+    return eased(B,[((.070,-.088,1.455),(.020,.040,.024),.6,60),((0,-.150,1.3940),(.026,.030,.0055),.45,10),((0,-.150,1.3605),(.026,.030,.0055),.45,10),((.030,-.130,1.377),(.012,.030,.012),.4,8),((.084,-.045,1.425),(.022,.028,.055),.6,140),((.0,-.058,1.316),(.070,.060,.020),.6,200)])
+def combed(B,m,n=5600,seed=5):
+    """one plain way of wearing it: parted in the middle, combed back over the tops of the ears, and knotted low at the neck. Every hair is drawn; at the hairline they are fewer, finer and shorter"""
+    from groom import Gr,FL
+    from strands import LOCKS
+    g=Gr(B,seed);rs=g.rs;z=B.z;ax=abs(z[:,0]);hl=FL(z[:,1],ax);up=z[:,2]-hl;ok=(up>-.0035)&(z[:,2]>1.37)&(ax<.115)
+    # the scalp under it, as dark as the hair, beginning a little behind the first hairs
+    N=obj('tmp',B.a,B.f);nv=np.zeros(len(B.a)*3);N.data.vertices.foreach_get('normal',nv);nv=nv.reshape(-1,3);bpy.data.objects.remove(N);w=ss(.0045,.020,up+.0025*np.sin(z[:,0]*410)+.0018*np.sin(z[:,1]*530+z[:,0]*170))*(z[:,2]>1.37);p=B.a+nv*(-.0020+.0050*w)[:,None];k=w[B.f].max(1)>0;u=np.unique(B.f[k]);r=np.full(len(B.a),-1);r[u]=np.arange(len(u));o=obj('cap',p[u],r[B.f[k]],m);o.data.attributes.new('hv','FLOAT_VECTOR','POINT').data.foreach_set('vector',(p[u]*60).astype(np.float32).ravel())
+    ix=np.nonzero(ok)[0];pr=.25+.75*ss(-.0035,.014,up[ix]);ix=rs.choice(ix,n,p=pr/pr.sum());c=g.rel((0,.088,1.418));C=[];kd=c-HR.SK
+    for i in ix:
+        q=B.a[i];x,y,h=z[i];sd=1 if x>rs.normal(0,.0012) else -1;e_=ss(-.0035,.012,np.array([up[i]]))[0];hi=float(np.clip((h-1.50)/.09,0,1));fr=float(np.clip((.05-y)/.17,0,1));d0=q-HR.SK
+        md=g.d((sd*(.094-.010*hi),.012+.030*(1-fr)+.016*hi,1.482+.050*hi));D=[d0,md*(.65*fr+.35)+d0*(.65*(1-fr)),kd+np.array([sd*.012,0,.010*(hi-.4)])]
+        cl=np.sin(h*190+y*120)*.5+np.sin(y*260-h*90+x*60)*.5;H=[.0002,.0050+.0022*cl+.0040*hi+rs.uniform(-.001,.0016),.0070+.0020*cl+rs.uniform(-.001,.0016),.004+.004*rs.rand()]
+        pt=g.path(D,H,20);t=np.linspace(0,1,20);pt[0]=q;j=1 if e_>.55 or rs.rand()<e_ else rs.uniform(.25,.6);wd=.00034*(.45+.55*e_)*rs.uniform(.75,1.2)
+        if j<1:m_=max(6,int(20*j));pt=pt[:m_]+np.linspace(0,1,m_)[:,None]**2*nv[i]*rs.uniform(0,.004);f=(1-np.linspace(0,1,m_)**2)
+        else:f=np.interp(t,[0,.12,1],[.5,1,1])
+        wv=(pt-HR.SK);C.append((pt,wd*f+1e-5,wd*f+1e-5,wv))
+    # the knot: hanks wound round one another
+    R_=.0235*g.k/.79
+    for i in range(1300):
+        a0=rs.uniform(0,6.28);b=rs.uniform(0,6.28);T=np.linspace(0,1,26)*rs.uniform(3.2,5.2);hk=int(rs.randint(5));rr=.0085+.0022*np.sin(T*1.5+hk*1.26);a=a0+T;bb=b+T*.9;dx=(R_*.62+rr*np.cos(bb));P=c+np.c_[np.cos(a)*dx,.016+np.sin(bb)*rr*1.15,np.sin(a)*dx*.94];f=np.interp(np.linspace(0,1,26),[0,.1,.9,1],[.3,1,1,.3])*.00036;C.append((P,f,f,P-c))
+    for sd in(-1,1):   # a few that have come loose while she worked
+        for i in range(16):
+            y0=-.075+.035*rs.rand();s=g.S.at(g.d((sd*.083,y0,1.525)),.002);l=rs.uniform(.5,1.);P=g.free([s,g.rel((sd*(.090+.004*rs.rand()),y0-.006,1.500)),g.rel((sd*(.094+.005*rs.rand()),y0-.002,1.500-.045*l)),g.rel((sd*(.090+.008*rs.rand()),y0+.010*rs.rand(),1.500-.095*l))],.0025,20,2);f=(1-np.linspace(0,1,20)**3)*.00026+1e-5;C.append((P,f,f,P-HR.SK))
+    o=tubes('hair_combed',C,m,4);v=np.concatenate([np.repeat(P,4,0) for P,*_ in C]);v=np.concatenate([np.c_[np.full(len(P)*4,i*7.3),np.full(len(P)*4,i%13),np.repeat(np.linspace(0,2,len(P)),4)] for i,(P,*_) in enumerate(C)]);o.data.attributes.new('hv','FLOAT_VECTOR','POINT').data.foreach_set('vector',v.astype(np.float32).ravel());return o

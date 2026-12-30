@@ -33,11 +33,11 @@ def lay(B,P,off,only=True):
     g=B.grad(P.reshape(-1,3),.012).reshape(K,n,3);g[...,0]=np.maximum(g[...,0],.5);g=g+A([.6,.1,0]);return P,g/np.linalg.norm(g,axis=2)[...,None]
 def quills(B,m,C,edge=0):
     """the feathers one can count: flight feathers, three rows of coverts, tail"""
-    rs=np.random.RandomState(3);LEAF=((0,.40),(.15,.80),(.5,1),(.82,.96),(.94,.62),(1,.10));n=13
+    rs=np.random.RandomState(3);LEAF=((0,.40),(.15,.80),(.5,1),(.82,.96),(.94,.62),(1,.10));n=9 if sys.argv[-1]=='save' else 13
     def row(name,K,a,b,w,off,only=True,bow=0,shape=LEAF,rib=.10):
         """a,b: from how far along, up and out to where, for each place 0..1 in the row"""
         for g in(-1,1):
-            P=A([curve([at(*a(u)),tuple(A(at(*a(u)))*.5+A(at(*b(u)))*.5+DU*bow),at(*b(u))],n) for u in np.linspace(0,1,K)]);o=A([[off(u)*min(1,t*4)-.012*max(0,1-t*4) for t in np.linspace(0,1,n)] for u in np.linspace(0,1,K)]);P,U=lay(B,P,o,only);leaves(name+'LR'[g>0],P*[g,1,1],U*[g,1,1],A([w(u) for u in np.linspace(0,1,K)]),np.tile(C[0] if name!='q3' and name!='q4' and name!='q6' else C[1],(K,1)),m,shape,rs,edge,edgec=tuple(C[2]),rib=rib,root=.12)
+            P=A([curve([at(*a(u)),tuple(A(at(*a(u)))*.5+A(at(*b(u)))*.5+DU*bow),at(*b(u))],n) for u in np.linspace(0,1,K)]);o=A([[off(u)*min(1,t*4)-.012*max(0,1-t*4) for t in np.linspace(0,1,n)] for u in np.linspace(0,1,K)]);P,U=lay(B,P,o,only);leaves('fur_long_'+name+'LR'[g>0],P*[g,1,1],U*[g,1,1],A([w(u) for u in np.linspace(0,1,K)]),np.tile(C[0] if name!='q3' and name!='q4' and name!='q6' else C[1],(K,1)),m,shape,rs,edge,edgec=tuple(C[2]),rib=rib,root=.12)
     # flight feathers: 0 is the lowest and longest, 1 the innermost, short and broad
     row('q1',9,lambda u:(-.03-.01*u,-.040+.060*u,.150),lambda u:(-.345+.085*u,.010+.022*u,.030+.032*u),lambda u:.0150,lambda u:.0030+.0110*u)
     row('q2',6,lambda u:(-.02,-.020+.070*u,.150),lambda u:(-.245+.075*u,.022+.045*u,.060+.030*u),lambda u:.0190+.003*u,lambda u:.0140+.0060*u)
@@ -49,7 +49,7 @@ def quills(B,m,C,edge=0):
     for g in(-1,1):
         for i in range(6):
             u=i/5;sp=.015+.115*u;L=.285-.012*u;d=-DF*math.cos(sp)+A([math.sin(sp),0,0]);a0=A(at(-.250,.036-.0025*i,.004+.010*u));P.append(curve([a0,a0+d*L*.5-DU*.004,a0+d*L-DU*.012],n)*[g,1,1]);U.append(np.tile(DU+A([g*.16*(1+u),0,0]),(n,1)));W.append(.0195)
-    leaves('tail',A(P),A(U),A(W),np.tile(C[0],(12,1)),m,((0,.35),(.2,.75),(.7,1),(.92,.85),(.98,.55),(1,.25)),rs,0,rib=.10,root=0)
+    leaves('fur_long_tail',A(P),A(U),A(W),np.tile(C[0],(12,1)),m,((0,.35),(.2,.75),(.7,1),(.92,.85),(.98,.55),(1,.25)),rs,0,rib=.10,root=0)
 def plumage(B):
     """the winter robin's feathers: small soft ones all over, orange on face and breast only, blue-grey along its edge"""
     v=B.v;n=B.n;ax=abs(v[:,0]);x,y,z=v.T;tag=B.tag;h,hd,w_,q,lo,near=frames(B,B.HF);hx,hy,hz=h.T;sg=np.where(x<0,-1,1);r=v-MID;t=r@DF;u=r@DU;wob=np.sin(x*61+y*43)*np.sin(z*57-y*31)
@@ -64,13 +64,15 @@ def plumage(B):
     ln=ln*(1-.55*near*ss(.016,.002,lo));wd=wd*(1-.45*near*ss(.016,.002,lo));B.length=np.where(bare|(near&(lo<.002)),0,ln);B.longf=.012;m=mat('skin',rough=.45,vc='Col',spec=.4);fm=mat('fur',rough=.70,vc='Col',spec=.2,sheen=.15);B.body(m,skin);ok=~bare&~(near&(lo<.0024))&(B.length>0);wing=tag=='wing'
     soft=((0,.5),(.3,1),(.65,1),(.88,.72),(1,.15));B.feathers('fur_long_b',ok&(~wing|(u>.075)),ln*.80,wd*.52,wd*.40,fl,c,fm,.08,3,edge=.0,shape=soft,rib=.10,root=.22,wild=.16)
     # loose down over the feathers, which hides their edges
-    dn=ok&(~wing|(u>.075));B.fur('fur_down',np.where(dn,np.where(hd>.5,330000,170000),0),ln*.86,fl,c,fm,rad=.00050,gap=np.clip(ln*.26,.004,.016),lift=.26,clump=.62,n=6,seed=9,rootd=.25,tipl=.22,alone=.45);say('down')
+    dn=ok&(~wing|(u>.075));B.fur('fur_short_d',np.where(dn,np.where(hd>.5,330000,170000),0),ln*.86,fl,c,fm,rad=.00050,gap=np.clip(ln*.26,.004,.016),lift=.26,clump=.62,n=6,seed=9,rootd=.25,tipl=.22,alone=.45);say('down')
     quills(B,fm,A([C('#4d3d2c'),C('#66543d'),C('#9a8159')]),.40);eyeballs(B,'#1d110b',.70,'#0c0706',1.5);return B
 def close(k,B,L,size,rule,w=760,hh=600,smp=16):
     from neutral import neutral
     neutral(size,smp,rule);N=[]
     for i,(a,z,d,l,c,cz) in enumerate(L):turn(a);e=bpy.data.objects['TURN'];r=math.radians(a);e.location=(-math.sin(r)*c,math.cos(r)*c,0);n=f'c_{k}_{i}.png';shot(n,0,z,d,l,w,hh);N.append(n)
     tile(f'c_{k}.jpg',N,2);say('drawn')
+if __name__=='__main__' and sys.argv[-1]=='save':
+    GAME=True;B=plumage(robin());save(B,'robin');say('saved');sys.exit()
 if __name__=='__main__' and sys.argv[-1].startswith('coat'):
     B=plumage(robin());close('robin',B,((-90,.36,2.6,85,0,0),(-35,.36,2.6,85,0,0),(-150,.36,2.6,85,0,0),(-55,.565,1.0,110,.17,0)) if sys.argv[-1]=='coat' else ((-55,.565,1.0,110,.17,0),(-90,.565,1.0,110,.17,0)),.62,(0,.5,.75,.125));sys.exit()
 if __name__=='__main__':

@@ -3,7 +3,7 @@ import os,sys,time,json,gzip;HERO=os.path.dirname(os.path.abspath(__file__))+'/'
 import bpy,bmesh,numpy as np,math
 from mathutils import Vector as V,kdtree
 UN=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/'
-a_=sys.argv[-1].split(',');k=a_[0];NC=int(a_[1]) if len(a_)>1 else 9000;NS=int(a_[2]) if len(a_)>2 else 6500;SZ=int(a_[3]) if len(a_)>3 else 1024;S=2048;t0=time.time()
+a_=sys.argv[-1].split(',');k=a_[0];NC=int(a_[1]) if len(a_)>1 else 9000;NS=int(a_[2]) if len(a_)>2 else 6500;SZ=int(a_[3]) if len(a_)>3 else 1024;S=1024 if os.environ.get('QUICK') else 2048;t0=time.time()
 def say(*a):print('>>',round(time.time()-t0,1),*a,flush=True)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 toB=lambda p:np.stack([p[...,0],-p[...,2],p[...,1]],-1);toG=lambda p:np.stack([p[...,0],p[...,2],-p[...,1]],-1)
@@ -26,6 +26,11 @@ def dec(o,want,grp=None):
             if w>0:g.add([int(i) for i in np.nonzero(gr==w)[0]],float(w),'REPLACE')
         m.vertex_group='g';m.vertex_group_factor=1.
     me=ev(o);o.modifiers.clear();o.vertex_groups.clear();o.data=me
+STRIPS=dict(wolf=4800).get(k,0)
+# loose locks for the outline of a long coat: the middle line of some of the long hairs, with the way out of the skin at the root
+LK=None
+if STRIPS:
+    c=np.concatenate([arr(o.data).reshape(-1,9,4,3).mean(2) for o in bpy.data.objects if o.name.startswith('fur_long')]);l_=np.linalg.norm(c[:,-1]-c[:,0],axis=1);rs=np.random.RandomState(2);p_=np.clip(l_-.012,0,.07);i=rs.choice(len(c),STRIPS,replace=False,p=p_/p_.sum());LK=toG(c[i])
 furs=[o for o in bpy.data.objects if o.name.startswith('fur_long')];hard=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('hard')]
 eR=np.min([np.linalg.norm(np.c_[abs(sv[:,0]),sv[:,1:]]-e['c'],axis=1)/e['R'] for e in eyes],0) if eyes else np.full(len(sv),9.)
 ks=kdtree.KDTree(len(sv));[ks.insert(V(p),i) for i,p in enumerate(sv)];ks.balance();low=[]
@@ -273,6 +278,12 @@ if LQ:
             if ((a*M[q[:,0]]).sum(1)>0).mean()>.5 and want<0 or ((a*M[q[:,0]]).sum(1)>0).mean()<.5 and want>0:q=q[:,[0,2,1]]
             b=len(v);k_=len(O);v=np.r_[v,O];nr=np.r_[nr,M];pt=np.r_[pt,np.full(k_,2)];face=np.r_[face,np.ones(k_,bool)];bl=np.r_[bl,C-O];lk=np.r_[lk,np.zeros((k_,3))];ww=np.zeros((k_,len(N)));ww[:,JI]=1;w=np.r_[w,ww];lv=np.r_[lv,(q+b).ravel()];uv=np.r_[uv,uu.reshape(-1,2)[q.ravel()]]
     nl=len(lv);n=len(v)
+if LK is not None:
+    K_,R_n=len(LK),5;row=np.array([0,2,4,6,8]);C=LK[:,row];ko=kdtree.KDTree(int((pt==1).sum()));ci=np.nonzero(pt==1)[0];[ko.insert(V(v[i]),int(i)) for i in ci];ko.balance();rt=np.array([[ko.find(V(p))[1] for p in q] for q in C[:,[0,2,4]]]);nn_=nr[rt[:,1]];D_=np.gradient(C,axis=1);D_/=np.linalg.norm(D_,axis=2,keepdims=True)+1e-9;sd=np.cross(D_,nn_[:,None]);sd/=np.linalg.norm(sd,axis=2,keepdims=True)+1e-9
+    L_=np.linalg.norm(C[:,-1]-C[:,0],axis=1);wd=(np.clip(L_*.066,.0022,.0052)*rs.uniform(.7,1.25,K_))[:,None]*np.array([.55,1.,.85,.5,0]);lift=np.array([-.004,.0035,.0060,.0075,.0075]);C=C+nn_[:,None]*lift[None,:,None]
+    P2=np.stack([C-sd*wd[...,None],C+sd*wd[...,None]],2)[:, :].reshape(K_,-1,3)[:,:9];N2=np.stack([nn_[:,None]*.9-sd*.35+D_*.15,nn_[:,None]*.9+sd*.35+D_*.15],2).reshape(K_,-1,3)[:,:9];N2/=np.linalg.norm(N2,axis=2,keepdims=True)
+    fl_=np.full(n,-1);fl_[lv[::-1]]=np.arange(len(lv))[::-1];cu=uv[fl_[rt[np.arange(K_),rs.randint(1,3,K_)]]];T=np.array([(0,2,3),(0,3,1),(2,4,5),(2,5,3),(4,6,7),(4,7,5),(6,8,7)]);b=len(v);q=(T[None]+np.arange(K_)[:,None,None]*9).reshape(-1,3);PP_=P2.reshape(-1,3);NN_=N2.reshape(-1,3);good=((np.cross(v[lv[1::3]]-v[lv[::3]],v[lv[2::3]]-v[lv[::3]])*nr[lv[::3]]).sum(1)>0).mean()>.5;mine=(np.cross(PP_[q[:,1]]-PP_[q[:,0]],PP_[q[:,2]]-PP_[q[:,0]])*NN_[q[:,0]]).sum(1)>0;q=np.where((mine!=good)[:,None],q[:,[0,2,1]],q)
+    kk=len(PP_);v=np.r_[v,PP_];nr=np.r_[nr,NN_];pt=np.r_[pt,np.full(kk,1)];face=np.r_[face,np.zeros(kk,bool)];bl=np.r_[bl,np.zeros((kk,3))];lk=np.r_[lk,np.zeros((kk,3))];w=np.r_[w,np.repeat(w[rt[:,0]],9,0)];lv=np.r_[lv,(q+b).ravel()];uv=np.r_[uv,np.repeat(cu,21,0)];nl=len(lv);n=len(v);say('locks',K_)
 # --- write
 h=json.loads(gzip.open(UN+'Models/beast_'+k+'.bytes').read()[8:].split(b'\0')[0].decode('utf8','ignore') if 0 else open(HERO+'heads/'+k+'.json').read());data=bytearray();ME=[]
 def add(a):
@@ -281,7 +292,7 @@ F=np.arange(nl).reshape(-1,3);fn=np.cross(v[lv[F[:,1]]]-v[lv[F[:,0]]],v[lv[F[:,2
 def mesh(name,F,P,Nn,lv,uv,w,pt,ds):
     if same<.5:F=F[:,[0,2,1]]
     key=np.c_[lv,(uv*32768).round().astype(int)];use,ix=np.unique(F,return_inverse=True);_,first,inv=np.unique(key[use],axis=0,return_index=True,return_inverse=True);c=use[first];ix=inv.ravel()[ix.ravel()].reshape(-1,3);vv=lv[c];m=len(c);top=np.argsort(-w[vv],1)[:,:4];tw=np.take_along_axis(w[vv],top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1);pp=pt[vv]
-    o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(P[vv].astype('<f4')),nor=add(np.c_[np.round(Nn[vv]*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uv[c],np.where(pp==4,4.3 if k in('skeleton','black_dog') else 4,6. if k in('wolf',) else 1.4)].astype('<f4')))])
+    o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(P[vv].astype('<f4')),nor=add(np.c_[np.round(Nn[vv]*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uv[c],np.where(pp==4,4.3 if k in('skeleton','black_dog') else 4,6. if k in('wolf','robin') else 1.4)].astype('<f4')))])
     for q,d in ds:o['ch'].append(dict(k=q,c=3,o=add(d[vv].astype('<f4'))))
     o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(ix.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say(name,m,'points',len(ix),'triangles')
 ff=face[lv][F].all(1);mesh('body',F[~ff],v,nr,lv,uv,w,pt,[]);z0=bl*0;mesh('face',F[ff],v,nr,lv,uv,w,pt,[('blink',bl),('open',z0),('smile',z0),('look',lk)])

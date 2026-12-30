@@ -91,7 +91,7 @@ def lids(bvh,side,R):
     """find the lid edges by looking from outside at the ball"""
     c=E0*np.array([side,1,1]);res={}
     def vis(az,el):
-        d=V((side*math.cos(el)*math.sin(az),-math.cos(el)*math.cos(az),math.sin(el)));h=bvh.ray_cast(V(c)+d*R*1.8,-d);return h[0] is None or (h[0]-V(c)).length<R*1.0
+        d=V((side*math.cos(el)*math.sin(az),-math.cos(el)*math.cos(az),math.sin(el)));h=bvh.ray_cast(V(c)+d*R*1.3,-d);return h[0] is None or (h[0]-V(c)).dot(d)<R*1.0   # nothing before the ball: open
     A=[a for a in np.linspace(-1.1,1.3,97) if any(vis(a,e) for e in np.linspace(-.35,.45,17))]
     up=[];lo=[]
     for a in A:
