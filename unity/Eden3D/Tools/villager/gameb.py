@@ -218,7 +218,7 @@ for q,i in IM.items():b=np.zeros(S*S*4,np.float32);i.pixels.foreach_get(b);P_[q]
 mk=P_['m'][...,0]>.5;
 if P_['nor'][mk][:,:2].std()<.004 or P_['col'][mk][:,:3].std()<.002:say('Error: the pictures came out blank');sys.stdout.flush();os._exit(3)
 hit=mk&(P_['nor'][...,:3].sum(2)>.05);say('covered',mk.mean().round(3),'missed',((mk&~hit).sum()/mk.sum()).round(4));full=np.concatenate([P_['col'][...,:3],P_['ao'][...,:1],P_['nor'][...,:2],np.zeros((S,S,1),np.float32),np.full((S,S,1),.72,np.float32)],2)
-beastskin.work(full,mk,(P_['pos'][...,:3]-.5)*20,P_['tg'][...,:3],SCALED,float(np.ptp(sv,0).max()),k=='skeleton');say('hide')
+beastskin.work(full,mk,(P_['pos'][...,:3]-.5)*20,P_['tg'][...,:3],SCALED,float(np.ptp(sv,0).max()),k=='skeleton',{'frog':.45,'toad':1.}.get(k,0));say('hide')
 full[mk&~hit,4:6]=.5
 def grow(A,ok,nn_):
     ok=ok.copy()
