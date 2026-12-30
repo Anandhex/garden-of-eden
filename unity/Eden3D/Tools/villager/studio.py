@@ -45,7 +45,7 @@ def turn(deg,keep=('bg','l','c')):
     if not e:
         e=bpy.data.objects.new('TURN',None);sc.collection.objects.link(e)
         for o in list(bpy.data.objects):
-            if o.type in('MESH','CURVE') and not o.name.startswith('bg') and o.parent is None:o.parent=e
+            if o.type in('MESH','CURVE','CURVES') and not o.name.startswith('bg') and o.parent is None:o.parent=e
     e.rotation_euler=(0,0,math.radians(deg))
 def sheet(out,angs,z,dist,w,h,lens=85):
     N=[]

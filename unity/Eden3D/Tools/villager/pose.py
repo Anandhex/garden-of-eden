@@ -17,6 +17,9 @@ def pose(B,drop=(16,12),elbow=(14,22),twist=8,head=(8,-3,2),sway=.010,lean=0):
     for sd in(-1,1):m=(c[:,0]*sd>0)&(ax>.118)&(c[:,2]>.95);J[sd]=(cen(m&(abs(s-.02)<.02)&(c[:,2]>1.15)),cen(m&fv&(abs(s-.222)<.02)))
     print('>> joints',J[1],[float(np.isnan(x).sum()) for x in(wa,we)])
     nk=cen((abs(c[:,2]-1.315)<.02)&(ax<.08));R=mathutils.Matrix.Rotation;bpy.context.view_layer.update()
+    for o in list(bpy.data.objects):   # single hairs go with the head
+        if o.type!='CURVES':continue
+        c_=o.data.position_data;Q=np.zeros(len(c_)*3,np.float32);c_.foreach_get('vector',Q);Q=Q.reshape(-1,3).astype(float);wh=ss(nk[2]-.10,nk[2]+.04,Q[:,2]);Rm=R(math.radians(head[0]),3,'Z')@R(math.radians(head[1]),3,'X')@R(math.radians(head[2]),3,'Y');Q=Q+(((Q-nk)@np.array(Rm).T+nk)-Q)*wh[:,None];Q[:,0]+=sway*np.sin(np.clip((Q[:,2]-.05)/(nk[2]-.05),0,1.0)*math.pi);c_.foreach_set('vector',Q.astype(np.float32).ravel());o.data.update_tag()
     for o in list(bpy.data.objects):
         if o.type!='MESH' or o.name.startswith(('bg','COL')):continue
         n=len(o.data.vertices);P=np.zeros(n*3);o.data.vertices.foreach_get('co',P);P=P.reshape(-1,3);M=np.array(o.matrix_world);P=P@M[:3,:3].T+M[:3,3];nm=o.name.split('.')[0];Q=P.copy()
