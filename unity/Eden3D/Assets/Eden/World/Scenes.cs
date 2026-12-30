@@ -645,7 +645,7 @@ namespace GardenOfEden.World
                 bool on = far < 110 && !(hole != null && Carve.Holds(hole, at.x, at.z));
                 if (b.c.root.gameObject.activeSelf != on) b.c.root.gameObject.SetActive(on);
                 if (!on) continue;
-                b.c.Far(far > 26);
+                b.c.Detail(b.c.Step(far));
                 if (b.dead) { if (!b.started) { b.started = true; b.c.Do("die"); } b.c.Tick(dt); continue; }
                 bool go = false;
                 if (b.roam > 0)

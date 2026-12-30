@@ -72,7 +72,7 @@ namespace GardenOfEden.World.Editing
                     b.walking = w == "walk" || w == "run"; b.running = w == "run"; b.flying = w == "fly";
                     if (w == "attack" || w == "hurt" || w == "die") b.Do(w); else b.act = w;
                     for (float s = G(2) == null ? .1f : F(q[2]); s > 0; s -= .05f) b.Tick(Mathf.Min(s, .05f));
-                    if (b.plan.painted) b.Far(G(6) != null && q[6] != "0");
+                    if (b.plan.painted) b.Detail(G(6) == null ? 0 : int.Parse(q[6]));
                     if (G(4) != null) { var v = Array.ConvertAll(q[4].Split(','), F); foreach (var r in b.root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == "face") r.sharedMaterial.SetVector("lv", new Vector4(v[0], v[1], v[2], v[3])); }
                     continue;
                 }

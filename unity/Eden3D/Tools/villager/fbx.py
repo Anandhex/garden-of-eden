@@ -1,10 +1,12 @@
 """One of the game's people as a Blender file and an FBX for other programs: body, clothes, eyes, hair and loose locks as meshes of their own, three levels of detail,
-the 19 bones under Unity's Humanoid names, the living face as shape keys, and plain picture maps. usage: b.sh fbx.py hero_man   (EDEN_FBX says where to; default game/fbx)"""
+the 19 bones under Unity's Humanoid names, the living face as shape keys, and plain picture maps. A creature (b.sh fbx.py beast_wolf) comes with its own skeleton and four levels. Both bring
+simple closed shapes to bump into, one to a bone (UCX_...). usage: b.sh fbx.py hero_man   (EDEN_FBX says where to; default game/fbx)"""
 import os,sys,json,gzip,shutil;import bpy,numpy as np
 from mathutils import Vector as V
 H=os.path.dirname(os.path.abspath(__file__))+'/';U=os.environ.get('EDEN_UNITY') or os.path.normpath(H+'../..');RS=U+'/Assets/Eden/Resources/Eden/';k=sys.argv[-1];O=(os.environ.get('EDEN_FBX') or H+'game/fbx')+'/'+k+'/';os.makedirs(O,exist_ok=True)
 say=lambda *a:print('>>',*a)
-b=gzip.open(RS+'Models/person_'+k+'.bytes').read();n=int.from_bytes(b[4:8],'little');h=json.loads(b[8:8+n]);d=b[8+n:]
+BEAST=k.startswith('beast_')
+b=gzip.open(RS+'Models/'+('' if BEAST else 'person_')+k+'.bytes').read();n=int.from_bytes(b[4:8],'little');h=json.loads(b[8:8+n]);d=b[8+n:]
 # the game: y up, facing +z, left at -x. Blender: z up, facing -y, left at +x
 turn=lambda p:np.c_[-p[:,0],-p[:,2],p[:,1]]
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
@@ -39,7 +41,7 @@ def make(m,lod):
     for w in range(6):
         F=T[kind[T[:,0]]==w]
         if not len(F):continue
-        name='Locks' if m['name']=='locks' else KS[w]
+        name='Locks' if m['name']=='locks' else 'Body' if BEAST and w<4 else KS[w]
         if m['name']=='face' and name in('Body','Clothes'):name='Head'
         # points that differ only in their picture place are one again
         u,first,inv=np.unique(np.round(P[F.ravel()]*1e5).astype(int),axis=0,return_index=True,return_inverse=True);inv=inv.ravel();src=F.ravel()[first];Q=inv.reshape(-1,3);ok=(Q[:,0]!=Q[:,1])&(Q[:,1]!=Q[:,2])&(Q[:,0]!=Q[:,2]);Q=Q[ok];F=F[ok]
@@ -58,10 +60,29 @@ def make(m,lod):
         if name not in('Locks','Lashes') and not me.shape_keys:
             bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.tris_convert_to_quads(face_threshold=.70,shape_threshold=.70,uvs=True);bpy.ops.object.mode_set(mode='OBJECT')
         o.select_set(False);f=o.data.polygons;count[full]=(len(f),sum(len(x.vertices)==4 for x in f),sum(len(x.vertices)-2 for x in f))
-        if lod==1:   # one step lighter still, for the farthest
+        if lod==1 and not BEAST:   # one step lighter still, for the farthest
             l2=o.copy();l2.data=o.data.copy();l2.name=l2.data.name=name+'_LOD2';sc.collection.objects.link(l2);x=l2.modifiers.new('d','DECIMATE');x.ratio=.4;l2.modifiers.move(1,0);bpy.context.view_layer.objects.active=l2;l2.select_set(True);bpy.ops.object.modifier_apply(modifier='d');l2.select_set(False);f=l2.data.polygons;count[l2.name]=(len(f),0,sum(len(x.vertices)-2 for x in f))
-for m in h['meshes']:make(m,1 if m['name']=='far' else 0)
-for l in range(3):say('LOD%d'%l,'triangles',sum(v[2] for a,v in count.items() if a.endswith(str(l))))
+for m in h['meshes']:make(m,({'mid':1,'far':2,'tiny':3} if BEAST else {'far':1}).get(m['name'],0))
+# ---- what to bump into: the points that follow a bone most, closed in as simply as can be; a small bone counts with the one it hangs from
+import bmesh
+bo=[o for o in sc.collection.objects if o.type=='MESH' and o.name.endswith('_LOD0') and o.name.split('_')[0] in('Body','Clothes','Head')];PT=[];BI=[]
+for o in bo:
+    gn=[nm.index(g.name) for g in o.vertex_groups]
+    for x in o.data.vertices:
+        if len(x.groups):g=max(x.groups,key=lambda q:q.weight);PT.append(tuple(x.co));BI.append(gn[g.group])
+PT=np.array(PT);BI=np.array(BI);size=float(np.ptp(PT,0).max())
+for i in range(len(nm)-1,0,-1):
+    q=PT[BI==i]
+    if pr[i]>=0 and (len(q)<24 or np.ptp(q,0).max()<.09*size):BI[BI==i]=pr[i]
+hulls=0
+for i in np.unique(BI):
+    q=PT[BI==i]
+    if len(q)<8:continue
+    bm=bmesh.new();[bm.verts.new(p) for p in q[::max(1,len(q)//1500)]];r=bmesh.ops.convex_hull(bm,input=bm.verts);bmesh.ops.delete(bm,geom=[x for x in bm.verts if not x.link_faces],context='VERTS');me=bpy.data.meshes.new('UCX_'+nm[i]);bm.to_mesh(me);bm.free();o=bpy.data.objects.new('UCX_'+nm[i],me);sc.collection.objects.link(o)
+    x=o.modifiers.new('d','DECIMATE');x.ratio=min(1,40/max(len(me.polygons),1));bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.modifier_apply(modifier='d');o.select_set(False)
+    bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.convex_hull(bm,input=bm.verts);bm.to_mesh(o.data);bm.free();o.vertex_groups.new(name=nm[i]).add(list(range(len(o.data.vertices))),1,'REPLACE');o.parent=rig;o.modifiers.new('Skeleton','ARMATURE').object=rig;o.display_type='WIRE';o.hide_render=True;hulls+=1;count_=len(o.data.polygons)
+say('shapes to bump into',hulls,'triangles',sum(len(o.data.polygons) for o in sc.collection.objects if o.name.startswith('UCX_')))
+for l in range(4):say('LOD%d'%l,'triangles',sum(v[2] for a,v in count.items() if a.endswith(str(l))))
 say('parts',{a:v for a,v in count.items()});nf=sum(v[0] for a,v in count.items() if a.endswith('0'));say('quads in LOD0 %.0f%%'%(100*sum(v[1] for a,v in count.items() if a.endswith('0'))/nf))
 bpy.ops.wm.save_as_mainfile(filepath=O+k+'.blend',compress=True)
 bpy.ops.export_scene.fbx(filepath=O+k+'.fbx',object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=False,use_mesh_modifiers=False,mesh_smooth_type='OFF',path_mode='STRIP',axis_forward='-Z',axis_up='Y',apply_scale_options='FBX_SCALE_ALL',use_tspace=False)

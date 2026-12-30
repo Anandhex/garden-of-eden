@@ -13,6 +13,8 @@ namespace GardenOfEden.World
         public Mesh body, eyes;
         /// <summary>On those sculpted and painted (Tools/villager/beast.py): the part round the eyes, which moves, and the whole of it for far off.</summary>
         public Mesh lively, far;
+        /// <summary>The steps between and beyond (Tools/villager/beastlod.py): a lighter whole for the middle distance, and the lightest for the edge of sight.</summary>
+        public Mesh middle, tiny;
         public readonly bool painted;
         Texture2D colour, bumps;
         Vector4 mid;
@@ -38,6 +40,7 @@ namespace GardenOfEden.World
             if (painted)
             {
                 lively = p.Mesh(h["meshes"][1], rig.bind); far = p.Mesh(h["meshes"][2], rig.bind);
+                foreach (var m in h["meshes"]) if ((string)m["name"] == "mid") middle = p.Mesh(m, rig.bind); else if ((string)m["name"] == "tiny") tiny = p.Mesh(m, rig.bind);
                 colour = Kit.Pic((string)h["hero"] + "_c"); bumps = Kit.Pic((string)h["hero"] + "_n"); mid = Pack.Vec(h["mid"]);
                 return;
             }
@@ -140,9 +143,23 @@ namespace GardenOfEden.World
             RigPlan.Skin(root, "face", plan.head.face, bones, face, false, 2f);
         }
 
-        public void Far(bool far)
+        /// <summary>Which of the four a creature is drawn with from so many metres away: a big one keeps its detail for longer.</summary>
+        public int Step(float away)
         {
-            if (plan.painted) { mesh.enabled = lively.enabled = !far; distant.enabled = far; return; }
+            float d = away / Mathf.Clamp(plan.len, .8f, 3);
+            return d < 9 ? 0 : d < 22 ? 1 : d < 48 ? 2 : 3;
+        }
+
+        /// <summary>0 near by, 1 the middle distance, 2 far off, 3 at the edge of sight.</summary>
+        public void Detail(int step)
+        {
+            bool far = step > 1;
+            if (plan.painted)
+            {
+                mesh.enabled = lively.enabled = step == 0; distant.enabled = step > 0;
+                if (step > 0) { var m = step == 1 ? plan.middle : step == 3 ? plan.tiny : plan.far; if (m == null) m = plan.far; if (distant.sharedMesh != m) distant.sharedMesh = m; }
+                return;
+            }
             coat.SetShaderPassEnabled("SRPDefaultUnlit", !far);
             if (skin != null) skin.SetShaderPassEnabled("SRPDefaultUnlit", !far);
         }

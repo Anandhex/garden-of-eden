@@ -309,7 +309,7 @@ namespace GardenOfEden.World
         }
 
         // the horse stands under the saddle, between the shafts or a few steps behind
-        void Horses(One o, float dt, bool far)
+        void Horses(One o, float dt, float away)
         {
             var l = o.actor.look;
             bool cart = l.cart == "cart" || l.cart == "coach";
@@ -323,7 +323,7 @@ namespace GardenOfEden.World
                 c.root.localPosition = p; c.root.localRotation = turn;
                 c.walking = o.moving; c.running = o.moving && o.speed > 3.4f;
                 c.Tick(dt);
-                c.Far(far);
+                c.Detail(c.Step(away));
             }
         }
 
@@ -435,7 +435,7 @@ namespace GardenOfEden.World
                         c.walking = o.moving; c.running = o.moving && o.speed > 2.3f; c.act = what;
                         c.flying = o.moving && (o.speed > 1.5f || o.path.Count > 3) && Acts.Flies(c);
                         c.Tick(dt);
-                        c.Far(d > 40);
+                        c.Detail(c.Step(d));
                     }
                     Go(o.beast, act);
                     if (o.herd != null) for (int j = 0; j < o.herd.Length; j++) Go(o.herd[j], o.moving || act == null && o.busy > 0 ? null : Acts.Beast(o.beast.plan, Land.Hash(j, 53), now, hour));
@@ -455,7 +455,7 @@ namespace GardenOfEden.World
                 o.owed += dt;
                 float gone = o.owed;
                 if (due) { Behave(o); o.owed = 0; }
-                if (o.horses != null) Horses(o, dt, d > 40);
+                if (o.horses != null) Horses(o, dt, d);
                 o.busy -= dt;
                 if (due) p.Tick(gone);
                 if (d < 20 && seen) p.Face(dt);
