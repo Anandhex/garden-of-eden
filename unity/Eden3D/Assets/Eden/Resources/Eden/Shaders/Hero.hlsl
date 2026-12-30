@@ -13,7 +13,7 @@ float _Strands;
 float _Ball; // half of one over the eyeball's radius, for a lid that slides round it; 0 for one that does not
 float _Lid; // how far the lids hang when the eyes are open
 CBUFFER_END
-// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash
+// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash, 6 the hide of an animal: fur, feathers or bare skin by how rough it is, never woven
 // halfway through a blink the straight way down would cut through the ball, so the lid is lifted off it by as much
 float3 heroMove(float3 w,float3 n,float3 blink,float3 open,float3 smile,float3 look){float x=lerp(_Lid,1.,lv.x);float3 d=blink*x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d))+n*(dot(blink,blink)*x*(1.-x)*_Ball*length(_HeadX.xyz));}
 // what a surface of a person is made of, for the light
@@ -34,7 +34,7 @@ void heroLamp(HeroMat m,float3 n,float3 v,float3 l,float3 c,inout float3 o){
 float3 heroTint(float3 c,float4 to,float k,float mid){return lerp(c,to.rgb*min(edenGrey(c)/max(mid,.004),1.6),k);}
 float4 heroShade(float3 w,float3 n0,float3 uv){
     float4 c=SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy),t=SAMPLE_TEXTURE2D(_Nm,sampler_Nm,uv.xy);
-    int part=(int)(uv.z+.5);float skin=part==0?1.:0.,eye=part==4?1.:0.,hair=part==2||part==3?1.:0.;
+    int part=(int)(uv.z+.5);float skin=part==0?1.:0.,eye=part==4?1.:0.,hair=part==2||part==3?1.:0.,hide=part==6?1.:0.,coat=hide*smoothstep(.66,.76,t.a);
     float3 b=float3(t.xy,0.);float2 q=t.xy*2.-1.;b.z=sqrt(saturate(1.-dot(q,q)))*.5+.5;
     // close by: pores in the skin, threads in the cloth. They fade out before they are too small to see
     // a piece of the picture may be painted larger than its neighbour; dens, how much of the picture a metre takes, in steps of two, keeps pores and threads one size
@@ -56,14 +56,15 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
     if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}
     if(hair>.5){rough=.7;alb*=.82;}
+    if(hide>.5){alb*=.84+.32*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=lerp(max(rough*.92,.30),max(rough,.80)*.98,coat);} // a coat has the oil of the animal on it, bare hide more
     if(eye>.5)rough=.05;
     // dust and mud from the road on boots and hems, and rain on all of it
     float foot=edenFoot(w);float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;
-    float mud=part==1?saturate((.42-foot)*2.2+no.r*.7-.45)*.55:0.;alb=lerp(alb,float3(.115,.085,.056),mud);rough=lerp(rough,.93,mud);
-    float wet=_EdenWet.x*saturate(n.y*.6+.55)*(1.-edenIndoors(w))*(1.-eye);alb*=1.-wet*(part==1?.42:hair>.5?.3:.06);rough=lerp(rough,.30,wet*(part==1?.45:.75));
+    float mud=part==1||hide>.5?saturate((.42-foot)*2.2+no.r*.7-.45)*.55:0.;alb=lerp(alb,float3(.115,.085,.056),mud);rough=lerp(rough,.93,mud);
+    float wet=_EdenWet.x*saturate(n.y*.6+.55)*(1.-edenIndoors(w))*(1.-eye);alb*=1.-wet*(part==1?.42:hair+hide>.5?.3:.06);rough=lerp(rough,.30,wet*(part==1?.45:.75));
     float ao=lerp(1.,c.a,eye>.5?.35:hair>.5?.55:skin>.5?.8:.92);
     float3 v=normalize(edenEye()-w);HeroMat m;
-    m.f0=lerp(eye>.5?(float3).030:skin>.5?(float3).028:hair>.5?alb*.07+.006:(float3).035,alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=skin;m.hair=hair;m.cloth=part==1?1.-metal:0.;m.ao=ao;
+    m.f0=lerp(eye>.5?(float3).030:skin>.5?(float3).028:hair>.5?alb*.07+.006:(float3).035,alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=max(skin,hide*(1.-coat));m.hair=max(hair,coat*.6);m.cloth=part==1?1.-metal:0.;m.ao=ao;
     float3 o=0.;float cast=lerp(1.,edenShadow(w),eye>.5?.7:1.);
     heroLamp(m,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*cast*lerp(.45,1.,ao),o);
     // the sun through the thin edge of an ear or a lock of hair

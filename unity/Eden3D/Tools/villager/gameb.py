@@ -281,7 +281,7 @@ F=np.arange(nl).reshape(-1,3);fn=np.cross(v[lv[F[:,1]]]-v[lv[F[:,0]]],v[lv[F[:,2
 def mesh(name,F,P,Nn,lv,uv,w,pt,ds):
     if same<.5:F=F[:,[0,2,1]]
     key=np.c_[lv,(uv*32768).round().astype(int)];use,ix=np.unique(F,return_inverse=True);_,first,inv=np.unique(key[use],axis=0,return_index=True,return_inverse=True);c=use[first];ix=inv.ravel()[ix.ravel()].reshape(-1,3);vv=lv[c];m=len(c);top=np.argsort(-w[vv],1)[:,:4];tw=np.take_along_axis(w[vv],top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1);pp=pt[vv]
-    o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(P[vv].astype('<f4')),nor=add(np.c_[np.round(Nn[vv]*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uv[c],np.where(pp==4,4.3 if k in('skeleton','black_dog') else 4,np.where(pp==1,1.4,1.4*0+1.4))].astype('<f4')))])
+    o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(P[vv].astype('<f4')),nor=add(np.c_[np.round(Nn[vv]*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uv[c],np.where(pp==4,4.3 if k in('skeleton','black_dog') else 4,6. if k in('wolf',) else 1.4)].astype('<f4')))])
     for q,d in ds:o['ch'].append(dict(k=q,c=3,o=add(d[vv].astype('<f4'))))
     o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(ix.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say(name,m,'points',len(ix),'triangles')
 ff=face[lv][F].all(1);mesh('body',F[~ff],v,nr,lv,uv,w,pt,[]);z0=bl*0;mesh('face',F[ff],v,nr,lv,uv,w,pt,[('blink',bl),('open',z0),('smile',z0),('look',lk)])
