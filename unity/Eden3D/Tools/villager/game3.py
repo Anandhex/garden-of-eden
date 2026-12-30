@@ -227,13 +227,15 @@ if 'lp' in D:
     ww=w[sv];E3=E2@U.T;LQ=sum(ww[:,i:i+1]*((E3-J[a])@G[a].T+NP[a]+[0,gd,0]) for i,a in enumerate(N))-[0,gd,0];un_=np.repeat(LU.reshape(-1,3),2,0)@U.T;LN=Qn[sv]*.6+un_*.4;LN/=np.linalg.norm(LN,axis=1)[:,None]+1e-9
     # every strip takes a middling colour from the hair near it, or a few come out as pale or dark patches
     _cc=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_z=_cc.shape[0];_q=np.clip((uu*_z).astype(int),0,_z-1);_l=_cc[_q[:,1],_q[:,0]].sum(1)
+    if (LC==1).any():   # from further off the picture is blurred, so what lies round the place counts too
+        _s=_cc.sum(2);_x=np.max([_s[np.clip(_q[:,1]+dy,0,_z-1),np.clip(_q[:,0]+dx,0,_z-1)] for dy in(-9,-5,0,5,9) for dx in(-9,-5,0,5,9)],0);FUR_=(np.median(_l[TR[1][0]]),_x);say('safe for fur',int((_x[TR[1][0]]<FUR_[0]*1.8).sum()))
     trimmed=np.zeros(len(me.vertices),int)
     if 'cord' in me.attributes:me.attributes['cord'].data.foreach_get('value',trimmed)
     for i_ in range(K_):
         hv_,kl=TR[LC[i_]];cand=hv_[[t[1] for t in kl.find_n(V(LP[i_,m_//2]),60)]];same=(pt[vi[cand]]==pt[vi[mid_[i_]]])&(trimmed[vi[cand]]==0);   # a fur takes nothing from a gold trim beside it
         cand=cand[same] if same.any() else cand;
         if LC[i_]==1:   # nor from a tusk above it that shone into its picture
-            md_=np.median(_l[TR[1][0]]);ok_=_l[cand]<md_*1.8;cand=cand[ok_] if ok_.any() else TR[1][0][np.argsort(abs(_l[TR[1][0]]-md_))[:9]]
+            md_,_x=FUR_;ok_=_x[cand]<md_*1.8;cand=cand[ok_] if ok_.any() else TR[1][0][np.argsort(_x[TR[1][0]])[:40]]
         mid_[i_]=cand[np.argsort(_l[cand])[int(len(cand)*(.25 if LC[i_]==1 else .55))]]
     ucol=np.repeat(uu[mid_],m_*2,0);ac=np.tile([0.,1.],K_*m_);al=np.tile(np.repeat(ln_,2),K_);sd_=np.repeat(rs_.rand(K_),m_*2);ucol=np.repeat(uu[mid_],m_*2,0);I0=(np.arange(K_)[:,None]*m_*2+np.arange(m_-1)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]])
     m=len(LQ);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)

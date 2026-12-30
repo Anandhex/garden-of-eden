@@ -115,11 +115,28 @@ def outward(me):
         if vol<0:bad+=g;n+=1
     if bad:bmesh.ops.reverse_faces(bm,faces=bad);bm.to_mesh(me);me.update()
     bm.free();return n
+def sew(me):
+    """where the finely divided part of the face meets the coarser skin, the long edges get the fine side's points, or thinning pulls the two apart and leaves a crack"""
+    from mathutils.kdtree import KDTree
+    bm=bmesh.new();bm.from_mesh(me);E=[e for e in bm.edges if len(e.link_faces)==1];O=list({v for e in E for v in e.verts});k_=KDTree(len(O));[k_.insert(v.co,i) for i,v in enumerate(O)];k_.balance();to={}
+    for e in E:
+        a,b=e.verts;d=b.co-a.co;L_=d.length;q=[]
+        for _,i,_ in k_.find_range((a.co+b.co)/2,L_*.6):
+            v=O[i];t=(v.co-a.co).dot(d)/(L_*L_+1e-18)
+            if v not in(a,b) and .08<t<.92 and (v.co-a.co-d*t).length<L_*.12:q.append((t,v))
+        if len(q) not in(1,3):continue
+        x=e;t0=0
+        for t,v in sorted(q,key=lambda t:t[0]):
+            x,n_=bmesh.utils.edge_split(x,a,(t-t0)/(1-t0));n_.co=v.co;to[n_]=v;t0=t;a=n_;x=next(y for y in n_.link_edges if y.other_vert(n_)==b)
+    if to:bmesh.ops.weld_verts(bm,targetmap=to)
+    say('sewn',len(to),'open edges',len(E),'then',sum(len(e.link_faces)==1 for e in bm.edges));bm.to_mesh(me);bm.free();me.update()
 turned=0
 for o in obs:
     kd_=kind(o.name)
     if kd_ in('hair','beard') or o.name.startswith(SKIP):continue
-    me=(rope(o) if kd_=='cloth' and cord(o.name) else None) or ev(o,1);turned+=outward(me);q=bpy.data.objects.new('L_'+o.name,me);lowc.objects.link(q);low.append((q,kd_))
+    me=(rope(o) if kd_=='cloth' and cord(o.name) else None) or ev(o,1);
+    if kd_=='skin':sew(me)
+    turned+=outward(me);q=bpy.data.objects.new('L_'+o.name,me);lowc.objects.link(q);low.append((q,kd_))
 say('parts',len(low),'turned right side out',turned)
 CA=OUT+k+'_seen.npz'
 import os
@@ -162,7 +179,7 @@ else:
                 m=c[:,0]*sd>.19;t=c[m]
                 if len(t)<50:continue
                 ax_=np.linalg.svd(t-t.mean(0),full_matrices=False)[2][0];w=(t-t.mean(0))@ax_;j=np.clip(((w-w.min())/.012).astype(int),0,99);nj=np.maximum(np.bincount(j,minlength=100),1);ce=np.stack([np.bincount(j,t[:,q],100)/nj for q in range(3)],1)[j];r_=t-ce;r_-=np.outer(r_@ax_,ax_);r_/=np.linalg.norm(r_,axis=1)[:,None]+1e-9;inn=(r_*nr[m]).sum(1)<-.12;mi=np.nonzero(m)[0];inn=np.array([bool(q) and sum(bv.ray_cast(V(c[mi[x]]+nr[mi[x]]*.0008),V(d_/np.linalg.norm(d_)),.16)[0] is None for d_ in (nr[mi[x]],nr[mi[x]]+.6*r_[x],nr[mi[x]]+.7*ax_,nr[mi[x]]-.7*ax_))<3 for x,q in enumerate(inn)]);keep[np.nonzero(m)[0][inn]]=False;say('lining',o.name,sd,int(inn.sum()),'of',int(m.sum()))
-        if kd_ in('cloth','hair') and not keep.all():   # a small gap amid what is seen is a hole, not a lining
+        if kd_ in('cloth','hair','skin') and not keep.all():   # a small gap amid what is seen is a hole, not a lining
             bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();seen=keep.copy();nb=0
             for i in np.nonzero(~keep)[0]:
                 if seen[i]:continue
@@ -172,7 +189,8 @@ else:
                     for e_ in bm.faces[x].edges:
                         for f_ in e_.link_faces:
                             if not seen[f_.index]:seen[f_.index]=True;st.append(f_.index)
-                if len(g_)<max(30,n*.012):keep[g_]=True;nb+=1
+                if len(g_)<(700 if kd_=='skin' else max(30,n*.012)):   # (in the skin these are the bottoms of creases)
+                   keep[g_]=True;nb+=1
             bm.free();say('holes closed',o.name,nb)
         Z[o.name]=keep.copy();bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i in np.nonzero(~keep)[0]],context='FACES');bm.to_mesh(me);bm.free()
     np.savez(CA,**Z)
