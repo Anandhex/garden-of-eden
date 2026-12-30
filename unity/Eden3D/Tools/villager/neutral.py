@@ -1,0 +1,20 @@
+"""one neutral daylight room for every model: soft light from the left front, gentle fill, light from behind, a small light for the eyes, and a rule marked every 10 cm, or as told"""
+from studio import *
+def neutral(size=1.,samples=24,rule=None):
+    """size: how tall the thing is, so a robin is lit like a wolf. rule: where its rule stands (x,y), or none"""
+    k=size;w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(.62,.64,.67,1);b.inputs[1].default_value=.42
+    bg=mat('bg',(.20,.20,.20),.95,spec=0);n=30;P=[];F=[]
+    for i in range(n):
+        t=i/(n-1);y,z=(-6+t*12,0) if t<.72 else (2.64+2.2*math.sin((t-.72)/.28*math.pi/2),2.2*(1-math.cos((t-.72)/.28*math.pi/2)))
+        P+=[(-14*k,y*k,z*k),(14*k,y*k,z*k)]
+    P+=[(-14*k,4.84*k,14*k),(14*k,4.84*k,14*k)]
+    for i in range(n):F.append((2*i,2*i+1,2*i+3,2*i+2))
+    obj('bg',P,F,bg);at=(0,0,.55*k)
+    for p,e,s,c in(((-2.6,-3.0,3.0),190,2.4,(1,.97,.93)),((3.2,-2.4,1.5),42,3.0,(.92,.95,1)),((1.8,2.4,2.8),150,1.4,(.95,.97,1)),((-.3,-4.2,1.2),9,.35,(1,1,1))):area(tuple(q*k for q in p),at,e*k*k,s*k,c)
+    if rule:
+        x,y,top=rule[:3];st=rule[3] if len(rule)>3 else .10
+        for i in range(round(top/st)):
+            v=[(x+a*.012*k,y+b_*.012*k,(i+c_)*st) for c_ in(0,1) for a,b_ in((-1,-1),(1,-1),(1,1),(-1,1))];obj('bgrule',v,[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],RULE[i%2] if RULE else RULE.extend([mat('r0',(.02,.02,.02),.8),mat('r1',(.75,.75,.75),.8)]) or RULE[i%2],False)
+    sc.view_settings.view_transform='AgX';sc.view_settings.look='None';sc.view_settings.exposure=.25;sc.render.engine='CYCLES';p=bpy.context.preferences.addons['cycles'].preferences;sc.render.use_persistent_data=True;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.cycles.device='GPU';sc.cycles.samples=samples;sc.cycles.use_denoising=True;sc.cycles.max_bounces=4
+RULE=[]
+CLAY=(.27,.265,.26)
