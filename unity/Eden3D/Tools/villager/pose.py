@@ -1,6 +1,6 @@
 from parts import *
 LOW=('skirt','skirthem','apron','apronedge','apronlow','apronlowhem','tunicskirt','tunicskirthem','pouch','flap','flapedge','strap','belt','beltedge','belttail','hole','baldric')
-HEADN=('hair','beard','brow','lash','eye','iris','cornea','tie','cap','tusk')
+HEADN=('wet','hair','beard','brow','lash','eye','iris','cornea','tie','cap','tusk')
 def pose(B,drop=(16,12),elbow=(14,22),twist=8,head=(8,-3,2),sway=.010,lean=0):
     """bend the finished person with ordinary joint weights: the same thing the game's skeleton will do"""
     from mathutils import kdtree

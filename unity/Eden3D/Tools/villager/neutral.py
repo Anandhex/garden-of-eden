@@ -1,16 +1,17 @@
 """one neutral daylight room for every model: soft light from the left front, gentle fill, light from behind, a small light for the eyes, and a rule marked every 10 cm, or as told"""
 from studio import *
-def neutral(size=1.,samples=24,rule=None):
+def neutral(size=1.,samples=24,rule=None,soft=False):
     """size: how tall the thing is, so a robin is lit like a wolf. rule: where its rule stands (x,y), or none"""
-    k=size;w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(.62,.64,.67,1);b.inputs[1].default_value=.42
-    bg=mat('bg',(.20,.20,.20),.95,spec=0);n=30;P=[];F=[]
+    k=size;w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'];b.inputs[0].default_value=(.62,.64,.67,1);b.inputs[1].default_value=.27 if soft else .42
+    bg=mat('bg',(.30,)*3 if soft else (.20,.20,.20),.95,spec=0);n=30;P=[];F=[]
+    if soft:q=bg.node_tree.nodes['Principled BSDF'];q.inputs['Base Color'].default_value=(.05,.05,.05,1);q.inputs['Emission Color'].default_value=(.21,.215,.22,1);q.inputs['Emission Strength'].default_value=1
     for i in range(n):
         t=i/(n-1);y,z=(-6+t*12,0) if t<.72 else (2.64+2.2*math.sin((t-.72)/.28*math.pi/2),2.2*(1-math.cos((t-.72)/.28*math.pi/2)))
         P+=[(-14*k,y*k,z*k),(14*k,y*k,z*k)]
     P+=[(-14*k,4.84*k,14*k),(14*k,4.84*k,14*k)]
     for i in range(n):F.append((2*i,2*i+1,2*i+3,2*i+2))
     obj('bg',P,F,bg);at=(0,0,.55*k)
-    for p,e,s,c in(((-2.6,-3.0,3.0),190,2.4,(1,.97,.93)),((3.2,-2.4,1.5),42,3.0,(.92,.95,1)),((1.1,3.6,3.1),190,1.4,(.95,.97,1)),((-.3,-4.2,1.2),9,.35,(1,1,1))):area(tuple(q*k for q in p),at,e*k*k,s*k,c)
+    for p,e,s,c in (((-3.0,-2.8,3.2),235,3.6,(1,.975,.94)),((3.2,-2.6,1.6),40,4.4,(.94,.96,1)),((1.4,3.6,2.9),42,3.2,(.95,.97,1)),((-.3,-4.2,1.6),7,.9,(1,1,1))) if soft else (((-2.6,-3.0,3.0),190,2.4,(1,.97,.93)),((3.2,-2.4,1.5),42,3.0,(.92,.95,1)),((1.1,3.6,3.1),190,1.4,(.95,.97,1)),((-.3,-4.2,1.2),9,.35,(1,1,1))):area(tuple(q*k for q in p),(0,0,1.3*k) if soft and p[0]>3 else at,e*k*k,s*k,c)
     if rule:
         x,y,top=rule[:3];st=rule[3] if len(rule)>3 else .10
         for i in range(round(top/st)):

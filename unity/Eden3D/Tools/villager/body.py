@@ -202,6 +202,13 @@ def feat_real(B,hair,bt,lash,btilt):
             for i in range(n):
                 u=(i+rs.rand())/n;aa=a[0]+(a[-1]-a[0])*(.04+.95*u);el=np.interp(aa,a,ee);t=np.linspace(0,1,6);l=ln*rs.uniform(.7,1.1)*(.55+.45*math.sin(math.pi*min(1,u*.8+.15)))
                 q=onball(sd,aa+(u-.45)*.35*t*l/R*1.2,el+sg*(.03+(.10*t+.55*t*t)*l/R),R*1.05+l*.80*np.sin(t*1.5));w=(.00011 if sg>0 else .00007)*lk*(1-t)**.7+1e-5;L.append((q,w,w,q-e*S))
+        if B.P.get('fine'):   # fine, curved, tapered lashes of uneven length, some leaning together; short and sparse under the eye
+            L=[]
+            for ed,sg,n,ln in((up,1,86,.0058),(lo,-1,36,.0029)):
+                a=ed[:,0];ee=sm(ed[:,1]);cl=rs.uniform(0,1,17 if sg>0 else 11)
+                for i in range(n):
+                    u=float(np.clip((i+rs.uniform(-.4,1.4))/n,0,1));u0=u;c_=cl[abs(cl-u).argmin()];tip=u+(c_-u)*rs.uniform(.1,.75)*(abs(c_-u)<.06);aa=a[0]+(a[-1]-a[0])*(.07+.92*u);el=np.interp(aa,a,ee);t=np.linspace(0,1,9);l=ln*rs.uniform(.50,1.08)*np.interp(u0,[0,.12,.55,.85,1],[.35,.62,.92,1,.72])
+                    az=aa+((tip-u)*(a[-1]-a[0])+(u-.40)*.42*l/R+rs.normal(0,.035))*t;dip=-.10*np.sin(np.minimum(t*2.2,1)*math.pi)*(sg>0);q=onball(sd,az,el+sg*(.022+rs.uniform(-.008,.010))+sg*(.04*t+.62*t**2.2)*l/R*rs.uniform(.75,1.2)+dip*l/R,R*1.045+l*.86*np.sin(t*1.35));w=(.000062 if sg>0 else .000042)*rs.uniform(.75,1.2)*(1-t**1.6)+4e-6;L.append((q,w,w,q-e*S))
         tubes('lash',L,dk,4)
         def surf(x,z):
             h=bvh.ray_cast(V((sd*x,-1,z)),V((0,1,0)));return np.array(h[0]),np.array(h[1])
