@@ -284,7 +284,7 @@ namespace GardenOfEden.World
             else
             {
                 var plan = cast.For(a.id, l.species, l.sex, l.age, l.job);
-                o.person = new Person(plan, root, a.label ?? a.id, plan.name.Contains("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f, plan.age == "elder" ? default : Cast.Hair(a.id), plan.folk == "orc" ? default : Cast.Flesh(a.id)) { phase = Land.Hash(Cast.Number(a.id), 41), own = Cast.Number(a.id) };
+                o.person = new Person(plan, root, a.label ?? a.id, plan.herself || plan.name.Contains("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f, plan.herself || plan.age == "elder" ? default : Cast.Hair(a.id), plan.herself || plan.folk == "orc" ? default : Cast.Flesh(a.id)) { phase = Land.Hash(Cast.Number(a.id), 41), own = Cast.Number(a.id) };
                 if (ColorUtility.TryParseHtmlString(l.holdColour ?? "", out var dye)) { dye = dye.linear; o.person.dye = dye; }
                 Mount(o, l);
             }
@@ -527,7 +527,7 @@ namespace GardenOfEden.World
                 else
                 {
                     float k = Land.Hash(slice, 80 + (int)(o.seed * 500));
-                    clip = cold && k < .25f ? "Shiver" : l.life != null && l.life.Contains("sick") && k < .3f ? "Cough" : k > .6f ? "Idle2" : "Idle";
+                    clip = cold && k < .25f ? "Shiver" : l.life != null && l.life.Contains("sick") && k < .3f ? "Cough" : hold == null && p.plan.stand != "Idle" ? p.plan.stand : k > .6f ? "Idle2" : "Idle";
                 }
             }
             p.Arm(Acts.Arm(clip, hold));

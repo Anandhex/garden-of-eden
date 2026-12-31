@@ -3,7 +3,7 @@ then stands clear of what that person wears, and what it covers is marked so it 
 import os,sys,json,gzip,os,numpy as np
 from scipy.spatial import cKDTree as KT
 H=os.path.dirname(os.path.abspath(__file__))+'/game/';MOD=os.environ.get('EDEN_UNITY',os.path.dirname(os.path.abspath(__file__))+'/../..')+'/Assets/Eden/Resources/Eden/Models/'
-WHO=dict(girl='fighter',maid='woman',man='man',smith='smith',trader='trader',boy='boy',boyb='boy2',boyc='boy3',lassb='girl2',lassc='girl3',lass='girl',gaffer='gaffer',granny='granny',guard='guard',priest='priest',elfman='elf_man',elfwoman='elf_woman',dwarfman='dwarf_man',dwarfwoman='dwarf_woman',halfman='half_man',halfwoman='half_woman',orcman='orc_man',orcwoman='orc_woman')
+WHO=dict(girl='fighter',maid='woman',dyer='dyer',man='man',smith='smith',trader='trader',boy='boy',boyb='boy2',boyc='boy3',lassb='girl2',lassc='girl3',lass='girl',gaffer='gaffer',granny='granny',guard='guard',priest='priest',elfman='elf_man',elfwoman='elf_woman',dwarfman='dwarf_man',dwarfwoman='dwarf_woman',halfman='half_man',halfwoman='half_woman',orcman='orc_man',orcwoman='orc_woman')
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 U=np.array([[-1.,0,0],[0,0,1],[0,-1,0]]);AS=np.array([.135,.01,1.235]);AE=np.array([.325,-.012,.875]);AD=(AE-AS)/np.linalg.norm(AE-AS);SW=((14,28,42),(9,18));KINDS=('wool','fur','cloak','hood','hooddown')
 class Body:

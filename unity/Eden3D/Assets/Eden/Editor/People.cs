@@ -221,7 +221,9 @@ namespace GardenOfEden.World.Editing
                 var all = new System.Collections.Generic.List<Person>();
                 foreach (var o in eden.folk.all.Values) if (o.person != null && o.person.root.gameObject.activeInHierarchy) all.Add(o.person);
                 int Near(Person p) { int m = 0; foreach (var q in all) if (q.plan.hero != null && (q.root.position - p.root.position).sqrMagnitude < 9) m++; return m; }
-                all.Sort((x, y) => Near(y).CompareTo(Near(x)));
+                // LOOK=hero_dyer in the environment: whoever has that model first, and then the most crowded
+                string wanted = Environment.GetEnvironmentVariable("LOOK"); int First(Person p) => p.plan.name.EndsWith(wanted ?? "?") ? 1000 : 0;
+                all.Sort((x, y) => (Near(y) + First(y)).CompareTo(Near(x) + First(x)));
                 var got = new System.Collections.Generic.List<Person>();
                 foreach (var p in all) if (got.TrueForAll(g => (g.root.position - p.root.position).magnitude > 8)) got.Add(p);
                 var who = got[Mathf.Min(n - 1, got.Count - 1)];

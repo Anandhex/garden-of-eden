@@ -23,6 +23,10 @@ namespace GardenOfEden.World
         public JToken look;
         /// <summary>The name of their painted pictures, for the people built from parts (Tools/villager); null for the drawn ones.</summary>
         public string hero;
+        /// <summary>One made as herself: the colours she was painted with stay hers.</summary>
+        public bool herself => hero == "hero_dyer";
+        /// <summary>How they stand with nothing to do.</summary>
+        public string stand => herself ? "AtEase" : "Idle";
         readonly int[][] tris;
         Texture2D colour, bumps;
         Vector4 mid, own;
@@ -354,7 +358,7 @@ namespace GardenOfEden.World
             float s = t + blinkAt;
             bool glad = now.name == "Laugh" || now.name == "Dance" || now.name == "Cheer" || now.name == "Clap" || now.name == "Skip" || now.name == "Play" || now.name == "Wave", shut = now.name == "Sleep" || now.name == "Fall" || now.name == "Pray";
             E(ref open, talking && Mathf.Sin(s * 2.1f) > -.35f ? .35f + .55f * Mathf.Abs(Mathf.Sin(s * 9) * Mathf.Sin(s * 5.3f)) : 0, 18);
-            E(ref smile, (!talking && now.name == "Idle" && s % 17 > 14.6f) || (talking && s % 9 > 7) || glad ? 1 : 0, 7);
+            E(ref smile, (!talking && now.name == plan.stand && s % 17 > 14.6f) || (talking && s % 9 > 7) || glad ? 1 : 0, 7);
             if (smile > .75f && b > .16f) blink = Mathf.Max(blink, Mathf.SmoothStep(0, plan.hero != null ? .3f : 1, (smile - .75f) / .25f));
             if (shut) blink = 1;
             float l = Mathf.Sin(s * .7f);
@@ -374,7 +378,7 @@ namespace GardenOfEden.World
         static readonly string[] Files =
         {
             "man11", "man24", "man37", "man53", "man68", "woman12", "woman25", "woman38", "woman54", "woman69", "guard71", "guard72", "priest81", "farmer91",
-            "hero_woman", "hero_fighter", "hero_man", "hero_trader", "hero_smith",
+            "hero_woman", "hero_dyer", "hero_fighter", "hero_man", "hero_trader", "hero_smith",
             "hero_boy", "hero_boy2", "hero_boy3", "hero_girl", "hero_girl2", "hero_girl3", "hero_gaffer", "hero_granny", "hero_guard", "hero_priest",
             "hero_elf_man", "hero_elf_woman", "hero_dwarf_man", "hero_dwarf_woman", "hero_half_man", "hero_half_woman", "hero_orc_man", "hero_orc_woman",
             "boy31", "girl32", "elder41", "elder43", "elf61", "dwarf62", "halfling63",
@@ -421,6 +425,7 @@ namespace GardenOfEden.World
             job = job ?? "";
             bool Is(params string[] of) { foreach (var o in of) if (job.Contains(o)) return true; return false; }
             float roll = Land.Hash(k, 2);
+            if (sex == "f" && Is("weaver", "tailor", "dyer")) return Get("hero_dyer", "hero_woman");
             if (sex == "f") return Get(Is("guard", "watch", "soldier", "hunt", "mercenar") || roll > .72f ? "hero_fighter" : "hero_woman");
             if (Is("guard", "watch", "soldier")) return Get("hero_guard", roll < .5f ? "guard71" : "guard72");
             if (Is("priest", "acolyte", "clerk")) return Get("hero_priest", "priest81");
