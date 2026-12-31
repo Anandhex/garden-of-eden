@@ -35,6 +35,7 @@ Side view, 240 Persians aged 16 to 18 (https://doi.org/10.2174/18742106015090103
 
 - Angle at the nose root, between brow and nose tip: 140.7 ± 5.1 women, 138.2 ± 7.9 men.
 - Angle at the nose base, between brow and chin (180 is a straight line): 165.9 ± 4.1 women, 165.2 ± 4.5 men.
+- Nose tip ahead of the nose root, level with the ground: 21.5 ± 2.6 women (most in the sample 27.9), 22.2 ± 3.2 men (most 31.9).
 
 ## Grey wolf
 

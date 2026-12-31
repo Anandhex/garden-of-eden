@@ -1,20 +1,57 @@
-# The 12 adult base faces: check 1 (`villager/facecheck/faces.npz` at 25bf83cd)
+# The 12 adult base faces
+
+Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Lengths in mm. f1 is the dyer: approved and locked, so nothing here asks for a change to her.
+
+## Check 2 (917d99dd)
+
+Not passed, but much closer. The men need small repairs. The women still need work on the nose and on looking different from each other.
+
+| From check 1 | Now | State |
+|---|---|---|
+| Eyeball through the lid, gaps, jagged edges on the men | Lids lie on the ball with one smooth edge on all six | Fixed |
+| Eye-corner points | Where the lids meet on all twelve | Fixed |
+| Open height | 8.0 to 10.0; m6 7.2 | Fixed (f3 is 8.0 on my measure) |
+| Outer corners | Level or higher on all | Fixed |
+| Ears of f2 to f6 | 58 to 63, tops 10 to 14 above the pupils | Fixed |
+| m3 neck, m1 nose root, m6 nose depth | 357, 126°, 17.1 | Fixed |
+| Chins, straightness of the profile | m2 172°, m3 173°, m6 170°; f4 178°, m4 177° | Fixed on m2, m3, m6. Partly on f4 and m4: acceptable with full lips |
+| Nose height of f3, f5, f6 | 54.2, 53.8, 54.5 | In range, but the root did not come down: see 1 |
+| Nose tips and wings | Round tips; f2 and f4 still have a hard corner at the wing | Partly fixed |
+| f4's lips | Thinner dark line, still thicker than on the others | Partly fixed |
+| Women's foreheads | f2 to f4 still turn a corner near the hairline from the side | Partly fixed |
+| Women's jaw underside | Still close to flat on f2 and f4 | Partly fixed |
+| Faces too alike | Men 2.5 or more apart. f2/f3 2.2, f5/f6 2.3, f3/f6 2.4 | Fixed for the men, not for the women |
+
+### Left to do, most visible first
+
+1. **Women's noses, f2 to f6: too long outwards and no dip at the root.** The tip stands 28.9 to 30.8 ahead of the root. Real women: 21.5 ± 2.6, at most 27.9 in the sample. The men's 27.8 to 29.5 are high too, but inside their sample. I missed this in check 1: it was the same then. The profile runs straight from brow to nose, with the deepest point 11 to 13 above the pupils and at most 1.1 behind the brow. On the men it is 2 to 3 above, and 3 to 4.6 behind.
+   Change: the deepest point 3 to 5 above the pupils and 2 to 3 behind the brow, the tip 20 to 26 ahead of it. Bring brow and root forward and the tip back, a few mm each. Keep nose depth from tip to base at 16 or more.
+2. **All the noses are close to one nose.** Shape apart from position: f2/f3 1.4, f3/f6 2.1, f5/f6 2.2, m1/m3 2.0. All eleven stand out within 3 mm of each other. Use the descriptions: f2 short and slightly turned up, f3 low bridge and small (tip about 20 to 21 ahead), f4 broad and low, f5 long and drooping (26), f6 straight and strong (25), and the men spread over about 21 to 29.
+3. **Women's upper faces alike (by eye).** Eyelids, brows, forehead and neck of f2, f3, f4 and f6 are nearly one design. Give each her own lid shape and brow height.
+4. **Men's inner eye corners a little too far apart.** m6 41.6, m1 37.5; one eye 27.7 to 29.4 wide against 30.9 ± 1.8. Move the inner corner in by about 1.5 to 2 on m1, m4, m5 and m6, which mends both.
+5. **Small creases on the skin round the men's eyes:** scratches at the outer corner of m5, nicks above the lid of m1, m4 and m6, short lines beside the inner corner of m1, m3, m4 and m6.
+6. **f2: a sharp bright ridge** from the inner eye down beside the nose, seen from the side. Soften it.
+7. The four "partly fixed" shapes above.
+
+The nose figures come from one group of 16 to 18 year olds, so treat them as a guide. That the noses are too large and too alike also shows by eye.
+
+## Check 1 (25bf83cd)
 
 Not passed. Most skull and face sizes are right. The eyes, the women's ears, the nose tips and how much some faces differ are not. Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Lengths in mm.
 
 f1 is the dyer. Her face is approved and locked, so nothing below asks for a change to her; her misses are listed at the end.
 
-## Right
+### Right
 
 - Face width, jaw width, face height, nose width, mouth width, pupils, head width and head length: inside the range on f2 to f6 and m1 to m6. My own cuts through the mesh agree with the file's sizes.
 - Cheekbone and jaw-corner points: in believable places (cheekbone 16 to 19 below the pupils; jaw corner near mouth level), so those widths can be trusted.
 - Eye spacing, once read from where the lids really meet: about 28 to 30 between the inner corners on the women and 33 to 35 on the men, about 90 to 94 between the outer corners. Read off pictures, to about 1 mm. f3 and f5 have no clear inner corner to read.
 
-## Measuring points to correct
+### Measuring points to correct
 
 `eye_corners_x_mm` is not where the lids meet. It gives 18 and 51.5 on the women; the lids meet near 14.5 and 46 to 47. On the men it gives 18 to 20 and 52 to 53.5; the lids meet near 17 and 45 to 47. So `eyes_apart` reads about 6 to 8 too wide and the outer corners sit about 5 to 7 too far out on each side. Fix the points, not the spacing.
 
-## Not right
+### Not right
 
 | What | Face | Now | Real | Change |
 |---|---|---|---|---|
@@ -33,7 +70,7 @@ f1 is the dyer. Her face is approved and locked, so nothing below asks for a cha
 
 The open height and the lids were measured with the eyeballs at 98.5% of the size in the file, so the full-size balls stick out slightly more.
 
-## By eye, no measurement behind it
+### By eye, no measurement behind it
 
 1. Nose tips of f2 to f6, and less so m1, m3 and m4, end in a sharp point from the side. The building work already has this.
 2. The nostril wings of f2, f4, m1 and m4 look like a flat block from the front. They need round wings and a groove round them.
@@ -41,7 +78,7 @@ The open height and the lids were measured with the eyeballs at 98.5% of the siz
 4. The women's foreheads turn a corner near the hairline from the side, most on f4. They should curve.
 5. Underneath, the women's jaw runs flat and level back to the throat. It should rise towards the ear.
 
-## Faces too much alike
+### Faces too much alike
 
 Average distance between the same points of two faces, with the eyes lined up:
 
@@ -49,6 +86,6 @@ Average distance between the same points of two faces, with the eyes lined up:
 - Eye spacing, ear and neck are nearly the same on all the women, and again on all the men. Pupils run 58.4 to 59.5 on f2 to f6 (real 56 to 68) and 61.8 to 64.0 on the men (59 to 71).
 - Change: spread the pupils over about 57 to 65 on the women and 60 to 69 on the men. Vary ear size, angle and lobe, neck thickness, brow height and forehead slope. No pair under about 2.5, which is my own limit.
 
-## The dyer, f1: for Anand to know, not to change
+### The dyer, f1: for Anand to know, not to change
 
 Nose height 59.4 (42 to 55), nose depth 14.9 (16 to 25), neck 269 (295 to 395), head girth 520 (527 to 585), ear 56.7 (about 62). Slender and long is what she was made to be, and these are what a slender, long face stretches.
