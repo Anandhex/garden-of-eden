@@ -65,14 +65,14 @@ class Beast:
     def tube(s,P,bone,k=.03,tag='',n=14,side=(1,0,0)):return s.add(s.T(P,n,side),bone,k*s.Z(),tag)
     def ball(s,c,r,bone,k=.03,tag='',rot=None):return s.add(s.B_(c,r,rot),bone,k*s.Z(),tag)
     def carve(s,g,k=.01,tag=''):s.cut.append((g,k,tag))
-    def eye(s,c,R,aim,open_=(.62,-.50),wide=.95,slant=.15,lid=1.13):
+    def eye(s,c,R,aim,open_=(.62,-.50),wide=.95,slant=.15,lid=1.13,inner=None):
         """a ball in its socket: aim is where it looks, open_ how far the lids stand from the middle"""
         f=A(aim,float);f/=np.linalg.norm(f);u=A([0,1.,0])-f*f[1];u/=np.linalg.norm(u);x=np.cross(u,f);x*=np.sign(x[0]);ca,sa=math.cos(slant),math.sin(slant);x,u=x*ca+u*sa,u*ca-x*sa
         n_=0 if s.xf is None else s.xf[3]
-        s.eyes.append(dict(c=s.X(c),R=R*s.Z(),f=f,u=u,x=x,open=open_,wide=wide,lid=lid))
+        s.eyes.append(dict(c=s.X(c),R=R*s.Z(),f=f,u=u,x=x,open=open_,wide=wide,lid=lid,inner=inner or wide))
     def lids(s,e,p):
         """how far outside the opening between the lids a point is (below nothing: in the opening), and how far from the ball"""
-        q=p-e['c'];r=np.linalg.norm(q,axis=1)+1e-9;x,y,z=q@e['x'],q@e['u'],q@e['f'];az=np.arctan2(x,z);el=np.arcsin(np.clip(y/r,-1,1));t=np.clip(1-(az/e['wide'])**2,0,1)**.62
+        q=p-e['c'];r=np.linalg.norm(q,axis=1)+1e-9;x,y,z=q@e['x'],q@e['u'],q@e['f'];az=np.arctan2(x,z);az=np.where(az<0,az*e['wide']/e.get('inner',e['wide']),az);el=np.arcsin(np.clip(y/r,-1,1));t=np.clip(1-(az/e['wide'])**2,0,1)**.62
         return np.where(abs(az)>e['wide'],np.hypot((abs(az)-e['wide']),el)*e['R'],np.maximum(el-e['open'][0]*t,e['open'][1]*t-el)*e['R']),r-e['R']
     def cuts(s,q,d,tags):
         for g,k,tag in s.cut:
