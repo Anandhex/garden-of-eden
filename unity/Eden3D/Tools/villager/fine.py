@@ -115,7 +115,7 @@ def finer(B):
     soften(B,np.exp(-(((np.c_[abs(B.z[:,0]),B.z[:,1:]]-[0,-.098,1.3330])/[.064,.056,.0220])**2).sum(1)**2)*(1-INN(B)),160,1)
     f=B.f;fs=fsof(B);c=B.z[f].mean(1);x=abs(c[:,0]);p=B.a[f].mean(1);r=np.linalg.norm(np.c_[abs(p[:,0]),p[:,1:]]-B.e,axis=1)/B.R
     B.rw,_=lin2(FQ,rowmark(),2);n_=(B.a-B.e*np.c_[np.where(B.a[:,0]<0,-1.,1.),0*B.a[:,1:]+1])/B.R*np.c_[np.where(B.a[:,0]<0,-1.,1.),0*B.a[:,1:]+1];soften(B,.8*np.exp(-(((n_-[-1.85,-.9,.1])/[.55,1.2,.7])**2).sum(1)**2),40)
-    dense(B,(r<1.62)&(p[:,1]<B.e[1]+.4*B.R),2)
+    dense(B,(r<2.45)&(p[:,1]<B.e[1]+.4*B.R),2)
     f=B.f;c=B.z[f].mean(1);x=abs(c[:,0]);dense(B,(c[:,2]>1.343)&(c[:,2]<1.434)&(x<.044)&(c[:,1]<-.095),2)
     dense(B,fsof(B)==29,2);lipshape(B);lidfold(B)
     rejoin(B)
@@ -135,13 +135,16 @@ def rim(B,sd):
         for _ in range(3):s[1:-1]=(s[:-2]+2*s[1:-1]+s[2:])/4
         out.append(s)
     return out
+FOLD=(1.,1.)   # height and depth of the fold, one as on the first woman
 def lidfold(B):
     """a soft fold above each upper lid, deepest over the middle and running out towards both corners"""
     from body import nrm
     n=nrm(B.a,B.f)
     for sd in(-1,1):
-        up,_=rim(B,sd);P=pol((B.a*[sd,1,1]-B.e)/B.R);a0,a1=up[0,0],up[-1,0];t=(P[:,0]-a0)/(a1-a0);d=P[:,1]-np.interp(P[:,0],up[:,0],up[:,1]);h=.235+.075*np.sin(np.clip(t,0,1)*math.pi);w=ss(.02,.30,t)*(1-ss(.72,1.0,t))*(P[:,2]<2.)*(B.a[:,0]*sd>0)*(P[:,2]>1.0)
-        B.a=B.a+n*(w*B.R*(-.052*np.exp(-((d-h)/.050)**2)+.018*np.exp(-((d-h-.13)/.09)**2)))[:,None]
+        up,_=rim(B,sd);P=pol((B.a*[sd,1,1]-B.e)/B.R);a0,a1=up[0,0],up[-1,0];cf=np.polyfit((up[:,0]-a0)/(a1-a0),up[:,1],5)
+        if hasattr(B,'lidcurve'):a0,a1,cf=B.lidcurve   # read from the lid's own row of points
+        t=(P[:,0]-a0)/(a1-a0);d=P[:,1]-np.polyval(cf,np.clip((P[:,0]-a0)/(a1-a0),0,1));h=(.235+.075*np.sin(np.clip(t,0,1)*math.pi))*FOLD[0];w=ss(.02,.30,t)*(1-ss(.72,1.0,t))*(P[:,2]<2.)*(B.a[:,0]*sd>0)*(P[:,2]>1.0)
+        B.a=B.a+n*(w*B.R*FOLD[1]*(-.052*np.exp(-((d-h)/.050)**2)+.018*np.exp(-((d-h-.13)/.09)**2)))[:,None]
 def ducts(B,m):
     """a small round pink mound in the inner corner of each eye, with a softer fold of wet skin beside the ball"""
     for sd in(-1,1):
