@@ -1,4 +1,41 @@
-# Wolf, grey shape: check 1 (built from `villager/wolf.py` at bbead2f)
+# Wolf, grey shape, against real sizes
+
+Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
+
+## Check 2 (`villager/wolfcheck/wolf.npz` at 22e573ca)
+
+**All sizes pass.** What is left is shape and clean surfaces.
+
+| Size, cm | Now | Target | Result |
+|---|---|---|---|
+| Shoulder height, bare skin | 84 to 85 | 84, never over 90 with fur | Right |
+| Nose to tail root, along the back | 136 | 125 to 151 | Right |
+| Tail | 46 | 42 to 50 | Right |
+| Ear, front notch to tip | about 13 | 11.8 to 13.4 | Right |
+| Hind foot, hock to claw tips | 28, theirs; my rough check 27 | 27 to 30 | Right |
+| Point of the hock above ground | 22.3 | about 21 to 23 | Right |
+| Front pads | 9.4 by 7.3 | 9.0 to 10.5 by 7.0 to 8.1 | Right |
+| Hind pads | 8.4 by 6.5 | 8.2 to 9.5 by 6.4 to 7.4 | Right |
+| Face, eye sockets to front teeth | about 15.9, worked out from check 1 and the new head size | 15.5 to 17 | Right |
+| Width at the cheeks | 16.3 | 16 to 17.5 | Right |
+| Chin behind the nose tip | 2.5 | about 2, by eye | Close enough |
+
+Fixed by eye: ears, toes pressed together with the middle two ahead, withers, nape, point of the shoulder.
+
+### Left to do
+
+1. **Front of the lower lip:** a loose, lopsided lobe hangs out under the nose, like a scrap of tongue. Give the lower jaw a smooth rounded front that meets the upper lip.
+2. **Eyes:** the opening is filled with torn, spiky triangles, and the eyeballs are not in the file. Clean the lid edge as on the men's faces, and put the eyeballs in the export so the fit can be checked.
+3. **Tail root:** a ring-shaped pinch, so the tail looks stuck on. Let the croup run into it.
+4. **Steps on the legs:** behind the elbow, on the back of the forearm about 32 above the ground, and a round ball at the back of the thigh, just above the knee's height. Blend them.
+5. **Claws:** four outer claws are loose pieces that stick out of the toes. Join them to the toe.
+6. **Upper lips from the front:** they flare out and hang below the jaw like a hound's. A wolf's lie tight.
+7. **Ear tips:** a small cap with a ridge under it. Smooth it.
+8. Three small loose pieces inside the mouth can go.
+
+Points 3, 4, 6 and 7 are by eye. No photograph of a standing wolf has been compared yet by anyone.
+
+## Check 1 (bbead2f)
 
 Not passed. Built here with Blender 5.3 from the script, then measured on the mesh, without fur. Real sizes and sources are in [REFERENCE.md](REFERENCE.md).
 Targets are for one very large male, 84 cm at the shoulder. That is my choice: the largest measured in the Balkans was 82.
