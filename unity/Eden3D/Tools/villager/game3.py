@@ -127,6 +127,15 @@ X=np.c_[abs(cz[:,0]),cz[:,1:]];g=np.sign(B0[:,0]);sf=face&(pt!=4)&(pt!=5);mz=1.3
 jw=sf*(X[:,1]<-.05)*ss(mz-.0004,mz-.0030,zz) if 0 else sf*(X[:,1]<-.05)*(1-ss(mz-.0030,mz-.0004,zz))*(1-.75*ss(.012,.034,X[:,0])*ss(1.362,1.374,zz))*ss(1.300,1.330,zz)*(1-ss(.050,.085,X[:,0]))
 gapm=sf*(X[:,1]<-.05)*np.exp(-((zz-mz+.0016)/.0017)**2)*(1-ss(.018,.027,X[:,0]));op[:,2]=-.0065*jw;op[:,1]=.0015*jw;ul=sf*(X[:,1]<-.10)*np.exp(-((zz-1.3815)/.006)**2-(X[:,0]/.022)**2)*(zz>=mz);op[:,2]+=.0014*ul
 w1=sf*np.exp(-(((X-[.0315,-.132,1.3765])/[.013,.03,.012])**2).sum(1));w2=sf*np.exp(-(((X-[.062,-.105,1.418])/[.026,.04,.018])**2).sum(1));sm_[:,0]=g*(.0045*w1+.0012*w2);sm_[:,2]=.0050*w1+.0038*w2;sm_[:,1]=.0020*w1-.0016*w2
+if os.path.exists(OUT+k+'_live.npz'):   # a face whose smile and blink were made on the finished head itself (orclivegame.py): the light one goes the same way
+    z_=np.load(OUT+k+'_live.npz');assert int(z_['n'])==len(ha);R_=np.linalg.norm(np.c_[abs(B0[:,0]),B0[:,1:]]-e,axis=1)/Rr;wet=(pt==1)&(R_<1.75)&(B0[:,1]<0);face|=wet;fi=np.nonzero(face)[0];bl[:]=0;sm_[:]=0
+    near=[kz.find_n(V(B0[i]),24 if wet[i] else 5) for i in fi];ni=np.array([[q[1] for q in h]+[h[-1][1]]*(24-len(h)) for h in near]);nw=np.array([[1/(q[2]+2e-4) for q in h]+[0]*(24-len(h)) for h in near]);nw/=nw.sum(1)[:,None]
+    for T_,q in((bl,'blink'),(sm_,'smile')):
+        D_=np.zeros((len(ha),3));D_[z_[q+'_i']]=z_[q];T_[fi]=(D_[ni]*nw[...,None]).sum(1)
+    LIDS=np.zeros(n);LIDS[fi]=ss(.0018,.0046,np.linalg.norm(bl[fi],axis=1))*(pt[fi]==0)*(bl[fi,2]<0);i_=np.nonzero(LIDS>0)[0];ce_=e*np.c_[np.sign(B0[i_,0]),0*i_+1,0*i_+1];r_=(B0[i_]-ce_);r_/=np.linalg.norm(r_,axis=1)[:,None];r_=r_@U.T   # skin that lies folded away over an open eye is seen when it shuts: it takes the light as the lid does
+    Qn[i_]=Qn[i_]*(1-.75*LIDS[i_,None])+r_*.75*LIDS[i_,None];Qn[i_]/=np.linalg.norm(Qn[i_],axis=1)[:,None]
+    T_=(pt[fi]==4);bl[fi[T_]]=[0,.0034,0];sm_[fi[T_]]=0;h_=wet[fi];bl[fi[h_],1]+=.0035
+    li=fi[(pt[fi]==5)&(how[fi]!=5)];h0=np.array([kz.find(V(B0[i]))[0] for i in li]) if len(li) else np.zeros((0,3));bl[li]-=(B0[li]-h0)*.8;say('its own smile and blink',int((abs(bl).max(1)>1e-5).sum()),'points,',int(wet.sum()),'wet,',len(li),'of the lashes')
 for q in(bl,op,sm_,lk):q[:]=q@U.T
 if man and False:pass
 # --- write
@@ -283,6 +292,22 @@ def grow(A,ok,nn):
 full=grow(full,hit,14);srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-6,1)**(1/2.4)-.055)
 def png(name,A):
     im=bpy.data.images.new(name,S_,S_,alpha=True,is_data=True);im.alpha_mode='CHANNEL_PACKED';im.pixels.foreach_set(np.clip(A,0,1).astype(np.float32).ravel());im.filepath_raw=TEX+name+'.png';im.file_format='PNG';im.save()
+def texels(T):   # the dots of the picture that these faces cover
+    m_=np.zeros((S_,S_),bool)
+    for t_ in T:
+        a0,b0,c0=uu[t_]*S_;ar=np.cross(b0-a0,c0-a0)
+        if abs(ar)<1e-9:continue
+        x0,y0=np.floor(np.minimum(np.minimum(a0,b0),c0)).astype(int);x1,y1=np.ceil(np.maximum(np.maximum(a0,b0),c0)).astype(int);X_,Y_=np.meshgrid(np.arange(x0,x1+1).clip(0,S_-1),np.arange(y0,y1+1).clip(0,S_-1));E_=lambda p,q:((q[0]-p[0])*(Y_+.5-p[1])-(q[1]-p[1])*(X_+.5-p[0]))/ar;i_=(E_(a0,b0)>-.05)&(E_(b0,c0)>-.05)&(E_(c0,a0)>-.05);m_[Y_[i_],X_[i_]]=True
+    return m_
+if os.path.exists(OUT+k+'_live.npz'):   # nor is it black from lying in the fold
+    sk_=(pt[vi[F]]==0).all(1);W_=np.zeros((S_,S_))   # how far each dot lies on the lid, evenly from point to point
+    for t_ in F[(LIDS[vi[F]].max(1)>.02)&sk_]:
+        a0,b0,c0=uu[t_]*S_;ar=np.cross(b0-a0,c0-a0)
+        if abs(ar)<1e-9:continue
+        x0,y0=np.floor(uu[t_].min(0)*S_).astype(int)-1;x1,y1=np.ceil(uu[t_].max(0)*S_).astype(int)+1;X_,Y_=np.meshgrid(np.arange(x0,x1+1).clip(0,S_-1),np.arange(y0,y1+1).clip(0,S_-1));E_=lambda p,q:((q[0]-p[0])*(Y_+.5-p[1])-(q[1]-p[1])*(X_+.5-p[0]))/ar
+        u_=np.stack([E_(b0,c0),E_(c0,a0),E_(a0,b0)],-1);i_=u_.min(-1)>-.15;W_[Y_[i_],X_[i_]]=np.maximum(W_[Y_[i_],X_[i_]],(u_[i_].clip(0,1)*LIDS[vi[t_]]).sum(-1))
+    c3=B0[vi[F]].mean(1);up=texels(F[sk_&(c3[:,0]<0)&(abs(-c3[:,0]-e[0])<1.1*Rr)&(c3[:,2]>e[2]+.75*Rr)&(c3[:,2]<e[2]+1.7*Rr)&(c3[:,1]<e[1]+.5*Rr)&(LIDS[vi[F]].max(1)<.05)]);g_=full[...,:3][up];lum=g_.mean(1);t_=np.median(g_[lum>np.percentile(lum,30)],0)   # the colour of the skin just over the eye without the scar
+    m_=W_>.02;h_=ss(.05,.55,W_[m_])[:,None];full[...,:3][m_]=full[...,:3][m_]*(1-h_)+t_*h_;full[...,3][m_]=np.maximum(full[...,3][m_],.80*h_[:,0]);full[...,4:6][m_]=full[...,4:6][m_]*(1-.85*h_)+.5*.85*h_;q_=np.median(full[...,6:8][up],0);full[...,6:8][m_]=full[...,6:8][m_]*(1-h_)+q_*h_;say('lids',int(m_.sum()),'dots, coloured',t_.round(3),'from',int(up.sum()))
 if PELT.any():   # nothing sewn or worn pale shows between the tufts
     m_=np.zeros((S_,S_),bool)
     for t_ in F[PELT[vi[F]].all(1)]:
