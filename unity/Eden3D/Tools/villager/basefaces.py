@@ -136,11 +136,11 @@ def noseof(B,k):
     fr=lambda Z:(Z[:,1]<-.100)*(1-ss(.022,.032,abs(Z[:,0])))
     even(B,lambda Z:.7*fr(Z)*np.exp(-((Z[:,2]-1.3965)/.0050)**4)*(1-.75*np.exp(-(abs(Z[:,0])/.004)**2)),90);even(B,lambda Z:.6*fr(Z)*np.exp(-((Z[:,2]-1.462)/.013)**4)*(1-ss(.009,.013,abs(Z[:,0]))),120);from fine import rejoin;rejoin(B);return again(B)
 # the side view of each face in mm. root: how far the dip of the nose stands before the front of the eyeball; brow: how far the brow stands before the root; ahead: tip before root; deep: tip before the foot of the nose;
-# bow: under 1 a full bridge, over 1 a hollow one; hump: a bump on it; tipz: tip up (+) or down; fall: how far a woman's forehead has gone back 60 mm above the pupils
-SIDE=dict(f2=dict(root=13.2,brow=2.8,ahead=21.5,deep=16.6,bow=1.30,tipz=1.8,fall=5.0),f3=dict(root=13.,brow=2.8,ahead=20.8,deep=16.4,bow=1.45,fall=7.0),f4=dict(root=13.,brow=3.0,ahead=23.,deep=16.6,bow=1.22,tipz=-.4,fall=5.5),
- f5=dict(root=12.6,brow=3.4,ahead=26.,deep=18.6,bow=.92,hump=2.0,tipz=-2.4,fall=8.0),f6=dict(root=13.,brow=3.2,ahead=24.8,deep=17.8,bow=1.0,fall=7.5),
- m1=dict(root=10.4,brow=4.2,ahead=26.5,deep=17.4,bow=1.02),m2=dict(root=9.6,brow=4.4,ahead=29.,deep=18.4,bow=.90,hump=2.4,tipz=.4,rz=.0015),m3=dict(root=10.4,brow=3.0,ahead=22.5,deep=17.2,bow=1.28,tipz=1.2),
- m4=dict(root=10.4,brow=3.8,ahead=24.5,deep=17.4,bow=1.32),m5=dict(root=9.8,brow=4.4,ahead=28.6,deep=18.6,bow=.95,hump=1.8,tipz=-.6,rz=.0008),m6=dict(root=10.4,brow=2.8,ahead=25.4,deep=17.4,bow=1.24))
+# bow: under 1 a full bridge, over 1 a hollow one; hump: a bump on it; tipz: tip up (+) or down; chin: how far the chin goes back; fill: skin between inner brow and nose root; short: the whole nose tip and base higher; shut: lips closed further; fall: how far a woman's forehead has gone back 60 mm above the pupils
+SIDE=dict(f2=dict(chin=4.2,fill=2.3,short=2.6,root=13.2,brow=2.8,ahead=21.5,deep=16.6,bow=1.62,tipz=2.6,fall=5.0),f3=dict(chin=4.2,fill=2.3,root=13.,brow=2.8,ahead=20.8,deep=16.4,bow=1.45,fall=7.0),f4=dict(chin=2.8,shut=.55,root=13.,brow=3.0,ahead=23.,deep=16.6,bow=1.22,tipz=-.4,fall=5.5),
+ f5=dict(root=12.6,brow=3.4,ahead=26.,deep=18.6,bow=.92,hump=2.0,tipz=-2.4,fall=8.0),f6=dict(chin=2.8,fill=2.5,root=13.,brow=3.2,ahead=24.8,deep=17.8,bow=1.0,fall=7.5),
+ m1=dict(root=10.4,brow=4.2,ahead=26.5,deep=17.4,bow=1.02),m2=dict(root=9.6,brow=4.4,ahead=29.,deep=18.4,bow=.90,hump=2.4,tipz=.4,rz=.0015),m3=dict(chin=6.0,root=10.4,brow=3.0,ahead=22.5,deep=17.2,bow=1.28,tipz=1.2),
+ m4=dict(chin=3.2,root=10.4,brow=3.8,ahead=24.5,deep=17.4,bow=1.32),m5=dict(root=9.8,brow=4.4,ahead=28.6,deep=18.6,bow=.95,hump=1.8,tipz=-.6,rz=.0008),m6=dict(root=10.4,brow=2.8,ahead=25.4,deep=17.4,bow=1.24))
 def evenat(B,w,n):
     """lets the skin settle where w, asked with the points themselves (x without its sign) and the shared layout, says so"""
     from body import nrm
@@ -173,6 +173,21 @@ def sided(B,k):
         dy=-M*lo*(1-n_)+D*n_;dy=np.where(h<hb,-M*(lo*(1-n_)+n_),dy);p[:,1]-=dy
         g=np.exp(-((x/.012)**2+((h-ht)/.010)**2))*fr;p[:,2]+=G.get('tipz',0)*1e-3*g;setattr(B,v_,p)
     evenat(B,lambda p,c:.9*np.exp(-(((p[:,0]-.0245)/.0135)**2+((p[:,2]-e[2]+.0195)/.0165)**2)**2)*(c[:,1]<-.10)*ss(1.18,1.50,np.linalg.norm(p-e,axis=1)/B.R),320 if k[0]=='f' else 60)   # from the inner eye down beside the nose
+    for v_,c_ in(('a','z'),('a1','c1')):
+        p=getattr(B,v_);c=getattr(B,c_);h=p[:,2]-e[2];x=abs(p[:,0]);fr=1-ss(-.105,-.050,c[:,1])
+        if 'chin' in G:p[:,1]+=G['chin']*1e-3*ss(hb-.017,hb-.036,h)*(1-ss(-.105,-.145,h))*(1-ss(.026,.074,x))*fr
+        if 'fill' in G:   # the inner ends of the brow bone back, the skin below them out: no frown
+            d_=np.linalg.norm(np.c_[x,p[:,1:]]-e,axis=1)/B.R;g=G['fill']*1e-3*fr;p[:,1]+=g*(1.15*np.exp(-((x-.0195)/.0095)**2-((h-.0205)/.0080)**2)-.85*np.exp(-((x-.0185)/.0080)**2-((h-.0065)/.0055)**2)*ss(1.12,1.45,d_))
+        if 'short' in G:p[:,2]+=G['short']*1e-3*ss(hb-.011,hb+.002,h)*(1-ss(ht+.004,ht+.022,h))*(1-ss(.021,.036,x))*fr
+    if 'shut' in G:   # the two lips pressed together along the line of the mouth
+        bv=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);X_=np.arange(0,.021,.002);L=[]
+        for x_ in X_:
+            hs=np.arange(hb-.030,hb-.012,.0002);ys=np.array([(bv.ray_cast(V((x_,-.5,e[2]+q)),V((0,1,0)))[0] or V((0,-1,0)))[1] for q in hs]);L.append(hs[ys.argmax()])
+        cf=np.polyfit(X_,L,2);print('>> mouth line',np.round(np.array(L)*1e3,1))
+        from body import nrm
+        for v_,f_,c_ in(('a','f','z'),('a1','f1','c1')):
+            p=getattr(B,v_);n=nrm(p,getattr(B,f_));x=abs(p[:,0]);h=p[:,2]-e[2]-np.polyval(cf,x);p[:,2]+=G['shut']*1e-3*np.clip(n[:,2]*1.6,-1,1)*np.exp(-(h/.0032)**4)*(1-ss(.020,.026,x))*(getattr(B,c_)[:,1]<-.09)
+    if k=='f2':evenat(B,lambda p,c:.9*np.exp(-(((p[:,0]-.0245)/.0085)**2+((p[:,2]-e[2]+.020)/.0120)**2)**2)*(c[:,1]<-.08)*ss(1.3,1.6,np.linalg.norm(p-e,axis=1)/B.R),500)   # no bright edge beside her nose
     evenat(B,lambda p,c:.6*np.exp(-(p[:,0]/.012)**2-((p[:,2]-e[2]-.013)/.011)**2)*(c[:,1]<-.10),50 if k[0]=='f' else 14)   # between the brows
     evenat(B,lambda p,c:.55*np.exp(-(p[:,0]/.007)**2-((p[:,2]-e[2]+.007)/.019)**2)*(c[:,1]<-.10),70)   # along the bridge
     if k=='f6':evenat(B,lambda p,c:.9*np.exp(-((p[:,0]/.012)**2+((p[:,2]-e[2]-.001)/.010)**2)**2)*(c[:,1]<-.10),420)   # the root of her nose

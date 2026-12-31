@@ -99,7 +99,7 @@ class Beast:
             m=np.linalg.norm(q-e['c'],axis=1)<e['R']*2.2;ix=np.nonzero(m)[0]
             if not len(ix):continue
             o,r=s.lids(e,q[ix]);a=d[ix];R=e['R'];L=r-R*(e['lid']-1);k=R*.35;h=np.clip(.5+.5*(a-L)/k,0,1);a=a+(L-a)*h-k*h*(1-h)
-            front=(q[ix]-e['c'])@e['f']>0;c=np.where(front,-np.maximum(o,r-R*1.2),-1);k=R*.10;h=np.clip(.5+.5*(c-a)/k,0,1);d[ix]=a+(c-a)*h+k*h*(1-h)
+            front=(q[ix]-e['c'])@e['f']>0;c=np.where(front,-np.maximum(np.maximum(o,r-R*1.2),-R*.16-r),-1);k=R*.10;h=np.clip(.5+.5*(c-a)/k,0,1);d[ix]=a+(c-a)*h+k*h*(1-h)
         return (d,who,tt) if want else d
     def grad(s,p,e=.0015):
         g=np.stack([s.field(p+q)-s.field(p-q) for q in np.eye(3)*e],-1);return g/(np.linalg.norm(g,axis=1)[:,None]+1e-9)

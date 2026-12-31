@@ -99,12 +99,12 @@
     }
    ],
    "eye_corners_x_mm": [
-    16.152609532943853,
-    48.10522368662059
+    16.15164388623501,
+    48.105234569325226
    ],
    "landmarks": {
     "nose_tip": 784,
-    "nose_root": 805,
+    "nose_root": 9754,
     "under_nose": 10861,
     "chin_front": 12098,
     "chin_bottom": 803,
@@ -128,12 +128,12 @@
    },
    "own_sizes_mm": {
     "head_breadth": 153.8,
-    "head_length": 187.8,
+    "head_length": 187.7,
     "face_width": 141.9,
     "jaw_width": 124.7,
-    "face_height": 108.2,
-    "nose_height": 49.0,
-    "nose_width": 37.2,
+    "face_height": 106.4,
+    "nose_height": 44.6,
+    "nose_width": 37.3,
     "nose_out": 16.7,
     "eyes_apart": 32.3,
     "eye_width": 32.0,
@@ -142,9 +142,9 @@
     "eye_tilt": 0.2,
     "mouth_width": 47.1,
     "ear_length": 58.2,
-    "neck_girth": 311.4,
-    "head_girth": 530.4,
-    "lower_face_": 59.2
+    "neck_girth": 311.3,
+    "head_girth": 529.8,
+    "lower_face_": 61.8
    }
   },
   "f3": {
@@ -171,7 +171,7 @@
     }
    ],
    "eye_corners_x_mm": [
-    16.269064200389455,
+    16.267301262093042,
     49.62119200142442
    ],
    "landmarks": {
@@ -214,8 +214,8 @@
     "eye_tilt": 3.8,
     "mouth_width": 42.9,
     "ear_length": 58.5,
-    "neck_girth": 298.2,
-    "head_girth": 537.4,
+    "neck_girth": 298.0,
+    "head_girth": 536.9,
     "lower_face_": 58.9
    }
   },
@@ -286,7 +286,7 @@
     "eye_tilt": 1.6,
     "mouth_width": 45.2,
     "ear_length": 59.5,
-    "neck_girth": 304.6,
+    "neck_girth": 304.0,
     "head_girth": 548.7,
     "lower_face_": 63.3
    }
@@ -387,8 +387,8 @@
     }
    ],
    "eye_corners_x_mm": [
-    15.277366338861786,
-    46.911573210740116
+    15.273931279444987,
+    46.91157320363825
    ],
    "landmarks": {
     "nose_tip": 784,
@@ -423,15 +423,15 @@
     "nose_height": 52.1,
     "nose_width": 31.4,
     "nose_out": 17.8,
-    "eyes_apart": 30.6,
+    "eyes_apart": 30.5,
     "eye_width": 31.6,
     "pupils": 61.7,
     "eye_open": 8.4,
     "eye_tilt": 0.6,
     "mouth_width": 46.7,
     "ear_length": 60.8,
-    "neck_girth": 307.3,
-    "head_girth": 542.9,
+    "neck_girth": 307.5,
+    "head_girth": 542.0,
     "lower_face_": 62.0
    }
   },
@@ -646,7 +646,7 @@
     "eye_tilt": 4.2,
     "mouth_width": 49.8,
     "ear_length": 67.5,
-    "neck_girth": 357.5,
+    "neck_girth": 357.2,
     "head_girth": 582.1,
     "lower_face_": 64.5
    }
@@ -718,7 +718,7 @@
     "eye_tilt": 2.5,
     "mouth_width": 53.4,
     "ear_length": 69.1,
-    "neck_girth": 369.9,
+    "neck_girth": 370.4,
     "head_girth": 581.7,
     "lower_face_": 76.2
    }
