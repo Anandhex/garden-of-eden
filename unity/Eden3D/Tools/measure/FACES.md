@@ -26,7 +26,7 @@ f1 is the dyer. Her face is approved and locked, so nothing below asks for a cha
 | Nose height | f3 55.7, f5 58.1, f6 56.3 | | 42 to 55 | Lower the nose root about 4: it is 8.5 above the pupils on f2 to f6, 2.3 on the men |
 | Ear length | f2 to f6 53.7 to 54.6 | | about 62 | Raise the top of the ear about 6. The tops are 6 above the pupils on the women, 14 to 15 on the men |
 | Forehead to nose angle | m1 122° | | 125 to 151° | Fill the nose root about 2 |
-| Straightness of the profile | f4 180°, m4 179°, m6 176° | | about 159 to 173° | Chin back a little; keep the full lips of f4 and m4. A weak limit: the source measured one people |
+| Straightness of the profile | f4 180°, m4 179°, m6 176°, m2 and m3 175° | | about 159 to 173° | Chin back a little; keep the full lips of f4 and m4. A weak limit: the source measured one people |
 | Head girth | f5 526.2 | | 527 to 585 | Under by less than 1: leave |
 | Neck girth | m3 353.5 | | 355 to 465 | Under by 1.5: make it slightly thicker |
 | Nose depth | m6 16.8 | | 17 to 26 | Under by 0.2: leave |
