@@ -2,6 +2,34 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Lengths in mm. f1 is the dyer: approved and locked, so nothing here asks for a change to her.
 
+## Check 3 (6d926332)
+
+Nearly there: one small round left. f1 is unchanged, to the last point. m1, m2, m5 and m6 pass.
+
+| From check 2 | Now | State |
+|---|---|---|
+| Women's nose tip ahead of the root | f2 21.1, f3 20.5, f4 22.6, f5 25.3, f6 24.2 | Fixed |
+| Dip at the nose root | 5 to 6 above the pupils, 2.7 to 3.0 behind the brow | Fixed: 1 higher than asked does not show |
+| Men's nose tips | Spread over 22.5 to 28.7 | Fixed |
+| Noses alike, shape apart from position | f2/f3 still 1.4, m1/m3 1.6; f3/f6 3.1, f5/f6 2.8 | Partly: f2/f3 left. m1/m3 differ enough in the rest of the face |
+| Faces alike | f2/f3 2.4, f2/f6, f5/f6 and m2/m5 2.5 | At the limit |
+| Men's inner eye corners | m1 34.0, m4 35.4, m5 30.3, m6 37.4; eyes 28.2 to 30.9 wide | Fixed. The points sit where the lids meet in my close-ups |
+| Creases round the men's eyes | None on any of the six, m3 included | Fixed |
+| Women's upper faces alike (by eye) | Different lid folds and brows | Fixed |
+| f2's ridge beside the nose | Softer, still a bright streak from the side | Partly fixed |
+| Wing corners of f2 and f4, women's foreheads | Smooth | Fixed |
+| f4's lip line | Still the darkest and thickest of the twelve | Partly fixed |
+| Jaw underside of f2 and f4 | Rises a little; believable | Good enough |
+
+### Left to do
+
+1. **Profiles too straight, brow to nose base to chin.** f2 180°, f3 180°, f4 177°, f6 177°, m3 178°, m4 180°. Real: about 159 to 173°, and nobody in the sample over 177° (women) or 178.5° (men). It got worse because the brow came forward and the nose base went back. Move the chin back about 4 on f2 and f3, 3 on m4, 2 to 3 on f4, f6 and m3. That gives about 173 to 177°, enough for a guide drawn from one people.
+2. **Women's brows look stern (by eye).** From the front, f2, f3 and f6 now have a dark V running down to the nose, like a frown. Fill the hollow between the inner end of the brow and the nose root a little.
+3. **f2's nose** is still f3's nose, wider. Make it shorter, with the tip turned slightly up.
+4. f2's streak beside the nose, and f4's lips closed to the same line as the others.
+
+Not done by anyone: comparing a front view with a photograph.
+
 ## Check 2 (917d99dd)
 
 Not passed, but much closer. The men need small repairs. The women still need work on the nose and on looking different from each other.
