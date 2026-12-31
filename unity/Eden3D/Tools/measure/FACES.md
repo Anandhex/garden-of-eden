@@ -2,6 +2,24 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Lengths in mm. f1 is the dyer: approved and locked, so nothing here asks for a change to her.
 
+## Check 4 (44a19312)
+
+**Eleven of the twelve pass. f4 needs her chin moved once more.** f1, f5, m1, m2, m5 and m6 did not move at all.
+
+| From check 3 | Now | State |
+|---|---|---|
+| Profile angle, brow to nose base to chin | f2 175°, f3 174°, f6 174°, m3 171°, m4 177° | Fixed: within the sample |
+| The same on f4 | 180°, was 183° | Not fixed. **My mistake:** I gave 177° in check 3, because my tool could not tell a chin ahead of the line from one behind it, so the change I asked for was too small. Chin back about 3 more, to about 175 to 177° |
+| Frown on f2, f3, f6 (by eye) | Soft shade, no V | Fixed |
+| f2's nose | Shorter, tip up, 2.1 from f3's (was 1.4) | Fixed |
+| f2's streak | A soft highlight | Fixed |
+| f4's lips | Closed like the others | Fixed |
+| Faces alike | Closest pairs m2/m5 2.5, f5/f6 2.6, m1/m6 2.6, f3/f6 2.7 | Fixed |
+
+m3's chin moved 6.0 where I asked for 2 to 3. At 171° it is close to the middle of the real range and looks natural for a soft young face, so leave it. The building tool still reads 178° for him: it uses another chin point. Mine is the most forward point of the chin on the midline.
+
+Every other size is unchanged and in range. f2 is now short in nose height (44.6; 42 to 55) and face height (106.4; 104 to 124), as her description asks.
+
 ## Check 3 (6d926332)
 
 Nearly there: one small round left. f1 is unchanged, to the last point. m1, m2, m5 and m6 pass.

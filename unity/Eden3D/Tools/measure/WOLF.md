@@ -2,6 +2,22 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 3 (44a19312)
+
+**Passes except the chin.** All sizes from check 2 are unchanged, measured again on the new mesh.
+
+| From check 2 | Now | State |
+|---|---|---|
+| Lower lip | Smooth, rounded, meets the upper lip | Fixed |
+| Chin behind the nose tip | 3.2 cm; it was 2.5 | Too far back: bring it to about 2 to 2.5. By eye, there is no published size for this |
+| Eyes | Clean opening, lids lie on the eyeball | Fixed. Fine ridges at the front corner and rough skin below it will be under fur |
+| Tail root | Runs out of the croup; a faint dent is left | Good enough under fur |
+| Elbow, forearm, thigh | Blended | Fixed |
+| Claws, loose pieces | One single piece | Fixed |
+| Upper lips, ear tips | Tight; smooth | Fixed |
+
+The building thread compared it by eye with a side photograph of a standing wolf: https://commons.wikimedia.org/wiki/File:Black_and_grey_wolf_(female_from_Druid_pack,_%22Half_Black%22)_standing_in_road_near_Lamar_River_bridge_(16239820971).jpg . I could not open it here.
+
 ## Check 2 (`villager/wolfcheck/wolf.npz` at 22e573ca)
 
 **All sizes pass.** What is left is shape and clean surfaces.
