@@ -127,7 +127,7 @@ X=np.c_[abs(cz[:,0]),cz[:,1:]];g=np.sign(B0[:,0]);sf=face&(pt!=4)&(pt!=5);mz=1.3
 jw=sf*(X[:,1]<-.05)*ss(mz-.0004,mz-.0030,zz) if 0 else sf*(X[:,1]<-.05)*(1-ss(mz-.0030,mz-.0004,zz))*(1-.75*ss(.012,.034,X[:,0])*ss(1.362,1.374,zz))*ss(1.300,1.330,zz)*(1-ss(.050,.085,X[:,0]))
 gapm=sf*(X[:,1]<-.05)*np.exp(-((zz-mz+.0016)/.0017)**2)*(1-ss(.018,.027,X[:,0]));op[:,2]=-.0065*jw;op[:,1]=.0015*jw;ul=sf*(X[:,1]<-.10)*np.exp(-((zz-1.3815)/.006)**2-(X[:,0]/.022)**2)*(zz>=mz);op[:,2]+=.0014*ul
 w1=sf*np.exp(-(((X-[.0315,-.132,1.3765])/[.013,.03,.012])**2).sum(1));w2=sf*np.exp(-(((X-[.062,-.105,1.418])/[.026,.04,.018])**2).sum(1));sm_[:,0]=g*(.0045*w1+.0012*w2);sm_[:,2]=.0050*w1+.0038*w2;sm_[:,1]=.0020*w1-.0016*w2
-if os.path.exists(OUT+k+'_live.npz'):   # a face whose smile and blink were made on the finished head itself (livegame.py): the light one goes the same way
+if os.path.exists(OUT+k+'_live.npz'):   # a face whose smile and blink were made on the finished head itself (orclivegame.py): the light one goes the same way
     z_=np.load(OUT+k+'_live.npz');assert int(z_['n'])==len(ha);R_=np.linalg.norm(np.c_[abs(B0[:,0]),B0[:,1:]]-e,axis=1)/Rr;wet=(pt==1)&(R_<1.75)&(B0[:,1]<0);face|=wet;fi=np.nonzero(face)[0];bl[:]=0;sm_[:]=0
     near=[kz.find_n(V(B0[i]),24 if wet[i] else 5) for i in fi];ni=np.array([[q[1] for q in h]+[h[-1][1]]*(24-len(h)) for h in near]);nw=np.array([[1/(q[2]+2e-4) for q in h]+[0]*(24-len(h)) for h in near]);nw/=nw.sum(1)[:,None]
     for T_,q in((bl,'blink'),(sm_,'smile')):
@@ -137,6 +137,15 @@ if os.path.exists(OUT+k+'_live.npz'):   # a face whose smile and blink were made
     T_=(pt[fi]==4);bl[fi[T_]]=[0,.0034,0];sm_[fi[T_]]=0;h_=wet[fi];bl[fi[h_],1]+=.0035
     li=fi[(pt[fi]==5)&(how[fi]!=5)];h0=np.array([kz.find(V(B0[i]))[0] for i in li]) if len(li) else np.zeros((0,3));bl[li]-=(B0[li]-h0)*.8;say('its own smile and blink',int((abs(bl).max(1)>1e-5).sum()),'points,',int(wet.sum()),'wet,',len(li),'of the lashes')
 for q in(bl,op,sm_,lk):q[:]=q@U.T
+SHUT=None
+if k=='dyer':   # the way her skin faces round a shut eye: the fold over the open one is gone from it. Its length says how much it counts
+    pf=np.array([list(p.vertices) for p in me.polygons if len(p.vertices)==3]) if all(len(p.vertices)==3 for p in me.polygons) else np.array([list(t.vertices) for t in me.loop_triangles]);_,wl=np.unique((B0*2e5).round().astype(int),axis=0,return_inverse=True);wl=wl.ravel();pf=pf[(pt[pf]==0).all(1)&(np.linalg.norm(np.c_[abs(B0[pf].mean(1)[:,0]),B0[pf].mean(1)[:,1:]]-e,axis=1)<3.2*Rr)]
+    X=(B0@U.T)+bl;gn=np.cross(X[pf[:,1]]-X[pf[:,0]],X[pf[:,2]]-X[pf[:,0]]);S=np.zeros((wl.max()+1,3));[np.add.at(S,wl[pf[:,j]],gn) for j in range(3)];S/=np.linalg.norm(S,axis=1)[:,None]+1e-12;E3_=wl[np.concatenate([pf[:,[0,1]],pf[:,[1,2]],pf[:,[2,0]]])];E3_=np.concatenate([E3_,E3_[:,::-1]])
+    for _ in range(6):
+        T2=S*1.;np.add.at(T2,E3_[:,0],S[E3_[:,1]]*.5);S=T2/(np.linalg.norm(T2,axis=1)[:,None]+1e-12)
+    sn=S[wl];sn*=np.sign((sn*Qn).sum(1))[:,None]*1. if ((sn*Qn).sum(1)[pf.ravel()]>0).mean()<.02 else 1.
+    ec=(e*np.c_[np.sign(B0[:,0]),np.ones(n),np.ones(n)])@U.T;ra_=X-ec;rl=np.linalg.norm(ra_,axis=1);ra_/=rl[:,None];ra_+=[0,.12,0];kb_=(1-ss(1.10,1.55,rl/Rr))*.80;sn=sn*(1-kb_)[:,None]+ra_*kb_[:,None];sn/=np.linalg.norm(sn,axis=1)[:,None]   # over the ball the lid is as round as the ball
+    d_=(B0-e*np.c_[np.sign(B0[:,0]),np.ones(n),np.ones(n)])/Rr;r_=np.sqrt((d_[:,0]/1.55)**2+((d_[:,2]-.45)/1.15)**2);wt=(1-ss(.72,1.,r_))*(pt==0)*(B0[:,1]<e[1]+.3*Rr)*(np.linalg.norm(S[wl],axis=1)>.5)*(d_[:,2]>-.62);SHUT=np.where(wt[:,None]>0,np.nan_to_num(sn)*wt[:,None],0.);say("shut lids face",int((wt>0).sum()),"points",int(np.isnan(SHUT).sum()),"broken")   # skin folded away over an open eye faces inward, and outward once it shuts
 if man and False:pass
 # --- write
 nl=len(me.loops);lv=np.zeros(nl,int);me.loops.foreach_get('vertex_index',lv);uv=np.zeros(nl*2);me.uv_layers[0].data.foreach_get('uv',uv);uv=uv.reshape(-1,2);F=np.arange(nl).reshape(-1,3);key=np.c_[lv,(uv*32768).round().astype(int)];_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();vi=lv[first];uu=uv[first];F=inv[F][:,[0,2,1]] if 0 else inv[F]
@@ -149,7 +158,7 @@ def mesh(name,F,deltas,at=None,nn=None):
     o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(((Q[v] if at is None else at[use])*TALL).astype('<f4')),nor=add(np.c_[np.round((Qn[v] if nn is None else nn[use])*127),np.zeros(m)].astype(np.int8)),ch=[]);
     def ch(n_,a):o['ch'].append(dict(k=n_,c=a.shape[1],o=add(a.astype('<f4'))))
     ch('uv',np.c_[uu[use],np.where(PELT[v],6.3,pt[v]+.4*np.where(pt[v]==0,gapm[v],dye[v]))] if at is None else np.c_[uu[use],lab[0][use]+.4*(lab[1][use]>0)*(lab[0][use]==1)])
-    if deltas:[ch(a,d[v]*TALL) for a,d in(('blink',bl),('open',op),('smile',sm_),('look',lk))]
+    if deltas:[ch(a,d[v]*TALL) for a,d in(('blink',bl),('open',op),('smile',sm_),('look',lk))]+([ch('shut',SHUT[v])] if SHUT is not None else [])
     o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(ix.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say(name,m,'points',len(ix),'triangles')
 # winding: Unity shows a face whose corners go clockwise; ours are mirrored on the way, so check against the normals
 a_,b_,c_=(Q[vi[F[:,i]]] for i in range(3));fn=np.cross(b_-a_,c_-a_);sg=((fn*Qn[vi[F]].mean(1)).sum(1)>0).mean();say('corners the way of the normal',sg.round(3))

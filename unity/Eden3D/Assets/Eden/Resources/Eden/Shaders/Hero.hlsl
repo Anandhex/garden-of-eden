@@ -16,6 +16,9 @@ CBUFFER_END
 // uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash, 6 the hide of an animal: fur, feathers or bare skin by how rough it is, never woven (6.3 where tufts stand on it and keep the light off)
 // halfway through a blink the straight way down would cut through the ball, so the lid is lifted off it by as much
 float3 heroMove(float3 w,float3 n,float3 blink,float3 open,float3 smile,float3 look){float x=lerp(_Lid,1.,lv.x);float3 d=blink*x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d))+n*(dot(blink,blink)*x*(1.-x)*_Ball*length(_HeadX.xyz));}
+// a lid that comes down is smooth: the fold that was over the open eye is gone, from its light and from its picture
+static float heroSmooth=0.;
+float3 heroShut(float3 n,float3 shut,float k){if(k<1e-4)return n;float3 s=float3(dot(_HeadX.xyz,shut),dot(_HeadY.xyz,shut),dot(_HeadZ.xyz,shut));return normalize(lerp(n,normalize(s),saturate(k)));}
 // what a surface of a person is made of, for the light
 struct HeroMat{float3 dif,f0;float rough,skin,hair,cloth,ao;};
 // Light goes into skin and comes out a little further on, red the furthest: so the edge of shade on it is soft and warm. Hair shines in a band across
@@ -45,6 +48,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
         if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);float wool=smoothstep(.80,.88,t.a),rib=sin((g.x+g.y)*.5); // linen goes over and under, wool runs in slanting ribs
             weave=lerp(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38,rib*.42+sin(g.x-g.y*.5)*.10-.04,wool)*fine*.8*(1.-t.b)*smoothstep(.60,.72,t.a);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b)*smoothstep(.60,.72,t.a);}
     }
+    if(part==0)b.xy=lerp(b.xy,(float2).5,heroSmooth*.85);
     float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.35:1.);
     if(part==5)n=normalize(n*.45+normalize(edenEye()-w)*.7+float3(0.,.35,0.)); // hairs too fine to have a light and a dark side
     float3 alb=c.rgb;float metal=t.b*(1.-skin)*(1.-eye),rough=clamp(t.a,.28,.95);
@@ -63,6 +67,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float mud=part==1||hide>.5?saturate((.42-foot)*2.2+no.r*.7-.45)*.55:0.;alb=lerp(alb,float3(.115,.085,.056),mud);rough=lerp(rough,.93,mud);
     float wet=_EdenWet.x*saturate(n.y*.6+.55)*(1.-edenIndoors(w))*(1.-eye);alb*=1.-wet*(part==1?.42:hair+hide>.5?.3:.06);rough=lerp(rough,.30,wet*(part==1?.45:.75));
     float ao=lerp(1.,c.a,eye>.5?.35:hair>.5?.55:skin>.5?.8:.92);
+    ao=lerp(ao,1.,heroSmooth*.8);
     float3 v=normalize(edenEye()-w);HeroMat m;
     m.f0=lerp(eye>.5?(float3).030:skin>.5?(float3).028:hair>.5?alb*.07+.006:(float3).035,alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=max(skin,hide*(1.-coat));m.hair=max(hair,coat*.6);m.cloth=part==1?1.-metal:0.;m.ao=ao;
     float3 o=0.;float cast=lerp(1.,edenShadow(w),eye>.5?.7:1.);

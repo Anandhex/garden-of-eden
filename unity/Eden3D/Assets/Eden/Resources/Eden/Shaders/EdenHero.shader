@@ -37,7 +37,7 @@ Shader "Eden/Hero"
             #include "Hero.hlsl"
             struct A{float4 p:POSITION;float3 n:NORMAL;float3 uv:TEXCOORD0;
             #ifdef HERO_FACE
-                float3 blink:TEXCOORD1;float3 open:TEXCOORD2;float3 smile:TEXCOORD3;float3 look:TEXCOORD5; // not 4: Unity writes there itself
+                float3 blink:TEXCOORD1;float3 open:TEXCOORD2;float3 smile:TEXCOORD3;float3 look:TEXCOORD5;float3 shut:TEXCOORD6; // not 4: Unity writes there itself. shut: the way the lids face once they are down, for those who have it
             #endif
             #ifdef HERO_LOCK
                 float3 lk:TEXCOORD1; // across, along, a number of its own
@@ -47,12 +47,18 @@ Shader "Eden/Hero"
             #ifdef HERO_LOCK
                 float3 lk:TEXCOORD3;
             #endif
+            #ifdef HERO_FACE
+                float sh:TEXCOORD3;
+            #endif
             };
             V vert(A a){V o;o.w=TransformObjectToWorld(a.p.xyz);
             #ifdef HERO_FACE
                 o.w=heroMove(o.w,TransformObjectToWorldNormal(a.n),a.blink,a.open,a.smile,a.look);
             #endif
                 o.p=TransformWorldToHClip(o.w);o.n=TransformObjectToWorldNormal(a.n);o.uv=a.uv;
+            #ifdef HERO_FACE
+                o.sh=length(a.shut)*lv.x;o.n=heroShut(o.n,a.shut,o.sh);
+            #endif
             #ifdef HERO_LOCK
                 o.lk=a.lk;
             #endif
@@ -60,7 +66,11 @@ Shader "Eden/Hero"
             #ifdef HERO_LOCK
             float4 frag(V i):SV_Target{return heroLock(i.w,i.n,i.uv,i.lk);}
             #else
-            float4 frag(V i,bool front:SV_IsFrontFace):SV_Target{return heroShade(i.w,front?i.n:-i.n,i.uv);}
+            float4 frag(V i,bool front:SV_IsFrontFace):SV_Target{
+            #ifdef HERO_FACE
+                heroSmooth=saturate(i.sh);
+            #endif
+                return heroShade(i.w,front?i.n:-i.n,i.uv);}
             #endif
             ENDHLSL
         }
