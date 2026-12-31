@@ -148,4 +148,7 @@ add('Fall',1.5,[(0,{}),(.25,dict(h=(0,-.10,-.06),sp=(-10,14,0),hd=(-18,8,0),L=(.
 # an old standard-bearer who leans on his pole: made for the orc's own long arms. Both hands stay on the wood while the body breathes and settles; the pole itself is put through them (Held.cs)
 ln=dict(h=(-.080,-.022,-.066),hr=(0,0,-12.8),sp=(17,28,25.1),hd=(1,-19,-2.8),R=(.231,1.478,.369),L=(-.060,1.213,.455),Rw=1.,Lw=1.,Rg=(-84.4,103.4,-169.8),Lg=(-86.4,98.6,10.7),Re=(.45,-.45,.75),Le=(.46,-.5,.73),fR=(.057,.006,.102,0,32),fL=(.025,.006,-.041,0,14),kR=(.23,.08,.97),kL=(.22,-.22,.95))
 add('Lean',9,[(0,ln),(3.2,with_(ln,h=(-.084,-.026,-.063),sp=(18,27.6,25.5),hd=(-1,-9,-3))),(5.6,with_(ln,h=(-.076,-.021,-.066),sp=(16.8,28.2,24.8),hd=(3,-30,-2)))],more=lambda w:dict(sp=(.9*S(2*w),0,0),h=(0,.002*S(2*w),0)),rig=Rig('person_hero_orc_man.bytes'))
+# the dyer at rest: her weight on the right leg, that hip high and the left knee loose, the shoulders the other way; one hand beside her, the other before her hip
+ea=dict(h=(.042,-.016,0),hr=(0,5,6.5),sp=(1.5,1,-11),hd=(4,3,6),fR=(-.004,0,-.012,0,12),fL=(.030,0,.080,0,24),kR=(.15,0,1),kL=(.5,0,1),R=(.222,.900,.045),Re=(.3,-.1,-1),L=(.205,.925,.150),Le=(.45,-.2,-1),Lr=(8,0,-28),Rr=(6,0,-5))
+add('AtEase',8,[(0,ea),(3,with_(ea,h=(.045,-.017,.004),sp=(2.5,0,-11.5),hd=(3,-7,5))),(5.5,with_(ea,h=(.038,-.016,-.002),sp=(1.5,2,-10.5),hd=(5,8,6)))],more=lambda w:dict(sp=(.8*S(2*w),0,0),R=(0,.003*S(2*w),0),L=(0,.003*S(2*w),0)),rig=Rig('person_hero_dyer.bytes'))
 if __name__=='__main__': write(Q,Rig(),MODELS+'moves.bytes')

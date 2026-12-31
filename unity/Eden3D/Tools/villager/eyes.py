@@ -53,7 +53,7 @@ def eyes(path,say=print):
     five=T[(pt[T]==5).all(1)]
     for t in five:par[root(t[0])]=root(t[1]);par[root(t[1])]=root(t[2])
     five=np.nonzero(pt==5)[0];rt=np.array([root(i) for i in five]);gone=np.zeros(N,bool);bl=np.zeros((N,3));new=[];rep=[];B=[]
-    female=h.get('sex','')[:1] in('f','w')
+    female=h.get('sex','')[:1] in('f','w');dyer=path.endswith('hero_dyer.bytes')   # hers are the approved ones: many, fine and short
     for sd in(1,-1):
         c,R=ball(P[(pt==4)&(P[:,0]*sd>0)]);sk=T[(pt[T]==0).all(1)];cen=P[sk].mean(1);sk=sk[(np.linalg.norm(cen-c,axis=1)<R*3)&(cen[:,2]>c[2]-R*.3)];ed=edges(P[sk],c,R,sd)
         if ed is None or len(ed[0])<20:say(path,'no opening found');return False
@@ -69,10 +69,10 @@ def eyes(path,say=print):
         rise=ss(-.22,-.05,l+.0-el)*(1-ss(.05,.45,l-el))*(1-ss(1.35,1.75,r/R))*wide*near*(~go);bl[rise>0]+=((at(c,sd,az,el+rise*gap*.05,r)-P)*(rise>0)[:,None])[rise>0]
         # lashes: fine curved hairs from the edge, longer to the outer corner
         rs=np.random.RandomState(5)
-        for ea,sg,cnt,ln in((up,1,70,.56 if female else .43),(lo,-1,34,.24)):
+        for ea,sg,cnt,ln in((up,1,110,.36),(lo,-1,50,.17)) if dyer else ((up,1,70,.56 if female else .43),(lo,-1,34,.24)):
             for i in range(cnt):
                 q=(i+rs.rand())/cnt;aa=a[0]+(a[-1]-a[0])*(.05+.93*q);ee=np.interp(aa,a,ea);t=np.linspace(0,1,5);L=ln*rs.uniform(.7,1.1)*(.55+.45*math.sin(math.pi*min(1,q*.8+.15)))
-                rr=R*(1.02+L*.80*np.sin(t*1.5));qe=ee+sg*(.01+(.10*t+.55*t*t)*L);qa=aa+(q-.45)*.42*t*L;mid=at(c,sd,qa,qe,rr);w=R*(.0125 if sg>0 else .008)*(1-t)**.7;side=np.array([sd*math.cos(aa),0,-math.sin(aa)])
+                rr=R*(1.02+L*.80*np.sin(t*1.5));qe=ee+sg*(.01+(.10*t+.55*t*t)*L);qa=aa+(q-.45)*.42*t*L;mid=at(c,sd,qa,qe,rr);w=R*(.0125 if sg>0 else .008)*(.62 if dyer else 1)*(1-t)**.7;side=np.array([sd*math.cos(aa),0,-math.sin(aa)])
                 p=np.concatenate([mid-side*w[:,None],mid[:-1]+side*w[:-1,None]]);nn=(p-c)/np.linalg.norm(p-c,axis=1)[:,None];d=np.zeros_like(p)
                 if sg>0:
                     z,y,x=polar(p,c,sd);d=at(c,sd,z,y-(ee-np.interp(aa,a,lo))*1.0,x+R*.035)-p
