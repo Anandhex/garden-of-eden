@@ -29,6 +29,13 @@ Eyes:
 - Between the outer corners: women 86.6 ± 3.2, men 90.4 ± 4.7 in southern Spain (https://doi.org/10.1186/s12903-019-0898-y); 91.8 ± 5.8 and 97.2 ± 6.0 in Malaysian South Indians.
 - One eye, corner to corner: women 29.6 ± 2.2, men 30.9 ± 1.8. Open height: 11.5 ± 1.8 and 11.1 ± 1.6. Outer corner higher than the inner: 7.1 ± 3.0 and 4.7 ± 2.4 degrees (Malaysian South Indians, https://doi.org/10.4103/1947-2714.101984). Whites in that paper's review: 4.6 degrees.
 
+Ears: average length 63.0 over 89 women and 34 men, men about 6.5% longer (https://doi.org/10.1097/01.PRS.0000070979.20679.1F). That works out at about 62 for women and 66 for men. Ears are larger in older people (https://doi.org/10.1016/j.forsciint.2009.02.019).
+
+Side view, 240 Persians aged 16 to 18 (https://doi.org/10.2174/1874210601509010346), so a guide only for other peoples and ages:
+
+- Angle at the nose root, between brow and nose tip: 140.7 ± 5.1 women, 138.2 ± 7.9 men.
+- Angle at the nose base, between brow and chin (180 is a straight line): 165.9 ± 4.1 women, 165.2 ± 4.5 men.
+
 ## Grey wolf
 
 Adults from the central Balkans, 58 males and 45 females (Trbojevic and Cirovic 2016):

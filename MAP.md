@@ -226,7 +226,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `Screens/` | The screens (UI Toolkit in code): `Front`, `Talk`, `Book` (menu and pack), `Ask` (dialogs), `Maps`. Made and given their keys by `World/Hud.cs`; styles and fonts in `Resources/Eden/Screens/`. Words and buttons come from the server's [`view/ui.ts`](packages/server/src/view/ui.ts), what a thing is from [`view/itemLook.ts`](packages/server/src/view/itemLook.ts) |
 | `Resources/Eden/` | Baked models, textures and shaders. Models are made by [`Tools/`](unity/Eden3D/Tools) ([how](unity/Eden3D/Tools/README.md)), not edited by hand |
 | `Tools/villager/` | How the painted people of every folk, giants, undead and all kinds of creature are made |
-| `Tools/measure/` | Real sizes of heads and wolves, with sources, and what each model still gets wrong against them |
+| `Tools/measure/` | Real sizes of heads and wolves, with sources (`REFERENCE.md`), and what each model still gets wrong against them (`FACES.md`, `WOLF.md`) |
 
 ## Tests, scripts and CI
 

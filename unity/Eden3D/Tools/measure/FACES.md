@@ -1,0 +1,54 @@
+# The 12 adult base faces: check 1 (`villager/facecheck/faces.npz` at 25bf83cd)
+
+Not passed. Most skull and face sizes are right. The eyes, the women's ears, the nose tips and how much some faces differ are not. Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Lengths in mm.
+
+f1 is the dyer. Her face is approved and locked, so nothing below asks for a change to her; her misses are listed at the end.
+
+## Right
+
+- Face width, jaw width, face height, nose width, mouth width, pupils, head width and head length: inside the range on f2 to f6 and m1 to m6. My own cuts through the mesh agree with the file's sizes.
+- Cheekbone and jaw-corner points: in believable places (cheekbone 16 to 19 below the pupils; jaw corner near mouth level), so those widths can be trusted.
+- Eye spacing, once read from where the lids really meet: about 28 to 30 between the inner corners on the women and 33 to 35 on the men, about 90 to 94 between the outer corners. Read off pictures, to about 1 mm. f3 and f5 have no clear inner corner to read.
+
+## Measuring points to correct
+
+`eye_corners_x_mm` is not where the lids meet. It gives 18 and 51.5 on the women; the lids meet near 14.5 and 46 to 47. On the men it gives 18 to 20 and 52 to 53.5; the lids meet near 17 and 45 to 47. So `eyes_apart` reads about 6 to 8 too wide and the outer corners sit about 5 to 7 too far out on each side. Fix the points, not the spacing.
+
+## Not right
+
+| What | Face | Now | Real | Change |
+|---|---|---|---|---|
+| Eyeball comes through the upper lid | m2 | Outer half of the eye has no lid edge | Lid lies on the ball all the way | Bring the lid forward or the ball back |
+| Dark gaps between eyeball and lids at the corners | m1 to m6, worst m2 and m6 | Open holes | Filled by the pink corner and white of the eye | Close the lids on the ball, add the inner corner flesh |
+| Lid edges | m1, m3, m4, m5, m6 | Jagged, bumpy line | Smooth even edge | Smooth the lid edge loops |
+| Open height of the eye | f3 6.4, f5 6.4, m5 7.2, m6 5.6 | | 11.5 ± 1.8 women, 11.1 ± 1.6 men | At least 8 for f3, f5, m5, and 7 for m6, whose narrow eyes are intended |
+| Outer corner against inner | f5 4.4° lower, m5 3.5° lower | | 7.1 ± 3.0° and 4.7 ± 2.4° higher | About level: some droop suits their age |
+| Nose height | f3 55.7, f5 58.1, f6 56.3 | | 42 to 55 | Lower the nose root about 4: it is 8.5 above the pupils on f2 to f6, 2.3 on the men |
+| Ear length | f2 to f6 53.7 to 54.6 | | about 62 | Raise the top of the ear about 6. The tops are 6 above the pupils on the women, 14 to 15 on the men |
+| Forehead to nose angle | m1 122° | | 125 to 151° | Fill the nose root about 2 |
+| Straightness of the profile | f4 180°, m4 179°, m6 176° | | about 159 to 173° | Chin back a little; keep the full lips of f4 and m4. A weak limit: the source measured one people |
+| Head girth | f5 526.2 | | 527 to 585 | Under by less than 1: leave |
+| Neck girth | m3 353.5 | | 355 to 465 | Under by 1.5: make it slightly thicker |
+| Nose depth | m6 16.8 | | 17 to 26 | Under by 0.2: leave |
+
+The open height and the lids were measured with the eyeballs at 98.5% of the size in the file, so the full-size balls stick out slightly more.
+
+## By eye, no measurement behind it
+
+1. Nose tips of f2 to f6, and less so m1, m3 and m4, end in a sharp point from the side. The building work already has this.
+2. The nostril wings of f2, f4, m1 and m4 look like a flat block from the front. They need round wings and a groove round them.
+3. f4's lips stand apart with a dark line between them. A resting mouth is shut or almost shut.
+4. The women's foreheads turn a corner near the hairline from the side, most on f4. They should curve.
+5. Underneath, the women's jaw runs flat and level back to the throat. It should rise towards the ear.
+
+## Faces too much alike
+
+Average distance between the same points of two faces, with the eyes lined up:
+
+- Closest pairs: f5 and f6 1.6, m1 and m3 1.7, m4 and m6 1.7, f3 and f6 2.0. The most different pair, m2 and m3, is 6.2.
+- Eye spacing, ear and neck are nearly the same on all the women, and again on all the men. Pupils run 58.4 to 59.5 on f2 to f6 (real 56 to 68) and 61.8 to 64.0 on the men (59 to 71).
+- Change: spread the pupils over about 57 to 65 on the women and 60 to 69 on the men. Vary ear size, angle and lobe, neck thickness, brow height and forehead slope. No pair under about 2.5, which is my own limit.
+
+## The dyer, f1: for Anand to know, not to change
+
+Nose height 59.4 (42 to 55), nose depth 14.9 (16 to 25), neck 269 (295 to 395), head girth 520 (527 to 585), ear 56.7 (about 62). Slender and long is what she was made to be, and these are what a slender, long face stretches.
