@@ -13,7 +13,7 @@ float _Strands;
 float _Ball; // half of one over the eyeball's radius, for a lid that slides round it; 0 for one that does not
 float _Lid; // how far the lids hang when the eyes are open
 CBUFFER_END
-// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash, 6 the hide of an animal: fur, feathers or bare skin by how rough it is, never woven
+// uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash, 6 the hide of an animal: fur, feathers or bare skin by how rough it is, never woven (6.3 where tufts stand on it and keep the light off)
 // halfway through a blink the straight way down would cut through the ball, so the lid is lifted off it by as much
 float3 heroMove(float3 w,float3 n,float3 blink,float3 open,float3 smile,float3 look){float x=lerp(_Lid,1.,lv.x);float3 d=blink*x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d))+n*(dot(blink,blink)*x*(1.-x)*_Ball*length(_HeadX.xyz));}
 // what a surface of a person is made of, for the light
@@ -56,7 +56,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
     if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}
     if(hair>.5){rough=.7;alb*=.82;}
-    if(hide>.5){alb*=.84+.32*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=lerp(max(rough*.92,.30),max(rough,.80)*.98,coat);} // a coat has the oil of the animal on it, bare hide more
+    if(hide>.5){alb*=1.-.62*saturate((uv.z-6.)/.3);alb*=.84+.32*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=lerp(max(rough*.92,.30),max(rough,.80)*.98,coat);} // a coat has the oil of the animal on it, bare hide more
     if(eye>.5)rough=.05;
     // dust and mud from the road on boots and hems, and rain on all of it
     float foot=edenFoot(w);float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;

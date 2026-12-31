@@ -72,7 +72,10 @@ m=np.nonzero((how==2))[0];w[np.ix_(m,armj+legj)]=0;w[m,I['Hips']]+=np.where(w[m]
 m=np.nonzero(how==3)[0]
 for sd,g in(('Left',1),('Right',-1)):q=m[P[m,0]*g>0];only(np.isin(np.arange(n),q),{sd+'Foot':1.})
 if sk.any():
-    r=ss(-.075,.075,x);long_=k in LONG or k=='gaffer';dn=(.95 if long_ else .82)*(1-ss(.60,.90,zc));kn=(.70*(1-ss(.26,.52,zc)) if long_ else .38*(1-ss(.20,.46,zc)));only(sk,{'Hips':1-dn,'LeftUpperLeg':dn*r*(1-kn),'RightUpperLeg':dn*(1-r)*(1-kn),'LeftLowerLeg':dn*r*kn,'RightLowerLeg':dn*(1-r)*kn})
+    wd_=.125 if k=='orcman' else .075;r=ss(-wd_,wd_,x);long_=k in LONG or k=='gaffer';dn=(.95 if long_ else .82)*(1-ss(.60,.90,zc));kn=(.70*(1-ss(.26,.52,zc)) if long_ else .38*(1-ss(.20,.46,zc)));only(sk,{'Hips':1-dn,'LeftUpperLeg':dn*r*(1-kn),'RightUpperLeg':dn*(1-r)*(1-kn),'LeftLowerLeg':dn*r*kn,'RightLowerLeg':dn*(1-r)*kn})
+if k=='orcman':   # where the kilt runs under the belt it goes with the belt, so that its top edge stays covered
+    t=np.nonzero(how==2)[0];kt=kdtree.KDTree(len(t));[kt.insert(V(P[a]),i) for i,a in enumerate(t)];kt.balance();lo_=P[t,2].min()
+    for i in np.nonzero(sk&(P[:,2]>lo_-.05))[0]:h=[t[q[1]] for q in kt.find_n(V(P[i]),6)];f_=ss(lo_-.05,lo_+.005,P[i,2]);w[i]=w[i]*(1-f_)+f_*(w[h]/w[h].sum(1,keepdims=True)).mean(0)
 if (how==7).any():   # braces lie on the shirt and go where it goes
     t=np.nonzero(how==4)[0];kt=kdtree.KDTree(len(t));[kt.insert(V(P[a]),i) for i,a in enumerate(t)];kt.balance()
     for i in np.nonzero(how==7)[0]:w[i]=w[t[[h[1] for h in kt.find_n(V(P[i]),8)]]].mean(0)
@@ -107,7 +110,8 @@ def clear(Q_,h_,top,by):   # what lies on top stands clear of everything under i
         h=[ru[t[1]] for t in ku.find_range((a[i]*.2,Q_[m[i],1],0),.022)];h=[g for g in h if g<r[i]+.035];need[i]=max(0,max(h)+by-r[i]) if h else 0
     km=kdtree.KDTree(len(m));[km.insert(V(Q_[j]),i) for i,j in enumerate(m)];km.balance();nb=[[t[1] for t in km.find_range(V(Q_[j]),.035)] for j in m]
     s_=np.array([need[b].max() for b in nb]);s_=np.array([s_[b].mean() for b in nb]);d=np.c_[np.sin(a),0*a,np.cos(a)];Q_[m]+=d*s_[:,None];say('clear',top,s_.max().round(4),s_.mean().round(4));return Q_
-Q=out(Q,how,dict(gaffer=.016,guard=.008).get(k,.004),0)
+Q=out(Q,how,dict(gaffer=.016,guard=.008,orcman=.013).get(k,.004),0)
+if k=='orcman':fz_=np.zeros(n,int);me.attributes['fur'].data.foreach_get('value',fz_);m_=(fz_>0)&(pt==1);Q[m_]-=np.nan_to_num(Qn[m_])*.007   # the hide lies down between its tufts
 Q=clear(clear(Q,how,6,.014 if k in('priest','granny') else .007),how,7,.004)
 say('hips',NP['Hips'].round(3),'tall',Q[:,1].max().round(3),'arm',[round(float(np.linalg.norm(NP['LeftHand']-NP['LeftLowerArm'])),3),round(float(np.linalg.norm(NP['LeftLowerArm']-NP['LeftUpperArm'])),3)],'shoulder',NP['LeftUpperArm'].round(3),'hand',NP['LeftHand'].round(3))
 # --- the living face: how each point goes when they blink, speak, smile and look aside (all in the head's own rest)
@@ -130,11 +134,12 @@ nl=len(me.loops);lv=np.zeros(nl,int);me.loops.foreach_get('vertex_index',lv);uv=
 ftag=face[lv].reshape(-1,3).all(1);data=bytearray();ME=[]
 def add(a):
     at=len(data);data.extend(a.tobytes());data.extend(b'\0'*(-len(data)%4));return at
+PELT=np.zeros(n,int);k=='orcman' and me.attributes['fur'].data.foreach_get('value',PELT);PELT=(PELT>0)&(pt==1)   # the hide under a collar of fur is an animal's, not cloth
 def mesh(name,F,deltas,at=None,nn=None):
     use,ix=np.unique(F,return_inverse=True);ix=ix.reshape(-1,3);v=vi[use];m=len(use);top=np.argsort(-w[v],1)[:,:4];tw=np.take_along_axis(w[v],top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
     o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(((Q[v] if at is None else at[use])*TALL).astype('<f4')),nor=add(np.c_[np.round((Qn[v] if nn is None else nn[use])*127),np.zeros(m)].astype(np.int8)),ch=[]);
     def ch(n_,a):o['ch'].append(dict(k=n_,c=a.shape[1],o=add(a.astype('<f4'))))
-    ch('uv',np.c_[uu[use],pt[v]+.4*np.where(pt[v]==0,gapm[v],dye[v])] if at is None else np.c_[uu[use],lab[0][use]+.4*(lab[1][use]>0)*(lab[0][use]==1)])
+    ch('uv',np.c_[uu[use],np.where(PELT[v],6.3,pt[v]+.4*np.where(pt[v]==0,gapm[v],dye[v]))] if at is None else np.c_[uu[use],lab[0][use]+.4*(lab[1][use]>0)*(lab[0][use]==1)])
     if deltas:[ch(a,d[v]*TALL) for a,d in(('blink',bl),('open',op),('smile',sm_),('look',lk))]
     o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(ix.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say(name,m,'points',len(ix),'triangles')
 # winding: Unity shows a face whose corners go clockwise; ours are mirrored on the way, so check against the normals
@@ -144,13 +149,19 @@ if sg<.5:F=F[:,[0,2,1]]
 zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.52 if k[:4]=='lass' else .40))&(zn<.90)&(w[:,armw].sum(1)<.3);
 # nor the seat of the trousers under a back panel, which comes through it on a chair
 # (only if there is such a panel: a man in a short vest keeps his seat)
-if k not in LONG:
+if k not in LONG and k!='orcman':   # (his short trousers hang with the kilt)
     seat=(pt==1)&(how==0)&(dye==0)&(zn>.64)&(zn<.925)&(P[:,2]<J['Hips'][2]-.015)&(w[:,armw].sum(1)<.3);mv=np.zeros(n*3);me.vertices.foreach_get('co',mv);mv=mv.reshape(-1,3);mn=np.zeros(n*3);me.vertices.foreach_get('normal',mn);mn=mn.reshape(-1,3);tf=lv.reshape(-1,3);tf=tf[(pt[tf[:,0]]==1)&((how[tf[:,0]]!=0)|(dye[tf[:,0]]!=0))]
     tb=BVHTree.FromPolygons([tuple(p) for p in mv],[tuple(map(int,f)) for f in tf]) if len(tf) else None;cov=np.zeros(n,bool)
     for i in np.nonzero(seat)[0]:cov[i]=tb is not None and sum(tb.ray_cast(V(mv[i]+mn[i]*.001),V(d_).normalized(),.12)[0] is not None for d_ in (mn[i],mn[i]+[0,0,.5],mn[i]-[0,0,.5],[0,1,0]))>=3
     thigh|=seat&(cov.sum()>.15*max(1,seat.sum()));say('seat left out',int(cov.sum()),'of',int(seat.sum()))
 body_=~ftag&~thigh[lv].reshape(-1,3).any(1)
-mesh('near',F[body_],False);FA=F[ftag]
+mesh('near',F[body_],False);GR=None
+if os.path.exists(OUT+k+'_grip.npz'):   # hands that have been closed finger by finger (orcgrip.py) come along as they are, right hand first
+    z_=np.load(OUT+k+'_grip.npz');assert int(z_['n'])==n,'the hands were made for an older model';lv_=vi[np.unique(F[body_])];GR=[]
+    for sd,i_ in(('Right',0),('Left',1)):
+        T_=G[sd+'Hand']@U;m_=np.nonzero((np.abs(z_['dP'][lv_]).max(1)>1e-5)&((P0_[lv_,0]>0)==(i_==1)))[0];RH_=U@z_['RH%d'%i_]@U.T@G[sd+'Hand'].T;GR.append(dict(n=len(m_),i=add(m_.astype('<u2')),p=add((z_['dP'][lv_[m_]]@T_.T*TALL).astype('<f4')),d=add((z_['dN'][lv_[m_]]@T_.T).astype('<f4')),mid=[float(q) for q in T_@z_['mid%d'%i_]*TALL],up=[float(q) for q in T_@z_['up%d'%i_]]))
+        e_=np.degrees([np.arcsin(-RH_[1,2]),np.arctan2(RH_[0,2],RH_[2,2]),np.arctan2(RH_[1,0],RH_[1,1])]);say('hand in the lean',sd,'wrist',((U@z_['wr%d'%i_]-[0,gd,0])*TALL).round(4).tolist(),'turn',e_.round(2).tolist())
+FA=F[ftag]
 # far: the same model with a sixth of the triangles
 fo=L.copy();fo.data=me.copy();bpy.context.scene.collection.objects.link(fo);import bmesh
 # linings, which lie close under something else, would come through once there are fewer triangles
@@ -180,7 +191,7 @@ def kept(name,was):
     if a is None:return was
     a.data.foreach_get('value',b_);r_=was.copy();return b_
 fh=kept('how',how[nv]);FQ=out(FQ,fh,dict(gaffer=.018,guard=.010).get(k,.006),0);FQ=clear(clear(FQ,fh,6,.020 if k in('priest','granny') else .012),fh,7,.007);FQQ=FQ[l2[fs]];
-FF=FF[~thigh[vi[FF]].any(1)];lab=(kept('part',pt[nv])[l2[fs]],kept('dye',dye[nv])[l2[fs]]);mesh('far',FF,False,FQQ,FN_[l2[fs]]);vi,uu,Q=S;mesh('face',FA,True)
+FF=FF[~thigh[vi[FF]].any(1)];lab=(np.where(kept('fur',PELT[nv].astype(int))[l2[fs]]>0,6.3,kept('part',pt[nv])[l2[fs]]),kept('dye',dye[nv])[l2[fs]]);mesh('far',FF,False,FQQ,FN_[l2[fs]]);vi,uu,Q=S;mesh('face',FA,True)
 # loose locks over the hair and beard: flat strips whose strands are cut out by the shader
 if 'lp' in D:
     LP,LU,LW=D['lp'],D['lu'],D['lw'];kp_=np.ones(len(LP),bool)
@@ -244,7 +255,7 @@ HB=load('person_player.bytes')[0]['bones'];BO=[]
 for i,a in enumerate(N):
     p=par[i];lp=NP[a] if p<0 else R.W[p].T@(NP[a]-NP[N[p]]);M=np.eye(4);M[:3,:3]=R.W[i];M[:3,3]=NP[a]*TALL;BO.append(dict(n=a,par=p,p=[float(q)*TALL for q in lp],q=HB[i]['q'],s=HB[i]['s'],bind=[float(q) for q in np.linalg.inv(M).T.ravel()]))
 _c=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_s=_c.shape[0];_u=np.clip((uu*_s).astype(int),0,_s-1);_g=_c[_u[:,1],_u[:,0]]@np.array([.3,.6,.1]);md=lambda m:float(np.mean(_g[m])) if m.any() else .2
-HIGH=float(Q[:,1].max());hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age=dict(boy='child',lass='child',boyb='child',boyc='child',lassb='child',lassc='child',gaffer='elder',granny='elder').get(k,'adult'),folk=next((f for q,f in(('elf','elf'),('dwarf','dwarf'),('half','halfling'),('orc','orc')) if k.startswith(q)),WHO[0][5:] if k in STAND else 'human'),body='hero',job=WHO[2],tall=STAND.get(k,HIGH*TALL)/(HIGH*TALL),broad=1,high=HIGH*TALL,hero=WHO[0],bones=BO,meshes=ME);h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
+HIGH=float(Q[:,1].max());hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age=dict(boy='child',lass='child',boyb='child',boyc='child',lassb='child',lassc='child',gaffer='elder',granny='elder').get(k,'adult'),folk=next((f for q,f in(('elf','elf'),('dwarf','dwarf'),('half','halfling'),('orc','orc')) if k.startswith(q)),WHO[0][5:] if k in STAND else 'human'),body='hero',job=WHO[2],tall=STAND.get(k,HIGH*TALL)/(HIGH*TALL),broad=1,high=HIGH*TALL,hero=WHO[0],bones=BO,meshes=ME);hd.update(dict(grip=GR) if GR else {});h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
 open(MOD+'person_'+WHO[0]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0));say('file',len(h),len(data)//1024,'KB')
 sys.path.insert(0,HERO);import eyes as EY;EY.eyes(MOD+'person_'+WHO[0]+'.bytes',say)   # lids that close, lashes on their edges
 # --- pictures: colour with the pressed shade in alpha; bumps in red and green, metal in blue, roughness in alpha
@@ -272,4 +283,11 @@ def grow(A,ok,nn):
 full=grow(full,hit,14);srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-6,1)**(1/2.4)-.055)
 def png(name,A):
     im=bpy.data.images.new(name,S_,S_,alpha=True,is_data=True);im.alpha_mode='CHANNEL_PACKED';im.pixels.foreach_set(np.clip(A,0,1).astype(np.float32).ravel());im.filepath_raw=TEX+name+'.png';im.file_format='PNG';im.save()
+if PELT.any():   # nothing sewn or worn pale shows between the tufts
+    m_=np.zeros((S_,S_),bool)
+    for t_ in F[PELT[vi[F]].all(1)]:
+        a0,b0,c0=uu[t_]*S_;ar=np.cross(b0-a0,c0-a0)
+        if abs(ar)<1e-9:continue
+        x0,y0=np.floor(np.minimum(np.minimum(a0,b0),c0)).astype(int);x1,y1=np.ceil(np.maximum(np.maximum(a0,b0),c0)).astype(int);X_,Y_=np.meshgrid(np.arange(x0,x1+1).clip(0,S_-1),np.arange(y0,y1+1).clip(0,S_-1));E_=lambda p,q:((q[0]-p[0])*(Y_+.5-p[1])-(q[1]-p[1])*(X_+.5-p[0]))/ar;i_=(E_(a0,b0)>-.05)&(E_(b0,c0)>-.05)&(E_(c0,a0)>-.05);m_[Y_[i_],X_[i_]]=True
+    m_=m_|np.roll(m_,2,0)|np.roll(m_,-2,0)|np.roll(m_,2,1)|np.roll(m_,-2,1);full[...,:3][m_]=np.minimum(full[...,:3][m_],np.array([.036,.023,.0145]));full[...,7][m_]=.86;full[...,6][m_]=0;say('hide under the fur',int(m_.sum()))
 png(WHO[0]+'_c',np.concatenate([srgb(full[...,:3]),full[...,3:4]],2));png(WHO[0]+'_n',np.concatenate([full[...,4:6],full[...,6:7],full[...,7:8]],2));say('done')

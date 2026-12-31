@@ -85,7 +85,10 @@ namespace GardenOfEden.World.Editing
                 p.phase = 0; p.pace = 1;
                 p.Play(G(1) ?? "Idle", 0);
                 var dur = p.plan.moves.clips[G(1) ?? "Idle"].dur;
-                p.Tick(dur * (G(2) == null ? 0 : F(q[2]))); p.Tick(0); p.Face(0);
+                // first half a second for the hands to close, then to the moment that was asked for
+                float to = dur * (G(2) == null ? 0 : F(q[2])), rest = to - .5f; if (rest < 0 && !p.plan.moves.clips[G(1) ?? "Idle"].once) rest += dur * Mathf.Ceil(-rest / dur);
+                if (rest >= 0) { p.Tick(.5f); p.Tick(rest); } else p.Tick(to);
+                p.Tick(0); p.Face(0);
                 if (G(4) != null) { var v = Array.ConvertAll(q[4].Split(','), F); foreach (var r in p.root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name == "face") r.sharedMaterial.SetVector("lv", new Vector4(v[0], v[1], v[2], v[3])); }
             }
             var at = Vector3.up * c[3] + Vector3.back * (c.Length > 6 ? c[6] : 0);

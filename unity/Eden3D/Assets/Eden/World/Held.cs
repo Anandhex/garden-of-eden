@@ -105,20 +105,23 @@ namespace GardenOfEden.World
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         /// <summary>How long the shaft is, for tools held in both hands.</summary>
-        public static readonly Dictionary<string, float> Shaft = new Dictionary<string, float> { ["hoe"] = 1.45f, ["pick"] = .95f, ["rake"] = 1.65f, ["broom"] = 1.45f, ["shovel"] = 1.3f, ["staff"] = 1.7f, ["magestaff"] = 1.75f, ["crook"] = 1.65f, ["rod"] = 2.3f, ["banner"] = 2.5f, ["scythe"] = 1.6f, ["axe"] = .9f, ["spear"] = 2f, ["lance"] = 2.6f, ["plank"] = 2.2f };
+        public static readonly Dictionary<string, float> Shaft = new Dictionary<string, float> { ["hoe"] = 1.45f, ["pick"] = .95f, ["rake"] = 1.65f, ["broom"] = 1.45f, ["shovel"] = 1.3f, ["staff"] = 1.7f, ["magestaff"] = 1.75f, ["crook"] = 1.65f, ["rod"] = 2.3f, ["banner"] = 2.5f, ["standard"] = 2.7f, ["scythe"] = 1.6f, ["axe"] = .9f, ["spear"] = 2f, ["lance"] = 2.6f, ["plank"] = 2.2f };
         /// <summary>Carried before the body in both arms.</summary>
         public static readonly HashSet<string> Arms = new HashSet<string> { "basket", "pot", "tray", "chest", "washing", "net", "cloth", "baby", "lute", "logs", "openbook", "openscroll" };
         /// <summary>What someone else has to make: looked for among the models that were added.</summary>
         public static readonly HashSet<string> Added = new HashSet<string> { "sword", "spear", "lance", "bow", "axe", "dagger", "mace", "club", "whip", "scythe", "shield", "crossbow" };
 
         static readonly Dictionary<string, Mesh> had = new Dictionary<string, Mesh>();
-        static Material paint, glow;
+        static Material paint, glow, clan;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Forget() { had.Clear(); paint = glow = null; }
+        static void Forget() { had.Clear(); paint = glow = clan = null; }
 
         public static Material Paint { get { if (paint == null) { paint = Kit.New("EdenKit"); paint.enableInstancing = true; paint.SetVector("_Color", Vector4.one); paint.SetVector("_Emis", Vector4.zero); paint.SetVector("_Paint", new Vector4(0, 0, .45f, .44f)); } return paint; } }
         /// <summary>For flames, hot iron and a mage's stone.</summary>
         public static Material Glow { get { if (glow == null) { glow = Kit.New("EdenKit"); glow.enableInstancing = true; glow.SetVector("_Color", Vector4.one); glow.SetVector("_Emis", new Vector4(.55f, .30f, .10f, 0)); glow.SetVector("_Paint", new Vector4(0, 0, .45f, .44f)); } return glow; } }
+
+        /// <summary>For an orc's standard, which is painted: cloth, wood, rope and iron in one picture (Tools/villager/standard.py).</summary>
+        public static Material Clan { get { if (clan == null) { clan = Kit.New("EdenStandard"); clan.SetTexture("_Col", Kit.Pic("standard_c")); clan.SetTexture("_Nm", Kit.Pic("standard_n")); } return clan; } }
 
         public static Mesh Get(string name)
         {
@@ -128,6 +131,7 @@ namespace GardenOfEden.World
 
         static Mesh Build(string name)
         {
+            if (name == "standard") { var p = Pack.Load("standard"); return p.Mesh(p.head["meshes"][0]); }
             var o = new Make();
             switch (name)
             {
@@ -413,7 +417,7 @@ namespace GardenOfEden.World
                 var m = Things.Get(n);
                 if (m != null)
                 {
-                    o = One(n, m, mine != null ? Finish.Of(mine, null) : n == "cloth" || n == "flag" ? dyed : Things.Paint);
+                    o = One(n, m, mine != null ? Finish.Of(mine, null) : n == "standard" ? Things.Clan : n == "cloth" || n == "flag" ? dyed : Things.Paint);
                     var lit = Things.Get(n + "*");
                     if (lit != null) { var g = One(n + "*", lit, mine?.school != null ? Finish.Stone(mine.school) : Things.Glow); g.transform.SetParent(o.transform, false); }
                 }
@@ -465,8 +469,8 @@ namespace GardenOfEden.World
             var m = In(r ? right : left) * (r ? restR : restL).inverse;
             var rest = (r ? restR : restL).GetColumn(3);
             var o = r ? OutR : new Vector3(-OutR.x, OutR.y, 0);
-            at = m.MultiplyPoint3x4((Vector3)rest + (r ? grip.middle : Grip.Flip(grip.middle)));
-            up = m.MultiplyVector(Vector3.forward).normalized;
+            at = m.MultiplyPoint3x4((Vector3)rest + (r ? grip.middle : grip.middleL));
+            up = m.MultiplyVector(r ? grip.up : grip.upL).normalized;
             ahead = m.MultiplyVector(o).normalized;
         }
 
@@ -585,6 +589,8 @@ namespace GardenOfEden.World
                 Hand(true, out var r, out var up, out var ahead); Hand(false, out var l, out _, out _);
                 if (clip == "Pickaxe" || clip == "Chop" || clip == "Overhead") Along(t, l, r - l, Vector3.down + Vector3.back * .3f, .1f);
                 else if (Two.Contains(clip)) Along(t, r, l - r, Vector3.down + Vector3.back * .3f, t == "rod" ? .25f : .3f);
+                // both hands on it, wherever they are: it runs through the two of them down to the ground, and what is on it faces ahead
+                else if (clip == "Lean") { Close(false); var way = (r - l).normalized; Along(t, r, way, Vector3.forward, r.y / Mathf.Max(.2f, way.y) / size); }
                 // over the shoulder on the way there, the head behind
                 else if (clip == "Shoulder") Along(t, r, new Vector3(.03f, .34f, -.80f), Vector3.up, .32f);
                 else if (clip == "Thrust") Along(t, r, ahead * .9f + Vector3.up * .1f, Vector3.down, len * .4f);
@@ -592,7 +598,7 @@ namespace GardenOfEden.World
                 else
                 {
                     var way = Vector3.Lerp(up, Vector3.up, walking || clip == "Watch" || clip == "Idle" || clip == "Idle2" || clip == "Listen" || clip == "Cast" || clip == "Channel" || clip == "Talk" || clip == "Talk2" ? .85f : .3f);
-                    Along(t, r, way, Vector3.right, Mathf.Clamp(r.y / size - .02f, .15f, len * .8f));
+                    Along(t, r, way, t == "standard" ? Vector3.forward : Vector3.right, Mathf.Clamp(r.y / size - .02f, .15f, len * .8f));
                 }
                 if (t == "banner") { var b = made["banner"].transform; Put("flag", b.localPosition, b.localRotation, size); }
                 if (t == "rod" && clip == "Fish") { var b = made["rod"].transform; Put("line", b.localPosition + b.localRotation * new Vector3(0, 2.3f, -.05f) * size, Quaternion.identity, size); }

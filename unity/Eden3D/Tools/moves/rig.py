@@ -1,7 +1,7 @@
 # The people's skeleton, posed by where the hands and feet are to be, and the writing of moves for Unity.
 # Unity's directions: x to a person's own right, y up, z ahead. A turn is (pitch, yaw, roll) in degrees: + bends ahead, turns right, leans left.
 # A hand is given as (out to its own side, up, ahead) in metres on a grown man standing straight, and goes with the chest when that bends;
-# with 'w' in its name (Lw, Rw) it stays where it is in the world. A foot is (out, up, ahead, pitch, yaw) from where it stands at rest.
+# with 'w' in its name (Lw, Rw) it stays where it is in the world; Lg and Rg turn the hand itself, whatever the arm does. A foot is (out, up, ahead, pitch, yaw) from where it stands at rest.
 import gzip,json,os,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); MODELS=HERE+'/../../Assets/Eden/Resources/Eden/Models/'
 A=np.array
@@ -40,6 +40,8 @@ class Rig:
             G[sh]=G['Chest']@E((0,-g*fw*14,g*up*24)); P[ua]=go(ua,sh); e=A(k[c+'e'],float); po=G['Chest']@A([e[0]*g,e[1],e[2]])
             U,Lo,_=s.limb(ua,la,ha,P[ua],T,po,A([0,0,1.])); G[ua]=U; r=A(k[c+'r'],float); tw=E((0,0,0)); ax=N(R(ha)-R(la)); a=np.radians(r[2]*g); K=A([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); rot=lambda a:np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
             G[la]=Lo@rot(a*.5); G[ha]=G[la]@rot(a*.5)@E((r[0],r[1]*g,0)); P[la]=go(la,ua); P[ha]=go(ha,la)
+            if c+'g' in k:   # the hand is turned as it must be to close round something, and the forearm goes along by half
+                g_=E(k[c+'g']); d=Lo.T@g_; tw=np.arctan2(ax@A([d[2,1]-d[1,2],d[0,2]-d[2,0],d[1,0]-d[0,1]]),1+np.trace(d))*2; G[la]=Lo@rot(tw*.5); G[ha]=g_
             f=A(k['f'+c],float); ul,ll,fo='%sUpperLeg'%sd,'%sLowerLeg'%sd,'%sFoot'%sd; P[ul]=go(ul,'Hips'); T=R(fo)+A([f[0]*g,f[1],f[2]]); kn=A(k['k'+c],float); po=A([kn[0]*g,kn[1],kn[2]])
             U,Lo,_=s.limb(ul,ll,fo,P[ul],T,po,A([0,0,-1.])); G[ul]=U; G[ll]=Lo; G[fo]=E((f[3],f[4]*g,0)); P[ll]=go(ll,ul); P[fo]=go(fo,ll)
         out=[]
@@ -51,7 +53,7 @@ def mix(a,b,f): return {k:(np.asarray(a[k],float)*(1-f)+np.asarray(b[k],float)*f
 EASE=dict(s=lambda f:f*f*(3-2*f),a=lambda f:f*f*f,o=lambda f:1-(1-f)**3,l=lambda f:f)
 class Clip:
     # keys: (time, pose, how it is come to); 'more' adds to the pose at every moment
-    def __init__(s,name,dur,keys=None,loop=True,base=None,more=None,at=None): s.name,s.dur,s.loop,s.more,s.at=name,dur,loop,more,at; b={**STAND,**(base or {})}; s.keys=[(k[0],{**b,**k[1]},(k[2] if len(k)>2 else 's')) for k in keys or [(0,{})]]
+    def __init__(s,name,dur,keys=None,loop=True,base=None,more=None,at=None,rig=None): s.rig=rig; s.name,s.dur,s.loop,s.more,s.at=name,dur,loop,more,at; b={**STAND,**(base or {})}; s.keys=[(k[0],{**b,**k[1]},(k[2] if len(k)>2 else 's')) for k in keys or [(0,{})]]
     def pose(s,t):
         if s.at: k={**STAND,**s.at(t/s.dur)}
         else:
@@ -70,9 +72,9 @@ class Clip:
 def write(clips,rig,path,fps=30):
     data=b''; H=[]
     for c in clips:
-        k=max(2,round(c.dur*fps))+1; Q=np.zeros((k,len(rig.n),4)); O=np.zeros((k,3),np.float32)
-        for i in range(k): Q[i],O[i]=rig.pose(c.pose(c.dur*i/(k-1)))
+        k=max(2,round(c.dur*fps))+1; r=c.rig or rig; Q=np.zeros((k,len(rig.n),4)); O=np.zeros((k,3),np.float32)
+        for i in range(k): Q[i],O[i]=r.pose(c.pose(c.dur*i/(k-1)))
         for i in range(1,k): Q[i]*=np.where((Q[i]*Q[i-1]).sum(-1,keepdims=True)<0,-1,1)
-        O/=rig.hip; a=len(data); data+=np.round(Q*32767).astype('<i2').tobytes(); b=len(data); data+=O.astype('<f4').tobytes(); H.append(dict(n=c.name,dur=round(c.dur,4),k=k,once=not c.loop,q=a,hip=b))
+        O/=r.hip; a=len(data); data+=np.round(Q*32767).astype('<i2').tobytes(); b=len(data); data+=O.astype('<f4').tobytes(); H.append(dict(n=c.name,dur=round(c.dur,4),k=k,once=not c.loop,q=a,hip=b))
     h=json.dumps(dict(kind='moves',fps=fps,bones=rig.n,clips=H),separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
     open(path,'wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+data,9,mtime=0)); print(len(clips),'moves',os.path.getsize(path)//1024,'KB')

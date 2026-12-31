@@ -33,5 +33,14 @@ for i,x in(('Base Color',(.030,.019,.012,1)),('Roughness',.95),('Metallic',0)):
 for o in bpy.data.objects:   # the iron on the broken tusk is painted apart from the bone inside it
     if o.name.startswith('tuskcap'):o.name='tuskcaptie'
 m=(v[:,2]>.585)&(v[:,2]<.955)&(abs(v[:,0])<.24);w=np.zeros(n);w[m]=1;w*=ss(.585,.68,v[:,2])*(1-ss(.90,.955,v[:,2]));j=np.clip((v[:,2]/.01).astype(int),0,199)*2+(v[:,0]>0);nj=np.maximum(np.bincount(j[m],minlength=400),1);ce=np.stack([np.bincount(j[m],v[m,i],400)/nj for i in(0,1)],1)[j];d=v[:,:2]-ce;L_=np.linalg.norm(d,axis=1)[:,None]+1e-9;v[:,:2]-=d/L_*np.minimum(.014*w[:,None],L_*.3);b.data.vertices.foreach_set('co',v.ravel());b.data.update()   # the thighs stand back a little, so that no leg comes through the kilt when he walks
+for sd in(-1,1):   # the tops of the boots lie against the calves, all round
+    L=[o for o in bpy.data.objects if o.name.split('.')[0] in('bootcuff','bootleg','strapring') and np.mean([(o.matrix_world@q.co).x for q in o.data.vertices])*sd>0];X={o:np.array([o.matrix_world@q.co for q in o.data.vertices]) for o in L};A_=np.concatenate([X[o] for o in L if o.name.startswith('bootcuff')]);leg=v[(v[:,0]*sd>0)&(v[:,2]>.29)&(v[:,2]<.40)];ce=leg[:,:2].mean(0)
+    ang=lambda q:((np.arctan2(q[:,1]-ce[1],q[:,0]-ce[0])+math.pi)/(2*math.pi)*48).astype(int)%48;rad=lambda q:np.hypot(q[:,0]-ce[0],q[:,1]-ce[1]);gap=np.full(48,np.nan);b1,b2=ang(leg),ang(A_);r1,r2=rad(leg),rad(A_)
+    for i in range(48):
+        if (b1==i).any() and (b2==i).any():gap[i]=r2[b2==i].min()-r1[b1==i].max()
+    g_=np.isnan(gap);gap[g_]=np.interp(np.nonzero(g_)[0],np.nonzero(~g_)[0],gap[~g_],period=48);gap=np.maximum(gap-.0025,0);print('>> boot top stood off by',gap.min().round(4),gap.mean().round(4),gap.max().round(4))
+    for _ in range(3):gap=(gap+np.roll(gap,1)+np.roll(gap,-1))/3
+    for o in L:
+        p=X[o];q=(np.arctan2(p[:,1]-ce[1],p[:,0]-ce[0])+math.pi)/(2*math.pi)*48-.5;by=np.interp(q,np.arange(48),gap,period=48)*ss(.13,.31,p[:,2]);d=p[:,:2]-ce;l=np.linalg.norm(d,axis=1)[:,None];p[:,:2]-=d/l*by[:,None];M=np.array(o.matrix_world.inverted());o.data.vertices.foreach_set('co',(p@M[:3,:3].T+M[:3,3]).ravel());o.data.update()
 g='game/orcman';[os.remove(f) for f in(g+'_flow.npz',) if os.path.exists(f)];bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(g+'.blend'),compress=True,copy=True)
-np.savez(g+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**strands.locks());print('>> saved')
+np.savez(g+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**strands.locks());open('game/orcman_stand','w').write('orcgrip.py');print('>> saved')

@@ -11,16 +11,29 @@ namespace GardenOfEden.World
         static readonly Vector3 Out = new Vector3(.68f, -.73f, 0).normalized, Palm = Vector3.Cross(Out, Vector3.forward);
         /// <summary>The middle of the closed right hand, from its wrist, when the body stands at rest. The left is its mirror picture.</summary>
         public Vector3 middle = Out * .075f + Vector3.forward * .012f;
+        /// <summary>The middle of the left one, and the way the shaft runs through each, as seen when the body stands at rest.</summary>
+        public Vector3 middleL, up = Vector3.forward, upL = Vector3.forward;
         public bool shaped;
+        /// <summary>One hand that was closed finger by finger where the model was made: which points move, how far, and how they turn.</summary>
+        public class Made { public int[] at; public Vector3[] move, turn; public Vector3 middle, up; }
+
+        /// <summary>The hands that come with a model, right and then left; null for a model that has none, whose hands are bent here.</summary>
+        public static Made[] From(Pack p, Newtonsoft.Json.Linq.JToken h)
+        {
+            if (h == null) return null;
+            var o = new Made[2];
+            for (int i = 0; i < 2; i++) { int n = (int)h[i]["n"]; o[i] = new Made { at = Array.ConvertAll(p.Shorts((int)h[i]["i"], n), v => (int)(ushort)v), move = p.Points((int)h[i]["p"], n), turn = p.Points((int)h[i]["d"], n), middle = Pack.Vec(h[i]["mid"]), up = Pack.Vec(h[i]["up"]) }; }
+            return o;
+        }
 
         public static Vector3 Flip(Vector3 v) => new Vector3(-v.x, v.y, v.z);
 
         /// <summary>Measures the hands of this body and adds their closed shapes: "right", then "left".</summary>
-        public static Grip Shape(Mesh mesh, Vector3[] p, Vector3[] n, RigPlan rig)
+        public static Grip Shape(Mesh mesh, Vector3[] p, Vector3[] n, RigPlan rig, Made[] made = null)
         {
             var g = new Grip();
             float body = rig.bind[Array.IndexOf(rig.names, "Hips")].inverse.GetColumn(3).y / .916f;
-            g.middle *= body;
+            g.middle *= body; g.middleL = Flip(g.middle);
             var w = mesh.boneWeights;
             foreach (bool right in new[] { true, false })
             {
@@ -68,10 +81,12 @@ namespace GardenOfEden.World
                         if (t > 0) { b = Vector3.Lerp(b, root + half * (a - root), t); r = Vector3.Lerp(r, half * m, t).normalized; }
                         dp[i] = Back(b - a); dn[i] = Back(r - m);
                     }
+                    if (made != null && step == 2) { var one = made[right ? 0 : 1]; Array.Clear(dp, 0, dp.Length); Array.Clear(dn, 0, dn.Length); for (int i = 0; i < one.at.Length; i++) { dp[one.at[i]] = one.move[i]; dn[one.at[i]] = one.turn[i]; } }
                     mesh.AddBlendShapeFrame(right ? "right" : "left", step * 50, dp, dn, null);
                 }
-                if (right) { g.middle = Out * knuckle + Palm * (low + round) + Vector3.forward * (fine ? -.02f * len : 0); g.shaped = true; }
+                if (right) { g.middle = Out * knuckle + Palm * (low + round) + Vector3.forward * (fine ? -.02f * len : 0); g.middleL = Flip(g.middle); g.shaped = true; }
             }
+            if (made != null) { g.middle = made[0].middle; g.middleL = made[1].middle; g.up = made[0].up; g.upL = made[1].up; }
             return g;
         }
     }

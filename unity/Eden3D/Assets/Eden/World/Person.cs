@@ -33,7 +33,7 @@ namespace GardenOfEden.World
             var h = p.head;
             name = (string)h["name"]; body = (string)h["body"]; sex = (string)h["sex"]; age = (string)h["age"]; folk = (string)h["folk"]; job = (string)h["job"];
             tall = (float)h["tall"]; broad = (float)h["broad"]; if (h["high"] != null) high = (float)h["high"];
-            p.near = (m, at, to) => grip = Grip.Shape(m, at, to, rig);
+            p.near = (m, at, to) => grip = Grip.Shape(m, at, to, rig, Grip.From(p, h["grip"]));
             rig = new RigPlan(h["bones"]);
             // a painted person's meshes stay readable, so that they can be drawn without what a coat covers
             bool painted = h["hero"] != null;
