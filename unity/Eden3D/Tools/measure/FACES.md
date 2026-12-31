@@ -2,6 +2,12 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Lengths in mm. f1 is the dyer: approved and locked, so nothing here asks for a change to her.
 
+## Check 5 (90ca3ce7): all twelve pass
+
+f4's profile is now 176°. Only her chin moved, by 3.4 at most and nothing above the mouth; the other eleven did not move at all. Her other sizes are unchanged.
+
+What this rests on: sizes measured on the mesh against published ranges, and shape by eye. No front view has been compared with a photograph. The profile and nose figures come from one group of 16 to 18 year olds. The dyer keeps the misses listed under check 1, because her face is approved and locked.
+
 ## Check 4 (44a19312)
 
 **Eleven of the twelve pass. f4 needs her chin moved once more.** f1, f5, m1, m2, m5 and m6 did not move at all.

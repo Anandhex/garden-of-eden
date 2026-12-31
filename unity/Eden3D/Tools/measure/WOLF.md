@@ -2,6 +2,12 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 4 (90ca3ce7): passes
+
+The chin is 2.5 cm behind the nose tip. Nothing else moved. In one-sided light the lower lip looks lopsided, but its left and right sides match to about 1 mm: that is the shadow of the nose.
+
+This is the bare grey shape. Fur and colour have not been checked.
+
 ## Check 3 (44a19312)
 
 **Passes except the chin.** All sizes from check 2 are unchanged, measured again on the new mesh.
