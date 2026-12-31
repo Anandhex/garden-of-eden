@@ -5,7 +5,7 @@ from basefaces import *
 C1=None
 # from the smallest to the largest of ninety adults in a hundred, men then women: Bradtmiller and Friess 2004, table 8; eyes and ears from the studies in Tools/measure/REFERENCE.md
 REAL=dict(face_width=((132,155),(124,146)),jaw_width=((105,140),(98,125)),face_height=((111,135),(104,124)),nose_height=((45,59),(42,55)),nose_width=((31,45),(28,41)),nose_out=((17,26),(16,25)),pupils=((59,71),(56,68)),mouth_width=((44,58),(42,55)),head_breadth=((144,163),(137,156)),head_length=((185,210),(175,199)),
- head_girth=((547,604),(527,585)),neck_girth=((355,465),(295,395)),eyes_apart=((28,43),(27,42)),eye_width=((27.5,34.5),(25.5,34)),ear_length=((55,71),(51,67)))
+ head_girth=((547,604),(527,585)),neck_girth=((355,465),(295,395)),eyes_apart=((28,43),(27,42)),eye_width=((27.5,34.5),(25.5,34)),eye_open=((7,14.5),(8,15)),eye_tilt=((0,10),(0,14)),ear_length=((55,71),(51,67)))
 def marks(B):
     p=B.a1;c=B.c1;ax=abs(c[:,0]);L={}
     def near(n,t,m=None):
@@ -32,17 +32,27 @@ def table(B,L):
         for z_ in np.arange(-.30,.32,.05):
             t=1-x*x-z_*z_;h=bv.ray_cast(V((e[0]+x*B.R,-.4,e[2]+z_*B.R)),V((0,1,0)))
             if h[0] is None or h[0][1]>e[1]-B.R*(math.sqrt(t) if t>0 else 0)+.0002:op.append(x);break
-    eye=[float((e[0]+min(op)*B.R)*1e3),float((e[0]+max(op)*B.R)*1e3)]
+    from fine import lidrows   # the lids meet where the loop along their edge turns back, in both corners
+    q=B.a1[[r[0] for r in lidrows()]];q=q[np.linalg.norm(q-e,axis=1)<B.R*2.6];i,o=q[:,0].argmin(),q[:,0].argmax();eye=[float(q[i,0]*1e3),float(q[o,0]*1e3)];tilt=math.degrees(math.atan2(q[o,2]-q[i,2],q[o,0]-q[i,0]));zs=[]
+    for z_ in np.arange(-.8,.8,.02):
+        h=bv.ray_cast(V((e[0],-.4,e[2]+z_*B.R)),V((0,1,0)))
+        if h[0] is None or h[0][1]>e[1]-B.R*math.sqrt(1-z_*z_)+.0001:zs.append(z_)
+    open_=(max(zs)-min(zs))*B.R*1e3 if zs else 0
     def girth(P):   # a tape drawn tight round a flat cut
         from mathutils.geometry import convex_hull_2d
         h=P[convex_hull_2d([tuple(q) for q in P])];return float(np.linalg.norm(h-np.roll(h,1,0),axis=1).sum())
     zb=p[L['chin_bottom'],2];NK=(abs(c[:,0])<.12)&(c[:,2]>1.22)&(c[:,2]<1.36);n=min(girth(p[NK&(abs(p[:,2]-zb+d-(p[:,1]-p[L['chin_bottom'],1])*.25)<3)][:,:2]) for d in range(24,76,4));zg=p[L['brow_mid'],2];hg=girth(p[(abs(p[:,2]-zg-2)<3)&(c[:,2]>1.44)][:,:2])
     M=dict(head_breadth=g('head_side_l','head_side_r',0),head_length=g('brow_mid','head_back',1),face_width=g('cheekbone_l','cheekbone_r',0),jaw_width=g('jaw_corner_l','jaw_corner_r',0),face_height=g('nose_root','chin_bottom',2),nose_height=g('nose_root','under_nose',2),nose_width=g('nose_wing_l','nose_wing_r',0),nose_out=g('nose_tip','under_nose',1),
-     eyes_apart=2*eye[0],eye_width=eye[1]-eye[0],pupils=2e3*float(B.e[0]),mouth_width=g('mouth_corner_l','mouth_corner_r',0),ear_length=g('ear_top_l','ear_bottom_l'),neck_girth=n,head_girth=hg,lower_face_=g('under_nose','chin_bottom',2));return M,eye
+     eyes_apart=2*eye[0],eye_width=eye[1]-eye[0],pupils=2e3*float(B.e[0]),eye_open=open_,eye_tilt=tilt,mouth_width=g('mouth_corner_l','mouth_corner_r',0),ear_length=g('ear_top_l','ear_bottom_l'),neck_girth=n,head_girth=hg,lower_face_=g('under_nose','chin_bottom',2));return M,eye
+def finest():
+    """where each point of the shared mesh sits in the finest surface, the one that is drawn"""
+    from fine import lin2
+    from mathutils.kdtree import KDTree
+    a,_=lin2(FQ,CV,1);b,_=lin2(FQ,CV,2);kt=KDTree(len(b));[kt.insert(V(p),i) for i,p in enumerate(b)];kt.balance();r=[kt.find(V(p)) for p in a];assert max(q[2] for q in r)<1e-6;return np.array([q[1] for q in r])
 def keep(k,B):
     """measure one head and keep it in facecheck/ for facepack.py"""
-    os.makedirs('facecheck',exist_ok=True);L=marks(B);L.pop('_ear');M,eye=table(B,L);sx=0 if k[0]=='m' else 1
+    os.makedirs('facecheck',exist_ok=True);I=finest();head=B.c1[:,2]>1.20;A0=B.a1;q=B.a[I];print('>> kept points lie',round(float(np.linalg.norm(q-A0,axis=1)[head].max()*1e3),1),'mm apart at most',flush=True);B.a1=np.where(head[:,None],q,A0);L=marks(B);L.pop('_ear');M,eye=table(B,L);sx=0 if k[0]=='m' else 1
     print('>>',k,'  '.join(f'{q} {v:.0f}'+('' if a<=v<=b else f' <<{a}-{b}>>') for q,v in M.items() for a,b in[REAL.get(q,((0,999),)*2)[sx]]),flush=True)
-    json.dump(dict(marks=L,mm=M,eye=dict(x=float(B.e[0]),y=float(B.e[1]),z=float(B.e[2]),r=float(B.R),inner_outer=eye)),open(f'facecheck/_{k}.json','w'));np.savez(f'facecheck/_{k}.npz',a1=B.a1,f1=B.f1,c1=B.c1)
+    json.dump(dict(marks=L,mm=M,eye=dict(x=float(B.e[0]),y=float(B.e[1]),z=float(B.e[2]),r=float(B.R),inner_outer=eye)),open(f'facecheck/_{k}.json','w'));np.savez(f'facecheck/_{k}.npz',a1=B.a1,f1=B.f1,c1=B.c1);B.a1=A0
 if __name__=='__main__':
     for k in W:keep(k,base(k))
