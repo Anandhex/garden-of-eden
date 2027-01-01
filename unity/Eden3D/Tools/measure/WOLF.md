@@ -2,6 +2,46 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 7 (ca7c57d2, `wolfcheck/fur.jpg` and `face.jpg`): third winter coat. Better, not passed yet
+
+Eyes, belly and toes are done, and the brow no longer looks like a hood. What is left sits in two places: round the ears, and where the mane begins and ends. The fold under the ears and the mane's front edge are new in this version. Measured from the pictures as in check 6, good to about a tenth.
+
+| | Check 6 | Now | Photos | State |
+|---|---|---|---|---|
+| Between the eyes, centre to centre, in the mesh | 66 mm | 66 mm | | Right |
+| Face width with cheek fur, in pupil distances | 3.1 | 3.2 | 3.0 to 3.2 | Right |
+| Crown above the eyes | 1.3 | 1.3 | 1.3 to 1.4 | Right, but flat between the ears |
+| Ear showing above the crown | 0.55 | 0.6 | 0.3 to 0.4 | Still too much |
+| Distance between ear tips | 2.5 | 2.6 | mostly over 2.4 | Right |
+| Nose pad width | 0.62 | 0.63 | 0.54 to 0.65 | Right |
+| Neck behind the cheeks, in shoulder heights | 0.34 | about 0.38 | 0.37 | Right |
+
+**What moved in the mesh:** only the skin round the eyes (up to 5 mm) and the ears (up to 4 mm; tips 2 mm lower). Eyeballs, body, legs, feet, claws, jaw and nose are exactly as they were.
+
+### The six points
+
+| | State |
+|---|---|
+| 1. Crown fur like a hood | Mostly fixed: no lip over the brows. At the temple the dark fur still lies as a raised lobe on the white cheek |
+| 2. Bare strip on the head | Covered from the front. Forehead to nape is still not one line: see 1 and 2 below |
+| 3. Ears | Tips, short pale fur and dark rim are there. Partly: the inside is one flat pale sheet |
+| 4. Back of the neck | Not fixed: the cliff halfway is gone, but a new one starts behind the ears, and the shoulder edge is now a straight line |
+| 5. Eyes | Fixed: calm, and the pale wedge is gone |
+| 6. Belly and toes | Fixed |
+
+### To do, most important first
+
+1. **Dark fold under each ear. Has to go before he passes.** It sticks out past the ear's foot like a second, smaller ear, and from the front it is the first thing one sees. On real wolves the outer edge of the ear runs straight down into the temple and cheek (20, 35, 43). Shorten this fur to about 1 cm at the ear's foot, lay it down and back, and let it lengthen only towards the cheek. Do the same for the smaller dark tufts at the inner foot of each ear.
+2. **Front edge of the mane.** From behind, the mane begins as a raised ridge like a collar, with a short pale band between it and the ears. From the side it then rises level with the crown and falls steeply. Start it short at the crown, lengthen it slowly over the first 10 cm or so, and let the top line fall evenly from crown to shoulders (15).
+3. **Shoulders.** The slight step in the outline can stay; real wolves have a small ridge there (15). What has to change is the dark patch ending in a straight upright line, with plain grey behind it. Let the dark hair thin out along the back over 10 cm or more, with an uneven edge.
+4. **Crown between the ears** is flat or slightly hollow; on photos it is a dome. About 1 cm more height in the middle gives the dome and also brings the ears down to about 0.45 above it.
+5. **Inside of the ears:** flat like card. Make it a hollow: darker and shorter fur in the middle and towards the outer edge, paler and longer only along the inner front edge (20, 43). In the front picture, a small curled ring at the foot of the ear on the left should go.
+6. **Small:** smooth the height step at the temple, where the dark lobe lies on the white cheek; the change of colour there is right. From behind, a parting runs down from the back in front of the thigh; it was there in check 6 too and I did not mention it.
+
+The picture at top left of `face.jpg` is not the second coat (164752c0) but an older one, so I compared with the pictures saved from check 6.
+
+Photos used: 15, 20, 35 and 43 from the list in check 5.
+
 ## Check 6 (164752c0, `wolfcheck/fur.jpg` and `face.jpg`): second winter coat. Close, not passed yet
 
 He reads as a wolf now, and every size asked for in check 5 is right or nearly so. What is left is how the fur joins up on the head and the back of the neck. Measured from the pictures as in check 5, good to about a tenth.
