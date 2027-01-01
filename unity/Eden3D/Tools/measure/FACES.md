@@ -141,3 +141,27 @@ Average distance between the same points of two faces, with the eyes lined up:
 ### The dyer, f1: for Anand to know, not to change
 
 Nose height 59.4 (42 to 55), nose depth 14.9 (16 to 25), neck 269 (295 to 395), head girth 520 (527 to 585), ear 56.7 (about 62). Slender and long is what she was made to be, and these are what a slender, long face stretches.
+
+## Check 6: three more base faces at cecb5bdd (f7, m7, m8)
+
+The first twelve are unchanged (0.0 mm). Each needs one small change; everything else passes.
+
+| mm | f7 | m7 | m8 |
+| --- | --- | --- | --- |
+| face width | 139.7 | 148.0 | 136.0 |
+| jaw width | 108.2 | 135.5 | 110.9 |
+| face height | 115.9 | 118.4 | 129.5 |
+| nose width | 31.0 | 40.8 | 32.9 |
+| nose depth, straight line | 25.8 | 24.3 | 26.1 |
+| pupils | 60.7 | 63.0 | 60.7 |
+| mouth width | 42.5 | 51.9 | 49.2 |
+| ear length | 63.4 | 70.1 | 71.0 |
+| neck | 300 | 380 | 357 |
+| profile | 174° | 169° | 169° |
+| nearest other face | 2.9 (f4) | 2.6 (m3) | 2.7 (m5) |
+
+- All inside the real ranges except nose depth (limits 16 to 25 for women, 17 to 26 for men). `own_sizes_mm` gives it level (19.1, 17.5, 17.8), which hides this. f7's mouth is near the narrow end, and m8's ears near the long end.
+- Eyes and lips are clean close up, and the three look like new people.
+- f7: bring the nose tip back about 1 mm, to 25 or less. The mixer rejects anything over 25, so people led by f7 would mostly be thrown away.
+- m7: a neck of 380 is thinner than the average man's (407 ± 33), and m7 is heavy with jowls. About 430 to 450 would fit, as a column (see `PEOPLE.md`, check 2).
+- m8: described as having a pointed chin, but it is not one. At 8 and 16 mm above its lowest point the chin is 66 and 75 wide, wider than the lean m2 (60 and 73). Narrow it to about 50 and 63 (by eye), or drop the word. Its nose is 0.1 over the limit; half a millimetre less gives the mixer room.

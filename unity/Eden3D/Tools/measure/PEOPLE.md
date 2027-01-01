@@ -1,5 +1,32 @@
 # People mixed from the base faces: check results
 
+## Check 2: 100 people at 089fa8f0. Two faults left: thick necks, and a dent on woman 7
+
+Sizes in mm, women | men.
+
+**Passes now**
+
+- Near-doubles are gone. Closest pair over the face 1.55 (2/26) | 1.50 (65/77); mean of all pairs 3.76 | 3.54 (was 2.22 | 2.53; the twelve bases 4.07). Nobody is under 1.5. The closest pairs look like relatives, not one person.
+- Spread is 0.71 or more of real people's for every size except men's jaw and head length (both 0.67) and men's nose height (0.69). Close enough to the 0.7 target, which is mine.
+- Every size the builder limits is inside its real range, head breadth and length included. Nose depth is a straight line now (17.6–25.0 | 17.8–26.0; checked by hand on six men).
+- Profile 164–177° for both, so some are less straight now.
+- Eyes and mouths are clean on the eight people seen close up. In the six smile and blink tests the cheeks and lower lids lift, the V in the upper lip is gone, and the lids shut.
+
+**Fails: thick necks are slopes, not necks.** The thick neck is made by widening a cone from jaw to shoulder, so it is measured only at its narrowest place, right under the jaw. A real neck stays nearly the same for 3 to 5 cm. Girth by distance below the chin (`neck.py`):
+
+| | 16 | 24 | 32 | 40 | 48 |
+| --- | --- | --- | --- | --- | --- |
+| women, check 1 (mean) | 309 | 308 | 308 | 320 | 387 |
+| women, check 2 (mean) | 335 | 349 | 368 | 398 | 458 |
+| men, check 1 (mean) | 368 | 366 | 371 | 385 | 409 |
+| men, check 2 (mean) | 390 | 404 | 425 | 453 | 489 |
+
+At 32 mm, 18 women are over 390 and 17 men over 460, the top of the real range. Women 3, 6, 8, 11, 13, 16, 19, 20, 24, 26, 29, 30, 31, 34, 38, 44, 45, 48; men 54, 57, 59, 60, 68, 69, 71, 74, 75, 76, 79, 85, 87, 91, 94, 99, 100. In pictures the shoulders of the thickest start at the jaw.
+
+Asked for: widen the neck as a column, so that the girth at 32 mm is within about 5% of that at 16 mm, and flare only below that; measure at 32 mm as well as at the narrowest place.
+
+**Fails: woman 7 has a dent** beside and below the outer corner of each eye, with a visible edge. Likely cause: the width and cheek sliders stop at the edge of the eye zone (`f=1-lid`), so a face made narrower leaves a step there. Woman 13 has a faint one. Asked for: a softer, wider edge there.
+
 ## Check 1: 100 people at e57d3cae. Not passed
 
 Measured from `villager/peoplecheck/people.npz` (women 1–50, men 51–100). Real sizes are in `REFERENCE.md`. mm unless stated; women | men.
