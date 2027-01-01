@@ -61,9 +61,10 @@ def row(B,c,back):
     return out,n
 def hair(B):
     """grown from this head's own scalp: a knot behind for a woman, short hair for a man"""
-    import womanskin,folk;SH=womanskin.SH
-    if not B.m:SH.bun(B,SH.strandmat('hairm',.68,.50,.45,.30));sc.cycles_curves.shape='RIBBONS';return
-    m=folk.hairmat('hm','#2c1f16','#4a3526');folk.cap(B.a,B.f,B.z,m,folk.ML);folk.fur(B,m,folk.ML,lambda c:np.c_[.0*c[:,0],1.+0*c[:,0],.35-1.0*ss(.0,.06,c[:,1])-.15*(c[:,2]<1.53)],(.018,.030),.0030,N=9000)
+    import womanskin;SH=womanskin.SH
+    if B.m:SH.crop(B,SH.strandmat('hairm',.86,.35,.35,.32))
+    else:SH.bun(B,SH.strandmat('hairm',.68,.50,.45,.30))
+    sc.cycles_curves.shape='RIBBONS'
 if __name__=='__main__':
     for i in(range(I0,min(I1,len(J))) if not PICK else PICK):
         p=J[i];t=time.time()

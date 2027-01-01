@@ -61,6 +61,27 @@ def bun(B,m,n=52000,seed=5):
     for _ in range(170):
         a=rs.uniform(0,6.28);tt=np.linspace(0,1,14);l_=rs.uniform(.012,.040);d=np.array([math.cos(a),rs.uniform(-.1,.7),math.sin(a)]);tn=np.array([-math.sin(a),0,math.cos(a)]);L.append((c+[0,.014,0]+d*(A+.006+l_*.45*tt[:,None])+tn*(l_*np.sin(tt*1.6))[:,None]+[0,0,-.010]*(tt**2)[:,None],.000028*(1-.8*tt**2)))
     print('>> hairs',len(L),flush=True);return curves('hair_bun',L,m)
+def crop(B,m,n=95000,seed=5,top=.026,side=.014):
+    """a man's short hair: single hairs from his own scalp, forward over the top, down the sides and from the crown to the nape, thinner and shorter towards a broken hairline"""
+    from fine import fsof
+    from body import nrm
+    import folk;A=np.array
+    from mathutils.kdtree import KDTree
+    rs=np.random.RandomState(seed);f=B.f;fs=fsof(B);nv=nrm(B.a,f);z=B.z;ear=np.zeros(len(z),bool);ear[np.unique(f[fs==29])]=1
+    wob=lambda q:.0026*np.sin(q[:,0]*150+q[:,2]*170+1)+.0018*np.sin(q[:,1]*390+q[:,0]*260)+.0010*np.sin(q[:,2]*610+q[:,0]*420)
+    up=lambda q:q[:,2]-folk.ML(q[:,1],abs(q[:,0]))+wob(q)
+    F=f[(up(z)[f].min(1)>-.012)&(z[f][...,2].min(1)>1.37)&~ear[f].any(1)];T=np.r_[F[:,[0,1,2]],F[:,[0,2,3]]];ar=np.linalg.norm(np.cross(B.a[T[:,1]]-B.a[T[:,0]],B.a[T[:,2]]-B.a[T[:,0]]),axis=1)
+    i=rs.choice(len(T),n,p=ar/ar.sum());u,v=rs.rand(2,n);s=u+v>1;u[s],v[s]=1-u[s],1-v[s];w=np.stack([1-u-v,u,v],1)[...,None];x0,c,nn=[(q[T[i]]*w).sum(1) for q in(B.a,z,nv)]
+    e=up(c);k=rs.rand(n)<.12*ss(-.008,-.003,e)+.88*ss(-.003,.017,e);x0,c,nn,e=x0[k],c[k],nn[k],e[k];n=len(e);nn/=np.linalg.norm(nn,axis=1)[:,None]
+    high=ss(1.525,1.585,c[:,2]);crown=A([.006,.062,1.600]);r=c-crown;r/=np.linalg.norm(r,axis=1)[:,None]+1e-9   # the whorl: all hair leaves it, turning a little
+    turn_=np.cross(A([0,.5,.86]),r);fl=r+.45*turn_*np.exp(-(np.linalg.norm(c-crown,axis=1)/.035)**2)[:,None]
+    sd=ss(.045,.068,abs(c[:,0]))*(1-high);fl=fl*(1-sd)[:,None]+A([0,.35,-1.])*sd[:,None]
+    fl+=.10*np.c_[np.sin(c[:,1]*95+c[:,2]*60),np.sin(c[:,0]*110+c[:,2]*70),np.sin(c[:,0]*80+c[:,1]*75)]+rs.normal(0,.13,(n,3))*(1+5*np.exp(-(np.linalg.norm(c-crown,axis=1)/.016)**2))[:,None];g=fl-(fl*nn).sum(1)[:,None]*nn;g/=np.linalg.norm(g,axis=1)[:,None]+1e-9
+    ln=(side+(top-side)*high)*(.30+.70*ss(-.002,.030,e))*rs.uniform(.55,1.12,n);t=np.linspace(0,1,7);lay=rs.rand(n)**1.3;a=ln[:,None]*t
+    P=x0[:,None]+g[:,None]*(a*.97)[...,None]+nn[:,None]*(-.0006+(.10+.28*lay)[:,None]*a*(1-.45*t)+.0012*lay[:,None]*np.sin(t*2.2)-a**2/(2*.088))[...,None]
+    # loose locks: neighbours lean towards one another at their tips, each by its own amount
+    mid=rs.choice(n,1500,replace=False);kd=KDTree(1500);[kd.insert(P[j,-1],q) for q,j in enumerate(mid)];kd.balance();q=np.array([kd.find(p)[1] for p in P[:,-1]]);d=P[mid[q],-1]-P[:,-1];d*=(rs.uniform(.05,.55,n)*(np.linalg.norm(d,axis=1)<.009))[:,None];P+=d[:,None]*(t**1.8)[None,:,None]
+    W=(rs.uniform(.000038,.000062,n)*(.72+.28*ss(0,.02,e)))[:,None]*np.interp(t,[0,.7,1],[1,.85,.25]);return curves('crop',list(zip(P,W)),m)
 def brows(B,m,seed=6):
     """every brow hair on its own: upright and thin at the inner end, lying outward along the arch, few and fine at the tail"""
     rs=np.random.RandomState(seed);bv=BVHTree.FromPolygons([V(p) for p in B.a],[tuple(map(int,q)) for q in B.f]);L=[];e=B.e;K=B.R/.01236;bs=getattr(B,'calm',0.);bh=getattr(B,'browthin',1.);en=1-bh;so=getattr(B,'browsoft',0);bc=getattr(B,'browclose',0.);ar=getattr(B,'browarch',0.)/K;TA=np.linspace(0,1,41);HA=1.25*np.exp(-((TA-.60)/.27)**2)-.55*(1-ss(0,.45,TA))-.35*ss(.70,1.,TA)   # browarch: the inner end lower, a soft peak past the middle, the tail falling
