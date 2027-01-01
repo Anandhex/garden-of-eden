@@ -20,7 +20,7 @@ He reads as a real robin from every side. This is a trial: the grey shape (40c2b
 
 1. **Cheek.** Orange should reach further back below the eye. In eye widths behind the middle of the eye, at about one eye width below it: ours 1.1, photos about 3 (42, 52) and about 2 (12, 31). Bring it to 2 to 2.5, in a soft rounded patch, and narrow the grey to match. Level with the eye and above it, leave it as it is. My note in check 4 said "a little behind the eye", which was true only for the part level with the eye.
 2. **Eyes are dark grey** (about 47 of 255, no darker than the bill) with a line across the middle where the ground is mirrored. Real ones are nearly black with one small bright spot, in every photo used. Darken the eyeball to nearly black-brown and mirror less.
-3. **Gaps along the wing from behind.** The black slit at the lowest covers, about 4 mm long, and a pale grey strip between the wing's inner edge and the back. Let body feathers of the back and flank lie over both.
+3. **Gaps along the wing from behind.** The black slit at the lowest covers, about 6 mm long, and a pale grey strip between the wing's inner edge and the back. Let body feathers of the back and flank lie over both.
 
 Small, if easy: the right half of the tail shines pale from behind; make the feathers duller. A few tiny buff spots at the tips of the long covers, as in 14, 31 and 52, would be a nice touch, but many robins lack them.
 
