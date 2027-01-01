@@ -2,6 +2,35 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 9 (13b71e54, `wolfcheck/fur.jpg` and `face.jpg`): corrected head. One thing left
+
+From the front he is right now: laid beside two real wolves at the same scale, the outline of the head matches. The fur that gives him this width still ends in an edge under the ears, which shows from the side and from behind. The skin (`wolf.npz`) is the same file as in checks 7 and 8.
+
+| In pupil distances | Check 8 | Now | Photos | State |
+|---|---|---|---|---|
+| Head width just above the eyes (0.3 above) | 2.2 | 2.9 | 2.7 (43), 3.0 (20) | Right |
+| Face width with cheek fur | 3.2 | 3.2 | 3.0 to 3.2 | Right |
+| Crown above the eyes | 1.4 | 1.4 | 1.3 to 1.4 | Right |
+| Ear showing above the crown | 0.45 | 0.45 | 0.3 to 0.4 | Near enough |
+| Distance between ear tips | 2.6 | 2.6 | mostly over 2.4 | Right |
+| Nose pad width | 0.63 | 0.63 | 0.54 to 0.65 | Right |
+
+| From check 8 | State |
+|---|---|
+| 1. Grey patch on the crown | Fixed: the same dark fur everywhere, and a rounder dome |
+| 2. Sides of the head | Width fixed. How the new fur ends is not, see below |
+| 3. Pupils, pale tuft | Pupils fixed (about 29 of 255, were 47). The tuft is shorter, and what is left can stay |
+
+Body, mane, back, legs and feet look as they did in check 8.
+
+### To do
+
+**The end of the new temple fur, on both sides.** From the side it stops in a ragged dark band about 13 cm long below and behind the ear, like a torn edge lying on the cheek. From behind, a dark groove and a pale strip run between it and the mane. In the three-quarter view it ends as a rounded grey tip on the white cheek. On real wolves this fur runs into the cheek and the mane without an edge (15, 35).
+
+Keep the width at eye level and everything in front of the ear. Over the last 4 to 5 cm let the hairs get shorter and thinner and lie flat, down and back, so that they end at different lengths among the cheek and mane hairs. Mix dark, grey and white hairs there, and let the first mane hairs start under them, so that no groove is left.
+
+Photos used: 15, 20, 35 and 43 from the list in check 5.
+
 ## Check 8 (d9ef0364, `wolfcheck/fur.jpg` and `face.jpg`): fourth winter coat. Nearly there, two things left on the head
 
 Body, neck, back, legs and feet are right now, from the side, the front and behind. What is left is on the head, seen from the front. The skin (`wolf.npz`) is the same file as in check 7. Measured from the pictures, good to about a tenth.
