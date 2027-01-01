@@ -56,3 +56,15 @@ https://biozoojournals.ro/nwjz/content/v12n2/nwjz_e151709_Trbojevic.pdf
 - Tracks: front about 90 long by 70 wide, hind 82 by 64 (https://defenders.org/sites/default/files/publications/gray_wolf_chapter_in_north_american_wolves.pdf).
 
 `views.py` draws a mesh (`v`, `f` in an .npz) from the side, front and top with no lens distortion.
+
+## European robin
+
+| Size | Real | Source |
+|---|---|---|
+| Total length, bill to tail | 125 to 140 | https://en.wikipedia.org/wiki/European_robin (after RSPB) |
+| Folded wing | 73.9 ± 2.1, 70 to 77 (27,010 adults) | https://www.bto.org/learn/about-birds/birdfacts/robin |
+| Tail | 59 to 62 by group, SD 2.3 to 2.9, 52 to 69 (411 birds) | https://sbwp.ug.edu.pl/wp-content/uploads/2016/03/ROSINSKA2007B.pdf |
+| Lower leg (tarsus) | 25.2 ± 0.7 (94 birds) | https://doi.org/10.1007/s10336-009-0478-z |
+| Weight | 19 ± 2.2 g | BTO, as above |
+
+No published bill or eye size was found in the pages that could be opened; `ROBIN.md` measures those from photos.
