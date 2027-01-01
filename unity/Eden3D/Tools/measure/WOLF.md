@@ -2,6 +2,21 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 10 (22af3efa, `wolfcheck/fur.jpg` and `face.jpg`): the edge under the ears is gone; a step on the back of the neck is new
+
+**The fault from check 9 is fixed.** From the side, the dark temple fur now thins out into the white cheek and the mane, with hairs of different lengths and colours. From behind there is no groove and no pale strip beside the ear, and the grey tip in the three-quarter view is gone.
+
+**What was right has stayed right**, apart from the back of the neck. The head is 2.8 pupil distances wide just above the eyes (photos 2.7 to 3.0). Crown 1.4, ears 0.45 above it, ear tips 2.6 apart, face 3.2 and nose pad 0.63 are as in check 9. Face, eyes, body, legs and feet look the same. The skin (`wolf.npz`) is the same file.
+
+### To do, both on the back of the neck
+
+1. **Step behind the ears (new).** The top line of the mane runs level behind the ears and then breaks off in a blunt tuft, about 3 cm high, before it goes on down to the shoulders. In check 9 it was one smooth curve. It shows in the three-quarter views. Let the hairs behind the ears lie down along the neck and end at different lengths, as was done under the ears, until the curve of check 9 is back.
+2. **Pale patches from behind.** In the new close view, two places on the back of the neck are as pale as the wall behind him: a small one just below that step, and a longer one where the neck meets the shoulders. They look like bare spots. The second could be seen faintly before, and I had not named it. Cover both with the dark hair around them, and make the wool under it the same dark grey. If it is only light shining off the wool, make the wool duller.
+
+Small: a tiny white dot behind the foot of his left ear, in the second view of `fur.jpg`.
+
+The picture `wolf-coat-6-back-of-neck.png` in the project files (`model-checks`) marks the places.
+
 ## Check 9 (13b71e54, `wolfcheck/fur.jpg` and `face.jpg`): corrected head. One thing left
 
 From the front he is right now: laid beside two real wolves at the same scale, the outline of the head matches. The fur that gives him this width still ends in an edge under the ears, which shows from the side and from behind. The skin (`wolf.npz`) is the same file as in checks 7 and 8.
