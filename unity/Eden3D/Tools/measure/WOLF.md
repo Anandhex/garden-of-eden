@@ -2,6 +2,48 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 6 (164752c0, `wolfcheck/fur.jpg` and `face.jpg`): second winter coat. Close, not passed yet
+
+He reads as a wolf now, and every size asked for in check 5 is right or nearly so. What is left is how the fur joins up on the head and the back of the neck. Measured from the pictures as in check 5, good to about a tenth.
+
+| | Check 5 | Now | Photos | State |
+|---|---|---|---|---|
+| Between the eyes, centre to centre, in the mesh | 82 mm | 66 mm | a fifth closer | Right |
+| Face width with cheek fur, in pupil distances | 1.9 | 3.1 | 3.0 to 3.2 | Right |
+| Crown above the eyes | 0.8 | 1.3 | 1.3 to 1.4 | Right |
+| Ear showing above the crown | 0.8 | 0.55 | 0.3 to 0.4 | Better; rounder tips will take off the rest |
+| Distance between ear tips | 1.6 | 2.5 | mostly over 2.4 | Right |
+| Nose pad width | 0.44 | 0.62 | 0.54 to 0.65 | Right |
+| Neck behind the cheeks, in shoulder heights | 0.21 | 0.34 | 0.37 | Right |
+| Foreleg halfway down | 0.08 | 0.12 | 0.11 to 0.12 | Right |
+| Chest depth with fur | 0.46 | 0.46 | 0.46 | Right |
+
+**What moved in the mesh:** body, legs, jaw and nose not at all. Around the eyes the skin moved up to 12 mm with the eyeballs, which also came 18 mm forward and are 2 mm smaller. The ears lean out (tips 208 mm apart, were 153) and are 94 mm from foot to tip, were 97. Claws and front toes moved by up to 5 mm. Nothing else.
+
+### The eight points
+
+| | State |
+|---|---|
+| 1. Ruff and cheeks | Fixed |
+| 2. Eyes | Spacing and dark corners fixed. Partly: he scowls, see below |
+| 3. Ears | Set wider: fixed. Tips, rim and inside: not fixed |
+| 4. Face markings | Fixed. The cap is paler than on most photos, which is within what wolves show |
+| 5. Body colour | Fixed: blended, less orange, black-tipped hairs, dark shoulder band |
+| 6. Legs | Fixed |
+| 7. Fur surface | Flank fixed. The belly still has no soft fringe |
+| 8. Feet | Claws fixed. The lines between the toes are still faint |
+
+### To do, most important first
+
+1. **Crown fur sits on the head like a hood.** It ends in a thick rounded lip over the brows and temples, with a step down to the cheek. Shorten the hair steadily towards the brow, the eyes and the cheek, so that it runs into the face fur with no edge (20, 35, 43).
+2. **Bare strip on top of the head.** Between the dark cap and the tan tuft behind it, grey skin shows, and the tuft stands up as a separate lump. Cover it and make one smooth line from forehead to nape.
+3. **Ears:** tips are still sharp points, and the inside is sparse straw with pink skin between. Round the tips, fill the inside with short dense pale fur, lay longer soft tufts only along the front edge, and add the dark rim.
+4. **Back of the neck:** the mane ends in two cliffs, one halfway down the neck and one at the shoulders. Let each layer thin out into the next. A slight ridge at the shoulders is real (15), a step is not.
+5. **Eyes:** the heavy brow hangs over the inner half of the eye, so he looks angry. Point 1 will lift some of it; then open the inner half of the upper lid a little. A pale wedge shows at the outer corner of each eye: the amber should nearly fill the opening.
+6. **Small:** a soft fringe of 3 to 5 cm under the belly, whose edge is a hard line now, and darker lines between the toes.
+
+Photos used: 15, 20, 35 and 43 from the list in check 5.
+
 ## Check 5 (ac40c9b5, `wolfcheck/fur.jpg`): winter coat. Not passed
 
 Compared with eight photographs of grey wolves, this time opened and measured here. He reads as a coyote. The ears are not the main cause: the fur on the cheeks, crown and neck is far too thin, and the eyes are too far apart.
