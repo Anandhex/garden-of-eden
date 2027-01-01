@@ -4,7 +4,7 @@ from basefaces import *
 from pose import *
 from neutral import *
 import facemix as FM,womanlive as WL,time
-LIST,I0,I1=A_[0],int(A_[1]),int(A_[2]);LIVE='live' in A_;PICK=[int(q[1:]) for q in A_ if q[0]=='p' and q[1:].isdigit()];BIG='big' in A_;PX=560 if BIG else 300
+LIST,I0,I1=A_[0],int(A_[1]),int(A_[2]);LIVE='live' in A_;PICK=[int(q[1:]) for q in A_ if q[0]=='p' and q[1:].isdigit()];BIG='big' in A_;HAIR='hair' in A_;PX=560 if BIG else 300
 Y=np.load('bank/layout.npz');LAY={k:Y[k] for k in Y};J=json.load(open(f'people/{LIST}.json'))
 ABOUT={k:pickle.load(open(f'bank/{k}_about.pkl','rb')) for k in FM.NAMES}
 class Bank(dict):
@@ -51,6 +51,11 @@ def row(B,c,back):
                 for z in q[::5]:
                     h=[bv.ray_cast(V((z[0],-.5,z[2]+t_)),V((0,1,0)))[0] for t_ in(-.0015,0,.0015)];n+=1;out+=min([.5]+[t_[1] for t_ in h if t_ is not None])>z[1]   # a ray may pass along the line between the shut lips, so it is tried just above and below as well
     return out,n
+def hair(B):
+    """grown from this head's own scalp: a knot behind for a woman, short hair for a man"""
+    import womanskin,folk;SH=womanskin.SH
+    if not B.m:SH.bun(B,SH.strandmat('hairm',.68,.50,.45,.30));sc.cycles_curves.shape='RIBBONS';return
+    m=folk.hairmat('hm','#2c1f16','#4a3526');folk.cap(B.a,B.f,B.z,m,folk.ML);folk.fur(B,m,folk.ML,lambda c:np.c_[.0*c[:,0],1.+0*c[:,0],.35-1.0*ss(.0,.06,c[:,1])-.15*(c[:,2]<1.53)],(.018,.030),.0030,N=9000)
 if __name__=='__main__':
     for i in(range(I0,min(I1,len(J))) if not PICK else PICK):
         p=J[i];t=time.time()
@@ -60,6 +65,7 @@ if __name__=='__main__':
             if how=='calm':print('>>',i,p['mix'],'breaks',FM.wrong(M,p['sex']=='m'),{k:round(v,1) for k,v in M.items()},'teeth outside %d of %d'%teeth(B,LAY['c1']),flush=True)
             if how!='calm':smile(B) if how=='smile' else WL.live(B,how)
             k=p['sex']+'0';lk=mixed(LOOKS,B.mix,max(B.mix,key=B.mix.get));lk['browt']*=p.get('browhair',1);lk['browtilt']+=p.get('brow_tilt',0);person(B,'#9a9a9a',hairc='#4d4d4d',iris=('#101010','#4a4a4a','#8a8a8a'),lash=.5 if B.m else 1.2,**lk)
+            if HAIR:hair(B)
             [turned(o,B) for o in bpy.data.objects if o.name.split('.')[0]=='eye'];o=bpy.data.objects['body'];o.data.materials.clear();o.data.materials.append(mat('clay',CLAY,.55,spec=.4))
             neutral(1.62,16 if BIG else 10,soft=True);z=B.e[2]-.018
             for j,a in enumerate((0,-90)):turn(a);shot(f'people/{LIST}_{i:03d}_{how}_{j}.png',0,z,3.3,372,int(PX*.92),PX,x=0 if j==0 else -.034)
