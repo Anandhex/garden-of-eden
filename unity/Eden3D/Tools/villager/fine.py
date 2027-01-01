@@ -154,10 +154,27 @@ def ducts(B,m):
 def rejoin(B):
     J=np.array(B.join)
     for i,t_ in enumerate((.25,.5,.75)):B.a[J[:,2+i]]=B.a[J[:,0]]*(1-t_)+B.a[J[:,1]]*t_
+def tearline(B,high=.026,n=128):
+    """the thin line of tears where each lid meets the ball: a narrow, hollow strip from the inner edge of the lid down on to the ball, about a third of a millimetre high, closed round both corners, so that no dark slit is left between the ball and the lid"""
+    from wear import mat,lin
+    m=mat('wettear',lin('#b79c8f'),.04,spec=.9)
+    for sd in(-1,1):
+        P=pol((B.a[(B.rw[:,0]<-.42)&(B.rw[:,0]>-2.2)&(B.a[:,0]*sd>0)]*[sd,1,1]-B.e)/B.R);P=P[(abs(P[:,0])<1.5)&(P[:,2]<1.35)];x0,x1=P[:,0].min(),P[:,0].max();c=np.array([(x0+x1)/2,0.]);k=abs(P[:,0]-c[0])<.12;u=P[k,1];c[1]=(u[u>u.mean()].min()+u[u<u.mean()].max())/2;hx,hy=(x1-x0)/2,max(u[u>u.mean()].min()-c[1],.05)
+        q=(P[:,:2]-c)/[hx,hy];g=np.arctan2(q[:,1],q[:,0]);d=np.linalg.norm(q,axis=1);L=np.zeros((n,3))
+        for i,t in enumerate(np.linspace(-math.pi,math.pi,n,endpoint=False)):
+            w=abs((g-t+math.pi)%(2*math.pi)-math.pi);j=np.nonzero(w<max(.06,np.sort(w)[3]))[0];L[i]=P[j[d[j].argmin()]]
+        L[:,0]=np.clip(L[:,0],x0+.17,x1-.07)   # not out into the creases past the corners
+        for _ in range(3):L=(np.roll(L,1,0)+2*L+np.roll(L,-1,0))/4
+        T=np.roll(L,-1,0)[:,:2]-np.roll(L,1,0)[:,:2];N=np.c_[-T[:,1],T[:,0]];N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;r=np.maximum(L[:,2],1.006);R=[]
+        for s_ in(-.5,0,.25,.55,1.):   # from under the edge of the lid to the ball, hollow like a drop between two walls
+            p=L.copy();p[:,:2]+=N*high*s_;p[:,2]=1.0015+(r-1.0015)*(1-max(s_,0))**2.2;R.append((car(p)*B.R+B.e)*[sd,1,1])
+        R=np.concatenate(R);F=[(a*n+j,a*n+(j+1)%n,(a+1)*n+(j+1)%n,(a+1)*n+j) for a in range(4) for j in range(n)];obj('wet',R,F if sd>0 else [f[::-1] for f in F],m)
 def wetedge(B,m):
     """the wet pink line along both lids and the mound in the inner corner: the lining of the lids itself, so its edge is as even as theirs"""
     from body import nrm
-    f=B.f;r=B.rw[:,0];q=r[f];on=(q.max(1)<8)&(q.mean(1)<-.42)&(q.mean(1)>-2.9);U,iv=np.unique(f[on],return_inverse=True);n=nrm(B.a,B.f);ducts(B,m);return obj('wet',B.a[U]+n[U]*.00003,iv.reshape(-1,4),m)
+    f=B.f;r=B.rw[:,0];q=r[f];on=(q.max(1)<8)&(q.mean(1)<-.42)&(q.mean(1)>-2.9);U,iv=np.unique(f[on],return_inverse=True);n=nrm(B.a,B.f);ducts(B,m)
+    if getattr(B,'mixed',0) and not getattr(B,'shut',0):tearline(B)
+    return obj('wet',B.a[U]+n[U]*.00003,iv.reshape(-1,4),m)
 def evennormals(B,o):
     """the light runs over the join between coarse and fine skin without a line"""
     if not getattr(B,'join',None):return
