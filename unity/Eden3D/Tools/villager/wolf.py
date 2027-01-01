@@ -2,7 +2,7 @@
 b.sh wolf.py grey   : the shape alone, in plain clay"""
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from quad import *
-def foot(B,x0,z,b,s=1.):
+def foot(B,x0,z,b,s=1.,first=False):
     """a wolf's foot: four short arched toes pressed together, the two in the middle ahead, flat pads and a three-lobed main pad under them, blunt claws"""
     B.ball((x0,.040*s,z-.014*s),(.0305*s,.024*s,.040*s),b,.018*s,'paw')
     for dx,dz,rx in((0,-.004,.0165),(-.0155,-.018,.0115),(.0155,-.018,.0115)):B.ball((x0+dx*s,.0100*s,z+dz*s),(rx*s,.0100*s,.0150*s),b,.012*s,'pad')
@@ -10,7 +10,7 @@ def foot(B,x0,z,b,s=1.):
         X=lambda f:x0+(dx+o*.0012*f)*s
         B.tube([(X(-.6),.044*s,z+(dz-.018)*s,.0115*s,.0140*s),(X(0),.0415*s,z+(dz+.004)*s,.0122*s,.0140*s),(X(.6),.031*s,z+(dz+.020)*s,.0118*s,.0130*s),(X(1),.0190*s,z+(dz+.029)*s,.0100*s,.0105*s)],b,.0105*s,'paw',14)
         B.ball((X(.8),.0085*s,z+(dz+.019)*s),(.0098*s,.0085*s,.0135*s),b,.0080*s,'pad')
-        B.tube([(X(1),.0225*s,z+(dz+.022)*s,.0060*s,.0072*s),(X(1),.0165*s,z+(dz+.0385)*s,.0044*s,.0054*s),(X(1),.0100*s,z+(dz+.0435)*s,.0028*s,.0032*s)],b,.0055*s,'claw',8)
+        B.tube([(X(1),.0225*s,z+(dz+.022)*s,.0060*s,.0072*s),(X(1),.0165*s,z+(dz+.0385)*s,.0044*s,.0054*s),(X(1),.0100*s,z+(dz+.0435)*s,.0028*s,.0032*s)] if first else [(X(1),.0225*s,z+(dz+.022)*s,.0060*s,.0072*s),(X(1),.0195*s,z+(dz+.0400)*s,.0046*s,.0056*s),(X(1),.0135*s,z+(dz+.0490)*s,.0035*s,.0041*s),(X(1),.0070*s,z+(dz+.0535)*s,.0021*s,.0024*s)],b,.0055*s,'claw',8)
 def whole(B,least=.02):
     """only the one skin: loose crumbs, such as those shut inside the mouth, are left out"""
     f=B.f;l=np.arange(len(B.v));E=np.concatenate([f[:,[i,(i+1)%4]] for i in range(4)])
@@ -36,7 +36,8 @@ def holes(B,HF):
         return d
     hole=ss(.0044,.0024,np.hypot((x-.0088)/1.0,(h[:,1]+.0020)/.92))*front;tail_=ss(.0026,.0010,far([(.0105,-.0040,.190),(.0150,-.0066,.186),(.0190,-.0080,.178)]))*(h[:,2]>.166);gr=ss(.0017,.0004,x)*ss(.004,-.004,h[:,1])*ss(-.036,-.030,h[:,1])*(h[:,2]>.165)
     back=A([0,-math.sin(math.radians(HF[3])),-math.cos(math.radians(HF[3]))]);back=back*[1,-1,1] if 0 else back;w=np.maximum(hole*.0085,np.maximum(tail_*.0032,gr*.0018));B.v=v+(-B.n*.35+(np.array([[0,0,-1.]])*.9))*w[:,None];B.hole=np.maximum(hole,tail_*.7)
-def wolf():
+def wolf(first=False):
+    """first: the grey shape as it was approved, with wider, rounder eyes and upright ears"""
     tl=curve([(0,.815,-.405),(0,.735,-.470),(0,.600,-.515),(0,.455,-.530),(0,.335,-.520)],7)
     B=Beast('wolf',[('root','',(0,0,0)),('hips','root',(0,.79,-.30)),('spine','hips',(0,.79,-.02)),('chest','spine',(0,.79,.28))]+side([('f0','chest',(.092,.665,.475)),('f1','f0*',(.104,.495,.375)),('f2','f1*',(.104,.170,.405)),('h0','hips',(.085,.735,-.300)),('h1','h0*',(.106,.510,-.235)),('h2','h1*',(.100,.245,-.520))])+[('neck0','chest',(0,.86,.44)),('neck1','neck0',(0,.945,.58)),('head','neck1',(0,1.02,.715)),('jaw','head',(0,.985,.80))]+side([('ear','head',(.045,1.085,.765))])+[(f'tail{i}','hips' if i==0 else f'tail{i-1}',tuple(tl[i])) for i in range(6)])
     # trunk: a deep narrow chest, level back, the belly drawn up before the thighs
@@ -55,7 +56,7 @@ def wolf():
     B.ball((.072,.705,-.300),(.058,.160,.118),'h0*',.045,'coat',(12,0,0));B.ball((.092,.600,-.235),(.041,.115,.076),'h0*',.040,'coat',(28,0,0));B.ball((.084,.605,-.345),(.038,.135,.052),'h0*',.075,'coat',(12,0,0));B.ball((.102,.520,-.232),(.024,.042,.026),'h1*',.050,'coat')
     B.tube([(.104,.535,-.262,.040,.064),(.107,.465,-.325,.034,.050),(.105,.372,-.400,.0255,.034),(.102,.292,-.470,.0210,.0255),(.100,.232,-.508,.0218,.0270),(.100,.186,-.511,.0210,.0240),(.100,.132,-.504,.0210,.0230),(.101,.088,-.494,.0225,.0235),(.101,.056,-.480,.0265,.0245)],[(0,'h0*'),(.10,'h1*'),(.54,'h2*')],.024,'leg',30)
     B.tube([(.094,.550,-.365,.026,.034),(.099,.460,-.402,.0165,.0205),(.100,.360,-.468,.0100,.0125),(.100,.276,-.532,.0100,.0110)],[(0,'h1*'),(.8,'h2*')],.028,'leg');B.ball((.100,.266,-.532),(.0125,.030,.0125),'h2*',.024,'leg',(22,0,0))
-    foot(B,.106,.456,'f2*',1.16);foot(B,.103,-.462,'h2*',1.04)
+    foot(B,.106,.456,'f2*',1.16,first);foot(B,.103,-.462,'h2*',1.04,first)
     # head, in lengths of its own: 0 lies between the eyes, forward is +z, tipped a little down
     HF=(A([0,0,0.]),1.25,A([0,1.030,.802]),12);B.xf=HF
     B.ball((0,.020,-.046),(.054,.050,.076),'head',.02,'face');B.ball((.030,.036,-.044),(.031,.031,.056),'head',.022,'face')   # brain case and the muscle over it
@@ -69,11 +70,11 @@ def wolf():
     B.tube([(0,-.0520,.010,.032,.020),(0,-.0525,.055,.0245,.0160),(0,-.0510,.114,.0195,.0135),(0,-.0455,.148,.0168,.0112),(0,-.0402,.1712,.0128,.0086)],'jaw',.0028,'jaw')
     B.ball((0,.0010,.1790),(.0185,.0100,.0135),'head',.006,'nose',(-8,0,0));B.ball((.0095,-.0055,.1800),(.0098,.0095,.0110),'head',.005,'nose',(0,20,0));B.ball((0,-.0170,.1810),(.0075,.0110,.0075),'head',.005,'nose')
     # ears: broad at the foot, rounded at the tip, open to the front and a little out
-    E0=A([.041,.050,-.052]);E1=E0+[.029,.098,-.004];U=(.64,-.16,.78);at=lambda t,*o:E0+(E1-E0)*t+A(o or(0,0,0),float)
+    E0=A([.041,.050,-.052]);E1=E0+([.029,.098,-.004] if first else [.056,.0855,-.004]);U=(.64,-.16,.78);at=lambda t,*o:E0+(E1-E0)*t+A(o or(0,0,0),float)
     B.tube([(*at(t),w,d) for t,w,d in((0,.0350,.0240),(.18,.0355,.0190),(.36,.0325,.0145),(.54,.0265,.0112),(.70,.0195,.0086),(.84,.0128,.0068),(.92,.0082,.0054),(.97,.0050,.0040),(.995,.0024,.0024))],'ear*',.018,'ear',26,U)
     B.carve(B.T([(*at(t,-.004,0,.010),w,d) for t,w,d in((.26,.0190,.0110),(.38,.0245,.0115),(.50,.0220,.0096),(.66,.0160,.0074),(.78,.0098,.0055),(.86,.0050,.0032))],24,U),.007,'inear')
     B.ball((0,-.070,-.080),(.050,.050,.070),'head',.05,'coat');B.ball((0,-.008,-.105),(.044,.040,.055),'head',.05,'coat')
-    B.eye((.0372,.0165,.0475),.0160,(.56,.0,1),(.44,-.42),.92,.30,1.16,.70)
+    B.eye(*((.0372,.0165,.0475),.0160,(.56,.0,1),(.44,-.42),.92,.30,1.16,.70) if first else ((.0300,.0190,.0625),.0150,(.34,-.02,1),(.27,-.42),.94,.44,1.16,.78))
     B.ball((.0360,.0350,.0360),(.0190,.0080,.0200),'head',.034,'face',(0,-30,-4));B.xf=None;HX=lambda p:Beast.X(type('q',(),dict(xf=HF,hpre=B.hpre,pre=B.pre))(),p)
     B.ball((0,.775,-.425),(.046,.052,.062),'hips',.07,'coat',(-35,0,0));r=[.050,.050,.056,.063,.062,.048,.014];B.tube([(*p,q*.92,q) for p,q in zip(tl,r)],[(i/6,f'tail{i}') for i in range(6)],.045,'coat',18)
     B.surface(.0080,[(HX(p),A(r),k) for p,r,k in(((.02,-.02,.10),(.07,.075,.14),2),((.0355,.0170,.048),(.030,.028,.032),3),((.05,.10,-.05),(.05,.080,.05),2),((.010,-.008,.182),(.026,.028,.026),2),((.010,-.042,.160),(.032,.022,.036),2),((.058,.112,-.054),(.055,.075,.050),2))]+[((.106,.03,.48),(.07,.075,.09),2),((.103,.03,-.44),(.065,.07,.085),2),((.106,.015,.525),(.055,.030,.040),1),((.103,.015,-.400),(.050,.028,.038),1)]);whole(B);holes(B,HF);say('skin',len(B.v));B.owners(24);B.HF=HF;return sized(B,SIZE)
@@ -84,44 +85,90 @@ def wetskin(m):
     """where the skin is bare and moist it shines, and the nose is pebbled"""
     T=m.node_tree;N=T.nodes;L=T.links;b=N['Principled BSDF'];a=N.new('ShaderNodeAttribute');a.attribute_name='Wet';r=N.new('ShaderNodeMapRange');r.inputs['To Min'].default_value=.62;r.inputs['To Max'].default_value=.24;L.new(a.outputs['Fac'],r.inputs['Value']);L.new(r.outputs[0],b.inputs['Roughness'])
     c=N.new('ShaderNodeTexCoord');w=N.new('ShaderNodeTexVoronoi');w.inputs['Scale'].default_value=620;L.new(c.outputs['Object'],w.inputs['Vector']);u=N.new('ShaderNodeBump');u.invert=True;u.inputs['Distance'].default_value=.0005;L.new(a.outputs['Fac'],u.inputs['Strength']);L.new(w.outputs['Distance'],u.inputs['Height']);L.new(u.outputs[0],b.inputs['Normal'])
+# the coat's thickness under the long hair, in metres, and how far the hair stands out: at places on the drawing (head places in the head's own lengths)
+WOOLH=[(0,.075,.000,.029,.10),(0,.078,-.045,.029,.08),(.040,.060,-.030,.017,.14),(.062,.040,-.030,.010,.20),(.064,.020,-.020,.013,.28),(0,.060,-.095,.033,.06),(.040,.040,.000,.012,.16),(.035,.050,.030,.012,.13),(0,.046,.040,.010,.11),(0,.030,.080,.002,.06),(0,.020,.140,.0,.05),(.030,-.010,.100,.0012,.06),(.034,-.030,.060,.003,.10),(.060,-.018,.006,.018,.45),(.062,-.030,-.040,.036,.60),(.056,.005,-.085,.046,.55),(0,-.070,.110,.001,.08),(0,-.075,.050,.006,.20),(0,-.075,0,.024,.35),(.030,-.080,-.060,.046,.50),(.032,.020,.064,.0,.05),(.055,.018,.025,.008,.20)]
+WOOL=[(0,.99,.560,.046,.30),(.09,.91,.555,.052,.45),(.10,.83,.465,.044,.35),(0,.80,.630,.056,.40),(0,.71,.545,.036,.30),(0,.91,.450,.034,.25),(0,.945,.320,.020,.18),(.12,.74,.360,.020,.14),(0,.64,.560,.022,.25),(0,.54,.300,.008,.16),(0,.91,0,.017,.15),(.11,.73,0,.014,.10),(0,.58,0,.012,.16),(0,.64,-.200,.014,.16),(0,.91,-.300,.017,.14),(.09,.74,-.360,.018,.12),(.11,.60,-.270,.014,.10),
+ (.10,.50,.380,.012,.10),(.104,.35,.396,.011,.10),(.104,.20,.402,.009,.10),(.104,.10,.420,.005,.08),(.106,.03,.490,0,.05),(.107,.46,-.330,.013,.10),(.100,.36,-.420,.011,.10),(.100,.23,-.510,.008,.09),(.100,.10,-.492,.005,.08),(.103,.03,-.440,0,.05),(0,.60,-.510,.012,.20),(0,.40,-.530,.010,.20)]
+def wool(B):
+    """the thickness of the underwool, for any place near the skin"""
+    X=lambda p:A(Beast.X(type('q',(),dict(xf=(A([0,0,0.]),1.25,A([0,1.030,.802]),12),hpre=B.hpre,pre=B.pre))(),p),float);K=[(*X(p[:3]),*p[3:]) for p in WOOLH]+WOOL
+    def f(q):
+        p=A(q)/SIZE;r=np.concatenate([towards(K,p[i:i+60000],4.) for i in range(0,len(p),60000)]);h=B.Xi(B.HF,np.c_[abs(A(q)[:,0]),A(q)[:,1:]]);t=np.clip((h[:,1]-.050)/.0855,0,1.2);e=np.linalg.norm(h-(A([.041,.050,-.052])+t[:,None]*A([.056,.0855,-.004])),axis=1);r[:,0]*=1-ss(.080,.036,e)*(.45*ss(.040,.060,h[:,1])+.55*ss(.062,.084,h[:,1]));r[:,0]*=ss(.0014,.0040,r[:,0]);return r   # none on the muzzle: the nostrils and the lips stay as they were cut
+    return f
+def wooled(B):
+    """the skin moved out to the top of the underwool, where the long hair is rooted; everything that asks how far it is from the skin now asks from there"""
+    w=wool(B);f0=B.field;B.field=lambda q,*o:f0(q,*o)-w(q)[:,0];B.grad=lambda q,e=.004:(lambda g:g/(np.linalg.norm(g,axis=1)[:,None]+1e-9))(np.stack([B.field(A(q)+d)-B.field(A(q)-d) for d in np.eye(3)*e],-1))
+    k=ss(.0004,.0025,w(B.v)[:,0])[:,None]
+    for _ in range(7):B.v=B.v-B.grad(B.v)*np.clip(B.field(B.v),-.014,.014)[:,None]*.9*k
+    n=B.n*(1-k)+B.grad(B.v)*k;B.n=n/np.linalg.norm(n,axis=1)[:,None];return w(B.v)[:,1]
+def paint(B,v,h,n,tag,hd,tail):
+    """a grey wolf in winter: dark grizzled back that melts into buff and cream, dark cap, white cheeks, tan bridge, a pale spot over each eye. v: on the drawing; h: in the head's own lengths"""
+    x,y,z=v.T;ax=abs(x);hx=abs(h[:,0]);hy,hz=h[:,1],h[:,2];I=np.interp;g=lambda c,m,s:np.exp(-(((np.c_[hx,hy,hz]-m)/s)**2).sum(1));mix=lerpc
+    wob=.45*np.sin(z*23+y*31)*np.sin(y*17-z*11+ax*30)+.35*np.sin(z*53-y*41+x*37)*np.sin(y*61+z*19)+.20*np.sin(z*131+y*97+x*89)
+    dark,smoke,grey,buff,cream,white,tan=[A(col(q)) for q in('#35322e','#5f5a52','#8a8377','#ab9a7f','#cfc3ae','#e4ddd0','#94795a')]
+    top=I(z,[-.50,-.43,-.30,0,.33,.50,.66,.75],[.80,.84,.91,.915,.945,.99,1.10,1.13]);t=np.clip((top-y)/.34+.16*wob,0,1.3);ramp=A([dark*.45+smoke*.55,smoke,grey,buff*.75+grey*.25,cream*.6+buff*.4,cream,cream])
+    c=np.stack([I(t,[0,.16,.36,.60,.82,1.05,1.3],ramp[:,k]) for k in range(3)],1)
+    bz=z-(.235+.28*(y-.75));c=mix(c,dark,.50*np.exp(-(bz/.038)**2)*ss(.64,.82,y)*(1-hd));c=mix(c,cream,.42*np.exp(-((bz-.085)/.045)**2)*ss(.62,.74,y)*ss(.90,.82,y)*(1-hd))   # a pale patch on the shoulder, a dark band behind it
+    c=mix(c,cream,.75*ss(.47,.58,z)*ss(.10,.05,ax)*ss(.98,.86,y)*(1-hd));c=mix(c,cream,.45*np.exp(-((z+.44)/.05)**2)*ss(.55,.65,y)*ss(.84,.74,y))
+    leg=ss(.60,.48,y)*(~tail);c=mix(c,buff*.55+cream*.45,leg*.9);c=mix(c,cream,leg*ss(.36,.10,y)*.8);c=mix(c,smoke,.30*leg*ss(.2,.8,n[:,2])*ss(.14,.24,y)*ss(.50,.42,y)*(z>0))
+    c=mix(c,mix(np.tile(buff*.6+grey*.4,(len(v),1)),smoke,ss(.1,-.5,n[:,2])*.8),tail*.85);c=mix(c,A(col('#191817')),tail*ss(.45,.385,y+.015*wob))
+    for x0,z0,k in((.106,.456,1.16),(.103,-.462,1.04)):   # dark lines where the toes are pressed together
+        d=(ax-x0)/k;q=np.maximum.reduce([np.exp(-((d-o)/.0021)**2) for o in(-.0172,0,.0172)]);c=mix(c,dark*.6,.85*q*ss(.000,.012,z-z0)*ss(.060,.046,y)*(abs(z-z0)<.09))
+    # the head
+    H=np.tile(grey*.8+buff*.2,(len(v),1));nz=.006*wob;H=mix(H,smoke*.7+dark*.3,.85*ss(.012,.056,hy+nz+.10*np.clip(hx-.05,0,1))*ss(.060,.030,hz));H=mix(H,grey,.45*ss(.064,.082,hy)*(.5+.5*np.sin(hx*310+hz*240)))
+    H=mix(H,tan*.55+grey*.45,.80*ss(.026,.014,hx+nz)*ss(-.008,.008,hy)*ss(.030,.060,hz));H=mix(H,smoke,.35*ss(.010,.003,hx)*ss(.01,.03,hy)*ss(.09,.03,hz))
+    low=ss(.018,-.018,hy+nz-.35*np.clip(.060-hz,0,.05));H=mix(H,white,.95*low*ss(-.075,-.030,hz));H=mix(H,white,.85*ss(.017,.025,hx)*ss(.014,.002,hy)*ss(.050,.080,hz));H=mix(H,white,.92*g(0,[.052,.000,.022],[.020,.016,.030]))
+    H=mix(H,buff*.5+grey*.5,.70*ss(-.040,-.085,hz)*ss(-.06,-.02,hy));H=mix(H,smoke*.6+dark*.4,.60*g(0,[.064,-.008,-.050],[.030,.024,.018]))   # the dark line behind the white cheek
+    H=mix(H,cream,.85*g(0,[.0250,.0480,.0500],[.0095,.0080,.0150]));H=mix(H,dark,.85*g(0,[.0520,.0270,.0350],[.0120,.0060,.0180]));H=mix(H,dark,.50*g(0,[.0190,.0120,.0780],[.0040,.0050,.0110]))
+    ear=tag=='ear';H=mix(H,tan*.50+smoke*.25+grey*.25,ear*.85*ss(.050,.085,hy));H=mix(H,dark,ear*np.maximum(ss(.112,.140,hy)*.8,.65*ss(-.25,.10,n[:,2])*ss(.070,.090,hy)))
+    return c*(1-hd)[:,None]+H*hd[:,None]
 def pelt_(B,quick=False):
     """an old pack leader's winter coat: short on face and legs, layered on neck, back, belly and tail; grey muzzle, one torn ear"""
     import canine
     # the torn ear: a bite out of the outer edge, healed bare
     v=B.v;nt=A([.112,1.170,.735])
-    v0=v.copy();ERN=[b[0] for b in B.bones].index('earR');er=B.W[:,ERN]>.5;ct=v[er].mean(0);top=v[er][:,1].max();out=er&(v[:,0]>ct[0]);yn=top-.026;w=np.exp(-((v[:,1]-yn)/.0045)**2)*er*ss(ct[0]+.002,ct[0]+.014,v[:,0]);v[:,0]-=w*.0055;torn=w>.80
+    v0=v.copy();ERN=[b[0] for b in B.bones].index('earR');er=B.W[:,ERN]>.5;ct=v[er].mean(0);top=v[er][:,1].max();out=er&(v[:,0]>ct[0]);yn=top-.026;ex=v[er&(abs(v[:,1]-yn)<.006)][:,0].max();w=np.exp(-((v[:,1]-yn)/.0045)**2)*er*ss(ex-.0080,ex-.0030,v[:,0]);v[:,0]-=w*.0055;torn=w>.80
     n=B.n;vb=old(v/SIZE);TL=B.W[:,[i for i,b in enumerate(B.bones) if b[0].startswith('tail')]].sum(1)>.5;vb[:,2]=np.where(~TL,np.maximum(vb[:,2],-.57),vb[:,2]);ax=abs(vb[:,0]);x,y,z=vb.T;tag=B.tag;h,hd,w_,q,lo,near=frames(B,B.HF);N_=[b[0] for b in B.bones];chk=hd>.5
     I=np.interp;h0=h.copy();h=np.c_[h[:,0]*1.36,I(h[:,1],[-.2,-.075,-.058,-.0425,-.0175,.0135,.06,.131],[.90,1.04,1.058,1.093,1.119,1.163,1.213,1.302]),I(h[:,2],[-.25,-.10,-.052,.045,.185],[.62,.82,.888,.986,1.170])];hx,hy,hz=h.T
-    HH=[(0,1.10,1.20,.005,0,.3,-1),(.03,1.10,1.10,.008,.2,-.1,-1),(0,1.16,1.03,.009,0,.5,-1),(.05,1.20,.97,.011,.3,.6,-1),(0,1.25,.91,.022,0,.3,-1),(.085,1.13,.93,.062,.95,-.40,-1),(.090,1.075,.87,.098,.85,-.70,-1),(0,1.03,.98,.018,0,-.3,-1),(0,1.00,.88,.060,0,-.8,-.9),(0,1.20,.82,.052,0,.05,-1),(.060,1.225,.88,.011,.2,1,-.3),(.085,1.30,.89,.0055,.25,1,-.05),(.075,1.26,.86,.0065,.2,1,-.2)]
+    HH=[(0,1.10,1.20,.005,0,.3,-1),(.03,1.10,1.10,.008,.2,-.1,-1),(0,1.16,1.03,.009,0,.5,-1),(.05,1.20,.97,.014,.3,.4,-1),(0,1.25,.91,.017,0,-.1,-1),(.085,1.13,.93,.062,.95,-.40,-1),(.090,1.075,.87,.098,.85,-.70,-1),(0,1.03,.98,.018,0,-.3,-1),(0,1.00,.88,.060,0,-.8,-.9),(0,1.20,.82,.026,0,-.35,-1),(.060,1.225,.88,.011,.2,1,-.3),(.085,1.30,.89,.0055,.25,1,-.05),(.075,1.26,.86,.0065,.2,1,-.2)]
     H=[(0,1.06,.70,.070,0,.05,-1),(.10,.97,.72,.120,.50,-.6,-1),(0,.83,.74,.120,0,-1,-.45),(0,.98,.56,.105,0,-.05,-1),(.11,.86,.56,.110,.35,-.7,-1),(0,.70,.64,.090,0,-1,-.4),(0,.60,.50,.065,0,-.9,-.9),(0,.94,.38,.080,0,-.05,-1),(.12,.76,.36,.055,.05,-.45,-1),(.11,.60,.42,.036,0,-.8,-.6),(0,.52,.25,.060,0,-.6,-1),(0,.90,.10,.068,0,-.05,-1),(.12,.74,.05,.052,.0,-.45,-1),(0,.60,-.08,.058,0,-.4,-1),(0,.89,-.25,.060,0,-.05,-1),(.10,.77,-.25,.050,.0,-.5,-1),
-     (0,.88,-.48,.060,0,-.2,-1),(.11,.70,-.44,.046,.0,-.8,-.8),(.10,.58,-.50,.065,-.1,-.9,-.7),(.11,.52,-.35,.026,0,-1,-.5),(.10,.45,-.42,.024,0,-1,-.7),(.11,.50,.40,.018,0,-1,-.2),(.11,.48,.34,.034,0,-1,-.6),(.105,.34,.40,.0115,0,-1,-.1),(.105,.20,.40,.009,0,-1,0),(.105,.08,.44,.008,0,-.6,.6),(.105,.03,.48,.007,0,-.3,1),(.10,.34,-.48,.016,0,-1,-.6),(.10,.27,-.56,.010,0,-1,0),(.10,.15,-.55,.009,0,-1,0),(.10,.05,-.50,.008,0,-.4,1),(0,.76,-.62,.065,0,-.7,-.8),(0,.60,-.75,.095,0,-1,-.45),(0,.46,-.80,.100,0,-1,-.25),(0,.36,-.83,.075,0,-1,-.1)]
+     (0,.88,-.48,.060,0,-.2,-1),(.11,.70,-.44,.046,.0,-.8,-.8),(.10,.58,-.50,.065,-.1,-.9,-.7),(.11,.52,-.35,.026,0,-1,-.5),(.10,.45,-.42,.024,0,-1,-.7),(.11,.50,.40,.018,0,-1,-.2),(.11,.48,.34,.034,0,-1,-.6),(.105,.34,.40,.019,0,-1,-.1),(.105,.20,.40,.014,0,-1,0),(.105,.08,.44,.009,0,-.6,.6),(.105,.03,.48,.0045,0,-.3,1),(.10,.34,-.48,.020,0,-1,-.6),(.10,.27,-.56,.014,0,-1,0),(.10,.15,-.55,.012,0,-1,0),(.10,.05,-.50,.0055,0,-.4,1),(0,.76,-.62,.065,0,-.7,-.8),(0,.60,-.75,.095,0,-1,-.45),(0,.46,-.80,.100,0,-1,-.25),(0,.36,-.83,.075,0,-1,-.1)]
     F=towards(H,vb,3.2)*(1-w_)+towards(HH,h,3.2)*[.80,1,1,1]*w_;ln=F[:,0];fl=F[:,1:4].copy();fl[:,0]*=np.where(x<0,-1,1);ax0=abs(h0[:,0]);pad=chk&(tag=='muzzle')&(h0[:,2]>.172)&((h0[:,1]>-.0165+.35*np.maximum(ax0-.008,0))&(ax0<.0185)&(h0[:,1]<.004)|(ax0<.0016)&(h0[:,1]<0)&(h0[:,1]>-.034));tag=np.where(pad,'nose',tag);bare=np.isin(tag,['nose','claw'])
     E0=A([.040,.060,-.052]);inear=(tag=='ear')&(n[:,2]>.15)&(h0[:,1]>.066)
-    P_=type('P',(),dict(v=vb,n=n,x=x,y=y,z=z,ax=ax,h=h,hx=hx,hy=hy,hz=hz,hd=hd,w=w_,chk=chk,tag=tag,inear=inear,wob=np.sin(z*23+y*31)*np.sin(y*17-z*11+ax*30)));c=canine.wolfpaint(P_)
-    white=col('#d8d2c8');c=lerpc(c,white,.40*w_[:,0]*ss(1.03,1.12,hz)*(tag!='nose'));c=lerpc(c,col('#7d766d'),.82*w_[:,0]*ss(1.180,1.215,hy)*ss(1.05,.98,hz)*ss(.86,.92,hz));c=lerpc(c,white,.35*w_[:,0]*np.exp(-(((h-[.045,1.178,1.000])/[.020,.011,.022])**2).sum(1)))   # an old muzzle, grey over the eyes
-    # legs the colour of dry grass, darker down the front, so that they do not shine white in the sun
-    leg=(1-w_[:,0])*ss(.62,.42,y)*(~TL);c=lerpc(c,col('#8a7257'),.62*leg);c=lerpc(c,col('#4c4138'),.45*leg*ss(.1,.7,n[:,2])*ss(.10,.22,y));c=c*(1-.14*(1-w_[:,0]))[:,None]
+    c=paint(B,v0/SIZE,h0,n,tag,w_[:,0],TL)
     # lips: where the upper and the lower jaw meet
     lipm=chk&np.isin(tag,['jaw','muzzle'])&(h0[:,2]>.035)&(tag!='nose');E=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);E=E[(tag[E[:,0]]=='jaw')!=(tag[E[:,1]]=='jaw')];l=np.zeros(len(v));l[E.ravel()]=1;l*=lipm;EA=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);dg=np.bincount(EA.ravel(),minlength=len(v))
     for _ in range(3):l=np.maximum(l,.9*np.minimum(1,2.2*(np.bincount(EA[:,0],l[EA[:,1]],len(v))+np.bincount(EA[:,1],l[EA[:,0]],len(v)))/dg)*lipm)
-    skin=c*.55;skin[bare]=col('#1d1a1c');line=near*ss(.0042,.0014,lo);skin=lerpc(skin,col('#15100e'),line);skin=lerpc(skin,col('#15100e'),near*np.exp(-(((h0-[.0245,.0075,.0545])/[.0055,.0030,.0070])**2).sum(1)));skin=lerpc(skin,col('#1a1416'),l*.95);skin[inear]=lerpc(skin[inear],col('#6e4f47'),np.full(inear.sum(),.8));skin[torn]=col('#4a3a33')
+    pk=(tag=='nose')*1.   # the edge of the bare nose, rounded off
+    for _ in range(7):pk=.4*pk+.6*(np.bincount(EA[:,0],pk[EA[:,1]],len(v))+np.bincount(EA[:,1],pk[EA[:,0]],len(v)))/dg
+    pk=np.maximum(ss(.34,.62,pk),(tag=='nose')*(ax0<.0016)*(h0[:,1]<-.0165));bare=(pk>.55)|(tag=='claw');skin=c*.55;skin=lerpc(skin,col('#1d1a1c'),np.maximum(pk,tag=='claw'));line=near*ss(.0042,.0014,lo);skin=lerpc(skin,col('#15100e'),line);skin=lerpc(skin,col('#15100e'),near*np.exp(-(((h0-[.0245,.0075,.0545])/[.0055,.0030,.0070])**2).sum(1)));skin=lerpc(skin,col('#1a1416'),l*.95);skin[inear]=lerpc(skin[inear],col('#6e4f47'),np.full(inear.sum(),.8));skin[torn]=col('#2e2723')
     nn_=np.min(np.linalg.norm(h0[:,None]-A([[.0,-.0175,.190],[.012,-.0175,.188],[.0,-.030,.188]])[None],axis=2),1);tip=chk*ss(.060,.016,nn_);lipn=l.copy()
     for _ in range(4):lipn=np.maximum(lipn,.85*(np.bincount(EA[:,0],lipn[EA[:,1]],len(v))+np.bincount(EA[:,1],lipn[EA[:,0]],len(v)))/dg)
-    lipn=lipn*chk;away=h0-A([0,.006,.184]);away=away+[0,-.014,-.022];fl=fl*(1-tip[:,None])+tip[:,None]*away/(np.linalg.norm(away,axis=1)[:,None]+1e-9);ln=ln*(.30+.70*ss(.010,.050,nn_))*(1-.45*lipn);ln=np.maximum(ln,.0030*(tip>.05));ln=ln*np.where(bare|torn,0,1)*(1-near*ss(.0050,.0015,lo));B.length=ln;wet=np.maximum.reduce([(tag=='nose')*1.,l*.75,line*.8]);m=mat('skin',rough=.62,vc='Col',spec=.3);wetskin(m);fm=mat('fur',rough=.70,vc='Col',spec=.20);B.body(m,skin);a=B.o.data.attributes.new('Wet','FLOAT','POINT');a.data.foreach_set('value',wet.astype(np.float32));ok=(ln>.0014)&~inear&~bare&~torn&~(near&(lo<.0030))&(l<.35);sh=ln<.030
-    B.fur('fur_short',np.where(ok&sh,np.where(chk,620000,260000),0)*(.6 if quick else 1),np.maximum(ln*1.35,.0062-.0036*np.maximum(tip,lipn)),fl,c,fm,rad=.00042,gap=np.clip(ln*.8,.005,.014),lift=.045,clump=.14,n=6,seed=5,rootd=.18,tipl=.16,alone=.6);say('short')
-    B.fur('fur_long',np.where(ok&(ln>.024),230000,0)*(.6 if quick else 1),ln*1.12,fl,c,fm,rad=.00068,gap=np.clip(ln*.30,.010,.022),lift=.14,clump=.46,n=9,seed=7,rootd=.30,tipl=.30,sway=.24);say('long')
-    # long dark guard hairs along the back, few and fine
-    B.fur('fur_long_g',np.where(ok&(ln>.05)&(n[:,1]>.1),5200,0),ln*1.40,fl,c*.55,fm,rad=.0009,gap=.02,lift=.20,clump=.35,n=9,seed=11,rootd=.1,tipl=.05,sway=.2,alone=.7)
-    fe=np.tile([.5,.75,.2],(len(v),1));fe[:,0]*=np.where(x<0,-1,1);B.fur('fur_ear',np.where(inear&~torn,420000,0),np.full(len(v),.011),fe,np.tile(col('#a89a86')*.80,(len(v),1)),fm,rad=.00028,gap=.006,lift=.10,clump=.25,n=7,seed=9,rootd=.35,tipl=.25,alone=.6)
+    lipn=lipn*chk;away=h0-A([0,.006,.184]);away=away+[0,-.014,-.022];fl=fl*(1-tip[:,None])+tip[:,None]*away/(np.linalg.norm(away,axis=1)[:,None]+1e-9);ln=ln*(.30+.70*ss(.010,.050,nn_))*(1-.45*lipn);ln=np.maximum(ln,.0030*(tip>.05));ln=ln*np.where(bare|torn,0,1)*(1-near*ss(.0050,.0015,lo));B.length=ln;lift_=wooled(B);v=B.v;say('wool');wet=np.maximum.reduce([pk,l*.75,line*.8]);m=mat('skin',rough=.62,vc='Col',spec=.3);wetskin(m);fm=mat('fur',rough=.70,vc='Col',spec=.20);B.body(m,skin);a=B.o.data.attributes.new('Wet','FLOAT','POINT');a.data.foreach_set('value',wet.astype(np.float32));ok=(ln>.0014)&~inear&~bare&~torn&~(near&(lo<.0030))&(l<.35);sh=ln<.030
+    sl=np.maximum(ln*1.35,.0062-.0036*np.maximum.reduce([tip,lipn,ss(.060,.045,v0[:,1]/SIZE)]));sg=np.clip(ln*.8,.005,.014);hq=.6 if quick else 1
+    B.fur('fur_short',np.where(ok&sh&~chk,300000,0)*hq,sl,fl,c,fm,rad=.00040,gap=sg,lift=.045,clump=.14,n=6,seed=5,rootd=.18,tipl=.16,alone=.6)
+    B.fur('fur_face',np.where(ok&sh&chk,1150000,0)*(.75 if quick else 1),sl*1.12,fl,c,fm,rad=.00027,gap=sg,lift=.045,clump=.14,n=6,seed=6,rootd=.18,tipl=.16,alone=.6);say('short')
+    nk=ss(.20,.40,lift_);B.fur('fur_long',np.where(ok&(ln>.024),330000,0)*(.5 if quick else 1),ln*1.12,fl,c,fm,rad=.00055 if not quick else .00075,gap=np.clip(ln*.22,.007,.016),lift=lift_,clump=.16+.30*nk,n=9,seed=7,rootd=.22,tipl=.22,sway=.13);say('long')
+    # guard hairs with black tips, scattered over back, shoulders and nape, and a few pale ones that soften the change from dark to light
+    d_=v0/SIZE;bk=ss(.55,.72,d_[:,1])*(1-.8*ss(.0,-.05,h0[:,1])*w_[:,0]);B.fur('fur_long_g',np.where(ok&(ln>.045),1,0)*bk*(26000 if not quick else 14000),ln*1.30,fl,c*.25,fm,rad=.00050,gap=.014,lift=lift_*1.15,clump=.12,n=9,seed=11,rootd=.0,tipl=.0,sway=.10,alone=.7);B.fur('fur_long_p',np.where(ok&(ln>.040),1,0)*(1-w_[:,0])*16000,ln*1.16,fl,np.tile(A(col('#b9ad98')),(len(v),1)),fm,rad=.00045,gap=.014,lift=lift_,clump=.12,n=9,seed=12,rootd=.3,tipl=.1,sway=.12,alone=.7)
+    fe=np.tile([.5,.75,.2],(len(v),1));fe[:,0]*=np.where(x<0,-1,1);B.fur('fur_ear',np.where(inear&~torn,420000 if not quick else 220000,0),np.full(len(v),.011),fe,np.tile(col('#a89a86')*.80,(len(v),1)),fm,rad=.00028,gap=.006,lift=.10,clump=.25,n=7,seed=9,rootd=.35,tipl=.25,alone=.6)
+    # pale tufts that fill the lower half of the ear from its inner edge
+    low_=inear&~torn&(h0[:,1]<.102);B.fur('fur_ear_t',np.where(low_,70000,0),np.full(len(v),.026),fe*[1.3,.8,1.5],np.tile(col('#cabfab'),(len(v),1)),fm,rad=.00034,gap=.006,lift=.30,clump=.35,n=8,seed=13,rootd=.3,tipl=.2,sway=.2,alone=.5)
     eyeballs(B,'#7d6430',.23,'#1c1512',1.62);return B
 if __name__=='__main__' and sys.argv[-1]=='save':
     B=pelt_(wolf(),True);save(B,'wolf');say('saved',sum(len(o.data.vertices) for o in bpy.data.objects if o.type=='MESH'));sys.exit()
+if __name__=='__main__' and sys.argv[-1]=='coatf':
+    from robin import close
+    B=pelt_(wolf(),True);close('wolff',B,((0,.92,1.35,110,.70,0),(-35,.92,1.35,110,.68,0)),1.1,(0,.9,1.2),smp=12);sys.exit()
+if __name__=='__main__' and sys.argv[-1]=='coatt':
+    from robin import close
+    B=pelt_(wolf(),True);close('wolft',B,((0,.92,1.35,110,.70,0),(-35,.90,1.35,110,.66,0),(-90,.50,4.7,85,0,0),(-35,.50,4.7,85,0,0)),1.1,(0,.9,1.2),smp=10);sys.exit()
 if __name__=='__main__' and sys.argv[-1]=='coatn':
     from robin import close
     B=pelt_(wolf(),True);close('wolfn',B,((-32,.90,.95,110,.80,0),(0,.90,.95,110,.80,0),(-90,.90,.95,110,.80,0),(-20,.865,.48,110,.88,0)),1.1,(0,.9,1.2),smp=24);sys.exit()
 if __name__=='__main__' and sys.argv[-1].startswith('coat'):
     from robin import close
-    B=pelt_(wolf(),sys.argv[-1]=='coatq');close('wolf',B,((-32,1.02,1.75,110,.84,0),(0,1.02,1.75,110,.84,0)) if sys.argv[-1]=='coatq' else ((-90,.50,4.7,85,0,0),(-40,.50,4.7,85,0,0),(-150,.50,4.7,85,0,0),(0,.50,4.7,85,0,0),(-30,.90,1.15,110,.74,0),(-35,.10,1.3,85,.41,0)),1.1,(0,.9,1.2));sys.exit()
+    B=pelt_(wolf(),True);close('wolf',B,((-32,1.02,1.75,110,.84,0),(0,1.02,1.75,110,.84,0)) if sys.argv[-1]=='coatq' else ((-90,.50,4.7,85,0,0),(-40,.50,4.7,85,0,0),(-150,.50,4.7,85,0,0),(0,.50,4.7,85,0,0),(-30,.90,1.15,110,.74,0),(-35,.10,1.3,85,.41,0),(0,.92,1.35,110,.70,0),(-35,.92,1.35,110,.68,0)),1.1,(0,.9,1.2));sys.exit()
 if __name__=='__main__':
     from neutral import *
     FULL=sys.argv[-1]=='full';B=wolf();B.body(mat('clay',CLAY,.62,spec=.35),np.zeros((len(B.v),3))+.36);eyeballs(B,'#8a6224',.34,'#2a201a',1.35);ey=[o for o in bpy.data.objects if o.name.split('.')[0]=='eye'];EV=[];EF=[];k_=0
