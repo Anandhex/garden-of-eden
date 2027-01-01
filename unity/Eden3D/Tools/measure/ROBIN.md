@@ -2,6 +2,28 @@
 
 Real sizes and their sources are in `REFERENCE.md`. All lengths in mm.
 
+## Check 4 (40c2b133, fourth grey shape): passed
+
+The grey shape is right and can go for approval. All sizes were measured again with `measure.py` and with my own rulers, and he was compared with the photos from the side, front, back and above.
+
+| From check 3 | Now | State |
+|---|---|---|
+| Eyes in a pocket | Skin behind the eye 11.7 to 12.0 from the middle line, eyeball 12.0; the same on both sides; eyes still 18.3 apart | Fixed |
+| Square rump, groove | 40 wide at z = -25, 25 at z = -34, then into the tail; the middle of the back is its highest line all the way | Fixed (25 against the 28 asked for looks right from above and behind) |
+| Dip above the forehead | One smooth curve from bill to crown | Fixed |
+
+Nothing that was right has gone wrong: bill tip to tail tip 138, folded wing 71 (70 by my ruler), tail 34 past the wing tips, tail feathers 64, body 45 wide and 50 deep, eye to bill tip 21.7, bill 8.9, lower leg 1.6 thick, foot 33. Left and right match to about 0.5 everywhere.
+
+### For the feather stage
+
+These are not faults of the shape. They come from `feathers.jpg`, which is still a trial, so this is not a check of the feathers.
+
+1. The orange goes too high and too far back. In the photos it covers only the front of the forehead, ends just above the eye and a little behind it, and grey-brown takes over from there.
+2. The eye has no rim. Real ones have a thin, pale buff ring.
+3. The outer tail feathers look see-through at the edge.
+4. Close the small dark notch at the lower end of the wing covers, seen from behind.
+5. The faint line under the chin should disappear under the feathers.
+
 ## Check 3 (578a554c, third grey shape): nearly there, two faults left
 
 From the side he matches the photos. All sizes in the check 2 table were measured again: every one is inside the real range, and nothing that was right has gone wrong.
