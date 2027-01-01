@@ -86,36 +86,36 @@ def quills(B,m,C,edge=0):
         for g in(-1,1):vanes('fur_long_'+name+'LR'[g>0],Q*[g,1,1],N*[g,1,1],cc,m)
     Z=A([curve(p,14) for p in CLAWS]);Z=np.concatenate([Z,Z*[-1,1,1]]);strands('fur_long_claw',Z,np.tile(A([0,1.,.01]),Z.shape[:2]+(1,)),np.tile(np.interp(np.linspace(0,1,14),[0,.2,.6,.9,1],[.0040,.0036,.0026,.0012,.0003]),(len(Z),1)),np.tile(col('#2a201b'),Z.shape[:2]+(1,)),m,10)
     # all of them run along the wing: places are (along it, up from its lower edge)
-    row('q1',7,lambda u:((.30,.004+.036*u),(.62,.003+.033*u),(1-.17*u,.000+.014*u)),lambda u:.0100,.0015,shape=LONG)
+    row('q1',7,lambda u:((.25,.006+.036*u),(.62,.003+.033*u),(1-.17*u,.000+.014*u)),lambda u:.0100,.0015,shape=LONG)
     row('q2',7,lambda u:((.22,.038+.042*u),(.48,.033+.046*u),(.81-.17*u,.020+.046*u)),lambda u:.0112,.0032)
     row('q7',3,lambda u:((.17,.080+.012*u),(.36,.080+.018*u),(.63-.13*u,.066+.027*u)),lambda u:.0155,.0044)
-    row('q3',9,lambda u:((.13-.02*u,.006+.076*u),(.25-.02*u,.003+.086*u),(.385-.05*u,.001+.091*u)),lambda u:.0104,.0056,.0018,c=1)
-    row('q4',9,lambda u:((.015+.075*u*u,.004+.056*u),(.10+.015*u,.003+.070*u),(.21-.02*u,.002+.084*u)),lambda u:.0094,.0068,.0015,c=1)
+    row('q3',9,lambda u:((.13-.02*u,.006+.076*u),(.25-.02*u,.003+.086*u),(.385-.05*u,.001+.091*u)),lambda u:.0104,(.0056-.0034*ss(.40,.0,np.linspace(0,1,9)))[:,None,None],.0018,c=1)
+    row('q4',9,lambda u:((.015+.075*u*u,.004+.056*u),(.10+.015*u,.003+.070*u),(.21-.02*u,.002+.084*u)),lambda u:.0094,(.0068-.0024*ss(.40,.0,np.linspace(0,1,9)))[:,None,None],.0015,c=1)
     P=[];U=[];W=[]
     for g in(-1,1):
         for i in range(6):
             u=i/5;sp=.008+.060*u;L=.397-.010*u;d=-DF*math.cos(sp)+A([math.sin(sp),0,0]);a0=A(at(-.118,.034-.0016*i,.004+.014*u));P.append(curve([a0,a0+d*L*.5-DU*.002,a0+d*L-DU*.012],n)*[g,1,1]);U.append(np.tile(DU+A([g*.14*(1+u),0,0]),(n,1)));W.append(.0150)
     P=A(P);U=A(U);U/=np.linalg.norm(U,axis=2)[...,None];W=A(W)[:,None]*np.interp(T,*zip(*((0,.35),(.2,.75),(.7,1),(.92,.85),(.98,.55),(1,.25))))[None];D=np.gradient(P,axis=1);D/=np.linalg.norm(D,axis=2)[...,None];S=np.cross(D,U);S*=np.sign(S[...,:1])*np.sign(P[...,:1])*-1
-    Q=P[:,:,None]+S[:,:,None]*(ACROSS*W[...,None])[...,None]-U[:,:,None]*(.10*ACROSS**2*W[...,None])[...,None];vanes('fur_long_tail',Q,U,dyed(W,C[0],edge*.5,C[2],rs),m,True)
+    Q=P[:,:,None]+S[:,:,None]*(ACROSS*W[...,None])[...,None]-U[:,:,None]*(.10*ACROSS**2*W[...,None])[...,None];vanes('fur_long_tail',Q,U,dyed(W,C[0],edge*.15,C[2],rs),m,True)
 def plumage(B):
     """the winter robin's feathers: small soft ones all over, orange on face and breast only, blue-grey along its edge"""
     v=B.v;n=B.n;ax=abs(v[:,0]);x,y,z=v.T;tag=B.tag;h,hd,w_,q,lo,near=frames(B,B.HF);hx,hy,hz=h.T;sg=np.where(x<0,-1,1);r=v-MID;t=r@DF;u=r@DU;wob=np.sin(x*61+y*43)*np.sin(z*57-y*31)
-    hd_=lambda x,y,z:tuple(HD+[x,y,z]);ln_=.72   # places, length and width of a feather there, and which way it lies
+    hd_=lambda x,y,z:tuple(HD+[x,y,z]);ln_=.58   # places, length and width of a feather there, and which way it lies
     H=[(*at(-.24,.05),.034,.013,0,-.56,-1),(*at(-.05,.13),.055,.0175,0,-.45,-1),(*at(-.05,.08,.10),.052,.017,.05,-.5,-1),(*at(.10,.11,.05),.050,.0165,0,-.6,-1),(*at(0,-.15),.066,.019,0,-.25,-1),(*at(0,-.08,.11),.066,.019,.1,-.75,-1),(*at(.14,-.10),.056,.0175,0,-.95,-.5),(*at(.20,-.02,.06),.050,.0165,.05,-1,-.3),(*at(-.20,-.07),.070,.019,0,.15,-1),
        (*hd_(0,-.078,.037),.040,.0145,0,-1,-.05),(*hd_(.07,-.058,-.008),.038,.014,.15,-1,-.4),(*hd_(0,-.02,-.080),.040,.0145,0,-.7,-1),(*hd_(0,.075,0),.024,.0095,0,.05,-1),(*hd_(.05,.040,-.018),.024,.0095,.1,-.25,-1),(*hd_(.05,-.003,.037),.0145,.0068,.3,-.35,-1),(*hd_(0,.030,.062),.0125,.0060,0,.7,-1),(*hd_(.02,-.023,.066),.016,.0070,.15,-.9,-.5)]
-    F=towards(H,v,3.4);ln,wd=F[:,0]*ln_,F[:,1]*.62;fl=F[:,2:5].copy();fl[:,0]*=sg
+    F=towards(H,v,3.4);ln,wd=F[:,0]*ln_,F[:,1]*.46;fl=F[:,2:5].copy();fl[:,0]*=sg
     C=col;c=np.tile(C('#6f5d43'),(len(v),1));c=lerpc(c,C('#d9d3c6'),ss(-.02,-.11,u+.012*wob));c=lerpc(c,C('#a98a60'),.65*np.exp(-((u+.055+.01*wob)/.040)**2)*ss(.12,.0,t));c=lerpc(c,C('#dcd8ce'),ss(-.14,-.22,t)*ss(.02,-.04,u))
-    th=np.interp(y,[.215,.262,.320,.385,.440,.478,.515,.538,.562],[.26,.125,.066,.026,.036,.062,.088,.135,.22]);k=z-.42*ax*ss(.53,.42,y)-.25*ax*ss(.42,.52,y)+.010*wob-th
-    c=lerpc(c,C('#8d9294'),.85*np.exp(-((k+.012)/.020)**2)*ss(-.12,-.02,u+.4*t));o=ss(-.006,.010,k);c=lerpc(c,C('#a3481a')*(1+.10*wob)[:,None],o);c=lerpc(c,C('#63523c'),(tag=='wing')*.9)
+    th=np.interp(y,[.215,.262,.320,.385,.417,.452,.477,.497,.532],[.26,.125,.066,.034,.052,.068,.083,.100,.104]);k=z-.42*ax*ss(.53,.42,y)-.25*ax*ss(.42,.52,y)+.010*wob-th
+    high=ss(.030,.050,hy);c=lerpc(c,C('#83868a'),.68*np.exp(-((k+.020)/.030)**2)*ss(-.12,-.02,u+.4*t)*(1-.75*high));o=ss(-.009,.011,k)*ss(.0505,.0395,hy+.006*wob+.16*np.maximum(.045-hz,0));c=lerpc(c,C('#b0571b')*(1+.10*wob)[:,None],o);c=lerpc(c,C('#a97a50'),.8*near*ss(.0062,.0034,lo));c=lerpc(c,C('#63523c'),(tag=='wing')*.9)
     bare=np.isin(tag,['leg','claw','beak']);skin=c*.55;L_=(tag=='leg')|(tag=='claw');sc_=.5+.5*np.sin(y*520);skin[L_]=(C('#7b5a49')*(.72+.35*sc_)[:,None])[L_];skin[tag=='claw']=C('#33261f');skin[tag=='beak']=lerpc(np.tile(C('#2b2523'),(len(v),1)),C('#5d4a3e'),ss(.085,.060,hz)*ss(-.004,-.016,hy))[tag=='beak']
-    skin=lerpc(skin,C('#2a1c15'),near*ss(.0026,.0008,lo));mo=(tag=='beak')*np.exp(-((hy+.0067)/.0008)**2);skin=lerpc(skin,C('#0f0b0a'),mo*.9)
-    ln=ln*(1-.55*near*ss(.016,.002,lo));wd=wd*(1-.45*near*ss(.016,.002,lo));B.length=np.where(bare|(near&(lo<.0007)),0,ln);B.longf=.012;m=mat('skin',rough=.45,vc='Col',spec=.4);fm=mat('fur',rough=.70,vc='Col',spec=.2,sheen=.15);B.body(m,skin);ok=~bare&~(near&(lo<.0009))&(B.length>0)
-    quills(B,fm,A([C('#4b3b2a'),C('#63503a'),C('#a68d66')]),.45)
+    skin=lerpc(skin,C('#a07850'),near*ss(.0060,.0040,lo));skin=lerpc(skin,C('#2a1c15'),near*ss(.0014,.0005,lo));mo=(tag=='beak')*np.exp(-((hy+.0067)/.0008)**2);skin=lerpc(skin,C('#0f0b0a'),mo*.9)
+    ln=ln*(1-.55*near*ss(.016,.002,lo));wd=wd*(1-.45*near*ss(.016,.002,lo));B.length=np.where(bare|(near&(lo<.0007)),0,ln);B.longf=.012;m=mat('skin',rough=.45,vc='Col',spec=.4);fm=mat('fur',rough=.70,vc='Col',spec=.2,sheen=.15);B.body(m,skin);ok=~bare&~(near&(lo<.0021))&(B.length>0)
+    quills(B,mat('fur_t',rough=.75,vc='Col',spec=.08),A([C('#45362a'),C('#594838'),C('#93795a')]),.30)
     # no body feathers under the wing: they would stick through it
     U_=np.concatenate(B.under);kt=mathutils.kdtree.KDTree(len(U_));[kt.insert(V(p),i) for i,p in enumerate(U_)];kt.balance();cov=np.array([kt.find(V((abs(p[0]),p[1],p[2])))[2] for p in v]);dn=ok&(cov>.0105)
-    soft=((0,.5),(.3,1),(.65,1),(.88,.72),(1,.15));B.feathers('fur_long_b',dn,ln*.80,wd*.52,wd*.34,fl,c*.94,fm,.05,3,edge=.0,shape=soft,rib=.06,root=.22,wild=.14)
+    soft=((0,.5),(.3,1),(.65,1),(.88,.72),(1,.15));B.feathers('fur_long_b',dn,ln*.80,wd*.52,wd*.34,fl,c*.97,fm,.05,3,edge=.0,shape=soft,rib=.04,root=.14,wild=.14)
     # fine down over the feathers, which melts them into one soft surface
-    B.fur('fur_short_d',np.where(dn,np.where(hd>.5,820000,520000),0),ln*.90,fl,c,fm,rad=.00034,gap=np.clip(ln*.20,.0035,.010),lift=.17,clump=.40,n=6,seed=9,rootd=.22,tipl=.16,alone=.55,sway=.14);say('down')
+    B.fur('fur_short_d',np.where(dn,np.where(hd>.5,1000000,760000),0),ln*1.30,fl,c,fm,rad=.00034,gap=np.clip(ln*.20,.0035,.010),lift=.17,clump=.40,n=6,seed=9,rootd=.22,tipl=.16,alone=.55,sway=.14);say('down')
     eyeballs(B,'#1d110b',.70,'#0c0706',1.5);return B
 def close(k,B,L,size,rule,w=760,hh=600,smp=16):
     from neutral import neutral,eyelight
