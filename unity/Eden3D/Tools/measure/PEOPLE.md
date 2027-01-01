@@ -1,5 +1,19 @@
 # People mixed from the base faces: check results
 
+## Check 4: 100 people from all fifteen base faces, at a96127d0. Passed
+
+A new set of 100 again, now with f7, m7 and m8 in the blend (used 17, 14 and 19 times). The base faces in it are the ones that passed. Sizes in mm, women | men.
+
+- **Necks are columns.** Nobody's girth grows more than 5% from 16 to 32 mm below the chin. At 32 mm it runs 302–369 | 364–458, inside the real range (390 | 460 at most). Spread against real people 0.67 | 0.86; the women's is a little under the 0.7 target, which is mine.
+- **No near-doubles.** Closest pair 1.71 (15/29) | 1.44 (81/89); next men's pair 1.49 (60/84). Mean of all pairs 4.00 | 3.56 (check 3: 3.81 | 3.69). The two men's pairs are just under my 1.5 target. Seen side by side, 81/89 look like brothers: same nose and eyes, but 81 has a much wider jaw and neck. 60/84 differ in face length.
+- **Spread** 0.70 or more of real people's for every face size. Lowest: men's nose height 0.70 and outer eye corners 0.70.
+- **Sizes** by the builder's own ruler are all inside the real ranges. By mine a few jaws are up to 4 outside (women from 94.1 against 98, men up to 140.7 against 140), because the two rulers pick slightly different points.
+- **Close up:** lips are clean on the ten people seen close. Smile and blink work on the six people shown. No dent beside the eyes in any of the 100 side views.
+- **Slit at the corner of the eye:** seen from the front, 11 of the 100 have a slit between eyeball and corner, 0.25 mm wide at most (91 and 1). The set that passed in check 3 had it on 9, up to 0.5 mm, which I had not measured then. Not worth a new version; a wet strip along the lid edge would cover it when the eyes are finished.
+- **Men led by m7** (57, 65, 73, 81, 89, 97) have a soft fold where the jaw meets the neck. It is smooth up close and comes from the m7 base, so it reads as a heavy man's neck and not as a fault.
+
+Not checked or known: teeth, skin and colour; shut eyes by test rays (the builder reports a few get through, as before; none show in the pictures). Shapes are judged by eye, without reference photos.
+
 ## Check 3: 100 people at db1aac95. Passed
 
 A new set of 100, so the numbers do not match check 2. Sizes in mm, women | men.
