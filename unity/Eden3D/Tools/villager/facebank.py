@@ -1,8 +1,8 @@
-"""brings the twelve approved faces onto one common fine layout, so that they can be mixed point by point. b.sh facebank.py wc. Reads bank/raw_<name>.pkl, writes bank/layout.npz (shared) and bank/<name>.npz"""
+"""brings the fifteen approved faces onto one common fine layout, so that they can be mixed point by point. b.sh facebank.py wc. Reads bank/raw_<name>.pkl, writes bank/layout.npz (shared) and bank/<name>.npz"""
 import os,sys,pickle;os.environ['REAL']='1';sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));sys.argv[-1]='wc'
 from fine import *
 from mathutils.kdtree import KDTree
-W=[g+str(i) for g in'fm' for i in range(1,7)];O=lambda d:(lambda B:(B.__dict__.update(d),B)[1])(type('B',(),{})())
+W=[g+str(i) for g,n in(('f',7),('m',8)) for i in range(1,n+1)];O=lambda d:(lambda B:(B.__dict__.update(d),B)[1])(type('B',(),{})())
 L2,F2=subd(CV,FQ,2);N=len(L2);key=lambda f:np.sort(f,1);enc=lambda f:(lambda s:s[:,0]*(1<<42)+s[:,1]*(1<<21)+s[:,2])(key(f).astype(np.int64))
 E2=enc(F2);on=np.zeros(len(F2),bool);J={}
 for k in W:

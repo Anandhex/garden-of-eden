@@ -1,4 +1,4 @@
-"""draws people mixed from the twelve: each at full fineness with lids, lashes, brows, teeth and neck fitted to the new shape. b.sh newfaces.py <list>,<from>,<to>[,live][,big]  reads people/<list>.json, writes people/<list>_<n>_<view>.png"""
+"""draws people mixed from the fifteen: each at full fineness with lids, lashes, brows, teeth and neck fitted to the new shape. b.sh newfaces.py <list>,<from>,<to>[,live][,big]  reads people/<list>.json, writes people/<list>_<n>_<view>.png"""
 import os,sys,json,pickle;os.environ['REAL']='1';sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));A_=sys.argv[-1].split(',');sys.argv[-1]='wc'
 from basefaces import *
 from pose import *

@@ -2,7 +2,7 @@
 import json,math,os,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));A=np.array
 def ss(a,b,x):t=np.clip((np.asarray(x,float)-a)/(b-a),0,1);return t*t*(3-2*t)
-NAMES=[g+str(i) for g in'fm' for i in range(1,7)]
+NAMES=[g+str(i) for g,n in(('f',7),('m',8)) for i in range(1,n+1)]   # seven women, eight men
 # what each slider does at its limit (1 or -1), and how far it may go. The words say which parts are linked to it
 SLIDERS=dict(long='the face below the eyes longer: nose, lips and chin all come down in step, the throat follows',wide='cheekbones, jaw and half of the neck wider together',jaw='the corners of the jaw wider, the lower cheek and the neck with them',chin='the chin further forward and a little lower',
  nose_long='tip and foot of the nose lower, the upper lip gives way by half',nose_wide='wings and tip wider, the corners of the mouth follow a little',nose_out='the tip further out, the bridge follows by half',bridge='the bridge fuller, or hollow',mouth='the mouth wider, the folds beside it follow',lips='both lips fuller and further out, still closed on the same line',
@@ -69,8 +69,9 @@ def column(B,c,W,keys=('a','a1'),jaw=0,front=.80):
         if abs(k)<.003:break
         zb,yb=bot[2]*1e-3,bot[1]*1e-3;m=(abs(c[:,0])<.10)&(abs(B.a1[:,2]-zb+.040)<.012);cy=(B.a1[m,1].min()+B.a1[m,1].max())/2;r0=g/2e3/math.pi
         for key in keys:
-            p=getattr(B,key).copy();x,y=p[:,0],p[:,1]-cy;r=np.hypot(x,y)+1e-9;d=zb-p[:,2]+(p[:,1]-yb)*.25;w=(ss(-.085,.020,d) if jaw else ss(-.060,.016,d))*(1-ss(.040,.118,d))*(1-ss(1.35*r0,2.5*r0,r))*(1-((1-ss(-.016,.030,d))*ss(.030,.080,-y) if jaw else (1-ss(-.005,.016,d))*ss(.005,.050,-y)));p[:,0]+=k*w*x*1.08;p[:,1]+=k*w*y*(1+(front-1)*ss(.0,.035,-y));setattr(B,key,p)
+            p=getattr(B,key).copy();x,y=p[:,0],p[:,1]-cy;r=np.hypot(x,y)+1e-9;d=zb-p[:,2]+(p[:,1]-yb)*.25;w=(ss(-.085,.020,d)*(1-ss(.040,.118,d)) if jaw else np.interp(d,DOWN_,KEEP_))*(1-ss(1.35*r0,2.5*r0,r))*(1-((1-ss(-.016,.030,d))*ss(.030,.080,-y) if jaw else (1-ss(-.005,.016,d))*ss(.005,.050,-y)));p[:,0]+=k*w*x*1.08;p[:,1]+=k*w*y*((1+(front-1)*ss(.0,.035,-y)) if jaw else np.where(y<0,.80,1.0));setattr(B,key,p)
     return B
+DOWN_=np.linspace(-.070,.130,81);KEEP_=ss(-.060,.016,DOWN_)*(1-ss(.040,.118,DOWN_))   # it starts softly inside the jaw, but the chin stays as it is
 def necked(B,c,man,keys=('a','a1')):
     """the neck follows the head, its build and its age, and stays inside the real range"""
     lo,hi=NECK[0 if man else 1];want=girth(B.a1*1e3,c,extremes(B.a1,c,B.e)['bottom'])*(1+B.s.get('neck',0)*AMOUNT['neck']*(1 if man else .82));return column(B,c,float(np.clip(want,lo,hi)),keys,1,.80 if man else .30)
@@ -129,7 +130,7 @@ def wish(rs,man):
     return W,b,age
 def parents(rs,man,lead):
     """two or three of one sex; the first leads"""
-    o=[i for i in rs.permutation(6) if i!=lead][:2 if rs.rand()<.4 else 1];w=rs.uniform(.74,.92);v=rs.dirichlet([2.]*len(o))*.6+.4/len(o);g='m' if man else'f';return {g+str(lead+1):float(w),**{g+str(i+1):float((1-w)*q) for i,q in zip(o,v)}}
+    o=[i for i in rs.permutation(8 if man else 7) if i!=lead][:2 if rs.rand()<.4 else 1];w=rs.uniform(.74,.92);v=rs.dirichlet([2.]*len(o))*.6+.4/len(o);g='m' if man else'f';return {g+str(lead+1):float(w),**{g+str(i+1):float((1-w)*q) for i,q in zip(o,v)}}
 def toward(make,W,s,J,c,rim,rounds=4):
     """finds the sliders that give a blend the wished sizes, inside all limits"""
     K=list(SIZED);sc=A([(REAL[k][0][1]-REAL[k][0][0])/2 for k in K])
