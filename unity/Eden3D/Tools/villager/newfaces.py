@@ -27,11 +27,16 @@ def whole(p):
     J_=B.join;B.join=J_.tolist()
     for i,t in enumerate((.25,.5,.75)):B.a[J_[:,2+i]]=B.a[J_[:,0]]*(1-t)+B.a[J_[:,1]]*t
     return again(B)
-def smile(B):
-    """the dyer's approved smile, laid out from the corners of this mouth, and the same squint"""
-    import inspect
-    L=FM.extremes(B.a1,LAY['c1'],B.e);k=.5*(abs(L['mouth_l'][0])+abs(L['mouth_r'][0]))/22.69;mz=.5*(L['mouth_l'][2]+L['mouth_r'][2])*1e-3-(-0.06371);t=inspect.getsource(WL.smile).replace("x=abs(p[:,0])","x=abs(p[:,0])/K_").replace("z=p[:,2]-e[2]","z=p[:,2]-Z_");d=dict(WL.__dict__,K_=k,Z_=mz);exec(t,d);WL.smile=lambda B,t:d['smile'](B,t*(1.55 if B.m else 1.15));WL.live(B,'smile');WL.smile=SMILE
-SMILE=WL.smile
+def smile(B,t=1.):
+    """a closed smile laid out from this face's own mouth and eyes: the corners go up, out and back in one soft curve, the cheeks are pushed up and forward, and they lift the lower lids"""
+    L=FM.extremes(B.a1,LAY['c1'],B.e);mo=.0005*(abs(L['mouth_l'][0])+abs(L['mouth_r'][0]));mz=.0005*(L['mouth_l'][2]+L['mouth_r'][2]);yl=.0005*(L['mouth_l'][1]+L['mouth_r'][1]);e=B.e;wg=abs(L['wing_l'][0])*1e-3;wz=L['wing_l'][2]*1e-3;ck=(e[0]+.0125,e[2]-.030)
+    for v_ in('a','a1'):
+        p=getattr(B,v_);x=abs(p[:,0]);sg=np.sign(p[:,0]);z=p[:,2];fr=1-ss(yl+.030,yl+.060,p[:,1]);u=x/mo;q=p.copy()
+        h=np.exp(-((z-mz)/.0125)**2);S=np.where(u<1,np.clip(u,0,1)**2.4,1)*(1-ss(1.0,1.95,u))*h*fr;W=np.clip(u,0,1)*(1-ss(1.0,1.95,u))*h*fr
+        q[:,0]+=sg*t*.0046*W;q[:,2]+=t*.0052*S;q[:,1]+=t*.0030*S
+        c=np.exp(-((x-ck[0])/.0185)**2-((z-ck[1])/.0140)**2)*fr;q[:,2]+=t*.0052*c;q[:,1]-=t*.0032*c;q[:,0]+=sg*t*.0012*c
+        fx=wg+.0035+(wz+.004-z)*((mo+.0095-wg-.0035)/max(wz+.004-mz,.01));fold=np.exp(-((x-fx)/.0038)**2)*ss(mz-.006,mz+.006,z)*(1-ss(wz-.002,wz+.008,z))*fr;q[:,1]+=t*.0011*fold;setattr(B,v_,q)
+    WL.lids(B,0,.30*t);from body import nrm;B.n1=nrm(B.a1,B.f1);B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1])
 def teeth(B,c):
     for back in(0,.001,.002,.003,.004,.0055,.007):
         for q in [o for o in bpy.data.objects if o.name.split('.')[0]=='tooth']:bpy.data.objects.remove(q)
@@ -44,11 +49,14 @@ def row(B,c,back):
     for up in(1,0):
         x=0.;W_=[.0085,.0066,.0076,.0070,.0068,.0098] if up else[.0054,.0060,.0069,.0070,.0071,.0105];k=w/.025
         for t,wd in enumerate(W_):
-            wd*=k**.5;cx=x+wd/2;x+=wd;a=cx/.030;px=.0265*k**.5*math.sin(min(a,1.45));py=y0+.034*(1-math.cos(min(a,1.45)))+(0 if up else .0018);ht=(.0100,.0088,.0098,.0084,.0078,.0072)[t]*(1 if up else .88)
+            wd*=k**.5;cx=x+wd/2;x+=wd;a=cx/.030;px=.0265*k**.5*math.sin(min(a,1.45));py=y0+.034*(1-math.cos(min(a,1.45)))+(0 if up else .0018)
+            for q in(px-wd*.5,px,px+wd*.5):   # never closer behind the skin than this
+                for z_ in(-.006,-.0015,.0015,.006):h=bv.ray_cast(V((q,-.5,zl+z_)),V((0,1,0)))[0];py=max(py,h[1]+.0062) if h is not None and h[1]<y0+.05 else py
+            ht=(.0100,.0088,.0098,.0084,.0078,.0072)[t]*(1 if up else .88)
             u,v=np.meshgrid(np.linspace(0,2*math.pi,17)[:-1],np.linspace(0,math.pi,11));se=lambda q,e:np.sign(q)*abs(q)**e;P=np.c_[(se(np.cos(u),.55)*se(np.sin(v),.6)*wd*.5).ravel(),(se(np.sin(u),.8)*se(np.sin(v),.6)*.0036).ravel(),(se(np.cos(v),.6)*ht*.5).ravel()];r=a*.95;F=[(i*16+j,i*16+(j+1)%16,(i+1)*16+(j+1)%16,(i+1)*16+j) for i in range(10) for j in range(16)]
             for s in(1,-1):
                 q=np.c_[P[:,0]*math.cos(r)-P[:,1]*math.sin(r)+px,P[:,0]*math.sin(r)+P[:,1]*math.cos(r)+py,P[:,2]+zl+(.0035+ht*.1 if up else -.0060)]*[s,1,1];obj('tooth',q,F,m)
-                for z in q[::5]:
+                for z in q[::3]:
                     h=[bv.ray_cast(V((z[0],-.5,z[2]+t_)),V((0,1,0)))[0] for t_ in(-.0015,0,.0015)];n+=1;out+=min([.5]+[t_[1] for t_ in h if t_ is not None])>z[1]   # a ray may pass along the line between the shut lips, so it is tried just above and below as well
     return out,n
 def hair(B):

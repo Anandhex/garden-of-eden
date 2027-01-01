@@ -1,14 +1,17 @@
-"""picks people by chance from the twelve at full detail, throws away those that break a real proportion or are too like one already kept. python3 pick.py <name> <how many of each sex>"""
+"""picks people by chance from the twelve at full detail: sizes are drawn as widely as in real people, the sliders that give them are found, and whoever breaks a real proportion or is too like someone kept is thrown away. python3 pickpeople.py <name> <how many of each sex> [f|m]"""
 import json,sys,numpy as np,facemix as F
-name,n=sys.argv[1],int(sys.argv[2]);Y=np.load('bank/layout.npz');c=Y['c1'];rim=np.load('bank/rim1.npy');b={}
-for k in F.NAMES:d=np.load(f'bank/{k}.npz');b[k]=dict(a1=d['a1'],e=d['e'],R=float(d['R']),sk=d['sk'])
-h=(c[:,2]>1.31);out=[];log=dict(tried=0,thrown={})
-for g in'fm':
-    rs=np.random.RandomState(7 if g=='f' else 8);kept=[]
-    while len(kept)<n:
-        mix,s=F.someone(rs,g=='m');B=F.necked(F.slide(F.blend(b,mix,('a1',),c),s,c,('a1',)),c,g=='m',('a1',));M,_=F.measure(B,c,rim);w=F.wrong(M,g=='m');log['tried']+=1;v=B.a1[h]-B.e*[0,1,1]
-        if not w and kept and min(np.sqrt(((v-q)**2).sum(1).mean()) for q in kept)<.0016:w=['too like another']
+name,n=sys.argv[1],int(sys.argv[2]);SX=sys.argv[3] if len(sys.argv)>3 else'fm';Y=np.load('bank/layout.npz');c=Y['c1'];rim=np.load('bank/rim1.npy');b={}
+for k in F.NAMES:
+    if k[0] in SX:d=np.load(f'bank/{k}.npz');b[k]=dict(a1=d['a1'],e=d['e'],R=float(d['R']),sk=d['sk'])
+NEAR=2.1
+for g in SX:
+    out=[];log=dict(tried=0,thrown={});man=g=='m';rs=np.random.RandomState(17 if g=='f' else 18);kept=[];mk=lambda mix:(lambda s:F.necked(F.slide(F.blend(b,mix,('a1',),c),s,c,('a1',)),c,man,('a1',)));J=F.slopes(mk({g+str(i):1 for i in range(1,7)}),c,rim)
+    while len(kept)<n and log['tried']<n*9:
+        mix=F.parents(rs,man,len(kept)%6);W,fat,age=F.wish(rs,man);s={k:float(np.clip(rs.normal(.35*fat if k=='cheek' else 0,v),-1,1)) for k,v in F.FREE.items()};B,M,s=F.toward(mk(mix),W,s,J,c,rim);w=F.wrong(M,man);log['tried']+=1;v=F.faceonly(B,c)
+        if not w and kept and min(F.apart_(v,q) for q in kept)<NEAR:w=['too like another']
         for k in w:log['thrown'][k]=log['thrown'].get(k,0)+1
-        if not w:kept.append(v);out.append(dict(sex=g,mix={k:round(v_,3) for k,v_ in mix.items()},sliders={k:round(v_,3) for k,v_ in s.items()},browhair=round(float(rs.uniform(.6,1.5)),2),brow_tilt=round(float(rs.uniform(-.05,.07)),3)))
-    D=[np.sqrt(((a-q)**2).sum(1).mean())*1e3 for i,a in enumerate(kept) for q in kept[:i]];T=[np.sqrt(((b[i]['a1'][h]-b[i]['e']*[0,1,1]-b[j]['a1'][h]+b[j]['e']*[0,1,1])**2).sum(1).mean())*1e3 for i in b for j in b if i<j and i[0]==j[0]==g];print(g,'nearest two %.2f mm, usual %.2f; the base faces themselves %.2f and %.2f'%(min(D),np.median(D),min(T),np.median(T)))
-json.dump(out,open(f'people/{name}.json','w'));json.dump(log,open(f'people/{name}_log.json','w'));print(log)
+        if not w:kept.append(v);out.append(dict(sex=g,age=round(age),mix={k:round(v_,3) for k,v_ in mix.items()},sliders={k:round(v_,3) for k,v_ in s.items()},browhair=round(float(rs.uniform(.5,1.6)),2),brow_tilt=round(float(rs.uniform(-.08,.10)),3),mm={k:round(float(q),2) for k,q in M.items()}))
+    D=[F.apart_(a,q) for i,a in enumerate(kept) for q in kept[:i]];print(g,len(kept),'kept; nearest two %.2f, mean %.2f'%(min(D),np.mean(D)),log)
+    print('  spread as a part of the real one',{k:round(float(np.std([p['mm'][k] for p in out])/((F.REAL[k][0 if man else 1][1]-F.REAL[k][0 if man else 1][0])/3.29)),2) for k in F.SIZED},'\n  middle',{k:round(float(np.mean([p['mm'][k] for p in out])),1) for k in F.SIZED})
+    print('  sliders at their end',{k:sum(abs(p['sliders'].get(k,0))>.97 for p in out) for k in F.SLIDERS})
+    json.dump(dict(people=out,log=log),open(f'people/{name}_{g}.json','w'))

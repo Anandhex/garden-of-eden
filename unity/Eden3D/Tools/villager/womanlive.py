@@ -2,7 +2,7 @@
 from wear import *
 def edges(B,sd):
     """the opening of one eye, read from the lids themselves: for steps across it, how high (as an angle round the ball) the upper and the lower edge lie"""
-    q=(B.a*[sd,1,1]-B.e)/B.R;r=np.linalg.norm(q,axis=1);m=(abs(B.rw[:,0]+.5)<.12)&(B.a[:,0]*sd>0)&(r>.97)&(r<1.6)&(q[:,2]>-.55)&(q[:,2]<.45)&(q[:,1]<.0);q=q[m];X=np.linspace(-1.05,.98,42);U=[];L=[]
+    q=(B.a*[sd,1,1]-B.e)/B.R;r=np.linalg.norm(q,axis=1);m=(abs(B.rw[:,0]+.5)<.12)&(B.a[:,0]*sd>0)&(r>.97)&(r<1.6)&(q[:,2]>(-.80 if getattr(B,'mixed',0) else -.55))&(q[:,2]<(.85 if getattr(B,'mixed',0) else .45))&(q[:,1]<.0);q=q[m];X=np.linspace(-1.05,.98,42);U=[];L=[]
     for x in X:
         d_=abs(q[:,0]-x);k=q[d_<max(.03,np.sort(d_)[5])];t=np.arctan2(k[:,2],-k[:,1]);U.append(t.max());L.append(t.min())
     X=np.r_[-1.27,X,1.07,1.18,1.32];U=np.array(U);L=np.array(L);c0,c1=(U[0]*.5+L[0]*.5),(U[-1]*.5+L[-1]*.5);h_=(U[-1]-L[-1])/2;U=np.r_[c0,U,c1+h_*.9,c1+h_*.42,c1];L=np.r_[c0,L,c1-h_*.9,c1-h_*.42,c1]   # its outer end is blunt, so the skin just past it draws together too

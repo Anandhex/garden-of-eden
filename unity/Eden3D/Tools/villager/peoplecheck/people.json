@@ -61,6 +61,26 @@
 25
 ]
 ],
+"head_breadth": [
+[
+144,
+163
+],
+[
+137,
+156
+]
+],
+"head_length": [
+[
+185,
+210
+],
+[
+175,
+199
+]
+],
 "pupils": [
 [
 59,
@@ -113,12 +133,12 @@
 ],
 "neck_girth": [
 [
-355,
-465
+356,
+462
 ],
 [
-295,
-395
+297,
+392
 ]
 ],
 "spacing": [
@@ -133,45 +153,48 @@
 ],
 "profile": [
 [
-164,
-178
+161,
+177
 ],
 [
-164,
-178
+161,
+177
 ]
 ],
 "jaw_neck": [
 [
 0.8,
-1.15
+1.22
 ],
 [
-1.1,
-1.4
+0.86,
+1.32
 ]
 ]
 },
 "slider_amounts_mm": {
-"long": 5.0,
-"wide": 3.5,
-"jaw": 4.0,
-"chin": 2.2,
-"nose_long": 2.4,
-"nose_wide": 1.8,
-"nose_out": 1.4,
-"bridge": 1.1,
-"mouth": 2.8,
-"lips": 1.3,
-"apart": 1.1,
+"long": 8.5,
+"wide": 5.0,
+"jaw": 6.5,
+"chin": 8.5,
+"nose_long": 5.0,
+"nose_wide": 6.5,
+"nose_out": 4.5,
+"bridge": 1.4,
+"mouth": 7.0,
+"lips": 1.5,
+"apart": 4.0,
 "eye": 0.035,
-"tilt": 4.0,
-"brow": 2.2,
-"cheek": 2.8,
-"ear": 0.06,
-"crown": 7.0,
-"skull": 3.5,
-"back": 6.0
+"tilt": 4.5,
+"brow": 2.4,
+"cheek": 3.2,
+"ear": 0.26,
+"crown": 8.0,
+"skull": 6.0,
+"back": 9.0,
+"neck": 0.25,
+"eye_long": 0.22,
+"eye_high": 0.08
 },
 "slider_words": {
 "long": "the face below the eyes longer: nose, lips and chin all come down in step, the throat follows",
@@ -185,16 +208,19 @@
 "mouth": "the mouth wider, the folds beside it follow",
 "lips": "both lips fuller and further out, still closed on the same line",
 "apart": "the eyes further apart: ball, lids, lashes and brows move as one, the root of the nose widens",
-"eye": "eyes larger, ball and lids alike",
+"eye": "eyes larger, ball and lids alike; it goes along with half of a longer opening",
 "tilt": "the outer corners of the eyes higher",
 "brow": "the brow higher, with its hair",
 "cheek": "fuller cheeks, also below the jaw",
 "ear": "larger ears",
 "crown": "the top of the head higher",
 "skull": "the head above the ears wider, the ears go with it",
-"back": "the back of the head further back"
+"back": "the back of the head further back",
+"neck": "the neck thicker or thinner, running out into jaw and shoulders",
+"eye_long": "the eye opening longer, its lids sliding over the same ball",
+"eye_high": "the eye opening higher"
 },
-"allowance": 2.8,
+"allowance": 4.2,
 "pairs": [
 [
 "wide",
@@ -272,7 +298,7 @@
 "crown",
 "back",
 1,
-1.3
+1.5
 ],
 [
 "wide",
@@ -288,4699 +314,6194 @@
 ]
 ],
 "tried": {
-"tried": 630,
+"women": {
+"tried": 282,
 "thrown": {
-"face_width": 13,
-"jaw_width": 18,
-"nose_out": 131,
-"jaw_neck": 83,
-"too like another": 241,
-"nose_height": 90,
-"spacing": 4,
-"mouth_width": 5,
-"face_height": 13,
-"eyes_apart": 5,
+"nose_height": 78,
+"spacing": 55,
+"ear_length": 45,
+"head_breadth": 51,
+"eyes_apart": 38,
+"jaw_width": 13,
+"too like another": 60,
+"nose_out": 6,
+"neck_girth": 12,
+"profile": 4,
 "nose_width": 2,
-"ear_length": 64,
-"profile": 1
+"face_width": 3,
+"mouth_width": 7,
+"face_height": 5,
+"jaw_neck": 1
+}
+},
+"men": {
+"tried": 414,
+"thrown": {
+"eyes_apart": 54,
+"spacing": 71,
+"nose_height": 70,
+"head_breadth": 8,
+"mouth_width": 18,
+"ear_length": 52,
+"profile": 13,
+"too like another": 124,
+"face_width": 13,
+"face_height": 10,
+"nose_out": 36,
+"nose_width": 9,
+"jaw_neck": 10,
+"neck_girth": 1,
+"jaw_width": 1
+}
 }
 },
 "people": [
 {
 "sex": "f",
+"age": 20,
 "mix": {
-"f1": 0.271,
-"f2": 0.729
+"f1": 0.759,
+"f3": 0.241
 },
 "sliders": {
-"long": 1.0,
-"jaw": 0.053,
-"bridge": -0.873,
-"apart": 0.569,
-"nose_wide": 1.0,
-"mouth": -0.675,
-"nose_out": 1.0,
-"lips": -0.218
-},
-"browhair": 1.22,
-"brow_tilt": 0.038,
-"eyeballs": {
-"centre": [
-0.03181,
--0.11857,
-1.41907
-],
-"radius": 0.01301,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 138.38,
-"jaw_width": 117.91,
-"face_height": 111.74,
-"nose_height": 51.0,
-"nose_width": 37.47,
-"nose_out": 16.92,
-"pupils": 63.61,
-"mouth_width": 45.48,
-"eyes_apart": 32.55,
-"eye_width": 31.53,
-"ear_length": 58.91,
-"neck_girth": 301.48,
-"spacing": 1.03,
-"profile": 173.47,
-"jaw_neck": 1.25
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.318,
-"f3": 0.682
-},
-"sliders": {
-"long": 0.487,
-"cheek": -0.825,
-"back": -0.244,
-"apart": -0.325,
-"brow": -0.852,
-"skull": 0.193,
-"jaw": 0.337,
-"nose_wide": 0.266,
-"crown": 0.025,
-"nose_long": -0.362
-},
-"browhair": 1.32,
-"brow_tilt": 0.067,
-"eyeballs": {
-"centre": [
-0.03117,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.84,
-"jaw_width": 114.54,
-"face_height": 110.79,
-"nose_height": 49.4,
-"nose_width": 33.99,
-"nose_out": 16.36,
-"pupils": 62.34,
-"mouth_width": 44.32,
-"eyes_apart": 31.14,
-"eye_width": 32.81,
-"ear_length": 60.03,
-"neck_girth": 302.75,
-"spacing": 0.95,
-"profile": 173.74,
-"jaw_neck": 1.22
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.543,
-"f6": 0.457
-},
-"sliders": {
-"nose_wide": -0.672,
-"back": -0.907,
-"skull": -0.443,
-"tilt": -1.0,
-"mouth": -0.264,
-"crown": 0.574,
-"jaw": 0.002,
-"lips": 1.0,
-"ear": -0.847,
-"cheek": 1.0
-},
-"browhair": 0.66,
-"brow_tilt": 0.039,
-"eyeballs": {
-"centre": [
-0.03123,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 142.4,
-"jaw_width": 124.24,
-"face_height": 106.69,
-"nose_height": 43.4,
-"nose_width": 33.75,
-"nose_out": 16.29,
-"pupils": 62.45,
-"mouth_width": 45.75,
-"eyes_apart": 31.5,
-"eye_width": 31.81,
-"ear_length": 56.2,
-"neck_girth": 308.89,
-"spacing": 0.99,
-"profile": 173.42,
-"jaw_neck": 1.28
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.58,
-"f4": 0.207,
-"f6": 0.212
-},
-"sliders": {
-"apart": -0.012,
-"ear": 1.0,
-"bridge": 0.243,
-"eye": 1.0,
-"back": -0.131,
-"wide": -0.6,
-"mouth": -0.09,
-"tilt": -0.036,
-"brow": 0.191,
-"nose_out": 0.027,
-"skull": 0.6
-},
-"browhair": 0.71,
-"brow_tilt": -0.039,
-"eyeballs": {
-"centre": [
-0.03135,
--0.11955,
-1.41994
-],
-"radius": 0.01351,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 137.32,
-"jaw_width": 116.11,
-"face_height": 108.29,
-"nose_height": 46.2,
-"nose_width": 36.99,
-"nose_out": 16.27,
-"pupils": 62.69,
-"mouth_width": 46.35,
-"eyes_apart": 30.67,
-"eye_width": 32.95,
-"ear_length": 62.29,
-"neck_girth": 307.19,
-"spacing": 0.93,
-"profile": 174.31,
-"jaw_neck": 1.21
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.636,
-"f4": 0.364
-},
-"sliders": {
-"long": 0.091,
-"tilt": -0.814,
-"nose_wide": -1.0,
-"wide": -0.824,
-"chin": -1.0,
-"back": -0.215
-},
-"browhair": 0.6,
-"brow_tilt": 0.007,
-"eyeballs": {
-"centre": [
-0.03105,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 134.35,
-"jaw_width": 113.74,
-"face_height": 111.96,
-"nose_height": 49.8,
-"nose_width": 33.04,
-"nose_out": 16.85,
-"pupils": 62.09,
-"mouth_width": 45.48,
-"eyes_apart": 30.95,
-"eye_width": 31.63,
-"ear_length": 60.29,
-"neck_girth": 304.14,
-"spacing": 0.98,
-"profile": 171.78,
-"jaw_neck": 1.21
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.335,
-"f1": 0.298,
-"f5": 0.367
-},
-"sliders": {
-"tilt": -0.473,
-"brow": -0.875,
+"lips": -0.373,
+"tilt": 0.271,
+"brow": 0.874,
+"bridge": 0.034,
+"cheek": -0.751,
+"crown": 0.081,
+"eye_high": 0.305,
+"wide": -0.121,
+"jaw": 0.66,
+"long": -0.625,
+"nose_long": -0.625,
+"nose_wide": 0.381,
+"nose_out": -1.0,
+"apart": 0.831,
+"mouth": -0.54,
+"eye_long": -0.458,
+"ear": 0.321,
+"neck": -0.175,
+"chin": -0.849,
 "skull": -1.0,
-"mouth": -0.458,
-"back": -0.838,
-"bridge": 0.942,
-"nose_out": 0.217,
-"long": -0.605,
-"apart": -0.43,
-"chin": 1.0
+"back": 1.0
 },
-"browhair": 1.19,
-"brow_tilt": -0.037,
+"browhair": 1.39,
+"brow_tilt": -0.04,
+"mm": {
+"face_width": 131.44,
+"jaw_width": 109.43,
+"face_height": 104.75,
+"nose_height": 53.0,
+"nose_width": 32.75,
+"nose_out": 18.97,
+"head_breadth": 150.42,
+"head_length": 186.37,
+"pupils": 67.86,
+"mouth_width": 42.22,
+"eyes_apart": 38.3,
+"eye_width": 29.47,
+"ear_length": 58.73,
+"neck_girth": 297.43,
+"spacing": 1.3,
+"profile": 163.76,
+"jaw_neck": 1.16
+},
 "eyeballs": {
 "centre": [
-0.02975,
--0.11847,
-1.41898
+0.03393,
+-0.11681,
+1.4175
 ],
-"radius": 0.01301,
+"radius": 0.01262,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 137.24,
-"jaw_width": 108.84,
-"face_height": 109.04,
-"nose_height": 52.2,
-"nose_width": 32.72,
-"nose_out": 16.73,
-"pupils": 59.5,
-"mouth_width": 43.84,
-"eyes_apart": 28.24,
-"eye_width": 31.2,
-"ear_length": 56.95,
-"neck_girth": 301.28,
-"spacing": 0.9,
-"profile": 175.35,
-"jaw_neck": 1.12
 }
 },
 {
 "sex": "f",
+"age": 63,
 "mix": {
-"f4": 0.76,
-"f5": 0.24
+"f2": 0.857,
+"f5": 0.047,
+"f6": 0.096
 },
 "sliders": {
-"nose_long": -0.167,
-"brow": 0.125,
-"jaw": -0.666,
-"chin": 0.174,
-"tilt": -1.0,
-"crown": -0.296,
-"long": -0.602,
-"cheek": 1.0,
-"wide": -0.214
+"lips": -0.689,
+"tilt": -0.116,
+"brow": 0.027,
+"bridge": -0.631,
+"cheek": 0.819,
+"crown": -0.323,
+"eye_high": -0.29,
+"wide": 0.18,
+"jaw": -0.091,
+"long": 0.977,
+"nose_long": -0.713,
+"nose_wide": -0.156,
+"nose_out": -0.669,
+"apart": -0.246,
+"mouth": -0.097,
+"eye_long": -1.0,
+"ear": 0.29,
+"neck": 0.434,
+"chin": -0.611,
+"skull": -1.0,
+"back": 1.0
 },
-"browhair": 1.12,
-"brow_tilt": -0.038,
-"eyeballs": {
-"centre": [
-0.03081,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
+"browhair": 1.5,
+"brow_tilt": 0.026,
 "mm": {
-"face_width": 138.48,
-"jaw_width": 103.13,
-"face_height": 113.55,
-"nose_height": 49.4,
-"nose_width": 38.33,
-"nose_out": 16.64,
-"pupils": 61.63,
-"mouth_width": 44.58,
-"eyes_apart": 30.61,
-"eye_width": 31.45,
-"ear_length": 59.17,
-"neck_girth": 301.73,
-"spacing": 0.97,
-"profile": 175.3,
-"jaw_neck": 1.11
-}
-},
-{
-"sex": "f",
-"mix": {
-"f3": 0.407,
-"f5": 0.364,
-"f6": 0.229
-},
-"sliders": {
-"back": 0.464,
-"nose_wide": -0.734,
-"skull": 0.148,
-"long": -0.511,
-"nose_out": 0.66,
-"lips": -0.136,
-"bridge": 0.04,
-"wide": 0.258,
-"brow": -0.091
-},
-"browhair": 1.43,
-"brow_tilt": -0.018,
-"eyeballs": {
-"centre": [
-0.03059,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 142.66,
-"jaw_width": 110.15,
-"face_height": 109.33,
-"nose_height": 50.6,
-"nose_width": 31.78,
-"nose_out": 17.98,
-"pupils": 61.18,
-"mouth_width": 43.3,
-"eyes_apart": 29.95,
-"eye_width": 32.18,
-"ear_length": 59.24,
-"neck_girth": 301.59,
-"spacing": 0.93,
-"profile": 173.56,
-"jaw_neck": 1.18
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.431,
-"f1": 0.569
-},
-"sliders": {
-"nose_out": 0.868,
-"chin": 0.169,
-"skull": 0.739,
-"ear": -1.0,
-"brow": 0.409,
-"mouth": -0.123
-},
-"browhair": 1.17,
-"brow_tilt": 0.037,
-"eyeballs": {
-"centre": [
-0.03079,
--0.1175,
-1.41811
-],
-"radius": 0.01297,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 133.99,
-"jaw_width": 109.84,
-"face_height": 111.44,
-"nose_height": 54.6,
-"nose_width": 32.22,
-"nose_out": 16.5,
-"pupils": 61.57,
-"mouth_width": 45.93,
-"eyes_apart": 30.16,
-"eye_width": 31.06,
-"ear_length": 54.79,
-"neck_girth": 302.54,
-"spacing": 0.97,
-"profile": 173.78,
-"jaw_neck": 1.12
-}
-},
-{
-"sex": "f",
-"mix": {
-"f5": 0.191,
-"f6": 0.523,
-"f2": 0.286
-},
-"sliders": {
-"tilt": 0.2,
-"cheek": -0.703,
-"skull": 1.0,
-"lips": -0.189,
-"bridge": -0.376,
-"long": -0.357,
-"crown": 0.903,
-"apart": -0.413,
-"back": 0.397
-},
-"browhair": 1.34,
-"brow_tilt": 0.053,
-"eyeballs": {
-"centre": [
-0.03025,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.91,
-"jaw_width": 118.8,
-"face_height": 107.43,
-"nose_height": 47.4,
-"nose_width": 33.48,
-"nose_out": 17.04,
-"pupils": 60.5,
-"mouth_width": 46.07,
-"eyes_apart": 29.39,
-"eye_width": 31.67,
-"ear_length": 59.92,
-"neck_girth": 305.63,
-"spacing": 0.93,
-"profile": 173.6,
-"jaw_neck": 1.24
-}
-},
-{
-"sex": "f",
-"mix": {
-"f4": 0.429,
-"f1": 0.388,
-"f5": 0.184
-},
-"sliders": {
-"ear": -0.813,
-"back": 0.281,
-"lips": 0.397,
-"cheek": 0.385,
-"jaw": 0.915,
-"bridge": -0.275,
-"tilt": 0.359,
-"mouth": 0.77,
-"nose_out": 0.435
-},
-"browhair": 1.3,
-"brow_tilt": -0.034,
-"eyeballs": {
-"centre": [
-0.0305,
--0.11815,
-1.4187
-],
-"radius": 0.013,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 135.86,
-"jaw_width": 113.08,
-"face_height": 115.11,
-"nose_height": 55.0,
-"nose_width": 34.11,
-"nose_out": 16.53,
-"pupils": 60.99,
-"mouth_width": 47.21,
-"eyes_apart": 29.64,
-"eye_width": 30.99,
-"ear_length": 55.69,
-"neck_girth": 301.77,
-"spacing": 0.96,
-"profile": 173.2,
-"jaw_neck": 1.18
-}
-},
-{
-"sex": "f",
-"mix": {
-"f1": 0.437,
-"f4": 0.563
-},
-"sliders": {
-"eye": 0.468,
-"wide": 0.805,
-"skull": 0.463,
-"long": -0.49,
-"cheek": -0.193,
-"ear": 0.356,
-"nose_out": 0.746,
-"brow": 0.726,
-"bridge": -0.003,
-"nose_long": -0.049
-},
-"browhair": 1.33,
-"brow_tilt": 0.045,
-"eyeballs": {
-"centre": [
-0.03087,
--0.11797,
-1.41854
-],
-"radius": 0.0132,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.43,
-"jaw_width": 111.97,
-"face_height": 113.0,
-"nose_height": 55.0,
+"face_width": 145.65,
+"jaw_width": 124.71,
+"face_height": 112.03,
+"nose_height": 42.6,
 "nose_width": 34.87,
-"nose_out": 16.6,
-"pupils": 61.74,
-"mouth_width": 45.4,
-"eyes_apart": 29.83,
-"eye_width": 31.54,
-"ear_length": 58.86,
-"neck_girth": 300.94,
-"spacing": 0.95,
-"profile": 173.66,
-"jaw_neck": 1.15
-}
+"nose_out": 20.49,
+"head_breadth": 153.59,
+"head_length": 194.65,
+"pupils": 60.74,
+"mouth_width": 45.81,
+"eyes_apart": 34.38,
+"eye_width": 28.29,
+"ear_length": 65.45,
+"neck_girth": 342.41,
+"spacing": 1.22,
+"profile": 170.93,
+"jaw_neck": 1.14
 },
-{
-"sex": "f",
-"mix": {
-"f6": 0.386,
-"f1": 0.277,
-"f3": 0.337
-},
-"sliders": {
-"eye": -0.459,
-"skull": 0.134,
-"wide": -0.383,
-"nose_long": -0.128,
-"apart": 0.641,
-"cheek": 0.078,
-"bridge": -0.761,
-"long": -0.082,
-"jaw": -0.538,
-"brow": 0.019,
-"nose_out": 0.113,
-"nose_wide": 0.059
-},
-"browhair": 0.64,
-"brow_tilt": 0.018,
 "eyeballs": {
 "centre": [
-0.03172,
--0.11855,
-1.41905
-],
-"radius": 0.0128,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 134.84,
-"jaw_width": 105.79,
-"face_height": 109.51,
-"nose_height": 52.6,
-"nose_width": 32.28,
-"nose_out": 16.26,
-"pupils": 63.43,
-"mouth_width": 45.1,
-"eyes_apart": 32.54,
-"eye_width": 31.34,
-"ear_length": 58.42,
-"neck_girth": 301.11,
-"spacing": 1.04,
-"profile": 172.28,
-"jaw_neck": 1.11
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.388,
-"f5": 0.14,
-"f3": 0.472
-},
-"sliders": {
-"crown": 0.963,
-"back": 0.337,
-"skull": -0.8,
-"ear": -0.424,
-"nose_wide": 0.485,
-"wide": -0.486
-},
-"browhair": 1.4,
-"brow_tilt": 0.02,
-"eyeballs": {
-"centre": [
-0.03107,
+0.03037,
 -0.11955,
 1.41994
 ],
-"radius": 0.01306,
+"radius": 0.01234,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 137.49,
-"jaw_width": 109.74,
-"face_height": 109.54,
-"nose_height": 49.4,
-"nose_width": 34.34,
-"nose_out": 16.77,
-"pupils": 62.13,
-"mouth_width": 44.69,
-"eyes_apart": 30.93,
-"eye_width": 32.38,
-"ear_length": 58.14,
-"neck_girth": 301.61,
-"spacing": 0.96,
-"profile": 173.53,
-"jaw_neck": 1.18
 }
 },
 {
 "sex": "f",
+"age": 23,
 "mix": {
-"f5": 0.477,
-"f2": 0.523
+"f3": 0.917,
+"f5": 0.023,
+"f6": 0.059
 },
 "sliders": {
+"lips": -0.925,
+"tilt": 0.665,
+"brow": -0.393,
+"bridge": 0.256,
+"cheek": 0.65,
+"crown": 0.273,
+"eye_high": -0.701,
+"wide": -0.6,
+"jaw": 0.65,
+"long": -0.188,
+"nose_long": -0.774,
+"nose_wide": -0.56,
+"nose_out": -0.576,
+"apart": 0.402,
+"mouth": 0.612,
+"eye_long": -0.247,
+"ear": 0.015,
+"neck": 0.796,
+"chin": 0.259,
+"skull": 0.6,
+"back": 0.511
+},
+"browhair": 1.18,
+"brow_tilt": 0.086,
+"mm": {
+"face_width": 137.73,
+"jaw_width": 112.75,
+"face_height": 107.05,
+"nose_height": 46.2,
+"nose_width": 31.22,
+"nose_out": 22.09,
+"head_breadth": 155.35,
+"head_length": 194.7,
+"pupils": 66.65,
+"mouth_width": 46.17,
+"eyes_apart": 36.58,
+"eye_width": 32.22,
+"ear_length": 57.68,
+"neck_girth": 356.95,
+"spacing": 1.14,
+"profile": 176.55,
+"jaw_neck": 0.99
+},
+"eyeballs": {
+"centre": [
+0.03333,
+-0.11955,
+1.41994
+],
+"radius": 0.01288,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 35,
+"mix": {
+"f4": 0.806,
+"f2": 0.065,
+"f3": 0.129
+},
+"sliders": {
+"lips": -0.452,
+"tilt": 0.279,
+"brow": 1.0,
+"bridge": -0.788,
+"cheek": -0.505,
+"crown": 0.669,
+"eye_high": 0.565,
+"wide": -0.449,
+"jaw": 0.432,
+"long": 0.752,
+"nose_long": -0.562,
+"nose_wide": -0.62,
+"nose_out": -0.512,
+"apart": 0.58,
 "mouth": 1.0,
-"jaw": 0.177,
-"bridge": 0.403,
-"eye": 0.613,
-"nose_out": 0.012,
-"lips": -0.627,
-"wide": -1.0,
-"crown": -0.962,
-"apart": -0.487,
-"ear": 0.007,
-"cheek": 0.485
+"eye_long": -0.521,
+"ear": -0.56,
+"neck": -0.342,
+"chin": 0.166,
+"skull": 0.751,
+"back": -1.0
 },
-"browhair": 1.06,
-"brow_tilt": -0.005,
-"eyeballs": {
-"centre": [
-0.0298,
--0.11955,
-1.41994
-],
-"radius": 0.01334,
-"both": "the other lies at -x"
-},
+"browhair": 0.92,
+"brow_tilt": -0.033,
 "mm": {
-"face_width": 134.81,
-"jaw_width": 108.41,
-"face_height": 110.44,
-"nose_height": 49.0,
-"nose_width": 34.73,
-"nose_out": 17.13,
-"pupils": 59.61,
-"mouth_width": 47.91,
-"eyes_apart": 27.96,
-"eye_width": 32.27,
-"ear_length": 58.98,
-"neck_girth": 302.72,
-"spacing": 0.87,
-"profile": 174.34,
-"jaw_neck": 1.15
-}
+"face_width": 133.58,
+"jaw_width": 112.06,
+"face_height": 116.9,
+"nose_height": 48.2,
+"nose_width": 36.17,
+"nose_out": 19.53,
+"head_breadth": 152.52,
+"head_length": 185.69,
+"pupils": 67.54,
+"mouth_width": 50.66,
+"eyes_apart": 38.82,
+"eye_width": 29.99,
+"ear_length": 52.98,
+"neck_girth": 300.37,
+"spacing": 1.29,
+"profile": 176.75,
+"jaw_neck": 1.17
 },
-{
-"sex": "f",
-"mix": {
-"f6": 0.578,
-"f4": 0.135,
-"f1": 0.287
-},
-"sliders": {
-"long": 0.19,
-"nose_long": -1.0,
-"apart": -0.395,
-"wide": -1.0,
-"crown": -0.498,
-"tilt": -0.911,
-"ear": 0.185,
-"mouth": 0.45
-},
-"browhair": 1.26,
-"brow_tilt": 0.007,
 "eyeballs": {
 "centre": [
-0.03031,
--0.11851,
-1.41902
-],
-"radius": 0.01301,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 130.11,
-"jaw_width": 109.13,
-"face_height": 112.51,
-"nose_height": 51.4,
-"nose_width": 31.94,
-"nose_out": 16.41,
-"pupils": 60.62,
-"mouth_width": 47.43,
-"eyes_apart": 29.24,
-"eye_width": 31.27,
-"ear_length": 59.51,
-"neck_girth": 301.16,
-"spacing": 0.94,
-"profile": 172.52,
-"jaw_neck": 1.15
-}
-},
-{
-"sex": "f",
-"mix": {
-"f4": 0.129,
-"f5": 0.26,
-"f6": 0.61
-},
-"sliders": {
-"mouth": -0.352,
-"wide": 0.061,
-"skull": -0.471,
-"lips": -0.846,
-"cheek": 1.0,
-"bridge": -0.148,
-"long": 1.0
-},
-"browhair": 0.65,
-"brow_tilt": -0.045,
-"eyeballs": {
-"centre": [
-0.03045,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.77,
-"jaw_width": 118.07,
-"face_height": 117.13,
-"nose_height": 52.2,
-"nose_width": 33.4,
-"nose_out": 17.55,
-"pupils": 60.9,
-"mouth_width": 44.52,
-"eyes_apart": 29.7,
-"eye_width": 31.54,
-"ear_length": 62.33,
-"neck_girth": 305.17,
-"spacing": 0.94,
-"profile": 174.17,
-"jaw_neck": 1.26
-}
-},
-{
-"sex": "f",
-"mix": {
-"f5": 0.341,
-"f6": 0.47,
-"f4": 0.189
-},
-"sliders": {
-"chin": -0.693,
-"back": -0.227,
-"mouth": -0.494,
-"nose_out": 0.21,
-"cheek": 0.534,
-"wide": 0.766,
-"tilt": -0.409,
-"lips": -0.607,
-"ear": -0.225,
-"nose_long": -0.626,
-"skull": 0.679
-},
-"browhair": 1.06,
-"brow_tilt": -0.039,
-"eyeballs": {
-"centre": [
-0.03033,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 145.97,
-"jaw_width": 119.31,
-"face_height": 112.02,
-"nose_height": 49.0,
-"nose_width": 33.88,
-"nose_out": 17.8,
-"pupils": 60.66,
-"mouth_width": 43.73,
-"eyes_apart": 29.49,
-"eye_width": 31.49,
-"ear_length": 60.47,
-"neck_girth": 305.18,
-"spacing": 0.94,
-"profile": 172.49,
-"jaw_neck": 1.26
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.181,
-"f5": 0.416,
-"f6": 0.403
-},
-"sliders": {
-"mouth": 0.625,
-"nose_out": 0.3,
-"jaw": -0.575,
-"brow": -0.301,
-"lips": 0.514,
-"cheek": -0.487,
-"crown": -0.671,
-"long": 0.57,
-"nose_long": -0.137,
-"eye": -0.841
-},
-"browhair": 0.73,
-"brow_tilt": 0.056,
-"eyeballs": {
-"centre": [
-0.03022,
--0.11955,
-1.41994
-],
-"radius": 0.01267,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.32,
-"jaw_width": 108.67,
-"face_height": 113.31,
-"nose_height": 48.6,
-"nose_width": 33.47,
-"nose_out": 17.63,
-"pupils": 60.44,
-"mouth_width": 46.86,
-"eyes_apart": 30.22,
-"eye_width": 30.6,
-"ear_length": 60.87,
-"neck_girth": 301.5,
-"spacing": 0.99,
-"profile": 173.39,
-"jaw_neck": 1.18
-}
-},
-{
-"sex": "f",
-"mix": {
-"f5": 0.567,
-"f4": 0.433
-},
-"sliders": {
-"lips": 0.501,
-"chin": 0.799,
-"nose_wide": -0.086,
-"bridge": 0.186,
-"eye": 0.456,
-"nose_out": 0.463,
-"tilt": 0.581,
-"crown": 0.917,
-"ear": 0.385,
-"brow": -0.292,
-"jaw": 1.0,
-"nose_long": -0.003
-},
-"browhair": 0.69,
-"brow_tilt": -0.045,
-"eyeballs": {
-"centre": [
-0.03005,
--0.11955,
-1.41994
-],
-"radius": 0.01326,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.52,
-"jaw_width": 112.09,
-"face_height": 115.85,
-"nose_height": 51.0,
-"nose_width": 35.77,
-"nose_out": 17.8,
-"pupils": 60.09,
-"mouth_width": 43.91,
-"eyes_apart": 28.51,
-"eye_width": 31.78,
-"ear_length": 61.08,
-"neck_girth": 305.9,
-"spacing": 0.9,
-"profile": 175.83,
-"jaw_neck": 1.18
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.623,
-"f2": 0.377
-},
-"sliders": {
-"back": -0.123,
-"apart": 0.148,
-"eye": -0.827,
-"tilt": 0.107,
-"long": 0.498,
-"mouth": -0.651,
-"ear": 1.0,
-"nose_long": 0.242
-},
-"browhair": 1.08,
-"brow_tilt": 0.053,
-"eyeballs": {
-"centre": [
-0.03128,
+0.03377,
 -0.11955,
 1.41994
 ],
 "radius": 0.01268,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.47,
-"jaw_width": 124.89,
-"face_height": 109.75,
-"nose_height": 47.4,
-"nose_width": 34.46,
-"nose_out": 16.71,
-"pupils": 62.55,
-"mouth_width": 45.02,
-"eyes_apart": 32.38,
-"eye_width": 30.88,
-"ear_length": 63.67,
-"neck_girth": 309.02,
-"spacing": 1.05,
-"profile": 173.64,
-"jaw_neck": 1.28
 }
 },
 {
 "sex": "f",
+"age": 18,
 "mix": {
-"f4": 0.571,
-"f6": 0.429
+"f5": 0.826,
+"f6": 0.174
 },
 "sliders": {
-"crown": -0.53,
-"jaw": -0.576,
-"bridge": 1.0,
-"brow": 0.23,
-"cheek": -0.645,
-"long": 0.363,
-"mouth": -0.031,
-"eye": -0.908,
-"lips": -0.171,
-"wide": 0.493
+"lips": 0.616,
+"tilt": 0.297,
+"brow": 0.228,
+"bridge": 0.38,
+"cheek": 0.022,
+"crown": 1.0,
+"eye_high": 0.213,
+"wide": 0.46,
+"jaw": 0.588,
+"long": 0.488,
+"nose_long": -0.89,
+"nose_wide": -0.679,
+"nose_out": -0.827,
+"apart": 0.521,
+"mouth": 1.0,
+"eye_long": -0.964,
+"ear": -0.616,
+"neck": 0.58,
+"chin": -1.0,
+"skull": -0.74,
+"back": -0.359
 },
-"browhair": 0.86,
-"brow_tilt": 0.039,
+"browhair": 1.17,
+"brow_tilt": 0.074,
+"mm": {
+"face_width": 145.91,
+"jaw_width": 119.47,
+"face_height": 116.76,
+"nose_height": 47.0,
+"nose_width": 32.19,
+"nose_out": 17.8,
+"head_breadth": 153.82,
+"head_length": 188.17,
+"pupils": 62.86,
+"mouth_width": 49.02,
+"eyes_apart": 35.99,
+"eye_width": 27.83,
+"ear_length": 54.13,
+"neck_girth": 345.53,
+"spacing": 1.29,
+"profile": 167.76,
+"jaw_neck": 1.09
+},
 "eyeballs": {
 "centre": [
-0.03116,
+0.03143,
 -0.11955,
 1.41994
 ],
-"radius": 0.01264,
+"radius": 0.01236,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 142.3,
-"jaw_width": 114.55,
-"face_height": 112.32,
-"nose_height": 50.2,
-"nose_width": 36.75,
-"nose_out": 16.7,
-"pupils": 62.31,
-"mouth_width": 45.66,
-"eyes_apart": 32.18,
-"eye_width": 30.61,
-"ear_length": 61.23,
-"neck_girth": 303.37,
-"spacing": 1.05,
-"profile": 174.7,
-"jaw_neck": 1.22
 }
 },
 {
 "sex": "f",
+"age": 52,
 "mix": {
-"f3": 0.153,
-"f4": 0.45,
-"f2": 0.397
+"f6": 0.852,
+"f4": 0.071,
+"f5": 0.078
 },
 "sliders": {
-"cheek": -0.791,
-"brow": -0.956,
-"crown": 1.0,
-"wide": 0.531,
-"jaw": 0.68,
-"long": 0.532,
-"eye": 0.322,
-"skull": 1.0
+"lips": -0.509,
+"tilt": 0.065,
+"brow": -0.095,
+"bridge": -0.395,
+"cheek": 0.234,
+"crown": -0.093,
+"eye_high": -1.0,
+"wide": -0.625,
+"jaw": -0.625,
+"long": -0.445,
+"nose_long": 0.174,
+"nose_wide": -0.97,
+"nose_out": -0.731,
+"apart": -0.24,
+"mouth": -0.141,
+"eye_long": -0.74,
+"ear": -0.445,
+"neck": 1.0,
+"chin": 0.369,
+"skull": 0.031,
+"back": 0.289
 },
-"browhair": 1.15,
-"brow_tilt": 0.034,
+"browhair": 0.97,
+"brow_tilt": -0.062,
+"mm": {
+"face_width": 132.51,
+"jaw_width": 107.51,
+"face_height": 106.77,
+"nose_height": 48.2,
+"nose_width": 29.28,
+"nose_out": 19.72,
+"head_breadth": 144.98,
+"head_length": 190.2,
+"pupils": 59.59,
+"mouth_width": 42.82,
+"eyes_apart": 31.63,
+"eye_width": 29.09,
+"ear_length": 53.44,
+"neck_girth": 383.0,
+"spacing": 1.09,
+"profile": 176.65,
+"jaw_neck": 0.88
+},
 "eyeballs": {
 "centre": [
-0.03151,
+0.02979,
+-0.11955,
+1.41994
+],
+"radius": 0.01252,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 51,
+"mix": {
+"f1": 0.843,
+"f2": 0.157
+},
+"sliders": {
+"lips": 0.626,
+"tilt": 0.931,
+"brow": -0.416,
+"bridge": -0.456,
+"cheek": -0.612,
+"crown": 0.456,
+"eye_high": -0.038,
+"wide": -0.688,
+"jaw": 0.004,
+"long": -0.844,
+"nose_long": -0.07,
+"nose_wide": 0.13,
+"nose_out": -0.538,
+"apart": 0.791,
+"mouth": 0.969,
+"eye_long": -0.478,
+"ear": 0.473,
+"neck": 0.845,
+"chin": 0.562,
+"skull": -0.353,
+"back": 0.961
+},
+"browhair": 1.06,
+"brow_tilt": 0.045,
+"mm": {
+"face_width": 124.59,
+"jaw_width": 98.47,
+"face_height": 106.43,
+"nose_height": 53.8,
+"nose_width": 30.88,
+"nose_out": 20.6,
+"head_breadth": 147.61,
+"head_length": 184.18,
+"pupils": 67.17,
+"mouth_width": 52.95,
+"eyes_apart": 37.82,
+"eye_width": 28.9,
+"ear_length": 60.86,
+"neck_girth": 321.65,
+"spacing": 1.31,
+"profile": 176.62,
+"jaw_neck": 0.96
+},
+"eyeballs": {
+"centre": [
+0.03359,
+-0.11651,
+1.41723
+],
+"radius": 0.01259,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 49,
+"mix": {
+"f2": 0.764,
+"f4": 0.115,
+"f3": 0.12
+},
+"sliders": {
+"lips": -0.223,
+"tilt": 0.288,
+"brow": 1.0,
+"bridge": 0.936,
+"cheek": 0.332,
+"crown": -0.002,
+"eye_high": -1.0,
+"wide": 0.239,
+"jaw": -0.011,
+"long": 0.779,
+"nose_long": 0.471,
+"nose_wide": 0.44,
+"nose_out": -0.559,
+"apart": -0.086,
+"mouth": 0.159,
+"eye_long": -1.0,
+"ear": -0.135,
+"neck": 1.0,
+"chin": -1.0,
+"skull": 0.031,
+"back": -0.379
+},
+"browhair": 0.95,
+"brow_tilt": 0.023,
+"mm": {
+"face_width": 144.11,
+"jaw_width": 123.07,
+"face_height": 111.49,
+"nose_height": 49.0,
+"nose_width": 40.57,
+"nose_out": 21.33,
+"head_breadth": 155.79,
+"head_length": 186.0,
+"pupils": 62.42,
+"mouth_width": 48.53,
+"eyes_apart": 36.2,
+"eye_width": 28.34,
+"ear_length": 58.61,
+"neck_girth": 381.19,
+"spacing": 1.28,
+"profile": 167.58,
+"jaw_neck": 1.01
+},
+"eyeballs": {
+"centre": [
+0.03121,
+-0.11955,
+1.41994
+],
+"radius": 0.01234,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 48,
+"mix": {
+"f3": 0.916,
+"f5": 0.04,
+"f4": 0.044
+},
+"sliders": {
+"lips": 0.67,
+"tilt": -0.2,
+"brow": 0.609,
+"bridge": -0.522,
+"cheek": 0.702,
+"crown": -0.669,
+"eye_high": 0.517,
+"wide": -0.574,
+"jaw": 0.216,
+"long": 0.631,
+"nose_long": -1.0,
+"nose_wide": -1.0,
+"nose_out": 0.16,
+"apart": -0.68,
+"mouth": 1.0,
+"eye_long": -0.738,
+"ear": -0.11,
+"neck": 0.814,
+"chin": -0.94,
+"skull": -1.0,
+"back": 0.902
+},
+"browhair": 1.01,
+"brow_tilt": 0.063,
+"mm": {
+"face_width": 136.78,
+"jaw_width": 106.56,
+"face_height": 112.13,
+"nose_height": 45.4,
+"nose_width": 31.23,
+"nose_out": 22.99,
+"head_breadth": 144.7,
+"head_length": 198.18,
+"pupils": 57.98,
+"mouth_width": 47.7,
+"eyes_apart": 29.93,
+"eye_width": 30.46,
+"ear_length": 58.06,
+"neck_girth": 355.15,
+"spacing": 0.98,
+"profile": 168.08,
+"jaw_neck": 0.94
+},
+"eyeballs": {
+"centre": [
+0.02899,
+-0.11955,
+1.41994
+],
+"radius": 0.01253,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 33,
+"mix": {
+"f4": 0.85,
+"f2": 0.15
+},
+"sliders": {
+"lips": -0.186,
+"tilt": -0.702,
+"brow": 0.089,
+"bridge": -0.518,
+"cheek": -0.65,
+"crown": 0.871,
+"eye_high": -0.758,
+"wide": -0.473,
+"jaw": 1.0,
+"long": 0.218,
+"nose_long": -0.932,
+"nose_wide": -0.506,
+"nose_out": -0.506,
+"apart": -0.125,
+"mouth": 0.468,
+"eye_long": 0.254,
+"ear": -0.005,
+"neck": 0.069,
+"chin": -1.0,
+"skull": 0.727,
+"back": -1.0
+},
+"browhair": 1.36,
+"brow_tilt": 0.03,
+"mm": {
+"face_width": 135.34,
+"jaw_width": 118.09,
+"face_height": 112.56,
+"nose_height": 44.2,
+"nose_width": 35.71,
+"nose_out": 19.25,
+"head_breadth": 154.28,
+"head_length": 185.5,
+"pupils": 61.8,
+"mouth_width": 47.79,
+"eyes_apart": 28.62,
+"eye_width": 33.83,
+"ear_length": 59.38,
+"neck_girth": 316.88,
+"spacing": 0.85,
+"profile": 168.54,
+"jaw_neck": 1.17
+},
+"eyeballs": {
+"centre": [
+0.0309,
+-0.11955,
+1.41994
+],
+"radius": 0.01324,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 63,
+"mix": {
+"f5": 0.85,
+"f2": 0.15
+},
+"sliders": {
+"lips": -0.278,
+"tilt": 0.372,
+"brow": 1.0,
+"bridge": -0.291,
+"cheek": -0.109,
+"crown": -0.75,
+"eye_high": -0.031,
+"wide": -0.266,
+"jaw": 0.548,
+"long": -0.07,
+"nose_long": 0.655,
+"nose_wide": 0.254,
+"nose_out": 0.539,
+"apart": 0.375,
+"mouth": 0.873,
+"eye_long": -0.745,
+"ear": -0.193,
+"neck": 1.0,
+"chin": 0.332,
+"skull": -1.0,
+"back": -0.75
+},
+"browhair": 1.32,
+"brow_tilt": -0.05,
+"mm": {
+"face_width": 138.46,
+"jaw_width": 107.44,
+"face_height": 112.91,
+"nose_height": 54.2,
+"nose_width": 37.32,
+"nose_out": 24.78,
+"head_breadth": 146.93,
+"head_length": 185.8,
+"pupils": 61.81,
+"mouth_width": 50.28,
+"eyes_apart": 34.07,
+"eye_width": 28.66,
+"ear_length": 59.03,
+"neck_girth": 370.76,
+"spacing": 1.19,
+"profile": 176.89,
+"jaw_neck": 0.91
+},
+"eyeballs": {
+"centre": [
+0.0309,
+-0.11955,
+1.41994
+],
+"radius": 0.01252,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 60,
+"mix": {
+"f6": 0.901,
+"f1": 0.07,
+"f4": 0.029
+},
+"sliders": {
+"lips": 0.144,
+"tilt": -0.527,
+"brow": 0.154,
+"bridge": -0.475,
+"cheek": -0.556,
+"crown": 0.347,
+"eye_high": -0.49,
+"wide": -0.483,
+"jaw": -0.512,
+"long": 0.553,
+"nose_long": -0.371,
+"nose_wide": 1.0,
+"nose_out": -0.66,
+"apart": -0.198,
+"mouth": 0.688,
+"eye_long": 0.106,
+"ear": -0.153,
+"neck": 0.087,
+"chin": 0.44,
+"skull": 0.203,
+"back": -1.0
+},
+"browhair": 1.59,
+"brow_tilt": 0.09,
+"mm": {
+"face_width": 133.14,
+"jaw_width": 109.9,
+"face_height": 112.26,
+"nose_height": 47.8,
+"nose_width": 39.07,
+"nose_out": 20.17,
+"head_breadth": 149.94,
+"head_length": 180.42,
+"pupils": 60.07,
+"mouth_width": 53.53,
+"eyes_apart": 27.98,
+"eye_width": 32.45,
+"ear_length": 60.22,
+"neck_girth": 305.46,
+"spacing": 0.86,
+"profile": 176.41,
+"jaw_neck": 1.13
+},
+"eyeballs": {
+"centre": [
+0.03004,
+-0.1193,
+1.41972
+],
+"radius": 0.01312,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 35,
+"mix": {
+"f1": 0.815,
+"f2": 0.185
+},
+"sliders": {
+"lips": -0.493,
+"tilt": 0.045,
+"brow": -0.083,
+"bridge": -0.635,
+"cheek": 0.543,
+"crown": 0.39,
+"eye_high": 0.405,
+"wide": -0.883,
+"jaw": 0.757,
+"long": 0.392,
+"nose_long": -1.0,
+"nose_wide": -0.14,
+"nose_out": -0.665,
+"apart": -0.086,
+"mouth": 0.178,
+"eye_long": -0.135,
+"ear": 0.297,
+"neck": 1.0,
+"chin": 0.109,
+"skull": -0.057,
+"back": 1.0
+},
+"browhair": 0.83,
+"brow_tilt": -0.004,
+"mm": {
+"face_width": 124.29,
+"jaw_width": 108.71,
+"face_height": 116.21,
+"nose_height": 54.2,
+"nose_width": 28.81,
+"nose_out": 23.08,
+"head_breadth": 146.59,
+"head_length": 184.76,
+"pupils": 60.23,
+"mouth_width": 47.02,
+"eyes_apart": 29.18,
+"eye_width": 30.23,
+"ear_length": 61.14,
+"neck_girth": 341.42,
+"spacing": 0.97,
+"profile": 173.13,
+"jaw_neck": 1.0
+},
+"eyeballs": {
+"centre": [
+0.03012,
+-0.11661,
+1.41732
+],
+"radius": 0.01284,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 48,
+"mix": {
+"f2": 0.851,
+"f3": 0.149
+},
+"sliders": {
+"lips": 0.174,
+"tilt": 0.541,
+"brow": -0.806,
+"bridge": 0.852,
+"cheek": -0.37,
+"crown": -0.139,
+"eye_high": 0.69,
+"wide": -0.672,
+"jaw": -0.546,
+"long": 0.551,
+"nose_long": 0.699,
+"nose_wide": 0.5,
+"nose_out": -0.583,
+"apart": -0.005,
+"mouth": -0.633,
+"eye_long": 0.2,
+"ear": 0.158,
+"neck": 0.405,
+"chin": -0.505,
+"skull": 0.025,
+"back": 0.934
+},
+"browhair": 0.66,
+"brow_tilt": -0.01,
+"mm": {
+"face_width": 134.1,
+"jaw_width": 107.09,
+"face_height": 109.08,
+"nose_height": 49.0,
+"nose_width": 40.86,
+"nose_out": 21.21,
+"head_breadth": 148.6,
+"head_length": 194.6,
+"pupils": 63.13,
+"mouth_width": 43.02,
+"eyes_apart": 30.72,
+"eye_width": 33.83,
+"ear_length": 63.12,
+"neck_girth": 329.61,
+"spacing": 0.91,
+"profile": 170.14,
+"jaw_neck": 1.02
+},
+"eyeballs": {
+"centre": [
+0.03156,
 -0.11955,
 1.41994
 ],
 "radius": 0.0132,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 144.08,
-"jaw_width": 122.11,
-"face_height": 109.41,
-"nose_height": 47.8,
-"nose_width": 38.25,
-"nose_out": 16.02,
-"pupils": 63.02,
-"mouth_width": 45.7,
-"eyes_apart": 31.71,
-"eye_width": 32.36,
-"ear_length": 59.8,
-"neck_girth": 311.86,
-"spacing": 0.98,
-"profile": 174.94,
-"jaw_neck": 1.24
 }
 },
 {
 "sex": "f",
+"age": 50,
 "mix": {
-"f2": 0.235,
-"f5": 0.228,
-"f6": 0.537
+"f3": 0.882,
+"f6": 0.085,
+"f1": 0.033
 },
 "sliders": {
-"crown": -0.384,
-"lips": 0.341,
-"mouth": -0.345,
-"bridge": 1.0,
-"skull": 0.34,
-"apart": 0.951,
-"eye": 0.206,
-"chin": 0.913,
-"nose_long": -0.49,
-"long": -0.76,
-"tilt": -0.88,
-"back": 0.635
+"lips": 0.745,
+"tilt": -0.536,
+"brow": 0.811,
+"bridge": -0.031,
+"cheek": 0.103,
+"crown": -0.797,
+"eye_high": -0.548,
+"wide": -0.6,
+"jaw": 1.0,
+"long": -0.182,
+"nose_long": 0.029,
+"nose_wide": 0.763,
+"nose_out": -0.723,
+"apart": -0.099,
+"mouth": 0.198,
+"eye_long": -0.7,
+"ear": -0.279,
+"neck": 0.189,
+"chin": -1.0,
+"skull": 0.6,
+"back": -0.703
 },
-"browhair": 0.96,
-"brow_tilt": -0.006,
+"browhair": 0.95,
+"brow_tilt": 0.087,
+"mm": {
+"face_width": 136.11,
+"jaw_width": 116.75,
+"face_height": 104.79,
+"nose_height": 47.8,
+"nose_width": 39.44,
+"nose_out": 17.75,
+"head_breadth": 153.78,
+"head_length": 185.38,
+"pupils": 62.62,
+"mouth_width": 46.59,
+"eyes_apart": 34.67,
+"eye_width": 30.43,
+"ear_length": 52.96,
+"neck_girth": 316.16,
+"spacing": 1.14,
+"profile": 165.62,
+"jaw_neck": 1.16
+},
+"eyeballs": {
+"centre": [
+0.03131,
+-0.11943,
+1.41984
+],
+"radius": 0.01255,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 63,
+"mix": {
+"f4": 0.89,
+"f3": 0.041,
+"f5": 0.069
+},
+"sliders": {
+"lips": 0.065,
+"tilt": -0.118,
+"brow": -0.54,
+"bridge": -0.288,
+"cheek": 0.605,
+"crown": -0.269,
+"eye_high": 0.267,
+"wide": -0.935,
+"jaw": 0.695,
+"long": -0.129,
+"nose_long": -1.0,
+"nose_wide": -1.0,
+"nose_out": -0.092,
+"apart": -0.138,
+"mouth": 1.0,
+"eye_long": -0.448,
+"ear": -0.396,
+"neck": 1.0,
+"chin": 0.165,
+"skull": -0.236,
+"back": 0.713
+},
+"browhair": 0.55,
+"brow_tilt": -0.016,
+"mm": {
+"face_width": 130.46,
+"jaw_width": 111.43,
+"face_height": 115.5,
+"nose_height": 45.8,
+"nose_width": 34.12,
+"nose_out": 21.71,
+"head_breadth": 139.18,
+"head_length": 198.72,
+"pupils": 61.37,
+"mouth_width": 49.73,
+"eyes_apart": 32.29,
+"eye_width": 30.11,
+"ear_length": 52.28,
+"neck_girth": 391.28,
+"spacing": 1.07,
+"profile": 176.55,
+"jaw_neck": 0.89
+},
+"eyeballs": {
+"centre": [
+0.03068,
+-0.11955,
+1.41994
+],
+"radius": 0.01273,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 35,
+"mix": {
+"f5": 0.866,
+"f1": 0.134
+},
+"sliders": {
+"lips": 0.608,
+"tilt": -0.199,
+"brow": -0.168,
+"bridge": 0.503,
+"cheek": -0.798,
+"crown": 0.424,
+"eye_high": 0.664,
+"wide": -0.406,
+"jaw": 1.0,
+"long": -0.876,
+"nose_long": -0.137,
+"nose_wide": -0.285,
+"nose_out": 0.488,
+"apart": 0.25,
+"mouth": 0.446,
+"eye_long": -1.0,
+"ear": -0.326,
+"neck": 0.691,
+"chin": -0.612,
+"skull": 0.181,
+"back": -0.186
+},
+"browhair": 1.12,
+"brow_tilt": 0.088,
+"mm": {
+"face_width": 134.93,
+"jaw_width": 111.06,
+"face_height": 105.32,
+"nose_height": 48.2,
+"nose_width": 31.0,
+"nose_out": 23.17,
+"head_breadth": 148.72,
+"head_length": 188.29,
+"pupils": 60.37,
+"mouth_width": 45.8,
+"eyes_apart": 33.59,
+"eye_width": 27.54,
+"ear_length": 52.44,
+"neck_girth": 344.29,
+"spacing": 1.22,
+"profile": 167.61,
+"jaw_neck": 1.01
+},
+"eyeballs": {
+"centre": [
+0.03019,
+-0.11906,
+1.41951
+],
+"radius": 0.01232,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 25,
+"mix": {
+"f6": 0.782,
+"f2": 0.218
+},
+"sliders": {
+"lips": -1.0,
+"tilt": -0.589,
+"brow": 0.79,
+"bridge": 0.473,
+"cheek": 0.276,
+"crown": 0.936,
+"eye_high": 0.687,
+"wide": -1.0,
+"jaw": 0.586,
+"long": 0.254,
+"nose_long": 0.893,
+"nose_wide": -0.021,
+"nose_out": -0.289,
+"apart": 0.486,
+"mouth": 0.596,
+"eye_long": -0.453,
+"ear": 0.084,
+"neck": 0.052,
+"chin": 0.273,
+"skull": -0.682,
+"back": -1.0
+},
+"browhair": 1.02,
+"brow_tilt": -0.072,
+"mm": {
+"face_width": 132.65,
+"jaw_width": 122.76,
+"face_height": 112.58,
+"nose_height": 55.0,
+"nose_width": 35.08,
+"nose_out": 24.39,
+"head_breadth": 141.91,
+"head_length": 181.12,
+"pupils": 65.9,
+"mouth_width": 51.06,
+"eyes_apart": 36.81,
+"eye_width": 30.2,
+"ear_length": 61.2,
+"neck_girth": 313.91,
+"spacing": 1.22,
+"profile": 176.12,
+"jaw_neck": 1.23
+},
+"eyeballs": {
+"centre": [
+0.03295,
+-0.11955,
+1.41994
+],
+"radius": 0.01273,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 62,
+"mix": {
+"f1": 0.776,
+"f3": 0.112,
+"f6": 0.112
+},
+"sliders": {
+"lips": -0.646,
+"tilt": -0.747,
+"brow": 0.355,
+"bridge": -0.396,
+"cheek": 0.355,
+"crown": -0.168,
+"eye_high": 0.464,
+"wide": -0.535,
+"jaw": 0.583,
+"long": -0.23,
+"nose_long": -0.7,
+"nose_wide": 0.7,
+"nose_out": -0.904,
+"apart": 0.163,
+"mouth": -0.617,
+"eye_long": -1.0,
+"ear": 0.314,
+"neck": 1.0,
+"chin": -0.314,
+"skull": -0.569,
+"back": 1.0
+},
+"browhair": 1.58,
+"brow_tilt": -0.003,
+"mm": {
+"face_width": 127.88,
+"jaw_width": 108.18,
+"face_height": 110.24,
+"nose_height": 54.6,
+"nose_width": 34.56,
+"nose_out": 21.99,
+"head_breadth": 147.3,
+"head_length": 185.66,
+"pupils": 62.24,
+"mouth_width": 42.9,
+"eyes_apart": 35.04,
+"eye_width": 27.38,
+"ear_length": 59.9,
+"neck_girth": 339.56,
+"spacing": 1.28,
+"profile": 169.37,
+"jaw_neck": 1.0
+},
+"eyeballs": {
+"centre": [
+0.03112,
+-0.11675,
+1.41745
+],
+"radius": 0.01223,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 55,
+"mix": {
+"f2": 0.814,
+"f3": 0.186
+},
+"sliders": {
+"lips": 0.01,
+"tilt": 1.0,
+"brow": -0.142,
+"bridge": -0.141,
+"cheek": 0.696,
+"crown": 0.223,
+"eye_high": 0.012,
+"wide": -0.089,
+"jaw": 0.274,
+"long": 0.244,
+"nose_long": 0.7,
+"nose_wide": -0.7,
+"nose_out": -0.746,
+"apart": -0.799,
+"mouth": -0.024,
+"eye_long": -0.824,
+"ear": 0.433,
+"neck": 1.0,
+"chin": -1.0,
+"skull": -0.025,
+"back": 1.0
+},
+"browhair": 1.18,
+"brow_tilt": 0.083,
+"mm": {
+"face_width": 144.27,
+"jaw_width": 124.68,
+"face_height": 104.63,
+"nose_height": 46.6,
+"nose_width": 31.06,
+"nose_out": 18.61,
+"head_breadth": 155.78,
+"head_length": 195.19,
+"pupils": 56.8,
+"mouth_width": 44.6,
+"eyes_apart": 29.56,
+"eye_width": 29.18,
+"ear_length": 65.05,
+"neck_girth": 382.84,
+"spacing": 1.01,
+"profile": 166.44,
+"jaw_neck": 1.02
+},
+"eyeballs": {
+"centre": [
+0.0284,
+-0.11955,
+1.41994
+],
+"radius": 0.01246,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 53,
+"mix": {
+"f3": 0.889,
+"f6": 0.038,
+"f5": 0.073
+},
+"sliders": {
+"lips": -0.225,
+"tilt": -0.689,
+"brow": -0.02,
+"bridge": -0.498,
+"cheek": -0.841,
+"crown": -0.251,
+"eye_high": -0.746,
+"wide": -0.459,
+"jaw": 0.579,
+"long": 0.387,
+"nose_long": -1.0,
+"nose_wide": 0.319,
+"nose_out": -0.802,
+"apart": 0.014,
+"mouth": 1.0,
+"eye_long": -0.957,
+"ear": -0.069,
+"neck": 0.058,
+"chin": 0.018,
+"skull": -0.232,
+"back": -1.0
+},
+"browhair": 1.56,
+"brow_tilt": -0.023,
+"mm": {
+"face_width": 136.62,
+"jaw_width": 109.62,
+"face_height": 110.92,
+"nose_height": 45.8,
+"nose_width": 36.64,
+"nose_out": 19.28,
+"head_breadth": 148.84,
+"head_length": 184.1,
+"pupils": 63.31,
+"mouth_width": 50.85,
+"eyes_apart": 36.5,
+"eye_width": 29.42,
+"ear_length": 58.42,
+"neck_girth": 306.16,
+"spacing": 1.24,
+"profile": 174.58,
+"jaw_neck": 1.12
+},
 "eyeballs": {
 "centre": [
 0.03165,
 -0.11955,
 1.41994
 ],
-"radius": 0.01315,
+"radius": 0.01237,
 "both": "the other lies at -x"
+}
 },
+{
+"sex": "f",
+"age": 43,
+"mix": {
+"f4": 0.792,
+"f1": 0.13,
+"f2": 0.078
+},
+"sliders": {
+"lips": 0.784,
+"tilt": -0.52,
+"brow": -0.669,
+"bridge": 0.039,
+"cheek": -0.587,
+"crown": -0.152,
+"eye_high": -0.918,
+"wide": 0.66,
+"jaw": -0.713,
+"long": 0.592,
+"nose_long": -0.958,
+"nose_wide": 0.442,
+"nose_out": -0.374,
+"apart": -0.414,
+"mouth": 0.067,
+"eye_long": -0.867,
+"ear": -0.448,
+"neck": 0.413,
+"chin": -0.613,
+"skull": -0.54,
+"back": -0.876
+},
+"browhair": 1.02,
+"brow_tilt": 0.069,
 "mm": {
-"face_width": 140.7,
-"jaw_width": 118.91,
-"face_height": 104.13,
-"nose_height": 45.0,
-"nose_width": 34.57,
-"nose_out": 17.09,
-"pupils": 63.29,
-"mouth_width": 44.95,
+"face_width": 142.15,
+"jaw_width": 107.11,
+"face_height": 116.59,
+"nose_height": 48.2,
+"nose_width": 40.85,
+"nose_out": 21.44,
+"head_breadth": 153.14,
+"head_length": 184.56,
+"pupils": 59.17,
+"mouth_width": 46.76,
 "eyes_apart": 32.0,
-"eye_width": 31.83,
-"ear_length": 59.42,
-"neck_girth": 303.83,
-"spacing": 1.01,
-"profile": 175.1,
-"jaw_neck": 1.25
+"eye_width": 28.38,
+"ear_length": 54.57,
+"neck_girth": 322.29,
+"spacing": 1.13,
+"profile": 170.56,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.02958,
+-0.11908,
+1.41952
+],
+"radius": 0.01241,
+"both": "the other lies at -x"
 }
 },
 {
 "sex": "f",
+"age": 29,
 "mix": {
-"f4": 0.49,
-"f6": 0.51
+"f5": 0.874,
+"f4": 0.126
 },
 "sliders": {
-"jaw": 0.752,
+"lips": -0.484,
+"tilt": -0.11,
+"brow": -0.268,
+"bridge": -0.055,
+"cheek": -0.334,
+"crown": -0.846,
+"eye_high": -1.0,
+"wide": -0.278,
+"jaw": 0.477,
+"long": 0.217,
+"nose_long": 0.56,
+"nose_wide": -0.767,
+"nose_out": -1.0,
+"apart": 0.433,
 "mouth": 1.0,
-"bridge": -1.0,
-"nose_long": -0.278,
-"long": 0.686,
-"back": 0.091,
-"lips": 0.286,
-"nose_out": 0.605,
-"skull": -1.0,
-"nose_wide": -0.467,
-"cheek": -0.046
+"eye_long": -0.035,
+"ear": 0.164,
+"neck": 0.233,
+"chin": -0.816,
+"skull": 0.15,
+"back": -0.102
 },
-"browhair": 1.05,
-"brow_tilt": 0.068,
-"eyeballs": {
-"centre": [
-0.03111,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.44,
-"jaw_width": 123.78,
-"face_height": 116.12,
-"nose_height": 49.4,
-"nose_width": 35.15,
-"nose_out": 17.44,
-"pupils": 62.23,
-"mouth_width": 48.57,
-"eyes_apart": 31.08,
-"eye_width": 31.63,
-"ear_length": 60.51,
-"neck_girth": 310.23,
-"spacing": 0.98,
-"profile": 174.44,
-"jaw_neck": 1.26
-}
-},
-{
-"sex": "f",
-"mix": {
-"f5": 0.155,
-"f1": 0.257,
-"f6": 0.588
-},
-"sliders": {
-"tilt": -0.677,
-"ear": -0.671,
-"long": -0.612,
-"apart": -0.291,
-"jaw": 0.216,
-"nose_wide": -0.174,
-"brow": 0.635,
-"skull": 0.161
-},
-"browhair": 1.15,
-"brow_tilt": 0.014,
-"eyeballs": {
-"centre": [
-0.03009,
--0.11862,
-1.41912
-],
-"radius": 0.01302,
-"both": "the other lies at -x"
-},
+"browhair": 1.47,
+"brow_tilt": -0.04,
 "mm": {
 "face_width": 137.3,
-"jaw_width": 116.34,
-"face_height": 110.37,
-"nose_height": 51.8,
-"nose_width": 30.74,
-"nose_out": 16.77,
-"pupils": 60.18,
-"mouth_width": 45.75,
-"eyes_apart": 28.79,
-"eye_width": 31.26,
-"ear_length": 55.79,
-"neck_girth": 301.45,
-"spacing": 0.92,
-"profile": 172.06,
-"jaw_neck": 1.23
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.801,
-"f6": 0.199
-},
-"sliders": {
-"nose_wide": 0.963,
-"nose_out": 0.87,
-"wide": -0.151,
-"nose_long": -0.437,
-"tilt": -0.11,
-"crown": -0.699,
-"bridge": 0.011,
-"jaw": 0.254,
-"apart": -0.099,
-"long": 0.601,
-"lips": 0.143
-},
-"browhair": 1.33,
-"brow_tilt": -0.002,
-"eyeballs": {
-"centre": [
-0.03129,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.92,
-"jaw_width": 124.67,
-"face_height": 109.3,
-"nose_height": 44.6,
-"nose_width": 38.46,
-"nose_out": 17.28,
-"pupils": 62.59,
-"mouth_width": 47.69,
-"eyes_apart": 31.76,
-"eye_width": 31.9,
-"ear_length": 59.55,
-"neck_girth": 311.67,
+"jaw_width": 107.31,
+"face_height": 114.94,
+"nose_height": 55.0,
+"nose_width": 32.76,
+"nose_out": 18.23,
+"head_breadth": 152.03,
+"head_length": 190.85,
+"pupils": 62.11,
+"mouth_width": 48.43,
+"eyes_apart": 31.05,
+"eye_width": 31.13,
+"ear_length": 65.56,
+"neck_girth": 316.05,
 "spacing": 1.0,
-"profile": 174.2,
-"jaw_neck": 1.26
-}
+"profile": 168.8,
+"jaw_neck": 1.07
 },
-{
-"sex": "f",
-"mix": {
-"f5": 0.328,
-"f6": 0.672
-},
-"sliders": {
-"nose_out": 1.0,
-"mouth": 0.416,
-"jaw": -0.784,
-"back": 0.248,
-"crown": 0.153,
-"apart": -0.833,
-"nose_wide": -1.0,
-"bridge": -0.32,
-"eye": -0.245,
-"wide": -0.083,
-"long": -0.55
-},
-"browhair": 0.7,
-"brow_tilt": 0.043,
 "eyeballs": {
 "centre": [
-0.02934,
+0.03106,
 -0.11955,
 1.41994
 ],
-"radius": 0.01294,
+"radius": 0.01303,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.02,
-"jaw_width": 109.17,
-"face_height": 108.58,
-"nose_height": 48.6,
-"nose_width": 30.05,
-"nose_out": 18.87,
-"pupils": 58.68,
-"mouth_width": 45.85,
-"eyes_apart": 27.71,
-"eye_width": 31.26,
-"ear_length": 61.12,
-"neck_girth": 301.52,
-"spacing": 0.89,
-"profile": 173.01,
-"jaw_neck": 1.19
 }
 },
 {
 "sex": "f",
+"age": 47,
 "mix": {
-"f6": 0.53,
-"f5": 0.247,
-"f1": 0.222
+"f6": 0.817,
+"f1": 0.183
 },
 "sliders": {
-"ear": 1.0,
-"long": 0.265,
-"nose_long": -0.131,
-"chin": -1.0,
-"bridge": 0.08,
-"jaw": -0.609,
-"nose_wide": 0.547,
-"eye": 0.166,
-"tilt": -0.095,
-"brow": 1.0,
-"wide": -0.262
-},
-"browhair": 0.91,
-"brow_tilt": -0.043,
-"eyeballs": {
-"centre": [
-0.03026,
--0.11875,
-1.41923
-],
-"radius": 0.0131,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 135.93,
-"jaw_width": 106.4,
-"face_height": 113.92,
-"nose_height": 53.0,
-"nose_width": 32.6,
-"nose_out": 16.93,
-"pupils": 60.53,
-"mouth_width": 45.78,
-"eyes_apart": 28.98,
-"eye_width": 31.44,
-"ear_length": 63.48,
-"neck_girth": 301.14,
-"spacing": 0.92,
-"profile": 170.35,
-"jaw_neck": 1.14
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.504,
-"f5": 0.496
-},
-"sliders": {
-"chin": 0.143,
-"ear": 0.614,
-"nose_wide": -0.313,
-"cheek": 0.34,
-"crown": -1.0,
-"lips": 0.007,
-"nose_out": -0.657
-},
-"browhair": 1.35,
-"brow_tilt": -0.01,
-"eyeballs": {
-"centre": [
-0.03029,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.31,
-"jaw_width": 113.09,
-"face_height": 110.61,
-"nose_height": 48.2,
-"nose_width": 34.55,
-"nose_out": 16.11,
-"pupils": 60.59,
-"mouth_width": 44.81,
-"eyes_apart": 29.58,
-"eye_width": 31.59,
-"ear_length": 61.41,
-"neck_girth": 304.01,
-"spacing": 0.94,
-"profile": 174.43,
-"jaw_neck": 1.19
-}
-},
-{
-"sex": "f",
-"mix": {
-"f3": 0.337,
-"f5": 0.414,
-"f6": 0.248
-},
-"sliders": {
-"skull": -0.841,
-"long": -1.0,
-"crown": -0.639,
-"back": 0.245,
-"lips": 0.468,
-"wide": -0.132,
-"eye": 0.667,
-"jaw": 0.348,
-"cheek": -0.86,
-"bridge": -0.644,
-"tilt": 0.149,
-"ear": 0.428
-},
-"browhair": 0.97,
-"brow_tilt": 0.003,
-"eyeballs": {
-"centre": [
-0.03043,
--0.11955,
-1.41994
-],
-"radius": 0.01336,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.29,
-"jaw_width": 108.81,
-"face_height": 104.79,
-"nose_height": 47.0,
-"nose_width": 33.17,
-"nose_out": 17.02,
-"pupils": 60.86,
-"mouth_width": 43.87,
-"eyes_apart": 28.94,
-"eye_width": 32.76,
-"ear_length": 60.07,
-"neck_girth": 301.72,
-"spacing": 0.88,
-"profile": 172.99,
-"jaw_neck": 1.17
-}
-},
-{
-"sex": "f",
-"mix": {
-"f4": 0.437,
-"f3": 0.563
-},
-"sliders": {
-"ear": 0.865,
-"apart": -0.887,
-"nose_wide": 0.313,
-"jaw": -0.381,
-"brow": 0.215,
-"long": 0.866,
-"eye": -1.0,
-"bridge": 0.92,
-"nose_out": 0.38,
-"skull": 0.835,
-"crown": 0.643,
-"back": 0.396
-},
-"browhair": 1.12,
-"brow_tilt": -0.013,
-"eyeballs": {
-"centre": [
-0.03066,
--0.11955,
-1.41994
-],
-"radius": 0.0126,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.99,
-"jaw_width": 106.29,
-"face_height": 114.31,
-"nose_height": 53.0,
-"nose_width": 36.86,
-"nose_out": 16.59,
-"pupils": 61.33,
-"mouth_width": 44.09,
-"eyes_apart": 31.3,
-"eye_width": 31.4,
-"ear_length": 63.74,
-"neck_girth": 301.57,
-"spacing": 1.0,
-"profile": 174.81,
-"jaw_neck": 1.15
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.607,
-"f1": 0.393
-},
-"sliders": {
-"skull": 0.462,
-"wide": 0.313,
-"nose_long": -0.997,
-"nose_out": 0.311,
-"crown": 0.894,
-"ear": 0.612,
+"lips": 0.003,
+"tilt": -0.311,
 "brow": 0.144,
-"tilt": -1.0,
-"long": 0.404
+"bridge": -0.406,
+"cheek": -0.659,
+"crown": 0.001,
+"eye_high": 1.0,
+"wide": -0.354,
+"jaw": 0.632,
+"long": -0.515,
+"nose_long": -0.735,
+"nose_wide": -0.627,
+"nose_out": -0.248,
+"apart": -0.39,
+"mouth": 0.31,
+"eye_long": -1.0,
+"ear": 0.577,
+"neck": 0.808,
+"chin": 0.03,
+"skull": -1.0,
+"back": -0.739
 },
-"browhair": 0.93,
-"brow_tilt": 0.034,
+"browhair": 0.79,
+"brow_tilt": 0.046,
+"mm": {
+"face_width": 136.22,
+"jaw_width": 123.67,
+"face_height": 106.65,
+"nose_height": 45.4,
+"nose_width": 28.97,
+"nose_out": 22.41,
+"head_breadth": 149.53,
+"head_length": 180.63,
+"pupils": 58.36,
+"mouth_width": 47.37,
+"eyes_apart": 31.48,
+"eye_width": 27.92,
+"ear_length": 65.86,
+"neck_girth": 356.21,
+"spacing": 1.13,
+"profile": 172.6,
+"jaw_neck": 1.09
+},
 "eyeballs": {
 "centre": [
-0.03061,
--0.11813,
-1.41868
+0.02918,
+-0.11889,
+1.41935
 ],
-"radius": 0.013,
+"radius": 0.01231,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 138.43,
-"jaw_width": 117.65,
-"face_height": 115.37,
-"nose_height": 54.2,
-"nose_width": 30.64,
-"nose_out": 16.71,
-"pupils": 61.21,
-"mouth_width": 46.28,
-"eyes_apart": 29.72,
-"eye_width": 31.15,
-"ear_length": 61.64,
-"neck_girth": 301.7,
-"spacing": 0.95,
-"profile": 172.16,
-"jaw_neck": 1.23
 }
 },
 {
 "sex": "f",
+"age": 46,
 "mix": {
-"f2": 0.392,
-"f6": 0.463,
-"f4": 0.145
+"f1": 0.762,
+"f5": 0.13,
+"f6": 0.108
 },
 "sliders": {
-"eye": -0.445,
+"lips": 0.079,
+"tilt": 0.316,
+"brow": 0.461,
+"bridge": -0.561,
+"cheek": 0.639,
+"crown": 0.534,
+"eye_high": 0.578,
+"wide": 0.43,
+"jaw": 0.328,
+"long": -0.766,
+"nose_long": -0.12,
+"nose_wide": 1.0,
+"nose_out": -0.739,
+"apart": 0.366,
+"mouth": -0.341,
+"eye_long": -1.0,
+"ear": 0.404,
+"neck": 1.0,
+"chin": -0.352,
+"skull": -0.77,
+"back": -0.238
+},
+"browhair": 1.22,
+"brow_tilt": 0.06,
+"mm": {
+"face_width": 137.85,
+"jaw_width": 112.77,
+"face_height": 107.84,
+"nose_height": 54.6,
+"nose_width": 36.77,
+"nose_out": 20.46,
+"head_breadth": 155.84,
+"head_length": 177.66,
+"pupils": 63.19,
+"mouth_width": 45.43,
+"eyes_apart": 36.13,
+"eye_width": 27.1,
+"ear_length": 60.1,
+"neck_girth": 350.41,
+"spacing": 1.33,
+"profile": 168.26,
+"jaw_neck": 1.01
+},
+"eyeballs": {
+"centre": [
+0.03159,
+-0.1168,
+1.41749
+],
+"radius": 0.01223,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 35,
+"mix": {
+"f2": 0.791,
+"f1": 0.134,
+"f4": 0.075
+},
+"sliders": {
+"lips": 0.382,
+"tilt": 0.214,
+"brow": 0.099,
+"bridge": 0.902,
+"cheek": 0.015,
+"crown": -0.796,
+"eye_high": -0.932,
+"wide": -0.521,
+"jaw": 0.776,
+"long": 0.098,
+"nose_long": -0.13,
+"nose_wide": -0.179,
+"nose_out": -0.234,
+"apart": -0.178,
+"mouth": 0.336,
+"eye_long": -1.0,
+"ear": 0.186,
+"neck": 1.0,
+"chin": -0.658,
+"skull": 0.679,
+"back": 1.0
+},
+"browhair": 0.72,
+"brow_tilt": 0.005,
+"mm": {
+"face_width": 137.03,
+"jaw_width": 124.7,
+"face_height": 108.29,
+"nose_height": 46.6,
+"nose_width": 34.7,
+"nose_out": 21.76,
+"head_breadth": 155.86,
+"head_length": 193.43,
+"pupils": 61.27,
+"mouth_width": 48.94,
+"eyes_apart": 34.83,
+"eye_width": 28.12,
+"ear_length": 60.35,
+"neck_girth": 381.83,
+"spacing": 1.24,
+"profile": 168.82,
+"jaw_neck": 1.03
+},
+"eyeballs": {
+"centre": [
+0.03064,
+-0.11906,
+1.41951
+],
+"radius": 0.01232,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 34,
+"mix": {
+"f3": 0.752,
+"f4": 0.248
+},
+"sliders": {
+"lips": 0.187,
+"tilt": 0.868,
+"brow": 0.118,
+"bridge": 0.051,
+"cheek": 0.059,
+"crown": -0.073,
+"eye_high": -0.204,
+"wide": 0.553,
+"jaw": -0.232,
+"long": 1.0,
 "nose_long": -1.0,
-"crown": 0.437,
-"mouth": 0.821,
-"back": -0.159,
-"wide": -1.0,
-"nose_out": 0.486,
-"ear": -0.41,
-"nose_wide": -0.26
+"nose_wide": 0.307,
+"nose_out": -1.0,
+"apart": -0.161,
+"mouth": 0.968,
+"eye_long": -0.758,
+"ear": -0.251,
+"neck": 0.619,
+"chin": -0.011,
+"skull": -0.569,
+"back": -0.684
 },
 "browhair": 1.46,
-"brow_tilt": 0.011,
+"brow_tilt": 0.034,
+"mm": {
+"face_width": 145.72,
+"jaw_width": 111.11,
+"face_height": 117.76,
+"nose_height": 46.6,
+"nose_width": 37.67,
+"nose_out": 18.01,
+"head_breadth": 155.84,
+"head_length": 186.73,
+"pupils": 62.17,
+"mouth_width": 50.96,
+"eyes_apart": 34.67,
+"eye_width": 29.78,
+"ear_length": 57.88,
+"neck_girth": 342.52,
+"spacing": 1.16,
+"profile": 174.88,
+"jaw_neck": 1.02
+},
 "eyeballs": {
 "centre": [
-0.0312,
+0.03108,
 -0.11955,
 1.41994
 ],
-"radius": 0.01285,
+"radius": 0.01251,
 "both": "the other lies at -x"
+}
 },
+{
+"sex": "f",
+"age": 23,
+"mix": {
+"f4": 0.872,
+"f5": 0.071,
+"f6": 0.056
+},
+"sliders": {
+"lips": -0.348,
+"tilt": 0.975,
+"brow": -0.68,
+"bridge": 0.37,
+"cheek": 0.404,
+"crown": 0.41,
+"eye_high": -0.328,
+"wide": 0.164,
+"jaw": -0.298,
+"long": 0.444,
+"nose_long": -1.0,
+"nose_wide": -0.715,
+"nose_out": 0.53,
+"apart": 0.485,
+"mouth": 0.455,
+"eye_long": 0.28,
+"ear": -0.57,
+"neck": 0.515,
+"chin": -0.57,
+"skull": -1.0,
+"back": -1.0
+},
+"browhair": 1.35,
+"brow_tilt": -0.042,
 "mm": {
-"face_width": 133.7,
-"jaw_width": 116.0,
+"face_width": 139.54,
+"jaw_width": 109.5,
+"face_height": 118.84,
+"nose_height": 47.8,
+"nose_width": 35.2,
+"nose_out": 24.62,
+"head_breadth": 147.59,
+"head_length": 186.13,
+"pupils": 66.24,
+"mouth_width": 46.57,
+"eyes_apart": 32.88,
+"eye_width": 33.81,
+"ear_length": 52.01,
+"neck_girth": 336.47,
+"spacing": 0.97,
+"profile": 171.27,
+"jaw_neck": 1.02
+},
+"eyeballs": {
+"centre": [
+0.03312,
+-0.11955,
+1.41994
+],
+"radius": 0.01326,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 54,
+"mix": {
+"f5": 0.834,
+"f2": 0.102,
+"f6": 0.064
+},
+"sliders": {
+"lips": 0.374,
+"tilt": -0.442,
+"brow": -0.01,
+"bridge": -0.351,
+"cheek": 0.495,
+"crown": -0.449,
+"eye_high": 0.907,
+"wide": 0.408,
+"jaw": -0.212,
+"long": 0.851,
+"nose_long": -0.7,
+"nose_wide": 0.7,
+"nose_out": -0.395,
+"apart": -0.119,
+"mouth": 0.425,
+"eye_long": -0.791,
+"ear": -0.248,
+"neck": 1.0,
+"chin": 0.297,
+"skull": -0.792,
+"back": 0.441
+},
+"browhair": 1.49,
+"brow_tilt": -0.069,
+"mm": {
+"face_width": 144.61,
+"jaw_width": 105.23,
+"face_height": 121.27,
+"nose_height": 49.0,
+"nose_width": 38.13,
+"nose_out": 21.33,
+"head_breadth": 154.05,
+"head_length": 194.0,
+"pupils": 57.85,
+"mouth_width": 48.16,
+"eyes_apart": 30.31,
+"eye_width": 28.5,
+"ear_length": 60.77,
+"neck_girth": 366.12,
+"spacing": 1.06,
+"profile": 176.32,
+"jaw_neck": 0.9
+},
+"eyeballs": {
+"centre": [
+0.02892,
+-0.11955,
+1.41994
+],
+"radius": 0.01249,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 33,
+"mix": {
+"f6": 0.836,
+"f2": 0.091,
+"f1": 0.072
+},
+"sliders": {
+"lips": -0.544,
+"tilt": -0.361,
+"brow": 0.516,
+"bridge": -0.513,
+"cheek": -0.033,
+"crown": -0.016,
+"eye_high": 0.244,
+"wide": 0.6,
+"jaw": -0.903,
+"long": 0.165,
+"nose_long": -0.152,
+"nose_wide": 0.856,
+"nose_out": -0.787,
+"apart": 0.607,
+"mouth": -0.58,
+"eye_long": -0.082,
+"ear": -0.3,
+"neck": 1.0,
+"chin": -0.203,
+"skull": -0.6,
+"back": -0.19
+},
+"browhair": 1.14,
+"brow_tilt": -0.02,
+"mm": {
+"face_width": 143.87,
+"jaw_width": 117.07,
+"face_height": 109.66,
+"nose_height": 47.8,
+"nose_width": 40.78,
+"nose_out": 20.18,
+"head_breadth": 155.27,
+"head_length": 185.41,
+"pupils": 66.6,
+"mouth_width": 44.31,
+"eyes_apart": 35.81,
+"eye_width": 31.31,
+"ear_length": 56.57,
+"neck_girth": 367.0,
+"spacing": 1.14,
+"profile": 171.73,
+"jaw_neck": 1.0
+},
+"eyeballs": {
+"centre": [
+0.0333,
+-0.11929,
+1.41971
+],
+"radius": 0.01299,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 36,
+"mix": {
+"f1": 0.882,
+"f2": 0.061,
+"f4": 0.056
+},
+"sliders": {
+"lips": 0.661,
+"tilt": 1.0,
+"brow": 0.68,
+"bridge": -0.093,
+"cheek": 0.369,
+"crown": -0.458,
+"eye_high": -1.0,
+"wide": 0.03,
+"jaw": 0.423,
+"long": -0.625,
+"nose_long": -0.625,
+"nose_wide": 0.633,
+"nose_out": -0.559,
+"apart": 0.447,
+"mouth": 0.563,
+"eye_long": 0.318,
+"ear": -0.036,
+"neck": 1.0,
+"chin": 0.266,
+"skull": -1.0,
+"back": 1.0
+},
+"browhair": 1.6,
+"brow_tilt": 0.096,
+"mm": {
+"face_width": 131.27,
+"jaw_width": 109.99,
 "face_height": 109.23,
-"nose_height": 45.0,
-"nose_width": 34.99,
-"nose_out": 17.21,
-"pupils": 62.4,
-"mouth_width": 48.74,
-"eyes_apart": 31.83,
-"eye_width": 31.3,
-"ear_length": 58.14,
-"neck_girth": 305.27,
-"spacing": 1.02,
-"profile": 174.02,
-"jaw_neck": 1.21
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.629,
-"f3": 0.371
-},
-"sliders": {
-"long": -0.56,
-"skull": 0.499,
-"brow": -0.89,
-"nose_wide": -0.325,
-"eye": 0.247,
-"chin": -0.971,
-"wide": -0.701,
-"tilt": 0.585,
-"cheek": -0.321,
-"mouth": -0.218,
-"bridge": -0.322,
-"apart": 0.744
-},
-"browhair": 0.77,
-"brow_tilt": -0.017,
-"eyeballs": {
-"centre": [
-0.03204,
--0.11955,
-1.41994
-],
-"radius": 0.01317,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 135.79,
-"jaw_width": 112.84,
-"face_height": 104.52,
-"nose_height": 47.0,
-"nose_width": 33.06,
-"nose_out": 16.75,
-"pupils": 64.08,
-"mouth_width": 44.46,
-"eyes_apart": 32.62,
-"eye_width": 32.48,
-"ear_length": 59.04,
-"neck_girth": 301.73,
-"spacing": 1.0,
-"profile": 170.69,
-"jaw_neck": 1.21
-}
-},
-{
-"sex": "f",
-"mix": {
-"f4": 0.541,
-"f5": 0.317,
-"f3": 0.142
-},
-"sliders": {
-"apart": 0.12,
-"crown": 0.092,
-"nose_wide": 0.012,
-"nose_out": -0.305,
-"back": 0.745,
-"brow": 1.0,
-"lips": 0.641,
-"wide": -1.0,
-"nose_long": 1.0,
-"tilt": -1.0,
-"jaw": 0.326
-},
-"browhair": 0.8,
-"brow_tilt": -0.029,
-"eyeballs": {
-"centre": [
-0.03083,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 133.14,
-"jaw_width": 102.97,
-"face_height": 114.53,
-"nose_height": 53.0,
-"nose_width": 37.07,
-"nose_out": 16.25,
-"pupils": 61.66,
-"mouth_width": 44.18,
-"eyes_apart": 30.59,
-"eye_width": 31.68,
-"ear_length": 59.79,
-"neck_girth": 301.42,
-"spacing": 0.97,
-"profile": 174.51,
-"jaw_neck": 1.12
-}
-},
-{
-"sex": "f",
-"mix": {
-"f6": 0.181,
-"f5": 0.622,
-"f3": 0.197
-},
-"sliders": {
-"nose_long": 0.127,
-"apart": 1.0,
-"long": 0.872,
-"cheek": 0.182,
-"lips": 0.492,
-"back": 0.428,
-"bridge": 0.29,
-"nose_out": -0.578,
-"wide": -0.478,
-"ear": -1.0,
-"jaw": -0.208
-},
-"browhair": 1.21,
-"brow_tilt": 0.021,
-"eyeballs": {
-"centre": [
-0.03101,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 137.08,
-"jaw_width": 101.0,
-"face_height": 117.61,
 "nose_height": 52.6,
-"nose_width": 34.06,
-"nose_out": 16.66,
-"pupils": 62.03,
-"mouth_width": 43.57,
-"eyes_apart": 30.83,
-"eye_width": 31.68,
-"ear_length": 60.55,
-"neck_girth": 301.61,
-"spacing": 0.97,
-"profile": 173.61,
-"jaw_neck": 1.11
+"nose_width": 34.26,
+"nose_out": 21.17,
+"head_breadth": 148.88,
+"head_length": 184.36,
+"pupils": 64.3,
+"mouth_width": 51.24,
+"eyes_apart": 29.95,
+"eye_width": 32.95,
+"ear_length": 53.13,
+"neck_girth": 335.47,
+"spacing": 0.91,
+"profile": 173.57,
+"jaw_neck": 1.03
+},
+"eyeballs": {
+"centre": [
+0.03215,
+-0.11637,
+1.4171
+],
+"radius": 0.01315,
+"both": "the other lies at -x"
 }
 },
 {
 "sex": "f",
+"age": 21,
 "mix": {
-"f4": 0.718,
-"f3": 0.282
+"f2": 0.857,
+"f6": 0.143
 },
 "sliders": {
-"lips": -0.223,
-"skull": -0.618,
-"chin": -0.054,
-"eye": -0.103,
-"ear": 0.31,
-"jaw": 1.0,
-"nose_out": 0.053,
-"brow": 1.0,
-"apart": 0.055
+"lips": 0.152,
+"tilt": -0.468,
+"brow": -0.299,
+"bridge": 0.151,
+"cheek": 0.06,
+"crown": -0.535,
+"eye_high": -0.916,
+"wide": -1.0,
+"jaw": 0.365,
+"long": 0.073,
+"nose_long": 0.7,
+"nose_wide": -0.7,
+"nose_out": 0.038,
+"apart": 0.199,
+"mouth": 0.322,
+"eye_long": -0.532,
+"ear": 0.084,
+"neck": -0.53,
+"chin": 0.288,
+"skull": 0.185,
+"back": 1.0
 },
-"browhair": 1.4,
-"brow_tilt": 0.028,
+"browhair": 1.0,
+"brow_tilt": 0.088,
+"mm": {
+"face_width": 133.01,
+"jaw_width": 118.75,
+"face_height": 104.47,
+"nose_height": 48.2,
+"nose_width": 32.41,
+"nose_out": 22.77,
+"head_breadth": 145.96,
+"head_length": 194.61,
+"pupils": 64.47,
+"mouth_width": 47.75,
+"eyes_apart": 35.85,
+"eye_width": 30.17,
+"ear_length": 59.71,
+"neck_girth": 300.5,
+"spacing": 1.19,
+"profile": 176.3,
+"jaw_neck": 1.24
+},
 "eyeballs": {
 "centre": [
-0.03157,
+0.03224,
 -0.11955,
 1.41994
 ],
-"radius": 0.01301,
+"radius": 0.01267,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.91,
-"jaw_width": 118.22,
-"face_height": 110.31,
-"nose_height": 49.8,
-"nose_width": 38.53,
-"nose_out": 16.2,
-"pupils": 63.14,
-"mouth_width": 44.65,
-"eyes_apart": 32.17,
-"eye_width": 31.92,
-"ear_length": 59.47,
-"neck_girth": 308.02,
-"spacing": 1.01,
-"profile": 175.04,
-"jaw_neck": 1.21
 }
 },
 {
 "sex": "f",
+"age": 19,
 "mix": {
-"f6": 0.553,
-"f5": 0.447
+"f3": 0.772,
+"f1": 0.228
 },
 "sliders": {
-"tilt": -0.544,
-"wide": 0.65,
-"long": -0.444,
-"nose_long": 1.0,
-"cheek": 0.65,
-"crown": -0.672,
-"mouth": 0.33,
-"jaw": -0.361
+"lips": -0.378,
+"tilt": 0.651,
+"brow": -0.463,
+"bridge": -0.77,
+"cheek": -0.983,
+"crown": 0.383,
+"eye_high": -0.096,
+"wide": 0.462,
+"jaw": 0.625,
+"long": -0.209,
+"nose_long": -0.813,
+"nose_wide": -0.046,
+"nose_out": -0.418,
+"apart": -0.844,
+"mouth": 0.44,
+"eye_long": -1.0,
+"ear": -0.251,
+"neck": 0.225,
+"chin": -0.704,
+"skull": -0.738,
+"back": 0.12
 },
-"browhair": 1.25,
-"brow_tilt": 0.014,
+"browhair": 1.5,
+"brow_tilt": 0.028,
+"mm": {
+"face_width": 142.21,
+"jaw_width": 117.21,
+"face_height": 107.01,
+"nose_height": 48.6,
+"nose_width": 31.13,
+"nose_out": 22.14,
+"head_breadth": 154.89,
+"head_length": 188.54,
+"pupils": 56.19,
+"mouth_width": 46.58,
+"eyes_apart": 29.55,
+"eye_width": 28.65,
+"ear_length": 52.58,
+"neck_girth": 312.42,
+"spacing": 1.03,
+"profile": 167.05,
+"jaw_neck": 1.18
+},
 "eyeballs": {
 "centre": [
-0.03004,
+0.02809,
+-0.11873,
+1.41921
+],
+"radius": 0.01231,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 70,
+"mix": {
+"f4": 0.919,
+"f3": 0.04,
+"f5": 0.041
+},
+"sliders": {
+"lips": 0.88,
+"tilt": 0.076,
+"brow": 0.002,
+"bridge": -0.318,
+"cheek": -0.588,
+"crown": -0.442,
+"eye_high": 0.731,
+"wide": -0.461,
+"jaw": 1.0,
+"long": 0.725,
+"nose_long": 0.416,
+"nose_wide": -0.595,
+"nose_out": -0.975,
+"apart": 0.605,
+"mouth": -0.034,
+"eye_long": 0.012,
+"ear": -0.394,
+"neck": 0.669,
+"chin": 0.125,
+"skull": 0.739,
+"back": -1.0
+},
+"browhair": 0.95,
+"brow_tilt": -0.026,
+"mm": {
+"face_width": 134.11,
+"jaw_width": 118.01,
+"face_height": 118.06,
+"nose_height": 53.4,
+"nose_width": 36.78,
+"nose_out": 17.65,
+"head_breadth": 152.33,
+"head_length": 186.06,
+"pupils": 67.44,
+"mouth_width": 43.57,
+"eyes_apart": 36.28,
+"eye_width": 31.72,
+"ear_length": 55.12,
+"neck_girth": 357.21,
+"spacing": 1.14,
+"profile": 176.59,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.03372,
 -0.11955,
 1.41994
 ],
 "radius": 0.01306,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 145.22,
-"jaw_width": 115.63,
-"face_height": 109.85,
-"nose_height": 51.4,
-"nose_width": 32.43,
-"nose_out": 17.66,
-"pupils": 60.08,
-"mouth_width": 45.87,
-"eyes_apart": 28.89,
-"eye_width": 31.45,
-"ear_length": 59.68,
-"neck_girth": 301.74,
-"spacing": 0.92,
-"profile": 173.13,
-"jaw_neck": 1.24
 }
 },
 {
 "sex": "f",
+"age": 33,
 "mix": {
-"f2": 0.225,
-"f3": 0.314,
-"f6": 0.461
+"f5": 0.797,
+"f1": 0.106,
+"f4": 0.098
 },
 "sliders": {
-"apart": 0.374,
-"skull": 0.121,
-"eye": -0.726,
-"crown": 1.0,
-"mouth": -0.565,
-"chin": 0.187,
-"brow": -0.362,
-"ear": -0.202
+"lips": 0.306,
+"tilt": 0.201,
+"brow": 0.479,
+"bridge": -0.484,
+"cheek": -0.225,
+"crown": 0.575,
+"eye_high": 0.221,
+"wide": -0.6,
+"jaw": 1.0,
+"long": 0.243,
+"nose_long": 0.284,
+"nose_wide": 0.22,
+"nose_out": 0.665,
+"apart": 1.0,
+"mouth": 0.745,
+"eye_long": 0.148,
+"ear": 0.183,
+"neck": -0.115,
+"chin": -0.116,
+"skull": 0.6,
+"back": 0.925
 },
-"browhair": 1.04,
-"brow_tilt": -0.028,
+"browhair": 0.94,
+"brow_tilt": 0.003,
+"mm": {
+"face_width": 133.98,
+"jaw_width": 107.39,
+"face_height": 116.09,
+"nose_height": 53.8,
+"nose_width": 38.18,
+"nose_out": 24.66,
+"head_breadth": 151.68,
+"head_length": 197.12,
+"pupils": 66.77,
+"mouth_width": 49.23,
+"eyes_apart": 34.27,
+"eye_width": 32.35,
+"ear_length": 63.5,
+"neck_girth": 300.53,
+"spacing": 1.06,
+"profile": 172.24,
+"jaw_neck": 1.12
+},
 "eyeballs": {
 "centre": [
-0.03173,
+0.03338,
+-0.11917,
+1.4196
+],
+"radius": 0.01315,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 54,
+"mix": {
+"f6": 0.785,
+"f2": 0.133,
+"f4": 0.082
+},
+"sliders": {
+"lips": 0.687,
+"tilt": -0.047,
+"brow": 0.023,
+"bridge": 0.674,
+"cheek": 0.16,
+"crown": 0.619,
+"eye_high": 0.426,
+"wide": -0.625,
+"jaw": -0.625,
+"long": 0.185,
+"nose_long": 0.789,
+"nose_wide": -0.086,
+"nose_out": -0.964,
+"apart": -0.147,
+"mouth": -0.549,
+"eye_long": -0.143,
+"ear": 0.138,
+"neck": 0.508,
+"chin": 0.136,
+"skull": -0.918,
+"back": 0.881
+},
+"browhair": 1.49,
+"brow_tilt": 0.02,
+"mm": {
+"face_width": 134.1,
+"jaw_width": 109.34,
+"face_height": 112.49,
+"nose_height": 52.2,
+"nose_width": 32.47,
+"nose_out": 18.08,
+"head_breadth": 145.41,
+"head_length": 194.16,
+"pupils": 60.81,
+"mouth_width": 42.35,
+"eyes_apart": 30.27,
+"eye_width": 31.26,
+"ear_length": 63.05,
+"neck_girth": 333.81,
+"spacing": 0.97,
+"profile": 174.28,
+"jaw_neck": 1.03
+},
+"eyeballs": {
+"centre": [
+0.0304,
+-0.11955,
+1.41994
+],
+"radius": 0.01295,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 22,
+"mix": {
+"f1": 0.782,
+"f3": 0.114,
+"f2": 0.105
+},
+"sliders": {
+"lips": 0.948,
+"tilt": 0.557,
+"brow": 0.3,
+"bridge": 0.106,
+"cheek": -1.0,
+"crown": -0.128,
+"eye_high": 0.178,
+"wide": 0.414,
+"jaw": 0.611,
+"long": -0.824,
+"nose_long": 0.311,
+"nose_wide": 1.0,
+"nose_out": 0.972,
+"apart": 0.586,
+"mouth": -0.234,
+"eye_long": 0.212,
+"ear": 0.117,
+"neck": 0.827,
+"chin": 0.352,
+"skull": -0.786,
+"back": 1.0
+},
+"browhair": 0.99,
+"brow_tilt": 0.075,
+"mm": {
+"face_width": 135.59,
+"jaw_width": 115.1,
+"face_height": 105.42,
+"nose_height": 55.0,
+"nose_width": 37.51,
+"nose_out": 24.97,
+"head_breadth": 154.7,
+"head_length": 186.01,
+"pupils": 65.77,
+"mouth_width": 46.33,
+"eyes_apart": 32.35,
+"eye_width": 32.53,
+"ear_length": 55.27,
+"neck_girth": 328.33,
+"spacing": 0.99,
+"profile": 174.88,
+"jaw_neck": 1.1
+},
+"eyeballs": {
+"centre": [
+0.03288,
+-0.11673,
+1.41743
+],
+"radius": 0.01309,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 27,
+"mix": {
+"f2": 0.746,
+"f6": 0.078,
+"f4": 0.176
+},
+"sliders": {
+"lips": -0.069,
+"tilt": -0.072,
+"brow": 0.092,
+"bridge": 0.743,
+"cheek": 0.452,
+"crown": 0.19,
+"eye_high": -0.046,
+"wide": 0.154,
+"jaw": -1.0,
+"long": -0.142,
+"nose_long": -0.139,
+"nose_wide": -0.088,
+"nose_out": 0.417,
+"apart": 0.231,
+"mouth": -0.574,
+"eye_long": -0.461,
+"ear": 0.407,
+"neck": 1.0,
+"chin": -0.563,
+"skull": -0.713,
+"back": 0.584
+},
+"browhair": 1.35,
+"brow_tilt": 0.072,
+"mm": {
+"face_width": 143.17,
+"jaw_width": 110.63,
+"face_height": 105.22,
+"nose_height": 44.2,
+"nose_width": 37.83,
+"nose_out": 24.05,
+"head_breadth": 154.42,
+"head_length": 192.83,
+"pupils": 64.76,
+"mouth_width": 42.19,
+"eyes_apart": 35.93,
+"eye_width": 30.31,
+"ear_length": 65.13,
+"neck_girth": 368.47,
+"spacing": 1.19,
+"profile": 170.02,
+"jaw_neck": 0.94
+},
+"eyeballs": {
+"centre": [
+0.03238,
 -0.11955,
 1.41994
 ],
 "radius": 0.01272,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.17,
-"jaw_width": 119.53,
-"face_height": 108.81,
-"nose_height": 48.2,
-"nose_width": 34.49,
-"nose_out": 16.53,
-"pupils": 63.46,
-"mouth_width": 44.01,
-"eyes_apart": 33.12,
-"eye_width": 31.43,
-"ear_length": 58.73,
-"neck_girth": 304.77,
-"spacing": 1.05,
-"profile": 173.97,
-"jaw_neck": 1.25
 }
 },
 {
 "sex": "f",
+"age": 63,
 "mix": {
-"f2": 0.349,
-"f1": 0.164,
-"f6": 0.487
+"f3": 0.918,
+"f1": 0.082
 },
 "sliders": {
-"skull": -0.367,
-"long": -0.865,
-"wide": -0.214,
-"tilt": -0.421,
-"lips": -0.251,
-"chin": 0.707,
-"nose_long": 0.108,
-"bridge": 0.626,
-"nose_wide": 0.635,
+"lips": -0.301,
+"tilt": -0.577,
+"brow": 0.063,
+"bridge": -0.319,
+"cheek": -0.342,
+"crown": 0.524,
+"eye_high": -0.085,
+"wide": -0.66,
+"jaw": 1.0,
+"long": 0.69,
+"nose_long": 0.2,
+"nose_wide": -0.121,
+"nose_out": -0.981,
+"apart": -0.789,
+"mouth": 1.0,
+"eye_long": -0.699,
+"ear": 0.145,
+"neck": -0.156,
+"chin": -0.409,
+"skull": -1.0,
+"back": 0.507
+},
+"browhair": 1.54,
+"brow_tilt": -0.01,
+"mm": {
+"face_width": 135.63,
+"jaw_width": 113.65,
+"face_height": 110.27,
+"nose_height": 53.4,
+"nose_width": 31.19,
+"nose_out": 19.26,
+"head_breadth": 145.73,
+"head_length": 193.51,
+"pupils": 57.1,
+"mouth_width": 49.94,
+"eyes_apart": 28.96,
+"eye_width": 30.5,
+"ear_length": 61.25,
+"neck_girth": 300.52,
+"spacing": 0.95,
+"profile": 170.25,
+"jaw_neck": 1.19
+},
+"eyeballs": {
+"centre": [
+0.02855,
+-0.11925,
+1.41968
+],
+"radius": 0.01254,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 19,
+"mix": {
+"f4": 0.843,
+"f1": 0.063,
+"f3": 0.094
+},
+"sliders": {
+"lips": 1.0,
+"tilt": 0.685,
+"brow": 0.118,
+"bridge": -0.375,
+"cheek": -0.605,
+"crown": -0.755,
+"eye_high": -0.286,
+"wide": -0.695,
+"jaw": 1.0,
+"long": -1.0,
+"nose_long": 0.079,
+"nose_wide": -0.062,
+"nose_out": 0.357,
+"apart": -0.073,
+"mouth": -0.015,
+"eye_long": 0.263,
+"ear": -0.178,
+"neck": 0.085,
+"chin": -0.622,
+"skull": -1.0,
+"back": -0.02
+},
+"browhair": 0.74,
+"brow_tilt": -0.03,
+"mm": {
+"face_width": 131.79,
+"jaw_width": 115.49,
+"face_height": 105.93,
+"nose_height": 48.6,
+"nose_width": 38.18,
+"nose_out": 22.13,
+"head_breadth": 140.75,
+"head_length": 192.16,
+"pupils": 62.11,
+"mouth_width": 44.95,
+"eyes_apart": 28.82,
+"eye_width": 33.83,
+"ear_length": 52.44,
+"neck_girth": 310.77,
+"spacing": 0.85,
+"profile": 168.84,
+"jaw_neck": 1.17
+},
+"eyeballs": {
+"centre": [
+0.03106,
+-0.11932,
+1.41974
+],
+"radius": 0.01323,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 26,
+"mix": {
+"f5": 0.848,
+"f4": 0.046,
+"f1": 0.106
+},
+"sliders": {
+"lips": -0.758,
+"tilt": -0.245,
+"brow": 1.0,
+"bridge": 0.102,
+"cheek": 0.072,
+"crown": -0.066,
+"eye_high": -0.484,
+"wide": -0.74,
+"jaw": 0.935,
+"long": 0.256,
+"nose_long": -0.159,
+"nose_wide": 0.548,
+"nose_out": 0.209,
+"apart": -0.001,
+"mouth": 1.0,
+"eye_long": -0.467,
+"ear": -0.403,
+"neck": -0.022,
+"chin": 0.253,
+"skull": -1.0,
+"back": -1.0
+},
+"browhair": 1.19,
+"brow_tilt": 0.06,
+"mm": {
+"face_width": 133.1,
+"jaw_width": 109.35,
+"face_height": 116.74,
+"nose_height": 53.0,
+"nose_width": 36.72,
+"nose_out": 24.47,
+"head_breadth": 140.8,
+"head_length": 183.21,
+"pupils": 58.52,
+"mouth_width": 51.65,
+"eyes_apart": 29.39,
+"eye_width": 29.52,
+"ear_length": 55.16,
+"neck_girth": 299.8,
+"spacing": 1.0,
+"profile": 176.28,
+"jaw_neck": 1.15
+},
+"eyeballs": {
+"centre": [
+0.02926,
+-0.11917,
+1.4196
+],
+"radius": 0.0127,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 65,
+"mix": {
+"f6": 0.901,
+"f1": 0.054,
+"f3": 0.046
+},
+"sliders": {
+"lips": -0.016,
+"tilt": 0.699,
+"brow": -0.079,
+"bridge": -0.079,
+"cheek": 0.443,
+"crown": -0.126,
+"eye_high": 0.845,
+"wide": -0.497,
+"jaw": -0.664,
+"long": 0.853,
+"nose_long": -0.046,
+"nose_wide": -0.104,
+"nose_out": -1.0,
+"apart": 0.312,
+"mouth": -0.14,
+"eye_long": -0.251,
+"ear": -0.273,
+"neck": 0.28,
+"chin": -1.0,
+"skull": -0.167,
+"back": -0.018
+},
+"browhair": 1.29,
+"brow_tilt": 0.071,
+"mm": {
+"face_width": 134.03,
+"jaw_width": 109.58,
+"face_height": 115.18,
+"nose_height": 50.6,
+"nose_width": 32.39,
+"nose_out": 19.6,
+"head_breadth": 146.34,
+"head_length": 186.9,
+"pupils": 64.23,
+"mouth_width": 45.01,
+"eyes_apart": 34.12,
+"eye_width": 30.79,
+"ear_length": 58.84,
+"neck_girth": 315.29,
+"spacing": 1.11,
+"profile": 167.39,
+"jaw_neck": 1.09
+},
+"eyeballs": {
+"centre": [
+0.03212,
+-0.11935,
+1.41977
+],
+"radius": 0.01287,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 46,
+"mix": {
+"f1": 0.786,
+"f4": 0.158,
+"f5": 0.056
+},
+"sliders": {
+"lips": -0.572,
+"tilt": -0.363,
+"brow": 0.496,
+"bridge": 0.929,
+"cheek": -0.745,
+"crown": 0.571,
+"eye_high": -0.156,
+"wide": -0.083,
+"jaw": -0.232,
+"long": -0.623,
+"nose_long": -0.416,
+"nose_wide": 0.359,
+"nose_out": 0.371,
+"apart": 0.117,
+"mouth": 0.968,
+"eye_long": 0.187,
+"ear": 0.446,
+"neck": 0.667,
+"chin": -0.357,
+"skull": -1.0,
+"back": 0.929
+},
+"browhair": 1.33,
+"brow_tilt": 0.086,
+"mm": {
+"face_width": 130.44,
+"jaw_width": 98.3,
+"face_height": 107.39,
+"nose_height": 54.6,
+"nose_width": 33.02,
+"nose_out": 24.8,
+"head_breadth": 150.36,
+"head_length": 186.16,
+"pupils": 61.6,
+"mouth_width": 52.98,
+"eyes_apart": 28.25,
+"eye_width": 32.14,
+"ear_length": 61.81,
+"neck_girth": 311.27,
+"spacing": 0.88,
+"profile": 169.03,
+"jaw_neck": 0.99
+},
+"eyeballs": {
+"centre": [
+0.0308,
+-0.11672,
+1.41741
+],
+"radius": 0.01307,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 38,
+"mix": {
+"f2": 0.855,
+"f1": 0.145
+},
+"sliders": {
+"lips": 0.392,
+"tilt": -0.793,
+"brow": -0.744,
+"bridge": 0.225,
+"cheek": -0.381,
+"crown": -0.523,
+"eye_high": 0.497,
+"wide": 0.241,
+"jaw": -0.868,
+"long": 0.777,
+"nose_long": 0.029,
+"nose_wide": -0.602,
+"nose_out": -0.594,
+"apart": 0.598,
+"mouth": -0.189,
+"eye_long": 0.002,
+"ear": -0.123,
+"neck": 1.0,
+"chin": -0.425,
+"skull": -0.832,
+"back": 0.76
+},
+"browhair": 1.13,
+"brow_tilt": -0.066,
+"mm": {
+"face_width": 140.16,
+"jaw_width": 111.23,
+"face_height": 111.23,
+"nose_height": 49.0,
+"nose_width": 33.52,
+"nose_out": 21.3,
+"head_breadth": 151.76,
+"head_length": 191.01,
+"pupils": 67.48,
+"mouth_width": 43.86,
+"eyes_apart": 36.44,
+"eye_width": 31.78,
+"ear_length": 59.02,
+"neck_girth": 364.31,
+"spacing": 1.15,
+"profile": 170.84,
+"jaw_neck": 0.96
+},
+"eyeballs": {
+"centre": [
+0.03374,
+-0.11903,
+1.41948
+],
+"radius": 0.01304,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 47,
+"mix": {
+"f3": 0.753,
+"f4": 0.247
+},
+"sliders": {
+"lips": -0.155,
+"tilt": 0.892,
+"brow": 0.284,
+"bridge": -0.354,
+"cheek": -0.046,
+"crown": 0.218,
+"eye_high": -0.735,
+"wide": 0.48,
+"jaw": 0.77,
+"long": 0.724,
+"nose_long": 0.483,
+"nose_wide": -0.917,
+"nose_out": -0.741,
+"apart": 0.145,
+"mouth": 1.0,
+"eye_long": -1.0,
+"ear": -0.496,
+"neck": 1.0,
+"chin": -1.0,
+"skull": -0.18,
+"back": -1.0
+},
+"browhair": 1.42,
+"brow_tilt": -0.006,
+"mm": {
+"face_width": 145.36,
+"jaw_width": 123.29,
+"face_height": 113.64,
+"nose_height": 53.8,
+"nose_width": 31.96,
+"nose_out": 19.33,
+"head_breadth": 155.51,
+"head_length": 184.72,
+"pupils": 64.61,
+"mouth_width": 48.41,
+"eyes_apart": 38.05,
+"eye_width": 28.88,
+"ear_length": 52.57,
+"neck_girth": 380.52,
+"spacing": 1.32,
+"profile": 167.06,
+"jaw_neck": 1.02
+},
+"eyeballs": {
+"centre": [
+0.03231,
+-0.11955,
+1.41994
+],
+"radius": 0.01234,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 48,
+"mix": {
+"f4": 0.747,
+"f1": 0.253
+},
+"sliders": {
+"lips": -0.453,
+"tilt": -0.055,
+"brow": -0.705,
+"bridge": -0.313,
+"cheek": -0.145,
+"crown": -0.006,
+"eye_high": 0.335,
+"wide": 0.595,
+"jaw": -0.718,
+"long": -0.368,
+"nose_long": -0.875,
+"nose_wide": -0.301,
+"nose_out": -0.987,
+"apart": 0.712,
+"mouth": 0.482,
+"eye_long": 0.049,
+"ear": 0.145,
+"neck": 1.0,
+"chin": -0.847,
+"skull": -0.605,
 "back": 1.0
 },
-"browhair": 1.34,
-"brow_tilt": -0.01,
+"browhair": 1.36,
+"brow_tilt": 0.089,
+"mm": {
+"face_width": 142.37,
+"jaw_width": 104.75,
+"face_height": 111.07,
+"nose_height": 47.4,
+"nose_width": 35.93,
+"nose_out": 17.69,
+"head_breadth": 155.45,
+"head_length": 196.37,
+"pupils": 67.86,
+"mouth_width": 47.83,
+"eyes_apart": 36.19,
+"eye_width": 31.68,
+"ear_length": 60.88,
+"neck_girth": 353.3,
+"spacing": 1.14,
+"profile": 167.41,
+"jaw_neck": 0.93
+},
 "eyeballs": {
 "centre": [
-0.03099,
--0.11896,
-1.41942
+0.03393,
+-0.11864,
+1.41913
 ],
-"radius": 0.01303,
+"radius": 0.01305,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 137.59,
-"jaw_width": 119.66,
-"face_height": 104.97,
-"nose_height": 49.4,
-"nose_width": 34.78,
-"nose_out": 16.44,
-"pupils": 61.98,
-"mouth_width": 47.06,
-"eyes_apart": 30.81,
-"eye_width": 31.56,
-"ear_length": 57.06,
-"neck_girth": 301.47,
-"spacing": 0.98,
-"profile": 174.81,
-"jaw_neck": 1.23
 }
 },
 {
 "sex": "f",
+"age": 18,
 "mix": {
-"f3": 0.521,
-"f4": 0.479
+"f5": 0.787,
+"f4": 0.089,
+"f1": 0.123
 },
 "sliders": {
-"ear": -0.13,
-"tilt": -1.0,
-"crown": 0.946,
-"eye": 0.496,
-"chin": 0.201,
-"lips": -1.0,
-"brow": 1.0,
-"nose_long": -0.687,
-"mouth": 0.687,
-"nose_out": 1.0
+"lips": -0.091,
+"tilt": -0.662,
+"brow": -0.06,
+"bridge": -0.17,
+"cheek": -0.316,
+"crown": 0.077,
+"eye_high": 0.02,
+"wide": 0.462,
+"jaw": 0.625,
+"long": 0.965,
+"nose_long": -0.582,
+"nose_wide": 0.633,
+"nose_out": -1.0,
+"apart": 0.254,
+"mouth": 0.947,
+"eye_long": -0.999,
+"ear": -0.366,
+"neck": 0.397,
+"chin": -1.0,
+"skull": -0.738,
+"back": -1.0
 },
-"browhair": 0.83,
-"brow_tilt": -0.04,
+"browhair": 0.65,
+"brow_tilt": -0.011,
+"mm": {
+"face_width": 143.76,
+"jaw_width": 115.76,
+"face_height": 120.87,
+"nose_height": 51.8,
+"nose_width": 38.48,
+"nose_out": 18.37,
+"head_breadth": 153.27,
+"head_length": 182.76,
+"pupils": 60.8,
+"mouth_width": 51.61,
+"eyes_apart": 34.08,
+"eye_width": 27.56,
+"ear_length": 56.91,
+"neck_girth": 328.64,
+"spacing": 1.24,
+"profile": 168.1,
+"jaw_neck": 1.11
+},
 "eyeballs": {
 "centre": [
-0.03162,
--0.11955,
-1.41994
+0.0304,
+-0.1191,
+1.41955
 ],
-"radius": 0.01328,
+"radius": 0.01232,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.62,
-"jaw_width": 109.47,
-"face_height": 108.46,
-"nose_height": 48.6,
-"nose_width": 37.13,
-"nose_out": 17.57,
-"pupils": 63.24,
-"mouth_width": 45.94,
-"eyes_apart": 31.57,
-"eye_width": 33.07,
-"ear_length": 58.6,
-"neck_girth": 301.64,
-"spacing": 0.95,
-"profile": 175.46,
-"jaw_neck": 1.17
 }
 },
 {
 "sex": "f",
+"age": 49,
 "mix": {
-"f6": 0.233,
-"f4": 0.767
+"f6": 0.913,
+"f2": 0.087
 },
 "sliders": {
-"wide": -0.602,
-"tilt": 0.911,
-"nose_wide": 0.19,
-"apart": 0.74,
-"eye": -0.36,
-"jaw": -0.288,
-"cheek": -0.698
+"lips": -0.415,
+"tilt": -0.785,
+"brow": -0.407,
+"bridge": -0.526,
+"cheek": 0.886,
+"crown": 1.0,
+"eye_high": 0.044,
+"wide": 0.351,
+"jaw": -0.853,
+"long": -0.019,
+"nose_long": 0.757,
+"nose_wide": 0.709,
+"nose_out": -0.502,
+"apart": -0.491,
+"mouth": 0.347,
+"eye_long": -1.0,
+"ear": -0.269,
+"neck": 1.0,
+"chin": -0.639,
+"skull": -0.849,
+"back": -0.409
 },
-"browhair": 1.46,
-"brow_tilt": -0.014,
+"browhair": 0.53,
+"brow_tilt": -0.047,
+"mm": {
+"face_width": 143.49,
+"jaw_width": 118.49,
+"face_height": 107.83,
+"nose_height": 51.4,
+"nose_width": 36.33,
+"nose_out": 20.81,
+"head_breadth": 153.07,
+"head_length": 184.86,
+"pupils": 57.91,
+"mouth_width": 50.55,
+"eyes_apart": 31.3,
+"eye_width": 28.08,
+"ear_length": 56.64,
+"neck_girth": 369.28,
+"spacing": 1.12,
+"profile": 168.19,
+"jaw_neck": 1.01
+},
 "eyeballs": {
 "centre": [
-0.03207,
+0.02895,
 -0.11955,
 1.41994
+],
+"radius": 0.01234,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "f",
+"age": 68,
+"mix": {
+"f1": 0.75,
+"f2": 0.091,
+"f4": 0.159
+},
+"sliders": {
+"lips": 0.12,
+"tilt": -0.744,
+"brow": -1.0,
+"bridge": 0.466,
+"cheek": -0.08,
+"crown": 0.403,
+"eye_high": -1.0,
+"wide": 0.043,
+"jaw": -0.537,
+"long": -0.081,
+"nose_long": -0.411,
+"nose_wide": -0.315,
+"nose_out": -0.893,
+"apart": -0.328,
+"mouth": 0.17,
+"eye_long": -0.077,
+"ear": 0.312,
+"neck": 1.0,
+"chin": -0.695,
+"skull": -1.0,
+"back": 1.0
+},
+"browhair": 1.22,
+"brow_tilt": 0.08,
+"mm": {
+"face_width": 132.35,
+"jaw_width": 98.82,
+"face_height": 110.93,
+"nose_height": 55.0,
+"nose_width": 28.42,
+"nose_out": 21.19,
+"head_breadth": 151.09,
+"head_length": 186.56,
+"pupils": 58.42,
+"mouth_width": 46.03,
+"eyes_apart": 27.09,
+"eye_width": 30.47,
+"ear_length": 61.38,
+"neck_girth": 333.4,
+"spacing": 0.89,
+"profile": 166.11,
+"jaw_neck": 0.93
+},
+"eyeballs": {
+"centre": [
+0.02921,
+-0.11685,
+1.41753
 ],
 "radius": 0.01289,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 134.59,
-"jaw_width": 106.6,
-"face_height": 111.2,
-"nose_height": 49.4,
-"nose_width": 39.26,
-"nose_out": 16.43,
-"pupils": 64.14,
-"mouth_width": 45.62,
-"eyes_apart": 33.54,
-"eye_width": 31.08,
-"ear_length": 60.22,
-"neck_girth": 301.74,
-"spacing": 1.08,
-"profile": 174.88,
-"jaw_neck": 1.15
 }
 },
 {
 "sex": "f",
+"age": 59,
 "mix": {
-"f3": 0.459,
-"f4": 0.274,
-"f6": 0.266
+"f2": 0.889,
+"f4": 0.111
 },
 "sliders": {
-"cheek": 1.0,
-"brow": 0.181,
-"crown": -0.911,
-"wide": -0.473,
-"apart": 0.628,
-"nose_wide": -0.439,
-"nose_out": 0.313,
-"ear": 1.0,
-"jaw": -0.777,
-"bridge": -1.0,
-"nose_long": -0.139
+"lips": -0.336,
+"tilt": 0.279,
+"brow": 0.464,
+"bridge": -0.213,
+"cheek": 0.912,
+"crown": 0.656,
+"eye_high": -0.571,
+"wide": 0.064,
+"jaw": -0.013,
+"long": 1.0,
+"nose_long": 0.131,
+"nose_wide": -0.581,
+"nose_out": -0.432,
+"apart": -0.059,
+"mouth": 1.0,
+"eye_long": 0.209,
+"ear": -0.364,
+"neck": 0.201,
+"chin": 0.145,
+"skull": -1.0,
+"back": 0.844
+},
+"browhair": 0.61,
+"brow_tilt": -0.06,
+"mm": {
+"face_width": 142.95,
+"jaw_width": 124.68,
+"face_height": 115.31,
+"nose_height": 47.4,
+"nose_width": 33.37,
+"nose_out": 20.4,
+"head_breadth": 148.62,
+"head_length": 194.1,
+"pupils": 62.57,
+"mouth_width": 52.55,
+"eyes_apart": 29.81,
+"eye_width": 33.83,
+"ear_length": 55.34,
+"neck_girth": 326.07,
+"spacing": 0.88,
+"profile": 175.98,
+"jaw_neck": 1.2
+},
+"eyeballs": {
+"centre": [
+0.03128,
+-0.11955,
+1.41994
+],
+"radius": 0.01321,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 33,
+"mix": {
+"m1": 0.904,
+"m6": 0.058,
+"m5": 0.039
+},
+"sliders": {
+"lips": 0.404,
+"tilt": 0.499,
+"brow": 0.096,
+"bridge": 0.653,
+"cheek": -0.081,
+"crown": -0.272,
+"eye_high": 0.044,
+"wide": -0.663,
+"jaw": -0.285,
+"long": 0.687,
+"nose_long": -0.7,
+"nose_wide": 0.7,
+"nose_out": -1.0,
+"apart": -0.019,
+"mouth": 0.244,
+"eye_long": 0.096,
+"ear": -0.57,
+"neck": 0.028,
+"chin": -1.0,
+"skull": -0.214,
+"back": 0.428
+},
+"browhair": 1.38,
+"brow_tilt": 0.055,
+"mm": {
+"face_width": 137.57,
+"jaw_width": 120.03,
+"face_height": 128.64,
+"nose_height": 54.2,
+"nose_width": 39.81,
+"nose_out": 19.65,
+"head_breadth": 148.9,
+"head_length": 209.89,
+"pupils": 65.19,
+"mouth_width": 53.8,
+"eyes_apart": 33.33,
+"eye_width": 31.08,
+"ear_length": 62.44,
+"neck_girth": 360.97,
+"spacing": 1.07,
+"profile": 167.78,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.03259,
+-0.11447,
+1.62091
+],
+"radius": 0.0124,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 67,
+"mix": {
+"m2": 0.742,
+"m1": 0.118,
+"m6": 0.139
+},
+"sliders": {
+"lips": -0.138,
+"tilt": 0.043,
+"brow": -0.102,
+"bridge": 0.468,
+"cheek": -0.753,
+"crown": -0.037,
+"eye_high": -0.707,
+"wide": 0.519,
+"jaw": 0.625,
+"long": -0.831,
+"nose_long": 0.301,
+"nose_wide": 1.0,
+"nose_out": 0.307,
+"apart": 0.442,
+"mouth": -0.13,
+"eye_long": 0.649,
+"ear": -0.034,
+"neck": 0.061,
+"chin": -0.793,
+"skull": -0.557,
+"back": -0.576
+},
+"browhair": 0.66,
+"brow_tilt": 0.063,
+"mm": {
+"face_width": 142.51,
+"jaw_width": 126.85,
+"face_height": 124.7,
+"nose_height": 57.8,
+"nose_width": 40.33,
+"nose_out": 25.15,
+"head_breadth": 149.19,
+"head_length": 200.42,
+"pupils": 66.21,
+"mouth_width": 49.34,
+"eyes_apart": 30.49,
+"eye_width": 34.16,
+"ear_length": 66.96,
+"neck_girth": 369.54,
+"spacing": 0.89,
+"profile": 166.75,
+"jaw_neck": 1.08
+},
+"eyeballs": {
+"centre": [
+0.0331,
+-0.11447,
+1.62091
+],
+"radius": 0.01278,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 22,
+"mix": {
+"m3": 0.752,
+"m6": 0.248
+},
+"sliders": {
+"lips": 1.0,
+"tilt": -0.088,
+"brow": 1.0,
+"bridge": 0.454,
+"cheek": -0.156,
+"crown": 1.0,
+"eye_high": -0.345,
+"wide": -1.0,
+"jaw": -0.049,
+"long": -0.151,
+"nose_long": -0.209,
+"nose_wide": 0.125,
+"nose_out": -0.606,
+"apart": -0.2,
+"mouth": 0.833,
+"eye_long": 0.031,
+"ear": -0.025,
+"neck": 0.335,
+"chin": 0.106,
+"skull": -0.699,
+"back": -1.0
+},
+"browhair": 1.16,
+"brow_tilt": -0.034,
+"mm": {
+"face_width": 133.58,
+"jaw_width": 114.15,
+"face_height": 113.63,
+"nose_height": 49.4,
+"nose_width": 37.27,
+"nose_out": 19.64,
+"head_breadth": 146.11,
+"head_length": 196.17,
+"pupils": 62.57,
+"mouth_width": 56.2,
+"eyes_apart": 32.57,
+"eye_width": 30.11,
+"ear_length": 66.96,
+"neck_girth": 376.21,
+"spacing": 1.08,
+"profile": 172.64,
+"jaw_neck": 0.95
+},
+"eyeballs": {
+"centre": [
+0.03128,
+-0.11447,
+1.62091
+],
+"radius": 0.01278,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 65,
+"mix": {
+"m4": 0.756,
+"m6": 0.244
+},
+"sliders": {
+"lips": -0.58,
+"tilt": -0.383,
+"brow": 0.428,
+"bridge": 0.453,
+"cheek": 0.263,
+"crown": 0.022,
+"eye_high": 0.23,
+"wide": 0.675,
+"jaw": -0.6,
+"long": -0.675,
+"nose_long": 0.7,
+"nose_wide": -0.7,
+"nose_out": 0.504,
+"apart": 0.079,
+"mouth": 0.6,
+"eye_long": 0.177,
+"ear": -0.508,
+"neck": 0.853,
+"chin": -0.596,
+"skull": -0.118,
+"back": -1.0
+},
+"browhair": 1.04,
+"brow_tilt": 0.091,
+"mm": {
+"face_width": 149.21,
+"jaw_width": 126.92,
+"face_height": 124.84,
+"nose_height": 57.4,
+"nose_width": 39.42,
+"nose_out": 24.4,
+"head_breadth": 160.41,
+"head_length": 197.94,
+"pupils": 68.07,
+"mouth_width": 55.22,
+"eyes_apart": 34.86,
+"eye_width": 31.89,
+"ear_length": 59.65,
+"neck_girth": 432.78,
+"spacing": 1.09,
+"profile": 172.08,
+"jaw_neck": 0.92
+},
+"eyeballs": {
+"centre": [
+0.03403,
+-0.11447,
+1.62091
+],
+"radius": 0.01259,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 41,
+"mix": {
+"m5": 0.84,
+"m4": 0.16
+},
+"sliders": {
+"lips": -1.0,
+"tilt": -0.163,
+"brow": -0.191,
+"bridge": -0.272,
+"cheek": 0.493,
+"crown": -0.065,
+"eye_high": -0.556,
+"wide": 0.652,
+"jaw": -0.6,
+"long": -0.698,
+"nose_long": 0.594,
+"nose_wide": -0.536,
+"nose_out": -0.621,
+"apart": 0.664,
+"mouth": 0.6,
+"eye_long": 0.601,
+"ear": -0.391,
+"neck": 0.526,
+"chin": -0.117,
+"skull": -0.338,
+"back": -1.0
 },
 "browhair": 0.87,
-"brow_tilt": 0.023,
+"brow_tilt": 0.093,
+"mm": {
+"face_width": 147.45,
+"jaw_width": 123.18,
+"face_height": 121.1,
+"nose_height": 57.0,
+"nose_width": 35.52,
+"nose_out": 21.28,
+"head_breadth": 155.28,
+"head_length": 197.9,
+"pupils": 67.94,
+"mouth_width": 53.51,
+"eyes_apart": 31.0,
+"eye_width": 34.23,
+"ear_length": 62.54,
+"neck_girth": 396.98,
+"spacing": 0.91,
+"profile": 169.51,
+"jaw_neck": 0.97
+},
 "eyeballs": {
 "centre": [
-0.03214,
--0.11955,
-1.41994
+0.03397,
+-0.11447,
+1.62091
 ],
-"radius": 0.01306,
+"radius": 0.01263,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 138.52,
-"jaw_width": 105.35,
-"face_height": 110.81,
-"nose_height": 49.0,
-"nose_width": 35.0,
-"nose_out": 16.72,
-"pupils": 64.29,
-"mouth_width": 44.19,
-"eyes_apart": 33.11,
-"eye_width": 32.4,
-"ear_length": 62.76,
-"neck_girth": 301.64,
-"spacing": 1.02,
-"profile": 174.13,
-"jaw_neck": 1.14
 }
 },
 {
-"sex": "f",
+"sex": "m",
+"age": 19,
 "mix": {
-"f2": 0.276,
-"f6": 0.724
+"m6": 0.82,
+"m3": 0.18
 },
 "sliders": {
-"nose_long": 0.13,
-"mouth": 0.725,
-"skull": 0.116,
-"crown": -0.817,
-"tilt": -0.318,
-"wide": -0.815,
-"long": 0.483,
-"chin": 0.653,
-"jaw": 0.639,
-"lips": -0.413
+"lips": 0.506,
+"tilt": 0.305,
+"brow": -0.613,
+"bridge": -0.946,
+"cheek": -0.265,
+"crown": 0.596,
+"eye_high": -0.497,
+"wide": 0.011,
+"jaw": -0.6,
+"long": 1.0,
+"nose_long": -0.387,
+"nose_wide": -0.091,
+"nose_out": -0.354,
+"apart": -0.969,
+"mouth": 0.6,
+"eye_long": -0.221,
+"ear": -0.576,
+"neck": 0.032,
+"chin": -0.355,
+"skull": -1.0,
+"back": 0.38
 },
-"browhair": 1.26,
-"brow_tilt": 0.002,
+"browhair": 1.41,
+"brow_tilt": -0.053,
+"mm": {
+"face_width": 146.38,
+"jaw_width": 119.69,
+"face_height": 123.33,
+"nose_height": 54.6,
+"nose_width": 37.88,
+"nose_out": 22.36,
+"head_breadth": 152.79,
+"head_length": 204.02,
+"pupils": 59.33,
+"mouth_width": 55.02,
+"eyes_apart": 30.04,
+"eye_width": 29.93,
+"ear_length": 62.37,
+"neck_girth": 360.69,
+"spacing": 1.0,
+"profile": 170.48,
+"jaw_neck": 1.04
+},
 "eyeballs": {
 "centre": [
-0.03105,
--0.11955,
-1.41994
+0.02966,
+-0.11447,
+1.62091
 ],
-"radius": 0.01306,
+"radius": 0.01223,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 135.85,
-"jaw_width": 124.15,
-"face_height": 110.81,
-"nose_height": 48.2,
-"nose_width": 33.75,
-"nose_out": 16.96,
-"pupils": 62.09,
-"mouth_width": 48.94,
-"eyes_apart": 30.98,
-"eye_width": 31.77,
-"ear_length": 60.3,
-"neck_girth": 310.37,
-"spacing": 0.98,
-"profile": 175.03,
-"jaw_neck": 1.27
 }
 },
 {
-"sex": "f",
+"sex": "m",
+"age": 27,
 "mix": {
-"f5": 0.531,
-"f2": 0.469
+"m1": 0.835,
+"m2": 0.165
 },
 "sliders": {
-"mouth": 0.227,
-"cheek": -0.523,
-"crown": 1.0,
-"brow": -0.286,
-"ear": 0.496,
-"skull": -0.62,
-"wide": -0.409,
-"jaw": -0.382,
-"lips": 0.122
+"lips": -0.506,
+"tilt": -0.309,
+"brow": 1.0,
+"bridge": 0.273,
+"cheek": 0.975,
+"crown": 0.651,
+"eye_high": -0.178,
+"wide": -0.298,
+"jaw": -0.923,
+"long": -0.46,
+"nose_long": 0.589,
+"nose_wide": 0.724,
+"nose_out": -0.119,
+"apart": -0.243,
+"mouth": -0.781,
+"eye_long": -0.153,
+"ear": -0.356,
+"neck": 1.0,
+"chin": 0.055,
+"skull": 0.902,
+"back": -0.161
 },
 "browhair": 1.12,
-"brow_tilt": 0.069,
-"eyeballs": {
-"centre": [
-0.03021,
--0.11955,
-1.41994
-],
-"radius": 0.01306,
-"both": "the other lies at -x"
-},
+"brow_tilt": -0.073,
 "mm": {
-"face_width": 136.77,
-"jaw_width": 104.92,
-"face_height": 110.36,
-"nose_height": 48.2,
-"nose_width": 35.03,
-"nose_out": 17.06,
-"pupils": 60.41,
-"mouth_width": 45.46,
-"eyes_apart": 29.4,
-"eye_width": 31.55,
-"ear_length": 61.31,
-"neck_girth": 301.54,
-"spacing": 0.93,
-"profile": 174.04,
-"jaw_neck": 1.13
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.489,
-"f4": 0.511
-},
-"sliders": {
-"eye": 0.325,
-"wide": -0.753,
-"skull": -0.813,
-"nose_wide": -0.258,
-"chin": -0.754,
-"ear": 0.754,
-"tilt": -0.684,
-"cheek": 0.956
-},
-"browhair": 0.94,
-"brow_tilt": 0.057,
-"eyeballs": {
-"centre": [
-0.03146,
--0.11955,
-1.41994
-],
-"radius": 0.0132,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 136.83,
-"jaw_width": 112.44,
-"face_height": 109.76,
-"nose_height": 46.2,
-"nose_width": 38.36,
-"nose_out": 16.01,
-"pupils": 62.91,
-"mouth_width": 45.96,
-"eyes_apart": 31.66,
-"eye_width": 32.13,
-"ear_length": 60.83,
-"neck_girth": 305.38,
-"spacing": 0.99,
-"profile": 173.35,
-"jaw_neck": 1.19
-}
-},
-{
-"sex": "f",
-"mix": {
-"f5": 0.465,
-"f4": 0.226,
-"f6": 0.31
-},
-"sliders": {
-"cheek": -0.351,
-"back": 0.667,
-"eye": 1.0,
-"nose_long": -0.408,
-"skull": 1.0,
-"jaw": 0.098,
-"mouth": -0.239,
-"ear": 0.747,
-"lips": 1.0
-},
-"browhair": 0.7,
-"brow_tilt": -0.024,
-"eyeballs": {
-"centre": [
-0.03013,
--0.11955,
-1.41994
-],
-"radius": 0.01351,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.63,
-"jaw_width": 109.78,
-"face_height": 113.96,
-"nose_height": 49.0,
-"nose_width": 34.23,
-"nose_out": 17.2,
-"pupils": 60.25,
-"mouth_width": 43.93,
-"eyes_apart": 27.99,
-"eye_width": 32.52,
-"ear_length": 62.31,
-"neck_girth": 302.46,
-"spacing": 0.86,
-"profile": 173.5,
-"jaw_neck": 1.18
-}
-},
-{
-"sex": "f",
-"mix": {
-"f5": 0.391,
-"f3": 0.609
-},
-"sliders": {
-"nose_long": 0.97,
-"mouth": 0.772,
-"back": -0.427,
-"jaw": -0.428,
-"eye": 0.726,
-"nose_wide": 1.0,
-"skull": -0.272,
-"chin": -0.42,
-"cheek": 0.555,
-"lips": -0.88,
-"nose_out": 0.057
-},
-"browhair": 1.02,
-"brow_tilt": 0.046,
-"eyeballs": {
-"centre": [
-0.03074,
--0.11955,
-1.41994
-],
-"radius": 0.01339,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.35,
-"jaw_width": 102.04,
-"face_height": 111.09,
-"nose_height": 54.6,
-"nose_width": 35.81,
-"nose_out": 17.13,
-"pupils": 61.48,
-"mouth_width": 45.71,
-"eyes_apart": 29.54,
-"eye_width": 33.32,
-"ear_length": 59.79,
-"neck_girth": 301.65,
-"spacing": 0.89,
-"profile": 172.64,
-"jaw_neck": 1.1
-}
-},
-{
-"sex": "f",
-"mix": {
-"f2": 0.606,
-"f5": 0.394
-},
-"sliders": {
-"brow": -1.0,
-"apart": -0.818,
-"chin": -0.361,
-"bridge": 0.413,
-"lips": -0.541,
-"jaw": 0.127,
-"skull": -0.657,
-"long": -1.0,
-"mouth": -0.695,
-"eye": 0.282
-},
-"browhair": 1.47,
-"brow_tilt": -0.001,
-"eyeballs": {
-"centre": [
-0.02965,
--0.11955,
-1.41994
-],
-"radius": 0.01318,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.2,
-"jaw_width": 116.29,
-"face_height": 104.4,
-"nose_height": 46.6,
-"nose_width": 34.77,
-"nose_out": 16.9,
-"pupils": 59.3,
-"mouth_width": 43.51,
-"eyes_apart": 28.04,
-"eye_width": 31.98,
-"ear_length": 56.62,
-"neck_girth": 305.47,
-"spacing": 0.88,
-"profile": 172.87,
-"jaw_neck": 1.2
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.196,
-"m3": 0.431,
-"m6": 0.373
-},
-"sliders": {
-"apart": -0.183,
-"long": -0.265,
-"back": -0.554,
-"crown": 0.602,
-"wide": -0.162,
-"skull": -0.046,
-"eye": -0.146
-},
-"browhair": 0.94,
-"brow_tilt": 0.042,
-"eyeballs": {
-"centre": [
-0.03244,
--0.11447,
-1.62091
-],
-"radius": 0.0125,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 144.23,
-"jaw_width": 126.11,
-"face_height": 115.69,
-"nose_height": 52.6,
-"nose_width": 36.06,
-"nose_out": 17.09,
-"pupils": 64.88,
-"mouth_width": 50.81,
-"eyes_apart": 34.82,
-"eye_width": 30.05,
-"ear_length": 68.71,
-"neck_girth": 360.89,
-"spacing": 1.16,
-"profile": 172.02,
+"face_width": 139.65,
+"jaw_width": 115.38,
+"face_height": 123.01,
+"nose_height": 58.2,
+"nose_width": 38.65,
+"nose_out": 23.52,
+"head_breadth": 162.72,
+"head_length": 205.2,
+"pupils": 62.71,
+"mouth_width": 45.66,
+"eyes_apart": 32.16,
+"eye_width": 29.59,
+"ear_length": 64.52,
+"neck_girth": 425.82,
+"spacing": 1.09,
+"profile": 173.09,
 "jaw_neck": 0.85
-}
 },
-{
-"sex": "m",
-"mix": {
-"m1": 0.235,
-"m2": 0.351,
-"m6": 0.414
-},
-"sliders": {
-"tilt": -0.148,
-"bridge": 0.318,
-"cheek": -1.0,
-"wide": 0.854,
-"brow": 0.166,
-"apart": 0.107,
-"eye": -0.442,
-"chin": -0.87,
-"jaw": 0.009,
-"long": 0.265,
-"nose_wide": -0.682,
-"back": 0.704
-},
-"browhair": 1.03,
-"brow_tilt": -0.006,
 "eyeballs": {
 "centre": [
-0.03262,
+0.03135,
 -0.11447,
 1.62091
 ],
-"radius": 0.01212,
+"radius": 0.01225,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 148.7,
-"jaw_width": 126.75,
-"face_height": 124.44,
-"nose_height": 57.4,
-"nose_width": 33.77,
-"nose_out": 17.6,
-"pupils": 65.24,
-"mouth_width": 49.32,
-"eyes_apart": 35.17,
-"eye_width": 29.42,
-"ear_length": 70.9,
-"neck_girth": 367.01,
-"spacing": 1.2,
-"profile": 171.03,
-"jaw_neck": 0.88
 }
 },
 {
 "sex": "m",
+"age": 22,
 "mix": {
-"m4": 0.409,
-"m3": 0.591
+"m2": 0.745,
+"m5": 0.255
 },
 "sliders": {
-"crown": 0.139,
-"nose_wide": 0.078,
-"lips": -0.829,
-"mouth": -0.628,
-"long": 1.0,
-"eye": -0.363,
-"back": -0.454,
-"ear": -0.527,
-"bridge": 1.0
+"lips": 0.259,
+"tilt": 0.091,
+"brow": 0.242,
+"bridge": -0.035,
+"cheek": 0.043,
+"crown": -0.811,
+"eye_high": -0.373,
+"wide": 0.831,
+"jaw": -0.706,
+"long": -0.519,
+"nose_long": -0.538,
+"nose_wide": 0.862,
+"nose_out": -0.799,
+"apart": 0.32,
+"mouth": -0.088,
+"eye_long": 0.537,
+"ear": -0.631,
+"neck": 0.824,
+"chin": -1.0,
+"skull": -0.156,
+"back": 0.142
 },
-"browhair": 0.87,
-"brow_tilt": 0.067,
+"browhair": 1.08,
+"brow_tilt": 0.088,
+"mm": {
+"face_width": 142.55,
+"jaw_width": 112.05,
+"face_height": 129.98,
+"nose_height": 55.8,
+"nose_width": 39.57,
+"nose_out": 21.84,
+"head_breadth": 151.11,
+"head_length": 207.34,
+"pupils": 63.94,
+"mouth_width": 48.51,
+"eyes_apart": 29.06,
+"eye_width": 32.77,
+"ear_length": 58.74,
+"neck_girth": 416.51,
+"spacing": 0.89,
+"profile": 165.81,
+"jaw_neck": 0.85
+},
+"eyeballs": {
+"centre": [
+0.03197,
+-0.11447,
+1.62091
+],
+"radius": 0.01267,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 44,
+"mix": {
+"m3": 0.898,
+"m6": 0.059,
+"m1": 0.043
+},
+"sliders": {
+"lips": 0.79,
+"tilt": -0.331,
+"brow": -0.09,
+"bridge": -0.088,
+"cheek": 0.65,
+"crown": 0.507,
+"eye_high": 0.407,
+"wide": 0.473,
+"jaw": -0.678,
+"long": 1.0,
+"nose_long": -0.492,
+"nose_wide": 0.308,
+"nose_out": -0.593,
+"apart": -0.136,
+"mouth": 0.522,
+"eye_long": 0.048,
+"ear": -0.273,
+"neck": 1.0,
+"chin": 0.507,
+"skull": -0.727,
+"back": 0.165
+},
+"browhair": 1.49,
+"brow_tilt": 0.053,
+"mm": {
+"face_width": 146.34,
+"jaw_width": 122.19,
+"face_height": 124.71,
+"nose_height": 51.0,
+"nose_width": 37.54,
+"nose_out": 20.48,
+"head_breadth": 157.82,
+"head_length": 207.64,
+"pupils": 62.22,
+"mouth_width": 53.98,
+"eyes_apart": 32.17,
+"eye_width": 29.99,
+"ear_length": 65.83,
+"neck_girth": 433.51,
+"spacing": 1.07,
+"profile": 175.67,
+"jaw_neck": 0.89
+},
+"eyeballs": {
+"centre": [
+0.03111,
+-0.11447,
+1.62091
+],
+"radius": 0.01289,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 41,
+"mix": {
+"m4": 0.777,
+"m1": 0.223
+},
+"sliders": {
+"lips": -0.476,
+"tilt": -0.895,
+"brow": -1.0,
+"bridge": 0.64,
+"cheek": 0.541,
+"crown": 0.068,
+"eye_high": -0.736,
+"wide": 0.51,
+"jaw": -1.0,
+"long": -0.61,
+"nose_long": -0.625,
+"nose_wide": -1.0,
+"nose_out": -0.598,
+"apart": -0.778,
+"mouth": -0.128,
+"eye_long": -0.35,
+"ear": -0.017,
+"neck": 1.0,
+"chin": -0.824,
+"skull": -0.69,
+"back": -0.429
+},
+"browhair": 0.76,
+"brow_tilt": -0.012,
+"mm": {
+"face_width": 147.53,
+"jaw_width": 121.27,
+"face_height": 127.3,
+"nose_height": 50.6,
+"nose_width": 37.42,
+"nose_out": 20.56,
+"head_breadth": 155.78,
+"head_length": 204.36,
+"pupils": 60.6,
+"mouth_width": 48.72,
+"eyes_apart": 30.07,
+"eye_width": 29.18,
+"ear_length": 67.6,
+"neck_girth": 437.88,
+"spacing": 1.03,
+"profile": 171.09,
+"jaw_neck": 0.87
+},
+"eyeballs": {
+"centre": [
+0.0303,
+-0.11447,
+1.62091
+],
+"radius": 0.01226,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 66,
+"mix": {
+"m5": 0.764,
+"m3": 0.125,
+"m2": 0.111
+},
+"sliders": {
+"lips": 0.289,
+"tilt": -0.508,
+"brow": 0.006,
+"bridge": 0.541,
+"cheek": -0.432,
+"crown": -0.343,
+"eye_high": -0.486,
+"wide": -0.557,
+"jaw": 0.6,
+"long": 0.129,
+"nose_long": 0.499,
+"nose_wide": 1.0,
+"nose_out": 0.16,
+"apart": 1.0,
+"mouth": -0.6,
+"eye_long": 0.225,
+"ear": -0.78,
+"neck": 0.067,
+"chin": -0.94,
+"skull": 0.643,
+"back": 0.053
+},
+"browhair": 0.97,
+"brow_tilt": -0.048,
+"mm": {
+"face_width": 133.93,
+"jaw_width": 120.39,
+"face_height": 124.69,
+"nose_height": 59.0,
+"nose_width": 43.76,
+"nose_out": 24.6,
+"head_breadth": 153.99,
+"head_length": 206.79,
+"pupils": 69.84,
+"mouth_width": 48.38,
+"eyes_apart": 36.66,
+"eye_width": 30.99,
+"ear_length": 57.72,
+"neck_girth": 363.43,
+"spacing": 1.18,
+"profile": 163.71,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.03492,
+-0.11447,
+1.62091
+],
+"radius": 0.01243,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 32,
+"mix": {
+"m6": 0.778,
+"m4": 0.222
+},
+"sliders": {
+"lips": -0.113,
+"tilt": -0.327,
+"brow": -0.285,
+"bridge": -0.65,
+"cheek": -0.647,
+"crown": -0.19,
+"eye_high": -0.424,
+"wide": 0.337,
+"jaw": -0.645,
+"long": 0.813,
+"nose_long": 0.437,
+"nose_wide": 0.179,
+"nose_out": -0.65,
+"apart": -0.334,
+"mouth": 0.555,
+"eye_long": -0.695,
+"ear": -0.919,
+"neck": 0.056,
+"chin": 0.315,
+"skull": -0.863,
+"back": -1.0
+},
+"browhair": 1.36,
+"brow_tilt": 0.012,
+"mm": {
+"face_width": 148.59,
+"jaw_width": 121.7,
+"face_height": 126.51,
+"nose_height": 59.0,
+"nose_width": 41.04,
+"nose_out": 21.24,
+"head_breadth": 154.34,
+"head_length": 192.73,
+"pupils": 65.16,
+"mouth_width": 55.99,
+"eyes_apart": 37.16,
+"eye_width": 28.53,
+"ear_length": 56.61,
+"neck_girth": 368.02,
+"spacing": 1.3,
+"profile": 176.63,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.03258,
+-0.11447,
+1.62091
+],
+"radius": 0.01185,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 22,
+"mix": {
+"m1": 0.861,
+"m5": 0.059,
+"m2": 0.08
+},
+"sliders": {
+"lips": -0.5,
+"tilt": 0.979,
+"brow": 0.754,
+"bridge": 0.298,
+"cheek": 0.19,
+"crown": 0.6,
+"eye_high": 0.152,
+"wide": 0.484,
+"jaw": -1.0,
+"long": -0.675,
+"nose_long": 0.444,
+"nose_wide": -0.014,
+"nose_out": -0.962,
+"apart": -0.423,
+"mouth": -0.02,
+"eye_long": 0.299,
+"ear": -0.646,
+"neck": 0.488,
+"chin": -0.532,
+"skull": -0.716,
+"back": -1.0
+},
+"browhair": 1.58,
+"brow_tilt": -0.061,
+"mm": {
+"face_width": 147.41,
+"jaw_width": 121.19,
+"face_height": 119.31,
+"nose_height": 56.6,
+"nose_width": 33.93,
+"nose_out": 18.96,
+"head_breadth": 153.88,
+"head_length": 197.86,
+"pupils": 61.4,
+"mouth_width": 49.57,
+"eyes_apart": 28.12,
+"eye_width": 32.4,
+"ear_length": 57.54,
+"neck_girth": 394.07,
+"spacing": 0.87,
+"profile": 168.74,
+"jaw_neck": 0.97
+},
+"eyeballs": {
+"centre": [
+0.0307,
+-0.11447,
+1.62091
+],
+"radius": 0.01254,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 23,
+"mix": {
+"m2": 0.791,
+"m5": 0.209
+},
+"sliders": {
+"lips": -0.271,
+"tilt": 0.235,
+"brow": -0.693,
+"bridge": 0.15,
+"cheek": -0.367,
+"crown": -0.75,
+"eye_high": 0.207,
+"wide": 0.61,
+"jaw": 0.539,
+"long": -0.586,
+"nose_long": -0.559,
+"nose_wide": 0.841,
+"nose_out": 0.403,
+"apart": 1.0,
+"mouth": 0.961,
+"eye_long": 0.515,
+"ear": -0.838,
+"neck": -0.007,
+"chin": 0.526,
+"skull": 1.0,
+"back": -0.75
+},
+"browhair": 1.12,
+"brow_tilt": 0.01,
+"mm": {
+"face_width": 139.83,
+"jaw_width": 124.52,
+"face_height": 127.99,
+"nose_height": 55.8,
+"nose_width": 39.68,
+"nose_out": 25.96,
+"head_breadth": 161.57,
+"head_length": 199.85,
+"pupils": 69.36,
+"mouth_width": 56.02,
+"eyes_apart": 34.85,
+"eye_width": 32.5,
+"ear_length": 55.17,
+"neck_girth": 365.61,
+"spacing": 1.07,
+"profile": 175.34,
+"jaw_neck": 1.07
+},
+"eyeballs": {
+"centre": [
+0.03468,
+-0.11447,
+1.62091
+],
+"radius": 0.01266,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 70,
+"mix": {
+"m3": 0.824,
+"m6": 0.061,
+"m5": 0.114
+},
+"sliders": {
+"lips": 0.196,
+"tilt": -0.014,
+"brow": -0.715,
+"bridge": 0.785,
+"cheek": -0.73,
+"crown": 0.175,
+"eye_high": 0.026,
+"wide": -0.5,
+"jaw": -0.57,
+"long": 0.549,
+"nose_long": 0.701,
+"nose_wide": 1.0,
+"nose_out": -0.713,
+"apart": 0.244,
+"mouth": -1.0,
+"eye_long": 0.072,
+"ear": -0.902,
+"neck": 0.171,
+"chin": -1.0,
+"skull": -0.312,
+"back": 0.413
+},
+"browhair": 0.85,
+"brow_tilt": -0.03,
+"mm": {
+"face_width": 134.57,
+"jaw_width": 109.46,
+"face_height": 118.8,
+"nose_height": 56.2,
+"nose_width": 41.83,
+"nose_out": 19.73,
+"head_breadth": 149.73,
+"head_length": 209.71,
+"pupils": 65.04,
+"mouth_width": 44.88,
+"eyes_apart": 34.73,
+"eye_width": 30.1,
+"ear_length": 55.04,
+"neck_girth": 360.05,
+"spacing": 1.15,
+"profile": 163.76,
+"jaw_neck": 0.96
+},
+"eyeballs": {
+"centre": [
+0.03252,
+-0.11447,
+1.62091
+],
+"radius": 0.01284,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 54,
+"mix": {
+"m4": 0.843,
+"m2": 0.074,
+"m6": 0.083
+},
+"sliders": {
+"lips": -0.595,
+"tilt": 0.767,
+"brow": -1.0,
+"bridge": -0.201,
+"cheek": -0.73,
+"crown": -0.41,
+"eye_high": 0.063,
+"wide": -0.5,
+"jaw": -0.57,
+"long": -0.927,
+"nose_long": 0.437,
+"nose_wide": 0.519,
+"nose_out": -0.82,
+"apart": -0.681,
+"mouth": -0.172,
+"eye_long": -0.709,
+"ear": -0.79,
+"neck": 0.107,
+"chin": -0.705,
+"skull": 0.538,
+"back": -0.344
+},
+"browhair": 1.25,
+"brow_tilt": 0.06,
+"mm": {
+"face_width": 134.88,
+"jaw_width": 111.21,
+"face_height": 124.26,
+"nose_height": 54.6,
+"nose_width": 44.77,
+"nose_out": 19.38,
+"head_breadth": 155.98,
+"head_length": 204.53,
+"pupils": 61.42,
+"mouth_width": 51.84,
+"eyes_apart": 33.27,
+"eye_width": 27.65,
+"ear_length": 55.01,
+"neck_girth": 360.56,
+"spacing": 1.2,
+"profile": 171.75,
+"jaw_neck": 0.97
+},
+"eyeballs": {
+"centre": [
+0.03071,
+-0.11447,
+1.62091
+],
+"radius": 0.01202,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 20,
+"mix": {
+"m5": 0.804,
+"m3": 0.196
+},
+"sliders": {
+"lips": -0.454,
+"tilt": -0.806,
+"brow": 0.285,
+"bridge": -0.57,
+"cheek": -0.456,
+"crown": 0.891,
+"eye_high": -0.839,
+"wide": 0.6,
+"jaw": -0.844,
+"long": 0.113,
+"nose_long": 0.714,
+"nose_wide": 0.519,
+"nose_out": -0.73,
+"apart": 0.154,
+"mouth": -0.478,
+"eye_long": 0.205,
+"ear": -0.913,
+"neck": 0.166,
+"chin": -0.069,
+"skull": -0.6,
+"back": -0.638
+},
+"browhair": 1.49,
+"brow_tilt": -0.028,
+"mm": {
+"face_width": 145.48,
+"jaw_width": 114.43,
+"face_height": 124.28,
+"nose_height": 58.6,
+"nose_width": 40.66,
+"nose_out": 21.17,
+"head_breadth": 151.4,
+"head_length": 200.6,
+"pupils": 63.21,
+"mouth_width": 47.65,
+"eyes_apart": 30.07,
+"eye_width": 30.97,
+"ear_length": 55.22,
+"neck_girth": 366.45,
+"spacing": 0.97,
+"profile": 169.14,
+"jaw_neck": 0.98
+},
+"eyeballs": {
+"centre": [
+0.0316,
+-0.11447,
+1.62091
+],
+"radius": 0.01245,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 68,
+"mix": {
+"m6": 0.9,
+"m5": 0.035,
+"m3": 0.065
+},
+"sliders": {
+"lips": -0.3,
+"tilt": -0.654,
+"brow": -0.705,
+"bridge": 0.262,
+"cheek": 0.199,
+"crown": -0.676,
+"eye_high": 1.0,
+"wide": -1.0,
+"jaw": 0.134,
+"long": 0.211,
+"nose_long": -1.0,
+"nose_wide": -0.25,
+"nose_out": 0.55,
+"apart": -0.699,
+"mouth": 0.52,
+"eye_long": 0.089,
+"ear": 0.036,
+"neck": 1.0,
+"chin": -0.55,
+"skull": -0.719,
+"back": -0.239
+},
+"browhair": 0.71,
+"brow_tilt": -0.065,
+"mm": {
+"face_width": 138.82,
+"jaw_width": 120.62,
+"face_height": 120.37,
+"nose_height": 50.2,
+"nose_width": 37.07,
+"nose_out": 25.06,
+"head_breadth": 147.09,
+"head_length": 198.14,
+"pupils": 61.86,
+"mouth_width": 54.76,
+"eyes_apart": 30.42,
+"eye_width": 31.59,
+"ear_length": 70.81,
+"neck_girth": 437.78,
+"spacing": 0.96,
+"profile": 168.23,
+"jaw_neck": 0.87
+},
+"eyeballs": {
+"centre": [
+0.03093,
+-0.11447,
+1.62091
+],
+"radius": 0.01236,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 22,
+"mix": {
+"m1": 0.835,
+"m3": 0.165
+},
+"sliders": {
+"lips": 0.493,
+"tilt": 0.707,
+"brow": -0.797,
+"bridge": -0.028,
+"cheek": 0.581,
+"crown": 0.418,
+"eye_high": 0.269,
+"wide": 0.719,
+"jaw": -0.955,
+"long": -0.625,
+"nose_long": -0.625,
+"nose_wide": 0.682,
+"nose_out": 0.161,
+"apart": 0.239,
+"mouth": 0.245,
+"eye_long": 0.402,
+"ear": -0.465,
+"neck": 1.0,
+"chin": -0.939,
+"skull": -0.108,
+"back": -0.037
+},
+"browhair": 0.53,
+"brow_tilt": 0.091,
+"mm": {
+"face_width": 150.78,
+"jaw_width": 126.27,
+"face_height": 119.17,
+"nose_height": 49.8,
+"nose_width": 39.35,
+"nose_out": 23.47,
+"head_breadth": 162.56,
+"head_length": 206.42,
+"pupils": 66.84,
+"mouth_width": 53.38,
+"eyes_apart": 32.72,
+"eye_width": 33.45,
+"ear_length": 60.83,
+"neck_girth": 458.41,
+"spacing": 0.98,
+"profile": 166.45,
+"jaw_neck": 0.87
+},
+"eyeballs": {
+"centre": [
+0.03342,
+-0.11447,
+1.62091
+],
+"radius": 0.01272,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 65,
+"mix": {
+"m2": 0.767,
+"m6": 0.233
+},
+"sliders": {
+"lips": -1.0,
+"tilt": 0.403,
+"brow": 0.236,
+"bridge": -0.365,
+"cheek": 0.448,
+"crown": -0.426,
+"eye_high": 0.162,
+"wide": 0.552,
+"jaw": -0.6,
+"long": 0.627,
+"nose_long": -0.7,
+"nose_wide": 0.7,
+"nose_out": -0.935,
+"apart": -0.392,
+"mouth": 0.6,
+"eye_long": -0.057,
+"ear": -0.37,
+"neck": 0.188,
+"chin": -0.008,
+"skull": -0.648,
+"back": -1.0
+},
+"browhair": 0.98,
+"brow_tilt": -0.045,
+"mm": {
+"face_width": 141.94,
+"jaw_width": 113.8,
+"face_height": 134.67,
+"nose_height": 57.4,
+"nose_width": 38.88,
+"nose_out": 22.45,
+"head_breadth": 147.79,
+"head_length": 195.83,
+"pupils": 59.69,
+"mouth_width": 53.24,
+"eyes_apart": 30.07,
+"eye_width": 28.65,
+"ear_length": 65.07,
+"neck_girth": 372.0,
+"spacing": 1.05,
+"profile": 172.48,
+"jaw_neck": 0.96
+},
+"eyeballs": {
+"centre": [
+0.02985,
+-0.11447,
+1.62091
+],
+"radius": 0.01229,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 30,
+"mix": {
+"m3": 0.839,
+"m5": 0.161
+},
+"sliders": {
+"lips": -0.298,
+"tilt": -0.104,
+"brow": 0.037,
+"bridge": 0.496,
+"cheek": 0.078,
+"crown": -0.596,
+"eye_high": -0.214,
+"wide": -0.405,
+"jaw": 0.688,
+"long": -0.113,
+"nose_long": -0.068,
+"nose_wide": -1.0,
+"nose_out": 0.197,
+"apart": -0.404,
+"mouth": 1.0,
+"eye_long": 0.181,
+"ear": -0.566,
+"neck": 0.826,
+"chin": 0.717,
+"skull": 0.111,
+"back": 0.285
+},
+"browhair": 1.18,
+"brow_tilt": -0.031,
+"mm": {
+"face_width": 137.56,
+"jaw_width": 128.4,
+"face_height": 117.2,
+"nose_height": 51.8,
+"nose_width": 31.56,
+"nose_out": 22.88,
+"head_breadth": 155.01,
+"head_length": 209.19,
+"pupils": 59.49,
+"mouth_width": 54.88,
+"eyes_apart": 28.19,
+"eye_width": 30.9,
+"ear_length": 58.2,
+"neck_girth": 424.17,
+"spacing": 0.91,
+"profile": 175.98,
+"jaw_neck": 0.95
+},
+"eyeballs": {
+"centre": [
+0.02974,
+-0.11447,
+1.62091
+],
+"radius": 0.01293,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 42,
+"mix": {
+"m4": 0.836,
+"m1": 0.058,
+"m3": 0.106
+},
+"sliders": {
+"lips": 0.293,
+"tilt": -0.674,
+"brow": -0.026,
+"bridge": 0.228,
+"cheek": -0.205,
+"crown": 0.597,
+"eye_high": -1.0,
+"wide": 0.59,
+"jaw": -0.779,
+"long": -0.363,
+"nose_long": -0.887,
+"nose_wide": 0.149,
+"nose_out": 0.122,
+"apart": -0.178,
+"mouth": 0.421,
+"eye_long": -0.139,
+"ear": -0.373,
+"neck": -0.009,
+"chin": -0.384,
+"skull": -0.61,
+"back": -1.0
+},
+"browhair": 0.52,
+"brow_tilt": -0.021,
+"mm": {
+"face_width": 146.9,
+"jaw_width": 121.84,
+"face_height": 125.35,
+"nose_height": 49.4,
+"nose_width": 41.77,
+"nose_out": 23.12,
+"head_breadth": 155.71,
+"head_length": 199.8,
+"pupils": 65.26,
+"mouth_width": 55.44,
+"eyes_apart": 34.01,
+"eye_width": 29.77,
+"ear_length": 62.29,
+"neck_girth": 362.69,
+"spacing": 1.14,
+"profile": 174.16,
+"jaw_neck": 1.06
+},
+"eyeballs": {
+"centre": [
+0.03263,
+-0.11447,
+1.62091
+],
+"radius": 0.01247,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 43,
+"mix": {
+"m5": 0.749,
+"m4": 0.251
+},
+"sliders": {
+"lips": -0.303,
+"tilt": 0.565,
+"brow": 0.502,
+"bridge": 0.298,
+"cheek": -0.238,
+"crown": 0.122,
+"eye_high": 0.531,
+"wide": -0.549,
+"jaw": -0.407,
+"long": -0.625,
+"nose_long": -0.625,
+"nose_wide": 0.096,
+"nose_out": -0.724,
+"apart": 0.279,
+"mouth": -0.959,
+"eye_long": -0.569,
+"ear": -0.425,
+"neck": 0.502,
+"chin": -0.997,
+"skull": 0.651,
+"back": -0.287
+},
+"browhair": 1.09,
+"brow_tilt": -0.06,
+"mm": {
+"face_width": 135.32,
+"jaw_width": 110.12,
+"face_height": 123.28,
+"nose_height": 50.6,
+"nose_width": 38.79,
+"nose_out": 20.89,
+"head_breadth": 154.92,
+"head_length": 204.15,
+"pupils": 65.36,
+"mouth_width": 44.22,
+"eyes_apart": 36.52,
+"eye_width": 27.65,
+"ear_length": 63.01,
+"neck_girth": 387.06,
+"spacing": 1.32,
+"profile": 166.61,
+"jaw_neck": 0.89
+},
+"eyeballs": {
+"centre": [
+0.03268,
+-0.11447,
+1.62091
+],
+"radius": 0.01187,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 48,
+"mix": {
+"m6": 0.878,
+"m5": 0.065,
+"m2": 0.058
+},
+"sliders": {
+"lips": -0.728,
+"tilt": -0.24,
+"brow": -0.265,
+"bridge": -0.319,
+"cheek": 0.563,
+"crown": 0.524,
+"eye_high": -1.0,
+"wide": -0.487,
+"jaw": 0.656,
+"long": 0.863,
+"nose_long": -0.873,
+"nose_wide": 0.527,
+"nose_out": -0.472,
+"apart": -0.465,
+"mouth": -0.544,
+"eye_long": -0.918,
+"ear": -1.0,
+"neck": 0.677,
+"chin": -0.572,
+"skull": -0.025,
+"back": -1.0
+},
+"browhair": 1.3,
+"brow_tilt": -0.006,
+"mm": {
+"face_width": 141.84,
+"jaw_width": 132.52,
+"face_height": 127.38,
+"nose_height": 53.0,
+"nose_width": 41.91,
+"nose_out": 22.16,
+"head_breadth": 152.86,
+"head_length": 191.55,
+"pupils": 63.48,
+"mouth_width": 49.67,
+"eyes_apart": 36.69,
+"eye_width": 27.65,
+"ear_length": 55.21,
+"neck_girth": 437.11,
+"spacing": 1.33,
+"profile": 169.03,
+"jaw_neck": 0.95
+},
+"eyeballs": {
+"centre": [
+0.03174,
+-0.11447,
+1.62091
+],
+"radius": 0.01164,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 34,
+"mix": {
+"m1": 0.751,
+"m4": 0.101,
+"m3": 0.147
+},
+"sliders": {
+"lips": -0.377,
+"tilt": 0.19,
+"brow": 0.656,
+"bridge": 1.0,
+"cheek": -0.08,
+"crown": 0.84,
+"eye_high": 0.636,
+"wide": 0.6,
+"jaw": -0.264,
+"long": 0.67,
+"nose_long": 0.397,
+"nose_wide": -1.0,
+"nose_out": -1.0,
+"apart": -0.753,
+"mouth": 0.936,
+"eye_long": -0.375,
+"ear": -0.312,
+"neck": 1.0,
+"chin": -0.497,
+"skull": -0.6,
+"back": -0.09
+},
+"browhair": 1.1,
+"brow_tilt": 0.012,
+"mm": {
+"face_width": 149.75,
+"jaw_width": 131.99,
+"face_height": 128.86,
+"nose_height": 59.0,
+"nose_width": 32.79,
+"nose_out": 19.33,
+"head_breadth": 158.19,
+"head_length": 205.89,
+"pupils": 59.14,
+"mouth_width": 54.96,
+"eyes_apart": 29.77,
+"eye_width": 29.01,
+"ear_length": 66.12,
+"neck_girth": 445.56,
+"spacing": 1.03,
+"profile": 169.93,
+"jaw_neck": 0.93
+},
+"eyeballs": {
+"centre": [
+0.02957,
+-0.11447,
+1.62091
+],
+"radius": 0.0122,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 50,
+"mix": {
+"m2": 0.864,
+"m3": 0.136
+},
+"sliders": {
+"lips": 0.498,
+"tilt": 0.251,
+"brow": -0.3,
+"bridge": -0.046,
+"cheek": -0.295,
+"crown": -0.054,
+"eye_high": 0.343,
+"wide": 0.625,
+"jaw": 0.625,
+"long": -0.0,
+"nose_long": -0.7,
+"nose_wide": 0.7,
+"nose_out": -0.729,
+"apart": -0.293,
+"mouth": 0.081,
+"eye_long": -0.22,
+"ear": -0.658,
+"neck": 1.0,
+"chin": 0.234,
+"skull": 0.589,
+"back": -1.0
+},
+"browhair": 1.52,
+"brow_tilt": 0.0,
+"mm": {
+"face_width": 139.71,
+"jaw_width": 125.87,
+"face_height": 130.88,
+"nose_height": 55.4,
+"nose_width": 37.3,
+"nose_out": 22.17,
+"head_breadth": 157.78,
+"head_length": 197.5,
+"pupils": 59.14,
+"mouth_width": 49.18,
+"eyes_apart": 30.32,
+"eye_width": 27.71,
+"ear_length": 58.24,
+"neck_girth": 441.79,
+"spacing": 1.09,
+"profile": 173.69,
+"jaw_neck": 0.9
+},
+"eyeballs": {
+"centre": [
+0.02957,
+-0.11447,
+1.62091
+],
+"radius": 0.01228,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 65,
+"mix": {
+"m3": 0.796,
+"m4": 0.204
+},
+"sliders": {
+"lips": 0.5,
+"tilt": 0.042,
+"brow": -0.664,
+"bridge": -0.128,
+"cheek": -0.735,
+"crown": 0.678,
+"eye_high": -0.371,
+"wide": -0.507,
+"jaw": -0.565,
+"long": -0.048,
+"nose_long": 0.176,
+"nose_wide": 1.0,
+"nose_out": 0.151,
+"apart": 0.11,
+"mouth": -0.896,
+"eye_long": 0.08,
+"ear": -0.09,
+"neck": 0.16,
+"chin": -0.449,
+"skull": -0.916,
+"back": -1.0
+},
+"browhair": 1.2,
+"brow_tilt": -0.042,
+"mm": {
+"face_width": 135.87,
+"jaw_width": 110.13,
+"face_height": 116.45,
+"nose_height": 52.6,
+"nose_width": 42.72,
+"nose_out": 22.57,
+"head_breadth": 147.41,
+"head_length": 198.57,
+"pupils": 64.67,
+"mouth_width": 46.04,
+"eyes_apart": 34.11,
+"eye_width": 30.25,
+"ear_length": 66.1,
+"neck_girth": 358.66,
+"spacing": 1.13,
+"profile": 169.04,
+"jaw_neck": 0.96
+},
 "eyeballs": {
 "centre": [
 0.03234,
 -0.11447,
 1.62091
 ],
-"radius": 0.0126,
+"radius": 0.0129,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.73,
-"jaw_width": 125.06,
-"face_height": 126.58,
-"nose_height": 54.2,
-"nose_width": 37.23,
-"nose_out": 17.12,
-"pupils": 64.68,
-"mouth_width": 49.57,
-"eyes_apart": 34.67,
-"eye_width": 29.37,
-"ear_length": 68.73,
-"neck_girth": 363.77,
-"spacing": 1.18,
-"profile": 174.19,
-"jaw_neck": 0.83
 }
 },
 {
 "sex": "m",
+"age": 70,
 "mix": {
-"m6": 0.373,
-"m4": 0.45,
-"m1": 0.177
+"m4": 0.847,
+"m3": 0.153
 },
 "sliders": {
-"skull": -0.348,
-"eye": -0.008,
-"back": -0.371,
-"crown": 0.951,
-"bridge": 0.578,
-"tilt": 0.472,
-"ear": 0.084,
-"jaw": -0.324,
-"nose_out": -0.145,
-"nose_wide": 1.0,
-"brow": -0.397,
-"cheek": -0.976
+"lips": -0.335,
+"tilt": 0.171,
+"brow": -0.242,
+"bridge": -0.124,
+"cheek": -0.539,
+"crown": -0.092,
+"eye_high": 0.153,
+"wide": -0.537,
+"jaw": 0.796,
+"long": 0.813,
+"nose_long": -1.0,
+"nose_wide": -0.019,
+"nose_out": -0.771,
+"apart": 0.226,
+"mouth": -0.269,
+"eye_long": 0.134,
+"ear": -0.341,
+"neck": -0.703,
+"chin": -0.965,
+"skull": 0.535,
+"back": -1.0
 },
-"browhair": 0.99,
-"brow_tilt": -0.01,
+"browhair": 1.18,
+"brow_tilt": 0.03,
+"mm": {
+"face_width": 136.0,
+"jaw_width": 129.72,
+"face_height": 133.73,
+"nose_height": 51.4,
+"nose_width": 40.61,
+"nose_out": 20.62,
+"head_breadth": 156.99,
+"head_length": 199.64,
+"pupils": 68.4,
+"mouth_width": 51.56,
+"eyes_apart": 35.8,
+"eye_width": 31.16,
+"ear_length": 65.61,
+"neck_girth": 361.38,
+"spacing": 1.15,
+"profile": 171.55,
+"jaw_neck": 1.13
+},
 "eyeballs": {
 "centre": [
-0.03359,
+0.0342,
 -0.11447,
 1.62091
 ],
-"radius": 0.0124,
+"radius": 0.01269,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 145.03,
-"jaw_width": 123.39,
-"face_height": 124.22,
-"nose_height": 55.0,
-"nose_width": 41.06,
-"nose_out": 17.05,
-"pupils": 67.19,
-"mouth_width": 52.76,
-"eyes_apart": 36.16,
-"eye_width": 30.4,
-"ear_length": 70.24,
-"neck_girth": 364.98,
-"spacing": 1.19,
-"profile": 175.01,
-"jaw_neck": 0.84
 }
 },
 {
 "sex": "m",
+"age": 49,
 "mix": {
-"m4": 0.632,
-"m5": 0.368
+"m5": 0.819,
+"m6": 0.181
 },
 "sliders": {
-"ear": 0.346,
-"eye": 1.0,
-"long": -1.0,
-"nose_long": 0.497,
-"chin": -0.294,
-"crown": -0.114,
-"lips": 0.52
+"lips": 0.626,
+"tilt": 0.066,
+"brow": -0.327,
+"bridge": -0.167,
+"cheek": -0.581,
+"crown": -0.557,
+"eye_high": 0.649,
+"wide": 0.956,
+"jaw": -0.443,
+"long": 0.743,
+"nose_long": -0.447,
+"nose_wide": -0.379,
+"nose_out": 0.046,
+"apart": 0.721,
+"mouth": 0.384,
+"eye_long": 0.551,
+"ear": -0.454,
+"neck": 0.841,
+"chin": 0.674,
+"skull": 0.014,
+"back": -0.75
+},
+"browhair": 0.58,
+"brow_tilt": 0.031,
+"mm": {
+"face_width": 151.52,
+"jaw_width": 125.88,
+"face_height": 131.12,
+"nose_height": 56.2,
+"nose_width": 35.35,
+"nose_out": 24.74,
+"head_breadth": 162.77,
+"head_length": 198.54,
+"pupils": 68.65,
+"mouth_width": 52.3,
+"eyes_apart": 32.6,
+"eye_width": 33.93,
+"ear_length": 65.73,
+"neck_girth": 428.72,
+"spacing": 0.96,
+"profile": 175.62,
+"jaw_neck": 0.92
+},
+"eyeballs": {
+"centre": [
+0.03432,
+-0.11447,
+1.62091
+],
+"radius": 0.01255,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 60,
+"mix": {
+"m6": 0.768,
+"m2": 0.129,
+"m5": 0.103
+},
+"sliders": {
+"lips": 1.0,
+"tilt": 0.29,
+"brow": -0.245,
+"bridge": 0.552,
+"cheek": 0.633,
+"crown": -0.437,
+"eye_high": -0.119,
+"wide": 0.48,
+"jaw": -0.368,
+"long": 0.863,
+"nose_long": -1.0,
+"nose_wide": -1.0,
+"nose_out": 0.264,
+"apart": -0.914,
+"mouth": 0.461,
+"eye_long": -0.73,
+"ear": -0.503,
+"neck": 0.339,
+"chin": -0.836,
+"skull": -0.72,
+"back": -0.576
+},
+"browhair": 0.94,
+"brow_tilt": 0.03,
+"mm": {
+"face_width": 150.3,
+"jaw_width": 127.42,
+"face_height": 128.89,
+"nose_height": 53.8,
+"nose_width": 35.14,
+"nose_out": 25.07,
+"head_breadth": 156.42,
+"head_length": 196.05,
+"pupils": 59.17,
+"mouth_width": 51.86,
+"eyes_apart": 31.86,
+"eye_width": 27.97,
+"ear_length": 63.51,
+"neck_girth": 389.86,
+"spacing": 1.14,
+"profile": 167.54,
+"jaw_neck": 1.03
+},
+"eyeballs": {
+"centre": [
+0.02959,
+-0.11447,
+1.62091
+],
+"radius": 0.01177,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 31,
+"mix": {
+"m1": 0.856,
+"m6": 0.144
+},
+"sliders": {
+"lips": 0.516,
+"tilt": -0.616,
+"brow": -1.0,
+"bridge": -0.485,
+"cheek": 0.458,
+"crown": 0.328,
+"eye_high": -0.486,
+"wide": 0.443,
+"jaw": -0.906,
+"long": -0.206,
+"nose_long": -0.459,
+"nose_wide": -1.0,
+"nose_out": -0.543,
+"apart": 0.052,
+"mouth": 0.294,
+"eye_long": 0.162,
+"ear": -0.628,
+"neck": 0.214,
+"chin": 0.557,
+"skull": -0.757,
+"back": -0.193
+},
+"browhair": 0.68,
+"brow_tilt": 0.009,
+"mm": {
+"face_width": 148.83,
+"jaw_width": 124.7,
+"face_height": 123.01,
+"nose_height": 52.6,
+"nose_width": 33.3,
+"nose_out": 21.81,
+"head_breadth": 155.31,
+"head_length": 203.87,
+"pupils": 66.12,
+"mouth_width": 50.03,
+"eyes_apart": 33.3,
+"eye_width": 31.89,
+"ear_length": 58.93,
+"neck_girth": 376.36,
+"spacing": 1.04,
+"profile": 176.47,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.03306,
+-0.11447,
+1.62091
+],
+"radius": 0.01245,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 60,
+"mix": {
+"m2": 0.799,
+"m3": 0.134,
+"m6": 0.067
+},
+"sliders": {
+"lips": -0.399,
+"tilt": 0.935,
+"brow": 0.427,
+"bridge": 0.961,
+"cheek": 0.266,
+"crown": 0.572,
+"eye_high": -0.082,
+"wide": 0.462,
+"jaw": 0.462,
+"long": -0.625,
+"nose_long": -0.538,
+"nose_wide": 0.862,
+"nose_out": -0.3,
+"apart": 0.059,
+"mouth": -0.738,
+"eye_long": -0.061,
+"ear": -0.478,
+"neck": -0.058,
+"chin": 0.298,
+"skull": -0.738,
+"back": 0.29
+},
+"browhair": 1.06,
+"brow_tilt": 0.1,
+"mm": {
+"face_width": 139.65,
+"jaw_width": 124.92,
+"face_height": 124.79,
+"nose_height": 53.8,
+"nose_width": 38.54,
+"nose_out": 22.88,
+"head_breadth": 145.22,
+"head_length": 208.33,
+"pupils": 62.4,
+"mouth_width": 44.23,
+"eyes_apart": 33.21,
+"eye_width": 28.25,
+"ear_length": 59.21,
+"neck_girth": 358.43,
+"spacing": 1.18,
+"profile": 174.03,
+"jaw_neck": 1.09
+},
+"eyeballs": {
+"centre": [
+0.0312,
+-0.11447,
+1.62091
+],
+"radius": 0.01238,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 39,
+"mix": {
+"m3": 0.895,
+"m6": 0.105
+},
+"sliders": {
+"lips": 0.245,
+"tilt": 0.537,
+"brow": -0.085,
+"bridge": -0.235,
+"cheek": -0.201,
+"crown": 0.552,
+"eye_high": 0.202,
+"wide": -0.282,
+"jaw": 0.481,
+"long": 0.879,
+"nose_long": 0.371,
+"nose_wide": -0.196,
+"nose_out": 0.595,
+"apart": 0.238,
+"mouth": -0.097,
+"eye_long": 0.069,
+"ear": -0.092,
+"neck": 0.103,
+"chin": 0.707,
+"skull": 0.355,
+"back": 0.405
+},
+"browhair": 1.55,
+"brow_tilt": 0.086,
+"mm": {
+"face_width": 140.07,
+"jaw_width": 127.38,
+"face_height": 123.24,
+"nose_height": 56.2,
+"nose_width": 33.46,
+"nose_out": 24.97,
+"head_breadth": 161.13,
+"head_length": 209.71,
+"pupils": 65.35,
+"mouth_width": 49.16,
+"eyes_apart": 35.58,
+"eye_width": 30.03,
+"ear_length": 68.64,
+"neck_girth": 372.6,
+"spacing": 1.18,
+"profile": 176.47,
+"jaw_neck": 1.07
+},
+"eyeballs": {
+"centre": [
+0.03267,
+-0.11447,
+1.62091
+],
+"radius": 0.0129,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 54,
+"mix": {
+"m4": 0.85,
+"m3": 0.15
+},
+"sliders": {
+"lips": 0.163,
+"tilt": -0.113,
+"brow": 0.78,
+"bridge": 0.059,
+"cheek": 0.056,
+"crown": 0.137,
+"eye_high": 0.04,
+"wide": 0.732,
+"jaw": -0.6,
+"long": 0.424,
+"nose_long": 0.604,
+"nose_wide": -0.656,
+"nose_out": -0.074,
+"apart": 0.544,
+"mouth": 0.6,
+"eye_long": 0.244,
+"ear": 0.041,
+"neck": 0.131,
+"chin": -1.0,
+"skull": -0.468,
+"back": -1.0
 },
 "browhair": 1.34,
 "brow_tilt": 0.066,
-"eyeballs": {
-"centre": [
-0.03261,
--0.11447,
-1.62091
-],
-"radius": 0.01284,
-"both": "the other lies at -x"
-},
 "mm": {
-"face_width": 142.04,
-"jaw_width": 124.16,
-"face_height": 125.3,
-"nose_height": 56.2,
-"nose_width": 39.87,
-"nose_out": 17.73,
-"pupils": 65.23,
-"mouth_width": 52.31,
-"eyes_apart": 32.41,
-"eye_width": 30.88,
-"ear_length": 69.28,
-"neck_girth": 363.95,
-"spacing": 1.05,
-"profile": 174.02,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.619,
-"m2": 0.381
-},
-"sliders": {
-"tilt": -0.055,
-"back": 0.215,
-"bridge": -0.321,
-"ear": -0.266,
-"lips": -0.04,
-"nose_out": 0.217,
-"long": 0.012,
-"brow": 0.942,
-"cheek": 0.245
-},
-"browhair": 0.89,
-"brow_tilt": -0.045,
-"eyeballs": {
-"centre": [
-0.03189,
--0.11447,
-1.62091
-],
-"radius": 0.01235,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.91,
-"jaw_width": 123.91,
-"face_height": 128.41,
-"nose_height": 57.8,
-"nose_width": 33.11,
-"nose_out": 17.91,
-"pupils": 63.77,
-"mouth_width": 49.07,
-"eyes_apart": 32.98,
-"eye_width": 29.58,
-"ear_length": 69.56,
-"neck_girth": 363.81,
-"spacing": 1.12,
-"profile": 172.74,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.565,
-"m6": 0.435
-},
-"sliders": {
-"bridge": 0.451,
-"nose_wide": 0.688,
-"crown": 0.758,
-"eye": 0.124,
-"lips": 0.951,
-"brow": -0.381
-},
-"browhair": 0.66,
-"brow_tilt": 0.068,
-"eyeballs": {
-"centre": [
-0.03324,
--0.11447,
-1.62091
-],
-"radius": 0.01236,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 147.09,
-"jaw_width": 130.21,
-"face_height": 120.94,
-"nose_height": 55.0,
-"nose_width": 37.56,
-"nose_out": 17.2,
-"pupils": 66.49,
-"mouth_width": 51.8,
-"eyes_apart": 35.4,
-"eye_width": 30.75,
-"ear_length": 70.48,
-"neck_girth": 366.81,
-"spacing": 1.15,
-"profile": 172.9,
-"jaw_neck": 0.88
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.607,
-"m6": 0.393
-},
-"sliders": {
-"wide": -1.0,
-"skull": -0.133,
-"nose_long": -0.415,
-"nose_out": -0.101,
-"ear": -1.0,
-"cheek": -0.014,
-"back": -0.885,
-"lips": -0.281,
-"tilt": 1.0,
-"nose_wide": -0.023,
-"jaw": 0.691,
-"mouth": 0.26
-},
-"browhair": 0.62,
-"brow_tilt": -0.026,
-"eyeballs": {
-"centre": [
-0.03319,
--0.11447,
-1.62091
-],
-"radius": 0.01231,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.84,
-"jaw_width": 128.79,
-"face_height": 121.32,
-"nose_height": 54.2,
-"nose_width": 35.94,
-"nose_out": 17.07,
-"pupils": 66.37,
-"mouth_width": 52.21,
-"eyes_apart": 35.86,
-"eye_width": 30.39,
-"ear_length": 67.05,
-"neck_girth": 365.83,
-"spacing": 1.18,
-"profile": 172.91,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m5": 0.461,
-"m6": 0.539
-},
-"sliders": {
-"back": -0.73,
-"mouth": -0.006,
-"nose_long": 0.504,
-"bridge": 0.854,
-"eye": 0.21,
-"jaw": 0.662,
-"crown": -0.57,
-"tilt": 1.0
-},
-"browhair": 0.92,
-"brow_tilt": 0.003,
-"eyeballs": {
-"centre": [
-0.03256,
--0.11447,
-1.62091
-],
-"radius": 0.0123,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 146.12,
-"jaw_width": 132.18,
-"face_height": 121.66,
-"nose_height": 57.4,
-"nose_width": 38.32,
-"nose_out": 17.83,
-"pupils": 65.12,
-"mouth_width": 51.68,
-"eyes_apart": 34.42,
-"eye_width": 30.16,
-"ear_length": 70.23,
-"neck_girth": 364.75,
-"spacing": 1.14,
-"profile": 171.4,
-"jaw_neck": 0.91
-}
-},
-{
-"sex": "m",
-"mix": {
-"m5": 0.803,
-"m1": 0.197
-},
-"sliders": {
-"back": 0.51,
-"nose_long": 0.149,
-"eye": -0.095,
-"long": -0.455,
-"wide": -0.249,
-"lips": 0.126,
-"crown": -0.201,
-"ear": -0.556,
-"apart": -1.0
-},
-"browhair": 0.71,
-"brow_tilt": -0.03,
-"eyeballs": {
-"centre": [
-0.03013,
--0.11447,
-1.62091
-],
-"radius": 0.01216,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.65,
-"jaw_width": 124.69,
-"face_height": 125.81,
-"nose_height": 58.2,
-"nose_width": 36.96,
-"nose_out": 18.31,
-"pupils": 60.25,
-"mouth_width": 50.47,
-"eyes_apart": 28.95,
-"eye_width": 29.37,
-"ear_length": 68.3,
-"neck_girth": 359.46,
-"spacing": 0.99,
-"profile": 170.01,
-"jaw_neck": 0.87
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.335,
-"m5": 0.392,
-"m6": 0.273
-},
-"sliders": {
-"long": -0.24,
-"lips": 0.832,
-"nose_out": 0.657,
-"eye": 0.063,
-"bridge": 0.643,
-"crown": 0.993,
-"mouth": 0.224,
-"skull": -0.735
-},
-"browhair": 0.75,
-"brow_tilt": 0.011,
-"eyeballs": {
-"centre": [
-0.03192,
--0.11447,
-1.62091
-],
-"radius": 0.01247,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 143.93,
-"jaw_width": 123.72,
-"face_height": 119.07,
-"nose_height": 54.6,
-"nose_width": 37.03,
-"nose_out": 18.55,
-"pupils": 63.84,
-"mouth_width": 51.29,
-"eyes_apart": 33.23,
-"eye_width": 29.86,
-"ear_length": 68.88,
-"neck_girth": 359.69,
-"spacing": 1.11,
-"profile": 170.71,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.444,
-"m6": 0.229,
-"m1": 0.327
-},
-"sliders": {
-"nose_long": -1.0,
-"tilt": 0.193,
-"long": 0.012,
-"crown": -0.67,
-"chin": 0.31,
-"eye": -0.17,
-"apart": 0.755,
-"mouth": -0.094,
-"lips": 0.188
-},
-"browhair": 0.83,
-"brow_tilt": 0.047,
-"eyeballs": {
-"centre": [
-0.03326,
--0.11447,
-1.62091
-],
-"radius": 0.01251,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 144.75,
-"jaw_width": 127.46,
-"face_height": 118.5,
-"nose_height": 50.6,
-"nose_width": 35.35,
-"nose_out": 17.12,
-"pupils": 66.52,
-"mouth_width": 50.38,
-"eyes_apart": 36.48,
-"eye_width": 29.91,
-"ear_length": 69.19,
-"neck_girth": 362.46,
-"spacing": 1.22,
-"profile": 172.8,
-"jaw_neck": 0.85
-}
-},
-{
-"sex": "m",
-"mix": {
-"m4": 0.591,
-"m5": 0.409
-},
-"sliders": {
-"nose_long": 0.706,
-"back": 0.719,
-"tilt": -0.343,
-"nose_wide": -0.694,
-"skull": 1.0,
-"chin": -0.37,
-"wide": 0.151,
-"apart": -0.044
-},
-"browhair": 1.34,
-"brow_tilt": -0.02,
-"eyeballs": {
-"centre": [
-0.03245,
--0.11447,
-1.62091
-],
-"radius": 0.01239,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 142.97,
-"jaw_width": 124.94,
-"face_height": 130.14,
+"face_width": 149.14,
+"jaw_width": 125.93,
+"face_height": 133.76,
 "nose_height": 58.6,
-"nose_width": 38.46,
-"nose_out": 17.79,
-"pupils": 64.91,
-"mouth_width": 51.77,
-"eyes_apart": 33.12,
-"eye_width": 29.83,
-"ear_length": 70.21,
-"neck_girth": 366.63,
-"spacing": 1.11,
-"profile": 173.79,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.323,
-"m2": 0.677
-},
-"sliders": {
-"nose_wide": -1.0,
-"ear": -0.61,
-"nose_out": -0.118,
-"chin": -0.806,
-"apart": -0.014,
-"eye": -1.0,
-"brow": 0.304
-},
-"browhair": 1.48,
-"brow_tilt": 0.035,
-"eyeballs": {
-"centre": [
-0.0317,
--0.11447,
-1.62091
-],
-"radius": 0.01189,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 138.58,
-"jaw_width": 116.58,
-"face_height": 130.22,
-"nose_height": 58.2,
-"nose_width": 31.89,
-"nose_out": 17.78,
-"pupils": 63.4,
-"mouth_width": 47.48,
-"eyes_apart": 34.35,
-"eye_width": 28.11,
-"ear_length": 68.22,
-"neck_girth": 359.55,
-"spacing": 1.22,
-"profile": 170.98,
-"jaw_neck": 0.83
-}
-},
-{
-"sex": "m",
-"mix": {
-"m2": 0.348,
-"m3": 0.386,
-"m5": 0.266
-},
-"sliders": {
-"bridge": 0.387,
-"wide": 0.28,
-"jaw": 0.646,
-"chin": -0.08,
-"brow": -0.204,
-"nose_out": 0.283,
-"nose_long": 0.439,
-"back": 0.521,
-"apart": 0.133
-},
-"browhair": 1.02,
-"brow_tilt": -0.008,
-"eyeballs": {
-"centre": [
-0.03116,
--0.11447,
-1.62091
-],
-"radius": 0.01252,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.25,
-"jaw_width": 125.36,
-"face_height": 124.66,
-"nose_height": 57.4,
-"nose_width": 34.37,
-"nose_out": 18.26,
-"pupils": 62.32,
-"mouth_width": 48.97,
-"eyes_apart": 32.16,
-"eye_width": 28.99,
-"ear_length": 69.03,
-"neck_girth": 362.18,
-"spacing": 1.11,
-"profile": 170.86,
-"jaw_neck": 0.87
-}
-},
-{
-"sex": "m",
-"mix": {
-"m4": 0.78,
-"m1": 0.22
-},
-"sliders": {
-"brow": 0.483,
-"mouth": 1.0,
-"chin": -1.0,
-"nose_long": -0.603,
-"wide": 0.416,
-"ear": -0.349,
-"jaw": 0.361
-},
-"browhair": 1.48,
-"brow_tilt": 0.013,
-"eyeballs": {
-"centre": [
-0.03341,
--0.11447,
-1.62091
-],
-"radius": 0.0125,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 145.54,
-"jaw_width": 133.45,
-"face_height": 129.51,
-"nose_height": 54.2,
-"nose_width": 40.02,
-"nose_out": 17.26,
-"pupils": 66.83,
-"mouth_width": 55.98,
-"eyes_apart": 35.1,
-"eye_width": 30.23,
-"ear_length": 68.17,
-"neck_girth": 375.52,
+"nose_width": 39.45,
+"nose_out": 22.73,
+"head_breadth": 159.41,
+"head_length": 199.8,
+"pupils": 70.95,
+"mouth_width": 55.1,
+"eyes_apart": 37.27,
+"eye_width": 32.12,
+"ear_length": 70.68,
+"neck_girth": 380.83,
 "spacing": 1.16,
-"profile": 174.73,
-"jaw_neck": 0.87
+"profile": 170.42,
+"jaw_neck": 1.04
+},
+"eyeballs": {
+"centre": [
+0.03548,
+-0.11447,
+1.62091
+],
+"radius": 0.01277,
+"both": "the other lies at -x"
 }
 },
 {
 "sex": "m",
+"age": 63,
 "mix": {
-"m5": 0.191,
-"m3": 0.461,
-"m4": 0.348
+"m5": 0.873,
+"m3": 0.059,
+"m6": 0.067
 },
 "sliders": {
-"apart": -0.599,
-"tilt": 0.617,
-"lips": 0.407,
-"skull": -1.0,
-"cheek": 0.351,
-"chin": -0.549,
-"ear": 0.385,
-"long": 0.165,
-"nose_long": -1.0,
-"back": 0.519
+"lips": -0.109,
+"tilt": 0.773,
+"brow": 0.328,
+"bridge": -0.016,
+"cheek": 0.459,
+"crown": -0.409,
+"eye_high": 0.841,
+"wide": 0.524,
+"jaw": -0.65,
+"long": -0.576,
+"nose_long": -0.625,
+"nose_wide": -0.268,
+"nose_out": 0.55,
+"apart": 0.374,
+"mouth": 0.55,
+"eye_long": 0.402,
+"ear": -0.198,
+"neck": 1.0,
+"chin": -0.55,
+"skull": -0.676,
+"back": -1.0
 },
-"browhair": 1.12,
-"brow_tilt": 0.006,
-"eyeballs": {
-"centre": [
-0.03144,
--0.11447,
-1.62091
-],
-"radius": 0.01264,
-"both": "the other lies at -x"
-},
+"browhair": 1.52,
+"brow_tilt": 0.008,
 "mm": {
-"face_width": 142.15,
-"jaw_width": 124.95,
-"face_height": 123.49,
+"face_width": 147.03,
+"jaw_width": 120.91,
+"face_height": 122.3,
 "nose_height": 51.8,
-"nose_width": 37.41,
-"nose_out": 17.4,
-"pupils": 62.88,
-"mouth_width": 51.2,
-"eyes_apart": 32.47,
-"eye_width": 29.58,
-"ear_length": 69.76,
-"neck_girth": 362.25,
-"spacing": 1.1,
-"profile": 172.44,
-"jaw_neck": 0.84
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.641,
-"m6": 0.359
-},
-"sliders": {
-"mouth": 0.153,
-"chin": -0.775,
-"ear": -0.36,
-"jaw": 0.691,
-"nose_long": -0.347,
-"skull": 0.938,
-"eye": 1.0,
-"brow": -0.135,
-"cheek": -0.077,
-"crown": 0.797,
-"tilt": -0.582,
-"back": 0.157
-},
-"browhair": 1.12,
-"brow_tilt": 0.034,
-"eyeballs": {
-"centre": [
-0.03237,
--0.11447,
-1.62091
-],
-"radius": 0.01313,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 144.81,
-"jaw_width": 131.11,
-"face_height": 114.29,
-"nose_height": 51.0,
-"nose_width": 36.16,
-"nose_out": 17.08,
-"pupils": 64.73,
-"mouth_width": 51.37,
-"eyes_apart": 33.65,
-"eye_width": 31.13,
-"ear_length": 67.45,
-"neck_girth": 364.52,
-"spacing": 1.08,
-"profile": 170.17,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.795,
-"m5": 0.205
-},
-"sliders": {
-"chin": -0.318,
-"apart": 0.559,
-"wide": 0.126,
-"mouth": 0.1,
-"jaw": 0.914,
-"cheek": 0.084
-},
-"browhair": 1.29,
-"brow_tilt": -0.036,
-"eyeballs": {
-"centre": [
-0.03195,
--0.11447,
-1.62091
-],
-"radius": 0.01276,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 143.4,
-"jaw_width": 131.5,
-"face_height": 116.9,
-"nose_height": 52.2,
-"nose_width": 35.23,
-"nose_out": 17.33,
-"pupils": 63.9,
-"mouth_width": 50.62,
-"eyes_apart": 34.06,
-"eye_width": 29.41,
-"ear_length": 67.79,
-"neck_girth": 364.06,
-"spacing": 1.16,
-"profile": 170.12,
-"jaw_neck": 0.87
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.252,
-"m6": 0.143,
-"m5": 0.606
-},
-"sliders": {
-"jaw": -0.194,
-"chin": -0.011,
-"bridge": -0.59,
-"back": -0.651,
-"eye": 0.254,
-"long": -0.135,
-"tilt": -0.43,
-"nose_wide": -0.497,
-"cheek": 0.025
-},
-"browhair": 0.78,
-"brow_tilt": 0.02,
-"eyeballs": {
-"centre": [
-0.03177,
--0.11447,
-1.62091
-],
-"radius": 0.01233,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 143.78,
-"jaw_width": 126.81,
-"face_height": 125.23,
-"nose_height": 57.4,
 "nose_width": 35.9,
-"nose_out": 18.01,
-"pupils": 63.54,
-"mouth_width": 50.34,
-"eyes_apart": 31.84,
-"eye_width": 30.08,
-"ear_length": 70.53,
-"neck_girth": 360.26,
-"spacing": 1.06,
-"profile": 171.0,
-"jaw_neck": 0.88
-}
+"nose_out": 25.96,
+"head_breadth": 152.71,
+"head_length": 197.33,
+"pupils": 65.23,
+"mouth_width": 53.33,
+"eyes_apart": 30.87,
+"eye_width": 32.35,
+"ear_length": 65.41,
+"neck_girth": 452.15,
+"spacing": 0.95,
+"profile": 166.06,
+"jaw_neck": 0.84
 },
-{
-"sex": "m",
-"mix": {
-"m6": 0.231,
-"m4": 0.769
-},
-"sliders": {
-"lips": -0.722,
-"ear": -0.101,
-"wide": -0.622,
-"chin": 0.383,
-"apart": -0.502,
-"mouth": 1.0,
-"long": 0.208,
-"skull": -0.138
-},
-"browhair": 1.08,
-"brow_tilt": 0.002,
 "eyeballs": {
 "centre": [
-0.03316,
+0.03262,
 -0.11447,
 1.62091
 ],
 "radius": 0.01248,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 139.25,
-"jaw_width": 122.85,
-"face_height": 129.11,
-"nose_height": 55.4,
-"nose_width": 41.22,
-"nose_out": 17.23,
-"pupils": 66.32,
-"mouth_width": 55.71,
-"eyes_apart": 34.77,
-"eye_width": 30.36,
-"ear_length": 69.28,
-"neck_girth": 365.23,
-"spacing": 1.15,
-"profile": 177.16,
-"jaw_neck": 0.83
 }
 },
 {
 "sex": "m",
+"age": 29,
 "mix": {
-"m4": 0.302,
-"m5": 0.698
+"m6": 0.754,
+"m5": 0.246
 },
 "sliders": {
-"ear": -0.615,
-"cheek": 0.952,
-"jaw": -0.705,
-"mouth": -0.479,
-"nose_out": -0.197,
-"eye": 0.38,
-"skull": -0.968,
-"brow": -0.494
+"lips": 0.361,
+"tilt": -0.074,
+"brow": -0.29,
+"bridge": -0.53,
+"cheek": 0.132,
+"crown": 0.359,
+"eye_high": -0.357,
+"wide": 0.484,
+"jaw": -0.809,
+"long": -0.675,
+"nose_long": 0.263,
+"nose_wide": -0.163,
+"nose_out": -0.77,
+"apart": 0.172,
+"mouth": 0.074,
+"eye_long": 0.123,
+"ear": -0.232,
+"neck": 0.166,
+"chin": 0.074,
+"skull": -0.716,
+"back": -1.0
 },
-"browhair": 0.94,
-"brow_tilt": -0.017,
-"eyeballs": {
-"centre": [
-0.03171,
--0.11447,
-1.62091
-],
-"radius": 0.01244,
-"both": "the other lies at -x"
-},
+"browhair": 1.32,
+"brow_tilt": 0.027,
 "mm": {
-"face_width": 141.7,
-"jaw_width": 118.59,
-"face_height": 127.73,
-"nose_height": 55.8,
-"nose_width": 38.61,
-"nose_out": 17.9,
-"pupils": 63.41,
-"mouth_width": 49.7,
-"eyes_apart": 31.44,
-"eye_width": 29.91,
-"ear_length": 68.78,
-"neck_girth": 358.74,
-"spacing": 1.05,
-"profile": 172.25,
-"jaw_neck": 0.86
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.649,
-"m3": 0.225,
-"m4": 0.126
-},
-"sliders": {
-"tilt": -0.051,
-"crown": -0.685,
-"chin": -0.374,
-"lips": -0.061,
-"long": 0.342,
-"mouth": -0.295,
-"eye": -0.656,
-"apart": 0.444,
-"ear": -1.0,
-"bridge": 0.893,
-"nose_long": 0.678,
-"brow": 0.889
-},
-"browhair": 1.07,
-"brow_tilt": -0.001,
-"eyeballs": {
-"centre": [
-0.033,
--0.11447,
-1.62091
-],
-"radius": 0.01222,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 143.84,
-"jaw_width": 128.96,
-"face_height": 124.83,
-"nose_height": 57.0,
-"nose_width": 34.97,
-"nose_out": 17.17,
-"pupils": 66.0,
-"mouth_width": 50.07,
-"eyes_apart": 35.73,
-"eye_width": 29.47,
-"ear_length": 67.12,
-"neck_girth": 366.7,
-"spacing": 1.21,
-"profile": 172.47,
-"jaw_neck": 0.85
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.147,
-"m3": 0.642,
-"m2": 0.211
-},
-"sliders": {
-"skull": -0.595,
-"long": -0.425,
-"cheek": -1.0,
-"mouth": 0.352,
-"lips": 0.894,
-"back": 0.421,
-"jaw": 0.197,
-"apart": 0.424,
-"nose_long": -0.299,
-"nose_wide": 0.239
-},
-"browhair": 1.34,
-"brow_tilt": -0.04,
-"eyeballs": {
-"centre": [
-0.03212,
--0.11447,
-1.62091
-],
-"radius": 0.0127,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.03,
-"jaw_width": 121.14,
-"face_height": 116.17,
-"nose_height": 51.8,
-"nose_width": 35.18,
-"nose_out": 17.29,
-"pupils": 64.24,
-"mouth_width": 50.54,
-"eyes_apart": 34.56,
-"eye_width": 29.41,
-"ear_length": 67.64,
-"neck_girth": 359.59,
-"spacing": 1.17,
-"profile": 171.52,
-"jaw_neck": 0.81
-}
-},
-{
-"sex": "m",
-"mix": {
-"m5": 0.256,
-"m1": 0.148,
-"m6": 0.597
-},
-"sliders": {
-"jaw": 0.43,
-"mouth": -0.525,
-"chin": 0.602,
-"eye": -0.559,
-"brow": -0.392,
-"lips": 0.698,
-"wide": 0.82,
-"skull": 0.37
-},
-"browhair": 0.6,
-"brow_tilt": -0.031,
-"eyeballs": {
-"centre": [
-0.033,
--0.11447,
-1.62091
-],
-"radius": 0.01201,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 152.72,
-"jaw_width": 136.15,
-"face_height": 121.1,
-"nose_height": 55.8,
-"nose_width": 37.71,
-"nose_out": 17.53,
-"pupils": 66.0,
-"mouth_width": 50.41,
-"eyes_apart": 35.74,
-"eye_width": 29.82,
-"ear_length": 70.42,
-"neck_girth": 369.2,
-"spacing": 1.2,
-"profile": 173.2,
-"jaw_neck": 0.93
-}
-},
-{
-"sex": "m",
-"mix": {
-"m4": 0.484,
-"m1": 0.516
-},
-"sliders": {
-"wide": -0.349,
-"back": 0.423,
-"apart": -0.183,
-"tilt": 0.454,
-"cheek": 0.65,
-"eye": 0.195,
-"lips": 0.0,
-"crown": -0.669,
-"jaw": 0.65
-},
-"browhair": 1.07,
-"brow_tilt": -0.022,
-"eyeballs": {
-"centre": [
-0.03293,
--0.11447,
-1.62091
-],
-"radius": 0.01253,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.53,
-"jaw_width": 133.29,
-"face_height": 128.55,
-"nose_height": 55.8,
-"nose_width": 37.42,
-"nose_out": 17.24,
-"pupils": 65.85,
-"mouth_width": 52.46,
-"eyes_apart": 34.28,
-"eye_width": 30.42,
-"ear_length": 69.55,
-"neck_girth": 371.74,
-"spacing": 1.13,
-"profile": 175.11,
-"jaw_neck": 0.88
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.528,
-"m6": 0.472
-},
-"sliders": {
-"nose_long": -1.0,
-"tilt": 0.933,
-"apart": 1.0,
-"bridge": -1.0,
-"nose_wide": 0.201,
-"jaw": 0.706,
-"wide": -0.194,
-"back": -1.0,
-"chin": 0.121,
-"eye": 0.406,
-"ear": -0.543
-},
-"browhair": 0.88,
-"brow_tilt": -0.027,
-"eyeballs": {
-"centre": [
-0.03439,
--0.11447,
-1.62091
-],
-"radius": 0.01248,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 145.95,
-"jaw_width": 134.42,
-"face_height": 120.71,
-"nose_height": 52.6,
-"nose_width": 36.73,
-"nose_out": 17.18,
-"pupils": 68.78,
-"mouth_width": 51.89,
-"eyes_apart": 37.87,
-"eye_width": 30.88,
-"ear_length": 68.48,
-"neck_girth": 370.33,
-"spacing": 1.23,
-"profile": 173.1,
-"jaw_neck": 0.89
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.154,
-"m5": 0.175,
-"m2": 0.671
-},
-"sliders": {
-"crown": -1.0,
-"eye": 1.0,
-"nose_wide": -0.556,
-"back": 0.975,
-"ear": -0.118,
-"tilt": 0.024
-},
-"browhair": 1.37,
-"brow_tilt": -0.018,
-"eyeballs": {
-"centre": [
-0.0308,
--0.11447,
-1.62091
-],
-"radius": 0.01284,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 136.41,
-"jaw_width": 114.31,
-"face_height": 129.58,
-"nose_height": 58.6,
-"nose_width": 31.99,
-"nose_out": 18.16,
-"pupils": 61.6,
-"mouth_width": 47.17,
-"eyes_apart": 30.43,
-"eye_width": 29.61,
-"ear_length": 69.43,
-"neck_girth": 359.35,
-"spacing": 1.03,
-"profile": 171.49,
-"jaw_neck": 0.81
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.182,
-"m4": 0.486,
-"m2": 0.331
-},
-"sliders": {
-"chin": 0.266,
-"skull": -0.916,
-"eye": 0.939,
-"bridge": 0.941,
-"jaw": 0.631,
-"cheek": 0.669
-},
-"browhair": 1.18,
-"brow_tilt": 0.0,
-"eyeballs": {
-"centre": [
-0.03246,
--0.11447,
-1.62091
-],
-"radius": 0.01285,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.07,
-"jaw_width": 128.85,
-"face_height": 131.3,
-"nose_height": 57.0,
-"nose_width": 36.65,
-"nose_out": 17.59,
-"pupils": 64.91,
-"mouth_width": 50.92,
-"eyes_apart": 32.8,
-"eye_width": 30.54,
-"ear_length": 69.16,
-"neck_girth": 369.98,
-"spacing": 1.07,
-"profile": 175.27,
-"jaw_neck": 0.87
-}
-},
-{
-"sex": "m",
-"mix": {
-"m4": 0.568,
-"m6": 0.432
-},
-"sliders": {
-"tilt": 0.367,
-"lips": -0.006,
-"cheek": -0.614,
-"chin": 0.447,
-"long": 0.465,
-"nose_long": -0.904,
-"brow": 0.609,
-"wide": 1.0
-},
-"browhair": 1.09,
-"brow_tilt": 0.006,
-"eyeballs": {
-"centre": [
-0.03379,
--0.11447,
-1.62091
-],
-"radius": 0.01242,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 152.0,
-"jaw_width": 133.18,
-"face_height": 127.35,
+"face_width": 151.44,
+"jaw_width": 121.43,
+"face_height": 116.44,
 "nose_height": 53.8,
-"nose_width": 40.27,
-"nose_out": 17.25,
-"pupils": 67.57,
-"mouth_width": 53.01,
-"eyes_apart": 36.46,
-"eye_width": 30.44,
-"ear_length": 70.43,
-"neck_girth": 374.1,
-"spacing": 1.2,
-"profile": 176.2,
-"jaw_neck": 0.89
-}
+"nose_width": 37.41,
+"nose_out": 19.68,
+"head_breadth": 158.9,
+"head_length": 192.33,
+"pupils": 67.84,
+"mouth_width": 51.18,
+"eyes_apart": 35.99,
+"eye_width": 31.54,
+"ear_length": 64.5,
+"neck_girth": 367.63,
+"spacing": 1.14,
+"profile": 172.52,
+"jaw_neck": 1.04
 },
-{
-"sex": "m",
-"mix": {
-"m6": 0.418,
-"m3": 0.582
-},
-"sliders": {
-"back": 1.0,
-"mouth": 1.0,
-"apart": 0.294,
-"tilt": -0.168,
-"long": 1.0,
-"nose_out": 0.116
-},
-"browhair": 0.91,
-"brow_tilt": -0.038,
 "eyeballs": {
 "centre": [
-0.03284,
--0.11447,
-1.62091
-],
-"radius": 0.01264,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 145.02,
-"jaw_width": 126.06,
-"face_height": 120.03,
-"nose_height": 53.8,
-"nose_width": 36.7,
-"nose_out": 17.24,
-"pupils": 65.68,
-"mouth_width": 53.53,
-"eyes_apart": 35.73,
-"eye_width": 30.11,
-"ear_length": 70.36,
-"neck_girth": 361.98,
-"spacing": 1.19,
-"profile": 172.1,
-"jaw_neck": 0.85
-}
-},
-{
-"sex": "m",
-"mix": {
-"m2": 0.341,
-"m6": 0.659
-},
-"sliders": {
-"bridge": -0.595,
-"ear": -0.008,
-"brow": 0.451,
-"nose_long": -0.178,
-"chin": 0.357,
-"jaw": 0.588,
-"apart": 0.208,
-"cheek": 0.476,
-"skull": -1.0,
-"tilt": 0.227
-},
-"browhair": 0.76,
-"brow_tilt": -0.0,
-"eyeballs": {
-"centre": [
-0.03308,
--0.11447,
-1.62091
-],
-"radius": 0.01229,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 144.31,
-"jaw_width": 128.57,
-"face_height": 122.4,
-"nose_height": 55.8,
-"nose_width": 36.4,
-"nose_out": 17.57,
-"pupils": 66.16,
-"mouth_width": 50.39,
-"eyes_apart": 35.95,
-"eye_width": 29.98,
-"ear_length": 69.61,
-"neck_girth": 363.75,
-"spacing": 1.2,
-"profile": 173.31,
-"jaw_neck": 0.89
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.579,
-"m2": 0.245,
-"m5": 0.177
-},
-"sliders": {
-"bridge": -0.323,
-"ear": -1.0,
-"nose_long": -0.364,
-"back": 0.133,
-"jaw": -0.632,
-"apart": 0.333,
-"brow": -0.672,
-"long": -0.886,
-"nose_wide": -0.741,
-"cheek": -0.668
-},
-"browhair": 0.92,
-"brow_tilt": -0.006,
-"eyeballs": {
-"centre": [
-0.03221,
+0.03392,
 -0.11447,
 1.62091
 ],
 "radius": 0.01232,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.32,
-"jaw_width": 117.5,
-"face_height": 123.12,
-"nose_height": 55.4,
-"nose_width": 32.55,
-"nose_out": 17.71,
-"pupils": 64.43,
-"mouth_width": 48.83,
-"eyes_apart": 33.44,
-"eye_width": 29.67,
-"ear_length": 66.45,
-"neck_girth": 359.37,
-"spacing": 1.13,
-"profile": 172.05,
-"jaw_neck": 0.82
 }
 },
 {
 "sex": "m",
+"age": 59,
 "mix": {
-"m3": 0.352,
-"m6": 0.335,
-"m5": 0.313
+"m1": 0.904,
+"m5": 0.043,
+"m3": 0.053
 },
 "sliders": {
-"jaw": 0.804,
-"nose_long": -0.659,
-"eye": 0.655,
-"brow": 0.182,
-"apart": 0.249,
-"cheek": 0.496,
-"tilt": 0.279,
-"lips": 0.463,
-"long": 0.809
+"lips": 0.375,
+"tilt": 0.098,
+"brow": -0.648,
+"bridge": 0.645,
+"cheek": 0.235,
+"crown": 0.041,
+"eye_high": 0.324,
+"wide": 0.64,
+"jaw": -1.0,
+"long": 0.395,
+"nose_long": -1.0,
+"nose_wide": 0.063,
+"nose_out": -0.472,
+"apart": 0.728,
+"mouth": -0.13,
+"eye_long": 0.395,
+"ear": -0.776,
+"neck": 0.948,
+"chin": -1.0,
+"skull": -0.425,
+"back": -0.878
 },
 "browhair": 0.9,
+"brow_tilt": 0.041,
+"mm": {
+"face_width": 149.55,
+"jaw_width": 124.3,
+"face_height": 126.3,
+"nose_height": 51.8,
+"nose_width": 34.62,
+"nose_out": 22.66,
+"head_breadth": 157.94,
+"head_length": 199.04,
+"pupils": 70.86,
+"mouth_width": 49.3,
+"eyes_apart": 36.26,
+"eye_width": 33.58,
+"ear_length": 58.2,
+"neck_girth": 429.62,
+"spacing": 1.08,
+"profile": 167.55,
+"jaw_neck": 0.91
+},
+"eyeballs": {
+"centre": [
+0.03543,
+-0.11447,
+1.62091
+],
+"radius": 0.01264,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 48,
+"mix": {
+"m2": 0.829,
+"m6": 0.171
+},
+"sliders": {
+"lips": 0.241,
+"tilt": 0.088,
+"brow": -0.51,
+"bridge": 0.023,
+"cheek": -0.321,
+"crown": 0.313,
+"eye_high": 0.557,
+"wide": 0.892,
+"jaw": 0.358,
+"long": 0.251,
+"nose_long": -0.233,
+"nose_wide": -0.228,
+"nose_out": -0.406,
+"apart": 0.578,
+"mouth": 0.011,
+"eye_long": 0.234,
+"ear": -0.327,
+"neck": -0.304,
+"chin": -0.23,
+"skull": -0.225,
+"back": -0.147
+},
+"browhair": 1.59,
 "brow_tilt": 0.01,
-"eyeballs": {
-"centre": [
-0.0324,
--0.11447,
-1.62091
-],
-"radius": 0.01275,
-"both": "the other lies at -x"
-},
 "mm": {
-"face_width": 144.93,
-"jaw_width": 131.96,
-"face_height": 123.44,
-"nose_height": 54.2,
-"nose_width": 36.98,
-"nose_out": 17.55,
-"pupils": 64.8,
-"mouth_width": 51.21,
-"eyes_apart": 33.77,
-"eye_width": 30.54,
-"ear_length": 70.38,
-"neck_girth": 367.04,
-"spacing": 1.11,
-"profile": 171.38,
-"jaw_neck": 0.9
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.596,
-"m1": 0.203,
-"m5": 0.201
-},
-"sliders": {
-"nose_long": 0.113,
-"back": 0.786,
-"apart": 0.046,
-"mouth": -0.19,
-"wide": -0.984,
-"bridge": -1.0,
-"nose_wide": -1.0,
-"eye": 0.21,
-"chin": 1.0
-},
-"browhair": 0.8,
-"brow_tilt": 0.003,
-"eyeballs": {
-"centre": [
-0.03315,
--0.11447,
-1.62091
-],
-"radius": 0.01235,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.14,
-"jaw_width": 120.7,
-"face_height": 121.17,
-"nose_height": 55.8,
-"nose_width": 35.75,
-"nose_out": 17.44,
-"pupils": 66.3,
-"mouth_width": 50.12,
-"eyes_apart": 35.22,
-"eye_width": 30.7,
-"ear_length": 70.45,
-"neck_girth": 359.55,
+"face_width": 144.7,
+"jaw_width": 126.32,
+"face_height": 131.88,
+"nose_height": 59.0,
+"nose_width": 31.17,
+"nose_out": 23.71,
+"head_breadth": 152.91,
+"head_length": 203.65,
+"pupils": 67.03,
+"mouth_width": 46.97,
+"eyes_apart": 35.14,
+"eye_width": 30.52,
+"ear_length": 64.72,
+"neck_girth": 358.88,
 "spacing": 1.15,
-"profile": 174.14,
-"jaw_neck": 0.84
-}
+"profile": 171.14,
+"jaw_neck": 1.11
 },
-{
-"sex": "m",
-"mix": {
-"m3": 0.242,
-"m2": 0.758
-},
-"sliders": {
-"skull": -0.247,
-"long": -0.489,
-"ear": 0.004,
-"nose_long": 0.51,
-"lips": -0.471,
-"tilt": 0.074,
-"crown": 0.811,
-"brow": -0.547,
-"mouth": 0.336,
-"wide": 0.747,
-"chin": 1.0,
-"eye": 0.716
-},
-"browhair": 1.31,
-"brow_tilt": 0.025,
 "eyeballs": {
 "centre": [
-0.03083,
+0.03352,
 -0.11447,
 1.62091
 ],
-"radius": 0.0128,
+"radius": 0.01249,
 "both": "the other lies at -x"
-},
-"mm": {
-"face_width": 140.98,
-"jaw_width": 119.01,
-"face_height": 126.9,
-"nose_height": 58.2,
-"nose_width": 32.41,
-"nose_out": 18.0,
-"pupils": 61.65,
-"mouth_width": 48.07,
-"eyes_apart": 31.14,
-"eye_width": 29.24,
-"ear_length": 68.64,
-"neck_girth": 359.31,
-"spacing": 1.06,
-"profile": 173.83,
-"jaw_neck": 0.84
 }
 },
 {
 "sex": "m",
+"age": 49,
 "mix": {
-"m4": 0.817,
-"m5": 0.183
+"m3": 0.797,
+"m4": 0.098,
+"m1": 0.105
 },
 "sliders": {
-"brow": -0.075,
-"crown": 0.741,
-"tilt": 0.577,
-"bridge": 0.288,
-"jaw": 0.54,
-"long": -0.559,
-"chin": 0.008,
-"nose_wide": 0.56,
-"apart": -0.64,
-"ear": -0.771,
-"mouth": 0.036
+"lips": 0.317,
+"tilt": -1.0,
+"brow": -0.768,
+"bridge": -0.612,
+"cheek": -0.336,
+"crown": -0.287,
+"eye_high": -0.212,
+"wide": -0.108,
+"jaw": -0.964,
+"long": 1.0,
+"nose_long": -1.0,
+"nose_wide": -0.331,
+"nose_out": -0.688,
+"apart": 0.869,
+"mouth": -0.616,
+"eye_long": 0.23,
+"ear": -0.531,
+"neck": 0.205,
+"chin": -1.0,
+"skull": -0.633,
+"back": -0.713
+},
+"browhair": 0.99,
+"brow_tilt": -0.026,
+"mm": {
+"face_width": 139.11,
+"jaw_width": 110.48,
+"face_height": 123.43,
+"nose_height": 48.6,
+"nose_width": 34.01,
+"nose_out": 20.21,
+"head_breadth": 151.45,
+"head_length": 200.58,
+"pupils": 70.54,
+"mouth_width": 44.39,
+"eyes_apart": 38.41,
+"eye_width": 31.57,
+"ear_length": 62.57,
+"neck_girth": 364.61,
+"spacing": 1.22,
+"profile": 166.92,
+"jaw_neck": 0.95
+},
+"eyeballs": {
+"centre": [
+0.03527,
+-0.11447,
+1.62091
+],
+"radius": 0.01299,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 31,
+"mix": {
+"m4": 0.789,
+"m6": 0.211
+},
+"sliders": {
+"lips": -0.652,
+"tilt": -0.267,
+"brow": -0.045,
+"bridge": 0.18,
+"cheek": -0.231,
+"crown": -0.408,
+"eye_high": -0.375,
+"wide": -0.599,
+"jaw": 1.0,
+"long": 0.355,
+"nose_long": -1.0,
+"nose_wide": -1.0,
+"nose_out": -0.536,
+"apart": -0.751,
+"mouth": -0.078,
+"eye_long": -0.421,
+"ear": -0.025,
+"neck": 0.165,
+"chin": 0.046,
+"skull": 0.601,
+"back": -1.0
 },
 "browhair": 1.15,
-"brow_tilt": 0.028,
-"eyeballs": {
-"centre": [
-0.03242,
--0.11447,
-1.62091
-],
-"radius": 0.01247,
-"both": "the other lies at -x"
-},
+"brow_tilt": 0.075,
 "mm": {
-"face_width": 141.73,
-"jaw_width": 129.74,
-"face_height": 128.21,
-"nose_height": 55.0,
-"nose_width": 42.15,
-"nose_out": 17.51,
-"pupils": 64.84,
-"mouth_width": 53.71,
-"eyes_apart": 33.26,
-"eye_width": 29.95,
-"ear_length": 66.65,
-"neck_girth": 370.72,
-"spacing": 1.11,
-"profile": 175.92,
-"jaw_neck": 0.87
-}
+"face_width": 137.79,
+"jaw_width": 133.52,
+"face_height": 131.06,
+"nose_height": 50.6,
+"nose_width": 38.49,
+"nose_out": 21.32,
+"head_breadth": 158.34,
+"head_length": 198.01,
+"pupils": 61.4,
+"mouth_width": 51.16,
+"eyes_apart": 31.54,
+"eye_width": 29.04,
+"ear_length": 69.63,
+"neck_girth": 387.54,
+"spacing": 1.09,
+"profile": 176.79,
+"jaw_neck": 1.08
 },
-{
-"sex": "m",
-"mix": {
-"m3": 0.598,
-"m5": 0.402
-},
-"sliders": {
-"cheek": 0.676,
-"brow": -0.184,
-"apart": 0.412,
-"wide": -0.122,
-"nose_long": -1.0,
-"jaw": 0.078,
-"crown": -1.0,
-"ear": -0.359
-},
-"browhair": 1.44,
-"brow_tilt": 0.026,
 "eyeballs": {
 "centre": [
-0.03167,
--0.11447,
-1.62091
-],
-"radius": 0.01262,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.2,
-"jaw_width": 123.66,
-"face_height": 120.35,
-"nose_height": 51.4,
-"nose_width": 35.82,
-"nose_out": 17.6,
-"pupils": 63.35,
-"mouth_width": 50.11,
-"eyes_apart": 33.08,
-"eye_width": 29.38,
-"ear_length": 67.53,
-"neck_girth": 359.87,
-"spacing": 1.13,
-"profile": 170.72,
-"jaw_neck": 0.84
-}
-},
-{
-"sex": "m",
-"mix": {
-"m1": 0.151,
-"m5": 0.394,
-"m3": 0.455
-},
-"sliders": {
-"crown": -1.0,
-"back": 1.0,
-"apart": -1.0,
-"nose_long": 0.151,
-"brow": -0.235,
-"tilt": 1.0,
-"cheek": -1.0,
-"nose_out": 0.417,
-"bridge": 0.883,
-"mouth": 1.0
-},
-"browhair": 1.35,
-"brow_tilt": 0.013,
-"eyeballs": {
-"centre": [
-0.03031,
--0.11447,
-1.62091
-],
-"radius": 0.01254,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 142.14,
-"jaw_width": 121.07,
-"face_height": 121.08,
-"nose_height": 55.0,
-"nose_width": 35.98,
-"nose_out": 18.24,
-"pupils": 60.62,
-"mouth_width": 52.9,
-"eyes_apart": 30.54,
-"eye_width": 29.36,
-"ear_length": 69.47,
-"neck_girth": 359.46,
-"spacing": 1.04,
-"profile": 170.67,
-"jaw_neck": 0.83
-}
-},
-{
-"sex": "m",
-"mix": {
-"m4": 0.316,
-"m2": 0.684
-},
-"sliders": {
-"bridge": -1.0,
-"nose_out": 0.464,
-"crown": 0.427,
-"cheek": -1.0,
-"skull": 1.0,
-"mouth": 0.459,
-"ear": -1.0
-},
-"browhair": 1.46,
-"brow_tilt": 0.03,
-"eyeballs": {
-"centre": [
-0.03158,
--0.11447,
-1.62091
-],
-"radius": 0.01241,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 135.83,
-"jaw_width": 113.3,
-"face_height": 132.29,
-"nose_height": 59.0,
-"nose_width": 34.68,
-"nose_out": 18.61,
-"pupils": 63.15,
-"mouth_width": 49.75,
-"eyes_apart": 32.64,
-"eye_width": 28.85,
-"ear_length": 67.97,
-"neck_girth": 359.9,
-"spacing": 1.13,
-"profile": 173.91,
-"jaw_neck": 0.81
-}
-},
-{
-"sex": "m",
-"mix": {
-"m2": 0.621,
-"m3": 0.379
-},
-"sliders": {
-"wide": 0.693,
-"cheek": -0.468,
-"apart": 0.445,
-"nose_long": -0.166,
-"long": 0.611,
-"lips": -0.406,
-"nose_wide": -0.219,
-"tilt": 0.05,
-"brow": 0.512,
-"ear": -0.15,
-"mouth": 0.015,
-"skull": 1.0
-},
-"browhair": 0.69,
-"brow_tilt": 0.019,
-"eyeballs": {
-"centre": [
-0.03143,
--0.11447,
-1.62091
-],
-"radius": 0.01257,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.56,
-"jaw_width": 119.4,
-"face_height": 128.87,
-"nose_height": 57.4,
-"nose_width": 32.29,
-"nose_out": 17.82,
-"pupils": 62.86,
-"mouth_width": 47.51,
-"eyes_apart": 33.15,
-"eye_width": 28.69,
-"ear_length": 70.14,
-"neck_girth": 361.26,
-"spacing": 1.16,
-"profile": 172.18,
-"jaw_neck": 0.84
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.544,
-"m2": 0.456
-},
-"sliders": {
-"mouth": 0.616,
-"back": -0.155,
-"long": -0.296,
-"brow": 0.167,
-"nose_out": -0.381,
-"tilt": -0.268,
-"crown": 1.0,
-"skull": -0.401,
-"chin": 0.601,
-"wide": 0.549
-},
-"browhair": 1.01,
-"brow_tilt": 0.021,
-"eyeballs": {
-"centre": [
-0.03246,
--0.11447,
-1.62091
-],
-"radius": 0.0123,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 146.08,
-"jaw_width": 124.48,
-"face_height": 122.96,
-"nose_height": 56.6,
-"nose_width": 35.72,
-"nose_out": 17.16,
-"pupils": 64.92,
-"mouth_width": 51.2,
-"eyes_apart": 34.59,
-"eye_width": 29.74,
-"ear_length": 69.57,
-"neck_girth": 360.95,
-"spacing": 1.16,
-"profile": 173.64,
-"jaw_neck": 0.88
-}
-},
-{
-"sex": "m",
-"mix": {
-"m5": 0.516,
-"m2": 0.484
-},
-"sliders": {
-"eye": 0.051,
-"mouth": 0.017,
-"jaw": 0.485,
-"apart": -0.808,
-"wide": -0.773,
-"lips": -0.521,
-"nose_out": 0.545,
-"cheek": 0.3,
-"brow": -0.183,
-"nose_long": -0.777
-},
-"browhair": 1.41,
-"brow_tilt": -0.037,
-"eyeballs": {
-"centre": [
-0.02987,
--0.11447,
-1.62091
-],
-"radius": 0.01228,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 132.7,
-"jaw_width": 114.65,
-"face_height": 131.19,
-"nose_height": 58.2,
-"nose_width": 34.76,
-"nose_out": 19.16,
-"pupils": 59.73,
-"mouth_width": 48.57,
-"eyes_apart": 28.96,
-"eye_width": 28.83,
-"ear_length": 70.23,
-"neck_girth": 359.43,
-"spacing": 1.0,
-"profile": 171.09,
-"jaw_neck": 0.82
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.306,
-"m4": 0.309,
-"m2": 0.385
-},
-"sliders": {
-"mouth": 0.404,
-"nose_wide": 0.821,
-"cheek": -0.971,
-"chin": 0.235,
-"apart": 0.616,
-"eye": 0.769,
-"ear": 0.53,
-"skull": -0.791
-},
-"browhair": 0.68,
-"brow_tilt": 0.012,
-"eyeballs": {
-"centre": [
-0.03248,
--0.11447,
-1.62091
-],
-"radius": 0.01292,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 138.8,
-"jaw_width": 117.35,
-"face_height": 126.62,
-"nose_height": 55.8,
-"nose_width": 37.22,
-"nose_out": 17.6,
-"pupils": 64.97,
-"mouth_width": 51.15,
-"eyes_apart": 33.8,
-"eye_width": 29.99,
-"ear_length": 70.52,
-"neck_girth": 359.58,
-"spacing": 1.13,
-"profile": 174.14,
-"jaw_neck": 0.81
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.533,
-"m4": 0.467
-},
-"sliders": {
-"bridge": -1.0,
-"lips": 0.171,
-"cheek": 1.0,
-"chin": -0.105,
-"nose_wide": -0.779,
-"nose_out": 0.097,
-"nose_long": -0.199,
-"ear": 0.184,
-"back": 0.594,
-"brow": 0.124,
-"crown": 0.621,
-"apart": 0.421
-},
-"browhair": 0.82,
-"brow_tilt": 0.045,
-"eyeballs": {
-"centre": [
-0.03293,
--0.11447,
-1.62091
-],
-"radius": 0.01274,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 142.28,
-"jaw_width": 127.6,
-"face_height": 122.53,
-"nose_height": 52.2,
-"nose_width": 36.16,
-"nose_out": 17.23,
-"pupils": 65.86,
-"mouth_width": 51.07,
-"eyes_apart": 35.32,
-"eye_width": 29.79,
-"ear_length": 68.65,
-"neck_girth": 362.99,
-"spacing": 1.19,
-"profile": 174.13,
-"jaw_neck": 0.84
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.127,
-"m3": 0.561,
-"m1": 0.312
-},
-"sliders": {
-"skull": -0.774,
-"wide": -0.369,
-"long": -1.0,
-"brow": -0.396,
-"nose_out": 0.157,
-"apart": 0.923,
-"crown": -0.105,
-"ear": -0.591,
-"bridge": -0.11,
-"cheek": 0.23
-},
-"browhair": 1.22,
-"brow_tilt": -0.016,
-"eyeballs": {
-"centre": [
-0.03317,
--0.11447,
-1.62091
-],
-"radius": 0.01266,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 141.25,
-"jaw_width": 124.78,
-"face_height": 112.99,
-"nose_height": 51.0,
-"nose_width": 34.94,
-"nose_out": 17.3,
-"pupils": 66.34,
-"mouth_width": 50.35,
-"eyes_apart": 36.18,
-"eye_width": 29.95,
-"ear_length": 64.99,
-"neck_girth": 359.74,
-"spacing": 1.21,
-"profile": 171.53,
-"jaw_neck": 0.83
-}
-},
-{
-"sex": "m",
-"mix": {
-"m2": 0.147,
-"m4": 0.619,
-"m1": 0.234
-},
-"sliders": {
-"apart": -0.421,
-"skull": 0.079,
-"wide": -1.0,
-"mouth": -0.798,
-"brow": 0.044,
-"nose_wide": -0.564,
-"back": 0.451,
-"nose_out": 0.351
-},
-"browhair": 0.95,
-"brow_tilt": 0.068,
-"eyeballs": {
-"centre": [
-0.0325,
--0.11447,
-1.62091
-],
-"radius": 0.01247,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 134.53,
-"jaw_width": 118.36,
-"face_height": 130.1,
-"nose_height": 56.2,
-"nose_width": 37.0,
-"nose_out": 17.89,
-"pupils": 64.99,
-"mouth_width": 48.95,
-"eyes_apart": 33.58,
-"eye_width": 29.93,
-"ear_length": 69.61,
-"neck_girth": 360.29,
-"spacing": 1.12,
-"profile": 175.55,
-"jaw_neck": 0.81
-}
-},
-{
-"sex": "m",
-"mix": {
-"m3": 0.767,
-"m2": 0.233
-},
-"sliders": {
-"bridge": -0.221,
-"long": -0.729,
-"cheek": -0.589,
-"nose_wide": -0.044,
-"jaw": 0.395,
-"ear": 0.859,
-"chin": -0.263,
-"brow": -0.568,
-"eye": 0.906,
-"wide": 0.621,
-"skull": -0.331,
-"crown": 0.518
-},
-"browhair": 1.0,
-"brow_tilt": 0.061,
-"eyeballs": {
-"centre": [
-0.03126,
--0.11447,
-1.62091
-],
-"radius": 0.01319,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 144.66,
-"jaw_width": 126.99,
-"face_height": 114.44,
-"nose_height": 51.4,
-"nose_width": 33.78,
-"nose_out": 17.31,
-"pupils": 62.52,
-"mouth_width": 49.1,
-"eyes_apart": 32.07,
-"eye_width": 30.08,
-"ear_length": 69.48,
-"neck_girth": 360.79,
-"spacing": 1.07,
-"profile": 170.59,
-"jaw_neck": 0.84
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.744,
-"m3": 0.256
-},
-"sliders": {
-"eye": -0.415,
-"nose_out": 0.095,
-"back": -1.0,
-"nose_wide": 0.835,
-"apart": 0.685,
-"cheek": 0.334,
-"mouth": 0.643,
-"brow": 0.332,
-"jaw": 0.097,
-"nose_long": 0.166,
-"skull": -1.0
-},
-"browhair": 1.47,
-"brow_tilt": 0.026,
-"eyeballs": {
-"centre": [
-0.0341,
--0.11447,
-1.62091
-],
-"radius": 0.01225,
-"both": "the other lies at -x"
-},
-"mm": {
-"face_width": 147.6,
-"jaw_width": 129.26,
-"face_height": 115.61,
-"nose_height": 53.4,
-"nose_width": 39.71,
-"nose_out": 17.27,
-"pupils": 68.2,
-"mouth_width": 53.93,
-"eyes_apart": 38.41,
-"eye_width": 30.11,
-"ear_length": 69.12,
-"neck_girth": 362.13,
-"spacing": 1.28,
-"profile": 172.43,
-"jaw_neck": 0.88
-}
-},
-{
-"sex": "m",
-"mix": {
-"m6": 0.301,
-"m5": 0.699
-},
-"sliders": {
-"cheek": 0.337,
-"back": 0.083,
-"nose_wide": -0.3,
-"long": -0.261,
-"skull": 1.0,
-"nose_out": 0.084,
-"ear": -0.747,
-"nose_long": -0.235,
-"bridge": 0.274,
-"wide": 0.936
-},
-"browhair": 0.97,
-"brow_tilt": 0.069,
-"eyeballs": {
-"centre": [
-0.03182,
+0.0307,
 -0.11447,
 1.62091
 ],
 "radius": 0.01219,
 "both": "the other lies at -x"
+}
 },
+{
+"sex": "m",
+"age": 62,
+"mix": {
+"m5": 0.891,
+"m1": 0.065,
+"m4": 0.044
+},
+"sliders": {
+"lips": -0.305,
+"tilt": 0.613,
+"brow": -0.073,
+"bridge": 0.497,
+"cheek": 0.595,
+"crown": -0.25,
+"eye_high": 0.066,
+"wide": 0.558,
+"jaw": -0.012,
+"long": -0.792,
+"nose_long": -0.224,
+"nose_wide": 0.353,
+"nose_out": -0.752,
+"apart": 0.869,
+"mouth": -0.406,
+"eye_long": 0.15,
+"ear": -0.19,
+"neck": 1.0,
+"chin": 0.083,
+"skull": -0.617,
+"back": -0.231
+},
+"browhair": 1.45,
+"brow_tilt": 0.087,
 "mm": {
-"face_width": 150.51,
-"jaw_width": 134.22,
-"face_height": 123.72,
-"nose_height": 56.6,
-"nose_width": 37.42,
-"nose_out": 18.28,
-"pupils": 63.63,
-"mouth_width": 50.92,
-"eyes_apart": 32.47,
-"eye_width": 29.75,
-"ear_length": 68.28,
-"neck_girth": 364.04,
-"spacing": 1.09,
-"profile": 170.22,
+"face_width": 147.43,
+"jaw_width": 132.32,
+"face_height": 120.06,
+"nose_height": 52.6,
+"nose_width": 40.02,
+"nose_out": 20.92,
+"head_breadth": 153.21,
+"head_length": 204.18,
+"pupils": 69.18,
+"mouth_width": 48.77,
+"eyes_apart": 36.71,
+"eye_width": 30.41,
+"ear_length": 64.84,
+"neck_girth": 439.41,
+"spacing": 1.21,
+"profile": 170.35,
+"jaw_neck": 0.95
+},
+"eyeballs": {
+"centre": [
+0.03459,
+-0.11447,
+1.62091
+],
+"radius": 0.01229,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 62,
+"mix": {
+"m6": 0.864,
+"m3": 0.136
+},
+"sliders": {
+"lips": 0.514,
+"tilt": 0.31,
+"brow": 0.558,
+"bridge": -1.0,
+"cheek": -0.192,
+"crown": 0.896,
+"eye_high": -0.172,
+"wide": 0.558,
+"jaw": 0.381,
+"long": 0.944,
+"nose_long": -1.0,
+"nose_wide": -0.06,
+"nose_out": -0.134,
+"apart": -0.078,
+"mouth": -0.732,
+"eye_long": 0.412,
+"ear": -0.147,
+"neck": -0.277,
+"chin": -1.0,
+"skull": -0.642,
+"back": -0.893
+},
+"browhair": 0.99,
+"brow_tilt": -0.064,
+"mm": {
+"face_width": 153.8,
+"jaw_width": 138.33,
+"face_height": 121.84,
+"nose_height": 51.4,
+"nose_width": 37.25,
+"nose_out": 22.75,
+"head_breadth": 161.8,
+"head_length": 192.65,
+"pupils": 66.68,
+"mouth_width": 47.04,
+"eyes_apart": 32.97,
+"eye_width": 34.14,
+"ear_length": 69.48,
+"neck_girth": 358.61,
+"spacing": 0.97,
+"profile": 166.24,
+"jaw_neck": 1.21
+},
+"eyeballs": {
+"centre": [
+0.03334,
+-0.11447,
+1.62091
+],
+"radius": 0.01263,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 26,
+"mix": {
+"m1": 0.742,
+"m2": 0.258
+},
+"sliders": {
+"lips": -0.267,
+"tilt": 0.972,
+"brow": 0.425,
+"bridge": -0.046,
+"cheek": -0.507,
+"crown": -0.207,
+"eye_high": -0.289,
+"wide": 0.474,
+"jaw": -0.793,
+"long": 1.0,
+"nose_long": -1.0,
+"nose_wide": -0.051,
+"nose_out": -0.59,
+"apart": 0.476,
+"mouth": -0.345,
+"eye_long": 0.328,
+"ear": -0.57,
+"neck": 0.517,
+"chin": -1.0,
+"skull": -0.726,
+"back": -0.148
+},
+"browhair": 0.67,
+"brow_tilt": 0.077,
+"mm": {
+"face_width": 145.55,
+"jaw_width": 118.93,
+"face_height": 133.73,
+"nose_height": 55.0,
+"nose_width": 32.85,
+"nose_out": 23.37,
+"head_breadth": 151.99,
+"head_length": 205.16,
+"pupils": 68.08,
+"mouth_width": 46.6,
+"eyes_apart": 34.78,
+"eye_width": 32.34,
+"ear_length": 63.15,
+"neck_girth": 402.63,
+"spacing": 1.08,
+"profile": 168.41,
 "jaw_neck": 0.93
+},
+"eyeballs": {
+"centre": [
+0.03404,
+-0.11447,
+1.62091
+],
+"radius": 0.01257,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 37,
+"mix": {
+"m2": 0.82,
+"m1": 0.18
+},
+"sliders": {
+"lips": -0.12,
+"tilt": -0.627,
+"brow": 0.714,
+"bridge": -0.876,
+"cheek": -0.072,
+"crown": -0.484,
+"eye_high": -0.306,
+"wide": 1.0,
+"jaw": 0.121,
+"long": -0.009,
+"nose_long": -0.764,
+"nose_wide": 0.636,
+"nose_out": 0.199,
+"apart": 0.56,
+"mouth": 0.631,
+"eye_long": 0.284,
+"ear": -0.122,
+"neck": 0.977,
+"chin": -0.901,
+"skull": -0.186,
+"back": -1.0
+},
+"browhair": 1.34,
+"brow_tilt": -0.071,
+"mm": {
+"face_width": 145.67,
+"jaw_width": 125.56,
+"face_height": 133.57,
+"nose_height": 55.8,
+"nose_width": 37.13,
+"nose_out": 25.6,
+"head_breadth": 154.79,
+"head_length": 197.76,
+"pupils": 66.47,
+"mouth_width": 53.05,
+"eyes_apart": 33.71,
+"eye_width": 30.92,
+"ear_length": 67.83,
+"neck_girth": 445.7,
+"spacing": 1.09,
+"profile": 167.47,
+"jaw_neck": 0.89
+},
+"eyeballs": {
+"centre": [
+0.03323,
+-0.11447,
+1.62091
+],
+"radius": 0.01254,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 58,
+"mix": {
+"m3": 0.903,
+"m4": 0.097
+},
+"sliders": {
+"lips": -0.253,
+"tilt": 0.079,
+"brow": -0.168,
+"bridge": -0.44,
+"cheek": 0.449,
+"crown": -0.569,
+"eye_high": -0.254,
+"wide": 0.513,
+"jaw": -0.209,
+"long": -0.603,
+"nose_long": 1.0,
+"nose_wide": 0.059,
+"nose_out": 0.108,
+"apart": 0.166,
+"mouth": -0.144,
+"eye_long": -0.027,
+"ear": -0.074,
+"neck": 0.12,
+"chin": 0.033,
+"skull": -0.687,
+"back": -0.931
+},
+"browhair": 0.88,
+"brow_tilt": -0.073,
+"mm": {
+"face_width": 146.93,
+"jaw_width": 127.81,
+"face_height": 111.31,
+"nose_height": 54.6,
+"nose_width": 35.52,
+"nose_out": 21.89,
+"head_breadth": 158.83,
+"head_length": 198.94,
+"pupils": 64.66,
+"mouth_width": 49.25,
+"eyes_apart": 35.16,
+"eye_width": 29.42,
+"ear_length": 64.33,
+"neck_girth": 368.0,
+"spacing": 1.2,
+"profile": 170.94,
+"jaw_neck": 1.09
+},
+"eyeballs": {
+"centre": [
+0.03233,
+-0.11447,
+1.62091
+],
+"radius": 0.01286,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 56,
+"mix": {
+"m4": 0.899,
+"m2": 0.101
+},
+"sliders": {
+"lips": -0.65,
+"tilt": -0.678,
+"brow": 0.68,
+"bridge": 0.261,
+"cheek": -0.332,
+"crown": 0.042,
+"eye_high": -0.883,
+"wide": 0.484,
+"jaw": -0.968,
+"long": -0.675,
+"nose_long": 0.7,
+"nose_wide": -0.7,
+"nose_out": -1.0,
+"apart": 0.398,
+"mouth": -0.183,
+"eye_long": -0.102,
+"ear": -0.577,
+"neck": 0.666,
+"chin": -0.65,
+"skull": -0.716,
+"back": -1.0
+},
+"browhair": 0.67,
+"brow_tilt": 0.093,
+"mm": {
+"face_width": 144.33,
+"jaw_width": 116.37,
+"face_height": 128.0,
+"nose_height": 57.0,
+"nose_width": 39.29,
+"nose_out": 17.81,
+"head_breadth": 151.68,
+"head_length": 199.62,
+"pupils": 69.83,
+"mouth_width": 48.81,
+"eyes_apart": 38.35,
+"eye_width": 29.75,
+"ear_length": 58.15,
+"neck_girth": 411.1,
+"spacing": 1.29,
+"profile": 172.4,
+"jaw_neck": 0.89
+},
+"eyeballs": {
+"centre": [
+0.03492,
+-0.11447,
+1.62091
+],
+"radius": 0.01245,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 57,
+"mix": {
+"m5": 0.744,
+"m3": 0.256
+},
+"sliders": {
+"lips": -0.384,
+"tilt": -0.477,
+"brow": -0.592,
+"bridge": -0.917,
+"cheek": -0.686,
+"crown": -0.282,
+"eye_high": -0.049,
+"wide": -0.401,
+"jaw": -0.574,
+"long": -1.0,
+"nose_long": 0.7,
+"nose_wide": -0.7,
+"nose_out": -0.383,
+"apart": 0.25,
+"mouth": 0.626,
+"eye_long": 0.137,
+"ear": -0.554,
+"neck": 0.245,
+"chin": -0.008,
+"skull": 0.208,
+"back": -1.0
+},
+"browhair": 1.2,
+"brow_tilt": 0.013,
+"mm": {
+"face_width": 136.27,
+"jaw_width": 107.56,
+"face_height": 113.9,
+"nose_height": 55.0,
+"nose_width": 33.62,
+"nose_out": 21.38,
+"head_breadth": 151.75,
+"head_length": 197.63,
+"pupils": 64.05,
+"mouth_width": 52.39,
+"eyes_apart": 31.73,
+"eye_width": 30.43,
+"ear_length": 59.19,
+"neck_girth": 362.39,
+"spacing": 1.04,
+"profile": 168.46,
+"jaw_neck": 0.93
+},
+"eyeballs": {
+"centre": [
+0.03202,
+-0.11447,
+1.62091
+],
+"radius": 0.01245,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 57,
+"mix": {
+"m6": 0.883,
+"m4": 0.045,
+"m3": 0.072
+},
+"sliders": {
+"lips": 0.699,
+"tilt": -0.472,
+"brow": -0.401,
+"bridge": -0.267,
+"cheek": -0.596,
+"crown": 0.279,
+"eye_high": 0.589,
+"wide": -0.558,
+"jaw": 0.879,
+"long": 0.792,
+"nose_long": -0.552,
+"nose_wide": 0.848,
+"nose_out": -0.643,
+"apart": 0.408,
+"mouth": -0.321,
+"eye_long": 0.098,
+"ear": -0.469,
+"neck": 0.106,
+"chin": 0.457,
+"skull": 0.161,
+"back": -0.534
+},
+"browhair": 1.22,
+"brow_tilt": 0.029,
+"mm": {
+"face_width": 142.31,
+"jaw_width": 132.77,
+"face_height": 123.67,
+"nose_height": 53.4,
+"nose_width": 44.77,
+"nose_out": 21.26,
+"head_breadth": 156.48,
+"head_length": 195.54,
+"pupils": 70.86,
+"mouth_width": 52.4,
+"eyes_apart": 39.38,
+"eye_width": 31.66,
+"ear_length": 63.68,
+"neck_girth": 381.2,
+"spacing": 1.24,
+"profile": 176.46,
+"jaw_neck": 1.09
+},
+"eyeballs": {
+"centre": [
+0.03543,
+-0.11447,
+1.62091
+],
+"radius": 0.01238,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 32,
+"mix": {
+"m1": 0.919,
+"m3": 0.081
+},
+"sliders": {
+"lips": 0.174,
+"tilt": -0.284,
+"brow": -0.516,
+"bridge": -0.557,
+"cheek": 1.0,
+"crown": 0.372,
+"eye_high": 0.373,
+"wide": 0.228,
+"jaw": -1.0,
+"long": -0.462,
+"nose_long": -0.617,
+"nose_wide": 0.783,
+"nose_out": -0.743,
+"apart": -0.376,
+"mouth": -1.0,
+"eye_long": -0.281,
+"ear": -0.55,
+"neck": 1.0,
+"chin": 0.335,
+"skull": -0.972,
+"back": 0.361
+},
+"browhair": 0.68,
+"brow_tilt": -0.07,
+"mm": {
+"face_width": 146.13,
+"jaw_width": 122.49,
+"face_height": 121.19,
+"nose_height": 50.6,
+"nose_width": 39.4,
+"nose_out": 20.61,
+"head_breadth": 152.04,
+"head_length": 209.77,
+"pupils": 62.12,
+"mouth_width": 44.92,
+"eyes_apart": 32.07,
+"eye_width": 29.45,
+"ear_length": 59.24,
+"neck_girth": 430.88,
+"spacing": 1.09,
+"profile": 174.73,
+"jaw_neck": 0.89
+},
+"eyeballs": {
+"centre": [
+0.03106,
+-0.11447,
+1.62091
+],
+"radius": 0.01221,
+"both": "the other lies at -x"
+}
+},
+{
+"sex": "m",
+"age": 43,
+"mix": {
+"m2": 0.849,
+"m3": 0.062,
+"m4": 0.089
+},
+"sliders": {
+"lips": 0.31,
+"tilt": 1.0,
+"brow": 0.898,
+"bridge": -0.001,
+"cheek": 0.482,
+"crown": 0.279,
+"eye_high": -0.592,
+"wide": 0.461,
+"jaw": 0.581,
+"long": -0.725,
+"nose_long": 0.294,
+"nose_wide": 0.868,
+"nose_out": -0.697,
+"apart": 0.043,
+"mouth": 0.827,
+"eye_long": 0.124,
+"ear": -0.355,
+"neck": 1.0,
+"chin": -0.106,
+"skull": -0.739,
+"back": -0.208
+},
+"browhair": 0.93,
+"brow_tilt": 0.02,
+"mm": {
+"face_width": 139.08,
+"jaw_width": 126.27,
+"face_height": 129.31,
+"nose_height": 58.6,
+"nose_width": 39.55,
+"nose_out": 21.97,
+"head_breadth": 144.34,
+"head_length": 204.46,
+"pupils": 62.24,
+"mouth_width": 55.16,
+"eyes_apart": 31.6,
+"eye_width": 29.3,
+"ear_length": 61.2,
+"neck_girth": 439.14,
+"spacing": 1.08,
+"profile": 171.55,
+"jaw_neck": 0.9
+},
+"eyeballs": {
+"centre": [
+0.03112,
+-0.11447,
+1.62091
+],
+"radius": 0.01249,
+"both": "the other lies at -x"
 }
 }
 ]
