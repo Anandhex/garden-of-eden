@@ -72,7 +72,9 @@ class Beast:
         s.eyes.append(dict(c=s.X(c),R=R*s.Z(),f=f,u=u,x=x,open=open_,wide=wide,lid=lid,inner=inner or wide))
     def lids(s,e,p):
         """how far outside the opening between the lids a point is (below nothing: in the opening), and how far from the ball"""
-        q=p-e['c'];r=np.linalg.norm(q,axis=1)+1e-9;x,y,z=q@e['x'],q@e['u'],q@e['f'];az=np.arctan2(x,z);az=np.where(az<0,az*e['wide']/e.get('inner',e['wide']),az);el=np.arcsin(np.clip(y/r,-1,1));t=np.clip(1-(az/e['wide'])**2,0,1)**.62
+        q=p-e['c'];r=np.linalg.norm(q,axis=1)+1e-9;x,y,z=q@e['x'],q@e['u'],q@e['f']
+        if e.get('round'):return (np.arccos(np.clip(z/r,-1,1))-e['round'])*e['R'],r-e['R']   # a bird's round lids
+        az=np.arctan2(x,z);az=np.where(az<0,az*e['wide']/e.get('inner',e['wide']),az);el=np.arcsin(np.clip(y/r,-1,1));t=np.clip(1-(az/e['wide'])**2,0,1)**.62
         return np.where(abs(az)>e['wide'],np.hypot((abs(az)-e['wide']),el)*e['R'],np.maximum(el-e['open'][0]*t,e['open'][1]*t-el)*e['R']),r-e['R']
     def cuts(s,q,d,tags):
         for g,k,tag in s.cut:
@@ -141,7 +143,7 @@ class Beast:
         rs=np.random.RandomState(seed);t=np.concatenate([s.f[:,[0,1,2]],s.f[:,[0,2,3]]]);ar=np.linalg.norm(np.cross(s.v[t[:,1]]-s.v[t[:,0]],s.v[t[:,2]]-s.v[t[:,0]]),axis=1)/2;w=ar*dens[t].mean(1);n=rs.poisson(w.sum());i=rs.choice(len(t),n,p=w/w.sum());b=rs.dirichlet([1,1,1],n);return (b[...,None]*s.v[t[i]]).sum(1),t[i],b
     def fur(s,name,dens,length,flow,colour,m,rad=.0022,gap=.035,lift=.35,clump=.75,seed=3,n=9,wild=.10,tipl=.35,rootd=.45,alone=.35,sway=.22,curl=0,turns=1.6):
         """locks of hair lying along the flow. dens, length: a number per point of skin; flow: a direction per point; gap: from lock to lock (a number, or one per point)"""
-        rs=np.random.RandomState(seed);p,t,b=s.scatter(dens,seed);K=len(p);pick=lambda a:(b[...,None]*a[t]).sum(1) if a.ndim==2 else (b*a[t]).sum(1);nn=pick(s.n);nn/=np.linalg.norm(nn,axis=1)[:,None];L=pick(length);g=pick(np.broadcast_to(np.asarray(gap,float),(len(s.v),)).copy());C=pick(colour)
+        rs=np.random.RandomState(seed);p,t,b=s.scatter(dens,seed);K=len(p);pick=lambda a:(b[...,None]*a[t]).sum(1) if a.ndim==2 else (b*a[t]).sum(1);nn=pick(s.n);nn/=np.linalg.norm(nn,axis=1)[:,None];L=pick(length);g=pick(np.broadcast_to(np.asarray(gap,float),(len(s.v),)).copy());C=pick(colour);lift=pick(lift) if np.ndim(lift) else lift;clump=pick(clump) if np.ndim(clump) else clump
         def lie(f,q):f=f-(f*q).sum(1)[:,None]*q;return f/(np.linalg.norm(f,axis=1)[:,None]+1e-9)
         fl=lie(pick(flow),nn)
         # the lock each hair belongs to: middles spread evenly, then the nearest, measured longer along the flow
