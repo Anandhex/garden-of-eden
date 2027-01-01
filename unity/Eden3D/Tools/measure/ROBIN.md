@@ -2,6 +2,43 @@
 
 Real sizes and their sources are in `REFERENCE.md`. All lengths in mm.
 
+## Check 2 (82708b48, second grey shape): much closer, not passed yet
+
+The body, legs, feet, eyes and tail are right now, and he reads as a robin. One size went wrong on the way: **the folded wing shrank from 73 to 56**, and `measure.py` does not print it. Real wings are 70 to 77.
+
+| | Check 1 | Now | Real | State |
+|---|---|---|---|---|
+| Bill tip to tail tip, standing | 150 | 135 | 125 to 140 | Right |
+| Folded wing | 73 | 56 | 70 to 77 | Too short by 17 |
+| Tail feathers | 46 | 61 | 52 to 69 | Right |
+| Tail past the wing tips | 30 | 37 | 32 to 40 | Right |
+| Lower leg (tarsus) | 31 | 26 | 25.2 ± 0.7 | Right |
+| Lower leg, thickness | 2.2 | 1.6 | 1.4 to 2.0 | Right |
+| Body width and depth | 64, 60 | 49, 49 | 46 and 48 asked for | Right |
+| Eye centre to bill tip | 16.7 | 21.6 | 20 to 22 | Right |
+| Between the eyes | 18.3 | 18.3 | keep 18 | Right |
+| Crown width 5 and 8 above the eyes | 18, 13 | 21, 17 | 20, 17 | Right |
+| Bill length, depth at the feathers | 6.5, 3.5 | 8.8, 2.8 | 8 to 9, 2.5 to 2.8 | Right |
+| Foot, claw to claw | 30 | 33 | about 34 | Right |
+| Wing off the skin | 3.5 to 6.6 | 0.8 to 2.6 | lies on the body | Right |
+
+Claws are curved hooks, toes have joints, and the eyes lie flush: all fixed.
+
+### To do, most important first
+
+1. **Wing length and outline.** Make it 73 from the bend to the longest tip. The front edge slants the wrong way: its lowest corner is furthest forward and the top is set back. On real birds (8, 31, 42) the bend at the top is the foremost point, about 34 behind the bill tip and 10 below it. From there the lower edge runs back almost straight to one narrow pointed tip, which stands clear of the body beside the base of the tail. The whole wing is a long narrow leaf, 17 to 20 at its widest in the side view; ours is a rounded shield about 30 tall.
+2. **Wing feathers.** The covers are one upright row of equal tiles, like a fence, with an open gap behind it. Turn them to lie along the wing, overlapping the long feathers with no gap, and close the black gaps between the top feathers. The long feathers should run nearly parallel to the tip and not fan down over the side.
+3. **Forehead.** It falls in a straight slope of about 45 degrees into the bill, which gives him a pointed snout. Real foreheads are round and steep, rising about 6.5 in the first 3 to 4 back from the bill. Fill it out by about 2 to 3 between the bill and the crown.
+4. **Bill.** The lower half stops 2 short of the tip, both tips look torn, and the halves stand apart as two tubes. Let them meet in one fine line, with the lower half ending less than 0.5 short. Smooth away the ring where the bill meets the face.
+5. **Throat.** There is a fold under the chin and across the throat. Real feathers run in one smooth curve from chin to breast.
+
+### The two leftovers asked about
+
+- **Wings not meeting above the rump (9 to 14 apart):** need not be fixed for the grey shape. The back and rump feathers fill it. Check it again once point 1 is done.
+- **Front edge of the covers not tucked in:** the tucking can wait for the feathers, but in the present `feathers.jpg` the edge still shows as a hard line, so it is not solved there either. The direction of that edge has to be right now (point 1).
+
+Photos used: 8, 31, 42, 52 and 53 from the list in check 1.
+
 ## Check 1 (e40e3779, grey shape): not passed
 
 **Do not shrink him as a whole.** The folded wing is already the right length (73 against 70 to 77) and so, nearly, is the eye. He measures 150 from bill to tail because the body is too big, while the head, bill and tail are too small. Shrinking everything would make the wing too short and the head smaller still.
