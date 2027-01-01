@@ -2,6 +2,29 @@
 
 Real sizes and their sources are in `REFERENCE.md`. All lengths in mm.
 
+## Check 3 (578a554c, third grey shape): nearly there, two faults left
+
+From the side he matches the photos. All sizes in the check 2 table were measured again: every one is inside the real range, and nothing that was right has gone wrong.
+
+| From check 2 | Now | State |
+|---|---|---|
+| Wing 56, outline a shield | 71 from bend to tip (by my ruler 70 to 71), bend 35 behind and 11 below the bill tip, 19 at its widest, one narrow tip clear of the body | Fixed |
+| Covers like a fence | Two rows lying along the wing, no gap; long feathers run to the tip | Fixed |
+| Forehead a 45-degree slope | Rises about 7 in the first 4 back from the bill | Fixed, apart from a slight dip above it |
+| Bill halves apart, torn | Meet in one line to a fine point, no ring | Fixed |
+| Fold at the throat | Faint line left | Good enough; feathers will cover it |
+| Tail past the wing tips 37 | 34 | Right |
+| Tail feathers 61 | 64 | Right (52 to 69) |
+| Bill tip to tail tip 135 | 138 | Right (125 to 140) |
+
+### To do
+
+1. **Eyes sit in a pocket.** The bare crescent behind the eye in `feathers.jpg` is in the shape too, on both sides, so feathers alone will not cure it. Just behind the eye the skin stands at 13.3 to 13.6 from the middle line, but the eyeball reaches only 12.0, so the face has a wall behind and below the eye. In check 2 that skin was at 12.6 to 13.0. Bring the skin round the eye in until it meets the eyeball with a thin, even rim, within about 0.5. Keep the eye spacing at 18.
+2. **The rump is square.** Seen from above, the body stays 45 to 47 wide almost to the tail, then drops from 42 to 16 within 6. From behind it makes two lumps with a groove between them: the middle of the back is 1.3 lower than its sides halfway along, and 2.0 lower at the rump. Real robins narrow smoothly into the tail, and the back is rounded with its middle highest (52). Narrow it evenly, to about 38 wide at z = -25 and 28 at z = -34 in the mesh (mm), and raise the middle line. The wings will then also lie closer together over the rump. This was already there in check 2, hidden under the wider wings, and I missed it.
+3. **Small:** fill the slight dip in the profile between forehead and crown, by about 0.5.
+
+Photos used: 31, 42, 52 and 53 from the list in check 1.
+
 ## Check 2 (82708b48, second grey shape): much closer, not passed yet
 
 The body, legs, feet, eyes and tail are right now, and he reads as a robin. One size went wrong on the way: **the folded wing shrank from 73 to 56**, and `measure.py` does not print it. Real wings are 70 to 77.
