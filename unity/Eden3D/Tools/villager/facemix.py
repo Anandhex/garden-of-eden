@@ -7,11 +7,11 @@ NAMES=[g+str(i) for g in'fm' for i in range(1,7)]
 SLIDERS=dict(long='the face below the eyes longer: nose, lips and chin all come down in step, the throat follows',wide='cheekbones, jaw and half of the neck wider together',jaw='the corners of the jaw wider, the lower cheek and the neck with them',chin='the chin further forward and a little lower',
  nose_long='tip and foot of the nose lower, the upper lip gives way by half',nose_wide='wings and tip wider, the corners of the mouth follow a little',nose_out='the tip further out, the bridge follows by half',bridge='the bridge fuller, or hollow',mouth='the mouth wider, the folds beside it follow',lips='both lips fuller and further out, still closed on the same line',
  apart='the eyes further apart: ball, lids, lashes and brows move as one, the root of the nose widens',eye='eyes larger, ball and lids alike; it goes along with half of a longer opening',tilt='the outer corners of the eyes higher',brow='the brow higher, with its hair',cheek='fuller cheeks, also below the jaw',ear='larger ears',crown='the top of the head higher',skull='the head above the ears wider, the ears go with it',back='the back of the head further back',neck='the neck thicker or thinner, running out into jaw and shoulders',eye_long='the eye opening longer, its lids sliding over the same ball',eye_high='the eye opening higher')
-AMOUNT=dict(long=8.5,wide=5.,jaw=6.5,chin=8.5,nose_long=5.,nose_wide=6.5,nose_out=4.5,bridge=1.4,mouth=7.,lips=1.5,apart=4.,eye=.035,tilt=4.5,brow=2.4,cheek=3.2,ear=.26,crown=8.,skull=6.,back=9.,neck=.25,eye_long=.22,eye_high=.08)   # mm, except eye, ear, neck, eye_long and eye_high (a part of their size) and tilt (degrees)
+AMOUNT=dict(long=8.5,wide=5.,jaw=6.5,chin=8.5,nose_long=5.,nose_wide=6.5,nose_out=4.5,bridge=1.4,mouth=7.,lips=1.5,apart=4.,eye=.035,tilt=4.5,brow=2.4,cheek=3.2,ear=.26,crown=8.,skull=6.,back=11.,neck=.25,eye_long=.22,eye_high=.08)   # mm, except eye, ear, neck, eye_long and eye_high (a part of their size) and tilt (degrees)
 ALLOW=4.2   # all sliders together: the root of the sum of their squares
 PAIRS=[('wide','jaw',1,1.25),('wide','cheek',1,1.3),('jaw','cheek',1,1.3),('long','nose_long',1,1.25),('long','wide',-1,1.35),('nose_out','bridge',1,1.3),('nose_out','chin',-1,1.1),('nose_wide','nose_long',-1,1.4),('apart','nose_wide',-1,1.2),('eye','apart',-1,1.1),('mouth','jaw',-1,1.2),('lips','chin',1,1.3),('crown','back',1,1.5),('wide','skull',-1,1.2),('long','crown',-1,1.3)]   # two that add up: a+s*b may not pass the last number
 REAL=dict(face_width=((132,155),(124,146)),jaw_width=((105,140),(98,125)),face_height=((111,135),(104,124)),nose_height=((45,59),(42,55)),nose_width=((31,45),(28,41)),nose_out=((17,26),(16,25)),head_breadth=((144,163),(137,156)),head_length=((185,210),(175,199)),pupils=((59,71),(56,68)),mouth_width=((44,58),(42,55)),eyes_apart=((28,43),(27,42)),eye_width=((27.5,34.5),(25.5,34)),ear_length=((55,71),(51,67)),neck_girth=((356,462),(297,392)),
- spacing=((.84,1.34),(.84,1.34)),profile=((161,177),(161,177)),jaw_neck=((.80,1.22),(.86,1.32)))   # men, women. spacing: room between the eyes against one eye; profile: degrees from brow over the foot of the nose to the chin; jaw_neck: width of the jaw against that of a round neck of the same girth
+ spacing=((.84,1.34),(.84,1.34)),profile=((161,177),(161,177)),jaw_neck=((.80,1.22),(.94,1.32)))   # men, women. spacing: room between the eyes against one eye; profile: degrees from brow over the foot of the nose to the chin; jaw_neck: width of the jaw against that of a round neck of the same girth
 def limited(s):
     """the sliders brought back inside their own limits, the limits of pairs and the allowance for all"""
     s={k:float(np.clip(v,-1,1)) for k,v in s.items() if abs(v)>1e-9}
@@ -60,21 +60,20 @@ def hull(P):   # a tape drawn tight round a flat cut
             h.append(q)
         return h[:-1]
     h=A(half(P)+half(P[::-1]));return float(np.linalg.norm(h-np.roll(h,1,0),axis=1).sum())
-NECK=((358,448),(300,382))   # men, women: a neck is never left outside this, in mm
+NECK=((358,448),(300,366))   # men, women: a neck is never left outside this, in mm
 def girth(p,c,zb):n_=(abs(c[:,0])<.12)&(c[:,2]>1.22)&(c[:,2]<1.36);return min(hull(p[n_&(abs(p[:,2]-zb[2]+d-(p[:,1]-zb[1])*.25)<3)][:,:2]) for d in range(24,76,8))
-def column(B,c,W,keys=('a','a1')):
-    """the neck made W mm round as a column: every level from just under the jaw to 45 mm below it grows by the same part, so it keeps its own shape; only below that does it run out into the shoulders"""
+def column(B,c,W,keys=('a','a1'),jaw=0,front=.80):
+    """the neck made W mm round as a column: every level from just under the jaw to 45 mm below it grows by the same part, so it keeps its own shape; only below that does it run out into the shoulders. jaw: the sides of the jaw fill out with it, as they do on people; front: how much of it goes to the throat"""
     for _ in range(6):
         bot=extremes(B.a1,c,B.e)['bottom'];g=girth(B.a1*1e3,c,bot);k=W/g-1
         if abs(k)<.003:break
         zb,yb=bot[2]*1e-3,bot[1]*1e-3;m=(abs(c[:,0])<.10)&(abs(B.a1[:,2]-zb+.040)<.012);cy=(B.a1[m,1].min()+B.a1[m,1].max())/2;r0=g/2e3/math.pi
         for key in keys:
-            p=getattr(B,key).copy();x,y=p[:,0],p[:,1]-cy;r=np.hypot(x,y)+1e-9;d=zb-p[:,2]+(p[:,1]-yb)*.25;w=np.interp(d,DOWN_,KEEP_)*(1-ss(1.35*r0,2.5*r0,r))*(1-(1-ss(-.005,.016,d))*ss(.005,.050,-y));p[:,0]+=k*w*x*1.08;p[:,1]+=k*w*y*np.where(y<0,.80,1.0);setattr(B,key,p)
+            p=getattr(B,key).copy();x,y=p[:,0],p[:,1]-cy;r=np.hypot(x,y)+1e-9;d=zb-p[:,2]+(p[:,1]-yb)*.25;w=(ss(-.085,.020,d) if jaw else ss(-.060,.016,d))*(1-ss(.040,.118,d))*(1-ss(1.35*r0,2.5*r0,r))*(1-((1-ss(-.016,.030,d))*ss(.030,.080,-y) if jaw else (1-ss(-.005,.016,d))*ss(.005,.050,-y)));p[:,0]+=k*w*x*1.08;p[:,1]+=k*w*y*(1+(front-1)*ss(.0,.035,-y));setattr(B,key,p)
     return B
-DOWN_=np.linspace(-.070,.130,81);KEEP_=ss(-.060,.016,DOWN_)*(1-ss(.040,.118,DOWN_))   # it starts softly inside the jaw, but the chin stays as it is
 def necked(B,c,man,keys=('a','a1')):
     """the neck follows the head, its build and its age, and stays inside the real range"""
-    lo,hi=NECK[0 if man else 1];want=girth(B.a1*1e3,c,extremes(B.a1,c,B.e)['bottom'])*(1+B.s.get('neck',0)*AMOUNT['neck']);return column(B,c,float(np.clip(want,lo,hi)),keys)
+    lo,hi=NECK[0 if man else 1];want=girth(B.a1*1e3,c,extremes(B.a1,c,B.e)['bottom'])*(1+B.s.get('neck',0)*AMOUNT['neck']*(1 if man else .82));return column(B,c,float(np.clip(want,lo,hi)),keys,1,.80 if man else .30)
 def measure(B,c,rim):
     """the face in mm; rim: the points of one lid edge on the shared mesh"""
     L=extremes(B.a1,c,B.e);p=B.a1*1e3;g=lambda a,i:abs(L[a+'_l'][i]-L[a+'_r'][i]);q=p[rim];q=q[np.linalg.norm(q-B.e*1e3,axis=1)<2.6e3*B.R];i,o=q[:,0].min(),q[:,0].max();u,v=L['brow'][1:]-L['foot'][1:],L['chin'][1:]-L['foot'][1:];an=360-math.degrees(math.atan2(u[0]*v[1]-u[1]*v[0],u@v))%360
@@ -118,7 +117,7 @@ def wrong(M,man):
     """which real range or proportion this face breaks"""
     return [k for k,r in REAL.items() if not r[0 if man else 1][0]<=M[k]<=r[0 if man else 1][1]]
 SIZED=dict(face_width='wide',jaw_width='jaw',face_height='long',nose_height='nose_long',nose_width='nose_wide',nose_out='nose_out',pupils='apart',mouth_width='mouth',eye_width='eye_long',ear_length='ear',neck_girth='neck',profile='chin',head_breadth='skull',head_length='back')   # a size and the slider that rules it
-WIDER=dict(face_width=1.7,jaw_width=1.6,nose_width=1.3,nose_height=1.6,face_height=1.3,ear_length=1.3,profile=1.45,head_breadth=1.5,head_length=1.35)   # drawn a little wider still, because limits and rejects take the ends away
+WIDER=dict(face_width=1.85,jaw_width=1.6,nose_width=1.3,nose_height=1.6,face_height=1.3,ear_length=1.3,profile=1.45,head_breadth=1.5,head_length=1.7)   # drawn a little wider still, because limits and rejects take the ends away
 FREE=dict(lips=.55,tilt=.5,brow=.6,bridge=.55,cheek=.5,crown=.5,eye_high=.5)   # sliders without a measured size: how widely they are spread
 def wish(rs,man):
     """the sizes of a person by chance, spread like those of real people. A heavy build widens neck, jaw and cheeks together, and necks thicken with age"""
