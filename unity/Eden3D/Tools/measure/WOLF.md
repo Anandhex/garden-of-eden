@@ -2,6 +2,38 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 8 (d9ef0364, `wolfcheck/fur.jpg` and `face.jpg`): fourth winter coat. Nearly there, two things left on the head
+
+Body, neck, back, legs and feet are right now, from the side, the front and behind. What is left is on the head, seen from the front. The skin (`wolf.npz`) is the same file as in check 7. Measured from the pictures, good to about a tenth.
+
+| In pupil distances | Check 7 | Now | Photos | State |
+|---|---|---|---|---|
+| Face width with cheek fur | 3.2 | 3.2 | 3.0 to 3.2 | Right |
+| Head width just above the eyes (0.3 above) | 2.2 | 2.2 | 2.7 (43), 3.0 (20) | Too narrow |
+| Crown above the eyes | 1.3 | 1.4 | 1.3 to 1.4 | Right |
+| Ear showing above the crown | 0.6 | 0.45 | 0.3 to 0.4 | Near enough |
+| Distance between ear tips | 2.6 | 2.6 | mostly over 2.4 | Right |
+| Nose pad width | 0.63 | 0.63 | 0.54 to 0.65 | Right |
+
+### The six points
+
+| | State |
+|---|---|
+| 1. Fold under each ear | Fixed |
+| 2. Front edge of the mane | Fixed: no collar, no pale band, an even line down to the shoulders |
+| 3. Dark shoulder patch | Good enough: softer, and the back behind it is darker too. Real wolves show such a patch (15) |
+| 4. Crown | Height right. Partly: the dome is a narrow ridge with a grey patch, see 1 below |
+| 5. Inside of the ears | Fixed |
+| 6. Temple and thigh | Both fixed. With the lobe gone, the head now shows as too narrow there, see 2 below |
+
+### To do
+
+1. **The grey patch on the crown has to go before he passes.** From the front it runs from the top of the head down to the foot of his left ear. It is smooth, pale and ragged at the edge, like a bare spot, and only on one side. Cover it with the same dark fur as the rest. At the same time widen the dome: now it is a narrow ridge that drops steeply beside the ears. On photos it is one round curve from ear to ear (20, 43).
+2. **Sides of the head above the cheeks.** From the front, the head goes straight down from the ears, and then the white cheek fur juts out like a shelf at eye level. On real wolves the outline widens steadily from the outer foot of the ear to the cheek. Let the dark temple fur lengthen from the ear's foot down to the cheek, lying outwards and down, until the head is 2.7 to 2.9 pupil distances wide just above the eyes. That is about 2 cm more on each side. It should stay one smooth outline, with no fold and no lobe. It was this narrow in check 7 too, but the fold hid it and I did not measure it.
+3. **Small:** the pupils are dark grey with a line across, as the robin's eyes were. Make them nearly black, with the same change. A tuft of stiff pale hairs stands up at the foot of his left ear; lay it down.
+
+Photos used: 15, 20, 35 and 43 from the list in check 5.
+
 ## Check 7 (ca7c57d2, `wolfcheck/fur.jpg` and `face.jpg`): third winter coat. Better, not passed yet
 
 Eyes, belly and toes are done, and the brow no longer looks like a hood. What is left sits in two places: round the ears, and where the mane begins and ends. The fold under the ears and the mane's front edge are new in this version. Measured from the pictures as in check 6, good to about a tenth.
