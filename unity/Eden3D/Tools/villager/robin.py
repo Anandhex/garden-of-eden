@@ -5,19 +5,23 @@ from quad import *
 TILT=math.radians(30);DF=A([0,math.sin(TILT),math.cos(TILT)]);DU=A([0,math.cos(TILT),-math.sin(TILT)]);MID=A([0,.315,-.030])
 at=lambda t,u,x=0.:tuple(MID+DF*t+DU*u+[x,0,0])   # along the body, up from its middle, to the side
 HD=A(at(.218,.084));CLAWS=[]
+BEND=A([.133,.039]);TIP=A([-.306,-.045]);UPW=A([-(TIP-BEND)[1],(TIP-BEND)[0]]);UPW=UPW/np.linalg.norm(UPW)*np.sign(UPW[1])   # the folded wing: 72 mm from its bend, beside the neck, to its one narrow tip beside the root of the tail
+wing=lambda s,v:BEND+(TIP-BEND)*s+UPW*v   # s: along the wing's straight lower edge, v: up from it
 def robin():
     """sizes from bird ringing and 13 photos: 133 mm from bill to tail as he stands, body 46 wide and 48 deep under the feathers, wing 73, tail feathers 60, lower leg 25, bill 8.5"""
     B=Beast('robin',[('root','',(0,0,0)),('hips','root',at(-.08,-.01)),('chest','hips',at(.05,0)),('neck0','chest',at(.13,.03)),('neck1','neck0',at(.185,.055)),('head','neck1',tuple(HD-[0,.022,.018])),('jaw','head',tuple(HD+[0,-.016,.045]))]+side([('l0','hips',(.040,.250,-.040)),('l1','l0*',(.043,.212,.002)),('l2','l1*',(.044,.157,-.056)),('w0','chest',at(.12,.04,.095))])+[('tail0','hips',at(-.20,.030))])
     B.tube([(*at(-.285,.036),.014,.010),(*at(-.240,.030),.034,.028),(*at(-.20,.021),.058,.054),(*at(-.13,.004),.098,.101),(*at(-.05,-.010),.117,.136),(*at(.03,-.014),.124,.145),(*at(.10,-.006),.116,.135),(*at(.165,.008),.100,.106),(*at(.21,.02),.064,.066),(*at(.235,.03),.028,.028)],[(0,'tail0'),(.10,'hips'),(.52,'chest')],.03,'body',64)
     # breast, throat and nape: round masses that melt into each other, as the feathers hide the neck
-    B.ball(at(.115,.010),(.118,.112,.112),'chest',.07,'neck');B.ball(at(.155,.052),(.092,.090,.094),'neck0',.06,'neck');B.ball(at(.172,.080),(.074,.072,.082),'neck1',.05,'neck')
+    B.ball(at(.115,.010),(.118,.112,.112),'chest',.07,'neck');B.ball(at(.155,.052),(.092,.090,.094),'neck0',.06,'neck');B.ball(at(.172,.080),(.074,.072,.082),'neck1',.05,'neck');B.ball(at(.200,.046),(.066,.060,.062),'neck1',.06,'neck')
     HF=(A([0,0,0.]),1.,HD,4);B.xf=HF
-    B.ball((0,.006,-.006),(.0725,.0750,.0780),'head',.022,'face');B.tube([(0,.000,.045,.046,.046),(0,-.002,.078,.029,.028),(0,-.0045,.099,.0135,.0125)],'head',.022,'face',8)
-    B.tube([(0,-.0020,.086,.0105,.0062),(0,-.0026,.114,.0076,.0050),(0,-.0036,.140,.0046,.0038),(0,-.0052,.154,.0029,.0027),(0,-.0070,.1625,.0020,.0019)],'head',.004,'beak',18);B.tube([(0,-.0112,.084,.0098,.0040),(0,-.0104,.112,.0066,.0034),(0,-.0096,.136,.0038,.0025),(0,-.0090,.1590,.0022,.0019)],'jaw',.0012,'beak',14)
-    B.carve(B.B_((.0076,.0004,.110),(.0012,.0011,.0036)),.0006)
+    B.ball((0,.006,-.006),(.0712,.0750,.0780),'head',.022,'face');B.tube([(0,.000,.045,.046,.046),(0,-.003,.074,.029,.026),(0,-.0055,.1005,.0122,.0102)],'head',.022,'face',8);B.ball((0,.0175,.051),(.043,.035,.037),'head',.020,'face')   # a round, steep forehead
+    # the bill: two halves that meet in one line, the lower a hair shorter
+    Z=[.084,.114,.140,.154,.163];YU=[-.0015,-.0022,-.0035,-.0049,-.0064];HU=[.0058,.0047,.0035,.0026,.0019];HL=[.0038,.0032,.0023,.0016,.0012];WU=[.0100,.0074,.0047,.0031,.0020]
+    B.tube([(0,y,z,w_,h_) for z,y,h_,w_ in zip(Z,YU,HU,WU)],'head',.008,'beak',20);B.tube([(0,np.interp(z,Z,YU)-np.interp(z,Z,HU)-np.interp(z,Z,HL)+.0007,z,np.interp(z,Z,WU)*.95,np.interp(z,Z,HL)) for z in(.084,.114,.140,.154,.1620)],'jaw',.0010,'beak',20)
+    B.carve(B.B_((.0074,.0000,.108),(.0011,.0010,.0034)),.0006)
     B.eye((.0535,.0125,.0250),.0215,(1,.10,.36),(.66,-.64),.70,.05,1.005);B.eyes[-1]['round']=.772;B.xf=None;HX=lambda p:Beast.X(type('q',(),dict(xf=HF,hpre=B.hpre,pre=B.pre))(),p)
     # folded wing: a flat shield against the side, and the shoulder feathers between it and the back
-    B.ball(at(-.02,.030,.094),(.043,.080,.160),'w0*',.06,'wing',(-30,-8,0));B.ball(at(-.045,.058,.050),(.070,.070,.140),'chest',.08,'mantle',(-30,0,0))
+    B.ball(at(*wing(.40,.048),.086),(.040,.058,.170),'w0*',.06,'wing',(-41,-10,0));B.ball(at(-.045,.058,.050),(.070,.070,.140),'chest',.08,'mantle',(-30,0,0))
     B.ball(at(.085,-.012,.077),(.050,.092,.080),'chest',.05,'flank')   # breast feathers that cover the wing's front edge
     # short feathered thigh, thin shank, long toes with their joints, hooked claws
     B.ball((.040,.205,-.040),(.029,.052,.040),'l0*',.035,'thigh',(-25,0,0));B.tube([(.042,.192,-.046,.022,.024),(.0435,.163,-.055,.0085,.0095)],'l1*',.016,'thigh',8)
@@ -28,10 +32,10 @@ def robin():
         for g in J:P+=[(g-.10,.0050,.0050),(g,.0062,.0058),(g+.10,.0048,.0048)]
         P+=[(.92,.0052,.0050),(1.,.0044,.0044)];B.tube([(*(q+d*l*g+[0,-.0012 if g in J else .0008,0]),a,b) for g,a,b in P],'l2*',.004,'leg',26)
         c=1.2 if an>3 else 1.;CLAWS.append([tuple(q+d*(l+f*c)+[0,y-.0085,0]) for f,y in((-.006,.0092),(.004,.0125),(.0125,.0128),(.0195,.0085),(.0230,.0012))])
-    B.surface(.0042,[(HX(p),A(r),k) for p,r,k in(((0,-.011,.120),(.026,.026,.050),2),((.056,.0125,.027),(.036,.034,.034),3))]+[((.0445,.008,.014),(.066,.026,.118),2),((.044,.09,-.030),(.022,.09,.05),1)]);say('skin',len(B.v))
+    B.surface(.0042,[(HX(p),A(r),k) for p,r,k in(((0,-.006,.128),(.020,.020,.042),3),((.056,.0125,.027),(.036,.034,.034),3))]+[((.0445,.008,.014),(.066,.026,.118),2),((.044,.09,-.030),(.022,.09,.05),1)]);say('skin',len(B.v))
     # where feathers will lie the skin is evened out: no steps between the masses
-    E=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);E=E[E[:,0]!=E[:,1]];dg=np.bincount(E.ravel(),minlength=len(B.v))[:,None];h=B.Xi(HF,np.c_[abs(B.v[:,0]),B.v[:,1:]]);w=(ss(.080,.135,np.linalg.norm(h-[.03,0,.06],axis=1))*ss(.185,.215,B.v[:,1]))[:,None]
-    for _ in range(24):B.v=B.v+w*.6*(np.stack([np.bincount(E[:,0],B.v[E[:,1],c],len(B.v))+np.bincount(E[:,1],B.v[E[:,0],c],len(B.v)) for c in range(3)],1)/dg-B.v)
+    E=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);E=E[E[:,0]!=E[:,1]];dg=np.bincount(E.ravel(),minlength=len(B.v))[:,None];h=B.Xi(HF,np.c_[abs(B.v[:,0]),B.v[:,1:]]);w=(ss(.080,.135,np.linalg.norm(h-[.03,.022,.064],axis=1))*ss(.185,.215,B.v[:,1]))[:,None]
+    for _ in range(36):B.v=B.v+w*.6*(np.stack([np.bincount(E[:,0],B.v[E[:,1],c],len(B.v))+np.bincount(E[:,1],B.v[E[:,0],c],len(B.v)) for c in range(3)],1)/dg-B.v)
     B.n=B.n+0;t_=np.cross(B.v[B.f[:,2]]-B.v[B.f[:,0]],B.v[B.f[:,3]]-B.v[B.f[:,1]]);q_=np.zeros_like(B.v);[np.add.at(q_,B.f[:,i],t_) for i in range(4)];q_/=np.linalg.norm(q_,axis=1)[:,None]+1e-12;q_*=np.sign((q_*B.n).sum())
     B.n=B.n*(1-w)+q_*w;B.n/=np.linalg.norm(B.n,axis=1)[:,None]
     B.owners(10)
@@ -39,6 +43,9 @@ def robin():
 def rim(B,t,phi):
     """a place on the skin: t along the body, phi degrees up from straight sideways"""
     c,d=A(at(t,0)),DU*math.sin(math.radians(phi))+A([math.cos(math.radians(phi)),0,0]);r=np.linspace(.02,.24,111);f=B.field(c+d*r[:,None]);k=np.nonzero(f>0)[0];return c+d*(r[k[0]] if len(k) else .1)
+def flank(B,t,u):
+    """the place on his side at t along the body and u up from its middle"""
+    x=np.linspace(.20,.012,95);f=B.field(A(at(t,u))+x[:,None]*A([1,0,0]));k=np.nonzero(f<0)[0];return A(at(t,u,max(x[k[0]] if len(k) else .03,.045-.1*min(0,t+.30))))
 def vanes(name,Q,N,C,m,under=False):
     """thin vanes. Q: feather, place along it, place across it, xyz; N: which side is out; C: a colour for each point"""
     K,n,c=Q.shape[:3];L=[Q.reshape(-1,3)]+([(Q-N[:,:,None]*.0012).reshape(-1,3)] if under else []);I=np.arange(K*n*c).reshape(K,n,c);F=np.stack([I[:,:-1,:-1],I[:,1:,:-1],I[:,1:,1:],I[:,:-1,1:]],-1).reshape(-1,4)
@@ -50,17 +57,17 @@ def dyed(W,C,edge,pale,rs):
     """a vane's colour: dark along the shaft and at the root, a pale line along its lower, open edge"""
     K,n=W.shape;T=np.linspace(0,1,n)[None,:,None];s=ACROSS[None,None];k=(.80+.20*ss(0,.4,T))*rs.uniform(.90,1.10,K)[:,None,None]*(1-.16*np.exp(-(s/.10)**2))*(1-.20*ss(.2,1,s));c=C*k[...,None]
     return lerpc(c,A(pale),edge*(ss(-.55,-.97,s)*ss(.02,.15,T)+.6*ss(.94,1,T)).clip(0,1)*np.ones((K,1,1)))
-def lay(B,P,W,base,lift,sink=.25):
+def lay(B,P,W,base,lift,uu,sink=.25):
     """lay vanes on the bird, `base` over the skin; past the rump they run free. Each has its lower edge raised, so it lies over the one below it, like tiles"""
-    K,n=P.shape[:2];T=np.linspace(0,1,n)[None,:,None];o=(base+.008)*np.clip(T/sink,0,1)-.008
+    K,n=P.shape[:2];T=np.linspace(0,1,n)[None,:,None];rise=np.clip(T/sink,0,1);rise=rise*rise*(3-2*rise);o=(base+.008)*rise-.008
     def onto(q,o,k=10):
         sh=q.shape;q=q.reshape(-1,3).copy();o=np.broadcast_to(o,sh[:-1]).reshape(-1);hold=ss(-.235,-.165,(q-MID)@DF)
         for _ in range(k):f=B.field(q)-o;g=B.grad(q,.005);q=q-g*(np.where(f>0,f*hold,f)*.8)[:,None]
         q[:,0]=np.maximum(q[:,0],.003);return q.reshape(sh)
     P=onto(P,o[...,0]+lift*.5)
     for _ in range(4):P[:,1:-1]=.25*P[:,:-2]+.5*P[:,1:-1]+.25*P[:,2:]
-    g=B.grad(P.reshape(-1,3),.014).reshape(K,n,3);D=np.gradient(P,axis=1);D/=np.linalg.norm(D,axis=2)[...,None];g-=(g*D).sum(2)[...,None]*D;g/=np.linalg.norm(g,axis=2)[...,None];up=np.cross(g,D);up*=np.sign((up@(DU+A([-.5,0,0]))))[...,None]
-    s=ACROSS[None,None,:];h=lift*(.5-.5*s)*np.ones((K,n,1));Q=P[:,:,None]+up[:,:,None]*(s*W[...,None])[...,None]+g[:,:,None]*(h-lift*.5)[...,None];Q=onto(Q,o+h,6)
+    g=B.grad(P.reshape(-1,3),.014).reshape(K,n,3);D=np.gradient(P,axis=1);D/=np.linalg.norm(D,axis=2)[...,None];fr=ss(-.14,-.24,(P-MID)@DF)[...,None];out=A([.86,0,0])+DU*.50;g=g*(1-fr)+out*fr;g-=(g*D).sum(2)[...,None]*D;g/=np.linalg.norm(g,axis=2)[...,None];up=np.cross(g,D);up*=np.sign((up@(DU+A([-.5,0,0]))))[...,None]
+    s=ACROSS[None,None,:];e_=np.asarray(uu)[:,None,None];tuck=1-.85*(ss(.2,1,s)*ss(.55,1,e_)+ss(.2,1,-s)*ss(.30,0,e_)).clip(0,1);h=lift*(.5-.5*s)*ss(0,.22,e_)*rise;o=(base*tuck+.008)*rise-.008;Q=P[:,:,None]+up[:,:,None]*(s*W[...,None])[...,None]+g[:,:,None]*(h-lift*.5)[...,None];Q=onto(Q,o+h,6)
     for _ in range(2):Q[:,1:-1]=.25*Q[:,:-2]+.5*Q[:,1:-1]+.25*Q[:,2:]
     Q[:,:,3]+=g*.0005;return Q,g
 def quills(B,m,C,edge=0):
@@ -68,18 +75,20 @@ def quills(B,m,C,edge=0):
     B.under=[];rs=np.random.RandomState(3);ROUND=((0,.45),(.15,.85),(.5,1),(.80,.95),(.92,.72),(.975,.42),(1,.10));LONG=((0,.5),(.2,.9),(.5,1),(.75,.80),(.90,.52),(.97,.28),(1,.06));n=11 if sys.argv[-1]=='save' else 25;T=np.linspace(0,1,n)
     def row(name,K,pts,w,base,lift=.0022,c=0,shape=ROUND):
         """pts: for a place 0..1 in the row, from the lowest feather to the innermost, three places the feather runs through"""
-        uu=np.linspace(0,1,K);P=A([curve([rim(B,*p) if len(p)==2 else at(*p) for p in pts(u)],n) for u in uu]);W=A([w(u) for u in uu])[:,None]*np.interp(T,*zip(*shape))[None];Q,N=lay(B,P,W,base,lift);cc=dyed(W,C[c],edge,C[2],rs)
+        uu=np.linspace(0,1,K);P=A([curve([flank(B,*wing(*p)) for p in pts(u)],n) for u in uu]);W=A([w(u) for u in uu])[:,None]*np.interp(T,*zip(*shape))[None];Q,N=lay(B,P,W,base,lift,uu);cc=dyed(W,C[c],edge,C[2],rs)
         B.under.append(Q[:,T>.22].reshape(-1,3))
         for g in(-1,1):vanes('fur_long_'+name+'LR'[g>0],Q*[g,1,1],N*[g,1,1],cc,m)
     Z=A([curve(p,14) for p in CLAWS]);Z=np.concatenate([Z,Z*[-1,1,1]]);strands('fur_long_claw',Z,np.tile(A([0,1.,.01]),Z.shape[:2]+(1,)),np.tile(np.interp(np.linspace(0,1,14),[0,.2,.6,.9,1],[.0040,.0036,.0026,.0012,.0003]),(len(Z),1)),np.tile(col('#2a201b'),Z.shape[:2]+(1,)),m,10)
-    row('q1',8,lambda u:((.03,-20+12*u),(-.11,-8+14*u),(-.262+.060*u,.020+.012*u,.036)),lambda u:.0120,.0015,shape=LONG)
-    row('q2',7,lambda u:((.03,-6+32*u),(-.08,8+34*u),(-.208+.040*u,.036+.020*u,.050-.014*u)),lambda u:.0130,.0032)
-    row('q7',3,lambda u:((.035,28+26*u),(-.045,44+25*u),(-.165+.055*u,66+9*u)),lambda u:.0175,.0046)
-    row('q3',10,lambda u:((.060+.022*u,-15+52*u),(.030+.012*u,-14+54*u),(-.012+.026*u,-13+57*u)),lambda u:.0120,.0044,.0018,c=1)
+    # all of them run along the wing: places are (along it, up from its lower edge)
+    row('q1',7,lambda u:((.30,.004+.036*u),(.62,.003+.033*u),(1-.17*u,.000+.014*u)),lambda u:.0100,.0015,shape=LONG)
+    row('q2',7,lambda u:((.22,.038+.042*u),(.48,.033+.046*u),(.81-.17*u,.020+.046*u)),lambda u:.0112,.0032)
+    row('q7',3,lambda u:((.17,.080+.012*u),(.36,.080+.018*u),(.63-.13*u,.066+.027*u)),lambda u:.0155,.0044)
+    row('q3',9,lambda u:((.13-.02*u,.006+.076*u),(.25-.02*u,.003+.086*u),(.385-.05*u,.001+.091*u)),lambda u:.0104,.0056,.0018,c=1)
+    row('q4',9,lambda u:((.015+.075*u*u,.004+.056*u),(.10+.015*u,.003+.070*u),(.21-.02*u,.002+.084*u)),lambda u:.0094,.0068,.0015,c=1)
     P=[];U=[];W=[]
     for g in(-1,1):
         for i in range(6):
-            u=i/5;sp=.008+.060*u;L=.375-.010*u;d=-DF*math.cos(sp)+A([math.sin(sp),0,0]);a0=A(at(-.118,.034-.0016*i,.004+.014*u));P.append(curve([a0,a0+d*L*.5-DU*.002,a0+d*L-DU*.012],n)*[g,1,1]);U.append(np.tile(DU+A([g*.14*(1+u),0,0]),(n,1)));W.append(.0150)
+            u=i/5;sp=.008+.060*u;L=.397-.010*u;d=-DF*math.cos(sp)+A([math.sin(sp),0,0]);a0=A(at(-.118,.034-.0016*i,.004+.014*u));P.append(curve([a0,a0+d*L*.5-DU*.002,a0+d*L-DU*.012],n)*[g,1,1]);U.append(np.tile(DU+A([g*.14*(1+u),0,0]),(n,1)));W.append(.0150)
     P=A(P);U=A(U);U/=np.linalg.norm(U,axis=2)[...,None];W=A(W)[:,None]*np.interp(T,*zip(*((0,.35),(.2,.75),(.7,1),(.92,.85),(.98,.55),(1,.25))))[None];D=np.gradient(P,axis=1);D/=np.linalg.norm(D,axis=2)[...,None];S=np.cross(D,U);S*=np.sign(S[...,:1])*np.sign(P[...,:1])*-1
     Q=P[:,:,None]+S[:,:,None]*(ACROSS*W[...,None])[...,None]-U[:,:,None]*(.10*ACROSS**2*W[...,None])[...,None];vanes('fur_long_tail',Q,U,dyed(W,C[0],edge*.5,C[2],rs),m,True)
 def plumage(B):
@@ -93,8 +102,8 @@ def plumage(B):
     th=np.interp(y,[.215,.262,.320,.385,.440,.478,.515,.538,.562],[.26,.125,.066,.026,.036,.062,.088,.135,.22]);k=z-.42*ax*ss(.53,.42,y)-.25*ax*ss(.42,.52,y)+.010*wob-th
     c=lerpc(c,C('#8d9294'),.85*np.exp(-((k+.012)/.020)**2)*ss(-.12,-.02,u+.4*t));o=ss(-.006,.010,k);c=lerpc(c,C('#a3481a')*(1+.10*wob)[:,None],o);c=lerpc(c,C('#63523c'),(tag=='wing')*.9)
     bare=np.isin(tag,['leg','claw','beak']);skin=c*.55;L_=(tag=='leg')|(tag=='claw');sc_=.5+.5*np.sin(y*520);skin[L_]=(C('#7b5a49')*(.72+.35*sc_)[:,None])[L_];skin[tag=='claw']=C('#33261f');skin[tag=='beak']=lerpc(np.tile(C('#2b2523'),(len(v),1)),C('#5d4a3e'),ss(.085,.060,hz)*ss(-.004,-.016,hy))[tag=='beak']
-    skin=lerpc(skin,C('#2a1c15'),near*ss(.0026,.0008,lo));mo=(tag=='beak')*np.exp(-((hy+.0125)/.0010)**2);skin=lerpc(skin,C('#0f0b0a'),mo*.9)
-    ln=ln*(1-.55*near*ss(.016,.002,lo));wd=wd*(1-.45*near*ss(.016,.002,lo));B.length=np.where(bare|(near&(lo<.002)),0,ln);B.longf=.012;m=mat('skin',rough=.45,vc='Col',spec=.4);fm=mat('fur',rough=.70,vc='Col',spec=.2,sheen=.15);B.body(m,skin);ok=~bare&~(near&(lo<.0024))&(B.length>0)
+    skin=lerpc(skin,C('#2a1c15'),near*ss(.0026,.0008,lo));mo=(tag=='beak')*np.exp(-((hy+.0067)/.0008)**2);skin=lerpc(skin,C('#0f0b0a'),mo*.9)
+    ln=ln*(1-.55*near*ss(.016,.002,lo));wd=wd*(1-.45*near*ss(.016,.002,lo));B.length=np.where(bare|(near&(lo<.0007)),0,ln);B.longf=.012;m=mat('skin',rough=.45,vc='Col',spec=.4);fm=mat('fur',rough=.70,vc='Col',spec=.2,sheen=.15);B.body(m,skin);ok=~bare&~(near&(lo<.0009))&(B.length>0)
     quills(B,fm,A([C('#4b3b2a'),C('#63503a'),C('#a68d66')]),.45)
     # no body feathers under the wing: they would stick through it
     U_=np.concatenate(B.under);kt=mathutils.kdtree.KDTree(len(U_));[kt.insert(V(p),i) for i,p in enumerate(U_)];kt.balance();cov=np.array([kt.find(V((abs(p[0]),p[1],p[2])))[2] for p in v]);dn=ok&(cov>.0105)
@@ -103,8 +112,8 @@ def plumage(B):
     B.fur('fur_short_d',np.where(dn,np.where(hd>.5,820000,520000),0),ln*.90,fl,c,fm,rad=.00034,gap=np.clip(ln*.20,.0035,.010),lift=.17,clump=.40,n=6,seed=9,rootd=.22,tipl=.16,alone=.55,sway=.14);say('down')
     eyeballs(B,'#1d110b',.70,'#0c0706',1.5);return B
 def close(k,B,L,size,rule,w=760,hh=600,smp=16):
-    from neutral import neutral
-    neutral(size,smp,rule);N=[]
+    from neutral import neutral,eyelight
+    neutral(size,smp,rule);eyelight();N=[]
     for i,(a,z,d,l,c,cz) in enumerate(L):turn(a);e=bpy.data.objects['TURN'];r=math.radians(a);e.location=(-math.sin(r)*c,math.cos(r)*c,0);n=f'c_{k}_{i}.png';shot(n,0,z,d,l,w,hh);N.append(n)
     tile(f'c_{k}.jpg',N,2);say('drawn')
 if __name__=='__main__' and sys.argv[-1]=='save':

@@ -75,7 +75,7 @@ class Beast:
         q=p-e['c'];r=np.linalg.norm(q,axis=1)+1e-9;x,y,z=q@e['x'],q@e['u'],q@e['f']
         if e.get('round'):return (np.arccos(np.clip(z/r,-1,1))-e['round'])*e['R'],r-e['R']   # a bird's round lids
         az=np.arctan2(x,z);az=np.where(az<0,az*e['wide']/e.get('inner',e['wide']),az);el=np.arcsin(np.clip(y/r,-1,1));t=np.clip(1-(az/e['wide'])**2,0,1)**.62
-        return np.where(abs(az)>e['wide'],np.hypot((abs(az)-e['wide']),el)*e['R'],np.maximum(el-e['open'][0]*t,e['open'][1]*t-el)*e['R']),r-e['R']
+        return np.where(abs(az)>e['wide'],np.hypot((abs(az)-e['wide']),el)*e['R'],np.maximum(el-e['open'][0]*t*(1+e.get('inup',0)*np.clip(-az/e['wide'],0,1)),e['open'][1]*t-el)*e['R']),r-e['R']
     def cuts(s,q,d,tags):
         for g,k,tag in s.cut:
             if tag not in tags:continue

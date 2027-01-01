@@ -4,7 +4,8 @@ D=np.load('robin.npz');K=100.;v=D['v']/K;t=D['tag'];q=D['quill_v']/K;N=[str(x) f
 part=lambda k:q[np.isin(p,[i for i,n in enumerate(N) if k in n])]
 tail=part('tail');bill=v[t=='beak'];tip=bill[bill[:,2].argmax()];a=v@F;e=D['eye_v']/K;e=e[e[:,0]>0];ec=e.mean(0);end=tail[(tail@F).argmin()]
 body=v[~np.isin(t,['leg','claw','thigh'])];wt=np.concatenate([part('q1'),part('q2')]);R=lambda n,x,lo,hi:print('%-34s %6.1f   real %s to %s %s'%(n,x,lo,hi,'' if lo<=x<=hi else '<<'))
-R('bill tip to tail tip',np.linalg.norm(tip-end),125,140);R('tail past the wing tips',(wt@F).min()-(tail@F).min(),32,40)
+R('bill tip to tail tip',np.linalg.norm(tip-end),125,140);wt=part('_q');wt=wt[wt[:,0]>0];wb=wt[(wt@F).argmax()];we=wt[(wt@F).argmin()];R('folded wing, bend to tip',np.linalg.norm(wb-we),70,77);R('bend behind the bill tip',tip[2]-wb[2],31,37);R('bend below the bill tip',tip[1]-wb[1],7,13);ax_=(we-wb)/np.linalg.norm(we-wb);ax_[0]=0;ax_/=np.linalg.norm(ax_);pr=np.cross([1,0,0],ax_);s_=(wt-wb)@ax_;R('wing at its widest, from the side',max(np.ptp(((wt-wb)@pr)[abs(s_-c)<1.5]) for c in range(8,60,3) if (abs(s_-c)<1.5).any()),17,20)
+R('tail past the wing tips',(wt@F).min()-(tail@F).min(),32,40)
 bt=v[np.isin(t,['body','wing','mantle','neck','flank'])];R('body width',max(np.ptp(bt[abs(bt@F-s)<1,0]) for s in np.arange((bt@F).min()+5,(bt@F).max()-5,2)),43,49);m=abs(bt[:,0])<3;R('body depth',max(np.ptp((bt@U)[m&(abs(bt@F-s)<1.2)]) for s in np.arange((bt@F).min()+12,(bt@F).max()-25,2)),45,51)
 R('eye centre to bill tip',np.linalg.norm((ec-tip)[1:]),20,22);R('eyeballs apart',e[:,0].min()+e[:,0].max(),17,19)
 fa=v[t=='face'];R('crown 5 above the eyes',np.ptp(fa[abs(fa[:,1]-ec[1]-5)<.5,0]),18.5,21);R('crown 8 above the eyes',np.ptp(fa[abs(fa[:,1]-ec[1]-8)<.5,0]),15.5,18.5)
