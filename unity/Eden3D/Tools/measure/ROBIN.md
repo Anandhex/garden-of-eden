@@ -2,6 +2,32 @@
 
 Real sizes and their sources are in `REFERENCE.md`. All lengths in mm.
 
+## Check 5 (f2e816a3, `robincheck/feathers.jpg`): trial feathers. Very close, three things to fix
+
+He reads as a real robin from every side. This is a trial: the grey shape (40c2b133) is still waiting for approval.
+
+| From check 4 | State |
+|---|---|
+| 1. Orange too high and too far back | Forehead fixed. Below the eye it is now too narrow, see 1 below |
+| 2. Pale ring round the eye | Fixed: thin and buff, as in 52 |
+| 3. See-through tail edge | Solid now, but one half shines pale, see small points |
+| 4. Notch at the wing covers | Partly: a black slit is still there from behind |
+| 5. Line under the chin | Good enough; 52 shows a soft fold there too |
+
+**The wing still looks right.** I laid the new picture over the one from check 4: covers, long feathers and wing tip, from the side and from behind, sit in the same place to within a pixel (about 0.3 mm). So the change is hidden under the covers, and no new `robin.npz` is needed for this. When the feathers are final, run `measure.py` once more on the final mesh.
+
+### To do
+
+1. **Cheek.** Orange should reach further back below the eye. In eye widths behind the middle of the eye, at about one eye width below it: ours 1.1, photos about 3 (42, 52) and about 2 (12, 31). Bring it to 2 to 2.5, in a soft rounded patch, and narrow the grey to match. Level with the eye and above it, leave it as it is. My note in check 4 said "a little behind the eye", which was true only for the part level with the eye.
+2. **Eyes are dark grey** (about 47 of 255, no darker than the bill) with a line across the middle where the ground is mirrored. Real ones are nearly black with one small bright spot, in every photo used. Darken the eyeball to nearly black-brown and mirror less.
+3. **Gaps along the wing from behind.** The black slit at the lowest covers, about 4 mm long, and a pale grey strip between the wing's inner edge and the back. Let body feathers of the back and flank lie over both.
+
+Small, if easy: the right half of the tail shines pale from behind; make the feathers duller. A few tiny buff spots at the tips of the long covers, as in 14, 31 and 52, would be a nice touch, but many robins lack them.
+
+Leave the rest: the orange, grey, brown and white, the size of the body feathers, the soft edges, and the legs.
+
+Photos used: 12, 14, 19, 31, 42 and 52 from the list in check 1.
+
 ## Check 4 (40c2b133, fourth grey shape): passed
 
 The grey shape is right and can go for approval. All sizes were measured again with `measure.py` and with my own rulers, and he was compared with the photos from the side, front, back and above.
