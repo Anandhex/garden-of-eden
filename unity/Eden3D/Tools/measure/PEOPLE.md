@@ -8,7 +8,7 @@ A new set of 100, so the numbers do not match check 2. Sizes in mm, women | men.
 - **The dent beside the eyes is gone** in all 50 women's side views and in the close-ups of 7, 13, 25, 37, 43 and 49.
 - **No near-doubles.** Closest pair 1.55 (15/27 and 6/12) | 1.47 (68/98); mean of all pairs 3.81 | 3.69. 68/98 is a hair under the 1.5 target, which is mine; the two look like brothers.
 - **Spread** 0.69 or more of real people's for every size. Lowest: men's face width 0.69 and nose height 0.70.
-- **Sizes** by the builder's own ruler are all inside the real ranges. By mine, jaw width is up to 2.6 over for women 14, 44 and men 62, 67, 69, 78, 80, 93 at most, because the two rulers pick slightly different points.
+- **Sizes** by the builder's own ruler are all inside the real ranges. By mine a few jaws are up to 2.6 outside (women 96.5–127.6 against 98–125, men up to 142.0 against 140), because the two rulers pick slightly different points.
 - **Close up:** eyes and lips are clean on eight people; smile and blink work on all seven tested, with no gaps in the shut lids.
 
 Not checked or known: teeth (the smile is closed), the men's short hair is coarse clumps, skin and colour. f7, m7 and m8 are not in the blend yet, so a set mixed from all fifteen needs its own check. Shapes are judged by eye, without reference photos.
