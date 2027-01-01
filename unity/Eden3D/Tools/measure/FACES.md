@@ -165,3 +165,14 @@ The first twelve are unchanged (0.0 mm). Each needs one small change; everything
 - f7: bring the nose tip back about 1 mm, to 25 or less. The mixer rejects anything over 25, so people led by f7 would mostly be thrown away.
 - m7: a neck of 380 is thinner than the average man's (407 ± 33), and m7 is heavy with jowls. About 430 to 450 would fit, as a column (see `PEOPLE.md`, check 2).
 - m8: described as having a pointed chin, but it is not one. At 8 and 16 mm above its lowest point the chin is 66 and 75 wide, wider than the lean m2 (60 and 73). Narrow it to about 50 and 63 (by eye), or drop the word. Its nose is 0.1 over the limit; half a millimetre less gives the mixer room.
+
+## Check 7: f7, m7 and m8 again at 3e755580. All three pass
+
+The first twelve are unchanged (0.0 mm), so all fifteen base faces have now passed.
+
+- f7: straight-line nose depth 24.9 (limit 25).
+- m7: neck 431 at its narrowest. Below the chin it reads 435, 439, 448, 460 at 16, 24, 32, 40 mm: a column, as on a real neck.
+- m8: chin 47 and 58 wide at 8 and 16 mm up (m2: 60 and 73), so it is pointed now. Nose depth 25.7 (limit 26), neck 361.
+- Nearest other face: f7 to f4 2.8, m7 to m3 2.6, m8 to m5 2.8. Eyes and lips are clean close up.
+
+f7 and m8 sit close to the nose limit, so some people led by them will still be rejected by the mixer.
