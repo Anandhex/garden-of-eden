@@ -2,6 +2,21 @@
 
 Real sizes and their sources are in `REFERENCE.md`. All lengths in mm.
 
+## Check 6 (fa956879): the redrawn grey shape and the second trial feathers both pass
+
+**Grey shape: still passes.** This is the version to put up for approval. I compared its `robin.npz` point by point with the one passed at 40c2b133. Body, head, eyes, bill, legs, feet, claws and tail have not moved at all. In the wing, only the hidden roots of the longest feathers (up to 2.5) and some covers (up to 0.6) moved. All sizes came out the same as in check 4, apart from the wing lying closer to the body, 0.9 at most (was 1.5). The gap at the lowest covers is smaller than before.
+
+**Feathers: pass as a trial.**
+
+| From check 5 | State |
+|---|---|
+| 1. Cheek | Fixed: the orange ends 2.0 to 2.1 eye widths behind the middle of the eye, about one eye width below it (asked for 2 to 2.5). Level with the eye it is unchanged |
+| 2. Eyes | Fixed: 28 of 255 (was 47), darker than the bill, one small bright spot. The line of the ground shows only in the close view and can stay |
+| 3. Gaps along the wing | Fixed: the slit is down to a speck. Of the pale strip only a short sliver is left at the middle of the wing's inner edge, which does not show at normal size |
+| Small: pale half of the tail | Fixed: both halves the same brown |
+
+Nothing else got worse: the forehead, eye ring, white belly, grey sides and body feathers are as they were.
+
 ## Check 5 (f2e816a3, `robincheck/feathers.jpg`): trial feathers. Very close, three things to fix
 
 He reads as a real robin from every side. This is a trial: the grey shape (40c2b133) is still waiting for approval.
