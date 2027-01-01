@@ -16,8 +16,11 @@ def lids(B,close,squint=0.):
         p=getattr(B,v_).copy()
         for sd in(-1,1):
             X,U,L=D[sd];q=(p*[sd,1,1]-e)/R;m=(abs(q[:,0])<1.5)&(np.linalg.norm(q,axis=1)<2.6)&(p[:,0]*sd>.002)&(q[:,1]<.45);q=q[m];x=q[:,0];rho=np.hypot(q[:,1],q[:,2]);t=np.arctan2(q[:,2],-q[:,1]);r=np.linalg.norm(q,axis=1);tu=np.interp(x,X,U);tl=np.interp(x,X,L);gap=tu-tl;up=t>(tu+tl)/2;xf=np.linspace(-2.2,2.2,221);gf=np.interp(xf,X,U-L,left=0,right=0);kr=np.exp(-(np.linspace(-.8,.8,41)/.30)**2/2);gs=np.interp(x,xf,np.convolve(np.pad(gf,20),kr/kr.sum(),'valid'))   # above the edge the fold gives way softly, also past the corners
+            sm=lambda v:np.interp(x,xf,np.convolve(np.pad(np.interp(xf,X,v,left=0,right=0),20),kr/kr.sum(),'valid'))
             lf=np.interp(xf,X,L+LINE(X)*(U-L),left=L[0],right=L[-1]);kc=np.exp(-(np.linspace(-.8,.8,41)/.24)**2/2);C=np.interp(x,xf,np.convolve(np.pad(lf,20,'edge'),kc/kc.sum(),'valid'))   # the shut lids meet along one smooth line, which runs out past the corners without a step
-            rise=(C-tl)*close+gap*squint;hi=ss(.0,.40,t-tu);drop=(gap*(1-hi)+gs*hi)*close-rise*(close>0)*(1-hi*.5);k=.30*(1-ss(.26,.60,t-tu))+.70*(1-ss(-.02,.30,t-tu));f_=1-ss(1.6,2.4,r);n_=t+np.where(up,-drop*k,rise*np.clip(1-(tl-t)/.6,0,1)**1.5)*f_
+            rise=(C-tl)*close+gap*squint
+            if getattr(B,'mixed',0):w_=ss(.0,.09,tl-t);rise=rise*(1-w_)+w_*sm(LINE(X)*(U-L)*close+(U-L)*squint)   # below the edge the skin follows softly, without a step at the corner
+            hi=ss(.0,.40,t-tu);drop=(gap*(1-hi)+gs*hi)*close-rise*(close>0)*(1-hi*.5);k=.30*(1-ss(.26,.60,t-tu))+.70*(1-ss(-.02,.30,t-tu));f_=1-ss(1.6,2.4,r);n_=t+np.where(up,-drop*k,rise*np.clip(1-(tl-t)/.6,0,1)**1.5)*f_
             mi=(tu+tl)/2;tg=C+.10*(t-mi)-.055*up;n_=np.where(close>0,np.where(up,np.maximum(n_,t+(tg-t)*close),np.minimum(n_,t+(tg-t)*close)),n_)
             T=np.sqrt(np.maximum(1.075**2-x**2,.0));cov=close*up*ss(.02,.12,gap)*(1-ss(.30,.70,n_-tl-rise))*(r>1.03);rho=rho+(np.maximum(np.minimum(rho,T+.10*ss(.10,.55,n_-tl-rise)),T*.98)-rho)*cov*.8*(1-ss(.62,1.0,abs(x)))
             p[m]=(np.c_[x,-rho*np.cos(n_),rho*np.sin(n_)]*R+e)*[sd,1,1]
