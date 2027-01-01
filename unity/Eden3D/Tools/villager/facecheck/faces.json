@@ -891,7 +891,7 @@
     }
    ],
    "eye_corners_x_mm": [
-    14.775857492371388,
+    14.775855825393654,
     46.349247487021216
    ],
    "landmarks": {
@@ -926,7 +926,7 @@
     "face_height": 115.6,
     "nose_height": 54.0,
     "nose_width": 31.0,
-    "nose_out": 19.1,
+    "nose_out": 17.9,
     "eyes_apart": 29.6,
     "eye_width": 31.6,
     "pupils": 60.7,
@@ -963,7 +963,7 @@
     }
    ],
    "eye_corners_x_mm": [
-    16.631015978225967,
+    16.631015978225957,
     46.7285700628256
    ],
    "landmarks": {
@@ -971,7 +971,7 @@
     "nose_root": 805,
     "under_nose": 1052,
     "chin_front": 12098,
-    "chin_bottom": 803,
+    "chin_bottom": 6105,
     "brow_mid": 796,
     "head_back": 905,
     "head_top": 928,
@@ -995,7 +995,7 @@
     "head_length": 206.1,
     "face_width": 148.0,
     "jaw_width": 135.5,
-    "face_height": 118.2,
+    "face_height": 120.6,
     "nose_height": 55.0,
     "nose_width": 40.8,
     "nose_out": 17.5,
@@ -1006,9 +1006,9 @@
     "eye_tilt": 2.5,
     "mouth_width": 51.9,
     "ear_length": 70.1,
-    "neck_girth": 380.2,
+    "neck_girth": 431.5,
     "head_girth": 581.3,
-    "lower_face_": 63.2
+    "lower_face_": 65.6
    }
   },
   "m8": {
@@ -1035,7 +1035,7 @@
     }
    ],
    "eye_corners_x_mm": [
-    15.333350084253324,
+    15.333327297926065,
     43.98007174497587
    ],
    "landmarks": {
@@ -1066,19 +1066,19 @@
     "head_breadth": 147.7,
     "head_length": 206.6,
     "face_width": 136.0,
-    "jaw_width": 110.9,
+    "jaw_width": 110.0,
     "face_height": 128.4,
     "nose_height": 56.8,
     "nose_width": 32.9,
-    "nose_out": 17.8,
+    "nose_out": 17.1,
     "eyes_apart": 30.7,
     "eye_width": 28.6,
     "pupils": 60.7,
     "eye_open": 9.1,
     "eye_tilt": 1.7,
-    "mouth_width": 49.2,
+    "mouth_width": 47.6,
     "ear_length": 71.0,
-    "neck_girth": 356.7,
+    "neck_girth": 361.4,
     "head_girth": 563.2,
     "lower_face_": 71.5
    }
