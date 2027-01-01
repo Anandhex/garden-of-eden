@@ -105,18 +105,21 @@ def plumage(B):
        (*hd_(0,-.078,.037),.040,.0145,0,-1,-.05),(*hd_(.07,-.058,-.008),.038,.014,.15,-1,-.4),(*hd_(0,-.02,-.080),.040,.0145,0,-.7,-1),(*hd_(0,.075,0),.024,.0095,0,.05,-1),(*hd_(.05,.040,-.018),.024,.0095,.1,-.25,-1),(*hd_(.05,-.003,.037),.0145,.0068,.3,-.35,-1),(*hd_(0,.030,.062),.0125,.0060,0,.7,-1),(*hd_(.02,-.023,.066),.016,.0070,.15,-.9,-.5)]
     F=towards(H,v,3.4);ln,wd=F[:,0]*ln_,F[:,1]*.46;fl=F[:,2:5].copy();fl[:,0]*=sg
     C=col;c=np.tile(C('#6f5d43'),(len(v),1));c=lerpc(c,C('#d9d3c6'),ss(-.02,-.11,u+.012*wob));c=lerpc(c,C('#a98a60'),.65*np.exp(-((u+.055+.01*wob)/.040)**2)*ss(.12,.0,t));c=lerpc(c,C('#dcd8ce'),ss(-.14,-.22,t)*ss(.02,-.04,u))
-    th=np.interp(y,[.215,.262,.320,.385,.417,.452,.477,.497,.532],[.26,.125,.066,.034,.052,.068,.083,.100,.104]);k=z-.42*ax*ss(.53,.42,y)-.25*ax*ss(.42,.52,y)+.010*wob-th
-    high=ss(.030,.050,hy);c=lerpc(c,C('#83868a'),.68*np.exp(-((k+.020)/.030)**2)*ss(-.12,-.02,u+.4*t)*(1-.75*high));o=ss(-.009,.011,k)*ss(.0505,.0395,hy+.006*wob+.16*np.maximum(.045-hz,0));c=lerpc(c,C('#b0571b')*(1+.10*wob)[:,None],o);c=lerpc(c,C('#a97a50'),.8*near*ss(.0062,.0034,lo));c=lerpc(c,C('#63523c'),(tag=='wing')*.9)
+    th=np.interp(y,[.215,.262,.320,.385,.417,.446,.462,.476,.488,.498,.532],[.26,.125,.066,.034,.050,.050,.050,.055,.078,.099,.104]);k=z-.42*ax*ss(.53,.42,y)-.25*ax*ss(.42,.52,y)+.010*wob-th
+    high=ss(.030,.050,hy);c=lerpc(c,C('#83868a'),.68*np.exp(-((k+.018)/.024)**2)*ss(-.12,-.02,u+.4*t)*(1-.75*high));o=ss(-.009,.011,k)*ss(.0505,.0395,hy+.006*wob+.16*np.maximum(.045-hz,0));c=lerpc(c,C('#b0571b')*(1+.10*wob)[:,None],o);c=lerpc(c,C('#a97a50'),.8*near*ss(.0062,.0034,lo));c=lerpc(c,C('#63523c'),(tag=='wing')*.9)
     bare=np.isin(tag,['leg','claw','beak']);skin=c*.55;L_=(tag=='leg')|(tag=='claw');sc_=.5+.5*np.sin(y*520);skin[L_]=(C('#7b5a49')*(.72+.35*sc_)[:,None])[L_];skin[tag=='claw']=C('#33261f');skin[tag=='beak']=lerpc(np.tile(C('#2b2523'),(len(v),1)),C('#5d4a3e'),ss(.085,.060,hz)*ss(-.004,-.016,hy))[tag=='beak']
     skin=lerpc(skin,C('#a07850'),near*ss(.0060,.0040,lo));skin=lerpc(skin,C('#2a1c15'),near*ss(.0014,.0005,lo));mo=(tag=='beak')*np.exp(-((hy+.0067)/.0008)**2);skin=lerpc(skin,C('#0f0b0a'),mo*.9)
     ln=ln*(1-.55*near*ss(.016,.002,lo));wd=wd*(1-.45*near*ss(.016,.002,lo));B.length=np.where(bare|(near&(lo<.0007)),0,ln);B.longf=.012;m=mat('skin',rough=.45,vc='Col',spec=.4);fm=mat('fur',rough=.70,vc='Col',spec=.2,sheen=.15);B.body(m,skin);ok=~bare&~(near&(lo<.0021))&(B.length>0)
-    quills(B,mat('fur_t',rough=.75,vc='Col',spec=.08),A([C('#45362a'),C('#594838'),C('#93795a')]),.30)
+    quills(B,mat('fur_t',rough=.95,vc='Col',spec=.0),A([C('#45362a'),C('#594838'),C('#93795a')]),.30)
     # no body feathers under the wing: they would stick through it
-    U_=np.concatenate(B.under);kt=mathutils.kdtree.KDTree(len(U_));[kt.insert(V(p),i) for i,p in enumerate(U_)];kt.balance();cov=np.array([kt.find(V((abs(p[0]),p[1],p[2])))[2] for p in v]);dn=ok&(cov>.0105)
+    U_=np.concatenate(B.under);kt=mathutils.kdtree.KDTree(len(U_));[kt.insert(V(p),i) for i,p in enumerate(U_)];kt.balance();cov=np.array([kt.find(V((abs(p[0]),p[1],p[2])))[2] for p in v]);gp=np.min([np.linalg.norm(np.c_[ax,v[:,1:]]-flank(B,*wing(*q_)),axis=1) for q_ in((.31,.000),(.35,.002),(.39,.006))],axis=0);dn=ok&(cov>np.where(gp<.020,.0025,.0085))
     soft=((0,.5),(.3,1),(.65,1),(.88,.72),(1,.15));B.feathers('fur_long_b',dn,ln*.80,wd*.52,wd*.34,fl,c*.97,fm,.05,3,edge=.0,shape=soft,rib=.04,root=.14,wild=.14)
     # fine down over the feathers, which melts them into one soft surface
     B.fur('fur_short_d',np.where(dn,np.where(hd>.5,1000000,760000),0),ln*1.30,fl,c,fm,rad=.00034,gap=np.clip(ln*.20,.0035,.010),lift=.17,clump=.40,n=6,seed=9,rootd=.22,tipl=.16,alone=.55,sway=.14);say('down')
-    eyeballs(B,'#1d110b',.70,'#0c0706',1.5);return B
+    eyeballs(B,'#070404',.70,'#050303',1.5)
+    for e in bpy.data.materials:   # nearly black, and the ground hardly shows in them
+        if e.name.split('.')[0]=='eye':p=e.node_tree.nodes['Principled BSDF'].inputs;p['Coat Weight'].default_value=.30;p['Specular IOR Level'].default_value=.20
+    return B
 def close(k,B,L,size,rule,w=760,hh=600,smp=16):
     from neutral import neutral,eyelight
     neutral(size,smp,rule);eyelight();N=[]
