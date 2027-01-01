@@ -2,6 +2,50 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 5 (ac40c9b5, `wolfcheck/fur.jpg`): winter coat. Not passed
+
+Compared with eight photographs of grey wolves, this time opened and measured here. He reads as a coyote. The ears are not the main cause: the fur on the cheeks, crown and neck is far too thin, and the eyes are too far apart.
+
+Photos give no scale, so front views are compared as shares of the distance between the pupils, and side views as shares of shoulder height. Points were picked by eye: read each figure as good to about a tenth. The photos are three front views (20, 35, 43) with 33 and 57 as a second look, and two side views (15, 35).
+
+| | Ours | Photos | What it means |
+|---|---|---|---|
+| Face width with cheek fur, in pupil distances | 1.9 | 3.0 to 3.2 | Cheek fur adds almost nothing now |
+| Crown above the eyes | 0.8 | 1.3 to 1.4 (35, 43) | Crown too low and bare |
+| Ear showing above the crown | 0.8 | 0.3 to 0.4 | Ears look twice as long as they are |
+| Distance between ear tips | 1.6 | 1.6 to 3.0, mostly over 2.4 | Ears set too close and upright |
+| Nose pad width | 0.44 | 0.54 to 0.65 | Points to the eyes being too far apart |
+| Neck just behind the cheeks, in shoulder heights | 0.21 | 0.37 (15) | Neck and ruff about half as thick as they should be |
+| Foreleg halfway down | 0.08 | 0.11 to 0.12 | Legs too thin by about a third |
+| Chest depth with fur | 0.46 | 0.46 | Right |
+
+Eye spacing was not measured in checks 1 to 4, so this was missed when the grey shape passed. In the mesh the eyeball centres are 8.2 cm apart, and the pupils further still because the eyes look outwards.
+
+Published hair lengths: middle of the back 6 to 7 cm; shoulders up to 11 to 13, mostly under 9; long tufts on the cheeks; short, springy, dense hair on the legs (https://en.wikipedia.org/wiki/Grey_wolf). Wolves have ears small for the head with rounded tips and a broad, blocky head; coyotes have large pointed ears and a narrow head (https://wolf.org/wolf-info/basic-wolf-info/was-that-a-wolf/).
+
+### To do, most important first
+
+1. **Ruff and cheeks:** long fur standing out from the cheeks, round the throat and up to the nape, until the face is about 3 pupil distances wide and the neck behind the cheeks about 0.35 of shoulder height.
+2. **Eyes:** pupils about a fifth closer together, looking more forward. Slant them, let the upper lid cut off the top of the iris, and draw the black rim down into a dark inner corner. Now they are round and staring.
+3. **Ears:** keep the length, which matches published sizes. Raise the crown fur by 2 to 3 cm, bury the foot of the ear in it, set the ears wider, round the tips, and add a dark edge with pale tufts inside.
+4. **Face markings:** dark cap down to the eyes, white cheeks and sides of the muzzle, tan bridge, pale spot above each eye. He is nearly one grey now.
+5. **Body colour:** the dark back, tan band and grey belly have hard level edges. Blend them, with black-tipped hairs scattered over the back and shoulders, and less orange. A dark band behind a pale patch at the shoulder shows in 15, 20 and 35.
+6. **Legs:** thicker with dense fur, and paler, cream to light tan, towards the feet.
+7. **Fur surface:** the flank hair lies in leaf-shaped clumps like shingles. Real flanks are smooth, with fine guard hairs and a soft fringe under the belly.
+8. **Feet:** shorter fur on the toes, a dark line between them, and dark claws standing clear of the fur by about 1 to 2 cm (35 and 43 show both).
+
+**Right already:** hair runs back from the nose and down the legs as it should; dark back, pale throat and chest; black-tipped tail; amber iris with a round dark pupil; black, pebbled nose; dark lips.
+
+Photos, from Google's Open Images, all marked CC BY 2.0 there: 14 Uwe, 15 Arne von Brill, 20 Max Goldberg, 33 Daniel Jolivet, 35 posted by zeusclawz but watermarked by another site, 43 Katerina Hlavata, 57 Harald Deischinger, 58 Superior National Forest. Links:
+- 14: https://www.flickr.com/photos/bilder-galerie/3164298028
+- 15: https://www.flickr.com/photos/countrybob69/6648184217
+- 20: https://www.flickr.com/photos/max-goldberg/16342134213
+- 33: https://www.flickr.com/photos/sybarite48/4064879823
+- 35: https://www.flickr.com/photos/26745290@N05/2650168212
+- 43: https://www.flickr.com/photos/kachnch/16364273038
+- 57: https://www.flickr.com/photos/deischi/12594013615
+- 58: https://www.flickr.com/photos/superiornationalforest/5062239619/
+
 ## Check 4 (90ca3ce7): passes
 
 The chin is 2.5 cm behind the nose tip. Nothing else moved. In one-sided light the lower lip looks lopsided, but its left and right sides match to about 1 mm: that is the shadow of the nose.
