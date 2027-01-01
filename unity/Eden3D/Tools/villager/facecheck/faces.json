@@ -866,6 +866,222 @@
     "head_girth": 574.8,
     "lower_face_": 61.7
    }
+  },
+  "f7": {
+   "sex": "woman",
+   "age": 48,
+   "build": "average",
+   "about": "long face, high arched nose",
+   "eyeballs": [
+    {
+     "centre": [
+      0.03036216415240147,
+      -0.11954771190359803,
+      1.4199433306369682
+     ],
+     "radius": 0.013055428661029411
+    },
+    {
+     "centre": [
+      -0.03036216415240147,
+      -0.11954771190359803,
+      1.4199433306369682
+     ],
+     "radius": 0.013055428661029411
+    }
+   ],
+   "eye_corners_x_mm": [
+    14.775857492371388,
+    46.349247487021216
+   ],
+   "landmarks": {
+    "nose_tip": 784,
+    "nose_root": 805,
+    "under_nose": 1050,
+    "chin_front": 12098,
+    "chin_bottom": 7314,
+    "brow_mid": 8482,
+    "head_back": 5007,
+    "head_top": 11006,
+    "nose_wing_l": 13237,
+    "cheekbone_l": 12160,
+    "jaw_corner_l": 9718,
+    "head_side_l": 7456,
+    "ear_top_l": 894,
+    "ear_bottom_l": 15251,
+    "mouth_corner_l": 1854,
+    "nose_wing_r": 6692,
+    "cheekbone_r": 3026,
+    "jaw_corner_r": 11506,
+    "head_side_r": 17754,
+    "ear_top_r": 3296,
+    "ear_bottom_r": 17643,
+    "mouth_corner_r": 4192
+   },
+   "own_sizes_mm": {
+    "head_breadth": 150.8,
+    "head_length": 192.6,
+    "face_width": 139.7,
+    "jaw_width": 108.2,
+    "face_height": 115.6,
+    "nose_height": 54.0,
+    "nose_width": 31.0,
+    "nose_out": 19.1,
+    "eyes_apart": 29.6,
+    "eye_width": 31.6,
+    "pupils": 60.7,
+    "eye_open": 9.4,
+    "eye_tilt": 1.9,
+    "mouth_width": 42.5,
+    "ear_length": 63.4,
+    "neck_girth": 299.8,
+    "head_girth": 542.8,
+    "lower_face_": 61.5
+   }
+  },
+  "m7": {
+   "sex": "man",
+   "age": 55,
+   "build": "heavy",
+   "about": "full cheeks and jowls, short thick nose",
+   "eyeballs": [
+    {
+     "centre": [
+      0.03149004308963148,
+      -0.11447144979476995,
+      1.6209065581835846
+     ],
+     "radius": 0.012161977021276596
+    },
+    {
+     "centre": [
+      -0.03149004308963148,
+      -0.11447144979476995,
+      1.6209065581835846
+     ],
+     "radius": 0.012161977021276596
+    }
+   ],
+   "eye_corners_x_mm": [
+    16.631015978225967,
+    46.7285700628256
+   ],
+   "landmarks": {
+    "nose_tip": 784,
+    "nose_root": 805,
+    "under_nose": 1052,
+    "chin_front": 12098,
+    "chin_bottom": 803,
+    "brow_mid": 796,
+    "head_back": 905,
+    "head_top": 928,
+    "nose_wing_l": 6053,
+    "cheekbone_l": 12160,
+    "jaw_corner_l": 9718,
+    "head_side_l": 13342,
+    "ear_top_l": 15129,
+    "ear_bottom_l": 15251,
+    "mouth_corner_l": 1854,
+    "nose_wing_r": 7867,
+    "cheekbone_r": 3026,
+    "jaw_corner_r": 11506,
+    "head_side_r": 5593,
+    "ear_top_r": 17521,
+    "ear_bottom_r": 17643,
+    "mouth_corner_r": 4192
+   },
+   "own_sizes_mm": {
+    "head_breadth": 159.7,
+    "head_length": 206.1,
+    "face_width": 148.0,
+    "jaw_width": 135.5,
+    "face_height": 118.2,
+    "nose_height": 55.0,
+    "nose_width": 40.8,
+    "nose_out": 17.5,
+    "eyes_apart": 33.3,
+    "eye_width": 30.1,
+    "pupils": 63.0,
+    "eye_open": 8.5,
+    "eye_tilt": 2.5,
+    "mouth_width": 51.9,
+    "ear_length": 70.1,
+    "neck_girth": 380.2,
+    "head_girth": 581.3,
+    "lower_face_": 63.2
+   }
+  },
+  "m8": {
+   "sex": "man",
+   "age": 23,
+   "build": "lean",
+   "about": "narrow face, pointed chin, turned-up nose",
+   "eyeballs": [
+    {
+     "centre": [
+      0.030327495974595838,
+      -0.11447144979476995,
+      1.6209065581835846
+     ],
+     "radius": 0.012683398085106386
+    },
+    {
+     "centre": [
+      -0.030327495974595838,
+      -0.11447144979476995,
+      1.6209065581835846
+     ],
+     "radius": 0.012683398085106386
+    }
+   ],
+   "eye_corners_x_mm": [
+    15.333350084253324,
+    43.98007174497587
+   ],
+   "landmarks": {
+    "nose_tip": 784,
+    "nose_root": 805,
+    "under_nose": 1052,
+    "chin_front": 12098,
+    "chin_bottom": 803,
+    "brow_mid": 796,
+    "head_back": 905,
+    "head_top": 928,
+    "nose_wing_l": 1027,
+    "cheekbone_l": 12160,
+    "jaw_corner_l": 9718,
+    "head_side_l": 2094,
+    "ear_top_l": 15129,
+    "ear_bottom_l": 15251,
+    "mouth_corner_l": 1854,
+    "nose_wing_r": 3416,
+    "cheekbone_r": 3026,
+    "jaw_corner_r": 11506,
+    "head_side_r": 4420,
+    "ear_top_r": 17521,
+    "ear_bottom_r": 17643,
+    "mouth_corner_r": 4192
+   },
+   "own_sizes_mm": {
+    "head_breadth": 147.7,
+    "head_length": 206.6,
+    "face_width": 136.0,
+    "jaw_width": 110.9,
+    "face_height": 128.4,
+    "nose_height": 56.8,
+    "nose_width": 32.9,
+    "nose_out": 17.8,
+    "eyes_apart": 30.7,
+    "eye_width": 28.6,
+    "pupils": 60.7,
+    "eye_open": 9.1,
+    "eye_tilt": 1.7,
+    "mouth_width": 49.2,
+    "ear_length": 71.0,
+    "neck_girth": 356.7,
+    "head_girth": 563.2,
+    "lower_face_": 71.5
+   }
   }
  }
 }

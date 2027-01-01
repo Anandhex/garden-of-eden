@@ -1,4 +1,4 @@
-"""the twelve grown faces every other human face is mixed from: six women and six men on one shared mesh layout (the same points in the same order), so that any of them can be blended. b.sh basefaces.py f1,f2,m1 (full: clean pictures). Writes b_<name>.jpg: front, three-quarter and side"""
+"""the fifteen grown faces every other human face is mixed from: seven women and eight men on one shared mesh layout (the same points in the same order), so that any of them can be blended. b.sh basefaces.py f1,f2,m1 (full: clean pictures). Writes b_<name>.jpg: front, three-quarter and side"""
 import os,sys;os.environ['REAL']='1';sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from folk import *
 import woman,math,mathutils
@@ -13,8 +13,10 @@ WOMEN={
  # old and lean: hollow cheeks, thin lips, a long bent nose
  'f5':dict(_N,taper=.160,apple=-1.0,hollow=6.0,bone=3.2,nosew=.94,nosed=1.10,ball=.95,tip=-.0036,bridge=-.0044,lips=.60,pout=-.4,mouthw=1.19,chinw=.96,chinh=1.08,long=-.0100,corner=-.0010,own=[((.052,-.094,1.350),(.018,.030,.013),(.0026,-.0020,-.0034)),((.040,-.120,1.432),(.022,.030,.009),(0,.0036,0)),((.088,-.070,1.495),(.026,.044,.034),(-.0040,0,0))]),
  # strong: a square jaw, a broad chin, low straight brows
- 'f6':dict(_N,taper=-.050,apple=-.2,hollow=2.8,bone=1.6,nosew=.92,nosed=1.04,ball=.86,tip=-.0012,bridge=-.0034,lips=.84,pout=.3,mouthw=1.12,chinw=1.24,chinh=1.0,long=-.0080,corner=.0002,own=[((.078,-.050,1.366),(.034,.056,.030),(.0078,0,-.0022)),((.040,-.138,1.496),(.044,.028,.010),(0,-.0036,-.0030)),((.022,-.122,1.340),(.020,.030,.016),(.0040,-.0014,0))])}
-EYE_={'f2':(.12,.04),'f3':(.11,.17),'f4':(.10,.08),'f5':(.13,.06),'f6':(.15,.05)}
+ 'f6':dict(_N,taper=-.050,apple=-.2,hollow=2.8,bone=1.6,nosew=.92,nosed=1.04,ball=.86,tip=-.0012,bridge=-.0034,lips=.84,pout=.3,mouthw=1.12,chinw=1.24,chinh=1.0,long=-.0080,corner=.0002,own=[((.078,-.050,1.366),(.034,.056,.030),(.0078,0,-.0022)),((.040,-.138,1.496),(.044,.028,.010),(0,-.0036,-.0030)),((.022,-.122,1.340),(.020,.030,.016),(.0040,-.0014,0))]),
+ # middle years: a long narrow face, a high arched nose, deep eyes, a small mouth over a rounded chin
+ 'f7':dict(_N,taper=.070,apple=.4,hollow=2.0,bone=.8,nosew=1.00,nosed=1.12,ball=1.0,tip=-.0020,bridge=-.0050,lips=.92,pout=.9,mouthw=.96,chinw=.98,chinh=1.10,long=.0010,corner=-.0006,own=[((.040,-.138,1.496),(.044,.030,.011),(0,-.0024,-.0010)),((.066,-.080,1.400),(.030,.050,.030),(-.0030,0,0))])}
+EYE_={'f2':(.12,.04),'f3':(.11,.17),'f4':(.10,.08),'f5':(.13,.06),'f6':(.15,.05),'f7':(.10,.09)}
 def more(o,V):
     """what the common brushes cannot say: how tall and long the skull is, the lips, the width of nose and mouth"""
     s=Sc(o);x,y,z=CX.T;g=lambda k,d=0.:V.get(k,d);hd=x<.14;ne=1-EAR*ss(.078,.092,x)
@@ -41,10 +43,12 @@ def more(o,V):
         for _ in range(3):
             lo=s.p[np.linalg.norm(np.c_[x,y,z]-[0,-.150,1.3675],axis=1).argmin(),1];d=lo+V['rest']-s.p[(x<.012)&(z>1.325)&(z<1.350)&(y<-.10),1].min();s.mv((0,-.128,1.339),(.036,.046,.022),(0,d,0));s.mv((.028,-.112,1.340),(.024,.036,.014),(0,d*.4,0))
     return s.out()
-SKULL={'f1':{},'f2':dict(root=0.,underjaw=.0110,wing=1.,slope=-.0020,earup=.0075,nose_=.0062,lobe=1.,crown=-.004,skullw=.0),'f3':dict(root=0.,underjaw=.0065,slope=.0012,earup=.0085,nose_=.0066,lobe=1.,crown=-.003,behind=.004,skullw=.015),'f4':dict(root=0.,underjaw=.0110,wing=1.,rest=.0045,slope=-.0006,earup=.0080,nose_=.0066,lobe=1.,crown=.005,behind=.006,skullw=-.02),'f5':dict(root=0.,underjaw=.0065,slope=.0026,earup=.0070,behind=.004,nose_=.0050,lobe=1.,crown=-.002,skullw=-.030,own=[((0,-.110,1.336),(.075,.075,.024),(0,0,-.0065))]),'f6':dict(root=0.,underjaw=.0065,slope=.0016,earup=.0085,nose_=.0066,lobe=1.,crown=.003,skullw=.0,own=[((0,-.110,1.336),(.075,.075,.024),(0,0,-.0045))]),
+SKULL={'f1':{},'f7':dict(root=0.,underjaw=.0080,slope=.0030,earup=.0075,nose_=.0060,lobe=1.,crown=.004,behind=.004,skullw=-.035),
+ 'm7':dict(slope=.0010,wing=1.1,neckw=1.24,rest=.0045,crown=-.005,skullw=-.030,mouthw=.94,lips=1.05,pout=.4,corner=-.0006),'m8':dict(nose_=.0044,slope=.0008,neckw=.975,rest=.0055,crown=.006,skullw=-.045,mouthw=1.06,lips=.85,pout=0.,corner=.0010),
+ 'f2':dict(root=0.,underjaw=.0110,wing=1.,slope=-.0020,earup=.0075,nose_=.0062,lobe=1.,crown=-.004,skullw=.0),'f3':dict(root=0.,underjaw=.0065,slope=.0012,earup=.0085,nose_=.0066,lobe=1.,crown=-.003,behind=.004,skullw=.015),'f4':dict(root=0.,underjaw=.0110,wing=1.,rest=.0045,slope=-.0006,earup=.0080,nose_=.0066,lobe=1.,crown=.005,behind=.006,skullw=-.02),'f5':dict(root=0.,underjaw=.0065,slope=.0026,earup=.0070,behind=.004,nose_=.0050,lobe=1.,crown=-.002,skullw=-.030,own=[((0,-.110,1.336),(.075,.075,.024),(0,0,-.0065))]),'f6':dict(root=0.,underjaw=.0065,slope=.0016,earup=.0085,nose_=.0066,lobe=1.,crown=.003,skullw=.0,own=[((0,-.110,1.336),(.075,.075,.024),(0,0,-.0045))]),
  'm1':dict(slope=.0035,wing=.9,neckw=1.0,rest=.0030,own=[((0,-.144,1.4640),(.0120,.034,.0105),(0,-.0024,0))],crown=-.006,skullw=-.015,mouthw=1.06,lips=.95,corner=-.0008),'m2':dict(nose_=.0040,slope=.0030,neckw=.90,rest=.0030,crown=.010,skullw=-.05,mouthw=.90,lips=.95,pout=.1,corner=.0004),'m3':dict(slope=-.0030,neckw=.99,rest=.0035,crown=-.004,skullw=.01,mouthw=.92,lips=1.30,pout=.5,corner=.0014),
  'm4':dict(slope=.0005,wing=1.,neckw=.99,rest=.0050,crown=.003,behind=.002,skullw=-.02,mouthw=1.10,lips=1.60,pout=1.2),'m5':dict(nose_=.0044,slope=.0060,neckw=.90,rest=.0010,crown=-.002,skullw=-.04,mouthw=1.04,lips=.70,pout=-.4,corner=-.0014),'m6':dict(nose_=.0074,slope=.0030,neckw=.95,rest=.0050,crown=-.003,behind=-.006,skullw=-.012,mouthw=.96,lips=1.15,pout=.3,corner=.0002)}
-AGE=dict(f5=1.,m1=.45,m2=.25,m5=1.15,m6=.2)
+AGE=dict(f5=1.,m1=.45,m2=.25,m5=1.15,m6=.2,f7=.55,m7=.7)
 def aged(B,k):
     """years: lines on the forehead, beside the eyes and from nose to mouth, bags under the eyes, bands on the throat"""
     if not k:return B
@@ -66,13 +70,13 @@ def aged(B,k):
         th=np.exp(-(((c[:,2]-1.300)/.020)**4))*ss(-.045,-.062,c[:,1]);x_=abs(c[:,0]);p+=n*(k*.0012*th*np.exp(-((x_-.010-.35*(1.325-c[:,2]))/.0035)**2))[:,None]
     evenat(B,lambda p,c:.85*ss(1.18,1.42,np.linalg.norm(p-B.e,axis=1)/B.R)*(1-ss(2.1,2.9,np.linalg.norm(p-B.e,axis=1)/B.R))*(1-ss(-.007,.001,p[:,2]-B.e[2]))*(c[:,1]<-.05),45)   # the bags soft, and no open seam
     B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);B.n1=nrm(B.a1,B.f1);return B
-MAPART=dict(m1=8,m2=5,m3=6,m4=9,m5=1,m6=9)
+MAPART=dict(m1=8,m2=5,m3=6,m4=9,m5=1,m6=9,m7=8,m8=9)
 def wide_(B,k=None):
     from womanface import apart
     k=B.P['name_'];B=manlids(jawed(B));apart(B,MAPART[k])
     if k in CORNER:corner_in(B,CORNER[k])
     return sided(again(B),k)
-CORNER=dict(m1=.0018,m4=.0018,m5=.0016,m6=.0021)
+CORNER=dict(m1=.0018,m4=.0018,m5=.0016,m6=.0021,m7=.0017)
 def manlids(B):
     """the men's lids built the way the women's are: one even edge that lies on the ball all the way round, wet skin in the inner corner"""
     from fine import lidedge,lin2,rowmark,dense,lidfold,rejoin
@@ -93,13 +97,13 @@ def manlids(B):
     from fine import pol
     Q=pol((v[R_[:,3]]-e)/B.R);i,j=Q[:,0].argmin(),Q[:,0].argmax();hs=[Q[np.arange(a,b if b>a else b+len(Q))%len(Q)] for a,b in((i,j),(j,i))];U=max(hs,key=lambda h:h[:,1].mean());a0,a1=Q[i,0],Q[j,0];B.lidcurve=(a0,a1,np.polyfit((U[:,0]-a0)/(a1-a0),U[:,1],4));lidfold(B);rejoin(B);return again(B)
 def jawed(B):return woman.eased(B,[((.080,-.040,1.345),(.034,.055,.036),.6,110)])   # no step where a man's jaw meets his neck
-JAW_={'f2':(.2,1.33),'f3':(.35,1.21),'f4':(.45,1.26),'f5':(.5,1.20),'f6':(-.1,1.29)}
-WEAR=dict(f1=(.82,.72),f2=(1.0,.78),f3=(1.0,.66),f4=(1.0,.72),f5=(1.0,.76),f6=(1.0,.80))   # size, and how far it stands off the head
-EARS=dict(f2=.80,f3=.72,f4=.78,f5=1.05,f6=.88)
+JAW_={'f2':(.2,1.33),'f3':(.35,1.21),'f4':(.45,1.26),'f5':(.5,1.20),'f6':(-.1,1.29),'f7':(.35,1.22)}
+WEAR=dict(f1=(.82,.72),f2=(1.0,.78),f3=(1.0,.66),f4=(1.0,.72),f5=(1.0,.76),f6=(1.0,.80),f7=(1.0,.74))   # size, and how far it stands off the head
+EARS=dict(f2=.80,f3=.72,f4=.78,f5=1.05,f6=.88,f7=.92)
 _ears=woman.ears
-FOLDS=dict(f2=(.80,.75),f3=(.62,.45),f4=(1.30,1.35),f5=(1.15,1.5),f6=(.95,1.15))   # how high above the lid edge the fold lies, and how deep
-BROW_={'f2':dict(browarch=1.7,browz=.0016),'f3':dict(browarch=.9,browz=.0030,lidtop=.03,eyedx=-.0042),'f4':dict(browarch=2.2,browz=.0006,eyedx=-.0046),'f5':dict(browarch=1.3,browz=-.0008,lidtop=.06,eyedx=-.0057),'f6':dict(browarch=.35,browz=-.0034)}
-APART=dict(f2=16,f3=12,f4=12,f5=8,f6=13.5)
+FOLDS=dict(f2=(.80,.75),f3=(.62,.45),f4=(1.30,1.35),f5=(1.15,1.5),f6=(.95,1.15),f7=(1.45,1.45))   # how high above the lid edge the fold lies, and how deep
+BROW_={'f2':dict(browarch=1.7,browz=.0016),'f3':dict(browarch=.9,browz=.0030,lidtop=.03,eyedx=-.0042),'f4':dict(browarch=2.2,browz=.0006,eyedx=-.0046),'f5':dict(browarch=1.3,browz=-.0008,lidtop=.06,eyedx=-.0057),'f6':dict(browarch=.35,browz=-.0034),'f7':dict(browarch=1.5,browz=-.0016,lidtop=.05,eyedx=-.0050)}
+APART=dict(f2=16,f3=12,f4=12,f5=8,f6=13.5,f7=10)
 _=lambda *a:list(a)
 MEN_={
  'm1':dict(ear=.92,eye=.86,almond=(.14,.02),face=dict(wide=-.012,long=.0,jaw=4.6,chinwide=4.0,chin=2.0,ridge=3.8,jowl=1.6,cheekbone=1.6,hollow=.6,lips=-1.2,hump=.6,browup=-1.0)),
@@ -107,7 +111,11 @@ MEN_={
  'm3':dict(ear=0.86,eye=.98,nose=(.70,.66,.74),almond=(.07,.03),mouth=(.92,1,1.06),face=dict(wide=-.030,long=-.10,hollow=-4.2,jaw=-1.2,ridge=-1.8,tip=1.0,chin=-.6,fold=-1.0,browup=1.0,brow=1.4)),
  'm4':dict(ear=0.9,eyedx=-.0034,eye=.90,nose=(1.22,.80,.92),almond=(.12,.05),mouth=(1.12,1,1.42),lipsout=1,face=dict(wide=-.030,long=.07,wings=2.6,hump=-2.6,lips=3.2,ridge=1.4,cheekbone=2.2,hollow=.8,jaw=.6,chin=.6,brow=1.2)),
  'm5':dict(ear=.92,azwide=.05,eye=.82,nose=(.86,.94,1.06),almond=(.13,.02),uneven=1.0,face=dict(wide=-.03,long=.05,hollow=4.4,temple=3.6,droop=3.4,hump=2.0,tip=1.2,under=3.4,fold=3.2,cheekbone=2.6,lips=-3.8,chin=2.8,jowl=2.6,ridge=2.4)),
- 'm6':dict(ear=0.96,eyedx=-.0026,eye=.84,nose=(.90,.70,.92),almond=(.21,.12),face=dict(wide=.014,long=-.05,cheekbone=5.6,hollow=1.8,hump=-3.4,ridge=-1.6,jaw=1.0,chin=.4,lips=.4,wings=1.0,browup=.4))}
+ 'm6':dict(ear=0.96,eyedx=-.0026,eye=.84,nose=(.90,.70,.92),almond=(.21,.12),face=dict(wide=.014,long=-.05,cheekbone=5.6,hollow=1.8,hump=-3.4,ridge=-1.6,jaw=1.0,chin=.4,lips=.4,wings=1.0,browup=.4)),
+ # round and heavy, past his youth: full cheeks and jowls, a short thick nose, small eyes
+ 'm7':dict(ear=.94,eye=.82,nose=(1.06,.84,.98),almond=(.11,.03),uneven=.8,face=dict(wide=.005,long=-.04,hollow=-7.5,jaw=3.0,jowl=5.6,chin=-.4,chinwide=1.6,under=4.0,fold=1.5,ridge=.8,cheekbone=-.6,tip=1.0,wings=1.4,hump=-.8,lips=-.2,temple=-1.0)),
+ # young and lean: a narrow face to a pointed chin, big ears that stand off, a short nose turned up
+ 'm8':dict(ear=.99,eye=.93,nose=(.74,.86,.90),almond=(.10,.00),mouth=(1.06,1,.92),face=dict(wide=-.075,long=.03,hollow=2.6,temple=1.0,jaw=-4.6,chinwide=-3.4,chin=1.6,ridge=.2,hump=-1.6,cheekbone=3.0,tip=2.0,lips=-.4,browup=1.6,brow=-.4))}
 LIMITS=dict(eyes=(.95,1.90),chin=(-6.,3.),jaw=dict(f=(1.10,1.40),m=(.80,1.15)))   # a man's neck is nearly as wide as his jaw
 def measures(B):
     """what makes a face believable, as numbers: the room between the eyes against one eye's width; how far the chin stands before (+) or behind (-) the lower lip, in mm; the width of the jaw against the neck under it"""
@@ -116,8 +124,8 @@ def measures(B):
     U=r[0];a=2*U[0]/(U[1]-U[0]);c=B.z;p=B.a;m=abs(c[:,0])<.006;lip=p[m&(c[:,2]>1.360)&(c[:,2]<1.374)&(c[:,1]<-.12),1].min();ch=p[m&(c[:,2]>1.325)&(c[:,2]<1.350)&(c[:,1]<-.10),1].min()
     j=abs(p[(abs(c[:,2]-1.368)<.008)&(c[:,1]<-.02)&(abs(c[:,0])<.11),0]).max();n=abs(p[(abs(c[:,2]-1.318)<.006)&(abs(c[:,0])<.09),0]).max()
     return dict(eyes=round(float(a),2),chin=round(float(lip-ch)*1e3,1),jaw=round(float(j/n),2))
-NAME=dict(f1='Woman 1, fine and long (the dyer)',f2='Woman 2, round and full',f3='Woman 3, wide high cheekbones',f4='Woman 4, broad nose, full lips',f5='Woman 5, old and lean',f6='Woman 6, strong square jaw',m1='Man 1, square and heavy',m2='Man 2, long, hooked nose',m3='Man 3, young and soft',m4='Man 4, broad nose, full lips',m5='Man 5, old and lean',m6='Man 6, wide flat cheekbones')
-NOSE=dict(f2=('m3',35.,17.5),f3=('m6',32.,17.),f4=('m4',40.,17.5),f5=('m5',34.,19.5),f6=('m2',31.,19.))   # whose nose hers is formed after, how wide and how deep hers is (mm)
+NAME=dict(f1='Woman 1, fine and long (the dyer)',f2='Woman 2, round and full',f3='Woman 3, wide high cheekbones',f4='Woman 4, broad nose, full lips',f5='Woman 5, old and lean',f6='Woman 6, strong square jaw',m1='Man 1, square and heavy',m2='Man 2, long, hooked nose',m3='Man 3, young and soft',m4='Man 4, broad nose, full lips',m5='Man 5, old and lean',m6='Man 6, wide flat cheekbones',f7='Woman 7, long with a high arched nose',m7='Man 7, round and heavy',m8='Man 8, lean with a pointed chin')
+NOSE=dict(f2=('m3',35.,17.5),f3=('m6',32.,17.),f4=('m4',40.,17.5),f5=('m5',34.,19.5),f6=('m2',31.,19.),f7=('m2',32.5,20.))   # whose nose hers is formed after, how wide and how deep hers is (mm)
 def noseof(B,k):
     """a round tip with a full lobe under it, wings and a groove behind them: the form of a grown nose carried over on the shared mesh, at her own length, width and depth"""
     from facemeasure import marks
@@ -137,7 +145,7 @@ def noseof(B,k):
     even(B,lambda Z:.7*fr(Z)*np.exp(-((Z[:,2]-1.3965)/.0050)**4)*(1-.75*np.exp(-(abs(Z[:,0])/.004)**2)),90);even(B,lambda Z:.6*fr(Z)*np.exp(-((Z[:,2]-1.462)/.013)**4)*(1-ss(.009,.013,abs(Z[:,0]))),120);from fine import rejoin;rejoin(B);return again(B)
 # the side view of each face in mm. root: how far the dip of the nose stands before the front of the eyeball; brow: how far the brow stands before the root; ahead: tip before root; deep: tip before the foot of the nose;
 # bow: under 1 a full bridge, over 1 a hollow one; hump: a bump on it; tipz: tip up (+) or down; chin: how far the chin goes back; fill: skin between inner brow and nose root; short: the whole nose tip and base higher; shut: lips closed further; fall: how far a woman's forehead has gone back 60 mm above the pupils
-SIDE=dict(f2=dict(chin=4.2,fill=2.3,short=2.6,root=13.2,brow=2.8,ahead=21.5,deep=16.6,bow=1.62,tipz=2.6,fall=5.0),f3=dict(chin=4.2,fill=2.3,root=13.,brow=2.8,ahead=20.8,deep=16.4,bow=1.45,fall=7.0),f4=dict(chin=6.2,shut=.55,root=13.,brow=3.0,ahead=23.,deep=16.6,bow=1.22,tipz=-.4,fall=5.5),
+SIDE=dict(f7=dict(chin=3.6,fill=2.0,short=6.5,root=13.4,brow=3.4,ahead=27.5,deep=19.0,bow=.84,hump=2.4,tipz=-1.4,rz=.0030,fall=7.0),m7=dict(chin=5.0,root=10.2,brow=3.4,ahead=23.5,deep=17.4,bow=1.22,tipz=.6),m8=dict(chin=4.6,root=10.2,brow=3.4,ahead=24.5,deep=17.6,bow=1.42,tipz=2.6),f2=dict(chin=4.2,fill=2.3,short=2.6,root=13.2,brow=2.8,ahead=21.5,deep=16.6,bow=1.62,tipz=2.6,fall=5.0),f3=dict(chin=4.2,fill=2.3,root=13.,brow=2.8,ahead=20.8,deep=16.4,bow=1.45,fall=7.0),f4=dict(chin=6.2,shut=.55,root=13.,brow=3.0,ahead=23.,deep=16.6,bow=1.22,tipz=-.4,fall=5.5),
  f5=dict(root=12.6,brow=3.4,ahead=26.,deep=18.6,bow=.92,hump=2.0,tipz=-2.4,fall=8.0),f6=dict(chin=2.8,fill=2.5,root=13.,brow=3.2,ahead=24.8,deep=17.8,bow=1.0,fall=7.5),
  m1=dict(root=10.4,brow=4.2,ahead=26.5,deep=17.4,bow=1.02),m2=dict(root=9.6,brow=4.4,ahead=29.,deep=18.4,bow=.90,hump=2.4,tipz=.4,rz=.0015),m3=dict(chin=6.0,root=10.4,brow=3.0,ahead=22.5,deep=17.2,bow=1.28,tipz=1.2),
  m4=dict(chin=3.2,root=10.4,brow=3.8,ahead=24.5,deep=17.4,bow=1.32),m5=dict(root=9.8,brow=4.4,ahead=28.6,deep=18.6,bow=.95,hump=1.8,tipz=-.6,rz=.0008),m6=dict(root=10.4,brow=2.8,ahead=25.4,deep=17.4,bow=1.24))
@@ -217,7 +225,7 @@ def approved():
     """the first woman exactly as she was approved, read from the kept file"""
     import pickle;B=type('B',(),{})();B.__dict__.update(pickle.load(open('woman_LOCKED2.pkl','rb')));B.P=dict(woman.person_('g'),browarch=1.9);B.m=0;return again(B)
 def base(k):
-    """one of the twelve, as a head on the shared mesh"""
+    """one of the base faces, as a head on the shared mesh"""
     if k[0]=='f':
         sys.argv[-1]='wc'
         if k=='f1':return approved()
@@ -229,7 +237,7 @@ def base(k):
 def turned(o,B):
     """both eyes on the one who looks at them"""
     n=len(o.data.vertices);v=np.zeros(n*3);o.data.vertices.foreach_get('co',v);v=v.reshape(-1,3);sd=1 if v[:,0].mean()>0 else -1;c=B.e*[sd,1,1];v=(v-c)@np.array(mathutils.Matrix.Rotation(-sd*math.atan(B.e[0]/3.3),3,'Z')).T+c;o.data.vertices.foreach_set('co',v.ravel());o.data.update()
-LOOK_=dict(f1=dict(browt=.35,browtilt=.10),f2=dict(browt=.5,browtilt=.06),f3=dict(browt=.5,browtilt=.10),f4=dict(browt=.8,browtilt=.12),f5=dict(browt=.3,browtilt=.02),f6=dict(browt=1.2,browtilt=.06))
+LOOK_=dict(f1=dict(browt=.35,browtilt=.10),f2=dict(browt=.5,browtilt=.06),f3=dict(browt=.5,browtilt=.10),f4=dict(browt=.8,browtilt=.12),f5=dict(browt=.3,browtilt=.02),f6=dict(browt=1.2,browtilt=.06),f7=dict(browt=.7,browtilt=.08))
 if __name__=='__main__':
     A_=sys.argv[-1].split(',');FULL='full' in A_;W=[q for q in A_ if q!='full'];sys.argv[-1]='wc'
     from pose import *
