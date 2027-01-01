@@ -14,3 +14,9 @@ leg=v[(t=='leg')&(v[:,0]>0)];m=abs(leg[:,1]-15)<1;R('lower leg thick',np.ptp(leg
 from math import inf
 import itertools
 w=part('_q');R('wing stands off the body, widest',np.ptp(w[:,0])-max(np.ptp(bt[abs(bt@F-s)<1,0]) for s in np.arange(-60,60,2) if (abs(bt@F-s)<1).any()),0,4)
+bw=v[np.isin(t,['body','wing','mantle','neck','flank'])];W=lambda z,y=0:np.ptp(bw[(abs(bw[:,2]-z)<.8)&(bw[:,1]>28),0]);R('body wide at z -25, from above',W(-25),35,40);R('body wide at z -34, from above',W(-34),25,31)
+r_=np.hypot(v[:,1]-ec[1],v[:,2]-ec[2]);b_=(v[:,0]>0)&(r_>3.)&(r_<4.5)&(v[:,2]<ec[2]-1);R('skin behind the eye, past the ball',v[b_,0].max()-e[:,0].max(),-.5,.5)
+gr=[];
+for z in np.arange(-32,8,4.):
+    k=bw[abs(bw[:,2]-z)<.9];top=lambda a,b:k[(abs(k[:,0])>=a)&(abs(k[:,0])<b),1].max();gr.append(max(top(3,14)-top(0,2.2),0))
+R('groove along the back, deepest',max(gr),0,.25)

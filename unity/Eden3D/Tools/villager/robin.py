@@ -10,18 +10,18 @@ wing=lambda s,v:BEND+(TIP-BEND)*s+UPW*v   # s: along the wing's straight lower e
 def robin():
     """sizes from bird ringing and 13 photos: 133 mm from bill to tail as he stands, body 46 wide and 48 deep under the feathers, wing 73, tail feathers 60, lower leg 25, bill 8.5"""
     B=Beast('robin',[('root','',(0,0,0)),('hips','root',at(-.08,-.01)),('chest','hips',at(.05,0)),('neck0','chest',at(.13,.03)),('neck1','neck0',at(.185,.055)),('head','neck1',tuple(HD-[0,.022,.018])),('jaw','head',tuple(HD+[0,-.016,.045]))]+side([('l0','hips',(.040,.250,-.040)),('l1','l0*',(.043,.212,.002)),('l2','l1*',(.044,.157,-.056)),('w0','chest',at(.12,.04,.095))])+[('tail0','hips',at(-.20,.030))])
-    B.tube([(*at(-.285,.036),.014,.010),(*at(-.240,.030),.034,.028),(*at(-.20,.021),.058,.054),(*at(-.13,.004),.098,.101),(*at(-.05,-.010),.117,.136),(*at(.03,-.014),.124,.145),(*at(.10,-.006),.116,.135),(*at(.165,.008),.100,.106),(*at(.21,.02),.064,.066),(*at(.235,.03),.028,.028)],[(0,'tail0'),(.10,'hips'),(.52,'chest')],.03,'body',64)
+    B.tube([(*at(-.285,.036),.014,.010),(*at(-.240,.030),.034,.028),(*at(-.20,.021),.073,.054),(*at(-.13,.004),.093,.101),(*at(-.05,-.010),.117,.136),(*at(.03,-.014),.124,.145),(*at(.10,-.006),.116,.135),(*at(.165,.008),.100,.106),(*at(.21,.02),.064,.066),(*at(.235,.03),.028,.028)],[(0,'tail0'),(.10,'hips'),(.52,'chest')],.03,'body',64)
     # breast, throat and nape: round masses that melt into each other, as the feathers hide the neck
-    B.ball(at(.115,.010),(.118,.112,.112),'chest',.07,'neck');B.ball(at(.155,.052),(.092,.090,.094),'neck0',.06,'neck');B.ball(at(.172,.080),(.074,.072,.082),'neck1',.05,'neck');B.ball(at(.200,.046),(.066,.060,.062),'neck1',.06,'neck')
+    B.ball(at(.115,.010),(.118,.112,.112),'chest',.07,'neck');B.ball(at(.150,.050),(.0865,.090,.090),'neck0',.05,'neck');B.ball(at(.172,.080),(.066,.072,.082),'neck1',.05,'neck');B.ball(at(.200,.046),(.053,.062,.064),'neck1',.055,'neck')
     HF=(A([0,0,0.]),1.,HD,4);B.xf=HF
-    B.ball((0,.006,-.006),(.0712,.0750,.0780),'head',.022,'face');B.tube([(0,.000,.045,.046,.046),(0,-.003,.074,.029,.026),(0,-.0055,.1005,.0122,.0102)],'head',.022,'face',8);B.ball((0,.0175,.051),(.043,.035,.037),'head',.020,'face')   # a round, steep forehead
+    B.ball((0,.006,-.006),(.0712,.0750,.0780),'head',.022,'face');B.tube([(0,.000,.045,.046,.046),(0,-.003,.074,.029,.026),(0,-.0055,.1005,.0122,.0102)],'head',.022,'face',8);B.ball((0,.0250,.035),(.040,.0435,.044),'head',.020,'face');B.ball((0,.0175,.051),(.043,.035,.037),'head',.020,'face')   # a round, steep forehead
     # the bill: two halves that meet in one line, the lower a hair shorter
     Z=[.084,.114,.140,.154,.163];YU=[-.0015,-.0022,-.0035,-.0049,-.0064];HU=[.0058,.0047,.0035,.0026,.0019];HL=[.0038,.0032,.0023,.0016,.0012];WU=[.0100,.0074,.0047,.0031,.0020]
     B.tube([(0,y,z,w_,h_) for z,y,h_,w_ in zip(Z,YU,HU,WU)],'head',.008,'beak',20);B.tube([(0,np.interp(z,Z,YU)-np.interp(z,Z,HU)-np.interp(z,Z,HL)+.0007,z,np.interp(z,Z,WU)*.95,np.interp(z,Z,HL)) for z in(.084,.114,.140,.154,.1620)],'jaw',.0010,'beak',20)
     B.carve(B.B_((.0074,.0000,.108),(.0011,.0010,.0034)),.0006)
     B.eye((.0535,.0125,.0250),.0215,(1,.10,.36),(.66,-.64),.70,.05,1.005);B.eyes[-1]['round']=.772;B.xf=None;HX=lambda p:Beast.X(type('q',(),dict(xf=HF,hpre=B.hpre,pre=B.pre))(),p)
     # folded wing: a flat shield against the side, and the shoulder feathers between it and the back
-    B.ball(at(*wing(.40,.048),.086),(.040,.058,.170),'w0*',.06,'wing',(-41,-10,0));B.ball(at(-.045,.058,.050),(.070,.070,.140),'chest',.08,'mantle',(-30,0,0))
+    B.ball(at(*wing(.32,.050),.0812),(.036,.056,.125),'w0*',.06,'wing',(-41,-14,0));B.ball(at(-.030,.052,.018),(.084,.074,.125),'chest',.06,'mantle',(-30,0,0));B.ball(at(-.060,.066,0),(.050,.070,.150),'chest',.06,'mantle',(-30,0,0))
     B.ball(at(.085,-.012,.077),(.050,.092,.080),'chest',.05,'flank')   # breast feathers that cover the wing's front edge
     # short feathered thigh, thin shank, long toes with their joints, hooked claws
     B.ball((.040,.205,-.040),(.029,.052,.040),'l0*',.035,'thigh',(-25,0,0));B.tube([(.042,.192,-.046,.022,.024),(.0435,.163,-.055,.0085,.0095)],'l1*',.016,'thigh',8)
@@ -33,11 +33,17 @@ def robin():
         P+=[(.92,.0052,.0050),(1.,.0044,.0044)];B.tube([(*(q+d*l*g+[0,-.0012 if g in J else .0008,0]),a,b) for g,a,b in P],'l2*',.004,'leg',26)
         c=1.2 if an>3 else 1.;CLAWS.append([tuple(q+d*(l+f*c)+[0,y-.0085,0]) for f,y in((-.006,.0092),(.004,.0125),(.0125,.0128),(.0195,.0085),(.0230,.0012))])
     B.surface(.0042,[(HX(p),A(r),k) for p,r,k in(((0,-.006,.128),(.020,.020,.042),3),((.056,.0125,.027),(.036,.034,.034),3))]+[((.0445,.008,.014),(.066,.026,.118),2),((.044,.09,-.030),(.022,.09,.05),1)]);say('skin',len(B.v))
+    # the eye lies level with the feathers behind it, not in a pocket: the skin there comes in to the ball
+    a0=B.v.copy();ec_=HX((.0535,.0125,.0250));r_=np.hypot(B.v[:,1]-ec_[1],B.v[:,2]-ec_[2]);lim=ec_[0]+.0215+.0006+.24*np.maximum(r_-.030,0);B.v[:,0]-=np.sign(B.v[:,0])*(lambda d:.5*(d+np.sqrt(d*d+.000036)))(abs(B.v[:,0])-lim)*ss(.150,.032,r_)*ss(.030,.045,abs(B.v[:,0]))
     # where feathers will lie the skin is evened out: no steps between the masses
     E=np.concatenate([B.f[:,[i,(i+1)%4]] for i in range(4)]);E=E[E[:,0]!=E[:,1]];dg=np.bincount(E.ravel(),minlength=len(B.v))[:,None];h=B.Xi(HF,np.c_[abs(B.v[:,0]),B.v[:,1:]]);w=(ss(.080,.135,np.linalg.norm(h-[.03,.022,.064],axis=1))*ss(.185,.215,B.v[:,1]))[:,None]
+    we=(ss(.026,.040,r_)*ss(.190,.120,r_)*ss(.028,.042,abs(B.v[:,0])))[:,None]   # and no crease where the cheek meets the neck
+    u=B.v[:,:1]-a0[:,:1]   # only the way moved is evened out: the head keeps its width
+    for _ in range(300):u=u+we*.7*((np.bincount(E[:,0],u[E[:,1],0],len(u))+np.bincount(E[:,1],u[E[:,0],0],len(u)))[:,None]/dg-u)
+    B.v=a0+u*[1,0,0]
     for _ in range(36):B.v=B.v+w*.6*(np.stack([np.bincount(E[:,0],B.v[E[:,1],c],len(B.v))+np.bincount(E[:,1],B.v[E[:,0],c],len(B.v)) for c in range(3)],1)/dg-B.v)
     B.n=B.n+0;t_=np.cross(B.v[B.f[:,2]]-B.v[B.f[:,0]],B.v[B.f[:,3]]-B.v[B.f[:,1]]);q_=np.zeros_like(B.v);[np.add.at(q_,B.f[:,i],t_) for i in range(4)];q_/=np.linalg.norm(q_,axis=1)[:,None]+1e-12;q_*=np.sign((q_*B.n).sum())
-    B.n=B.n*(1-w)+q_*w;B.n/=np.linalg.norm(B.n,axis=1)[:,None]
+    w=np.maximum(w,np.minimum(1,we*2));B.n=B.n*(1-w)+q_*w;B.n/=np.linalg.norm(B.n,axis=1)[:,None]
     B.owners(10)
     B.HF=HF;return B
 def rim(B,t,phi):
