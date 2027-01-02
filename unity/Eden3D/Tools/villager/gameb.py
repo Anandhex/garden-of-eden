@@ -17,7 +17,11 @@ if WOLF:   # the hold of the bones changes from neck to head over a hand's width
     for i in range(0,len(g__),4000):
         j=g__[i:i+4000];d_=((sv[j][:,None]-sv[q_][None])**2).sum(2);d_=np.exp(-d_/2/.050**2);d_/=d_.sum(1,keepdims=True);m_=(1-ss(.58,.68,sv[j,2]))[:,None];S2[j]=SW[j]*(1-m_)+(d_@G_[q_])*m_
     # before the corner of the mouth the lower lip goes with the jaw and the upper with the head
-    SW=S2;JT=tg_=='jaw';z_=sv[:,2];a=z_>LIPZ;J=N.index('jaw');j_=np.where(JT,np.maximum(SW[:,J],.5+.5*ss(LIPZ,LIPZ+.032,z_)),SW[:,J]*(1-ss(LIPZ,LIPZ+.028,z_)));H0=N.index('head');SW[a,H0]+=SW[a,J]-j_[a];SW[a,J]=j_[a];SW=np.maximum(SW,0);SW/=SW.sum(1,keepdims=True)
+    SW=S2;JT=tg_=='jaw';z_=sv[:,2];a=z_>LIPZ;J=N.index('jaw');j_=np.where(JT,np.maximum(SW[:,J],.5+.5*ss(LIPZ,LIPZ+.032,z_)),SW[:,J]*(1-ss(LIPZ,LIPZ+.028,z_)));H0=N.index('head');SW[a,H0]+=SW[a,J]-j_[a];SW[a,J]=j_[a];
+    # round the corner itself the hold of the jaw changes evenly, or the skin makes a spike there when the mouth opens
+    q_=np.nonzero((z_>.733)&(z_<.795)&(sv[:,1]>.79)&(sv[:,1]<.88))[0];J_=SW[:,J].copy();s_=q_[::max(1,len(q_)//4000)]
+    for i in range(0,len(q_),3000):j=q_[i:i+3000];d_=np.exp(-((sv[j][:,None]-sv[s_][None])**2).sum(2)/2/.007**2);J_[j]=(d_@SW[s_,J])/d_.sum(1)
+    m_=(1-ss(.769,.787,z_))*ss(.735,.748,z_)*((sv[:,1]>.795)&(sv[:,1]<.872));j_=SW[:,J]*(1-m_)+J_*m_;SW[:,H0]+=SW[:,J]-j_;SW[:,J]=j_;SW=np.maximum(SW,0);SW/=SW.sum(1,keepdims=True)
 def arr(me,w='co'):v=np.zeros(len(me.vertices)*3);me.vertices.foreach_get(w,v);return v.reshape(-1,3)
 def rings(o,most=0):
     """the hairs of a coat as nine rings of four points each, however many rings they were made with; most: no more hairs than that, chosen at random"""
@@ -104,6 +108,19 @@ o=bpy.data.objects['body'].copy();o.data=o.data.copy();o.name='L_skin';sc.collec
 if not np.allclose(v,toB(sv),atol=1e-4):say('the skin has moved?')
 v+=toB(sn)*(np.clip(ln,0,.02)*(.16*(eR>1.7) if k!='robin' else .42*ss(1.12,1.9,eR)))[:,None];
 if FURRED:v=toB(sv+sn*UP_[:,None])
+if WOLF:
+    ea_=D['tag'].astype(str)=='ear';yb=np.arange(1.0,1.062,.0015);ed_=[]
+    for g in(-1,1):
+        q=ea_&(g*sv[:,0]>.02);ed_.append(np.array([max([abs(sv[q&(abs(sv[:,1]-y)<.0016),0]).max()] if (q&(abs(sv[:,1]-y)<.0016)).any() else [0]) for y in yb]))
+    gp=np.where((yb>1.008)&(yb<1.055)&(ed_[0]>0)&(ed_[1]>0),np.maximum(ed_[0]-ed_[1],0),0);gp=np.maximum.reduce([np.roll(gp,i) for i in(-1,0,1)]);q=np.nonzero(ea_&(sv[:,0]>.02)&(sv[:,1]>1.005))[0];x=sv[q,0];ex=np.interp(sv[q,1],yb,ed_[1]);v[q,0]+=np.interp(sv[q,1],yb,gp)*ss(.022,.002,ex-x);
+    lq=np.nonzero(ea_&(sv[:,0]<-.02))[0];lk_=kdtree.KDTree(len(lq));[lk_.insert(V(v[i]*[-1,1,1]),int(i)) for i in lq];lk_.balance()   # and laid on the other ear's shape there, edge and all
+    bw=ss(1.018,1.026,v[:,1])*(1-ss(1.050,1.057,v[:,1]))
+    for i in q:
+        b_=bw[i]*ss(.024,.010,np.interp(v[i,1],yb,ed_[0])-v[i,0])
+        if b_>.01:h=lk_.find_n(V(v[i]),6);z_=np.array([1/(x[2]+1e-3) for x in h]);z_/=z_.sum();v[i]+=b_*(z_@np.array([x[0][:] for x in h])-v[i])
+    for _ in range(2):
+        pr=[np.array([max([abs(v[t_&(abs(v[:,1]-y)<.0016),0]).max()] if (t_&(abs(v[:,1]-y)<.0016)).any() else [0]) for y in yb]) for t_ in(ea_&(v[:,0]<-.02),ea_&(v[:,0]>.02))];g2=np.where((yb>1.010)&(yb<1.055)&(pr[0]>0)&(pr[1]>0),np.maximum(pr[0]-pr[1],0),0);v[q,0]+=np.interp(v[q,1],yb,g2)*ss(.016,.001,np.interp(v[q,1],yb,pr[1])-v[q,0])
+    say('ear filled out by',(gp.max()*1000).round(1),'mm at most')
 o.data.vertices.foreach_set('co',v.ravel());keep=np.array([min(ln[i] for i in p.vertices)<LONGF*1.25 for p in o.data.polygons]);w=np.ones(len(sv))*.7;hd=SW[:,[i for i,a in enumerate(N) if a in('head','jaw')]].sum(1)
 w=np.where(hd>.5,.25,w);w=np.where(eR<2.0,.0,w);
 if WOLF:yt=np.interp(sv[:,2],[.767,.78,.80,.82,.84,.86,.88,.89],[.835,.8347,.831,.8276,.822,.8197,.8244,.8247]);w=np.where((sv[:,2]>.755)&(abs(sv[:,1]-yt)<.010)&(sv[:,2]<.895),.1,w);w=np.where((D['tag'].astype(str)=='ear')&(sv[:,1]>.985),.1,w)
@@ -130,7 +147,21 @@ if WOLF:   # the lips come apart where the lower jaw meets the upper
     ed=[e for e in bm.edges if jt_[e.verts[0].index]!=jt_[e.verts[1].index]]
     # the line runs through the corners of the last faces of the jaw: a face is the jaw's when most of it is
     fj={f:sum(jt_[x.index] for x in f.verts)*2>=len(f.verts) for f in bm.faces};ed=[e for e in bm.edges if len(e.link_faces)==2 and fj[e.link_faces[0]]!=fj[e.link_faces[1]] and min(-x.co.y for x in e.verts)>LIPZ];bmesh.ops.split_edges(bm,edges=ed);bm.verts.index_update();w=np.array([w[x[sr]] for x in bm.verts]);bm.verts.layers.int.remove(sr);bm.to_mesh(o.data);bm.free();say('lips parted along',len(ed),'edges')
-dec(o,NS,np.clip(w,.1,1));low.append((o,0))
+dec(o,NS,np.clip(w,.1,1))
+if WOLF:   # a small face folded over in the coat shows as a black nick: its corners go to the middle of their neighbours
+    n_=0
+    for _ in range(8):
+        bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update();P_={}
+        for x in bm.verts:
+            g=toG(np.array(x.co[:]))
+            if not x.link_faces or x.is_boundary or g[2]>.70 or g[1]<.60 and not(g[2]<-.33 and g[1]>.50) or abs(g[0])>.03 and g[1]>.965 and g[2]>.60:continue
+            nb=[e.other_vert(x) for e in x.link_edges];m=sum((y.normal for y in nb),V((0,0,0))).normalized()
+            if min(f.normal.dot(m) for f in x.link_faces)<.30:P_[x]=sum((y.co for y in nb),V((0,0,0)))/len(nb)
+        for x,p in P_.items():x.co=p
+        n_+=len(P_);bm.to_mesh(o.data);bm.free()
+        if not P_:break
+    say('folds in the coat laid flat',n_,'left',len(P_))
+low.append((o,0))
 for h in hard:
     q=h.copy();q.data=ev(h);q.name='L_'+h.name;sc.collection.objects.link(q);q.modifiers.clear();dec(q,int(h.get('tris',1200)));low.append((q,0))
 # --- the eyes: a clean front half each
@@ -378,19 +409,28 @@ if WOLF:   # the inside of the mouth: palate, floor, throat, tongue and teeth, w
     for sz in(40,32,24,18,14):
         E_=I_[sz:,sz:]-I_[:-sz,sz:]-I_[sz:,:-sz]+I_[:-sz,:-sz];w0=np.argwhere(E_==0)
         if len(w0):MQ=(int(w0[len(w0)//2][0]),int(w0[len(w0)//2][1]),sz);break
-    y0,x0,sz=MQ;tx=(np.arange(sz)+.5)/sz;CL=np.array([[.016,.007,.007],[.016,.007,.007],[.17,.055,.050],[.17,.055,.050],[.33,.115,.105],[.33,.115,.105],[.60,.53,.38],[.60,.53,.38]]);XX=[0,.16,.30,.44,.56,.70,.82,1]
-    full[y0:y0+sz,x0:x0+sz,:3]=np.stack([np.interp(tx,XX,CL[:,i]) for i in range(3)],1)[None];full[y0:y0+sz,x0:x0+sz,3:8]=[.45,.5,.5,0,.62];UC=lambda g:np.stack([(x0+sz*np.asarray(g,float))/SZ,np.full(np.shape(g),(y0+sz/2)/SZ)],-1);DARK,GUM,TONGUE,TOOTH=.08,.37,.63,.91
+    y0,x0,sz=MQ;tx=(np.arange(sz)+.5)/sz;CL=np.array([[.007,.0032,.003],[.007,.0032,.003],[.17,.055,.050],[.17,.055,.050],[.33,.115,.105],[.33,.115,.105],[.72,.62,.42],[.72,.62,.42]]);XX=[0,.16,.30,.44,.56,.70,.82,1]
+    full[y0:y0+sz,x0:x0+sz,:3]=np.stack([np.interp(tx,XX,CL[:,i]) for i in range(3)],1)[None];full[y0:y0+sz,x0:x0+sz,3:8]=[.45,.5,.5,0,.62];full[y0:y0+sz,x0:x0+sz,3]=np.interp(tx,XX,[.04,.04,.45,.45,.60,.60,.62,.62])[None];UC=lambda g:np.stack([(x0+sz*np.asarray(g,float))/SZ,np.full(np.shape(g),(y0+sz/2)/SZ)],-1);DARK,GUM,TONGUE,TOOTH=.08,.37,.63,.91
     MV=[];MN=[];MT=[];MG=[];MW=[]
     def put(P,Nn,T,g,J):b=sum(map(len,MV));MV.append(P);MN.append(Nn/(np.linalg.norm(Nn,axis=1)[:,None]+1e-9));MT.append(np.asarray(T)+b);MG.append(np.broadcast_to(np.asarray(g,float),(len(P),)).copy());MW.append(np.broadcast_to(np.asarray(J,float),(len(P),)).copy())
     lo_=lambda z:.5+.5*ss(LIPZ,LIPZ+.032,z);up_=lambda z:.5*(1-ss(LIPZ,LIPZ+.028,z));M_=30;CH={}
     for g in(1,-1):
         q=v[:len(LIP)][LIP==g];q=q[np.argsort(np.arctan2(q[:,0],q[:,2]-.80))];d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];CH[g]=np.stack([np.interp(np.linspace(0,d[-1],M_),d,q[:,i]) for i in range(3)],1);say('lip',g,len(q),d[-1].round(3),q[0].round(3),q[len(q)//2].round(3),q[-1].round(3))
-    ts=np.array([0,.14,.45,1.]);ends={}
+    HJ={}
     for g in(1,-1):
-        c=CH[g];C=np.c_[np.zeros(M_),c[:,1],np.clip(c[:,2],.768,.862)];P=c[:,None]+(C-c)[:,None]*ts[None,:,None];P[...,1]+=-g*(.0005 if g<0 else .0005)*(ts==0)+(.0095 if g<0 else -.0075)*np.sin(ts*np.pi/2)*(ts>0);J=np.repeat((lo_ if g>0 else up_)(c[:,2]),4);Nn=np.stack([-P[...,0],c[:,None,1]+.002*g-P[...,1],.82-P[...,2]],-1)*[1,1,.25]
+        q=np.nonzero(LIP==g)[0];qt=kdtree.KDTree(len(q));[qt.insert(V(v[i]),int(i)) for i in q];qt.balance();HJ[g]=np.array([w[qt.find(V(p))[1],N.index('jaw')] for p in CH[g]])
+    # at the corners both begin at one point
+    for e_ in(0,-1):c=(CH[1][e_]+CH[-1][e_])/2;CH[1][e_]=CH[-1][e_]=c;HJ[1][e_]=HJ[-1][e_]=(HJ[1][e_]+HJ[-1][e_])/2
+    ts=np.array([0,.14,.45,1.]);ends={};RG={};JE={}
+    for g in(1,-1):
+        c=CH[g];C=np.c_[np.zeros(M_),c[:,1],np.clip(c[:,2],.768,.862)];P=c[:,None]+(C-c)[:,None]*ts[None,:,None];P[...,1]+=-g*(.0005 if g<0 else .0005)*(ts==0)+(.0095 if g<0 else -.0075)*np.sin(ts*np.pi/2)*(ts>0);P[:,3]=(P[:,3]+P[::-1,3])/2;J=HJ[g][:,None]*(1-ts)+(HJ[g]+HJ[g][::-1])[:,None]/2*ts;JE[g]=np.r_[J[0],J[-1][::-1][1:]];J=J.ravel();RG[g]=P.copy();Nn=np.stack([-P[...,0],c[:,None,1]+.002*g-P[...,1],.82-P[...,2]],-1)*[1,1,.25]
         i=np.arange(M_*4).reshape(M_,4);T=np.concatenate([np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:]],-1).reshape(-1,3),np.stack([i[:-1,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,3)]);deep=ss(.77,.82,c[:,2])[:,None];G_=DARK+(GUM-DARK)*np.array([0,.9,1,1])[None]*deep;put(P.reshape(-1,3),Nn.reshape(-1,3),T,G_.ravel(),J);ends[g]=np.r_[P[0],P[-1][::-1][1:]]
-    e0,e1=ends[-1],ends[1];m=len(e0);i=np.arange(m);T=np.concatenate([np.c_[i[:-1],i[1:],i[1:]+m],np.c_[i[:-1],i[1:]+m,i[:-1]+m]]);put(np.r_[e0,e1]-[0,0,.001],np.tile([0,0,1.],(2*m,1)),T,DARK,.5)
+    e0,e1=ends[-1],ends[1];m=len(e0);i=np.arange(m);T=np.concatenate([np.c_[i[:-1],i[1:],i[1:]+m],np.c_[i[:-1],i[1:]+m,i[:-1]+m]]);put(np.r_[e0,e1],np.tile([0,0,1.],(2*m,1)),T,DARK,np.r_[JE[-1],JE[1]])
     yl=lambda z,g:np.interp(z,CH[g][M_//2:][::-1,2],CH[g][M_//2:][::-1,1])
+    # the cheek inside: from one jaw to the other across the corner of the mouth, seen from both sides
+    for side in(slice(0,6),slice(M_-6,M_)):
+        a,b=RG[-1][side,1],RG[1][side,1];m=len(a);k_=np.arange(m) if side.start==0 else np.arange(m)[::-1];c=(a+b)/2;c[:,2]-=.012*k_/(m-1);i=np.arange(m-1);ja,jb=HJ[-1][side],HJ[1][side];T=np.concatenate([np.c_[i+o,i+1+o,i+1+m+o] for o in(0,m)]+[np.c_[i+o,i+1+m+o,i+m+o] for o in(0,m)])
+        for g in(1,-1):put(np.r_[a,c,b],np.c_[-np.sign(np.r_[a,c,b][:,0]),np.zeros((3*m,2))]*g,T,DARK,np.r_[ja,(ja+jb)/2,jb])
     # the tongue
     zz=np.linspace(.772,.872,9);hw=np.interp(zz,[.772,.80,.84,.866,.872],[.0120,.0125,.0112,.0070,.0025]);uu=np.linspace(-1,1,7);P=np.stack([hw[:,None]*uu[None],yl(zz,1)[:,None]-.0060+.0052*np.sqrt(np.clip(1-uu**2,0,1))[None]-.0016*np.exp(-(uu/.18)**2)[None],np.repeat(zz[:,None],7,1)],-1);P[-1,:,1]-=.002;Nn=np.stack([np.tile(uu*.8,(9,1)),np.ones((9,7)),np.zeros((9,7))],-1);Nn[-1,:,2]=1;i=np.arange(63).reshape(9,7);T=np.concatenate([np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:]],-1).reshape(-1,3),np.stack([i[:-1,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,3)]);put(P.reshape(-1,3),Nn.reshape(-1,3),T,TONGUE,np.repeat(lo_(zz),7))
     # the teeth: small cones in two rows, the big ones in front
@@ -403,8 +443,8 @@ if WOLF:   # the inside of the mouth: palate, floor, throat, tongue and teeth, w
             for sg_ in(-1,1):
                 ph=np.arange(6)/6*2*np.pi;P=[];Nn=[]
                 for h_,rr in((-.004,1.),(hh*.5,.78 if not big else .70)):P.append(np.c_[p[0]+r*rr*.72*np.cos(ph),np.full(6,p[1]+g*h_),p[2]+r*rr*(1. if big or a<.1 else 1.35)*np.sin(ph)-(.0012 if big and h_>0 else 0)]);Nn.append(np.c_[np.cos(ph),np.full(6,g*.25),np.sin(ph)])
-                P=np.r_[np.concatenate(P),[[p[0]-.0004,p[1]+g*hh,p[2]-(.0036 if big else 0)]]];Nn=np.r_[np.concatenate(Nn),[[0,g,0]]];P=P*[sg_,1,1];Nn=Nn*[sg_,1,1];T=[q for i in range(6) for q in((i,(i+1)%6,6+(i+1)%6),(i,6+(i+1)%6,6+i),(6+i,6+(i+1)%6,12))];put(P,Nn,T,TOOTH,(lo_ if g>0 else up_)(np.float64(p[2])))
-    PP_=np.concatenate(MV);NN_=np.concatenate(MN);q=np.concatenate(MT);kk=len(PP_);good=((np.cross(v[lv[1::3]]-v[lv[::3]],v[lv[2::3]]-v[lv[::3]])*nr[lv[::3]]).sum(1)>0).mean()>.5;mine=(np.cross(PP_[q[:,1]]-PP_[q[:,0]],PP_[q[:,2]]-PP_[q[:,0]])*NN_[q].sum(1)).sum(1)>0;q=np.where((mine!=good)[:,None],q[:,[0,2,1]],q);b=len(v);ww=np.zeros((kk,len(N)));J=np.concatenate(MW);ww[:,N.index('jaw')]=J;ww[:,JI]=1-J;INNER=(PP_,NN_,q,UC(np.concatenate(MG)),ww,len(MV[0])+len(MV[1])+len(MV[2])+len(MV[3]))
+                P=np.r_[np.concatenate(P),[[p[0]-.0004,p[1]+g*hh,p[2]-(.0036 if big else 0)]]];Nn=np.r_[np.concatenate(Nn),[[0,g,0]]];P=P*[sg_,1,1];Nn=Nn*[sg_,1,1];T=[q for i in range(6) for q in((i,(i+1)%6,6+(i+1)%6),(i,6+(i+1)%6,6+i),(6+i,6+(i+1)%6,12))];put(P,Nn,T,TOOTH,(lo_ if g>0 else up_)(np.float64(p[2])));put(P[:6],np.tile([[0,-g,0.]],(6,1)),[(0,i,i+1) for i in range(1,5)],TOOTH,(lo_ if g>0 else up_)(np.float64(p[2])))
+    PP_=np.concatenate(MV);NN_=np.concatenate(MN);q=np.concatenate(MT);kk=len(PP_);good=((np.cross(v[lv[1::3]]-v[lv[::3]],v[lv[2::3]]-v[lv[::3]])*nr[lv[::3]]).sum(1)>0).mean()>.5;mine=(np.cross(PP_[q[:,1]]-PP_[q[:,0]],PP_[q[:,2]]-PP_[q[:,0]])*NN_[q].sum(1)).sum(1)>0;q=np.where((mine!=good)[:,None],q[:,[0,2,1]],q);b=len(v);ww=np.zeros((kk,len(N)));J=np.concatenate(MW);ww[:,N.index('jaw')]=J;ww[:,JI]=1-J;INNER=(PP_,NN_,q,UC(np.concatenate(MG)),ww,sum(len(x) for x in MV[:7]))
     v=np.r_[v,PP_];nr=np.r_[nr,NN_];pt=np.r_[pt,np.full(kk,3)];face=np.r_[face,np.zeros(kk,bool)];bl=np.r_[bl,np.zeros((kk,3))];lk=np.r_[lk,np.zeros((kk,3))];w=np.r_[w,ww];lv=np.r_[lv,(q+b).ravel()];uv=np.r_[uv,INNER[3][q.ravel()]];nl=len(lv);n=len(v);say('inside of the mouth',len(q),'triangles, patch',MQ)
 if LK is not None:
     K_,R_n=len(LK),5;row=np.array([0,2,4,6,8]);C=LK[:,row];ko=kdtree.KDTree(int((pt==1).sum()));ci=np.nonzero(pt==1)[0];[ko.insert(V(v[i]),int(i)) for i in ci];ko.balance();rt=np.array([[ko.find(V(p))[1] for p in q] for q in C[:,[0,2,4]]]);nn_=nr[rt[:,1]];D_=np.gradient(C,axis=1);D_/=np.linalg.norm(D_,axis=2,keepdims=True)+1e-9;sd=np.cross(D_,nn_[:,None]);sd/=np.linalg.norm(sd,axis=2,keepdims=True)+1e-9
@@ -434,7 +474,7 @@ def strips():
             for A,q in((rt,0),(md,2)):
                 c=[int(t[1]) for t in ko.find_n(V(C[i,q]),24)];c=[t for t in c if cj[t]==jr[i]] or c;A[i]=c[0]
         P=P[ok];C=C[ok];sh=sh[ok];rt=rt[ok];md=md[ok];nn=nn[ok];D=D[ok];S=S[ok];W=W[ok];L_=L_[ok];K=len(C);say('hairs across the mouth left out',int((~ok).sum()))
-        ruff=ss(.28,.36,C[:,0,2])*(1-ss(.58,.68,C[:,0,2]))*(1-sh)
+        ruff=ss(.28,.36,C[:,0,2])*(1-ss(.50,.58,C[:,0,2]))*(1-sh)
     else:ruff=np.zeros(K)
     # no strip hides in the under-coat: from its first third on it lies clear of it
     for a,want in((1,.0012),(2,.0030),(3,.0036)):
@@ -451,7 +491,10 @@ def strips():
     # the plain colour of the coat right under it (the mean of a hand's breadth of points), never that of one light or dark hair: such strips stand out as dabs
     for i in range(K):
         q=np.array([int(t[1]) for t in ko.find_n(V(C[i,2]),24)]);m_=np.median(cv[q],0);e=((cv[q]-m_)**2).sum(1)+1e-4*np.arange(len(q))/24;mc.append(int(q[np.argsort(e)[int(rs.rand()*2)]]))
-    N2=np.repeat((nn[:,None]*.95+D*(.07 if WOLF else .2))[:,:,None],2,2);N2[:,:,0]-=S*.13;N2[:,:,1]+=S*.13;N2/=np.linalg.norm(N2,axis=3,keepdims=True);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cu=uv[fl[np.array(mc)]];P=P.reshape(-1,3);m=len(P);I0=(np.arange(K)[:,None]*8+np.arange(3)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]]);ww=np.repeat(w[rt],8,0);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
+    N2=np.repeat((nn[:,None]*.95+D*(.07 if WOLF else .2))[:,:,None],2,2);N2[:,:,0]-=S*.13;N2[:,:,1]+=S*.13;N2/=np.linalg.norm(N2,axis=3,keepdims=True);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cu=uv[fl[np.array(mc)]];P=P.reshape(-1,3);m=len(P);I0=(np.arange(K)[:,None]*8+np.arange(3)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]]);ww=np.repeat(w[rt],8,0)
+    if WOLF:   # the end of a hair goes with the coat it lies on, not with its root, or it is left in the air when the jaw or the neck turns
+        Q_=P.reshape(K,4,2,3).mean(2);wr=np.stack([w[rt]]+[w[[ko.find(V(p))[1] for p in Q_[:,a]]] for a in(1,2,3)],1);wr[nm[ok]]=w[rt][nm[ok]][:,None];wr[:,1]=.5*wr[:,0]+.5*wr[:,1];ww=np.repeat(wr.reshape(K*4,-1),2,0)
+    top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
     al=np.tile(np.repeat([0,.36,.74,1.],2),K);ac=np.tile([0.,1.],K*4);o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add(P.astype('<f4')),nor=add(np.c_[np.round(N2.reshape(-1,3)*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[np.repeat(cu,8,0),np.full(m,6.)].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,np.repeat(rs.rand(K),8)].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('strips',K,'triangles',len(LF))
 ff=face[lv][F].all(1);mesh('body',F[~ff],v,nr,lv,uv,w,pt,[]);z0=bl*0;mesh('face',F[ff],v,nr,lv,uv,w,pt,[('blink',bl),('open',z0),('smile',z0),('look',lk)])
 fo=L.copy();fo.data=me.copy();sc.collection.objects.link(fo);m=fo.modifiers.new('d','DECIMATE');m.ratio=.14;m.use_collapse_triangulate=True;fm=ev(fo);fv=toG(arr(fm));fnr=toG(arr(fm,'normal'));fl=len(fm.loops);l2=np.zeros(fl,int);fm.loops.foreach_get('vertex_index',l2);u2=np.zeros(fl*2);fm.uv_layers[0].data.foreach_get('uv',u2);ix_=np.nonzero(pt!=3)[0];kv=kdtree.KDTree(len(ix_));[kv.insert(V(v[i]),int(i)) for i in ix_];kv.balance();nv=np.array([kv.find(V(p))[1] for p in fv])

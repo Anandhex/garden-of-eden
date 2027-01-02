@@ -93,7 +93,7 @@ namespace GardenOfEden.World
         public bool walking;
         /// <summary>Running flat out, not walking.</summary>
         public bool running;
-        /// <summary>What it does while it stands: graze, sleep, howl, sit, or null for nothing.</summary>
+        /// <summary>What it does while it stands: graze, sleep, howl, sit, up (a wolf with its head raised), or null for nothing.</summary>
         public string act;
         /// <summary>In the air, for those with wings.</summary>
         public bool flying;
@@ -318,7 +318,7 @@ namespace GardenOfEden.World
             return grazing[plan] = new Vector3(all * .6f, all * .4f, Mathf.Max(all * .5f, nod) - all);
         }
 
-        float low = 1;
+        float low = -1;   // not known yet
 
         static float Bump(float p, float from, float top, float to) => p <= from || p >= to ? 0 : Mathf.SmoothStep(0, 1, p < top ? (p - from) / (top - from) : (to - p) / (to - top));
 
@@ -338,7 +338,14 @@ namespace GardenOfEden.World
             if (eat > 0)
             {
                 // the nose to the ground; those that stand on two legs stoop for it
-                if (P == "quad") { var g = Grazing() * (Maned.Contains(plan.name) ? .5f : 1); M("neck0", eat * (g.x + nibble)); M("neck1", eat * g.y); M("head", eat * (g.z + nibble)); }
+                if (plan.name == "wolf")
+                {
+                    // his neck is too short for it: he lowers his chest, folds his elbows back and leaves his feet where they are (the turns are worked out from his bones)
+                    sink += eat * .07f / plan.real; M("hips", eat * .15f); M("spine", eat * .13f);
+                    Both("f0", eat * .910f); Both("f1", -eat * 1.689f); Both("f2", eat * .499f); Both("h0", -eat * .393f); Both("h1", eat * .428f); Both("h2", -eat * .185f);
+                    M("neck0", eat * (.88f + nibble)); M("neck1", eat * .32f); M("head", eat * (nibble - .10f));
+                }
+                else if (P == "quad") { var g = Grazing() * (Maned.Contains(plan.name) ? .5f : 1); M("neck0", eat * (g.x + nibble)); M("neck1", eat * g.y); M("head", eat * (g.z + nibble)); }
                 else if (P == "bird") { float peck = eat * Mathf.Max(0, S(t * 1.1f)) > .2f ? .5f + .5f * Mathf.Abs(S(t * 8)) : 0; M("hips", peck * .55f); Both("l0", -peck * .55f); M("neck0", peck * .5f); M("neck1", peck * .4f); }
                 else { M("spine", eat * .7f); M("neck0", eat * .3f); }
             }
@@ -346,7 +353,8 @@ namespace GardenOfEden.World
             // an old hunter carries its head low, below the line of its back, tries the air now and then, and stands with its weight on two of its feet
             if (plan.name == "wolf")
             {
-                E(ref low, once == null && !dead && !running && act != "sleep" && act != "graze" && act != "howl" && act != "sit", 1.2f);
+                if (low < 0) low = act == "up" ? 0 : 1;
+                E(ref low, once == null && !dead && !running && act != "sleep" && act != "graze" && act != "howl" && act != "sit" && act != "up", 1.2f);
                 float air = Mathf.SmoothStep(0, 1, S(t * .45f) * 2 - .8f), stand = W ? 0 : low;
                 M("neck0", low * .26f); M("neck1", low * (.13f - air * .10f)); M("head", -low * (.24f + air * .16f) + stand * air * S(t * 11) * .012f);
                 M("f0L", stand * .10f); M("f0R", -stand * .07f); M("h0L", -stand * .10f); M("h1L", stand * .06f); M("h0R", stand * .09f);
