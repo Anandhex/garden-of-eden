@@ -99,8 +99,10 @@ float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
     float3 alb=heroTint(SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy).rgb,_Hair,_Hair.a,_Base.y)*(.80+.36*s)*(.86+.22*b)*(.93+.14*lk.z);
     float3 n=normalize(n0),v=normalize(edenEye()-w),U,W;edenLie(n,w,lk.xy,U,W);float3 t=normalize(W+1e-5);if(dot(n,v)<0.)n=normalize(n+v*(.1-dot(n,v)));
     float wet=_EdenWet.x*(1.-edenIndoors(w));alb*=1.-.35*wet;
+    float fur=step(5.5,uv.z); // the coat of an animal is duller than a person's hair, and takes the dust of the road like the hide under it
+    [branch] if(fur>.5){float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;alb=lerp(alb*1.08,float3(.115,.085,.056),saturate((.42-edenFoot(w))*2.2+no.r*.7-.45)*.55);}
     float3 l=_EdenSunDir.xyz,c=_EdenSunCol.rgb*edenShadow(w),h=normalize(l+v),t1=normalize(t+n*(s*.5-.33)),t2=normalize(t+n*(s*.5-.12));
-    float nl=dot(n,l),k=saturate((nl+.45)/2.1),up=saturate(nl*3.+.3),s1=pow(sqrt(saturate(1.-sq(dot(t1,h)))),lerp(90.,200.,wet)),s2=pow(sqrt(saturate(1.-sq(dot(t2,h)))),22.);
+    float nl=dot(n,l),k=saturate((nl+.45)/2.1),up=saturate(nl*3.+.3),s1=pow(sqrt(saturate(1.-sq(dot(t1,h)))),lerp(90.,200.,wet))*(1.-.85*fur),s2=pow(sqrt(saturate(1.-sq(dot(t2,h)))),22.)*(1.-.5*fur);
     float3 o=c*(alb*EPI*k+(s1*lerp(alb*.10+.002,.06,wet)+alb*s2*.12)*up);
     float back=pow(saturate(dot(-v,l)),5.);o+=c*alb*back*.35;
     [branch] if(_EdenLampCol[0].r>0.)[unroll] for(int i=0;i<4;i++){float3 p=_EdenLampPos[i].xyz-w,m=normalize(p),e=normalize(m+v);float d=dot(n,m);

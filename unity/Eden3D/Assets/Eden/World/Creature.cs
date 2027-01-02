@@ -15,6 +15,8 @@ namespace GardenOfEden.World
         public Mesh lively, far;
         /// <summary>The steps between and beyond (Tools/villager/beastlod.py): a lighter whole for the middle distance, and the lightest for the edge of sight.</summary>
         public Mesh middle, tiny;
+        /// <summary>Fur near by: flat strips whose single hairs the shader cuts out, for those that have it.</summary>
+        public Mesh locks;
         public readonly bool painted;
         Texture2D colour, bumps;
         Vector4 mid;
@@ -40,7 +42,7 @@ namespace GardenOfEden.World
             if (painted)
             {
                 lively = p.Mesh(h["meshes"][1], rig.bind); far = p.Mesh(h["meshes"][2], rig.bind);
-                foreach (var m in h["meshes"]) if ((string)m["name"] == "mid") middle = p.Mesh(m, rig.bind); else if ((string)m["name"] == "tiny") tiny = p.Mesh(m, rig.bind);
+                foreach (var m in h["meshes"]) if ((string)m["name"] == "mid") middle = p.Mesh(m, rig.bind); else if ((string)m["name"] == "tiny") tiny = p.Mesh(m, rig.bind); else if ((string)m["name"] == "locks") locks = p.Mesh(m, rig.bind);
                 colour = Kit.Pic((string)h["hero"] + "_c"); bumps = Kit.Pic((string)h["hero"] + "_n"); mid = Pack.Vec(h["mid"]);
                 return;
             }
@@ -54,6 +56,14 @@ namespace GardenOfEden.World
             var m = Kit.New("EdenHero");
             m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetVector("_Base", mid);
             if (face) m.EnableKeyword("HERO_FACE");
+            return m;
+        }
+
+        /// <summary>The same for the strips of fur.</summary>
+        public Material Fur()
+        {
+            var m = Painted(false);
+            m.EnableKeyword("HERO_LOCK"); m.SetFloat("_Strands", 1); m.renderQueue = 2450;
             return m;
         }
 
@@ -74,7 +84,7 @@ namespace GardenOfEden.World
         readonly Material coat, eye, skin, face;
         readonly SkinnedMeshRenderer mesh, eyes;
         // of a painted one
-        readonly SkinnedMeshRenderer lively, distant;
+        readonly SkinnedMeshRenderer lively, distant, fur;
         readonly Material live;
         readonly Transform headNow;
         readonly Matrix4x4 headRest;
@@ -127,6 +137,7 @@ namespace GardenOfEden.World
                 lively = RigPlan.Skin(root, "face", plan.lively, bones, live, false, 2f);
                 distant = RigPlan.Skin(root, "far", plan.far, bones, coat, true, 2f);
                 distant.enabled = false;
+                if (plan.locks != null) fur = RigPlan.Skin(root, "locks", plan.locks, bones, plan.Fur(), false, 2f);
                 headNow = bones[named["head"]]; headRest = plan.rig.bind[named["head"]];
                 return;
             }
@@ -157,6 +168,7 @@ namespace GardenOfEden.World
             if (plan.painted)
             {
                 mesh.enabled = lively.enabled = step == 0; distant.enabled = step > 0;
+                if (fur != null) fur.enabled = step == 0;
                 if (step > 0) { var m = step == 1 ? plan.middle : step == 3 ? plan.tiny : plan.far; if (m == null) m = plan.far; if (distant.sharedMesh != m) distant.sharedMesh = m; }
                 return;
             }
