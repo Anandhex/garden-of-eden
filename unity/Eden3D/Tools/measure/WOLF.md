@@ -21,7 +21,7 @@ Measured as in check 14: the model from its file, in the approved light and pose
 
 **What was right has stayed right:** back line within 1 cm, legs, feet, tail, face and cheeks.
 
-**The change to the middle model at 9 m can stay.** In the two game pictures the mean colours differ by no more than 10 of 255, and by 3 or less away from the white cheek. The outline is the same but for the throat, which loses up to 3 cm.
+**The change to the middle model at 9 m can stay.** In the two game pictures the mean colours differ by no more than 10 of 255, and by 4 or less away from the white cheek. The outline is the same but for the throat, which loses up to 3 cm.
 
 ### To fix before Anand is asked
 
