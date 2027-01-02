@@ -2,6 +2,24 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 11 (5343a227, `wolfcheck/fur.jpg` and `face.jpg`): everything right but the tuft at the withers
+
+| From check 10 | State |
+|---|---|
+| 1. Step behind the ears | Fixed: one smooth line down the neck, as at 13b71e54 |
+| 2. Pale patches from behind | Fixed: 82 and 90 of 255 now, like the mane round them (79); they were 114 and 128 |
+| White dot behind his left ear | Gone |
+
+**What was right has stayed right.** In pupil distances: head 2.8 wide just above the eyes, crown 1.4, ears 0.45 above it, ear tips 2.6 apart, face 3.2, nose pad 0.63. The fur under the ears, the face, eyes, body, legs and feet look the same. The skin (`wolf.npz`) is the same file.
+
+### To do: lower the tuft at the withers
+
+The building thread asked whether the tuft can stay. It should come down. From the side it stands about 4.5 cm above the back behind it and drops within about 10 cm; in the three-quarter view it is a round hump with a dip in front. On photos 15 and 35 the hair at the withers lies flat, and the line runs on into the back with no hump. Photo 15 does have a step, but it is further forward, where the neck mane ends. In checks 7 and 8 I let this step stay, judging from the side only; the three-quarter view shows I was too lenient.
+
+Lay that hair down and back until it stands no more than about 1.5 cm above the back, let it run out over 15 cm or so, and fill the dip in front, so that the neck runs into the back in one line. The dark colour there can stay.
+
+Photos used: 15, 20, 35 and 43 from the list in check 5.
+
 ## Check 10 (22af3efa, `wolfcheck/fur.jpg` and `face.jpg`): the edge under the ears is gone; a step on the back of the neck is new
 
 **The fault from check 9 is fixed.** From the side, the dark temple fur now thins out into the white cheek and the mane, with hairs of different lengths and colours. From behind there is no groove and no pale strip beside the ear, and the grey tip in the three-quarter view is gone.
