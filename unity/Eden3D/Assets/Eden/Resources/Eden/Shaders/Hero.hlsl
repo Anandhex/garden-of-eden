@@ -2,7 +2,8 @@
 #ifndef EDEN_HERO
 #define EDEN_HERO
 #include "EdenCore.hlsl"
-TEXTURE2D(_Col);SAMPLER(sampler_Col);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);TEXTURE2D(_Grain);SAMPLER(sampler_Grain);
+TEXTURE2D(_Col);SAMPLER(sampler_Col);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);TEXTURE2D(_Young); // the same face without the lines and half-moons that age it: how much lighter, and in a how much of the painted shade goes
+TEXTURE2D(_Grain);SAMPLER(sampler_Grain);
 CBUFFER_START(UnityPerMaterial)
 float4 _Dye;  // rgb: the colour of their cloth, a: how much of it shows
 float4 _Hair,_Skin; // the same for hair and beard; what to multiply the skin by
@@ -15,6 +16,7 @@ float _Lid; // how far the lids hang when the eyes are open
 float4 _Eye; // the colour of their eyes, a: 1 if it is not the painted one
 float4 _Mole0,_Mole1,_Mole2; // moles of their own: where on the picture, how large there, how dark
 float _Worn; // how much deeper the painted lines and bumps of the skin are than painted; below 0 smoother, as the young have it
+float _HasYoung;
 CBUFFER_END
 float heroMole(float2 u,float4 m){float2 d=(u-m.xy)/max(m.z,1e-6);return m.w*exp(-pow(dot(d,d),.8));}
 // uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash, 6 the hide of an animal: fur, feathers or bare skin by how rough it is, never woven (6.3 where tufts stand on it and keep the light off)
@@ -42,7 +44,8 @@ float3 heroTint(float3 c,float4 to,float k,float mid){return lerp(c,to.rgb*min(e
 float4 heroShade(float3 w,float3 n0,float3 uv){
     float mouth=step(uv.z,.5)*step(.405,uv.z);if(mouth>.5&&uv.z<.435)clip(.04-lv.y); // .42: what closes the lips is gone once they part; .455 the dark behind the teeth, .48 the teeth: here uv is how far to the side and how near the tip
     float4 c=SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy),t=SAMPLE_TEXTURE2D(_Nm,sampler_Nm,uv.xy);
-    int part=(int)(uv.z+.5);float skin=part==0?1.:0.,eye=part==4?1.:0.,hair=part==2||part==3?1.:0.,hide=part==6?1.:0.,coat=hide*smoothstep(.66,.76,t.a);
+    int part=(int)(uv.z+.5);if(part==0&&_HasYoung>.5&&_Worn<0.){float4 yg=SAMPLE_TEXTURE2D(_Young,sampler_Col,uv.xy);float k=smoothstep(0.,.75,-_Worn);c.rgb*=lerp((float3)1.,yg.rgb*2.,k);c.a=lerp(c.a,1.,saturate(yg.a*2.-1.)*k);}
+    float skin=part==0?1.:0.,eye=part==4?1.:0.,hair=part==2||part==3?1.:0.,hide=part==6?1.:0.,coat=hide*smoothstep(.66,.76,t.a);
     float3 b=float3(t.xy,0.);float2 q=t.xy*2.-1.;b.z=sqrt(saturate(1.-dot(q,q)))*.5+.5;
     // close by: pores in the skin, threads in the cloth. They fade out before they are too small to see
     // a piece of the picture may be painted larger than its neighbour; dens, how much of the picture a metre takes, in steps of two, keeps pores and threads one size

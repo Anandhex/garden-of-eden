@@ -79,7 +79,7 @@ namespace GardenOfEden.World
         {
             m.SetVector("_Eye", Eyes[(start + which) % Eyes.Length]);
             for (int i = 0; i < 3; i++) m.SetVector("_Mole" + i, moles[which][i]);
-            m.SetFloat("_Worn", Mathf.Lerp(-.6f, .15f, Mathf.InverseLerp(20, 58, ages[which])));
+            m.SetFloat("_Worn", Mathf.Lerp(-.9f, .15f, Mathf.InverseLerp(20, 58, ages[which])));
         }
 
         /// <summary>This mesh with face number `which`. `face`: the mesh of the face itself, whose every point is known; anything else (`body`, locks, a coat) follows the coarse grid, except that the body's wet skin round the eyes goes with the lids.</summary>

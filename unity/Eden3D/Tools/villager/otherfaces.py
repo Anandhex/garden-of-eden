@@ -56,9 +56,16 @@ def body(k,folder,J,who,bank,c,z,rim):
             f_=(1-ss(r_*.4,r_,far[far<r_]))[:,None];m[q]=m[q]*(1-f_)+mm[q]*f_
         g1=cr(X+m[weld]);n_=int(((g0*g1).sum(1)<0).sum())
         y=y.copy();h_=pt==0;y[h_]=(X+m[weld])[h_];return y,n_
+    ew=X[rep];keep=(abs(ew[:,0])<.019)&(ew[:,2]>e0[2]-.053)&(ew[:,2]<e0[2]-.027)|(abs(ew[:,0])<.024)&(abs(ew[:,2]-e0[2]+.075)<.005)|(np.linalg.norm(np.c_[abs(ew[:,0]),ew[:,1:]]-e0,axis=1)<.019)|(ew[:,1]>e0[1]+.055)|(abs(ew[:,0])>.060)|(ew[:,2]<e0[2]-.12);keep[weld[moved]]=True;keep[np.setdiff1d(np.arange(nw),sw)]=True
+    def even(N):
+        """the fine relief of the skin picture makes up for corners of slivers that face an odd way. The game takes that relief from the young (_Worn in Faces.cs), so for them, in the same share, such corners are set right here: a corner of a sliver can face quite another way than the skin round it, which shows as a dark speck: it takes the way of its neighbours, the large ones above all"""
+        v=np.zeros((nw,3));v[weld[pt==0]]=N[pt==0];was=v.copy()
+        for _ in range(6):
+            a=np.stack([np.bincount(E_[:,0],(v[E_[:,1],j]*aw[E_[:,1]]),nw) for j in range(3)],1);a/=np.linalg.norm(a,axis=1)[:,None]+1e-9;q=~keep&((v*a).sum(1)<.90);v[q]=a[q]
+        ch_=(abs(v-was).max(1)>1e-6)[weld]&(pt==0);N=N.copy();N[ch_]=v[weld][ch_];return N,int(ch_.sum())
     # wet skin and the corner of the eye belong to the body's mesh, but have to go exactly with the lids
     nm=M['near'];XN=back(g(nm,nm['pos']).astype(float));pn=np.floor(g(nm,nm['ch'][0]['o'])[:,2]+.01);wet=np.nonzero((pn!=2)&(np.linalg.norm(np.c_[abs(XN[:,0]),XN[:,1:]]-e0,axis=1)<2.1*R0)&(XN[:,1]<e0[1]+R0*.6))[0];XW=XN[wet];wi,ww=find(XW,6) if len(wet) else (np.zeros((0,6),int),np.zeros((0,6)))
-    fade=ss(1.235,1.305,zc[:,2])[:,None];data=bytearray();out=[];folds=[]
+    fade=ss(1.235,1.305,zc[:,2])[:,None];data=bytearray();out=[];folds=[];evened=[]
     def add(a):
         o=len(data);data.extend(a.tobytes());data.extend(b'\0'*(-len(data)%4));return o
     def eyes(x,y,e,R,pull):   # what lies on the ball lies on the new one as well: its distance from the middle goes with the ball
@@ -85,9 +92,17 @@ def body(k,folder,J,who,bank,c,z,rim):
         return y,most*1e3
     def moles(i,y):
         """none to three, where they are on few others: as places on the picture, how large there, how dark"""
-        rs=np.random.RandomState(900+i);ok=np.nonzero(back3&(ch['uv'][:,2]<.01)&~moved&(y[:,1]<e0[1]+.045)&(abs(y[:,0])>.012)&(y[:,2]<e0[2]+.050)&(y[:,2]>e0[2]-.125)&(np.linalg.norm(np.c_[abs(y[:,0]),y[:,1:]]-e0,axis=1)>.030)&(abs(y[:,2]-(e0[2]-.075))+abs(y[:,0])*.3>.022))[0];out=[]
-        for j in rs.choice(ok,rs.choice([0,1,1,2,3]),replace=False):
-            t=tri[(tri==j).any(1)];uv=ch['uv'][:,:2];a_=np.linalg.norm(np.cross(y[t[:,1]]-y[t[:,0]],y[t[:,2]]-y[t[:,0]]),axis=1).sum();b_=abs(np.cross(uv[t[:,1]]-uv[t[:,0]],uv[t[:,2]]-uv[t[:,0]])).sum();r=rs.uniform(.0008,.0016);out.append([round(float(uv[j,0]),5),round(float(uv[j,1]),5),round(float(r*np.sqrt(b_/a_)),6),round(float(rs.uniform(.45,.85)),2)])
+        rs=np.random.RandomState(900+i);ok=np.nonzero(back3&(ch['uv'][:,2]<.01)&~moved&(y[:,1]<e0[1]+.045)&(abs(y[:,0])>.012)&(y[:,2]<e0[2]+.050)&(y[:,2]>e0[2]-.125)&(np.linalg.norm(np.c_[abs(y[:,0]),y[:,1:]]-e0,axis=1)>.040)&(abs(y[:,2]-(e0[2]-.075))+abs(y[:,0])*.3>.022)&(np.hypot(abs(y[:,0])-.027,y[:,2]-(e0[2]-.075))>.017))[0];out=[]
+        want=rs.choice([0,1,1,2,3])
+        for j in rs.permutation(ok):
+            if len(out)==want:break
+            t=tri[(tri==j).any(1)];uv=ch['uv'][:,:2];a_=np.linalg.norm(np.cross(y[t[:,1]]-y[t[:,0]],y[t[:,2]]-y[t[:,0]]),axis=1).sum();b_=abs(np.cross(uv[t[:,1]]-uv[t[:,0]],uv[t[:,2]]-uv[t[:,0]])).sum();r=rs.uniform(.0008,.0016);sq=[]
+            for v in t:   # only where the picture lies evenly on the skin, or the mole comes out as a smear
+                E3=np.stack([y[v[1]]-y[v[0]],y[v[2]]-y[v[0]]],1);q_=np.linalg.qr(E3)[1];g_=np.stack([uv[v[1]]-uv[v[0]],uv[v[2]]-uv[v[0]]],1)
+                if abs(np.linalg.det(g_))<1e-12 or abs(np.linalg.det(q_))<1e-12:sq.append(9.);continue
+                w_=np.linalg.svd(g_@np.linalg.inv(q_))[1];sq.append(w_[0]/w_[1])
+            if max(sq)>1.45:continue
+            out.append([round(float(uv[j,0]),5),round(float(uv[j,1]),5),round(float(r*np.sqrt(b_/a_)),6),round(float(rs.uniform(.45,.85)),2)])
         return out
     bn=np.concatenate([g(M[m],M[m]['pos']).astype(float) for m in('near','far') if m in M]);seam=(Tree(bn).query(P)[0]<2e-4)&(pt==0)&(X[:,2]<1.335);say+=f'; {seam.sum()} points on the seam of the neck'
     if seam.any():soft=soft*ss(0,.022,Tree(P[seam]).query(P)[0])[:,None]   # the body below goes with the coarse grid, so the rim of the neck does too, or it cracks
@@ -102,12 +117,12 @@ def body(k,folder,J,who,bank,c,z,rim):
         for s in(1,-1):   # halfway down, a lid must clear the ball as well as it did on the head it was made for
             a=e0*[s,1,1];b=e*[s,1,1];h_=moved&(pt!=4)&(X[:,0]*s>0);was=np.linalg.norm((X[h_]+XB[h_])/2-a,axis=1)/R0;v=(y[h_]+yb[h_])/2-b;now=np.linalg.norm(v,axis=1);yb[h_]+=v/now[:,None]*(2*np.maximum(np.minimum(was,1.5)*1.012*R-now,0))[:,None]
         nb=np.where((moved&(pt!=4))[:,None],yb-y,(XB-X)*R/R0*moved[:,None])
-        to=lambda v:v@U.T*T;Y=to(y-X)+P;n1=normals(Y,tri,weld,no);dn=(n1-n0)[rep]*~thin[:,None];dn[thin]=(np.stack([np.bincount(E_[:,0],dn[E_[:,1],j]*~thin[E_[:,1]],nw) for j in range(3)],1)/np.maximum(np.bincount(E_[:,0],~thin[E_[:,1]],nw),1)[:,None])[thin];N=no+np.where((pt==0)[:,None],dn[weld],n1-n0);N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;turn=(no*N).sum(1)
+        to=lambda v:v@U.T*T;Y=to(y-X)+P;n1=normals(Y,tri,weld,no);dn=(n1-n0)[rep]*~thin[:,None];dn[thin]=(np.stack([np.bincount(E_[:,0],dn[E_[:,1],j]*~thin[E_[:,1]],nw) for j in range(3)],1)/np.maximum(np.bincount(E_[:,0],~thin[E_[:,1]],nw),1)[:,None])[thin];N=no+np.where((pt==0)[:,None],dn[weld],n1-n0);N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;M_,k_=even(N);sm=np.clip(.9-1.05*(p['age']-20)/38,0,.9);N=N*(1-sm)+M_*sm;N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;evened.append(round(float(sm),2));turn=(no*N).sum(1)
         i16=lambda a:np.clip(np.round(a*1e5),-32767,32767).astype('<i2')
         out.append(dict(moles=moles(i,y),who=i,sex=p['sex'],age=p['age'],move=add(i16(to(y-X))),blink=add(i16(to(nb))),nor=add(np.round(N*127).astype(np.int8)),grid=add(i16(to(gr))),wet=add(i16(to(yw-XW))),most=round(float(np.linalg.norm(y-X,axis=1).max()*1e3),1)))
     # the grid in the mesh's own directions: where its first point is, and the steps of its three directions
     first=(G[0]@U.T-[0,gd,0])*T;steps=[(U.T[j]*STEP*T).round(7).tolist() for j in range(3)]
-    H=dict(kind='faces',of=h['hero'],n=f['n'],made=len(P),wet=dict(n=len(wet),o=add(wet.astype('<i4'))),unit=1e-5,grid=dict(at=first.round(7).tolist(),step=steps,n=dim.tolist()),faces=out);b=json.dumps(H).encode();b+=b' '*(-len(b)%4);to_=path.replace('person_','faces_');open(to_,'wb').write(gzip.compress(b'EDN1'+len(b).to_bytes(4,'little')+b+bytes(data),9,mtime=0));print('  lips were open by, mm:',opened);print(say,f'; {len(out)} faces, {os.path.getsize(to_)//1024} KB, folds left {sum(folds)}, wet points {len(wet)}, a point moves at most {max([q["most"] for q in out] or [0])} mm')
+    H=dict(kind='faces',of=h['hero'],n=f['n'],made=len(P),wet=dict(n=len(wet),o=add(wet.astype('<i4'))),unit=1e-5,grid=dict(at=first.round(7).tolist(),step=steps,n=dim.tolist()),faces=out);b=json.dumps(H).encode();b+=b' '*(-len(b)%4);to_=path.replace('person_','faces_');open(to_,'wb').write(gzip.compress(b'EDN1'+len(b).to_bytes(4,'little')+b+bytes(data),9,mtime=0));print('  lips were open by, mm:',opened);print('  share of odd corners set right, by age:',evened);print(say,f'; {len(out)} faces, {os.path.getsize(to_)//1024} KB, folds left {sum(folds)}, wet points {len(wet)}, a point moves at most {max([q["most"] for q in out] or [0])} mm')
 if __name__=='__main__':
     name,folder=sys.argv[1:3];Y=np.load('bank/layout.npz');c,z=Y['c1'],Y['z'];rim=np.load('bank/rim1.npy');J=json.load(open(f'people/{name}.json'));bank={k:dict(np.load(f'bank/{k}.npz')) for k in F.NAMES};bank['z']=z;S=share(J,list(FACE))
     for k in sys.argv[3:] or [k for k in FACE if os.path.exists(f'game/{k}_where.npz')]:body(k,folder,J,S[k],bank,c,z,rim)

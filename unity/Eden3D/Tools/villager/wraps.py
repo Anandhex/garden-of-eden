@@ -10,15 +10,16 @@ class Bd:pass
 B=Bd();SEE=D["q"]@U;B.m=sx=='m';B.a1=D['r']@U;B.f1=D['f'];B.c1=D['c'];B.fs1=D['fs']
 _o=obj('n',B.a1,B.f1);nn=np.zeros(len(B.a1)*3);_o.data.vertices.foreach_get('normal',nn);B.n1=nn.reshape(-1,3);bpy.data.objects.remove(_o)
 B.bvh=BVHTree.FromPolygons([V(p) for p in B.a1],[tuple(map(int,q)) for q in B.f1]);z=B.c1[:,2];x=abs(B.c1[:,0]);y=B.c1[:,1];t=(x<.125)&(abs(y)<.13);bz=np.linspace(.12,1.32,70);ty=np.where(z<.8,x<.2,t);B.zt=(bz,np.array([B.a1[ty.astype(bool)&(abs(z-q)<.014)][:,2].mean() for q in bz]));B.zm=lambda q:np.interp(q,*B.zt)
-wool=cloth_('wool','#6d6a63');woold=cloth_('woold','#5c5953');hide=wearmat('hide','#6e4d34',.80,'#a07c56',.45,.5,220);lea=leather('lea','#4a2f1e');horn=leather('horn','#cdb48a','#efe0bd');gd=gold();cape=cloth_('cape','#5a6a52');caped=cloth_('caped','#4b5944')
+wool=cloth_('wool','#6d6a63');woold=cloth_('woold','#5c5953');hide=wearmat('hide','#43342a',.86,'#6d5743',.35,.5,220);lea=leather('lea','#4a2f1e');horn=leather('horn','#cdb48a','#efe0bd');gd=gold();cape=cloth_('cape','#5a6a52');caped=cloth_('caped','#4b5944')
 fur=cloth_('furm','#5b412c');fur1=cloth_('fur1','#8f6d4c');fur2=cloth_('fur2','#bd9c74');bone_=arm_s(B.c1)
 def smooth(P,n,k=.5,m=None):
     for _ in range(n):
         q=nb(P.p,P.E,P.dg);i=np.ones(len(P.p),bool) if m is None else m;P.p[i]+=k*(q-P.p)[i]
 def normals(P):
     t=obj('t',P.p,P.F);n=np.zeros(len(P.p)*3);t.data.vertices.foreach_get('normal',n);bpy.data.objects.remove(t);return n.reshape(-1,3)
-def coat(m,sl=.340,out=.013):
-    P=shirt(B,m,sl=sl,bottom=.93,puff=.012,grow=-.13,frames=26,v=.01);smooth(P,2,.4);P.p+=normals(P)*out*(ss(0,2,P.edge)*.7+.3)[:,None];o=build(P,'coat',m,.006,2);return P,o
+def coat(m,sl=.340,out=.019):
+    """thick cloth: it bridges what lies under it and stands off, so that no muscle shows through"""
+    P=shirt(B,m,sl=sl,bottom=.93,puff=.012,grow=-.13,frames=26,v=.01);smooth(P,2,.4);smooth(P,22 if B.m else 34,.5,P.edge>1);P.p+=normals(P)*out*(ss(0,2,P.edge)*.7+.3)[:,None];o=build(P,'coat',m,.006,2);return P,o
 def tuft(pts,nor,down,ln,wd,m,name,seed=0):
     """short locks of fur: a leaf of six faces each, laid along the skin and curling off it"""
     rs=np.random.RandomState(seed);v=[];f=[]
@@ -67,7 +68,7 @@ def collar(m,r0,h,w,n=16,k=96,oy=0,drop=.05,name='collar',over=None,lift=.019):
             for j in range(k):   # as high as the coat is below it
                 p=C[i,j];h=t.ray_cast(V((p[0],p[1],p[2]+.09)),V((0,0,-1)),.30)
                 if h[0] is not None:out[i,j]=max(h[0].z+lift*(1.1-.5*u)-p[2],0) if u<.95 else h[0].z+lift*.5-p[2]
-        for _ in range(3):out=(np.roll(out,1,1)+2*out+np.roll(out,-1,1))/4
+        for _ in range(40):out=(np.roll(out,1,1)+2*out+np.roll(out,-1,1))/4
         C[...,2]+=np.clip(out,-.05,.07)*ss(.45,.75,np.linspace(0,1,n))[:,None]
     return C
 obs0=set(bpy.data.objects)
@@ -77,7 +78,7 @@ if kind_ in('wool','fur'):
     ov=(P.p,P.F);zf=np.linspace(B.zm(1.235),B.zm(z1+.012),60)
     if kind_=='wool':
         for xx in(.006,.050):q,n_=front([o,so],zf,xx,.0022);tubes('placket',[(q,np.full(60,.0030),np.full(60,.0026),n_)],woold,8).modifiers.new('s','SUBSURF').render_levels=1
-        zt=np.linspace(B.zm(1.205),B.zm(1.02),5);q,n_=front([o],zt,.028,.008)
+        zt=np.linspace(B.zm(1.160 if B.m else 1.205),B.zm(1.02),4 if B.m else 5);q,n_=front([o],zt,.028,.008)
         for p in q:
             tubes('toggle',[(np.array([p+[-.017,0,.001],p+[0,-.004,0],p+[.017,0,-.001]]),[.0035,.0058,.0035],[.0035,.0058,.0035],np.tile([0,-1.,0],(3,1)))],horn,8).modifiers.new('s','SUBSURF').render_levels=1
             for sg in(-1,1):tubes('loop',[(np.array([p+[sg*.006,.001,0],p+[sg*.030,.003,.004],p+[sg*.046,.005,0],p+[sg*.030,.003,-.004],p+[sg*.006,.001,0]]),[.0022]*5,[.0022]*5,np.tile([0,-1.,0],(5,1)))],lea,6).modifiers.new('s','SUBSURF').render_levels=1
@@ -105,9 +106,10 @@ elif kind_ in('hood','hooddown'):
     if kind_=='hooddown':
         C=cowl(B,cape,None,1.05,seed=5,vpt=.010);
     else:
-        q=D['q']@U;pt=D['pt'];tr=D['tr'];hd=BVHTree.FromPolygons([V(p) for p in q],[tuple(map(int,f)) for f in tr[np.isin(pt[tr[:,0]],[0,2])]]);k,n=96,64;hz_=q[np.isin(pt,[0,2])][:,2].max()+.016;z0=B.zm(1.245);brow=B.a1[(abs(z-1.500)<.006)&(x<.02)&(y<-.1)][:,2].mean() if ((abs(z-1.500)<.006)&(x<.02)&(y<-.1)).any() else hz_-.10;oy=-.005;Gd=np.zeros((n,k,3));tt=np.linspace(0,1,n);R_=np.zeros((n,k));Z_=np.zeros(n)
+        q=D['q']@U;pt=D['pt'];tr=D['tr'];hd=BVHTree.FromPolygons([V(p) for p in q],[tuple(map(int,f)) for f in tr[np.isin(pt[tr[:,0]],[0,2])]]);k,n=96,64;hz_=q[np.isin(pt,[0,2])][:,2].max()+.016;z0=B.zm(1.245);brow=B.a1[(abs(z-1.500)<.006)&(x<.02)&(y<-.1)][:,2].mean() if ((abs(z-1.500)<.006)&(x<.02)&(y<-.1)).any() else hz_-.10;hp=q[np.isin(pt,[0,2])];hp=hp[(hp[:,2]>brow-.01)&(abs(hp[:,0])<.05)];oc=(hp[:,1].min()+hp[:,1].max())/2;OY=lambda f:-.005+(oc+.005)*ss(.12,.42,f);Gd=np.zeros((n,k,3));tt=np.linspace(0,1,n);R_=np.zeros((n,k));Z_=np.zeros(n)
+        fb=(brow-z0)/(hz_-z0);arch=lambda f:(.10+1.02*ss(.06,.30,f))*np.sqrt(np.clip(1-(max(f-fb+.10,0)/.33)**2,0,1))+.001   # the opening ends in a round arch over the forehead, and above it the cloth is whole
         for i,t_ in enumerate(tt):   # from the shoulders up to the crown, open before the face
-            zz=z0+(hz_-z0)*np.sin(t_*math.pi/2)**1.0;Z_[i]=zz;f=(zz-z0)/(hz_-z0);a0=.10+1.02*ss(.06,.30,f)*(1-ss((brow-z0)/(hz_-z0)-.06,(brow-z0)/(hz_-z0)+.29,f))**.7;A=np.linspace(a0,2*math.pi-a0,k)
+            zz=z0+(hz_-z0)*np.sin(t_*math.pi/2)**1.0;Z_[i]=zz;f=(zz-z0)/(hz_-z0);a0=arch(f);oy=OY(f);A=np.linspace(a0,2*math.pi-a0,k)
             for j,a in enumerate(A):
                 d=V((math.sin(a),-math.cos(a),0));o_=V((0,oy,min(zz,hz_-.022)));r=0;best=.05;h=hd.ray_cast(o_,d,.3)
                 while h[0] is not None:
@@ -115,13 +117,14 @@ elif kind_ in('hood','hooddown'):
                     if r<.20:best=max(best,r)
                     r+=.001;h=hd.ray_cast(o_+d*r,d,.3-r)
                 R_[i,j]=min(best,.165)
-            bk=np.maximum(-np.cos(A),0);cap_=np.sqrt(np.clip(1-((zz-(hz_-.105))/.106)**2,0,1)) if zz>hz_-.105 else 1.;R_[i]=(np.maximum(sm(R_[i],3),.084)+.020+.026*bk**2*ss(.30,.62,f)*(1-ss(.80,1,f)))*max(cap_,.03)
+            bk=np.maximum(-np.cos(A),0);cap_=np.sqrt(np.clip(1-((zz-(hz_-.105))/.106)**2,0,1)) if zz>hz_-.105 else 1.;R_[i]=(np.maximum(sm(R_[i],3),.084)+.013+.014*bk**2*ss(.30,.62,f)*(1-ss(.80,1,f)))*max(cap_,.03)
         for i in range(n-2,-1,-1):R_[i]=np.maximum(R_[i],R_[i+1]*.994)   # cloth hangs down from where it is widest
         for i in range(n):
-            f=(Z_[i]-z0)/(hz_-z0);a0=.10+1.02*ss(.06,.30,f)*(1-ss((brow-z0)/(hz_-z0)-.06,(brow-z0)/(hz_-z0)+.29,f))**.7;A=np.linspace(a0,2*math.pi-a0,k);R_[i]+=.040*(1-ss(0,.30,f))*(.55+.45*abs(np.sin(A)));Gd[i]=np.c_[np.sin(A)*R_[i],oy-np.cos(A)*R_[i],np.full(k,Z_[i])]
+            f=(Z_[i]-z0)/(hz_-z0);a0=arch(f);oy=OY(f);A=np.linspace(a0,2*math.pi-a0,k);R_[i]+=.040*(1-ss(0,.30,f))*(.55+.45*abs(np.sin(A)));Gd[i]=np.c_[np.sin(A)*R_[i],oy-np.cos(A)*R_[i],np.full(k,Z_[i])]
         for _ in range(5):Gd[1:-1]=(Gd[:-2]+2*Gd[1:-1]+Gd[2:])/4;Gd[:,1:-1]=(Gd[:,:-2]+2*Gd[:,1:-1]+Gd[:,2:])/4
-        ax_=Gd-np.array([0,oy,0]);ax_[...,2]=0;ax_/=np.linalg.norm(ax_,axis=2)[...,None]+1e-9;uu=np.linspace(-1,1,k);fo=.0050*np.sin(tt[:,None]*15+3.2*abs(uu)[None]+.8*np.sin(uu*4)[None])*(ss(.05,.2,tt)*(1-ss(.62,.85,tt)))[:,None]*(abs(uu)<.93);Gd+=ax_*fo[...,None]
-        grid('hood',Gd,cape,True,.005,2);top_=int(np.argmax(Z_>brow+.285*(hz_-z0)));bd=np.r_[Gd[:top_+1,0],Gd[:top_+1,-1][::-1]];nn_=np.tile([0,-1.,0],(len(bd),1));tubes('hoodrim',[(bd,np.full(len(bd),.0068),np.full(len(bd),.0055),nn_)],caped,8).modifiers.new('s','SUBSURF').render_levels=1
+        ax_=Gd-np.stack([0*Z_,OY((Z_-z0)/(hz_-z0)),0*Z_],1)[:,None];ax_[...,2]=0;ax_/=np.linalg.norm(ax_,axis=2)[...,None]+1e-9;uu=np.linspace(-1,1,k);fo=.0050*np.sin(tt[:,None]*15+3.2*abs(uu)[None]+.8*np.sin(uu*4)[None])*(ss(.05,.2,tt)*(1-ss(.62,.85,tt)))[:,None]*(abs(uu)<.93);Gd+=ax_*fo[...,None]
+        ho=grid('hood',Gd,cape,True,.005,2);import bmesh;bb=bmesh.new();bb.from_mesh(ho.data);cut_=[f for f in bb.faces if max(e.calc_length() for e in f.edges if abs((e.verts[0].co-e.verts[1].co).z)<.012 or 1)>.034 and f.calc_center_median().y<-.02];print('>> open',len(cut_));bmesh.ops.delete(bb,geom=cut_,context='FACES_ONLY');bb.to_mesh(ho.data);bb.free()   # nothing stretches across the opening
+        top_=int(np.argmax([arch((q-z0)/(hz_-z0))<.03 for q in Z_]));bd=np.r_[Gd[:top_+1,0],Gd[:top_+1,-1][::-1]];l_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(bd,axis=0),axis=1))];g_=np.linspace(0,l_[-1],46);bd=np.stack([np.interp(g_,l_,bd[:,a]) for a in range(3)],1);nn_=np.tile([0,-1.,0],(len(bd),1));tubes('hoodrim',[(bd,np.full(len(bd),.0068),np.full(len(bd),.0055),nn_)],caped,8).modifiers.new('s','SUBSURF').render_levels=1
 tk('made');new=[q for q in bpy.data.objects if q not in obs0 and q.type=='MESH' and q.name!='COL']
 if getattr(B,'col',None):bpy.data.objects.remove(B.col)
 for q in new:q['wrap']=1

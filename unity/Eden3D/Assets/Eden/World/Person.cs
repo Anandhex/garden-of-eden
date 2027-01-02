@@ -28,7 +28,7 @@ namespace GardenOfEden.World
         /// <summary>How they stand with nothing to do.</summary>
         public string stand => herself ? "AtEase" : "Idle";
         readonly int[][] tris;
-        Texture2D colour, bumps;
+        Texture2D colour, bumps, young;
         Vector4 mid, own;
 
         public PersonPlan(string file)
@@ -46,7 +46,7 @@ namespace GardenOfEden.World
             if (painted && ((JArray)h["meshes"]).Count > 3) locks = p.Mesh(h["meshes"][3], rig.bind, painted);
             moves = Moves.All;
             hero = (string)h["hero"];
-            if (hero != null) { colour = Kit.Pic(hero + "_c"); bumps = Kit.Pic(hero + "_n"); mid = Pack.Vec(h["mid"]); own = Pack.Vec(h["flesh"]); return; }
+            if (hero != null) { colour = Kit.Pic(hero + "_c"); bumps = Kit.Pic(hero + "_n"); young = Kit.Pic(hero + "_young_n"); mid = Pack.Vec(h["mid"]); own = Pack.Vec(h["flesh"]); return; }
             pal = Pack.Vecs(h["pal"]);
             hL = Pack.Vec(h["hL"]); hM = Pack.Vec(h["hM"]);
             look = h["face"];
@@ -67,7 +67,7 @@ namespace GardenOfEden.World
         public Material Painted(bool face, Vector4? cloth, Vector4 hair, Vector4 flesh)
         {
             var m = Kit.New("EdenHero");
-            m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); m.SetTexture("_Grain", Kit.Pic("skin_grain_n")); m.SetVector("_Base", mid);
+            m.SetTexture("_Col", colour); m.SetTexture("_Nm", bumps); if (young != null) { m.SetTexture("_Young", young); m.SetFloat("_HasYoung", 1); } m.SetTexture("_Grain", Kit.Pic("skin_grain_n")); m.SetVector("_Base", mid);
             // these are darker cloths than the drawn people wear, wool and leather
             if (cloth is Vector4 c) m.SetVector("_Dye", Worn(c));
             m.SetVector("_Hair", hair); if (flesh.w > 0) m.SetVector("_Skin", new Vector4(flesh.x / own.x, flesh.y / own.y, flesh.z / own.z, 1));
@@ -79,7 +79,7 @@ namespace GardenOfEden.World
         public Material Strands(Vector4 hair)
         {
             var m = Painted(false, null, hair, default);
-            m.EnableKeyword("HERO_LOCK"); m.SetFloat("_Strands", 1); m.renderQueue = 2450;
+            m.EnableKeyword("HERO_LOCK"); m.renderQueue = 2450;
             return m;
         }
 

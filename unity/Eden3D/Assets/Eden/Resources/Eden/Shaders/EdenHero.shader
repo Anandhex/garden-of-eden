@@ -21,8 +21,10 @@ Shader "Eden/Hero"
         _Mole1("Mole", Vector) = (0,0,0,0)
         _Mole2("Mole", Vector) = (0,0,0,0)
         _Worn("How lined the skin is", Float) = 0
+        _Young("The face without its lines, for the young", 2D) = "gray" {}
+        _HasYoung("Has such a picture", Float) = 0
         _Ball("Roundness under the lids", Float) = 0
-        _Strands("Strands cut out", Float) = 0
+        _Strands("Strands cut out by the card", Float) = 0
     }
     SubShader
     {
@@ -33,7 +35,7 @@ Shader "Eden/Hero"
             Cull Off
             AlphaToMask [_Strands]
             HLSLPROGRAM
-            #pragma target 3.5
+            #pragma target 4.5
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_local _ HERO_FACE HERO_LOCK
@@ -69,11 +71,14 @@ Shader "Eden/Hero"
             #endif
                 return o;}
             #ifdef HERO_LOCK
-            float4 frag(V i):SV_Target{return heroLock(i.w,i.n,i.uv,i.lk);}
+            // a person's strand covers as many of a pixel's four parts as it is thick, each lock its own parts first: left to the graphics card, half covered
+            // pixels turn into a pattern of dark dots against a light wall. An animal's coat is left to the card (_Strands 1).
+            // Squared, for dark hair in a half covered pixel looks darker than half
+            float4 frag(V i,out uint parts:SV_Coverage):SV_Target{float4 c=heroLock(i.w,i.n,i.uv,i.lk);uint k=(uint)(sq(saturate(c.a))*4.+.5),m=(1u<<k)-1u,r=(uint)(frac(i.lk.z*7.31)*3.99);parts=_Strands>.5?15u:((m<<r)|(m>>(4u-r)))&15u;return c;}
             #else
             float4 frag(V i,bool front:SV_IsFrontFace):SV_Target{
             #ifdef HERO_FACE
-                heroSmooth=saturate(i.sh);
+                heroSmooth=saturate(i.sh);front=front||(i.uv.z<.4&&dot(i.n,edenEye()-i.w)>0.); // a sliver of skin that turns over as the face changes is lit like the skin round it
             #endif
                 return heroShade(i.w,front?i.n:-i.n,i.uv);}
             #endif
