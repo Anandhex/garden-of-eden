@@ -61,7 +61,7 @@ def rope(o):
         Q=(c[:,None]+(R-c[:,None])*1.06+(up/(th[:,None]+1e-9)*.0007)[:,None])[i][:,[0,1,2,3,4,6]];k_=len(i);X.append(Q.reshape(-1,3));F+=[(b+a*6+j,b+a*6+(j+1)%6,b+(a+1)*6+(j+1)%6,b+(a+1)*6+j) for a in range(k_-1) for j in range(6)]+[tuple(b+j for j in range(6))[::-1],tuple(b+(k_-1)*6+j for j in range(6))];b+=k_*6
     me=bpy.data.meshes.new('rope');me.from_pydata([tuple(p) for p in np.concatenate(X)],[],F);me.update();me.transform(o.matrix_world);return me
 if hs:
-    o=shell('L_hair',hs,*((.0050,.0040) if k=='dyer' else (.0068,.0042)));low.append((o,'hair'))
+    o=shell('L_hair',hs,*((.0050,.0040) if k=='dyer' or 'fine' in D.files else (.0068,.0042)));low.append((o,'hair'))
     import bmesh   # a lock too thin for the solid hair leaves only its thick end hanging in the air: such crumbs go
     bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table();seen=np.zeros(len(bm.verts),bool);gone=[];big_=len(bm.verts)
     for v0 in bm.verts:
@@ -84,17 +84,29 @@ if hs:
         o.data.vertices.foreach_set('co',v.ravel());o.data.update()
     if 'he' in D and not any(o_.get('fringe') for o_ in hs):   # it goes under the skin at the hairline, where single hairs take over
         from mathutils.kdtree import KDTree
-        ha,he,hz=D['ha'],D['he'],D['hz'];kt=KDTree(len(ha));[kt.insert(p,i) for i,p in enumerate(ha)];kt.balance();v=arr(o.data);n_=0
+        ha,he,hz=D['ha'],D['he'],D['hz'];kt=KDTree(len(ha));[kt.insert(p,i) for i,p in enumerate(ha)];kt.balance();v=arr(o.data);n_=0;rm=float(D['ramp']) if 'ramp' in D else .014
         for i,p in enumerate(v):
             q,j,d=kt.find(p)
-            if hz[j,2]<1.42 or hz[j,1]>.02 or he[j]>.014:continue
-            t=min(max((.014-he[j])/.014,0),1);t=t*t*(3-2*t);m=ha[[g[1] for g in kt.find_n(p,6)]].mean(0);w_=p-np.array([0,-.005,ha[:,2].max()-.10]);w_/=np.linalg.norm(w_)+1e-9;h_=(p-m)@w_;v[i]=p-w_*max(h_+.0030,0)*t;n_+=1
+            if 'ramp' in D and he[j]>.004:   # short hair lies close: a third less high than the skin round all its strands
+                m=ha[[g[1] for g in kt.find_n(p,6)]].mean(0);w_=p-np.array([0,.01,ha[:,2].max()-.10]);w_/=np.linalg.norm(w_)+1e-9;h_=(p-m)@w_
+                if h_>.003:p=p-w_*(h_-.003)*.40;v[i]=p
+            if hz[j,2]<(1.385 if 'ramp' in D else 1.42) or hz[j,1]>(.05 if 'ramp' in D else .02) or he[j]>rm:continue
+            t=min(max((rm-he[j])/rm,0),1);t=t*t*(3-2*t);m=ha[[g[1] for g in kt.find_n(p,6)]].mean(0);w_=p-np.array([0,-.005,ha[:,2].max()-.10]);w_/=np.linalg.norm(w_)+1e-9;h_=(p-m)@w_;v[i]=p-w_*max(h_+(.0045 if 'ramp' in D else .0030),0)*t;n_+=1
         o.data.vertices.foreach_set('co',v.ravel());o.data.update();say('hairline',n_)
 if bs:
     o=shell('L_beard',bs,.0046,.0028,.0022);low.append((o,'beard'))
     # the lips stay clear: there the beard sinks behind the skin
     C1=D['c1'];lp=D['a1'][(abs(C1[:,2]-1.3762)<.002)&(abs(C1[:,0])<.004)&(C1[:,1]<-.10)];lp=lp[np.argmin(lp[:,1])];cr=D['a1'][(abs(C1[:,2]-1.3762)<.002)&(abs(C1[:,0]-.0315)<.002)&(C1[:,1]<-.09)][:,0].max()
     v=arr(o.data);u=np.sqrt((v[:,0]/(cr*.98))**2+((v[:,2]-lp[2]+.001)/(cr*(.32 if k.startswith('dwarf') else .40)))**2);t=np.clip((1.32-u)/.42,0,1);t=t*t*(3-2*t)*(v[:,1]<lp[1]+.05);v[:,1]+=.016*t;o.data.vertices.foreach_set('co',v.ravel());o.data.update();say('lips',lp.round(3),cr.round(3),int((t>0).sum()))
+if bs and 'bd' in D:   # a painted short beard: the solid one rises out of the skin well inside the painted edge, and there is none on the upper lip
+    from mathutils.kdtree import KDTree
+    ha,bd,bu=D['ha'],D['bd'],D['bu'];kt=KDTree(len(ha));[kt.insert(p,i) for i,p in enumerate(ha)];kt.balance();v=arr(o.data);n_=0;cz=ha[:,2].max()-.10;away=np.zeros(len(v),bool)
+    for i,p in enumerate(v):
+        g6=[g[1] for g in kt.find_n(p,6)];d_=bd[g6].mean();away[i]=bu[g6].max()>.0002
+        t=1-min(max((d_-.004)/.016,0),1);t=t*t*(3-2*t)
+        if t<=0:continue
+        m=ha[g6].mean(0);w_=m-np.array([0,-.02,min(m[2]+.02,cz)]);w_/=np.linalg.norm(w_)+1e-9;h_=(p-m)@w_;v[i]=p-w_*max(h_+.0035,0)*t;n_+=1
+    o.data.vertices.foreach_set('co',v.ravel());bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.verts[i] for i in np.nonzero(away)[0]],context='VERTS');bm.to_mesh(o.data);bm.free();o.data.update();say('beard edge',n_,'lip',int(away.sum()))
 def outward(me):
     """closed pieces whose faces look inwards (every trim, cord and band) are turned right side out: inside out they get no light and count as hidden"""
     bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();seen=np.zeros(len(bm.faces),bool);bad=[];n=0

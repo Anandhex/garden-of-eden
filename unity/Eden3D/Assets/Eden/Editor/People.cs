@@ -77,6 +77,8 @@ namespace GardenOfEden.World.Editing
                     continue;
                 }
                 var p = new Person(new PersonPlan("person_" + q[0]), root, q[0], G(7) == null ? (Vector4?)null : Cast.Cloth("#8b734f", q[7]), 1, G(7) == null ? default : Cast.Hair(q[7]), G(7) == null ? default : Cast.Flesh(q[7])) { holds = G(5) };
+                // the tenth: which of the faces made for that body they have
+                if (G(9) != null) p.looks = int.Parse(q[9]);
                 p.root.localPosition = new Vector3((i - (n - 1) / 2f) * gap, 0, 0);
                 p.root.localRotation = Quaternion.Euler(0, G(3) == null ? 180 : F(q[3]), 0);
                 // the ninth word: what they have put on, with a + after it for the hood
@@ -135,6 +137,11 @@ namespace GardenOfEden.World.Editing
                 if (!EditorApplication.isPlaying || Time.time < 1) return;
                 Application.runInBackground = true;
                 if (k.Length > 2) Clock(F(k[2].Split(',')[Mathf.Min(shot, k[2].Split(',').Length - 1)]));
+                if (Environment.GetEnvironmentVariable("BEAST") is string beast)
+                {
+                    if (Time.time > 6) Outdoors(UnityEngine.Object.FindFirstObjectByType<Eden>(), beast.Split(';'), ref shot, ref inside, ref entered, k[0]);
+                    return;
+                }
                 if (Environment.GetEnvironmentVariable("ROOMS") is string rooms)
                 {
                     // ROOMS=a.json,b.json in the environment (Tools/check/roomof.ts makes them): the player stands in each room in turn
@@ -194,17 +201,59 @@ namespace GardenOfEden.World.Editing
             typeof(Eden).GetField("pos", own).SetValue(e, new Vector3(land.X(x0 + px), 0, land.Z(y0 + py)));
         }
 
+        static void Sky(Eden eden, string sky)
+        {
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            var day = (Day)typeof(Eden).GetField("day", own).GetValue(eden);
+            eden.mirror.ambience.weather = sky; typeof(Eden).GetMethod("Weather", own).Invoke(eden, null);
+            foreach (var (f, v) in new[] { ("wet", 1f), ("pools", .8f) }) typeof(Day).GetField(f, own).SetValue(day, day.rain ? v : 0);
+        }
+
+        /// <summary>An animal out on open grass near the player, for the pictures: BEAST="beast_wolf;10/clear/Idle/1;22/clear/walk/1;12/rain/Idle/5" in the environment: hour, weather, what it does, how many.</summary>
+        static void Outdoors(Eden e, string[] what, ref int shot, ref int inside, ref float entered, string folder)
+        {
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            var land = (Land)typeof(Eden).GetField("land", own).GetValue(e); var me = typeof(Eden).GetField("pos", own); var q = what[shot + 1].Split('/');
+            if (inside < 0)
+            {
+                var at = (Vector3)me.GetValue(e); int x = land.TileX(at.x), y = land.TileY(at.z); float best = 1e9f; open = at;
+                for (int dy = -60; dy <= 60; dy++) for (int dx = -60; dx <= 60; dx++)
+                {
+                    float d = dx * dx + dy * dy; if (d >= best) continue; bool free = true;
+                    for (int v = -3; v <= 3 && free; v++) for (int u = -3; u <= 3 && free; u++) free = Land.Green(land.Ground(x + dx + u, y + dy + v)) && land.Object(x + dx + u, y + dy + v) == 0 && !land.Built(x + dx + u, y + dy + v);
+                    if (free) { best = d; open = new Vector3(land.X(x + dx), 0, land.Z(y + dy)); }
+                }
+                Debug.Log("OPEN GRASS " + Mathf.Sqrt(best) * Land.Tile + " m away at " + open);
+            }
+            me.SetValue(e, open + new Vector3(3, 0, -7));
+            if (inside != shot) { inside = shot; entered = Time.time; Sky(e, q[1]); }
+            Clock(F(q[0]));
+            if (Time.time < entered + 4) return;
+            var root = new GameObject("beasts").transform; var plan = new CreaturePlan(what[0]); int n = int.Parse(q[3]);
+            for (int i = 0; i < n; i++)
+            {
+                var b = new Creature(plan, root, "beast"); var w = open + new Vector3(i % 2 * 1.3f - (n > 1 ? .6f : 0), 0, i * .9f); w.y = land.Height(w.x, w.z);
+                b.root.position = w; b.root.rotation = Quaternion.Euler(0, 232 + (n > 1 ? Land.Hash(i, 3) * 50 - 25 : 0), 0);
+                b.walking = q[2] == "walk"; b.running = q[2] == "run"; if (!b.walking && !b.running && q[2] != "Idle") b.act = q[2];
+                for (int t = 0; t < 100 + i * 17; t++) b.Tick(.02f); b.Detail(0);
+            }
+            var c = e.cam; var p0 = c.transform.position; var r0 = c.transform.rotation; float f0 = c.fieldOfView; var eye = open + new Vector3(0, land.Height(open.x, open.z) + .55f, n > 1 ? 1.2f : 0);
+            c.fieldOfView = 34; c.transform.position = eye + new Vector3(-1.2f, .5f, -3.9f) * (n > 1 ? 1.5f : 1); c.transform.LookAt(eye); Take(c, folder + "/beast" + shot + ".png");
+            float with = 1e9f, without = 1e9f; var seen = root.GetComponentsInChildren<Renderer>();
+            for (int t = 0; t < 6; t++) { with = Mathf.Min(with, Time1(c)); foreach (var g in seen) g.forceRenderingOff = true; without = Mathf.Min(without, Time1(c)); foreach (var g in seen) g.forceRenderingOff = false; }
+            Debug.Log("COST beast" + shot + " " + n + " near by: " + with.ToString("0.0", CultureInfo.InvariantCulture) + " ms, without " + without.ToString("0.0", CultureInfo.InvariantCulture) + " ms");
+            UnityEngine.Object.DestroyImmediate(root.gameObject); c.transform.SetPositionAndRotation(p0, r0); c.fieldOfView = f0;
+            if (++shot < what.Length - 1) return;
+            SessionState.EraseString("town"); EditorApplication.Exit(0);
+        }
+        static Vector3 open;
+
         // holds the town at one hour, as the player's own keys do
         static void Clock(float to)
         {
             var eden = UnityEngine.Object.FindFirstObjectByType<Eden>(); if (eden == null) return;
             // WEATHER=rain in the environment: any weather the game has, and what lies wet from it at once
-            if (Environment.GetEnvironmentVariable("WEATHER") is string sky)
-            {
-                var day = (Day)typeof(Eden).GetField("day", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public).GetValue(eden);
-                eden.mirror.ambience.weather = sky; day.dull = .75f; day.rain = sky.Contains("rain");
-                foreach (var (f, v) in new[] { ("wet", 1f), ("pools", .8f) }) typeof(Day).GetField(f, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(day, day.rain ? v : 0);
-            }
+            if (Environment.GetEnvironmentVariable("WEATHER") is string sky) Sky(eden, sky);
             const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             typeof(Eden).GetField("ownHour", own).SetValue(eden, true);
             if (Mathf.Abs(eden.hour - to) < .001f) return;

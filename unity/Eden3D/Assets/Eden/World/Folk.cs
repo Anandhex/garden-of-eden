@@ -284,7 +284,7 @@ namespace GardenOfEden.World
             else
             {
                 var plan = cast.For(a.id, l.species, l.sex, l.age, l.job);
-                o.person = new Person(plan, root, a.label ?? a.id, plan.herself || plan.name.Contains("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f, plan.herself || plan.age == "elder" ? default : Cast.Hair(a.id), plan.herself || plan.folk == "orc" ? default : Cast.Flesh(a.id)) { phase = Land.Hash(Cast.Number(a.id), 41), own = Cast.Number(a.id) };
+                o.person = new Person(plan, root, a.label ?? a.id, plan.herself || plan.name.Contains("guard") ? (Vector4?)null : Cast.Cloth(l.tint, a.id), .96f + o.seed * .08f, plan.herself || plan.age == "elder" ? default : Cast.Hair(a.id), plan.herself || plan.folk == "orc" ? default : Cast.Flesh(a.id)) { phase = Land.Hash(Cast.Number(a.id), 41), own = Cast.Number(a.id), looks = (int)(Land.Hash(Cast.Number(a.id), 13) * 9973) };
                 if (ColorUtility.TryParseHtmlString(l.holdColour ?? "", out var dye)) { dye = dye.linear; o.person.dye = dye; }
                 Mount(o, l);
             }

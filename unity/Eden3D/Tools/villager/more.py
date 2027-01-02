@@ -40,7 +40,7 @@ def agepaint(B,o,spots=.5):
     """shade in the folds, paler and a little blotched"""
     n=len(o.data.color_attributes['Col'].data);c=np.zeros(n*4,np.float32);o.data.color_attributes['Col'].data.foreach_get('color',c);c=c.reshape(-1,4);i=np.arange(n)
     if n!=len(B.z):i=np.zeros(len(o.data.loops),int);o.data.loops.foreach_get('vertex_index',i)
-    w=(.42*np.clip(B.shade,0,1))[i][:,None];c[:,:3]=c[:,:3]*(1-w)+c[:,:3]*np.array([.52,.34,.30])*w;rs=np.random.RandomState(4);f=np.zeros(len(B.z))
+    w=(.42*np.clip(getattr(B,'shade',np.zeros(len(B.z))),0,1))[i][:,None];c[:,:3]=c[:,:3]*(1-w)+c[:,:3]*np.array([.52,.34,.30])*w;rs=np.random.RandomState(4);f=np.zeros(len(B.z))
     for _ in range(26):q=np.array([rs.uniform(-.09,.09),rs.uniform(1.43,1.57)]);r=rs.uniform(.0012,.0032);f=np.maximum(f,rs.uniform(.3,.8)*(1-ss(r*.5,r*1.2,np.hypot(B.z[:,0]-q[0],B.z[:,2]-q[1])))*(B.z[:,1]<-.04))
     f=(spots*f)[i][:,None];c[:,:3]=c[:,:3]*(1-f*.45);o.data.color_attributes['Col'].data.foreach_set('color',c.ravel())
 # ---------- hair

@@ -10,7 +10,7 @@ from wear import arm_s,AS,AD
 k=sys.argv[-1];OUT=HERO+'game/';t0=time.time();MOD=UN+'Assets/Eden/Resources/Eden/Models/';TEX=UN+'Assets/Eden/Resources/Eden/Textures/'
 def say(*a):print('>>',round(time.time()-t0,1),*a)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
-D=np.load(OUT+k+'.npz');b=D['a1'];c=D['c1'];f1=D['f1'];ax=abs(c[:,0]);man=bool(D['m']);STAND=dict(elfman=1.92,elfwoman=1.80,orcman=2.20,orcwoman=2.05,goblin=1.15,hobgoblin=1.85,ogre=2.9,troll=2.7,hillgiant=5.4,frostgiant=6.0,stonegiant=5.7,ghoul=1.85,wight=1.87,dryad=1.60);KIN=(('goblin','m'),('hobgoblin','m'),('ogre','m'),('troll','m'),('hill_giant','m'),('frost_giant','m'),('stone_giant','m'),('ghoul','m'),('wight','m'),('dryad','f'));WHO=dict(girl=('hero_fighter','f','guard'),maid=('hero_woman','f',''),dyer=('hero_dyer','f',''),man=('hero_man','m',''),smith=('hero_smith','m','smith'),trader=('hero_trader','m','trader'),boy=('hero_boy','m',''),boyb=('hero_boy2','m',''),boyc=('hero_boy3','m',''),lassb=('hero_girl2','f',''),lassc=('hero_girl3','f',''),lass=('hero_girl','f',''),gaffer=('hero_gaffer','m',''),granny=('hero_granny','f',''),guard=('hero_guard','m','guard'),priest=('hero_priest','m','priest'),**{a+b:('hero_'+a+'_'+b,c,'') for a in('elf','dwarf','half','orc') for b,c in(('man','m'),('woman','f'))},**{q.replace('_',''):('hero_'+q,c,'') for q,c in KIN})[k]
+D=np.load(OUT+k+'.npz');FINE=k=='dyer' or 'fine' in D.files;b=D['a1'];c=D['c1'];f1=D['f1'];ax=abs(c[:,0]);man=bool(D['m']);STAND=dict(elfman=1.92,elfwoman=1.80,orcman=2.20,orcwoman=2.05,goblin=1.15,hobgoblin=1.85,ogre=2.9,troll=2.7,hillgiant=5.4,frostgiant=6.0,stonegiant=5.7,ghoul=1.85,wight=1.87,dryad=1.60);KIN=(('goblin','m'),('hobgoblin','m'),('ogre','m'),('troll','m'),('hill_giant','m'),('frost_giant','m'),('stone_giant','m'),('ghoul','m'),('wight','m'),('dryad','f'));WHO=dict(girl=('hero_fighter','f','guard'),maid=('hero_woman','f',''),dyer=('hero_dyer','f',''),man=('hero_man','m',''),smith=('hero_smith','m','smith'),trader=('hero_trader','m','trader'),boy=('hero_boy','m',''),boyb=('hero_boy2','m',''),boyc=('hero_boy3','m',''),lassb=('hero_girl2','f',''),lassc=('hero_girl3','f',''),lass=('hero_girl','f',''),gaffer=('hero_gaffer','m',''),granny=('hero_granny','f',''),guard=('hero_guard','m','guard'),priest=('hero_priest','m','priest'),**{a+b:('hero_'+a+'_'+b,c,'') for a in('elf','dwarf','half','orc') for b,c in(('man','m'),('woman','f'))},**{q.replace('_',''):('hero_'+q,c,'') for q,c in KIN})[k]
 TALL=dict(boy=.70,lass=.68,boyb=.67,boyc=.74,lassb=.65,lassc=.72,gaffer=.97,granny=.95,elfman=1.03,elfwoman=1.05,dwarfman=.76,dwarfwoman=.77,halfman=.66,halfwoman=.68,orcman=1.05,orcwoman=1.05).get(k,1.);LONG=('maid','dyer','granny','priest','lass','lassb','lassc','elfwoman','dwarfwoman','halfwoman','orcwoman')
 bpy.ops.wm.open_mainfile(filepath=OUT+k+'_low.blend');L=bpy.data.objects['LOW'];me=L.data
 # --- weights on the bare body: each point belongs to one bone, then the borders are softened
@@ -221,6 +221,9 @@ if 'lp' in D:
         kp_[i]=not any(t[1]<D['e'][1]+.055 and t[2]>D['e'][2]+.022 and _h.find(V(t))[2]>.0072 and kd.find(V(t))[2]<.007 for t in LP[i])
     if 'fringe' not in D:   # nor a short one that starts at the hairline and runs down over the forehead
         _d=(LP[:,0,1]<D['e'][1]+.045)&(LP[:,0,2]>D['e'][2]+.048)&(LP[:,-1,2]<LP[:,0,2]-.003)&(np.linalg.norm(np.diff(LP,axis=1),axis=2).sum(1)<.045);say('down the forehead',int((_d&kp_).sum()));kp_&=~_d
+    if 'ramp' in D:   # nor one of short hair that touches the painted hairline: there its cut end would show as a black crumb
+        _q=kdtree.KDTree(len(D['ha']));[_q.insert(V(p),i) for i,p in enumerate(D['ha'])];_q.balance();_lc=D['lc'] if 'lc' in D else np.zeros(len(kp_),int)
+        _e=np.array([min(D['he'][_q.find(V(t))[1]] for t in p) for p in LP]);_f=np.array([max(-.09,p[:,1].min()) for p in LP]);_d=(_lc==0)&(_e<.013)&(_f<.03)&(LP[:,:,2].min(1)>D['e'][2]-.03);say('at the hairline',int((_d&kp_).sum()));kp_&=~_d
     LC=(D['lc'] if 'lc' in D else np.zeros(len(kp_),int))[kp_];LP,LU,LW=LP[kp_],LU[kp_],LW[kp_];K_,m_=LP.shape[:2]
     def tree_(ks_):
         h_=np.nonzero(np.isin(pt[vi],ks_))[0];t_=kdtree.KDTree(len(h_));[t_.insert(V(B0[vi[j]]),i) for i,j in enumerate(h_)];t_.balance();return h_,t_
@@ -275,6 +278,7 @@ for i,a in enumerate(N):
 _c=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_s=_c.shape[0];_u=np.clip((uu*_s).astype(int),0,_s-1);_g=_c[_u[:,1],_u[:,0]]@np.array([.3,.6,.1]);md=lambda m:float(np.mean(_g[m])) if m.any() else .2
 HIGH=float(Q[:,1].max());hd=dict(mid=[md((pt[vi]==1)&(dye[vi]>0)),md(pt[vi]==2),0.],flesh=[float(np.median(_c[_u[:,1],_u[:,0],i][(pt[vi]==0)&face[vi]])) for i in range(3)],kind='person',name=WHO[0],sex=WHO[1],age=dict(boy='child',lass='child',boyb='child',boyc='child',lassb='child',lassc='child',gaffer='elder',granny='elder').get(k,'adult'),folk=next((f for q,f in(('elf','elf'),('dwarf','dwarf'),('half','halfling'),('orc','orc')) if k.startswith(q)),WHO[0][5:] if k in STAND else 'human'),body='hero',job=WHO[2],tall=STAND.get(k,HIGH*TALL)/(HIGH*TALL),broad=1,high=HIGH*TALL,hero=WHO[0],bones=BO,meshes=ME);hd.update(dict(grip=GR) if GR else {});h=json.dumps(hd,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
 open(MOD+'person_'+WHO[0]+'.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(h).to_bytes(4,'little')+h+bytes(data),9,mtime=0));say('file',len(h),len(data)//1024,'KB')
+np.savez(OUT+k+'_where.npz',tall=TALL,gd=gd)   # how the head was moved, for other faces on this body (otherfaces.py)
 sys.path.insert(0,HERO);import eyes as EY;EY.eyes(MOD+'person_'+WHO[0]+'.bytes',say)   # lids that close, lashes on their edges
 # --- pictures: colour with the pressed shade in alpha; bumps in red and green, metal in blue, roughness in alpha
 a=np.load(OUT+k+'_maps.npz');mk=a['m'];S_=mk.shape[0];col=a['col'].astype(np.float32);mr=a['mr'].astype(np.float32);no=a['nor'].astype(np.float32);ao=a['ao'].astype(np.float32);hit=mk&(no.sum(2)>.05);c2=a['col2'].astype(np.float32);no[mk&~hit]=(.5,.5,1);z2=mk&~hit&(c2.sum(2)>.001);col[z2]=c2[z2];mr[z2]=(0,.7);hit=hit|z2;# a triangle no ray found a colour for takes that of its nearest neighbour of the same kind
@@ -316,9 +320,9 @@ if os.path.exists(OUT+k+'_live.npz'):   # nor is it black from lying in the fold
         x0,y0=np.floor(uu[t_].min(0)*S_).astype(int)-1;x1,y1=np.ceil(uu[t_].max(0)*S_).astype(int)+1;X_,Y_=np.meshgrid(np.arange(x0,x1+1).clip(0,S_-1),np.arange(y0,y1+1).clip(0,S_-1));E_=lambda p,q:((q[0]-p[0])*(Y_+.5-p[1])-(q[1]-p[1])*(X_+.5-p[0]))/ar
         u_=np.stack([E_(b0,c0),E_(c0,a0),E_(a0,b0)],-1);i_=u_.min(-1)>-.15;W_[Y_[i_],X_[i_]]=np.maximum(W_[Y_[i_],X_[i_]],(u_[i_].clip(0,1)*LIDS[vi[t_]]).sum(-1))
     c3=B0[vi[F]].mean(1);up=texels(F[sk_&(c3[:,0]<0)&(abs(-c3[:,0]-e[0])<1.1*Rr)&(c3[:,2]>e[2]+.75*Rr)&(c3[:,2]<e[2]+1.7*Rr)&(c3[:,1]<e[1]+.5*Rr)&(LIDS[vi[F]].max(1)<.05)]);g_=full[...,:3][up];lum=g_.mean(1);t_=np.median(g_[lum>np.percentile(lum,30)],0)   # the colour of the skin just over the eye without the scar
-    m_=W_>.02;h_=ss(.05,.55,W_[m_])[:,None];h_=h_*(1-ss(.55,.85,full[...,:3][m_].mean(1)/t_.mean()))[:,None] if k=='dyer' else h_;full[...,:3][m_]=full[...,:3][m_]*(1-h_)+t_*h_;full[...,3][m_]=np.maximum(full[...,3][m_],.80*h_[:,0]);full[...,4:6][m_]=full[...,4:6][m_]*(1-.85*h_)+.5*.85*h_;q_=np.median(full[...,6:8][up],0);full[...,6:8][m_]=full[...,6:8][m_]*(1-h_)+q_*h_;say('lids',int(m_.sum()),'dots, coloured',t_.round(3),'from',int(up.sum()))
-if k=='dyer':m_=texels(F[(pt[vi[F]]==5).all(1)]);full[...,7][m_]=.90;full[...,6][m_]=1;full[...,4][m_]=full[...,5][m_]=.5   # no shine on lashes
-if k=='dyer':   # the parting: bare scalp between the hair of the left and of the right
+    m_=W_>.02;h_=ss(.05,.55,W_[m_])[:,None];h_=h_*(1-ss(.55,.85,full[...,:3][m_].mean(1)/t_.mean()))[:,None] if FINE else h_;full[...,:3][m_]=full[...,:3][m_]*(1-h_)+t_*h_;full[...,3][m_]=np.maximum(full[...,3][m_],.80*h_[:,0]);full[...,4:6][m_]=full[...,4:6][m_]*(1-.85*h_)+.5*.85*h_;q_=np.median(full[...,6:8][up],0);full[...,6:8][m_]=full[...,6:8][m_]*(1-h_)+q_*h_;say('lids',int(m_.sum()),'dots, coloured',t_.round(3),'from',int(up.sum()))
+if FINE:m_=texels(F[(pt[vi[F]]==5).all(1)]);full[...,7][m_]=.90;full[...,6][m_]=1;full[...,4][m_]=full[...,5][m_]=.5   # no shine on lashes
+if k=='dyer' or 'bun' in D.files:   # the parting: bare scalp between the hair of the left and of the right
     for t_ in F[(pt[vi[F]]==2).all(1)&(abs(B0[vi[F]][...,0]).min(1)<.004)]:
         p3=B0[vi[t_]]
         if p3[:,1].min()>.045 or p3[:,2].max()<e[2]+.06:continue
@@ -334,9 +338,9 @@ if 'browp' in D.files:   # brows painted on the skin hair by hair, as fine as th
         x0,y0=np.floor(uu[t_].min(0)*S_).astype(int)-1;x1,y1=np.ceil(uu[t_].max(0)*S_).astype(int)+1;X_,Y_=np.meshgrid(np.arange(x0,x1+1).clip(0,S_-1),np.arange(y0,y1+1).clip(0,S_-1));E_=lambda p,q:((q[0]-p[0])*(Y_+.5-p[1])-(q[1]-p[1])*(X_+.5-p[0]))/ar
         u_=np.stack([E_(b0,c0),E_(c0,a0),E_(a0,b0)],-1);i_=u_.min(-1)>-.10
         for y,x,p in zip(Y_[i_],X_[i_],u_[i_]@B0[vi[t_]]):D_[y,x]=sum(math.exp(-(h[2]/.00034)**2) for h in kb_.find_range(V(p),.0009))
-    f_=(.88*(1-np.exp(-np.maximum(D_-.7,0)/2.)))[...,None];lin_=np.array([.050,.027,.0145]);full[...,:3]=full[...,:3]*(1-f_)+lin_*f_;say('brows painted',int((D_>.2).sum()),'dots, thickest',D_.max().round(1))
-if 'hairp' in D.files:   # the hair at the forehead begins as single hairs on the skin
-    hp_=D['hairp'];cell=.00045;from collections import Counter;W3={}
+    f_=(.88*(1-np.exp(-np.maximum(D_-.7,0)/2.)))[...,None];lin_=np.array(D['brc'] if 'brc' in D.files else [.050,.027,.0145]);full[...,:3]=full[...,:3]*(1-f_)+lin_*f_;say('brows painted',int((D_>.2).sum()),'dots, thickest',D_.max().round(1))
+for hn_ in [q for q in('hairp','beardp') if q in D.files]:   # the hair at the forehead begins as single hairs on the skin, and a short beard is made of them
+    hp_=D[hn_];cell=.00045;from collections import Counter;W3={}
     for q in np.floor(hp_/cell).astype(int):q=tuple(q);W3[q]=W3.get(q,0)+1
     lo3,hi3=hp_.min(0)-.002,hp_.max(0)+.002;c3=B0[vi[F]];ok=(pt[vi[F]]==0).all(1)&(c3.max(1)>lo3).all(1)&(c3.min(1)<hi3).all(1);D_=np.zeros((S_,S_));O_=[(a,b,c) for a in(-1,0,1) for b in(-1,0,1) for c in(-1,0,1)]
     for t_ in F[ok]:
@@ -346,7 +350,10 @@ if 'hairp' in D.files:   # the hair at the forehead begins as single hairs on th
         u_=np.stack([E_(b0,c0),E_(c0,a0),E_(a0,b0)],-1);i_=u_.min(-1)>-.10
         for y,x,p in zip(Y_[i_],X_[i_],u_[i_]@B0[vi[t_]]):
             a,b,c=np.floor(p/cell).astype(int);D_[y,x]=sum(W3.get((a+i,b+j,c+l),0) for i,j,l in O_)
-    f_=(.93*(1-np.exp(-D_/max(np.percentile(D_[D_>0],30),1)*1.1)))[...,None];full[...,:3]=full[...,:3]*(1-f_)+np.array([.021,.0125,.0080])*f_;full[...,7]=np.maximum(full[...,7],.8*f_[...,0]);say('hairline painted',int((D_>0).sum()),'dots, middle',np.percentile(D_[D_>0],[25,50,75]))
+    kb_,pc_=(.93,30 if 'ramp' not in D else 22) if hn_=='hairp' else (float(D['beardk']),62);x_=D_/max(np.percentile(D_[D_>0],pc_),1);f_=(kb_*(1-np.exp(-x_*1.1-(.9*x_*x_ if hn_=='hairp' else 0))))[...,None];hc_=np.array(D['hrc'] if 'hrc' in D.files else [.021,.0125,.0080])
+    if hn_=='hairp' and FINE and k!='dyer':   # the colour of the hair it runs into, a little uneven as strands are
+        cu_=uu[F[(pt[vi[F]]==2).all(1)]].mean(1)*S_;q_=np.clip(cu_.astype(int),0,S_-1);hc_=full[q_[:,1],q_[:,0],:3].mean(0)*(.66+.42*np.clip(x_/1.7,0,1.3))[...,None];say('hair is',full[q_[:,1],q_[:,0],:3].mean(0).round(3),'first hairs',np.round(D['hrc'],3) if 'hrc' in D.files else '')
+    full[...,:3]=full[...,:3]*(1-f_)+hc_*f_;full[...,7]=np.maximum(full[...,7],.8*f_[...,0]);full[...,6]=np.maximum(full[...,6],f_[...,0]/kb_);say(hn_,'painted',int((D_>0).sum()),'dots, middle',np.percentile(D_[D_>0],[25,50,75]))
 if PELT.any():   # nothing sewn or worn pale shows between the tufts
     m_=np.zeros((S_,S_),bool)
     for t_ in F[PELT[vi[F]].all(1)]:
@@ -354,6 +361,6 @@ if PELT.any():   # nothing sewn or worn pale shows between the tufts
         if abs(ar)<1e-9:continue
         x0,y0=np.floor(np.minimum(np.minimum(a0,b0),c0)).astype(int);x1,y1=np.ceil(np.maximum(np.maximum(a0,b0),c0)).astype(int);X_,Y_=np.meshgrid(np.arange(x0,x1+1).clip(0,S_-1),np.arange(y0,y1+1).clip(0,S_-1));E_=lambda p,q:((q[0]-p[0])*(Y_+.5-p[1])-(q[1]-p[1])*(X_+.5-p[0]))/ar;i_=(E_(a0,b0)>-.05)&(E_(b0,c0)>-.05)&(E_(c0,a0)>-.05);m_[Y_[i_],X_[i_]]=True
     m_=m_|np.roll(m_,2,0)|np.roll(m_,-2,0)|np.roll(m_,2,1)|np.roll(m_,-2,1);full[...,:3][m_]=np.minimum(full[...,:3][m_],np.array([.036,.023,.0145]));full[...,7][m_]=.86;full[...,6][m_]=0;say('hide under the fur',int(m_.sum()))
-if k=='dyer':   # the one dot all the lashes take their shine from
+if FINE:   # the one dot all the lashes take their shine from
     b_=gzip.decompress(open(MOD+'person_'+WHO[0]+'.bytes','rb').read());n_=int.from_bytes(b_[4:8],'little');h_=json.loads(b_[8:8+n_]);d_=b_[8+n_:];q_=[c_ for m_ in h_['meshes'] if m_['name']=='face' for c_ in m_['ch'] if c_['k']=='uv'][0];N_=[m_['n'] for m_ in h_['meshes'] if m_['name']=='face'][0];u_=np.frombuffer(d_[q_['o']:q_['o']+N_*q_['c']*4],'<f4').reshape(-1,q_['c']);u_=u_[abs(u_[:,2]-5.3)<.05][0];x,y=int(u_[0]*S_),int(u_[1]*S_);full[max(y-2,0):y+3,max(x-2,0):x+3,6]=1;full[max(y-2,0):y+3,max(x-2,0):x+3,7]=.95;full[max(y-2,0):y+3,max(x-2,0):x+3,3]=.3
 png(WHO[0]+'_c',np.concatenate([srgb(full[...,:3]),full[...,3:4]],2));png(WHO[0]+'_n',np.concatenate([full[...,4:6],full[...,6:7],full[...,7:8]],2));say('done')

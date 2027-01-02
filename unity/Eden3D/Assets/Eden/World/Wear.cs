@@ -38,7 +38,7 @@ namespace GardenOfEden.World
             foreach (var s in p.head["sets"])
             {
                 string pic = (string)s["pic"];
-                sets[(string)s["k"]] = new Set { kind = (string)s["k"], pic = pic, mid = (float)s["mid"], near = p.Mesh(s["meshes"][0], of.rig.bind), far = p.Mesh(s["meshes"][1], of.rig.bind), colour = Kit.Pic(pic + "_c"), bumps = Kit.Pic(pic + "_n") };
+                sets[(string)s["k"]] = new Set { kind = (string)s["k"], pic = pic, mid = (float)s["mid"], near = p.Mesh(s["meshes"][0], of.rig.bind, true), far = p.Mesh(s["meshes"][1], of.rig.bind), colour = Kit.Pic(pic + "_c"), bumps = Kit.Pic(pic + "_n") };
             }
             var h = (JArray)p.head["hide"];
             axis = (float)p.head["axis"];
@@ -74,7 +74,7 @@ namespace GardenOfEden.World
                 m.vertices = v;
             }
             m.SetTriangles(left, 0, false);
-            m.UploadMeshData(true);
+            m.UploadMeshData(which == 1);
             return bare[key] = m;
         }
     }

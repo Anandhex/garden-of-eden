@@ -222,7 +222,7 @@ Loose files here are mostly rules of one NPC or the player: talk, trade, quests,
 | `World/Marks.cs`, `Behind.cs` | Cracks, rain streaks, grime, moss, stains and puddles laid over walls and streets (`EdenMark.shader`); what is not drawn because a house stands in front of it |
 | `World/Day.cs`, `Heaven.cs`, `Glow.cs`, `Near.cs`, `Film.cs` | Sun, rain and lamps by the hour; the colours of sun and sky worked out from the air; light thrown back by ground and walls; shade and light between things that stand close; clouds, sunbeams, mist and the lens |
 | `Tools/surfaces/make.py` | Makes the pictures of stone, wood, plaster, roofs and ground, with their bumps, hollows, shine and height |
-| `World/Folk.cs`, `Person.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies and moves |
+| `World/Folk.cs`, `Person.cs`, `Faces.cs`, `Creature.cs`, `Rig.cs` | Who is in view, their bodies, faces and moves |
 | `World/Acts.cs`, `Held.cs`, `Grip.cs` | What each person is doing, what they hold, and hands closing round it (from `server/src/view/act.ts`; moves made in `Tools/moves/`) |
 | `World/Stands.cs` | The things people work and sit at outdoors, where the server says each one is |
 | `Screens/` | The screens (UI Toolkit in code): `Front`, `Talk`, `Book` (menu and pack), `Ask` (dialogs), `Maps`. Made and given their keys by `World/Hud.cs`; styles and fonts in `Resources/Eden/Screens/`. Words and buttons come from the server's [`view/ui.ts`](packages/server/src/view/ui.ts), what a thing is from [`view/itemLook.ts`](packages/server/src/view/itemLook.ts) |

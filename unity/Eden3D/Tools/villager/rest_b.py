@@ -1,11 +1,12 @@
 import os,sys,time;sys.path.insert(0,__import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from pose import *
+from gamefaces import own,person,real,beard
 T0=time.time();tk=lambda s:print('>>',s,round(time.time()-T0,1),flush=True)
 for q in list(bpy.data.objects):bpy.data.objects.remove(q)
 k=sys.argv[-1];views=(0,38,180)
 lea=leather('lea','#6a4026');dk=leather('dk','#3f2619','#8f6a48');tan=leather('tan','#94673f','#d0a778');st=steel();gd=gold();thr=cloth_('thr','#d8bf8c');sole=leather('sole','#2a1c15','#5a4334')
 if k=='smith':
-    B=make(M_);person(B,'#a8694a',iris=('#1a0d07','#4a2c16','#8a5a30'),hairc='#15100e',browt=1.9,browh=.56,browtilt=.10,lash=0,lip='#8a4c3c');hm=hairmat('hm','#120d0b','#4a3a31');swept(B,hm);beard(B,hm,.034);tk('body')
+    B=own(k,lambda:make(M_));real(B,'#b98a6c',('#0c0806','#2e1d11','#5a3c22'),('#1d1510','#4a382b'),.78,.4,'crop',side=.008);hm=hairmat('hm','#1d1510','#4a382b');beard(B,hm,.022,1);tk('body')
     char=cloth_('char','#4a4240');wool=cloth_('wool','#8d8672')
     tr=trousers(B,char,.335,puff=.012);build(tr,'trousers',char)
     sh=shirt(B,wool,sl=.15,v=.05,puff=.008,grow=-.12,bottom=.90);bb=bib(B,lea,dk,gd);stitch(bb,'st1',thr);cover(sh,bb,.006);so=build(sh,'shirt',wool);bibstraps(B,Waist(B,[so,bb.o]),dk,gd);trim(sh,'hem',dk,.0030);tk('top')
@@ -13,7 +14,7 @@ if k=='smith':
     P0=tunicskirt(B,W,lea,dk,z0=.965,z1=.50,front=(-1.0,1.0),fl=.045,lift=.006,name='apronlow');W=Waist(B,[so,bb.o]);P,N=beltk(W,.975,.0175,dk,gd,.013,(0,.004),riv=6);pouch(P,N,-26,tan,gd,.9);tk('apron')
     glove(B,dk,tan);bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.35,.055);straps(B,(-.24,-.17),lea,gd);ankle(B,lea,gd)
 elif k=='maid':
-    B=make(dict(W_,**MAID));person(B,'#e8b291',hairc='#6a3214',iris=('#0c1418','#2c5668','#7fb0bd'),browt=.72,browh=.86,freck=.5);tie=cloth_('tie','#2f6a6c');tail(B,hairmat('hm','#5a200b','#cf7434'),tie);tk('body')
+    B=own(k,lambda:make(dict(W_,**MAID)));real(B,'#c99c80',('#0d1011','#36444a','#6d7f84'),('#38231a','#7f5738'),.50,.55);tk('body')
     cream=cloth_('cream','#e2d4b6');moss=cloth_('moss','#5d6b38');plum=cloth_('plum','#7a3b46');lin_=cloth_('lin','#cdb890')
     sh=shirt(B,cream,sl=.20,v=.0,puff=.020,grow=-.25);vs=vest(B,plum,gd,st,arm=-.004,bottom=.945,neckv=.085,gap=.010);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'blouse',cream);trim(sh,'neck',tan,.0024)
     pi=[]
@@ -26,7 +27,7 @@ elif k=='maid':
     W=Waist(B,[vs.o]);G=skirt(B,W,moss,tan,z0=.955,z1=.17,fl=.13);apron(G,lin_,plum,.72,.66,shape=.10);P,N=beltk(W,.952,.0120,lea,gd,.018,(0,.003),riv=0,bk=112);pouch(P,N,26,tan,gd,.8)
     bootfoot(B,dk,sole,lea);bootleg(B,dk,lea,.30,.04,flare=.004)
 else:
-    B=make(dict(M_,nose=(.70,.86,.90),jaw=-.05,eye=.97));person(B,'#e0ab88',iris=('#14100a','#4a4a22','#90934a'),hairc='#7a5426',browt=1.45,browh=.62,browtilt=.08,lash=0,stub=.35);hm=hairmat('hm','#6b431a','#dcae62');swept(B,hm);tk('body')
+    B=own(k,lambda:make(dict(M_,nose=(.70,.86,.90),jaw=-.05,eye=.97)));real(B,'#cba183',('#100d08','#34341c','#6a6a3c'),('#3d2c1c','#7d6242'),.42,.45,'crop');tk('body')
     white=cloth_('white','#ddd0b4');wine=cloth_('wine','#7c2f37');green=cloth_('green','#41583a');gr=cloth_('gr','#5b5347')
     tr=trousers(B,gr,.335,puff=.010);build(tr,'trousers',gr);sh=shirt(B,white,sl=.305,v=.03,puff=.014,grow=-.20);vs=vest(B,green,gd,st,arm=.010,neckv=.075,gap=.007);stitch(vs,'st1',thr);cover(sh,vs);so=build(sh,'shirt',white);tk('top')
     W=Waist(B,[tr.o,vs.o]);tunicskirt(B,W,green,gd,z0=.965,z1=.60,front=(-1.15,1.15),fl=.07);W=Waist(B,[vs.o]);P,N=beltk(W,.980,.0155,dk,gd,.012,(0,.003),riv=5);pouch(P,N,28,lea,gd);cowl(B,wine,Waist(B,[vs.o,so]))
@@ -40,5 +41,5 @@ studio(True,20);H_=1.80 if B.m else 1.62;bpy.ops.wm.save_as_mainfile(filepath=OU
 
 import strands as ST_
 if ST_.FLOW:np.savez(OUT+'game/'+k+'_flow.npz',*ST_.FLOW)
-np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks())
+np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks(),**getattr(B,'extra',{}))
 print('>> saved',k)

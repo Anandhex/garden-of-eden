@@ -118,8 +118,9 @@ vein=np.exp(-(noise(np.c_[v[:,0]*2.0,v[:,2]*7,sd*3+v[:,1]],.55)/.045)**2)*ss(1.1
 t=ss(.965,1.06,r)[:,None];col[y,x]=np.clip(I*(1-t)+W*t,.002,1);nor[y,x]=(.5,.5,1);print('eyes',len(y),round(time.time()-t0,1))
 # ---- eyebrows: their hairs are finer than the painting can catch, so each takes the colour of those it did
 tb=np.nonzero((pt==5)&(P[...,2].mean(1)>e[2]+R*1.12))[0]
-if len(tb):
-    Xb,Qq=lay(tb);y,x=Xb.T;c=col[y,x];l_=c.mean(1);good=l_>.45*np.percentile(l_[l_>.004],80);col[y,x]=np.clip(np.median(c[good],0)*(1+.22*noise(Qq,.0011))[:,None],.002,1);nor[y,x]=(.5,.5,1);mr[y,x]=(0,.62);AB=M['ao'].astype(np.float32);AB[y,x]=np.maximum(AB[y,x],.8);M['ao']=AB.astype(np.float16);print('eyebrows',int((~good).sum()),'of',len(y),'dots filled')
+if len(tb):Xb,Qq=lay(tb);y,x=Xb.T;c=col[y,x];l_=c.mean(1)
+if len(tb) and (l_>.004).any():   # (painted brows leave only a stray lash here)
+    good=l_>.45*np.percentile(l_[l_>.004],80);col[y,x]=np.clip(np.median(c[good],0)*(1+.22*noise(Qq,.0011))[:,None],.002,1);nor[y,x]=(.5,.5,1);mr[y,x]=(0,.62);AB=M['ao'].astype(np.float32);AB[y,x]=np.maximum(AB[y,x],.8);M['ao']=AB.astype(np.float16);print('eyebrows',int((~good).sum()),'of',len(y),'dots filled')
 # ---- cloth and leather: uneven dye, rubbed where it stands out, darker in the folds, a pulled thread here and there
 Xc,Qq=lay(np.nonzero(pt==1)[0]);y,x=Xc.T;a=col[y,x];met=mr[y,x,0]>.4;n1=noise(Qq,.028);n2=noise(Qq+5,.0075);n3=noise(Qq+2,.0030);n4=noise(Qq+8,.085)
 A=M['ao'].astype(np.float32);L=blur(A,7);N_=blur(M['m'].astype(np.float32),7)+1e-3;out=np.clip((A-L/N_)[y,x]*6,-1,1);out=ss(.0,.5,out)

@@ -1,11 +1,12 @@
 import os,sys,time;sys.path.insert(0,__import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from pose import *
+from gamefaces import own,person,real,beard
 T0=time.time();tk=lambda s:print('>>',s,round(time.time()-T0,1),flush=True)
 for q in list(bpy.data.objects):bpy.data.objects.remove(q)
 k=sys.argv[-1];views=(0,38,180)
 lea=leather('lea','#6a4026');dk=leather('dk','#3f2619','#8f6a48');tan=leather('tan','#94673f','#d0a778');st=steel();gd=gold();thr=cloth_('thr','#d8bf8c');sole=leather('sole','#2a1c15','#5a4334')
 if k=='man':
-    B=make(M_);person(B,'#cf9470',iris=('#0d1216','#2f4c5c','#7c9fae'),hairc='#2b160c',browt=1.7,browh=.58,browtilt=.16,lash=0);hm=hairmat('hm','#2c150a','#8a4f28');quiff(B,hm);beard(B,hm,.022)
+    B=own(k,lambda:make(M_));real(B,'#bd8e70',('#0b0e11','#26383f','#58707a'),('#4a3220','#8c6644'),.38,.45,'crop');hm=hairmat('hm','#4a3220','#8c6644');beard(B,hm,.018,.35)
     tk('body')
     navy=cloth_('navy','#3a4356');sand=cloth_('sand','#b89a6c');rust=cloth_('rust','#96452f')
     tr=trousers(B,navy,.335,puff=.013);build(tr,'trousers',navy);tk('trousers')
@@ -15,7 +16,7 @@ if k=='man':
     bracer(B,lea,dk,gd,.275,.372,(-1,1),st)
     ov=(tr.p,tr.F);bootfoot(B,dk,sole,lea);bootleg(B,lea,dk,.36,.06);straps(B,(-.27,-.20,-.135),tan,gd,None,.0075,.0145);ankle(B,tan if B.m else lea,gd);tk('boots')
 else:
-    B=make(dict(W_,ear=.40));person(B,'#d9a07c',hairc='#241a18',browt=.86,browh=.80,browtilt=.10);loose(B,hairmat('hm','#15100d','#5a4030'));tk('body')
+    B=own(k,lambda:make(dict(W_,ear=.40)));real(B,'#bf9072',('#0c0906','#33230f','#5e4524'),('#15100d','#43332a'),.82,.35);tk('body')
     linen=cloth_('linen','#d9c9a8');brown=cloth_('brown','#5d4a38');teal=cloth_('teal','#2f6a6c');red=cloth_('red','#9b3b34')
     tr=trousers(B,brown,.40,-.07,puff=.004);build(tr,'trousers',brown);tk('trousers')
     sh=shirt(B,linen,sl=.235,v=.03,puff=.018,grow=-.24);vs=vest(B,lea,gd,st,arm=.004,bottom=.945,neckv=.10,gap=.014);cover(sh,vs);so=build(sh,'blouse',linen);trim(sh,'neck',red,.0026);tk('top')
@@ -30,5 +31,5 @@ studio(True,20);H_=1.80 if B.m else 1.62;bpy.ops.wm.save_as_mainfile(filepath=OU
 
 import strands as ST_
 if ST_.FLOW:np.savez(OUT+'game/'+k+'_flow.npz',*ST_.FLOW)
-np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks())
+np.savez(OUT+'game/'+k+'.npz',a1=B.a1,f1=B.f1,c1=B.c1,fs1=B.fs1,a=B.a,z=B.z,f=B.f,e=B.e,R=B.R,hs=B.hs,m=B.m,**locks(),**getattr(B,'extra',{}))
 print('>> saved',k)

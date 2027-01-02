@@ -55,7 +55,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==1)alb=heroTint(alb,_Dye,_Dye.a*(1.-metal)*step(.2,uv.z-1.),_Base.x); // cloth marked for it is .4 more
     if(hair>.5||(part==5))alb=heroTint(alb,_Hair,_Hair.a,_Base.y);
     if(part==5&&uv.z>5.15)alb=float3(.022,.013,.009); // lashes
-    if(part==0)alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);
+    float grown=skin*t.b;skin-=grown;if(part==0)alb=lerp(alb*lerp((float3)1.,_Skin.rgb,_Skin.a),heroTint(alb,_Hair,_Hair.a,_Base.y)*lerp(.82,.52,smoothstep(.55,.95,grown)),grown); // hair painted on the skin is hair: it takes the colour of the rest, and where it is thick it lies in its own shade
     if(part==0)alb=lerp(alb,float3(.07,.012,.012),saturate(uv.z*2.5)*saturate(lv.y*1.6)); // between the lips
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
     if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}
@@ -69,7 +69,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float ao=lerp(1.,c.a,eye>.5?.35:hair>.5?.55:skin>.5?.8:.92);
     ao=lerp(ao,1.,heroSmooth*.8);
     float3 v=normalize(edenEye()-w);HeroMat m;
-    m.f0=lerp(eye>.5?(float3).030:skin>.5?(float3).028:hair>.5?alb*.07+.006:(float3).035,alb,metal);m.dif=alb*(1.-metal);m.rough=rough;m.skin=max(skin,hide*(1.-coat));m.hair=max(hair,coat*.6);m.cloth=part==1?1.-metal:0.;m.ao=ao;
+    m.f0=lerp(eye>.5?(float3).030:skin>.5?(float3).028:hair>.5?alb*.07+.006:(float3).035,alb,metal);m.f0=lerp(m.f0,alb*.07+.006,grown);m.dif=alb*(1.-metal);m.rough=rough=lerp(rough,.7,grown);m.skin=max(skin,hide*(1.-coat));m.hair=max(hair+grown,coat*.6);m.cloth=part==1?1.-metal:0.;m.ao=ao;
     float3 o=0.;float cast=lerp(1.,edenShadow(w),eye>.5?.7:1.);
     heroLamp(m,n,v,_EdenSunDir.xyz,_EdenSunCol.rgb*cast*lerp(.45,1.,ao),o);
     // the sun through the thin edge of an ear or a lock of hair
@@ -80,7 +80,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     float3 shut=pow(max(ao,.02),lerp((float3)1.,float3(.85,1.02,1.06),skin)*(1.2-.5*alb));
     o+=m.dif*(edenHemi(n)*EPI*sky+bounce)*shut;
     float nv=saturate(dot(n,v))+1e-3,so=saturate(pow(nv+ao,exp2(-12.*rough-1.))-1.+ao);
-    o+=edenEnv(m.f0,rough,nv)*(edenMirror(reflect(-v,n),rough)*sky+bounce*.6)*so*(hair>.5?.25:1.);
+    o+=edenEnv(m.f0,rough,nv)*(edenMirror(reflect(-v,n),rough)*sky+bounce*.6)*so*lerp(1.,.25,max(hair,grown));
     // the brightest part of the sky, or the lamp of a room, always finds the wet of an eye
     if(eye>.5){float3 g=normalize(v*1.1+normalize(float3(_EdenSunDir.x*.7,.75,_EdenSunDir.z*.7)));o+=smoothstep(.988,.996,dot(n,g))*(edenHemi(float3(0.,1.,0.))*EPI*sky+bounce+_EdenRoomIn.z*.05)*.55;}
     // the eyes of the dead (up to .3 more): a small cold light far back in the socket, brightest in the middle, that shows most in the dark

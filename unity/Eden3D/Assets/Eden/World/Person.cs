@@ -43,7 +43,7 @@ namespace GardenOfEden.World
             bool painted = h["hero"] != null;
             near = p.Mesh(h["meshes"][0], rig.bind, painted); far = p.Mesh(h["meshes"][1], rig.bind, painted); face = p.Mesh(h["meshes"][2], rig.bind, painted);
             if (painted) tris = new[] { p.Triangles(h["meshes"][0]), p.Triangles(h["meshes"][1]), p.Triangles(h["meshes"][2]) };
-            if (painted && ((JArray)h["meshes"]).Count > 3) locks = p.Mesh(h["meshes"][3], rig.bind);
+            if (painted && ((JArray)h["meshes"]).Count > 3) locks = p.Mesh(h["meshes"][3], rig.bind, painted);
             moves = Moves.All;
             hero = (string)h["hero"];
             if (hero != null) { colour = Kit.Pic(hero + "_c"); bumps = Kit.Pic(hero + "_n"); mid = Pack.Vec(h["mid"]); own = Pack.Vec(h["flesh"]); return; }
@@ -176,8 +176,9 @@ namespace GardenOfEden.World
 
         public void Detail(int l)
         {
-            if (l == lod) return;
+            if (l == lod) { if (l == 0) Own(); return; }
             lod = l;
+            if (l == 0) Own();
             near.enabled = l == 0;
             far.enabled = l > 0;
             foreach (var w in worn) { w.near.enabled = l == 0; w.far.enabled = l > 0; }
@@ -186,6 +187,20 @@ namespace GardenOfEden.World
             if (locks != null) locks.enabled = l == 0 && !outfit.EndsWith("+");
             // from far off an ink line would swallow the person
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
+        }
+
+        /// <summary>Which of the faces made for this body is theirs (Faces.cs); below 0 the one it was made with.</summary>
+        public int looks = -1;
+        Mesh nearOf, faceOf;
+        /// <summary>Seen close by, they have their own face.</summary>
+        void Own()
+        {
+            var f = looks < 0 ? null : Faces.For(plan);
+            if (f == null || f.count == 0) return;
+            int i = looks % f.count;
+            near.sharedMesh = f.With(nearOf ?? plan.near, i, false, true); face.sharedMesh = f.With(faceOf ?? plan.face, i, true);
+            if (locks != null) locks.sharedMesh = f.With(plan.locks, i, false);
+            foreach (var w in worn) w.near.sharedMesh = f.With(w.of, i, false);
         }
 
         bool shaded = true;
@@ -209,7 +224,7 @@ namespace GardenOfEden.World
             foreach (var w in worn) w.near.shadowCastingMode = w.far.shadowCastingMode = how;
         }
 
-        class Worn { public string kind; public SkinnedMeshRenderer near, far; public Material mat; }
+        class Worn { public string kind; public SkinnedMeshRenderer near, far; public Material mat; public Mesh of; }
         readonly List<Worn> worn = new List<Worn>();
         readonly Vector4? dyed;
         string outfit = "";
@@ -234,12 +249,12 @@ namespace GardenOfEden.World
                 var m = Kit.New("EdenHero");
                 m.SetTexture("_Col", s.colour); m.SetTexture("_Nm", s.bumps); m.SetVector("_Base", new Vector4(s.mid, s.mid, 0, 0));
                 if (dyed is Vector4 c && kind != "fur") m.SetVector("_Dye", PersonPlan.Worn(c));
-                worn.Add(new Worn { kind = kind, mat = m, near = RigPlan.Skin(root, kind, s.near, bones, m, shaded, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, shaded, 1.9f) });
+                worn.Add(new Worn { kind = kind, mat = m, of = s.near, near = RigPlan.Skin(root, kind, s.near, bones, m, shaded, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, shaded, 1.9f) });
             }
             // a cloak and its hood, up or lying back, are one piece
             if (what == "cloak") On(hood ? "cloakhood" : "cloak");
             else { if (what == "wool" || what == "fur") On(what); if (hood && what != "linen") On("hood"); }
-            if (fits != null) { near.sharedMesh = fits.Bare(plan, 0, bits); far.sharedMesh = fits.Bare(plan, 1, bits); face.sharedMesh = fits.Bare(plan, 2, bits); }
+            if (fits != null) { near.sharedMesh = nearOf = fits.Bare(plan, 0, bits); far.sharedMesh = fits.Bare(plan, 1, bits); face.sharedMesh = faceOf = fits.Bare(plan, 2, bits); }
             // linen is what they have on already, undyed and bleached by the sun, with a little of its colour left
             var d = what == "linen" ? Vector4.Lerp(Linen, dyed ?? Linen, .22f) : dyed is Vector4 e ? PersonPlan.Worn(e) : Vector4.zero;
             skin.SetVector("_Dye", d); drawn.SetVector("_Dye", d);
