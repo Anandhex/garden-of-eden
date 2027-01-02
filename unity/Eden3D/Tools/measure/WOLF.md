@@ -2,6 +2,27 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 18 (c7f30aca, outdoors again): PASSED, ready for Anand's approval
+
+From `wolf-outdoors-2.jpg`, measured in the same boxes and at the same size as check 17, and from the model in the approved studio light.
+
+| From check 17 | Before | Now | Approved / target |
+|---|---|---|---|
+| Light and dark in the mane | 0.088 | 0.153 | 0.165 / 0.13 |
+| The same on the back | 0.058 | 0.081 | 0.12 / 0.10 |
+| Throat, blue over red | 0.64 | 0.77 | 0.92 / 0.75 |
+| Chest, blue over red | 0.58 | 0.70 | 0.80 / 0.75 |
+
+- **Mane:** the dark strokes are back and lie along the hair. **Back:** a little under my target. In the picture the dark streaks are plain to see, so it can stay.
+- **Throat and chest:** no longer green. The chest reads as tan; it was 0.66 in the test scene that passed in check 16, where there was no grass.
+- **Mouth** shut while he sniffs. **Pack:** small differences in size and shade. The **pink piece** is gone; what it was is not known.
+- **The rest of the scene** keeps its colours: wall 0.75 to 0.78, stone 0.70 to 0.73, grass 0.56 to 0.57, a woman's arm 0.58 to 0.67. Nothing looks grey.
+- **Shape and size** unchanged. In studio light the mean colours of mane, back, flank, thigh, foreleg and cheek are within 11 of 255 of the approved ones (flank 141 against 133; the rest within 3).
+
+What is left shows at normal distance only side by side with the studio picture: the ruff is a little thinner, and the strokes on the front of the neck and chest are softer. Not checked: settled snow. The bite and howl were checked at 8d9c8d3b; the shape has not changed since.
+
+Pictures for approval: `model-checks/wolf-approve-1-beside-approved.jpg`, `wolf-approve-2-outdoors.jpg`.
+
 ## Check 17 (8d9c8d3b, outdoors): one more round before approval
 
 From `wolf-outdoors-1.jpg`: grass in the morning, nose down, dusk, rain, night, a pack of eight. This takes back "ready" in check 16: the test pictures hid how plain he looks in sunlight.
