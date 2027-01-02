@@ -175,23 +175,18 @@ def mouth(T):
     for x in xs:
         a=sk[abs(Q[sk,0]-x)<.0035];front.append(Q[a,2].max() if len(a) else np.nan)
     front=np.array(front);front=np.interp(xs,xs[~np.isnan(front)],front[~np.isnan(front)]);dv=np.array([(gs(v_,x)*Q[v_,2]).sum()/gs(v_,x).sum() for x in xs]);zc=min(front[16]-.0070,dv[16]-.0024);arc=lambda x:np.minimum(np.minimum(zc-24*x*x,np.interp(x,xs,front)-.0070-9*x*x),np.interp(x,xs,dv)-.0026-9*x*x)   # never in front of what closes the lips
-    ax_=abs(Q[v_,0]);tt=ss(.008,.0245,ax_);k_=np.exp(-((Q[v_,None,0]-Q[None,v_,0])/.004)**2);k_/=k_.sum(1)[:,None];ln_=k_@Q[v_,1];dp_=k_@Q[v_,2];up_=np.isin(v_,hi)   # parted lips end in two smooth curves that meet at the corners, not in the corners of the triangles
-    op[v_,1]=np.where(up_,.0006,-.0063)*(1-tt)-.0020*tt+np.clip(ln_-Q[v_,1],-.0011,.0011)*(1-tt);op[v_,2]=np.clip(.5*(dp_-Q[v_,2]),-.001,.001)
-    w_=kdtree.KDTree(len(v_));[w_.insert(V(Q[q]),i) for i,q in enumerate(v_)];w_.balance()
-    for q in np.nonzero((pt==0)&(abs(Q[:,0])<.032)&(abs(Q[:,1]-y0)<.02)&(Q[:,2]>dp_.min()-.02))[0]:   # points that lie on one another stay together
-        f_=w_.find(V(Q[q]))
-        if f_[2]<2e-5:op[q]=op[v_[f_[1]]]
-    jaw=np.array([0,op[:,1].min(),0.]);p_=[];n_=[];u_=[];o_=[];F_=[]
+    jaw=np.array([0,-OPENS*.92,0.]);p_=[];n_=[];u_=[];o_=[];F_=[]
     def grid(px,nr,uv_,o3):
         r_,c_=px.shape[:2];b=sum(len(a) for a in p_);p_.append(px.reshape(-1,3));n_.append(nr.reshape(-1,3));u_.append(uv_.reshape(-1,3));o_.append(o3.reshape(-1,3))
         I=np.arange(r_*c_).reshape(r_,c_)+b;a,b_,c,d=I[:-1,:-1].ravel(),I[:-1,1:].ravel(),I[1:,:-1].ravel(),I[1:,1:].ravel();F_.append(np.r_[np.c_[a,b_,d],np.c_[a,d,c]])
-    for wd,root,tip,back,low in(((.0083,.0064,.0070),.0085,-.0014,0,0),((.0052,.0057,.0064,.0062),-.0062,-.0019,.0040,1)):
+    for wd,root,tip,back,low in(((.0083,.0064,.0070),.0085,-.0022,0,0),((.0052,.0057,.0064,.0062),-.0062,-.0019,.0040,1)):
         for s_ in(-1,1):
             x=.0001
             for i,w_ in enumerate(wd):
                 w_*=.93;a=np.linspace(0,1,5);h=np.linspace(0,1,5);A_,H_=np.meshgrid(a,h);X_=s_*(x+A_*w_*.97);rd=(2*A_-1)**2;tp=tip*(1 if not low else 1)+(.0006*rd**2+(.0007 if i==1 else 0))*(-1 if low else 1);Y_=y0+root+(tp-root)*H_;Z_=arc(x+a*w_)[None]-back+.0009*(1-rd)-.0005*H_**3
                 sl=s_*26*(x+A_*w_);N_=np.stack([np.sin(np.arctan(sl))+s_*(2*A_-1)*.35,(.12 if low else -.12)*(H_*2-1),np.cos(np.arctan(sl))],-1);N_/=np.linalg.norm(N_,axis=-1,keepdims=True);grid(np.stack([X_,Y_,Z_],-1),N_,np.stack([abs(X_)/.030,H_,np.full(X_.shape,.48)],-1),np.broadcast_to(jaw if low else np.zeros(3),X_.shape+(3,)));x+=w_
-    X_,H_=np.meshgrid(np.linspace(-.026,.026,11),np.linspace(1,-1,7));grid(np.stack([X_,y0+.012*H_,arc(X_)-.0055-.004*(1-H_**2)],-1),np.broadcast_to([0.,0,1],X_.shape+(3,)),np.stack([0*X_+.5,0*X_+.5,0*X_+.455],-1),jaw*(.5-.5*H_)[...,None])
+    X_,H_=np.meshgrid(np.linspace(-.029,.029,15),np.linspace(1,-1,9));d_=(1-(X_/.029)**2)*(1-H_**2);grid(np.stack([X_,y0+.0125*H_,arc(X_)-.0050-.022*d_**.6],-1),np.broadcast_to([0.,0,1],X_.shape+(3,)),np.stack([d_,0*X_+.5,0*X_+.455],-1),jaw*(.5-.5*H_)[...,None])   # a hollow, darker the deeper
+    A_,H_=np.meshgrid(np.linspace(-1,1,9),np.linspace(0,1,7));r_=np.sqrt(1-A_**2*.96);Y_=y0-.0078+.0062*r_*np.sqrt(np.clip(H_*3,0,1))-.0009*np.exp(-(A_/.12)**2)*H_;Z_=arc(0*A_)-.0060-.016*H_-.006*A_**2;ny=ss(.0,.3,H_);grid(np.stack([A_*.0165,Y_,Z_],-1),np.stack([A_*.7,.25+.75*ny,1-.8*ny],-1)/np.linalg.norm(np.stack([A_*.7,.25+.75*ny,1-.8*ny],-1),axis=-1,keepdims=True),np.stack([abs(A_),H_,0*A_+.465],-1),np.broadcast_to(jaw*.72,A_.shape+(3,)))   # the tongue lies between the lower teeth
     p_=np.concatenate(p_);F_=np.concatenate(F_);n_=np.concatenate(n_);t_=kdtree.KDTree(len(v_));[t_.insert(V(Q[a]),i) for i,a in enumerate(v_)];t_.balance()
     fw=(np.cross(p_[F_[:,1]]-p_[F_[:,0]],p_[F_[:,2]]-p_[F_[:,0]])*n_[F_].mean(1)).sum(1)<0;F_[fw]=F_[fw][:,[0,2,1]]
     say('a mouth with',len(F_),'triangles, line at',round(y0,4));return dict(p=p_,n=n_,uv=np.concatenate(u_),op=np.concatenate(o_),F=F_,v=np.array([v_[t_.find(V(a))[1]] for a in p_]))
@@ -199,6 +194,13 @@ def mouth(T):
 a_,b_,c_=(Q[vi[F[:,i]]] for i in range(3));fn=np.cross(b_-a_,c_-a_);sg=((fn*Qn[vi[F]].mean(1)).sum(1)>0).mean();say('corners the way of the normal',sg.round(3))
 if sg<.5:F=F[:,[0,2,1]]
 # nobody sees her thighs under so long a skirt, and they would come through it when she runs
+if k=='priest':   # the skin of his neck and chest came through the collar here and there
+    ct_=F[(pt[vi[F]]==1).all(1)];cb_=BVHTree.FromPolygons([tuple(p) for p in Q[vi]],[tuple(map(int,f)) for f in ct_]);fc_=kdtree.KDTree(int(face.sum()));[fc_.insert(V(Q[i]),int(i)) for i in np.nonzero(face)[0]];fc_.balance();mo_=0
+    for i in np.nonzero((pt==0)&~face&(Q[:,1]>J['Neck'][1]-.20)&(w[:,armw].sum(1)<.3))[0]:
+        h_=cb_.find_nearest(V(Q[i]),.009)
+        if h_[0] is None or fc_.find(V(Q[i]))[2]<.012:continue
+        Q[i]-=np.nan_to_num(Qn[i])*(.009-h_[3]);mo_+=1
+    say('skin set back under the collar',mo_)
 zn=P[:,1]/J['Neck'][1]*1.285;thigh=(k in LONG)&(pt==0)&(zn>(.52 if k[:4]=='lass' else .40))&(zn<.90)&(w[:,armw].sum(1)<.3);
 # nor the seat of the trousers under a back panel, which comes through it on a chair
 # (only if there is such a panel: a man in a short vest keeps his seat)
@@ -250,14 +252,44 @@ if FINE and k!='dyer':
     q_=Q[vi[s_]];ci=c[vi[s_]].mean(1);ey_=np.linalg.norm(np.c_[abs(ci[:,0]),ci[:,1:]]-D['e'],axis=1)<1.8*float(D['R']);mo_=(abs(ci[:,0])<.031)&(abs(ci[:,2]-1.3760)<.013);pts=np.concatenate([(q_[:,i]+q_[:,(i+1)%3])[lone[:,i]&~ey_&~mo_]/2 for i in range(3)])
     kt=kdtree.KDTree(len(pts));[kt.insert(V(p),i) for i,p in enumerate(pts)];kt.balance();nr=np.array([kt.find(V(p))[2] for p in q_.mean(1)]);UN_=s_[(nr<.004)&~ey_&~mo_];say('lined under slits',len(UN_),'triangles')
 VE_=EX_=None
+if FINE and k!='dyer':   # a fold the size of a grain on the brow: its points go to the middle of those round them
+    t_=FA[(pt[vi[FA]]==0).all(1)&(X[vi[FA],2].min(1)>1.497)&(X[vi[FA],1].max(1)<-.06)];a,b,q=(Q[vi[t_[:,i]]] for i in range(3));g_=np.cross(b-a,q-a);d_=(g_*Qn[vi[t_]].mean(1)).sum(1)/(np.linalg.norm(g_,axis=1)+1e-15);d_*=np.sign(np.median(d_));_,wl_=np.unique((Q*1e5).round().astype(int),axis=0,return_inverse=True);wl_=wl_.ravel();bad_=np.unique(wl_[vi[t_[d_<.72]]])
+    if 0<len(bad_)<30 and k in('trader','gaffer'):   # all of them, and what lies within half a millimetre of them, in one point
+        p_=Q[np.nonzero(np.isin(wl_,bad_))[0]];me_=np.nonzero((pt==0)&(np.linalg.norm(Q[:,None]-p_[None],axis=2).min(1)<.0006))[0];c_=p_.mean(0);rg_=np.nonzero((pt==0)&(np.linalg.norm(Q-c_,axis=1)<.016)&(np.linalg.norm(Q-c_,axis=1)>.0045))[0];nn_=Qn[rg_].mean(0);nn_/=np.linalg.norm(nn_);off_=((Q[rg_]-c_)@nn_)
+        d2_=Q[rg_]-c_;d2_=d2_-np.outer(d2_@nn_,nn_);A_=np.c_[np.ones(len(rg_)),d2_,(d2_**2).sum(1)];c_=c_+nn_*np.linalg.lstsq(A_,off_,rcond=None)[0][0];Q[me_]=c_;Qn[me_]=nn_;say('fold on the brow:',len(me_),'points in one, widest apart',round(float(np.ptp(p_,axis=0).max()*1e3),1),'mm')
 if FINE and k!='dyer':
-    y_=op[vi[FA],1];q_=Q[vi[FA]].mean(1);UP_=zz>=mz-.0017;c_=UP_[vi[FA]].sum(1);sp=(pt[vi[FA]]==0).all(1)&(c_>0)&(c_<3)&(abs(Q[vi[FA],0]).max(1)<.0285)&(X[vi[FA],1].max(1)<-.05);sp&=q_[:,2]>q_[sp,2].max()-.022;VE_=FA[sp];FA=FA[~sp]
-    ax_=abs(X[:,0]);tt_=ss(.008,.0245,ax_);ln_=mz-.0017;fx_=(pt==0)*(X[:,1]<-.05)*(1-ss(.029,.042,ax_));up_=fx_*(1-ss(.006,.016,zz-ln_))*UP_;lw_=fx_*(1-ss(.004,.014,ln_-zz))*~UP_   # beside the line every point belongs to the upper lip or to the lower one; both meet at the corners
-    op[:,1]+=up_*(-.0020*tt_-op[:,1])+lw_*(-.0063*(1-tt_)-.0020*tt_-op[:,1]);op[:,0]*=1-np.maximum(up_,lw_);op[:,2]*=1-up_
+    def meet(T_):
+        """how high the lips meet at each place across: there the face lies deepest, or is open"""
+        a,b,q=(X[vi[T_[:,i]]] for i in range(3));n_=(abs(a[:,2]-mz)<.03)&(a[:,1]<-.05);a,b,q=a[n_],b[n_],q[n_];ar=(b[:,0]-a[:,0])*(q[:,2]-a[:,2])-(b[:,2]-a[:,2])*(q[:,0]-a[:,0]);ar=np.where(abs(ar)<1e-12,np.nan,ar);xs=np.linspace(-.024,.024,25);zs=np.arange(mz-.0060,mz+.0060,.0003);o=[]
+        # the near half of a face is kept in X as it is, so both halves count
+        for x in xs:
+            d=[]
+            for z_ in zs:
+                w1=((x-a[:,0])*(q[:,2]-a[:,2])-(z_-a[:,2])*(q[:,0]-a[:,0]))/ar;w2=((b[:,0]-a[:,0])*(z_-a[:,2])-(b[:,2]-a[:,2])*(x-a[:,0]))/ar;h_=(w1>=0)&(w2>=0)&(w1+w2<=1);d.append((a[:,1]+w1*(b[:,1]-a[:,1])+w2*(q[:,1]-a[:,1]))[h_].min() if h_.any() else np.nan)
+            d=np.array(d);d=np.where(np.isnan(d)|(d>np.nanmin(d)+.030),np.nanmin(d)+.030,d);r_=d-np.interp(zs,[zs[0],zs[-1]],[d[0],d[-1]]);w=np.where(r_>.75*r_.max(),1.,0.);o.append((w*zs).sum()/w.sum())
+        o=np.array(o);o=(o+o[::-1])/2;o=np.median(np.lib.stride_tricks.sliding_window_view(np.pad(o,2,'edge'),5),1);f_=np.polyfit(xs,o,2,w=np.exp(-(xs/.020)**4));say('lips meet, mm from the middle height',((np.polyval(f_,xs[::4])-mz)*1e3).round(1).tolist());return np.polyval(f_,np.clip(X[:,0],-.024,.024))
+    X0_=X;X=np.c_[g*X[:,0],X[:,1:]];ln_=meet(FA);X=X0_;ax_=abs(X[:,0]);UP_=zz>=ln_;lens=lambda a:np.clip(1-(a/.0272)**2,0,1)**.8;c_=UP_[vi[FA]].sum(1);sp=(pt[vi[FA]]==0).all(1)&(c_>0)&(c_<3)&(ax_[vi[FA]].max(1)<.0345)&(X[vi[FA],1].max(1)<-.05)
+    OPENS=.0088;LIFT=.0008;fx_=(pt==0)*(X[:,1]<-.05)*(1-ss(.029,.042,ax_));up_=fx_*(1-ss(.006,.016,zz-ln_))*UP_;lw_=fx_*(1-ss(.004,.014,ln_-zz))*~UP_;le_=lens(ax_);dn_=-.0010*ss(.012,.027,ax_)
+    op[:,1]+=up_*(LIFT*le_+dn_-op[:,1])+lw_*(-OPENS*le_+dn_-op[:,1]);op[:,0]*=1-np.maximum(up_,lw_);op[:,2]*=1-up_
     if UN_ is not None:c_=UP_[vi[UN_]].sum(1);UN_=UN_[~((c_>0)&(c_<3)&(ax_[vi[UN_]].max(1)<.034)&(X[vi[UN_],1].max(1)<-.05))]
-    st_=np.ptp(op[vi[VE_],1],axis=1)<.0026;FA=np.r_[FA,VE_[st_]];VE_=VE_[~st_]   # at the corners, where the lips hardly part, the skin stays whole
-    EX_=mouth(VE_);say('parting with the lips',len(VE_))
-mesh('face',FA,True,under=UN_,veil=VE_,ex=EX_)
+    q_=Q[vi[FA]].mean(1);VE_=FA[sp&(q_[:,2]>q_[sp,2].max()-.022)];EX_=mouth(VE_)
+    # each triangle that reaches from lip to lip is cut where the line between them crosses it, and the cut has two sides: one goes with the upper lip, one with the lower. Shut, they lie on one another
+    KEEP={a:globals()[a] for a in 'Q Qn pt gapm dye PELT bl op sm_ lk w'.split()};kv,kuu=vi,uu;add_={a:[] for a in KEEP};nv_=[];nu_=[];seen={};new=[]
+    def cut(a,b):
+        """the two points, above and below, where the edge between corners a and b is cut"""
+        if (a,b) not in seen:
+            p,q=(a,b) if UP_[vi[a]] else (b,a);hp,hq=zz[vi[p]]-ln_[vi[p]],ln_[vi[q]]-zz[vi[q]];t=float(np.clip(hp/(hp+hq+1e-9),.10,.90));o=[]
+            for side in(0,1):
+                for a_,l_ in add_.items():A_=KEEP[a_];l_.append(A_[vi[p]]*(1-t)+A_[vi[q]]*t if A_.dtype.kind=='f' else A_[vi[p]])
+                x_=ax_[vi[p]]*(1-t)+ax_[vi[q]]*t;add_['op'][-1]=np.array([0,(-OPENS if side else LIFT)*lens(x_)-.0010*ss(.012,.027,x_),0.]);nv_.append(len(Q)+len(nv_));nu_.append(uu[p]*(1-t)+uu[q]*t);o.append(len(uu)+len(nu_)-1)
+            seen[(a,b)]=seen[(b,a)]=o
+        return seen[(a,b)]
+    for t_ in FA[sp]:
+        u_=UP_[vi[t_]];i=int(np.nonzero(u_==(u_.sum()==1))[0][0]);a,b,c_=t_[i],t_[(i+1)%3],t_[(i+2)%3];s_=0 if UP_[vi[a]] else 1;e1,e2=cut(a,b),cut(a,c_);new+=[[a,e1[s_],e2[s_]],[e1[1-s_],b,c_],[e1[1-s_],c_,e2[1-s_]]]
+    for a_,l_ in add_.items():globals()[a_]=np.concatenate([KEEP[a_],np.array(l_).astype(KEEP[a_].dtype)])
+    vi=np.r_[vi,np.array(nv_,int)];uu=np.r_[uu,np.array(nu_)];FA=np.r_[FA[~sp],np.array(new,int)];say('lips cut at',len(nv_)//2,'places')
+    mesh('face',FA,True,under=UN_,ex=EX_);globals().update(KEEP);vi,uu=kv,kuu
+else:mesh('face',FA,True,under=UN_)
 # loose locks over the hair and beard: flat strips whose strands are cut out by the shader
 if 'lp' in D:
     LP,LU,LW=D['lp'],D['lu'],D['lw'];kp_=np.ones(len(LP),bool)
@@ -292,6 +324,8 @@ if 'lp' in D:
         LP=np.concatenate([LP,ap_]);LU=np.concatenate([LU,au_]);LW=np.r_[LW,aw_];LC=np.r_[LC,np.zeros(len(ap_),int)];NEW_=np.r_[NEW_,np.ones(len(ap_),bool)]
     if FINE and k!='dyer' and not man:   # wisps that hang free by the ear of a woman whose hair is tied back look torn off
         o_=np.array([max(kd.find(V(t))[2] for t in p) for p in LP]);z_=LP[...,2]-D['e'][2];g_=~((o_>.0035)&(abs(LP[...,0]).max(1)>.052)&(z_.min(1)<.035)&(z_.max(1)<.075));say('wisps by the ears left out',int((~g_).sum()),'of',len(g_));LP,LU,LW,LC,NEW_=LP[g_],LU[g_],LW[g_],LC[g_],NEW_[g_]
+    if FINE and k!='dyer' and man:
+        q_=c[[[kd.find(V(t))[1] for t in p] for p in LP]];g_=~((LC==0)&((abs(q_[...,0])<.036)&(q_[...,2]>1.3560)&(q_[...,2]<1.4080)&(q_[...,1]<-.05)).any(1));say('dabs by the mouth left out',int((~g_).sum()));LP,LU,LW,LC,NEW_=LP[g_],LU[g_],LW[g_],LC[g_],NEW_[g_]
     K_,m_=LP.shape[:2]
     def tree_(ks_):
         h_=np.nonzero(np.isin(pt[vi],ks_))[0];t_=kdtree.KDTree(len(h_));[t_.insert(V(B0[vi[j]]),i) for i,j in enumerate(h_)];t_.balance();return h_,t_
@@ -325,9 +359,20 @@ if 'lp' in D:
     if (LC==1).any():   # a tuft moves as one, so it keeps its curve instead of breaking at every point
         o_=(E2-E0_).reshape(K_,m_,2,3).mean(2);f_=LC==1;w_=np.interp(ln_,[0,.3,1],[1,1,.6]);big_=o_[f_][np.arange(f_.sum()),np.linalg.norm(o_[f_][:,1:4],axis=2).argmax(1)+1]
         E2=E2.reshape(K_,m_,2,3);E2[f_]=E0_.reshape(K_,m_,2,3)[f_]+(big_[:,None]*w_[None,:,None])[:,:,None];E2=E2.reshape(-1,3)
+    DROP_=np.zeros(K_,bool)
+    if FINE and k!='dyer' and man:   # at the hairline a strip runs smoothly: one that is bent back and forth over the rim of the solid hair shows as a light and dark chip
+        q_=E2.reshape(K_,m_,2,3);at_=(LC==0)&~ON_&(q_[...,1].min((1,2))<D['e'][1]+.075)&(q_[...,2].max((1,2))>D['e'][2]+.030)
+        if k=='gaffer':at_|=(LC==0)&~ON_&(q_[...,2].max((1,2))<D['e'][2]-.060)   # and so do those of a pale beard, where every bent one shows as a dark hole
+        for _ in range(3):q_[at_,1:-1]=.25*q_[at_,:-2]+.5*q_[at_,1:-1]+.25*q_[at_,2:]
+        t_=np.diff(q_.mean(2),axis=1);t_/=np.linalg.norm(t_,axis=2,keepdims=True)+1e-9;s_=q_[:,:,1]-q_[:,:,0];s_/=np.linalg.norm(s_,axis=2,keepdims=True)+1e-9
+        DROP_=at_&(((t_[:,1:]*t_[:,:-1]).sum(2).min(1)<.80)|((s_[:,1:]*s_[:,:-1]).sum(2).min(1)<.75));E2=q_.reshape(-1,3);say('at the hairline smoothed',int(at_.sum()),'bent ones left out',int(DROP_.sum()))
     nr_=lambda p,q_:TR[q_][0][TR[q_][1].find(V(p))[1]]
     near_=np.array([nr_(p,LC[i//(m_*2)]) for i,p in enumerate(E2)]);mid_=np.array([nr_(p,LC[i]) for i,p in enumerate(LP[:,m_//2])]);sv=vi[near_]
-    ww=w[sv];E3=E2@U.T;LQ=sum(ww[:,i:i+1]*((E3-J[a])@G[a].T+NP[a]+[0,gd,0]) for i,a in enumerate(N))-[0,gd,0];un_=np.repeat(LU.reshape(-1,3),2,0)@U.T;LN=Qn[sv]*.6+un_*.4;nw_=np.repeat(NEW_,m_*2);LN[nw_]=un_[nw_];LN/=np.linalg.norm(LN,axis=1)[:,None]+1e-9
+    ww=w[sv];E3=E2@U.T;LQ=sum(ww[:,i:i+1]*((E3-J[a])@G[a].T+NP[a]+[0,gd,0]) for i,a in enumerate(N))-[0,gd,0];un_=np.repeat(LU.reshape(-1,3),2,0)@U.T;Qs_=Qn[sv].copy()
+    if k=='gaffer':   # the solid beard has folds of its own; a strip is lit as the whole beard round it is
+        for i in np.nonzero(pt[sv]==3)[0]:hv_,kl=TR[0];j_=vi[hv_[[t[1] for t in kl.find_n(V(E2[i]),60)]]];Qs_[i]=Qn[j_][pt[j_]==3].mean(0) if (pt[j_]==3).any() else Qs_[i]
+        q_=E2-np.array([0,E2[pt[sv]==3][:,1].mean()+.045,0]);q_[:,2]=-.02;q_/=np.linalg.norm(q_,axis=1)[:,None]+1e-9;q_=q_@U.T;i_=pt[sv]==3;f_=np.where((Qs_*q_).sum(1)<.35,1.,0.)[:,None]*i_[:,None];Qs_=Qs_*(1-f_)+q_*f_;r_=np.where((un_*Qs_).sum(1)<0,-1.,1.);un_=np.where(i_[:,None],un_*r_[:,None]*.4+Qs_*.6,un_);say('beard strips that faced inward',int(((r_<0)&i_).sum()))
+    LN=Qs_*.6+un_*.4;nw_=np.repeat(NEW_,m_*2);LN[nw_]=un_[nw_];LN/=np.linalg.norm(LN,axis=1)[:,None]+1e-9
     # every strip takes a middling colour from the hair near it, or a few come out as pale or dark patches
     _cc=np.load(OUT+k+'_maps.npz')['col'].astype(np.float32);_z=_cc.shape[0];_q=np.clip((uu*_z).astype(int),0,_z-1);_l=_cc[_q[:,1],_q[:,0]].sum(1)
     if (LC==1).any():   # from further off the picture is blurred, so what lies round the place counts too
@@ -351,6 +396,7 @@ if 'lp' in D:
         q_=pt[vi[mid_[i_]]];MID_[q_]=MID_.get(q_) or md0_(q_,TR[0][0])
         if _l[mid_[i_]]<.6*MID_[q_]:g_=TR[0][0][pt[vi[TR[0][0]]]==q_];mid_[i_]=g_[np.argsort(abs(_l[g_]-MID_[q_]))[rs_.randint(0,40)]]
     ucol=np.repeat(uu[mid_],m_*2,0);ac=np.tile([0.,1.],K_*m_);al=np.tile(np.repeat(ln_,2),K_);sd_=np.repeat(rs_.rand(K_),m_*2);ucol=np.repeat(uu[mid_],m_*2,0);I0=(np.arange(K_)[:,None]*m_*2+np.arange(m_-1)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]])
+    LF=LF[~DROP_[LF[:,0]//(m_*2)]]
     m=len(LQ);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
     o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add((LQ*TALL).astype('<f4')),nor=add(np.c_[np.round(LN*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[ucol,np.where((pt[sv]==4)&(k in('wight','ghoul')),4.1,pt[sv])].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,sd_+16*((pt[sv]==3)&(k not in('orcman','gaffer')))].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('locks',K_,m,'points',len(LF),'triangles')
 HB=load('person_player.bytes')[0]['bones'];BO=[]
