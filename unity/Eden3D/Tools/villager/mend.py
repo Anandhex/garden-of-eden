@@ -18,7 +18,7 @@ def spots(h):   # every place in the head of the file that says where something 
         elif isinstance(x,list):
             for v in x:go(v)
     go(h);return out
-def write(k,h,d,new):   # new: {(id of the dict, key): bytes}, all else stays as it is
+def write(k,h,d,new,file=None):   # new: {(id of the dict, key): bytes}, all else stays as it is
     S=spots(h);at=sorted({x[a] for x,a in S}|{len(d)});end=dict(zip(at,at[1:]));out=bytearray();moved={}
     assert at[0]==0,at[:3]
     for x,a in sorted(S,key=lambda s:s[0][s[1]]):
@@ -26,7 +26,7 @@ def write(k,h,d,new):   # new: {(id of the dict, key): bytes}, all else stays as
         if b is None and o in moved:x[a]=moved[o];continue
         p=len(out);out.extend(b if b is not None else d[o:end[o]]);out.extend(b'\0'*(-len(out)%4));x[a]=p
         if b is None:moved[o]=p
-    j=json.dumps(h,separators=(',',':')).encode();j+=b' '*(-len(j)%4);open(R+f'Models/person_hero_{k}.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(j).to_bytes(4,'little')+j+bytes(out),9,mtime=0))
+    j=json.dumps(h,separators=(',',':')).encode();j+=b' '*(-len(j)%4);open(file or R+f'Models/person_hero_{k}.bytes','wb').write(gzip.compress(b'\x45\x44\x4e\x31'+len(j).to_bytes(4,'little')+j+bytes(out),9,mtime=0))
 def load(h,d,m):
     n=m['n'];g=lambda t,c,o:np.frombuffer(d,t,n*c,o).reshape(-1,c);return dict(pos=g('<f4',3,m['pos']),nor=g('i1',4,m['nor']),uv=g('<f4',3,m['ch'][0]['o']),si=g('u1',4,m['si']),sw=g('u1',4,m['sw'])),np.frombuffer(d,'<u4' if m['big'] else '<u2',m['i'],m['idx']).reshape(-1,3).astype(int)
 def guard():
