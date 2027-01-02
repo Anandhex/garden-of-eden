@@ -1,5 +1,30 @@
 # People mixed from the base faces: check results
 
+## Check 6: the townspeople's second round, at 1e792ae6. Most faults fixed, not passed yet
+
+From `townspeople-faces-2.jpg`, `townspeople-mouths-1.jpg` and the models. Faults in pictures: `model-checks/townspeople-2-faults.png`.
+
+**Fixed since check 5:** the two steps in the short hair; the holes beside the mouth in the beards; granny's open lips (1.0 mm at most, was 3.25; the other bodies 0.5 or less); the beaded creases; the nicks beside the fighter's nose; the neck cracks; the tufts by the women's ears; the old people's brows; eye colours that differ.
+
+**Still right:** all 100 are nearest to their own approved person. Skin without the lips is as close as before, within 0.15 mm (95 in 100 points: men 2.0-2.2, women 2.0-2.2; worst person 3.6, on the granny, was 3.0). Head sizes are the same.
+
+**Shows at normal distance: fix**
+
+1. **The mouth opens as a black box.** The opening has square ends and takes only half to two thirds of the width of the lips (guard 185 of 380 pixels, fighter 185 of 325, man 200 of 305), while the corners stay shut. A real mouth opens from corner to corner, widest in the middle. Inside it is flat black, without a tongue.
+2. **Granny: a fold of skin lies over one corner of the open mouth** and the teeth.
+3. **Light and dark chips in the hairline** of man, trader and priest, in the middle of the forehead. The smith and gaffer are clean.
+4. **Gaffer's beard has dark holes** scattered over it.
+
+**Only close up**
+
+5. Black dabs in the moustaches of smith and priest; a black sliver beside the man's mouth.
+6. A straight white hair over the gaffer's lips.
+7. The dark nick on the trader's forehead and the broken band of the guard's helmet, as before.
+8. Jagged edge where the priest's shirt meets his chest. It was there in the first round and I did not name it.
+9. Gaffer: one turned-over triangle of 1 to 19 mm2 on seven faces, as before. It does not show in the pictures.
+
+**Not seen:** the skin of the young. The four people shown on each body are its oldest (the men 43 and up), so the smoother skin needs a picture of the youngest. Moles are hard to see at this size. Winter clothes and the game's own hair and skin colours are not checked.
+
 ## Check 5: the 100 people on nine dressed bodies in the game, at 43efbadf. Shapes passed, finish not passed
 
 Measured from `person_hero_*.bytes` and `faces_hero_*.bytes` (scripts `townspeople-*.py` in the project files, `model-checks/scripts`), with `townspeople-faces-1.jpg` for the look in the game. Faults in pictures: `model-checks/townspeople-1-faults.png`. Numbers of people are 1 to 100, one more than `who` in the files.
