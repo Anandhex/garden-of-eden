@@ -1,5 +1,28 @@
 # People mixed from the base faces: check results
 
+## Check 8: the townspeople's fourth round, at 2d3b154e. The people pass in their everyday clothes, the winter clothes do not
+
+From `townspeople-faces-4.jpg`, `-youngest-3.jpg`, `-smile-blink-1.jpg`, `-close-2.jpg`, `winter-clothes-2.jpg` and the models. Faults of the clothes: `model-checks/winter-clothes-2-faults.png`.
+
+**The people: ready for approval**
+
+- All 100 are nearest to their own approved person. Skin 95 in 100 within 2.0-2.2 mm; worst person 3.6, as before. Gaps between closed lips 1.0 mm at most.
+- In the list only the ages of six people changed: 33, 40, 63, 79, 87 and 95 are now 56 to 63. Nobody under 40 has an old base face any more.
+- By eye the youngest men (20 to 24) now look between 25 and 35, the bearded ones oldest. Round 3: about 40. The eye bags and forehead lines are faint. Good enough for their ages; the beards add the rest.
+- The eyes close fully on all nine, the smiles are small and even, and the smith's open mouth is right.
+- The priest's collar and the guard's helmet are whole. The patch by the old man's jaw is gone, the old woman's crease is softer.
+
+Left, only close up: a light patch with a zigzag edge at the base of the neck (smith, guard); a stepped edge where the priest's undershirt meets his skin; lashes that look like beads when the eyes are shut; a slightly ragged edge on dark hair and beards.
+
+**The winter clothes: not passed, all at normal distance**
+
+1. Fur: broad flat chips in two tones, like straw or wood shavings. It needs thin, soft, overlapping strands. Some loose tips hang below the collar or float beside the shoulder.
+2. Cloak: gaps at the shoulders by the apron straps, edges stiff like board.
+3. Wool coats: smooth and puffed up, with no weave and hardly a fold. Hard-edged facets on collar and sleeves; the shoulder corner of the sleeve sticks up.
+4. Black smudges by the toggles in place of shadows, and toggles that do not sit on the seam.
+
+**Not checked:** people between the youngest and the oldest in pictures, the game's own hair and skin colours, moving, and speed after the change of the shader.
+
 ## Check 7: the townspeople's third round, at 17e40cc1. Mouths right, the young look too old
 
 From `townspeople-faces-3.jpg`, `-mouths-2.jpg`, `-youngest-1.jpg`, `-close-1.jpg` and the models. Faults in pictures: `model-checks/townspeople-3-faults.png`.
