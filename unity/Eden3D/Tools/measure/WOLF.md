@@ -2,7 +2,7 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
-## Check 18 (c7f30aca, outdoors again): PASSED, ready for Anand's approval
+## Check 18 (c7f30aca, outdoors again): the five points are right, one place left: the chest
 
 From `wolf-outdoors-2.jpg`, measured in the same boxes and at the same size as check 17, and from the model in the approved studio light.
 
@@ -19,9 +19,11 @@ From `wolf-outdoors-2.jpg`, measured in the same boxes and at the same size as c
 - **The rest of the scene** keeps its colours: wall 0.75 to 0.78, stone 0.70 to 0.73, grass 0.56 to 0.57, a woman's arm 0.58 to 0.67. Nothing looks grey.
 - **Shape and size** unchanged. In studio light the mean colours of mane, back, flank, thigh, foreleg and cheek are within 11 of 255 of the approved ones (flank 141 against 133; the rest within 3).
 
-What is left shows at normal distance only side by side with the studio picture: the ruff is a little thinner, and the strokes on the front of the neck and chest are softer. Not checked: settled snow. The bite and howl were checked at 8d9c8d3b; the shape has not changed since.
+**Left: the front of the neck and the chest are too plain.** The approved wolf has dark strokes all down his ruff to the forelegs; in the game it is almost one pale colour. Light and dark there, measured the same way: 0.054 in sun and under cloud against 0.122 approved; in the same studio light 0.063 against 0.103, the same as before this round. It shows at normal distance. Check 17 asked only for mane and back, so this was missed there. Target: 0.09 or more in the sun, with the mean kept (112 in both).
 
-Pictures for approval: `model-checks/wolf-approve-1-beside-approved.jpg`, `wolf-approve-2-outdoors.jpg`.
+The ruff is also a little thinner than in the studio, which can stay. Not checked: settled snow. The bite and howl were checked at 8d9c8d3b; the shape has not changed since.
+
+Picture: `model-checks/wolf-outdoors-2-beside-approved.jpg`.
 
 ## Check 17 (8d9c8d3b, outdoors): one more round before approval
 
