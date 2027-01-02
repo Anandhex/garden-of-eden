@@ -158,7 +158,8 @@ namespace GardenOfEden.World
         public int Step(float away)
         {
             float d = away / Mathf.Clamp(plan.len, .8f, 3);
-            return d < 9 ? 0 : d < 22 ? 1 : d < 48 ? 2 : 3;
+            // fur of single hairs costs as much as three people, so it gives way a little sooner
+            return d < (plan.locks != null ? 6 : 9) ? 0 : d < 22 ? 1 : d < 48 ? 2 : 3;
         }
 
         /// <summary>0 near by, 1 the middle distance, 2 far off, 3 at the edge of sight.</summary>
@@ -347,7 +348,7 @@ namespace GardenOfEden.World
             {
                 E(ref low, once == null && !dead && !running && act != "sleep" && act != "graze" && act != "howl" && act != "sit", 1.2f);
                 float air = Mathf.SmoothStep(0, 1, S(t * .45f) * 2 - .8f), stand = W ? 0 : low;
-                M("neck0", low * .40f); M("neck1", low * (.24f - air * .10f)); M("head", -low * (.44f + air * .16f) + stand * air * S(t * 11) * .012f);
+                M("neck0", low * .26f); M("neck1", low * (.13f - air * .10f)); M("head", -low * (.24f + air * .16f) + stand * air * S(t * 11) * .012f);
                 M("f0L", stand * .10f); M("f0R", -stand * .07f); M("h0L", -stand * .10f); M("h1L", stand * .06f); M("h0R", stand * .09f);
             }
             if (sit > 0 && P == "quad") { M("hips", -sit * .62f); Both("f0", sit * .62f); Both("h0", -sit * .75f); Both("h1", sit * 1.75f); Both("h2", -sit * .55f); M("neck0", sit * .45f); sink += sit * hipHigh * .33f; }
