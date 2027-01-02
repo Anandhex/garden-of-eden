@@ -52,9 +52,13 @@ def rim(B,t,phi):
 def flank(B,t,u):
     """the place on his side at t along the body and u up from its middle"""
     x=np.linspace(.20,.012,95);f=B.field(A(at(t,u))+x[:,None]*A([1,0,0]));k=np.nonzero(f<0)[0];return A(at(t,u,max(x[k[0]] if len(k) else .03,.045-.1*min(0,t+.30))))
+GAME=sys.argv[-1] in('save','robin')   # made for the game: every feather is nine rings of four, as gameb.py wants them
 def vanes(name,Q,N,C,m,under=False):
     """thin vanes. Q: feather, place along it, place across it, xyz; N: which side is out; C: a colour for each point"""
     K,n,c=Q.shape[:3];L=[Q.reshape(-1,3)]+([(Q-N[:,:,None]*.0012).reshape(-1,3)] if under else []);I=np.arange(K*n*c).reshape(K,n,c);F=np.stack([I[:,:-1,:-1],I[:,1:,:-1],I[:,1:,1:],I[:,:-1,1:]],-1).reshape(-1,4)
+    if GAME:
+        X=np.stack([Q[:,:,6],Q[:,:,3]+N*.0010,Q[:,:,0],Q[:,:,3]-N*.0012],2);I=np.arange(K*n*4).reshape(K,n,4);J=np.roll(I,-1,2);F=np.stack([I[:,:-1],J[:,:-1],J[:,1:],I[:,1:]],-1);p=X.reshape(-1,3);fn=np.cross(p[F[...,1]]-p[F[...,0]],p[F[...,3]]-p[F[...,0]]);flip=(fn[:,:,0]*N[:,:-1]).sum((1,2))+(fn[:,:,1]*N[:,:-1]).sum((1,2))<0;F[flip]=F[flip][...,::-1]
+        o=obj(name,toB(p),F.reshape(-1,4).tolist(),m);cc=np.stack([C[:,:,6],C[:,:,3],C[:,:,0],C[:,:,3]*.8],2).reshape(-1,3);t=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');t.data.foreach_set('color',np.c_[np.clip(cc,0,1),np.ones(len(cc))].astype(np.float32).ravel());return o
     a=L[0][F];w=(np.cross(a[:,1]-a[:,0],a[:,3]-a[:,0])*N.repeat(c,1).reshape(-1,3)[F[:,0]]).sum(1)<0;F[w]=F[w][:,::-1]
     if under:F=np.concatenate([F,F[:,::-1]+K*n*c])
     o=obj(name,toB(np.concatenate(L)),F.tolist(),m);cc=np.concatenate([C.reshape(-1,3)]*len(L));t=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');t.data.foreach_set('color',np.c_[np.clip(cc,0,1),np.ones(len(cc))].astype(np.float32).ravel());return o
@@ -78,13 +82,13 @@ def lay(B,P,W,base,lift,uu,sink=.25):
     Q[:,:,3]+=g*.0005;return Q,g
 def quills(B,m,C,edge=0):
     """the feathers one can count: long flight feathers almost side by side, one clear row of covers, a soft small row above it, tail"""
-    B.under=[];rs=np.random.RandomState(3);ROUND=((0,.45),(.15,.85),(.5,1),(.80,.95),(.92,.72),(.975,.42),(1,.10));LONG=((0,.5),(.2,.9),(.5,1),(.75,.80),(.90,.52),(.97,.28),(1,.06));n=11 if sys.argv[-1]=='save' else 25;T=np.linspace(0,1,n)
+    B.under=[];rs=np.random.RandomState(3);ROUND=((0,.45),(.15,.85),(.5,1),(.80,.95),(.92,.72),(.975,.42),(1,.10));LONG=((0,.5),(.2,.9),(.5,1),(.75,.80),(.90,.52),(.97,.28),(1,.06));n=9 if GAME else 25;T=np.linspace(0,1,n)
     def row(name,K,pts,w,base,lift=.0022,c=0,shape=ROUND):
         """pts: for a place 0..1 in the row, from the lowest feather to the innermost, three places the feather runs through"""
         uu=np.linspace(0,1,K);P=A([curve([flank(B,*wing(*p)) for p in pts(u)],n) for u in uu]);W=A([w(u) for u in uu])[:,None]*np.interp(T,*zip(*shape))[None];Q,N=lay(B,P,W,base,lift,uu);cc=dyed(W,C[c],edge,C[2],rs)
         B.under.append(Q[:,T>.22].reshape(-1,3))
         for g in(-1,1):vanes('fur_long_'+name+'LR'[g>0],Q*[g,1,1],N*[g,1,1],cc,m)
-    Z=A([curve(p,14) for p in CLAWS]);Z=np.concatenate([Z,Z*[-1,1,1]]);strands('fur_long_claw',Z,np.tile(A([0,1.,.01]),Z.shape[:2]+(1,)),np.tile(np.interp(np.linspace(0,1,14),[0,.2,.6,.9,1],[.0040,.0036,.0026,.0012,.0003]),(len(Z),1)),np.tile(col('#2a201b'),Z.shape[:2]+(1,)),m,10)
+    nc,nr=(9,4) if GAME else (14,10);Z=A([curve(p,nc) for p in CLAWS]);Z=np.concatenate([Z,Z*[-1,1,1]]);strands('fur_long_claw',Z,np.tile(A([0,1.,.01]),Z.shape[:2]+(1,)),np.tile(np.interp(np.linspace(0,1,nc),[0,.2,.6,.9,1],[.0040,.0036,.0026,.0012,.0003]),(len(Z),1)),np.tile(col('#2a201b'),Z.shape[:2]+(1,)),m,nr)
     # all of them run along the wing: places are (along it, up from its lower edge)
     row('q1',7,lambda u:((.25,.006+.036*u),(.62,.003+.033*u),(1-.17*u,.000+.014*u)),lambda u:.0100,.0015,shape=LONG)
     row('q2',7,lambda u:((.22,.038+.042*u),(.48,.033+.046*u),(.81-.17*u,.020+.046*u)),lambda u:.0112,.0032)
@@ -125,8 +129,8 @@ def close(k,B,L,size,rule,w=760,hh=600,smp=16):
     neutral(size,smp,rule);eyelight();N=[]
     for i,(a,z,d,l,c,cz) in enumerate(L):turn(a);e=bpy.data.objects['TURN'];r=math.radians(a);e.location=(-math.sin(r)*c,math.cos(r)*c,0);n=f'c_{k}_{i}.png';shot(n,0,z,d,l,w,hh);N.append(n)
     tile(f'c_{k}.jpg',N,2);say('drawn')
-if __name__=='__main__' and sys.argv[-1]=='save':
-    GAME=True;B=plumage(robin());save(B,'robin');say('saved');sys.exit()
+if __name__=='__main__' and GAME:
+    B=plumage(robin());save(B,'robin');say('saved');sys.exit()
 if __name__=='__main__' and sys.argv[-1].startswith('coat'):
     B=plumage(robin());close('robin',B,((-90,.36,2.6,85,0,0),(-35,.36,2.6,85,0,0),(-150,.36,2.6,85,0,0),(-55,.565,1.0,110,.17,0)) if sys.argv[-1]=='coat' else ((-55,.565,1.0,110,.17,0),(-90,.565,1.0,110,.17,0)),.62,(0,.5,.75,.125));sys.exit()
 if __name__=='__main__':

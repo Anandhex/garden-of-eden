@@ -12,6 +12,12 @@ if len(a_)>4:LONGF=float(a_[4])   # where long hair begins, for one whose flanks
 for e in eyes:
     for q in('c','f','u','x'):e[q]=np.array(e[q])
 def arr(me,w='co'):v=np.zeros(len(me.vertices)*3);me.vertices.foreach_get(w,v);return v.reshape(-1,3)
+def rings(o,most=0):
+    """the hairs of a coat as nine rings of four points each, however many rings they were made with; most: no more hairs than that, chosen at random"""
+    v=arr(o.data);p=len(o.data.polygons);r=len(v)/max(1,len(v)-p);r=int(round(r)) if abs(r-round(r))<1e-6 and len(v)%(4*round(r))==0 and round(r)>2 else 9;P=v.reshape(-1,r,4,3)
+    if most and len(P)>most:P=P[np.sort(np.random.RandomState(5).choice(len(P),most,replace=False))]
+    if r==9:return P
+    t=np.linspace(0,r-1,9);i=np.minimum(t.astype(int),r-2);f=(t-i)[None,:,None,None];return P[:,i]*(1-f)+P[:,i+1]*f
 def ev(o):dg=bpy.context.evaluated_depsgraph_get();dg.update();return bpy.data.meshes.new_from_object(o.evaluated_get(dg),depsgraph=dg)
 def new(name,me):o=bpy.data.objects.new(name,me);sc.collection.objects.link(o);return o
 def cutf(o,keep):
@@ -26,26 +32,40 @@ def dec(o,want,grp=None):
             if w>0:g.add([int(i) for i in np.nonzero(gr==w)[0]],float(w),'REPLACE')
         m.vertex_group='g';m.vertex_group_factor=1.
     me=ev(o);o.modifiers.clear();o.vertex_groups.clear();o.data=me
-STRIPS=dict(wolf=4800).get(k,0)
+STRIPS=0
+FURRED=dict(wolf=dict(fur_long=6600,fur_long_h=1500,fur_long_g=450,fur_long_p=350,fur_long_b=450,fur_long_m=250,fur_short=3300,fur_face=700)).get(k)   # real fur in the game: flat strips of single hairs (cut out by the shader, like the hair of people) over a smooth under-coat, in the places and with the lie of the hairs of the big model; how many strips of each kind
 # loose locks for the outline of a long coat: the middle line of some of the long hairs, with the way out of the skin at the root
 LK=None
 if STRIPS:
-    c=np.concatenate([arr(o.data).reshape(-1,9,4,3).mean(2) for o in bpy.data.objects if o.name.startswith('fur_long')]);l_=np.linalg.norm(c[:,-1]-c[:,0],axis=1);rs=np.random.RandomState(2);p_=np.clip(l_-.012,0,.07);i=rs.choice(len(c),STRIPS,replace=False,p=p_/p_.sum());LK=toG(c[i])
+    c=np.concatenate([rings(o).mean(2) for o in bpy.data.objects if o.name.startswith('fur_long')]);l_=np.linalg.norm(c[:,-1]-c[:,0],axis=1);rs=np.random.RandomState(2);p_=np.clip(l_-.012,0,.07);i=rs.choice(len(c),STRIPS,replace=False,p=p_/p_.sum());LK=toG(c[i])
+if 'fur_long_claw' in bpy.data.objects:q=bpy.data.objects['fur_long_claw'];q.name='hard_claw';q['tris']=360   # a bird's claws are far too thin for the one skin round all its feathers
+HAIRS=None;UP_=None
+if FURRED:
+    rs=np.random.RandomState(2);HAIRS=[];pts=[]
+    for o in [q for q in bpy.data.objects if q.name in FURRED]:
+        c=toG(rings(o,70000).mean(2));L_=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1);c_=c[L_>.009];i=rs.choice(len(c_),min(len(c_),FURRED[o.name]),replace=False);HAIRS.append((o.name,c_[i]));pts.append(c[rs.permutation(len(c))[:30000]][:,2:8:2].reshape(-1,3));say('strips of',o.name,len(i))
+    pts=np.concatenate(pts)
 furs=[o for o in bpy.data.objects if o.name.startswith('fur_long')];hard=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('hard')]
 eR=np.min([np.linalg.norm(np.c_[abs(sv[:,0]),sv[:,1:]]-e['c'],axis=1)/e['R'] for e in eyes],0) if eyes else np.full(len(sv),9.)
 ks=kdtree.KDTree(len(sv));[ks.insert(V(p),i) for i,p in enumerate(sv)];ks.balance();low=[]
+if FURRED:   # the under-coat: the skin itself, raised to the middle of the hair
+    j=np.array([ks.find(V(p))[1] for p in pts]);h_=((pts-sv[j])*sn[j]).sum(1);ct=np.bincount(j,minlength=len(sv)).astype(float);UP_=np.bincount(j,np.clip(h_,0,.09),len(sv));E_=np.concatenate([np.asarray(sf)[:,[a,(a+1)%np.asarray(sf).shape[1]]] for a in range(np.asarray(sf).shape[1])]);E_=np.r_[E_,E_[:,::-1]];dg=np.bincount(E_[:,0],minlength=len(sv))+1e-9
+    for _ in range(40):UP_=.5*UP_+.5*np.bincount(E_[:,0],UP_[E_[:,1]],len(sv))/dg;ct=.5*ct+.5*np.bincount(E_[:,0],ct[E_[:,1]],len(sv))/dg
+    UP_=np.minimum(UP_/np.maximum(ct,1e-6),ln*.75)*.72*ss(1.15,2.3,eR)*(ct>1e-5)
+    for _ in range(12):UP_=.5*UP_+.5*np.bincount(E_[:,0],UP_[E_[:,1]],len(sv))/dg
+    UP_=np.minimum(UP_,ln);say('under-coat raised',(UP_.max()*1000).round(1),'mm at most, middle',(np.median(UP_)*1000).round(1))
 # --- the coat: one skin round body and long hair, kept only where the hair is long
-if furs:
+if furs and not FURRED:
     PP=[];FF=[];b=0
     for o in furs:
-        v=arr(o.data);s=len(v)//(9*4);P=v.reshape(s,9,4,3);c=P.mean(2,keepdims=True);r=np.linalg.norm(P-c,axis=3,keepdims=True);P=c+(P-c)/(r+1e-9)*np.where(r>.0065,r*1.03,np.maximum(np.minimum(r*1.5,.0065),FAT*np.interp(np.arange(9),[0,6,8],[1,1,.75])[None,:,None,None]))
+        P=rings(o,80000);s=len(P);c=P.mean(2,keepdims=True);r=np.linalg.norm(P-c,axis=3,keepdims=True);P=c+(P-c)/(r+1e-9)*np.where(r>.0065,r*1.03,np.maximum(np.minimum(r*1.5,.0065),FAT*np.interp(np.arange(9),[0,6,8],[1,1,.75])[None,:,None,None]))
         I=np.arange(s*36).reshape(s,9,4)+b;J=np.roll(I,-1,2);PP.append(P.reshape(-1,3));FF+=[np.stack([I[:,:-1],J[:,:-1],J[:,1:],I[:,1:]],-1).reshape(-1,4),I[:,0,::-1],I[:,-1]];b+=s*36
     B=bpy.data.objects['body'];tb=np.concatenate([np.array([f for f in sf])]);PP.append(toB(sv));q=sf+b
     v=np.concatenate(PP);f=np.concatenate(FF);bq=[tuple(p.vertices) for p in B.data.polygons];me=bpy.data.meshes.new('c');me.from_pydata(v.tolist(),[],f.tolist()+[tuple(b+i for i in x) for x in bq]);o=new('L_coat',me);m=o.modifiers.new('r','REMESH');m.mode='VOXEL';m.voxel_size=float(np.ptp(sv,0).max())/420;nm=ev(o);o.modifiers.clear();o.data=nm;del v,f,PP,FF
     s=o.modifiers.new('s','SMOOTH');s.factor=.5;s.iterations=3;nm=ev(o);o.modifiers.clear();o.data=nm;c=np.zeros(len(nm.polygons)*3);nm.polygons.foreach_get('center',c);c=toG(c.reshape(-1,3))
     kf=[ks.find(V(p)) for p in c];fl=np.array([ln[q[1]] for q in kf]);far_=np.array([q[2] for q in kf]);ok_=(fl>LONGF*.80)|(far_>max(LONGF*1.3,.03*min(1,float(np.ptp(sv,0).max())/2)))   # what stands well off the skin is a feather or long hair, whatever lies under it
     # manes, forelocks and tails hang over a short coat: those stay wherever they are
-    mn=[arr(q.data).reshape(-1,36,3).reshape(-1,9,4,3).mean(2)[::2].reshape(-1,3) for q in furs if q.name.startswith(('fur_long_m','fur_long_f','fur_long_t'))]
+    mn=[rings(q,80000).mean(2)[::2].reshape(-1,3) for q in furs if q.name.startswith(('fur_long_m','fur_long_f','fur_long_t'))]
     if mn:
         mn=np.concatenate(mn);tk=kdtree.KDTree(len(mn));[tk.insert(V(p),i) for i,p in enumerate(mn)];tk.balance();rr=2.6*float(np.ptp(sv,0).max())/420;cb=toB(c);ok_|=np.array([tk.find(V(p))[2] for p in cb])<rr;say('mane kept',ok_.mean().round(3))
     say('coat skin',len(c));cutf(o,ok_)
@@ -61,12 +81,25 @@ if furs:
                 if y not in seen:seen.add(y);st.append(y)
         big.append(c)
     mx=max(map(len,big));bmesh.ops.delete(bm,geom=[v for c in big if len(c)<mx*.03 for v in c],context='VERTS');bm.to_mesh(o.data);bm.free();dec(o,NC);low.append((o,1))
+    if k=='robin':   # a small face folded over among the plumage catches the light as a dark nick: its corners go to the middle of their neighbours
+        fe=np.concatenate([arr(q.data)[::4] for q in furs if q.name.startswith(('fur_long_q','fur_long_tail'))]);fk=kdtree.KDTree(len(fe));[fk.insert(V(p),i) for i,p in enumerate(fe)];fk.balance();n_=0
+        for _ in range(6):
+            bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update();P_={}
+            for v in bm.verts:
+                if not v.link_faces or v.is_boundary or fk.find(v.co)[2]<.012:continue
+                nb=[e.other_vert(v) for e in v.link_edges];m=sum((w.normal for w in nb),V((0,0,0))).normalized()
+                if min(f.normal.dot(m) for f in v.link_faces)<.55:P_[v]=sum((w.co for w in nb),V((0,0,0)))/len(nb)
+            for v,p in P_.items():v.co=p
+            n_+=len(P_);bm.to_mesh(o.data);bm.free()
+        say('folds laid flat',n_,'left',len(P_))
 # --- the skin where hair is short or none
 o=bpy.data.objects['body'].copy();o.data=o.data.copy();o.name='L_skin';sc.collection.objects.link(o);v=arr(o.data)
 if not np.allclose(v,toB(sv),atol=1e-4):say('the skin has moved?')
-v+=toB(sn)*(np.clip(ln,0,.02)*.16*(eR>1.7))[:,None];o.data.vertices.foreach_set('co',v.ravel());keep=np.array([min(ln[i] for i in p.vertices)<LONGF*1.25 for p in o.data.polygons]);w=np.ones(len(sv))*.7;hd=SW[:,[i for i,a in enumerate(N) if a in('head','jaw')]].sum(1)
+v+=toB(sn)*(np.clip(ln,0,.02)*(.16*(eR>1.7) if k!='robin' else .42*ss(1.12,1.9,eR)))[:,None];
+if FURRED:v=toB(sv+sn*UP_[:,None])
+o.data.vertices.foreach_set('co',v.ravel());keep=np.array([min(ln[i] for i in p.vertices)<LONGF*1.25 for p in o.data.polygons]);w=np.ones(len(sv))*.7;hd=SW[:,[i for i,a in enumerate(N) if a in('head','jaw')]].sum(1)
 w=np.where(hd>.5,.25,w);w=np.where(eR<2.0,.0,w);used=np.zeros(len(sv),bool);[used.__setitem__(list(p.vertices),True) for p,q in zip(o.data.polygons,keep) if q]
-if not furs:keep[:]=True;used[:]=True
+if not furs or FURRED:keep[:]=True;used[:]=True
 cutf(o,keep);bm=bmesh.new();bm.from_mesh(o.data);
 if k!='skeleton':   # specks that hang loose at the edge of a wing
     seen=set();lost=[]
@@ -166,6 +199,9 @@ v=toG(arr(me));n=len(v);nr=toG(arr(me,'normal'));pt=np.zeros(n,int);me.attribute
 # the head and eyes get more of the picture: islands, by shared corners
 near=[ks.find_n(V(p),5) for p in v];w=np.zeros((n,len(N)))
 for i,h in enumerate(near):d=np.array([1/(q[2]+3e-3)**2 for q in h]);d/=d.sum();w[i]=d@SW[[q[1] for q in h]]
+if k=='robin':   # his wing lies so close to the side that the nearest skin is the body's: what belongs to a wing feather goes with the wing, a little less near the shoulder
+    wp=[toG(rings(o).mean(2).reshape(-1,3)) for o in furs if o.name.startswith('fur_long_q')];wp=np.concatenate(wp);wk=kdtree.KDTree(len(wp));[wk.insert(V(p),i) for i,p in enumerate(wp)];wk.balance();wd_=np.array([wk.find(V(p))[2] for p in v]);at_=D['at'][N.index('w0L')];wi=ss(.0135,.0070,wd_)*ss(.002,.014,np.linalg.norm(np.c_[abs(v[:,0])-abs(at_[0]),v[:,1:]-at_[1:]],axis=1))*(pt==1)
+    WB=np.zeros_like(w);WB[np.arange(n),np.where(v[:,0]<0,N.index('w0L'),N.index('w0R'))]=1;w=w*(1-wi[:,None])+WB*wi[:,None];say('wing points',int((wi>.5).sum()))
 HI=[N.index(q) for q in N if q in('head','jaw') or q.startswith('ear')];JI=N.index('head')
 for i in np.nonzero(pt==4)[0]:w[i]=0;w[i,JI]=1
 hdv=w[:,HI].sum(1);sc_=np.where(pt==4,2.4,1+.75*(hdv>.5));isl=np.repeat(reg,3);_,iv=np.unique(isl,return_inverse=True);iv=iv.ravel();cnt=np.bincount(iv);cx=np.c_[np.bincount(iv,uv[:,0]),np.bincount(iv,uv[:,1])]/cnt[:,None];sm=np.bincount(iv,sc_[lv])/cnt;uv=cx[iv]+(uv-cx[iv])*sm[iv][:,None];me.uv_layers[0].data.foreach_set('uv',uv.ravel());say('islands',len(cnt))
@@ -173,12 +209,18 @@ bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bp
 # --- paint
 p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='METAL';p.get_devices();[setattr(d,'use',True) for d in p.devices];sc.render.engine='CYCLES';sc.cycles.device='GPU';sc.cycles.use_denoising=False
 # above some six million points the graphics chip gives up and paints black: a very hairy beast loses some of its short hairs
-tot_=sum(len(o.data.vertices) for o in bpy.data.objects if o.type=='MESH');so=bpy.data.objects.get('fur_short')
-if tot_>5.9e6 and so and len(so.data.vertices)*20==len(so.data.polygons)*24:
-    od=so.data;n0=len(od.vertices)//24;kp=np.sort(np.random.RandomState(1).permutation(n0)[:max(1000,n0-int((tot_-5.7e6)/24))]);n1=len(kp);at=od.color_attributes['Col']
-    co=np.zeros(n0*72,np.float32);od.vertices.foreach_get('co',co);lp=np.zeros(len(od.loops),np.int32);od.loops.foreach_get('vertex_index',lp);lp=lp.reshape(n0,-1);cl=np.zeros(len(at.data)*4,np.float32);at.data.foreach_get('color',cl);cl=cl.reshape(n0,-1);sm=np.ones(n1*20,bool)
-    nw=bpy.data.meshes.new('thin');nw.vertices.add(n1*24);nw.loops.add(n1*80);nw.polygons.add(n1*20);nw.vertices.foreach_set('co',co.reshape(n0,-1)[kp].ravel());nw.loops.foreach_set('vertex_index',(lp[kp]-kp[:,None]*24+np.arange(n1)[:,None]*24).ravel().astype(np.int32));nw.polygons.foreach_set('loop_start',np.arange(n1*20,dtype=np.int32)*4);nw.polygons.foreach_set('use_smooth',sm)
-    nc=nw.color_attributes.new('Col',at.data_type,at.domain);nc.data.foreach_set('color',cl[kp].ravel());nw.color_attributes.active_color=nc;[nw.materials.append(m) for m in od.materials];nw.update(calc_edges=True);so.data=nw;bpy.data.meshes.remove(od);say('hairs thinned',n0,n1);del co,lp,cl
+def thin(o,keep):
+    """leave only some of the hairs of a coat, chosen at random: rings of four points, the same number in every hair"""
+    od=o.data;r=round(len(od.vertices)/(len(od.vertices)-len(od.polygons)));q=4*r;f=4*(r-1);n0=len(od.vertices)//q;n1=max(1000,int(n0*keep));kp=np.sort(np.random.RandomState(1).permutation(n0)[:n1]);n1=len(kp);at=od.color_attributes['Col']
+    co=np.zeros(n0*q*3,np.float32);od.vertices.foreach_get('co',co);lp=np.zeros(len(od.loops),np.int32);od.loops.foreach_get('vertex_index',lp);lp=lp.reshape(n0,-1);cl=np.zeros(len(at.data)*4,np.float32);at.data.foreach_get('color',cl);cl=cl.reshape(n0,-1)
+    nw=bpy.data.meshes.new('thin');nw.vertices.add(n1*q);nw.loops.add(n1*f*4);nw.polygons.add(n1*f);nw.vertices.foreach_set('co',co.reshape(n0,-1)[kp].ravel());nw.loops.foreach_set('vertex_index',(lp[kp]-kp[:,None]*q+np.arange(n1)[:,None]*q).ravel().astype(np.int32));nw.polygons.foreach_set('loop_start',np.arange(n1*f,dtype=np.int32)*4);nw.polygons.foreach_set('use_smooth',np.ones(n1*f,bool))
+    nc=nw.color_attributes.new('Col',at.data_type,at.domain);nc.data.foreach_set('color',cl[kp].ravel());nw.color_attributes.active_color=nc;[nw.materials.append(m) for m in od.materials];nw.update(calc_edges=True);o.data=nw;bpy.data.meshes.remove(od);say('hairs thinned',o.name,n0,n1)
+def hairy(o):v,p=len(o.data.vertices),len(o.data.polygons);r=v/max(1,v-p);return o.type=='MESH' and o.name.startswith('fur_') and v>p and abs(r-round(r))<1e-6 and 4<=round(r)<=12 and v%(4*round(r))==0 and len(o.data.loops)==4*p
+tot_=sum(len(o.data.vertices) for o in bpy.data.objects if o.type=='MESH')
+if tot_>5.9e6:
+    hs=[o for o in bpy.data.objects if hairy(o) and not o.name.startswith(('fur_long_q','fur_long_tail'))];st=[o for o in hs if not o.name.startswith('fur_long')];c_=lambda l:sum(len(o.data.vertices) for o in l);kp_=1-(tot_-5.7e6)/max(1,c_(st))
+    if kp_<.4:st=hs;kp_=1-(tot_-5.7e6)/c_(hs)   # the short hair alone is not enough
+    say('points',tot_,'kept',round(kp_,2));[thin(o,kp_) for o in st]
 H={0:[],4:[]}
 for o in list(bpy.data.objects):
     if o.type=='LIGHT':bpy.data.objects.remove(o)
@@ -197,7 +239,7 @@ for g,ids in((0,(0,)),(4,(4,))):
     for i in ids:
         if not ((pt==4) if i==4 else (pt!=4)).any():continue
         o=L.copy();o.data=me.copy();sc.collection.objects.link(o);bm=bmesh.new();bm.from_mesh(o.data);bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[x for x in bm.verts if (pt[x.index]==4)!=(i==4)],context='VERTS');bm.to_mesh(o.data);bm.free()
-        cg=o.copy();cg.data=o.data.copy();sc.collection.objects.link(cg);ptc=pt[pt!=4] if i==0 else pt[pt==4];co=np.zeros(len(ptc)*3);cg.data.vertices.foreach_get('co',co);no=np.zeros(len(ptc)*3);cg.data.vertices.foreach_get('normal',no);f0=min(1,float(np.ptp(sv,0).max())/2);cg.data.vertices.foreach_set('co',co+no*np.repeat(np.where(ptc==0,.007,np.where(ptc==1,.020,.003)),3)*f0);cg.data.update();cg.name='cage'+str(i);G[i]=(o,g,cg)
+        cg=o.copy();cg.data=o.data.copy();sc.collection.objects.link(cg);ptc=pt[pt!=4] if i==0 else pt[pt==4];co=np.zeros(len(ptc)*3);cg.data.vertices.foreach_get('co',co);no=np.zeros(len(ptc)*3);cg.data.vertices.foreach_get('normal',no);f0=min(1,float(np.ptp(sv,0).max())/2);cg.data.vertices.foreach_set('co',co+no*np.repeat(np.where(ptc==0,.011 if FURRED else .007,np.where(ptc==1,.020,.003)),3)*f0);cg.data.update();cg.name='cage'+str(i);G[i]=(o,g,cg)
 IM={q:bpy.data.images.new(q,S,S,float_buffer=True,is_data=True) for q in('col','nor','ao','m')};[(i.pixels.foreach_set(np.zeros(S*S*4,np.float32)),i.update(),i.pack()) for i in IM.values()]
 bk=bpy.data.materials.new('bake');bk.use_nodes=True;tn=bk.node_tree.nodes.new('ShaderNodeTexImage');bk.node_tree.nodes.active=tn;every=[o for o in bpy.data.objects if o.type=='MESH']
 sc.render.use_persistent_data=True
@@ -227,6 +269,10 @@ beastskin.work(full,mk,(P_['pos'][...,:3]-.5)*20,P_['tg'][...,:3],SCALED,float(n
 full[mk&~hit,4:6]=.5
 if k in 'crow raven rook robin wren nightingale lark pigeon wood_pigeon buzzard hawk owl gull cormorant mallard goose swan heron partridge pheasant vulture golden_eagle ptarmigan red_grouse bustard curlew crane parrot hen'.split():   # feathers let light through: no black under their edges, and no edge as steep as a wall
     full[...,3]=.52+.48*full[...,3];d_=full[...,4:6]*2-1;l_=np.linalg.norm(d_,axis=2,keepdims=True)+1e-6;full[...,4:6]=.5+.5*d_*(.5*np.tanh(l_/.5)/l_)
+if FURRED:z_=mk&hit&(P_['tg'][...,0]>.3);full[z_,4:6]=.5+.45*(full[z_,4:6]-.5);full[z_,3]=.35+.65*full[z_,3]
+if k=='robin':   # round the eye the short down lies as flat as the plumage beside it, or its steep edge stays dark in every light
+    q_=(P_['pos'][...,:3]-.5)*20;q_[...,0]=abs(q_[...,0]);r__=np.min([np.linalg.norm(q_-toB(np.array(e['c'])),axis=2)/e['R'] for e in eyes],0);z_=mk&hit&(P_['tg'][...,0]<=.5)&(r__<3.6)&(r__>1.12);full[z_,4:6]=.5+.30*(full[z_,4:6]-.5);full[z_,3]=.80+.20*full[z_,3];say('round the eye',int(z_.sum()))
+    import birdpaint;so_=mk&hit&(P_['tg'][...,0]>.5);full[...,:3],b_,c_=birdpaint.bird(full[...,:3],so_);N0=full[...,4:6].copy();w_=so_.astype(np.float32)[...,None];full[...,4:6]=np.where(so_[...,None],.5+1.7*(birdpaint.blur(N0*w_,2)/(birdpaint.blur(w_,2)+1e-4)-.5),N0);full[...,3:4]=np.where(so_[...,None],.72+.28*birdpaint.blur(full[...,3:4]*w_,3)/(birdpaint.blur(w_,3)+1e-4),full[...,3:4]);say('plumage',so_.mean().round(3),'specks filled',int(b_),'orange',int(c_))
 def grow(A,ok,nn_):
     ok=ok.copy()
     for _ in range(nn_):
@@ -295,6 +341,17 @@ def mesh(name,F,P,Nn,lv,uv,w,pt,ds):
     o=dict(name=name,n=m,i=int(ix.size),big=m>65535,skin=True,pos=add(P[vv].astype('<f4')),nor=add(np.c_[np.round(Nn[vv]*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uv[c],np.where(pp==4,4.3 if k in('skeleton','black_dog') else 4,6. if k in('wolf','robin') else 1.4)].astype('<f4')))])
     for q,d in ds:o['ch'].append(dict(k=q,c=3,o=add(d[vv].astype('<f4'))))
     o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(ix.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say(name,m,'points',len(ix),'triangles')
+def strips():
+    """the fur: every strip four points long and two wide, rooted in the under-coat, moving with the skin at its root and coloured like the coat under its middle"""
+    C=np.concatenate([c for _,c in HAIRS])[:,[0,3,6,8]];sh=np.concatenate([np.full(len(c),q in('fur_short','fur_face')) for q,c in HAIRS]);rs=np.random.RandomState(8);K=len(C);L_=np.linalg.norm(np.diff(C,axis=1),axis=2).sum(1);ci=np.nonzero(pt[:n]!=4)[0];ko=kdtree.KDTree(len(ci));[ko.insert(V(v[i]),int(i)) for i in ci];ko.balance();rt=np.array([ko.find(V(p))[1] for p in C[:,0]]);md=np.array([ko.find(V(p))[1] for p in C[:,2]]);nn=nr[rt]*.5+nr[md]*.5;nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9
+    D=np.gradient(C,axis=1);D/=np.linalg.norm(D,axis=2,keepdims=True)+1e-9;S=np.cross(D,nn[:,None]);S/=np.linalg.norm(S,axis=2,keepdims=True)+1e-9;W=np.where(sh,np.clip(L_*.19,.0022,.0040),np.clip(L_*.15,.0042,.0085))*rs.uniform(.75,1.25,K);P=np.stack([C-S*(W[:,None]*[.8,1,.95,.7])[...,None],C+S*(W[:,None]*[.8,1,.95,.7])[...,None]],2)
+    # no strip hides in the under-coat: from its first third on it lies clear of it
+    for a,want in((1,.0012),(2,.0030),(3,.0036)):
+        for i in range(K):
+            j=ko.find(V(C[i,a]))[1];d=(C[i,a]-v[j])@nr[j];w_=want*(.5 if sh[i] else 1)
+            if d<w_:P[i,a]+=nr[j]*min(w_-d,.02)
+    N2=np.repeat((nn[:,None]*.95+D*.2)[:,:,None],2,2);N2[:,:,0]-=S*.22;N2[:,:,1]+=S*.22;N2/=np.linalg.norm(N2,axis=3,keepdims=True);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cu=uv[fl[md]];P=P.reshape(-1,3);m=len(P);I0=(np.arange(K)[:,None]*8+np.arange(3)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]]);ww=np.repeat(w[rt],8,0);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
+    al=np.tile(np.repeat([0,.36,.74,1.],2),K);ac=np.tile([0.,1.],K*4);o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add(P.astype('<f4')),nor=add(np.c_[np.round(N2.reshape(-1,3)*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[np.repeat(cu,8,0),np.full(m,6.)].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,np.repeat(rs.rand(K),8)].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('strips',K,'triangles',len(LF))
 ff=face[lv][F].all(1);mesh('body',F[~ff],v,nr,lv,uv,w,pt,[]);z0=bl*0;mesh('face',F[ff],v,nr,lv,uv,w,pt,[('blink',bl),('open',z0),('smile',z0),('look',lk)])
 fo=L.copy();fo.data=me.copy();sc.collection.objects.link(fo);m=fo.modifiers.new('d','DECIMATE');m.ratio=.14;m.use_collapse_triangulate=True;fm=ev(fo);fv=toG(arr(fm));fnr=toG(arr(fm,'normal'));fl=len(fm.loops);l2=np.zeros(fl,int);fm.loops.foreach_get('vertex_index',l2);u2=np.zeros(fl*2);fm.uv_layers[0].data.foreach_get('uv',u2);kv=kdtree.KDTree(n);[kv.insert(V(p),i) for i,p in enumerate(v)];kv.balance();nv=np.array([kv.find(V(p))[1] for p in fv])
 # a far triangle that reaches over the edge of a piece of the picture takes one true colour instead
@@ -305,6 +362,7 @@ for i in np.nonzero(bad)[0]:
     if h_[2] is None:continue
     a,b,c=v[lv[F0[h_[2]]]];M_=np.linalg.lstsq(np.stack([a,b,c],1),np.array(h_[0]),rcond=None)[0];M_=np.clip(M_,0,1);M_/=M_.sum();u_=M_@uv[F0[h_[2]]];U3[i]=u_+(U3[i]-U3[i].mean(0))*.0
 say('far triangles made plain',int(bad.sum()),'of',len(bad));mesh('far',np.arange(fl).reshape(-1,3),fv,fnr,l2,u2.reshape(-1,2),w[nv],pt[nv],[])
+if FURRED:strips()
 at=D['at'];BO=[]
 for i,a in enumerate(N):
     p=str(D['par'][i]);j=N.index(p) if p else -1;lp=at[i]-(at[j] if j>=0 else 0);M=np.eye(4);M[:3,3]=-at[i];BO.append(dict(n=a,par=j,p=[float(q) for q in lp],q=[0,0,0,1],s=[1,1,1],bind=[float(q) for q in M.T.ravel()]))

@@ -16,6 +16,7 @@ def one(k):
         return g('<f4',m['pos'],3).astype(float),g('i1',m['nor'],4)[:,:3]/127.,g('<f4',uv['o'],3).astype(float),g('u1',m['si'],4).astype(int),g('u1',m['sw'],4)/255.,np.frombuffer(d,'<u4' if m['big'] else '<u2',m['i'],m['idx']).reshape(-1,3).astype(int)
     def make(name,src,ratio):
         Q=[read(m) for m in h['meshes'] if m['name'] in src];off=np.cumsum([0]+[len(q[0]) for q in Q]);P,N,UV,SI,SW=[np.concatenate([q[i] for q in Q]) for i in range(5)];F=np.concatenate([q[5]+o for q,o in zip(Q,off)])
+        if any(m['name']=='locks' for m in h['meshes']):UV[:,2]=np.where((UV[:,2]>6)&(UV[:,2]<6.5),6,UV[:,2])   # without the strips of fur the under-coat is not in their shade
         # the eyeballs keep to themselves; other points at one place are one again
         eye=UV[:,2]>3.5;_,first,inv=np.unique(np.c_[np.round(P*2e4).astype(int),eye],axis=0,return_index=True,return_inverse=True);inv=inv.ravel();T=inv[F];ok=(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2]);T=T[ok];F=F[ok];_,u=np.unique(np.sort(T,1),axis=0,return_index=True);T=T[u];F=F[u]
         me=bpy.data.meshes.new(name);me.from_pydata([tuple(p) for p in P[first]],[],[tuple(map(int,t)) for t in T]);ly=me.uv_layers.new(name='u');ly.data.foreach_set('uv',UV[F.ravel(),:2].astype(np.float32).ravel());me.polygons.foreach_set('use_smooth',np.ones(len(T),bool));o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o)

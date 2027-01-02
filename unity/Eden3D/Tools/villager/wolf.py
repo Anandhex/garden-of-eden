@@ -204,7 +204,7 @@ def pelt_(B,quick=False):
     B.dbg=dict(v=B.v,v0=v0,n=B.n,f=B.f,tag=tag,h0=h0,ln=ln,fl=fl,lift=lift_)
     eyeballs(B,'#7d6430',.23,'#1c1512',1.75)
     q=next(x for x in bpy.data.materials['eye'].node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs;q['Coat Weight'].default_value=.30;q['Specular IOR Level'].default_value=.20;return B
-if __name__=='__main__' and sys.argv[-1]=='save':
+if __name__=='__main__' and sys.argv[-1] in('save','wolf'):
     B=pelt_(wolf(),True);save(B,'wolf');say('saved',sum(len(o.data.vertices) for o in bpy.data.objects if o.type=='MESH'));sys.exit()
 if __name__=='__main__' and sys.argv[-1]=='wool':   # the coat's thickness alone, in grey: quick, for the outline
     from neutral import *
