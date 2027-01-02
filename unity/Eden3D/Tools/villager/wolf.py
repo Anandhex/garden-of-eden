@@ -110,7 +110,7 @@ def withers(q):
     """how far the coat is laid lower at the withers, so that the neck runs into the back in one line: most along the top, nothing a hand's breadth and a half below"""
     q=A(q,float);z=q[:,2]/SIZE;o=np.zeros_like(q);o[:,1]=np.interp(z,WZ,WD)*ss(.160,.0,np.interp(z,WZ,WT)-q[:,1]);return o
 def lowered(B):
-    f=B.field;B.field=lambda q,*o:f(A(q,float)+withers(q),*o);v=B.v.copy();u=v.copy()
+    f=B.field;B.field=lambda q,*o:f(A(q,float)+withers(q),*o);v=B.v.copy();u=v.copy();B.plot=v
     for _ in range(12):u=v-withers(u)
     d=abs(u-v)[:,1];k=ss(.0003,.003,d)[:,None];B.v=u;n=B.n*(1-k)+B.grad(u)*k;B.n=n/np.linalg.norm(n,axis=1)[:,None];return d
 def wooled(B):

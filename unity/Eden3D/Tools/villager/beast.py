@@ -139,8 +139,8 @@ class Beast:
         # a mirror lies between the two ways of measuring, or not: the normals decide
         o=obj('body',np.c_[s.v[:,0],-s.v[:,2],s.v[:,1]],[x[::-1] for x in f] if s.flip else f,m);c=np.clip(colour,0,1);a=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');a.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype(np.float32).ravel());s.o=o;return o
     def scatter(s,dens,seed=1):
-        """places on the skin, dens to the square unit at each point"""
-        rs=np.random.RandomState(seed);t=np.concatenate([s.f[:,[0,1,2]],s.f[:,[0,2,3]]]);ar=np.linalg.norm(np.cross(s.v[t[:,1]]-s.v[t[:,0]],s.v[t[:,2]]-s.v[t[:,0]]),axis=1)/2;w=ar*dens[t].mean(1);n=rs.poisson(w.sum());i=rs.choice(len(t),n,p=w/w.sum());b=rs.dirichlet([1,1,1],n);return (b[...,None]*s.v[t[i]]).sum(1),t[i],b
+        """places on the skin, dens to the square unit at each point. plot: the skin they are dealt out by, if it was changed somewhere afterwards, so that a change in one place moves no hair anywhere else"""
+        rs=np.random.RandomState(seed);t=np.concatenate([s.f[:,[0,1,2]],s.f[:,[0,2,3]]]);q=getattr(s,'plot',s.v);ar=np.linalg.norm(np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]),axis=1)/2;w=ar*dens[t].mean(1);n=rs.poisson(w.sum());i=rs.choice(len(t),n,p=w/w.sum());b=rs.dirichlet([1,1,1],n);return (b[...,None]*s.v[t[i]]).sum(1),t[i],b
     def fur(s,name,dens,length,flow,colour,m,rad=.0022,gap=.035,lift=.35,clump=.75,seed=3,n=9,wild=.10,tipl=.35,rootd=.45,alone=.35,sway=.22,curl=0,turns=1.6):
         """locks of hair lying along the flow. dens, length: a number per point of skin; flow: a direction per point; gap: from lock to lock (a number, or one per point)"""
         rs=np.random.RandomState(seed);p,t,b=s.scatter(dens,seed);K=len(p);pick=lambda a:(b[...,None]*a[t]).sum(1) if a.ndim==2 else (b*a[t]).sum(1);nn=pick(s.n);nn/=np.linalg.norm(nn,axis=1)[:,None];L=pick(length);g=pick(np.broadcast_to(np.asarray(gap,float),(len(s.v),)).copy());C=pick(colour);lift=pick(lift) if np.ndim(lift) else lift;clump=pick(clump) if np.ndim(clump) else clump
