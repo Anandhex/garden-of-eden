@@ -24,7 +24,7 @@ def axes(B):
     for sd in('Left','Right'):
         o=B.J[sd+'UpperArm'];d=B.J[sd+'Hand']-o;d/=np.linalg.norm(d);x=np.cross([0,0,1.],d);x/=np.linalg.norm(x);A[sd]=(o,d,x,np.cross(d,x))
     return A
-def fit(M,T,G,pre,kind,AX):
+def fit(M,T,G,pre,kind,AX,yoke=None):
     """the points of a garment on another body, and which bones they follow"""
     v=G[pre+'p']@U.T;n=G[pre+'n']@U.T;bit=G[pre+'bit'];lv=G[pre+'lv'];t=lv[G[pre+'t']];nv=len(v);loose=bit>0
     dist,ix=M.kt.query(v,14);d2,i2=M.kb.query(v,14);hd=bit==5
@@ -82,6 +82,9 @@ def fit(M,T,G,pre,kind,AX):
     for _ in range(2):s_=far(s_)
     for _ in range(5):s_=np.maximum(.5*s_+.5*nb(s_).ravel(),need)
     s_=.5*s_+.5*nb(s_).ravel()
+    if kind=='cloak':   # cloth gives way in one long curve, not where the elbow is only
+        for _ in range(10):s_=.5*s_+.5*nb(s_).ravel()
+        s_=s_*1.06
     if kind=='hood':
         for _ in range(14):s_=.5*s_+.5*nb(s_).ravel()
         tp=q[:,1].max();s_=s_*(1-.85*ss(tp-.075*sc,tp-.004,q[:,1]));o_=AX['head'][0];rr=np.hypot(q[:,0],q[:,2]-o_[2])/(.10*sc);q[:,1]+=.016*sc*np.clip(1-rr**2,0,1)*ss(tp-.05*sc,tp-.01*sc,q[:,1])   # the crown is round
@@ -99,7 +102,18 @@ def fit(M,T,G,pre,kind,AX):
     for g in np.unique(lab[~big]):   # one piece, one way
         i=np.nonzero(lab==g)[0]
         if len(i)<60:W[i]=W[i].mean(0);s_[i]=s_[i].mean()
-    q=q+dirn*s_[:,None];Q0_=q.copy();cl=G[pre+'col']>0 if pre+'col' in G else np.zeros(nv,bool)
+    D=dirn*s_[:,None]
+    if kind in('wool','fur'):   # where a sleeve meets the shoulder one is pushed outward from the arm and the other from the trunk: let one run into the other, or the cloth folds over there
+        m=np.zeros(nv);ed=(arm[E[:,0]]!=arm[E[:,1]])&(bit[E]==0).all(1)&big[E].all(1);m[E[ed].ravel()]=1
+        for _ in range(5):m=np.maximum(m,.5*m+.5*nb(m).ravel());m=np.maximum(m,far(m)*.82)
+        m=ss(.25,.75,m)[:,None]*big[:,None]
+        for _ in range(16):D=D*(1-m)+m*(.4*D+.6*nb(D))
+        q=q+D
+        for _ in range(7):q=q*(1-.6*m)+.6*m*nb(q)
+    else:
+        if kind=='cloak' and yoke is not None:k_=ss(yoke,yoke+.022,v[:,1])*(bit==3);D=D*(1-.92*k_)[:,None]   # the top of a cloak stays at the neck when its shoulders are wider
+        q=q+D
+    Q0_=q.copy();cl=G[pre+'col']>0 if pre+'col' in G else np.zeros(nv,bool)
     if cl.any() and kind in('wool','fur'):   # the turned-down half of a collar lies on the coat, whatever shape the coat took on this body
         ct=t[(bit[t]==0).all(1)&~cl[t].any(1)&(cn[lab]>.1*cn.max())[t].all(1)];a,b,c=q[ct[:,0]],q[ct[:,1]],q[ct[:,2]];fn=np.cross(b-a,c-a);sgn=np.sign((fn*n[ct].mean(1)).sum(1).sum());fn*=sgn/(np.linalg.norm(fn,axis=1)[:,None]+1e-12);S=np.concatenate([(a+b+c)/3]+[a*u+b*v_+c*(1-u-v_) for u,v_ in((.7,.15),(.15,.7),(.15,.15))]);Sn=np.tile(fn,(4,1));ks=KT(S)
         o_=v[cl].mean(0);rd=np.hypot(v[:,0]-o_[0],v[:,2]-o_[2]);base=cl&(cn[lab]>=.3*cn[lab][cl].max());r0=np.percentile(rd[base],4);out=ss(r0*1.08+.004,r0*1.08+.022,rd)*cl
@@ -113,9 +127,26 @@ def fit(M,T,G,pre,kind,AX):
             nn,dp=under();mv=np.zeros((nv,3));mv[bi]=nn*np.where(dp>.9,0,np.clip(gap*1.0-dp,0,.02)*out[bi]-np.clip(dp-gap*1.0,0,.012)*edge)[:,None]
             for _ in range(4):mv=np.where(base[:,None],.5*mv+.5*nb(mv),mv)
             q=q+mv
+        dd_=np.hypot(q[bi,0]-o_[0]*1.,q[bi,2]-T.J['Neck'][2]);tq=np.arctan2(q[bi,0],q[bi,2]-T.J['Neck'][2]);dt=abs((tq[:,None]-tq[None]+np.pi)%(2*np.pi)-np.pi);inn=dd_<max(.086*sc,np.percentile(dd_,12))
+        if inn.any():   # from the fold round the neck a collar only falls: its edge never stands up behind the shoulder
+            yr=np.array([np.percentile(q[bi[inn],1][np.argsort(r[inn])[:14]],85) for r in dt]);g=np.exp(-(dt/.25)**2);yr=(g*yr[None]).sum(1)/g.sum(1);lim=yr-.55*np.maximum(dd_-.080*sc,0);dy=np.zeros((nv,1));dy[bi,0]=np.minimum(lim-q[bi,1],0)
+            for _ in range(3):dy=np.where(base[:,None],np.minimum(dy,.5*dy+.5*nb(dy)),dy)
+            q=q+dy*[0,1,0]
+            for it in range(5):   # but it still lies on the coat and not in it
+                nn,dp=under();mv=np.zeros((nv,3));mv[bi]=nn*np.where(dp>.9,0,np.clip(gap-dp,0,.02))[:,None]
+                for _ in range(3):mv=np.where(base[:,None],.5*mv+.5*nb(mv),mv)
+                q=q+mv
+        ct=t[base[t].all(1)]   # the light falls on it as it lies now
+        def nr_(x):
+            fn=np.cross(x[ct[:,1]]-x[ct[:,0]],x[ct[:,2]]-x[ct[:,0]]);o=np.stack([np.bincount(ct.ravel(),np.repeat(fn[:,j],3),nv) for j in range(3)],1);return o/(np.linalg.norm(o,axis=1)[:,None]+1e-12)
+        a_,b_=nr_(Q0_),nr_(q);sg=np.sign((a_*n).sum(1)[bi].sum());dn=sg*(b_-a_)
+        for _ in range(2):dn=np.where(base[:,None],.5*dn+.5*nb(dn),dn)
+        n=n.copy();n[bi]+=dn[bi];n[bi]/=np.linalg.norm(n[bi],axis=1)[:,None]+1e-9
         sm=cl&~base   # locks go with the skin they grow from
         if sm.any():
             _,j=KT(v[base]).query(v[sm],3);q[sm]+=(q[np.nonzero(base)[0][j]]-Q0_[np.nonzero(base)[0][j]]).mean(1)
+    if kind in('wool','fur') and (bit==2).any():   # no corner of the coat comes through its belt
+        ax=AX['trunk'];m=np.nonzero(bit==2)[0];ab,lb,rb_=polar(q[m],ax);co=np.nonzero(big&~cl&~((bit==0)&arm)&(bit<=1))[0];ac,lc,rc=polar(q[co],ax);_,j=KT(np.c_[np.sin(ab),np.cos(ab)]*.16).query(np.c_[np.sin(ac),np.cos(ac)]*.16,10);top,bot=lb[j].max(1),lb[j].min(1);lim=rb_[j].min(1)-.006;over=np.where((lc<top+.006)&(lc>bot-.006),np.clip(rc-lim,0,.030),0);q[co]-=over[:,None]*(np.sin(ac)[:,None]*ax[2]+np.cos(ac)[:,None]*ax[3])
     return q,n,W,s_
 def hide(T,F,hem):
     """a bit for each garment that covers a triangle: 1 wool, 2 fur, 4 cloak, 8 hood up, 16 hood down"""
@@ -141,14 +172,19 @@ for k in ks:
     for kind in KINDS:
         f=H+'w_%s_%s_low.npz'%(kind,sx)
         if not os.path.exists(f):print('no',kind,sx);continue
-        G=dict(np.load(f));st=dict(k=kind,pic='wear_%s_%s'%(kind,sx),mid=float(G['mid']),meshes=[])
+        G=dict(np.load(f));YK=float(np.load(H+'w_cloak_%s_more.npz'%sx)['yoke']) if kind=='cloak' else None;st=dict(k=kind,pic='wear_%s_%s'%(kind,sx),mid=float(G['mid']),meshes=[])
         for pre,nm in(('n_','near'),('f_','far')):
-            q,n,W,s_=fit(B,T,G,pre,kind,AX);lv=G[pre+'lv'];uv=G[pre+'uv'];t=G[pre+'t'];key=np.c_[lv,(uv*32768).round().astype(int)];_,fi,iv=np.unique(key,axis=0,return_index=True,return_inverse=True);F=iv.ravel()[t];vi=lv[fi];uu=uv[fi]
+            q,n,W,s_=fit(B,T,G,pre,kind,AX,YK);lv=G[pre+'lv'];uv=G[pre+'uv'];t=G[pre+'t'];key=np.c_[lv,(uv*32768).round().astype(int)];_,fi,iv=np.unique(key,axis=0,return_index=True,return_inverse=True);F=iv.ravel()[t];vi=lv[fi];uu=uv[fi]
             if pre=='n_' and kind in('wool','fur'):hem[kind]=q[G['n_bit']==1,1].min()
             a,b,c=(q[vi[F[:,j]]] for j in range(3));sg=((np.cross(b-a,c-a)*n[vi[F]].mean(1)).sum(1)>0).mean()
             if sg<.5:F=F[:,[0,2,1]]
             top=np.argsort(-W[vi],1)[:,:4];tw=np.take_along_axis(W[vi],top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1);m=len(vi);nr=n[vi]/(np.linalg.norm(n[vi],axis=1)[:,None]+1e-9)
             o=dict(name=kind,n=m,i=int(F.size),big=m>65535,skin=True,pos=add((q[vi]*T.tall).astype('<f4')),nor=add(np.c_[np.round(nr*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[uu,1+.4*G[pre+'dye'][vi]].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(F.astype('<u4' if o['big'] else '<u2').ravel());st['meshes'].append(o)
+            if pre=='n_':Q0=q-G['n_p']@U.T;W0=W
+        if 'k_p' in G:   # the loose strands of the fur go wherever the fur they stand on went
+            ix,wt=G['k_i'],G['k_w'][...,None];K=len(ix);mv=(Q0[ix]*wt).sum(2);p=(G['k_p']@U.T+mv[:,:,None]).reshape(-1,3);ww=np.repeat((W0[ix]*wt).sum(2).reshape(K*4,-1),2,0);nr=(G['k_n']@U.T).reshape(-1,3);m=len(p);top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
+            I0=(np.arange(K)[:,None]*8+np.arange(3)[None]*2).ravel();F=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]]);lk=np.c_[np.tile([0.,1.],K*4),np.tile(np.repeat([0,.36,.72,1.],2),K),np.repeat(G['k_r']*.999,8)]
+            o=dict(name='furlocks',n=m,i=int(F.size),big=m>65535,skin=True,pos=add((p*T.tall).astype('<f4')),nor=add(np.c_[np.round(nr*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[np.repeat(G['k_uv'],8,0),np.full(m,6.)].astype('<f4'))),dict(k='lock',c=3,o=add(lk.astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(F.astype('<u4' if o['big'] else '<u2').ravel());st['meshes'].append(o)
         sets.append(st);print(k,kind,'points',st['meshes'][0]['n'],'pushed',s_.max().round(3))
     hd=[]
     for F in file(k):h,pull=hide(T,F,hem) if len(hem)==2 else (np.zeros(len(F['t']),int),np.zeros(len(F['p']),np.uint8));hd.append(dict(name=F['name'],n=len(h),o=add(h.astype(np.uint8)),v=len(pull),pull=add(pull)));print('  ',F['name'],len(h),'left with wool',int(((h&1)==0).sum()),'cloak',int(((h&4)==0).sum()),'hood',int(((h&8)==0).sum()))

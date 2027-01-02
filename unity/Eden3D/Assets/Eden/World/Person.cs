@@ -181,12 +181,21 @@ namespace GardenOfEden.World
             if (l == 0) Own();
             near.enabled = l == 0;
             far.enabled = l > 0;
-            foreach (var w in worn) { w.near.enabled = l == 0; w.far.enabled = l > 0; }
+            foreach (var w in worn) { w.near.enabled = l == 0; w.far.enabled = l > 0; if (w.strands != null) w.strands.enabled = l == 0 && furry; }
             // a painted person's far model has its own face
             face.enabled = plan.hero == null || l == 0;
             if (locks != null) locks.enabled = l == 0 && !outfit.EndsWith("+");
             // from far off an ink line would swallow the person
             skin.SetShaderPassEnabled("SRPDefaultUnlit", l < 2);
+        }
+
+        bool furry = true;
+        /// <summary>Whether the loose hairs of a fur are drawn. From some steps off its painted hairs are enough, and a crowd in fur is slow to draw.</summary>
+        public void Fur(bool on)
+        {
+            if (on == furry) return;
+            furry = on;
+            foreach (var w in worn) if (w.strands != null) w.strands.enabled = on && lod == 0;
         }
 
         /// <summary>Which of the faces made for this body is theirs (Faces.cs); below 0 the one it was made with.</summary>
@@ -202,7 +211,7 @@ namespace GardenOfEden.World
             if (tinted != i) { tinted = i; f.Tint(skin, i); f.Tint(drawn, i); }
             near.sharedMesh = f.With(nearOf ?? plan.near, i, false, true); face.sharedMesh = f.With(faceOf ?? plan.face, i, true);
             if (locks != null) locks.sharedMesh = f.With(plan.locks, i, false);
-            foreach (var w in worn) w.near.sharedMesh = f.With(w.of, i, false);
+            foreach (var w in worn) { w.near.sharedMesh = f.With(w.of, i, false); if (w.strands != null) w.strands.sharedMesh = f.With(w.ofStrands, i, false); }
         }
 
         bool shaded = true;
@@ -226,7 +235,7 @@ namespace GardenOfEden.World
             foreach (var w in worn) w.near.shadowCastingMode = w.far.shadowCastingMode = how;
         }
 
-        class Worn { public string kind; public SkinnedMeshRenderer near, far; public Material mat; public Mesh of; }
+        class Worn { public string kind; public SkinnedMeshRenderer near, far, strands; public Material mat, fur; public Mesh of, ofStrands; }
         readonly List<Worn> worn = new List<Worn>();
         readonly Vector4? dyed;
         string outfit = "";
@@ -240,7 +249,7 @@ namespace GardenOfEden.World
             string key = what + (hood ? "+" : "");
             if (key == outfit || plan.hero == null) return;
             outfit = key;
-            foreach (var w in worn) { w.near.enabled = w.far.enabled = false; Gone(w.near.gameObject); Gone(w.far.gameObject); Gone(w.mat); }
+            foreach (var w in worn) { w.near.enabled = w.far.enabled = false; Gone(w.near.gameObject); Gone(w.far.gameObject); Gone(w.mat); if (w.strands != null) { w.strands.enabled = false; Gone(w.strands.gameObject); Gone(w.fur); } }
             worn.Clear();
             var fits = WearPlan.For(plan);
             int bits = 0;
@@ -249,9 +258,16 @@ namespace GardenOfEden.World
                 if (fits == null || !fits.sets.TryGetValue(kind, out var s)) return;
                 bits |= WearPlan.Bits(kind);
                 var m = Kit.New("EdenHero");
-                m.SetTexture("_Col", s.colour); m.SetTexture("_Nm", s.bumps); m.SetVector("_Base", new Vector4(s.mid, s.mid, 0, 0));
+                m.SetTexture("_Col", s.colour); m.SetTexture("_Nm", s.bumps); m.SetVector("_Base", new Vector4(s.mid, s.mid, 0, 0)); m.SetFloat("_Coarse", 1);
                 if (dyed is Vector4 c && kind != "fur") m.SetVector("_Dye", PersonPlan.Worn(c));
                 worn.Add(new Worn { kind = kind, mat = m, of = s.near, near = RigPlan.Skin(root, kind, s.near, bones, m, shaded, 1.9f), far = RigPlan.Skin(root, kind + " far", s.far, bones, m, shaded, 1.9f) });
+                if (s.strands != null)
+                {
+                    var hairs = new Material(m) { renderQueue = 2450 };
+                    hairs.EnableKeyword("HERO_LOCK");
+                    var put = worn[worn.Count - 1];
+                    put.fur = hairs; put.ofStrands = s.strands; put.strands = RigPlan.Skin(root, kind + " strands", s.strands, bones, hairs, false, 1.9f);
+                }
             }
             // a cloak and its hood, up or lying back, are one piece
             if (what == "cloak") On(hood ? "cloakhood" : "cloak");
@@ -452,7 +468,7 @@ namespace GardenOfEden.World
         }
 
         static readonly string[] Hairs = { "#2a1a12", "#120d0b", "#4a2d1c", "#61432c", "#79573a", "#96794f", "#673a24", "#3a2c26", "#6d655e" };
-        static readonly string[] Fleshes = { "#e8b594", "#dba27c", "#c98c63", "#a8693f", "#7d4a2b", "#5b3421" };
+        static readonly string[] Fleshes = { "#c8937a", "#bf8a68", "#c98c63", "#a8693f", "#7d4a2b", "#5b3421" };
         static Vector4 Paint(string c) { ColorUtility.TryParseHtmlString(c, out var q); Vector4 v = q.linear; v.w = 1; return v; }
         /// <summary>Their own hair, the same every time; one in four keeps the colour the model was painted with.</summary>
         public static Vector4 Hair(string id) { float r = Land.Hash(Number(id), 11); return r < .25f ? Vector4.zero : Paint(Hairs[(int)((r - .25f) / .75f * Hairs.Length) % Hairs.Length]); }

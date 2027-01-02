@@ -10,7 +10,7 @@ float4 _Hair,_Skin; // the same for hair and beard; what to multiply the skin by
 float4 _Base; // how light the painted cloth, hair and eyes are
 float4 lv;    // blink, mouth open, smile, look
 float4 _HeadX,_HeadY,_HeadZ; // how the head has turned from its rest, in the world
-float _Strands;
+float _Strands,_Coarse;
 float _Ball; // half of one over the eyeball's radius, for a lid that slides round it; 0 for one that does not
 float _Lid; // how far the lids hang when the eyes are open
 float4 _Eye; // the colour of their eyes, a: 1 if it is not the painted one
@@ -57,6 +57,9 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
         if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);float wool=smoothstep(.80,.88,t.a),rib=sin((g.x+g.y)*.5); // linen goes over and under, wool runs in slanting ribs
             weave=lerp(abs(sin(g.x*.5+(over>0.?1.57:0.)))*.6+over*.25-.38,rib*.42+sin(g.x-g.y*.5)*.10-.04,wool)*fine*.8*(1.-t.b)*smoothstep(.60,.72,t.a);b.xy+=float2(cos(g.x),cos(g.y))*.05*fine*(1.-t.b)*smoothstep(.60,.72,t.a);}
     }
+    // coats, cloaks and hoods for the cold are spun thick and by hand: slanting ribs 3 mm apart that come and go, and show from further off. Fur and hide have none
+    [branch] if(_Coarse>.5&&uv.z>1.2&&uv.z<1.5&&t.b<.3){float soft=smoothstep(.72,.80,t.a),seen=saturate(1.8-mm*.85)*soft;float2 g=uv.xy/dens;float4 nz=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,g*7.);float r=(g.x+g.y*1.35)*1380.+(nz.r-.5)*7.,x=(g.x-g.y*.74)*2250.+(nz.g-.5)*7.,rib=sin(r),yarn=sin(x+floor(r/6.2832)*2.1);
+        seen*=.35+.9*nz.g;weave+=(rib*.17+yarn*.13*saturate(rib+.4)+(nz.b-.5)*.5)*seen;b.xy+=float2(cos(r)*.042+cos(x)*.020,cos(r)*.042-cos(x)*.016)*seen;weave+=(SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,g*26.).r-.5)*.55*soft*saturate(2.6-mm*.55);}
     if(part==0)b.xy=lerp(b.xy,(float2).5,heroSmooth*.85);
     float3 n=edenBump(normalize(n0),w,uv.xy,b,eye>.5?0.:hair>.5?.35:1.);
     if(part==5)n=normalize(n*.45+normalize(edenEye()-w)*.7+float3(0.,.35,0.)); // hairs too fine to have a light and a dark side
@@ -64,7 +67,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==1)alb=heroTint(alb,_Dye,_Dye.a*(1.-metal)*step(.2,uv.z-1.),_Base.x); // cloth marked for it is .4 more
     if(hair>.5||(part==5))alb=heroTint(alb,_Hair,_Hair.a,_Base.y);
     if(part==5&&uv.z>5.15)alb=float3(.022,.013,.009); // lashes
-    float grown=skin*t.b;skin-=grown;if(part==0)alb=lerp(alb*lerp((float3)1.,_Skin.rgb,_Skin.a),heroTint(alb,_Hair,_Hair.a,_Base.y)*lerp(.82,.52,smoothstep(.55,.95,grown)),grown); // hair painted on the skin is hair: it takes the colour of the rest, and where it is thick it lies in its own shade
+    float grown=skin*lerp(t.b,pow(max(t.b,1e-4),.62),_Hair.a);skin-=grown;if(part==0)alb=lerp(alb*lerp((float3)1.,_Skin.rgb,_Skin.a),heroTint(alb,_Hair,_Hair.a,_Base.y)*lerp(.82,.52,smoothstep(.55,.95,grown)),grown); // hair painted on the skin is hair: it takes the colour of the rest, and where it is thick it lies in its own shade
     if(part==0)alb=lerp(alb,float3(.07,.012,.012),saturate(uv.z*2.5)*saturate(lv.y*1.6)); // between the lips
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
     if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}

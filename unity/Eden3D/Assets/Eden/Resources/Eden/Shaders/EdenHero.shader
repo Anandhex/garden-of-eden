@@ -24,6 +24,7 @@ Shader "Eden/Hero"
         _Young("The face without its lines, for the young", 2D) = "gray" {}
         _HasYoung("Has such a picture", Float) = 0
         _Ball("Roundness under the lids", Float) = 0
+        _Coarse("Thick homespun for the cold", Float) = 0
         _Strands("Strands cut out by the card", Float) = 0
     }
     SubShader

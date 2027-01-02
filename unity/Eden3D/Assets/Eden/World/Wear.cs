@@ -6,10 +6,10 @@ using UnityEngine;
 
 namespace GardenOfEden.World
 {
-    /// <summary>All the clothes that fit one body.</summary>
+    /// <summary>All the clothes that fit one body. strands: the loose hairs of fur, seen close by; null for cloth.</summary>
     public class WearPlan
     {
-        public class Set { public string kind, pic; public Mesh near, far; public float mid; public Texture2D colour, bumps; }
+        public class Set { public string kind, pic; public Mesh near, far, strands; public float mid; public Texture2D colour, bumps; }
 
         static readonly string[] Order = { "wool", "fur", "cloak", "hood", "hooddown" };
         public readonly Dictionary<string, Set> sets = new Dictionary<string, Set>();
@@ -38,7 +38,7 @@ namespace GardenOfEden.World
             foreach (var s in p.head["sets"])
             {
                 string pic = (string)s["pic"];
-                sets[(string)s["k"]] = new Set { kind = (string)s["k"], pic = pic, mid = (float)s["mid"], near = p.Mesh(s["meshes"][0], of.rig.bind, true), far = p.Mesh(s["meshes"][1], of.rig.bind), colour = Kit.Pic(pic + "_c"), bumps = Kit.Pic(pic + "_n") };
+                sets[(string)s["k"]] = new Set { kind = (string)s["k"], pic = pic, mid = (float)s["mid"], near = p.Mesh(s["meshes"][0], of.rig.bind, true), far = p.Mesh(s["meshes"][1], of.rig.bind), strands = ((JArray)s["meshes"]).Count > 2 ? p.Mesh(s["meshes"][2], of.rig.bind, true) : null, colour = Kit.Pic(pic + "_c"), bumps = Kit.Pic(pic + "_n") };
             }
             var h = (JArray)p.head["hide"];
             axis = (float)p.head["axis"];

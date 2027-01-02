@@ -15,9 +15,9 @@ def join(h,d):
     def add(a):
         at=len(out);out.extend(a.tobytes());out.extend(b'\0'*(-len(out)%4));return at
     def arr(m):
-        n=m['n'];g=lambda t,c,o:np.frombuffer(d,t,n*c,o).reshape(-1,c).copy();return dict(pos=g('<f4',3,m['pos']),nor=g('i1',4,m['nor']),uv=g('<f4',3,m['ch'][0]['o']),si=g('u1',4,m['si']),sw=g('u1',4,m['sw']),idx=np.frombuffer(d,'<u4' if m['big'] else '<u2',m['i'],m['idx']).astype(int))
+        n=m['n'];g=lambda t,c,o:np.frombuffer(d,t,n*c,o).reshape(-1,c).copy();return dict(lock=g('<f4',3,m['ch'][1]['o']) if len(m['ch'])>1 else None,pos=g('<f4',3,m['pos']),nor=g('i1',4,m['nor']),uv=g('<f4',3,m['ch'][0]['o']),si=g('u1',4,m['si']),sw=g('u1',4,m['sw']),idx=np.frombuffer(d,'<u4' if m['big'] else '<u2',m['i'],m['idx']).astype(int))
     def put(name,A):
-        n=len(A['pos']);big=n>65535;return dict(name=name,n=n,i=int(A['idx'].size),big=big,skin=True,pos=add(A['pos']),nor=add(A['nor']),ch=[dict(k='uv',c=3,o=add(A['uv']))],si=add(A['si']),sw=add(A['sw']),idx=add(A['idx'].astype('<u4' if big else '<u2')))
+        n=len(A['pos']);big=n>65535;return dict(name=name,n=n,i=int(A['idx'].size),big=big,skin=True,pos=add(A['pos']),nor=add(A['nor']),ch=[dict(k='uv',c=3,o=add(A['uv']))]+([dict(k='lock',c=3,o=add(A['lock']))] if A.get('lock') is not None else []),si=add(A['si']),sw=add(A['sw']),idx=add(A['idx'].astype('<u4' if big else '<u2')))
     def on(a,k):x,y,w,t=PLACE[k];a['uv'][:,0]=x+w*np.clip(a['uv'][:,0],0,1);a['uv'][:,1]=y+t*np.clip(a['uv'][:,1],0,1);return a
     sets=[]
     for k in('wool','fur','hood'):
@@ -25,7 +25,7 @@ def join(h,d):
     for k,b in(('cloak','hooddown'),('cloakhood','hood')):
         ms=[]
         for i in(0,1):
-            P,Q=on(arr(S['cloak']['meshes'][i]),'cloak'),on(arr(S[b]['meshes'][i]),b);Q['idx']+=len(P['pos']);ms.append(put(k,{q:np.concatenate([P[q],Q[q]]) for q in P}))
+            P,Q=on(arr(S['cloak']['meshes'][i]),'cloak'),on(arr(S[b]['meshes'][i]),b);Q['idx']+=len(P['pos']);ms.append(put(k,{q:np.concatenate([P[q],Q[q]]) for q in P if q!='lock'}))
         sets.append(dict(k=k,pic=S['cloak']['pic'],mid=S['cloak']['mid'],meshes=ms))
     hd=[]
     for m in h['hide']:hd.append(dict(m,o=add(np.frombuffer(d,'u1',m['n'],m['o'])),pull=add(np.frombuffer(d,'u1',m['v'],m['pull']))))
