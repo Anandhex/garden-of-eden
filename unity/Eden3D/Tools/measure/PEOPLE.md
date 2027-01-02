@@ -1,5 +1,33 @@
 # People mixed from the base faces: check results
 
+## Check 7: the townspeople's third round, at 17e40cc1. Mouths right, the young look too old
+
+From `townspeople-faces-3.jpg`, `-mouths-2.jpg`, `-youngest-1.jpg`, `-close-1.jpg` and the models. Faults in pictures: `model-checks/townspeople-3-faults.png`.
+
+**Right now**
+
+- Open mouths: a lens from corner to corner, widest in the middle, dark red inside, with a tongue and upper teeth, on the eight bodies that show it. The smith's picture cuts his mouth off. The jaw opens 8.9 mm at most (6.7 before).
+- Lips at rest: gaps of 1.0 mm at most in the game, 0.75 on the approved heads by the same measure. One old woman (person 11) has the 1.0.
+- The fold over the old woman's mouth corner, the chips in the hairline, the holes in the old man's beard, the black dabs, the white hair and the nick on the trader's forehead are gone.
+- All 100 are nearest to their own approved person. Skin 95 in 100 within 2.0-2.2 mm, as before. Worst person 3.6, on the old woman.
+
+**Shows at normal distance: fix**
+
+1. **Six people under 40 have an old base face** (m5 or f5 for more than three quarters, with its folds and droop): 87 (aged 24), 95 (26), 79 (33) and 63 (35) among the men, 40 (26) and 33 (29) among the women. Smooth skin can't make these young. The shapes are approved, so change the number: give these six an age of 50 or more. It comes from the list in `people.json`; I passed that list in check 4 without comparing ages with faces.
+2. **The other young men look about 40 too.** They have bags under the eyes, and a lined forehead on the trader of 23. `_Worn` in `Faces.cs` only flattens the bumps of the skin (to 0.4 of full depth at 20). The painted dark lines and the shape of the bags stay. Fade the painted lines and the shadow under the eye with age as well. The young women pass.
+3. **Priest: bare skin through the collar**, a light patch with a cut edge. It shows on all five priests in the pictures.
+
+**Only close up**
+
+4. Guard: the band of the helmet is broken in the middle, and the rim below it has a notch.
+5. Old man: a dark grey patch by the jaw, and a few small flecks.
+6. Old woman: a brown crease beside one corner of the mouth.
+7. Dark beards and hair have a ragged edge of single pixels against a light wall.
+
+In the models a few triangles inside the mouth turn over on some faces (up to 74 mm2 on the old man, the tongue). They are behind closed lips. One on the old man's cheek by the jaw (1 to 19 mm2), as before, does not show.
+
+**Not checked:** the smith's open mouth, winter clothes (known faults, in work), smiles and blinks of this version, the game's own hair and skin colours.
+
 ## Check 6: the townspeople's second round, at 1e792ae6. Most faults fixed, not passed yet
 
 From `townspeople-faces-2.jpg`, `townspeople-mouths-1.jpg` and the models. Faults in pictures: `model-checks/townspeople-2-faults.png`.
