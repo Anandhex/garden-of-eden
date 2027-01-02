@@ -16,6 +16,11 @@ Shader "Eden/Hero"
         _HeadY("", Vector) = (0,1,0,0)
         _HeadZ("", Vector) = (0,0,1,0)
         _Lid("Lids at rest", Float) = 0
+        _Eye("Eyes", Vector) = (0,0,0,0)
+        _Mole0("Mole", Vector) = (0,0,0,0)
+        _Mole1("Mole", Vector) = (0,0,0,0)
+        _Mole2("Mole", Vector) = (0,0,0,0)
+        _Worn("How lined the skin is", Float) = 0
         _Ball("Roundness under the lids", Float) = 0
         _Strands("Strands cut out", Float) = 0
     }

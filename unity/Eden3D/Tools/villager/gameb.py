@@ -362,6 +362,24 @@ if WOLF:   # the dark tips of the guard hairs lie together in short strokes alon
     def strokes(p,lum):
         i=np.clip(((p-lo_g)/STEP_).astype(int),0,dm_-1);z=ss(.50,.60,p[...,1])*ss(-.66,-.56,p[...,2])*(1-ss(.60,.68,p[...,2]))*(1-ss(.20,.33,lum));return np.clip(GR[i[...,0],i[...,1],i[...,2]]*1.5,0,1),z
     pg_=toG((P_['pos'][...,:3]-.5)*20);lm_=full[...,:3]@np.array([.3,.6,.1]);g_,z_=strokes(pg_,lm_);o_=mk&hit&(z_>.3);MGs_=float(g_[o_].mean());DKs_=.62;full[...,:3]*=np.where(mk&hit,1+z_*((1-DKs_*g_)/(1-DKs_*MGs_)-1),1)[...,None];say('dark strokes spread',float((g_[o_]*DKs_).std()/(1-DKs_*MGs_)),'back',float((g_[o_&(pg_[...,2]<.2)]*DKs_).std()));say('dark strokes',len(ST_),'over',round(MGs_,3),'of mane and back')
+    # the same strokes down the front of the neck and the chest, as far as the forelegs: drawn apart, so that mane and back stay as they are
+    r2_=np.random.RandomState(22);cr_=np.concatenate([c for q,c in HAIRS if q.startswith('fur_long')]);a_=cr_[:,0];cr_=cr_[r2_.permutation(np.nonzero((a_[:,1]>.38)&(a_[:,1]<.76)&(a_[:,2]>.14)&(a_[:,2]<.84))[0])];tk_=[];S2_=[]
+    for c in cr_:
+        m_=c[len(c)//2];d_=.016+.020*r2_.rand()**1.5
+        if all((m_-t)@(m_-t)>d_*d_ for t in tk_ if abs(m_[2]-t[2])<d_):tk_.append(m_);S2_.append(c)
+        if len(tk_)>=2200:break
+    S2_=np.array(S2_);G2=np.zeros(dm_,np.float32);kf_=kdtree.KDTree(len(cr_));[kf_.insert(V(c[len(c)//2]),i) for i,c in enumerate(cr_)];kf_.balance();fd_=cr_[:,-1]-cr_[:,0];fd_/=np.linalg.norm(fd_,axis=1)[:,None]+1e-9;ps_=S2_[:,S2_.shape[1]//2].copy();tr_=[ps_.copy()];ln_=r2_.uniform(.035,.085,len(S2_))/25
+    for st in range(25):   # from tuft to tuft along the lie of the hair
+        nb_=[[q[1] for q in kf_.find_n(V(p),5)] for p in ps_];d_=np.array([fd_[q].mean(0) for q in nb_]);at_=np.array([cr_[q][:,cr_.shape[1]//2].mean(0) for q in nb_]);ps_=ps_+d_*ln_[:,None];ps_=ps_+.25*((at_-ps_)-d_*((at_-ps_)*d_).sum(1)[:,None]);tr_.append(ps_.copy())
+    p2_=np.array(tr_).transpose(1,0,2);sd_=np.cross(np.gradient(p2_,axis=1),p2_-np.array([0,.55,.30]));sd_/=np.linalg.norm(sd_,axis=2,keepdims=True)+1e-9
+    w2_=.0025+.0050*r2_.rand(len(S2_))**1.4;t2_=.45+.55*r2_.rand(len(S2_))
+    for o_ in np.linspace(-1,1,11):
+        t_=np.linspace(0,1,26);g_=p2_+sd_*(o_*w2_[:,None]*np.sin(np.pi*np.clip(t_*1.02,0,1))[None]**.7)[...,None];i_=np.clip(((g_-lo_g)/STEP_).astype(int),1,dm_-2);np.maximum.at(G2,tuple(i_.reshape(-1,3).T),np.repeat(t2_,26).astype(np.float32))
+    for ax in range(3):G2=np.maximum(G2,.6*np.maximum(np.roll(G2,1,ax),np.roll(G2,-1,ax)))
+    for ax in range(3):G2=.5*G2+.25*np.roll(G2,1,ax)+.25*np.roll(G2,-1,ax)
+    def chest_(p,lum,z1):
+        i=np.clip(((p-lo_g)/STEP_).astype(int),0,dm_-1);return np.clip(G2[i[...,0],i[...,1],i[...,2]]*1.5,0,1),ss(.47,.55,p[...,1])*ss(.16,.24,p[...,2])*(1-ss(.72,.82,p[...,2]))*(1-ss(.60,.74,lum))*(1-z1)
+    g2_,zr_=chest_(pg_,lm_,z_);o_=mk&hit&(zr_>.3);MR_=float(g2_[o_].mean());full[...,:3]*=np.where(mk&hit,1+zr_*(1.17*(1-DKs_*g2_)/(1-DKs_*MR_)-1),1)[...,None];say('ruff',len(S2_),'strokes, over',round(MR_,3),'spread',float((g2_[o_]*DKs_).std()/(1-DKs_*MR_)),'paleness there',np.percentile(lm_[mk&hit&(pg_[...,1]>.44)&(pg_[...,1]<.55)&(pg_[...,2]>.25)&(pg_[...,2]<.55)],[10,50,90]).round(3))
 if k=='robin':   # round the eye the short down lies as flat as the plumage beside it, or its steep edge stays dark in every light
     q_=(P_['pos'][...,:3]-.5)*20;q_[...,0]=abs(q_[...,0]);r__=np.min([np.linalg.norm(q_-toB(np.array(e['c'])),axis=2)/e['R'] for e in eyes],0);z_=mk&hit&(P_['tg'][...,0]<=.5)&(r__<3.6)&(r__>1.12);full[z_,4:6]=.5+.30*(full[z_,4:6]-.5);full[z_,3]=.80+.20*full[z_,3];say('round the eye',int(z_.sum()))
     import birdpaint;so_=mk&hit&(P_['tg'][...,0]>.5);full[...,:3],b_,c_=birdpaint.bird(full[...,:3],so_);N0=full[...,4:6].copy();w_=so_.astype(np.float32)[...,None];full[...,4:6]=np.where(so_[...,None],.5+1.7*(birdpaint.blur(N0*w_,2)/(birdpaint.blur(w_,2)+1e-4)-.5),N0);full[...,3:4]=np.where(so_[...,None],.72+.28*birdpaint.blur(full[...,3:4]*w_,3)/(birdpaint.blur(w_,3)+1e-4),full[...,3:4]);say('plumage',so_.mean().round(3),'specks filled',int(b_),'orange',int(c_))
@@ -505,15 +523,16 @@ def strips():
     pu=np.clip((uv*SZ).astype(int),0,SZ-1);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cv=np.sqrt(np.clip(full[pu[:,1],pu[:,0],:3],0,1))[fl];mc=[]
     # the plain colour of the coat right under it (the mean of a hand's breadth of points), never that of one light or dark hair: such strips stand out as dabs
     for i in range(K):
-        if WOLF and i==0:gs_=[strokes(C[:,a],np.zeros(K)) for a in(1,2)];gs_=(np.maximum(gs_[0][0],gs_[1][0]),gs_[1][1])
+        if WOLF and i==0:gs_=[strokes(C[:,a],np.zeros(K)) for a in(1,2)];gs_=(np.maximum(gs_[0][0],gs_[1][0]),gs_[1][1]);rf_=[chest_(C[:,a],np.zeros(K),gs_[1]) for a in(1,2)];r_=np.random.RandomState(23).rand(K);q_=np.maximum(rf_[0][0],rf_[1][0]);TN_=(1-ss(.60,.68,C[:,2,1]))*np.where(q_+.25*(r_-.5)>.68,.75+.25*r_,-.75-.25*r_)*rf_[1][1];say('dark tufts of the ruff',float((TN_>0).sum()/(abs(TN_)>.06).sum()))   # the loose tufts are what one sees of a ruff: those along a streak are dark at the tip (not on the white cheek), the others a little lighter for it, and as no such colour is painted there each carries it as a number of its own
         q=np.array([int(t[1]) for t in ko.find_n(V(C[i,2]),90 if WOLF and gs_[1][i]>.3 else 24)]);m_=np.median(cv[q],0)
         if WOLF and len(q)>24:z=gs_[1][i]*(1-ss(.20,.33,(m_**2)@np.array([.3,.6,.1])));m_=m_*np.sqrt(1+z*((1-DKs_*gs_[0][i])/(1-DKs_*MGs_)-1))
+        if WOLF:TN_[i]*=1-ss(.66,.84,(m_**2)@np.array([.3,.6,.1]))
         e=((cv[q]-m_)**2).sum(1)+1e-4*np.arange(len(q))/24;mc.append(int(q[np.argsort(e)[int(rs.rand()*2)]]))
     N2=np.repeat((nn[:,None]*.95+D*(.07 if WOLF else .2))[:,:,None],2,2);N2[:,:,0]-=S*.13;N2[:,:,1]+=S*.13;N2/=np.linalg.norm(N2,axis=3,keepdims=True);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cu=uv[fl[np.array(mc)]];P=P.reshape(-1,3);m=len(P);I0=(np.arange(K)[:,None]*8+np.arange(3)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]]);ww=np.repeat(w[rt],8,0)
     if WOLF:   # the end of a hair goes with the coat it lies on, not with its root, or it is left in the air when the jaw or the neck turns
         Q_=P.reshape(K,4,2,3).mean(2);wr=np.stack([w[rt]]+[w[[ko.find(V(p))[1] for p in Q_[:,a]]] for a in(1,2,3)],1);wr[nm[ok]]=w[rt][nm[ok]][:,None];wr[:,1]=.5*wr[:,0]+.5*wr[:,1];ww=np.repeat(wr.reshape(K*4,-1),2,0)
     top=np.argsort(-ww,1)[:,:4];tw=np.take_along_axis(ww,top,1);tw/=tw.sum(1,keepdims=True);tb=np.round(tw*255).astype(int);tb[:,0]+=255-tb.sum(1)
-    al=np.tile(np.repeat([0,.36,.74,1.],2),K);ac=np.tile([0.,1.],K*4);o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add(P.astype('<f4')),nor=add(np.c_[np.round(N2.reshape(-1,3)*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[np.repeat(cu,8,0),np.full(m,6.)].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,np.repeat(rs.rand(K),8)].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('strips',K,'triangles',len(LF))
+    al=np.tile(np.repeat([0,.36,.74,1.],2),K);ac=np.tile([0.,1.],K*4);o=dict(name='locks',n=m,i=int(LF.size),big=m>65535,skin=True,pos=add(P.astype('<f4')),nor=add(np.c_[np.round(N2.reshape(-1,3)*127),np.zeros(m)].astype(np.int8)),ch=[dict(k='uv',c=3,o=add(np.c_[np.repeat(cu,8,0),np.full(m,6.)].astype('<f4'))),dict(k='lock',c=3,o=add(np.c_[ac,al,np.repeat(rs.rand(K)*.999+(np.where(abs(TN_)>.06,8+np.round(TN_*7),0) if WOLF else 0),8)].astype('<f4')))]);o['si']=add(top.astype(np.uint8));o['sw']=add(tb.astype(np.uint8));o['idx']=add(LF.astype('<u4' if o['big'] else '<u2').ravel());ME.append(o);say('strips',K,'triangles',len(LF))
 ff=face[lv][F].all(1);mesh('body',F[~ff],v,nr,lv,uv,w,pt,[]);z0=bl*0;mesh('face',F[ff],v,nr,lv,uv,w,pt,[('blink',bl),('open',z0),('smile',z0),('look',lk)])
 fo=L.copy();fo.data=me.copy();sc.collection.objects.link(fo);m=fo.modifiers.new('d','DECIMATE');m.ratio=.14;m.use_collapse_triangulate=True;fm=ev(fo);fv=toG(arr(fm));fnr=toG(arr(fm,'normal'));fl=len(fm.loops);l2=np.zeros(fl,int);fm.loops.foreach_get('vertex_index',l2);u2=np.zeros(fl*2);fm.uv_layers[0].data.foreach_get('uv',u2);ix_=np.nonzero(pt!=3)[0];kv=kdtree.KDTree(len(ix_));[kv.insert(V(v[i]),int(i)) for i in ix_];kv.balance();nv=np.array([kv.find(V(p))[1] for p in fv])
 # a far triangle that reaches over the edge of a piece of the picture takes one true colour instead

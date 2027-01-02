@@ -6,13 +6,17 @@ TEXTURE2D(_Col);SAMPLER(sampler_Col);TEXTURE2D(_Nm);SAMPLER(sampler_Nm);TEXTURE2
 CBUFFER_START(UnityPerMaterial)
 float4 _Dye;  // rgb: the colour of their cloth, a: how much of it shows
 float4 _Hair,_Skin; // the same for hair and beard; what to multiply the skin by
-float4 _Base; // how light the painted cloth and hair are
+float4 _Base; // how light the painted cloth, hair and eyes are
 float4 lv;    // blink, mouth open, smile, look
 float4 _HeadX,_HeadY,_HeadZ; // how the head has turned from its rest, in the world
 float _Strands;
 float _Ball; // half of one over the eyeball's radius, for a lid that slides round it; 0 for one that does not
 float _Lid; // how far the lids hang when the eyes are open
+float4 _Eye; // the colour of their eyes, a: 1 if it is not the painted one
+float4 _Mole0,_Mole1,_Mole2; // moles of their own: where on the picture, how large there, how dark
+float _Worn; // how much deeper the painted lines and bumps of the skin are than painted; below 0 smoother, as the young have it
 CBUFFER_END
+float heroMole(float2 u,float4 m){float2 d=(u-m.xy)/max(m.z,1e-6);return m.w*exp(-pow(dot(d,d),.8));}
 // uv.z says what a point is: 0 skin (up to .4 more between the lips), 1 cloth, 2 hair, 3 beard, 4 eye (up to 4.3 with a light in it), 5 brow, and 5.3 lash, 6 the hide of an animal: fur, feathers or bare skin by how rough it is, never woven (6.3 where tufts stand on it and keep the light off)
 // halfway through a blink the straight way down would cut through the ball, so the lid is lifted off it by as much
 float3 heroMove(float3 w,float3 n,float3 blink,float3 open,float3 smile,float3 look){float x=lerp(_Lid,1.,lv.x);float3 d=blink*x+open*lv.y+smile*lv.z+look*lv.w;return w+float3(dot(_HeadX.xyz,d),dot(_HeadY.xyz,d),dot(_HeadZ.xyz,d))+n*(dot(blink,blink)*x*(1.-x)*_Ball*length(_HeadX.xyz));}
@@ -36,6 +40,7 @@ void heroLamp(HeroMat m,float3 n,float3 v,float3 l,float3 c,inout float3 o){
 // another colour, keeping the lights and darks that were painted round the middle one
 float3 heroTint(float3 c,float4 to,float k,float mid){return lerp(c,to.rgb*min(edenGrey(c)/max(mid,.004),1.6),k);}
 float4 heroShade(float3 w,float3 n0,float3 uv){
+    float mouth=step(uv.z,.5)*step(.405,uv.z);if(mouth>.5&&uv.z<.435)clip(.04-lv.y); // .42: what closes the lips is gone once they part; .455 the dark behind the teeth, .48 the teeth: here uv is how far to the side and how near the tip
     float4 c=SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy),t=SAMPLE_TEXTURE2D(_Nm,sampler_Nm,uv.xy);
     int part=(int)(uv.z+.5);float skin=part==0?1.:0.,eye=part==4?1.:0.,hair=part==2||part==3?1.:0.,hide=part==6?1.:0.,coat=hide*smoothstep(.66,.76,t.a);
     float3 b=float3(t.xy,0.);float2 q=t.xy*2.-1.;b.z=sqrt(saturate(1.-dot(q,q)))*.5+.5;
@@ -43,6 +48,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     // a piece of the picture may be painted larger than its neighbour; dens, how much of the picture a metre takes, in steps of two, keeps pores and threads one size
     float2 ux=ddx(uv.xy),uy=ddy(uv.xy);float mx=length(ddx(w)),my=length(ddy(w)),dens=exp2(floor(log2(max((length(ux)+length(uy))/max(mx+my,1e-7),.05))+.5)),mm=max(mx,my)*1000.; // mm: millimetres to a pixel
     float close=saturate(1.5-mm*.9),fine=saturate(1.6-mm*2.6),weave=0.,pore=0.,down=0.;
+    if(part==0)b.xy=.5+(b.xy-.5)*(1.+_Worn);
     [branch] if(close>0.){
         if(part==0){float2 g=uv.xy/dens;float4 p=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*38.),p2=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,g*91.+.37);float k=close*step(uv.z,.05);b.xy+=((p.xy-.5)*.42+(p2.xy-.5)*.22)*k;pore=(1.-p.z)*k;down=(p2.a-.5)*k;}
         if(part==1){float2 g=uv.xy/dens*4200.;float over=sin(g.x)*sin(g.y);float wool=smoothstep(.80,.88,t.a),rib=sin((g.x+g.y)*.5); // linen goes over and under, wool runs in slanting ribs
@@ -61,7 +67,9 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}
     if(hair>.5){rough=.7;alb*=.82;}
     if(hide>.5){alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);alb*=1.-.62*saturate((uv.z-6.)/.3);alb*=.84+.32*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=lerp(max(rough*.92,.30),max(rough,.80)*.98,coat);} // a coat has the oil of the animal on it, bare hide more
-    if(eye>.5)rough=.05;
+    if(part==0)alb*=1.-max(heroMole(uv.xy,_Mole0),max(heroMole(uv.xy,_Mole1),heroMole(uv.xy,_Mole2)))*float3(.45,.62,.66);
+    if(mouth>.5&&uv.z>.435){skin=0.;grown=0.;metal=0.;n=normalize(n0);bool tooth=uv.z>.47;alb=tooth?lerp(float3(.50,.36,.25),float3(.64,.56,.43),smoothstep(0.,.5,uv.y))*lerp((float3)1.,float3(.86,.76,.56),saturate(_Worn)):float3(.040,.009,.009);rough=tooth?.32:.7;c.a=tooth?lerp(.62,.16,saturate(uv.x)):.05;}
+    if(eye>.5){float g=edenGrey(alb);alb=lerp(alb,_Eye.rgb*min(g/max(_Base.z,.02),2.2),_Eye.a*(1.-smoothstep(.24,.34,g)));rough=.05;} // the iris is the dark part of the ball; its threads and the ring round it stay as painted
     // dust and mud from the road on boots and hems, and rain on all of it
     float foot=edenFoot(w);float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;
     float mud=part==1||hide>.5?saturate((.42-foot)*2.2+no.r*.7-.45)*.55:0.;alb=lerp(alb,float3(.115,.085,.056),mud);rough=lerp(rough,.93,mud);
@@ -90,6 +98,8 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
 // a lock of hair on a flat strip. lk: across it, along it, a number of its own. Light glides along the strands: a pale band where it strikes them,
 // a warmer and wider one beside it that has been through the hair
 float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
+    // a whole number on top of its own says how dark the tip of a tuft is: 9 to 15 darker, 7 to 1 lighter, 0 neither
+    float tone=floor(lk.z+.0005);lk.z-=tone;tone=tone>.5?(tone-8.)/7.:0.;
     // a strip is a row of strands, each with its own beginning, length, thickness and shade. As many as can be told apart from here; a strip too thin for that is one soft lock
     float px1=max(fwidth(lk.x),.0015),N=clamp(exp2(floor(log2(.40/px1))),3.,16.),b=lk.y,far=saturate(px1*5.-.6);
     float a=lk.x*N+.35*sin(lk.z*40.+lk.x*9.+b*3.)*(1.-b*.3),f=frac(a);float2 r=frac(sin(float2(floor(a)+lk.z*91.,floor(a)*1.7+lk.z*37.))*float2(4375.5,2817.3));
@@ -97,6 +107,7 @@ float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
     float al=lerp(saturate((thick-abs(f-.5))/px+.5)*step(.001,thick),saturate(1.5*(1.-b)*edge)*saturate(b*3.)*.8,far);clip(al-.04);
     float s=lerp(r.y,.5,far);
     float3 alb=heroTint(SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy).rgb,_Hair,_Hair.a,_Base.y)*(.80+.36*s)*(.86+.22*b)*(.93+.14*lk.z);
+    alb*=tone>0.?1.+.30*min(tone*3.,1.)-.98*tone*smoothstep(0.,.55,b):1.-.72*tone;
     float3 n=normalize(n0),v=normalize(edenEye()-w),U,W;edenLie(n,w,lk.xy,U,W);float3 t=normalize(W+1e-5);if(dot(n,v)<0.)n=normalize(n+v*(.1-dot(n,v)));
     float wet=_EdenWet.x*(1.-edenIndoors(w));alb*=1.-.35*wet;
     float fur=step(5.5,uv.z); // the coat of an animal is duller than a person's hair, and takes the dust of the road like the hide under it

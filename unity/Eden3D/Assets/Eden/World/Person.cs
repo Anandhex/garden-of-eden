@@ -192,12 +192,14 @@ namespace GardenOfEden.World
         /// <summary>Which of the faces made for this body is theirs (Faces.cs); below 0 the one it was made with.</summary>
         public int looks = -1;
         Mesh nearOf, faceOf;
+        int tinted = -1;
         /// <summary>Seen close by, they have their own face.</summary>
         void Own()
         {
             var f = looks < 0 ? null : Faces.For(plan);
             if (f == null || f.count == 0) return;
             int i = looks % f.count;
+            if (tinted != i) { tinted = i; f.Tint(skin, i); f.Tint(drawn, i); }
             near.sharedMesh = f.With(nearOf ?? plan.near, i, false, true); face.sharedMesh = f.With(faceOf ?? plan.face, i, true);
             if (locks != null) locks.sharedMesh = f.With(plan.locks, i, false);
             foreach (var w in worn) w.near.sharedMesh = f.With(w.of, i, false);

@@ -14,6 +14,9 @@ namespace GardenOfEden.World
         readonly int nx, ny, nz;
         readonly int[] move, blink, nor, grid, wet;
         readonly int[] wets;
+        readonly int[] ages;
+        readonly Vector4[][] moles;
+        readonly int start;
         public int count => move.Length;
 
         static readonly Dictionary<string, Faces> had = new Dictionary<string, Faces>();
@@ -54,8 +57,29 @@ namespace GardenOfEden.World
             int n = all.Count;
             move = new int[n]; blink = new int[n]; nor = new int[n]; grid = new int[n]; wet = new int[n];
             for (int i = 0; i < n; i++) { move[i] = (int)all[i]["move"]; blink[i] = (int)all[i]["blink"]; nor[i] = (int)all[i]["nor"]; grid[i] = (int)all[i]["grid"]; wet[i] = (int)all[i]["wet"]; }
+            ages = new int[n]; moles = new Vector4[n][];
+            for (int i = 0; i < n; i++)
+            {
+                ages[i] = (int)all[i]["age"]; moles[i] = new Vector4[3];
+                if (all[i]["moles"] is Newtonsoft.Json.Linq.JArray q) for (int j = 0; j < q.Count && j < 3; j++) moles[i][j] = Pack.Vec(q[j]);
+            }
+            foreach (char c in file) start = start * 31 + c & 0xffff;
             wets = new int[(int)h["wet"]["n"]];
             System.Buffer.BlockCopy(pack.Bytes((int)h["wet"]["o"], wets.Length * 4), 0, wets, 0, wets.Length * 4);
+        }
+
+        // eyes as people have them; so ordered that those who follow each other on one body differ
+        static readonly Vector4[] Eyes =
+        {
+            new Vector4(.066f, .031f, .014f, 1), new Vector4(.088f, .128f, .152f, 1), new Vector4(.096f, .070f, .027f, 1), new Vector4(.034f, .017f, .009f, 1), new Vector4(.078f, .096f, .052f, 1),
+            new Vector4(.082f, .042f, .017f, 1), new Vector4(.118f, .135f, .140f, 1), new Vector4(.050f, .024f, .011f, 1), new Vector4(.104f, .092f, .040f, 1), new Vector4(.062f, .098f, .128f, 1),
+        };
+        /// <summary>What is theirs besides the shape: the colour of the eyes, moles, and skin as lined as their years.</summary>
+        public void Tint(Material m, int which)
+        {
+            m.SetVector("_Eye", Eyes[(start + which) % Eyes.Length]);
+            for (int i = 0; i < 3; i++) m.SetVector("_Mole" + i, moles[which][i]);
+            m.SetFloat("_Worn", Mathf.Lerp(-.6f, .15f, Mathf.InverseLerp(20, 58, ages[which])));
         }
 
         /// <summary>This mesh with face number `which`. `face`: the mesh of the face itself, whose every point is known; anything else (`body`, locks, a coat) follows the coarse grid, except that the body's wet skin round the eyes goes with the lids.</summary>
