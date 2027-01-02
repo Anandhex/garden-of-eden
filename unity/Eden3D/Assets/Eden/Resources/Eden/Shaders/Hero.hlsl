@@ -98,16 +98,16 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
 // a lock of hair on a flat strip. lk: across it, along it, a number of its own. Light glides along the strands: a pale band where it strikes them,
 // a warmer and wider one beside it that has been through the hair
 float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
-    // a whole number on top of its own says how dark the tip of a tuft is: 9 to 15 darker, 7 to 1 lighter, 0 neither
-    float tone=floor(lk.z+.0005);lk.z-=tone;tone=tone>.5?(tone-8.)/7.:0.;
+    // a whole number on top of its own says how dark the tip of a tuft is: 9 to 15 darker, 7 to 1 lighter, 0 neither; 16 more: its strands end cleanly, without a haze
+    float tone=floor(lk.z+.0005);lk.z-=tone;float clean=step(15.5,tone);tone-=16.*clean;tone=tone>.5?(tone-8.)/7.:0.;
     // a strip is a row of strands, each with its own beginning, length, thickness and shade. As many as can be told apart from here; a strip too thin for that is one soft lock
     float px1=max(fwidth(lk.x),.0015),N=clamp(exp2(floor(log2(.40/px1))),3.,16.),b=lk.y,far=saturate(px1*5.-.6);
     float a=lk.x*N+.35*sin(lk.z*40.+lk.x*9.+b*3.)*(1.-b*.3),f=frac(a);float2 r=frac(sin(float2(floor(a)+lk.z*91.,floor(a)*1.7+lk.z*37.))*float2(4375.5,2817.3));
     float px=max(px1*N,.02),edge=1.-sq(sq(lk.x*2.-1.)),from=.34*r.y*r.y+.10*(1.-edge),len=(.55+.45*r.x)*lerp(.6,1.,edge),thick=(.36+.14*r.y)*saturate((len-b)*3.2)*saturate((b-from)*7.);
-    float al=lerp(saturate((thick-abs(f-.5))/px+.5)*step(.001,thick),saturate(1.5*(1.-b)*edge)*saturate(b*3.)*.8,far);clip(al-.04);
+    float al=lerp(saturate((thick-abs(f-.5))/px+.5)*step(.001,thick),saturate(1.5*(1.-b)*edge)*saturate(b*3.)*.8,far);al=lerp(al,smoothstep(.38,.62,al),clean);clip(al-.04);
     float s=lerp(r.y,.5,far);
     float3 alb=heroTint(SAMPLE_TEXTURE2D(_Col,sampler_Col,uv.xy).rgb,_Hair,_Hair.a,_Base.y)*(.80+.36*s)*(.86+.22*b)*(.93+.14*lk.z);
-    alb*=tone>0.?1.+.30*min(tone*3.,1.)-.98*tone*smoothstep(0.,.55,b):1.-.72*tone;
+    alb*=tone>0.?1.+.10*min(tone*3.,1.)-.82*tone*smoothstep(0.,.50,b):1.-.72*tone;
     float3 n=normalize(n0),v=normalize(edenEye()-w),U,W;edenLie(n,w,lk.xy,U,W);float3 t=normalize(W+1e-5);if(dot(n,v)<0.)n=normalize(n+v*(.1-dot(n,v)));
     float wet=_EdenWet.x*(1.-edenIndoors(w));alb*=1.-.35*wet;
     float fur=step(5.5,uv.z); // the coat of an animal is duller than a person's hair, and takes the dust of the road like the hide under it

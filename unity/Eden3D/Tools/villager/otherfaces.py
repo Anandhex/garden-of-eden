@@ -26,7 +26,8 @@ def normals(p,t,w,n):
 def body(k,folder,J,who,bank,c,z,rim):
     path=f'{folder}/person_{NAME.get(k,"hero_"+k)}.bytes';h,d=read(path);wh=np.load(f'game/{k}_where.npz');T,gd=float(wh['tall']),float(wh['gd']);M={m['name']:m for m in h['meshes']}
     def g(m,o,w=3,t='<f4'):return np.frombuffer(d,t,m['n']*w,o).reshape(-1,w)
-    f=M['face'];P=g(f,f['pos']).astype(float);no=g(f,f['nor'],4,'i1')[:,:3]/127.;ch={q['k']:g(f,q['o'],q['c']).astype(float) for q in f['ch']};pt=np.floor(ch['uv'][:,2]+.01).astype(int);bl=ch['blink'];tri=np.frombuffer(d,'<u4' if f['big'] else '<u2',f['i'],f['idx']).reshape(-1,3).astype(int)
+    f=M['face'];P=g(f,f['pos']).astype(float);no=g(f,f['nor'],4,'i1')[:,:3]/127.;ch={q['k']:g(f,q['o'],q['c']).astype(float) for q in f['ch']};pt=np.floor(ch['uv'][:,2]+.01).astype(int);pt[(ch['uv'][:,2]>.44)&(ch['uv'][:,2]<.5)]=7;   # teeth
+    bl=ch['blink'];tri=np.frombuffer(d,'<u4' if f['big'] else '<u2',f['i'],f['idx']).reshape(-1,3).astype(int)
     back=lambda p:(p/T+[0,gd,0])@U;X=back(P);XB=back(P+bl);own=bank[FACE[k]];e0,R0=own['e'],float(own['R']);hz=z[:,2]>1.18;S0=own['a'][hz].astype(float);zc=z[hz];tr=Tree(S0);dist,near=tr.query(X[pt==0]);say=f'{k}: face points off the head it was made from, mm: middle {np.median(dist)*1e3:.2f}, 95 in 100 under {np.percentile(dist,95)*1e3:.2f}'
     def find(x,n):q,i=tr.query(x,n);w=1/(q+4e-4)**2;return i,w/w.sum(1)[:,None]
     fi,fw=find(X,6);bi,bw=find(XB,10);near1=Tree(own['a1']).query(X)[1];ear=F.EAR(c)[near1]
@@ -64,22 +65,49 @@ def body(k,folder,J,who,bank,c,z,rim):
         for s in(1,-1):
             a=e0*[s,1,1];b=e*[s,1,1];q=np.linalg.norm(x-a,axis=1);m=q<2.5*R0;v=y[m]-b;r=np.linalg.norm(v,axis=1)+1e-9;w=(1-ss(1.35,2.3,q[m]/R0))*pull;y[m]=b+v*(1+w*(q[m]*R/R0/r-1))[:,None]
         return y
+    back3=pt==0;sk3=tri[back3[tri].all(1)]
+    def shut(y):
+        """lips meet at rest: where the mouth would stand open more than half a millimetre, both come together"""
+        xs=np.linspace(-.026,.026,14);most=0
+        for it in range(4):
+            a,b,q=y[sk3[:,0]],y[sk3[:,1]],y[sk3[:,2]];lz=e0[2]-.075;near_=(np.minimum(np.minimum(a,b),q)[:,2]<lz+.03)&(np.maximum(np.maximum(a,b),q)[:,2]>lz-.03)&(a[:,1]<e0[1]+.01)&(abs(a[:,0])<.04);a,b,q=a[near_],b[near_],q[near_];ar=(b[:,0]-a[:,0])*(q[:,2]-a[:,2])-(b[:,2]-a[:,2])*(q[:,0]-a[:,0]);s=np.sign(np.median(ar));ok=ar*s>1e-13;a,b,q,ar=a[ok],b[ok],q[ok],ar[ok];yf=y[back3&(abs(X[:,0])<.01)&(abs(X[:,2]-lz)<.012),1].min();up=[];lo_=[];zs=np.arange(lz+.016,lz-.016,-.0002)
+            for x in xs:
+                hit=[]
+                for z_ in zs:
+                    w1=((x-a[:,0])*(q[:,2]-a[:,2])-(z_-a[:,2])*(q[:,0]-a[:,0]))/ar;w2=((b[:,0]-a[:,0])*(z_-a[:,2])-(b[:,2]-a[:,2])*(x-a[:,0]))/ar;m=(w1>=0)&(w2>=0)&(w1+w2<=1);hit.append(m.any() and (a[:,1]+w1*(b[:,1]-a[:,1])+w2*(q[:,1]-a[:,1]))[m].min()<yf+.018+25*x*x)
+                hit=np.array(hit);bad=np.nonzero(~hit)[0];run=[]
+                if len(bad):
+                    sp_=np.split(bad,np.nonzero(np.diff(bad)>1)[0]+1);sp_=[r for r in sp_ if r[0]>0 and r[-1]<len(zs)-1];run=max(sp_,key=len) if sp_ else []
+                up.append(zs[run[0]] if len(run) else np.nan);lo_.append(zs[run[-1]] if len(run) else np.nan)
+            up=np.array(up);lo_=np.array(lo_);g=np.nan_to_num(up-lo_+.0002);most=max(most,g.max());need=np.maximum(g-.0005,0)
+            if need.max()<.0002:break
+            mid_=np.nan_to_num((up+lo_)/2,nan=np.nanmean((up+lo_)/2));nx_=np.interp(y[:,0],xs,np.convolve(np.r_[0,need,0],[.25,.5,.25],'same')[1:-1]*1.06,0,0);m_=np.interp(y[:,0],xs,mid_);d=y[:,2]-m_;w=np.exp(-(np.maximum(abs(d)-nx_/2,0)/.0075)**2)*(back3&(y[:,1]<yf+.030));y=y.copy();y[:,2]-=np.sign(d)*nx_/2*w
+        return y,most*1e3
+    def moles(i,y):
+        """none to three, where they are on few others: as places on the picture, how large there, how dark"""
+        rs=np.random.RandomState(900+i);ok=np.nonzero(back3&(ch['uv'][:,2]<.01)&~moved&(y[:,1]<e0[1]+.045)&(abs(y[:,0])>.012)&(y[:,2]<e0[2]+.050)&(y[:,2]>e0[2]-.125)&(np.linalg.norm(np.c_[abs(y[:,0]),y[:,1:]]-e0,axis=1)>.030)&(abs(y[:,2]-(e0[2]-.075))+abs(y[:,0])*.3>.022))[0];out=[]
+        for j in rs.choice(ok,rs.choice([0,1,1,2,3]),replace=False):
+            t=tri[(tri==j).any(1)];uv=ch['uv'][:,:2];a_=np.linalg.norm(np.cross(y[t[:,1]]-y[t[:,0]],y[t[:,2]]-y[t[:,0]]),axis=1).sum();b_=abs(np.cross(uv[t[:,1]]-uv[t[:,0]],uv[t[:,2]]-uv[t[:,0]])).sum();r=rs.uniform(.0008,.0016);out.append([round(float(uv[j,0]),5),round(float(uv[j,1]),5),round(float(r*np.sqrt(b_/a_)),6),round(float(rs.uniform(.45,.85)),2)])
+        return out
+    bn=np.concatenate([g(M[m],M[m]['pos']).astype(float) for m in('near','far') if m in M]);seam=(Tree(bn).query(P)[0]<2e-4)&(pt==0)&(X[:,2]<1.335);say+=f'; {seam.sum()} points on the seam of the neck'
+    if seam.any():soft=soft*ss(0,.022,Tree(P[seam]).query(P)[0])[:,None]   # the body below goes with the coarse grid, so the rim of the neck does too, or it cracks
+    opened=[]
     for i in who:
         p=J[i];man=p['sex']=='m';B=F.necked(F.slide(F.blend(bank,p['mix'],c=c),p['sliders'],c),c,man);bad=F.wrong(F.measure(B,c,rim)[0],man)
         if bad:print('left out',i,bad);continue
         D=(B.a[hz]-S0)*fade;gr=grid(D);e,R=B.e,float(B.R);dx=(D[fi]*fw[...,None]).sum(1);y=X+soft*dx+(1-soft)*at(gr,X);y=eyes(X,y,e,R,1.)
         for s in(1,-1):
             a=e0*[s,1,1];m=(pt==4)&(X[:,0]*s>0);y[m]=e*[s,1,1]+(X[m]-a)*R/R0
-        y,left=unfold(y);folds.append(left);yw=eyes(XW,XW+(D[wi]*ww[...,None]).sum(1),e,R,1.);yb=XB+(D[bi]*bw[...,None]).sum(1);yb=eyes(XB,yb,e,R,1.)
+        y,left=unfold(y);y[seam]=X[seam]+at(gr,X[seam]);y,o_=shut(y);opened.append(round(o_,1));folds.append(left);yw=eyes(XW,XW+(D[wi]*ww[...,None]).sum(1),e,R,1.);yb=XB+(D[bi]*bw[...,None]).sum(1);yb=eyes(XB,yb,e,R,1.)
         for s in(1,-1):   # halfway down, a lid must clear the ball as well as it did on the head it was made for
             a=e0*[s,1,1];b=e*[s,1,1];h_=moved&(pt!=4)&(X[:,0]*s>0);was=np.linalg.norm((X[h_]+XB[h_])/2-a,axis=1)/R0;v=(y[h_]+yb[h_])/2-b;now=np.linalg.norm(v,axis=1);yb[h_]+=v/now[:,None]*(2*np.maximum(np.minimum(was,1.5)*1.012*R-now,0))[:,None]
         nb=np.where((moved&(pt!=4))[:,None],yb-y,(XB-X)*R/R0*moved[:,None])
         to=lambda v:v@U.T*T;Y=to(y-X)+P;n1=normals(Y,tri,weld,no);dn=(n1-n0)[rep]*~thin[:,None];dn[thin]=(np.stack([np.bincount(E_[:,0],dn[E_[:,1],j]*~thin[E_[:,1]],nw) for j in range(3)],1)/np.maximum(np.bincount(E_[:,0],~thin[E_[:,1]],nw),1)[:,None])[thin];N=no+np.where((pt==0)[:,None],dn[weld],n1-n0);N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;turn=(no*N).sum(1)
         i16=lambda a:np.clip(np.round(a*1e5),-32767,32767).astype('<i2')
-        out.append(dict(who=i,sex=p['sex'],age=p['age'],move=add(i16(to(y-X))),blink=add(i16(to(nb))),nor=add(np.round(N*127).astype(np.int8)),grid=add(i16(to(gr))),wet=add(i16(to(yw-XW))),most=round(float(np.linalg.norm(y-X,axis=1).max()*1e3),1)))
+        out.append(dict(moles=moles(i,y),who=i,sex=p['sex'],age=p['age'],move=add(i16(to(y-X))),blink=add(i16(to(nb))),nor=add(np.round(N*127).astype(np.int8)),grid=add(i16(to(gr))),wet=add(i16(to(yw-XW))),most=round(float(np.linalg.norm(y-X,axis=1).max()*1e3),1)))
     # the grid in the mesh's own directions: where its first point is, and the steps of its three directions
     first=(G[0]@U.T-[0,gd,0])*T;steps=[(U.T[j]*STEP*T).round(7).tolist() for j in range(3)]
-    H=dict(kind='faces',of=h['hero'],n=f['n'],made=len(P),wet=dict(n=len(wet),o=add(wet.astype('<i4'))),unit=1e-5,grid=dict(at=first.round(7).tolist(),step=steps,n=dim.tolist()),faces=out);b=json.dumps(H).encode();b+=b' '*(-len(b)%4);to_=path.replace('person_','faces_');open(to_,'wb').write(gzip.compress(b'EDN1'+len(b).to_bytes(4,'little')+b+bytes(data),9,mtime=0));print(say,f'; {len(out)} faces, {os.path.getsize(to_)//1024} KB, folds left {sum(folds)}, wet points {len(wet)}, a point moves at most {max([q["most"] for q in out] or [0])} mm')
+    H=dict(kind='faces',of=h['hero'],n=f['n'],made=len(P),wet=dict(n=len(wet),o=add(wet.astype('<i4'))),unit=1e-5,grid=dict(at=first.round(7).tolist(),step=steps,n=dim.tolist()),faces=out);b=json.dumps(H).encode();b+=b' '*(-len(b)%4);to_=path.replace('person_','faces_');open(to_,'wb').write(gzip.compress(b'EDN1'+len(b).to_bytes(4,'little')+b+bytes(data),9,mtime=0));print('  lips were open by, mm:',opened);print(say,f'; {len(out)} faces, {os.path.getsize(to_)//1024} KB, folds left {sum(folds)}, wet points {len(wet)}, a point moves at most {max([q["most"] for q in out] or [0])} mm')
 if __name__=='__main__':
     name,folder=sys.argv[1:3];Y=np.load('bank/layout.npz');c,z=Y['c1'],Y['z'];rim=np.load('bank/rim1.npy');J=json.load(open(f'people/{name}.json'));bank={k:dict(np.load(f'bank/{k}.npz')) for k in F.NAMES};bank['z']=z;S=share(J,list(FACE))
     for k in sys.argv[3:] or [k for k in FACE if os.path.exists(f'game/{k}_where.npz')]:body(k,folder,J,S[k],bank,c,z,rim)

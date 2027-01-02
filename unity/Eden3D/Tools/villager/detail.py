@@ -7,7 +7,7 @@ k=sys.argv[1];O=os.path.dirname(os.path.abspath(__file__))+'/game/';t0=time.time
 AGE=dict(gaffer=1.,granny=1.,man=.42,smith=.6,priest=.6,guard=.45,trader=.4,dwarfman=.8,dwarfwoman=.35,orcman=.55,orcwoman=.3,ogre=.8,troll=.9,hillgiant=1.05,frostgiant=1.05,stonegiant=1.1,elfman=.04,elfwoman=.0,halfman=.3,halfwoman=.12,ghoul=.9,wight=.8,dryad=.0).get(k,.0 if k in('boy','boyb','boyc','lass','lassb','lassc') else .22);KID=k in('boy','boyb','boyc','lass','lassb','lassc')
 RAW=O+k+'_raw.npz'
 if '--again' not in sys.argv:__import__('shutil').copy(O+k+'_maps.npz',RAW)   # as painted, so that this step can be done over
-M=dict(np.load(RAW));C=np.load(O+k+'_corners.npz');D=np.load(O+k+'.npz');S=M['m'].shape[0];P=C['p'].reshape(-1,3,3);U=C['uv'].reshape(-1,3,2)*S;pt=C['part'].reshape(-1,3)[:,0];MAN=bool(D['m']);e=D['e'];R=float(D['R'])
+M=dict(np.load(RAW));C=np.load(O+k+'_corners.npz');D=np.load(O+k+'.npz');S=M['m'].shape[0];P=C['p'].reshape(-1,3,3);U=C['uv'].reshape(-1,3,2)*S;pt=C['part'].reshape(-1,3)[:,0];MAN=bool(D['m']);FINE='fine' in D.files and k!='dyer';e=D['e'];R=float(D['R'])
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 BARE=('elfman','orcman','ogre','frostgiant','stonegiant','goblin','hobgoblin','ghoul','wight','troll')
 HIDE=dict(orcman=.7,orcwoman=.7,goblin=.9,hobgoblin=1.,ogre=1.9,troll=2.3,hillgiant=1.5,frostgiant=1.6,stonegiant=2.6,ghoul=1.4,wight=.8,dryad=.3)   # how rough the skin is
@@ -55,7 +55,7 @@ a=a*(1-tan_[:,None]*np.array([.05,.19,.25]))
 # spots of sun, and a mole or two
 sp=np.zeros(len(a));face_i=np.nonzero(face>.9)[0]
 for i in rs.choice(face_i,int((16 if MAN else 6)+50*AGE*(1 if MAN else .7))):sp=np.maximum(sp,spot(Qq,Qq[i],rs.uniform(.0005,.0013))*rs.uniform(.12,.40))
-for i in rs.choice(face_i[(ax[face_i]>.030)&(ax[face_i]<.075)],1 if KID or not MAN else 2):sp=np.maximum(sp,spot(Qq,Qq[i],rs.uniform(.0009,.0014))**.6*.8)
+for i in rs.choice(face_i[(ax[face_i]>.030)&(ax[face_i]<.075)],1 if KID or not MAN else 2):s_=spot(Qq,Qq[i],rs.uniform(.0009,.0014))**.6*.8;sp=sp if FINE else np.maximum(sp,s_)   # where many people share one skin, each has moles of their own (otherfaces.py)
 a=a*(1-sp[:,None]*np.array([.45,.62,.66]))
 h=np.zeros(len(a))
 def line(d,wd):return np.exp(-(d/wd)**2)
@@ -65,7 +65,7 @@ for i,zz in enumerate((1.528,1.545,1.562,1.579)):h-=line(cz-(zz+.006*np.cos(cx*3
 for i in range(5):
     t=-.50+.26*i;h-=line(((ang-t-.10*n4)*er*.0384),.0010)*ss(1.02,1.18,er)*(1-ss(1.22,1.45,er))*(.00005+.00046*AGE)*face*(0 if KID else 1)
 for i,rr in enumerate((1.02,1.09)):h-=line((er-rr-.05*np.sin(ang*2+i)-.03*n1)*.0384,.0012)*ss(.25,.8,-np.sin(ang))*(.00005+.00022*AGE)*face*(.5 if KID else 1)
-nl=np.interp(cz,[1.350,1.375,1.400,1.424],[.049,.047,.038,.024]);fold=line(ax-nl,.0030)*ss(1.345,1.375,cz)*(1-ss(1.415,1.428,cz))*face;h-=fold*(.00022+.00090*AGE)*(0 if KID else 1);a=a*(1-.10*fold[:,None]*(.4+AGE))
+nl=np.interp(cz,[1.350,1.375,1.400,1.424],[.049,.047,.038,.024]);fold=(.55 if FINE else 1)*line(ax-nl,.0044 if FINE else .0030)*ss(1.345,1.375,cz)*(1-ss(1.415,1.428,cz))*face;h-=fold*(.00022+.00090*AGE)*(0 if KID else 1);a=a*(1-.10*fold[:,None]*(.4+AGE))
 for zz in(1.262,1.283,1.302):h-=line(cz-(zz+.010*ax+wob*1.6),.0014)*(.00022+.0003*AGE)*(cy<.0)*(ax<.07)
 # lips: small upright furrows, drier and paler toward the edge
 q_=np.clip(ax/.0315,0,1);mz=1.3762+2.5*cx**2;top=mz+.0165*(1-q_**2.4);bot=mz-.0150*(1-q_**2.2);lip=ss(-.0004,.0016,top-cz)*ss(-.0004,.0016,cz-bot)*(ax<.032)*(cy<-.10)
@@ -103,7 +103,10 @@ for i in range(SCAR.get(k,0)):
     if len(pool)<50:continue
     p0=Qq[rs.choice(pool)];nb_=np.argsort(((Qq[pool]-p0)**2).sum(1))[:300];ax3=np.linalg.svd(Qq[pool][nb_]-Qq[pool][nb_].mean(0),full_matrices=False)[2];w=rs.uniform(0,6.3);dv=ax3[0]*np.cos(w)+ax3[1]*np.sin(w);ln_=rs.uniform(.016,.036) if i%2==0 else rs.uniform(.03,.07);r_=Qq-p0;t_=r_@dv;of=np.linalg.norm(r_-np.outer(t_,dv)-0,axis=1);s_=np.clip(1-(t_/ln_)**4,0,1)*(of<.02);sd_=(r_@np.cross(dv,ax3[2]))-.0035*np.sin(t_/ln_*2.2);wd=.0014*(1+.5*n2)
     core=s_*np.exp(-(sd_/wd)**2);rim_=s_*np.exp(-((abs(sd_)-2.1*wd)/wd)**2);h+=.00055*core-.00045*rim_;pale=own*np.array([1.22,1.05,1.0]);a=a*(1-.60*core[:,None])+pale*.60*core[:,None];a=a*(1-.20*rim_[:,None])
-col[y,x]=np.where(lit[:,None],np.clip(a,.002,1),col[y,x]);press(y,x,h)
+col[y,x]=np.where(lit[:,None],np.clip(a,.002,1),col[y,x])
+if FINE:   # a line no wider than one dot of the picture would be a row of beads: it is drawn as softly as the dots can show
+    Hh=np.zeros((S,S),np.float32);Hw=Hh.copy();Hh[y,x]=h;Hw[y,x]=1;h=(blur(Hh,1.5)/np.maximum(blur(Hw,1.5),1e-3))[y,x]
+press(y,x,h)
 rgh=.53+.075*n2+.075*n1+.04*n3-.10*face*np.exp(-((ax/.028)**2))*(cz>1.40)+.05*AGE*face-.12*lip;mr[y,x,1]=np.clip(rgh,.32,.74);mr[y,x,0]=0
 print('skin',len(y),round(time.time()-t0,1))
 # ---- eyes: threads of the iris, a dark ring, veins that creep in from the corners, a wet pink corner
@@ -120,7 +123,7 @@ t=ss(.965,1.06,r)[:,None];col[y,x]=np.clip(I*(1-t)+W*t,.002,1);nor[y,x]=(.5,.5,1
 tb=np.nonzero((pt==5)&(P[...,2].mean(1)>e[2]+R*1.12))[0]
 if len(tb):Xb,Qq=lay(tb);y,x=Xb.T;c=col[y,x];l_=c.mean(1)
 if len(tb) and (l_>.004).any():   # (painted brows leave only a stray lash here)
-    good=l_>.45*np.percentile(l_[l_>.004],80);col[y,x]=np.clip(np.median(c[good],0)*(1+.22*noise(Qq,.0011))[:,None],.002,1);nor[y,x]=(.5,.5,1);mr[y,x]=(0,.62);AB=M['ao'].astype(np.float32);AB[y,x]=np.maximum(AB[y,x],.8);M['ao']=AB.astype(np.float16);print('eyebrows',int((~good).sum()),'of',len(y),'dots filled')
+    good=l_>.45*np.percentile(l_[l_>.004],80);col[y,x]=np.clip(np.median(c[good],0)*((1+.22*noise(Qq,.0011)) if not FINE or np.median(l_[good])<.14 else .74*np.clip(1+.75*noise(Qq,.0008),.3,1.5))[:,None],.002,1);nor[y,x]=(.5,.5,1);mr[y,x]=(0,.62);AB=M['ao'].astype(np.float32);AB[y,x]=np.maximum(AB[y,x],.8);M['ao']=AB.astype(np.float16);print('eyebrows',int((~good).sum()),'of',len(y),'dots filled')
 # ---- cloth and leather: uneven dye, rubbed where it stands out, darker in the folds, a pulled thread here and there
 Xc,Qq=lay(np.nonzero(pt==1)[0]);y,x=Xc.T;a=col[y,x];met=mr[y,x,0]>.4;n1=noise(Qq,.028);n2=noise(Qq+5,.0075);n3=noise(Qq+2,.0030);n4=noise(Qq+8,.085)
 A=M['ao'].astype(np.float32);L=blur(A,7);N_=blur(M['m'].astype(np.float32),7)+1e-3;out=np.clip((A-L/N_)[y,x]*6,-1,1);out=ss(.0,.5,out)
