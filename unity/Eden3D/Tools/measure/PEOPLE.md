@@ -1,5 +1,27 @@
 # People mixed from the base faces: check results
 
+## Check 9: winter clothes, moving and own colours, at c8d411af. Much better, three faults left at normal distance
+
+From `winter-clothes-3.jpg`, `winter-people-3.jpg`, `people-moving.jpg`, `people-own-colours.jpg`, `townspeople-close-3.jpg`, `belt-and-cloak-3.png` and the models. Faults in pictures: `model-checks/winter-clothes-3-faults.png`.
+
+**Right now:** the fur reads as fur; the cloak closes at the shoulders and hangs in folds; the wool has weave, folds and real shadows; the toggles sit on one seam; the zigzag at the base of the neck is gone. Skin of face, arms and hands has one colour (blond man: forehead 201/169/121, arm 202/172/122). All 100 still match their approved person; closed lips 1.0 mm at most.
+
+**Shows at normal distance: fix**
+
+1. **Running in the fur coat: the trousers come through the coat** at the raised thigh, as a grey angular piece.
+2. **Parts that do not take the colour of the cloth.** The turned-up cuffs stay blue-grey on a tan coat (119/111/97 against 159/141/116 on the sleeve beside it), and the rim of the hood stays green on a grey hood.
+3. **Everyday clothes: the cloth below comes through the cowl.** On the old man's shoulder a patch of blue sleeve and gold trim, like a broken star; on the priest two pieces of blue robe at the collar. In check 8 the shirt had the colour of the cowl, so I did not see it.
+
+**Small, or only close up**
+
+4. A few dark specks in the man's fur collar near the front band; some hairs of the band over the belt.
+5. Straight pieces along the edge of the man's wool collar, and a tiny light gap at his armpit.
+6. The cloak's outline from behind is slightly angular. The belt stands off the coat at the sides.
+
+**Robin (c3c941ce):** I drew the old and the new model in the same light from six sides. The step where head and body met, at the throat and the back of the head, is gone. Only points near that join moved; bill, eyes, wings, legs, tail and colours look the same. His approved look holds.
+
+**Not checked:** the winter clothes on children, elves, dwarves, halflings, the orcs and the approved village woman, which were all fitted again; movement in between the poses shown.
+
 ## Check 8: the townspeople's fourth round, at 2d3b154e. The people pass in their everyday clothes, the winter clothes do not
 
 From `townspeople-faces-4.jpg`, `-youngest-3.jpg`, `-smile-blink-1.jpg`, `-close-2.jpg`, `winter-clothes-2.jpg` and the models. Faults of the clothes: `model-checks/winter-clothes-2-faults.png`.
