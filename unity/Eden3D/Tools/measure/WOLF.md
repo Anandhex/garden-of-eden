@@ -2,6 +2,17 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 13 (beb35304, `wolfcheck/fur.jpg` and `face.jpg`): PASSED, ready for Anand's approval
+
+| From check 12 | State |
+|---|---|
+| Dark line in front of the haunch | Gone: only loose hairs, 6 to 19 of 255 darker than the fur beside them, as at 5343a227 (6 to 20). It was 29 to 39 |
+| Withers | Still right: 1.3 cm above the back, running out over about 15 cm, no hump from the side, in the three-quarter view or from behind |
+
+**Nothing else moved.** I compared all ten views of `fur.jpg` with 5343a227, point by point. Only the withers and the neck hair round them differ. The front view, the face, the legs and the feet show no difference, so the head sizes of check 11 still hold. The skin (`wolf.npz`) is the same file.
+
+Pictures for approval, in the project files (`model-checks`): `wolf-passed.jpg` (the ten views) and `wolf-passed-against-photos.png` (beside real wolves, photos 15, 20, 35 and 43).
+
 ## Check 12 (d8feadcf, `wolfcheck/fur.jpg` and `face.jpg`): the withers are right; one dark line before the haunch is new
 
 **The tuft from check 11 is fixed.** I measured the top line in the side view myself, without the building thread's figure for the hair base:
