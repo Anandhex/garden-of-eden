@@ -9,14 +9,14 @@ Measured from `person_hero_*.bytes` and `faces_hero_*.bytes` (scripts `townspeop
 - **Every face is the right person.** Each of the 100 is nearest to its own approved person; the next person is about twice as far off. Middle distance 0.54-0.63 mm. 95 in 100 points are within 1.4-1.6 mm on the men, 1.7 on the fighter, 1.95 on the maid and 2.0 on the granny. The worst person is on the granny, 2.9.
 - **Head size:** men 7.4-7.7 heads tall, women 7.05-7.24. Believable. Men stand 1.69-1.78 m, women 1.46-1.54 m, like the approved dyer (1.53 m). Real women are about 13 cm shorter than men; here it is about 20.
 - **No doubles in shape.** Closest pair on one body 1.76 mm (67/99, trader), against my limit of 1.5; then 1.80 (28/49), 1.84 (1/15, 20/27), 1.87 (53/97), 1.88 (23/45).
-- **Blink:** lids shut fully on the 27 tried. Smile tears nothing. Necks meet the collars without gaps on all 100.
+- **Blink:** lids shut fully on the 27 tried. Smile tears nothing. Necks meet the collars without gaps in the views I drew of all 100.
 - **Turned-over triangles:** 0-9 a face, and the area is under 1 mm2 except on the gaffer: one triangle of 2-19 mm2 on seven of his eight faces.
 
 **Shows at normal distance: fix before approval**
 
-1. **Short hair still ends like a cap**, on all four bare-headed bodies with short hair in the picture and on the priest. Two steps: the painted band at the forehead, then the scalloped edge of the solid hair about 2 to 3 cm behind it. On the gaffer the hair is 180 and the band 154 of 255; on the smith and trader the band is the lighter one.
+1. **Short hair still ends like a cap**, on all five men's bodies without a helmet. Two steps: the painted band at the forehead, then the scalloped edge of the solid hair about 2 to 3 cm behind it. On the gaffer the hair is 180 and the band 154 of 255; on the smith and trader the band is the lighter one.
 2. **Holes in the beard** of smith, gaffer and priest, beside both corners of the mouth, in the solid beard itself. The strips cover them only partly, so dark patches show.
-3. **Granny's lips do not close.** Gap at rest in mm (approved people 0.25-0.75): 11: 3.25, 4: 2.75, 18: 2.0, 8: 1.75, 2 and 16: 1.5; the rest 0.75-1.25. The other eight bodies are 0.75 or less.
+3. **Granny's lips do not close.** Gap at rest in mm (approved people 0.25-0.75): 11: 3.25, 4: 2.75, 18: 2.0, 8: 1.75, 2 and 16: 1.5; the rest 1.25 or less. The other eight bodies are 0.75 or less.
 4. **Creases beside the nose are beaded**, strongest on the granny and gaffer. They are not in the colour picture, so they come from the bumps.
 5. **Everyone on one body has the same eye colour, moles, wrinkles and brows.** With hair and skin left as painted, four in a row look like brothers. One skin also serves ages 18 to 52 (fighter), 20 to 60 (man), so a man of 20 has the eye bags of one of 50.
 

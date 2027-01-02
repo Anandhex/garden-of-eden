@@ -2,6 +2,19 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 17 (8d9c8d3b, outdoors): one more round before approval
+
+From `wolf-outdoors-1.jpg`: grass in the morning, nose down, dusk, rain, night, a pack of eight. This takes back "ready" in check 16: the test pictures hid how plain he looks in sunlight.
+
+Shows at normal distance:
+
+1. **Mane and back too plain.** Variation of light and dark at the same picture size (a wolf 246 px wide, less its own blur of 4 px, over the mean): mane 0.088, approved 0.165; back 0.058, approved 0.12. In check 16's pictures it was already 0.084 and 0.067; I called that "a little smoother", which was too mild. Target: mane 0.13, back 0.10, with the mean colours kept.
+2. **Throat and chest yellow-green in the sun.** Throat 126, 123, 80: blue is 0.63 of red, against 0.92 approved and 0.76 in the test scene. Probably the light thrown back by the grass (`bounce` in `edenAround`). Target 0.75 or more.
+
+Smaller: a row of teeth shows along the lip with the nose down; a flat pink piece of the scene lies through a paw in the rain; the pack has one coat and one size.
+
+Right: shape, size, feet on the ground, wet coat, dusk and night. No picture in snow yet.
+
 ## Check 16 (8d9c8d3b, the wolf in the game): PASSED, ready for Anand's approval
 
 Measured as in checks 14 and 15, with the 14 pictures of `wolf-in-the-game-3.jpg`.
