@@ -2,6 +2,39 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 14 (8464ba68, the wolf in the game): not passed. The body is right; the neck, mouth, mane, face and ears need work
+
+I read `beast_wolf.bytes` and its colour picture and drew the near model with the light, the cameras and the pose of the approved pictures (beb35304), so the two can be laid on each other. The strips of fur are cut into hairs roughly as the shader does it. My pictures show shape and colour, not the game's own light. I also used the six pictures from the game.
+
+### To fix before Anand is asked
+
+1. **Step behind the ears.** Standing in the game, the mane starts behind the ears as a wall about 3.7 cm high, and from the front it stands round the head like a collar. This is the fault of check 10 again, for another reason: the model is smooth at rest, and the step comes from the pose. `Creature.cs` line 350 bends the neck down by 37 degrees in all and the head back up by 25, and the hold of the bones on the top of the neck goes from nearly all head to nearly all neck within about 8 cm. With about half the bend there is only a shallow dip. Spread the change over 15 cm or so, for skin and strips alike, and bend less if that is not enough.
+2. **Mouth.** It has no opening. When I turn the jaw by 0.5 (a bite uses up to 0.75, a howl 0.35), the skin between the lips stretches into a striped sheet. This is from my own drawing; a picture from the game must confirm it. It needs lips that part, a dark inside, teeth and a tongue.
+3. **Mane too pale and too thin.** Same light, mean of red, green and blue:
+
+| Place | Approved | Game |
+|---|---|---|
+| Mane, side | 110, 101, 88 | 131, 122, 109 |
+| Back of the neck | 80, 74, 66 | 103, 96, 86 |
+| Flank | 133, 122, 105 | 144, 134, 119 |
+| Back | 89, 84, 75 | 95, 89, 81 |
+| Thigh | 159, 150, 136 | 160, 151, 138 |
+| Cheek, side | 166, 161, 153 | 165, 161, 153 |
+
+   Under the throat the outline lies up to 5 cm further in, and along the chest 2 to 3 cm, so the hanging ruff is gone. Bring the strips there back to the colour and length of the hairs they stand for.
+4. **Dark dabs** on the forehead, crown, cheeks and chest. They show from the front at normal size, not only very close. There are also white flecks on the side and back of the neck. Give each strip the colour of the coat right under it.
+5. **Ear tips.** They are cut off blunt, with a notch in one edge, and about 0.6 cm shorter: just below the tip they are 1.5 cm wide where the approved ones are 0.9. Keep more triangles at the tips.
+
+### Can stay
+
+Sizes of body, legs, feet, tail and head: the back line is within 1 cm of the approved one all along, and the legs, feet and face lie on it. White cheeks are as bright as approved. The smooth nose and slightly browner eyes are fine. The mid, far and tiny models keep the shape (85 to 87 of 100 of the approved side area, the near one 92) and need only the mane colour.
+
+### Pictures needed from the game
+
+Standing from the side and the front; a bite and a howl from the side and three-quarter; head up; grazing or sniffing the ground; the change from near to mid model; and the drawing speed with a pack.
+
+The picture `wolf-game-1-against-approved.png` in the project files (`model-checks`) shows all five.
+
 ## Check 13 (beb35304, `wolfcheck/fur.jpg` and `face.jpg`): PASSED, ready for Anand's approval
 
 | From check 12 | State |
