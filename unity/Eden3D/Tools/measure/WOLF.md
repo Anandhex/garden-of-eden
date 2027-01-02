@@ -2,6 +2,26 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 16 (8d9c8d3b, the wolf in the game): PASSED, ready for Anand's approval
+
+Measured as in checks 14 and 15, with the 14 pictures of `wolf-in-the-game-3.jpg`.
+
+| From check 15 | State |
+|---|---|
+| 1. Notch in the right ear | Gone. The edge is whole; the tip is 0.5 cm short, as before |
+| 2. Black nick on the neck | Gone in every view |
+| 3. Mouth | Right: solid teeth, one dark throat. The far teeth are greyer because they are in shade |
+| 4. Loose hairs at the throat | They lie against the coat now; a few thin ones stand off by a centimetre or so |
+| 5. Head down | The nose is 4 to 6 cm above the ground (it was 32), worked out from the bones. All four feet stay where they were. The back slopes down to the head without a hump |
+
+**What was right has stayed right.** Mane 114, 105, 93 and back of the neck 87, 81, 72, as in check 15; back, flank, thigh and cheek are within 1 of check 15. The back line is within 1 cm of the approved one. The dip behind the ears in the standing pose is 1.6 cm, soft. The change to the middle model looks as it did.
+
+Small things that can stay. Only very close up: a dark hollow at the foot of the ear, pale dots on the side of the nose, the few hairs at the throat. At normal distance: the ruff at the throat and chest is 1 to 3 cm thinner than in the studio (5 cm in one narrow place), so he looks a little smoother there.
+
+Not checked here: the speed, and how he looks in the real world of the game with its grass, weather and night.
+
+Pictures for approval, in the project files (`model-checks`): `wolf-game-passed-beside-approved.jpg` and `wolf-game-passed.jpg`.
+
 ## Check 15 (8c06b7b8, the wolf in the game): neck, mane and mouth opening are right. Five smaller things left
 
 Measured as in check 14: the model from its file, in the approved light and pose, and the pictures from the game (`wolf-in-the-game-2.jpg`).
