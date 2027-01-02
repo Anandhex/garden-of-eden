@@ -347,6 +347,21 @@ if WOLF:
         for ax in(0,1):c=np.cumsum(np.concatenate([np.zeros_like(A[:1]) if ax==0 else np.zeros_like(A[:,:1]),A],ax,dtype=np.float64),ax);n_=A.shape[ax];i=np.arange(n_);a,b=np.clip(i-r_,0,n_),np.clip(i+r_+1,0,n_);A=(c[b]-c[a] if ax==0 else c[:,b]-c[:,a]).astype(np.float32)
         return A
     o_=(mk&hit).astype(np.float32)[...,None];f_=np.minimum(1,ss(.03,.16,1-P_['dk'][...,0]))*.75*o_[...,0];full[...,:3]+=(box(full[...,:3]*o_,9)/np.maximum(box(o_,9),1e-3)-full[...,:3])*f_[...,None]
+if WOLF:   # the dark tips of the guard hairs lie together in short strokes along the lie of mane and back: drawn into a grid of 3 mm, from which coat and strips both take them
+    rs_=np.random.RandomState(21);cs_=np.concatenate([c for q,c in HAIRS if q.startswith('fur_long')]);a_=cs_[:,0];cs_=cs_[rs_.permutation(np.nonzero((a_[:,1]>.50)&(a_[:,2]>-.62)&(a_[:,2]<.66))[0])];tk_=[]
+    for c in cs_:   # none nearer to another than a finger's breadth
+        m_=c[len(c)//2];d_=.011+.016*rs_.rand()**1.5;
+        if all((m_-t)@(m_-t)>d_*d_ for t in tk_ if abs(m_[2]-t[2])<d_):tk_.append(m_);globals().setdefault('ST_',[]).append(c)
+        if len(tk_)>=2600:break
+    STEP_=.003;lo_g=np.array([-.32,.20,-1.0]);dm_=(np.array([.64,1.0,1.9])/STEP_).astype(int);GR=np.zeros(dm_,np.float32);ST_=np.array(ST_);p_=np.array([[np.interp(np.linspace(a,b,26),np.linspace(0,1,ST_.shape[1]),c[:,i]) for i in range(3)] for c,a,b in zip(ST_,rs_.rand(len(ST_))*.35,1-rs_.rand(len(ST_))*.35)]).transpose(0,2,1);bk_=p_[:,13,2]<.22;md_=p_[bk_].mean(1,keepdims=True);p_[bk_]=md_+(p_[bk_]-md_)*2.3;sd_=np.cross(np.gradient(p_,axis=1),[0,1,0.01]);sd_/=np.linalg.norm(sd_,axis=2,keepdims=True)+1e-9
+    q_=p_[:,13];wd_=(.0008+.0028*rs_.rand(len(ST_))**1.5)*np.where(q_[:,2]<.22,.72,1.);st_=(.18+.82*rs_.rand(len(ST_))**1.4)*np.clip(.62+.30*np.sin(q_[:,2]*31+q_[:,1]*17+q_[:,0]*23)+.28*np.sin(q_[:,2]*13.3-q_[:,1]*29+1)+.2*np.sin(q_[:,0]*41+q_[:,2]*47),.10,1.1)*np.where(q_[:,2]<.22,.95,1.12)
+    for o_ in np.linspace(-1,1,7):   # as broad as a pencil in the middle, pointed at both ends
+        t_=np.linspace(0,1,26);g_=p_+sd_*(o_*wd_[:,None]*np.sin(np.pi*np.clip(t_*1.02,0,1))[None]**.7)[...,None];i_=np.clip(((g_-lo_g)/STEP_).astype(int),1,dm_-2);np.maximum.at(GR,tuple(i_.reshape(-1,3).T),np.repeat(st_,26).astype(np.float32))
+    for ax in range(3):GR=np.maximum(GR,.6*np.maximum(np.roll(GR,1,ax),np.roll(GR,-1,ax)))   # the skin lies a little under the hair
+    for ax in range(3):GR=.5*GR+.25*np.roll(GR,1,ax)+.25*np.roll(GR,-1,ax)
+    def strokes(p,lum):
+        i=np.clip(((p-lo_g)/STEP_).astype(int),0,dm_-1);z=ss(.50,.60,p[...,1])*ss(-.66,-.56,p[...,2])*(1-ss(.60,.68,p[...,2]))*(1-ss(.20,.33,lum));return np.clip(GR[i[...,0],i[...,1],i[...,2]]*1.5,0,1),z
+    pg_=toG((P_['pos'][...,:3]-.5)*20);lm_=full[...,:3]@np.array([.3,.6,.1]);g_,z_=strokes(pg_,lm_);o_=mk&hit&(z_>.3);MGs_=float(g_[o_].mean());DKs_=.62;full[...,:3]*=np.where(mk&hit,1+z_*((1-DKs_*g_)/(1-DKs_*MGs_)-1),1)[...,None];say('dark strokes spread',float((g_[o_]*DKs_).std()/(1-DKs_*MGs_)),'back',float((g_[o_&(pg_[...,2]<.2)]*DKs_).std()));say('dark strokes',len(ST_),'over',round(MGs_,3),'of mane and back')
 if k=='robin':   # round the eye the short down lies as flat as the plumage beside it, or its steep edge stays dark in every light
     q_=(P_['pos'][...,:3]-.5)*20;q_[...,0]=abs(q_[...,0]);r__=np.min([np.linalg.norm(q_-toB(np.array(e['c'])),axis=2)/e['R'] for e in eyes],0);z_=mk&hit&(P_['tg'][...,0]<=.5)&(r__<3.6)&(r__>1.12);full[z_,4:6]=.5+.30*(full[z_,4:6]-.5);full[z_,3]=.80+.20*full[z_,3];say('round the eye',int(z_.sum()))
     import birdpaint;so_=mk&hit&(P_['tg'][...,0]>.5);full[...,:3],b_,c_=birdpaint.bird(full[...,:3],so_);N0=full[...,4:6].copy();w_=so_.astype(np.float32)[...,None];full[...,4:6]=np.where(so_[...,None],.5+1.7*(birdpaint.blur(N0*w_,2)/(birdpaint.blur(w_,2)+1e-4)-.5),N0);full[...,3:4]=np.where(so_[...,None],.72+.28*birdpaint.blur(full[...,3:4]*w_,3)/(birdpaint.blur(w_,3)+1e-4),full[...,3:4]);say('plumage',so_.mean().round(3),'specks filled',int(b_),'orange',int(c_))
@@ -490,7 +505,10 @@ def strips():
     pu=np.clip((uv*SZ).astype(int),0,SZ-1);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cv=np.sqrt(np.clip(full[pu[:,1],pu[:,0],:3],0,1))[fl];mc=[]
     # the plain colour of the coat right under it (the mean of a hand's breadth of points), never that of one light or dark hair: such strips stand out as dabs
     for i in range(K):
-        q=np.array([int(t[1]) for t in ko.find_n(V(C[i,2]),24)]);m_=np.median(cv[q],0);e=((cv[q]-m_)**2).sum(1)+1e-4*np.arange(len(q))/24;mc.append(int(q[np.argsort(e)[int(rs.rand()*2)]]))
+        if WOLF and i==0:gs_=[strokes(C[:,a],np.zeros(K)) for a in(1,2)];gs_=(np.maximum(gs_[0][0],gs_[1][0]),gs_[1][1])
+        q=np.array([int(t[1]) for t in ko.find_n(V(C[i,2]),90 if WOLF and gs_[1][i]>.3 else 24)]);m_=np.median(cv[q],0)
+        if WOLF and len(q)>24:z=gs_[1][i]*(1-ss(.20,.33,(m_**2)@np.array([.3,.6,.1])));m_=m_*np.sqrt(1+z*((1-DKs_*gs_[0][i])/(1-DKs_*MGs_)-1))
+        e=((cv[q]-m_)**2).sum(1)+1e-4*np.arange(len(q))/24;mc.append(int(q[np.argsort(e)[int(rs.rand()*2)]]))
     N2=np.repeat((nn[:,None]*.95+D*(.07 if WOLF else .2))[:,:,None],2,2);N2[:,:,0]-=S*.13;N2[:,:,1]+=S*.13;N2/=np.linalg.norm(N2,axis=3,keepdims=True);fl=np.zeros(n,int);fl[lv[::-1]]=np.arange(len(lv))[::-1];cu=uv[fl[np.array(mc)]];P=P.reshape(-1,3);m=len(P);I0=(np.arange(K)[:,None]*8+np.arange(3)[None]*2).ravel();LF=np.concatenate([np.c_[I0,I0+1,I0+3],np.c_[I0,I0+3,I0+2]]);ww=np.repeat(w[rt],8,0)
     if WOLF:   # the end of a hair goes with the coat it lies on, not with its root, or it is left in the air when the jaw or the neck turns
         Q_=P.reshape(K,4,2,3).mean(2);wr=np.stack([w[rt]]+[w[[ko.find(V(p))[1] for p in Q_[:,a]]] for a in(1,2,3)],1);wr[nm[ok]]=w[rt][nm[ok]][:,None];wr[:,1]=.5*wr[:,0]+.5*wr[:,1];ww=np.repeat(wr.reshape(K*4,-1),2,0)

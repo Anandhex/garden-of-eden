@@ -60,7 +60,7 @@ float4 heroShade(float3 w,float3 n0,float3 uv){
     if(part==0){alb*=1.-pore*float3(.16,.24,.26)+down*.10;rough=clamp(rough+pore*.22+down*.10,.30,.75);}
     if(part==1&&metal<.3){alb*=1.+weave*.55;alb*=.80+.4*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=t.a<.43?rough:max(rough,.52);}
     if(hair>.5){rough=.7;alb*=.82;}
-    if(hide>.5){alb*=1.-.62*saturate((uv.z-6.)/.3);alb*=.84+.32*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=lerp(max(rough*.92,.30),max(rough,.80)*.98,coat);} // a coat has the oil of the animal on it, bare hide more
+    if(hide>.5){alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);alb*=1.-.62*saturate((uv.z-6.)/.3);alb*=.84+.32*SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,uv.xy*3.1).r;rough=lerp(max(rough*.92,.30),max(rough,.80)*.98,coat);} // a coat has the oil of the animal on it, bare hide more
     if(eye>.5)rough=.05;
     // dust and mud from the road on boots and hems, and rain on all of it
     float foot=edenFoot(w);float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;
@@ -101,7 +101,7 @@ float4 heroLock(float3 w,float3 n0,float3 uv,float3 lk){
     float wet=_EdenWet.x*(1.-edenIndoors(w));alb*=1.-.35*wet;
     float fur=step(5.5,uv.z); // the coat of an animal is duller than a person's hair, and takes the dust of the road like the hide under it
     // pale hairs pass light on to each other, so they are brighter together than one alone
-    [branch] if(fur>.5){float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;alb=lerp(alb*lerp(1.08,1.20,smoothstep(.10,.34,dot(alb,float3(.3,.6,.1)))),float3(.115,.085,.056),saturate((.42-edenFoot(w))*2.2+no.r*.7-.45)*.55);}
+    [branch] if(fur>.5){alb*=lerp((float3)1.,_Skin.rgb,_Skin.a);float3 no=SAMPLE_TEXTURE2D(_EdenNoise,sampler_EdenNoise,w.xz*.9+w.y*.7).rgb;alb=lerp(alb*lerp(1.08,1.20,smoothstep(.10,.34,dot(alb,float3(.3,.6,.1)))),float3(.115,.085,.056),saturate((.42-edenFoot(w))*2.2+no.r*.7-.45)*.55);}
     float3 l=_EdenSunDir.xyz,c=_EdenSunCol.rgb*edenShadow(w),h=normalize(l+v),t1=normalize(t+n*(s*.5-.33)),t2=normalize(t+n*(s*.5-.12));
     float nl=dot(n,l),k=lerp(saturate((nl+.45)/2.1),saturate((nl+.08)/1.08),fur),up=saturate(nl*3.+.3),s1=pow(sqrt(saturate(1.-sq(dot(t1,h)))),lerp(90.,200.,wet))*(1.-.85*fur),s2=pow(sqrt(saturate(1.-sq(dot(t2,h)))),22.)*(1.-.5*fur);
     float3 o=c*(alb*EPI*k+(s1*lerp(alb*.10+.002,.06,wet)+alb*s2*.12)*up);

@@ -56,7 +56,7 @@ float4 _EdenGiAt; // corner x, z, one over its size
 void edenAround(float3 w,float3 n,out float sky,out float3 bounce){
     float2 u=(w.xz+n.xz*1.2-_EdenGiAt.xy)*_EdenGiAt.zw,e=saturate(min(u,1.-u)*10.);float in_=e.x*e.y*step(1e-6,_EdenGiAt.z);
     float4 a=SAMPLE_TEXTURE2D_LOD(_EdenGi,sampler_EdenGi,u,0.),b=SAMPLE_TEXTURE2D_LOD(_EdenGi2,sampler_EdenGi2,u,0.);float up=saturate((w.y-b.y)/5.);
-    sky=lerp(1.,lerp(a.a,b.x,up),in_);bounce=a.rgb*(in_*(1.-.55*up)*(.62-.38*n.y));}
+    sky=lerp(1.,lerp(a.a,b.x,up),in_);bounce=lerp((float3)edenGrey(a.rgb),a.rgb,.35)*(in_*(1.-.55*up)*(.62-.38*n.y));} // a third of its colour: light that has met blade after blade comes back paler, and pale things must not turn green over grass
 // how high above the ground of its own place something is, near the player; far off, 9
 float edenFoot(float3 w){float2 u=(w.xz-_EdenGiAt.xy)*_EdenGiAt.zw,e=saturate(min(u,1.-u)*10.);return lerp(9.,w.y-SAMPLE_TEXTURE2D_LOD(_EdenGi2,sampler_EdenGi2,u,0.).g+.4,e.x*e.y*step(1e-6,_EdenGiAt.z));}
 float4 _EdenWet; // how wet the world is from rain, 0 to 1; how high its puddles stand

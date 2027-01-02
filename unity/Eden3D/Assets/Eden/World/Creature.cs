@@ -137,7 +137,13 @@ namespace GardenOfEden.World
                 lively = RigPlan.Skin(root, "face", plan.lively, bones, live, false, 2f);
                 distant = RigPlan.Skin(root, "far", plan.far, bones, coat, true, 2f);
                 distant.enabled = false;
-                if (plan.locks != null) fur = RigPlan.Skin(root, "locks", plan.locks, bones, plan.Fur(), false, 2f);
+                if (plan.locks != null)
+                {
+                    // no two of a pack have quite the same coat
+                    Material hairs = plan.Fur(); float tone = (Land.Hash((int)(size * 9973), 7) - .5f) * .2f, warm = (Land.Hash((int)(size * 9973), 8) - .5f) * .07f;
+                    if (size != 1) foreach (var m in new[] { coat, live, hairs }) m.SetVector("_Skin", new Vector4(1 + tone + warm, 1 + tone, 1 + tone - warm, 1));
+                    fur = RigPlan.Skin(root, "locks", plan.locks, bones, hairs, false, 2f);
+                }
                 headNow = bones[named["head"]]; headRest = plan.rig.bind[named["head"]];
                 return;
             }
@@ -223,7 +229,7 @@ namespace GardenOfEden.World
             R("head", S(t * .6f) * .05f + (W ? S(w * 2) * .04f : 0), look * .35f * wake * (1 - eat), S(t * .43f) * .05f * wake);
             R("neck0", S(t * .7f) * .03f + (W ? S(w * 2 + 1) * .05f : 0) + (P == "bird" && W ? S(w * 2.6f) * .12f : 0), look * .12f);
             R("neck1", S(t * .7f + 1) * .03f, look * .12f);
-            R("jaw", (plan.gape > .05f ? S(t * 1.3f) * .05f : 0) + eat * Mathf.Max(0, S(t * 7)) * .12f);
+            R("jaw", (plan.gape > .05f ? S(t * 1.3f) * .05f : 0) * (1 - eat) + (plan.name == "wolf" ? 0 : eat * Mathf.Max(0, S(t * 7)) * .12f));   // a wolf with its nose to the ground takes a scent, mouth shut
             R("earL", 0, 0, S(t * 3) > .985f ? .35f : 0);
             R("earR", 0, 0, S(t * 2.6f + 2) > .985f ? -.35f : 0);
             for (int i = 0; i < 6; i++)

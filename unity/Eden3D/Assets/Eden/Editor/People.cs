@@ -139,7 +139,7 @@ namespace GardenOfEden.World.Editing
                 if (k.Length > 2) Clock(F(k[2].Split(',')[Mathf.Min(shot, k[2].Split(',').Length - 1)]));
                 if (Environment.GetEnvironmentVariable("BEAST") is string beast)
                 {
-                    if (Time.time > 6) Outdoors(UnityEngine.Object.FindFirstObjectByType<Eden>(), beast.Split(';'), ref shot, ref inside, ref entered, k[0]);
+                    if (Time.time > 6 && shot < beast.Split(';').Length - 1) Outdoors(UnityEngine.Object.FindFirstObjectByType<Eden>(), beast.Split(';'), ref shot, ref inside, ref entered, k[0]);
                     return;
                 }
                 if (Environment.GetEnvironmentVariable("ROOMS") is string rooms)
@@ -226,13 +226,14 @@ namespace GardenOfEden.World.Editing
                 Debug.Log("OPEN GRASS " + Mathf.Sqrt(best) * Land.Tile + " m away at " + open);
             }
             me.SetValue(e, open + new Vector3(3, 0, -7));
-            if (inside != shot) { inside = shot; entered = Time.time; Sky(e, q[1]); }
+            if (inside != shot) { inside = shot; entered = Time.time; }
+            e.mirror.ambience.snow = q[1] == "snow"; Sky(e, q[1]);   // the recording brings its own weather now and then
             Clock(F(q[0]));
             if (Time.time < entered + 4) return;
             var root = new GameObject("beasts").transform; var plan = new CreaturePlan(what[0]); int n = int.Parse(q[3]);
             for (int i = 0; i < n; i++)
             {
-                var b = new Creature(plan, root, "beast"); var w = open + new Vector3(i % 2 * 1.3f - (n > 1 ? .6f : 0), 0, i * .9f); w.y = land.Height(w.x, w.z);
+                var b = new Creature(plan, root, "beast", n > 1 ? .94f + Land.Hash(i, 51) * .12f : 1); var w = open + new Vector3(i % 2 * 1.3f - (n > 1 ? .6f : 0), 0, i * .9f); w.y = land.Height(w.x, w.z);
                 b.root.position = w; b.root.rotation = Quaternion.Euler(0, 232 + (n > 1 ? Land.Hash(i, 3) * 50 - 25 : 0), 0);
                 b.walking = q[2] == "walk"; b.running = q[2] == "run"; if (!b.walking && !b.running && q[2] != "Idle") b.act = q[2];
                 for (int t = 0; t < 100 + i * 17; t++) b.Tick(.02f); b.Detail(0);
