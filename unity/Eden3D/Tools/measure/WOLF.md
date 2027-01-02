@@ -2,6 +2,17 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 19 (785f544d, the chest): better, but not there yet; and the top of the head got lighter
+
+From `wolf-outdoors-3.jpg` at the same size as check 18, and from the model's own files.
+
+1. **The chest is still too plain.** Light and dark in the box of check 18: 0.054 before, 0.068 now, 0.122 approved, target 0.09. Over the whole ruff from throat to forelegs: 0.044, 0.063, 0.121. The mean is right (112). The dark parts are not dark enough: the darkest tenth is 99 of 255, approved 84; the middle is 115 against 109, the lightest tenth is 135 in both. The new streaks are also too fine: by eye, the approved dark tufts are about 2 to 3 cm wide and 8 to 10 cm long, where the new ones are 0.5 to 1.5 cm wide.
+2. **New: the top of the head, temples and brows got lighter.** In the painted picture the crown went from 91 to 102. In the approved studio light it is now 116 (101 before, 90 approved), the temples 126 (115, 103), the brows 146 (134, 128). It makes his mask weaker. Likely cause: `chest_` in `gameb.py` has no upper limit, so its factor of 1.17 also reaches the head.
+
+Mane (0.144), back (0.079) and flank are as they were, the throat is not green (0.75), and the shape is unchanged to the point.
+
+Picture: `model-checks/wolf-outdoors-3-chest.png` (approved, last round, now; the red line is the part measured).
+
 ## Check 18 (c7f30aca, outdoors again): the five points are right, one place left: the chest
 
 From `wolf-outdoors-2.jpg`, measured in the same boxes and at the same size as check 17, and from the model in the approved studio light.
