@@ -23,7 +23,7 @@ From `townspeople-faces-2.jpg`, `townspeople-mouths-1.jpg` and the models. Fault
 8. Jagged edge where the priest's shirt meets his chest. It was there in the first round and I did not name it.
 9. Gaffer: one turned-over triangle of 1 to 19 mm2 on seven faces, as before. It does not show in the pictures.
 
-**Not seen:** the skin of the young. The four people shown on each body are its oldest (the men 43 and up), so the smoother skin needs a picture of the youngest. Moles are hard to see at this size. Winter clothes and the game's own hair and skin colours are not checked.
+**Not seen:** the skin of the young. The four people shown on each body are its oldest (the men 41 and up, the women 42 and up), so the smoother skin needs a picture of the youngest. Moles are hard to see at this size. Winter clothes and the game's own hair and skin colours are not checked.
 
 ## Check 5: the 100 people on nine dressed bodies in the game, at 43efbadf. Shapes passed, finish not passed
 
