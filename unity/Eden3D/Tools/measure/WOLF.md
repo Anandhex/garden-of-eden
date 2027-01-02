@@ -2,6 +2,37 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 15 (8c06b7b8, the wolf in the game): neck, mane and mouth opening are right. Five smaller things left
+
+Measured as in check 14: the model from its file, in the approved light and pose, and the pictures from the game (`wolf-in-the-game-2.jpg`).
+
+| From check 14 | Before | Now | Approved | State |
+|---|---|---|---|---|
+| Step behind the ears, standing pose | wall of 3.7 cm | soft dip of 1.4 cm over 6 cm | none at rest | Fixed |
+| Mane, side (red, green, blue) | 131, 122, 109 | 114, 105, 93 | 110, 101, 88 | Fixed |
+| Back of the neck | 103, 96, 86 | 87, 81, 72 | 80, 74, 66 | Fixed |
+| Back | 95, 89, 81 | 91, 85, 77 | 89, 84, 75 | Right |
+| Flank | 144, 134, 119 | 142, 132, 117 | 133, 122, 105 | Closer, can stay |
+| Dabs on the face, flecks on the neck | many | a few faint ones | none | Can stay |
+| Mouth | closed skin | opens; teeth, tongue, palate | - | Opens; see 3 |
+| Chest outline, further in by | 2 to 3 cm | 1 to 2.5 cm | 0 | Can stay |
+| Throat outline, further in by, in one narrow place | 5 cm | 5 cm | 0 | Not changed; can stay, the ruff reads well from the front |
+| Ear tips | 0.6 cm short, 1.5 cm wide | 0.5 cm short, 1.2 cm wide | 0.9 cm wide | Length can stay; see 1 |
+
+**What was right has stayed right:** back line within 1 cm, legs, feet, tail, face and cheeks.
+
+**The change to the middle model at 9 m can stay.** In the two game pictures the mean colours differ by no more than 10 of 255, and by 3 or less away from the white cheek. The outline is the same but for the throat, which loses up to 3 cm.
+
+### To fix before Anand is asked
+
+1. **Notch in his right ear,** in the outer edge just under the tip. It is in the model and shows in the game (bite, three-quarter).
+2. **Black nick on the left side of the neck,** behind the ear. It shows in every near view from that side, standing too. One triangle of the under-coat there, at (-0.116, 0.900, 0.521), faces inwards and may be the cause; there is another at (-0.001, 1.007, 0.591).
+3. **Inside of the mouth.** The far upper teeth are flat grey discs, as if seen from their open back, and in the throat there are straight edges and a small ribbed strip. Close the teeth, and make the throat one dark, smooth surface.
+4. **Loose dark hairs** hang in the air in front of the throat when he bites.
+5. **Head down.** The nose stops about 32 cm above the ground, in the picture and by the sums in `Grazing()`: the loop ends at its limit before the nose gets there. The neck bunches into a hump instead. Real wolves also lower the chest and bend the forelegs. Lower the front of the body for the rest of the way, and let the neck slope down from the shoulders.
+
+The pictures are in `wolf-game-2-against-approved.png` in the project files (`model-checks`). Speed is the building thread's own measurement; I cannot check it here.
+
 ## Check 14 (8464ba68, the wolf in the game): not passed. The body is right; the neck, mouth, mane, face and ears need work
 
 I read `beast_wolf.bytes` and its colour picture and drew the near model with the light, the cameras and the pose of the approved pictures (beb35304), so the two can be laid on each other. The strips of fur are cut into hairs roughly as the shader does it. My pictures show shape and colour, not the game's own light. I also used the six pictures from the game.
