@@ -2,6 +2,25 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 20: the wolf in the game at 99ed5a5a. Both points right, ready for approval
+
+Measured on `wolf-outdoors-4.jpg` and on the model in the studio light of the approved pictures.
+
+| | approved | 785f544d | now | |
+|---|---|---|---|---|
+| Chest, whole ruff: variation outdoors | 0.121 | 0.063 | 0.108 | right |
+| Chest, the box of the earlier checks | 0.122 | 0.068 | 0.090 | on the target of 0.09 |
+| Chest, darkest tenth | 84 | 99 | 91 | a little light |
+| Crown, studio light | 90 | 116 | 96 | right |
+| Temples | 103 | 126 | 112 | close |
+| Brows | 128 | 146 | 130 | right |
+
+Unchanged outdoors: mane 0.136 (was 0.144), back 0.081 (0.079), throat blue to red 0.75. Flank 0.081 (was 0.067).
+
+Small differences left, not worth another round: close up the chest tufts look painted rather than deep, because the approved fur has real strands and the game fur does not; the cheeks are smoother (contrast 10 to 11, approved 15 to 20); a pale streak behind the shoulder, there in the last round too.
+
+Not checked: him moving, other light than morning, and his speed in the game.
+
 ## Check 19 (785f544d, the chest): better, but not there yet; and the top of the head got lighter
 
 From `wolf-outdoors-3.jpg` at the same size as check 18, and from the model's own files.
