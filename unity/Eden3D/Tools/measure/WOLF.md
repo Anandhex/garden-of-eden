@@ -2,6 +2,26 @@
 
 Real sizes and sources are in [REFERENCE.md](REFERENCE.md). Targets are for one very large male, 84 cm at the shoulder.
 
+## Check 12 (d8feadcf, `wolfcheck/fur.jpg` and `face.jpg`): the withers are right; one dark line before the haunch is new
+
+**The tuft from check 11 is fixed.** I measured the top line in the side view myself, without the building thread's figure for the hair base:
+
+| Top of the hair above the back behind it | Check 11 | Now | Asked for |
+|---|---|---|---|
+| Where the tuft stood highest | 4.5 cm | 1.3 cm | 1.5 cm or less |
+| 3 cm further forward | 4.8 cm | 1.9 cm | neck running in |
+| Length over which it runs out | 10 cm | about 15 cm | about 15 cm |
+
+The dip in front is filled. In the three-quarter view and from behind the neck also runs into the back without a hump, as on photos 15 and 35. What is left of the dark edge is colour, and photo 15 has the same.
+
+**What was right has stayed right**, apart from the haunch. In pupil distances the head is 2.9 wide just above the eyes (was 2.8; photos 2.7 to 3.0) and the face 3.2. Crown, ears, eyes, nose, legs and feet look the same. The mean colours of back, flank, mane and legs are within 3 of 255 of check 11. The skin (`wolf.npz`) is the same file.
+
+### To do: the dark line in front of the haunch
+
+In the view from behind (`fur.jpg`, second row, left) a thin dark line now runs down in front of the haunch, about 15 cm long, like a seam where the hair parts. It is 29 to 39 of 255 darker than the fur on both sides, without a break; in check 11 there were only loose hairs there, 11 to 20 darker. It can be seen at normal size. Let the flank and haunch hairs cross over each other there, as they did at 5343a227, and change nothing else.
+
+The picture `wolf-coat-8-haunch-line.png` in the project files (`model-checks`) marks the place.
+
 ## Check 11 (5343a227, `wolfcheck/fur.jpg` and `face.jpg`): everything right but the tuft at the withers
 
 | From check 10 | State |
